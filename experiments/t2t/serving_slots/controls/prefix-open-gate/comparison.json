@@ -1,0 +1,250 @@
+{
+  "llada21": {
+    "complete_sha256": "55e9d380a75faf2f4d9e03b7e24ae5f61b5e166ef93140ecc0e3fc952abea63b",
+    "run": "llada-flow-prefix-open-half-h0-six-v1",
+    "pairs": [
+      {
+        "index": 7,
+        "exposed": true,
+        "same_output_ids": false,
+        "parent": {
+          "N": 237,
+          "F": 28,
+          "Q": 1376,
+          "correct": true
+        },
+        "gate": {
+          "N": 237,
+          "F": 30,
+          "Q": 1376,
+          "correct": true
+        }
+      },
+      {
+        "index": 13,
+        "exposed": false,
+        "same_output_ids": true,
+        "parent": {
+          "N": 291,
+          "F": 22,
+          "Q": 1120,
+          "correct": true
+        },
+        "gate": {
+          "N": 291,
+          "F": 22,
+          "Q": 1120,
+          "correct": true
+        }
+      },
+      {
+        "index": 25,
+        "exposed": true,
+        "same_output_ids": true,
+        "parent": {
+          "N": 225,
+          "F": 15,
+          "Q": 832,
+          "correct": true
+        },
+        "gate": {
+          "N": 225,
+          "F": 15,
+          "Q": 800,
+          "correct": true
+        }
+      },
+      {
+        "index": 33,
+        "exposed": true,
+        "same_output_ids": true,
+        "parent": {
+          "N": 214,
+          "F": 20,
+          "Q": 992,
+          "correct": true
+        },
+        "gate": {
+          "N": 214,
+          "F": 20,
+          "Q": 960,
+          "correct": true
+        }
+      },
+      {
+        "index": 55,
+        "exposed": true,
+        "same_output_ids": false,
+        "parent": {
+          "N": 242,
+          "F": 30,
+          "Q": 1280,
+          "correct": true
+        },
+        "gate": {
+          "N": 243,
+          "F": 32,
+          "Q": 1376,
+          "correct": true
+        }
+      },
+      {
+        "index": 71,
+        "exposed": false,
+        "same_output_ids": true,
+        "parent": {
+          "N": 97,
+          "F": 6,
+          "Q": 352,
+          "correct": true
+        },
+        "gate": {
+          "N": 97,
+          "F": 6,
+          "Q": 352,
+          "correct": true
+        }
+      }
+    ],
+    "parent": {
+      "N": 1306,
+      "F": 121,
+      "Q": 5952,
+      "correct": 6,
+      "macro_TPF": 11.937481962481963,
+      "pooled_TE": 0.2194220430107527
+    },
+    "gate": {
+      "N": 1307,
+      "F": 125,
+      "Q": 5984,
+      "correct": 6,
+      "macro_TPF": 11.7646148989899,
+      "pooled_TE": 0.21841577540106952
+    }
+  },
+  "gemma": {
+    "complete_sha256": "13720633386cba456befa650f0a48f7970128d43594381ced2d279293a719e60",
+    "run": "gemma-q512-a0-prefix-open.CRdAqIeb",
+    "pairs": [
+      {
+        "index": 7,
+        "exposed": false,
+        "same_output_ids": true,
+        "parent": {
+          "N": 198,
+          "F": 9,
+          "Q": 2304,
+          "correct": true
+        },
+        "gate": {
+          "N": 198,
+          "F": 9,
+          "Q": 2304,
+          "correct": true
+        }
+      },
+      {
+        "index": 13,
+        "exposed": false,
+        "same_output_ids": true,
+        "parent": {
+          "N": 242,
+          "F": 11,
+          "Q": 2816,
+          "correct": true
+        },
+        "gate": {
+          "N": 242,
+          "F": 11,
+          "Q": 2816,
+          "correct": true
+        }
+      },
+      {
+        "index": 25,
+        "exposed": false,
+        "same_output_ids": true,
+        "parent": {
+          "N": 209,
+          "F": 7,
+          "Q": 1792,
+          "correct": true
+        },
+        "gate": {
+          "N": 209,
+          "F": 7,
+          "Q": 1792,
+          "correct": true
+        }
+      },
+      {
+        "index": 33,
+        "exposed": true,
+        "same_output_ids": true,
+        "parent": {
+          "N": 259,
+          "F": 10,
+          "Q": 2816,
+          "correct": true
+        },
+        "gate": {
+          "N": 259,
+          "F": 10,
+          "Q": 2304,
+          "correct": true
+        }
+      },
+      {
+        "index": 55,
+        "exposed": true,
+        "same_output_ids": false,
+        "parent": {
+          "N": 353,
+          "F": 26,
+          "Q": 9984,
+          "correct": true
+        },
+        "gate": {
+          "N": 353,
+          "F": 31,
+          "Q": 7680,
+          "correct": true
+        }
+      },
+      {
+        "index": 71,
+        "exposed": false,
+        "same_output_ids": true,
+        "parent": {
+          "N": 99,
+          "F": 4,
+          "Q": 1024,
+          "correct": true
+        },
+        "gate": {
+          "N": 99,
+          "F": 4,
+          "Q": 1024,
+          "correct": true
+        }
+      }
+    ],
+    "parent": {
+      "N": 1360,
+      "F": 67,
+      "Q": 20736,
+      "correct": 6,
+      "macro_TPF": 23.014010989010988,
+      "pooled_TE": 0.06558641975308642
+    },
+    "gate": {
+      "N": 1360,
+      "F": 72,
+      "Q": 17920,
+      "correct": 6,
+      "macro_TPF": 22.64903993855607,
+      "pooled_TE": 0.07589285714285714
+    }
+  }
+}

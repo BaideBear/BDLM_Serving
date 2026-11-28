@@ -1,6 +1,27 @@
 """Optional successor work on a mask-free head's final sparse calls."""
 
 
+def prefix_open_allowed(*, accepted, threshold, native_open, compulsory, resident, ended):
+    """Veto only an optional first open. `accepted` covers valid generated rows in physical order.
+
+    Call at the parent's opening decision, after its real sampling result is available.
+    The return value authorizes a new block; it never closes or recomputes a resident one.
+    """
+    num, den = threshold
+    if not (type(num) is int and type(den) is int and 0 <= num <= den and den > 0):
+        raise ValueError("Invalid prefix threshold")
+    if any(type(x) is not bool for x in (native_open, compulsory, resident, ended)):
+        raise ValueError("Expected actual lifecycle flags")
+    if ended or resident:
+        return False
+    if compulsory or not native_open:
+        return compulsory
+    if not len(accepted) or any(type(v) is not bool for v in accepted):
+        raise ValueError("Expected admission-time accepted flags for the generated head")
+    need = (num*len(accepted) + den-1)//den
+    return all(accepted[:need])
+
+
 def spare_successor_rows(*, offer, head_start, width, generated_end, selected_head,
                          dirty_head, resident_head, unresolved_head, generated_eos,
                          already_tried):

@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**2026-11-29：[等到当前块连续解出一半再开后块，两模型同组六题](../experiments/t2t/serving_slots/controls/prefix-open-gate/README.md)。** 两个实算上限分别为 LLaDA Q64、Gemma Q512。对各自同卡父方法，LLaDA 多 4 F、多 32 Q；Gemma 少 2,816 Q、却多 5 F；两边 TPF 都下降。六题都答对不能说明质量等价。这条开块限制不扩到 90 题，不作为统一算法的硬条件。
+
 **2026-11-29 03:33（UTC+8）：**[LLaDA Q8 三种首次开块宽度，同 90 题附图](../experiments/t2t/serving_slots/controls/llada-small-admission-width/README.md)。严格 Q8 为 72/90、2.300 TPF；开块放宽到 16/32 后分别为 71/90、2.434/2.868。IBS 同硬预算为 72/90、2.364。没有哪一组在同一硬上限下同时胜出。[Gemma Q64/Q128 同组 6 题三次确认对照](../experiments/t2t/serving_slots/controls/gemma-live-reject-three/README.md)：Q64 变慢；Q128 未少一次 forward，付费 Q 增加，不扩大。正式请求可用[预登记的历史 F 均衡分片](physical-q-batching.md)并行，不改变单请求算法或已运行的作业。
 
 **2026-11-29 03:23（UTC+8）：**[LLaDA 硬 Q64 后块重复提案确认，完整 90 题](../experiments/t2t/serving_slots/controls/llada-successor-confirmation/README.md)。六题正收益大部分没有在另外 84 题上复现。90 题 strict→候选：68→71 正确，TPF 7.636→7.750，TE 10.01%→10.03%；Flow W2 仍为 74、10.006、11.61%。2059 次额外写入都在下一轮实算还账。不是未触发，也不是无损加速，不定版。
