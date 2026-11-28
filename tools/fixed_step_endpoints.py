@@ -24,6 +24,35 @@ def summary(rows):
             for label, c in (("all90", rows), ("original30", rows[:30]), ("additional60", rows[30:]))}
 
 
+def collect_w2(root):
+    folders = [root/("gemma-q512-flow-w2-step-h0-" + s + "-v1") for s in ("six","formal84")]
+    audit = read(folders[1]/"compact-verified.json")
+    rows = {}
+    for folder in folders:
+        for p in folder.glob("[0-9][0-9]-pair.json"):
+            r = read(p)
+            i, m = r["index"], r["metrics"]
+            assert i not in rows and r["exact"] and all(r["checks"].values())
+            assert r["archived_ids"] and r["archived_trace"]
+            for arm in ("stock","step"):
+                assert digest(folder/f"{i:02d}-{arm}.json") == r["raw_sha"][arm]
+            assert m["F"] == m["D"]+m["E"] and m["D"] == m["single"]+m["dual"]
+            assert m["D_Q"] == 256*m["single"] + 512*m["dual"]
+            assert m["E_Q"] == 256*m["E"] and m["Q"] == m["D_Q"]+m["E_Q"]
+            rows[i] = dict(index=i, N=m["N"], F=m["F"], correct=m["correct"], decoder_Q=m["D_Q"],
+                           encoder_F=m["E"], dual_F=m["dual"], pair_sha256=digest(p))
+    assert sorted(rows) == list(range(90))
+    ordered = [rows[i] for i in range(90)]
+    cohorts = summary(ordered)
+    for k, c in cohorts.items():
+        ref = audit["cohorts"]["frozen90" if k=="all90" else k]
+        assert ref["n"] == ref["exact"] == c["cases"]
+        for ck, rk in (("correct","correct"),("F","F"),("N","N"),("decoder_Q","D_Q")):
+            assert c[ck] == ref["per_arm"][rk]
+    return dict(gemma_q512=cohorts, per_case=ordered, audit_sha256=digest(folders[1]/"compact-verified.json"),
+                endpoint_sha256=audit["wrapper_sha"], successors=audit["cohorts"]["frozen90"]["successors"])
+
+
 def collect(args):
     from transformers import AutoTokenizer
     from bdlm_serving.evaluation import scoring
@@ -85,6 +114,12 @@ def collect(args):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    for key in ("root","samples","tokenizer","historical"):
-        p.add_argument("--"+key, type=Path, required=True)
-    print(json.dumps(collect(p.parse_args()), sort_keys=True, ensure_ascii=True, separators=(",", ":")))
+    p.add_argument("--root", type=Path, required=True)
+    p.add_argument("--w2-only", action="store_true")
+    for key in ("samples","tokenizer","historical"):
+        p.add_argument("--"+key, type=Path)
+    args = p.parse_args()
+    if not args.w2_only and not all([args.samples, args.tokenizer, args.historical]):
+        p.error("the B-sized endpoints require --samples, --tokenizer and --historical")
+    result = collect_w2(args.root) if args.w2_only else collect(args)
+    print(json.dumps(result, sort_keys=True, ensure_ascii=True, separators=(",", ":")))

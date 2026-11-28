@@ -8,11 +8,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
-def plot(source, dest):
+def plot(source, dest, w2=None):
     d = json.loads(source.read_bytes())
-    fig, axs = plt.subplots(2, 3, figsize=(9, 4.8), layout="constrained")
-    for axes, name, key, ref in zip(axs, ("LLaDA 2.1 | Q32", "DiffusionGemma | Q256"),
-                                    ("llada_q32", "gemma_q256"), ("Flow W1", "Native")):
+    pairs = [("LLaDA 2.1 | Q32","llada_q32","Flow W1"), ("DiffusionGemma | Q256","gemma_q256","Native")]
+    if w2:
+        d["gemma_q512"] = json.loads(w2.read_bytes())["gemma_q512"]
+        pairs.append(("DiffusionGemma | Q512","gemma_q512","Active W2"))
+    fig, axs = plt.subplots(len(pairs), 3, figsize=(9, 2.4*len(pairs)), layout="constrained")
+    for axes, (name, key, ref) in zip(axs, pairs):
         m = d[key]["all90"]
         for ax, (label, value, txt) in zip(axes, (
             ("Quality / 90",m["correct"],str(m["correct"])),
@@ -35,5 +38,6 @@ if __name__ == "__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("source", type=Path)
     p.add_argument("dest", type=Path)
+    p.add_argument("--w2", type=Path)
     a=p.parse_args()
-    plot(a.source,a.dest)
+    plot(a.source,a.dest,a.w2)

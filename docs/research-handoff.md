@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**2026-11-29：[Gemma Q512 双块逐步接口冻结 90 题](../experiments/t2t/serving_slots/controls/fixed-step-endpoints/README.md)。** 对照是紧凑 `active_w2`；与逐步接口同卡输出、注意力掩码与实算账全等，85/90、TPF 26.250、TE 8.74%。提前算的 99 个后块中 43 个最终交付，56 个作废；不能把作废的后块投影算成可省去整个 forward。
+
 **2026-11-29：[DiffusionGemma 固定 Q64 前沿窗口，冻结 90 题](../experiments/t2t/serving_slots/controls/frontier-window/README.md#diffusiongemma-fixed-q64-90-paired-requests)。** 对同卡父版，82→85 题，TPF 6.468→7.192，TE 11.11%→12.10%；历史同档 capped IBS 为 81/90、11.050、17.65%。新增60题净质量持平。2,055 次纯写回中，没有一次只写未接纳的噪声行。保留选位发现，不作为十档统一算法定版，不启动混合预算或曲线拟合。
 
 **2026-11-29：[两个噪声行实验分别验收，均不进入统一默认路径](../experiments/t2t/serving_slots/controls/gemma-factors/one-row-noise/README.md)。** 延迟一行写回在 Q32/Q64/Q128 对各自同卡父版分别净少 9 题、多 2 题、持平；三档 TPF 均没有超过限额 IBS。保留旧噪声 ID 是不同的干预：Q128 完整 90 题从 88 降至 83，TPF 13.047→12.344，TE 11.97%→10.95%；不可与前一种干预的 83/90 父版直接比。LLaDA 的[实算硬 Q4 验收](../experiments/t2t/serving_slots/controls/llada-q4-strict-fixed90/README.md)为 72/90、1.504 TPF、37.68% TE。
