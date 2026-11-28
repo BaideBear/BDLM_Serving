@@ -1,5 +1,19 @@
 # Gemma: fixed-budget prefix selection and terminal verification
 
+### Which writes buy a forward?
+
+For the strict Live parent, we traced each new dirty row to its actual next projection on the same block, across all 90 requests per hard offer. Admissions and revocations count even if the token ID did not change. A T2T edit here means a changed ID that was accepted both before and after. Noise means a changed ID rejected both before and after. Cold/warm distinguish first vs repeat **sample** on this block, not whether an allocation existed. Counts are row visits, not unique token positions.
+
+| Hard Q | Paid admission / edit / revocation | Paid cold / warm noise | Noise repayment / all decoder Q | Noise rows / all drain rows | Drain calls consisting entirely of noise |
+|---:|---:|---:|---:|---:|---:|
+| 32 | 43,879 / 334 / 465 | 29,353 / 23,680 | 25.29% | 30,619 / 46,356 (66.05%) | 0 / 1,576 |
+| 64 | 44,363 / 132 / 331 | 31,506 / 35,673 | 29.38% | 32,871 / 47,567 (69.10%) | 0 / 865 |
+| 128 | 43,923 / 60 / 403 | 33,039 / 62,611 | 35.04% | 34,845 / 47,563 (73.26%) | 0 / 486 |
+
+Noise is a material fraction of Q, but none of the observed drain-only forwards can simply be deleted by removing those rows while leaving the rest of the schedule unchanged. A benefit in TPF would have to come from a different schedule or sampling trajectory, for example using a freed seat for a previously unvisited row. These counts are **not** predicted quality, saved forwards, or a reason to skip mandatory token writes. Q128 had decoder hooks but no per-layer widths; Q32 and Q64 had both. This analysis audits recorded ID/acceptance transitions, not unrecorded KV or self-conditioning changes.
+
+[Compact counts by original 30, added 60 and all 90](strict-writeback-causes.json). On the receipt host run `python3 tools/gemma_writeback_causes.py /data1/project_data/gx-erqw-20261123/results` from the repository. The reader is pinned by SHA; input tape hashes, all transitions, physical bills, terminal repayment and identities across budgets are checked. No new GPU sampling was used for this tally.
+
 ### When to sample dirty rows
 
 At fixed Q32, two distinct matched 90-case interventions failed to improve both quality and TPF over the verified-EOS control. Keep the frozen live policy: previously resolved dirty rows may participate in an ordinary warm sampling call, but paying a pure debt does not automatically advance the sampler. These interventions are not opposites on the same calls.
