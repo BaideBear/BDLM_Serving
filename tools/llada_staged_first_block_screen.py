@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-STAGE = Path(__file__).resolve().parent
+STAGE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(STAGE))
 
 import numpy as np
