@@ -52,6 +52,17 @@ that the treatment or heterogeneous GPUs take equal time. Do not repartition
 running pairs, let the least busy worker select test examples, or count a
 partial receipt as complete.
 
+For a new confirmation that can reuse the six qualified pairs
+`7,13,25,33,55,71`, plan only the other 84:
+`python tools/fixed90_partition.py plan84 PRIOR_COMPACT.json --workers 3 --manifest benchmarks/frozen90/manifest.json`.
+The planner checks every prior task ID and seed, uses only the prior forward counts for balancing, and emits
+`complement_indices` separately from a complete `rank_indices` registration. It does not launch jobs or
+certify that the six are reusable. Check that evidence (including parent/treatment, source,
+actual device and runtime) before dispatch. Cohort workers and receivers must enforce the new
+lists, and final verification must find the six plus all 84 exactly once. Do not change
+in-flight registrations. On the same Q8 prior this gives 28 requests per lane, with
+5,838 / 5,828 / 5,845 prior forwards; these are not elapsed times.
+
 For LLaDA2.1 Q64 arm 00, all four settings used the same eight requests:
 
 | Resident requests | Decoder rows, mean / max | Wall seconds | Peak reserved GiB | Same final IDs | Exact trajectories |

@@ -15,6 +15,7 @@ CASE_DRIVER = "4ece0e2598be8eb705a438eb696376599d89b00e70e771c3137335996f323feb"
 EXECUTOR = "7c584c5426d77fad3eec4aa397c1f58a86b7ea093ccded2574ee8b76fa44c993"
 SAMPLES = "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed"
 CKPT = "d4b48682fb49b315db221a96e288fb01ea20499f6aa4e4ef705ec9a2b328a918"
+SCREEN_SIX = (7, 13, 25, 33, 55, 71)
 
 
 def require(ok, msg):
@@ -46,6 +47,7 @@ def weighted_plan(costs, count):
 
 def registered_partition(reg, rank):
     count = len(reg["uuids"])
+    require("complement_indices" not in reg, "an 84-case complement is not a full90 registration")
     if "rank_indices" not in reg:
         return partition(90, rank, count)
     ranks = reg["rank_indices"]
@@ -63,6 +65,22 @@ def plan_from_prior(path, count):
     require(set(prior) == {str(i) for i in range(90)}, "incomplete compact prior")
     ranks, loads = weighted_plan([prior[str(i)]["F"] for i in range(90)], count)
     return dict(rank_indices=ranks, prior_sha256=digest(blob), prior_F_loads=loads)
+
+
+def complement_from_prior(path, count, manifest):
+    """For a new continuation only: fixed, disjoint tail after the canonical six."""
+    blob, spec = path.read_bytes(), manifest.read_bytes()
+    cases, items = json.loads(blob)["cases"], json.loads(spec)["samples"]
+    require([s["index"] for s in items] == list(range(90)) and
+            set(cases) == {str(i) for i in range(90)}, "incomplete frozen population")
+    for i, s in enumerate(items):
+        row = cases[str(i)]
+        require((row["task_id"], row["seed"]) == (s["task_id"], s["seed"]),
+                "prior identity mismatch at index %d" % i)
+    pending = [i for i in range(90) if i not in SCREEN_SIX]
+    ranks, loads = weighted_plan([cases[str(i)]["F"] for i in pending], count)
+    return dict(reserved_six=list(SCREEN_SIX), complement_indices=[[pending[j] for j in r] for r in ranks],
+                prior_F_loads=loads, prior_sha256=digest(blob), manifest_sha256=digest(spec))
 
 
 def bind_case(module, offer):
@@ -209,15 +227,19 @@ def close(root):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__)
-    a.add_argument("action",choices=("run","receive","close","plan"))
+    a.add_argument("action",choices=("run","receive","close","plan","plan84"))
     a.add_argument("root",type=Path)
     a.add_argument("--rank",type=int)
     a.add_argument("--workers",type=int,help="plan only: number of equal-capacity lanes")
+    a.add_argument("--manifest",type=Path,help="plan84 only: frozen90 task and seed manifest")
     args = a.parse_args()
     root = args.root.resolve()
     if args.action == "plan":
         require(args.workers is not None, "plan needs --workers")
         print(json.dumps(plan_from_prior(root, args.workers), indent=2))
+    elif args.action == "plan84":
+        require(args.workers is not None and args.manifest is not None, "plan84 needs --workers and --manifest")
+        print(json.dumps(complement_from_prior(root, args.workers, args.manifest), indent=2))
     elif args.action == "close":
         close(root)
     else:

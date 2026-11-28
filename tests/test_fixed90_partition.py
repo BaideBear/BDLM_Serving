@@ -69,6 +69,25 @@ def test_receiver_honors_registered_permutation(tmp_path, monkeypatch):
     assert json.loads((tmp_path/"complete.json").read_bytes())["completed"] == 90
 
 
+def test_plan84_preserves_individual_cases_and_never_passes_as_full90(tmp_path):
+    prior, manifest = tmp_path/"prior.json", tmp_path/"manifest.json"
+    items = [dict(index=i, task_id=str(i), seed=1000+i) for i in range(90)]
+    rows = {str(i): dict(item, F=i+1) for i,item in enumerate(items)}
+    manifest.write_text(json.dumps(dict(samples=items)))
+    prior.write_text(json.dumps(dict(cases=rows)))
+    plan = p.complement_from_prior(prior, 3, manifest)
+    ranks = plan["complement_indices"]
+    assert [len(r) for r in ranks] == [28]*3
+    assert sorted([*plan["reserved_six"], *(i for r in ranks for i in r)]) == list(range(90))
+    assert plan["prior_F_loads"] == [sum(i+1 for i in r) for r in ranks]
+    with pytest.raises(ValueError, match="not a full90"):
+        p.registered_partition(dict(plan, uuids=["a","b","c"]), 0)
+    rows["7"]["seed"] += 1
+    prior.write_text(json.dumps(dict(cases=rows)))
+    with pytest.raises(ValueError, match="prior identity mismatch"):
+        p.complement_from_prior(prior, 3, manifest)
+
+
 @pytest.mark.parametrize("fault", ["overlap", "gap", "digest", "disconnect"])
 def test_bad_pipeline_never_closes(tmp_path, monkeypatch, fault):
     reg, source = setup_run(tmp_path)
