@@ -15,6 +15,23 @@ All cells are **correct out of 6 · macro TPF · pooled decoder token efficiency
 
 [Per-case data](six.json) · [Reducer and historical IBS checks](../../../../../../tools/frontier_screen_baselines.py) · [Exact selector](../../../../../../bdlm_serving/methods/t2t/frontier_window.py).
 
+## LLaDA 2.1 fixed Q8: 90 paired requests
+
+![Quality, macro TPF and pooled token efficiency by cohort at hard Q8](llada-q8-confirm90.png)
+
+| Cohort | Cold-first | Frontier window | Capped IBS (historical) |
+|---|---:|---:|---:|
+| Frozen 90 | 44/90 · 1.964 · 19.13% | 71/90 · 2.499 · 30.81% | 72/90 · 2.364 · 29.36% |
+| Original 30 | 18/30 · 1.915 · 19.02% | 22/30 · 2.437 · 30.27% | 25/30 · 2.265 · 28.36% |
+| Added 60 | 26/60 · 1.989 · 19.18% | 49/60 · 2.531 · 31.09% | 47/60 · 2.414 · 29.87% |
+| 84 outside the six-case screen | 39/84 · 1.953 · 19.03% | 65/84 · 2.489 · 30.67% | 66/84 · 2.349 · 29.24% |
+
+Window rescued 27 and lost none against its paired parent. Against IBS it rescued five and lost six, with a net loss of three on the original 30. Its 5.7% higher macro TPF vs IBS is not fewer total forwards or a wall-clock speedup: the window produced 49,155 tokens in 22,372 forwards with 159,551 decoder rows; IBS produced 42,667 in 19,692 with 145,324 rows. Cold-first used 37,532 forwards. **Keep the rank as a fix for cold-first, not as a quality win over IBS.**
+
+Both fresh arms used the same board per request, fixed seed and scorer. Their per-step meter checked all 20 layers and every request stayed within eight decoder Q. Six exploratory pairs, 42 new A1 pairs, 36 initial A3 pairs and six resumed A3 pairs cover 90 distinct inputs. The first A3 process timed out; six copies in the merged directory are hash-verified against the resume and counted only once. Unfinished attempt overhead is not a completed-request bill. Output IDs were not retained in these paired LLaDA receipts; this experiment does not establish token-by-token equivalence. The historical IBS scores come from the archived frozen scorer table, matched to the task and seed; its N, F and physical Q were separately checked against every raw request.
+
+[Compact paired counts](llada-q8-confirm90.json) · [Receipt and historical IBS reducer](../../../../../../tools/frontier_llada_confirmation.py) · [Figure script](../../../../../../tools/plot_frontier_confirmation.py).
+
 ## DiffusionGemma fixed Q64: 90 paired requests
 
 ![Frozen 90 and three overlapping subsets; values labelled](gemma-q64-confirm90.png)
