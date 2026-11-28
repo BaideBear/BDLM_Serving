@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**2026-11-29：[LLaDA hard Q64，当前头块生成过且仍保有 EOS 时暂不开后块](../experiments/t2t/serving_slots/controls/llada-flow-eos-open-veto/README.md)。** 同卡配对覆盖冻结 90 题（两张 H800 各跑 42 对，另有已封存六对）。相对紧凑 Flow W2，90/90 交付 token 序列完全相同，正确数 78、TPF 9.9885、生成 F 5,558 不变；70 题少投影，合计少 3,136 Q，TE 16.730%→16.950%。这是行数节省，不是实测延迟提升，也不是统一方法已定版。
+
 **2026-11-29：[Gemma 三个硬预算的 90 题刷新账目](../experiments/t2t/serving_slots/controls/gemma-factors/README.md#which-writes-buy-a-forward)。** Q32/64/128 中，未采纳且只有噪声 ID 改变的行分别占全部 decoder Q 的 25.29% / 29.38% / 35.04%（只计后续偿还）。但 1,576 / 865 / 486 次纯刷新 forward 没有一次只为噪声行服务。少算噪声行不等于直接省一次 forward；不改变真实解码、T2T 或撤销的写回义务。
 
 **2026-11-29：[等到当前块连续解出一半再开后块，两模型同组六题](../experiments/t2t/serving_slots/controls/prefix-open-gate/README.md)。** 两个实算上限分别为 LLaDA Q64、Gemma Q512。对各自同卡父方法，LLaDA 多 4 F、多 32 Q；Gemma 少 2,816 Q、却多 5 F；两边 TPF 都下降。六题都答对不能说明质量等价。这条开块限制不扩到 90 题，不作为统一算法的硬条件。
