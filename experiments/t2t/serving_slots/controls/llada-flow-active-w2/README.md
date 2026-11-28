@@ -1,5 +1,7 @@
 # LLaDA 2.1: dense vs active Flow W2 on H4
 
+**Endpoint qualification, November 29:** A port under `llada-q64-step-h4-six-v1` used a single physical 64-row block. It is marked invalid on n164 and must not be pooled or plotted as B32/W2. Q64 as an *offer* never changes the trained physical block size. In the original 90-request compact W2 reference, [the geometry checker](../../../../../tools/llada_two_block_endpoint.py) verified 3,555 one-block forwards and 2,003 two-block forwards: 5,558 generation F and 241,952 decoder Q. On #7 alone the actual bill is `13*32 + 15*64 = 1376` rows over 28 forwards. These are measurements of the existing reference, not results of the replacement interface. The checker verifies slot boundaries, absolute Q positions, forward counts and all 20 per-layer widths; the causal attention mask, output token IDs and scores require their own checks.
+
 Single-request reference experiment, not a unified planner, policy promotion,
 or official fused-backend speed benchmark. B=32, offer=64 throughout. No
 changes to the default FlowBlock control or public endpoint.
