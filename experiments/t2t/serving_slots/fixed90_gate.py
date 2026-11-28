@@ -26,6 +26,36 @@ LOCK = {("llada21", q): (LLADA_EXEC, source, checkpoint, LLADA_SCORER)
             (16, "0e5e429bf2a51451a72ea431244a61b6be74b9e2d75bf0e7b76f0e32f392d279", H4),
             (32, "6755c80651c176604fa3bd51bf98b164ea3384245c7d5a12f7d2d36c0ce4d00b", A800),
             (64, "3e28a74ebb8a13baa5f720ce611c2a34231de3dc9672a4fef8f72e33232c6515", H4))}
+GEMMA_EXEC = "5681908c23b5549b8fbf26b75aea0bb3fc15947337bd672aff8e0b149adc8530"
+GEMMA_CHECKPOINT = "ceb951734eb354728d7ba984093739119addbeda981b554af46d5dc105071f53"
+GEMMA_SEALS = {
+    # Source closure, then seal context for the independent native-input/physical-work audit.
+    32: ("24c09f2bd2fcaa31d5a651ee0fe1b7c107f67afad7d79d91308875902a3d0097",
+         "dc1f0422850a5b65dbccde5a26b2496e8bf5cc0a75d6cfab1bcab6c0016eb6ad"),
+    128: ("90b5623b4bb85661396792fed3ee4096ab90b1d0e50588c2640a1164fa88c0e4",
+          "4836e0add237b73e0261359ecf8cffde6c81e1d568092eccf24b0b2184ddd149"),
+    256: ("140d195970cc1d89667e7b4dd85c6fe5bda183743b7407ab7949d387f51433f8",
+          "f33e05fe11ea1b431b4c22e4d72e7d03f3c5cdb5473adc7906c7bdb762ea6761"),
+    512: ("ee789b4d0664047eaf937752c506e8d0dfdc132391494a75c01dc90db0e925cd",
+          "5c8864cebfe24eb32a20932c162224797fd9b18f35d1ce46e2acc0c78159cc3e"),
+}
+LOCK.update({("gemma", q): (GEMMA_EXEC, source, GEMMA_CHECKPOINT, LLADA_SCORER)
+             for q, (source, _) in GEMMA_SEALS.items()})
+
+
+def gemma_case_seals(doc, context):
+    def digest(value):
+        return sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+
+    fields = ("schema", "family", "model", "q", "cohort", "manifest_sha256", "samples_sha256",
+              "executor_sha256", "runner_sources_sha256", "checkpoint", "scorer", "native_evidence",
+              "formal_evidence", "audit_implementation")
+    check(doc.get("schema") == "gemma-fixed90-physical-v1" and doc.get("seal_context_sha256") == context
+          and digest({k: doc[k] for k in fields}) == context, "unqualified Gemma cohort seal")
+    for i, row in doc["cases"].items():
+        check(row.get("index") == int(i) and row.get("native_prompt_verified") is True
+              and row.get("official_rescore_verified") is True and
+              digest([context, row]) == doc["seal_digests"][i], "unverified Gemma case seal")
 
 
 def controls(model, q):
@@ -56,6 +86,11 @@ def audited(doc, samples, lock):
     check(set(doc["cases"]) == set(doc["seal_digests"]) == {str(i) for i in range(90)}, "case coverage")
     check(len(set(doc["seal_digests"].values())) == 90 and
           all(re.fullmatch(r"[0-9a-f]{64}", x) for x in doc["seal_digests"].values()), "case seals")
+    if key[0] == "gemma" and lock[key][0] == GEMMA_EXEC and key[1] in GEMMA_SEALS:
+        # A producer or test may verify a newly generated document with an
+        # explicit source lock. The published matrix additionally pins custody.
+        context = GEMMA_SEALS[key[1]][1] if lock is LOCK else doc.get("seal_context_sha256")
+        gemma_case_seals(doc, context)
     rows = []
     for i, s in enumerate(samples):
         r = doc["cases"][str(i)]
@@ -138,7 +173,10 @@ if __name__ == "__main__":
     p.add_argument("audits", nargs="*", type=Path, help="physically audited, complete frozen90 reports only")
     p.add_argument("--require-ready", action="store_true", help="exit nonzero until all ten comparisons are ready")
     args = p.parse_args()
-    files = args.audits or sorted(ROOT.glob("*-full-admission-q*-frozen90.json"))
+    files = args.audits or [
+        *sorted(ROOT.glob("*-full-admission-q*-frozen90.json")),
+        ROOT.parent/"gemma-q512-joint"/"gemma-q512-joint-frozen90.json",
+    ]
     matrix = evaluate([json.loads(path.read_bytes()) for path in files])
     print(json.dumps(matrix, indent=2, allow_nan=False))
     if args.require_ready and (matrix["status"] != "ready_to_compare" or not matrix["three_metrics_complete"]):

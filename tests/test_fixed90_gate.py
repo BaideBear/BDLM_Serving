@@ -78,3 +78,17 @@ def test_peak_evidence_is_not_assumed_from_nominal_budget():
     assert compared() is None
     doc["cases"]["0"].update(peak=17, over=1, build_Q=17)
     assert compared() is False
+
+
+def test_public_gemma_gate_checks_sealed_row_and_source():
+    doc = json.loads((g.ROOT/"gemma-full-admission-q32-frozen90.json").read_bytes())
+    samples = json.loads(g.MANIFEST.read_bytes())["samples"]
+    assert g.audited(doc, samples, g.LOCK)[1]["frozen90"]["correct"] == 84
+    bad = deepcopy(doc)
+    bad["cases"]["0"]["official_rescore_verified"] = False
+    with pytest.raises(ValueError, match="case seal"):
+        g.audited(bad, samples, g.LOCK)
+    bad = deepcopy(doc)
+    bad["formal_evidence"]["root"] += "-other"
+    with pytest.raises(ValueError, match="cohort seal"):
+        g.audited(bad, samples, g.LOCK)

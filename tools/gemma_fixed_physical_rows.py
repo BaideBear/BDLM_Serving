@@ -115,14 +115,16 @@ def check_score(recorded, dataset):
         check(all(k in recorded for k in ("extracted", "reference")), "Missing score values")
 
 
-def rebuild_case(raw, *, q, task, arm="candidate", native_prompt_sha256=None, tokenizer=None):
+def rebuild_case(raw, *, q, task, arm="candidate", native_prompt_sha256=None,
+                 native_prompt_ids=None, tokenizer=None):
     """Return a fixed90_gate-compatible *row*, not a gate decision.
 
     ``task`` should come from frozen90.load_tasks. Native prompt SHA, when
     supplied, must come from independently bound native input evidence; never
     pass the candidate tape's digest here. ``tokenizer`` should come from
     load_tokenizer() for independent prompt re-tokenization and official
-    rescoring. Missing evidence is explicit; consumers must not promote it.
+    rescoring. A caller with the bound IDs can compare them exactly using
+    ``native_prompt_ids``. Missing evidence is explicit.
     """
     check(type(q) is int and q in (32, 128, 256), "Unsupported offer")
     check(arm in ("parent", "candidate") and (q != 128 or arm == "candidate"),
@@ -151,6 +153,8 @@ def rebuild_case(raw, *, q, task, arm="candidate", native_prompt_sha256=None, to
         require_int(raw["prompt_q"], origin, "registered prompt width")
     if native_prompt_sha256 is not None:
         check(is_sha(native_prompt_sha256) and native_prompt_sha256 == prompt_sha, "Native prompt digest mismatch")
+    if native_prompt_ids is not None:
+        check(tokens(native_prompt_ids) == prompt, "Native prompt IDs differ from actual encoder input")
     eos, special = (raw["eos"], raw["special"]) if q == 32 else (raw["eos_ids"], raw["special_ids"])
     check(set(tokens(eos)) == EOS and len(eos) == len(EOS) and
           set(tokens(special)) == SPECIAL and len(special) == len(SPECIAL),
@@ -271,7 +275,7 @@ def rebuild_case(raw, *, q, task, arm="candidate", native_prompt_sha256=None, to
     over = sum(t["over"] for t in later)
     expanded_q = sum(widths[t] for t in admissions)
     limitations = {
-        "archived_native_input": None if native_prompt_sha256 is not None else
+        "archived_native_input": None if native_prompt_sha256 is not None or native_prompt_ids is not None else
         "No independently bound archived native input digest supplied; template replay is not native hook evidence.",
         "decoder_inputs": {"ids": "Token IDs observed; RNG/KV/self-conditioning not independently replayed.",
                            "recorded_sha256": "Digests recorded, but underlying decoder input IDs absent.",
@@ -289,7 +293,7 @@ def rebuild_case(raw, *, q, task, arm="candidate", native_prompt_sha256=None, to
                 output_ids_sha256=digest(ids), output_length=len(ids), prompt_sha256=prompt_sha,
                 terminal="eos" if stop is not None else "cap", correct=score["correct"],
                 official_rescore_verified=rescored, template_prompt_verified=rescored,
-                native_prompt_verified=native_prompt_sha256 is not None,
+                native_prompt_verified=native_prompt_sha256 is not None or native_prompt_ids is not None,
                 decoder_input_evidence=input_mode, decoder_input_hashes=hashes, limitations=limitations)
 
 
