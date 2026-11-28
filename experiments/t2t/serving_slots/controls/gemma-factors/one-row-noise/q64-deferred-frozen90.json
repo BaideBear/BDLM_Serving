@@ -1,0 +1,123 @@
+{
+  "frozen90": {
+    "applied": 171,
+    "exposed": 90,
+    "losses": [],
+    "requests": 90,
+    "stock": {
+      "F": 3949,
+      "N": 31925,
+      "TE": 0.13962571124921822,
+      "correct": 83,
+      "decoder_F": 3867,
+      "decoder_Q": 228647,
+      "encoder_F": 82,
+      "macro_TPF": 8.176140694316357
+    },
+    "treatment": {
+      "F": 4142,
+      "N": 32613,
+      "TE": 0.13710833547041784,
+      "correct": 85,
+      "decoder_F": 4058,
+      "decoder_Q": 237863,
+      "encoder_F": 84,
+      "macro_TPF": 8.043118613785639
+    },
+    "wins": [
+      67,
+      78
+    ]
+  },
+  "original30": {
+    "applied": 57,
+    "exposed": 30,
+    "losses": [],
+    "requests": 30,
+    "stock": {
+      "F": 1314,
+      "N": 10348,
+      "TE": 0.13620269825600526,
+      "correct": 29,
+      "decoder_F": 1287,
+      "decoder_Q": 75975,
+      "encoder_F": 27,
+      "macro_TPF": 8.030146992442738
+    },
+    "treatment": {
+      "F": 1375,
+      "N": 10889,
+      "TE": 0.13801888586095443,
+      "correct": 29,
+      "decoder_F": 1348,
+      "decoder_Q": 78895,
+      "encoder_F": 27,
+      "macro_TPF": 8.23106149966414
+    },
+    "wins": []
+  },
+  "new60": {
+    "applied": 114,
+    "exposed": 60,
+    "losses": [],
+    "requests": 60,
+    "stock": {
+      "F": 2635,
+      "N": 21577,
+      "TE": 0.1413291238734018,
+      "correct": 54,
+      "decoder_F": 2580,
+      "decoder_Q": 152672,
+      "encoder_F": 55,
+      "macro_TPF": 8.249137545253166
+    },
+    "treatment": {
+      "F": 2767,
+      "N": 21724,
+      "TE": 0.13665643399929545,
+      "correct": 56,
+      "decoder_F": 2710,
+      "decoder_Q": 158968,
+      "encoder_F": 57,
+      "macro_TPF": 7.9491471708463886
+    },
+    "wins": [
+      67,
+      78
+    ]
+  },
+  "bootstrap95": {
+    "accuracy_delta": [
+      0,
+      0.05555555555555555
+    ],
+    "macro_TPF_delta": [
+      -0.38789546141140935,
+      0.11599678125122534
+    ]
+  },
+  "reused_six": [
+    7,
+    13,
+    25,
+    33,
+    55,
+    71
+  ],
+  "campaign_sha256": "531957ed367a885a1f40828924a3ae2cf76c156086965e548790b821400fea97",
+  "verified_shards": {
+    "A0": {
+      "n": 28,
+      "complete_sha256": "63ad2f59f6771ba513f8e97c738eb7df3d07d789f54b7edd9353403be68a2142"
+    },
+    "A2": {
+      "n": 28,
+      "complete_sha256": "8315bb8a8e43d29232516016498432c45c08878deaf807be5f8a0d96928bed64"
+    },
+    "A3": {
+      "n": 28,
+      "complete_sha256": "c93b6132d9a23e1fadfa916a5a78b8e4db4c08435e3f8a4e6c97a2402bc24f50"
+    }
+  },
+  "verified_frozen90_sha256": "c258a0390f29aacb869a1b04f162184112d57b2fe9420f3a5b907a753de361f0"
+}

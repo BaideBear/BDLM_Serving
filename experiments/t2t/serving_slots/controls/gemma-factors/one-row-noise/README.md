@@ -5,6 +5,24 @@ Both use a fixed hard offer for the whole request, with no prompt or sample subs
 - **Retain ID** ([executed factor](cold_debt_one.py)): keep one rejected row's old noise ID; no new ID debt for that row. This changes the native noise process.
 - **Defer payment** ([executed factor](runner.py)): keep the native new ID, physically exclude the stale KV column at all 30 decoder layers for one call, use its seat to sample one cold position, and reproject the delayed row on the immediately following call. Admissions, revocations and T2T edits are not exempt.
 
+## Fixed-offer decision: do not enable deferred payment by default
+
+![Matched controls, intervention and historical capped IBS at three fixed decoder offers](deferred-by-budget.png)
+
+Each entry is **correct / 90, macro TPF, pooled token efficiency**. All three offers have 90 scored pairs. Only the strict parent and treatment were paired on the same physical GPU per request.
+
+| Fixed decoder Q | Strict parent | Defer one write | Capped IBS (historical) | Correct, parent to treatment: original 30; new 60 |
+|---:|---|---|---|---|
+| 32 | 85, 4.879, 15.63% | 76, 4.897, 15.66% | 79, 6.840, 19.33% | 29 to 26; 56 to 50 |
+| 64 | 83, 8.176, 13.96% | 85, 8.043, 13.71% | 81, 11.050, 17.65% | 29 to 29; 54 to 56 |
+| 128 | 83, 12.535, 11.59% | 83, 12.868, 11.57% | 79, 16.408, 14.69% | 27 to 28; 56 to 55 |
+
+- **Q64:** Two new correct answers and no losses, but 193 more generation forwards (3,949 to 4,142). Original-30 TPF rose from 8.030 to 8.231; on the 60 additions it fell from 8.249 to 7.949. All 90 were exposed, for 171 total deferrals. The three nonoverlapping 28-case shards and the original six pairs were rechecked against the raw bills and physical Q widths.
+- **Q128:** Two gains and two losses. The 0.333 macro TPF gain is not a reduction in forward count: the treatment used 2,716 rather than 2,631 forwards and produced 32,955 rather than 31,638 nonspecial tokens. With no net gain in correct answers and lower efficiency than its parent, it is not an across-metric improvement. The Q128 parent here is the one rerun for this ablation, **not** the historical 88/90 Live Profile point.
+- Capped IBS has higher TPF and efficiency at all three offers. There is no evidence here for enabling this feature across budgets. These results concern delaying writeback, not the separate retained-ID intervention below.
+
+See [all split metrics, N/F/Q](deferred-by-budget.csv) and the compact [Q64](q64-deferred-frozen90.json) and [Q128](q128-deferred-frozen90.json) audits. Regenerate the combined CSV and numeric figure with [`budget_report.py`](budget_report.py). The generator checks that the original 30 plus the new 60 reproduce the pooled counts and that efficiency agrees with the measured denominator.
+
 ## Fixed Q32: formal 90, defer payment
 
 ![Q32 on all 90, including capped IBS](q32-frozen90.png)

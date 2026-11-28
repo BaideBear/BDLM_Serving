@@ -1,0 +1,313 @@
+{
+  "registration_sha256": "1595fb97ed7515f23f884ac4fc506b939cc828711a18981a09c737b1c5e7f852",
+  "baseline_sha256": "ff9caccbf776416f0237ddcc73af774fbe567c57929b359583f70fba128d64ce",
+  "reused_six_sha256": "0abd4b25c977fab730f9d55950cded1f339b51f1908226352ddc418d60617f3e",
+  "cohorts": {
+    "fresh84": {
+      "exposed": 84,
+      "failed_pairs": [],
+      "flips": {
+        "capped_ibs": {
+          "gain": [
+            17,
+            23,
+            24,
+            27,
+            60,
+            61,
+            70,
+            76
+          ],
+          "loss": [
+            41,
+            50,
+            78
+          ]
+        },
+        "stock": {
+          "gain": [
+            24,
+            86
+          ],
+          "loss": [
+            50,
+            78
+          ]
+        }
+      },
+      "totals": {
+        "capped_ibs": {
+          "F": 1966,
+          "N": 29399,
+          "Q": 200310,
+          "correct": 73,
+          "failures": [],
+          "macro_TPF": 16.248336286983893,
+          "n": 84,
+          "pooled_TE": 0.14676751035894364
+        },
+        "stock": {
+          "F": 2495,
+          "N": 30259,
+          "Q": 260675,
+          "correct": 78,
+          "failures": [],
+          "macro_TPF": 12.636258590998047,
+          "n": 84,
+          "pooled_TE": 0.11607940922604776
+        },
+        "treatment": {
+          "F": 2608,
+          "N": 31589,
+          "Q": 273737,
+          "correct": 78,
+          "failures": [],
+          "macro_TPF": 12.834457859826237,
+          "n": 84,
+          "pooled_TE": 0.11539908744524854
+        }
+      }
+    },
+    "frozen90": {
+      "exposed": 90,
+      "failed_pairs": [],
+      "flips": {
+        "capped_ibs": {
+          "gain": [
+            17,
+            23,
+            24,
+            27,
+            60,
+            61,
+            70,
+            76
+          ],
+          "loss": [
+            25,
+            41,
+            50,
+            78
+          ]
+        },
+        "stock": {
+          "gain": [
+            24,
+            86
+          ],
+          "loss": [
+            50,
+            78
+          ]
+        }
+      },
+      "totals": {
+        "capped_ibs": {
+          "F": 2055,
+          "N": 30814,
+          "Q": 209763,
+          "correct": 79,
+          "failures": [],
+          "macro_TPF": 16.408232486993242,
+          "n": 90,
+          "pooled_TE": 0.14689911948246354
+        },
+        "stock": {
+          "F": 2631,
+          "N": 31638,
+          "Q": 272942,
+          "correct": 83,
+          "failures": [],
+          "macro_TPF": 12.53464010774781,
+          "n": 90,
+          "pooled_TE": 0.11591473646415722
+        },
+        "treatment": {
+          "F": 2716,
+          "N": 32955,
+          "Q": 284766,
+          "correct": 83,
+          "failures": [],
+          "macro_TPF": 12.867940654173152,
+          "n": 90,
+          "pooled_TE": 0.1157265965740292
+        }
+      }
+    },
+    "new60": {
+      "exposed": 60,
+      "failed_pairs": [],
+      "flips": {
+        "capped_ibs": {
+          "gain": [
+            60,
+            61,
+            70,
+            76
+          ],
+          "loss": [
+            41,
+            50,
+            78
+          ]
+        },
+        "stock": {
+          "gain": [
+            86
+          ],
+          "loss": [
+            50,
+            78
+          ]
+        }
+      },
+      "totals": {
+        "capped_ibs": {
+          "F": 1341,
+          "N": 20406,
+          "Q": 137136,
+          "correct": 54,
+          "failures": [],
+          "macro_TPF": 16.37718828469601,
+          "n": 60,
+          "pooled_TE": 0.14880119005950299
+        },
+        "stock": {
+          "F": 1787,
+          "N": 21339,
+          "Q": 183588,
+          "correct": 56,
+          "failures": [],
+          "macro_TPF": 12.51127370873884,
+          "n": 60,
+          "pooled_TE": 0.11623308712987777
+        },
+        "treatment": {
+          "F": 1865,
+          "N": 22533,
+          "Q": 195050,
+          "correct": 55,
+          "failures": [],
+          "macro_TPF": 12.83110960810468,
+          "n": 60,
+          "pooled_TE": 0.11552422455780569
+        }
+      }
+    },
+    "original30": {
+      "exposed": 30,
+      "failed_pairs": [],
+      "flips": {
+        "capped_ibs": {
+          "gain": [
+            17,
+            23,
+            24,
+            27
+          ],
+          "loss": [
+            25
+          ]
+        },
+        "stock": {
+          "gain": [
+            24
+          ],
+          "loss": []
+        }
+      },
+      "totals": {
+        "capped_ibs": {
+          "F": 714,
+          "N": 10408,
+          "Q": 72627,
+          "correct": 25,
+          "failures": [],
+          "macro_TPF": 16.470320891587697,
+          "n": 30,
+          "pooled_TE": 0.14330758533327825
+        },
+        "stock": {
+          "F": 844,
+          "N": 10299,
+          "Q": 89354,
+          "correct": 27,
+          "failures": [],
+          "macro_TPF": 12.581372905765754,
+          "n": 30,
+          "pooled_TE": 0.11526064865590796
+        },
+        "treatment": {
+          "F": 851,
+          "N": 10422,
+          "Q": 89716,
+          "correct": 28,
+          "failures": [],
+          "macro_TPF": 12.9416027463101,
+          "n": 30,
+          "pooled_TE": 0.11616657006554015
+        }
+      }
+    },
+    "reuse6": {
+      "exposed": 6,
+      "failed_pairs": [],
+      "flips": {
+        "capped_ibs": {
+          "gain": [],
+          "loss": [
+            25
+          ]
+        },
+        "stock": {
+          "gain": [],
+          "loss": []
+        }
+      },
+      "totals": {
+        "capped_ibs": {
+          "F": 89,
+          "N": 1415,
+          "Q": 9453,
+          "correct": 6,
+          "failures": [],
+          "macro_TPF": 18.646779287124115,
+          "n": 6,
+          "pooled_TE": 0.14968792975774886
+        },
+        "stock": {
+          "F": 136,
+          "N": 1379,
+          "Q": 12267,
+          "correct": 5,
+          "failures": [],
+          "macro_TPF": 11.1119813422445,
+          "n": 6,
+          "pooled_TE": 0.11241542349392679
+        },
+        "treatment": {
+          "F": 108,
+          "N": 1366,
+          "Q": 11029,
+          "correct": 5,
+          "failures": [],
+          "macro_TPF": 13.336699775029947,
+          "n": 6,
+          "pooled_TE": 0.12385529059751564
+        }
+      }
+    }
+  },
+  "shards": [
+    {
+      "rank": 0,
+      "audited": 42,
+      "sha256": "cb2576ca444e1b4dc371050469280be489644e5967b1fa82cd832b39b3e2cc7e"
+    },
+    {
+      "rank": 1,
+      "audited": 42,
+      "sha256": "e0ad0e5c7019f9ee5dbcaa4e464e4d5486feec41d9e69268fc15cba8e751c588"
+    }
+  ]
+}
