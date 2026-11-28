@@ -13,8 +13,16 @@ B, Q = 256, 512
 WAVE_SHA = "d4179d8566fba62cf8f2a0b9891a497f05e8327f1145afc5a75da30f29e293e6"
 
 
-@lru_cache(maxsize=1)
-def suspended():
+def accepted_eos_in_head(head, eos):
+    accepted = head.previous
+    if (head.done or head.age <= 0 or accepted is None or accepted.shape != (B,)
+            or head.arg.shape != (1, B) or not torch.equal(accepted, head.sampler.accepted_token_mask[0])):
+        raise ValueError("Optional open requires the current head draft and its measured acceptance")
+    return bool((accepted & torch.isin(head.arg[0], eos)).any())
+
+
+@lru_cache(maxsize=2)
+def suspended(veto_eos_open=False):
     src = Path(wave.__file__)
     text = src.read_bytes()
     if sha256(text).hexdigest() != WAVE_SHA:
@@ -32,8 +40,15 @@ def suspended():
     pause_before(outer.body, "projected=active[:width]",
                  "('decoder', width*b, active[0].ordinal)")
     pause_before(commit.body, "encode(False)", "('encoder', b, s.ordinal)")
+    if veto_eos_open:
+        # Do not intercept mandatory sequential spawn or change a resident successor.
+        gate = ast.dump(ast.parse("if not active or (may_open and not external):\n    spawn()").body[0])
+        i, = [i for i, n in enumerate(outer.body) if ast.dump(n) == gate]
+        outer.body.insert(i, ast.parse(
+            "if may_open and policy == 'active_w2' and not external and _eos_in_head(active[0], eos):\n"
+            "    may_open = False").body[0])
     loop.name = "_wave_between_forwards"
-    ns = dict(vars(wave))
+    ns = dict(vars(wave), _eos_in_head=accepted_eos_in_head)
     exec(compile(ast.fix_missing_locations(ast.Module(body=[loop], type_ignores=[])), str(src), "exec"), ns)
     return ns[loop.name]
 
@@ -41,7 +56,7 @@ def suspended():
 class FlowW2Request:
     """Fixed Q512 offer; one real D or E per step, prefill at construction."""
 
-    def __init__(self, model, data, plan, *, seed):
+    def __init__(self, model, data, plan, *, seed, veto_eos_open=False):
         if (plan["block_size"], plan["cap"], plan["flowblock_spawn_threshold"]) != (B, 2048, .8):
             raise ValueError("Wrong frozen W2 plan")
         self._owner = current_thread()
@@ -50,7 +65,9 @@ class FlowW2Request:
             raise ValueError("Use an explicitly indexed CUDA device")
         self._cpu_rng = torch.Generator(device="cpu").manual_seed(seed).get_state()
         self._cuda_rng = torch.Generator(device=self.device).manual_seed(seed).get_state()
-        self._body = suspended()(model, data, "active_w2", plan)
+        if type(veto_eos_open) is not bool:
+            raise ValueError("Expected a boolean optional-open policy")
+        self._body = suspended(veto_eos_open)(model, data, "active_w2", plan)
         self._final = None
         self._steps = 0
         self._next = self._advance()

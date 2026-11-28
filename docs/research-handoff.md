@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**2026-11-29：[Gemma Q512 暂缓无用后块，冻结 90 题](../experiments/t2t/serving_slots/controls/fixed-step-endpoints/README.md#gemma-q512-defer-opening-on-an-accepted-head-eos)。** 当前头块草稿已经接纳 EOS 时，暂缓这一次可选开块。同卡 85/90 持平、TPF 26.250→26.339、TE 8.74%→9.39%，实算 decoder Q 少 6.98%，但 forward 多了 3 次、4 题输出 ID 改变。按质量与成本归档，不满足逐 token 等价，也不能当作十档统一定版。
+
 **2026-11-29：[Gemma Q512 双块逐步接口冻结 90 题](../experiments/t2t/serving_slots/controls/fixed-step-endpoints/README.md)。** 对照是紧凑 `active_w2`；与逐步接口同卡输出、注意力掩码与实算账全等，85/90、TPF 26.250、TE 8.74%。提前算的 99 个后块中 43 个最终交付，56 个作废；不能把作废的后块投影算成可省去整个 forward。
 
 **2026-11-29：[DiffusionGemma 固定 Q64 前沿窗口，冻结 90 题](../experiments/t2t/serving_slots/controls/frontier-window/README.md#diffusiongemma-fixed-q64-90-paired-requests)。** 对同卡父版，82→85 题，TPF 6.468→7.192，TE 11.11%→12.10%；历史同档 capped IBS 为 81/90、11.050、17.65%。新增60题净质量持平。2,055 次纯写回中，没有一次只写未接纳的噪声行。保留选位发现，不作为十档统一算法定版，不启动混合预算或曲线拟合。

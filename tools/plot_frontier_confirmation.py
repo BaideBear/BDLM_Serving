@@ -4,13 +4,16 @@ import json
 from pathlib import Path
 
 
-def plot(s, title, target):
+def plot(s, title, target, *, eos_open=False):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     fig, axs = plt.subplots(1, 3, figsize=(12.5, 3.9), layout="constrained")
     arms = [("stock", "Cold-first", "#556473", "-"), ("window", "Frontier window", "#087f69", "-"),
             ("ibs", "Capped IBS (historical)", "#aa512e", "--")]
+    if eos_open:
+        arms = [("stock", "Compact W2 Q512", "#556473", "--"), ("veto", "EOS open guard Q512", "#087f69", "-"),
+                ("native", "Native Q256 (different budget)", "#aa512e", "--")]
     for ax, (k, heading) in zip(axs, [("correct", "Correct answers (%)"), ("macro_TPF", "Tokens per forward"),
                                        ("pooled_TE", "Token efficiency (%)")]):
         for j, (arm, label, color, line) in enumerate(arms):
@@ -41,5 +44,6 @@ if __name__ == "__main__":
     ap.add_argument("summary", type=Path)
     ap.add_argument("output", type=Path)
     ap.add_argument("--title", required=True)
+    ap.add_argument("--eos-open", action="store_true")
     args = ap.parse_args()
-    plot(json.loads(args.summary.read_bytes()), args.title, args.output)
+    plot(json.loads(args.summary.read_bytes()), args.title, args.output, eos_open=args.eos_open)

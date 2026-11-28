@@ -24,3 +24,22 @@ One pair per frozen case; both arms of a pair ran on the same physical GPU. Thes
 
 [Compact evidence and per-case metrics](frozen90.json) · [Reducer](../../../../../../tools/fixed_step_endpoints.py) · [Figure script](../../../../../../tools/plot_fixed_step_endpoints.py). Run the reducer where the cluster receipts, frozen dataset and official tokenizer are installed; it rescored delivered LLaDA IDs without loading model weights. The figure needs only the compact JSON.
 For the two-block addition, use the same reducer with `--w2-only --root <cluster-results>`. To include the third row in the figure, pass `--w2 gemma-q512.json` to the plotting script in addition to the original input and output paths.
+
+## Gemma Q512: defer opening on an accepted head EOS
+
+At an optional successor opening, defer it for this tick if an EOS is present **and accepted** in the current head draft. Recheck on the next opportunity. This neither terminates the request early nor revokes a resident block. The comparison is against compact W2 at the same Q512 offer; native Q256 is a reference at a **different** budget. Each table cell gives correct / macro TPF / pooled TE.
+
+| Cohort | Compact W2 Q512 | With EOS open guard Q512 | Native Q256 |
+|---|---:|---:|---:|
+| Frozen 90 | 85 / 26.250 / 8.74% | 85 / 26.339 / 9.39% | 85 / 25.510 / 9.31% |
+| Original 30 | 28 / 24.816 / 8.18% | 28 / 24.581 / 8.68% | 28 / 24.284 / 8.87% |
+| Added 60 | 57 / 26.967 / 9.01% | 57 / 27.217 / 9.75% | 57 / 26.123 / 9.52% |
+| 84 not used in the six-case screen | 79 / 26.242 / 8.83% | 79 / 26.336 / 9.47% | 79 / 25.401 / 9.31% |
+
+![Quality, TPF and efficiency by cohort](gemma-q512-open-cost.png)
+
+Decoder Q fell from 363,008 to 337,664 (6.98%). Both arms delivered 43 successors, but discarded successors fell from 56 to zero. The head still ran: total forwards **increased** from 1,345 to 1,348. N changed from 31,714 to 31,716. The small *macro* TPF gain does not imply fewer total forwards or lower wall time.
+
+The original exact-output gate **failed**: correctness agreed on every case, but delivered IDs changed on frozen indices 1, 8, 35 and 46 (zero-based). The six-case screen and 84 follow-up are disjoint; the latter are not independent of all prior research on this panel. These results describe the instrumented H0 GPU experiment. The opt-in step wrapper expresses the same admission rule; the 90 cases do not certify that wrapper or a cross-budget algorithm.
+
+[Compact per-case counts and receipt hashes](gemma-q512-open-cost.json) · [Receipt verifier](../../../../../../tools/gemma_w2_open_cost.py) · [Plotter](../../../../../../tools/plot_frontier_confirmation.py) (`--eos-open`).
