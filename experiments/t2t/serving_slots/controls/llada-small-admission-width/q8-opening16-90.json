@@ -1,0 +1,1806 @@
+{
+  "cases": {
+    "30": {
+      "task_id": "gsm8k/291",
+      "seed": 17030,
+      "N": 326,
+      "F": 151,
+      "Q": 1086,
+      "correct": true,
+      "peak": 16,
+      "over": 80,
+      "prompt": "4d4e2f936cdcaeea1cb1c598554ebcf6a133fddbaff1352af278445128bcf397",
+      "raw_sha": "92c83fd8ea5a86e99b607a6b3afa2787427eac922947c14f5cd824a06cad67b9",
+      "first_fork_with_full": 7,
+      "roles": {
+        "writeback": 338,
+        "other_mask": 507,
+        "other_decoded": 81,
+        "new_rows": 160,
+        "clean_edits": 0
+      }
+    },
+    "31": {
+      "task_id": "gsm8k/472",
+      "seed": 17031,
+      "N": 256,
+      "F": 120,
+      "Q": 852,
+      "correct": true,
+      "peak": 16,
+      "over": 64,
+      "prompt": "54e0a7274ff843cf28b1aad5b2d13a28d75dc88f3aba6acb546356aa55e25ae9",
+      "raw_sha": "5b5c21cc17fc2083510727066f57b2b08acacaaad80113b1c1166d942a591c15",
+      "first_fork_with_full": 3,
+      "roles": {
+        "writeback": 261,
+        "other_mask": 377,
+        "other_decoded": 86,
+        "new_rows": 128,
+        "clean_edits": 0
+      }
+    },
+    "32": {
+      "task_id": "gsm8k/484",
+      "seed": 17032,
+      "N": 208,
+      "F": 92,
+      "Q": 715,
+      "correct": true,
+      "peak": 16,
+      "over": 56,
+      "prompt": "13c4b220c7ca9a67ae729cbeef52a1b834c2f306ab4d82bbf46cb39578c9dbfc",
+      "raw_sha": "a0d300fd3d51c3c5d53870c28145b8582bce201049950294d4eb77aab64e38af",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 232,
+        "other_mask": 309,
+        "other_decoded": 62,
+        "new_rows": 112,
+        "clean_edits": 0
+      }
+    },
+    "33": {
+      "task_id": "gsm8k/498",
+      "seed": 17033,
+      "N": 246,
+      "F": 116,
+      "Q": 787,
+      "correct": true,
+      "peak": 16,
+      "over": 64,
+      "prompt": "4e62b61e8f13140f4e9052ecaec24de01fea2539ca7e8fbb5b39e9f3aeab5b01",
+      "raw_sha": "572ee68dc5b6a3be8c329319d4eaa9ce1dd11ee43ebe5b01033c801fdb5d99a0",
+      "first_fork_with_full": 10,
+      "roles": {
+        "writeback": 276,
+        "other_mask": 324,
+        "other_decoded": 59,
+        "new_rows": 128,
+        "clean_edits": 2
+      }
+    },
+    "34": {
+      "task_id": "gsm8k/577",
+      "seed": 17034,
+      "N": 413,
+      "F": 321,
+      "Q": 2279,
+      "correct": false,
+      "peak": 16,
+      "over": 104,
+      "prompt": "a71a60f9ceb869320cc1e512d563a1fa5192888b8d214f2ead0e16e76d6cd99e",
+      "raw_sha": "82036715dc7a449641fe4165df87f8d2d2471509cfd81fcf7567a7bd7a3be346",
+      "first_fork_with_full": 8,
+      "roles": {
+        "writeback": 430,
+        "other_mask": 1193,
+        "other_decoded": 448,
+        "new_rows": 208,
+        "clean_edits": 4
+      }
+    },
+    "35": {
+      "task_id": "gsm8k/593",
+      "seed": 17035,
+      "N": 370,
+      "F": 192,
+      "Q": 1354,
+      "correct": true,
+      "peak": 16,
+      "over": 96,
+      "prompt": "a6112132afdc633d6a0ebdac568f0c2376c6c82897e5a8029dfa9266b49b1242",
+      "raw_sha": "35074ae3a76c92f3a94b508770add5ac13609eb840504bf70ea26f1dd8e87837",
+      "first_fork_with_full": 6,
+      "roles": {
+        "writeback": 398,
+        "other_mask": 629,
+        "other_decoded": 135,
+        "new_rows": 192,
+        "clean_edits": 0
+      }
+    },
+    "36": {
+      "task_id": "gsm8k/663",
+      "seed": 17036,
+      "N": 193,
+      "F": 107,
+      "Q": 749,
+      "correct": true,
+      "peak": 16,
+      "over": 48,
+      "prompt": "94c92734bfdd7ac51464f56977c2bdd86c75f8a644d8806a873449640b201953",
+      "raw_sha": "2159e6e27b42af04604e04779ec394ddf43272172e7371e30232b4440abc4359",
+      "first_fork_with_full": 14,
+      "roles": {
+        "writeback": 215,
+        "other_mask": 352,
+        "other_decoded": 86,
+        "new_rows": 96,
+        "clean_edits": 1
+      }
+    },
+    "37": {
+      "task_id": "gsm8k/666",
+      "seed": 17037,
+      "N": 374,
+      "F": 166,
+      "Q": 1156,
+      "correct": true,
+      "peak": 16,
+      "over": 96,
+      "prompt": "080fc3dcfee566ac3a55ec9550b37d7a482cbe16eb4a5565e6cb9c98322ef095",
+      "raw_sha": "db2aeff016b4109ce6afd73aed39068ed05b57a7fbf9b85935b022a0e5a7e26f",
+      "first_fork_with_full": 5,
+      "roles": {
+        "writeback": 394,
+        "other_mask": 473,
+        "other_decoded": 97,
+        "new_rows": 192,
+        "clean_edits": 0
+      }
+    },
+    "38": {
+      "task_id": "gsm8k/730",
+      "seed": 17038,
+      "N": 151,
+      "F": 74,
+      "Q": 547,
+      "correct": true,
+      "peak": 16,
+      "over": 40,
+      "prompt": "0115dd038541995502fa00e34d6409c530840f225dcba9e8beaa07c8e432ef51",
+      "raw_sha": "e611f385eb6106e99265f7440fba60ff14891ae3000d0898c748b0935db3e958",
+      "first_fork_with_full": 15,
+      "roles": {
+        "writeback": 183,
+        "other_mask": 240,
+        "other_decoded": 44,
+        "new_rows": 80,
+        "clean_edits": 0
+      }
+    },
+    "39": {
+      "task_id": "gsm8k/776",
+      "seed": 17039,
+      "N": 136,
+      "F": 59,
+      "Q": 444,
+      "correct": true,
+      "peak": 16,
+      "over": 40,
+      "prompt": "cdf59a963babb182b7e3e7f2f3049e4e67971b7e270754bd964f0a3adda52e00",
+      "raw_sha": "cb119728c402e153b7bb012e1d685e819a11a7689ad054eb2daf3ece559c9e04",
+      "first_fork_with_full": 3,
+      "roles": {
+        "writeback": 166,
+        "other_mask": 181,
+        "other_decoded": 17,
+        "new_rows": 80,
+        "clean_edits": 0
+      }
+    },
+    "40": {
+      "task_id": "gsm8k/896",
+      "seed": 17040,
+      "N": 243,
+      "F": 137,
+      "Q": 976,
+      "correct": true,
+      "peak": 16,
+      "over": 64,
+      "prompt": "eeb50ca1056e7d725816c0c8979c7c9f2469be39498b1959114351022dae04bb",
+      "raw_sha": "2ee6f8bfc713d789d19c8f46a6497fc8f46311162b94954aab22b81b15fce5d6",
+      "first_fork_with_full": 13,
+      "roles": {
+        "writeback": 276,
+        "other_mask": 457,
+        "other_decoded": 115,
+        "new_rows": 128,
+        "clean_edits": 0
+      }
+    },
+    "41": {
+      "task_id": "gsm8k/951",
+      "seed": 17041,
+      "N": 343,
+      "F": 196,
+      "Q": 1390,
+      "correct": false,
+      "peak": 16,
+      "over": 88,
+      "prompt": "d520c3fb278a1889122bd9926329ebefd1adb939db8bf442cb455ac5524b91d1",
+      "raw_sha": "56c96cc3b5f296418a96366d608a2cf4d6ae19e4985d5fc0a50814fedd39124b",
+      "first_fork_with_full": 5,
+      "roles": {
+        "writeback": 362,
+        "other_mask": 715,
+        "other_decoded": 137,
+        "new_rows": 176,
+        "clean_edits": 0
+      }
+    },
+    "42": {
+      "task_id": "gsm8k/1021",
+      "seed": 17042,
+      "N": 492,
+      "F": 256,
+      "Q": 1839,
+      "correct": true,
+      "peak": 16,
+      "over": 128,
+      "prompt": "56ce51c1320af43c02b41440dd76ca49e82747fcb231f9b011a913888002f6ac",
+      "raw_sha": "6cbcb9ccf6b2b049b8fd0805977aca20b1b2b572f5fd40f924c79f1031cfacfb",
+      "first_fork_with_full": 3,
+      "roles": {
+        "writeback": 521,
+        "other_mask": 829,
+        "other_decoded": 233,
+        "new_rows": 256,
+        "clean_edits": 2
+      }
+    },
+    "43": {
+      "task_id": "gsm8k/1025",
+      "seed": 17043,
+      "N": 968,
+      "F": 647,
+      "Q": 4595,
+      "correct": false,
+      "peak": 16,
+      "over": 240,
+      "prompt": "1e760a635f7b2cf093f96eb9641074adbfda63ff0e6d212ea582e969f3f06ad3",
+      "raw_sha": "363f4604555d5ff0230d3234729e24c8e5ae5f9b8edad493004396edc55e891d",
+      "first_fork_with_full": 11,
+      "roles": {
+        "writeback": 985,
+        "other_mask": 2567,
+        "other_decoded": 563,
+        "new_rows": 480,
+        "clean_edits": 0
+      }
+    },
+    "44": {
+      "task_id": "gsm8k/1041",
+      "seed": 17044,
+      "N": 211,
+      "F": 95,
+      "Q": 702,
+      "correct": true,
+      "peak": 16,
+      "over": 56,
+      "prompt": "18a3a18bdd835145bb22d74389a4ea33f3a140ce943120f8ceb0d87c8d7cd9ee",
+      "raw_sha": "5716b651b5ab3424332b31e49e6fec1dadb288293ba373a8a25468e245b527ff",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 235,
+        "other_mask": 316,
+        "other_decoded": 39,
+        "new_rows": 112,
+        "clean_edits": 0
+      }
+    },
+    "45": {
+      "task_id": "gsm8k/1085",
+      "seed": 17045,
+      "N": 190,
+      "F": 86,
+      "Q": 625,
+      "correct": true,
+      "peak": 16,
+      "over": 48,
+      "prompt": "8a43ac5d13580ad83d966c6ef63fb6dc1b9c4e64c8788a24dec7d9eaddf304ce",
+      "raw_sha": "dba250377c40c70f116fa205715a0d26736d9afc371584310541c5e3a64a152d",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 200,
+        "other_mask": 280,
+        "other_decoded": 49,
+        "new_rows": 96,
+        "clean_edits": 0
+      }
+    },
+    "46": {
+      "task_id": "gsm8k/1093",
+      "seed": 17046,
+      "N": 331,
+      "F": 167,
+      "Q": 1200,
+      "correct": true,
+      "peak": 16,
+      "over": 88,
+      "prompt": "d5f86249229517747a2b9d119aea483b48efb0f23c5f594eadfa706a56d8e5b6",
+      "raw_sha": "e87f4915644cf264b7a476eb2312d725b91a542026b0bab768aaef4a45587f96",
+      "first_fork_with_full": 5,
+      "roles": {
+        "writeback": 358,
+        "other_mask": 560,
+        "other_decoded": 106,
+        "new_rows": 176,
+        "clean_edits": 1
+      }
+    },
+    "47": {
+      "task_id": "gsm8k/1198",
+      "seed": 17047,
+      "N": 397,
+      "F": 194,
+      "Q": 1391,
+      "correct": true,
+      "peak": 16,
+      "over": 96,
+      "prompt": "96fa71d90930d0c196a797530c3dafa3488bb2f90e7a3c2b1a5f812524b7453f",
+      "raw_sha": "db24b1f614cd4dae9ecd4e416f3ace1aa11f127abc1832a4d375a59bebbf28b2",
+      "first_fork_with_full": 8,
+      "roles": {
+        "writeback": 403,
+        "other_mask": 684,
+        "other_decoded": 112,
+        "new_rows": 192,
+        "clean_edits": 0
+      }
+    },
+    "48": {
+      "task_id": "gsm8k/1228",
+      "seed": 17048,
+      "N": 304,
+      "F": 130,
+      "Q": 944,
+      "correct": true,
+      "peak": 16,
+      "over": 72,
+      "prompt": "8cde2b0eb8a3ee732be411479a4490f83059b3770bc99dc488643a8f9ff5fe4c",
+      "raw_sha": "e388c3f5621bcad7356dbbccd7754596e51f1fa3ed75063fc8bdda6e982cc213",
+      "first_fork_with_full": 14,
+      "roles": {
+        "writeback": 320,
+        "other_mask": 408,
+        "other_decoded": 72,
+        "new_rows": 144,
+        "clean_edits": 0
+      }
+    },
+    "49": {
+      "task_id": "gsm8k/1276",
+      "seed": 17049,
+      "N": 176,
+      "F": 86,
+      "Q": 603,
+      "correct": true,
+      "peak": 16,
+      "over": 48,
+      "prompt": "9d55e78d10a168682a699583238e49be3cff862b2410b352d38b9e9155287c62",
+      "raw_sha": "bf84d1255f373895bdbb137d9c5830d4708737912d82e724dc82b2ecec4366cb",
+      "first_fork_with_full": 9,
+      "roles": {
+        "writeback": 202,
+        "other_mask": 249,
+        "other_decoded": 56,
+        "new_rows": 96,
+        "clean_edits": 0
+      }
+    },
+    "50": {
+      "task_id": "test/intermediate_algebra/1247.json",
+      "seed": 17050,
+      "N": 1040,
+      "F": 452,
+      "Q": 3352,
+      "correct": true,
+      "peak": 16,
+      "over": 264,
+      "prompt": "3e24094ad313305dab3065b57f1255bf2c072908c9bc0953ea41e46739d1fd9d",
+      "raw_sha": "b5752a39b64570d8ae65ae4a592c99db4205cc82c6ceeb10b1952272f5c2cc9f",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 1058,
+        "other_mask": 1425,
+        "other_decoded": 341,
+        "new_rows": 528,
+        "clean_edits": 0
+      }
+    },
+    "51": {
+      "task_id": "test/intermediate_algebra/362.json",
+      "seed": 17051,
+      "N": 2048,
+      "F": 959,
+      "Q": 6961,
+      "correct": false,
+      "peak": 16,
+      "over": 508,
+      "prompt": "e06aba6221a70294f42b69144ec5160477df770a028bbb2d0767a9a406e20dfd",
+      "raw_sha": "737cb40bacd48efb608762ce4333d350913b418053203fc0f1681a2830858b83",
+      "first_fork_with_full": 8,
+      "roles": {
+        "writeback": 2057,
+        "other_mask": 3218,
+        "other_decoded": 666,
+        "new_rows": 1020,
+        "clean_edits": 4
+      }
+    },
+    "52": {
+      "task_id": "test/algebra/2593.json",
+      "seed": 17052,
+      "N": 261,
+      "F": 87,
+      "Q": 672,
+      "correct": true,
+      "peak": 16,
+      "over": 64,
+      "prompt": "4761279274546c5fb425b1a443cc9ab34d0e23ae419288814ec947d8ebfe59c8",
+      "raw_sha": "2644d334883abe37788a8aa58426d336f616f3cd44a440c14b0e3c7f3889fc04",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 263,
+        "other_mask": 256,
+        "other_decoded": 25,
+        "new_rows": 128,
+        "clean_edits": 0
+      }
+    },
+    "53": {
+      "task_id": "test/algebra/2251.json",
+      "seed": 17053,
+      "N": 211,
+      "F": 72,
+      "Q": 579,
+      "correct": true,
+      "peak": 16,
+      "over": 56,
+      "prompt": "94a6de9555c9f9fc0483086bde4e70e9d2e162c359fa8465385e3456c410616d",
+      "raw_sha": "853754e833cabafe83ab8ef4c814d3b62c27df99eab97a1385dcc753235b2fb2",
+      "first_fork_with_full": 6,
+      "roles": {
+        "writeback": 243,
+        "other_mask": 199,
+        "other_decoded": 25,
+        "new_rows": 112,
+        "clean_edits": 1
+      }
+    },
+    "54": {
+      "task_id": "test/algebra/2232.json",
+      "seed": 17054,
+      "N": 271,
+      "F": 99,
+      "Q": 755,
+      "correct": true,
+      "peak": 16,
+      "over": 72,
+      "prompt": "2b4898bfa4b2f68450501e81aa575212d643591646ac60c4274c89f736c412ce",
+      "raw_sha": "d4ff3388eff440666a0e5923e454bdb1c070ed56a9a79af370ce842e7206e305",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 295,
+        "other_mask": 291,
+        "other_decoded": 25,
+        "new_rows": 144,
+        "clean_edits": 0
+      }
+    },
+    "55": {
+      "task_id": "test/number_theory/847.json",
+      "seed": 17055,
+      "N": 267,
+      "F": 139,
+      "Q": 999,
+      "correct": true,
+      "peak": 16,
+      "over": 64,
+      "prompt": "b41756209576381bd5085ef91dfea0b951c4520bfb3220827612ea538b66b410",
+      "raw_sha": "35a8d881713db53d832ab0aa01cda8b61e23c3cd4b46b3e207f4239b38f3af15",
+      "first_fork_with_full": 13,
+      "roles": {
+        "writeback": 283,
+        "other_mask": 446,
+        "other_decoded": 142,
+        "new_rows": 128,
+        "clean_edits": 3
+      }
+    },
+    "56": {
+      "task_id": "test/number_theory/156.json",
+      "seed": 17056,
+      "N": 707,
+      "F": 285,
+      "Q": 2064,
+      "correct": true,
+      "peak": 16,
+      "over": 176,
+      "prompt": "8fd7f6293ee7fe2ed8c8287c4ac8827f8240784463893d3b86a3523b4ae97758",
+      "raw_sha": "6733fc9c211e075ea1afe2e9a9528a4f6e8a4f2a433de9cc2e4dc991ac736548",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 708,
+        "other_mask": 888,
+        "other_decoded": 116,
+        "new_rows": 352,
+        "clean_edits": 0
+      }
+    },
+    "57": {
+      "task_id": "test/intermediate_algebra/1123.json",
+      "seed": 17057,
+      "N": 594,
+      "F": 238,
+      "Q": 1780,
+      "correct": true,
+      "peak": 16,
+      "over": 144,
+      "prompt": "06c58afad752839b2a0c3b3dc33e93b4da04c5bffdd577b081ff944f7667f2ec",
+      "raw_sha": "3f79986c13b34b52d9273bff16007f95ff3b45e1f8d72aa584d1c676d0bad6e7",
+      "first_fork_with_full": 13,
+      "roles": {
+        "writeback": 606,
+        "other_mask": 756,
+        "other_decoded": 130,
+        "new_rows": 288,
+        "clean_edits": 0
+      }
+    },
+    "58": {
+      "task_id": "test/algebra/1282.json",
+      "seed": 17058,
+      "N": 932,
+      "F": 451,
+      "Q": 3281,
+      "correct": true,
+      "peak": 16,
+      "over": 232,
+      "prompt": "4b4102fac379deecd70ad85404ff88a6eae200e1b6b7ff10331340f14e2b3657",
+      "raw_sha": "49db06ca5057f25632ab4eb2636aa345bb8f5dd780a917865e0c3460167bde4e",
+      "first_fork_with_full": 7,
+      "roles": {
+        "writeback": 941,
+        "other_mask": 1606,
+        "other_decoded": 270,
+        "new_rows": 464,
+        "clean_edits": 0
+      }
+    },
+    "59": {
+      "task_id": "test/precalculus/768.json",
+      "seed": 17059,
+      "N": 2048,
+      "F": 971,
+      "Q": 6764,
+      "correct": false,
+      "peak": 16,
+      "over": 512,
+      "prompt": "fc41caa4a6f78d30c5081f1b1f7daef35190e3a85d9db0b4c5553c60e5396a8f",
+      "raw_sha": "8a36276c55386fbdd8094390780b5aed8dc1f49960e9d3556cded1d25b52e283",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 2049,
+        "other_mask": 3205,
+        "other_decoded": 486,
+        "new_rows": 1024,
+        "clean_edits": 1
+      }
+    },
+    "0": {
+      "task_id": "gsm8k/167",
+      "seed": 17000,
+      "N": 315,
+      "F": 134,
+      "Q": 951,
+      "correct": true,
+      "peak": 16,
+      "over": 80,
+      "prompt": "8a1ff22dc65d0aa395f269536728e82b7b9a13b357a714f0b5ba87fe777cdcbb",
+      "raw_sha": "00ff402934f9333dcb969674b2beecf632c781b66f908209b1e30b2c1a223521",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 326,
+        "other_mask": 405,
+        "other_decoded": 60,
+        "new_rows": 160,
+        "clean_edits": 0
+      }
+    },
+    "1": {
+      "task_id": "gsm8k/251",
+      "seed": 17001,
+      "N": 83,
+      "F": 37,
+      "Q": 281,
+      "correct": true,
+      "peak": 16,
+      "over": 16,
+      "prompt": "389915e273844bc2e2d0b7ce752f8809566838118fd3735a45d0cfbc535617db",
+      "raw_sha": "20a57b965dc983bf7f8f0450acdafaef5fbe82b650021fa78b442708e1f018f8",
+      "first_fork_with_full": 15,
+      "roles": {
+        "writeback": 95,
+        "other_mask": 131,
+        "other_decoded": 23,
+        "new_rows": 32,
+        "clean_edits": 0
+      }
+    },
+    "2": {
+      "task_id": "gsm8k/442",
+      "seed": 17002,
+      "N": 242,
+      "F": 153,
+      "Q": 1061,
+      "correct": true,
+      "peak": 16,
+      "over": 56,
+      "prompt": "cf1bba4f57b6dfe77f1857b5caddd4fcbc2c9b81eac67346f83a5b2c31d1a0fe",
+      "raw_sha": "19420582c85674f5b82c95667ffebb1e70be76e84fef5538691507905378b19f",
+      "first_fork_with_full": 16,
+      "roles": {
+        "writeback": 250,
+        "other_mask": 559,
+        "other_decoded": 140,
+        "new_rows": 112,
+        "clean_edits": 0
+      }
+    },
+    "3": {
+      "task_id": "gsm8k/493",
+      "seed": 17003,
+      "N": 575,
+      "F": 375,
+      "Q": 2597,
+      "correct": false,
+      "peak": 16,
+      "over": 144,
+      "prompt": "c890e3bcb99359f9e1621df4e375d6fd3e6cae71c1eb414190909432dbce172b",
+      "raw_sha": "12fd0d4dd4513aaad90075e70cc0d2ce68a2bb4eb890644431662017a867460a",
+      "first_fork_with_full": 20,
+      "roles": {
+        "writeback": 606,
+        "other_mask": 1404,
+        "other_decoded": 299,
+        "new_rows": 288,
+        "clean_edits": 0
+      }
+    },
+    "4": {
+      "task_id": "gsm8k/514",
+      "seed": 17004,
+      "N": 246,
+      "F": 99,
+      "Q": 727,
+      "correct": true,
+      "peak": 16,
+      "over": 64,
+      "prompt": "4947f3f8d04bb1a0055296389a6bd8339a5ab937ca9dcf2a933a98054a866efe",
+      "raw_sha": "eea64da6549cf250f82022d63a21db754017a9e483a0ab427c6a80f9c2461575",
+      "first_fork_with_full": 3,
+      "roles": {
+        "writeback": 258,
+        "other_mask": 292,
+        "other_decoded": 49,
+        "new_rows": 128,
+        "clean_edits": 0
+      }
+    },
+    "5": {
+      "task_id": "gsm8k/664",
+      "seed": 17005,
+      "N": 203,
+      "F": 98,
+      "Q": 719,
+      "correct": true,
+      "peak": 16,
+      "over": 48,
+      "prompt": "debae85846d031cc7e6ae1d3ddfef75d0a82252ea633c61f2c785f00b1c8431d",
+      "raw_sha": "00a9954db267625eead0cdcfe384beeffed6b151e3b28a0da080abb40bb73924",
+      "first_fork_with_full": 6,
+      "roles": {
+        "writeback": 207,
+        "other_mask": 362,
+        "other_decoded": 54,
+        "new_rows": 96,
+        "clean_edits": 0
+      }
+    },
+    "6": {
+      "task_id": "gsm8k/1029",
+      "seed": 17006,
+      "N": 423,
+      "F": 255,
+      "Q": 1749,
+      "correct": true,
+      "peak": 16,
+      "over": 104,
+      "prompt": "3fcad66112a60572f5cdc1640bd98edf1b1ed470ce8ed5cfb8c086d2213b7a9c",
+      "raw_sha": "f96ee676a1a5ff8471a1fe6dc61cdb01bd0d28d09c9ad2e66d82fba371ae7467",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 426,
+        "other_mask": 891,
+        "other_decoded": 224,
+        "new_rows": 208,
+        "clean_edits": 2
+      }
+    },
+    "7": {
+      "task_id": "gsm8k/1057",
+      "seed": 17007,
+      "N": 214,
+      "F": 86,
+      "Q": 644,
+      "correct": true,
+      "peak": 16,
+      "over": 48,
+      "prompt": "eb98a06f491ba781ef7aeaa1caf2fb658f27d4674a2e67c9e12fbc333bd2563d",
+      "raw_sha": "7c4f50ed4de9899ff74b325367d31879d00deb7c6f706c2627d414cc9fafadf9",
+      "first_fork_with_full": 14,
+      "roles": {
+        "writeback": 220,
+        "other_mask": 286,
+        "other_decoded": 42,
+        "new_rows": 96,
+        "clean_edits": 0
+      }
+    },
+    "8": {
+      "task_id": "gsm8k/1112",
+      "seed": 17008,
+      "N": 594,
+      "F": 367,
+      "Q": 2586,
+      "correct": true,
+      "peak": 16,
+      "over": 144,
+      "prompt": "6fe5d7fdd42c95a8b3e855536ce67120e9a16fa89afe87dd2ac235c1ae65632e",
+      "raw_sha": "6a35d91ff02df6469f6f27a486952fcee8f2ade278e8dee3a98af30c926003db",
+      "first_fork_with_full": 22,
+      "roles": {
+        "writeback": 606,
+        "other_mask": 1416,
+        "other_decoded": 276,
+        "new_rows": 288,
+        "clean_edits": 1
+      }
+    },
+    "9": {
+      "task_id": "gsm8k/1162",
+      "seed": 17009,
+      "N": 120,
+      "F": 56,
+      "Q": 397,
+      "correct": true,
+      "peak": 16,
+      "over": 32,
+      "prompt": "1fca886c29ca78301ae28dbc062c433726db497d371a23d010b1bd5bbc2c4365",
+      "raw_sha": "422a4e281df170d42ae74feb9e7295c3a94f1e4cb6a82c818263862c2b486f09",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 136,
+        "other_mask": 164,
+        "other_decoded": 33,
+        "new_rows": 64,
+        "clean_edits": 0
+      }
+    },
+    "10": {
+      "task_id": "test/precalculus/807.json",
+      "seed": 17010,
+      "N": 296,
+      "F": 147,
+      "Q": 1043,
+      "correct": true,
+      "peak": 16,
+      "over": 72,
+      "prompt": "33be6fad93dc0446d5af00f23c950760662ecfea9c571feb8eb480507f305e32",
+      "raw_sha": "f9558d836c61fc8e7f18d3a4f731205031c3f32d80e5615c8e871b02e41b6b17",
+      "first_fork_with_full": 8,
+      "roles": {
+        "writeback": 308,
+        "other_mask": 482,
+        "other_decoded": 109,
+        "new_rows": 144,
+        "clean_edits": 0
+      }
+    },
+    "11": {
+      "task_id": "test/counting_and_probability/666.json",
+      "seed": 17011,
+      "N": 361,
+      "F": 163,
+      "Q": 1182,
+      "correct": true,
+      "peak": 16,
+      "over": 88,
+      "prompt": "8b1ce4c4774c06aef258e78514799e2643e23d72f83d4da2d7a56129ac1293a5",
+      "raw_sha": "517e6aa33ea61742b0e60fe80286850bb843ba4fafb94f8b229ed7965f41d9b0",
+      "first_fork_with_full": 11,
+      "roles": {
+        "writeback": 376,
+        "other_mask": 568,
+        "other_decoded": 62,
+        "new_rows": 176,
+        "clean_edits": 0
+      }
+    },
+    "12": {
+      "task_id": "test/algebra/24.json",
+      "seed": 17012,
+      "N": 171,
+      "F": 76,
+      "Q": 567,
+      "correct": true,
+      "peak": 16,
+      "over": 40,
+      "prompt": "0cc14085ed82eb589db8e18413ce2473a922a5732cf44ba1a0bcc5de569a3f50",
+      "raw_sha": "a65a6942e808f29cf6c37bacab0c30cdaebaebdf7a5a44ceaa1d9f9af8293695",
+      "first_fork_with_full": 15,
+      "roles": {
+        "writeback": 189,
+        "other_mask": 267,
+        "other_decoded": 31,
+        "new_rows": 80,
+        "clean_edits": 0
+      }
+    },
+    "13": {
+      "task_id": "test/geometry/456.json",
+      "seed": 17013,
+      "N": 317,
+      "F": 247,
+      "Q": 1702,
+      "correct": true,
+      "peak": 16,
+      "over": 80,
+      "prompt": "efdc8993e3da1d924164ba9779e673e0404efa21e898563f452cacf9a7cc07b5",
+      "raw_sha": "93e965a01c2fa407001da6da6394b0b3375dbe0b56af4303c5e316678ea0a09b",
+      "first_fork_with_full": 3,
+      "roles": {
+        "writeback": 329,
+        "other_mask": 828,
+        "other_decoded": 385,
+        "new_rows": 160,
+        "clean_edits": 4
+      }
+    },
+    "14": {
+      "task_id": "test/number_theory/631.json",
+      "seed": 17014,
+      "N": 2048,
+      "F": 1021,
+      "Q": 7325,
+      "correct": true,
+      "peak": 16,
+      "over": 512,
+      "prompt": "921abbe683077a350c1ec677e784d0f214fc17c14f6da169c0a5ab805d844054",
+      "raw_sha": "c78c2e6eea01d2a7c6f1821c93c787e6e78824df09dfd86d06ba97866adaad2d",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 2051,
+        "other_mask": 3640,
+        "other_decoded": 610,
+        "new_rows": 1024,
+        "clean_edits": 0
+      }
+    },
+    "15": {
+      "task_id": "test/precalculus/881.json",
+      "seed": 17015,
+      "N": 866,
+      "F": 326,
+      "Q": 2479,
+      "correct": true,
+      "peak": 16,
+      "over": 216,
+      "prompt": "c461d5a7feb19bd7cc67d464714d834cab659277f0a958f5b6d49e5b55244464",
+      "raw_sha": "c2ee4a473ee116ad3a1a791c1f7c22b6e4526c13a6c64bf8118854bdedeb0cd9",
+      "first_fork_with_full": 10,
+      "roles": {
+        "writeback": 895,
+        "other_mask": 963,
+        "other_decoded": 189,
+        "new_rows": 432,
+        "clean_edits": 0
+      }
+    },
+    "16": {
+      "task_id": "test/intermediate_algebra/955.json",
+      "seed": 17016,
+      "N": 2048,
+      "F": 1027,
+      "Q": 7275,
+      "correct": false,
+      "peak": 16,
+      "over": 512,
+      "prompt": "ce9448f6700c77abf0f2cf4b762a5b0ea1cf37d6f382cb4b62c3b8b48278221e",
+      "raw_sha": "6d92e5cf69548aa26868ba1f8177c6861c031f5846511091b04969ee62dcc9fb",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 2049,
+        "other_mask": 3566,
+        "other_decoded": 636,
+        "new_rows": 1024,
+        "clean_edits": 1
+      }
+    },
+    "17": {
+      "task_id": "test/intermediate_algebra/1797.json",
+      "seed": 17017,
+      "N": 2048,
+      "F": 1112,
+      "Q": 8028,
+      "correct": false,
+      "peak": 16,
+      "over": 512,
+      "prompt": "d326df32667b9d326830f6f2a8c90501858fa2cb13a63fbf41f6844497822608",
+      "raw_sha": "d213bbe75a454dbf7ea51d23036f742f6d3fb30bfcb1e835efacf1966d1964ca",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 2052,
+        "other_mask": 4061,
+        "other_decoded": 891,
+        "new_rows": 1024,
+        "clean_edits": 2
+      }
+    },
+    "18": {
+      "task_id": "test/algebra/2476.json",
+      "seed": 17018,
+      "N": 343,
+      "F": 201,
+      "Q": 1366,
+      "correct": true,
+      "peak": 16,
+      "over": 88,
+      "prompt": "ca441646cd829fa17f07b29a04d7b40cecfea2f69529ef59e836d8efd18dbdc5",
+      "raw_sha": "d6e40f891ef6069b4d358c4de4fe12ccf9b6f843c4ff68115376372e67b7639b",
+      "first_fork_with_full": 7,
+      "roles": {
+        "writeback": 360,
+        "other_mask": 678,
+        "other_decoded": 152,
+        "new_rows": 176,
+        "clean_edits": 0
+      }
+    },
+    "19": {
+      "task_id": "test/number_theory/1090.json",
+      "seed": 17019,
+      "N": 1222,
+      "F": 557,
+      "Q": 4023,
+      "correct": true,
+      "peak": 16,
+      "over": 304,
+      "prompt": "7dd9c4860e740c53c00a92ad9055fe44c117a1e6ac076b3ee506f20ef2dc2a81",
+      "raw_sha": "0a88cce1678f027188595fe2d93d39f69a6edf66908f351ad061f33a70ce0eb6",
+      "first_fork_with_full": 7,
+      "roles": {
+        "writeback": 1234,
+        "other_mask": 1908,
+        "other_decoded": 273,
+        "new_rows": 608,
+        "clean_edits": 0
+      }
+    },
+    "20": {
+      "task_id": "HumanEval/6",
+      "seed": 17020,
+      "N": 227,
+      "F": 72,
+      "Q": 536,
+      "correct": true,
+      "peak": 16,
+      "over": 64,
+      "prompt": "9e2d904afa5f6b5e4a115c2cd1e87e5f933f54ad8d267f6b4c2fa7c458785a82",
+      "raw_sha": "c036507435420467d8dadca9c61c9c9df21c8b06d74dce559a0dffcf2eac32f1",
+      "first_fork_with_full": 3,
+      "roles": {
+        "writeback": 259,
+        "other_mask": 148,
+        "other_decoded": 1,
+        "new_rows": 128,
+        "clean_edits": 0
+      }
+    },
+    "21": {
+      "task_id": "HumanEval/18",
+      "seed": 17021,
+      "N": 180,
+      "F": 53,
+      "Q": 444,
+      "correct": true,
+      "peak": 16,
+      "over": 48,
+      "prompt": "cd105bbd28ee7a23e14a90d4f68bd59df1e30e94076a461514815e171388f87a",
+      "raw_sha": "7fb1c451c08e9082cd4bb92e830e7810435383fd5624f3862730f654ddbf69ac",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 193,
+        "other_mask": 127,
+        "other_decoded": 28,
+        "new_rows": 96,
+        "clean_edits": 0
+      }
+    },
+    "22": {
+      "task_id": "HumanEval/19",
+      "seed": 17022,
+      "N": 292,
+      "F": 104,
+      "Q": 815,
+      "correct": true,
+      "peak": 16,
+      "over": 72,
+      "prompt": "6e35c96cb0122fb6cc971199781c0483bf4ddbdf8c335d666c66be17e377343d",
+      "raw_sha": "179d3b92107921c707438bbacd195a81aa86b37e124a0f4e6aa625f4e837cc56",
+      "first_fork_with_full": 9,
+      "roles": {
+        "writeback": 301,
+        "other_mask": 303,
+        "other_decoded": 67,
+        "new_rows": 144,
+        "clean_edits": 0
+      }
+    },
+    "23": {
+      "task_id": "HumanEval/64",
+      "seed": 17023,
+      "N": 227,
+      "F": 82,
+      "Q": 659,
+      "correct": true,
+      "peak": 16,
+      "over": 56,
+      "prompt": "8b4c26fbc8fdfbe5b94281127a207ed21fd8b8e5265501060100f4142cdbb8fb",
+      "raw_sha": "4cfffc74f99338284ff49f8623b0da0a9942b6b90f279408b2516a6848a99cf6",
+      "first_fork_with_full": 6,
+      "roles": {
+        "writeback": 246,
+        "other_mask": 270,
+        "other_decoded": 31,
+        "new_rows": 112,
+        "clean_edits": 0
+      }
+    },
+    "24": {
+      "task_id": "HumanEval/74",
+      "seed": 17024,
+      "N": 266,
+      "F": 70,
+      "Q": 578,
+      "correct": true,
+      "peak": 16,
+      "over": 64,
+      "prompt": "0ea34d0b37485fca2a198a72d57b6bc0d29035e487c4841d537e25ca62fbbc90",
+      "raw_sha": "b2af511758b4cf0ccf646ad1d88412bdab613db199bb2c8e1cedf18d62a156df",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 268,
+        "other_mask": 169,
+        "other_decoded": 13,
+        "new_rows": 128,
+        "clean_edits": 0
+      }
+    },
+    "25": {
+      "task_id": "HumanEval/90",
+      "seed": 17025,
+      "N": 209,
+      "F": 60,
+      "Q": 484,
+      "correct": true,
+      "peak": 16,
+      "over": 48,
+      "prompt": "bfe67b7365a918b6ee124762e42f40e41a86eed49ee9621057b6bf9da0c83b44",
+      "raw_sha": "2cddc6af06051a1b7565cee13c7fdf08d4bc5f0decf08db30c7ebcf994505b85",
+      "first_fork_with_full": 8,
+      "roles": {
+        "writeback": 220,
+        "other_mask": 153,
+        "other_decoded": 15,
+        "new_rows": 96,
+        "clean_edits": 0
+      }
+    },
+    "26": {
+      "task_id": "HumanEval/115",
+      "seed": 17026,
+      "N": 487,
+      "F": 173,
+      "Q": 1354,
+      "correct": false,
+      "peak": 16,
+      "over": 128,
+      "prompt": "f8f112c231dec0b88876fc2758a63413d199e124f55da4b135d1052f4a298c41",
+      "raw_sha": "94f746875597367dc82ef48aff9ded178b0dd27d088ff54a479482765848eec5",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 514,
+        "other_mask": 494,
+        "other_decoded": 90,
+        "new_rows": 256,
+        "clean_edits": 0
+      }
+    },
+    "27": {
+      "task_id": "HumanEval/138",
+      "seed": 17027,
+      "N": 308,
+      "F": 154,
+      "Q": 1139,
+      "correct": true,
+      "peak": 16,
+      "over": 80,
+      "prompt": "7abaa9f7900685669266de2ccd7929a6c8188a09f3bc73c8909bc68f58f15249",
+      "raw_sha": "571fbe37701b6fc094b0d338a53b3102e48b7ba4c079526ef1a412c927b17d5c",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 334,
+        "other_mask": 554,
+        "other_decoded": 91,
+        "new_rows": 160,
+        "clean_edits": 1
+      }
+    },
+    "28": {
+      "task_id": "HumanEval/150",
+      "seed": 17028,
+      "N": 177,
+      "F": 56,
+      "Q": 440,
+      "correct": true,
+      "peak": 16,
+      "over": 40,
+      "prompt": "439c01f99989b016dff8a83f33ef940b303338b943cb7ed6be7f47edfd8a29f9",
+      "raw_sha": "30bde2024c9cd22dec3c65aa5b6ac8c18552cd63e2b6f15a45421981b216b6c6",
+      "first_fork_with_full": 8,
+      "roles": {
+        "writeback": 191,
+        "other_mask": 143,
+        "other_decoded": 26,
+        "new_rows": 80,
+        "clean_edits": 1
+      }
+    },
+    "29": {
+      "task_id": "HumanEval/163",
+      "seed": 17029,
+      "N": 224,
+      "F": 89,
+      "Q": 689,
+      "correct": false,
+      "peak": 16,
+      "over": 56,
+      "prompt": "e1dd9b3ad42af6091af6b197776f8328073829a3d8a09316b3de263a40dfd445",
+      "raw_sha": "ca81c481e079a027b9275f7a7b9a56e550f952c2ae2ad5b8bc3132e423574caf",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 237,
+        "other_mask": 312,
+        "other_decoded": 28,
+        "new_rows": 112,
+        "clean_edits": 0
+      }
+    },
+    "60": {
+      "task_id": "test/number_theory/488.json",
+      "seed": 17060,
+      "N": 2048,
+      "F": 1091,
+      "Q": 7633,
+      "correct": false,
+      "peak": 16,
+      "over": 512,
+      "prompt": "991e030ba6779c1504d55c638bf8cda7f9f67121fc03ccd2c299e8c1f89576d1",
+      "raw_sha": "6b6f135f529278e804e5531171ba50dbb0473b966274d78244ea3bf41e15bc03",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 2054,
+        "other_mask": 3746,
+        "other_decoded": 809,
+        "new_rows": 1024,
+        "clean_edits": 3
+      }
+    },
+    "61": {
+      "task_id": "test/algebra/509.json",
+      "seed": 17061,
+      "N": 891,
+      "F": 324,
+      "Q": 2469,
+      "correct": true,
+      "peak": 16,
+      "over": 224,
+      "prompt": "db42c5b30771ddf57785f10f1ad9dba3d9ba81da39c3656f6844a9f75db8c632",
+      "raw_sha": "4c378a090511fa070bcf21b60bec7f5ec91bd811344237cace113b1ea5395920",
+      "first_fork_with_full": 10,
+      "roles": {
+        "writeback": 923,
+        "other_mask": 896,
+        "other_decoded": 202,
+        "new_rows": 448,
+        "clean_edits": 0
+      }
+    },
+    "62": {
+      "task_id": "test/counting_and_probability/1014.json",
+      "seed": 17062,
+      "N": 447,
+      "F": 259,
+      "Q": 1854,
+      "correct": true,
+      "peak": 16,
+      "over": 112,
+      "prompt": "462bc9bdfeb1121c67a587879ba8121514f2062c9446384f44aae116cde6b8ac",
+      "raw_sha": "f3a7c24f36da718abea2382372eecbbc794d9a2bbde45e31b132d47640dad916",
+      "first_fork_with_full": 7,
+      "roles": {
+        "writeback": 472,
+        "other_mask": 861,
+        "other_decoded": 297,
+        "new_rows": 224,
+        "clean_edits": 3
+      }
+    },
+    "63": {
+      "task_id": "test/prealgebra/1865.json",
+      "seed": 17063,
+      "N": 1432,
+      "F": 644,
+      "Q": 4763,
+      "correct": false,
+      "peak": 16,
+      "over": 360,
+      "prompt": "13b9617757a8fcc575a3fcbe1a5d44e662104220460cb38a3d2cc79230c28233",
+      "raw_sha": "fd8e6a2afa7e747792a79b2d90117014b883a7fbcef125ad6a293a5c60570e53",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 1446,
+        "other_mask": 2183,
+        "other_decoded": 414,
+        "new_rows": 720,
+        "clean_edits": 0
+      }
+    },
+    "64": {
+      "task_id": "test/algebra/518.json",
+      "seed": 17064,
+      "N": 597,
+      "F": 489,
+      "Q": 3330,
+      "correct": true,
+      "peak": 16,
+      "over": 152,
+      "prompt": "103b2e1869f2fd20fc6433c570e5b2e0665a541aae571fb0cc925cbff52e3cc4",
+      "raw_sha": "fbd91330fb155b3c90fb399243054bad5a1ddc898f925ac4c90aff705260ba8b",
+      "first_fork_with_full": 13,
+      "roles": {
+        "writeback": 632,
+        "other_mask": 1745,
+        "other_decoded": 649,
+        "new_rows": 304,
+        "clean_edits": 4
+      }
+    },
+    "65": {
+      "task_id": "test/counting_and_probability/761.json",
+      "seed": 17065,
+      "N": 296,
+      "F": 142,
+      "Q": 997,
+      "correct": true,
+      "peak": 16,
+      "over": 72,
+      "prompt": "a58a12fc6a2ecbbce0fe1eec99dc6f25380181c3939d12ef548283642d52d7f3",
+      "raw_sha": "951360f64eacf259a4d6a9c85ab16170f4f05be94dba365191a944d68c433cde",
+      "first_fork_with_full": 9,
+      "roles": {
+        "writeback": 316,
+        "other_mask": 479,
+        "other_decoded": 58,
+        "new_rows": 144,
+        "clean_edits": 0
+      }
+    },
+    "66": {
+      "task_id": "test/intermediate_algebra/199.json",
+      "seed": 17066,
+      "N": 1040,
+      "F": 496,
+      "Q": 3598,
+      "correct": true,
+      "peak": 16,
+      "over": 264,
+      "prompt": "84b19786fdf504609793539265c114626f77f5a173232790d6d002b407c41b98",
+      "raw_sha": "aa8fa34fcc277a6430cd8c65e5fc0845331f5e1f7afa97af020edf37f270200b",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 1071,
+        "other_mask": 1747,
+        "other_decoded": 252,
+        "new_rows": 528,
+        "clean_edits": 0
+      }
+    },
+    "67": {
+      "task_id": "test/precalculus/323.json",
+      "seed": 17067,
+      "N": 1319,
+      "F": 600,
+      "Q": 4407,
+      "correct": true,
+      "peak": 16,
+      "over": 328,
+      "prompt": "781d3704ff521c135ac093aa9d0a92142edab90f52ea1ce38e3dd5d3c96b1e78",
+      "raw_sha": "93753d513a5bbccb9ce25631d07070f25ede0ff2057c7cb0ef5aac90d4450e19",
+      "first_fork_with_full": 11,
+      "roles": {
+        "writeback": 1353,
+        "other_mask": 1908,
+        "other_decoded": 490,
+        "new_rows": 656,
+        "clean_edits": 4
+      }
+    },
+    "68": {
+      "task_id": "test/counting_and_probability/199.json",
+      "seed": 17068,
+      "N": 2048,
+      "F": 1312,
+      "Q": 9186,
+      "correct": false,
+      "peak": 16,
+      "over": 510,
+      "prompt": "65cd6e3493af255b1aa43ec4406d46c0d8c55e11453824ea5308e7d92738c7cd",
+      "raw_sha": "20fe9eb69c4b97a5245e913ef5958cda9cd7290a165148710f5ac9a21d9a3d0c",
+      "first_fork_with_full": 10,
+      "roles": {
+        "writeback": 2053,
+        "other_mask": 4793,
+        "other_decoded": 1318,
+        "new_rows": 1022,
+        "clean_edits": 1
+      }
+    },
+    "69": {
+      "task_id": "test/prealgebra/1128.json",
+      "seed": 17069,
+      "N": 1414,
+      "F": 912,
+      "Q": 6403,
+      "correct": false,
+      "peak": 16,
+      "over": 352,
+      "prompt": "9dd6e27e00903873c4c15c7fb969ac837b2960389981191e9fa47165fc740bd3",
+      "raw_sha": "ae5f8a33b211768c0eb82c7153685ec2d9559f5fb0f9b0c7d882ebdb918483b0",
+      "first_fork_with_full": 19,
+      "roles": {
+        "writeback": 1445,
+        "other_mask": 3399,
+        "other_decoded": 855,
+        "new_rows": 704,
+        "clean_edits": 5
+      }
+    },
+    "70": {
+      "task_id": "HumanEval/0",
+      "seed": 17070,
+      "N": 198,
+      "F": 62,
+      "Q": 496,
+      "correct": false,
+      "peak": 16,
+      "over": 48,
+      "prompt": "c9f4c7ba3ab3ea1a1499e649c069b6ca0e06ddcd502381ddcce0e3cd93f1bef2",
+      "raw_sha": "3dadf3af7bcbbb7d85ef3c12a374cc0ab1e347b1e677463a543dec794a2ca94f",
+      "first_fork_with_full": 10,
+      "roles": {
+        "writeback": 221,
+        "other_mask": 171,
+        "other_decoded": 8,
+        "new_rows": 96,
+        "clean_edits": 0
+      }
+    },
+    "71": {
+      "task_id": "HumanEval/2",
+      "seed": 17071,
+      "N": 97,
+      "F": 29,
+      "Q": 226,
+      "correct": true,
+      "peak": 16,
+      "over": 24,
+      "prompt": "6883e3597f5d9c518f7c4a247df7ef70c6f89f1464125fc04406c3bfffe42799",
+      "raw_sha": "58fa417cfd93283e1122cef162f3178a028f2f6f3b0abcf25e350267b6e43ce2",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 101,
+        "other_mask": 69,
+        "other_decoded": 8,
+        "new_rows": 48,
+        "clean_edits": 0
+      }
+    },
+    "72": {
+      "task_id": "HumanEval/9",
+      "seed": 17072,
+      "N": 169,
+      "F": 46,
+      "Q": 384,
+      "correct": true,
+      "peak": 16,
+      "over": 40,
+      "prompt": "56568d6d22e6b235aa253d13e6c4cd52f8ff905228dd10913a51b3705675ebb6",
+      "raw_sha": "6efbc5aec270320faac27b5f752478b6cf21fcd87118d8eebd720e3b10363fc0",
+      "first_fork_with_full": 8,
+      "roles": {
+        "writeback": 181,
+        "other_mask": 117,
+        "other_decoded": 6,
+        "new_rows": 80,
+        "clean_edits": 0
+      }
+    },
+    "73": {
+      "task_id": "HumanEval/17",
+      "seed": 17073,
+      "N": 259,
+      "F": 70,
+      "Q": 596,
+      "correct": true,
+      "peak": 16,
+      "over": 64,
+      "prompt": "c4609272409b52bd31dfdaf094741e6342903bfdf5738207dddc08b06286ce00",
+      "raw_sha": "c5fd7dabb7b260fdc1399062657ec1ed557ca3dadb44150ef9c0e48df2cf2462",
+      "first_fork_with_full": 3,
+      "roles": {
+        "writeback": 264,
+        "other_mask": 176,
+        "other_decoded": 28,
+        "new_rows": 128,
+        "clean_edits": 0
+      }
+    },
+    "74": {
+      "task_id": "HumanEval/37",
+      "seed": 17074,
+      "N": 246,
+      "F": 76,
+      "Q": 608,
+      "correct": true,
+      "peak": 16,
+      "over": 56,
+      "prompt": "a30a4d39f462e7d7916943fd1f5de3791464d821ccfc9d8dfe22d11172a1b34c",
+      "raw_sha": "ac1d58f24cfd0682f7c53fcfdb7a2c1f5b3b5a113c387ca16283b380abe2118e",
+      "first_fork_with_full": 8,
+      "roles": {
+        "writeback": 250,
+        "other_mask": 224,
+        "other_decoded": 22,
+        "new_rows": 112,
+        "clean_edits": 0
+      }
+    },
+    "75": {
+      "task_id": "HumanEval/42",
+      "seed": 17075,
+      "N": 133,
+      "F": 31,
+      "Q": 269,
+      "correct": true,
+      "peak": 16,
+      "over": 32,
+      "prompt": "21f16a84a8a0d2ca11e52f73edc0ad0c3a11f497797756f39a3319103353b5d8",
+      "raw_sha": "6857e8573891bb17ec473758d4b1a3560a6cf122feafd0132c22d1813411746c",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 134,
+        "other_mask": 71,
+        "other_decoded": 0,
+        "new_rows": 64,
+        "clean_edits": 0
+      }
+    },
+    "76": {
+      "task_id": "HumanEval/53",
+      "seed": 17076,
+      "N": 63,
+      "F": 16,
+      "Q": 138,
+      "correct": true,
+      "peak": 16,
+      "over": 16,
+      "prompt": "5866f2620024ea0a0ebc44c39358eff371a9aa4d094350c3a9b33c9a272433f9",
+      "raw_sha": "419b0592f23593dd69072ba90bcd35f7fe9309ba8243a217046263c10f83c032",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 69,
+        "other_mask": 37,
+        "other_decoded": 0,
+        "new_rows": 32,
+        "clean_edits": 0
+      }
+    },
+    "77": {
+      "task_id": "HumanEval/65",
+      "seed": 17077,
+      "N": 226,
+      "F": 104,
+      "Q": 776,
+      "correct": true,
+      "peak": 16,
+      "over": 64,
+      "prompt": "eb29374ac38469e4e5efd629af292e98f73c7a161769f07a41714b9feb6121d4",
+      "raw_sha": "b34f2f56454f4fe602d5cf28a56f06d6597baf2207cea9f0b06408c9ae6cd278",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 257,
+        "other_mask": 348,
+        "other_decoded": 43,
+        "new_rows": 128,
+        "clean_edits": 0
+      }
+    },
+    "78": {
+      "task_id": "HumanEval/72",
+      "seed": 17078,
+      "N": 320,
+      "F": 88,
+      "Q": 733,
+      "correct": true,
+      "peak": 16,
+      "over": 80,
+      "prompt": "7694050050289a779d5d3635fd47cd5cf56c56fbd9e59832ce4a8fcf50d0cc96",
+      "raw_sha": "6279b617dd6166ca395e5af06cf8f945885069bef97fda24eebad9674d59017e",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 328,
+        "other_mask": 235,
+        "other_decoded": 10,
+        "new_rows": 160,
+        "clean_edits": 0
+      }
+    },
+    "79": {
+      "task_id": "HumanEval/79",
+      "seed": 17079,
+      "N": 223,
+      "F": 62,
+      "Q": 493,
+      "correct": true,
+      "peak": 16,
+      "over": 56,
+      "prompt": "5bb4fa866b24e7f28b7e8da68466e80b580c844c38a3c0e00cdab8521a6f85f3",
+      "raw_sha": "5652e6872fb6ae0216564d3f9e2351764c8f1c0e1db8b5ba265102a35deb91ab",
+      "first_fork_with_full": 3,
+      "roles": {
+        "writeback": 226,
+        "other_mask": 148,
+        "other_decoded": 7,
+        "new_rows": 112,
+        "clean_edits": 0
+      }
+    },
+    "80": {
+      "task_id": "HumanEval/81",
+      "seed": 17080,
+      "N": 587,
+      "F": 165,
+      "Q": 1342,
+      "correct": true,
+      "peak": 16,
+      "over": 144,
+      "prompt": "c73542b0c9d8e1dcf8baddfaf083f0ba6bfc6a5d7045a51266574118cc41ae05",
+      "raw_sha": "9bbc699b417277d99b0b883a410695a519b765f8f4cee9e6b4aab4fe51a52e2e",
+      "first_fork_with_full": 6,
+      "roles": {
+        "writeback": 600,
+        "other_mask": 426,
+        "other_decoded": 28,
+        "new_rows": 288,
+        "clean_edits": 0
+      }
+    },
+    "81": {
+      "task_id": "HumanEval/89",
+      "seed": 17081,
+      "N": 281,
+      "F": 98,
+      "Q": 768,
+      "correct": false,
+      "peak": 16,
+      "over": 72,
+      "prompt": "e4473c52fe1944f8cd716dd7d98ad66f914bac3529c72f6b9602f0fe3cdd39fe",
+      "raw_sha": "9b2325612c33a8fd143124f07031e984265db4067ff303177c736720066056cc",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 295,
+        "other_mask": 298,
+        "other_decoded": 31,
+        "new_rows": 144,
+        "clean_edits": 0
+      }
+    },
+    "82": {
+      "task_id": "HumanEval/96",
+      "seed": 17082,
+      "N": 316,
+      "F": 91,
+      "Q": 765,
+      "correct": true,
+      "peak": 16,
+      "over": 80,
+      "prompt": "4b810b0a8ff33dd7b4f38a47790a5b627f1f20687d3def3d3d3a4845ea6cb243",
+      "raw_sha": "39de026f6ddd062b36ad51b54d53ff2a19b82bed55af81d651e6cc3e124742df",
+      "first_fork_with_full": 8,
+      "roles": {
+        "writeback": 347,
+        "other_mask": 235,
+        "other_decoded": 23,
+        "new_rows": 160,
+        "clean_edits": 0
+      }
+    },
+    "83": {
+      "task_id": "HumanEval/110",
+      "seed": 17083,
+      "N": 354,
+      "F": 124,
+      "Q": 991,
+      "correct": true,
+      "peak": 16,
+      "over": 88,
+      "prompt": "da77dba34a88d62192921727dd78b29d0f467dff57da10ca023e60979d57627f",
+      "raw_sha": "75be2ec8c61ccd211f0fa0c725595aa054c6b25ec3abc4e3b2ac55f46c83fd61",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 368,
+        "other_mask": 380,
+        "other_decoded": 67,
+        "new_rows": 176,
+        "clean_edits": 0
+      }
+    },
+    "84": {
+      "task_id": "HumanEval/112",
+      "seed": 17084,
+      "N": 250,
+      "F": 91,
+      "Q": 699,
+      "correct": true,
+      "peak": 16,
+      "over": 64,
+      "prompt": "761ef54851c3d245cfb8be4a08b664c82149e83a5ebe9b840bab16908ec817ab",
+      "raw_sha": "f77f4c32981fc7b12c335bb1c2193da9224691fad6ef4ef3ad6843f8a1c28e39",
+      "first_fork_with_full": 7,
+      "roles": {
+        "writeback": 274,
+        "other_mask": 251,
+        "other_decoded": 46,
+        "new_rows": 128,
+        "clean_edits": 0
+      }
+    },
+    "85": {
+      "task_id": "HumanEval/114",
+      "seed": 17085,
+      "N": 194,
+      "F": 52,
+      "Q": 428,
+      "correct": false,
+      "peak": 16,
+      "over": 48,
+      "prompt": "05e732932658b1863bbc64ac5563ea6a96f6fd1ba8f31aa22500c07eacb632b3",
+      "raw_sha": "e3dafc29eaae75bb53eeae55503e87aa8a072fa79c839e4d59bb46307bd0f001",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 199,
+        "other_mask": 108,
+        "other_decoded": 25,
+        "new_rows": 96,
+        "clean_edits": 0
+      }
+    },
+    "86": {
+      "task_id": "HumanEval/134",
+      "seed": 17086,
+      "N": 340,
+      "F": 191,
+      "Q": 1405,
+      "correct": false,
+      "peak": 16,
+      "over": 88,
+      "prompt": "748544240ba761a943e2f7ffe03977274bb1772f69754efd989abdc7fe63e50f",
+      "raw_sha": "c757d6f5cb3ca5149f6e6fd7385dd8700f1072562ee711814ca07cc5a7483dec",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 358,
+        "other_mask": 635,
+        "other_decoded": 236,
+        "new_rows": 176,
+        "clean_edits": 0
+      }
+    },
+    "87": {
+      "task_id": "HumanEval/142",
+      "seed": 17087,
+      "N": 260,
+      "F": 87,
+      "Q": 689,
+      "correct": true,
+      "peak": 16,
+      "over": 64,
+      "prompt": "2409862be1d58b143b50dde4710f2c85e826fac65afe1811452e58e9020f1d88",
+      "raw_sha": "958788a72242edf0eccd96d93ba5437d27f328ce9aa7a2788a705142916cc694",
+      "first_fork_with_full": 4,
+      "roles": {
+        "writeback": 265,
+        "other_mask": 244,
+        "other_decoded": 52,
+        "new_rows": 128,
+        "clean_edits": 0
+      }
+    },
+    "88": {
+      "task_id": "HumanEval/158",
+      "seed": 17088,
+      "N": 212,
+      "F": 69,
+      "Q": 544,
+      "correct": true,
+      "peak": 16,
+      "over": 48,
+      "prompt": "d82ddb580f514069040ab342078ffe481e9cc87180723cab52b94b49b456431c",
+      "raw_sha": "be2a1a723d39deccd38fed5b3d5815d793c785d73a2a26406f80532785c53b7b",
+      "first_fork_with_full": 8,
+      "roles": {
+        "writeback": 223,
+        "other_mask": 195,
+        "other_decoded": 30,
+        "new_rows": 96,
+        "clean_edits": 0
+      }
+    },
+    "89": {
+      "task_id": "HumanEval/159",
+      "seed": 17089,
+      "N": 358,
+      "F": 105,
+      "Q": 862,
+      "correct": false,
+      "peak": 16,
+      "over": 88,
+      "prompt": "19ac4d1601a85d2538216137bb9f7486faaea8c60957c21c65412065a168bf75",
+      "raw_sha": "165d430c20a5373f8d278efc44c4d1c40c1ba18f0a48367b70253cad4dac7f46",
+      "first_fork_with_full": 2,
+      "roles": {
+        "writeback": 359,
+        "other_mask": 286,
+        "other_decoded": 41,
+        "new_rows": 176,
+        "clean_edits": 0
+      }
+    }
+  },
+  "checked": 90,
+  "full_input_and_score_verified": true
+}

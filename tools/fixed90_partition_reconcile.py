@@ -5,6 +5,11 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
+if __package__:
+    from .fixed90_partition import registered_partition
+else:
+    from fixed90_partition import registered_partition
+
 
 def require(ok, why):
     if not ok:
@@ -28,7 +33,7 @@ def reconcile(root, ckpt, missing_exit):
     summary = {}
     for rank, uuid in enumerate(reg["uuids"]):
         part = root / f"part-{rank}"
-        idx = list(range(rank, 90, len(reg["uuids"])))
+        idx = registered_partition(reg, rank)
         ledger = [json.loads(line) for line in (part/"worker.ndjson").read_bytes().splitlines()]
         worker, = [e for e in ledger if e["kind"] == "worker"]
         exit_path = part/"pipeline.exit"

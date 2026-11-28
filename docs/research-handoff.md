@@ -2,6 +2,10 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**2026-11-29 03:33（UTC+8）：**[LLaDA Q8 三种首次开块宽度，同 90 题附图](../experiments/t2t/serving_slots/controls/llada-small-admission-width/README.md)。严格 Q8 为 72/90、2.300 TPF；开块放宽到 16/32 后分别为 71/90、2.434/2.868。IBS 同硬预算为 72/90、2.364。没有哪一组在同一硬上限下同时胜出。[Gemma Q64/Q128 同组 6 题三次确认对照](../experiments/t2t/serving_slots/controls/gemma-live-reject-three/README.md)：Q64 变慢；Q128 未少一次 forward，付费 Q 增加，不扩大。正式请求可用[预登记的历史 F 均衡分片](physical-q-batching.md)并行，不改变单请求算法或已运行的作业。
+
+**2026-11-29 03:23（UTC+8）：**[LLaDA 硬 Q64 后块重复提案确认，完整 90 题](../experiments/t2t/serving_slots/controls/llada-successor-confirmation/README.md)。六题正收益大部分没有在另外 84 题上复现。90 题 strict→候选：68→71 正确，TPF 7.636→7.750，TE 10.01%→10.03%；Flow W2 仍为 74、10.006、11.61%。2059 次额外写入都在下一轮实算还账。不是未触发，也不是无损加速，不定版。
+
 **2026-11-29 02:14（UTC+8）：**[Gemma 固定五档均完成 90 题，含基线与实际超额 Q](../experiments/t2t/serving_slots/controls/fixed-request-comparison/full-admission.md#gemma-completed-worker-results)。Q64 的两张 A800 按不重叠题号各跑 45 题。Q32/64/128 对限额 IBS 分别多对 5/1/2 题，但三档的 TPF 和 TE 都低。Q256 同卡父版逐题不变；Q512 未触发额外开块。Q128 的同卡结果提示需要区分“额外投影”与“额外行同时参与采样”。本条是运行完成记录，Gemma 独立证据验收另记。不要把固定档完成当成算法定版。
 
 **2026-11-29 固定请求验收：**[LLaDA 五档完整 90 题、对照和带数值的图](../experiments/t2t/serving_slots/controls/fixed-request-comparison/full-admission.md)。Q16 是 73/90、TPF 3.642、TE 20.35%；严格 IBS 为 72/90、3.375、20.54%。Q16 峰值 32，含 21,303 个额外 Q，不是同硬上限。Q64 的质量与 TPF 均低于 Flow W2。五档完成不等于性能达标。Gemma 已注册[同一入场规则的执行源码](../experiments/t2t/serving_slots/gemma_full_admission.py)；只认可该修正版从 prompt 开始的 90 题，不混入父版、资格题或较早的失败尝试。生成期 encoder forward 计入 F，prefill 单列。[程序化验收](../experiments/t2t/serving_slots/fixed90_gate.py)区分齐全、逐对照点估计和实际硬上限。**没有定版，没有重启 TPF 轨迹建模。**

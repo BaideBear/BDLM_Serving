@@ -34,6 +34,24 @@ difference, numerical root cause, or speed at equal work. Keep batch 1 for
 this setting pending further qualification. Do not infer other offers or
 models from this pilot.
 
+For future **independent single-request** workers, use prior generation F to
+spread long cases across equal-capacity GPUs. This changes only where and in
+what order a request runs, not its batch, seed, offer or algorithm. Generate a
+plan before running any treatment with `python tools/fixed90_partition.py plan
+PRIOR_COMPACT.json --workers 3`; copy its `rank_indices`, `prior_sha256` and
+`prior_F_loads` into the new sealed registration. Give every paired arm for a
+case the same GPU/stack. Worker, receiver, close and offline verification use
+the same index lists and reject incomplete or overlapping shards. Existing
+registrations without a new plan keep their original round-robin order.
+
+Example from the completed LLaDA Q8 full-opening prior: three consecutive
+30-question chunks had 6,660 / 6,194 / 5,279 forwards. The precomputed
+longest-first split, also 30 tasks per worker, assigns 6,039 / 6,048 / 6,046.
+These are totals from the prior arm, **not** a measured speedup or a guarantee
+that the treatment or heterogeneous GPUs take equal time. Do not repartition
+running pairs, let the least busy worker select test examples, or count a
+partial receipt as complete.
+
 For LLaDA2.1 Q64 arm 00, all four settings used the same eight requests:
 
 | Resident requests | Decoder rows, mean / max | Wall seconds | Peak reserved GiB | Same final IDs | Exact trajectories |

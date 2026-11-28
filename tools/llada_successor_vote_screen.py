@@ -55,7 +55,50 @@ def export(root):
                 rule=reg["rule"], gate=end["gate"], summary=summary, cases=rows)
 
 
+def export90(root):
+    audit = read(root/"payment-peak.verified.json")
+    done = read(root/"complete.json", audit["complete"])
+    reg = read(root/"registration.json", done["reg"])
+    pairs = read(root/"pairs.json", done["pairs"])
+    bills = read(root/"payment-peak.cases.json", audit["cases"])
+    if (reg["offer"] != 64 or tuple(reg["reused"]) != IDS
+            or reg["new_vote"] != [i for i in range(90) if i not in IDS]
+            or [x["index"] for x in pairs] != list(range(90)) or len(bills) != 90):
+        raise ValueError("Registration or frozen90 coverage disagreement")
+    rows = []
+    for i, (p, bill) in enumerate(zip(pairs, bills, strict=True)):
+        if i != bill["index"]:
+            raise ValueError(f"Wrong payment record at {i}")
+        row = {"index": i}
+        for arm in ("strict", "vote", "flow"):
+            rec, phys = p[arm], bill[arm]
+            if ((rec["F"], rec["Q"]) != (phys["F"], phys["Q"])
+                    or not 0 < phys["peak"] <= reg["offer"] or type(rec["correct"]) is not bool):
+                raise ValueError(f"Inconsistent physical bill at {i}/{arm}")
+            row[arm] = {k: rec[k] for k in ("correct", "N", "F", "Q")}
+        pay = bill["vote"]["counts"]
+        if (pay.get("extra", 0) != pay.get("paid_next_F", 0)
+                or pay.get("extra", 0) != p["vote"]["eligible_extra"]
+                or pay["all_paid"] != pay["all_writes"]):
+            raise ValueError(f"Unreconciled payments at {i}")
+        rows.append(row)
+    folds = dict(frozen90=range(90), original30=range(30), new60=range(30, 90),
+                 reused6=IDS, holdout84=reg["new_vote"])
+    for label, ix in folds.items():
+        for arm in ("strict", "vote", "flow"):
+            actual = aggregate([rows[i][arm] for i in ix])
+            if any(not math.isclose(v, done["groups"][label][arm][k], rel_tol=1e-12)
+                   for k, v in actual.items() if k != "n"):
+                raise ValueError(f"Fold disagreement at {label}/{arm}")
+    return dict(offer=64, block_size=32, groups=done["groups"], physical=audit["groups"],
+                registration_sha=done["reg"], pairs_sha=done["pairs"], payment_sha=audit["cases"],
+                cases=rows)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("receipt_root", type=Path)
-    print(json.dumps(export(ap.parse_args().receipt_root), indent=2, allow_nan=False))
+    ap.add_argument("--frozen90", action="store_true")
+    args = ap.parse_args()
+    print(json.dumps((export90 if args.frozen90 else export)(args.receipt_root),
+                     indent=2, allow_nan=False))

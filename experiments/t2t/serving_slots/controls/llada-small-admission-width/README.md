@@ -1,5 +1,52 @@
 # LLaDA Live: width on first successor admission
 
+## Rolling Q8: complete frozen90 comparison
+
+All arms use the same 90 prompts, seeds, generation cap and scorer. The column
+labels describe first-opening width; the regular offer stays at 8. Only strict
+Live and capped IBS have a hard limit of 8. The other two sample eligible
+newly projected rows immediately, with real writes billed on subsequent calls.
+
+| Method | Correct (original 30 + new 60) | Macro TPF | Pooled TE | N | F | History Q | Mean / peak Q | Rows above offer |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Capped Optimus IBS | 72 (25 + 47) | 2.364 | 29.36% | 42,667 | 19,692 | 145,324 | 7.38 / 8 | 0 |
+| Strict Live | 72 (24 + 48) | 2.300 | 29.94% | 45,996 | 22,684 | 153,616 | 6.77 / 8 | 0 |
+| Opening 16 | 71 (25 + 46) | 2.434 | 28.60% | 46,657 | 22,521 | 163,133 | 7.24 / 16 | 11,674 |
+| Opening 32 | 71 (24 + 47) | 2.868 | 27.39% | 43,932 | 18,133 | 160,393 | 8.85 / 32 | 32,913 |
+
+![Q8 opening width with a capped IBS reference](q8-opening-widths.png)
+
+Opening 16 gained four scores and lost five against strict. Opening 32 vs
+16 held total accuracy but rescued four cases and lost four different cases;
+it used 4,388 fewer forwards, 2,740 fewer Q and produced 2,725 fewer output
+tokens. Opening wider can *reduce total Q* on a changed trajectory, despite
+its larger instantaneous budget and lower pooled token efficiency. Neither
+oversized arm is a win against IBS at the same physical limit. Strict ties
+IBS on accuracy but trails it on TPF. Do not freeze an arm on these results.
+
+For opening 16 the 163,133 measured Q are 48,078 mandatory writebacks,
+23,354 first-opening MASK rows, 75,895 other MASK rows and 15,806 other
+decoded rows. The 1,460 builds include clipped final blocks; `1460*16`
+would overcount by six. Strict and full were on A1; opening 16 was
+sharded over A2/A0/A3. Outputs were independently reconstructed and
+rescored. Each opening-16 arm matched the archived opening-32 tape until
+the first widened call on identical inputs. This is not a claim that any
+two boards or software stacks are generally bit-identical.
+
+Reproduce from the repo root with `python -m tools.llada_q8_width_comparison
+STRICT HALF --plot FIGURE`, where [STRICT](q8-opening8-90.json) and
+[HALF](q8-opening16-90.json) are the compact bills here. The tool reads the
+[full-opening arm](../fixed-request-comparison/llada-full-admission-q8-frozen90.json)
+and frozen IBS reference and emits every split and paired change. Original
+sources are under `n164:/data1/project_data/gx-erqw-20261123/results/`:
+`llada21-live-strict-fixed90-q8-a1` (6), `llada-q8-strict-a1-complement-84-v1`
+(84; both pipeline stages exited 0), and `llada-q8-2q-a800-half-frozen90`
+(three disjoint groups of 30). The first six have a final worker seal but no
+launcher exit file. `tools/llada_strict_fixed90_stage.py` and
+`tools/llada_q8_half_audit.py` audit raw records on n164.
+
+## Earlier same-H4 six-case screen
+
 H4 only, six frozen indices 7/13/25/33/55/71 (three original, three added).
 Two fixed rolling offers, three arms per offer, all 36 fresh and scored on
 H4. No other GPU, no 90-case extension. The rule truncates the contiguous

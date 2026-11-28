@@ -20,7 +20,7 @@ TPF is the mean of each request's final non-special token count divided by its a
 
 Separate diagnostics, not candidate scores: [six paired LLaDA requests per small budget, three first-admission widths](../llada-small-admission-width/README.md) and [Gemma strict-parent first-successor exposure on all 90 requests](../gemma-parent-first-projection/README.md).
 
-Follow-up at hard Q64: [confirming repeated proposals in an already resident successor](../llada-successor-confirmation/README.md) changes sampling, not opening width. The six-case screen includes the same six Flow W2 requests; it does not replace the frozen90 row above.
+Follow-up at hard Q64: [confirming repeated proposals in an already resident successor](../llada-successor-confirmation/README.md) changes sampling, not opening width. On frozen90 this raised the strict parent's 68/90, 7.636 TPF to 71/90, 7.750 TPF; it still falls short of Flow W2 (74/90, 10.006).
 
 ## Gemma candidate protocol
 

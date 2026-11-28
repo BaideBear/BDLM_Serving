@@ -45,6 +45,30 @@ def test_three_partitions_close_exactly_once(tmp_path, monkeypatch):
         p.close(tmp_path)
 
 
+def test_weighted_plan_is_deterministic_complete_and_uses_only_costs():
+    costs = [i+1 for i in range(90)]
+    reg = {"uuids": ["a", "b", "c", "d"]}
+    reg["rank_indices"], loads = p.weighted_plan(costs, 4)
+    assert p.weighted_plan(costs, 4) == (reg["rank_indices"], loads)
+    assert [len(p.registered_partition(reg, i)) for i in range(4)] == [23,23,22,22]
+    assert loads == [sum(costs[i] for i in row) for row in reg["rank_indices"]]
+    reg["rank_indices"][1][0] = reg["rank_indices"][0][0]
+    with pytest.raises(ValueError, match="exactly once"):
+        p.registered_partition(reg, 0)
+
+
+def test_receiver_honors_registered_permutation(tmp_path, monkeypatch):
+    reg, source = setup_run(tmp_path)
+    reg["rank_indices"] = [p.partition(90, rank, 3)[::-1] for rank in range(3)]
+    (tmp_path/"registration.json").write_text(json.dumps(reg))
+    for rank in range(3):
+        rows = list(events(rank, reg, source))
+        rows[-1]["indices"] = reg["rank_indices"][rank]
+        receive(tmp_path, rank, rows[:-1][::-1]+rows[-1:], monkeypatch)
+    p.close(tmp_path)
+    assert json.loads((tmp_path/"complete.json").read_bytes())["completed"] == 90
+
+
 @pytest.mark.parametrize("fault", ["overlap", "gap", "digest", "disconnect"])
 def test_bad_pipeline_never_closes(tmp_path, monkeypatch, fault):
     reg, source = setup_run(tmp_path)

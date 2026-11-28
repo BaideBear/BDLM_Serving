@@ -31,6 +31,40 @@ def partition(n, rank, count):
     return list(range(rank, n, count))
 
 
+def weighted_plan(costs, count):
+    """Freeze balanced ranks before launching; never consult a treatment outcome."""
+    n = len(costs)
+    require(0 < count <= n and all(type(c) is int and c > 0 for c in costs), "invalid prior F")
+    sizes = [n//count + int(r < n % count) for r in range(count)]
+    loads, ranks = [0]*count, [[] for _ in range(count)]
+    for i in sorted(range(n), key=lambda j: (-costs[j], j)):
+        rank = min((j for j in range(count) if len(ranks[j]) < sizes[j]), key=lambda j: (loads[j], j))
+        ranks[rank].append(i)
+        loads[rank] += costs[i]
+    return ranks, loads
+
+
+def registered_partition(reg, rank):
+    count = len(reg["uuids"])
+    if "rank_indices" not in reg:
+        return partition(90, rank, count)
+    ranks = reg["rank_indices"]
+    require(type(ranks) is list and len(ranks) == count and 0 <= rank < count
+            and all(type(row) is list and row for row in ranks), "invalid rank lists")
+    all_ids = [i for row in ranks for i in row]
+    require(all(type(i) is int for i in all_ids) and sorted(all_ids) == list(range(90)),
+            "rank lists must cover frozen90 exactly once")
+    return ranks[rank]
+
+
+def plan_from_prior(path, count):
+    blob = path.read_bytes()
+    prior = json.loads(blob)["cases"]
+    require(set(prior) == {str(i) for i in range(90)}, "incomplete compact prior")
+    ranks, loads = weighted_plan([prior[str(i)]["F"] for i in range(90)], count)
+    return dict(rank_indices=ranks, prior_sha256=digest(blob), prior_F_loads=loads)
+
+
 def bind_case(module, offer):
     """Bind only the per-case nameplate, step argument and non-admission guard."""
     blob = module.read_bytes()
@@ -71,7 +105,7 @@ def run(root, rank):
     import runpy
 
     reg = json.loads((root/"registration.json").read_bytes())
-    indices = partition(90, rank, len(reg["uuids"]))
+    indices = registered_partition(reg, rank)
     q, uuid = reg["offer"], reg["uuids"][rank]
     require(reg["mode"] == "full_block" and reg["cap"] == 2048 and q in (4,8,16,32,64), "bad campaign")
     require(os.environ["CUDA_VISIBLE_DEVICES"] == uuid, "GPU binding")
@@ -120,7 +154,7 @@ def run(root, rank):
 
 def receive(root, rank):
     reg = json.loads((root/"registration.json").read_bytes())
-    expected = partition(90, rank, len(reg["uuids"]))
+    expected = registered_partition(reg, rank)
     dest = root/f"part-{rank}"
     source = digest((root/"source.sha256").read_bytes())
     got, finished = [], False
@@ -160,7 +194,7 @@ def close(root):
     for rank, uuid in enumerate(reg["uuids"]):
         p = root/f"part-{rank}"
         d = json.loads((p/"complete.json").read_bytes())
-        require(d == {"indices": partition(90,rank,len(reg["uuids"])), "source_sha256":source}, "bad shard")
+        require(d == {"indices": registered_partition(reg,rank), "source_sha256":source}, "bad shard")
         for i in d["indices"]:
             path = root/"cases"/f"{i:02}.json"
             blob = path.read_bytes()
@@ -175,12 +209,16 @@ def close(root):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__)
-    a.add_argument("action",choices=("run","receive","close"))
+    a.add_argument("action",choices=("run","receive","close","plan"))
     a.add_argument("root",type=Path)
     a.add_argument("--rank",type=int)
+    a.add_argument("--workers",type=int,help="plan only: number of equal-capacity lanes")
     args = a.parse_args()
     root = args.root.resolve()
-    if args.action == "close":
+    if args.action == "plan":
+        require(args.workers is not None, "plan needs --workers")
+        print(json.dumps(plan_from_prior(root, args.workers), indent=2))
+    elif args.action == "close":
         close(root)
     else:
         {"run":run,"receive":receive}[args.action](root,args.rank)
