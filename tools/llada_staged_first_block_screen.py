@@ -244,7 +244,8 @@ def main():
         strict["raw_sha256"] = file_sha(args.out/strict["raw"])
         staged["raw"] = f"{ix:02}-staged.ndjson"
         staged["raw_sha256"] = file_sha(args.out/staged["raw"])
-        comparison = compare(strict, staged, strict["raw"], staged["raw"], args.q)
+        comparison = compare(strict, staged, args.out/strict["raw"],
+                             args.out/staged["raw"], args.q)
         case = dict(schema=registration["schema"], index=ix, q=args.q,
                     task_id=task["task_id"], seed=task["seed"],
                     prompt_sha256=strict["prompt_sha256"], strict=strict,
