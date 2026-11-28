@@ -5,8 +5,10 @@ Use ``create_request(model, data, q=32, seed=..., meter=meter)`` and
 selected-row Gemma sampler, verified argmax, and encoder are checkpoint-specific.
 There is no IBS fallback, dense shortcut, native-stop claim or public profile.
 RequestMeter counts requests, not calls, canvases, arms, or offers.
+The opt-in ``sample_covered_writes`` ablation changes sampling eligibility on
+already-paid ordinary decoder rows, never verify/rebuild or physical Q width.
 """
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from functools import lru_cache
 
 from bdlm_serving.methods.t2t import unified_rows as common
@@ -51,11 +53,14 @@ class _Unified:
     """Mixin uses only the existing projection, sampler, writeback and commit transaction."""
 
     def __init__(self, model, data, *, q, seed, max_new_tokens=2048,
-                 params=common.Params(), meter=None):
+                 params=common.Params(), meter=None, sample_covered_writes=False):
         if not isinstance(params, common.Params) or (meter is not None and
                                                       not isinstance(meter, RequestMeter)):
             raise ValueError("Expected shared planner Params and a RequestMeter")
         self.params = params
+        if type(sample_covered_writes) is not bool:
+            raise ValueError("Expected boolean sample_covered_writes")
+        self.sample_covered_writes = sample_covered_writes
         self.meter = RequestMeter() if meter is None else meter
         self.meter.started += 1
         self.encoder_receipts = []
@@ -146,6 +151,11 @@ class _Unified:
             self.tail = self._spawn()
             states.append(self.tail)
         check(all(base <= p < base+B*len(states) for p in pos), "Rows outside admitted canvases")
+        if getattr(self, "sample_covered_writes", False):
+            from bdlm_serving.methods.t2t.covered_writes import reusable_rows
+            reuse = reusable_rows(out, h, n)
+            if reuse:
+                out = replace(out, sampled=tuple(sorted((*sampled, *reuse))))
         return self._execute(states, q, "ordinary", pos, decision=out, opened=opened)
 
     def _head_canvas(self):

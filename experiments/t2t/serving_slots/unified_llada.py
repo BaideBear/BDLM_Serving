@@ -18,11 +18,11 @@ Mapping is deliberately mechanical:
   set verbatim (sorted for the trace), ``dirty``/``mask``/``prefix`` are the
   same absolute sets intersected with the paid rows, and cold unresolved rows
   stay inside ``Plan.cold`` because the contract says ``.mask`` includes them.
-* ``sampled`` and ``cold`` are taken from the planner, never rebuilt: the
-  contract is ``sampled == sorted(mask | prefix)`` with no dirty row, and
-  ``cold`` a subset of the selected nonresident mask.  ``drain_only`` returns no
-  sampled rows at all.  A contract violation is reported with physical
-  receipts (q/rows/sampled/cold) instead of being patched up.
+* The unmodified planner returns ``sampled == sorted(mask | prefix)`` with no
+  dirty row. Its contract is checked before any sampling ablation. By default
+  a pure writeback never samples. The opt-in ``sample_covered_writes`` experiment
+  may also sample an already-billed whole active block; row roles and the
+  physical projection width do not change.
 * ``open_next`` means the next block was actually admitted, and it is sticky: it
   is fed back as ``opened`` and stays true once true.
 
@@ -106,9 +106,14 @@ def execute(req, q, opened, params=None):
     warm = mask - cold - dirty
     if out.drain_only and any(paid & set(out.mask)):
         raise RuntimeError("Drain plan must not sample unresolved rows: %r" % receipt(q, out))
-    plan = Plan(rows, tuple(sorted(paid & dirty)), tuple(sorted(cold)),
-                tuple(sorted(warm)), tuple(sorted(paid & set(out.prefix))), bool(out.drain_only))
     sampled = () if out.drain_only else tuple(out.sampled)
+    reused = ()
+    if getattr(req, "sample_covered_writes", False):
+        from bdlm_serving.methods.t2t.covered_writes import reusable_rows
+        reused = reusable_rows(out, head_block, next_block)
+        sampled = tuple(sorted((*sampled, *reused)))
+    plan = Plan(rows, tuple(sorted(paid & dirty)), tuple(sorted(cold)),
+                tuple(sorted(warm)), tuple(sorted(paid & set(out.prefix))), not sampled)
     if getattr(req, "stopping", False):
         if sampled:
             raise RuntimeError("EOS/tail call must not sample: %r" % receipt(q, out))
@@ -119,15 +124,19 @@ def execute(req, q, opened, params=None):
                                % receipt(q, out, dict(outside=outside)))
         # In-window debt beyond this offer is legitimate: it drains on later rounds,
         # so the caller sees it as ``set(debt) - set(plan.rows)`` and no error is raised.
-    return plan, sampled, ("sample" if sampled else "drain"), q, bool(out.open_next)
+    phase = "covered_write_sample" if reused else "sample" if sampled else "drain"
+    return plan, sampled, phase, q, bool(out.open_next)
 
 
-def request(base=LLaDABudgetRequest, *, params=None, on_step=None, **forced):
+def request(base=LLaDABudgetRequest, *, params=None, on_step=None, sample_covered_writes=False, **forced):
     """Opt-in request class; also the factory for the raw LLaDA request.
 
     One class serves all five offers (Q4/8/16/32/64) because the base is
     ``switchable``: the planner, not the tier, decides geometry.
     """
+    if type(sample_covered_writes) is not bool:
+        raise ValueError("Expected boolean sample_covered_writes")
+
     class Unified(base):
         def __init__(self, *a, **k):
             opts = {**k, **forced}
@@ -182,6 +191,7 @@ def request(base=LLaDABudgetRequest, *, params=None, on_step=None, **forced):
 
         _switch_plan = _plan
         _cross_plan = _plan
+    Unified.sample_covered_writes = sample_covered_writes
     return Unified
 
 

@@ -521,9 +521,11 @@ class LLaDABudgetRequest:
         rows = plan.rows
         full_close_edit = (phase=="close_edit_once" and q==B and len(before)==q
                            and rows==sampled==tuple(sorted(before)) and len(rows)==q)
+        covered_write = (phase == "covered_write_sample" and getattr(self, "sample_covered_writes", False)
+                         and bool(sampled) and set(sampled) <= before.intersection(rows))
         if (not rows or not set(plan.dirty) == before.intersection(rows)
                 or (len(before) >= q and (len(plan.dirty) != q or (sampled and phase != "dense_joint"
-                                                                   and not full_close_edit)))):
+                                                                   and not full_close_edit and not covered_write)))):
             raise RuntimeError("Empty plan, skipped required refresh or sampled through a full debt offer")
         split=self.head+B
         intervention=None
