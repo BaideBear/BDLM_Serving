@@ -14,3 +14,34 @@ All cells are **correct out of 6 · macro TPF · pooled decoder token efficiency
 **Decision:** confirm Q8 and Q64 with the 84-case complement; these pairs do not lose a previously correct answer on the screen. Q16 loses case 55. Gemma Q32 gains case 13 but loses 71. Do not expand either losing configuration in this round. Gemma Q64 has not matched IBS in throughput: validating the advance over its own control is separate from beating a baseline. Neither the six-case results nor an endpoint from another version establish one passing ten-budget algorithm.
 
 [Per-case data](six.json) · [Reducer and historical IBS checks](../../../../../../tools/frontier_screen_baselines.py) · [Exact selector](../../../../../../bdlm_serving/methods/t2t/frontier_window.py).
+
+## DiffusionGemma fixed Q64: 90 paired requests
+
+![Frozen 90 and three overlapping subsets; values labelled](gemma-q64-confirm90.png)
+
+Each cell is correct answers, macro TPF, pooled decoder TE. No failures or substitutions. Stock and window were run on the same physical card per case. IBS is a historical same-task/seed comparison, not a third randomized or same-device arm.
+
+| Cohort | Cold-first | Frontier window | Capped IBS |
+|---|---:|---:|---:|
+| Frozen 90 | 82/90 · 6.468 · 11.11% | 85/90 · 7.192 · 12.10% | 81/90 · 11.050 · 17.65% |
+| Original 30 | 26/30 · 6.304 · 10.56% | 29/30 · 6.950 · 11.96% | 28/30 · 10.918 · 15.55% |
+| Added 60 | 56/60 · 6.550 · 11.40% | 56/60 · 7.313 · 12.16% | 53/60 · 11.116 · 19.07% |
+| 84 outside the six-case screen | 76/84 · 6.490 · 11.12% | 79/84 · 7.167 · 12.05% | 75/84 · 10.975 · 17.53% |
+
+The treatment rescued #16, #22, #26 and #61, and lost #78 relative to stock. Its added-60 score did not increase. Compared with historical IBS it gained seven and lost three. The fixed-Q64 Live profile is another engineering reference (83/90, 8.176, 13.96%); native at **Q256** is a different budget (85/90, 25.510, 9.31%). Matching native's number correct on these 90 is not equivalent to matching its answers or generalization. See [baseline matrix](../shared-request/formal90/README.md).
+
+### What bought 457 fewer forwards relative to stock?
+
+| Measured cost across 90 | Cold-first | Frontier window |
+|---|---:|---:|
+| Sample F | 2,281 | 2,055 |
+| Writeback-only F | 2,281 | 2,055 |
+| Ordered verification F | 680 | 676 |
+| Post-prefill encoder F | 80 | 79 |
+| All generation F | 5,322 | 4,865 |
+| Selected history-reading decoder Q | 287,644 | 265,522 |
+| Delivered nonspecial tokens | 31,946 | 32,126 |
+
+The window used **226 fewer sampling calls and 226 fewer writeback calls**. The latter still cost 111,129 decoder rows: 43,264 paid admissions, and 67,865 paid new noise IDs at still-unaccepted positions. Of 2,055 writeback calls, 1,784 paid both types and 271 paid admissions only; none paid only noise. The noise rows represent possible capacity, **not 2,055 removable calls**. The window had no edits/revocations in its receipts; this experiment has no optional prefix seats, and this is not a statement about the model's edit capability. IBS paid 3,409 decoder plus 89 encoder F; its admission-only debt, sampling and close differ, so the 1,367-F gap is not causally attributable to any single phase.
+
+**Decision:** retain local MASK ranking as a measured improvement on the cold-first control, not the chosen Q64 production policy. It is still slower per forward than both historical IBS and Live. [Compact score and cost receipts](gemma-q64-confirm90.json) · [Physical ledger reducer](../../../../../../tools/frontier_gemma_cost.py) · [Figure script](../../../../../../tools/plot_frontier_confirmation.py).
