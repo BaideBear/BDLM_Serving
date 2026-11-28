@@ -8,9 +8,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
-def plot(source, dest, w2=None):
+def plot(source, dest, w2=None, llada_w2=None):
     d = json.loads(source.read_bytes())
     pairs = [("LLaDA 2.1 | Q32","llada_q32","Flow W1"), ("DiffusionGemma | Q256","gemma_q256","Native")]
+    if llada_w2:
+        d["llada_q64"] = json.loads(llada_w2.read_bytes())["llada_q64"]
+        pairs.insert(1, ("LLaDA 2.1 | Q64","llada_q64","Active W2"))
     if w2:
         d["gemma_q512"] = json.loads(w2.read_bytes())["gemma_q512"]
         pairs.append(("DiffusionGemma | Q512","gemma_q512","Active W2"))
@@ -39,5 +42,6 @@ if __name__ == "__main__":
     p.add_argument("source", type=Path)
     p.add_argument("dest", type=Path)
     p.add_argument("--w2", type=Path)
+    p.add_argument("--llada-w2", type=Path)
     a=p.parse_args()
-    plot(a.source,a.dest,a.w2)
+    plot(a.source,a.dest,a.w2,a.llada_w2)
