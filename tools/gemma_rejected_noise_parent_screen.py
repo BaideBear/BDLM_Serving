@@ -28,7 +28,7 @@ class ParentTape:
     def __init__(self, model, stack):
         self.projected, self.events, self.encoders = [], [], []
         stack.enter_context(model.register_forward_pre_hook(self._decoder, with_kwargs=True))
-        stack.enter_context(model.model.encoder.register_forward_pre_hook(self._encoder))
+        stack.enter_context(model.model.encoder.register_forward_pre_hook(self._encoder, with_kwargs=True))
 
     def _decoder(self, _, args, kw):
         pos, ids = kw["decoder_position_ids"], kw["decoder_input_ids"]
