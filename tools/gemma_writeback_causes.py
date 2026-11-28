@@ -18,17 +18,27 @@ def require(condition, why):
         raise ValueError(why)
 
 
-def tally(events):
+def tally(events, *, offer=None, block_size=256):
     c = Counter()
     seen, accepted, due = set(), set(), {}
+    initialized, previous_noise = set(), set()
     ordinal = None
     for e in events:
         p, = e["parts"]  # These three strict tiers have no concurrent successor.
         if ordinal != p["ordinal"]:
             require(not due and (ordinal is None or ordinal + 1 == p["ordinal"]), "block handoff")
             seen, accepted, ordinal = set(), set(), p["ordinal"]
+            initialized, previous_noise = set(), set()
         selected, sample = set(p["rows"]), set(p["sampled"])
         require(set(due) == set(p["dirty_before"]) and sample <= selected, "unmatched input debt")
+        if offer is not None:
+            require(e["head_initialized_before"] == len(initialized) and e["head_mask_before"] == block_size - len(accepted)
+                    and len(selected) <= offer and all(0 <= i < block_size for i in selected), "bad exposure state")
+            if (e["route"] == p["phase"] == "drain" and not sample and not p["prefix"]
+                    and selected == due.keys() and len(selected) == offer and len(initialized) < block_size):
+                c["full_cold_drains"] += 1
+                if previous_noise & selected:
+                    c["one_tick_candidate_F"] += 1
         paid = [due.pop(i) for i in selected & due.keys()]
         if p["phase"] == "drain":
             require(len(paid) == len(selected) and not sample, "drain is not pure repayment")
@@ -50,11 +60,15 @@ def tally(events):
             c["created_" + name] += len(rows)
         accepted = (accepted | admit) - revoke
         seen |= sample
+        initialized |= selected
+        previous_noise = noise
         require(set(due) == set(p["dirty_after"]), "unmatched output debt")
         c["decoder_F"] += 1
         c["decoder_Q"] += len(selected)
         c["encoder_F"] += e["encoder_F"]
     require(not due and all(c["created_" + x] == c["paid_" + x] for x in CAUSES), "unpaid terminal debt")
+    if offer is not None:
+        c["one_tick_candidate_requests"] = int(c["one_tick_candidate_F"] > 0)
     return c
 
 
@@ -73,7 +87,7 @@ def run(root):
             identity = r["identity"](raw)
             require(identity[0] == i and i not in ids, "duplicate or swapped case")
             ids[i] = identity
-            stats = tally(es)
+            stats = tally(es, offer=q)
             stats.update(requests=1, with_layer_widths=int(has_layers))
             for key in ("original30" if i < 30 else "new60", "frozen90"):
                 cohorts[key].update(stats)

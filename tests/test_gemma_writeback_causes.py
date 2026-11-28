@@ -40,3 +40,19 @@ def test_incomplete_transition_refused(missing):
         rows[-1]["parts"][0]["dirty_before"] = [1, 2]
     with pytest.raises(ValueError):
         tally(rows)
+
+
+@pytest.mark.parametrize("block,cap,hit", [(4, 3, 1), (3, 3, 0), (4, 4, 0)])
+def test_one_tick_needs_a_full_drain_and_an_unprojected_row(block, cap, hit):
+    es = example()
+    for j, e in enumerate(es):
+        p, = e["parts"]
+        e.update(route=p["phase"], head_initialized_before=0 if j == 0 else 3,
+                 head_mask_before=block - (0, 2, 2, 1)[j])
+        p["prefix"] = []
+    out = tally(es, offer=cap, block_size=block)
+    assert out["one_tick_candidate_requests"] == out["one_tick_candidate_F"] == hit
+    # No noise ID changed. A full pure payment is not enough by itself.
+    es[0]["parts"][0].update(admitted=[0, 1, 2], input_changed=[])
+    es[1]["head_mask_before"] = block - 3
+    assert tally(es[:2], offer=cap, block_size=block)["one_tick_candidate_F"] == 0

@@ -14,6 +14,18 @@ Noise is a material fraction of Q, but none of the observed drain-only forwards 
 
 [Compact counts by original 30, added 60 and all 90](strict-writeback-causes.json). On the receipt host run `python3 tools/gemma_writeback_causes.py /data1/project_data/gx-erqw-20261123/results` from the repository. The reader is pinned by SHA; input tape hashes, all transitions, physical bills, terminal repayment and identities across budgets are checked. No new GPU sampling was used for this tally.
 
+### Where can a one-tick deferral change the request?
+
+Count stock decoder calls that spend the entire hard offer on writeback, sample no row, select no optional prefix, still have an unprojected position in the same block, and pay at least one noise-ID change from the immediately preceding call. Block changes reset this history. A call counts once regardless of how many rows qualify.
+
+| Hard Q | Requests with an opportunity | Candidate calls (original 30 + new 60) | All stock decoder calls |
+|---:|---:|---:|---:|
+| 32 | 90/90 | 327 + 679 = 1,006 | 6,794 |
+| 64 | 90/90 | 151 + 299 = 450 | 3,867 |
+| 128 | 90/90 | 55 + 112 = 167 | 2,551 |
+
+The opportunity exists across the panel, but occurs about 11.2, 5.0, and 1.9 times per stock request as the offer increases. This is a screen for choosing what to test, not a prediction of saved calls or a claim that the treatment fires that often. Runtime sampler state and per-layer cache checks still apply; after the first changed call, the stock trace cannot predict the treatment trajectory.
+
 ### When to sample dirty rows
 
 At fixed Q32, two distinct matched 90-case interventions failed to improve both quality and TPF over the verified-EOS control. Keep the frozen live policy: previously resolved dirty rows may participate in an ordinary warm sampling call, but paying a pure debt does not automatically advance the sampler. These interventions are not opposites on the same calls.
