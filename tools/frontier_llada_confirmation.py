@@ -1,4 +1,4 @@
-"""Reduce the frozen LLaDA Q8 paired shards and their historical hard-capped IBS."""
+"""Reduce paired frozen LLaDA frontier-window shards and their hard-capped IBS."""
 import argparse
 import csv
 import hashlib
@@ -20,34 +20,48 @@ def require(test, message):
         raise ValueError(message)
 
 
-def reduce(results, history, manifest):
-    q = 8
-    alloc = read(results / "llada-frontier-window-q8-confirm84-v1/allocation.json")
+def reduce(results, history, manifest, q=8, q4_a2=None):
+    require(q in (4, 8), "unsupported registered offer")
+    q4_root = results / "llada-frontier-window-q4-a1-six-v1"
+    alloc = read(q4_root / "plan84.json" if q == 4 else
+                 results / "llada-frontier-window-q8-confirm84-v1/allocation.json")
     screen = set(alloc["six"])
-    expected = {"A1": set(alloc["allocation"]["A1"]), "A3": set(alloc["allocation"]["A3"])}
-    require(len(screen) == 6 and len(expected["A1"]) == len(expected["A3"]) == 42
-            and len(screen | expected["A1"] | expected["A3"]) == 90, "allocation")
-    csv_path = history / "llada21-q8-ibs-original-vs-capped-paired.csv"
+    other = "A2" if q == 4 else "A3"
+    a, b = (set(alloc["allocation"][k]) for k in ("A1", other))
+    require(screen == {7, 13, 25, 33, 55, 71} and len(a) == len(b) == 42
+            and (screen | a | b) == set(range(90)), "allocation")
+    csv_path = history / f"llada21-q{q}-ibs-original-vs-capped-paired.csv"
     with csv_path.open() as f:
         scored = [r for r in csv.DictReader(f) if r["window"] == "90"]
     marks = {int(r["index"]): r for r in scored}
     require(len(scored) == len(marks) == 90, "IBS score coverage")
     require(digest(history / "samples.json") == manifest["samples_sha256"], "different frozen set")
-    groups = [("a1-six", "run", screen), ("a1-42", "run", expected["A1"]),
-              ("a3-42", "run", expected["A3"]), ("a3-42", "run-missing", expected["A3"])]
-    resume = results / "llada-frontier-window-q8-a3-42-v1" / "run-missing"
-    resumed_ids = set(read(resume / "complete.json")["indices"])
-    require(resumed_ids <= expected["A3"] and len(resumed_ids) == 6, "resume membership")
+    if q == 8:
+        order = [("a1-six", "run", screen), ("a1-42", "run", a), ("a3-42", "run", b), ("a3-42", "run-missing", b)]
+        groups = [(f"{g}/{r}", results / f"llada-frontier-window-q8-{g}-v1" / r, ids) for g, r, ids in order]
+        resume = groups[-1][1]
+        resumed_ids = set(read(resume / "complete.json")["indices"])
+        require(resumed_ids <= b and len(resumed_ids) == 6, "resume membership")
+    else:
+        groups = [("A1/six", q4_root/"run-six", screen), ("A1/42", q4_root/"run42", a),
+                  ("A2/42", q4_a2 if q4_a2 is not None else q4_root/"run42-a2", b)]
+        require(alloc["q"] == q and digest(q4_root/"frontier_window.py") ==
+                alloc["provenance"]["frontier_window_sha256"], "wrong selection source")
     cases, loaders = {}, {}
-    for group, run, assigned in groups:
-        directory = results / f"llada-frontier-window-q8-{group}-v1" / run
+    for key, directory, assigned in groups:
         loaded = read(directory / "loaded.json")
-        loaders[f"{group}/{run}"] = loaded
+        loaders[key] = loaded
+        if q == 4:
+            complete = read(directory/"complete.json")
+            require(set(complete["indices"]) == assigned and complete["q"] == q and
+                    complete["finished"] == len(assigned) and
+                    complete["frontier_window_sha256"] == alloc["provenance"]["frontier_window_sha256"]
+                    and loaded["uuid"] == alloc["cards"][key.split("/")[0]], "wrong Q4 shard")
         for p in sorted(directory.glob("case-*.json")):
             r = read(p)
             i = r["index"]
             task = manifest["samples"][i]
-            if (group, run) == ("a3-42", "run") and i in resumed_ids:
+            if q == 8 and key == "a3-42/run" and i in resumed_ids:
                 require(digest(p) == digest(resume / p.name), "conflicting merged copy")
                 continue
             require(i in assigned and i not in cases and p.name == f"case-{i:02d}.json", f"duplicate/off-shard: {p}")
@@ -60,9 +74,14 @@ def reduce(results, history, manifest):
                         and row["F"] > 0 and 0 < row["Q"] <= q * row["F"], "uncapped or unbilled request")
                 arms[arm] = {k: row[k] for k in ("correct", "F", "N", "Q", "max_Q")}
             require(arms["stock"]["F"] == len(r["probe"]), "missing stock tick")
-            bpath = history / "llada21-optimus-hardcap-endpoints" / f"{i:02d}-optcap_ibs_8.json"
+            collection = "llada21-optimus-hardcap-low" if q == 4 else "llada21-optimus-hardcap-endpoints"
+            bpath = history / collection / f"{i:02d}-optcap_ibs_{q}.json"
             b, m = read(bpath), marks[i]
-            require(b["status"] == "success" and not b["request_failure"]
+            progress_limit = (q == 4 and b["status"] == "generation_failed"
+                              and isinstance(b["request_failure"], dict)
+                              and b["request_failure"].get("type") == "optimus_progress_limit"
+                              and b["output_tokens"] == 0 and m["arm_correct"] == "0")
+            require(((b["status"] == "success" and not b["request_failure"]) or progress_limit)
                     and (b["task_id"], b["index"], b["seed"]) == (task["task_id"], i, task["seed"])
                     and m["arm_policy"] == b["policy"] and m["task_id"] == b["task_id"]
                     and int(m["seed"]) == b["seed"], "historical identity")
@@ -73,16 +92,22 @@ def reduce(results, history, manifest):
                     and (n, f, rows) == tuple(int(m["arm_" + k]) for k in ("N", "F", "Q")), "IBS physical bill")
             require(m["arm_correct"] in ("0", "1"), "IBS missing score")
             arms["ibs"] = dict(correct=bool(int(m["arm_correct"])), N=n, F=f, Q=rows, max_Q=max(widths))
-            cases[i] = dict(index=i, shard=f"{group}/{run}", pair_hash=digest(p),
+            if progress_limit:
+                arms["ibs"]["failure"] = "optimus_progress_limit"
+            cases[i] = dict(index=i, shard=key, pair_hash=digest(p),
                             ibs_hash=digest(bpath), fork=r["first_fork"] is not None, **arms)
     require(set(cases) == set(range(90)), "incomplete confirmation")
     for key in ("scorer", "checkpoint", "torch"):
         require(len({r[key] for r in loaders.values()}) == 1, "mismatched " + key)
-    require(loaders["a1-six/run"]["uuid"] == loaders["a1-42/run"]["uuid"]
-            != loaders["a3-42/run"]["uuid"] == loaders["a3-42/run-missing"]["uuid"], "misplaced shard")
+    if q == 8:
+        require(loaders["a1-six/run"]["uuid"] == loaders["a1-42/run"]["uuid"]
+                != loaders["a3-42/run"]["uuid"] == loaders["a3-42/run-missing"]["uuid"], "misplaced shard")
     cohorts = {}
-    for name, subset in (("full", range(90)), ("original30", range(30)), ("new60", range(30, 90)),
-                         ("external84", sorted(set(cases) - screen))):
+    subsets = [("full", range(90)), ("original30", range(30)), ("new60", range(30, 90)),
+               ("external84", sorted(set(cases) - screen))]
+    if q == 4:
+        subsets.append(("screen6", sorted(screen)))
+    for name, subset in subsets:
         cohort = {}
         for arm in ("stock", "window", "ibs"):
             rows = [cases[i][arm] for i in subset]
@@ -98,5 +123,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("results", "history", "manifest"):
         parser.add_argument(key, type=Path)
+    parser.add_argument("--q", type=int, choices=(4, 8), default=8)
+    parser.add_argument("--q4-a2", type=Path, help="Sealed result directory for the registered A2 shard")
     args = parser.parse_args()
-    print(json.dumps(reduce(args.results, args.history, read(args.manifest)), sort_keys=True, separators=(",", ":")))
+    print(json.dumps(reduce(args.results, args.history, read(args.manifest), args.q, args.q4_a2),
+                     sort_keys=True, separators=(",", ":")))

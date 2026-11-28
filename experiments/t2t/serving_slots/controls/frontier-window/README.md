@@ -15,6 +15,24 @@ All cells are **correct out of 6 · macro TPF · pooled decoder token efficiency
 
 [Per-case data](six.json) · [Reducer and historical IBS checks](../../../../../../tools/frontier_screen_baselines.py) · [Exact selector](../../../../../../bdlm_serving/methods/t2t/frontier_window.py).
 
+## LLaDA 2.1 fixed Q4: 90 paired requests
+
+| Cohort | Cold-first | Frontier window | Capped IBS (historical) |
+|---|---:|---:|---:|
+| Frozen 90 | 22/90 · 1.256 · 27.93% | **74/90 · 1.567 · 39.45%** | 69/90 · 1.395 · 35.66% |
+| Original 30 | 6/30 · 1.229 · 27.73% | 25/30 · 1.551 · 39.13% | 23/30 · 1.382 · 33.42% |
+| Added 60 | 16/60 · 1.270 · 28.03% | 49/60 · 1.575 · 39.60% | 46/60 · 1.402 · 36.70% |
+| Outside screen (84) | 20/84 · 1.249 · 27.87% | 68/84 · 1.566 · 39.42% | 64/84 · 1.387 · 35.57% |
+| Screen (6) | 2/6 · 1.356 · 29.62% | 6/6 · 1.572 · 40.26% | 5/6 · 1.506 · 38.02% |
+
+Only unresolved-row rank changed. At most four actual decoder rows per call; fresh arms were paired on A1 or A2, with no sample substitutions. Against its same-card parent the window rescued 52 answers and lost none. Against historical capped IBS it rescued eight and lost three. Six IBS requests hit their registered progress limit: each scores zero with zero delivered tokens, **retaining** every executed forward and projected row. They are not dropped or retried. Both subsets independently show the same direction against IBS.
+
+Window produced 47,892 tokens in 31,729 forwards and 121,412 decoder rows vs IBS's 37,754 in 27,397 and 105,885. Higher per-request TPF here does **not** mean fewer total forwards or lower wall-clock time than IBS. This is evidence for Q4 only, not for a single winning ten-offer algorithm.
+
+![Q4: full set and subsets, quality, macro TPF and pooled decoder TE](llada-q4-confirm90.png)
+
+[Per-case counts and raw receipt hashes](llada-q4-confirm90.json) · [Reducer (use `--q 4`)](../../../../../../tools/frontier_llada_confirmation.py) · [Figure script](../../../../../../tools/plot_frontier_confirmation.py).
+
 ## LLaDA 2.1 fixed Q8: 90 paired requests
 
 ![Quality, macro TPF and pooled token efficiency by cohort at hard Q8](llada-q8-confirm90.png)
