@@ -9,6 +9,9 @@ import subprocess
 import sys
 import time
 
+STAGE = Path(__file__).resolve().parent
+sys.path.insert(0, str(STAGE))
+
 import numpy as np
 import torch
 
