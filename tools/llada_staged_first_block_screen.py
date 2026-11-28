@@ -133,8 +133,13 @@ def confidence_check(row, evidence):
     return checked
 
 
+def read_trace(path):
+    with Path(path).open() as f:
+        return [json.loads(line) for line in f]
+
+
 def compare(strict, staged, strict_raw, staged_raw, q):
-    strict_trace, staged_trace = strict["trace"], staged["trace"]
+    strict_trace, staged_trace = read_trace(strict_raw), read_trace(staged_raw)
     first = next((i for i, t in enumerate(staged_trace)
                   if t["event"].get("staged_first_block")), None)
     if first is None:
@@ -189,8 +194,13 @@ def main():
     ap.add_argument("--q", type=int, choices=(4, 8, 16, 32, 64), required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--reference-root", type=Path, required=True)
+    ap.add_argument("--cases", default=",".join(map(str, CASES)))
+    ap.add_argument("--min-exposed", type=int, default=2)
     ap.add_argument("--deadline", type=int, required=True)
     args = ap.parse_args()
+    indices = tuple(int(x) for x in args.cases.split(",") if x)
+    require(indices and len(set(indices)) == len(indices) and
+            all(0 <= x < 90 for x in indices), "invalid screen indices")
     DEADLINE = args.deadline
     require(os.environ["CUDA_VISIBLE_DEVICES"] == args.uuid and
             str(torch.cuda.get_device_properties(0).uuid).lower().removeprefix("gpu-") ==
@@ -200,7 +210,7 @@ def main():
             "frozen native reference evidence unavailable")
     args.out.mkdir(parents=False, exist_ok=False)
     registration = dict(schema="llada-staged-first-block-frozen-six-v1", lane=args.lane,
-                        uuid=args.uuid, q=args.q, indices=list(CASES),
+                        uuid=args.uuid, q=args.q, indices=list(indices),
                         parent_profile=PROFILE, arms=("strict", "staged"),
                         executor_sha256=file_sha(Path("experiments/t2t/serving_slots/llada_response_executor.py")),
                         factor_sha256=file_sha(Path("experiments/t2t/serving_slots/llada_staged_first_block.py")),
@@ -214,7 +224,7 @@ def main():
     MASK = handle["mask_id"]
     tasks = load_tasks(Path("/gs/code/samples.json"))
     rows = []
-    for ix in CASES:
+    for ix in indices:
         require(time.time() < DEADLINE, "deadline reached")
         task = next(t for t in tasks if t["index"] == ix)
         ref = json.loads((args.reference_root/f"{ix:02}-native32.json").read_bytes())
@@ -258,8 +268,9 @@ def main():
     exposed = [x["index"] for x in rows if x["exposed"]]
     summary = dict(schema=registration["schema"], status="screen-complete",
                    q=args.q, cases=rows, exposed=exposed,
-                   exposed_count=len(exposed), gpu=args.uuid, pid=os.getpid())
-    require(len(exposed) >= 2, "fewer than two divergent selections")
+                   exposed_count=len(exposed), gpu=args.uuid, pid=os.getpid(),
+                   registered=list(indices), min_exposed=args.min_exposed)
+    require(len(exposed) >= args.min_exposed, "fewer than required divergent selections")
     save(args.out/"summary.json", summary)
     print("SUMMARY " + json.dumps(summary, sort_keys=True, separators=(",", ":"),
                                   allow_nan=False), flush=True)
