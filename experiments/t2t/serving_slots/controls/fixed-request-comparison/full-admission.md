@@ -77,7 +77,16 @@ Q32 used three disjoint GPU shards of 30 tasks. All 90 physical tapes and seals 
 | Full successor admission | 73 | 3.642 | 20.35% | 42,581 | 15,350 | 209,234 |
 | Optimus IBS, hard cap | 72 | 3.375 | 20.54% | 42,500 | 15,480 | 206,927 |
 | Optimus IBS, nominal window | 73 | 3.371 | 20.51% | 44,079 | 16,152 | 214,873 |
-| Previous strict Live | 75 | 3.356 | 25.60% | 44,943 | 17,583 | 175,591 |
+| Strict Live, same H4 as full opening | 71 | 3.255 | 25.59% | 44,622 | 17,706 | 174,346 |
+| Previous strict Live, historical environment | 75 | 3.356 | 25.60% | 44,943 | 17,583 | 175,591 |
+
+The matched H4 strict run scored 24/30 on the original subset and 47/60 on the additions.
+Against that control, allowing the oversized opening gained four cases and lost two,
+used 2,356 fewer forwards and paid 34,888 more decoder Q. Against capped IBS, **strict H4**
+was one answer and 0.120 macro TPF lower, despite higher TE. Use the H4 pair for the
+opening ablation; the 75/90 historical run remains a descriptive reference. The strict
+receipts and per-request first divergences are sealed on n164 in
+`results/llada21-live-strict-fixed90-q16-h4-v1/report.json`.
 
 The candidate gained **8** correct cases and lost **7** vs capped IBS. Original 30: 25 vs 23; new 60: 48 vs 49. Candidate minus capped IBS: +0.268 macro TPF, +1/90 correct, -0.19 percentage points TE. Descriptive paired 95% bootstrap intervals (4,000 resamples stratified by dataset) are [+0.042,+0.534] TPF, [-6.67,+10.00] percentage points accuracy and [-2.00,+1.45] percentage points TE. This is evidence of a TPF improvement on this panel, not proof of higher or equivalent quality. Against previous Live the tradeoff is +0.286 TPF, -2 correct, -5.24 points TE.
 
