@@ -35,7 +35,7 @@ class ParentTape:
         require(ids.shape == pos.shape and pos.shape[0] == 1, "nonphysical decoder shape")
         self.projected.append(pos[0].tolist())
 
-    def _encoder(self, _, args, kw):
+    def _encoder(self, _, args, *, kw):
         pos, ids = kw["position_ids"], kw["input_ids"]
         require(ids.shape == pos.shape and pos.shape[0] == 1, "nonphysical encoder shape")
         self.encoders.append(dict(positions=pos[0].tolist(), input_ids=ids[0].tolist()))
