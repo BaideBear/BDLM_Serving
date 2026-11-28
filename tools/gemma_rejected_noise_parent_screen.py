@@ -17,6 +17,7 @@ from bdlm_serving.evaluation.frozen90 import load_tasks
 from bdlm_serving.evaluation.scoring import score
 from bdlm_serving.methods.t2t.serving_profiles import open_strict_gemma
 from experiments.t2t.serving_slots.gemma_unified_audit import projectors
+import transformers
 from transformers import AutoProcessor, DiffusionGemmaForBlockDiffusion
 
 PROFILE = "dense_stop_joint_verified_eos"
