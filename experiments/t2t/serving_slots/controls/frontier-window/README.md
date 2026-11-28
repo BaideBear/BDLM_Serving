@@ -49,3 +49,14 @@ The window used **226 fewer sampling calls and 226 fewer writeback calls**. The 
 ## Does the same ranking improve the stronger Live parent?
 
 **No on this six-case screen; do not expand it.** On the same H800, with the verified-EOS Live request as parent and the same frozen six IDs, stock scored **6/6, 8.586 TPF, 14.03% TE**, versus **5/6, 6.852 TPF, 13.26% TE** with frontier ranking. The candidate lost #13. Historical capped IBS on these cases scored **6/6, 12.100, 21.02%**. The treatment used fewer decoder Q (10,054 to 8,575) yet needed more forwards (168 to 194) and delivered fewer nonspecial tokens (1,411 to 1,137). The H800 stock output on #7 differed from the archived Live run; use the fresh same-card stock as the causal control. This test is distinct from the cold-first comparison above. [Sealed metrics and per-case bills](gemma-q64-live-six.json).
+
+## Can an unaccepted row wait for its next actual selection?
+
+Only a position that was unaccepted both before and after a draw, and whose native noise ID changed, can wait. The sampler keeps the **new** ID. Until its next physical projection, the old K/V column is removed from the tensors used by attention in all 30 layers. A real admission, edit or revocation still incurs immediate hard writeback. Any remaining hidden positions must be paid under the fixed cap before ordered close.
+
+| Fixed offer, same six cases | Frontier parent | With noise-only KV isolation | Historical capped IBS |
+|---:|---:|---:|---:|
+| 32 | 5/6 · 4.562 · 14.90% | 6/6 · 4.727 · 15.30% | 6/6 · 5.882 · 12.18% |
+| 64 | 6/6 · 7.537 · 13.21% | 6/6 · 10.161 · 17.21% | 6/6 · 12.100 · 21.02% |
+
+**Exposure only, not a passed #7 gate or a 90-case result.** The original gate required ordinary repayment, continued physical isolation and forced pre-close repayment on the same real request. #7 did not cover all three at either offer. Across the six real requests, 2/6 at Q32 and 1/6 at Q64 actually had a stale column excluded while another row was projected; other quarantined rows could be selected and refreshed immediately. Neither offer needed a forced pre-close refresh on these six. The separately registered synthetic GPU tests covered the ordinary and pre-close boundaries on both boards (30 layers, real CUDA operations), not language-model quality. Any 90-case confirmation must report these separately and keep the original six distinct from the remaining 84. [Exposure receipts](gemma-quarantine-six.json) · [Request adapter](../../gemma_reject_kv_quarantine.py) · [GPU boundary test](../../../../../../tests/gemma_reject_kv_quarantine_boundary.py).
