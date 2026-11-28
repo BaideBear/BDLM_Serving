@@ -32,6 +32,8 @@ GEMMA_SEALS = {
     # Source closure, then seal context for the independent native-input/physical-work audit.
     32: ("24c09f2bd2fcaa31d5a651ee0fe1b7c107f67afad7d79d91308875902a3d0097",
          "dc1f0422850a5b65dbccde5a26b2496e8bf5cc0a75d6cfab1bcab6c0016eb6ad"),
+    64: ("7342b8cec0b67241db6931e827d7c8f7dd737177961a222b01461f147ea8ad76",
+         "2f8b7a3a35a82494c30d2e79b4e7c4270b45adf9f729bbe652c8926ec0d61500"),
     128: ("90b5623b4bb85661396792fed3ee4096ab90b1d0e50588c2640a1164fa88c0e4",
           "4836e0add237b73e0261359ecf8cffde6c81e1d568092eccf24b0b2184ddd149"),
     256: ("140d195970cc1d89667e7b4dd85c6fe5bda183743b7407ab7949d387f51433f8",

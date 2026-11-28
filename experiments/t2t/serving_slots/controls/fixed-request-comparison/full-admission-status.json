@@ -1,10 +1,10 @@
 {
   "family": "live-full-successor-v1",
-  "ready_tiers": 9,
+  "ready_tiers": 10,
   "total_tiers": 10,
-  "status": "incomplete",
-  "meets_performance": null,
-  "three_metrics_complete": false,
+  "status": "ready_to_compare",
+  "meets_performance": false,
+  "three_metrics_complete": true,
   "tiers": [
     {
       "model": "llada21",
@@ -1079,7 +1079,164 @@
       "required": [
         "IBS capped"
       ],
-      "status": "incomplete"
+      "status": "ready_to_compare",
+      "cohorts": {
+        "original30": {
+          "n": 30,
+          "correct": 29,
+          "N": 10417,
+          "F": 1256,
+          "decoder_F": 1230,
+          "encoder_F": 26,
+          "history_Q": 77070,
+          "mean_decoder_Q": 62.65853658536585,
+          "macro_TPF": 8.288892888221188,
+          "token_efficiency": 0.13516283897755288,
+          "peak": 256,
+          "new_block_Q": 6656,
+          "over_offer_Q": 4992,
+          "terminals": {
+            "eos": 30
+          }
+        },
+        "new60": {
+          "n": 60,
+          "correct": 53,
+          "N": 21363,
+          "F": 2501,
+          "decoder_F": 2446,
+          "encoder_F": 55,
+          "history_Q": 154679,
+          "mean_decoder_Q": 63.23753066230581,
+          "macro_TPF": 8.543430759234266,
+          "token_efficiency": 0.1381118315996354,
+          "peak": 256,
+          "new_block_Q": 14080,
+          "over_offer_Q": 10560,
+          "terminals": {
+            "eos": 60
+          }
+        },
+        "frozen90": {
+          "n": 90,
+          "correct": 82,
+          "N": 31780,
+          "F": 3757,
+          "decoder_F": 3676,
+          "encoder_F": 81,
+          "history_Q": 231749,
+          "mean_decoder_Q": 63.04379760609358,
+          "macro_TPF": 8.458584802229906,
+          "token_efficiency": 0.13713112030688374,
+          "peak": 256,
+          "new_block_Q": 20736,
+          "over_offer_Q": 15552,
+          "terminals": {
+            "eos": 90
+          }
+        }
+      },
+      "comparisons": {
+        "original30": {
+          "IBS capped": {
+            "correct": 1,
+            "macro_TPF": -2.629241719246618,
+            "TE_pp": -2.037331147108476,
+            "baseline_source": "fixed-family-references.csv",
+            "baseline_history_Q": 79017,
+            "extra_history_Q": -1947,
+            "baseline_peak_Q": 64,
+            "both_observed_within_offer": false
+          },
+          "IBS nominal": {
+            "correct": 0,
+            "macro_TPF": -2.7180938555704195,
+            "TE_pp": -3.727074198930352,
+            "baseline_source": "block-history90-matrix.csv",
+            "baseline_history_Q": 64477,
+            "extra_history_Q": 12593,
+            "baseline_peak_Q": null,
+            "both_observed_within_offer": false
+          },
+          "Live profile": {
+            "correct": 0,
+            "macro_TPF": 0.2587458882211884,
+            "TE_pp": -0.10398592784523764,
+            "baseline_source": "gemma-factors/verified-eos/q64/cohorts.csv",
+            "baseline_history_Q": 75975,
+            "extra_history_Q": 1095,
+            "baseline_peak_Q": 64,
+            "both_observed_within_offer": false
+          }
+        },
+        "new60": {
+          "IBS capped": {
+            "correct": 0,
+            "macro_TPF": -2.5730233993181297,
+            "TE_pp": -5.255925543490159,
+            "baseline_source": "fixed-family-references.csv",
+            "baseline_history_Q": 117034,
+            "extra_history_Q": 37645,
+            "baseline_peak_Q": 64,
+            "both_observed_within_offer": false
+          },
+          "IBS nominal": {
+            "correct": 2,
+            "macro_TPF": -2.6265015569243158,
+            "TE_pp": -4.23811570574672,
+            "baseline_source": "block-history90-matrix.csv",
+            "baseline_history_Q": 129861,
+            "extra_history_Q": 24818,
+            "baseline_peak_Q": null,
+            "both_observed_within_offer": false
+          },
+          "Live profile": {
+            "correct": -1,
+            "macro_TPF": 0.29429275923426523,
+            "TE_pp": -0.3217292273766409,
+            "baseline_source": "gemma-factors/verified-eos/q64/cohorts.csv",
+            "baseline_history_Q": 152672,
+            "extra_history_Q": 2007,
+            "baseline_peak_Q": 64,
+            "both_observed_within_offer": false
+          }
+        },
+        "frozen90": {
+          "IBS capped": {
+            "correct": 1,
+            "macro_TPF": -2.5917628392942937,
+            "TE_pp": -3.9379073469225534,
+            "baseline_source": "fixed-family-references.csv",
+            "baseline_history_Q": 196051,
+            "extra_history_Q": 35698,
+            "baseline_peak_Q": 64,
+            "both_observed_within_offer": false
+          },
+          "IBS nominal": {
+            "correct": 2,
+            "macro_TPF": -2.657032323139683,
+            "TE_pp": -4.068793721146058,
+            "baseline_source": "block-history90-matrix.csv",
+            "baseline_history_Q": 194338,
+            "extra_history_Q": 37411,
+            "baseline_peak_Q": null,
+            "both_observed_within_offer": false
+          },
+          "Live profile": {
+            "correct": -1,
+            "macro_TPF": 0.2824438022299063,
+            "TE_pp": -0.24945909423344792,
+            "baseline_source": "gemma-factors/verified-eos/q64/cohorts.csv",
+            "baseline_history_Q": 228647,
+            "extra_history_Q": 3102,
+            "baseline_peak_Q": 64,
+            "both_observed_within_offer": false
+          }
+        }
+      },
+      "three_metrics_complete": true,
+      "meets_performance": false,
+      "candidate_hard_cap_observed": false
     },
     {
       "model": "gemma",

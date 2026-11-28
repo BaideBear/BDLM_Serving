@@ -1,8 +1,8 @@
 # Full successor admission: fixed-budget requests
 
-## Freeze decision: incomplete
+## Freeze decision: do not adopt full successor admission
 
-The candidate keeps the ordinary Live policy and changes one event: on the first projection of a successor, add every valid row in that block and let eligible rows sample immediately. It is a **fixed rolling offer**, not a hard per-call budget. All ten fixed-offer runs have produced 90 outcomes. All five LLaDA tiers and Gemma Q32/128/256/512 have passed independent cohort verification. Gemma Q64 has a verified worker merge and a same-card comparison, but is not yet part of the independently rescored matrix. The observed results already rule out a win over the designated baselines at every budget. A parent control or a suffix branched from an earlier state does not count as a fixed candidate request.
+The candidate keeps the ordinary Live policy and changes one event: on the first projection of a successor, add every valid row in that block and let eligible rows sample immediately. It is a **fixed rolling offer**, not a hard per-call budget. All ten fixed-offer runs have produced 90 outcomes and passed independent cohort verification. Only LLaDA Q16 and Gemma Q512 match or exceed every designated baseline on both observed accuracy and TPF. Q16 permits oversized admission calls; Q512 never exercised the added mechanism. We do not freeze this algorithm or proceed to response-curve modeling.
 
 ## LLaDA 2.1: complete fixed-offer panel
 
@@ -14,7 +14,7 @@ The candidate keeps the ordinary Live policy and changes one event: on the first
 | 32 | 75 (26 + 49) | 5.793 | 18.06% | 22.92 / 32 | 0 | Capped IBS: 71 / 4.495 / 15.23%; native: 75 / 5.677 / 15.56%; Flow W1: 75 / 7.111 / 17.30% |
 | 64 | 68 (21 + 47) | 7.636 | 10.01% | 44.86 / 64 | 0 | Flow W2: 74 / 10.006 / 11.61% |
 
-TPF is the mean of each request's final non-special token count divided by its actual generation forwards; TE is the pooled final non-special tokens divided by actual history-reading decoder Q. These are not wall-clock throughput measurements. Peak and total work must both accompany nominal Q. The below-B overages were exclusively admission calls. At Q32 all three aggregate metrics equal the measured earlier Live profile; its advantage over IBS is not evidence that full admission created the advantage. At Q64 none of 1,354 admission calls added a row to the parent plan. One same-device strict replay (#7) also matched output IDs and N/F/Q; the other 89 do not have this paired final-output check. The Q64 deficit against Flow W2 is not attributable to charging additional opening rows.
+TPF is the mean of each request's final non-special token count divided by its actual generation forwards; TE is the pooled final non-special tokens divided by actual history-reading decoder Q. These are not wall-clock throughput measurements. Peak and total work must both accompany nominal Q. The below-B overages were exclusively admission calls. At Q32 all three aggregate metrics equal the measured earlier Live profile; its advantage over IBS is not evidence that full admission created the advantage. At Q64 all 90 same-H4 strict-parent replays matched on trajectory, output IDs and N/F/Q. None of 1,354 admission calls added or removed any sampled row. The Q64 deficit against Flow W2 is not an effect of the full opening. Receipt: `n164:results/llada21-strict-q64-vs-full-h4-v2/complete.json` under the project data root.
 
 [Budget plot with exact readings](llada21-full-admission-frozen90.png) · [Machine-readable verdicts, originals and held-out additions](full-admission-status.json) · [Render the figure](../../../../../tools/plot_full_admission.py).
 
@@ -26,7 +26,7 @@ The [registered executor](../../gemma_full_admission.py) is the file from `6175e
 
 Evaluate rolling Q = 32, 64, 128, 256 and 512 from the prompt on the same 90 task IDs and seeds. In the small tiers a single admission can physically project 256 rows: report over-offer work separately. Count generation-time encoder forwards in TPF, but not their rows in the history-reading decoder-Q denominator for TE. The earlier `c60824c` failed same-device cross-block checks and is excluded. A parent replay or a qualification pair is not a completed candidate panel.
 
-## Gemma: completed worker results
+## Gemma: independently verified results
 
 | Rolling Q | GPU | Correct / 90 (original 30 + new 60) | Macro TPF | Pooled TE | Decoder peak Q | Q above offer, total | Reference: correct / TPF / TE |
 |---:|---|---:|---:|---:|---:|---:|---|
@@ -38,7 +38,7 @@ Evaluate rolling Q = 32, 64, 128, 256 and 512 from the prompt on the same 90 tas
 
 Q64 used two disjoint 45-case shards (A3: 0–44; A0: 45–89). The merged report covered exactly the frozen task IDs and seeds. The full Q512 cohort counted its two predeclared qualification requests once each; its execution and return stream both exited zero. The earlier A2 setup with a missing original-30 manifest produced no case and contributes nothing.
 
-[Gemma budget figure](gemma-full-admission-frozen90.png) (only independently verified candidate points) · [Single-block cohort verification](../../../../../tools/gemma_fixed90_cohort.py) · [Q512 joint-block verification and per-case ledger](../gemma-q512-joint/README.md). All four independent checks bound the complete native input tensor digest, replayed the official scorer, and reconstructed the request F/Q bills from the underlying GPU tapes. They did not replay model inference offline.
+[Gemma budget figure](gemma-full-admission-frozen90.png) · [Single-block cohort verification](../../../../../tools/gemma_fixed90_cohort.py) · [Q64 two-shard verification](../../../../../tools/gemma_fixed90_q64.py) · [Q512 joint-block verification and per-case ledger](../gemma-q512-joint/README.md). All five independent checks bound the complete native input tensor digest, replayed the official scorer, and reconstructed the request F/Q bills from the underlying GPU tapes. They did not replay model inference offline.
 
 ### How much work to do on the first successor projection?
 
@@ -62,7 +62,7 @@ The three below-block offers trade better measured quality against lower TPF and
 | 32 | 85 / 4.879 / 15.63% | 84 / 5.081 / 15.08% | -399 | +5,834 | 1 / 2 |
 | 64 | 83 / 8.176 / 13.96% | 82 / 8.459 / 13.71% | -192 | +3,102 | 1 / 2 |
 
-The Q32 A1 control reused two original same-card parent runs and measured the other 88. At Q64 each prompt was kept on its original card: A3 measured 42 new parents and reused 3; A0 measured 43 and reused 2. All 90 Q64 pairs matched their prompt/seed, 58 reached an actual expansion, all pre-expansion event sequences matched, and all 32 unexposed pairs matched on final IDs and work. Original30 had no correctness flips; on new60, #67 improved and #57/#62 regressed. [Rebuild the Q64 paired comparison on the receipt host](../../../../../tools/gemma_q64_opening_pairs.py). This paired diagnostic does not substitute for independent native-input rebinding and official rescoring of the Q64 candidate.
+The Q32 A1 control reused two original same-card parent runs and measured the other 88. At Q64 each prompt was kept on its original card: A3 measured 42 new parents and reused 3; A0 measured 43 and reused 2. All 90 Q64 pairs matched their prompt/seed, 58 reached an actual expansion, all pre-expansion event sequences matched, and all 32 unexposed pairs matched on final IDs and work. Original30 had no correctness flips; on new60, #67 improved and #57/#62 regressed. [Rebuild the Q64 paired comparison on the receipt host](../../../../../tools/gemma_q64_opening_pairs.py).
 
 ## LLaDA evidence notes
 

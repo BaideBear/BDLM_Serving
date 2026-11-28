@@ -77,16 +77,16 @@ def require_int(value, expected, label):
     check(type(value) is int and value == expected, f"Wrong {label}")
 
 
-def work_tapes(raw, q):
+def work_tapes(raw, q, *, instrumented):
     """Select a real tape schema, never synthesize missing measurement hooks."""
-    if q == 32:
+    if instrumented:
         check(raw["provenance"]["offer"] == q and raw["provenance"]["cap"] == CAP,
-              "A1 registration offer/cap")
-        require_int(raw["layer_count"], LAYERS, "A1 loaded decoder layers")
+              "Instrumented registration offer/cap")
+        require_int(raw["layer_count"], LAYERS, "loaded decoder layers")
         pos = raw["positions"]
-        check([x[0] for x in raw["decoder"]] == pos, "A1 decoder hook disagreement")
+        check([x[0] for x in raw["decoder"]] == pos, "Instrumented decoder hook disagreement")
         ids = [tokens(x[1]) for x in raw["decoder"]]
-        check(list(map(len, ids)) == list(map(len, pos)), "A1 decoder token width")
+        check(list(map(len, ids)) == list(map(len, pos)), "Instrumented decoder token width")
         return pos, raw["encoder"], raw["layers"], ids, list(map(digest, ids)), raw["output"], "ids"
     check(raw["hook_issue"] is None and raw["close_error"] is None, "Hook or request-close failure")
     pos = raw["decoder_positions"]
@@ -116,7 +116,7 @@ def check_score(recorded, dataset):
 
 
 def rebuild_case(raw, *, q, task, arm="candidate", native_prompt_sha256=None,
-                 native_prompt_ids=None, tokenizer=None):
+                 native_prompt_ids=None, tokenizer=None, q64_source=None):
     """Return a fixed90_gate-compatible *row*, not a gate decision.
 
     ``task`` should come from frozen90.load_tasks. Native prompt SHA, when
@@ -126,14 +126,17 @@ def rebuild_case(raw, *, q, task, arm="candidate", native_prompt_sha256=None,
     rescoring. A caller with the bound IDs can compare them exactly using
     ``native_prompt_ids``. Missing evidence is explicit.
     """
-    check(type(q) is int and q in (32, 128, 256), "Unsupported offer")
+    check(type(q) is int and q in (32, 64, 128, 256), "Unsupported offer")
+    check(q64_source in ("A0", "A3") if q == 64 else q64_source is None,
+          "Q64 requires explicit A0 or A3 raw schema")
+    instrumented = q == 32 or q64_source == "A0"
     check(arm in ("parent", "candidate") and (q != 128 or arm == "candidate"),
           "Unsupported arm (H0 strict-parent archive lacks layer/argmax hooks)")
     check(raw["error"] is None, "Failed or unsealed request; no terminal bill")
     ident = {k: raw["identity"][k] for k in IDENTITY}
     check(all(type(v) is type(task[k]) and v == task[k] for k, v in ident.items()) and
           ident["dataset"] in METRICS, "Frozen task identity mismatch")
-    pos, enc, projections, inputs, hashes, output, input_mode = work_tapes(raw, q)
+    pos, enc, projections, inputs, hashes, output, input_mode = work_tapes(raw, q, instrumented=instrumented)
     events, argmax = raw["events"], raw["argmax"]
     check(pos and enc and len(pos) == len(events) == len(argmax), "Incomplete decoder/encoder tape")
     widths = list(map(len, pos))
@@ -147,15 +150,15 @@ def rebuild_case(raw, *, q, task, arm="candidate", native_prompt_sha256=None,
     prompt_sha = digest(prompt)
     check(origin > 0 and enc[0][0] == list(range(origin)) and raw["prompt_sha256"] == prompt_sha,
           "Observed encoder prefill input mismatch")
-    if q == 32:
-        check(raw["prompt"] == prompt, "A1 prefill differs from processed prompt IDs")
+    if instrumented:
+        check(raw["prompt"] == prompt, "Instrumented prefill differs from processed prompt IDs")
     else:
         require_int(raw["prompt_q"], origin, "registered prompt width")
     if native_prompt_sha256 is not None:
         check(is_sha(native_prompt_sha256) and native_prompt_sha256 == prompt_sha, "Native prompt digest mismatch")
     if native_prompt_ids is not None:
         check(tokens(native_prompt_ids) == prompt, "Native prompt IDs differ from actual encoder input")
-    eos, special = (raw["eos"], raw["special"]) if q == 32 else (raw["eos_ids"], raw["special_ids"])
+    eos, special = (raw["eos"], raw["special"]) if instrumented else (raw["eos_ids"], raw["special_ids"])
     check(set(tokens(eos)) == EOS and len(eos) == len(EOS) and
           set(tokens(special)) == SPECIAL and len(special) == len(SPECIAL),
           "Wrong pinned EOS/pad/tokenizer special IDs")
@@ -221,10 +224,10 @@ def rebuild_case(raw, *, q, task, arm="candidate", native_prompt_sha256=None,
             for k, v in (("ordinal", head), ("nominal_q", q), ("physical_q", B),
                          ("eligible_rows", B), ("valid_rows", B)):
                 require_int(cert[k], v, f"admission {k}")
-            if q == 32:
+            if instrumented:
                 cold = raw["entry"][str(tick)]
                 check(cold["ids"] == inputs[tick] and cold["debt"] == cold["accepted"] == []
-                      and cold["age"] == cold["sc"] == 0, "A1 fresh-entry input mismatch")
+                      and cold["age"] == cold["sc"] == 0, "Instrumented fresh-entry input mismatch")
             admissions.append(tick)
 
         work.append(["decoder", width])
@@ -251,10 +254,10 @@ def rebuild_case(raw, *, q, task, arm="candidate", native_prompt_sha256=None,
             work.append(["encoder", B])
             verified, head, age, ei = [], head+1, 0, ei+1
 
-    check(not debt and ei == len(enc) and verified and (q != 32 or raw["work"] == work),
+    check(not debt and ei == len(enc) and verified and (not instrumented or raw["work"] == work),
           "Incomplete terminal bill or unaccounted forward")
-    if q == 32:
-        check(set(raw["entry"]) == {str(t["tick"]) for t in first[1:]}, "Unexpected A1 first-entry records")
+    if instrumented:
+        check(set(raw["entry"]) == {str(t["tick"]) for t in first[1:]}, "Unexpected first-entry records")
     stop = next((i for i, n in enumerate(verified, 1) if n in EOS), None)
     ids = committed + verified[:stop]
     check(ids == tokens(output) and 0 < len(ids) <= CAP, "Returned IDs differ from physical verify tape")

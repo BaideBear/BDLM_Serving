@@ -16,7 +16,7 @@ PROMPT = [2, 123]
 SCORE = dict(correct=True, extracted="42", reference="42", metric="numeric_exact_match")
 
 
-def sample_tape(q, *, cap=False):
+def sample_tape(q, *, cap=False, q64_source=None):
     events, pos, top, boundary = [], [], [], []
     enc = [[list(range(len(PROMPT))), PROMPT[:]]]
     work = [["encoder", len(PROMPT)]]
@@ -72,7 +72,7 @@ def sample_tape(q, *, cap=False):
     layers = {name: list(map(len, pos)) for name in audit.PROJECTIONS}
     raw = dict(identity=IDENT.copy(), error=None, events=events, argmax=top, score=SCORE.copy(),
                prompt_sha256=audit.digest(PROMPT))
-    if q == 32:
+    if q == 32 or q64_source == "A0":
         return dict(raw, provenance=dict(offer=q, cap=audit.CAP), layer_count=30, positions=pos,
                     decoder=[[r.copy(), [7]*len(r)] for r in pos], encoder=enc, work=work,
                     entry=cold, output=emitted, prompt=PROMPT[:], layers=layers,
@@ -98,6 +98,27 @@ class ToyTokenizer:
 
 
 class PhysicalRowsTests(unittest.TestCase):
+    def test_q64_layouts_have_equal_measured_cost_but_distinct_input_evidence(self):
+        reports = []
+        for lane, mode in (("A0", "ids"), ("A3", "not_recorded")):
+            with self.subTest(lane=lane):
+                raw = sample_tape(64, q64_source=lane)
+                args = dict(q=64, task=TASK, q64_source=lane, tokenizer=ToyTokenizer(), native_prompt_ids=PROMPT)
+                result = audit.rebuild_case(raw, **args)
+                self.assertEqual(result["decoder_input_evidence"], mode)
+                self.assertTrue(result["official_rescore_verified"] and result["native_prompt_verified"])
+                self.assertEqual(result["over"], 192)
+                reports.append(tuple(result[k] for k in ("N", "F", "Q", "peak", "over", "terminal", "correct")))
+                with self.assertRaisesRegex(ValueError, "explicit A0 or A3"):
+                    audit.rebuild_case(raw, q=64, task=TASK)
+                with self.assertRaisesRegex(ValueError, "Native prompt IDs"):
+                    audit.rebuild_case(raw, **dict(args, native_prompt_ids=[2, 124]))
+                projection = raw["layers" if lane == "A0" else "projection_widths"]
+                projection["29:k_proj"][0] += 1
+                with self.assertRaisesRegex(ValueError, "projection width drift"):
+                    audit.rebuild_case(raw, **args)
+        self.assertEqual(*reports)
+
     def test_real_format_adapters(self):
         for q, input_mode in [(32, "ids"), (128, "not_recorded"), (256, "recorded_sha256")]:
             with self.subTest(q=q):

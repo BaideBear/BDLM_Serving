@@ -359,16 +359,19 @@ class Cohort:
         return self.seal_row(row, r, r["raw_sha256"]["candidate"], parent_raw_sha256=r["raw_sha256"]["parent"])
 
     def seal_row(self, row, receipt, raw_sha, **extra):
-        b = self.native[row["index"]]
-        keys = ("index", "task_id", "seed", "dataset", "correct", "terminal", "N", "F", "Q", "peak",
-                "over", "build_Q", "decoder_F", "encoder_F", "encoder_Q", "prefill_Q", "rolling_Q",
-                "extra_full_admission_F", "later_first_full_F", "later_first_full_Q", "prompt_sha256",
-                "output_ids_sha256", "decoder_input_evidence", "official_rescore_verified", "native_prompt_verified")
-        result = {k: row[k] for k in keys}
-        result["first_projections"] = [[t["tick"], t["ordinal"], t["q"]] for t in row["first_projections"]]
-        return dict(result, **extra, raw_sha256=raw_sha, receipt_sha256=physical.digest(receipt),
-                    native_input_sha256=b.input_sha, native_raw_sha256=b.pair_sha,
-                    native_receipt_sha256=b.receipt_sha)
+        return seal_row(row, receipt, raw_sha, self.native[row["index"]], **extra)
+
+
+def seal_row(row, receipt, raw_sha, native, **extra):
+    keys = ("index", "task_id", "seed", "dataset", "correct", "terminal", "N", "F", "Q", "peak",
+            "over", "build_Q", "decoder_F", "encoder_F", "encoder_Q", "prefill_Q", "rolling_Q",
+            "extra_full_admission_F", "later_first_full_F", "later_first_full_Q", "prompt_sha256",
+            "output_ids_sha256", "decoder_input_evidence", "official_rescore_verified", "native_prompt_verified")
+    result = {k: row[k] for k in keys}
+    result["first_projections"] = [[t["tick"], t["ordinal"], t["q"]] for t in row["first_projections"]]
+    return dict(result, **extra, raw_sha256=raw_sha, receipt_sha256=physical.digest(receipt),
+                native_input_sha256=native.input_sha, native_raw_sha256=native.pair_sha,
+                native_receipt_sha256=native.receipt_sha)
 
 
 def only(items):
@@ -480,7 +483,7 @@ def check_rollups(rows, sealed, q):
         CHECK(isclose(result["TPF"], tpf) and isclose(result["TE"], te), "Sealed TPF/TE mismatch")
 
 
-def document(q, rows, evidence, native, implementation):
+def document(q, rows, evidence, native, implementation, *, producer_pin=None):
     CHECK(sorted(rows) == IDS, "Incomplete cohort cannot be sealed")
     cases = {str(i): rows[i] for i in IDS}
     CHECK(all(type(r["index"]) is int and r["index"] == i
@@ -488,9 +491,12 @@ def document(q, rows, evidence, native, implementation):
               and all(physical.is_sha(r[k]) for k in ("native_input_sha256", "native_receipt_sha256",
                       "native_raw_sha256", "receipt_sha256", "raw_sha256"))
               for i, r in rows.items()), "Unverified case cannot be sealed")
+    source = SOURCE[q] if producer_pin is None else physical.digest(producer_pin)
+    if producer_pin is not None:
+        CHECK(q == 64 and evidence["producer_pin"] == producer_pin, "Wrong composite producer evidence")
     header = dict(schema="gemma-fixed90-physical-v1", family=FAMILY, model="gemma", q=q, cohort="frozen90",
                   manifest_sha256=MANIFEST_SHA, samples_sha256=SAMPLES, executor_sha256=EXECUTOR,
-                  runner_sources_sha256=SOURCE[q], checkpoint=CHECKPOINT, scorer=physical.SCORER_SHA,
+                  runner_sources_sha256=source, checkpoint=CHECKPOINT, scorer=physical.SCORER_SHA,
                   native_evidence=native, formal_evidence=evidence, audit_implementation=implementation)
     context = physical.digest(header)
     seals = {k: physical.digest([context, v]) for k, v in cases.items()}
