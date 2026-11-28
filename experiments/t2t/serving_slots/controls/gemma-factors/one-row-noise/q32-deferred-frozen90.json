@@ -1,0 +1,157 @@
+{
+  "cohorts": {
+    "added-30-89": {
+      "IBS": {
+        "F": 4631,
+        "N": 26130,
+        "TE": 0.19019682059046178,
+        "TPF": 6.8876574053695085,
+        "correct": 51,
+        "decoder_Q": 137384,
+        "n": 60
+      },
+      "deferrals": 115,
+      "exposed": 60,
+      "lost": 7,
+      "rescued": 1,
+      "strict": {
+        "F": 4627,
+        "N": 22279,
+        "TE": 0.15769728972161073,
+        "TPF": 4.901981708594641,
+        "correct": 56,
+        "decoder_Q": 141277,
+        "encoder_F": 54,
+        "encoder_Q": 13824,
+        "n": 60,
+        "peak_Q": 32
+      },
+      "treatment": {
+        "F": 4695,
+        "N": 22489,
+        "TE": 0.15675163275690218,
+        "TPF": 4.904486486492666,
+        "correct": 50,
+        "decoder_Q": 143469,
+        "encoder_F": 58,
+        "encoder_Q": 14848,
+        "n": 60,
+        "peak_Q": 32
+      }
+    },
+    "added-minus-six-screen": {
+      "deferrals": 110,
+      "exposed": 57,
+      "lost": 7,
+      "rescued": 1,
+      "strict": {
+        "F": 4463,
+        "N": 21577,
+        "TE": 0.158222789302711,
+        "TPF": 4.937095005898091,
+        "correct": 53,
+        "decoder_Q": 136371,
+        "encoder_F": 52,
+        "encoder_Q": 13312,
+        "n": 57,
+        "peak_Q": 32
+      },
+      "treatment": {
+        "F": 4533,
+        "N": 21737,
+        "TE": 0.15696511485164244,
+        "TPF": 4.926577521635795,
+        "correct": 47,
+        "decoder_Q": 138483,
+        "encoder_F": 56,
+        "encoder_Q": 14336,
+        "n": 57,
+        "peak_Q": 32
+      }
+    },
+    "all-0-89": {
+      "IBS": {
+        "F": 6287,
+        "N": 36118,
+        "TE": 0.19332116534371002,
+        "TPF": 6.839990867567846,
+        "correct": 79,
+        "decoder_Q": 186829,
+        "n": 90
+      },
+      "deferrals": 173,
+      "exposed": 90,
+      "lost": 11,
+      "rescued": 2,
+      "strict": {
+        "F": 6874,
+        "N": 32774,
+        "TE": 0.1562981367644464,
+        "TPF": 4.878755070682233,
+        "correct": 85,
+        "decoder_Q": 209689,
+        "encoder_F": 80,
+        "encoder_Q": 20480,
+        "n": 90,
+        "peak_Q": 32
+      },
+      "treatment": {
+        "F": 6985,
+        "N": 33414,
+        "TE": 0.15664672679880737,
+        "TPF": 4.89718151490148,
+        "correct": 76,
+        "decoder_Q": 213308,
+        "encoder_F": 86,
+        "encoder_Q": 22016,
+        "n": 90,
+        "peak_Q": 32
+      }
+    },
+    "original-0-29": {
+      "IBS": {
+        "F": 1656,
+        "N": 9988,
+        "TE": 0.20200222469410456,
+        "TPF": 6.744657791964522,
+        "correct": 28,
+        "decoder_Q": 49445,
+        "n": 30
+      },
+      "deferrals": 58,
+      "exposed": 30,
+      "lost": 4,
+      "rescued": 1,
+      "strict": {
+        "F": 2247,
+        "N": 10495,
+        "TE": 0.15340875869730455,
+        "TPF": 4.8323017948574165,
+        "correct": 29,
+        "decoder_Q": 68412,
+        "encoder_F": 26,
+        "encoder_Q": 6656,
+        "n": 30,
+        "peak_Q": 32
+      },
+      "treatment": {
+        "F": 2290,
+        "N": 10925,
+        "TE": 0.15643122037829865,
+        "TPF": 4.882571571719112,
+        "correct": 26,
+        "decoder_Q": 69839,
+        "encoder_F": 28,
+        "encoder_Q": 7168,
+        "n": 30,
+        "peak_Q": 32
+      }
+    }
+  },
+  "independent_pairs": {
+    "A0": 42,
+    "A3": 42,
+    "reused_A0": 6
+  },
+  "registration_sha": "e5536a8c3f5ab4fc90aaa24e9ba022caeb9e0396228c44d526bf3829118fb1cc"
+}

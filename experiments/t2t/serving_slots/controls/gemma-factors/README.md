@@ -1,5 +1,7 @@
 # Gemma: fixed-budget prefix selection and terminal verification
 
+[One-row experiments: fixed Q32 deferred writeback vs capped IBS on all 90, plus the separate retained-ID screen at Q32/64/128](one-row-noise/README.md).
+
 ### Which writes buy a forward?
 
 For the strict Live parent, we traced each new dirty row to its actual next projection on the same block, across all 90 requests per hard offer. Admissions and revocations count even if the token ID did not change. A T2T edit here means a changed ID that was accepted both before and after. Noise means a changed ID rejected both before and after. Cold/warm distinguish first vs repeat **sample** on this block, not whether an allocation existed. Counts are row visits, not unique token positions.
