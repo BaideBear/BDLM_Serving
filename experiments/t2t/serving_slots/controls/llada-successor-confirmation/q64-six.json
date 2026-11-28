@@ -1,0 +1,190 @@
+{
+  "offer": 64,
+  "block_size": 32,
+  "indices": [
+    7,
+    13,
+    25,
+    33,
+    55,
+    71
+  ],
+  "registration_sha": "79880ff6a7276aa35390c5c874eea238e5313370b2797e609dd544a96f90b2c4",
+  "rule": "Keep the parent head voter. On two immediately adjacent paid sampler steps with the same head, each starting with its successor fully resident, accept an unresolved successor row if both per-block native decisions rejected the identical non-MASK proposal, each with measured p>.5. No credit across head transitions or an intervening drain; no change to planner, native T2T, ordered retirement or debts.",
+  "gate": true,
+  "summary": {
+    "strict": {
+      "n": 6,
+      "correct": 5,
+      "N": 1592,
+      "F": 268,
+      "Q": 11953,
+      "macro_TPF": 7.5160009084486346,
+      "TE": 0.13318832092361751
+    },
+    "vote": {
+      "n": 6,
+      "correct": 6,
+      "N": 1596,
+      "F": 228,
+      "Q": 10201,
+      "macro_TPF": 9.034852611078101,
+      "TE": 0.15645524948534456
+    },
+    "flow": {
+      "n": 6,
+      "correct": 6,
+      "N": 1250,
+      "F": 123,
+      "Q": 7872,
+      "macro_TPF": 11.248806748806748,
+      "TE": 0.15879065040650406
+    }
+  },
+  "cases": [
+    {
+      "index": 7,
+      "strict": {
+        "correct": true,
+        "N": 231,
+        "F": 58,
+        "Q": 2403,
+        "raw_sha": "4d8a71be947a0eb3aa0204a5b87eb5a2976498076a5153aee1314ddaa469fa9a"
+      },
+      "vote": {
+        "correct": true,
+        "N": 229,
+        "F": 55,
+        "Q": 2226,
+        "raw_sha": "57f6c794f7efef55e7968afa8153ed72bdb32ea5fc3c2151d14b890786a6332e"
+      },
+      "flow": {
+        "correct": true,
+        "N": 181,
+        "F": 22,
+        "Q": 1408,
+        "raw_sha": "aa6635d450b996d453ca6874adfecee3cacc93e7ad2b12e0a2bc8eab094a82f3"
+      }
+    },
+    {
+      "index": 13,
+      "strict": {
+        "correct": true,
+        "N": 325,
+        "F": 47,
+        "Q": 2166,
+        "raw_sha": "42319c5085d45a6cc70fb77f9a790d2471b8ce908bcad2d8151941e41e923ea2"
+      },
+      "vote": {
+        "correct": true,
+        "N": 297,
+        "F": 40,
+        "Q": 1808,
+        "raw_sha": "21a1462ec316a80487f2d92716f096e1c82484a558495a86dccc0ee5b9f2e6f4"
+      },
+      "flow": {
+        "correct": true,
+        "N": 291,
+        "F": 26,
+        "Q": 1664,
+        "raw_sha": "7bc05cca28bdd917789b608366d620f97c0c5529495c57c392d30123d9721f97"
+      }
+    },
+    {
+      "index": 25,
+      "strict": {
+        "correct": true,
+        "N": 207,
+        "F": 16,
+        "Q": 782,
+        "raw_sha": "c18b76072f9145c7942aa6e7d279f904d3252f01f6436833cc0fd10e40e0f2a4"
+      },
+      "vote": {
+        "correct": true,
+        "N": 208,
+        "F": 12,
+        "Q": 694,
+        "raw_sha": "568ec968c2c108de2b5bdc473f15a9a0aed06a64786080634d55c206345c897e"
+      },
+      "flow": {
+        "correct": true,
+        "N": 225,
+        "F": 15,
+        "Q": 960,
+        "raw_sha": "f585276451fa7da240b969deda71826e64e5c323757e02fcdfc8081516743c49"
+      }
+    },
+    {
+      "index": 33,
+      "strict": {
+        "correct": true,
+        "N": 223,
+        "F": 44,
+        "Q": 1988,
+        "raw_sha": "202e0776feeb0675dc7bafd3ebdbf21145006d6a98f36314915ca449e6565592"
+      },
+      "vote": {
+        "correct": true,
+        "N": 218,
+        "F": 27,
+        "Q": 1169,
+        "raw_sha": "61949527c1d762a16a25867c4761168d03916316b43737639d8f79d1c48f4741"
+      },
+      "flow": {
+        "correct": true,
+        "N": 226,
+        "F": 26,
+        "Q": 1664,
+        "raw_sha": "412f370a077da7f6f25ce25f8f248c190ecdbee1faf436c5f733148e6a56c05b"
+      }
+    },
+    {
+      "index": 55,
+      "strict": {
+        "correct": false,
+        "N": 509,
+        "F": 94,
+        "Q": 4274,
+        "raw_sha": "2f595d1b30589dafd68cfb386659dfdc28e85cbf21da01b049b1fa658f11ce5f"
+      },
+      "vote": {
+        "correct": true,
+        "N": 547,
+        "F": 85,
+        "Q": 3964,
+        "raw_sha": "30d51e77118fe9f18248ab80d49e3b7b9e5b14c1ca62a1802c2f01f55382a822"
+      },
+      "flow": {
+        "correct": true,
+        "N": 230,
+        "F": 28,
+        "Q": 1792,
+        "raw_sha": "89cee99dc29b3a414a99e501d3a49dfca52b9cbdc176cccc8028eba30e802ad3"
+      }
+    },
+    {
+      "index": 71,
+      "strict": {
+        "correct": true,
+        "N": 97,
+        "F": 9,
+        "Q": 340,
+        "raw_sha": "3400331fa68acfea5766da843416b55f3bfd9a1e6f3f46b7e386334f8b8f2c77"
+      },
+      "vote": {
+        "correct": true,
+        "N": 97,
+        "F": 9,
+        "Q": 340,
+        "raw_sha": "54481dd3a1f03af070f1de4a1e62652db6b94f8c9bbf560118657824e82dbe8a"
+      },
+      "flow": {
+        "correct": true,
+        "N": 97,
+        "F": 6,
+        "Q": 384,
+        "raw_sha": "763590348b7005609e97ca7f481f38e3870d365bcc000877fe128de72bdb1cf4"
+      }
+    }
+  ]
+}

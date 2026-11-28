@@ -20,6 +20,8 @@ TPF is the mean of each request's final non-special token count divided by its a
 
 Separate diagnostics, not candidate scores: [six paired LLaDA requests per small budget, three first-admission widths](../llada-small-admission-width/README.md) and [Gemma strict-parent first-successor exposure on all 90 requests](../gemma-parent-first-projection/README.md).
 
+Follow-up at hard Q64: [confirming repeated proposals in an already resident successor](../llada-successor-confirmation/README.md) changes sampling, not opening width. The six-case screen includes the same six Flow W2 requests; it does not replace the frozen90 row above.
+
 ## Gemma candidate protocol
 
 The [registered executor](../../gemma_full_admission.py) is the file from `6175e24` (SHA-256 `5681908c23b5549b8fbf26b75aea0bb3fc15947337bd672aff8e0b149adc8530`). The first block uses the unchanged `dense_stop_joint_verified_eos` parent. When a later, fresh block would first receive only a proper subset of its rows, project the whole block and sample in that forward. Do not add a second forward if the parent already chose all rows. Afterward use the ordinary planner. Keep the parent's self-conditioning, writeback, encoder commit and EOS verification. Certificates store block-relative row IDs; billing checks the pre-forward block ordinal even if the same forward advances to the next block.
