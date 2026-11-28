@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**2026-11-29 02:14（UTC+8）：**[Gemma 固定五档均完成 90 题，含基线与实际超额 Q](../experiments/t2t/serving_slots/controls/fixed-request-comparison/full-admission.md#gemma-completed-worker-results)。Q64 的两张 A800 按不重叠题号各跑 45 题。Q32/64/128 对限额 IBS 分别多对 5/1/2 题，但三档的 TPF 和 TE 都低。Q256 同卡父版逐题不变；Q512 未触发额外开块。Q128 的同卡结果提示需要区分“额外投影”与“额外行同时参与采样”。本条是运行完成记录，Gemma 独立证据验收另记。不要把固定档完成当成算法定版。
+
 **2026-11-29 固定请求验收：**[LLaDA 五档完整 90 题、对照和带数值的图](../experiments/t2t/serving_slots/controls/fixed-request-comparison/full-admission.md)。Q16 是 73/90、TPF 3.642、TE 20.35%；严格 IBS 为 72/90、3.375、20.54%。Q16 峰值 32，含 21,303 个额外 Q，不是同硬上限。Q64 的质量与 TPF 均低于 Flow W2。五档完成不等于性能达标。Gemma 已注册[同一入场规则的执行源码](../experiments/t2t/serving_slots/gemma_full_admission.py)；只认可该修正版从 prompt 开始的 90 题，不混入父版、资格题或较早的失败尝试。生成期 encoder forward 计入 F，prefill 单列。[程序化验收](../experiments/t2t/serving_slots/fixed90_gate.py)区分齐全、逐对照点估计和实际硬上限。**没有定版，没有重启 TPF 轨迹建模。**
 
 **优先顺序（2026-11-29 用户确认）：先固定优秀的单请求算法，再做 TPF 轨迹建模。** 暂停新增状态分叉、拟合和混合路径；下段既有结果仅归档。当前 Live v1 有十个固定 90 题参照点，未达到逐档对照目标，不是最终版。下一候选只改首次引入后续块的完整 KV 建立，其额外 decoder Q 需单列；不预设该改动一定有利，也不按档位选历史赢家。冻结时必须给出两个模型同一套执行逻辑与分别登记的参数、每档从 prompt 到终点的同一 90 题三指标（原 30 / 新 60 保留）；对比限额 IBS 和适用的 Flow W1/W2、原生，注明同名义预算与实付成本的差异。逐对照列胜、负、取舍，不用质量去抵消 TPF 劣势。若只能声称“持平”，须事先给出可接受差距并以同题不确定性检验，不因区间跨零就宣称等价。只有性能/质量、真实计费与跨档保留缓存的正确性同时过关后，才转入轨迹实验。

@@ -2,7 +2,7 @@
 
 ## Freeze decision: incomplete
 
-The candidate keeps the ordinary Live policy and changes one event: on the first projection of a successor, add every valid row in that block and let eligible rows sample immediately. It is a **fixed rolling offer**, not a hard per-call budget. All five LLaDA tiers have audited 90-case results; no Gemma candidate tier in this release has passed the same gate. A parent control or a suffix branched from an earlier state does not count as a fixed candidate request.
+The candidate keeps the ordinary Live policy and changes one event: on the first projection of a successor, add every valid row in that block and let eligible rows sample immediately. It is a **fixed rolling offer**, not a hard per-call budget. All ten fixed-offer runs have produced 90 outcomes. The five LLaDA tiers have passed the independent evidence gate; the Gemma numbers below are from the completed workers, with independent cohort verification in progress. A parent control or a suffix branched from an earlier state does not count as a fixed candidate request.
 
 ## LLaDA 2.1: complete fixed-offer panel
 
@@ -25,6 +25,20 @@ Separate diagnostics, not candidate scores: [six paired LLaDA requests per small
 The [registered executor](../../gemma_full_admission.py) is the file from `6175e24` (SHA-256 `5681908c23b5549b8fbf26b75aea0bb3fc15947337bd672aff8e0b149adc8530`). The first block uses the unchanged `dense_stop_joint_verified_eos` parent. When a later, fresh block would first receive only a proper subset of its rows, project the whole block and sample in that forward. Do not add a second forward if the parent already chose all rows. Afterward use the ordinary planner. Keep the parent's self-conditioning, writeback, encoder commit and EOS verification. Certificates store block-relative row IDs; billing checks the pre-forward block ordinal even if the same forward advances to the next block.
 
 Evaluate rolling Q = 32, 64, 128, 256 and 512 from the prompt on the same 90 task IDs and seeds. In the small tiers a single admission can physically project 256 rows: report over-offer work separately. Count generation-time encoder forwards in TPF, but not their rows in the history-reading decoder-Q denominator for TE. The earlier `c60824c` failed same-device cross-block checks and is excluded. A parent replay or a qualification pair is not a completed candidate panel.
+
+## Gemma: completed worker results
+
+| Rolling Q | GPU | Correct / 90 (original 30 + new 60) | Macro TPF | Pooled TE | Decoder peak Q | Q above offer, total | Reference: correct / TPF / TE |
+|---:|---|---:|---:|---:|---:|---:|---|
+| 32 | A1 | 84 (28 + 56) | 5.081 | 15.08% | 256 | 18,144 | Capped IBS: 79 / 6.840 / 19.33% |
+| 64 | A3 + A0 | 82 (29 + 53) | 8.459 | 13.71% | 256 | 15,552 | Capped IBS: 81 / 11.050 / 17.65% |
+| 128 | H0 | 81 (27 + 54) | 12.822 | 11.58% | 256 | 10,240 | Capped IBS: 79 / 16.408 / 14.69% |
+| 256 | H4 | 85 (29 + 56) | 23.792 | 8.90% | 256 | 0 | Native / Flow W1: 85 / 25.510 / 9.31%; capped IBS: 79 / 23.656 / 11.10% |
+| 512 | A2 | 84 (28 + 56) | 25.596 | 7.42% | 512 | 0 | Flow W2: 84 / 25.390 / 4.51% |
+
+Q64 used two disjoint 45-case shards (A3: 0–44; A0: 45–89). The merged report covered exactly the frozen task IDs and seeds. The full Q512 cohort counted its two predeclared qualification requests once each; its execution and return stream both exited zero. The earlier A2 setup with a missing original-30 manifest produced no case and contributes nothing.
+
+The three below-block offers trade better measured quality against lower TPF and TE relative to capped IBS, even with the additional opening rows fully paid. At Q128 the **same-device strict parent** got 83/90, 12.535 TPF, 11.59% TE; full admission saved 73 F but changed two previously correct answers to incorrect. At Q256 all 90 same-card parent/candidate pairs matched exactly. At Q512 the candidate never added rows, the two same-device physical qualification trajectories matched, and the three aggregate metrics match the archived Live values. That does not prove bitwise equality on all 90 parent outputs. The Q512 comparison with Flow is a property of this executor, not evidence for the admission change. Neither model is promoted to variable-budget trajectory experiments.
 
 ## LLaDA evidence notes
 
