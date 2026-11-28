@@ -63,3 +63,18 @@ python3 tools/gemma_retained_noise_screen.py \
   "$r/gemma-cold-id-retained-verified-six/A1-q64.a0DC2361" \
   "$r/gemma-cold-id-retained-verified-six/A2-q128.j6UTvdzI"
 ```
+
+## Retain ID: Q128 confirmation on all 90
+
+![Fixed Q128, retained old ID versus its paired parent and capped IBS](q128-retained-frozen90.png)
+
+**Reject retaining the old ID at Q128.** It lost five correct answers and rescued none. The three A800 shards contributed 28 new matched pairs each, in addition to the six previously measured pairs on A2. All 90 requests triggered the intervention, 166 times total. No request failed. The confirmed parent is the **88/90** path, not the **83/90** parent of the separate delayed-writeback experiment.
+
+| Cohort | Quality, strict to retained | Macro TPF, strict to retained | Token efficiency, strict to retained |
+|---|---:|---:|---:|
+| Frozen 90 | 88 to 83 | 13.047 to 12.344 | 11.97% to 10.95% |
+| Original 30 | 30 to 27 | 12.424 to 12.035 | 11.44% to 11.09% |
+| New 60 | 58 to 56 | 13.359 to 12.499 | 12.23% to 10.89% |
+| 84 outside the six-case screen | 82 to 77 | 13.111 to 12.282 | 12.00% to 10.93% |
+
+The treatment used **326 more generation forwards** (2,384 to 2,710) and **35,168 more history-reading decoder rows** (253,634 to 288,802). Avoiding a local write did not save work across the request. Capped IBS on the same frozen 90 was 79/90, 16.408 TPF, 14.69% TE (historical, not a paired intervention). See the [audited totals and hashes](q128-retained-frozen90.json); the [figure script](plot.py) uses those counts.
