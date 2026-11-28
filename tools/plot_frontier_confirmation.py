@@ -39,11 +39,48 @@ def plot(s, title, target, *, eos_open=False):
     plt.close(fig)
 
 
+def plot_quarantine(s, title, target):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, axs = plt.subplots(1, 3, figsize=(12, 4.6), layout="constrained")
+    offers = sorted(map(int, s))
+    arms = [("parent", "Frontier parent", "#556473", "--", -12),
+            ("quarantine", "Defer + isolate KV", "#087f69", "-", 6),
+            ("ibs", "Capped IBS (historical)", "#aa512e", "--", 6)]
+    for ax, metric, title_axis in zip(axs, ("correct", "macro_TPF", "pooled_TE"),
+                                      ("Correct answers / 90", "Tokens per forward", "Token efficiency (%)")):
+        for arm, label, color, line, dy in arms:
+            y = [s[str(q)]["groups"]["full90"]["arms"][arm][metric] for q in offers]
+            if metric == "pooled_TE":
+                y = [v * 100 for v in y]
+            ax.plot(range(len(y)), y, marker="o", color=color, ls=line, label=label)
+            for x, v in enumerate(y):
+                ax.annotate(str(v) if metric == "correct" else f"{v:.2f}", (x, v),
+                            xytext=(4, dy), textcoords="offset points", fontsize=8, color=color)
+        ax.set_xticks(range(len(offers)), list(map(str, offers)))
+        ax.set_xlabel("Fixed decoder Q budget")
+        ax.set_title(title_axis)
+        ax.margins(x=.18, y=.29)
+        ax.grid(axis="y", alpha=.18)
+        ax.spines[["top", "right"]].set_visible(False)
+    fig.suptitle(title, fontweight="bold")
+    fig.legend(*axs[0].get_legend_handles_labels(), loc="outside lower center", ncol=3, frameon=False)
+    fig.savefig(target, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("summary", type=Path)
     ap.add_argument("output", type=Path)
     ap.add_argument("--title", required=True)
-    ap.add_argument("--eos-open", action="store_true")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--eos-open", action="store_true")
+    mode.add_argument("--quarantine", action="store_true", help="Plot all confirmed fixed offers on frozen 90")
     args = ap.parse_args()
-    plot(json.loads(args.summary.read_bytes()), args.title, args.output, eos_open=args.eos_open)
+    data = json.loads(args.summary.read_bytes())
+    if args.quarantine:
+        plot_quarantine(data, args.title, args.output)
+    else:
+        plot(data, args.title, args.output, eos_open=args.eos_open)

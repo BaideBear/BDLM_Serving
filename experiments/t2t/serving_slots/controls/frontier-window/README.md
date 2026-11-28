@@ -77,3 +77,28 @@ Only a position that was unaccepted both before and after a draw, and whose nati
 | 64 | 6/6 · 7.537 · 13.21% | 6/6 · 10.161 · 17.21% | 6/6 · 12.100 · 21.02% |
 
 **Exposure only, not a passed #7 gate or a 90-case result.** The original gate required ordinary repayment, continued physical isolation and forced pre-close repayment on the same real request. #7 did not cover all three at either offer. Across the six real requests, 2/6 at Q32 and 1/6 at Q64 actually had a stale column excluded while another row was projected; other quarantined rows could be selected and refreshed immediately. Neither offer needed a forced pre-close refresh on these six. The separately registered synthetic GPU tests covered the ordinary and pre-close boundaries on both boards (30 layers, real CUDA operations), not language-model quality. Any 90-case confirmation must report these separately and keep the original six distinct from the remaining 84. [Exposure receipts](gemma-quarantine-six.json) · [Request adapter](../../gemma_reject_kv_quarantine.py) · [GPU boundary test](../../../../../../tests/gemma_reject_kv_quarantine_boundary.py).
+
+### Frozen 90: delayed noise-only writes
+
+Same-card treatment/control pairs; historical IBS uses the same cases, seeds and decoder cap. Cells show correct / macro TPF / pooled decoder TE. The native Q256 reference (85/90, 25.510, 9.31%) is not a same-budget comparator.
+
+| Fixed Q | Cohort | Frontier parent | Defer + isolate KV | Capped IBS |
+|---:|---|---|---|---|
+| 32 | Frozen 90 | 82 / 4.518 / 14.43% | 77 / 5.585 / 18.22% | 79 / 6.840 / 19.33% |
+| 32 | Original 30 | 30 / 4.326 / 13.92% | 24 / 5.139 / 16.71% | 28 / 6.745 / 20.20% |
+| 32 | Added 60 | 52 / 4.614 / 14.68% | 53 / 5.809 / 19.09% | 51 / 6.888 / 19.02% |
+| 32 | Outside screen (84) | 77 / 4.515 / 14.41% | 71 / 5.647 / 18.38% | 73 / 6.908 / 20.50% |
+| 64 | Frozen 90 | 85 / 7.192 / 12.10% | 82 / 9.543 / 16.61% | 81 / 11.050 / 17.65% |
+| 64 | Original 30 | 29 / 6.950 / 11.96% | 27 / 9.192 / 16.03% | 28 / 10.918 / 15.55% |
+| 64 | Added 60 | 56 / 7.313 / 12.16% | 55 / 9.719 / 16.91% | 53 / 11.116 / 19.07% |
+| 64 | Outside screen (84) | 79 / 7.167 / 12.05% | 76 / 9.499 / 16.58% | 75 / 10.975 / 17.53% |
+| 128 | Frozen 90 | 82 / 9.894 / 9.86% | 82 / 14.708 / 14.19% | 79 / 16.408 / 14.69% |
+| 128 | Original 30 | 29 / 9.868 / 9.79% | 30 / 14.618 / 14.38% | 25 / 16.470 / 14.33% |
+| 128 | Added 60 | 53 / 9.907 / 9.90% | 52 / 14.752 / 14.10% | 54 / 16.377 / 14.88% |
+| 128 | Outside screen (84) | 76 / 9.890 / 9.87% | 76 / 14.735 / 14.17% | 73 / 16.248 / 14.68% |
+
+![Same-budget comparison on frozen 90](gemma-quarantine90.png)
+
+Do not adopt this as a lossless default. Q32 lost six of the parent's correct answers on the original 30 (net), despite scoring one more on the added 60. At Q64, the candidate scored one more than IBS, but its macro TPF was lower even with 3,483 total generation forwards versus IBS's 3,498: N also differed (32,348 versus 34,605) and the reported TPF is a per-request mean. At Q128 the candidate matched the parent's correct count, with two rescued and two lost; it traded higher score for lower TPF versus IBS. Formal confirmation does not retroactively pass the separate original #7 boundary gate.
+
+[Counts, exposure and matched gains/losses for each cohort](gemma-quarantine90.json) · [Physical recheck of 90 cases per offer](../../../../../../tools/verify_gemma_quarantine90.py) · [Plotter](../../../../../../tools/plot_frontier_confirmation.py) (`--quarantine`).
