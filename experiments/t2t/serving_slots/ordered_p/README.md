@@ -48,6 +48,13 @@ Gemma Q128 uses a [stock parity gate](q128_parent_gate.py),
 [independent audit](q128_parent_audit.py). The [Q128 compact](paired_results/gemma-q128.json)
 identifies the completed `A3-v3` stream, scorer, reference and both exit
 codes. The archived worker's 11 Python file hashes match `bundle.sha256`.
+Reproduce with its registered base checkout as well as that overlay:
+on A3 `bdlm_serving/methods/t2t/serving_profiles.py` under
+`/gs/work/gemma-paid-agreement-q128` had SHA-256
+`fc03939e45e5a8343d30b08b2db0e581e1762a0181a04f6e78e3c0c487f7819d`.
+That exact file is available at Git commit `a3b56dc`; a later base passes
+the additional `continuous_rng` keyword, absent from the archived interface.
+Do not replace the base with the latest checkout when replaying the overlay.
 Earlier qualification attempts are not part of any denominator.
 
 | Stage | Independent variable | Arms | Fixed settings |

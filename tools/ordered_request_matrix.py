@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import re
 from math import isclose, isfinite
 from pathlib import Path
 
@@ -105,6 +106,33 @@ def collect(folder):
             for method,r in (("L (tail OPEN)",paired["L-S"]["candidate"]),
                              ("D (boundary OPEN)",paired["L-D"]["comparator"])):
                 stats("llada21",q,method,co,r,p.name)
+    p=folder/"llada21-v5-b32.json"
+    if p.is_file():
+        d=json.loads(p.read_bytes())
+        protocol="llada21-tail-open32-v5-b32-p1of8"
+        validate(d.get("status")=="complete" and d.get("verified_count")==90 and
+                 d.get("exit")==["0","0"] and d.get("missing")==[] and d.get("protocol")==protocol,
+                 "Unsealed v5 Q32 pair")
+        f=d["preflight"]
+        validate(f["samples"]==PANEL and f["protocol"]==protocol and f["q"]==32 and
+                 f["p"]==[1,8] and f["threshold"]==[.85,.50] and
+                 f["frozen_p"]=="e1f1b143b5bfe5eea340b5aba6ee27fdd78731b29389f12b487d75d03ad4036a"
+                 and set(d["case_hashes"])=={str(i) for i in range(90)} and
+                 all(re.fullmatch("[0-9a-f]{64}",v) for v in (
+                     *d["case_hashes"].values(),d["archive_sha256"],d["qualification_sha256"])),
+                 "Different v5 Q32 registration or incomplete receipts")
+        for co,n in COHORTS.items():
+            c=d["cohorts"][co]
+            validate(c["n"]==n and c["S"]["early_OPEN_F"]==c["S"]["boundary_OPEN_F"]==0 and
+                     c["S"]["ordinary_prefix_Q"]==0 and 0<=c["exposed"]<=n,
+                     "v5 Q32 no-open parent changed")
+            for arm,method in (("S","S p=1/8"),("L","L (tail OPEN)")):
+                r=c[arm]
+                opens=r["early_OPEN_F"]+r["boundary_OPEN_F"]
+                validate(r["F"]==r["ordinary_F"]+opens and r["Q"]==r["ordinary_Q"]+32*opens,
+                         "v5 Q32 OPEN bill mismatch")
+                stats("llada21",32,method,co,dict(r,cases=n,decoder_Q=r["Q"]),p.name)
+        validate(d["cohorts"]["all90"]["exposed"]>0, "v5 Q32 treatment never exercised")
     p=folder/"llada21-bridge-b.json"
     if p.is_file():
         d=json.loads(p.read_bytes())

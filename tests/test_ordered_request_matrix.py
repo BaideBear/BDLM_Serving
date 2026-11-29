@@ -68,3 +68,33 @@ class FixedMatrixTest(unittest.TestCase):
         (self.folder/"gemma-q32.json").write_text(json.dumps(d))
         with self.assertRaisesRegex(ValueError,"Unsealed Q32"):
             matrix.collect(self.folder)
+
+    def test_v5_b32_qualification_cannot_extend_small_tier_curve(self):
+        (self.folder/"llada21-v5-b32.json").write_text(json.dumps(
+            {"status":"running", "verified_count":89}))
+        with self.assertRaisesRegex(ValueError,"Unsealed v5 Q32"):
+            matrix.collect(self.folder)
+
+    def test_v5_b32_only_extends_frozen_share_not_other_shares(self):
+        # Synthetic figures only exercise table admission, never the frozen result directory.
+        p=self.folder/"llada21-v5-b32.json"
+        protocol="llada21-tail-open32-v5-b32-p1of8"
+        d=dict(status="complete",verified_count=90,exit=["0","0"],missing=[],protocol=protocol,
+               preflight=dict(samples=matrix.PANEL,protocol=protocol,q=32,p=[1,8],threshold=[.85,.50],
+               frozen_p="e1f1b143b5bfe5eea340b5aba6ee27fdd78731b29389f12b487d75d03ad4036a"),
+               case_hashes={str(i):f"{i:064x}" for i in range(90)},archive_sha256="0"*64,
+               qualification_sha256="1"*64,cohorts={})
+        for co,n in matrix.COHORTS.items():
+            s=dict(F=n,Q=n*32,ordinary_F=n,ordinary_Q=n*32,N=n,macro_TPF=1,pooled_TE=1/32,
+                   early_OPEN_F=0,boundary_OPEN_F=0,ordinary_prefix_Q=0,correct=n)
+            l=dict(s,F=n*2,Q=n*64,early_OPEN_F=n,macro_TPF=.5,pooled_TE=1/64)
+            d["cohorts"][co]=dict(n=n,exposed=n,S=s,L=l)
+        p.write_text(json.dumps(d))
+        table=matrix.collect(self.folder)
+        self.assertIn(("llada21",32,"S p=1/8","all90"), table)
+        self.assertNotIn(("llada21",32,"S p=1/4","all90"), table)
+        self.assertNotIn(("llada21",32,"S at B","all90"), table)
+        d["preflight"]["threshold"]=[.45,.50]
+        p.write_text(json.dumps(d))
+        with self.assertRaisesRegex(ValueError,"Different v5 Q32"):
+            matrix.collect(self.folder)
