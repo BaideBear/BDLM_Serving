@@ -74,6 +74,44 @@ def plot_quarantine(s, title, target):
     plt.close(fig)
 
 
+def plot_llada_frozen(directory, title, target):
+    """One fixed policy at three offers, not the best of the two Q16 widths."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    offers = (4, 8, 16)
+    data = {}
+    for q in offers:
+        filename = f"llada-q{q}-{'half-' if q == 16 else ''}confirm90.json"
+        source = json.loads((directory / filename).read_bytes())
+        assert source["offer"] == q and len(source["cases"]) == 90
+        full = source["cohorts"]["full"]
+        data[q] = [full["width_q" if q == 16 else "window"], full["ibs"]]
+        assert all(s["requests"] == 90 and s["max_Q"] == q for s in data[q])
+    fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.9), layout="constrained")
+    for ax, (key, name, scale) in zip(axes, [("correct", "Quality (correct / 90)", 1),
+                                          ("macro_TPF", "Tokens per forward", 1),
+                                          ("pooled_TE", "Token efficiency (%)", 100)]):
+        for j, (label, color, style) in enumerate([("Frontier width = Q", "#087f69", "-"),
+                                                   ("Capped IBS (historical)", "#aa512e", "--")]):
+            y = [data[q][j][key]*scale for q in offers]
+            ax.plot(range(len(offers)), y, color=color, ls=style, marker="o", label=label)
+            for i, value in enumerate(y):
+                dy = 9 if value >= data[offers[i]][1-j][key]*scale else -13
+                ax.annotate(str(value) if key == "correct" else f"{value:.2f}", (i, value),
+                            (0, dy), textcoords="offset points", ha="center", fontsize=8, color=color)
+        ax.set_xticks(range(3), [str(q) for q in offers])
+        ax.set_xlabel("Fixed decoder Q budget")
+        ax.set_title(name)
+        ax.margins(x=.15, y=.25)
+        ax.grid(axis="y", alpha=.2)
+        ax.spines[["right", "top"]].set_visible(False)
+    fig.suptitle(title, fontweight="bold")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=2, frameon=False)
+    fig.savefig(target, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("summary", type=Path)
@@ -83,9 +121,13 @@ if __name__ == "__main__":
     mode.add_argument("--eos-open", action="store_true")
     mode.add_argument("--half-window", action="store_true")
     mode.add_argument("--quarantine", action="store_true", help="Plot all confirmed fixed offers on frozen 90")
+    mode.add_argument("--llada-frontier", action="store_true", help="Input is the directory of Q4/Q8/Q16 confirmations")
     args = ap.parse_args()
-    data = json.loads(args.summary.read_bytes())
-    if args.quarantine:
-        plot_quarantine(data, args.title, args.output)
+    if args.llada_frontier:
+        plot_llada_frozen(args.summary, args.title, args.output)
     else:
-        plot(data, args.title, args.output, eos_open=args.eos_open, half_window=args.half_window)
+        data = json.loads(args.summary.read_bytes())
+        if args.quarantine:
+            plot_quarantine(data, args.title, args.output)
+        else:
+            plot(data, args.title, args.output, eos_open=args.eos_open, half_window=args.half_window)

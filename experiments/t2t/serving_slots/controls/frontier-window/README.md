@@ -1,5 +1,9 @@
 # Prefer unresolved rows within one local frontier window
 
+![One full-width frontier policy versus capped IBS on 90 tasks per fixed offer](llada-fixed-low-frontier90.png)
+
+In this figure LLaDA uses the **same** policy at all three budgets: width = Q, no optional prefix, no early opening. TPF increases at every step; quality does not (74, 71, 76). Against capped IBS the frontier scores +5, −1, +4 correct at Q4, Q8, Q16 respectively. See the per-budget sections below for exact counts and the original 30. Reproduce with `tools/plot_frontier_confirmation.py <this-directory> <output.png> --llada-frontier --title <title>`.
+
 Fixed-offer screen on the same six frozen cases (7, 13, 25, 33, 55, 71). On every common planner state the two arms use the same number of MASK seats per physical block, same debt, same prefix and same admission. Only MASK identity changes. `prefix_share=0`, `open_at=0`. The comparison uses real decoder execution, not a trace replay. For Gemma, two completed pairs from before a scoring-sandbox interruption and four resumed pairs are included per offer. No sample was substituted.
 
 All cells are **correct out of 6 · macro TPF · pooled decoder token efficiency**. Stock and window are fresh pairs on the same A800 at each offer. The last column was reconstructed from historical capped IBS on the very same tasks/seeds with the frozen scorer; it is not a same-card treatment arm.
