@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**最新约定：阈值不可选参，前缀刷新份额由请求状态产生。** [冻结定义、公式和对照](../experiments/t2t/serving_slots/controls/coverage-profile-search/README.md)。LLaDA 五档沿用原生 MASK/T2T `.50/.50`；Gemma 沿用该模型原生采样/停止。共同开块候选固定最近同头轮新接受率 `>=.80`。下一轮可选前缀取紧前轮未解行实测置信度的补数；高置信少刷，低置信多刷。必刷不打折，未算的位置不构造 logits。以后的主表不使用历史按 Q 选优的阈值或手调前缀比例；历史表继续保留作对照。
+
 **11 月 29 日 19:28，北京时间：[同一 Request 的正式结果](../experiments/t2t/serving_slots/controls/coverage-profile-search/README.md#同一-request-的正式检验)。** LLaDA 新执行器固定 Q32、Q64 为 56/90、70/90，低于历史强 Flow 的 79、78。新执行器不是被选为默认的版本；优先查 Q32 单块的首个真实分叉，Q64 另行配对检验两种开块观测的差别。Gemma Q128 的新同卡 90 对只改 RNG，88→87 且 TPF 无增益，保留逐块播种。大档六题和 90 题必须分列；未跨过固定预算验收，不做混合预算或状态曲线拟合。
 
 [先看一张图：当前值得保留的固定预算方案、超参、原生及同档对照](../experiments/t2t/serving_slots/controls/quality-first-shortlist/README.md)。这是冻结 90 题的独立选点，不是拼接出来的统一算法；同档另有质量与 TPF 取舍的点在图中标为空心圆。
