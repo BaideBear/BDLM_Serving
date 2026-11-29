@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+2026-11-29 12:04 北京时间：[LLaDA 固定五档、90 题实测及对照](../experiments/t2t/serving_slots/controls/frontier-window/README.md#five-fixed-budgets-does-looser-mask-admission-beat-the-baseline)。最后一档 Q64 是真实双块：`.8` 为 59/90、TPF 8.343、TE 15.15%；原版 Flow W2 为 74/90、10.006、11.61%，紧凑 W2 为 78/90、9.988、16.73%。`.8` 比同卡 `.9` 总体多对 2 题，但新 60 题少对 4 题，不采用这版双块规则。原版 IBS C64 的 14,004 次生成 forward 已逐次核对：最大实算 32 Q，72/90（含一个失败请求），不可说它使用了两个物理块。外部基线与同期双臂试验分列。下一项优先分离全块采样本身与阈值效应；暂不进入混合预算或轨迹拟合。
+
 2026-11-29 11:48 北京时间：[Gemma Q64 同卡 stock IBS 对照全部90题](../experiments/t2t/serving_slots/controls/paid-agreement/README.md#q64-with-stock-ibs-closing-frozen-90)。两票一致正确数 83→77、TPF 10.715→11.803、TE 17.46%→18.24%；原30为29→29、新60为54→48，不作该档默认。Q32 六题 6→6、TPF 6.289→6.947、TE 11.45%→22.96%，输出 3068→1442，待余84确认。LLaDA Q4 刷新行允许编辑六题6→5，不扩测；Q32 剩余槽补刷六题6→6、TPF及TE均降，不扩测。H0 自有 holder 已恢复，A800 无占卡；LLaDA Q64 两片正在 A1/A3 实测，与 H0/SIX 一起归并后才可称90题。
 
 2026-11-29 11:25 北京时间：[Gemma stock EOS 固定预算、逐题 TPF 拆分](../experiments/t2t/serving_slots/controls/paid-agreement/README.md#does-the-tpf-gain-reflect-fewer-forwards)。Q128 的 90 题 TPF 增量 +2.603，其中输出长度项 +0.496、forward 项 +2.108；质量差值的描述性配对区间跨 0。Q64 同算法六题 5→5，12.406→13.286，21.08%→22.52%，总 F 102→103，不当成全量结果。余84两片分别登记；不要以占卡、已分配或单个进程代表实题完成。

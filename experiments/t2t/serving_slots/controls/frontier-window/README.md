@@ -11,20 +11,23 @@ On H4, hold the `.8` frontier and sampling positions fixed. During an ordinary s
 
 The output token IDs changed on all six requests, but none changed score. Across the two trajectories, they used 2,427 more decoder Q for the same aggregate forward count. This is evidence against filling spare slots indiscriminately on this pilot, not against selective prefix refresh. No 90-case claim. The [verified six-case receipt](llada-q32-slack-kv-six.json) combines the preserved first pair and five different resumed pairs after fixing the scorer environment.
 
-## Four fixed budgets: does looser MASK admission beat the baseline?
+## Five fixed budgets: does looser MASK admission beat the baseline?
 
-![Frozen 90; actual capped decoder Q, from 4 to 32](llada-admission-family90.png)
+![Frozen 90; five fixed offers, including actual two-block Q64](llada-admission-family90.png)
 
-The `.8` policy uses the same full-width frontier, mandatory writes and threshold at each offer. It is not a lookup of per-budget winners. Below, each cell is correct / 90 · macro TPF · pooled decoder TE. Capped IBS uses the same per-forward Q ceiling and the same tasks/seeds; it is historical, not a third fresh paired arm.
+The `.8` policy uses the same MASK threshold across offers. Q4–32 use the one-block frontier; Q64 makes a real second B32 available under a causal block mask. This is not a lookup of per-budget winners. Each cell is correct / 90 · macro TPF · pooled decoder TE. IBS uses the same tasks/seeds; it is historical, not a third fresh paired arm.
 
-| Fixed Q | Fresh `.9` parent | Fresh `.8` | Capped IBS |
+| Fixed Q | Fresh `.9` parent | Fresh `.8` | Optimus IBS within budget |
 |---:|---:|---:|---:|
 | [4](llada-q4-admission-content90.json) | 74 · 1.567 · 39.45% | 75 · 1.637 · 41.89% | 69 · 1.395 · 35.66% |
 | [8](llada-q8-admission90.json) | 75 · 2.518 · 31.70% | 74 · 2.774 · 35.22% | 72 · 2.364 · 29.36% |
 | [16](llada-q16-admission90.json) | 76 · 3.620 · 23.99% | 72 · 4.231 · 28.13% | 72 · 3.375 · 20.54% |
 | [32](llada-q32-admission90.json) | 72 · 4.702 · 17.97% | 73 · 5.575 · 21.83% | 71 · 4.495 · 15.23% |
+| [64](llada-q64-admission90.json) | 57 · 6.479 · 12.26% | 59 · 8.343 · 15.15% | 72 · 4.397 · 14.56% |
 
-All four TPF point estimates improve over capped IBS with no lower correct count, but quality is not monotonic across budgets. At Q32, `.8` trails both Flow W1 references in TPF; **the quality ordering changes with the choice of reference**. Native scored 75 · 5.677 · 15.56%. Do not extend these lines to 2B: Q64 additionally opens a second block. For the Q4 evidence limitation see the content-replay section. Reproduce with `tools/plot_frontier_confirmation.py <this-directory> <output.png> --admission-family --title <title>`.
+At Q4–32, `.8` has higher macro TPF and no lower correct count than capped IBS, but quality does not rise monotonically with budget. At Q32, `.8` trails both Flow W1 references in TPF; **the quality ordering changes with the choice of reference**. Native scored 75 · 5.677 · 15.56%. At Q64, `.8` is faster per forward than IBS but loses 13 correct answers. Q64 IBS was the original C64 implementation, not a hard-cap rerun: [audit of all 14,004 generation forwards](llada-ibs64-width90.json) found that every one used at most 32 real rows inside one physical block. One failed generation (#75) remains in the denominator. For the Q4 evidence limitation see the content-replay section. Reproduce the chart with `tools/plot_frontier_confirmation.py <this-directory> <output.png> --admission-family --title <title>`.
+
+**Q64 does not meet the Flow W2 target.** Original W2 scored **74 · 10.006 · 11.61%**; compact W2 scored **78 · 9.988 · 16.73%**. Compared with the fresh `.9` parent, `.8` changed the original 30 from 15 to 21 and the new 60 from 42 to 38 (11 rescues and 9 losses overall). Its 7,779 forwards include 7,311 with real rows in both blocks; it processed 185,956 successor rows out of 283,568 total. This is not a one-block implementation accidentally labeled Q64. Neither the historical comparison nor the role counts isolate whether admission timing, row selection or sampling in the successor caused the quality drop. Do not promote this two-block policy or move it to budget-switching tests. The Q64 [compact receipt](llada-q64-admission90.json) contains the 90 pairs, including the prior six and 28 new pairs on each of H0/A1/A3. On n164 the raw source is `results/llada-q64-frontier-m2t08-confirm84-v1`; the pinned closeout entry point is `runtime/llada-q64-frontier-m2t08-confirm84-v1/merge_llada_q64_frontier_m2t_confirm84.py`. To repeat the separate IBS width audit, run `python tools/audit_llada_ibs_ticks.py <archived-llada21-ibs-c64-run> benchmarks/frozen90/manifest.json --nominal64`.
 
 | Q32, identical tasks and seeds | Correct: original 30 + new 60 | Correct / 90 | Macro TPF | Pooled TE | Candidate gains / losses vs reference |
 |---|---:|---:|---:|---:|---:|
@@ -248,7 +251,7 @@ All 90 frozen IDs are present once. The candidate rescued #60, #66 and #69 and l
 
 ![Q4 measured metrics; content replay, two original transport exits missing](llada-q4-admission-content90.png)
 
-**Q64 is two B32 blocks, not one wide block.** In the [same-H0 six-case risk test](llada-q64-admission6.json) `.9 → .8` gives **5/6 → 5/6**, TPF **6.684 → 7.751**, TE **15.33% → 17.37%**. Of 299 → 212 forwards, **271 → 192** contained rows in both blocks; just **20 → 19** used all 64 rows. The successor accounted for 6,769 → 4,929 paid rows. The actual two-block mask and physical widths were instrumented at all 20 layers, with the earlier block forbidden from seeing later KV. Six cases do not establish parity with Flow W2. No 90-case expansion registered for this version.
+**Q64 is two B32 blocks, not one wide block.** In the [same-H0 six-case risk test](llada-q64-admission6.json) `.9 → .8` gives **5/6 → 5/6**, TPF **6.684 → 7.751**, TE **15.33% → 17.37%**. Of 299 → 212 forwards, **271 → 192** contained rows in both blocks; just **20 → 19** used all 64 rows. The successor accounted for 6,769 → 4,929 paid rows. The actual two-block mask and physical widths were instrumented at all 20 layers, with the earlier block forbidden from seeing later KV. The [subsequent full 90-case confirmation](#five-fixed-budgets-does-looser-mask-admission-beat-the-baseline) rejected this version at Q64.
 
 ### Gemma Q64: move a single admission to the unresolved prefix
 

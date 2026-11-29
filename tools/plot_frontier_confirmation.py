@@ -128,25 +128,37 @@ def plot_llada_frozen(directory, title, target):
 
 
 def plot_admission_family(directory, title, target):
+    import csv
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    offers = [4, 8, 16, 32]
+    offers = [4, 8, 16, 32, 64]
     rows = {}
-    labels = ["Frontier 0.9", "Frontier 0.8", "Capped IBS", "Flow W1", "Native"]
-    for q in offers:
+    labels = ["Frontier 0.9", "Frontier 0.8", "Optimus IBS*", "Flow W1/W2", "Native", "Compact W2"]
+    for q in offers[:-1]:
         suffix = "-content90" if q == 4 else "90"
         data = json.loads((directory/f"llada-q{q}-admission{suffix}.json").read_bytes())
         if q == 32:
             d = data["cohorts"]["frozen90"]
-            rows[q] = [d[k] for k in ("Frontier .9","Frontier .8","IBS capped","Flow W1","Native")]
+            rows[q] = [d[k] for k in ("Frontier .9","Frontier .8","IBS capped","Flow W1","Native")] + [None]
         else:
             assert data["offer"] == q and data.get("candidate_admission", .8) == .8
             d = data["cohorts"]["full"]
-            rows[q] = [d[k] for k in ("control","treatment","ibs")] + [None,None]
+            rows[q] = [d[k] for k in ("control","treatment","ibs")] + [None,None,None]
         assert all(v is None or v["n"] == 90 for v in rows[q])
-    colors = ["#56677a","#067965","#ad532a","#763c82","#27313f"]
-    fig, axes = plt.subplots(1,3,figsize=(15,5.8))
+    full = json.loads((directory/"llada-q64-admission90.json").read_bytes())["cohorts"]["all90"]
+    arms = full["arms"]
+    ibs = json.loads((directory/"llada-ibs64-width90.json").read_bytes())
+    assert ibs["max_generation_Q"] == 32 and not ibs["hard_cap_enabled"] and ibs["cohorts"]["frozen90"]["n"] == 90
+    with (directory.parent/"fixed-request-comparison"/"metrics.csv").open() as stream:
+        w2, = (r for r in csv.DictReader(stream) if (r["model"],r["budget"],r["cohort"],r["method"],r["n"])
+               == ("llada21","64","frozen90","Flow W2","90"))
+    rows[64] = [arms["admission09"], arms["admission08"], ibs["cohorts"]["frozen90"],
+                dict(correct=int(w2["correct"]), macro_TPF=float(w2["macro_TPF"]),
+                     pooled_TE=float(w2["token_efficiency"])), None, full["historical_compact_flow_w2"]]
+    assert all(v["requests"] == 90 and v["peak"] == 64 and v["dual_F"] > 0 for v in arms.values())
+    colors = ["#56677a","#067965","#ad532a","#763c82","#27313f","#286b9b"]
+    fig, axes = plt.subplots(1,3,figsize=(15.5,6.5))
     fig.subplots_adjust(left=.088,right=.985,top=.79,bottom=.43,wspace=.40)
     for ax, (k,name) in zip(axes,[("correct","Correct answers / 90"),("macro_TPF","Tokens per forward"),("pooled_TE","Token efficiency (%)")]):
         text = []
@@ -154,11 +166,11 @@ def plot_admission_family(directory, title, target):
             idx = [i for i,q in enumerate(offers) if rows[q][j] is not None]
             ys = [rows[offers[i]][j][k] * (100 if k=="pooled_TE" else 1) for i in idx]
             ax.plot(idx,ys,label=label,color=colors[j],ls="-" if j==1 else "--",
-                    marker=("o","o","s","^","D")[j],ms=5,lw=2 if j==1 else 1.3)
+                    marker=("o","o","s","^","D","v")[j],ms=5,lw=2 if j==1 else 1.3)
             fmt = (lambda v: f"{v:.0f}") if k=="correct" else (lambda v: f"{v:.2f}")
             text.append([fmt(ys[idx.index(i)]) if i in idx else "-" for i in range(len(offers))])
-        ax.set_xticks(range(4),[f"Q{q}" for q in offers])
-        ax.set_xlim(-.2,3.2)
+        ax.set_xticks(range(len(offers)),[f"Q{q}" for q in offers])
+        ax.set_xlim(-.2,len(offers)-.8)
         ax.margins(y=.12)
         ax.grid(axis="y",alpha=.2)
         ax.spines[["top","right"]].set_visible(False)
@@ -172,8 +184,11 @@ def plot_admission_family(directory, title, target):
             if r:
                 cell.get_text().set_color(colors[r-1])
     fig.suptitle(title,fontweight="bold")
-    fig.legend(*axes[0].get_legend_handles_labels(),loc="upper center",bbox_to_anchor=(.5,.94),ncol=5,frameon=False)
-    fig.text(.5,.035,"Fixed budgets, not a switching trajectory. Q4: two shard exits missing; full content replayed. Flow W1 and native are Q32 only.",ha="center",fontsize=9)
+    fig.legend(*axes[0].get_legend_handles_labels(),loc="upper center",bbox_to_anchor=(.5,.94),ncol=6,frameon=False)
+    fig.text(.5,.035,"Fixed budgets, not a switching trajectory. At Q64 the frontier uses two causal B32 blocks. "
+             "*IBS is capped at Q4-Q32; original C64 IBS never exceeds 32 measured rows.\n"
+             "Flow W1/W2 are different window sizes; all external baselines are historical. "
+             "Q4: two shard exits missing; receipt content verified.",ha="center",fontsize=9)
     fig.savefig(target,dpi=150,bbox_inches="tight")
     plt.close(fig)
 
@@ -265,7 +280,7 @@ if __name__ == "__main__":
     mode.add_argument("--dirty-edit", action="store_true", help="Plot already-paid edits vs refresh only and archived IBS")
     mode.add_argument("--quarantine", action="store_true", help="Plot all confirmed fixed offers on frozen 90")
     mode.add_argument("--llada-frontier", action="store_true", help="Input is the directory of Q4/Q8/Q16 confirmations")
-    mode.add_argument("--admission-family", action="store_true", help="Frozen Q4/8/16/32 family, zero interpolation across runs")
+    mode.add_argument("--admission-family", action="store_true", help="Five fixed LLaDA offers; requires validated Q64 two-block receipts")
     mode.add_argument("--paid-family", action="store_true", help="Input is the directory of Q32/Q64/Q128 paid-row confirmations")
     mode.add_argument("--residency-family", action="store_true", help="Full or partial residence; needs all three frozen-90 results")
     args = ap.parse_args()
