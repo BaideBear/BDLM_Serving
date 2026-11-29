@@ -2,6 +2,10 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**11 月 30 日 06:25，新实验换卡。** H0/H4 交接前只有已登记 holder；A0–A3 检查时为空，没有终止任何第三方任务。原 `p` 搜索与固定份额 S/L 对比不重跑。LLaDA Q64 在 n164 `results/ordered-mask-right-prefix-1130-v1/llada-q64-secondary-fallback-h-v1/` 启动。同 H 卡上两臂用同题和种子、实投两个物理块、原掩码和 `.85/.50` 阈值。仅在前块仍有 MASK 时，实验臂不额外接受未过阈值的后块 MASK；头块本来的保底和所有自然过阈值的 MASK/T2T 均不变。不同于推迟开块或改采样阈值。
+
+该项是独立的 90 题归因，不预设能修复相对 Flow W2 的差距。每臂每执行一次采样只调用一次原生 sampler；非收敛保留。前后两臂首次分叉核查实际采样行、原生 proposal/置信度摘要、Q/F 和落笔差异；仅两分片都正常退出并通过 90 题哈希审计才出正式点。[执行器](../experiments/t2t/serving_slots/ordered_p/llada_joint_fallback.py) · [结果汇总](../experiments/t2t/serving_slots/ordered_p/llada_joint_fallback_report.py)。
+
 **11 月 30 日，固定预算补测已齐。** LLaDA 的 Q4/Q8/Q16 均验证了先刷清前块
 KV 再提前开块。相对各自同卡的直接开块，净多答对 7/8/11 题；但相对不开块仍少
 26/26/16 题。Q4 的同卡 L 为 40/90，图中原 H800 L 为 38/90，不混算。
