@@ -19,8 +19,9 @@ class StrictRequest:
     """Batch one, no policy for choosing the supplied physical budget."""
 
     @torch.inference_mode()
-    def __init__(self, model, data, *, seed, max_new_tokens=2048, prefix_quota=0, prefix_mode="right"):
-        if (type(seed) is not int or type(max_new_tokens) is not int or max_new_tokens < B
+    def __init__(self, model, data, *, seed, max_new_tokens=2048, prefix_quota=0, prefix_mode="right",
+                 continuous_rng=False):
+        if (type(seed) is not int or type(continuous_rng) is not bool or type(max_new_tokens) is not int or max_new_tokens < B
                 or max_new_tokens % B or type(prefix_quota) is not int or not 0 <= prefix_quota <= B
                 or prefix_mode not in ("right", "oldest", "random", "zero")
                 or (prefix_mode == "zero" and prefix_quota)):
@@ -35,6 +36,8 @@ class StrictRequest:
         self.model, self.ids, self.mask = model, ids, mask.bool()
         self.max_new_tokens, self.origin = max_new_tokens, ids.shape[1]
         self.seed, self.quota, self.mode = seed, prefix_quota, prefix_mode
+        self.request_rng = (torch.Generator(device=ids.device).manual_seed(seed % (1 << 64))
+                            if continuous_rng else None)
         self.status, self.tick, self.ordinal = "ready", 0, 0
         self.tokens = []
         cfg, kwargs = model._prepare_generation_config(None, max_new_tokens=max_new_tokens)
@@ -57,11 +60,16 @@ class StrictRequest:
         if self.cache.get_seq_length() != self.ids.shape[1]:
             raise RuntimeError("Encoder cache did not reach the committed boundary")
 
+    def _canvas_randomness(self, ordinal):
+        if self.request_rng is not None:
+            return {"generator": self.request_rng}
+        return {"seed": (self.seed + ordinal) % (1 << 64)}
+
     def _start_block(self):
         weight = self.model.model.decoder.embed_tokens.weight
         self.rows = StrictRows(SelectedRowSampler.steps, seed=self.seed, ordinal=self.ordinal)
         self.sampler = SelectedRowSampler(cap=B, vocab_size=weight.shape[0],
-                    seed=(self.seed+self.ordinal) % (1 << 64), device=self.ids.device,
+                    **self._canvas_randomness(self.ordinal), device=self.ids.device,
                     embedding_dtype=weight.dtype)
         self.lane = CanvasProjector(self.model, self.cache, origin=self.origin, ordinal=self.ordinal)
         self.cursor = 0

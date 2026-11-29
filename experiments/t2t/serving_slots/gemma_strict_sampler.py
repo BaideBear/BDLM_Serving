@@ -13,7 +13,7 @@ visits pass None (native zero soft embedding); revisits pass stored processed
 logits in embedding dtype. Schedule cold and warm rows in separate calls.
 
 New protocol: locally rank only measured rows; one reverse clock per sampled
-decoder call, RNG private to the block. Revisit accepted positions to permit
+decoder call, using a block seed or an injected request-private RNG. Revisit accepted positions to permit
 T2T and revocation. Off-Q state stays untouched. No adaptive native stop.
 After coverage, the caller may freeze the canvas and sweep its argmax once in
 chunks. These are extra decoder calls, not denoising clocks. A growing or
@@ -49,13 +49,27 @@ class SelectedRowSampler:
     steps = 48
     entropy_bound = 0.1
 
-    def __init__(self, *, cap, vocab_size, seed, device="cpu", embedding_dtype=torch.bfloat16):
+    def __init__(self, *, cap, vocab_size, seed=None, generator=None, device="cpu",
+                 embedding_dtype=torch.bfloat16):
         if type(cap) is not int or not 1 <= cap <= self.block:
             raise ValueError("Expected a decoder cap in [1,256]")
         if type(vocab_size) is not int or vocab_size < 2 or not embedding_dtype.is_floating_point:
             raise ValueError("Invalid decoder vocabulary or embedding dtype")
         self.cap, self.vocab, self.dtype = cap, vocab_size, embedding_dtype
-        self.rng = torch.Generator(device=device).manual_seed(seed)
+        if generator is None:
+            if type(seed) is not int:
+                raise ValueError("Expected a block seed or an existing request generator")
+            self.rng = torch.Generator(device=device).manual_seed(seed)
+        else:
+            if seed is not None or not isinstance(generator, torch.Generator):
+                raise ValueError("Supply exactly one of seed and generator")
+            # Compare concrete devices, including the index for a bare 'cuda'.
+            target = torch.device(device)
+            if target.type == "cuda" and target.index is None:
+                target = torch.device("cuda", torch.cuda.current_device())
+            if generator.device != target:
+                raise ValueError("Request generator must belong to the sampler device")
+            self.rng = generator
         self.ids = torch.randint(vocab_size, (1, self.block), generator=self.rng, device=device)
         self.accepted = torch.zeros_like(self.ids, dtype=torch.bool)
         self.sc = {}

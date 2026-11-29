@@ -35,9 +35,9 @@ class FamilyRows(StrictRows):
 
 
 class FamilyRequest(StrictRequest):
-    def __init__(self, model, data, *, seed, max_new_tokens=2048, law=Law()):
+    def __init__(self, model, data, *, seed, max_new_tokens=2048, law=Law(), continuous_rng=False):
         self.law = law
-        super().__init__(model, data, seed=seed, max_new_tokens=max_new_tokens)
+        super().__init__(model, data, seed=seed, max_new_tokens=max_new_tokens, continuous_rng=continuous_rng)
 
     def _start_block(self):
         super()._start_block()

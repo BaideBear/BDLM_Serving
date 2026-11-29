@@ -120,7 +120,7 @@ class StrictHandle:
 
 
 def open_strict_gemma(model, data, *, seed, initial_offer, max_new_tokens=2048,
-                      profile="fixed90_candidate"):
+                      profile="fixed90_candidate", continuous_rng=False):
     """Half gate at 2B, no subtop borrow; optional guarded close and full-head policy."""
     from experiments.t2t.serving_slots.gemma_fixed_dual import AblationRequest, B, TIERS
     if type(initial_offer) is not int or initial_offer not in TIERS:
@@ -144,7 +144,7 @@ def open_strict_gemma(model, data, *, seed, initial_offer, max_new_tokens=2048,
                           top_gate="half", prefix_order="right",
                           fuse_first_verify=stop or profile in ("fixed90_fused","fixed90_dense_fused","phase_high_fused"),
                           fullstop=True if stop else None, stop_at_single_b_only=stop,
-                          sample_full_rebuild=promotion)
+                          sample_full_rebuild=promotion, continuous_rng=continuous_rng)
     raw.joint_verify = joint
     raw.stop_at_single_2b = single_top
     raw.full_head_at_b = stop or profile == "fixed90_dense_fused"

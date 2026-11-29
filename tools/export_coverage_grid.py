@@ -15,6 +15,52 @@ def load(p):
     return json.loads(p.read_bytes())
 
 
+def export_ordinary(root):
+    out = {"scope": "Fixed-budget public ordinary selection vs its pinned parent; not a switch test."}
+    for model, name, file, qs in (
+        ("llada21", "llada-small-ordinary-shared-h0h4-frozen90-v2", "compact-verified.json", (4, 8, 16)),
+        ("gemma", "gemma-shared-ordinary-a1a3-fixed90-v1", "summary.json", (32, 64, 128)),
+    ):
+        path = root/name/file
+        seal = load(path)
+        data = {}
+        if model == "gemma":
+            expected = {f"{i}/{q}" for q in qs for i in range(90)}
+            if not (seal["pass"] and seal["accepted"] == len(expected)
+                    and set(seal["receipts"]) == expected
+                    and seal["registration"] == sha(path.parent/"registration.json")):
+                raise ValueError("incomplete Gemma public selection")
+        for q in qs:
+            if model == "llada21":
+                rec = seal["results"][str(q)]
+                if (len(rec["rows"]) != 90 or {r["index"] for r in rec["rows"]} != set(range(90))
+                        or not all(r["q"] == q and r["trace_same"] and r["same_ids"]
+                                   and r["actual"] == r["stock"] and r["actual"]["max_decoder_Q"] <= q
+                                   for r in rec["rows"])):
+                    raise ValueError("LLaDA public selection differs")
+            groups = {}
+            for label, n in (("all90", 90), ("original30", 30), ("new60", 60)):
+                if model == "llada21":
+                    k = {"all90":"frozen90", "new60":"additional60"}.get(label, label)
+                    c = rec["cohorts"][k]
+                    if not (c["full_exact"] == c["ids_exact"] == c["trace_exact"] == n
+                            and c["actual"] == c["stock"] and c["actual"]["failures"] == 0):
+                        raise ValueError("LLaDA cohort differs")
+                    r = c["actual"]
+                    dq = r["Q"]
+                else:
+                    r = seal["arms"][str(q)]["all" if label == "all90" else label]
+                    if r["count"] != n or r["F"] != r["encoder_F"] + r["decoder_F"]:
+                        raise ValueError("Gemma cohort size or forward bill differs")
+                    dq = r["decoder_Q"]
+                if abs(r["N"]/dq-r["pooled_TE"]) > 1e-10:
+                    raise ValueError("denominator is not physical decoder Q")
+                groups[label] = dict(n=n, decoder_Q=dq, **{k:r[k] for k in ("correct","N","F","macro_TPF","pooled_TE")})
+            data[str(q)] = groups
+        out[model] = dict(source=f"{name}/{file}", source_sha256=sha(path), tiers=data)
+    return out
+
+
 def export256(root):
     source = root / "verified90.json"
     s = load(source)
@@ -180,7 +226,7 @@ def export_llada(root, q):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("kind", choices=["gemma256", "gemma512", "close", "dose", "llada4", "llada8", "llada16", "llada32", "llada64"])
+    p.add_argument("kind", choices=["ordinary", "gemma256", "gemma512", "close", "dose", "llada4", "llada8", "llada16", "llada32", "llada64"])
     p.add_argument("directory", type=Path)
     p.add_argument("--manifest", type=Path)
     a = p.parse_args()
@@ -188,6 +234,8 @@ if __name__ == "__main__":
         p.error("--manifest is required for the Q512 comparison")
     if a.kind.startswith("llada"):
         result = export_llada(a.directory, int(a.kind[5:]))
+    elif a.kind == "ordinary":
+        result = export_ordinary(a.directory)
     elif a.kind == "gemma256":
         result = export256(a.directory)
     elif a.kind == "gemma512":

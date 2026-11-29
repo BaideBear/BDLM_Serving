@@ -46,11 +46,12 @@ class FixedFamilyRequest(FamilyRequest):
     stop_observer = None
     keep_rejected_noise = None
 
-    def __init__(self, model, data, *, q, seed, max_new_tokens=2048, law=Law()):
+    def __init__(self, model, data, *, q, seed, max_new_tokens=2048, law=Law(), continuous_rng=False):
         if type(q) is not int or q not in TIERS or not isinstance(law, Law):
             raise ValueError('Invalid fixed tier or law')
         self.fixed_q, self.tail, self.rebuild = q, None, False
-        super().__init__(model, data, seed=seed, max_new_tokens=max_new_tokens, law=law)
+        super().__init__(model, data, seed=seed, max_new_tokens=max_new_tokens, law=law,
+                         continuous_rng=continuous_rng)
 
     def _start_block(self):
         if self.tail is None:
@@ -69,7 +70,7 @@ class FixedFamilyRequest(FamilyRequest):
     def _spawn(self):
         ordinal = self.ordinal + 1
         s = SelectedRowSampler(cap=B, vocab_size=self.sampler.vocab,
-                seed=(self.seed + ordinal) % (1 << 64), device=self.ids.device,
+                **self._canvas_randomness(ordinal), device=self.ids.device,
                 embedding_dtype=self.sampler.dtype)
         return Canvas(ordinal, StrictRows(s.steps, seed=self.seed, ordinal=ordinal), s)
 
@@ -280,7 +281,7 @@ class AblationRequest(FixedFamilyRequest):
                  top_gate='eager', head_first=False, late_den=4, receipt_tail_ids=False,
                  prefix_order='right', reuse_paid_masks=False, fuse_first_verify=False, fullstop=None,
                  keep_rejected_noise=None, dense_stop=False, stop_at_single_b_only=False,
-                 sample_full_rebuild=False):
+                 sample_full_rebuild=False, continuous_rng=False):
         if ablation not in ABLATIONS:
             raise ValueError('Unknown Gemma ablation')
         if top_gate not in ('off','eager','half','quarter') or late_den not in (2,4,8):
@@ -332,7 +333,8 @@ class AblationRequest(FixedFamilyRequest):
                 raise ValueError('Missing native criterion')
         self.ablation = ablation
         self.next_side = 0
-        super().__init__(model, data, q=q, seed=seed, max_new_tokens=max_new_tokens, law=law)
+        super().__init__(model, data, q=q, seed=seed, max_new_tokens=max_new_tokens, law=law,
+                         continuous_rng=continuous_rng)
 
     def _start_block(self):
         super()._start_block()
