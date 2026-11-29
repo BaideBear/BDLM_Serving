@@ -59,3 +59,41 @@ def test_dense_path_does_not_conceal_invalid_state():
         select_active_rows(32, 32, [range(32)], [33], [], [], sampling_open=True)
     with pytest.raises(ValueError):
         select_active_rows(32, 32, [range(32)], [3], [], [3], sampling_open=True)
+
+
+def test_ordinary_quota_uses_remaining_rows_not_full_budget():
+    from bdlm_serving.methods.t2t.active_coverage import ordinary_call
+    from bdlm_serving.methods.t2t.budget_family import Law
+    from bdlm_serving.methods.t2t.unified_rows import Block
+    block = Block(100, 32, range(116, 130), [101, 102], range(100, 132))
+    cfg = dict(sampling_open=True, frontier_width=8, separate_first_visits=False, resample_paid=False)
+    for law, k in ((Law(0, 1), 0), (Law(1, 4), 1), (Law(1, 2), 3)):
+        call = ordinary_call(8, 32, [block], law=law, **cfg)
+        assert call.optional_prefix == tuple(range(116-k, 116))
+        assert len(call.rows) == 8 and set(call.rows)-set(call.sampled) == {101, 102}
+
+
+def test_ordinary_with_two_blocks_drains_global_debt_on_downshift():
+    from bdlm_serving.methods.t2t.active_coverage import ordinary_call
+    from bdlm_serving.methods.t2t.budget_family import Law
+    from bdlm_serving.methods.t2t.unified_rows import Block
+    cfg = dict(law=Law(1, 4), frontier_width=0, separate_first_visits=True, resample_paid=True)
+    blocks = [Block(10, 4, [13], [10, 12], range(10, 14)), Block(14, 4, [15, 17], [14, 16], [14, 16])]
+    assert ordinary_call(2, 4, blocks, sampling_open=True, **cfg).sampled == ()
+    covered = ordinary_call(8, 4, blocks, sampling_open=True, **cfg)
+    assert covered.full and covered.rows == tuple(range(10, 18)) and covered.sampled == (15, 17)
+    drain = ordinary_call(8, 4, blocks, sampling_open=False, **cfg)
+    assert drain.rows == (10, 12, 14, 16) and not drain.sampled and not drain.full
+
+
+def test_ragged_first_block_fitting_does_not_grant_full_sampler_access():
+    from bdlm_serving.methods.t2t.active_coverage import ordinary_call
+    from bdlm_serving.methods.t2t.budget_family import Law
+    from bdlm_serving.methods.t2t.unified_rows import Block
+    block = Block(58, 6, [58, 59, 60, 62, 63], [61], range(58, 64))
+    cfg = dict(sampling_open=True, law=Law(0, 1), frontier_width=16,
+               separate_first_visits=False, resample_paid=False)
+    old, new = (ordinary_call(16, 32, [block], allow_subblock_full=x, **cfg) for x in (True, False))
+    assert old.rows == new.rows == tuple(range(58, 64))
+    assert old.full and not new.full and set(old.sampled)-set(new.sampled) == {61}
+    assert ordinary_call(32, 32, [block], **cfg).full

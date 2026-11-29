@@ -13,7 +13,8 @@ CONTROL = ROOT / "experiments/t2t/serving_slots/controls"
 GRID = CONTROL / "coverage-profile-search"
 PANELS = [
     ("llada21", 4, "llada-q4", "MASK threshold"), ("llada21", 8, "llada-q8", "MASK threshold"),
-    ("llada21", 16, "llada-q16", "MASK threshold"), ("llada21", 64, "llada-q64", "Open threshold"),
+    ("llada21", 16, "llada-q16", "MASK threshold"), ("llada21", 32, "llada-q32", "MASK threshold"),
+    ("llada21", 64, "llada-q64", "Open threshold"),
     ("gemma", 32, "gemma-q32", "Warm prefix"), ("gemma", 64, "gemma-q64", "Warm prefix"),
     ("gemma", 128, "gemma-q128", "Warm prefix"), ("gemma", 512, "gemma-q512", "Open threshold"),
 ]
@@ -46,7 +47,7 @@ def load_panels():
             matches = [r for r in refs if r["model"] == model and r["role"] == role
                        and (role == "native" or int(r["q"]) == q)]
             for r in matches:
-                label = name + (f" Q{r['q']}" if role == "native" else "")
+                label = r["label"] if role == "flow" else name + (f" Q{r['q']}" if role == "native" else "")
                 if role == "ibs" and q == (64 if model == "llada21" else 512):
                     label += " (nominal)"
                 rows.append((label, None, int(r["correct"]), float(r["macro_TPF"]), float(r["TE"])))

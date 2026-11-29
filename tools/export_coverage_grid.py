@@ -89,11 +89,20 @@ def export_dose(root):
 
 
 def export_llada(root, q):
-    source = root / ("compact-verified.json" if q == 16 else "summary.json")
+    source = root / ("compact-verified.json" if q <= 16 else "summary.json")
     s = load(source)
-    if q == 16:
+    if q <= 16:
         if len(s["rows"]) != 90 or {r["index"] for r in s["rows"]} != set(range(90)):
             raise ValueError("incomplete frontier grid")
+        if q < 16:
+            reg = load(root/"registration.json")
+            if (q != s["q"] or reg["offer"] != q or reg["frontier_width"] != q or
+                    not all(r["q"] == q and set(r["arms"]) == {"80", "85", "90"} for r in s["rows"])):
+                raise ValueError("wrong frontier offer or arms")
+            for r in s["rows"]:
+                path = root/f"case-{r['index']:02d}.json"
+                if sha(path) != r["raw_sha"]:
+                    raise ValueError(f"case digest mismatch at {path}")
         cohorts = {k: s["cohorts"][v] for k, v in (
             ("all90", "frozen90"), ("original30", "original30"), ("new60", "additional60"))}
         for c in cohorts.values():
@@ -118,13 +127,13 @@ def export_llada(root, q):
                                  group == "all90" or ((i < 30) == (group == "original30"))]
                 cohorts[group][arm] = cohort
         winner = s["ranking"][0]
-    return dict(source=root.name, verified_sha256=sha(source), q=q, winner=winner,
+    return dict(source=(root.parent.name+"/"+root.name if q < 16 else root.name), verified_sha256=sha(source), q=q, winner=winner,
                 selection_is_in_sample=True, cohorts=cohorts)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("kind", choices=["gemma512", "close", "dose", "llada16", "llada64"])
+    p.add_argument("kind", choices=["gemma512", "close", "dose", "llada4", "llada8", "llada16", "llada64"])
     p.add_argument("directory", type=Path)
     p.add_argument("--manifest", type=Path)
     a = p.parse_args()

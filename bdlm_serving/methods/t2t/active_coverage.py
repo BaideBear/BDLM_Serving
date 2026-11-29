@@ -39,7 +39,7 @@ class Selection:
 
 
 def select_active_rows(q, b, blocks, mandatory, unresolved, prefix, *,
-                       sampling_open, cold=(), law=Law()):
+                       sampling_open, cold=(), law=Law(), allow_native=True):
     """Full coverage restores native eligibility; otherwise use the common law.
 
     `sampling_open` describes the controller state *before* deciding whether
@@ -47,7 +47,8 @@ def select_active_rows(q, b, blocks, mandatory, unresolved, prefix, *,
     debt and does not sample, even with spare capacity. Verification and
     encoding are separate operations and must be charged by their callers.
     """
-    if type(b) is not int or b < 1 or type(sampling_open) is not bool or not isinstance(law, Law):
+    if (type(b) is not int or b < 1 or type(sampling_open) is not bool or not isinstance(law, Law)
+            or type(allow_native) is not bool):
         raise ValueError("Invalid physical block size, sampling flag or law")
     spans, rows = _geometry(q, blocks)
     if q > 2*b or any(len(s) > b for s in spans):
@@ -58,8 +59,73 @@ def select_active_rows(q, b, blocks, mandatory, unresolved, prefix, *,
     if (any(type(i) is not int for i in known) or not known.issubset(rows)
             or len(slots) != len(pool) or pool & (debt | masks | cold) or debt & cold):
         raise ValueError("Invalid row roles or row outside the admitted spans")
-    if sampling_open and len(rows) <= q:
+    if sampling_open and allow_native and len(rows) <= q:
         return Selection(rows, True, None)
     p = (choose(q, b, debt, masks, slots, cold=cold, law=law) if sampling_open
          else choose(q, b, debt, (), (), law=law))
     return Selection(p.rows, False, p)
+
+
+@dataclass(frozen=True)
+class OrdinaryCall:
+    rows: tuple
+    sampled: tuple
+    paid_dirty: tuple
+    optional_prefix: tuple
+    full: bool
+
+
+def ordinary_call(q, b, blocks, *, sampling_open, law, frontier_width,
+                  separate_first_visits, resample_paid, allow_subblock_full=False):
+    """Select one real projection on already admitted, sampler-eligible blocks.
+
+    Absolute row IDs throughout. `frontier_width` is measured in physical rows;
+    zero keeps ordinary address order. The last two flags describe the sampler:
+    first visits may require an SC-free cohort, and some adapters may consume
+    a measured warm writeback logit in a mixed sampling call. Neither flag
+    permits sampling on a pure drain. At q < B a ragged first/last block
+    keeps sparse eligibility, even if it happens to fit; `allow_subblock_full`
+    reproduces the original coverage hypothesis for replay. Native close/commit
+    is not an ordinary call.
+    """
+    from .unified_rows import Block
+    blocks = tuple(blocks)
+    if (type(q) is not int or type(b) is not int or type(allow_subblock_full) is not bool
+            or any(not isinstance(x, Block) for x in blocks) or type(frontier_width) is not int
+            or not 0 <= frontier_width <= b or type(separate_first_visits) is not bool
+            or type(resample_paid) is not bool):
+        raise ValueError("Invalid ordinary call profile or block")
+    spans = [range(x.start, x.start+x.size) for x in blocks]
+    dirty = set().union(*(x.dirty for x in blocks))
+    masks = set().union(*(x.masks for x in blocks))
+    missing = set().union(*(set(s)-x.resident for x, s in zip(blocks, spans)))
+    prefix, rank = [], []
+    for x in blocks:
+        anchor = min(x.masks, default=x.start)
+        prefix.extend(sorted((i for i in x.resident-x.dirty if i < anchor), reverse=True))
+        if frontier_width:
+            end = anchor+frontier_width
+            rank.extend(sorted(x.masks-dirty, key=lambda i: (i >= end, i >= end and i in x.resident, i)))
+        else:
+            rank.extend(sorted(x.masks-dirty))
+    decision = select_active_rows(q, b, spans, dirty, masks, prefix, sampling_open=sampling_open,
+                                  law=law, cold=missing-dirty if separate_first_visits else (),
+                                  allow_native=allow_subblock_full or q >= b)
+    if decision.native_sample:
+        # An adapter requiring separate SC cohorts can project the whole span
+        # without advancing warm rows alongside first visits.
+        cold = tuple(i for i in decision.rows if i in missing and i not in dirty)
+        sampled = cold if cold and separate_first_visits else decision.rows
+        return OrdinaryCall(decision.rows, sampled, tuple(sorted(dirty)), (), True)
+    p = decision.sparse
+    selected = tuple(sorted(rank[:len(p.mask)]))
+    rows = tuple(sorted((*p.dirty, *p.cold, *p.prefix, *selected)))
+    if not sampling_open or p.drain_only:
+        sampled = ()
+    elif p.cold:
+        sampled = p.cold
+    elif resample_paid:
+        sampled = rows
+    else:
+        sampled = tuple(sorted((*selected, *p.prefix)))
+    return OrdinaryCall(rows, sampled, p.dirty, p.prefix, False)

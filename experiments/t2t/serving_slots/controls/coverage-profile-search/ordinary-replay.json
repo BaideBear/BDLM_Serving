@@ -1,0 +1,65 @@
+{
+  "purpose": "Same-state ordinary-call replay, not a GPU trajectory or a score",
+  "llada_q16": {
+    "physical_B": {
+      "cases": 90,
+      "ordinary_ticks": 14870,
+      "same_rows": 14870,
+      "same_sampled": 14870,
+      "same_both": 14870,
+      "first_mismatch": null
+    },
+    "valid_span": {
+      "cases": 90,
+      "ordinary_ticks": 14870,
+      "same_rows": 14845,
+      "same_sampled": 14815,
+      "same_both": 14815,
+      "first_mismatch": {
+        "index": 0,
+        "tick": 1,
+        "full": true,
+        "previous_rows": [
+          58,
+          59,
+          60,
+          61,
+          62,
+          63
+        ],
+        "proposed_rows": [
+          58,
+          59,
+          60,
+          61,
+          62,
+          63
+        ],
+        "previous_sampled": [
+          58,
+          59,
+          60,
+          62,
+          63
+        ],
+        "proposed_sampled": [
+          58,
+          59,
+          60,
+          61,
+          62,
+          63
+        ]
+      }
+    }
+  },
+  "gemma_q64": {
+    "cases": 90,
+    "ordinary_ticks": 3467,
+    "same_rows": 3467,
+    "same_sampled": 3467,
+    "same_both": 3467,
+    "verify_ticks_excluded": 694,
+    "first_mismatch": null
+  }
+}

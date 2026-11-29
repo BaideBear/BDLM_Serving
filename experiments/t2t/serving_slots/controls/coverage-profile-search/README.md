@@ -12,6 +12,12 @@
 
 | 模型、固定 Q | 唯一变化 | 正确/90（原30+新60） | macro TPF | TE |
 |---|---|---:|---:|---:|
+| LLaDA 2.1 4 | MASK .80 | 73（24+49） | 1.640 | 42.196% |
+| LLaDA 2.1 4 | **MASK .85** | **77（25+52）** | **1.604** | **41.023%** |
+| LLaDA 2.1 4 | MASK .90 | 73（24+49） | 1.560 | 39.334% |
+| LLaDA 2.1 8 | MASK .80 | 74（23+51） | 2.774 | 35.218% |
+| LLaDA 2.1 8 | MASK .85 | 73（23+50） | 2.655 | 32.345% |
+| LLaDA 2.1 8 | **MASK .90** | **75（25+50）** | **2.518** | **31.699%** |
 | LLaDA 2.1 16 | MASK 接受阈值 .80 | 72（24+48） | 4.231 | 28.134% |
 | LLaDA 2.1 16 | **MASK 接受阈值 .85** | **77（25+52）** | **3.960** | **24.771%** |
 | LLaDA 2.1 16 | MASK 接受阈值 .90 | 76（26+50） | 3.620 | 23.986% |
@@ -27,6 +33,12 @@
 | Gemma 64 | 暖态前缀 1/8，收尾开 | 83（29+54） | 8.314 | 13.965% |
 | Gemma 64 | 暖态前缀 3/16，收尾开 | 80（28+52） | 8.219 | 13.601% |
 | Gemma 64 | **暖态前缀 1/4，收尾开** | **85（29+56）** | **8.210** | **13.524%** |
+| Gemma 128 | 暖态前缀 1/8，收尾开 | 85（30+55） | 13.007 | 11.962% |
+| Gemma 128 | 暖态前缀 3/16，收尾开 | 85（29+56） | 13.200 | 11.863% |
+| Gemma 128 | **暖态前缀 1/4，收尾开** | **88（30+58）** | **13.418** | **11.970%** |
+
+* **LLaDA Q4、Q8**：宽度等于 Q，额外前缀为零，比较同卡 MASK 阈值；两档的选择相对同档硬限 IBS（Q4：69、1.395、35.66%；Q8：72、2.364、29.36%）都是三指标更高。Q8 的 `.90` 相对 `.80` 在原 30 上多对 2 题，新 60 上少对 1 题；不把这 1 题总差解释成稳定精度优势。[Q4](llada-q4.json) · [Q8](llada-q8.json)。
+* **Gemma Q128**：在固定强 Live 父版、收尾与已验证 EOS 规则不变时，`1/4` 在三项指标上均高于另外两臂。与同题限额 IBS（79、16.408、14.69%）相比多对 9 题，但 TPF 和 TE 较低。原生 Q256 是跨档参照。[分表与配对](gemma-q128.json)。
 
 * **LLaDA Q16**：首个未解 MASK 锚定宽 16 的当前块窗口，先付写回，额外前缀比例 0，不提前开后块。`.85` 比 `.90` 救回 4 题、丢 3 题，不等于对每题都好。对应硬限额 IBS 是 `72/90，3.375，20.539%`；跨档原生 Q32 是 `75/90，5.677，15.558%`。这一窄窗实验不证明对子预算启用可编辑前缀的效果。[三臂及分表](llada-q16.json)。
 * **LLaDA Q64**：固定 `B32、W2、MASK/edit=.5/.5、post=16`，只改按已接受比例开后块的阈值。`.75` 对 `.80` 是 2 救 2 丢，`.85` 是 2 救 5 丢。新 `.80` 是 `77，9.723，16.953%`，历史 H4 紧凑 `.80` 是 `78，9.988，16.730%`，不把旧点代入此次排名。历史原 W2 `74，10.006，11.606%`：少算实际行让 TE 上升，在此并未超过原 W2 的 TPF。原始流中断，保留已验证的 206 份，再在原卡完成剩余 64 份；三臂覆盖 90 个不同索引。20 层实际投影、掩码和全账单由 GPU 回执核验；共享选行在此整覆盖档验证原有投影位置，不能视为稀疏路径的证据。一次 CPU 微型模型预检未纳入证据。[三臂及分表](llada-q64.json)。
@@ -48,8 +60,13 @@ R=/data1/project_data/gx-erqw-20261123/results
 python tools/export_coverage_grid.py gemma512 "$R/gemma-q512-fit-open-grid-h0h4-frozen90-v1" --manifest benchmarks/frozen90/manifest.json
 python tools/export_coverage_grid.py close "$R/gemma-live-q32q64-close-prefix-confirm84-v1"
 python tools/export_coverage_grid.py dose "$R/gemma-live-q64-close-prefix-dose-grid90-v1"
+python tools/export_coverage_grid.py dose "$R/gemma-live-q128-close-on-prefix-dose-grid90-v1"
+python tools/export_coverage_grid.py llada4 "$R/llada-q4-q8-frontier-mask-grid-h0h4-frozen90-v1/H0"
+python tools/export_coverage_grid.py llada8 "$R/llada-q4-q8-frontier-mask-grid-h0h4-frozen90-v1/H4"
 python tools/export_coverage_grid.py llada16 "$R/llada-q16-frontier-mask-grid-h0h4-frozen90-v1"
 python tools/export_coverage_grid.py llada64 "$R/llada-flow-w2-coverage-q64-open-grid90-a1a3-v1"
 ```
+
+**公共入口的逐轮回放（不计为新推理成绩）**：`ordinary_call` 只接收当前可见的块状态、预算、超参和模型的采样资格约束，不读取 logits 或题目编号。过去“有效行都装得下就按整块采样”的定义会改变 LLaDA Q16 首尾残块：90 题的 14,870 个普通轮中，25 轮投影集合不同，55 轮采样集合不同。例如 #0 第 2 轮都投影 58–63，但旧版不采样刚写回的 61。改为「Q 至少等于物理 B，且已开块的全部有效行装得下」才给整块资格后，LLaDA Q16 的 14,870/14,870 轮、Gemma Q64 的 3,467/3,467 轮在旧轨迹上投影和采样集合都一致。Gemma 的 694 个 verify 轮由模型处理，**不在**该回放的证明范围。不能据此宣称两个完整执行器、输出、质量已经等价。复现：`PYTHONPATH=. python tools/replay_ordinary_call.py "$R"`；[回放计数及首个差异](ordinary-replay.json)。
 
 TPF 为 `mean_i(N_i / F_i)`，`F` 包括生成期 decoder（含 verify、纯写回）与 encoder，不含提示 prefill。TE 为 `sum_i(N_i) / sum_i(decoder_Q_i)`，仅计实际选中读取历史 KV 的 decoder 行；`N` 是最终交付的非特殊 token 数，T2T 不重复交付。不以墙钟时间或 GPU 型号替代以上指标。

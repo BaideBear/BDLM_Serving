@@ -235,3 +235,5 @@ H4 的 [LLaDA Q4 逐轮回放](../experiments/t2t/serving_slots/controls/llada-q
 
 2026-11-28 20:29（UTC+8）。Gemma Q128 [同数换位六题](../experiments/t2t/serving_slots/controls/paid-agreement/equal-dose.md)全部答对，两轮一致 / 当前置信度为 18.034 / 18.046 TPF，79 / 88 F，不证明两轮更善于选行。[首次真实写回观测](../experiments/t2t/serving_slots/controls/paid-agreement/payment-observer.md)：25 个额外接受写回中，4 个位置的 top-1 不同，其中 3 个普通替代 token 概率大于 0.9，涉及两道题；没有在这项观测里修改 token。下一项控制只准在额外接受的首付位置纠正一次，之后还须计算新 ID 的 KV，才可冻结前缀、结束或提交给 encoder。和原生 Gemma 全画布采样不是一回事。LLaDA 要先核实原生 T2T 是否已在同一行、同一轮完成，不叠加重复动作。
 [固定 Request 搜参与结果](../experiments/t2t/serving_slots/controls/coverage-profile-search/README.md)：共同控制原则，但超参逐模型、逐预算在三臂各完整 90 题上独立选择。Gemma Q512 开块 `.80`；Q64 前缀比例 `1/4` 并开启收尾验证；Q32 暂不启用该收尾。选参集不是独立验证集，未完成的统一十档不得报告为定版。
+
+2026-11-29：[固定预算搜参表](../experiments/t2t/serving_slots/controls/coverage-profile-search/README.md)新增 LLaDA Q4/Q8 和 Gemma Q128。模型间不约束超参相同；Q4/Q8/Q16 的 MASK 阈值逐档为 `.85/.90/.85`，Gemma Q32/Q64/Q128 的暖态前缀份额为 `1/8、1/4、1/4`。公共普通轮选行经两档旧 GPU 轨迹回放：小于物理 B 的残块不因恰好装得下而取得整块采样资格。LLaDA Q32 同卡探针显示默认原生与 Flow W1 输出可以相同而 forward 不同；二者必须单列，正式阈值搜索按新的 stock W1 注册，不覆盖否决的原生等价注册。
