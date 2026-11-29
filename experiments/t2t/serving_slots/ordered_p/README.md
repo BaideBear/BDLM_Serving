@@ -212,6 +212,18 @@ survive the encoder context change; do not report these rows as free.
 [Checked source hashes and all cohorts](gemma-q256-s-maskgate.json) ·
 [Reproduce from the original 90 paired H0 receipts](gemma_b_gate.py).
 
+**Same-device bridge S gate on A1, 2026-11-30.** The actual no-OPEN
+`bridge_step()` was metered against literal `model.generate` on indices
+0, 10, 20, 1, 11 and 21. All six matched on input, delivered IDs, every
+sample-step input and argmax digest, hit IDs, generation encoder input, and
+the physical bill. Three traversed an encoder boundary. In the stated order,
+decoder forwards were 14/18/4/5/13/4 and generation encoders 1/1/0/0/1/0
+for **both** arms. There was no extra verify step. This qualifies the S
+parent of the Q256 pair; it does not qualify L or replace the frozen90.
+The exact runner and its bridge binding are archived on n164 under
+`ordered-mask-right-prefix-1130-v1/gemma-q256-true-native-A1-r1/`.
+`qualification.log` SHA-256: `ad313d4d307c96eb2c897b888531ab34587537521ab402e400336632011ecb72`.
+
 ## GPU qualification, not evaluation
 
 On 2026-11-30 the two legacy A800 frontier-search workers were explicitly
