@@ -39,7 +39,7 @@ def report(table, png, selected):
     with BASELINES.open() as f:
         bases = [r for r in csv.DictReader(f) if r["model"] == model and r["cohort"] == "frozen90"]
     ibs = {int(r["q_offer"]): r for r in bases if r["method"] == "IBS capped"}
-    fig, axes = plt.subplots(1, 3, figsize=(12, 4.4))
+    fig, axes = plt.subplots(1, 3, figsize=(12, 7.2))
     styles = ("#8a8f98", "#178966", "#1767aa", "#b25c19")
     for ax, (field,bfield,title,scale) in zip(axes, (
         ("correct","correct","Correct out of 90",1),
@@ -61,8 +61,35 @@ def report(table, png, selected):
         ax.spines[["right","top"]].set_visible(False)
     name = "DiffusionGemma" if model == "gemma" else "LLaDA 2.1"
     fig.suptitle(f"{name}  |  No early opening, frozen 90", weight="bold")
-    fig.legend(*axes[0].get_legend_handles_labels(),loc="lower center",ncol=5,frameon=False)
-    fig.tight_layout(rect=(0,.10,1,.93))
+    fig.subplots_adjust(left=.07,right=.98,top=.88,bottom=.53,wspace=.30)
+    fig.legend(*axes[0].get_legend_handles_labels(),loc="upper center",
+               bbox_to_anchor=(.5,.46),ncol=5,frameon=False)
+    def cell(r, candidate):
+        te = float(r["pooled_TE" if candidate else "token_efficiency"])*100
+        return f"{r['correct']}/90  |  {float(r['macro_TPF']):.3f}  |  {te:.2f}%"
+    grid = {(r["p"],int(r["q"])):r for r in rows}
+    table = [[f"S   p={p}" + ("  *" if selected==p else ""), *[cell(grid[p,q],True) for q in offers]]
+             for p in P]
+    table.append(["IBS capped", *[cell(ibs[q],False) for q in offers]])
+    tax = fig.add_axes([.07,.135,.91,.235])
+    tax.set_axis_off()
+    t = tax.table(cellText=table,colLabels=["Accuracy | TPF | TE",*[f"Q{q}" for q in offers]],
+                  loc="center",cellLoc="center",bbox=[0,0,1,1])
+    t.auto_set_font_size(False)
+    t.set_fontsize(9)
+    for (i,j), c in t.get_celld().items():
+        c.set_edgecolor("#d4d7d9")
+        c.set_linewidth(.5)
+        if i == 0 or i==P.index(selected)+1:
+            c.set_facecolor("#eef1f2")
+            c.set_text_props(weight="bold")
+    higher = []
+    for method in ("Native", "Flow W1", "Flow W2"):
+        r, = [r for r in bases if r["method"]==method]
+        higher.append(f"{method} Q{r['q_offer']}:  {cell(r,False)}")
+    fig.text(.525,.064,"     ".join(higher),ha="center",fontsize=9)
+    fig.text(.525,.031,"Full-block references use their own budgets, not the smaller offers on the x-axis.",
+             ha="center",fontsize=9,color="#505458")
     fig.savefig(png,dpi=150)
     plt.close(fig)
 

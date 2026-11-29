@@ -31,6 +31,37 @@ seal a result. The evidence includes full90, original30, new60 and individual
 datasets. Freezing the comparison parameter is not acceptance of the algorithm,
 an independent validation set, or a claim that a baseline was beaten.
 
+## LLaDA 2.1: frozen S-only grid
+
+H0 and H4 completed 1,080 distinct `(task, budget, share)` measurements.
+The registered ranking selects **p=1/8**. Its worst tier (73 correct)
+ties both 0 and 3/8, and its three tier scores sum to 226, versus 223
+and 222 respectively. The geometric mean of TPF relative to p=0 is 0.967:
+this was a quality-first choice, not the fastest setting.
+
+| Regular Q | S at p=1/8: correct, TPF, TE | Same-Q Optimus IBS (capped): correct, TPF, TE | S-only correct / IBS-only correct |
+|---:|---:|---:|---:|
+| 4 | 73/90, 1.590, 40.29% | 69/90, 1.395, 35.66% | 5 / 1 |
+| 8 | 76/90, 2.578, 33.38% | 72/90, 2.364, 29.36% | 7 / 3 |
+| 16 | 77/90, 3.705, 24.81% | 72/90, 3.375, 20.54% | 10 / 5 |
+
+Compared with S at p=0, Q4 has identical scores and bills; Q8 gains
+one correct and Q16 gains two, both at lower TPF. On the original 30
+the selected share ties p=0 at Q4/Q8 and loses one at Q16; on the
+added 60 it ties at Q4 and gains one and three at Q8/Q16. Against IBS,
+the original-30 score margins are +1, 0, +1. These are paired descriptive
+results on the selection set, not a held-out test of the share.
+
+The full-block references use other budgets: native Q32 is 75/90,
+5.677 TPF, 15.56% TE; stock Flow W1 at Q32 is 75/90, 7.111, 17.30%;
+stock Flow W2 at Q64 is 74/90, 10.006, 11.61%.
+
+![LLaDA four shares vs same-budget IBS](llada21-s-grid.png)
+
+[All four shares, including original 30 and additional 60](llada21-s-grid.csv) ·
+[Per-budget paired wins, losses and costs](llada21-s-pairs.json).
+Frozen S evidence SHA-256: `501143c6814e3807fc32dca07d623528dcc16bdc5dd8b789be563e55a9f84b15`.
+
 ## Reused single-block control
 
 `gemma_q32_reuse.py` reads three sealed n164 archives and joins each of the
