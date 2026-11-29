@@ -33,7 +33,9 @@ def main(lane):
     tasks=frozen90.load_tasks(run.SAMPLES)
     ids=seed_manifest["schedule"][lane]
     assert sorted(ids+seed_manifest["schedule"]["A3" if lane=="A1" else "A1"])==list(range(90))
-    emit(dict(kind="loaded", pid=os.getpid(),gpu=uuid,indices=ids,close=False))
+    resumed=json.loads((here/"resume.json").read_text()) if (here/"resume.json").exists() else {}
+    skip={tuple(v) for v in resumed.get(lane,[])}
+    emit(dict(kind="loaded", pid=os.getpid(),gpu=uuid,indices=ids,close=False,resumed=len(skip)))
     arms=[(0,1),(1,8),(1,4),(3,8)]
     for i in ids:
         t=tasks[i]
@@ -41,6 +43,8 @@ def main(lane):
              add_generation_prompt=True,return_dict=True,return_tensors="pt").to(model.device)
         for q in (64,128):
             for num,den in arms[i%4:]+arms[:i%4]:
+                if (i,q,num,den) in skip:
+                    continue
                 assert run.apps(uuid)==f"{os.getpid()}, {uuid}"
                 choose=go.ordinary_call
                 tape=[]
@@ -73,7 +77,7 @@ def main(lane):
                             assert "actual_q" not in f and "verified_argmax" not in f
                             assert tr["steps"][tick]["route"]=="drain"
                             assert tr["positions"][tick]==f["prior_positions"]
-                        strong128.verify_arm(out,dict(tr,notes=[]),q)
+                        strong128.verify_arm(out,json.loads(json.dumps(dict(tr,notes=[]),allow_nan=False)),q)
                     else:
                         with patch.object(run,"install",install):
                             out,tr=run.arm(model,data,t,q,den,False,proc,num=num)
