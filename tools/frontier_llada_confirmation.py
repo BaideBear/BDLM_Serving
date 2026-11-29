@@ -20,6 +20,32 @@ def require(test, message):
         raise ValueError(message)
 
 
+def capped_ibs(history, q, task, score):
+    i = task["index"]
+    collection = "llada21-optimus-hardcap-low" if q == 4 else "llada21-optimus-hardcap-endpoints"
+    path = history / collection / f"{i:02d}-optcap_ibs_{q}.json"
+    b = read(path)
+    fail = (b["status"] == "generation_failed" and isinstance(b["request_failure"], dict)
+            and b["request_failure"].get("type") == "optimus_progress_limit"
+            and b["output_tokens"] == 0 and score["arm_correct"] == "0")
+    require(((b["status"] == "success" and not b["request_failure"]) or fail)
+            and (b["task_id"], b["index"], b["seed"]) == (task["task_id"], i, task["seed"])
+            and score["arm_policy"] == b["policy"] == f"optcap_ibs_{q}"
+            and score["task_id"] == b["task_id"] and int(score["seed"]) == b["seed"],
+            f"IBS identity/status: {i}")
+    require(len(b["calls"]) == len(b["events"]), f"missing IBS tick: {i}")
+    widths = [c["physical_rows"] for c, e in zip(b["calls"], b["events"]) if e["phase"] != "prefill"]
+    n, f, rows = b["output_tokens"], len(widths), sum(widths)
+    require(widths and 0 < min(widths) <= max(widths) <= q and b["generation_forwards"] == f
+            and (n, f, rows) == tuple(int(score["arm_" + k]) for k in ("N", "F", "Q")),
+            f"IBS physical bill: {i}")
+    require(score["arm_correct"] in ("0", "1"), f"IBS missing score: {i}")
+    arm = dict(correct=bool(int(score["arm_correct"])), N=n, F=f, Q=rows, max_Q=max(widths))
+    if fail:
+        arm["failure"] = "optimus_progress_limit"
+    return arm, digest(path)
+
+
 def reduce(results, history, manifest, q=8, q4_a2=None):
     require(q in (4, 8), "unsupported registered offer")
     q4_root = results / "llada-frontier-window-q4-a1-six-v1"
@@ -74,28 +100,9 @@ def reduce(results, history, manifest, q=8, q4_a2=None):
                         and row["F"] > 0 and 0 < row["Q"] <= q * row["F"], "uncapped or unbilled request")
                 arms[arm] = {k: row[k] for k in ("correct", "F", "N", "Q", "max_Q")}
             require(arms["stock"]["F"] == len(r["probe"]), "missing stock tick")
-            collection = "llada21-optimus-hardcap-low" if q == 4 else "llada21-optimus-hardcap-endpoints"
-            bpath = history / collection / f"{i:02d}-optcap_ibs_{q}.json"
-            b, m = read(bpath), marks[i]
-            progress_limit = (q == 4 and b["status"] == "generation_failed"
-                              and isinstance(b["request_failure"], dict)
-                              and b["request_failure"].get("type") == "optimus_progress_limit"
-                              and b["output_tokens"] == 0 and m["arm_correct"] == "0")
-            require(((b["status"] == "success" and not b["request_failure"]) or progress_limit)
-                    and (b["task_id"], b["index"], b["seed"]) == (task["task_id"], i, task["seed"])
-                    and m["arm_policy"] == b["policy"] and m["task_id"] == b["task_id"]
-                    and int(m["seed"]) == b["seed"], "historical identity")
-            require(len(b["calls"]) == len(b["events"]), "missing IBS tick")
-            widths = [c["physical_rows"] for c, e in zip(b["calls"], b["events"]) if e["phase"] != "prefill"]
-            n, f, rows = b["output_tokens"], len(widths), sum(widths)
-            require(0 < min(widths) <= max(widths) <= q and b["generation_forwards"] == f
-                    and (n, f, rows) == tuple(int(m["arm_" + k]) for k in ("N", "F", "Q")), "IBS physical bill")
-            require(m["arm_correct"] in ("0", "1"), "IBS missing score")
-            arms["ibs"] = dict(correct=bool(int(m["arm_correct"])), N=n, F=f, Q=rows, max_Q=max(widths))
-            if progress_limit:
-                arms["ibs"]["failure"] = "optimus_progress_limit"
+            arms["ibs"], ibs_hash = capped_ibs(history, q, task, marks[i])
             cases[i] = dict(index=i, shard=key, pair_hash=digest(p),
-                            ibs_hash=digest(bpath), fork=r["first_fork"] is not None, **arms)
+                            ibs_hash=ibs_hash, fork=r["first_fork"] is not None, **arms)
     require(set(cases) == set(range(90)), "incomplete confirmation")
     for key in ("scorer", "checkpoint", "torch"):
         require(len({r[key] for r in loaders.values()}) == 1, "mismatched " + key)

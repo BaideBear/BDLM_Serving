@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 
-def plot(s, title, target, *, eos_open=False):
+def plot(s, title, target, *, eos_open=False, half_window=False):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -14,6 +14,10 @@ def plot(s, title, target, *, eos_open=False):
     if eos_open:
         arms = [("stock", "Compact W2 Q512", "#556473", "--"), ("veto", "EOS open guard Q512", "#087f69", "-"),
                 ("native", "Native Q256 (different budget)", "#aa512e", "--")]
+    if half_window:
+        arms = [("width_q", "Frontier width = Q", "#556473", "-"),
+                ("width_half", "Frontier width = Q/2", "#087f69", "-"),
+                ("ibs", "Capped IBS (historical)", "#aa512e", "--")]
     for ax, (k, heading) in zip(axs, [("correct", "Correct answers (%)"), ("macro_TPF", "Tokens per forward"),
                                        ("pooled_TE", "Token efficiency (%)")]):
         for j, (arm, label, color, line) in enumerate(arms):
@@ -77,10 +81,11 @@ if __name__ == "__main__":
     ap.add_argument("--title", required=True)
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--eos-open", action="store_true")
+    mode.add_argument("--half-window", action="store_true")
     mode.add_argument("--quarantine", action="store_true", help="Plot all confirmed fixed offers on frozen 90")
     args = ap.parse_args()
     data = json.loads(args.summary.read_bytes())
     if args.quarantine:
         plot_quarantine(data, args.title, args.output)
     else:
-        plot(data, args.title, args.output, eos_open=args.eos_open)
+        plot(data, args.title, args.output, eos_open=args.eos_open, half_window=args.half_window)

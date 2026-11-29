@@ -50,6 +50,24 @@ Both fresh arms used the same board per request, fixed seed and scorer. Their pe
 
 [Compact paired counts](llada-q8-confirm90.json) · [Receipt and historical IBS reducer](../../../../../../tools/frontier_llada_confirmation.py) · [Figure script](../../../../../../tools/plot_frontier_confirmation.py).
 
+## LLaDA 2.1 fixed Q16: frontier width 16 versus 8
+
+Both arms have the **same hard offer of 16**, debt policy, MASK seat count at the same planner state, zero prefix share and the same block-opening rule. Width only controls which unresolved rows get priority. The six screening cases are included in the 90 but are not independent validation.
+
+| Cohort | Full frontier (16) | Half frontier (8) | Capped IBS (historical) |
+|---|---:|---:|---:|
+| Frozen 90 | **76/90 · 3.627 · 23.55%** | 71/90 · 3.632 · 20.86% | 72/90 · 3.375 · 20.54% |
+| Original 30 | 26/30 · 3.460 · 23.70% | 24/30 · 3.426 · 19.93% | 23/30 · 3.189 · 19.32% |
+| Added 60 | 50/60 · 3.711 · 23.48% | 47/60 · 3.735 · 21.35% | 49/60 · 3.468 · 21.17% |
+| Outside screen (84) | 71/84 · 3.605 · 23.42% | 65/84 · 3.598 · 20.68% | 66/84 · 3.341 · 20.39% |
+| Screen (6) | 5/6 · 3.935 · 28.57% | 6/6 · 4.108 · 30.32% | 6/6 · 3.855 · 26.21% |
+
+The six-case screen favored the half window, but across all 90 it rescued three answers and lost eight against width 16. It also increased total work: N/F/decoder Q were 49,107/19,196/235,415 vs 42,899/14,904/182,158 for width 16. **Retain width 16.** It beats historical IBS in all three metrics on this set, including on the 84 outside the screen. The two fresh arms of each pair were run on one GPU; the A2 shard was split before launch with 14 pairs handed to H0. The verifier checks every forward's 20 actual decoder-layer widths, task/seed/prompt and receipt identities, and the union of the registered cards. No case was substituted.
+
+![Fixed Q16 macro TPF, quality and token efficiency by cohort](llada-q16-half-confirm90.png)
+
+[Paired receipts](llada-q16-half-confirm90.json) · [Verifier](../../../../../../tools/frontier_half_confirmation.py) · [Figure script (`--half-window`)](../../../../../../tools/plot_frontier_confirmation.py).
+
 ## DiffusionGemma fixed Q64: 90 paired requests
 
 ![Frozen 90 and three overlapping subsets; values labelled](gemma-q64-confirm90.png)
