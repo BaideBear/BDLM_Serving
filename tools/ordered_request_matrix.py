@@ -133,18 +133,52 @@ def collect(folder):
         for co in COHORTS:
             for arm in ("S","L"):
                 stats("gemma",256,arm+" at B",co,d[arm]["cohorts"][co],p.name)
-    p=folder/"gemma-q64-sparse-only.json"
-    if p.is_file():
+    for name, drain in (("gemma-q64-sparse-only.json",False),("gemma-q64.json",True)):
+        p=folder/name
+        if not p.is_file():
+            continue
         d=json.loads(p.read_bytes())
+        w=d["drain_actual"]
         validate(d["schema"]=="gemma-q64-parent-open32-verified-v1" and
                  (d["model"],d["q"],d["cases"],d["p"])==("gemma",64,90,[1,4]) and
-                 d["status"]=="verified" and d["opening_policy"]=="sparse-only" and
-                 d["drain_actual"]["mixed_calls"]==0 and d["paired"]["open_F"]>0,
-                 "Not the completed sparse-only Q64 control")
+                 d["status"]=="verified" and d["opening_policy"]==(
+                     "sparse-plus-eligible-drain" if drain else "sparse-only") and
+                 (w["mixed_calls"]>0)==(w["borrowed_Q"]>0)==drain and
+                 w["borrowed_Q"]==w["sampled_Q"]+w["refresh_Q"] and min(w.values())>=0 and
+                 32*d["paired"]["open_F"]==d["paired"]["OPEN_Q"]>0,
+                 "Wrong Q64 drain policy or accounting")
         for co in COHORTS:
             r=d["cohorts"][co]
             check_s("gemma",64,co,r["S"])
-            stats("gemma",64,"L sparse steps only",co,r["L"],p.name)
+            stats("gemma",64,"L (tail OPEN)" if drain else "L sparse steps only",co,r["L"],p.name)
+    for q in (32,128):
+        p=folder/f"gemma-q{q}.json"
+        if not p.is_file():
+            continue
+        d=json.loads(p.read_bytes())
+        validate((d.get("model"),d.get("q"),d.get("p"))==("gemma",q,[1,4]),
+                 "Wrong Gemma fixed policy")
+        if q==32:
+            validate(d["valid"] is True and d["phase"]=="formal90" and
+                     d["qualification_repeat_equal"] is True and d["paired"]==d["cohorts"]["all90"]
+                     and all(d["physical_counts"][k]>0 for k in ("open32","mixed","promoted","rebuild"))
+                     and all(len(d[k])==64 for k in ("full90_raw_sha256","full90_verify_sha256")),
+                     "Unsealed Q32 treatment")
+        else:
+            validate(d["status"]=="verified" and d["schema"]=="gemma-q128-open32-verified-v2" and
+                     d["exit_codes"]==dict(worker=0,archive=0) and d["policy"]=="open32+sparse-and-drain"
+                     and d["qualification"]["routes"]==["drain","sparse"]
+                     and d["reference_sha256"]=="4faf818c84c4366a25b2dcb23fc49a64584685761e04242035e8537837019f45"
+                     and d["work"].get("open32_F",0)>0 and d["drain_witnesses"],
+                     "Unsealed Q128 treatment")
+        for co in COHORTS:
+            r=d["cohorts"][co]
+            s,l=(dict(r[a],cases=r["cases"]) for a in ("S","L"))
+            if q==32:
+                for arm in (s,l):
+                    arm["pooled_TE"]=arm["pooled_decoder_TE"]
+            check_s("gemma",q,co,s)
+            stats("gemma",q,"L (tail OPEN)",co,l,p.name)
     for model,q,method in {(m,q,a) for m,q,a,_ in table}:
         a,b,c=(table[model,q,method,co] for co in COHORTS)
         validate(a["correct"]==b["correct"]+c["correct"] and
@@ -292,6 +326,29 @@ def write(table,folder):
                     "This is a comparison across executions, not an estimate of the effect of "
                     "early opening or proof of a hardware cause. "
                     f"[Compact receipt comparison]({native_compare.name})."])
+    cost=folder/"open-cost-diagnostic.json"
+    if cost.is_file():
+        doc.extend(["","### What do the extra calls cost?","",
+                    "The last two columns are accounting diagnostics, not measured algorithms. "
+                    "They remove specific calls from **each request's** measured denominator, "
+                    "keeping its exact output and all other calls unchanged. They cannot tell "
+                    "what quality or speed an implementation without those calls would achieve.","",
+                    "| Contrast (90 tasks) | S TPF | L TPF | L, waive early OPEN | L, waive all OPEN and rebuild |",
+                    "|---|---:|---:|---:|---:|"])
+        for key,cohorts in json.loads(cost.read_bytes())["contrasts"].items():
+            r=cohorts["all90"]
+            model,q,method=(("gemma",256,"L at B") if key=="gemma_Q256_native" else
+                            ("llada21",32,"L at B") if key=="llada21_Q32_strong" else
+                            ("llada21",int(key.split("_Q")[1]),"L (tail OPEN)"))
+            l=r["L"]
+            s_method="S at B" if method=="L at B" else "S p="+SELECTED[model]
+            validate(all(isclose(table[model,q,arm,"all90"]["macro_TPF"],value,rel_tol=1e-12)
+                         for arm,value in ((method,l["measured"]["macro_TPF"]),(s_method,r["S_macro_TPF"]))),
+                     f"cost replay changed: {key}")
+            doc.append(f"| {NAMES[model]} Q{q} ({'strong W1' if key.endswith('strong') else s_method}) "
+                       f"| {r['S_macro_TPF']:.3f} | {l['measured']['macro_TPF']:.3f} "
+                       f"| {l['free_early']['macro_TPF']:.3f} | {l['free_all_open_and_rebuild']['macro_TPF']:.3f} |")
+        doc.extend(["","[Counts and original 30 / new 60 breakdown](open-cost-diagnostic.json)."])
     (folder/"README.md").write_text("\n".join(doc)+"\n",encoding="utf-8")
     chart(table,folder/"matrix.png")
 

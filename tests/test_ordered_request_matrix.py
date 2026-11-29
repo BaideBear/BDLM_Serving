@@ -42,3 +42,17 @@ class FixedMatrixTest(unittest.TestCase):
                              self.source["cohorts"][co]["paired"]["L-S"]["comparator"]["correct"])
             self.assertEqual(t["llada21",8,"L (tail OPEN)",co]["macro_TPF"],
                              self.source["cohorts"][co]["paired"]["L-S"]["candidate"]["macro_TPF"])
+
+    def test_sparse_only_cannot_be_published_as_the_full_q64_method(self):
+        d = (matrix.ROOT/"paired_results/gemma-q64-sparse-only.json").read_bytes()
+        (self.folder/"gemma-q64.json").write_bytes(d)
+        with self.assertRaisesRegex(ValueError, "Wrong Q64 drain policy"):
+            matrix.collect(self.folder)
+
+    def test_lending_split_must_sum_to_total_rows(self):
+        d = json.loads((matrix.ROOT/"paired_results/gemma-q64-sparse-only.json").read_bytes())
+        d.update(opening_policy="sparse-plus-eligible-drain",
+                 drain_actual=dict(mixed_calls=2,borrowed_Q=32,sampled_Q=17,refresh_Q=16))
+        (self.folder/"gemma-q64.json").write_text(json.dumps(d))
+        with self.assertRaisesRegex(ValueError, "Wrong Q64 drain policy"):
+            matrix.collect(self.folder)

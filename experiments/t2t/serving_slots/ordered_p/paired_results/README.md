@@ -49,3 +49,15 @@ S/L/D at B use a separately qualified parent: strong Flow W1 on LLaDA (MASK .45,
 [Numeric CSV: full 90, original 30 and new 60](matrix.csv). [Regeneration script](../../../../../tools/ordered_request_matrix.py).
 
 The archived H800 native reference and the A800 Q256 no-open parent agree on all 90 task IDs, inputs and seeds. Output token IDs agree on 10/90; 5 scores change. This is a comparison across executions, not an estimate of the effect of early opening or proof of a hardware cause. [Compact receipt comparison](gemma-q256-native-receipt-comparison.json).
+
+### What do the extra calls cost?
+
+The last two columns are accounting diagnostics, not measured algorithms. They remove specific calls from **each request's** measured denominator, keeping its exact output and all other calls unchanged. They cannot tell what quality or speed an implementation without those calls would achieve.
+
+| Contrast (90 tasks) | S TPF | L TPF | L, waive early OPEN | L, waive all OPEN and rebuild |
+|---|---:|---:|---:|---:|
+| LLaDA 2.1 Q32 (strong W1) | 7.176 | 6.202 | 6.728 | 6.728 |
+| DiffusionGemma Q256 (S at B) | 25.829 | 23.582 | 24.521 | 25.558 |
+| LLaDA 2.1 Q8 (S p=1/8) | 2.578 | 2.310 | 2.468 | 2.519 |
+
+[Counts and original 30 / new 60 breakdown](open-cost-diagnostic.json).
