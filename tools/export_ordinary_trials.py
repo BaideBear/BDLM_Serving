@@ -624,6 +624,16 @@ def fixed_gemma(root, edge_root=None):
                         e["out"]["F"] == w["candidate"]["F"] == e["out"]["decoder_F"] + e["out"]["encoder_F"] and
                         all(e["out"][k]==w["candidate"][k] for k in ("N","correct")), "edge bill drift")
                 row["5/16"] = {k:e["out"][k] for k in z}
+                prefix = Counter()
+                for ev in e["trace"]["steps"]:
+                    part, = ev["parts"]
+                    seats = set(part["prefix"])
+                    require(seats <= set(part["rows"]) and not seats.intersection(part["dirty_before"]),
+                            "optional seats overlap mandatory or unprojected rows")
+                    prefix.update(optional_Q=len(seats), optional_T2T=len(seats.intersection(part["edited"])),
+                                  optional_revoked=len(seats.intersection(part["revoked"])))
+                require(prefix["optional_Q"] == w["candidate"]["optional_prefix_Q"], "edge prefix dose drift")
+                row["edge_roles"] = prefix
             rows.append(row)
         ratios = ("0","1/8","3/16","1/4")
         if edge_root and q in extreg["tiers"]:
@@ -646,6 +656,8 @@ def fixed_gemma(root, edge_root=None):
                 changes = compare(sub,"5/16",anchor)
                 require(changes == dict(gained=other["gains"],lost=other["losses"]), "neighbor pair drift")
                 groups[label]["neighbor_vs_quarter"] = changes
+                groups[label]["neighbor_roles"] = {
+                    k:sum(r["edge_roles"][k] for r in sub) for k in ("optional_Q","optional_T2T","optional_revoked")}
         out[str(q)] = dict(cohorts=groups,positive_grid=old_path.parent.name,positive_sha256=sha(old_path),
                            same_board_zero_vs=anchor,anchor_equal_output_and_bill=90,anchor_equal_tape=exact_tapes)
     result = dict(model="gemma", source=root.name, source_sha256=sha(path), registration=seal["registration"],tiers=out)

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.fixed_share_report import COHORTS, SHARES, load_rows, plot, tables
+from tools.fixed_share_report import COHORTS, SHARES, UNIFORM, UNIFORM_LAWS, load_rows, plot, tables
 
 
 @pytest.fixture
@@ -35,8 +35,11 @@ def test_table_and_plot(matrix, tmp_path):
         rows = list(csv.DictReader(f))
     assert len(rows) == 120 and all(Path(r["source"]).name for r in rows)
     assert sum(r["method"] == "Native" and r["cohort"] == "frozen90" for r in rows) == 2
+    text = (tmp_path/"fixed-share-comparison.md").read_text()
+    assert "| LLaDA 2.1 | 4 | 0, 1/8, 1/4 |" in text and "TE vs control" in text
     plot(data,tmp_path)
     assert (tmp_path/"fixed-share-comparison.png").stat().st_size > 1024
+    assert (tmp_path/"fixed-share-values.png").stat().st_size > 1024
 
 
 def test_reject_incomplete_or_duplicate(matrix, tmp_path):
@@ -50,3 +53,23 @@ def test_reject_incomplete_or_duplicate(matrix, tmp_path):
     bad.write_text(json.dumps(d))
     with pytest.raises(ValueError,match="invalid study point"):
         load_rows([bad,matrix[1]])
+
+
+def test_uniform_requires_each_real_budget_share(matrix,tmp_path):
+    with pytest.raises(ValueError,match="not complete"):
+        load_rows(matrix,UNIFORM)
+    for file in matrix:
+        doc = json.loads(file.read_bytes())
+        model = doc["model"]
+        ref = next(iter(doc["tiers"].values()))
+        for q in UNIFORM[model]:
+            t = doc["tiers"].setdefault(str(q),json.loads(json.dumps(ref)))
+            for g in t["cohorts"].values():
+                old = g["arms"]["0"]
+                g["arms"] = {a:old for a in UNIFORM_LAWS}
+        file.write_text(json.dumps(doc))
+    rows = load_rows(matrix,UNIFORM)
+    assert len(rows) == 3*(40+16)
+    tables(rows,tmp_path,UNIFORM)
+    text = (tmp_path/"fixed-share-comparison.md").read_text()
+    assert "40 configurations" in text and "at all ten budgets" in text and "3/8" in text

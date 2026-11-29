@@ -2,9 +2,9 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
-**11 月 29 日，固定比例正式大表的交付约定：**同一冻结 90 题，24 个固定比例配置全部验完后统一归档；正确数、逐请求平均 TPF、按实读历史 KV 的 decoder Q 汇总的 TE 同表，同时列原生、限额/名义单独标明的 Optimus IBS，以及 Flow W1/W2。横轴预算，颜色及实线只连接同一比例；基线用虚线，不跨缺失预算插值。另给原 30、新 60。相邻比例的三个正式补点及逐题对照见[本轮记录](../experiments/t2t/serving_slots/controls/coverage-profile-search/README.md#当前实验只消融固定-kv-刷新比例)。
+**11 月 29 日，正式矩阵改为统一四比例：`0、1/8、1/4、3/8`。** 两模型各五档 Q 共 40 个配置，全部使用同一冻结 90 题，不改变阈值。以先前逐题验过的同配置复用 18 个小预算点，其余按独立配置补全，不把大档等价推断当作实测。2 张 H800、4 张 A800；H800 结束恢复 holder，A800 结束释放。最终按比例跨预算连线，列原生、IBS 和 Flow W1/W2；[前一轮非统一的 24 配置图表](../experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.md)仅作探索记录，不替代主表。
 
-**当前优先级：只消融固定可选 KV 刷新比例，不消融阈值；暂停置信度动态比例。** [90 题固定比例矩阵及同题得失](../experiments/t2t/serving_slots/controls/coverage-profile-search/README.md#当前实验只消融固定-kv-刷新比例)。Gemma 的新零点 Q32/Q64/Q128 分别是 78/84/81 题；质量优先的已测比例 `1/8、1/4、1/4` 分别是 85/85/88 题，TPF 4.879/8.210/13.418，尚未追平同档 IBS 的 TPF。LLaDA Q16 的零点 58 题优于 `1/8` 的 52 和 `1/4` 的 53，但仍比同档 IBS 少 14 题，不能定版。下一步只补边缘相邻比例及 LLaDA Q4/Q8 的原定矩阵。
+**上一轮：只消融固定可选 KV 刷新比例，不消融阈值；暂停置信度动态比例。** [90 题固定比例矩阵及同题得失](../experiments/t2t/serving_slots/controls/coverage-profile-search/README.md#当前实验只消融固定-kv-刷新比例)。Gemma 的零点 Q32/Q64/Q128 分别是 78/84/81 题；当时已测比例 `1/8、1/4、1/4` 分别是 85/85/88 题，TPF 4.879/8.210/13.418，尚未追平同档 IBS 的 TPF。LLaDA Q16 的零点 58 题优于 `1/8` 的 52 和 `1/4` 的 53，但仍比同档 IBS 少 14 题，不能定版。相邻比例与 LLaDA Q4/Q8 的探索记录已归档；当前补测以本页顶部的统一四比例矩阵为准。
 
 **正式补测不按六题筛选。** [Gemma 含零点、IBS 和原生的图](../experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-fixed-including-zero.png)每点 90 题。[非零比例分角色实算 Q](../experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-roles90.json)核对 810 条请求记录，`1/8→1/4` 首次选位差异主要挤出可采样 MASK。新的 270 条零刷新记录各与注册的同卡阳性对照配对；该对照在 270/270 个请求的交付 ID、实际计费与轨迹摘要上和历史比例矩阵锚点一致。
 

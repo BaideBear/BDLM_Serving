@@ -452,6 +452,11 @@
             "lost": [
               16
             ]
+          },
+          "neighbor_roles": {
+            "optional_Q": 14041,
+            "optional_T2T": 123,
+            "optional_revoked": 65
           }
         },
         "original30": {
@@ -574,6 +579,11 @@
             "lost": [
               16
             ]
+          },
+          "neighbor_roles": {
+            "optional_Q": 4591,
+            "optional_T2T": 38,
+            "optional_revoked": 16
           }
         },
         "new60": {
@@ -705,6 +715,11 @@
               80
             ],
             "lost": []
+          },
+          "neighbor_roles": {
+            "optional_Q": 9450,
+            "optional_T2T": 85,
+            "optional_revoked": 49
           }
         }
       },
@@ -859,6 +874,11 @@
               25,
               74
             ]
+          },
+          "neighbor_roles": {
+            "optional_Q": 17722,
+            "optional_T2T": 32,
+            "optional_revoked": 55
           }
         },
         "original30": {
@@ -984,6 +1004,11 @@
               16,
               25
             ]
+          },
+          "neighbor_roles": {
+            "optional_Q": 6692,
+            "optional_T2T": 10,
+            "optional_revoked": 25
           }
         },
         "new60": {
@@ -1115,6 +1140,11 @@
             "lost": [
               74
             ]
+          },
+          "neighbor_roles": {
+            "optional_Q": 11030,
+            "optional_T2T": 22,
+            "optional_revoked": 30
           }
         }
       },

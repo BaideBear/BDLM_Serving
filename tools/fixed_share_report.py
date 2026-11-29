@@ -1,4 +1,4 @@
-"""Publish the registered fixed-share matrix only after all 24 arms pass frozen90."""
+"""Publish the registered exploration (24) or uniform matrix (40) after frozen90."""
 import argparse
 import csv
 import hashlib
@@ -16,6 +16,8 @@ SHARES = {
     "gemma": {32: ("0", "1/8", "3/16", "1/4"), 64: ("0", "1/8", "3/16", "1/4", "5/16"),
               128: ("0", "1/8", "3/16", "1/4", "5/16")},
 }
+UNIFORM_LAWS = ("0", "1/8", "1/4", "3/8")
+UNIFORM = {m:{q:UNIFORM_LAWS for q in (b//8,b//4,b//2,b,2*b)} for m,(_,b) in MODELS.items()}
 
 
 def check(ok, reason):
@@ -27,7 +29,7 @@ def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def load_rows(files):
+def load_rows(files, matrix=SHARES):
     data = {}
     for path in files:
         doc = json.loads(path.read_bytes())
@@ -36,9 +38,12 @@ def load_rows(files):
             q = int(q_str)
             for group, (cohort, size) in COHORTS.items():
                 for share, arm in tier["cohorts"][group]["arms"].items():
+                    if matrix is UNIFORM and share not in UNIFORM_LAWS:
+                        check(share in SHARES.get(model,{}).get(q,()), "unexpected unregistered historical arm")
+                        continue
                     key = (model, q, "Request", share, cohort)
                     values = (arm["n"], arm["correct"], arm["macro_TPF"], arm["pooled_TE"])
-                    check(share in SHARES[model][q] and arm["n"] == size and
+                    check(share in matrix[model][q] and arm["n"] == size and
                           0 <= arm["correct"] <= size and arm["macro_TPF"] >= 0 and
                           arm["decoder_Q"] > 0 and arm["N"] / arm["decoder_Q"] == arm["pooled_TE"],
                           f"invalid study point: {key}")
@@ -46,7 +51,7 @@ def load_rows(files):
                         check(share == "0" and data[key][:4] == values, f"conflicting repeat: {key}")
                     else:
                         data[key] = (*values, path.name)
-    expected = {(m,q,"Request",s,c) for m,tiers in SHARES.items() for q,shares in tiers.items()
+    expected = {(m,q,"Request",s,c) for m,tiers in matrix.items() for q,shares in tiers.items()
                 for s in shares for c,_ in COHORTS.values()}
     check(data.keys() == expected, f"registered configurations not complete: {sorted(expected - data.keys())}")
     with REFS.open() as f:
@@ -77,22 +82,45 @@ def ordered(data, cohort):
     return sorted((k for k in data if k[-1] == cohort), key=order)
 
 
-def tables(data, out):
-    md = ["# Fixed KV refresh share: 24 configurations on the same 90 requests", "",
+def tables(data, out, matrix=SHARES):
+    uniform = matrix is UNIFORM
+    count = sum(len(x) for tiers in matrix.values() for x in tiers.values())
+    md = [f"# Fixed KV refresh share: {count} configurations on the same 90 requests", "",
           "![All configurations and references](fixed-share-comparison.png)", "",
+          "![Values: correct cases, macro TPF and token efficiency](fixed-share-values.png)", "",
           "Ratios are shares of the slots **remaining after mandatory writes**, not fractions of all Q. "
           "Each Request point is an independent fixed-budget run. Only the share changes within a given tier. "
           "Lines join identical shares, not a trajectory or a causal estimate of changing budget: for example, "
-          "Gemma uses closing off at Q32, on at Q64/Q128. "
-          "The fraction sweep concerns Q<B; B and 2B are shown for reference, not extrapolated Request results.", "",
+          "Gemma uses closing off at Q32, on at Q64/Q128. " +
+          ("Every offer includes separate runs at the same four shares; a fully covered step may not consume "
+           "the share parameter." if uniform else
+           "The fraction sweep concerns Q<B; B and 2B are shown for reference, not extrapolated Request results."), "",
           "Quality counts exact scorer passes; TPF is the mean of per-request delivered tokens / generation forwards "
           "(including generation encoder and verification; prefill excluded). Token efficiency is pooled delivered "
           "non-special tokens / actual decoder Q reading historical KV. Native is measured only at B. "
           "IBS at 2B is a nominal single-block window, not a measured 2B update. Flow W1/W2 use nominal B/2B; "
           "the denominator is measured, not inferred from the window.", "",
-          "[Numeric CSV, including sources](fixed-share-comparison.csv)", ""]
+          "[Numeric CSV, including sources](fixed-share-comparison.csv)", "",
+          "## Quality-first readings " + ("at all ten budgets" if uniform else "at the six sparse budgets"), "",
+          "Rank on the same 90 requests by correct count, then macro TPF. Tied values on all three "
+          "metrics are listed together. These are descriptive, in-sample selections, not held-out gains. "
+          "Quality differences count questions; TE differences are percentage points.", "",
+          "| Model | Q | Share | Correct | TPF | TE | Correct vs control | TPF vs control | TE vs control |",
+          "|---|---:|---|---:|---:|---:|---:|---:|---:|"]
+    for model,tiers in matrix.items():
+        for q,shares in tiers.items():
+            candidates = {s:data[(model,q,"Request",s,"frozen90")] for s in shares}
+            best = max(candidates.values(), key=lambda v:(v[1],v[2],v[3]))
+            tied = ", ".join(s for s,v in candidates.items() if v[1:4] == best[1:4])
+            comparator = "Flow W2" if q == 2*MODELS[model][1] else "IBS capped"
+            ibs = data[(model,q,comparator,"","frozen90")]
+            md.append(f"| {MODELS[model][0]} | {q} | {tied} | {best[1]}/90 | {best[2]:.3f} | "
+                      f"{best[3]:.2%} | {best[1]-ibs[1]:+d} | {best[2]-ibs[2]:+.3f} | "
+                      f"{100*(best[3]-ibs[3]):+.2f} |")
+    md += ["", "Primary control: capped IBS up to B, Flow W2 at 2B. Native and available Flow references "
+               "are also listed in the full tables.", ""]
     with (out/"fixed-share-comparison.csv").open("w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["model","q_offer","method","optional_share","cohort","n","correct",
                     "macro_TPF","token_efficiency","source"])
         for c,_ in COHORTS.values():
@@ -105,17 +133,18 @@ def tables(data, out):
                 md.append(f"| {MODELS[m][0]} | {q} | {method} | {share or '-'} | {correct}/{n} | "
                           f"{tpf:.3f} | {te:.2%} |")
             md.append("")
-    (out/"fixed-share-comparison.md").write_text("\n".join(md)+"\n")
+    (out/"fixed-share-comparison.md").write_text("\n".join(md).rstrip()+"\n")
 
 
-def plot(data, out):
+def plot(data, out, matrix=SHARES):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     colors = {"0":"#222222", "1/16":"#ae4c27", "1/8":"#18714b", "3/16":"#7443a1",
-              "1/4":"#1c6aa1", "5/16":"#b03b62"}
-    markers = dict(zip(colors, ("o","p","s","^","D","v")))
+              "1/4":"#1c6aa1", "5/16":"#b03b62", "3/8":"#aa4167"}
+    markers = dict(zip(colors, ("o","p","s","^","D","v","X")))
+    colors = {s:c for s,c in colors.items() if any(s in arms for tiers in matrix.values() for arms in tiers.values())}
     native, ibs, flow = "#947118", "#586479", "#af5021"
     fig, axes = plt.subplots(2,3,figsize=(15,8.7))
     fig.subplots_adjust(left=.075,right=.985,bottom=.13,top=.85,hspace=.38,wspace=.22)
@@ -149,13 +178,43 @@ def plot(data, out):
     fig.savefig(out/"fixed-share-comparison.png",dpi=170,facecolor="white")
     plt.close(fig)
 
+    fig, axes = plt.subplots(2, 3, figsize=(16, 7.8))
+    fig.subplots_adjust(left=.035, right=.995, bottom=.065, top=.87, hspace=.32, wspace=.14)
+    for axisrow, (m, (name, b)) in zip(axes, MODELS.items()):
+        qs = [b//8,b//4,b//2,b,2*b]
+        rows = [(f"r = {s}","Request",s,colors[s]) for s in colors if any(s in a for a in matrix[m].values())]
+        rows += [(n,method,"",c) for n,method,c in (("IBS capped","IBS capped",ibs),
+                 ("IBS nominal","IBS nominal",ibs),("Native","Native",native),("Flow W1","Flow W1",flow),
+                 ("Flow W2","Flow W2",flow))]
+        for ax,(idx,title,fmt) in zip(axisrow,((1,"Correct / 90",".0f"),(2,"TPF",".3f"),(3,"Token efficiency",".2%"))):
+            ax.set_axis_off()
+            ax.set_title(f"{name}    |    {title}",loc="left", fontsize=12, pad=5)
+            contents = []
+            for label,method,s,_ in rows:
+                vals = [data.get((m,q,method,s,"frozen90")) for q in qs]
+                contents.append([label]+[format(v[idx],fmt) if v is not None else "-" for v in vals])
+            table = ax.table(cellText=contents, colLabels=["",*(f"Q{q}" for q in qs)],
+                             colWidths=[.27,.146,.146,.146,.146,.146], cellLoc="center",bbox=(0,0,1,.96))
+            table.auto_set_font_size(False); table.set_fontsize(9)
+            for (i,j),cell in table.get_celld().items():
+                cell.set_edgecolor("white")
+                cell.set_facecolor("#e4e9ed" if i==0 else ("#f1f4f5" if i%2 else "white"))
+                if j == 0 and i:
+                    cell.set_text_props(color=rows[i-1][3],weight="bold",ha="left")
+    fig.suptitle("Frozen90 | measured values at fixed Q budgets",y=.97,fontsize=18)
+    fig.text(.5,.92,"Dash means no applicable measurement. Native is listed once, at B. "
+             "IBS nominal is distinct from capped IBS. Flow W is a block window.",ha="center",fontsize=10)
+    fig.savefig(out/"fixed-share-values.png",dpi=170,facecolor="white")
+    plt.close(fig)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files",type=Path,nargs="+",help="Verified compact per-ratio exports from the results host")
     parser.add_argument("--out",type=Path,required=True)
+    parser.add_argument("--uniform",action="store_true",help="Require all four fixed shares at all ten offers")
     a = parser.parse_args()
-    rows = load_rows(a.files)
+    matrix = UNIFORM if a.uniform else SHARES
+    rows = load_rows(a.files,matrix)
     a.out.mkdir(parents=True,exist_ok=True)
-    tables(rows,a.out)
-    plot(rows,a.out)
+    tables(rows,a.out,matrix)
+    plot(rows,a.out,matrix)
