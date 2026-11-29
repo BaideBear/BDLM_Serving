@@ -133,6 +133,35 @@ These are the **same six** requests (7, 13, 25, 33, 55, 71) at each offer, not 2
 
 [Compact counts and source digests](llada-admission6-roles.json) · [Role and edit verifier](../../../../../../tools/frontier_threshold_bill.py) (Python 3.10+, `--q Q --history PREFIX90 RAW...` on the archive host). The four actual role counts are mutually exclusive; the recorded answer and digest use the unmodified GPU output. See the [older cold-MASK-only dirty edit test](../llada-q4-first-fork/README.md#follow-up-existing-single-factor-evidence-no-new-h4-inference) before treating more edit eligibility as a new intervention.
 
+### LLaDA Q16 admission: frozen 90
+
+| Fixed Q16, correct / TPF / TE | Parent (>0.9) | Candidate (>0.8) | Capped IBS (historical) |
+|---|---:|---:|---:|
+| All 90 | **76 · 3.620 · 23.99%** | 72 · **4.231 · 28.13%** | 72 · 3.375 · 20.54% |
+| Original 30 | 26 · 3.436 · 24.32% | 24 · 4.122 · 27.67% | 23 · 3.189 · 19.32% |
+| Added 60 | 50 · 3.713 · 23.83% | 48 · 4.286 · 28.36% | 49 · 3.468 · 21.17% |
+| Outside the six-case screen (84) | 71 · 3.618 · 23.91% | 67 · 4.208 · 27.96% | 66 · 3.341 · 20.39% |
+
+The lower threshold saves 2,282 F and 25,985 Q (15,010 → 12,728 F; 183,213 → 157,228 Q), with no failed generation, but loses seven correct answers and rescues three. Historical Q16 Live is **75/90 · 3.356 · 25.60%**. Native is a different offer (Q32: **75/90 · 5.677 · 15.56%**). Count correct answers and delivered N independently: the lower threshold delivered 44,234 nonspecial tokens, the parent 43,946. The candidate made **45,461 mandatory writeback row visits; none of its decoded rows could edit**, versus 328 changes from a resolved row in capped IBS, 213 on mandatory rows. This difference in eligibility is not proof it caused the correctness losses. Keep the higher threshold as the quality reference at this offer. Do not promote the faster threshold as a joint improvement over its parent.
+
+![LLaDA Q16 admission; correct, TPF and token efficiency on paired cohorts](llada-q16-admission90.png)
+
+[Cohorts, row roles, rescues/losses and hashes](llada-q16-admission90.json). On n164, replay `tools/frontier_threshold_bill.py --q 16 --full --history "$H" --ibs-scores "$H/llada21-q16-ibs-original-vs-capped-paired.csv" "$R/llada-q16-frontier-m2t08-h0-six-v1/worker.ndjson" "$R/llada-q16-frontier-m2t08-h0-formal84-v1/worker.ndjson"`, where `$H` is `runtime/t2t-native-1125/prefix90` and `$R` is `results` under the experiment root. `tools/plot_frontier_confirmation.py` takes the compact JSON, output filename, `--admission` and `--title`.
+
+### Gemma Q64: move a single admission to the unresolved prefix
+
+When exactly one slot would be accepted, this intervention can replace it by the earlier, first unresolved position in the same physical block. Both rows must have been sampled this round and in the immediately preceding sampling round: the native winner's proposal changed, the earlier row's proposal repeated, and neither proposal is special. The memory is reset at each new block. The [measured policy](../../../../../../bdlm_serving/methods/t2t/singleton_prefix.py) **does not** add query rows, and is not prefix KV refresh. Both arms use capped IBS **plus a separate paid EOS check**. Identical EOS semantics within the pair are necessary: this parent is not the stock capped IBS reported in the reference table.
+
+| Cohort | EOS-check parent: correct · TPF · TE | Change one admission: correct · TPF · TE |
+|---|---:|---:|
+| All 90 (descriptive) | 76 · 12.510 · 20.43% | 78 · 12.619 · 20.77% |
+| Independent 84 (primary) | 73 · 12.584 · 20.65% | 73 · 12.666 · 20.88% |
+| Selected development 6 | 3 · 11.472 · 17.68% | 5 · 11.951 · 19.46% |
+
+The pilot was **enriched by past trigger and outcome**. Its two rescues (#52, #74) are the only score changes in the full 90. On the other 84, the rule had an opportunity in 12 requests; no answer changed correctness, total F fell 2,692 → 2,654 and Q fell 148,395 → 145,943. At the same Q64 offer the historical capped IBS is **81/90 · 11.050 · 17.65%**, Live **83/90 · 8.176 · 13.96%**. Native Q256, a different budget, is **85/90 · 25.510 · 9.31%**. The result supports a small efficiency improvement against its parent in the independent sample; it does not establish higher quality, or dominance over IBS.
+
+[Sealed aggregate and raw hashes](gemma-q64-singleton90.json). Reproduction: n164 `results/gemma-ibs-q64-singleton-prefix-confirm84-v1/OPERATIONS.md` and `merge.py` with `main-run` and `second-run`; the final checksum manifest covers all three cohorts. CPU only replays the signed-off outputs and physical bills, no CPU model inference.
+
 ## LLaDA 2.1 fixed Q4: 90 paired requests
 
 | Cohort | Cold-first | Frontier window | Capped IBS (historical) |

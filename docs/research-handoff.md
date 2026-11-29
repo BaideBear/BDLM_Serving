@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+2026-11-29：[LLaDA Q16、90 题](../experiments/t2t/serving_slots/controls/frontier-window/README.md#llada-q16-admission-frozen-90)：MASK 接受阈值 .9→.8，76→72 题、TPF 3.620→4.231、TE 23.99%→28.13%；独立余 84 净少四题。与同档 capped IBS（72/90）成绩相同、效率更高；不能称作优于同卡父版。[Gemma Q64、90 题](../experiments/t2t/serving_slots/controls/frontier-window/README.md#gemma-q64-move-a-single-admission-to-the-unresolved-prefix)：在需要付费验证 EOS 的 IBS 父版上交换一次采纳位置，76→78 题，所有净增来自刻意筛选过的六题；独立 84 为 73→73、TPF 12.584→12.666。标准 capped IBS 为 81/90。两项都不作为算法定版的单独依据。Q64=2B 的 LLaDA 后续测试必须让两个 B32 块实际参与跨块因果注意力，不能复用断言“后块行数为零”的小档验收器。
+
 2026-11-29：[LLaDA Q4/8/16/32 同六题、实际 Q 分账与编辑资格](../experiments/t2t/serving_slots/controls/frontier-window/README.md#llada-four-budget-screen-what-the-refresh-actually-does)。放宽 MASK 接受条件使四档 TPF 均上升。但 `.8` 的强制写回占实际 Q 的 46.37% / 41.59% / 36.41% / 28.91%，两臂却均无已解行进入采样；`T2T > 0.5` 只是配置，并未执行编辑。同题限额 IBS 有 5/3/8/10 次已解位置改写；旧事件格式无法区分目标是否 MASK。六题表、完整 90 题和后续允许写回行参与编辑的实验必须分开。本轮并行边界仍是 H0/H4 和 A0–A3，不能给 A800 启 holder。
 
 2026-11-29 09:38 北京时间：[LLaDA Q4 全宽前沿：只调低 MASK 接受阈值](../experiments/t2t/serving_slots/controls/frontier-window/README.md#llada-q4-change-only-mask-admission-on-the-full-width-frontier)六题验过 6→6，TPF 1.572→1.673，TE 40.26%→42.98%。余 84 已在 A1、A3 并行，每片已实写首个配对。原始件在 `results/llada-q4-frontier-admission-a3-six-v1/attempt-9Qlf07yN` 和 `results/llada-q4-frontier-admission-confirm84-v1/{A1,A3}`；三片未全部验收前不定版。此处的 90 是固定 Q、不是混合档位的结果。

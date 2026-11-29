@@ -1,0 +1,193 @@
+{
+  "registered": 90,
+  "registry_sha256": "bb75651ba74672314bb9afeb0f7b053b7c5d2c8b8ea4bbef2c2a239e97b014d3",
+  "pilot6_enriched": {
+    "cases": 6,
+    "arms": {
+      "control": {
+        "correct": 3,
+        "D": 222,
+        "E": 6,
+        "F": 228,
+        "Q": 12089,
+        "N": 2137,
+        "hits": 6,
+        "peak_Q": 64,
+        "macro_TPF": 11.471597837484536,
+        "pooled_TE": 0.1767722723136736
+      },
+      "treatment": {
+        "correct": 5,
+        "D": 208,
+        "E": 6,
+        "F": 214,
+        "Q": 11292,
+        "N": 2197,
+        "hits": 8,
+        "peak_Q": 64,
+        "macro_TPF": 11.950796239745893,
+        "pooled_TE": 0.19456252213956785
+      }
+    },
+    "rescued": [
+      52,
+      74
+    ],
+    "lost": [],
+    "exposed": 6,
+    "exact_paired_sign_two_sided": 0.5
+  },
+  "main42": {
+    "cases": 42,
+    "arms": {
+      "control": {
+        "correct": 36,
+        "D": 1398,
+        "E": 40,
+        "F": 1438,
+        "Q": 78580,
+        "N": 15550,
+        "hits": 12,
+        "peak_Q": 64,
+        "macro_TPF": 12.512306273326969,
+        "pooled_TE": 0.1978875031814711
+      },
+      "treatment": {
+        "correct": 36,
+        "D": 1389,
+        "E": 40,
+        "F": 1429,
+        "Q": 77850,
+        "N": 15412,
+        "hits": 9,
+        "peak_Q": 64,
+        "macro_TPF": 12.514999537578117,
+        "pooled_TE": 0.19797045600513807
+      }
+    },
+    "rescued": [],
+    "lost": [],
+    "exposed": 8,
+    "exact_paired_sign_two_sided": 1.0
+  },
+  "receipts": {
+    "pilot": {
+      "pid": 1404792,
+      "gpu": "GPU-d3c3fc9c-b15d-9776-9094-7d3b85b705c1",
+      "raw_sha256": "fdb7feb03ea54c78e7f9bc42534cf1715cf00297a54b6b03a5cd56833df26c54"
+    },
+    "main": {
+      "pid": 1410931,
+      "gpu": "GPU-d3c3fc9c-b15d-9776-9094-7d3b85b705c1",
+      "raw_sha256": "feb0a7aa6f165210ba27bb0b98c36b70aca2c3fc4f38e563a90cbf0f32c9de6e"
+    },
+    "second": {
+      "pid": 1417814,
+      "gpu": "GPU-d3c3fc9c-b15d-9776-9094-7d3b85b705c1",
+      "raw_sha256": "2c13356d575b34917789916caa6b6994beb996df4b7a2b8e6c13d189b103c62a"
+    }
+  },
+  "missing": [],
+  "second42": {
+    "cases": 42,
+    "arms": {
+      "control": {
+        "correct": 37,
+        "D": 1215,
+        "E": 39,
+        "F": 1254,
+        "Q": 69815,
+        "N": 15095,
+        "hits": 4,
+        "peak_Q": 64,
+        "macro_TPF": 12.655518758778564,
+        "pooled_TE": 0.2162142805987252
+      },
+      "treatment": {
+        "correct": 37,
+        "D": 1186,
+        "E": 39,
+        "F": 1225,
+        "Q": 68093,
+        "N": 15054,
+        "hits": 6,
+        "peak_Q": 64,
+        "macro_TPF": 12.817894397257882,
+        "pooled_TE": 0.22107999353824917
+      }
+    },
+    "rescued": [],
+    "lost": [],
+    "exposed": 4,
+    "exact_paired_sign_two_sided": 1.0
+  },
+  "remaining84_primary": {
+    "cases": 84,
+    "arms": {
+      "control": {
+        "correct": 73,
+        "D": 2613,
+        "E": 79,
+        "F": 2692,
+        "Q": 148395,
+        "N": 30645,
+        "hits": 16,
+        "peak_Q": 64,
+        "macro_TPF": 12.583912516052768,
+        "pooled_TE": 0.2065096532902052
+      },
+      "treatment": {
+        "correct": 73,
+        "D": 2575,
+        "E": 79,
+        "F": 2654,
+        "Q": 145943,
+        "N": 30466,
+        "hits": 15,
+        "peak_Q": 64,
+        "macro_TPF": 12.666446967417999,
+        "pooled_TE": 0.20875273223107652
+      }
+    },
+    "rescued": [],
+    "lost": [],
+    "exposed": 12,
+    "exact_paired_sign_two_sided": 1.0
+  },
+  "all90_descriptive": {
+    "cases": 90,
+    "arms": {
+      "control": {
+        "correct": 76,
+        "D": 2835,
+        "E": 85,
+        "F": 2920,
+        "Q": 160484,
+        "N": 32782,
+        "hits": 22,
+        "peak_Q": 64,
+        "macro_TPF": 12.509758204148218,
+        "pooled_TE": 0.20426958450686672
+      },
+      "treatment": {
+        "correct": 78,
+        "D": 2783,
+        "E": 85,
+        "F": 2868,
+        "Q": 157235,
+        "N": 32663,
+        "hits": 23,
+        "peak_Q": 64,
+        "macro_TPF": 12.618736918906526,
+        "pooled_TE": 0.2077336470887525
+      }
+    },
+    "rescued": [
+      52,
+      74
+    ],
+    "lost": [],
+    "exposed": 18,
+    "exact_paired_sign_two_sided": 0.5
+  }
+}

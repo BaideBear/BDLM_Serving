@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 
-def plot(s, title, target, *, eos_open=False, half_window=False, fill_head=False, paid_resample=False):
+def plot(s, title, target, *, eos_open=False, half_window=False, fill_head=False, paid_resample=False, admission=False):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -25,17 +25,22 @@ def plot(s, title, target, *, eos_open=False, half_window=False, fill_head=False
         arms = [("control", "Writeback only", "#556473", "--"),
                 ("treatment", "Resample paid rows", "#087f69", "-"),
                 ("ibs", "Capped IBS (historical)", "#aa512e", "--")]
+    if admission:
+        arms = [("control", "MASK threshold 0.9 (parent)", "#556473", "--"),
+                ("treatment", "MASK threshold 0.8", "#087f69", "-"),
+                ("ibs", "Capped IBS (historical)", "#aa512e", "--")]
     for ax, (k, heading) in zip(axs, [("correct", "Correct answers (%)"), ("macro_TPF", "Tokens per forward"),
                                        ("pooled_TE", "Token efficiency (%)")]):
         for j, (arm, label, color, line) in enumerate(arms):
             for i, cohort in enumerate(("full", "original30", "new60", "external84")):
                 r = s["cohorts"][cohort][arm]
-                v = r[k] * (100/r["requests"] if k == "correct" else 100 if k == "pooled_TE" else 1)
+                count = r["n"] if admission else r["requests"]
+                v = r[k] * (100/count if k == "correct" else 100 if k == "pooled_TE" else 1)
                 y = i + .22*(j-1)
                 ax.plot([0, v], [y, y], color=color, ls=line, lw=1.1,
                         label=label if i == 0 else None)
                 ax.plot(v, y, "o", ms=3.5, color=color)
-                text = f'{r[k]}/{r["requests"]}' if k == "correct" else f"{v:.2f}"
+                text = f'{r[k]}/{count}' if k == "correct" else f"{v:.2f}"
                 ax.annotate(text, (v, y), (4, 0), textcoords="offset points", va="center", fontsize=8)
         ax.set_ylim(3.5, -.55)
         ax.set_yticks(range(4), ["All 90", "Original 30", "Added 60", "Outside screen (84)"] if ax is axs[0] else [])
@@ -202,6 +207,7 @@ if __name__ == "__main__":
     mode.add_argument("--half-window", action="store_true")
     mode.add_argument("--fill-head", action="store_true")
     mode.add_argument("--paid-resample", action="store_true")
+    mode.add_argument("--admission", action="store_true", help="Plot two MASK admission thresholds and matched IBS")
     mode.add_argument("--quarantine", action="store_true", help="Plot all confirmed fixed offers on frozen 90")
     mode.add_argument("--llada-frontier", action="store_true", help="Input is the directory of Q4/Q8/Q16 confirmations")
     mode.add_argument("--paid-family", action="store_true", help="Input is the directory of Q32/Q64/Q128 paid-row confirmations")
@@ -217,4 +223,4 @@ if __name__ == "__main__":
             plot_quarantine(data, args.title, args.output)
         else:
             plot(data, args.title, args.output, eos_open=args.eos_open, half_window=args.half_window,
-                 fill_head=args.fill_head, paid_resample=args.paid_resample)
+                 fill_head=args.fill_head, paid_resample=args.paid_resample, admission=args.admission)

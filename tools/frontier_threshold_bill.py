@@ -1,6 +1,7 @@
 """Count measured row roles and edit opportunities on sealed LLaDA pairs and IBS."""
 import argparse
 from collections import Counter
+import csv
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -76,11 +77,29 @@ def compact(rows):
                 requests_with_changes=sum(bool(r["changed_from_resolved"]) for r in rows))
 
 
-def run(q, files, history, ids, n):
+def verify_seal(path, blob):
+    folder = path.parent
+    if (folder/"complete.json").exists() and (folder/"handoff.ndjson").exists():
+        seal = json.loads((folder/"complete.json").read_bytes())
+        handoff = (folder/"handoff.ndjson").read_bytes()
+        events = [json.loads(line) for line in handoff.splitlines()]
+        require(seal["evidence"][path.name] == digest(blob) and
+                seal["evidence"]["handoff.ndjson"] == digest(handoff) and
+                any(e["phase"] == "worker_exit" and e["rc"] == 0 for e in events) and
+                events[-1]["phase"] == "returned", "H800 seal or handoff differs")
+    else:
+        seal = json.loads((folder/"verified-summary.json").read_bytes())
+        require(seal["raw_sha256"] == digest(blob) and
+                (folder/"pipeline.status").read_text().split() == ["0"]*3, "incomplete pipeline")
+
+
+def run(q, files, history, ids, n, ibs_scores=None):
     package = {4:"low",8:"endpoints",16:"endpoints",32:"anchor"}[q]
     per_case, seals = {}, {}
     for path in files:
         blob = path.read_bytes()
+        if n == 90:
+            verify_seal(path, blob)
         seals[path.parent.name+"/"+path.name] = digest(blob)
         for line in blob.splitlines():
             pair = json.loads(line)
@@ -97,12 +116,28 @@ def run(q, files, history, ids, n):
                     ("index","dataset","seed","task_id")), "unpaired IBS")
             require(digest(json.dumps(r["prompt_ids"],separators=(",",":")).encode()) ==
                     a["input_sha256"] == b["input_sha256"], "different tokenized prompt")
-            per_case[i] = dict(control=frontier(a,mask), treatment=frontier(b,mask), ibs=baseline(r,q),
+            ibs = baseline(r,q)
+            if ibs_scores is not None:
+                mark = ibs_scores[i]
+                require(mark["arm_correct"] in ("0", "1") and mark["task_id"] == r["task_id"]
+                        and int(mark["seed"]) == r["seed"] and mark["arm_policy"] == r["policy"]
+                        and all(int(mark["arm_"+k]) == ibs[k] for k in ("N","F","Q")), "wrong IBS score row")
+                ibs["correct"] = int(mark["arm_correct"])
+            per_case[i] = dict(control=frontier(a,mask), treatment=frontier(b,mask), ibs=ibs,
                                historical_sha256=digest(historical))
     require(sorted(per_case) == sorted(ids) and len(ids) == n, "incomplete panel")
-    return dict(offer=q, requests=n, indices=sorted(ids), seals=seals,
-                historical_sha256=digest("".join(per_case[i]["historical_sha256"] for i in sorted(ids)).encode()),
-                arms={k:compact([per_case[i][k] for i in ids]) for k in ("control","treatment","ibs")})
+    def totals(subset):
+        return {k:compact([per_case[i][k] for i in subset]) for k in ("control","treatment","ibs")}
+    out = dict(offer=q, requests=n, indices=sorted(ids), seals=seals,
+               historical_sha256=digest("".join(per_case[i]["historical_sha256"] for i in sorted(ids)).encode()),
+               arms=totals(ids))
+    if n == 90:
+        groups = dict(full=range(90), original30=range(30), new60=range(30,90),
+                      external84=sorted(set(range(90))-set(SIX)), screen6=SIX)
+        out["cohorts"] = {group:totals(subset) for group, subset in groups.items()}
+        out["rescued"] = [i for i in sorted(ids) if per_case[i]["treatment"]["correct"] > per_case[i]["control"]["correct"]]
+        out["lost"] = [i for i in sorted(ids) if per_case[i]["treatment"]["correct"] < per_case[i]["control"]["correct"]]
+    return out
 
 
 if __name__ == "__main__":
@@ -110,7 +145,18 @@ if __name__ == "__main__":
     p.add_argument("--q", choices=(4,8,16,32), type=int, required=True)
     p.add_argument("--history", type=Path, required=True)
     p.add_argument("--full",action="store_true")
+    p.add_argument("--ibs-scores",type=Path,help="Frozen paired score CSV; required for publishing all 90")
     p.add_argument("raw", type=Path,nargs="+")
     args=p.parse_args()
     ids=list(range(90)) if args.full else list(SIX)
-    print(json.dumps(run(args.q,args.raw,args.history,ids,len(ids)),indent=2,sort_keys=True))
+    require(not args.full or args.ibs_scores is not None, "missing frozen IBS marks")
+    marks = None
+    if args.ibs_scores:
+        with args.ibs_scores.open() as f:
+            rows = [row for row in csv.DictReader(f) if row["window"] == "90"]
+        marks = {int(row["index"]):row for row in rows}
+        require(len(rows) == len(marks) == 90, "incomplete or duplicate historical marks")
+    out = run(args.q,args.raw,args.history,ids,len(ids),marks)
+    if args.ibs_scores:
+        out["historical_scoring_sha256"] = digest(args.ibs_scores.read_bytes())
+    print(json.dumps(out,indent=2,sort_keys=True))
