@@ -1,5 +1,11 @@
 # Prefer unresolved rows within one local frontier window
 
+## Why the two-block Q64 planners diverge immediately
+
+For all 90 frozen prompts, compare the logged first generation forward of compact Flow W2 (physical row IDs and widths on all 20 layers) with a replay of the sparse planner on the same input. Compact W2 projects only complete B32 blocks in pure prefill; its first generation forward opens the head block alone and includes any prompt suffix in that block **for the first time**. The sparse planner first prefills the entire prompt, then selects generated head rows plus 32 successor rows. The first row sets differ on **90/90** requests. Even disabling the successor in the replay leaves a difference on **88/90**: 1,573 prompt-tail rows move between prefill and generation. At Q64 the original planner schedules 2,880 additional successor rows across these first calls. This identifies two independent changes to test, not the cause of the 19-answer quality gap. [Aggregate and cohort receipt](llada-q64-first-geometry90.json); reproduce with `python -m tools.audit_llada_first_geometry <compact-W2-receipts> <frozen90-manifest>`.
+
+An independent [paired W1 six-case screen](llada-w1-mask05-vs08-six.json) held the physical rows fixed and changed only MASK admission from .5 to .8. Both scored 6/6, but TPF fell from 7.997 to 6.410, TE from 23.15% to 17.48%, and F rose from 176 to 251. That does not establish a quality improvement or justify expanding this threshold change. Both GPU workers returned zero; the H0 holder required a separate recovery receipt.
+
 ## Q32: filling spare Q with KV refresh
 
 On H4, hold the `.8` frontier and sampling positions fixed. During an ordinary step, if the remaining Q slots fit all other valid current-block rows, evaluate those rows and refresh their KV without accepting any additional proposals that step. The cap is 32 for both arms.

@@ -1,5 +1,21 @@
 # Two paid observations on the same unresolved row
 
+## Only accept extras inside this tick's native span
+
+The stock IBS sampler and its EOS rule are unchanged. After two consecutive votes for the same token with both probabilities above .5, the restricted arm accepts an extra candidate only at or to the left of the rightmost measured unresolved position newly accepted by stock on this tick. If stock accepts none, it accepts no extras. This gates **admission**, not attention or the decoder Q cap. The observe-only arm reproduces stock; the direct comparator for the restriction is unrestricted two-vote admission.
+
+Frozen screening indices: 7, 13, 25, 33, 55, 71. Each request's four arms ran on one GPU with the same seed. Values below are **correct / 6 · macro TPF · pooled decoder TE**; the last column counts requests where the restriction actually removed a candidate on the common trajectory.
+
+| Fixed hard Q | Stock IBS | Two votes unrestricted | Two votes restricted | First restriction |
+|---:|---:|---:|---:|---|
+| [32](gemma-q32-native-span-six.json) | 6 · 6.289 · 11.45% | 6 · 6.947 · 22.96% | 6 · 6.369 · 20.07% | 4/6: #7, 13, 25, 55 |
+| [64](gemma-q64-native-span-six.json) | 5 · 12.406 · 21.08% | 5 · 13.286 · 22.52% | 5 · 13.286 · 22.53% | 2/6: #13, 25 |
+| [128](gemma-q128-native-span-six.json) | 6 · 15.271 · 12.87% | 6 · 17.447 · 16.00% | 6 · 16.816 · 15.19% | 1/6: #13 |
+
+No correctness label changed at any of the three budgets; Q64 still missed #71. Against the unrestricted rule, total generation forwards changed from 207 to 261, 103 to 103, and 83 to 86 respectively. Q64 saved just three decoder rows. At Q32/Q128, the pilot has no stock errors to rescue. Therefore this is screening evidence only: the restriction shows no reason yet to budget another 84 requests, and does not establish preservation of the Live Q128 quality advantage.
+
+Q32 and Q128 use the shared `NativeSpanLedger` and `tools/reduce_gemma_span_screen.py`; Q64 used an independent four-arm audit. Full receipts are on n164 in `results/gemma-q32-native-span-a1-six-v1`, `results/gemma-q64-stock-native-bound-v2`, and `results/gemma-q128-native-span-a3-six-v1`.
+
 ## Three fixed Gemma budgets with the original Optimus IBS stopping rule
 
 Each point uses the same frozen 90 requests, including the original 30. Stock, observe-only, and apply use the same device and seed for each request. Only apply may additionally accept a previously rejected MASK after two matching proposals with both probabilities above .5. TPF is mean per-request delivered tokens per generation forward (including generation-time encoder calls); decoder TE is pooled delivered tokens divided by selected decoder queries.

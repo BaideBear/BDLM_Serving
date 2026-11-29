@@ -2,6 +2,12 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**当前取舍（2026-11-29）：先保住质量优势，再尽量提高 TPF。** 每个模型、每个固定的实际 decoder Q 上限单独比较，参照同档有竞争力的基线和已有高质量版本，不只比较实验自己的父版。显著少答对的版本不能用更高 TPF 换取晋升；质量更好但 TPF 略低的版本保留。两者质量接近时，看同题配对、原 30 / 新 60 的方向，再比较逐请求平均 TPF；90 题上一题之差不是总体优劣的证明，也没有预设“允许丢几题”。同时披露实际 decoder Q 与 token efficiency；TPF 不等于墙钟速度。
+
+具体起点：Gemma Q128 优先从 Live 的 **88/90、13.047 TPF** 做单因素省工，IBS 加两票的 **79/90、17.952** 仅作速度参照；LLaDA Q64 以紧凑 Flow W2 **78/90、9.988 TPF** 为质量参照，不能用 `.8` 的 **59/90、8.343** 代替。它们是参照，不是把各档冠军拼成发布版。仍需一套执行逻辑完成两模型各五档的冻结 90 题比较，之后才进入切档与状态响应曲线。
+
+两组中档例子（正确 / 90、macro TPF、pooled decoder TE）：LLaDA [Q16 的完整 16 位候选窗口](../experiments/t2t/serving_slots/controls/frontier-window/README.md#llada-21-fixed-q16-frontier-width-16-versus-8) 为 **76、3.627、23.55%**，历史同档限额 IBS 为 **72、3.375、20.54%**；Gemma [Q64 的候选窗口](../experiments/t2t/serving_slots/controls/frontier-window/README.md#diffusiongemma-fixed-q64-90-paired-requests) 为 **85、7.192、12.10%**，历史限额 IBS 为 **81、11.050、17.65%**。后一版本虽慢仍值得保留；其原 30 是 29 对 28，新 60 是 56 对 53。两组 IBS 均是相同题目、种子的历史对照，不是本轮同卡同时新跑。这些数字不是对总体质量优势的保证。
+
 2026-11-29 12:04 北京时间：[LLaDA 固定五档、90 题实测及对照](../experiments/t2t/serving_slots/controls/frontier-window/README.md#five-fixed-budgets-does-looser-mask-admission-beat-the-baseline)。最后一档 Q64 是真实双块：`.8` 为 59/90、TPF 8.343、TE 15.15%；原版 Flow W2 为 74/90、10.006、11.61%，紧凑 W2 为 78/90、9.988、16.73%。`.8` 比同卡 `.9` 总体多对 2 题，但新 60 题少对 4 题，不采用这版双块规则。原版 IBS C64 的 14,004 次生成 forward 已逐次核对：最大实算 32 Q，72/90（含一个失败请求），不可说它使用了两个物理块。外部基线与同期双臂试验分列。下一项优先分离全块采样本身与阈值效应；暂不进入混合预算或轨迹拟合。
 
 2026-11-29 11:48 北京时间：[Gemma Q64 同卡 stock IBS 对照全部90题](../experiments/t2t/serving_slots/controls/paid-agreement/README.md#q64-with-stock-ibs-closing-frozen-90)。两票一致正确数 83→77、TPF 10.715→11.803、TE 17.46%→18.24%；原30为29→29、新60为54→48，不作该档默认。Q32 六题 6→6、TPF 6.289→6.947、TE 11.45%→22.96%，输出 3068→1442，待余84确认。LLaDA Q4 刷新行允许编辑六题6→5，不扩测；Q32 剩余槽补刷六题6→6、TPF及TE均降，不扩测。H0 自有 holder 已恢复，A800 无占卡；LLaDA Q64 两片正在 A1/A3 实测，与 H0/SIX 一起归并后才可称90题。
