@@ -6,6 +6,8 @@
 
 **原生对照是每个档位的必报项。** LLaDA 原生 B32 是 **75/90、5.677 TPF、15.56% TE**；Gemma 原生 B256 是 **85/90、25.510、9.31%**。逐档列：相对默认原生的正确数差（及同题得失）、`本档 macro TPF / 默认原生 macro TPF`、与同档 IBS 及适用的 Flow W1/W2 的实际差距。小于 B 时默认整块原生不遵守这个硬上限，只作水平线，不把拆块后推算的 TPF 当实测；等于 B 可作同预算比较；大于 B 时同一上限允许原生执行，但原生只用 B，不等于实付相同。目标是在质量接近或超过原生的条件下让整条曲线靠近原生，能超过则保留真值，不截到 100%。不预设“接近”容许丢几题，不按 Q/B 外推。
 
+[两模型五档对照图和重新生成方法](../experiments/t2t/serving_slots/controls/native-budget-targets/README.md) · [含原30、新60的数字](../experiments/t2t/serving_slots/controls/native-budget-targets/points.csv)。Gemma Q128 新版在固定现有输出、decoder Q 总量和 encoder 次数的前提下，即使不考虑任何依赖把 Q 理想装满，macro TPF 也只能达到至多 **14.755**，低于同档 IBS 的 **16.408**。进一步收窄差距要测哪些投影可以少做而不掉分；不是单靠合并已有 forward 可以解决。
+
 具体起点：Gemma Q128 的 Live 父版 **88/90、13.047 TPF**；收尾时用写回余槽做部分有序验证的新版 **88/90、13.418**，冻结 90 逐题正误不变，但 8 题 token ID 不同，不能宣称实现等价。[分组、配对与复核说明](../experiments/t2t/serving_slots/controls/frontier-window/README.md#gemma-q128-partial-ordered-verification-at-close)。LLaDA Q64 以紧凑 Flow W2 **78/90、9.988 TPF** 为质量参照，不能用 `.8` 的 **59/90、8.343** 代替。它们是参照，不是把各档冠军拼成发布版。仍需一套执行逻辑完成两模型各五档的冻结 90 题比较，之后才进入切档与状态响应曲线。
 
 两组中档例子（正确 / 90、macro TPF、pooled decoder TE）：LLaDA [Q16 的完整 16 位候选窗口](../experiments/t2t/serving_slots/controls/frontier-window/README.md#llada-21-fixed-q16-frontier-width-16-versus-8) 为 **76、3.627、23.55%**，历史同档限额 IBS 为 **72、3.375、20.54%**；Gemma [Q64 的候选窗口](../experiments/t2t/serving_slots/controls/frontier-window/README.md#diffusiongemma-fixed-q64-90-paired-requests) 为 **85、7.192、12.10%**，历史限额 IBS 为 **81、11.050、17.65%**。后一版本虽慢仍值得保留；其原 30 是 29 对 28，新 60 是 56 对 53。两组 IBS 均是相同题目、种子的历史对照，不是本轮同卡同时新跑。这些数字不是对总体质量优势的保证。

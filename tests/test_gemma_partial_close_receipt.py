@@ -6,6 +6,7 @@ from statistics import mean
 import pytest
 
 from experiments.t2t.serving_slots.gemma_partial_close import prefix_width
+from tools.summarize_gemma_partial_close import unchanged_work_bound
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,3 +44,7 @@ def test_compact_receipt_matches_native_parent_and_ibs():
     pairs = list(zip(native, cases, strict=True))
     assert all(x["treatment"]["correct"] for v, x in pairs if v["correct"])
     assert [v["index"] for v, x in pairs if not v["correct"] and x["treatment"]["correct"]] == [16, 23, 86]
+    upper = unchanged_work_bound([x["treatment"] for x in cases], 128)
+    assert upper == r["unchanged_work_treatment_bound"]
+    assert upper["min_possible_F"] == 2100
+    assert upper["max_possible_macro_TPF"] == pytest.approx(14.7550248192)

@@ -10,6 +10,15 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def unchanged_work_bound(cases, cap):
+    # Disregard all row dependencies. This is an upper bound, not a schedule.
+    floors = [(r["Q"] + cap - 1) // cap + r["E"] for r in cases]
+    assert all(0 < lo <= r["F"] for lo, r in zip(floors, cases))
+    return {"min_possible_F": sum(floors),
+            "max_possible_macro_TPF": mean(r["N"]/lo for r, lo in zip(cases, floors)),
+            "assumptions": "Per-case N, total decoder Q, and generation encoder F unchanged; no decoder call exceeds cap."}
+
+
 def summarize(run, ibs_path):
     full = json.loads((run / "verified90.json").read_bytes())
     reg = json.loads((run / "registration.json").read_bytes())
@@ -58,7 +67,8 @@ def summarize(run, ibs_path):
                     "factor.py", "close-divergence-audit.json")},
                 historical_ibs_ledger_sha256=digest(ibs_path), physical_verified=True,
                 exact_gate=full["confirmed"], differences=full["differences"],
-                classifications=audit["classifications"], cohorts=full["cohorts"], cases=cases)
+                classifications=audit["classifications"], cohorts=full["cohorts"], cases=cases,
+                unchanged_work_treatment_bound=unchanged_work_bound([c["treatment"] for c in cases], reg["q"]))
 
 
 if __name__ == "__main__":
