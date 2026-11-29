@@ -1,5 +1,20 @@
 # Two paid observations on the same unresolved row
 
+## Q64 with stock IBS closing, frozen 90
+
+| Cohort | Stock IBS: correct · TPF · TE | Stock IBS + agreement | Rescued / lost |
+|---|---:|---:|---:|
+| All 90 | 83/90 · 10.715 · 17.46% | 77/90 · 11.803 · 18.24% | 1 / 7 |
+| Original 30 | 29/30 · 10.545 · 17.56% | 29/30 · 11.256 · 18.63% | 0 / 0 |
+| Added 60 | 54/60 · 10.800 · 17.41% | 48/60 · 12.076 · 18.09% | 1 / 7 |
+| Outside the six pilot cases | 78/84 · 10.595 · 17.34% | 72/84 · 11.697 · 18.11% | 1 / 7 |
+
+Each triplet used the same A0 and seed; simply observing the votes preserved stock outputs, physical Q widths, and termination for all 90. This is a **negative quality result**, despite higher TPF. Whole-cohort `N/F/Q` totals changed from `33704/3503/193074` to `35467/3521/194417`. A higher macro TPF and pooled TE do not establish a lower total compute bill. The historical verified-EOS Live Q64 scored 83/90 at 8.176 TPF and 13.96% TE; it was not a fresh arm. Do not enable this rule by default at Q64.
+
+[Verified Q64 metrics and sources](gemma-q64-stock-eos90.json) · [Paired Q64 uncertainty and TPF decomposition](gemma-q64-stock-eos-tpf-breakdown.json) · [Plot script](plot.py).
+
+![Gemma Q64 and Q128 on the same 90 frozen questions, compared with their own IBS controls](gemma-stock-eos64-128.png)
+
 ## Q128 with stock IBS closing, frozen 90
 
 Does agreement still help when the baseline keeps the original IBS block completion and EOS logic? Yes for TPF and decoder TE. The two experiment arms have the same hard Q128 ceiling. A third arm recorded votes without applying them and matched stock on every request, including output IDs, widths, and termination. Each three-arm comparison used the same GPU and seed. A2 ran the six pilot cases and 42 new cases; A0 ran the other 42.

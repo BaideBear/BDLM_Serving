@@ -14,8 +14,9 @@ def plot(sources, output):
     for axrow, source in zip(axes, sources):
         doc = json.loads(source.read_bytes())
         baseline = "Paid IBS"
-        if doc.get("schema") == "gemma-q128-stock-ibs-agreement-confirm84-v1":
-            assert doc["n"] == 90 and doc["q"] == 128
+        if doc.get("schema") in {f"gemma-q{q}-stock-ibs-agreement-confirm84-v1" for q in (32, 64, 128)}:
+            q = doc["q"]
+            assert doc["n"] == 90 and doc["schema"] == f"gemma-q{q}-stock-ibs-agreement-confirm84-v1"
             baseline = "Stock IBS (native close)"
             converted = {}
             for label, group in (("original30", "original30"), ("new60", "new60"), ("frozen90", "all90")):
@@ -24,7 +25,7 @@ def plot(sources, output):
                 converted[label] = {"requests": r["n"], **{
                     k: dict(correct=r[k]["correct"], tpf=r[k]["macro_tpf"], te=r[k]["decoder_te"])
                     for k in ("stock", "apply")}}
-            doc = dict(model="gemma", fixed_q=128, cohorts=converted)
+            doc = dict(model="gemma", fixed_q=q, cohorts=converted)
         model = {"llada":"LLaDA 2.1", "gemma":"DiffusionGemma"}[doc["model"]]
         vals = [doc["cohorts"][s] for s in splits]
         for col, (key, title) in enumerate((("correct","Correct / total"), ("tpf","Tokens per forward"),
