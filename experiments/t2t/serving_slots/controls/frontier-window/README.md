@@ -1,5 +1,16 @@
 # Prefer unresolved rows within one local frontier window
 
+## Q32: filling spare Q with KV refresh
+
+On H4, hold the `.8` frontier and sampling positions fixed. During an ordinary step, if the remaining Q slots fit all other valid current-block rows, evaluate those rows and refresh their KV without accepting any additional proposals that step. The cap is 32 for both arms.
+
+| Frozen pilot, same six requests | Correct | Macro TPF | Decoder token efficiency | Delivered tokens | Forwards | Decoder Q |
+|---|---:|---:|---:|---:|---:|---:|
+| Frontier only | 6/6 | 5.948 | 27.90% | 1,418 | 277 | 5,083 |
+| Frontier + spare-slot refresh | 6/6 | 5.724 | 18.48% | 1,388 | 277 | 7,510 |
+
+The output token IDs changed on all six requests, but none changed score. Across the two trajectories, they used 2,427 more decoder Q for the same aggregate forward count. This is evidence against filling spare slots indiscriminately on this pilot, not against selective prefix refresh. No 90-case claim. The [verified six-case receipt](llada-q32-slack-kv-six.json) combines the preserved first pair and five different resumed pairs after fixing the scorer environment.
+
 ## Four fixed budgets: does looser MASK admission beat the baseline?
 
 ![Frozen 90; actual capped decoder Q, from 4 to 32](llada-admission-family90.png)
