@@ -26,7 +26,7 @@ TPF is the mean of per-request delivered non-special tokens / generation forward
 | S at B |  |  |  | 79/90 · 7.176 · 17.70% |  |
 | L at B |  |  |  | 72/90 · 6.202 · 14.74% |  |
 | D at B |  |  |  | 79/90 · 7.176 · 17.70% |  |
-| C (refresh then OPEN) |  | 50/90 · 2.421 · 21.42% | 61/90 · 3.772 · 17.43% |  |  |
+| C (refresh then OPEN) | 47/90 · 1.495 · 25.13% | 50/90 · 2.421 · 21.42% | 61/90 · 3.772 · 17.43% |  |  |
 
 ## DiffusionGemma
 
@@ -57,6 +57,8 @@ At LLaDA Q64 the highlighted policy uses both physical blocks when eligible (MAS
 On the 90 paired items, only this Q64 policy was correct on 5, and only Flow W2 was correct on 14. The Q64 policy had higher / equal / lower TPF on 14 / 2 / 74 items. [Paired results and original 30 / new 60 splits](llada21-v5-2b-pairs.json).
 
 [Q256 fixed-parent OPEN: paired scores, actual work, and provenance](../gemma_q256_open.md).
+
+The LLaDA Q4 C point uses two A800 shards. Its **same-card L comparator** scored 40/90, macro TPF 1.388, decoder TE 24.55%. C alone was correct on 13 tasks, L alone on 6. The plotted L and S curves are the original H800 series, not re-labelled A800 results. [Paired data](llada-clean-A-q4.json).
 
 LLaDA Q16 C pays outstanding head KV after the same tail signal, then decodes on the independent OPEN32. 87/90 requests triggered the change (1,302 extra writeback calls, 6,120 rows, all charged). Relative to L, only C is correct on 18 and only L on 7. [Matched C/L/S and both cohorts](llada-clean-q16-pairs.json).
 

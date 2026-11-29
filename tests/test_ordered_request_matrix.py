@@ -58,6 +58,19 @@ class FixedMatrixTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"registration"):
             matrix.collect(self.folder)
 
+    def test_a800_q4_never_labels_the_h800_no_open_as_same_card(self):
+        name="llada-clean-A-q4.json"
+        source=matrix.ROOT/"paired_results"/name
+        self.folder.joinpath(name).write_bytes(source.read_bytes())
+        table=matrix.collect(self.folder)
+        self.assertEqual(table["llada21",4,"C (refresh then OPEN)","all90"]["correct"],47)
+        self.assertNotIn(("llada21",4,"L (tail OPEN)","all90"),table)
+        d=json.loads(source.read_bytes())
+        d["same_card_S"]=True
+        self.folder.joinpath(name).write_text(json.dumps(d))
+        with self.assertRaisesRegex(ValueError,"A800 Q4 panel"):
+            matrix.collect(self.folder)
+
     def test_rejects_partial_pair(self):
         self.source["cohorts"]["all90"]["paired"]["L-D"]["comparator"]["cases"] = 89
         self.path.write_text(json.dumps(self.source))

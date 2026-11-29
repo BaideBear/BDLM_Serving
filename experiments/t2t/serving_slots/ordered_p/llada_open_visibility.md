@@ -124,3 +124,40 @@ shards passed independent checks. Q8 and Q16 used the same algorithm SHA,
 but different runner versions. The Q16 runner SHA was
 `b80cd786dfe9df9de34a639ef9b3f0082ea88f2eca9336ca945353f6e5e89707`
 (the earlier Q8 runner was `c689cbf148a166ed3eda6c9a3e94f4fa44d2afbcd6640183fcb15e14cc788d8d`).
+
+### Q4 comparison protocol
+
+| Strategy | Correct / 90 | Original 30 | Added 60 | Macro TPF | Decoder TE |
+|---|---:|---:|---:|---:|---:|
+| S, H800 frozen reference | 73 | 24 | 49 | 1.590 | 40.29% |
+| L, A800 same-device control for C | 40 | 12 | 28 | 1.388 | 24.55% |
+| C, A800 pay head KV before OPEN | 47 | 17 | 30 | 1.495 | 25.13% |
+
+Of 90 paired A800 tasks, C alone was correct on 13 and L alone on 6.
+89 requests triggered prepayment: 1,644 forwards and 2,954 decoder rows.
+C's complete bill was 39,240 generation forwards, 196,000 decoder rows
+and 49,250 delivered non-special tokens. Against the frozen H800 S, C alone
+was correct on 1 and S alone on 27. The H800 L point in the main matrix
+(38/90) is not the 40/90 A800 control. [Per-request results and both
+cohorts](paired_results/llada-clean-A-q4.json).
+
+Each A800 runs L and C on the same GPU, same prompt and same seed: A2 owns
+the 45 even indices and A3 the 45 odd indices. The S comparator is the
+already measured H800 reference with the same tokenized inputs. It is
+not a same-device S rerun. Resuming an interrupted stream changes only
+which registered indices remain. A2 carried forward cases 0, 2, 4 and
+A3 case 1; the repeated full L/C execution of case 1 on A3 reproduced the
+same receipt and is not a second observation or a choice between scores.
+That extra execution itself cost 118 forwards and 601 selected decoder rows.
+No sample is replaced or given a different policy.
+
+The two archived `v8.q7x2` shard directories under the n164
+`ordered-mask-right-prefix-1130-v1` result root contain the source snapshot,
+preflight, and `run.log` / `rest.log`. Validate each lane's 45 indices and
+physical identity before comparing. `llada_open_work.py` can rederive all
+three cohorts from the final seal and the two lane compacts:
+
+```sh
+python -m experiments.t2t.serving_slots.ordered_p.llada_open_work \
+  "$A2_COMPACT" "$A3_COMPACT" "$FROZEN_DATA" 4 --a4-final "$FINAL_SEAL"
+```
