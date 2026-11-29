@@ -478,6 +478,26 @@ def collect(folder):
                     for key,val in point.items():
                         validate(isclose(d["compact"]["cohorts"][co][key],val), "D cohort mismatch")
                     stats("gemma",256,"D (boundary OPEN)",co,point,p.name)
+    for q in (64,128):
+        p=folder/f"gemma-boundary{q}-d.json"
+        if not p.is_file():
+            continue
+        from experiments.t2t.serving_slots.ordered_p.gemma_next_result import LANES, SCORER, cohort
+        d=json.loads(p.read_bytes())
+        idx,uuid,control=LANES[q]
+        validate(d["schema"]=="gemma-next-boundary-result-v1" and d["samples_sha256"]==PANEL
+                 and d["q"]==q and d["p"]==[1,4] and d["lane"]==f"A{idx}" and d["gpu"]==uuid
+                 and d["scorer_sha256"]==SCORER and d["controls_sha256"]==control and
+                 d["exits"] and all(c=="0" for c in d["exits"]), "Invalid Gemma boundary result")
+        panel=json.loads((BASE.parents[2]/"benchmarks/frozen90/manifest.json").read_bytes())
+        rows=d["rows"]
+        validate(len(rows)==90 and all(all(r[k]==t[k] for k in ("index","task_id","dataset","seed"))
+                 for r,t in zip(rows,panel["samples"])), "Wrong Gemma boundary case set")
+        for co,rs in (("all90",rows),("original30",rows[:30]),("new60",rows[30:])):
+            group=cohort(rs)
+            validate(group==d["cohorts"][co], "Gemma boundary rows/cohort mismatch")
+            check_s("gemma",q,co,group["S"])
+            stats("gemma",q,"D (boundary OPEN)",co,group["D"],p.name)
     p=folder/"llada-joint-fallback-q64.json"
     if p.is_file():
         d=json.loads(p.read_bytes())
@@ -676,6 +696,18 @@ def write(table,folder):
                     "requests reached a differing write. Both arms still compute two whole blocks "
                     "and accept all ordinary threshold-passing writes. The A800 point on the S "
                     f"line is not the matched control. [Paired data]({fall.name})."])
+    for q in (64,128):
+        pair=folder/f"gemma-boundary{q}-d.json"
+        if pair.is_file():
+            d=json.loads(pair.read_bytes())
+            g=d["cohorts"]["all90"]
+            doc.extend(["",f"Gemma Q{q}: S and D ran on the same {d['lane']} GPU on "
+                        f"all 90 tasks. D changes the first ordinary call after a continuing "
+                        f"encoder commit to a paid 32-row call and then resumes Q{q}. "
+                        f"{g['exposed']}/90 requests crossed a boundary; "
+                        f"{g['boundary_calls']} boundary calls. D alone was correct on "
+                        f"{g['D_only']}, S alone on {g['S_only']}. "
+                        f"[Paired bills and split cohorts]({pair.name})."])
     eq=folder/"gemma-boundary32-equivalence.json"
     if eq.is_file():
         d=json.loads(eq.read_bytes())
