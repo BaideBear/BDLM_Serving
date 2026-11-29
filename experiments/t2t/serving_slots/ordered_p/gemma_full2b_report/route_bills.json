@@ -1,0 +1,84 @@
+{
+  "archive_sha256": {
+    "q512": "10526e4a83cd5eea52d3482e605710b17b3590ab7ee91da2e150e354962ac235",
+    "w2": "cbf117abab137ca09135078298dcb0d5516954ef13b92e6aac5192243d330ab7"
+  },
+  "frozen90": {
+    "macro_TPF_accounting_terms": {
+      "N": 0.16099017469555707,
+      "decoder_F": -3.7868476143545706,
+      "encoder_F": 0.011372300266455566
+    },
+    "macro_TPF_q512_minus_w2": -3.614485139392558,
+    "q512_decoder_F_by_route": {
+      "dense_head_debt": 35,
+      "dense_joint": 824,
+      "dense_single": 240,
+      "drain": 148,
+      "rebuild": 81,
+      "verify": 174
+    },
+    "q512_minus_w2_totals": {
+      "N": -143,
+      "decoder_F": 94,
+      "encoder_F": -2
+    },
+    "requests": 90,
+    "w2_decoder_F_by_active_block_count": {
+      "1": 1245,
+      "2": 163
+    }
+  },
+  "new60": {
+    "macro_TPF_accounting_terms": {
+      "N": 0.4197527782986537,
+      "decoder_F": -4.597225807088397,
+      "encoder_F": -0.05232930470235747
+    },
+    "macro_TPF_q512_minus_w2": -4.229802333492101,
+    "q512_decoder_F_by_route": {
+      "dense_head_debt": 21,
+      "dense_joint": 528,
+      "dense_single": 166,
+      "drain": 101,
+      "rebuild": 57,
+      "verify": 119
+    },
+    "q512_minus_w2_totals": {
+      "N": -315,
+      "decoder_F": 41,
+      "encoder_F": -1
+    },
+    "requests": 60,
+    "w2_decoder_F_by_active_block_count": {
+      "1": 838,
+      "2": 113
+    }
+  },
+  "original30": {
+    "macro_TPF_accounting_terms": {
+      "N": -0.3565350325106362,
+      "decoder_F": -2.166091228886917,
+      "encoder_F": 0.13877551020408163
+    },
+    "macro_TPF_q512_minus_w2": -2.383850751193472,
+    "q512_decoder_F_by_route": {
+      "dense_head_debt": 14,
+      "dense_joint": 296,
+      "dense_single": 74,
+      "drain": 47,
+      "rebuild": 24,
+      "verify": 55
+    },
+    "q512_minus_w2_totals": {
+      "N": 172,
+      "decoder_F": 53,
+      "encoder_F": -1
+    },
+    "requests": 30,
+    "w2_decoder_F_by_active_block_count": {
+      "1": 407,
+      "2": 50
+    }
+  }
+}

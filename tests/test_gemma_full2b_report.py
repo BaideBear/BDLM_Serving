@@ -2,11 +2,12 @@ import csv
 import hashlib
 import json
 from copy import deepcopy
+from statistics import mean
 from xml.etree import ElementTree as ET
 
 import pytest
 
-from experiments.t2t.serving_slots.ordered_p.gemma_full2b_report import extract, report
+from experiments.t2t.serving_slots.ordered_p.gemma_full2b_report import extract, report, route_bills
 
 
 def read(name):
@@ -88,3 +89,26 @@ def test_local_rebuild_matches_published_artifacts(tmp_path):
     assert chart.getroot().tag == "{http://www.w3.org/2000/svg}svg"
     assert all(x in list(chart.getroot().itertext()) for x in (
         "Accuracy (%)", "Macro tokens per forward", "Pooled decoder TE (%)", "Original 30", "All 90"))
+
+
+def test_route_bills_reconcile_independently_with_published_pairs():
+    result = json.loads((report.HERE / "route_bills.json").read_bytes())
+    pairs = read("pairs.csv")
+    for label, rows in (("original30", pairs[:30]), ("new60", pairs[30:]), ("frozen90", pairs)):
+        output = result[label]
+        parts = output["macro_TPF_accounting_terms"]
+        assert output["requests"] == len(rows)
+        for method, key in (("q512", "q512_decoder_F_by_route"), ("w2", "w2_decoder_F_by_active_block_count")):
+            assert sum(output[key].values()) == sum(int(r[method + "_decoder_F"]) for r in rows)
+        arm = lambda r, k: tuple(int(r[k + "_" + col]) for col in ("N", "decoder_F", "encoder_F"))
+        for j, term in enumerate(("N", "decoder_F", "encoder_F")):
+            assert sum(arm(r, "q512")[j] - arm(r, "w2")[j] for r in rows) == output["q512_minus_w2_totals"][term]
+            assert parts[term] == pytest.approx(mean(route_bills.split_tpf(arm(r, "q512"), arm(r, "w2"))[term] for r in rows))
+        delta = mean(int(r["q512_N"])/int(r["q512_F"]) - int(r["w2_N"])/int(r["w2_F"]) for r in rows)
+        assert sum(parts.values()) == pytest.approx(delta)
+        assert output["macro_TPF_q512_minus_w2"] == pytest.approx(delta)
+
+
+def test_accounting_terms_change_only_for_changed_metric():
+    assert route_bills.split_tpf((12, 3, 1), (8, 3, 1)) == {"N": 1, "decoder_F": 0, "encoder_F": 0}
+    assert route_bills.split_tpf((12, 3, 1), (12, 5, 1)) == {"N": 0, "decoder_F": 1, "encoder_F": 0}

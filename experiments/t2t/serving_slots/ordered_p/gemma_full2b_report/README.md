@@ -19,6 +19,29 @@ On correctness, direct wins indices **41, 51, 81**, loses **53, 59, 78**;
 81 are correct on both arms and 3 wrong on both. Counting individual tasks,
 direct wins/loses/ties 19/69/2 on TPF and 71/19/0 on decoder efficiency.
 
+### Where the macro TPF gap occurs
+
+On the signed contrast **historical direct Q512 minus W2**, the observed
+gap of -3.614 TPF decomposes as +0.161 for delivered token count, -3.787
+for decoder call count, and +0.011 for encoder call count. These are not
+speedup predictions. For each task, split the difference in the product
+`N * (1/F)` symmetrically across both factors, then split the difference
+in `1/F` by the exact decoder and encoder call-count differences. Average
+the signed contributions across the 90 requests, just as for reported TPF.
+Pooled count differences are -143 delivered tokens, +94 decoder calls and
+-2 encoder calls; the count totals need not have the sign of the macro terms.
+
+Direct used 824 joint dense calls, 240 single dense calls, 35 head-debt
+calls, 148 drains, 174 verifications and 81 rebuilds. W2 logs its active
+block count but not corresponding drain/verify/rebuild labels: 1,245 of
+its 1,408 decoder calls had one active block; 163 had two. These counts
+identify where to instrument the unified two-block implementation; they
+do not identify what would happen to its output or quality if a call were
+removed. The comparison does not qualify the historical arm as the
+large-budget continuation of the small-budget runner.
+
+[All three cohorts](route_bills.json) and [archive-checked extractor](route_bills.py).
+
 ## Data and units
 
 - [pairs.csv](pairs.csv): one row per frozen task, both scored outcomes, work
