@@ -1,0 +1,99 @@
+"""Run on the results host. Export summaries, not prompts, completions or traces."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from rank_request_grid import rank
+
+
+def sha(p):
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def load(p):
+    return json.loads(p.read_bytes())
+
+
+def export512(root, manifest):
+    summary = root / "compact-verified.json"
+    seal = load(summary)
+    regs = {k: load(root / k / "registration.json") for k in ("H0", "H4")}
+    rows = []
+    for case in seal["rows"]:
+        i, gpu = case["index"], case["gpu"]
+        lane, = [k for k, r in regs.items() if r["gpu"] == gpu and i in r["indices"]]
+        raw = root / lane / f"case-{i:02d}.json"
+        if sha(raw) != case["raw_sha"]:
+            raise ValueError(f"unsealed case {i}")
+        source = load(raw)
+        if source["input_sha"] != case["input_sha"] or source["task"]["index"] != i:
+            raise ValueError(f"wrong input {i}")
+        for arm, a in case["arms"].items():
+            x = a["metrics"]
+            rows.append(dict(source["task"], model="gemma", q=512, arm=arm, device=gpu,
+                             executor_sha256=regs[lane]["runner"], input_sha256=source["input_sha"],
+                             verified=True, correct=x["correct"], N=x["N"], F=x["F"],
+                             encoder_F=x["E"], decoder_F=x["D"], decoder_Q=x["D_Q"],
+                             peak_q=x["peak_D_Q"]))
+    result = rank(rows, manifest, model="gemma", q=512, arms=["75", "80", "85"], anchor="80")
+    if result["winner"] != seal["winner"]:
+        raise ValueError("independent rank disagrees with grid seal")
+    for name, key in (("all90", "frozen90"), ("original30", "original30"), ("new60", "additional60")):
+        for arm, stats in result["cohorts"][name].items():
+            source = seal["cohorts"][key][arm]
+            if not (all(source[k] == stats[k] for k in ("correct", "n", "N", "F"))
+                    and source["D_Q"] == stats["decoder_Q"]
+                    and all(abs(source[k]-stats[k]) < 1e-10 for k in ("pooled_TE", "macro_TPF"))):
+                raise ValueError(f"reduction mismatch: {name}/{arm}")
+    result.update(source=root.name, verified_sha256=sha(summary),
+                  registrations={k: sha(root / k / "registration.json") for k in regs},
+                  runner=regs["H0"]["runner"], adapter=regs["H0"]["adapter"])
+    return result
+
+
+def export_close(root):
+    source = root / "verified90-both.json"
+    seal = load(source)
+    result = {}
+    for lane, rec in seal["lanes"].items():
+        if not rec["physical_verified"] or set(map(int, rec["pairs"])) != set(range(90)):
+            raise ValueError(f"incomplete close study {lane}")
+        keep = ("pairs", "losses", "rescues", "historical_mismatches", "triggered",
+                "control", "treatment", "native_q256")
+        result[str(rec["q"])] = {
+            group: {k: rec["cohorts"][group][k] for k in keep}
+            for group in ("all90", "original30", "new60")}
+    return dict(source=root.name, verified_sha256=sha(source), cohorts=result)
+
+
+def export_dose(root):
+    source = root / "verified90-grid.json"
+    seal = load(source)
+    reg = root / "registration.json"
+    if not (seal["physical_verified"] and seal["registration_sha256"] == sha(reg)
+            and set(map(int, seal["rows"])) == set(range(90))):
+        raise ValueError("unverified dose grid")
+    spec = load(reg)
+    arms = list(spec["doses"])
+    selected = {g: seal["groups"][g] for g in ("all90", "original30", "new60")}
+    scores = selected["all90"]
+    if any(set(seal["rows"][str(i)]["metrics"]) != set(arms) for i in range(90)):
+        raise ValueError("dose arm missing")
+    order = sorted(arms, key=lambda a: (scores[a]["correct"], scores[a]["macro_TPF"],
+                                        scores[a]["pooled_TE"], a == "1/4"), reverse=True)
+    return dict(source=root.name, verified_sha256=sha(source), registration_sha256=sha(reg),
+                q=spec["q"], closing_enabled=spec["closing_enabled"], selection_is_in_sample=True,
+                order=order, winner=order[0], cohorts=selected)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("kind", choices=["gemma512", "close", "dose"])
+    p.add_argument("directory", type=Path)
+    p.add_argument("--manifest", type=Path)
+    a = p.parse_args()
+    if a.kind == "gemma512" and not a.manifest:
+        p.error("--manifest is required for the Q512 comparison")
+    print(json.dumps(export512(a.directory, load(a.manifest)) if a.kind == "gemma512"
+                     else (export_close if a.kind == "close" else export_dose)(a.directory), indent=2))

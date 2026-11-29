@@ -1,0 +1,13 @@
+{
+  "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "cases_per_arm": 90,
+  "paired_on": ["case", "seed", "physical_gpu", "executor"],
+  "rank_by": ["correct", "macro_TPF", "pooled_decoder_TE"],
+  "scope": "Independent in-sample parameter selection per model and budget, not one setting shared by both models.",
+  "grids": [
+    {"model": "llada21", "q": 64, "b": 32, "controller": "compact W2", "factor": "phase1_spawn_threshold", "values": [0.75, 0.8, 0.85], "fixed": {"mask": 0.5, "edit": 0.5, "post": 16}, "registration_sha256": "0b624248ef8f5b07751181fb00a80c43e61788bf1a392400a6ae92430031dbc8"},
+    {"model": "gemma", "q": 512, "b": 256, "controller": "compact W2", "factor": "flowblock_spawn_threshold", "values": [0.75, 0.8, 0.85], "fixed": {"accepted_eos_open_guard": true}, "result": "gemma-q512.json"},
+    {"model": "gemma", "q": 64, "b": 256, "controller": "Live, right prefix", "factor": "warm_spare_prefix_fraction", "values": ["1/8", "3/16", "1/4"], "fixed": {"partial_close": true}, "registration_sha256": "9e6019b482769cea2d4fc3c40b63491e7ecb434925ed6d3f01ae6a5df6bdedbb", "result": "gemma-q64.json"},
+    {"model": "llada21", "q": 16, "b": 32, "controller": "frontier window", "factor": "mask_accept_threshold", "values": [0.8, 0.85, 0.9], "fixed": {"width": 16, "optional_prefix": 0, "early_open": false, "edit": 0.5}, "registration_sha256": {"H0": "825c9e18340ca0003f5acb00d24d978844a599591d6bfb72a63a81818b184e36", "H4": "a88b54614d25bce8353abe3359c127fb5e7cee2169a9315864031d7dbce16c62"}}
+  ]
+}
