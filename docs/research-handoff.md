@@ -239,3 +239,9 @@ H4 的 [LLaDA Q4 逐轮回放](../experiments/t2t/serving_slots/controls/llada-q
 2026-11-29：[固定预算搜参表](../experiments/t2t/serving_slots/controls/coverage-profile-search/README.md)新增 LLaDA Q4/Q8 和 Gemma Q128。模型间不约束超参相同；Q4/Q8/Q16 的 MASK 阈值逐档为 `.85/.90/.85`，Gemma Q32/Q64/Q128 的暖态前缀份额为 `1/8、1/4、1/4`。公共普通轮选行经两档旧 GPU 轨迹回放：小于物理 B 的残块不因恰好装得下而取得整块采样资格。LLaDA Q32 同卡探针显示默认原生与 Flow W1 输出可以相同而 forward 不同；二者必须单列，正式阈值搜索按新的 stock W1 注册，不覆盖否决的原生等价注册。
 
 2026-11-29：[Q32 三臂](../experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q32.json)在 90/90 题完成，以 stock Flow W1 为同卡对照；`.45/.50/.55` 分别为 79/78/73，选 `.45`（原30=26、新60=53、TPF 7.176、TE 17.70%）。Gemma 稀疏普通轮新增可选 `AblationRequest.shared_ordinary`，普通采样直接使用公共 `ordinary_call` 给出的投影和采样位置；终止验证与提交保持模型原协议。代码接入不代表全十档 GPU 认证，历史表不当作新实测。
+
+2026-11-29：第十个固定档是 [Gemma Q256 同卡原生等价实验](../experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q256.json)，不是搜参。90/90 对等价（两臂均 84/90），不能与历史 H800 原生的 85/90 混为同一测量。九档局部搜参加一档等价验证构成逐档参考，并非已经可以变档的同一执行器。
+
+**固定 Request 的边界**：选定的是按已开物理块覆盖情况分配 Q 的机制，不是按预算在几个完整解码器之间切换。普通稀疏轮先写回失效的 KV，再处理需要独立采样的首次访问；暖态余量在首个 MASK 周围与同块连续已解前缀右端之间分配。整覆盖需要真实预算和已开块许可。块内双向，早块不能读后块，每轮实际投影、纯写回和收尾均记账。模型可以分别搜参，不改输入或按题设参。
+
+**尚未固定的是端到端状态管理**：同一请求需要保留 prompt 边界、缓存版本、两块未写回位置、随机数状态、Gemma 自条件与验证进度；扩大预算只能改变可投影的行，不能重置块、重播种或凭旧 logits 交付。Gemma 同轮全量 argmax 与有序付费验证确实可能交付不同 token，不能默认为同一个采样器。LLaDA 的整块和稀疏参考对 prompt 尾块处理也不同。先在同一执行器上拿到全十档的固定 90 题对照，再测试切档；轨迹建模以可观测块状态而非步号为输入。

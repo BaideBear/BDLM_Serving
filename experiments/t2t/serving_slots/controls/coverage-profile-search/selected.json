@@ -12,6 +12,7 @@
     "32": {"controller": "Live, right prefix", "B": 256, "warm_spare_prefix_fraction": "1/8", "partial_close": false, "result": "gemma-q32.json"},
     "64": {"controller": "Live, right prefix", "B": 256, "warm_spare_prefix_fraction": "1/4", "partial_close": true, "result": "gemma-q64.json"},
     "128": {"controller": "Live, verified EOS, right prefix", "B": 256, "warm_spare_prefix_fraction": "1/4", "partial_close": true, "result": "gemma-q128.json"},
+    "256": {"controller": "full head, native endpoint", "B": 256, "comparison": "paired equivalence only, no parameter search", "result": "gemma-q256.json"},
     "512": {"controller": "compact W2", "B": 256, "open_threshold": 0.8, "accepted_eos_open_guard": true, "result": "gemma-q512.json"}
   }
 }

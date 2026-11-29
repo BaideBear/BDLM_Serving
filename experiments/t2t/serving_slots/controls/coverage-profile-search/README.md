@@ -40,6 +40,8 @@
 | Gemma 128 | 暖态前缀 3/16，收尾开 | 85（29+56） | 13.200 | 11.863% |
 | Gemma 128 | **暖态前缀 1/4，收尾开** | **88（30+58）** | **13.418** | **11.970%** |
 
+**第十档不是三臂搜索。** Gemma Q256 在同卡交替执行公共整块入口和未改的 `model.generate`，二者均为 **84/90（29+55）、25.829 TPF、9.249% TE**；90 对的输出、采样记录、物理调用和计费均一致。历史 H800 原生是 85/90、25.510、9.306%，设备与软件也不同，只作参考。前期两份记录从已有物理回执恢复，未重跑。这个实验验证固定 Q256 的原生语义，不验证从稀疏档中途切来的交付语义。[Q256 配对汇总](gemma-q256.json)。
+
 * **LLaDA Q4、Q8**：宽度等于 Q，额外前缀为零，比较同卡 MASK 阈值；两档的选择相对同档硬限 IBS（Q4：69、1.395、35.66%；Q8：72、2.364、29.36%）都是三指标更高。Q8 的 `.90` 相对 `.80` 在原 30 上多对 2 题，新 60 上少对 1 题；不把这 1 题总差解释成稳定精度优势。[Q4](llada-q4.json) · [Q8](llada-q8.json)。
 * **Gemma Q128**：在固定强 Live 父版、收尾与已验证 EOS 规则不变时，`1/4` 在三项指标上均高于另外两臂。与同题限额 IBS（79、16.408、14.69%）相比多对 9 题，但 TPF 和 TE 较低。原生 Q256 是跨档参照。[分表与配对](gemma-q128.json)。
 * **LLaDA Q32**：三臂均为每个生成 forward 实付 32 Q 的 W1，edit `.50`、post16。相对同卡 `.50`，`.45` 改对 #15、#27，改错 #23；净收益来自原 30 题，新 60 都是 53 分。TPF 差仅 0.0011，TE 略降。图中历史原生是 `75/90、5.677、15.56%`，历史 IBS 是 `71/90、4.495、15.23%`，历史 Flow W1 是 `75/90、7.111、17.30%`。判断阈值效应以本次 `.50` 对照为准，不把全量历史 Flow 差距归因于 `.45`。两张卡各有一道 `.50` 复用原卡已审计的同配置探针，另有 268 份新实测，未混用原生结果。[三臂分数和逐题得失](llada-q32.json)。
@@ -62,6 +64,7 @@
 ```bash
 R=/data1/project_data/gx-erqw-20261123/results
 python tools/export_coverage_grid.py gemma512 "$R/gemma-q512-fit-open-grid-h0h4-frozen90-v1" --manifest benchmarks/frozen90/manifest.json
+python tools/export_coverage_grid.py gemma256 "$R/gemma-q256-public-fit-native-frozen90-v1"
 python tools/export_coverage_grid.py close "$R/gemma-live-q32q64-close-prefix-confirm84-v1"
 python tools/export_coverage_grid.py dose "$R/gemma-live-q64-close-prefix-dose-grid90-v1"
 python tools/export_coverage_grid.py dose "$R/gemma-live-q128-close-on-prefix-dose-grid90-v1"

@@ -1,0 +1,144 @@
+{
+  "q": 256,
+  "kind": "paired_equivalence",
+  "source": "gemma-q256-public-fit-native-frozen90-v1",
+  "verified_sha256": "06e08514a97e1a35f2a630b9cc2136f1548962866f5972b16fbf5380cb550307",
+  "registration_sha256": "0a68b121c5162046acb20a841ecfaf9b339fd36a7646c52fecc4f6bb72afa5a7",
+  "exact_same_device": 90,
+  "exact_historical_native": 0,
+  "recovered": 2,
+  "cohorts": {
+    "added60": {
+      "fit": {
+        "D": 948,
+        "D_Q": 242688,
+        "E": 57,
+        "E_Q": 14592,
+        "F": 1005,
+        "N": 21950,
+        "Q": 257280,
+        "cases": 60,
+        "correct": 55,
+        "macro_TPF": 25.35764769319499,
+        "pooled_decoder_TE": 0.09044534546413502,
+        "prefill_Q": 6814
+      },
+      "historical": {
+        "D": 885,
+        "D_Q": 226560,
+        "E": 58,
+        "E_Q": 14848,
+        "F": 943,
+        "N": 21563,
+        "Q": 241408,
+        "cases": 60,
+        "correct": 57,
+        "macro_TPF": 26.123168471063142,
+        "pooled_decoder_TE": 0.0951756709039548,
+        "prefill_Q": 6814
+      },
+      "native": {
+        "D": 948,
+        "D_Q": 242688,
+        "E": 57,
+        "E_Q": 14592,
+        "F": 1005,
+        "N": 21950,
+        "Q": 257280,
+        "cases": 60,
+        "correct": 55,
+        "macro_TPF": 25.35764769319499,
+        "pooled_decoder_TE": 0.09044534546413502,
+        "prefill_Q": 6814
+      }
+    },
+    "all90": {
+      "fit": {
+        "D": 1343,
+        "D_Q": 343808,
+        "E": 81,
+        "E_Q": 20736,
+        "F": 1424,
+        "N": 31799,
+        "Q": 364544,
+        "cases": 90,
+        "correct": 84,
+        "macro_TPF": 25.828547033010942,
+        "pooled_decoder_TE": 0.0924905761355175,
+        "prefill_Q": 10065
+      },
+      "historical": {
+        "D": 1316,
+        "D_Q": 336896,
+        "E": 81,
+        "E_Q": 20736,
+        "F": 1397,
+        "N": 31352,
+        "Q": 357632,
+        "cases": 90,
+        "correct": 85,
+        "macro_TPF": 25.510005879200452,
+        "pooled_decoder_TE": 0.09306136018237082,
+        "prefill_Q": 10065
+      },
+      "native": {
+        "D": 1343,
+        "D_Q": 343808,
+        "E": 81,
+        "E_Q": 20736,
+        "F": 1424,
+        "N": 31799,
+        "Q": 364544,
+        "cases": 90,
+        "correct": 84,
+        "macro_TPF": 25.828547033010942,
+        "pooled_decoder_TE": 0.0924905761355175,
+        "prefill_Q": 10065
+      }
+    },
+    "original30": {
+      "fit": {
+        "D": 395,
+        "D_Q": 101120,
+        "E": 24,
+        "E_Q": 6144,
+        "F": 419,
+        "N": 9849,
+        "Q": 107264,
+        "cases": 30,
+        "correct": 29,
+        "macro_TPF": 26.77034571264284,
+        "pooled_decoder_TE": 0.09739912974683544,
+        "prefill_Q": 3251
+      },
+      "historical": {
+        "D": 431,
+        "D_Q": 110336,
+        "E": 23,
+        "E_Q": 5888,
+        "F": 454,
+        "N": 9789,
+        "Q": 116224,
+        "cases": 30,
+        "correct": 28,
+        "macro_TPF": 24.28368069547507,
+        "pooled_decoder_TE": 0.08871991009280743,
+        "prefill_Q": 3251
+      },
+      "native": {
+        "D": 395,
+        "D_Q": 101120,
+        "E": 24,
+        "E_Q": 6144,
+        "F": 419,
+        "N": 9849,
+        "Q": 107264,
+        "cases": 30,
+        "correct": 29,
+        "macro_TPF": 26.77034571264284,
+        "pooled_decoder_TE": 0.09739912974683544,
+        "prefill_Q": 3251
+      }
+    }
+  }
+}

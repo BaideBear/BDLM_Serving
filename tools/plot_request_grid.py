@@ -16,7 +16,8 @@ PANELS = [
     ("llada21", 16, "llada-q16", "MASK threshold"), ("llada21", 32, "llada-q32", "MASK threshold"),
     ("llada21", 64, "llada-q64", "Open threshold"),
     ("gemma", 32, "gemma-q32", "Warm prefix"), ("gemma", 64, "gemma-q64", "Warm prefix"),
-    ("gemma", 128, "gemma-q128", "Warm prefix"), ("gemma", 512, "gemma-q512", "Open threshold"),
+    ("gemma", 128, "gemma-q128", "Warm prefix"), ("gemma", 256, "gemma-q256", "Paired equivalence"),
+    ("gemma", 512, "gemma-q512", "Open threshold"),
 ]
 
 
@@ -30,6 +31,19 @@ def load_panels():
             continue
         result = json.loads(path.read_text())
         group = result["cohorts"]["all90"]
+        if result.get("kind") == "paired_equivalence":
+            assert q == 256 and result["exact_same_device"] == 90
+            rows = []
+            for k, label in (("fit", "Public full block"), ("native", "Same-card native"), ("historical", "Historical native")):
+                r = group[k]
+                assert r["cases"] == 90
+                rows.append((label, None if k == "historical" else False, r["correct"],
+                             r["macro_TPF"], r["pooled_decoder_TE"]))
+            for r in refs:
+                if r["model"] == model and r["role"] in ("ibs", "flow") and int(r["q"]) == q:
+                    rows.append((r["label"], None, int(r["correct"]), float(r["macro_TPF"]), float(r["TE"])))
+            panels.append(("DiffusionGemma   Q256", title, rows))
+            continue
         variants = [k for k, r in group.items() if isinstance(r, dict) and k != "native_q256"]
         assert len(variants) == 3 and result["winner"] in variants
         if "/" in variants[0]:
@@ -71,13 +85,14 @@ def main():
                             (val, i), xytext=(6, 0), textcoords="offset points", va="center", fontsize=8)
             ax.set(xlim=(min(vals)-spread*.1, max(vals)+spread*.53), ylim=(len(rows)-.6,-.6))
             ax.set_yticks(range(len(rows)), [x[0] for x in rows] if col == 0 else [])
-            ax.axhline(2.5, color="#a7aeb4", lw=.7, ls="--")
+            ax.axhline(next(i for i, r in enumerate(rows) if r[1] is None)-.5,
+                       color="#a7aeb4", lw=.7, ls="--")
             ax.grid(axis="x", color="#edeeef"); ax.spines[:].set_visible(False)
             ax.tick_params(length=0, labelsize=8)
             ax.set_title(f"{title}  |  {factor}" if col==0 else metric, loc="left", fontsize=10)
             if col==0:
                 ax.set_xlabel(metric, fontsize=8)
-    fig.suptitle("Fixed-budget local search  |  90 paired cases per arm\n"
+    fig.suptitle("Fixed-budget local search and Q256 equivalence  |  90 paired cases per arm\n"
                  "Diamond: quality-first choice. Below dashed line: historical references.",
                  fontsize=12)
     fig.savefig(GRID / "paired-grids.png", dpi=160, facecolor="white")

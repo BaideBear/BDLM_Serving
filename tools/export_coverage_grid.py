@@ -15,6 +15,30 @@ def load(p):
     return json.loads(p.read_bytes())
 
 
+def export256(root):
+    source = root / "verified90.json"
+    s = load(source)
+    rows = s["compared"]
+    if (s["pairs"] != 90 or len(rows) != 90 or {r["index"] for r in rows} != set(range(90))
+            or not s["equivalent_to_same_board_native"] or s["exact_same_device"] != 90
+            or load(root/"registration.json")["q"] != 256):
+        raise ValueError("not a complete same-device Q256 equivalence result")
+    for r in rows:
+        if (not r["same_device_exact"] or not r["same_device"]["physical_equal"]
+                or r["output_sha256"]["fit"] != r["output_sha256"]["native"]):
+            raise ValueError("paired physical or output mismatch")
+    for group in s["cohorts"].values():
+        if group["fit"] != group["native"]:
+            raise ValueError("paired aggregate mismatch")
+        for a in group.values():
+            if a["D_Q"] != 256*a["D"] or a["F"] != a["D"]+a["E"] or abs(a["pooled_decoder_TE"]-a["N"]/a["D_Q"]) > 1e-12:
+                raise ValueError("wrong Q256 bill")
+    return dict(q=256, kind="paired_equivalence", source=root.name, verified_sha256=sha(source),
+                registration_sha256=sha(root/"registration.json"), exact_same_device=s["exact_same_device"],
+                exact_historical_native=s["exact_historical_native"], recovered=len(s["recovered_without_rerun"]),
+                cohorts=s["cohorts"])
+
+
 def export512(root, manifest):
     summary = root / "compact-verified.json"
     seal = load(summary)
@@ -156,7 +180,7 @@ def export_llada(root, q):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("kind", choices=["gemma512", "close", "dose", "llada4", "llada8", "llada16", "llada32", "llada64"])
+    p.add_argument("kind", choices=["gemma256", "gemma512", "close", "dose", "llada4", "llada8", "llada16", "llada32", "llada64"])
     p.add_argument("directory", type=Path)
     p.add_argument("--manifest", type=Path)
     a = p.parse_args()
@@ -164,6 +188,8 @@ if __name__ == "__main__":
         p.error("--manifest is required for the Q512 comparison")
     if a.kind.startswith("llada"):
         result = export_llada(a.directory, int(a.kind[5:]))
+    elif a.kind == "gemma256":
+        result = export256(a.directory)
     elif a.kind == "gemma512":
         result = export512(a.directory, load(a.manifest))
     else:
