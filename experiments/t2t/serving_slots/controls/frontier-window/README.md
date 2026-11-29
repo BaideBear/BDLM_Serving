@@ -19,6 +19,21 @@ All cells are **correct out of 6 · macro TPF · pooled decoder token efficiency
 
 [Per-case data](six.json) · [Reducer and historical IBS checks](../../../../../../tools/frontier_screen_baselines.py) · [Exact selector](../../../../../../bdlm_serving/methods/t2t/frontier_window.py).
 
+### Does reserving a quarter of the remaining seats for prefix refresh help?
+
+The same full-width frontier and debt-first policy ran on six paired LLaDA requests per offer. After mandatory writes, the treatment offered 1/4 of the remaining seats to already resident positions in the current physical block's decoded prefix, rightmost first. It did not open a successor. The controls had zero optional prefix seats. The runner executed the control first for every request; these are algorithmic counts, not timing measurements.
+
+| Fixed Q | Prefix share | Correct / 6 | Macro TPF | Pooled TE | Delivered N | Forwards | Decoder Q | Optional prefix seats used |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 8 | 0 | 6 | 2.6391 | 35.09% | 1,806 | 725 | 5,147 | 0 |
+| 8 | 1/4 | 6 | 2.3921 | 32.51% | 1,349 | 582 | 4,150 | 402 |
+| 16 | 0 | 5 | 3.9355 | 28.57% | 1,310 | 379 | 4,586 | 0 |
+| 16 | 1/4 | 6 | 3.5478 | 26.06% | 1,320 | 401 | 5,065 | 691 |
+
+Q8 took fewer total forwards but delivered fewer tokens, predominantly on case 55 (718 → 257). Its TPF fell on all six requests. At Q16 only case 55 changed correctness, from wrong to correct. Actual per-layer widths stayed within the offers. This screen does **not** support making a constant quarter-share the default or claiming a 90-case quality improvement.
+
+Evidence: `n164:results/llada-frontier-prefix-dose-six-v1/{A1-q8,A2-q16}/progress.ndjson` and `summary6.json`. SHA-256 of the two summaries, respectively: `ccaf21381891a8941ee31540a65dc0b52a2419d5dfed22d522e32b9c67acccc5`, `849b10b4916f067288c3a9a79cce8bd699d835a84b2af97e08d6651fa5765269`.
+
 ## LLaDA 2.1 fixed Q4: 90 paired requests
 
 | Cohort | Cold-first | Frontier window | Capped IBS (historical) |

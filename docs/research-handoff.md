@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**2026-11-29：[LLaDA 在前沿选择上固定预留 1/4 余量刷新前缀](../experiments/t2t/serving_slots/controls/frontier-window/README.md#does-reserving-a-quarter-of-the-remaining-seats-for-prefix-refresh-help)。** Q8 六题正确数持平，Q16 只有 #55 由错转对；两档 TPF 和 TE 均下降。不作为统一默认，也不使用这六题外推 90 题质量。逐层 Q 已核实。
+
 **2026-11-29：[Gemma 稀疏预算 32/64/128，隔离旧噪声 KV 的 90 题确认](../experiments/t2t/serving_slots/controls/frontier-window/README.md#frozen-90-delayed-noise-only-writes)。** 每档都比父版提高 TPF，但质量分别少 5、少 3、持平；相对各自限额 IBS，三档 TPF 都低，Q128 高 3 题但 TPF 为 14.708 对 16.408。Q32 原 30 题从父版 30/30 跌到 24/30。不能设为默认；区分同卡消融和历史 IBS 对照。
 
 **2026-11-29：[Gemma Q512 暂缓无用后块，冻结 90 题](../experiments/t2t/serving_slots/controls/fixed-step-endpoints/README.md#gemma-q512-defer-opening-on-an-accepted-head-eos)。** 当前头块草稿已经接纳 EOS 时，暂缓这一次可选开块。同卡 85/90 持平、TPF 26.250→26.339、TE 8.74%→9.39%，实算 decoder Q 少 6.98%，但 forward 多了 3 次、4 题输出 ID 改变。按质量与成本归档，不满足逐 token 等价，也不能当作十档统一定版。
