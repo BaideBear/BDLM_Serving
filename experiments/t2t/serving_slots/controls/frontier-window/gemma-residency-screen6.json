@@ -1,0 +1,133 @@
+{
+  "32": {
+    "cohorts": {
+      "screen6": {
+        "arms": {
+          "control": {
+            "F": 297,
+            "N": 1360,
+            "correct": 5,
+            "decoder_Q": 9042,
+            "encoder_F": 2,
+            "macro_TPF": 4.704423784686942,
+            "pooled_TE": 0.150409201504092
+          },
+          "treatment": {
+            "F": 317,
+            "N": 1452,
+            "correct": 6,
+            "decoder_Q": 9316,
+            "encoder_F": 3,
+            "macro_TPF": 4.780346693891437,
+            "pooled_TE": 0.15586088449978533
+          }
+        },
+        "cold_draws": 9,
+        "exposure": 6,
+        "ids_equal": 0,
+        "improved": [
+          71
+        ],
+        "n": 6,
+        "regressed": []
+      }
+    },
+    "offer": 32,
+    "receipts": {
+      "six/A1": {
+        "carried": 0,
+        "complete_sha256": "d73424ef60d75825bd955de1df1f9e5361f93744b66a67d091b5b7e05db32e14",
+        "fresh": 6,
+        "raw_sha256": "67bf754788b0379fe5f0a16e62b6c06720234fb421c339fdb103354b6f45648f",
+        "registration": "0e08bf1e17908e7def4f79540932247afdb13f5154aa9d9108720826a36c00d9"
+      }
+    },
+    "status": "screen6"
+  },
+  "64": {
+    "cohorts": {
+      "screen6": {
+        "arms": {
+          "control": {
+            "F": 178,
+            "N": 1417,
+            "correct": 6,
+            "decoder_Q": 10479,
+            "encoder_F": 2,
+            "macro_TPF": 8.077774815093655,
+            "pooled_TE": 0.13522282660559215
+          },
+          "treatment": {
+            "F": 154,
+            "N": 1354,
+            "correct": 6,
+            "decoder_Q": 8938,
+            "encoder_F": 2,
+            "macro_TPF": 9.145553277132224,
+            "pooled_TE": 0.1514880286417543
+          }
+        },
+        "cold_draws": 7,
+        "exposure": 6,
+        "ids_equal": 1,
+        "improved": [],
+        "n": 6,
+        "regressed": []
+      }
+    },
+    "offer": 64,
+    "receipts": {
+      "six/A0": {
+        "carried": 0,
+        "complete_sha256": "edc99a3c0cbb4ce2d7f8ed0304bd9839acff3ce648e6c93f0960845cd6cae3dc",
+        "fresh": 6,
+        "raw_sha256": "aff58f1d415791391726067bf5be71822d594fbf65dfdc8a624fd10ac45ee18b",
+        "registration": "0e08bf1e17908e7def4f79540932247afdb13f5154aa9d9108720826a36c00d9"
+      }
+    },
+    "status": "screen6"
+  },
+  "128": {
+    "cohorts": {
+      "screen6": {
+        "arms": {
+          "control": {
+            "F": 136,
+            "N": 1439,
+            "correct": 6,
+            "decoder_Q": 14012,
+            "encoder_F": 3,
+            "macro_TPF": 11.093902200519848,
+            "pooled_TE": 0.10269768769626035
+          },
+          "treatment": {
+            "F": 122,
+            "N": 1451,
+            "correct": 6,
+            "decoder_Q": 12270,
+            "encoder_F": 3,
+            "macro_TPF": 12.063087027914614,
+            "pooled_TE": 0.1182559087204564
+          }
+        },
+        "cold_draws": 8,
+        "exposure": 6,
+        "ids_equal": 0,
+        "improved": [],
+        "n": 6,
+        "regressed": []
+      }
+    },
+    "offer": 128,
+    "receipts": {
+      "six/A2": {
+        "carried": 0,
+        "complete_sha256": "3ab92b96dec0bebf647bfdc0cc12729bd633fcd4b62587fc0f58b35cfc8eca68",
+        "fresh": 6,
+        "raw_sha256": "31336de17de88f584b849fc1abf4f2eef7b5b5e6d3cdd3197e2ad81482970b73",
+        "registration": "0e08bf1e17908e7def4f79540932247afdb13f5154aa9d9108720826a36c00d9"
+      }
+    },
+    "status": "screen6"
+  }
+}

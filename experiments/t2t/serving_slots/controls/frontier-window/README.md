@@ -50,6 +50,18 @@ Q32 lost #16: original 30 went 30→29, added 60 stayed at 52. Q64 lost #80: ori
 
 Q64 provenance: A0's original SSH pipeline status file is **missing**, and the transport is not reported as confirmed. The [receiver replay](../../../../../../tools/replay_paid_receiver.py) regenerated all 129 files (84 raw arms, 42 pairs, three bookkeeping files) byte-identically; the reducer revalidated physical row counts, token IDs and all cohorts. The Q64 JSON records this exception. Q32 has all original pipeline receipts. The chart uses the [formal90 reference file](../shared-request/formal90/metrics.csv); regenerate with `tools/plot_frontier_confirmation.py <this-directory> <output.png> --paid-family --title <title>`.
 
+### Removing only the full-head-residency condition
+
+Same six cases and same physical Q upper bound per offer. Only one active head is eligible, the native sampler must still be able to draw, and the unresolved dirty rows must already be in the paid projection. The ordinary warm-head behavior is active in both arms. The treatment adds eligibility on a partially resident head; it does not make missing KV columns visible or allow unpaid writes.
+
+| Q | Fully resident only: score / TPF / TE | Also partially resident: score / TPF / TE | Generation F | Physical decoder Q |
+|---:|---:|---:|---:|---:|
+| 32 | 5/6 · 4.704 · 15.04% | 6/6 · 4.780 · 15.59% | 297→317 | 9,042→9,316 |
+| 64 | 6/6 · 8.078 · 13.52% | 6/6 · 9.146 · 15.15% | 178→154 | 10,479→8,938 |
+| 128 | 6/6 · 11.094 · 10.27% | 6/6 · 12.063 · 11.83% | 136→122 | 14,012→12,270 |
+
+All 18 pairs encountered the additional opportunity. Q32 fixed #71 and produced more tokens, but also took more forwards. Q64 and Q128 both did less work; neither six-case result establishes the corresponding 90-case score. Each offer has its own registered 84-case complement. [Compact screen receipts](gemma-residency-screen6.json) · [Single-factor adapter](../../../../../../tools/paid_residency_screen.py) · [Verifier](../../../../../../tools/residency_confirmation.py).
+
 ## DiffusionGemma Q128: sample unresolved rows during mandatory writeback
 
 ![Same-card paired Q128 comparison and archived IBS reference](gemma-q128-paid-resample90.png)
