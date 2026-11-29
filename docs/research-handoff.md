@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**11 月 30 日 07:46，清查旧任务并登记 Q64 后块首次写入诊断。** n164 的 H0/H4 只有本项目 holder，A0–A3 无 GPU 进程，A4–A7 是其他项目，均未终止。原 S-only 的四档 `p` 和固定 `p` 的开／不开块对比已封存，不重跑。新诊断预先固定 8 个题号，在同一块卡上配对，只留住第一个自然高置信后块写入的一行 MASK，观察下次真实预测；完整账单和物理掩码沿用原执行器。小样本和 90 题成绩分开；没有完整 GPU 回执前不报告结果。[协议](../experiments/t2t/serving_slots/ordered_p/llada_successor_fork.md)。
+
 **11 月 30 日 07:34，Gemma Q64 同卡对照收齐，本轮队列结束。** 同一 A0 上固定 `p=1/4`：S `85/90、8.068 TPF、13.48% TE`，边界首轮只投影 32 行的 D `83/90、8.094、13.53%`。D 独对 2、S 独对 4；原 30 从 29 到 27，新 60 为 56 对 56。58 个请求共有 83 次边界调用；D 总 F 少 110，decoder Q 少 8,953，交付 token 也少 1,096。小幅 TPF 提升不值得用两个正确答案交换。Q64、Q128 均保留不开块，不调阈值、不重新搜索 `p`。A0–A3 均已释放；n164 H0/H4 同卡 holder 已核实。未重启历史任务或开展混合预算。[Q64 全部配对](../experiments/t2t/serving_slots/ordered_p/paired_results/gemma-boundary64-d.json) · [含同预算 IBS 和适用档位原生/Flow 的大表与图](../experiments/t2t/serving_slots/ordered_p/paired_results/README.md)。
 
 **11 月 30 日，Gemma Q128 的边界 32 行对照已完成。** 同一 A1 上新跑 S 和 D 各 90 个请求；资格 6 题不重复计入。不开块 S `88/90、13.047 TPF、11.97% TE`，边界首轮 32 行的 D `86/90、12.727、11.57%`。55 题跨过边界，77 次边界调用；D 独对 0，S 独对 2（原 30 和新增 60 各 1）。尽管首个边界轮变窄，总生成 forward 增加 157、实选 decoder Q 增加 12,055。对这一档保留 S；S 和 D 的模板、种子和现跑 GPU 相同，不能把历史参考轨迹说成在同一物理卡生成。[90 题配对与分组](../experiments/t2t/serving_slots/ordered_p/paired_results/gemma-boundary128-d.json)。
