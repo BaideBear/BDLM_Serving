@@ -683,6 +683,17 @@ def write(table,folder):
                     f"pairs agreed. The original 90 have {d['archive']['boundary_calls']} such "
                     "calls already charged. There is no second independently measured D90 point. "
                     "[Proof and run details](../gemma_boundary32.md)."])
+    l_eq=ROOT/"llada_boundary32_receipt.json"
+    if l_eq.is_file():
+        d=json.loads(l_eq.read_bytes())
+        s=table["llada21",32,"S p=1/8","all90"]
+        validate(d["new_gpu_requests"]==d["added_decoder_Q"]==d["added_F"]==0 and
+                 d["stock_replay"]["correct"]==s["correct"] and isclose(
+                     d["macro_TPF_reused"],s["macro_TPF"]), "Different Q32 v5 reuse")
+        doc.extend(["",f"LLaDA Q32 at the fixed .85/.50 thresholds likewise has no separate D90 "
+                    f"point: replay verified {d['stock_replay']['boundary_F']:,} boundary calls "
+                    "already paid by S. This is not the .45 strong W1 measurement. "
+                    "[Evidence](../llada_boundary32.md)."])
     if (folder/"gemma-v5-b256-l.json").is_file():
         doc.extend(["","[Q256 fixed-parent OPEN: paired scores, actual work, and provenance]"
                     "(../gemma_q256_open.md)."])

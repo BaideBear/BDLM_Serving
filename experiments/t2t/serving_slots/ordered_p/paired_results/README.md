@@ -59,6 +59,8 @@ On the 90 paired items, only this Q64 policy was correct on 5, and only Flow W2 
 
 Gemma Q32 boundary-only D replaces the first 32-row ordinary call on the new head. It reuses S: **83/90, TPF 4.846, TE 15.53%**. All 5 GPU gate pairs agreed. The original 90 have 79 such calls already charged. There is no second independently measured D90 point. [Proof and run details](../gemma_boundary32.md).
 
+LLaDA Q32 at the fixed .85/.50 thresholds likewise has no separate D90 point: replay verified 1,357 boundary calls already paid by S. This is not the .45 strong W1 measurement. [Evidence](../llada_boundary32.md).
+
 [Q256 fixed-parent OPEN: paired scores, actual work, and provenance](../gemma_q256_open.md).
 
 The LLaDA Q4 C point uses two A800 shards. Its **same-card L comparator** scored 40/90, macro TPF 1.388, decoder TE 24.55%. C alone was correct on 13 tasks, L alone on 6. The plotted L and S curves are the original H800 series, not re-labelled A800 results. [Paired data](llada-clean-A-q4.json).
