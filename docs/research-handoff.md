@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**11 月 30 日：旧 A0/A2 搜索已停止，不再接力。** 两条退出码均为 143，部分结果不并入新实验。[Gemma 不开块的四比例消融](../experiments/t2t/serving_slots/ordered_p/README.md#gemma-frozen-s-only-grid)已核完 1,080 条，后续开块对照固定 `p=1/4`，三档相对同预算 capped IBS 均提高题数但降低 TPF。[Gemma Q512 双整块与原 Flow W2 配对结果](../experiments/t2t/serving_slots/ordered_p/gemma_full2b_report/README.md)单列。H0/H4 只在对应 `p` 母版回执完整、占卡归还且本模型比例冻结后，才运行同题 `S/L/D`；A800 结束不占卡。不能把探针成功或样本数到齐表述为正式开块结果。
+
 **11 月 30 日：[单块 p 消融和配对 OPEN32 对照](../experiments/t2t/serving_slots/ordered_p/README.md)。** 四个 p 只在不开后块时搜索。冻结 p 后才比较不开与尾部开，二者都必须有同题 90 条；边界开只是归因对照。开块信号固定由上一普通轮结束时的 1/4 尾部状态给出，不搜索信号。两倍块预算直接双整块。
 
 **区分按档选优与统一规则。** [两模型统一稀疏规则的冻结 90 题图、五档旧统一版和对照](../experiments/t2t/serving_slots/controls/coverage-profile-search/one-budget-rule/README.md)。这次是归并已有回执，不改正在跑的实验。LLaDA 小三档统一 `.85`、无可选前缀；Gemma 小三档用 `min(Q/B,1/4)`、统一关闭部分收尾验证。两者都是研究候选，不将原生和 Flow W2 接成其大档结果。

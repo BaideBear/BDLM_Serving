@@ -50,6 +50,33 @@ measurements. Do not freeze a model-wide rule from Q32 alone.
 Consolidated n164 receipt: `gemma-q32-S-reused.json`, SHA-256
 `8f7c8f9b0e40bf8a2b271c29ff2e47e207dad47c63045b9d2a6190bb9a82033d`.
 
+## Gemma: frozen S-only grid
+
+Both Q64/Q128 workers returned successfully. Together with the independently
+verified Q32 reuse, the grid contains 1,080 distinct `(task, budget, share)`
+observations, 90 at each point. The preregistered rule selects **p=1/4**:
+its worst tier and that of 1/8 both score 83; the three scores sum to 256
+vs 253. At Q32 alone 1/8 scores two more correct. This selection is for the
+paired OPEN experiment; it does not validate OPEN or the final algorithm.
+
+| Regular Q | S at p=1/4: correct, TPF, TE | Same-Q Optimus IBS (capped): correct, TPF, TE |
+|---:|---:|---:|
+| 32 | 83/90, 4.846, 15.53% | 79/90, 6.840, 19.33% |
+| 64 | 85/90, 8.068, 13.48% | 81/90, 11.050, 17.65% |
+| 128 | 88/90, 13.047, 11.97% | 79/90, 16.408, 14.69% |
+
+Native and Flow W1 use Q256 (85/90, 25.510 TPF, 9.31% TE).
+They are not same-budget baselines for the three rows above. See also the
+[separate paired Q512 versus packed Flow W2 report](gemma_full2b_report/README.md).
+
+![Frozen Gemma S vs same-budget IBS](gemma-s-grid.png)
+
+[Four-share table for full 90, original 30 and new 60](gemma-s-grid.csv).
+[Plot/export script](../../../../tools/ordered_s_report.py).
+S-only evidence SHA-256 `e1022baa2e0283452de2d2f055b8009a4f44fccd4c9fccf8d5934fbfa544b4ad`;
+frozen share manifest `bb7afbbc0d4ebcf22a17434704428d0cbf5b7a3cbe15feedd451a4b428f54ed9`.
+All raw receipts remain on n164.
+
 ## GPU qualification, not evaluation
 
 On 2026-11-30 the two legacy A800 frontier-search workers were explicitly
