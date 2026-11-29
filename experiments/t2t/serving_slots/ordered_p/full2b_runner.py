@@ -26,6 +26,7 @@ import json
 import os
 import subprocess
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
 from experiments.t2t.serving_slots.ordered_p import full2b_common as common
@@ -138,6 +139,8 @@ def _manifest(model: str, args, indices, handle) -> dict:
         Path(__file__).with_name("full2b_common.py"),
         Path(__file__).with_name("full2b_exec.py"),
         Path(__file__).with_name("full2b_probe.py"),
+        Path(__file__).with_name("full2b_moe.py"),
+        Path(__file__).with_name("llada_open32_cuda.py"),
         REPO / "bdlm_serving/methods/t2t/llada_budget_request.py",
         REPO / "experiments/t2t/serving_slots/llada_fixed_family_eval.py",
         REPO / "experiments/t2t/serving_slots/gemma_fixed_dual.py",
@@ -184,6 +187,7 @@ def _manifest(model: str, args, indices, handle) -> dict:
 def _run_llada(args, out: Path, indices) -> dict:
     from experiments.t2t.serving_slots import shared_llada_worker as worker
     from experiments.t2t.serving_slots.ordered_p import full2b_exec
+    from experiments.t2t.serving_slots.ordered_p import full2b_moe
 
     if args.reference is None:
         raise ValueError("LLaDA run needs --reference or BDLM_LLADA_REFERENCE")
@@ -191,25 +195,32 @@ def _run_llada(args, out: Path, indices) -> dict:
     handle = worker.load(args.checkpoint)
     tasks = _load_tasks(args.samples)
     root = worker.reference_root()
-    manifest = _manifest("llada21", args, indices, handle)
-    _save_new(out / "run.json", manifest)
-    rows = []
-    for index in indices:
-        task = tasks[index]
-        ref = json.loads((root / f"{index:02d}-native32.json").read_bytes())
-        prompt, how = worker.canonical_prompt(handle["tok"], task, ref["prompt_ids"])
-        row = full2b_exec.eval_llada(handle, task, prompt, require_dual=False)
-        row["prompt_encoding"] = how
-        row["reference"] = str(root / f"{index:02d}-native32.json")
-        _save_new(out / f"{index:02d}.json", row)
-        rows.append(row)
-        print(json.dumps(dict(
-            kind="case", index=index, correct=row["correct"], N=row["N"],
-            F=row["F"], Q=row["Q"], mask_verified=row["attention_mask_verified"],
-            logits_checked=row["logits_equality"]["checked"],
-            probe_ok=row["probe"]["ok"],
-        ), separators=(",", ":")), file=sys.stderr, flush=True)
-    return dict(manifest=manifest, rows=rows)
+    context = (full2b_moe.moe_physical_isolation(handle["model"])
+               if getattr(args, "moe_isolation", False) else nullcontext(None))
+    with context as moe_meta:
+        manifest = _manifest("llada21", args, indices, handle)
+        manifest["moe_isolation"] = moe_meta
+        _save_new(out / "run.json", manifest)
+        rows = []
+        for index in indices:
+            task = tasks[index]
+            ref = json.loads((root / f"{index:02d}-native32.json").read_bytes())
+            prompt, how = worker.canonical_prompt(handle["tok"], task, ref["prompt_ids"])
+            row = full2b_exec.eval_llada(
+                handle, task, prompt, require_dual=False, moe_meta=moe_meta
+            )
+            row["prompt_encoding"] = how
+            row["reference"] = str(root / f"{index:02d}-native32.json")
+            _save_new(out / f"{index:02d}.json", row)
+            rows.append(row)
+            print(json.dumps(dict(
+                kind="case", index=index, correct=row["correct"], N=row["N"],
+                F=row["F"], Q=row["Q"], mask_verified=row["attention_mask_verified"],
+                logits_checked=row["logits_equality"]["checked"],
+                moe_split_calls=row["moe_isolation"].get("split_calls"),
+                probe_ok=row["probe"]["ok"],
+            ), separators=(",", ":")), file=sys.stderr, flush=True)
+        return dict(manifest=manifest, rows=rows, moe_meta=moe_meta)
 
 
 def _run_gemma(args, out: Path, indices) -> dict:
@@ -273,6 +284,7 @@ def run(args) -> int:
             for r in result["rows"]
         ),
         claim="attention-mask verified; full-model logits bitwise equality is not claimed",
+        moe_isolation=result.get("moe_meta"),
         gate_witness=sum(r["probe"]["gate_witness"] for r in result["rows"]),
         dual_events=sum(r["probe"]["dual_events"] for r in result["rows"]),
         full_ab_events=sum(r["probe"]["full_ab_events"] for r in result["rows"]),
@@ -300,6 +312,7 @@ def main(argv=None) -> int:
         p.add_argument("--gpu-uuid", default=None)
         p.add_argument("--confirm-own-card", action="store_true")
         p.add_argument("--skip-idle-check", action="store_true")
+        p.add_argument("--moe-isolation", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "reference":
         from experiments.t2t.serving_slots.ordered_p import full2b_probe

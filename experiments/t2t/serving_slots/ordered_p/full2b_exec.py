@@ -293,7 +293,8 @@ def _assert_gemma_executor() -> None:
     common.assert_not_gated_w2(top_gate="eager", policy={"top_gate": "eager"})
 
 
-def eval_llada(handle: dict, task: dict, prompt, *, require_dual: bool) -> dict:
+def eval_llada(handle: dict, task: dict, prompt, *, require_dual: bool,
+               moe_meta: dict | None = None) -> dict:
     """Run one frozen LLaDA task through the direct Q64 dense_joint arm."""
     from experiments.t2t.serving_slots import llada_fixed_family_eval as llada_eval
 
@@ -349,6 +350,7 @@ def eval_llada(handle: dict, task: dict, prompt, *, require_dual: bool) -> dict:
             bitwise_equal=None,
             reason="attention-mask verification is separate from full-model logits equality",
         ),
+        moe_isolation=dict(moe_meta) if moe_meta else dict(enabled=False),
         probe=probe,
         trace=row["trace"],
     )

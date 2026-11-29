@@ -229,3 +229,20 @@ in the separate fixed-width test. The magnitude and effect on decoded tokens
 are not established by that boolean test. Do not use this endpoint as a
 verified full-model causal implementation or attribute the quality gap to
 one mechanism from this comparison.
+
+**Corrected Q64 (complete):** A second 90 on A2 used block-isolated MoE.
+The same-shape future-token perturbation now left head logits unchanged;
+changing the head affected the successor. The run logged 9,529 mixed calls
+and 181,469 block-split layer invocations (19 per mixed call). It scored
+**68/90, 6.470 TPF, 6.48% TE** against stock Flow W2 **74/90, 10.006,
+11.61%**. On the original 30 the scores were 24 vs 23; on the added 60,
+44 vs 51. Across all 90, six were correct only for direct Q64, twelve only
+for W2. Direct Q64 won on TPF on 7 tasks, lost on 81, and tied on 2.
+The corrected run spent 304,476 selected rows on the successor and carried
+22,381 of its writes to final output positions without a head rewrite. For
+stock W2 the corresponding counts are 64,032 and 23,559. This comparison
+does not isolate a threshold or prove that every remaining refresh was wasted.
+
+[Corrected paired results](direct64-isolated-pairs-verified.json) ·
+[Replay of decoder work](direct64-isolated-work-verified.json) ·
+[Full experiment and counterfactual](full2b_A2_RESULTS.md).

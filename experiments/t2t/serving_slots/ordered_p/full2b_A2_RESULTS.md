@@ -4,6 +4,39 @@ Status: completed on A2 (host `n1`, UUID
 `GPU-1d5b27ea-c99d-15a4-af2b-fd82c414a0c5`). No holder was taken and no other
 card was moved.
 
+## Corrected final (physical-block MoE isolation)
+
+Counterfactual receipt:
+`n164:.../full2b-llada-q64-counterfactual-a2-r4/counterfactual.json`
+(SHA-256 `f8655813050b172698b641757c3380c8a249d42378f3acbb2ff8ee32f72fd660`).
+Geometry is origin 32, adjacent A=32..63 and C=64..95, on the formal
+`full2b_exec.llada_request_class()._project(32..96, 64)` path with
+`full2b_moe.moe_physical_isolation` using
+`llada_open32_cuda._isolated_experts` (source SHA-256
+`2ee9ba35c598085c7435f10154635bb1a932986c7c32924c19a4a4c89e981593`, 76 split
+calls, 20/20 masks):
+
+| Counterfactual | max abs | changed elements | top-1 changes | verdict |
+|---|---:|---:|---:|---|
+| identical repeat, all 64 rows | 0 | 0 | 0 | bitwise exact |
+| change only C, A logits | 0 | 0 | 0 | A invariant |
+| change only C, C's own logits | 26.4296875 | 5,022,317 | 32 | C responds |
+| change only A, C logits | 14.375 | 4,994,583 | 1 | A→C positive |
+
+Corrected 90:
+`n164:.../full2b-llada-q64-a2-moe-r1/run/complete.json`
+(SHA-256 `7a7af2af437ec07116c1020510a42fe11aa647dbcf33167e46eafbf2de2c69e2`).
+
+| Cohort | Correct | Macro TPF | Pooled TE | N | F | Decoder Q |
+|---|---:|---:|---:|---:|---:|---:|
+| original30 | 24/30 | 6.196041 | 6.414091% | 13,080 | 3,248 | 203,926 |
+| new60 | 44/60 | 6.606583 | 6.511258% | 26,658 | 6,567 | 409,414 |
+| **full90** | **68/90** | **6.469736** | **6.478951%** | **39,738** | **9,815** | **613,340** |
+
+`attention_mask_verified=90/90`; `split_calls=181,469`; wrapper/source/driver
+fingerprints are in `run.json` and `complete.json`. The earlier 66/90 run is
+diagnostic only and is kept separately.
+
 ## Qualification
 
 - Archive: `n164:/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/qualification-r2/A2`
@@ -12,7 +45,7 @@ card was moved.
 - Probe: 27 `dense_joint` forwards, 26 dual/full A+B, 9 gate witnesses,
   all 20 layers mask-verified, case 0 correct.
 
-## Frozen90
+## Naive diagnostic (no MoE wrapper, not final)
 
 Archive: `n164:/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/full2b-llada-q64-a2-r2`
 
@@ -43,13 +76,15 @@ row 40 and `experiments/t2t/serving_slots/controls/llada-flow-active-w2/summary.
 
 | Arm | Correct | Macro TPF | Pooled TE | N | F | Decoder Q |
 |---|---:|---:|---:|---:|---:|---:|
-| A2 direct full A+B Q64 | 66/90 | 6.476490 | 6.333070% | 41,197 | 10,408 | 650,506 |
+| Naive A2, no wrapper (diagnostic) | 66/90 | 6.476490 | 6.333070% | 41,197 | 10,408 | 650,506 |
+| Corrected A2, MoE isolation (final) | 68/90 | 6.469736 | 6.478951% | 39,738 | 9,815 | 613,340 |
 | Stock FlowBlock W2 | **74/90** | **10.006237** | **11.606465%** | 41,553 | 5,594 | 358,016 |
-| A2 minus stock | **-8** | **-3.529747** | **-5.273395 pp** | -356 | +4,814 | +292,490 |
+| Corrected A2 minus stock | **-6** | **-3.536501** | **-5.127513 pp** | -1,815 | +4,221 | +255,324 |
 
-The direct 2B arm is not competitive with stock W2 on this frozen90 panel under
-either quality or TPF/TE.  This is the measured result, not a mask-only
-inference.
+The corrected direct 2B arm is not competitive with stock W2 on this frozen90
+panel under either quality or TPF/TE.  This is the measured result, not a
+mask-only inference.  The corrected run adds +2 correct over the naive
+diagnostic but changes TPF by −0.006754 and TE by +0.001459.
 
 ### Paired outcomes, including native
 
