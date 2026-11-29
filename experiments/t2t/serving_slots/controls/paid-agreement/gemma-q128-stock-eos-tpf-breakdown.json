@@ -1,0 +1,65 @@
+{
+  "q": 128,
+  "n": 90,
+  "audit_sha256": "a6d38584d04aff1a780ba04d48e19dffa3c7500201ea254d6e5cca4df3cbd073",
+  "groups": {
+    "frozen90": {
+      "d_tpf_from_N": 0.4959329661234508,
+      "d_tpf_from_F": 2.1075112146395316,
+      "F_less": 58,
+      "F_equal": 14,
+      "F_more": 18
+    },
+    "original30": {
+      "d_tpf_from_N": 0.5399454704303048,
+      "d_tpf_from_F": 1.9911499376795845,
+      "F_less": 20,
+      "F_equal": 4,
+      "F_more": 6
+    },
+    "new60": {
+      "d_tpf_from_N": 0.4739267139700238,
+      "d_tpf_from_F": 2.165691853119505,
+      "F_less": 38,
+      "F_equal": 10,
+      "F_more": 12
+    },
+    "screen6": {
+      "d_tpf_from_N": -0.5747939161732265,
+      "d_tpf_from_F": 2.751031870428422,
+      "F_less": 4,
+      "F_equal": 2,
+      "F_more": 0
+    },
+    "outside84": {
+      "d_tpf_from_N": 0.5724134577160707,
+      "d_tpf_from_F": 2.0615454535117537,
+      "F_less": 54,
+      "F_equal": 12,
+      "F_more": 18
+    }
+  },
+  "paired_intervals": {
+    "seed": 1128,
+    "draws": 4000,
+    "delta": "apply_minus_stock",
+    "ci95": {
+      "accuracy_pp": [
+        -5.555555555555555,
+        7.777777777777778
+      ],
+      "macro_tpf": [
+        1.8438614177399826,
+        3.385723426065326
+      ],
+      "mean_F": [
+        -8.322222222222223,
+        -1.6111111111111112
+      ],
+      "pooled_te_pp": [
+        1.8408558890754128,
+        4.160970158295732
+      ]
+    }
+  }
+}

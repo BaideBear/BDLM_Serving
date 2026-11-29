@@ -1,0 +1,14 @@
+{
+  "q": 64,
+  "n": 6,
+  "audit_sha256": "3882c86708aff05f4ea769ccb4edeee4a1c69ffaaf864b25eefa7b71e7eb8057",
+  "groups": {
+    "screen6": {
+      "d_tpf_from_N": 0.5064605329311211,
+      "d_tpf_from_F": 0.3733519476166533,
+      "F_less": 4,
+      "F_equal": 1,
+      "F_more": 1
+    }
+  }
+}

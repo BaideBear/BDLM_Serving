@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+2026-11-29 11:25 北京时间：[Gemma stock EOS 固定预算、逐题 TPF 拆分](../experiments/t2t/serving_slots/controls/paid-agreement/README.md#does-the-tpf-gain-reflect-fewer-forwards)。Q128 的 90 题 TPF 增量 +2.603，其中输出长度项 +0.496、forward 项 +2.108；质量差值的描述性配对区间跨 0。Q64 同算法六题 5→5，12.406→13.286，21.08%→22.52%，总 F 102→103，不当成全量结果。余84两片分别登记；不要以占卡、已分配或单个进程代表实题完成。
+
 2026-11-29 11:12 北京时间：[LLaDA Q8 接收阈值中点的完整配对](../experiments/t2t/serving_slots/controls/frontier-window/llada-q8-midpoint90.json)。A1 原六题及 A1/A3 各42个不同题；同卡 `.9→.85`：71→73，TPF 2.499→2.659，TE 30.81%→34.26%；余84为65→67。与历史 capped IBS（72、2.364、29.36%）比，总分多1，原30为23对25、新60为50对47。不要与另一组 `.9→.8` 的不同硬件结果直接做单因素比较。
 
 2026-11-29 11:09 北京时间：[Gemma 硬 Q128、stock IBS 结束协议，90题同卡三臂验收](../experiments/t2t/serving_slots/controls/paid-agreement/README.md#q128-with-stock-ibs-closing-frozen-90)。仅启用连续两次实测同意接收：正确数 78→79、TPF 15.349→17.952、TE 13.24%→16.27%；F 2495→2074，decoder Q 248692→210026；余84为72→73。观察但不应用的第三臂逐题与基线相同。质量有5救4丢，不宣称普遍改善；与历史 Live 88/90 仍有差距。原生结束协议与旧 paid-EOS 结果独立保存。

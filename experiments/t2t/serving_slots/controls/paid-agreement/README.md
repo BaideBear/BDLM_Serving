@@ -15,6 +15,18 @@ Both stock runs used 2,495 generation forwards; applying the extra admissions us
 
 ![Q128 stock EOS, paired quality, TPF and decoder token efficiency](gemma-q128-stock-eos90.png)
 
+### Does the TPF gain reflect fewer forwards?
+
+| Fixed Q and cohort | Correct, stock → apply | Macro TPF | Decoder TE | Contribution to ΔTPF: output length / forwards | Requests with fewer / same / more forwards |
+|---|---:|---:|---:|---:|---:|
+| Q128, frozen 90 | 78 → 79 | 15.349 → 17.952 | 13.24% → 16.27% | +0.496 / +2.108 | 58 / 14 / 18 |
+| Q128, independent 84 | 72 → 73 | 15.355 → 17.989 | 13.26% → 16.28% | +0.572 / +2.062 | 54 / 12 / 18 |
+| Q64, six-case pilot only | 5 → 5 | 12.406 → 13.286 | 21.08% → 22.52% | +0.506 / +0.373 | 4 / 1 / 1 |
+
+For each paired request, split `N'/F' - N/F` symmetrically between the changes in delivered length and reciprocal forwards, then average the two terms separately. These are accounting identities, not causal effects. At Q64, the six requests used 102 → 103 forwards in total even though four requests used fewer; the macro ratio and the total count answer different questions. Do not infer a budget trend from a pilot and a full cohort. At Q128, stratified paired bootstrap descriptive 95% intervals are +1.84 to +3.39 TPF, +1.84 to +4.16 percentage points TE, and −5.56 to +7.78 points accuracy. The evidence is stronger for efficiency than accuracy.
+
+[Q128 breakdown](gemma-q128-stock-eos-tpf-breakdown.json) · [Q64 pilot receipts](gemma-q64-stock-eos-six.json) · [Q64 pilot breakdown](gemma-q64-stock-eos-six-tpf-breakdown.json) · [Receipt-based analysis script](../../../../../tools/stock_eos_tpf_breakdown.py).
+
 [本轮阶段版本：四档正式结果、LLaDA Q16 限额的 90 题确认、两模型的六题消融](admission-checkpoint.md) (`paid-agreement-admission-20261128`).
 
 [四档阶段归档：90 题同卡主表、带数值的图、六题消融与未测档说明](four-slot-checkpoint.md) (`paid-agreement-four-slot-20261128`).
