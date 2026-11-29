@@ -231,3 +231,7 @@ Fill head reduces total generation F from 2,972 to 1,679 vs its paired parent, w
 ![Q256 quality, macro TPF and pooled decoder TE](gemma-q256-fill90.png)
 
 [Per-case counters and hashes](gemma-q256-fill90.json) · [Verifier](../../../../../../tools/gemma_fill_confirmation.py) · [Plotter (`--fill-head`)](../../../../../../tools/plot_frontier_confirmation.py). The verifier checks physical forward counts/widths, distinguishes prompt from generation encoder, and includes only the registered three 28-case shards and the original six.
+
+### Q256 follow-up: combine the final writeback and the required verification
+
+All 90 paired requests returned exactly the same delivered token IDs and verification-logit hashes; all 167 full-head verifications were retained. Generation F fell from 1,679 to 1,512 and decoder Q from 369,055 to 365,727. The result was **84/90 · 22.283 TPF · 8.39% TE** versus **84/90 · 19.645 · 8.32%** before fusion. Native Q256 remains stronger (**85/90 · 25.510 · 9.31%**). The verification implementation was constant; the visibility *audit* used its original certificate for 77 cases and a layer-aware certificate for the 13 cases completed on A3. This is not evidence that every case passed both checks. [Full comparison, plot and evidence](q256-verify/README.md).
