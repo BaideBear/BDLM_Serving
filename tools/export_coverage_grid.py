@@ -87,13 +87,52 @@ def export_dose(root):
                 order=order, winner=order[0], cohorts=selected)
 
 
+def export_llada(root, q):
+    source = root / ("compact-verified.json" if q == 16 else "summary.json")
+    s = load(source)
+    if q == 16:
+        if len(s["rows"]) != 90 or {r["index"] for r in s["rows"]} != set(range(90)):
+            raise ValueError("incomplete frontier grid")
+        cohorts = {k: s["cohorts"][v] for k, v in (
+            ("all90", "frozen90"), ("original30", "original30"), ("new60", "additional60"))}
+        for c in cohorts.values():
+            for r in c.values():
+                if r["peak_Q"] > q or r["failures"]:
+                    raise ValueError("physical overflow or execution failure")
+        winner = s["winner"]
+    else:
+        if not s["complete"] or (s["accepted_arms"], s["paired_tasks"]) != (270, 90):
+            raise ValueError("incomplete opening grid")
+        cohorts = {}
+        for group, n in (("all90", 90), ("original30", 30), ("new60", 60)):
+            cohorts[group] = {}
+            for arm, data in s["arms"].items():
+                r = data if group == "all90" else data[group]
+                if r["count"] != n or 32 * r["one"] + 64 * r["two"] != r["Q"]:
+                    raise ValueError("bad compact W2 row bill")
+                cohort = dict(n=n, correct=r["correct"], macro_TPF=r["macro_TPF"],
+                              pooled_TE=r["TE"], N=r["N"], F=r["F"], Q=r["Q"])
+                for k in ("gains", "losses"):
+                    cohort[k] = [i for i in s["pairs_vs_080"][arm][k] if
+                                 group == "all90" or ((i < 30) == (group == "original30"))]
+                cohorts[group][arm] = cohort
+        winner = s["ranking"][0]
+    return dict(source=root.name, verified_sha256=sha(source), q=q, winner=winner,
+                selection_is_in_sample=True, cohorts=cohorts)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("kind", choices=["gemma512", "close", "dose"])
+    p.add_argument("kind", choices=["gemma512", "close", "dose", "llada16", "llada64"])
     p.add_argument("directory", type=Path)
     p.add_argument("--manifest", type=Path)
     a = p.parse_args()
     if a.kind == "gemma512" and not a.manifest:
         p.error("--manifest is required for the Q512 comparison")
-    print(json.dumps(export512(a.directory, load(a.manifest)) if a.kind == "gemma512"
-                     else (export_close if a.kind == "close" else export_dose)(a.directory), indent=2))
+    if a.kind.startswith("llada"):
+        result = export_llada(a.directory, int(a.kind[5:]))
+    elif a.kind == "gemma512":
+        result = export512(a.directory, load(a.manifest))
+    else:
+        result = (export_close if a.kind == "close" else export_dose)(a.directory)
+    print(json.dumps(result, indent=2))
