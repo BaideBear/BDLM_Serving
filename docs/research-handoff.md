@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**11 月 30 日 05:00（北京时间）：固定预算正式评测和开块归因。** 保留 LLaDA `.85/.50` 的 Q32 S/L（A1）与 Q64 双整块（A0）；后者只有一个公共 2B 行为，不造两个对照点。不要恢复旧 frontier、阈值搜索或混合预算。Gemma 的[统一 Q256 开/不开](../experiments/t2t/serving_slots/ordered_p/gemma_q256_open.md)和[统一 Q512 与 W2](../experiments/t2t/serving_slots/ordered_p/gemma_q512_s.md)已封存；[主表/图](../experiments/t2t/serving_slots/ordered_p/paired_results/README.md)与[小档 IBS 归因](../experiments/t2t/serving_slots/ordered_p/gemma_ibs_gap.md)分别报告。LLaDA 的[同状态首次 OPEN 诊断](../experiments/t2t/serving_slots/ordered_p/llada_open_visibility.md)已用 90 题 × 3 档核实：头块写回的可见性会改变后块写入，但不等同于最终分数上升。端到端单变量 C 在同一个尾部信号后按常规 Q 先付清头块脏 KV，再独立用 32Q 开后块并采样。Q8 分 H0/H4（复用同卡原 L）；Q4 分 A2/A3（重跑同卡原 L）。S 的 p 不再搜索。H0/H4 结束由 holder 接回；A800 仅用 0–3，退出不占卡。资格样本和未封存分片不入主表。
+
 **11 月 30 日：[LLaDA Q32 强 W1 / OPEN32 正式配对](../experiments/t2t/serving_slots/ordered_p/llada_bridge32.md)。** A3 冻结 90 已封存，S 逐题复现 stock `.45/.50/post16`；L 正确 72/90 对 S 的 79/90，decoder Q 多 15.0%，不晋升。D 只重标等价的 stock 边界调用；L 未早开的边界仍是 `ordinary`，不算 D。
 
 **11 月 30 日：[LLaDA Q64 双整块诊断](../experiments/t2t/serving_slots/ordered_p/full2b_A2_RESULTS.md)。** 原始双块执行在冻结 90 题上是 66/90、TPF 6.476、TE 6.33%；同面板的 Flow W2 是 74/90、10.006、11.61%。双块执行的注意力掩码通过验证，但固定 64 行、只动后块输入时前块 logits 未逐位保持一致；这不是已通过请求级隔离验证的定版结果。旧 Q4 frontier 确认任务留在 n164 的两个 A1/A3 结果等待进程也已定点停止，不恢复旧队列，保留已有记录。

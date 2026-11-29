@@ -6,11 +6,17 @@
 Only completed frozen-90 observations enter the chart. The direct 2B route
 is a separate experiment, not the fourth-share curve continued past B.
 
+**Current controls.** [Gemma's fixed Q256 OPEN comparison](gemma_q256_open.md)
+and [Q512 against W2](gemma_q512_s.md) use the frozen request sampler.
+For smaller Q, see the [same-panel S / capped-IBS audit](gemma_ibs_gap.md).
+For LLaDA see the [first-tail-OPEN visibility experiment](llada_open_visibility.md)
+and its separately metered end-to-end writeback-before-OPEN treatment.
+
 **OPEN32 progress, 2026-11-30.** The previous frontier searches are off.
-Do not restart them. The H0/H4 queue runs LLaDA Q8, Q4, then Q16 on the same
+Do not restart them. The H0/H4 queue completed LLaDA Q8, Q4, then Q16 on the same
 90 tasks. No-open vs early-open accuracy at Q4 is 73 vs 38: 24 vs 12 on
-the original 30 and 49 vs 26 on the added 60. Q8 is 76 vs 42. The strong
-Q32 W1 control uses a different threshold; it is not the Q32 extension of
+the original 30 and 49 vs 26 on the added 60. Q8 is 76 vs 42; Q16 is 77
+vs 50. The strong Q32 W1 control uses a different threshold; it is not the Q32 extension of
 these small-budget runs. A1 is testing that extension separately.
 
 On Gemma Q32 both arms scored 83/90 (one answer rescued, one lost); OPEN

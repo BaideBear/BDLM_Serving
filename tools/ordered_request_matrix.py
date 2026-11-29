@@ -135,6 +135,29 @@ def collect(folder):
                          "v5 Q32 OPEN bill mismatch")
                 stats("llada21",32,method,co,dict(r,cases=n,decoder_Q=r["Q"]),p.name)
         validate(d["cohorts"]["all90"]["exposed"]>0, "v5 Q32 treatment never exercised")
+    p=folder/"llada21-v5-2b.json"
+    if p.is_file():
+        d=json.loads(p.read_bytes())
+        validate(d.get("status")=="complete" and d.get("verified_count")==90 and
+                 d.get("protocol")=="llada21-v5-fixed-2b-p1of8-v1" and d.get("frozen_samples")==PANEL
+                 and (d["q"],d["p"],d["m2t"],d["t2t"])==(64,[1,8],.85,.50)
+                 and all(re.fullmatch("[0-9a-f]{64}",d[k]) for k in
+                         ("run_log_sha256","source","qualification_sha256")),
+                 "Unsealed unified LLaDA Q64")
+        g=d["physical_gate"]
+        validate(g["status"]=="pass" and (g["physical_F"],g["physical_Q"],g["projection_layers"],
+                 g["expert_extra_calls"])==(1,64,20,19) and all(g[k] is True for k in
+                 ("repeat_exact","future_head_bitwise_equal","future_changes_own_block",
+                  "legal_head_changes_successor","dirty_kv_exact","legal_cached_kv_effect")),
+                 "Missing Q64 causal/shape qualification")
+        for co in COHORTS:
+            r=d["cohorts"][co]
+            validate(r["OPEN_Q"]==r["OPEN_F"]==r["optional_prefix_Q"]==0 and
+                     r["prefill_F"]==COHORTS[co] and 0<r["full64_F"]<=r["joint_F"]<=r["F"]
+                     and r["Q"]>=64*r["full64_F"] and r["Q"]<=64*r["F"]
+                     and r["promoted"]>0 and r["discarded_tail_Q"]<=r["tail_Q"]<=r["Q"],
+                     "Invalid unified Q64 bill")
+            stats("llada21",64,"S p=1/8",co,dict(r,decoder_Q=r["Q"]),p.name)
     p=folder/"llada21-bridge-b.json"
     if p.is_file():
         d=json.loads(p.read_bytes())

@@ -75,6 +75,12 @@ class FixedMatrixTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Unsealed v5 Q32"):
             matrix.collect(self.folder)
 
+    def test_unfinished_q64_is_not_the_unified_endpoint(self):
+        (self.folder/"llada21-v5-2b.json").write_text(json.dumps(
+            dict(status="running",verified_count=89)))
+        with self.assertRaisesRegex(ValueError,"Unsealed unified LLaDA Q64"):
+            matrix.collect(self.folder)
+
     def test_gemma_s_at_b_requires_new_receipt_and_cannot_fill_in_its_l(self):
         name="gemma-v5-b256.json"
         src=matrix.ROOT/"paired_results"/name
