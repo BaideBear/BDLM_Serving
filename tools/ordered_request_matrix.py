@@ -600,6 +600,19 @@ def write(table,folder):
                         f"The Q64 policy had higher / equal / lower TPF on "
                         f"{r['TPF_wins']} / {r['TPF_ties']} / {r['TPF_losses']} items. "
                         f"[Paired results and original 30 / new 60 splits]({pairs.name})."])
+    eq=folder/"gemma-boundary32-equivalence.json"
+    if eq.is_file():
+        d=json.loads(eq.read_bytes())
+        validate(d["valid"] and d["protocol"]=="gemma-q32-p1of4-boundary-only-v1" and
+                 d["archive"]["reused_S_cases"]==90 and d["archive"]["new_D90_cases"]==0
+                 and d["added_F"]==d["added_decoder_Q"]==0, "Invalid Q32 equivalence receipt")
+        s=table["gemma",32,"S p=1/4","all90"]
+        doc.extend(["",f"Gemma Q32 boundary-only D replaces the first 32-row ordinary call on the "
+                    f"new head. It reuses S: **{s['correct']}/90, TPF {s['macro_TPF']:.3f}, "
+                    f"TE {100*s['pooled_decoder_TE']:.2f}%**. All {len(d['gate_cases'])} GPU gate "
+                    f"pairs agreed. The original 90 have {d['archive']['boundary_calls']} such "
+                    "calls already charged. There is no second independently measured D90 point. "
+                    "[Proof and run details](../gemma_boundary32.md)."])
     if (folder/"gemma-v5-b256-l.json").is_file():
         doc.extend(["","[Q256 fixed-parent OPEN: paired scores, actual work, and provenance]"
                     "(../gemma_q256_open.md)."])
