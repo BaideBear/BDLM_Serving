@@ -24,6 +24,7 @@ gemma,256,Native,all90,90,85,25.51000587920045,0.09306136018237082,experiments/t
 gemma,256,Flow W1/W2,all90,90,85,25.51000587920045,0.09306136018237082,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
 gemma,256,S at B,all90,90,84,25.828547033010942,0.0924905761355175,gemma-bridge-b.json
 gemma,256,L at B,all90,90,84,23.58159104782913,0.09082758941877794,gemma-bridge-b.json
+gemma,512,S p=1/4,all90,90,84,25.343824243267303,0.04983618951612903,gemma-q512-s-A2.json
 gemma,512,Direct 2B,all90,90,84,21.77558785585318,0.056312318374023354,gemma_full2b_report/cohorts.csv
 gemma,512,IBS nominal,all90,90,79,23.655898667497123,0.11095792677252471,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 gemma,512,Flow W1/W2,all90,90,84,25.39007299524574,0.045088334517045456,experiments/t2t/serving_slots/controls/llada-flow-active-w2/gemma-decoder-bills.json
@@ -52,6 +53,7 @@ gemma,256,Native,original30,30,28,24.283680695475073,0.08871991009280743,experim
 gemma,256,Flow W1/W2,original30,30,28,24.283680695475073,0.08871991009280743,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
 gemma,256,S at B,original30,30,29,26.77034571264284,0.09739912974683544,gemma-bridge-b.json
 gemma,256,L at B,original30,30,28,24.360554748841192,0.0850732104121475,gemma-bridge-b.json
+gemma,512,S p=1/4,original30,30,28,24.41702442453441,0.04774767287234043,gemma-q512-s-A2.json
 gemma,512,Direct 2B,original30,30,29,21.508877477374742,0.051470257351286755,gemma_full2b_report/cohorts.csv
 gemma,512,IBS nominal,original30,30,27,23.04530992747327,0.09742632915288144,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 gemma,512,Flow W1/W2,original30,30,29,23.892728228568217,0.043259368161925604,experiments/t2t/serving_slots/controls/llada-flow-active-w2/gemma-decoder-bills.json
@@ -80,6 +82,7 @@ gemma,256,Native,new60,60,57,26.123168471063142,0.0951756709039548,experiments/t
 gemma,256,Flow W1/W2,new60,60,57,26.123168471063142,0.0951756709039548,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
 gemma,256,S at B,new60,60,55,25.35764769319499,0.09044534546413502,gemma-bridge-b.json
 gemma,256,L at B,new60,60,56,23.1921091973231,0.09383867763904653,gemma-bridge-b.json
+gemma,512,S p=1/4,new60,60,56,25.807224152633747,0.05087798496462264,gemma-q512-s-A2.json
 gemma,512,Direct 2B,new60,60,55,21.908943045092393,0.05889700563961449,gemma_full2b_report/cohorts.csv
 gemma,512,IBS nominal,new60,60,52,23.96119303750905,0.11851569340517079,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 gemma,512,Flow W1/W2,new60,60,55,26.138745378584495,0.04596723843322818,experiments/t2t/serving_slots/controls/llada-flow-active-w2/gemma-decoder-bills.json

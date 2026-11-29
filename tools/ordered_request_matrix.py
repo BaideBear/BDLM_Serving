@@ -3,6 +3,7 @@ import argparse
 import csv
 import json
 import re
+from hashlib import sha256
 from math import isclose, isfinite
 from pathlib import Path
 from statistics import mean
@@ -146,6 +147,34 @@ def collect(folder):
                 c = d["cohorts"][co]
                 r = c[arm]
                 stats("llada21",32,arm+" at B",co,dict(r,cases=c["n"],decoder_Q=r["Q"]),p.name)
+    p=folder/"gemma-q512-s-A2.json"
+    if p.is_file():
+        d=json.loads(p.read_bytes())
+        validate(d.get("schema")=="gemma-q512-fixed-s-compact-v1" and d.get("status")=="sealed"
+                 and d.get("exit")==[0,0] and d.get("sample_sha256")==PANEL and
+                 d.get("archive_seal_sha256")=="18ba68be92ca6d3242d268621b893d61e0a63fea110d97025adb2e2c883f31c9",
+                 "Unsealed fixed Gemma Q512")
+        rows=d["rows"]
+        validate([x["index"] for x in rows]==list(range(90)) and sha256(b"".join(
+                 bytes.fromhex(x["receipt_sha256"]) for x in rows)).hexdigest()==d["ordered_receipts_sha256"]
+                 and d["ordered_receipts_sha256"]=="e3673dc502469bf2aea173595b584ddbcc7c93c23abff03255bfcd92df209f31",
+                 "Incomplete fixed Gemma Q512 panel")
+        for co,part in (("all90",rows),("original30",rows[:30]),("new60",rows[30:])):
+            data=[x["S_Q512"] for x in part]
+            m=d["cohorts"][co]["metrics"]
+            r=m["S_Q512"]
+            validate(all(x["F"]==x["decoder_F"]+x["encoder_F"] and x["decoder_Q"]<=512*x["decoder_F"]
+                         and x["decoder_Q"]>=256*x["decoder_F"] and x["decoder_Q"]%256==0
+                         and x["encoder_Q"]==256*x["encoder_F"] for x in data) and
+                     all(r[k]==sum(x[k] for x in data) for k in ("F","decoder_Q","correct","N"))
+                     and isclose(r["macro_TPF"],mean(x["N"]/x["F"] for x in data)), "Q512 charge mismatch")
+            for key,method,q_offer in (("packed_Flow_W2_Q512","Flow W1/W2",512),
+                                       ("native_Q256","Native",256)):
+                ref=table["gemma",q_offer,method,co]
+                validate(ref["correct"]==m[key]["correct"] and isclose(ref["macro_TPF"],m[key]["macro_TPF"])
+                         and isclose(ref["pooled_decoder_TE"],m[key]["pooled_decoder_TE"]),
+                         "Q512 comparison source drift")
+            stats("gemma",512,"S p=1/4",co,dict(r,pooled_TE=r["pooled_decoder_TE"]),p.name)
     p=folder/"gemma-bridge-b.json"
     if p.is_file():
         d=json.loads(p.read_bytes())
@@ -373,7 +402,10 @@ def write(table,folder):
                 "The separate at-B controls are not evidence that small-budget thresholds extrapolate. "
                 "The Gemma `S p=1/4` point at Q256 instead uses the small-tier verified-EOS "
                 "sampler with a full head and counts its terminal verification. No additional "
-                "shares were searched there. "
+                "shares were searched there. At Q512 the `S p=1/4` series uses two whole "
+                "block-causal canvases on ordinary calls and verification whenever both fit, "
+                "without an OPEN grant. This common top-budget rule is measured once, "
+                "not counted as two independent S/L or four prefix-share ablations. "
                 "Full-block controls are shown only at their own budgets. Direct 2B is the separately "
                 "qualified two-block experiment, not an extrapolation of the small-budget rule. "
                 "Gemma Q64 'L sparse steps only' lends spare rows on ordinary sparse steps but "

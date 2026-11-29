@@ -90,6 +90,19 @@ class FixedMatrixTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"physical bill"):
             matrix.collect(self.folder)
 
+    def test_gemma_q512_published_pair_cannot_substitute_another_parent(self):
+        name="gemma-q512-s-A2.json"
+        d=json.loads((matrix.ROOT/"paired_results"/name).read_bytes())
+        path=self.folder/name
+        path.write_text(json.dumps(d))
+        table=matrix.collect(self.folder)
+        self.assertAlmostEqual(table["gemma",512,"S p=1/4","all90"]["macro_TPF"],25.343824243267303)
+        self.assertNotIn(("gemma",512,"L (tail OPEN)","all90"),table)
+        d["cohorts"]["original30"]["metrics"]["packed_Flow_W2_Q512"]["correct"]-=1
+        path.write_text(json.dumps(d))
+        with self.assertRaisesRegex(ValueError,"comparison source drift"):
+            matrix.collect(self.folder)
+
     def test_v5_b32_only_extends_frozen_share_not_other_shares(self):
         # Synthetic figures only exercise table admission, never the frozen result directory.
         p=self.folder/"llada21-v5-b32.json"
