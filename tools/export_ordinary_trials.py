@@ -381,11 +381,166 @@ def gemma_carry(root):
                 scope="qualification panel only; reference controls from same board per case",tiers=out)
 
 
+def feedback90(root, *, model):
+    """Reduce only a sealed 90-case extension. Retain original, added and nonpilot groups."""
+    from agreement_fixed90_comparison import decompose, paired_intervals
+    gemma = model == "gemma"
+    p = root/("summary.json" if gemma else "compact-verified.json")
+    s = load(p)
+    reg = root/("extension.json" if gemma else "plan.json")
+    require(sha(reg) == s["registration" if gemma else "plan"], "extension digest mismatch")
+    tiers = {}
+    for q in ((64,128) if gemma else (16,)):
+        if gemma:
+            rows = [v for v in s["receipts"].values() if v["q"] == q]
+            sealed = s["tiers"][str(q)]
+            arms, qkey, tekey = ("carry","quarter"), "D_Q", "pooled_decoder_TE"
+            pilot = [r["index"] for r in rows if r["source_stage"] == "six"]
+        else:
+            rows = s["rows"]
+            sealed = s["cohorts"]
+            arms, qkey, tekey = ("feedback","zero"), "Q", "pooled_TE"
+            pilot = load(reg)["six"]
+        rows = sorted(rows, key=lambda r:r["index"])
+        require([r["index"] for r in rows] == list(range(90)) and len(set(pilot)) == 6, "wrong cohort")
+        stats, samples = {}, []
+        for r in rows:
+            i = r["index"]
+            if gemma:
+                f = Path(r["carry_packet"])
+                require(sha(f) == f.stem.split("-")[1], "corrupt carry receipt")
+                raw = json.loads(gzip.decompress(f.read_bytes()))
+                require(raw["index"] == i and raw["q"] == q and raw["uuid"] == r["uuid"], "case drift")
+                samples.append({"dataset":r["task"]["dataset"],"index":i})
+                stats[i] = _replay_carry(raw)
+                for e in raw["trace"]["steps"]:
+                    for part in e["parts"]:
+                        for field in ("edited","revoked"):
+                            stats[i][field] += len(set(part["prefix"]).intersection(part[field]))
+            else:
+                packet_root = root if r["stage"] != "six" else root.parent/"llada-q16-ordinary-feedback-h0h4-six-v1"
+                f, = packet_root.glob(f"H*/q16-{i:02d}.json")
+                require(sha(f) == r["raw_sha"], "corrupt feedback receipt")
+                raw = load(f)["arms"]["feedback"]["actual"]
+                samples.append({"dataset":raw["dataset"],"index":i})
+                require(0 < raw["max_decoder_Q"] <= q and raw["F"] == len(raw["trace"]) and
+                        raw["Q"] == sum(len(e["absolute_positions"]) for e in raw["trace"]), "feedback bill drift")
+                stats[i] = Counter(optional_prefix_Q=raw["row_visits"]["prefix"],
+                                   edited=raw["row_visits"]["prefix_edits"],
+                                   revoked=sum(len(set(e["prefix"]) & set(e["revoked"])) for e in raw["trace"]))
+                require(stats[i]["optional_prefix_Q"] == r["mechanism"]["stats"]["feedback"]["refresh_Q"] and
+                        stats[i]["edited"] == r["mechanism"]["stats"]["feedback"]["refresh_t2t"],
+                        "LLaDA edit attribution drift")
+        groups = {}
+        for label, ids in dict(GROUPS,six=pilot,rest84=sorted(set(range(90))-set(pilot))).items():
+            sub = [rows[i] for i in sorted(ids)]
+            costs = {a:metrics(sub,a,qkey) for a in arms}
+            if label in sealed:
+                for a,v in costs.items():
+                    sealed_counts(v,sealed[label][a],tekey)
+                    require(v["decoder_Q"] == sealed[label][a][qkey], "aggregate Q drift")
+            changes = compare(sub,*arms)
+            if label in sealed:
+                z = sealed[label]
+                paired = (z["vs_quarter"]["gain"],z["vs_quarter"]["loss"]) if gemma else (z["gains"],z["losses"])
+                require((changes["gained"],changes["lost"]) == paired, "correctness pairing drift")
+            counts = Counter()
+            for i in ids:
+                counts.update(stats[i])
+            d = [decompose(r[arms[1]],r[arms[0]]) for r in sub]
+            length, forwards = [sum(values)/len(d) for values in zip(*d)]
+            require(abs(length+forwards-costs[arms[0]]["macro_TPF"]+costs[arms[1]]["macro_TPF"]) < 1e-10,
+                    "paired TPF decomposition drift")
+            groups[label] = dict(arms=costs,paired=changes,mechanism=counts,
+                                 tpf_delta_from_N=length,tpf_delta_from_F=forwards)
+        mapping = {r["index"]:{k:dict(r[a],Q=r[a][qkey]) for k,a in zip(("apply","stock"),arms)}
+                   for r in rows}
+        groups["all90"]["paired_intervals"] = paired_intervals(mapping,samples)
+        tiers[str(q)] = groups
+    return dict(source=root.name,source_sha256=sha(p),registration=sha(reg),tiers=tiers)
+
+
+def first_feedback_fork(carry, fixed):
+    """Compare observed decisions only while both runs still have the same history."""
+    for k in ("q", "index", "input_sha256", "identity", "uuid", "lane"):
+        require(carry[k] == fixed[k], f"unmatched {k}")
+    a, b = [r["trace"]["steps"] for r in (carry, fixed)]
+    accepted = set()
+    for j, (x, y) in enumerate(zip(a, b)):
+        p, = x["parts"]
+        z, = y["parts"]
+        require(x["tick"] == y["tick"] == j, "unmatched tick")
+        for k in ("ordinal", "head_mask_before", "head_initialized_before", "dirty_before_absolute"):
+            require(x[k] == y[k], f"pre-decision mismatch {k}")
+        sx, sy = [set(t["sampled"]) for t in (p, z)]
+        if (x["positions"], sx, p["prefix"]) != (y["positions"], sy, z["prefix"]):
+            pol = carry["policy"][str(j)]
+            src = pol["source"]
+            def counts(part, sampled):
+                pref = set(part["prefix"])
+                require(pref <= accepted and set(part["admitted"]) <= sampled-accepted,
+                        "sample state mismatch")
+                return dict(prefix=len(pref), sampled_mask=len(sampled-accepted),
+                            admitted=len(part["admitted"]), prefix_edits=len(pref & set(part["edited"])),
+                            prefix_revokes=len(pref & set(part["revoked"])))
+            return dict(tick=j, ordinal=x["ordinal"], masks=x["head_mask_before"], room=pol["room"],
+                        confidence=src["mean"] if src else None,
+                        signal_age=j-src["tick"] if src else None,
+                        carry=counts(p,sx), quarter=counts(z,sy))
+        # Confidence and requested quota may already differ; model inputs, actual
+        # samples, and token decisions must not differ before the physical fork.
+        require(x == y and carry["consumes"].get(str(j)) == fixed["consumes"].get(str(j)),
+                f"earlier nonselection divergence: case {carry['index']} tick {j}")
+        accepted.difference_update(p["revoked"])
+        accepted.update(p["admitted"])
+        if x["encoded"]:
+            accepted.clear()
+    require(len(a) == len(b) and carry["out"] == fixed["out"], "unexplained no-fork mismatch")
+    return None
+
+
+def feedback_forks(root):
+    s = load(root/"summary.json")
+    require(sha(root/"extension.json") == s["registration"], "extension digest mismatch")
+    tiers = {}
+    for q in (64, 128):
+        groups = {k: Counter() for k in ("gained","lost","unchanged")}
+        changed = []
+        for i in range(90):
+            v = s["receipts"][f"{i}/{q}"]
+            raw = []
+            for k in ("carry","quarter"):
+                f = Path(v[k+"_packet"])
+                require(sha(f) == f.stem.split("-")[1], "unverified case")
+                r = json.loads(gzip.decompress(f.read_bytes()))
+                require((r["index"],r["q"],r["out"]["correct"],r["out"]["F"]) ==
+                        (i,q,v[k]["correct"],v[k]["F"]), "incorrect receipt mapping")
+                raw.append(r)
+            fork = first_feedback_fork(*raw)
+            delta = int(v["carry"]["correct"])-int(v["quarter"]["correct"])
+            g = groups[{1:"gained",0:"unchanged",-1:"lost"}[delta]]
+            g["cases"] += 1
+            if fork:
+                d = fork["carry"]["prefix"]-fork["quarter"]["prefix"]
+                g["more_prefix" if d>0 else "less_prefix" if d<0 else "equal_prefix"] += 1
+                g["missing_signal"] += fork["confidence"] is None
+                g["fewer_sampled_masks"] += fork["carry"]["sampled_mask"] < fork["quarter"]["sampled_mask"]
+            else:
+                g["no_fork"] += 1
+            if delta:
+                require(fork is not None, "outcome changed without physical change")
+                changed.append(dict(index=i,correct_delta=delta,delta_F=v["carry"]["F"]-v["quarter"]["F"],
+                                    delta_N=v["carry"]["N"]-v["quarter"]["N"],first_fork=fork))
+        tiers[str(q)] = dict(by_quality=groups,outcome_changes=changed)
+    return dict(source_sha256=sha(root/"summary.json"),tiers=tiers)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     trials = {"llada":llada, "gemma_rng":gemma_rng, "gemma_dense":gemma_dense,
               "gemma_feedback":gemma_feedback, "llada_opening":llada_opening, "llada_feedback":llada_feedback,
-              "gemma_carry":gemma_carry}
+              "gemma_carry":gemma_carry,"gemma_feedback90":lambda r:feedback90(r,model="gemma"),
+              "llada_feedback90":lambda r:feedback90(r,model="llada"),"gemma_feedback_forks":feedback_forks}
     p.add_argument("trial", choices=trials)
     p.add_argument("root", type=Path)
     args = p.parse_args()

@@ -130,12 +130,62 @@ def plot_large_request(data, output):
     plt.close(fig)
 
 
+def plot_feedback90(files, output):
+    with (CONTROL/"quality-first-shortlist/numbers.csv").open() as f:
+        refs = [r for r in csv.DictReader(f) if r["cohort"] == "frozen90"]
+    panels = []
+    for path in files:
+        for q, groups in json.loads(Path(path).read_text())["tiers"].items():
+            arms = groups["all90"]["arms"]
+            gemma = "carry" in arms
+            model = "gemma" if gemma else "llada21"
+            name = "DiffusionGemma" if gemma else "LLaDA 2.1"
+            current, control = ("carry","quarter") if gemma else ("feedback","zero")
+            rows = [(f"{'Carry' if gemma else 'Strict'} feedback", arms[current], "#146e75", "o"),
+                    ("Fixed 1/4" if gemma else "Zero optional", arms[control], "#526b98", "s")]
+            for role,label in (("ibs","IBS"),("native","Default native"),("flow","Flow")):
+                for r in refs:
+                    if r["model"] == model and r["role"] == role and (r["q"] == q or role == "native"):
+                        v = {"n":int(r["n"]),"correct":int(r["correct"]),"macro_TPF":float(r["macro_TPF"]),
+                             "pooled_TE":float(r["TE"])}
+                        rows.append((label+f" Q{r['q']}",v,"#777777","|"))
+            if not all(v["n"] == 90 for _,v,_,_ in rows):
+                raise ValueError("This chart requires a complete frozen90 for every point")
+            panels.append((name,int(q),rows))
+    fig,axes = plt.subplots(len(panels),3,figsize=(10,2.25*len(panels)+.6),
+                            squeeze=False,layout="constrained")
+    for row,(name,q,points) in zip(axes,panels):
+        for ax,(key,scale,fmt,label) in zip(row,(("correct",1,".0f","Correct / 90"),
+                ("macro_TPF",1,".3f","Macro TPF"),("pooled_TE",100,".2f","Token efficiency (%)"))):
+            vals = [v[key]*scale for _,v,_,_ in points]
+            delta = max(max(vals)-min(vals),max(vals)*.15,1)
+            for i,((_,v,color,marker),y) in enumerate(zip(points,vals)):
+                ax.scatter(y,i,color=color,marker=marker,s=42,zorder=3)
+                ax.annotate(format(y,fmt),(y,i),xytext=(5,0),textcoords="offset points",va="center",fontsize=9)
+            ax.axhline(1.5,ls="--",lw=.7,color="#b4b4b4")
+            ax.set(xlim=(min(vals)-delta*.12,max(vals)+delta*.5),ylim=(len(points)-.65,-.65))
+            ax.set_yticks(range(len(points)),[x[0] for x in points] if key=="correct" else [])
+            ax.set_title(f"{name} Q{q}   |   {label}" if key=="correct" else label,loc="left",fontsize=10)
+            ax.grid(axis="x",alpha=.22); ax.spines[:].set_visible(False); ax.tick_params(length=0,labelsize=8)
+    fig.suptitle("Fixed budgets: measured feedback vs matched control and historical references\n"
+                 "90 frozen tasks per point; different feedback lifetime in the two model trials",
+                 fontsize=12)
+    fig.savefig(output,dpi=160,facecolor="white")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--large-request", nargs=2, metavar=("COMPACT_JSON","FIGURE"))
+    parser.add_argument("--feedback90", nargs="+", metavar="COMPACT_JSON")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if args.large_request:
+    if args.feedback90:
+        if not args.output or args.large_request:
+            parser.error("--feedback90 requires --output and is independent of --large-request")
+        plot_feedback90(args.feedback90,args.output)
+    elif args.large_request:
         plot_large_request(*args.large_request)
     else:
         main()

@@ -1,0 +1,250 @@
+{
+  "source": "llada-q16-ordinary-feedback-h0h4-confirm84-v1",
+  "source_sha256": "0f4add201dd98e7d8f5f25c8781d2230a59cc9db4b47c0497fbd5e69f9de1bfe",
+  "registration": "f09d7c31ff41d3930d01878b85ed5a0efb70af82f307a0f95812123fb01ad92d",
+  "tiers": {
+    "16": {
+      "all90": {
+        "arms": {
+          "feedback": {
+            "n": 90,
+            "correct": 51,
+            "N": 44788,
+            "F": 12071,
+            "decoder_Q": 168436,
+            "macro_TPF": 4.562472831503504,
+            "pooled_TE": 0.26590515091785605
+          },
+          "zero": {
+            "n": 90,
+            "correct": 58,
+            "N": 48172,
+            "F": 16071,
+            "decoder_Q": 195050,
+            "macro_TPF": 4.009369397721466,
+            "pooled_TE": 0.24697257113560625
+          }
+        },
+        "paired": {
+          "gained": [
+            32,
+            46,
+            61,
+            69
+          ],
+          "lost": [
+            7,
+            11,
+            15,
+            20,
+            44,
+            50,
+            52,
+            54,
+            63,
+            78,
+            84
+          ]
+        },
+        "mechanism": {
+          "optional_prefix_Q": 25491,
+          "edited": 630,
+          "revoked": 0
+        },
+        "tpf_delta_from_N": -0.1532703838889774,
+        "tpf_delta_from_F": 0.7063738176710153,
+        "paired_intervals": {
+          "seed": 1128,
+          "draws": 4000,
+          "delta": "apply_minus_stock",
+          "ci95": {
+            "accuracy_pp": [
+              -16.666666666666668,
+              0.0
+            ],
+            "macro_tpf": [
+              0.363240853132156,
+              0.7423424536891736
+            ],
+            "mean_F": [
+              -60.75555555555555,
+              -28.58888888888889
+            ],
+            "pooled_te_pp": [
+              0.21018147588641178,
+              3.757618991129613
+            ]
+          }
+        }
+      },
+      "original30": {
+        "arms": {
+          "feedback": {
+            "n": 30,
+            "correct": 15,
+            "N": 15766,
+            "F": 4737,
+            "decoder_Q": 66654,
+            "macro_TPF": 4.415721315813715,
+            "pooled_TE": 0.2365349416389114
+          },
+          "zero": {
+            "n": 30,
+            "correct": 19,
+            "N": 16340,
+            "F": 5512,
+            "decoder_Q": 66637,
+            "macro_TPF": 4.136998773351154,
+            "pooled_TE": 0.2452091180575356
+          }
+        },
+        "paired": {
+          "gained": [],
+          "lost": [
+            7,
+            11,
+            15,
+            20
+          ]
+        },
+        "mechanism": {
+          "optional_prefix_Q": 11696,
+          "edited": 293,
+          "revoked": 0
+        },
+        "tpf_delta_from_N": -0.046008791657392,
+        "tpf_delta_from_F": 0.3247313341199532
+      },
+      "new60": {
+        "arms": {
+          "feedback": {
+            "n": 60,
+            "correct": 36,
+            "N": 29022,
+            "F": 7334,
+            "decoder_Q": 101782,
+            "macro_TPF": 4.635848589348398,
+            "pooled_TE": 0.2851388261185671
+          },
+          "zero": {
+            "n": 60,
+            "correct": 39,
+            "N": 31832,
+            "F": 10559,
+            "decoder_Q": 128413,
+            "macro_TPF": 3.9455547099066215,
+            "pooled_TE": 0.24788767492387842
+          }
+        },
+        "paired": {
+          "gained": [
+            32,
+            46,
+            61,
+            69
+          ],
+          "lost": [
+            44,
+            50,
+            52,
+            54,
+            63,
+            78,
+            84
+          ]
+        },
+        "mechanism": {
+          "optional_prefix_Q": 13795,
+          "edited": 337,
+          "revoked": 0
+        },
+        "tpf_delta_from_N": -0.2069011800047701,
+        "tpf_delta_from_F": 0.8971950594465464
+      },
+      "six": {
+        "arms": {
+          "feedback": {
+            "n": 6,
+            "correct": 5,
+            "N": 1386,
+            "F": 302,
+            "decoder_Q": 4167,
+            "macro_TPF": 5.137861895599991,
+            "pooled_TE": 0.3326133909287257
+          },
+          "zero": {
+            "n": 6,
+            "correct": 6,
+            "N": 1336,
+            "F": 345,
+            "decoder_Q": 4280,
+            "macro_TPF": 4.6624599341209825,
+            "pooled_TE": 0.3121495327102804
+          }
+        },
+        "paired": {
+          "gained": [],
+          "lost": [
+            7
+          ]
+        },
+        "mechanism": {
+          "optional_prefix_Q": 376,
+          "edited": 9,
+          "revoked": 0
+        },
+        "tpf_delta_from_N": 0.11883929306134684,
+        "tpf_delta_from_F": 0.3565626684176611
+      },
+      "rest84": {
+        "arms": {
+          "feedback": {
+            "n": 84,
+            "correct": 46,
+            "N": 43402,
+            "F": 11769,
+            "decoder_Q": 164269,
+            "macro_TPF": 4.521373612639469,
+            "pooled_TE": 0.26421296775411063
+          },
+          "zero": {
+            "n": 84,
+            "correct": 52,
+            "N": 46836,
+            "F": 15726,
+            "decoder_Q": 190770,
+            "macro_TPF": 3.9627200736929287,
+            "pooled_TE": 0.24551030036169208
+          }
+        },
+        "paired": {
+          "gained": [
+            32,
+            46,
+            61,
+            69
+          ],
+          "lost": [
+            11,
+            15,
+            20,
+            44,
+            50,
+            52,
+            54,
+            63,
+            78,
+            84
+          ]
+        },
+        "mechanism": {
+          "optional_prefix_Q": 25115,
+          "edited": 621,
+          "revoked": 0
+        },
+        "tpf_delta_from_N": -0.17270678938542913,
+        "tpf_delta_from_F": 0.7313603283319692
+      }
+    }
+  }
+}

@@ -1,0 +1,332 @@
+{
+  "source_sha256": "8bb3569e3b18f09e4db36d84f03fc57f156c9c8b91db598b6e0a805bebfeff25",
+  "tiers": {
+    "64": {
+      "by_quality": {
+        "gained": {
+          "cases": 3,
+          "less_prefix": 2,
+          "missing_signal": 0,
+          "fewer_sampled_masks": 1,
+          "more_prefix": 1
+        },
+        "lost": {
+          "cases": 2,
+          "less_prefix": 2,
+          "missing_signal": 0,
+          "fewer_sampled_masks": 0
+        },
+        "unchanged": {
+          "cases": 85,
+          "more_prefix": 37,
+          "missing_signal": 0,
+          "fewer_sampled_masks": 37,
+          "less_prefix": 48
+        }
+      },
+      "outcome_changes": [
+        {
+          "index": 16,
+          "correct_delta": -1,
+          "delta_F": -9,
+          "delta_N": -1,
+          "first_fork": {
+            "tick": 9,
+            "ordinal": 0,
+            "masks": 213,
+            "room": 7,
+            "confidence": 0.9708059430122375,
+            "signal_age": 1,
+            "carry": {
+              "prefix": 0,
+              "sampled_mask": 34,
+              "admitted": 25,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            },
+            "quarter": {
+              "prefix": 1,
+              "sampled_mask": 33,
+              "admitted": 25,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            }
+          }
+        },
+        {
+          "index": 24,
+          "correct_delta": 1,
+          "delta_F": -1,
+          "delta_N": 0,
+          "first_fork": {
+            "tick": 8,
+            "ordinal": 0,
+            "masks": 140,
+            "room": 64,
+            "confidence": 0.9975308179855347,
+            "signal_age": 2,
+            "carry": {
+              "prefix": 0,
+              "sampled_mask": 64,
+              "admitted": 60,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            },
+            "quarter": {
+              "prefix": 16,
+              "sampled_mask": 48,
+              "admitted": 48,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            }
+          }
+        },
+        {
+          "index": 50,
+          "correct_delta": 1,
+          "delta_F": -6,
+          "delta_N": 0,
+          "first_fork": {
+            "tick": 9,
+            "ordinal": 0,
+            "masks": 213,
+            "room": 5,
+            "confidence": 0.9829287528991699,
+            "signal_age": 1,
+            "carry": {
+              "prefix": 0,
+              "sampled_mask": 32,
+              "admitted": 32,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            },
+            "quarter": {
+              "prefix": 1,
+              "sampled_mask": 31,
+              "admitted": 31,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            }
+          }
+        },
+        {
+          "index": 51,
+          "correct_delta": -1,
+          "delta_F": 94,
+          "delta_N": 368,
+          "first_fork": {
+            "tick": 10,
+            "ordinal": 0,
+            "masks": 200,
+            "room": 5,
+            "confidence": 0.9584317803382874,
+            "signal_age": 1,
+            "carry": {
+              "prefix": 0,
+              "sampled_mask": 26,
+              "admitted": 19,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            },
+            "quarter": {
+              "prefix": 1,
+              "sampled_mask": 25,
+              "admitted": 20,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            }
+          }
+        },
+        {
+          "index": 80,
+          "correct_delta": 1,
+          "delta_F": -223,
+          "delta_N": -1494,
+          "first_fork": {
+            "tick": 8,
+            "ordinal": 0,
+            "masks": 222,
+            "room": 64,
+            "confidence": 0.4743885099887848,
+            "signal_age": 2,
+            "carry": {
+              "prefix": 26,
+              "sampled_mask": 38,
+              "admitted": 38,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            },
+            "quarter": {
+              "prefix": 16,
+              "sampled_mask": 48,
+              "admitted": 48,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            }
+          }
+        }
+      ]
+    },
+    "128": {
+      "by_quality": {
+        "gained": {},
+        "lost": {
+          "cases": 5,
+          "more_prefix": 2,
+          "missing_signal": 0,
+          "fewer_sampled_masks": 2,
+          "less_prefix": 3
+        },
+        "unchanged": {
+          "cases": 85,
+          "more_prefix": 51,
+          "missing_signal": 0,
+          "fewer_sampled_masks": 50,
+          "less_prefix": 34
+        }
+      },
+      "outcome_changes": [
+        {
+          "index": 16,
+          "correct_delta": -1,
+          "delta_F": 70,
+          "delta_N": 239,
+          "first_fork": {
+            "tick": 5,
+            "ordinal": 0,
+            "masks": 223,
+            "room": 7,
+            "confidence": 0.595872163772583,
+            "signal_age": 1,
+            "carry": {
+              "prefix": 3,
+              "sampled_mask": 105,
+              "admitted": 24,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            },
+            "quarter": {
+              "prefix": 1,
+              "sampled_mask": 107,
+              "admitted": 26,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            }
+          }
+        },
+        {
+          "index": 17,
+          "correct_delta": -1,
+          "delta_F": 6,
+          "delta_N": 39,
+          "first_fork": {
+            "tick": 5,
+            "ordinal": 0,
+            "masks": 235,
+            "room": 18,
+            "confidence": 0.17812219262123108,
+            "signal_age": 1,
+            "carry": {
+              "prefix": 15,
+              "sampled_mask": 112,
+              "admitted": 2,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            },
+            "quarter": {
+              "prefix": 4,
+              "sampled_mask": 123,
+              "admitted": 2,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            }
+          }
+        },
+        {
+          "index": 26,
+          "correct_delta": -1,
+          "delta_F": 2,
+          "delta_N": -1,
+          "first_fork": {
+            "tick": 6,
+            "ordinal": 0,
+            "masks": 132,
+            "room": 58,
+            "confidence": 0.9888176918029785,
+            "signal_age": 1,
+            "carry": {
+              "prefix": 1,
+              "sampled_mask": 72,
+              "admitted": 16,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            },
+            "quarter": {
+              "prefix": 14,
+              "sampled_mask": 59,
+              "admitted": 16,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            }
+          }
+        },
+        {
+          "index": 78,
+          "correct_delta": -1,
+          "delta_F": 8,
+          "delta_N": -2,
+          "first_fork": {
+            "tick": 5,
+            "ordinal": 0,
+            "masks": 182,
+            "room": 16,
+            "confidence": 0.9677154421806335,
+            "signal_age": 1,
+            "carry": {
+              "prefix": 1,
+              "sampled_mask": 84,
+              "admitted": 4,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            },
+            "quarter": {
+              "prefix": 4,
+              "sampled_mask": 81,
+              "admitted": 4,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            }
+          }
+        },
+        {
+          "index": 86,
+          "correct_delta": -1,
+          "delta_F": 1,
+          "delta_N": 13,
+          "first_fork": {
+            "tick": 6,
+            "ordinal": 0,
+            "masks": 103,
+            "room": 28,
+            "confidence": 0.9983804225921631,
+            "signal_age": 1,
+            "carry": {
+              "prefix": 0,
+              "sampled_mask": 33,
+              "admitted": 0,
+              "prefix_edits": 0,
+              "prefix_revokes": 0
+            },
+            "quarter": {
+              "prefix": 7,
+              "sampled_mask": 26,
+              "admitted": 18,
+              "prefix_edits": 1,
+              "prefix_revokes": 0
+            }
+          }
+        }
+      ]
+    }
+  }
+}
