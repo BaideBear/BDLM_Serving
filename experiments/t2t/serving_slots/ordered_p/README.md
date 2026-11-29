@@ -77,6 +77,32 @@ S-only evidence SHA-256 `e1022baa2e0283452de2d2f055b8009a4f44fccd4c9fccf8d5934fb
 frozen share manifest `bb7afbbc0d4ebcf22a17434704428d0cbf5b7a3cbe15feedd451a4b428f54ed9`.
 All raw receipts remain on n164.
 
+### What changed on the same tasks?
+
+Candidate = no early successor, `p=1/4`. Each pair uses the same prompt and
+seed. IBS is the archived, decoder-capped implementation, not a simultaneous
+run. A quality win means only the candidate answered correctly; a loss means
+only the comparator did. TPF wins compare each request's `N/F`.
+
+| Q | Quality wins/losses vs IBS | TPF wins/losses/ties vs IBS | Median extra F vs IBS | Quality wins/losses vs p=0 | TPF wins/losses/ties vs p=0 |
+|---:|---:|---:|---:|---:|---:|
+| 32 | 8/4 | 9/81/0 | +18 | 6/1 | 72/11/7 |
+| 64 | 7/3 | 9/81/0 | +10 | 4/1 | 73/11/6 |
+| 128 | 9/0 | 16/73/1 | +4 | 7/0 | 80/5/5 |
+
+Allocating some rows to the clean prefix improves on zero share in both
+metrics across the three tiers. It does not close the TPF gap to IBS: at
+Q32/64/128, 40/35/27 requests used more forwards without producing more
+output. The median change in output length was zero at each tier. This
+localizes part of the deficit to forward count; it does not establish which
+operation caused the extra calls. At Q32 the net quality difference vs IBS
+was +1 GSM8K, +6 HumanEval and -3 MATH; do not infer a uniform quality gain
+from the aggregate. Q128 had nine gains with no losses on this panel, not
+an estimate on an independent holdout.
+
+[Paired counts and cost deltas, including original 30 and new 60](gemma-s-pairs.json)
+and [receipt reconciliation](paired_s.py).
+
 ## GPU qualification, not evaluation
 
 On 2026-11-30 the two legacy A800 frontier-search workers were explicitly
