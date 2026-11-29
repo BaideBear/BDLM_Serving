@@ -14,8 +14,8 @@ TPF is the mean of per-request delivered non-special tokens / generation forward
 | **S p=1/8** | 73/90 · 1.590 · 40.29% | 76/90 · 2.578 · 33.38% | 77/90 · 3.705 · 24.81% |  |  |
 | S p=1/4 | 72/90 · 1.569 · 40.38% | 75/90 · 2.392 · 31.32% | 74/90 · 3.452 · 23.36% |  |  |
 | S p=3/8 | 74/90 · 1.479 · 37.49% | 75/90 · 2.302 · 29.70% | 73/90 · 3.405 · 22.58% |  |  |
-| L (tail OPEN) | 38/90 · 1.399 · 24.57% | 42/90 · 2.310 · 21.02% |  |  |  |
-| D (boundary OPEN) | 70/90 · 2.028 · 34.55% | 72/90 · 3.127 · 29.13% |  |  |  |
+| L (tail OPEN) | 38/90 · 1.399 · 24.57% | 42/90 · 2.310 · 21.02% | 50/90 · 3.662 · 17.26% |  |  |
+| D (boundary OPEN) | 70/90 · 2.028 · 34.55% | 72/90 · 3.127 · 29.13% | 72/90 · 4.280 · 23.61% |  |  |
 | Direct 2B |  |  |  |  | 68/90 · 6.470 · 6.48% |
 | IBS capped | 69/90 · 1.395 · 35.66% | 72/90 · 2.364 · 29.36% | 72/90 · 3.375 · 20.54% | 71/90 · 4.495 · 15.23% |  |
 | IBS nominal |  |  |  |  | 72/90 · 4.397 · 14.56% |
@@ -31,7 +31,7 @@ TPF is the mean of per-request delivered non-special tokens / generation forward
 |---|---:|---:|---:|---:|---:|
 | S p=0 | 78/90 · 4.278 · 13.35% | 82/90 · 7.012 · 11.58% | 81/90 · 10.971 · 10.01% |  |  |
 | S p=1/8 | 85/90 · 4.879 · 15.63% | 83/90 · 8.176 · 13.96% | 85/90 · 12.650 · 11.98% |  |  |
-| **S p=1/4** | 83/90 · 4.846 · 15.53% | 85/90 · 8.068 · 13.48% | 88/90 · 13.047 · 11.97% |  |  |
+| **S p=1/4** | 83/90 · 4.846 · 15.53% | 85/90 · 8.068 · 13.48% | 88/90 · 13.047 · 11.97% | 83/90 · 24.252 · 8.69% |  |
 | S p=3/8 | 84/90 · 4.720 · 15.21% | 81/90 · 7.971 · 13.42% | 83/90 · 12.767 · 11.58% |  |  |
 | L (tail OPEN) | 83/90 · 4.690 · 14.60% | 84/90 · 7.686 · 12.48% | 86/90 · 12.400 · 11.18% |  |  |
 | Direct 2B |  |  |  |  | 84/90 · 21.776 · 5.63% |
@@ -45,7 +45,7 @@ TPF is the mean of per-request delivered non-special tokens / generation forward
 
 S is the no-early-opening four-share ablation at the three small tiers. Bold S is the single share selected per model. L receives an independent OPEN32 at the tail; D receives it at a block boundary. OPEN is billed in both F and decoder Q, so equal regular Q does not imply equal total work.
 
-S/L/D at B use a separately qualified parent: strong Flow W1 on LLaDA (MASK .45, T2T .50, post-16), same-device native argmax on Gemma. On Gemma the native parent still computes all 256 head rows on ordinary steps; the comparison isolates a separate 32-row early open, including the cost of rebuilding those rows after a head commit. The Gemma Q256 same-device S is not numerically identical to the previously archived native control. LLaDA D labels the existing boundary call; it is not an additional forward. The B points are not evidence that small-budget thresholds extrapolate. Full-block controls are shown only at their own budgets. Direct 2B is the separately qualified two-block experiment, not an extrapolation of the small-budget rule. Gemma Q64 'L sparse steps only' lends spare rows on ordinary sparse steps but not on dirty-row drain steps. It is a separate diagnostic, not the full L policy. The nominal 2B IBS point is a one-block saturation control, not a two-block update. The Gemma W1 and native points coincide. Horizontal marker offsets separate coincident markers; the printed Q is the actual regular offer.
+S/L/D at B use a separately qualified parent: strong Flow W1 on LLaDA (MASK .45, T2T .50, post-16), same-device native argmax on Gemma. On Gemma the native parent still computes all 256 head rows on ordinary steps; the comparison isolates a separate 32-row early open, including the cost of rebuilding those rows after a head commit. The Gemma Q256 same-device S is not numerically identical to the previously archived native control. LLaDA D labels the existing boundary call; it is not an additional forward. The separate at-B controls are not evidence that small-budget thresholds extrapolate. The Gemma `S p=1/4` point at Q256 instead uses the small-tier verified-EOS sampler with a full head and counts its terminal verification. No additional shares were searched there. Full-block controls are shown only at their own budgets. Direct 2B is the separately qualified two-block experiment, not an extrapolation of the small-budget rule. Gemma Q64 'L sparse steps only' lends spare rows on ordinary sparse steps but not on dirty-row drain steps. It is a separate diagnostic, not the full L policy. The nominal 2B IBS point is a one-block saturation control, not a two-block update. The Gemma W1 and native points coincide. Horizontal marker offsets separate coincident markers; the printed Q is the actual regular offer.
 
 [Numeric CSV: full 90, original 30 and new 60](matrix.csv). [Regeneration script](../../../../../tools/ordered_request_matrix.py).
 
@@ -63,5 +63,6 @@ The last two columns are accounting diagnostics, not measured algorithms. They r
 | DiffusionGemma Q128 (S p=1/4) | 13.047 | 12.400 | 12.706 | 13.125 |
 | LLaDA 2.1 Q4 (S p=1/8) | 1.590 | 1.399 | 1.459 | 1.469 |
 | LLaDA 2.1 Q8 (S p=1/8) | 2.578 | 2.310 | 2.468 | 2.519 |
+| LLaDA 2.1 Q16 (S p=1/8) | 3.705 | 3.662 | 4.000 | 4.258 |
 
 [Counts and original 30 / new 60 breakdown](open-cost-diagnostic.json).

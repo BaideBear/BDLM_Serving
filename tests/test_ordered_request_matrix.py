@@ -75,6 +75,21 @@ class FixedMatrixTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Unsealed v5 Q32"):
             matrix.collect(self.folder)
 
+    def test_gemma_s_at_b_requires_new_receipt_and_cannot_fill_in_its_l(self):
+        name="gemma-v5-b256.json"
+        src=matrix.ROOT/"paired_results"/name
+        d=json.loads(src.read_bytes())
+        dst=self.folder/name
+        dst.write_text(json.dumps(d))
+        table=matrix.collect(self.folder)
+        self.assertEqual(table["gemma",256,"S p=1/4","all90"]["correct"],83)
+        self.assertNotIn(("gemma",256,"L (tail OPEN)","all90"),table)
+        self.assertNotIn(("gemma",256,"S p=1/8","all90"),table)
+        d["compact"]["rows"][20]["decoder_Q"]-=1
+        dst.write_text(json.dumps(d))
+        with self.assertRaisesRegex(ValueError,"physical bill"):
+            matrix.collect(self.folder)
+
     def test_v5_b32_only_extends_frozen_share_not_other_shares(self):
         # Synthetic figures only exercise table admission, never the frozen result directory.
         p=self.folder/"llada21-v5-b32.json"

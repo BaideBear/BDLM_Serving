@@ -5,6 +5,7 @@ import json
 import re
 from math import isclose, isfinite
 from pathlib import Path
+from statistics import mean
 
 
 BASE = Path(__file__).resolve().parents[1] / "experiments/t2t/serving_slots"
@@ -161,6 +162,28 @@ def collect(folder):
         for co in COHORTS:
             for arm in ("S","L"):
                 stats("gemma",256,arm+" at B",co,d[arm]["cohorts"][co],p.name)
+    p=folder/"gemma-v5-b256.json"
+    if p.is_file():
+        d=json.loads(p.read_bytes())
+        validate(d.get("schema")=="gemma-v5-b256-sealed-v1" and d.get("status")=="pass" and
+                 d.get("qualify_rc")==d.get("run_rc")==0 and d.get("samples_sha256")==PANEL and
+                 d.get("raw_sha256")=="f13af707c75a6a29c3f9c539c3c311b11db5411f755999a846a6b5b4111cbe0e",
+                 "Unsealed Gemma S Q256")
+        c=d["compact"]
+        rows=c["rows"]
+        validate(c["q"]==c["b"]==256 and c["close"] is False and c["block_share"]==[1,4] and
+                 c["profile"]=="dense_stop_joint_verified_eos" and
+                 [r["index"] for r in rows]==list(range(90)) and
+                 all(r["F"]==r["encoder_F"]+r["decoder_F"] and r["decoder_Q"]==256*r["decoder_F"]
+                     and r["encoder_Q"]==256*r["encoder_F"] and type(r["correct"]) is bool for r in rows)
+                 and d["score_fixtures"]["native_compare"]["same"]["input"]==90,
+                 "Different Gemma S panel, planner, or physical bill")
+        for co,part in (("all90",rows),("original30",rows[:30]),("new60",rows[30:])):
+            r=c["cohorts"][co]
+            validate(all(r[k]==sum(x[k] for x in part) for k in ("correct","F","N","decoder_Q","verify_D"))
+                     and isclose(r["macro_TPF"],mean(x["N"]/x["F"] for x in part)),
+                     "Gemma S Q256 disagrees with paired per-request bills")
+            stats("gemma",256,"S p=1/4",co,r,p.name)
     for name, drain in (("gemma-q64-sparse-only.json",False),("gemma-q64.json",True)):
         p=folder/name
         if not p.is_file():
@@ -347,7 +370,10 @@ def write(table,folder):
                 "rebuilding those rows after a head commit. The Gemma Q256 same-device S is "
                 "not numerically identical to the previously archived native control. "
                 "LLaDA D labels the existing boundary call; it is not an additional forward. "
-                "The B points are not evidence that small-budget thresholds extrapolate. "
+                "The separate at-B controls are not evidence that small-budget thresholds extrapolate. "
+                "The Gemma `S p=1/4` point at Q256 instead uses the small-tier verified-EOS "
+                "sampler with a full head and counts its terminal verification. No additional "
+                "shares were searched there. "
                 "Full-block controls are shown only at their own budgets. Direct 2B is the separately "
                 "qualified two-block experiment, not an extrapolation of the small-budget rule. "
                 "Gemma Q64 'L sparse steps only' lends spare rows on ordinary sparse steps but "

@@ -696,6 +696,122 @@
           }
         }
       }
+    },
+    "llada21_Q16": {
+      "all90": {
+        "cases": 90,
+        "S_macro_TPF": 3.7048402115449695,
+        "S_correct": 77,
+        "L_correct": 50,
+        "charges": {
+          "early": 1363,
+          "boundary": 196,
+          "rebuild": 0
+        },
+        "delta_F": 3218,
+        "L": {
+          "measured": {
+            "macro_TPF": 3.6619379966698227,
+            "wins": 43,
+            "ties": 0,
+            "losses": 47
+          },
+          "free_early": {
+            "macro_TPF": 4.000352271107441,
+            "wins": 57,
+            "ties": 0,
+            "losses": 33
+          },
+          "free_all_open": {
+            "macro_TPF": 4.258412108577366,
+            "wins": 59,
+            "ties": 0,
+            "losses": 31
+          },
+          "free_all_open_and_rebuild": {
+            "macro_TPF": 4.258412108577366,
+            "wins": 59,
+            "ties": 0,
+            "losses": 31
+          }
+        }
+      },
+      "original30": {
+        "cases": 30,
+        "S_macro_TPF": 3.591836846592597,
+        "S_correct": 24,
+        "L_correct": 14,
+        "charges": {
+          "early": 401,
+          "boundary": 63,
+          "rebuild": 0
+        },
+        "delta_F": -349,
+        "L": {
+          "measured": {
+            "macro_TPF": 3.497199622285335,
+            "wins": 17,
+            "ties": 0,
+            "losses": 13
+          },
+          "free_early": {
+            "macro_TPF": 3.818327156929199,
+            "wins": 23,
+            "ties": 0,
+            "losses": 7
+          },
+          "free_all_open": {
+            "macro_TPF": 4.018677071572759,
+            "wins": 23,
+            "ties": 0,
+            "losses": 7
+          },
+          "free_all_open_and_rebuild": {
+            "macro_TPF": 4.018677071572759,
+            "wins": 23,
+            "ties": 0,
+            "losses": 7
+          }
+        }
+      },
+      "new60": {
+        "cases": 60,
+        "S_macro_TPF": 3.761341894021155,
+        "S_correct": 53,
+        "L_correct": 36,
+        "charges": {
+          "early": 962,
+          "boundary": 133,
+          "rebuild": 0
+        },
+        "delta_F": 3567,
+        "L": {
+          "measured": {
+            "macro_TPF": 3.7443071838620665,
+            "wins": 26,
+            "ties": 0,
+            "losses": 34
+          },
+          "free_early": {
+            "macro_TPF": 4.0913648281965616,
+            "wins": 34,
+            "ties": 0,
+            "losses": 26
+          },
+          "free_all_open": {
+            "macro_TPF": 4.378279627079668,
+            "wins": 36,
+            "ties": 0,
+            "losses": 24
+          },
+          "free_all_open_and_rebuild": {
+            "macro_TPF": 4.378279627079668,
+            "wins": 36,
+            "ties": 0,
+            "losses": 24
+          }
+        }
+      }
     }
   }
 }
