@@ -213,6 +213,49 @@ def collect(folder):
                      and isclose(r["macro_TPF"],mean(x["N"]/x["F"] for x in part)),
                      "Gemma S Q256 disagrees with paired per-request bills")
             stats("gemma",256,"S p=1/4",co,r,p.name)
+    p=folder/"gemma-v5-b256-l.json"
+    if p.is_file():
+        d=json.loads(p.read_bytes())
+        parent=folder/"gemma-v5-b256.json"
+        validate(parent.is_file() and d.get("s_sealed_sha256")==sha256(parent.read_bytes()).hexdigest()
+                 and d.get("schema")=="gemma-v5-b256-l-sealed-v1" and d.get("status")=="pass"
+                 and d.get("run_rc")==d.get("qualify_rc")==0 and d.get("samples_sha256")==PANEL
+                 and d.get("raw_sha256")=="0ffae4f8e23a3273039ff00bf29e1ba5a842cdf012dc5ec30fec47c314fbfdf6",
+                 "Unsealed Gemma Q256 L or wrong S parent")
+        sd=json.loads(parent.read_bytes())
+        c=d["compact"]
+        rows=c["rows"]
+        validate((c["q"],c["b"],c["open_rows"],c["block_share"],c["close"],c["profile"])==
+                 (256,256,32,[1,4],False,"dense_stop_joint_verified_eos")
+                 and d["s_raw_sha256"]==sd["raw_sha256"]
+                 and d["score_fixtures"]["scorer_sha256"]==sd["score_fixtures"]["scorer_sha256"]
+                 and [r["index"] for r in rows]==list(range(90))
+                 and len(d["s_l_paired"]["per_case"])==90,
+                 "Different Q256 L protocol or incomplete pairing")
+        for s,r,ab in zip(sd["compact"]["rows"],rows,d["s_l_paired"]["per_case"],strict=True):
+            f,g=r["open_F"],r["rebuild_F"]
+            ordinary=r["decoder_F"]-f-g
+            validate(all(r[k]==s[k] for k in ("index","seed","dataset","task_id","input_sha","origin"))
+                     and type(r["correct"]) is bool and ab["index"]==r["index"]
+                     and all(ab[a][k]==x[k] for a,x in (("S",s),("L",r))
+                             for k in ("correct","N","F","decoder_Q"))
+                     and r["ids_equal"]==(r["ids_sha"]==s["ids_sha"]) and
+                     (f or all(r[k]==s[k] for k in ("correct","N","F","decoder_Q","ids_sha"))),
+                     "Different Q256 L request or incorrect no-open reuse")
+            validate(f==len(set(r["opened"]))==len(r["opened"])
+                     and g==len(set(r["promoted"]))==len(r["promoted"])
+                     and set(r["opened"])==set(r["promoted"])|set(r["discarded"])
+                     and not set(r["promoted"]).intersection(r["discarded"]) and ordinary>0
+                     and r["F"]==r["encoder_F"]+r["decoder_F"] and r["encoder_Q"]==256*r["encoder_F"]
+                     and (r["open_Q"],r["rebuild_Q"],r["decoder_Q"])==(32*f,32*g,256*ordinary+32*(f+g)),
+                     "Incorrect Q256 L OPEN/rebuild bill")
+        for co,part in (("all90",rows),("original30",rows[:30]),("new60",rows[30:])):
+            r=c["cohorts"][co]
+            validate(all(r[k]==sum(x[k] for x in part) for k in
+                         ("F","N","correct","decoder_Q","decoder_F","encoder_F","open_F","rebuild_F"))
+                     and isclose(r["macro_TPF"],mean(x["N"]/x["F"] for x in part))
+                     and r["open_F"]>0 and r["rebuild_F"]>0, "Q256 L cohort accounting mismatch")
+            stats("gemma",256,"L (tail OPEN)",co,r,p.name)
     for name, drain in (("gemma-q64-sparse-only.json",False),("gemma-q64.json",True)):
         p=folder/name
         if not p.is_file():
@@ -401,7 +444,9 @@ def write(table,folder):
                 "LLaDA D labels the existing boundary call; it is not an additional forward. "
                 "The separate at-B controls are not evidence that small-budget thresholds extrapolate. "
                 "The Gemma `S p=1/4` point at Q256 instead uses the small-tier verified-EOS "
-                "sampler with a full head and counts its terminal verification. No additional "
+                "sampler with a full head and counts its terminal verification. The matched "
+                "`L (tail OPEN)` at Q256 uses this same sampler, charges stand-alone OPEN32 and "
+                "post-commit rebuilds, and reuses S only when no early opening occurs. No additional "
                 "shares were searched there. At Q512 the `S p=1/4` series uses two whole "
                 "block-causal canvases on ordinary calls and verification whenever both fit, "
                 "without an OPEN grant. This common top-budget rule is measured once, "
@@ -415,6 +460,9 @@ def write(table,folder):
                 "markers; the printed Q is the actual regular offer.","",
                 "[Numeric CSV: full 90, original 30 and new 60](matrix.csv). "
                 "[Regeneration script](../../../../../tools/ordered_request_matrix.py)."])
+    if (folder/"gemma-v5-b256-l.json").is_file():
+        doc.extend(["","[Q256 fixed-parent OPEN: paired scores, actual work, and provenance]"
+                    "(../gemma_q256_open.md)."])
     native_compare=folder/"gemma-q256-native-receipt-comparison.json"
     if native_compare.exists():
         d=json.loads(native_compare.read_bytes())

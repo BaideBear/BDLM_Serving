@@ -103,6 +103,24 @@ class FixedMatrixTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"comparison source drift"):
             matrix.collect(self.folder)
 
+    def test_gemma_q256_l_requires_real_parent_and_charges_rebuild(self):
+        for name in ("gemma-v5-b256-l.json","gemma-v5-b256.json"):
+            src=matrix.ROOT/"paired_results"/name
+            (self.folder/name).write_bytes(src.read_bytes())
+        l=self.folder/"gemma-v5-b256-l.json"
+        d=json.loads(l.read_bytes())
+        t=matrix.collect(self.folder)
+        self.assertEqual(t["gemma",256,"L (tail OPEN)","all90"]["correct"],83)
+        self.assertAlmostEqual(t["gemma",256,"L (tail OPEN)","all90"]["macro_TPF"],22.6759869966)
+        self.assertNotIn(("gemma",256,"L at B","all90"),t)
+        d["compact"]["rows"][0]["rebuild_Q"]-=1
+        l.write_text(json.dumps(d))
+        with self.assertRaisesRegex(ValueError,"rebuild bill"):
+            matrix.collect(self.folder)
+        (self.folder/"gemma-v5-b256.json").unlink()
+        with self.assertRaisesRegex(ValueError,"wrong S parent"):
+            matrix.collect(self.folder)
+
     def test_v5_b32_only_extends_frozen_share_not_other_shares(self):
         # Synthetic figures only exercise table admission, never the frozen result directory.
         p=self.folder/"llada21-v5-b32.json"

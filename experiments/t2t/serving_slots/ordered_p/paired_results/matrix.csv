@@ -19,6 +19,7 @@ gemma,128,S p=3/8,all90,90,83,12.767127768388569,0.11575190616714352,gemma-s-gri
 gemma,128,L (tail OPEN),all90,90,86,12.400218773969845,0.1117735444855211,gemma-q128.json
 gemma,128,IBS capped,all90,90,79,16.408232486993242,0.14689911948246354,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,256,S p=1/4,all90,90,83,24.251962050110535,0.08688216643502432,gemma-v5-b256.json
+gemma,256,L (tail OPEN),all90,90,83,22.67598699659327,0.08968385741393331,gemma-v5-b256-l.json
 gemma,256,IBS capped,all90,90,79,23.655898667497123,0.11095792677252471,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,256,Native,all90,90,85,25.51000587920045,0.09306136018237082,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 gemma,256,Flow W1/W2,all90,90,85,25.51000587920045,0.09306136018237082,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
@@ -48,6 +49,7 @@ gemma,128,S p=3/8,original30,30,28,12.23290750632929,0.11065981716874707,gemma-s
 gemma,128,L (tail OPEN),original30,30,28,11.966612265543192,0.10841425764804939,gemma-q128.json
 gemma,128,IBS capped,original30,30,25,16.470320891587697,0.14330758533327825,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,256,S p=1/4,original30,30,28,23.258489230879583,0.08064977134146341,gemma-v5-b256.json
+gemma,256,L (tail OPEN),original30,30,28,22.41226479932749,0.08535549211528004,gemma-v5-b256-l.json
 gemma,256,IBS capped,original30,30,27,23.04530992747327,0.09742632915288144,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,256,Native,original30,30,28,24.283680695475073,0.08871991009280743,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 gemma,256,Flow W1/W2,original30,30,28,24.283680695475073,0.08871991009280743,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
@@ -77,6 +79,7 @@ gemma,128,S p=3/8,new60,60,55,13.034237899418205,0.11822964509394572,gemma-s-gri
 gemma,128,L (tail OPEN),new60,60,58,12.617022028183172,0.11343778330246553,gemma-q128.json
 gemma,128,IBS capped,new60,60,54,16.37718828469601,0.14880119005950299,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,256,S p=1/4,new60,60,55,24.748698459726015,0.090120116156283,gemma-v5-b256.json
+gemma,256,L (tail OPEN),new60,60,55,22.807848095226156,0.0918383746109081,gemma-v5-b256-l.json
 gemma,256,IBS capped,new60,60,52,23.96119303750905,0.11851569340517079,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,256,Native,new60,60,57,26.123168471063142,0.0951756709039548,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 gemma,256,Flow W1/W2,new60,60,57,26.123168471063142,0.0951756709039548,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
