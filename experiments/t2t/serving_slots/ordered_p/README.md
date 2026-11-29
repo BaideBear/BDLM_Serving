@@ -6,6 +6,26 @@
 Only completed frozen-90 observations enter the chart. The direct 2B route
 is a separate experiment, not the fourth-share curve continued past B.
 
+**OPEN32 progress, 2026-11-30 03:31 Asia/Shanghai.** The previous frontier
+searches are off. Do not restart them. The new H0/H4 queue is LLaDA Q8, Q4,
+then Q16, odd/even shards of the same 90. The linked matrix now contains
+completed Q8 and Q32 LLaDA and Q256 Gemma pairs. For Gemma Q64 it contains
+only the sparse-step loan control, not the full policy. On its fixed trajectories
+83 underfilled drain calls offered 4,631 spare rows. After checking EOS,
+eligibility and pending writes, 57 calls in 40 requests had 3,168 usable rows
+(2,241 sample candidates and 927 refreshes). This is available work, not a
+projected improvement. The A0 follow-up executes the real drain loans. The
+A2 Q32 paired run is separate; A3 Q128's no-open parent passed all 90 exact
+trajectory checks, which does not qualify its OPEN treatment. A800 workers
+use no holders; large per-request streams remain on n164.
+
+Gemma Q64 files: [frozen parent](q64_parent.py),
+[early open and normal/drain loan](q64_parent_open.py),
+[90-case pair driver](q64_parent_90.py),
+[eligibility replay and treatment qualification](q64_parent_drain.py),
+[post-run accounting](q64_parent_audit.py). The `sparse-only` and
+`sparse-plus-eligible-drain` receipts are different protocols.
+
 | Stage | Independent variable | Arms | Fixed settings |
 |---|---|---|---|
 | P | Clean-prefix share `p` | 0, 1/8, 1/4, 3/8 | No successor, no OPEN grant. LLaDA Q4/8/16, Gemma Q32/64/128. No search of sampling thresholds or optional close behavior. |
@@ -243,8 +263,8 @@ The exact runner and its bridge binding are archived on n164 under
 
 On 2026-11-30 the two legacy A800 frontier-search workers were explicitly
 stopped. Preserve their partial receipts separately; do not mix them with the
-ordered MASK experiment. H0/H4 and A1/A3 run the S-only grid. A0/A2 can run
-protocol checks and the independent 2B endpoints before selecting `p`.
+ordered MASK experiment. H0/H4 and A1/A3 initially ran the S-only grid;
+A0/A2 were used for protocol checks and the independent 2B endpoints.
 
 The A0 LLaDA OPEN32 counterfactual first **failed** even with the intended
 attention masks on all 20 layers. Repeating an identical input and perturbing
