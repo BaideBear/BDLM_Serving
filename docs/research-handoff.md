@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+2026-11-29 11:01 北京时间：[LLaDA Q16 已付费 dirty 行参与编辑，90 题同卡对照](../experiments/t2t/serving_slots/controls/frontier-window/llada-q16-paid-dirty-edit90.json)。刷新但不编辑→允许编辑：72→73，TPF 4.231→4.100，TE 28.13%→26.40%；独立84题 67→67。48个请求触发143次编辑，全程多用1,442次forward及17,789个decoder Q。这个开关不作默认。Q64 `.9/.8` 的84题确认按 H0/A1/A3 各28对预分；Gemma Q128 保留原生 IBS 结束逻辑的三个臂在 A0/A2 各42题，不替换先导六题。A0 的 Q4 预检从未启动模型，先释放给 Gemma，没有 Q4 退出码。
+
 2026-11-29 10:52 北京时间：[逐题核对 LLaDA Q32 两份 Flow W1 对照](../experiments/t2t/serving_slots/controls/frontier-window/llada-q32-flow-w1-sensitivity.json)。同一 A2 `.8` 候选 73/90、TPF 5.575、TE 21.83%；对历史 W1 少 2 题，对另一次 W1 多 1 题；两份 W1 的 TPF (7.111、7.152) 均明显更高。均不是 A2 上与候选同期的 W1，不据此归因硬件。Gemma Q128 保留 stock IBS 的 EOS，仅增加两票一致接收，A2 六题 control/apply 均 6/6，TPF 15.271→17.447、TE 12.87%→16.00%、F 103→83；stock/observer 逐题一致。已批准用其余84题确认，六题不能代表全量。
 
 2026-11-29 10:33 北京时间：[LLaDA 硬 Q16，A0/A1/A3 三片与先导六题全部验收](../experiments/t2t/serving_slots/controls/frontier-window/README.md#llada-q16-midpoint-frozen-90)。同卡 `.9→.85`：74→75 正确、TPF 3.665→4.044、TE 23.76%→26.28%。余84是69→69，不能称质量改善已在余84复现。较历史同档 capped IBS (72/90、3.375、20.54%) 三项均高，较 Live (75/90、3.356、25.60%) 同正确数但效率更高。该版本不让已解行编辑；单独的 Q16 `.8` 付费 dirty 行编辑 84 对在 H0/H4 分片扩测。A1 的下个六题先导是 Q8 `.9→.85`，只在原28对收齐并核验后接力。尚未冻结跨两模型十档的最终算法。

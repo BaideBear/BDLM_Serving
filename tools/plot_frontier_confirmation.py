@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 
-def plot(s, title, target, *, eos_open=False, half_window=False, fill_head=False, paid_resample=False, admission=False):
+def plot(s, title, target, *, eos_open=False, half_window=False, fill_head=False, paid_resample=False, admission=False, dirty_edit=False):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -29,12 +29,15 @@ def plot(s, title, target, *, eos_open=False, half_window=False, fill_head=False
         arms = [("control", "MASK threshold 0.9 (parent)", "#556473", "--"),
                 ("treatment", f"MASK threshold {s.get('candidate_admission', .8):g}", "#087f69", "-"),
                 ("ibs", "Capped IBS (historical)", "#aa512e", "--")]
+    if dirty_edit:
+        arms = [("control", "Refresh only", "#556473", "--"), ("edit", "Refresh + allow edit", "#087f69", "-"),
+                ("ibs", "Capped IBS (historical)", "#aa512e", "--")]
     for ax, (k, heading) in zip(axs, [("correct", "Correct answers (%)"), ("macro_TPF", "Tokens per forward"),
                                        ("pooled_TE", "Token efficiency (%)")]):
         for j, (arm, label, color, line) in enumerate(arms):
             for i, cohort in enumerate(("full", "original30", "new60", "external84")):
                 r = s["cohorts"][cohort][arm]
-                count = r["n"] if admission else r["requests"]
+                count = r.get("n", r.get("requests"))
                 v = r[k] * (100/count if k == "correct" else 100 if k == "pooled_TE" else 1)
                 y = i + .22*(j-1)
                 ax.plot([0, v], [y, y], color=color, ls=line, lw=1.1,
@@ -259,6 +262,7 @@ if __name__ == "__main__":
     mode.add_argument("--fill-head", action="store_true")
     mode.add_argument("--paid-resample", action="store_true")
     mode.add_argument("--admission", action="store_true", help="Plot two MASK admission thresholds and matched IBS")
+    mode.add_argument("--dirty-edit", action="store_true", help="Plot already-paid edits vs refresh only and archived IBS")
     mode.add_argument("--quarantine", action="store_true", help="Plot all confirmed fixed offers on frozen 90")
     mode.add_argument("--llada-frontier", action="store_true", help="Input is the directory of Q4/Q8/Q16 confirmations")
     mode.add_argument("--admission-family", action="store_true", help="Frozen Q4/8/16/32 family, zero interpolation across runs")
@@ -276,5 +280,13 @@ if __name__ == "__main__":
         if args.quarantine:
             plot_quarantine(data, args.title, args.output)
         else:
+            if args.dirty_edit:
+                ref = args.summary.with_name(f"llada-q{data['q']}-admission90.json")
+                ibs = json.loads(ref.read_bytes())["cohorts"]
+                mapping = dict(full="all90", original30="original30", new60="new60", external84="outside84")
+                paired = {k: {**data["cohorts"][v]["arms"], "ibs": ibs[k]["ibs"]} for k, v in mapping.items()}
+                assert all(r["control"]["requests"] == r["edit"]["requests"] == r["ibs"]["n"] for r in paired.values())
+                data = {"cohorts": paired}
             plot(data, args.title, args.output, eos_open=args.eos_open, half_window=args.half_window,
-                 fill_head=args.fill_head, paid_resample=args.paid_resample, admission=args.admission)
+                 fill_head=args.fill_head, paid_resample=args.paid_resample, admission=args.admission,
+                 dirty_edit=args.dirty_edit)

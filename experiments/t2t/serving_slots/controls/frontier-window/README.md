@@ -192,6 +192,21 @@ The independent 84 retained the same number correct, not the same answers. Acros
 
 ![Q16 midpoint on all 90, original 30, new 60, and the 84 outside the pilot](llada-q16-midpoint90.png)
 
+### Q16: should a row already paid for KV refresh also vote for an edit?
+
+With the `.8` MASK gate fixed, the edit arm allows an already-scheduled dirty row in the current physical block to change from one decoded token to another on an ordinary MASK sampling round (`edit confidence > .5`). It adds no rows to that round and does not change native MASK votes. It does not make future edits or their required repayments free. Each request/control pair ran on the same H800. The last column is an archived same-cap reference, not a third freshly executed arm.
+
+| Cohort | Refresh only: correct · TPF · TE | Refresh and allow edits | Capped IBS |
+|---|---:|---:|---:|
+| All 90 | 72 · 4.231 · 28.13% | 73 · 4.100 · 26.40% | 72 · 3.375 · 20.54% |
+| Original 30 | 24 · 4.122 · 27.67% | 25 · 3.958 · 26.14% | 23 · 3.189 · 19.32% |
+| Added 60 | 48 · 4.286 · 28.36% | 48 · 4.171 · 26.54% | 49 · 3.468 · 21.17% |
+| Outside the six-case screen (84) | 67 · 4.208 · 27.96% | 67 · 4.072 · 26.21% | 66 · 3.341 · 20.39% |
+
+The extra votes produced 143 edits across 48 requests. The full treatment trajectories consumed 1,442 more forwards and 17,789 more decoder Q. Cases 7 and 43 changed from wrong to right, and case 60 from right to wrong. The net gain in correct answers comes entirely from the original screen; keep editing optional, not the default. [Matched case counters and seal hashes](llada-q16-paid-dirty-edit90.json) · [Plot script](../../../../../../tools/plot_frontier_confirmation.py) (`--dirty-edit`).
+
+![Frozen Q16 refresh and edit ablation](llada-q16-paid-dirty-edit90.png)
+
 ### LLaDA Q4 admission: frozen 90, content replay
 
 Same fixed cap of four actual decoder rows. Correct / macro TPF / pooled decoder TE:
