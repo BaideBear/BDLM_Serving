@@ -21,6 +21,25 @@ comparison needs a complete paired 90; if a model cannot execute OPEN32
 correctly, report that limitation rather than omitting the S results or using
 an old gated profile as L.
 
+## Reused single-block control
+
+`gemma_q32_reuse.py` reads three sealed n164 archives and joins each of the
+90 indices on identity, seed, and prompt digest, using the common 1/8 arm
+as a per-case accounting control. Only Q32 with extra close optimization off
+is reused. Summary (`macro TPF = mean(N/F)`, `TE = sum(N)/sum(decoder Q)`):
+
+| Clean prefix share | Correct | TPF | Token efficiency | Output N | Selected decoder Q |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 78/90 | 4.278 | 13.35% | 32,260 | 241,572 |
+| 1/8 | 85/90 | 4.879 | 15.63% | 32,774 | 209,689 |
+| 1/4 | 83/90 | 4.846 | 15.53% | 32,269 | 207,728 |
+| 3/8 | 84/90 | 4.720 | 15.21% | 33,238 | 218,564 |
+
+The 360 reused measurements are distinct from the new 720 Q64/Q128
+measurements. Do not freeze a model-wide rule from Q32 alone.
+Consolidated n164 receipt: `gemma-q32-S-reused.json`, SHA-256
+`8f7c8f9b0e40bf8a2b271c29ff2e47e207dad47c63045b9d2a6190bb9a82033d`.
+
 ## GPU qualification, not evaluation
 
 On 2026-11-30 the two legacy A800 frontier-search workers were explicitly
