@@ -21,6 +21,16 @@ comparison needs a complete paired 90; if a model cannot execute OPEN32
 correctly, report that limitation rather than omitting the S results or using
 an old gated profile as L.
 
+`freeze_s.py` registers **one constant share per model across its three
+sub-block budgets** for the paired opening comparison. After worker completion
+the script verifies all 1,080 distinct `(case, q, p)` keys, frozen identities,
+and projection bills, then ranks the four constants by worst-tier number
+correct, sum of the three numbers correct, geometric mean of same-tier macro
+TPF relative to `p=0`, then smaller `p`. Short or failed worker streams cannot
+seal a result. The evidence includes full90, original30, new60 and individual
+datasets. Freezing the comparison parameter is not acceptance of the algorithm,
+an independent validation set, or a claim that a baseline was beaten.
+
 ## Reused single-block control
 
 `gemma_q32_reuse.py` reads three sealed n164 archives and joins each of the
