@@ -1,0 +1,131 @@
+[
+  {
+    "q": 32,
+    "source": "gemma-live-q32-close-off-prefix-dose-grid90-v1",
+    "verified_sha256": "fd62a2421093ff8aca3a7d95e3b0ccf2153c1457262d9c5346eb1bdcb2c72f5e",
+    "rows": {
+      "1/8": {
+        "decoder_Q": 209689,
+        "paid_dirty": 97711,
+        "clean_prefix": 3457,
+        "other_sampled": 74057,
+        "other_unsampled": 34464,
+        "prefix_T2T": 191,
+        "prefix_revoked": 38
+      },
+      "1/4": {
+        "decoder_Q": 207728,
+        "paid_dirty": 92493,
+        "clean_prefix": 8888,
+        "other_sampled": 72519,
+        "other_unsampled": 33828,
+        "prefix_T2T": 264,
+        "prefix_revoked": 47
+      },
+      "3/16": {
+        "decoder_Q": 205477,
+        "paid_dirty": 93342,
+        "clean_prefix": 5691,
+        "other_sampled": 72686,
+        "other_unsampled": 33758,
+        "prefix_T2T": 278,
+        "prefix_revoked": 48
+      }
+    },
+    "first_eighth_to_quarter": {
+      "first_forks": 89,
+      "forks_with_displacement": 88,
+      "first_added_prefix_Q": 280,
+      "first_displaced_sample_Q": 277,
+      "first_filled_idle_Q": 3,
+      "unchanged_rows_and_output": 1,
+      "different_tape_without_row_or_output_change": 0
+    }
+  },
+  {
+    "q": 64,
+    "source": "gemma-live-q64-close-prefix-dose-grid90-v1",
+    "verified_sha256": "91b474ec100b221ac5c5ab2c09319479170cb6393eb2736183faaf00ea707f48",
+    "rows": {
+      "1/4": {
+        "decoder_Q": 251435,
+        "paid_dirty": 121909,
+        "clean_prefix": 11634,
+        "other_sampled": 80615,
+        "other_unsampled": 37277,
+        "prefix_T2T": 113,
+        "prefix_revoked": 88
+      },
+      "1/8": {
+        "decoder_Q": 228562,
+        "paid_dirty": 111919,
+        "clean_prefix": 4984,
+        "other_sampled": 76883,
+        "other_unsampled": 34776,
+        "prefix_T2T": 83,
+        "prefix_revoked": 42
+      },
+      "3/16": {
+        "decoder_Q": 233970,
+        "paid_dirty": 115263,
+        "clean_prefix": 8079,
+        "other_sampled": 75825,
+        "other_unsampled": 34803,
+        "prefix_T2T": 106,
+        "prefix_revoked": 58
+      }
+    },
+    "first_eighth_to_quarter": {
+      "first_forks": 89,
+      "forks_with_displacement": 88,
+      "first_added_prefix_Q": 287,
+      "first_displaced_sample_Q": 279,
+      "first_filled_idle_Q": 8,
+      "unchanged_rows_and_output": 1,
+      "different_tape_without_row_or_output_change": 0
+    }
+  },
+  {
+    "q": 128,
+    "source": "gemma-live-q128-close-on-prefix-dose-grid90-v1",
+    "verified_sha256": "b71a493039d0609e1a0c1b4edf9885aefce3ab9c40c5c83e2d8240bfa4be53ad",
+    "rows": {
+      "1/4": {
+        "decoder_Q": 253578,
+        "paid_dirty": 130329,
+        "clean_prefix": 13224,
+        "other_sampled": 74506,
+        "other_unsampled": 35519,
+        "prefix_T2T": 24,
+        "prefix_revoked": 41
+      },
+      "3/16": {
+        "decoder_Q": 260844,
+        "paid_dirty": 136444,
+        "clean_prefix": 11507,
+        "other_sampled": 76452,
+        "other_unsampled": 36441,
+        "prefix_T2T": 31,
+        "prefix_revoked": 44
+      },
+      "1/8": {
+        "decoder_Q": 260308,
+        "paid_dirty": 136885,
+        "clean_prefix": 8187,
+        "other_sampled": 78126,
+        "other_unsampled": 37110,
+        "prefix_T2T": 27,
+        "prefix_revoked": 42
+      }
+    },
+    "first_eighth_to_quarter": {
+      "first_forks": 89,
+      "forks_with_displacement": 87,
+      "first_added_prefix_Q": 164,
+      "first_displaced_sample_Q": 158,
+      "first_filled_idle_Q": 6,
+      "unchanged_rows_and_output": 1,
+      "different_tape_without_row_or_output_change": 1
+    }
+  }
+]

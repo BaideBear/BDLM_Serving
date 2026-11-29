@@ -1,5 +1,6 @@
 """Run on the results host. Export summaries, not prompts, completions or traces."""
 import argparse
+from collections import Counter, defaultdict
 import hashlib
 import json
 from pathlib import Path
@@ -158,6 +159,104 @@ def export_dose(root):
                 anchor=anchor, order=order, winner=order[0], cohorts=selected)
 
 
+def dose_roles(root):
+    """Read the exact archive receipts accepted by the grid, including recovered triplets."""
+    grid = export_dose(root)
+    seal = load(root / "verified90-grid.json")
+    by_file = defaultdict(list)
+    for row in seal["rows"].values():
+        p = Path(row["raw_path"]) if "raw_path" in row else root / row["lane"] / "raw.log"
+        by_file[p].append(row["index"])
+    groups = {a: Counter() for a in grid["order"]}
+    forks = Counter()
+    def check(cond, what):
+        if not cond:
+            raise ValueError(f"{root.name}: {what}")
+    for p, indices in by_file.items():
+        lane = seal["rows"][str(indices[0])]["lane"]
+        src = seal["sources"][lane]
+        if p.suffix == ".json":
+            check(len(indices) == 1 and sha(p) == src["attempts"][p.parent.parent.name]["seal"][p.name],
+                  f"case digest: {p}")
+            records = load(p)["arms"]
+        else:
+            digest = (src.get("original") or src)["sha256"]
+            check(sha(p) == digest, f"lane digest: {p}")
+            with p.open() as f:
+                records = [json.loads(line) for line in f if line.startswith('{"kind":"arm"')]
+        paired = defaultdict(dict)
+        for r in records:
+            i, d = r["index"], r["dose"]
+            if i not in indices:
+                continue
+            out = r["out"]
+            rr = seal["rows"][str(i)]["metrics"][d]
+            check(all(out[k] == v for k,v in rr.items()), f"aggregate mismatch: {i}/{d}")
+            check(d not in paired[i], "duplicate arm")
+            if "raw" in r:
+                trace = r["raw"]
+                es, physical = trace["events"], trace["physical_positions"]
+            else:
+                trace = r["trace"]
+                es, physical = trace["steps"], trace["positions"]
+            check(len(es) == len(physical) == out["decoder_F"], "decoder calls")
+            counts = Counter()
+            for e,pos in zip(es,physical):
+                part, = e["parts"]
+                rows = set(part["rows"])
+                dirty, prefix = rows & set(part["dirty_before"]), set(part["prefix"])
+                check(pos == e["positions"] and len(pos) == len(rows) == e["decoder_Q"] and
+                      prefix <= rows and not prefix & dirty, "role geometry")
+                # Count paid writeback once, even when it overlaps verification or sampling.
+                sample = (rows & set(part["sampled"])) - dirty - prefix
+                other = rows - dirty - prefix - sample
+                counts.update(dict(decoder_Q=len(rows),paid_dirty=len(dirty),clean_prefix=len(prefix),
+                                   other_sampled=len(sample),other_unsampled=len(other),
+                                   prefix_T2T=len(prefix & set(part["edited"])),
+                                   prefix_revoked=len(prefix & set(part["revoked"]))))
+            check(counts["decoder_Q"] == rr["decoder_Q"] ==
+                  sum(counts[k] for k in ("paid_dirty","clean_prefix","other_sampled","other_unsampled")),
+                  "role total")
+            groups[d].update(counts)
+            paired[i][d] = (es,out)
+        check(set(paired) == set(indices), "missing cases")
+        for i, pairs in paired.items():
+            check(set(pairs) == set(groups), "incomplete triplet")
+            a,oa = pairs["1/8"]
+            b,ob = pairs["1/4"]
+            accepted = set()
+            for x,y in zip(a,b):
+                ap,bp = x["parts"][0], y["parts"][0]
+                if x["positions"] == y["positions"] and x["sampled_absolute"] == y["sampled_absolute"]:
+                    check(ap == bp and x["route"] == y["route"], "divergence before first changed rows")
+                    accepted.difference_update(ap["revoked"])
+                    accepted.update(ap["admitted"])
+                    if x["encoded"]:
+                        accepted.clear()
+                    continue
+                ax,bx = set(ap["rows"]), set(bp["rows"])
+                added,removed = bx-ax,ax-bx
+                check(added and added <= set(bp["prefix"]) and not (removed & set(ap["prefix"])) and
+                      removed <= set(ap["sampled"])-accepted and not (removed & set(ap["dirty_before"])) and
+                      len(added) >= len(removed), f"first fork not a prefix-for-MASK/slack exchange: {i}")
+                forks["first_forks"] += 1
+                forks["forks_with_displacement"] += bool(removed)
+                forks["first_added_prefix_Q"] += len(added)
+                forks["first_displaced_sample_Q"] += len(removed)
+                forks["first_filled_idle_Q"] += len(added)-len(removed)
+                break
+            else:
+                check(len(a) == len(b) and {k:v for k,v in oa.items() if k != "tape"} ==
+                      {k:v for k,v in ob.items() if k != "tape"}, "unexplained output or billing drift")
+                forks["unchanged_rows_and_output"] += 1
+                forks["different_tape_without_row_or_output_change"] += oa["tape"] != ob["tape"]
+    check(forks["first_forks"] + forks["unchanged_rows_and_output"] == 90, "fork counts")
+    for d,c in groups.items():
+        check(c["decoder_Q"] == grid["cohorts"]["all90"][d]["decoder_Q"], "grid bill")
+    return dict(q=grid["q"],source=grid["source"],verified_sha256=grid["verified_sha256"],
+                rows=groups,first_eighth_to_quarter=forks)
+
+
 def export_llada(root, q):
     source = root / ("compact-verified.json" if q <= 16 else "summary.json")
     s = load(source)
@@ -226,7 +325,7 @@ def export_llada(root, q):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("kind", choices=["ordinary", "gemma256", "gemma512", "close", "dose", "llada4", "llada8", "llada16", "llada32", "llada64"])
+    p.add_argument("kind", choices=["ordinary", "gemma256", "gemma512", "close", "dose", "dose-roles", "llada4", "llada8", "llada16", "llada32", "llada64"])
     p.add_argument("directory", type=Path)
     p.add_argument("--manifest", type=Path)
     a = p.parse_args()
@@ -240,6 +339,8 @@ if __name__ == "__main__":
         result = export256(a.directory)
     elif a.kind == "gemma512":
         result = export512(a.directory, load(a.manifest))
+    elif a.kind == "dose-roles":
+        result = dose_roles(a.directory)
     else:
         result = (export_close if a.kind == "close" else export_dose)(a.directory)
     print(json.dumps(result, indent=2))

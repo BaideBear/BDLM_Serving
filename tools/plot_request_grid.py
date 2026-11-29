@@ -130,6 +130,57 @@ def plot_large_request(data, output):
     plt.close(fig)
 
 
+def plot_fixed_shares(files, output):
+    """Only compare static-dose grids, never include feedback or threshold sweeps."""
+    from fractions import Fraction
+    grids = [json.loads(Path(path).read_text()) for path in files]
+    grids.sort(key=lambda g:g["q"])
+    qs = [g["q"] for g in grids]
+    if len(set(qs)) != len(qs) or any(g["cohorts"]["all90"]["pairs"] != 90 for g in grids):
+        raise ValueError("One sealed 90-case grid per fixed budget required")
+    arms = sorted(grids[0]["order"],key=Fraction)
+    if any(set(g["order"]) != set(arms) for g in grids):
+        raise ValueError("Ratios must agree across input grids")
+    with (CONTROL/"quality-first-shortlist/numbers.csv").open() as f:
+        refs = [r for r in csv.DictReader(f) if r["cohort"]=="frozen90" and r["model"]=="gemma"]
+    colors = plt.get_cmap("tab10").colors
+    fig, axes = plt.subplots(1,3,figsize=(12.8,5.1))
+    fig.subplots_adjust(left=.075,right=.985,bottom=.34,top=.82,wspace=.38)
+    keys = (("correct","Correct / 90",1,".0f"),("macro_TPF","Macro TPF",1,".3f"),
+            ("pooled_TE","Token efficiency (%)",100,".2f"))
+    for ax,(key,label,scale,fmt) in zip(axes,keys):
+        cells, row_names, row_colors = [], [], []
+        def series(name, values, color, style, marker):
+            ax.plot(qs,values,linestyle=style,marker=marker,color=color,lw=1.6,ms=4,label=name)
+            cells.append([format(v,fmt) for v in values])
+            row_names.append(name)
+            row_colors.append(color)
+        for n,a in enumerate(arms):
+            series(a,[g["cohorts"]["all90"][a][key]*scale for g in grids],colors[n],"-","o")
+        for role,name,color in (("ibs","IBS","#5a5962"),("native","Native Q256","#997229")):
+            values = []
+            for q in qs:
+                r, = [x for x in refs if x["role"]==role and (role=="native" or int(x["q"])==q)]
+                if int(r["n"]) != 90:
+                    raise ValueError("Reference not frozen90")
+                values.append(float(r["TE" if key=="pooled_TE" else key])*scale)
+            series(name,values,color,"--","s" if role=="ibs" else None)
+        ax.set(xscale="log",xticks=qs,xticklabels=[str(q) for q in qs],xlabel="Fixed Q budget",title=label)
+        ax.minorticks_off(); ax.grid(axis="y",alpha=.22); ax.spines[["top","right"]].set_visible(False)
+        table = ax.table(cellText=cells,rowLabels=row_names,colLabels=[f"Q{q}" for q in qs],
+                         bbox=[.11,-.65,.89,.45],cellLoc="right")
+        table.auto_set_font_size(False);table.set_fontsize(8)
+        for (i,j),cell in table.get_celld().items():
+            cell.set_edgecolor("#dddddd");cell.set_linewidth(.4)
+            if i>0 and j==-1:
+                cell.get_text().set_color(row_colors[i-1])
+    fig.suptitle("DiffusionGemma: fixed optional prefix share after mandatory KV writes",fontsize=14,y=.96)
+    fig.text(.5,.89,"90 tasks per point. Within each Q, only the fraction changes. Dashed lines: historical references.",
+             ha="center",fontsize=9)
+    fig.savefig(output,dpi=160,bbox_inches="tight",facecolor="white")
+    plt.close(fig)
+
+
 def plot_feedback90(files, output):
     with (CONTROL/"quality-first-shortlist/numbers.csv").open() as f:
         refs = [r for r in csv.DictReader(f) if r["cohort"] == "frozen90"]
@@ -180,9 +231,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--large-request", nargs=2, metavar=("COMPACT_JSON","FIGURE"))
     parser.add_argument("--feedback90", nargs="+", metavar="COMPACT_JSON")
+    parser.add_argument("--fixed-shares", nargs="+", metavar="DOSE_GRID_JSON")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if args.feedback90:
+    if args.fixed_shares:
+        if not args.output or args.feedback90 or args.large_request:
+            parser.error("--fixed-shares requires --output and no other chart mode")
+        plot_fixed_shares(args.fixed_shares,args.output)
+    elif args.feedback90:
         if not args.output or args.large_request:
             parser.error("--feedback90 requires --output and is independent of --large-request")
         plot_feedback90(args.feedback90,args.output)

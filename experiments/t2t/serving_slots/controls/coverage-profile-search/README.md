@@ -10,6 +10,22 @@
 | [Gemma Q64，收尾优化开](gemma-q64.json) | 83 · 8.314 · 13.96% | 80 · 8.219 · 13.60% | 85 · 8.210 · 13.52% | 81 · 11.050 · 17.65% |
 | [Gemma Q128，收尾优化开](gemma-q128.json) | 85 · 13.007 · 11.96% | 85 · 13.200 · 11.86% | 88 · 13.418 · 11.97% | 79 · 16.408 · 14.69% |
 
+![Gemma 三种固定前缀比例与同档 IBS、原生 Q256 的质量、TPF 和 token efficiency](fixed-shares90.png)
+
+图中两条虚线分别是逐档 IBS 和历史原生 Q256；原生是参考水平，不是同预算对照。固定比例是**暖态还清必刷之后的余量份额**，不是所有 forward 中刷新 Q 的实占比。下表统计每个预算的 90 个配对请求；完整实算分母与互斥角色见[逐档核账](fixed-share-roles90.json)。
+
+| Q | 全程实刷干净前缀 Q / 其中发生 T2T 的次数：1/8；3/16；1/4 | 1/8→1/4 首次选位不同时：增加前缀 Q | 其中挤出可采样 MASK / 填入原空位 |
+|---|---|---:|---:|
+| 32 | 3457 / 191；5691 / 278；8888 / 264 | 280 | 277 / 3 |
+| 64 | 4984 / 83；8079 / 106；11634 / 113 | 287 | 279 / 8 |
+| 128 | 8187 / 27；11507 / 31；13224 / 24 | 164 | 158 / 6 |
+
+三个预算分别有 89/90 题出现首次选位差，其中有 MASK 被挤出的分别是 88、88、87 题。对 Q128，`1/4` 比 `1/8` 多答对 3 题，但实际发生的前缀 T2T 反而少 3 次；不能用 T2T 次数替代质量。右两列只统计每题第一次分叉，不能外推整条轨迹的代价，也不说明哪一个行替换导致得失分。Q128 另有一题选位、采样事件及输出一致而轨迹摘要不同，未记为完全相同的轨迹。
+
+复现：`C=experiments/t2t/serving_slots/controls/coverage-profile-search`；`python tools/plot_request_grid.py --fixed-shares "$C/gemma-q32.json" "$C/gemma-q64.json" "$C/gemma-q128.json" --output "$C/fixed-shares90.png"`。在 n164 上，可对 `fixed-share-roles90.json` 的每个 `source` 运行 `python tools/export_coverage_grid.py dose-roles "$R/$source"`（`R` 定义见下），从已验收的 GPU 回执重建角色表。
+
+**补测直接使用正式 90 题**（原 30 + 新 60）。Gemma Q32/64/128 补零可选刷新；LLaDA Q4/8/16 固定原生 `.50/.50` 阈值比较 `0、1/8、1/4`。同题同行为复用的零点需核对来源。六题不作为是否继续的门槛；在验齐各臂 90 个题号前不选最终比例。
+
 LLaDA Q16 当前 `.50/.50` 版本有正式零份额点 58/90（19+39）、4.009、24.70%；动态版不是固定比例的第二臂。旧版同卡六题固定 `0 → 1/4` 的真实比较：Q8 `6→6、2.639→2.392、35.09%→32.51%`；Q16 `5→6、3.936→3.548、28.57%→26.06%`。[六题的执行配置](../frontier-window/README.md#does-reserving-a-quarter-of-the-remaining-seats-for-prefix-refresh-help)。优先补 LLaDA Q16 的同版本固定非零臂、核对 Gemma 是否有同版零份额 90；不按数据集或请求单独选比例。
 
 已封存但不参与上述消融的末项：[Gemma Q32 动态对固定 1/8](gemma-q32-carry90.json)，83/90（29+54）、4.892、15.82%，对照 85（29+56）、4.879、15.63%。n164 的 `gemma-mask-carry-q32-a1a3-fixed90-v1` 有 90 个完整配对及 A800 临时文件清理回执。[四档历史反馈图](feedback90.png) 可用 `tools/plot_request_grid.py --feedback90`，依次传 `llada-strict90.json gemma-q32-carry90.json gemma-carry90.json` 并指定 `--output` 复现。新 Q32 摘要用 `tools/export_ordinary_trials.py gemma_q32_feedback90` 从上述结果目录导出。
