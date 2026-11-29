@@ -16,6 +16,7 @@ class BoundaryStreamTest(unittest.TestCase):
         reg = dict(**base, samples_sha256=report.PANEL, scorer_sha256=report.SCORER,
                    physical_index=idx, gpu=uuid, controls={"sha256":control}, sources={},
                    qualify_indices=list(range(6)), formal_indices=list(range(90)))
+        reg["protocol"]="gemma-q64-p1of4-boundary-d-v6"
         (self.root/"registration.json").write_text(json.dumps(reg))
         (self.root/"exit").write_text("0 0\n")
         begin = dict(**base, kind="start", gpu=uuid, physical_map={"0":uuid},

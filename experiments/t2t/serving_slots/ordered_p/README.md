@@ -6,6 +6,25 @@
 Only completed frozen-90 observations enter the chart. The direct 2B route
 is a separate experiment, not the fourth-share curve continued past B.
 
+**Gemma boundary-only reproduction.** [Runner](gemma_next_boundary.py),
+[boundary authorization and physical-row checks](gemma_next_boundary_common.py),
+[90-pair sealer](gemma_next_result.py). In the D arm, the first fresh-head
+decoder call *after* a continuing encoder commit projects 32 rows; no
+successor is opened during the previous block. The first block of the request
+is unchanged. Subsequent ordinary calls use the fixed offer. S is generated
+on the same physical GPU as D and must match the archived stock control.
+This does not imply that the archived control was generated on this GPU.
+The six gate pairs are not added to the formal 90.
+
+Under n164 `results/ordered-mask-right-prefix-1130-v1/` the exact Q128
+run directory is `gemma-next-Q128-A1-v2.20261130b` and the Q64 run directory
+is `gemma-next-Q64-A0-v6.20261130f`. Use the run's deployment registration
+and source snapshot for exact historical reproduction; the unified runner in
+Git includes the later Q64 adapter. From the results root, run
+`python gemma_next_result.py <run-directory>` to verify a finished run.
+This reads the exit receipt, source hashes, frozen control, qualification and
+formal streams; it does not launch inference.
+
 **Current controls.** [Gemma's fixed Q256 OPEN comparison](gemma_q256_open.md)
 and [Q512 against W2](gemma_q512_s.md) use the frozen request sampler.
 For smaller Q, see the [same-panel S / capped-IBS audit](gemma_ibs_gap.md).

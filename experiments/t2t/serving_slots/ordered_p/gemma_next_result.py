@@ -1,6 +1,7 @@
 """Seal only the formal S/D pairs in the Gemma Q64/Q128 boundary stream."""
 import argparse
 import json
+import tarfile
 from hashlib import sha256
 from math import isclose
 from pathlib import Path
@@ -16,6 +17,10 @@ LANES = {
           "c997038ed7d12eb56ac686746808bb24017a1ccf2f83ae4904430b93d42d8385"),
 }
 BILLS = ("correct", "N", "F", "decoder_F", "encoder_F", "decoder_Q")
+REGISTRATIONS = {
+    64: (6, "661cabe337b5b8ecd45ac97f7d1a63b6d82b4ced1d9e0fb7971f2ea5f29152e7"),
+    128: (2, "82b21c17021e6894eb18dbfa1ab36147d4b1be81978857de0065c803caf77904"),
+}
 
 
 def check(ok, reason):
@@ -47,12 +52,34 @@ def seal(root, mother_path=None):
     protocol = f"gemma-q{q}-p1of4-boundary-d-v1"
     ix = list(range(90))
     gate_ix = list(range(6))
-    check(reg["protocol"] == protocol and reg["p"] == [1,4] and reg["samples_sha256"] == PANEL
+    version, registered_sha = REGISTRATIONS[q]
+    registered_protocol = f"gemma-q{q}-p1of4-boundary-d-v{version}"
+    check(reg["protocol"] == registered_protocol and reg["p"] == [1,4] and reg["samples_sha256"] == PANEL
           and reg["scorer_sha256"] == SCORER and reg["physical_index"] == idx and lane == f"A{idx}"
           and reg["gpu"] == uuid and reg["controls"]["sha256"] == controls
           and reg["formal_indices"] == ix and reg["qualify_indices"] == gate_ix,
           "Registration mismatch")
     if mother_path is not None:
+        check(sha256(reg_raw).hexdigest() == registered_sha, "Unexpected deployment registration")
+        manifest = json.loads((root/"source-snapshot.manifest.json").read_bytes())
+        check(manifest["run_id"] == root.name, "Wrong source snapshot")
+        with tarfile.open(root/"source-snapshot.tar.gz","r:gz") as bundle:
+            hashes = {}
+            for entry in manifest["files"]:
+                with bundle.extractfile(entry["archive"]) as f:
+                    h = sha256(f.read()).hexdigest()
+                check(h == entry["sha256"], "Corrupt source snapshot")
+                hashes[(Path(entry["archive"]).name,h)] = True
+            for name,h in reg["sources"].items():
+                base = Path(name).name
+                if (base,h) in hashes:
+                    continue
+                # Registration includes other-budget overlays not loaded by this lane.
+                other = {"zero_factor.py","gemma_next_q64_arm.py"} if q==128 else {
+                    "strong128.py","zero_factor128.py"}
+                copy = root/"registered-only"/base
+                check(base in other and copy.is_file() and sha256(copy.read_bytes()).hexdigest()==h,
+                      f"Source snapshot/registration mismatch: {name}")
         raw = mother_path.read_bytes()
         check(sha256(raw).hexdigest() == controls, "Frozen control checksum")
         mother = json.loads(raw)
@@ -106,7 +133,8 @@ def seal(root, mother_path=None):
               "Worker/row aggregate disagrees")
     check(end["summary"]["boundary_calls"] == full["boundary_calls"]
           and end["summary"]["exposed_cases"] == full["exposed"], "Wrong exposure aggregate")
-    return dict(schema="gemma-next-boundary-result-v1", protocol=protocol, q=q, p=[1,4],
+    return dict(schema="gemma-next-boundary-result-v1", protocol=protocol,
+                deployment_protocol=registered_protocol, q=q, p=[1,4],
                 samples_sha256=PANEL, scorer_sha256=SCORER, lane=lane, gpu=uuid,
                 controls_sha256=controls, registration_sha256=sha256(reg_raw).hexdigest(),
                 sources=reg["sources"], stream_sha256=sha256(stream).hexdigest(),
