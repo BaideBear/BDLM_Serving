@@ -80,11 +80,12 @@ def export_dose(root):
     scores = selected["all90"]
     if any(set(seal["rows"][str(i)]["metrics"]) != set(arms) for i in range(90)):
         raise ValueError("dose arm missing")
+    anchor = seal.get("anchor", "1/4")
     order = sorted(arms, key=lambda a: (scores[a]["correct"], scores[a]["macro_TPF"],
-                                        scores[a]["pooled_TE"], a == "1/4"), reverse=True)
+                                        scores[a]["pooled_TE"], a == anchor), reverse=True)
     return dict(source=root.name, verified_sha256=sha(source), registration_sha256=sha(reg),
                 q=spec["q"], closing_enabled=spec["closing_enabled"], selection_is_in_sample=True,
-                order=order, winner=order[0], cohorts=selected)
+                anchor=anchor, order=order, winner=order[0], cohorts=selected)
 
 
 def export_llada(root, q):
