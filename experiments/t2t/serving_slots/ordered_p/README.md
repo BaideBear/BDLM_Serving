@@ -2,6 +2,10 @@
 
 **2026-11-30: `p` is searched only with early block opening disabled.**
 
+[Fixed-budget comparison: both models, charts, exact values and cohort CSV](paired_results/README.md).
+Only completed frozen-90 observations enter the chart. The direct 2B route
+is a separate experiment, not the fourth-share curve continued past B.
+
 | Stage | Independent variable | Arms | Fixed settings |
 |---|---|---|---|
 | P | Clean-prefix share `p` | 0, 1/8, 1/4, 3/8 | No successor, no OPEN grant. LLaDA Q4/8/16, Gemma Q32/64/128. No search of sampling thresholds or optional close behavior. |
@@ -30,6 +34,17 @@ TPF relative to `p=0`, then smaller `p`. Short or failed worker streams cannot
 seal a result. The evidence includes full90, original30, new60 and individual
 datasets. Freezing the comparison parameter is not acceptance of the algorithm,
 an independent validation set, or a claim that a baseline was beaten.
+
+**Does one question decide the frozen share?** Reapplying the same ranking
+after dropping one question (all of its shares and budgets together) keeps
+LLaDA at 1/8 for 83 of 90 omissions; the other seven pick 3/8. Gemma keeps
+1/4 for 87 of 90; the other three pick 1/8. Original30 alone would select 0
+and 1/8 respectively, while new60 alone reproduces both full-panel choices.
+Dropping HumanEval changes both rankings (to 3/8 and 1/8); dropping GSM8K
+or MATH does not. These counts describe sensitivity on this panel, not
+probabilities of winning on held-out data. The OPEN experiments retain the
+registered full-panel shares. [Exact evidence](share-stability.json) and
+[receipt-only reproduction](share_stability.py).
 
 ## LLaDA 2.1: frozen S-only grid
 

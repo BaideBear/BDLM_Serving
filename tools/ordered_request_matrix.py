@@ -1,0 +1,274 @@
+"""Build the fixed-Q matrix from published controls and completed paired reports."""
+import argparse
+import csv
+import json
+from math import isclose, isfinite
+from pathlib import Path
+
+
+BASE = Path(__file__).resolve().parents[1] / "experiments/t2t/serving_slots"
+ROOT = BASE / "ordered_p"
+CONTROL = BASE / "controls/coverage-profile-search/fixed-share-comparison.csv"
+Q = {"llada21": (4, 8, 16, 32, 64), "gemma": (32, 64, 128, 256, 512)}
+NAMES = {"llada21": "LLaDA 2.1", "gemma": "DiffusionGemma"}
+SHARES = ("0", "1/8", "1/4", "3/8")
+SELECTED = {"llada21":"1/8", "gemma":"1/4"}
+COHORTS = {"all90":90, "original30":30, "new60":60}
+PANEL = "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed"
+SERIES = [*("S p="+p for p in SHARES), "L (tail OPEN)", "D (boundary OPEN)",
+          "Direct 2B", "IBS capped", "IBS nominal", "Native", "Flow W1/W2",
+          "S at B", "L at B", "D at B"]
+BASELINES = {"IBS capped","IBS nominal","Native","Flow W1/W2"}
+COLORS = ["#77828b","#17764a","#2974a3","#98682c","#8a237b","#ba4861","#bd4425",
+          "#292e33","#585b62","#394f78","#287c81","#224e3b","#8a237b","#ba4861"]
+MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v"]
+
+
+def read_csv(path):
+    with path.open(newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def validate(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+
+def collect(folder):
+    table = {}
+
+    def add(model,q,method,cohort,n,correct,tpf,te,source):
+        q,n,correct,tpf,te = int(q),int(n),int(correct),float(tpf),float(te)
+        key = model,q,method,cohort
+        validate(key not in table and method in SERIES and q in Q[model] and n==COHORTS[cohort]
+                 and 0 <= correct <= n and isfinite(tpf) and tpf>0 and 0<te<=1,
+                 f"Duplicate or invalid result: {key}")
+        table[key] = dict(model=model,q_offer=q,method=method,cohort=cohort,n=n,
+                          correct=correct,macro_TPF=tpf,pooled_decoder_TE=te,source=source)
+
+    def stats(model,q,method,cohort,r,src):
+        validate(r["F"] > 0 and r["decoder_Q"] > 0 and
+                 isclose(r["pooled_TE"], r["N"]/r["decoder_Q"],rel_tol=1e-12), "not decoder TE")
+        add(model,q,method,cohort,r["cases"],r["correct"],r["macro_TPF"],r["pooled_TE"],src)
+
+    for model in Q:
+        path = ROOT/(model+"-s-grid.csv")
+        for r in read_csv(path):
+            validate(r["model"] == model and r["method"]=="S" and r["p"] in SHARES and
+                     int(r["q"]) in Q[model][:3], "wrong p-only source")
+            add(model,r["q"],"S p="+r["p"],r["cohort"],r["n"],r["correct"],r["macro_TPF"],
+                r["pooled_TE"],path.name)
+        validate(sum(k[0]==model for k in table)==36, "incomplete four-share grid")
+    for r in read_csv(CONTROL):
+        method = r["method"]
+        if method not in ("IBS capped","IBS nominal","Native","Flow W1","Flow W2"):
+            continue
+        add(r["model"],r["q_offer"],"Flow W1/W2" if method.startswith("Flow ") else method,
+            {"frozen90":"all90"}.get(r["cohort"],r["cohort"]),r["n"],r["correct"],r["macro_TPF"],
+            r["token_efficiency"],r["source"])
+    for model,budgets in Q.items():
+        for co in COHORTS:
+            for method, expected in (("IBS capped",budgets[:4]),("IBS nominal",budgets[-1:]),
+                                     ("Flow W1/W2",budgets[-2:]),("Native",budgets[-2:-1])):
+                validate(sorted(k[1] for k in table if (k[0],k[2],k[3])==(model,method,co))
+                         == list(expected), "incomplete baseline coverage")
+    direct = ROOT/"direct64-isolated-pairs-verified.json"
+    d = json.loads(direct.read_bytes())
+    validate(d["frozen90"] == PANEL, "direct64 different panel")
+    for co in COHORTS:
+        stats("llada21",64,"Direct 2B",co,
+              d["contrasts"]["direct64_isolated-vs-flow_w2"][co]["candidate"],direct.name)
+    g = ROOT/"gemma_full2b_report/cohorts.csv"
+    for r in read_csv(g):
+        if r["arm"] == "direct_q512":
+            validate(isclose(float(r["pooled_TE"]), int(r["N"])/int(r["decoder_Q"])), "direct512 TE")
+            add("gemma",512,"Direct 2B",{"frozen90":"all90"}.get(r["cohort"],r["cohort"]),
+                r["requests"],r["correct"],r["macro_TPF"],r["pooled_TE"],"gemma_full2b_report/cohorts.csv")
+
+    def check_s(model,q,co,r):
+        parent=table[model,q,"S p="+SELECTED[model],co]
+        validate(r["cases"]==parent["n"] and r["correct"]==parent["correct"] and
+                 isclose(r["macro_TPF"],parent["macro_TPF"],rel_tol=1e-12) and
+                 isclose(r["pooled_TE"],parent["pooled_decoder_TE"],rel_tol=1e-12),
+                 f"paired S != frozen S: {model} Q{q} {co}")
+
+    for p in sorted(folder.glob("llada21-q*.json")):
+        d=json.loads(p.read_bytes())
+        q=d["q"]
+        validate(d["model"]=="llada21" and d["samples_sha256"]==PANEL and d["p"]==[1,8] and
+                 q in Q["llada21"][:3] and p.name==f"llada21-q{q}.json" and
+                 set(d["shard_seals"])=={"H0","H4"}, f"wrong work report: {p.name}")
+        for co in COHORTS:
+            paired=d["cohorts"][co]["paired"]
+            check_s("llada21",q,co,paired["L-S"]["comparator"])
+            validate(paired["L-S"]["candidate"]==paired["L-D"]["candidate"], "different L in pair")
+            for method,r in (("L (tail OPEN)",paired["L-S"]["candidate"]),
+                             ("D (boundary OPEN)",paired["L-D"]["comparator"])):
+                stats("llada21",q,method,co,r,p.name)
+    p=folder/"llada21-bridge-b.json"
+    if p.is_file():
+        d=json.loads(p.read_bytes())
+        validate(d["status"]=="complete" and d["verified_count"]==90 and d["exit"]==[0,0] and
+                 d["errors"]==d["missing"]==[] and d["stack"]["samples"]==PANEL and
+                 d["stack"]["protocol"]=="llada-b32-strong-stock-w1-tail-only-v1" and
+                 set(d["case_hashes"])=={str(i) for i in range(90)}, "Unsealed strong W1 Q32 bridge")
+        for co in COHORTS:
+            for arm in ("S","L","D"):
+                c = d["cohorts"][co]
+                r = c[arm]
+                stats("llada21",32,arm+" at B",co,dict(r,cases=c["n"],decoder_Q=r["Q"]),p.name)
+    p=folder/"gemma-bridge-b.json"
+    if p.is_file():
+        d=json.loads(p.read_bytes())
+        validate(d["schema"]=="gemma_q256_a1_native_argmax_open32_paired90_v1" and
+                 d["p"]=="1/4" and d["S"]["kind"]=="same_device_native_argmax_step256" and
+                 d["L"]["kind"]=="native_argmax_open32_bridge" and
+                 d["receipt_sha"]["panel"]=="b95a7a3aec58ac20e2abe98b7ef5f4932e0a643674c6ac9469bc26096a1bdb02" and
+                 d["pairs"]["same_task_seed_input"]==d["qa"]["physical_ledger_verified_cases"]==90
+                 and d["qa"]["diagnostics_in_formal"] is False and
+                 d["qa"]["controlled_safety_witness"]["scored"] is False and
+                 d["qa"]["causal"]["checks"] and all(d["qa"]["causal"]["checks"].values()),
+                 "Unsealed native Q256 bridge")
+        for co in COHORTS:
+            for arm in ("S","L"):
+                stats("gemma",256,arm+" at B",co,d[arm]["cohorts"][co],p.name)
+    for model,q,method in {(m,q,a) for m,q,a,_ in table}:
+        a,b,c=(table[model,q,method,co] for co in COHORTS)
+        validate(a["correct"]==b["correct"]+c["correct"] and
+                 isclose(a["macro_TPF"],(b["macro_TPF"]+2*c["macro_TPF"])/3,rel_tol=1e-10),
+                 f"cohort mismatch: {model} {q} {method}")
+    return table
+
+
+def runs(qs, available):
+    """Never join across a missing tier."""
+    segment=[]
+    for i,q in enumerate(qs):
+        if q in available:
+            segment.append(i)
+        elif segment:
+            yield segment
+            segment=[]
+    if segment:
+        yield segment
+
+
+def chart(table,path):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+    fig=plt.figure(figsize=(16,10.7),layout="constrained")
+    grid=fig.add_gridspec(3,6,height_ratios=(1,1,1.10))
+    axes=[[fig.add_subplot(grid[i,2*j:2*j+2]) for j in range(3)] for i in range(2)]
+    for i,(model,qs) in enumerate(Q.items()):
+        for ax,(field,title,scale) in zip(axes[i], (("correct","Correct / 90",1),
+                ("macro_TPF","Tokens per forward",1),("pooled_decoder_TE","Token efficiency (%)",100))):
+            for method,color,marker in zip(SERIES,COLORS,MARKERS):
+                pts={q:table[model,q,method,"all90"][field]*scale for q in qs
+                     if (model,q,method,"all90") in table}
+                selected=method=="S p="+SELECTED[model]
+                for xx in runs(qs,pts):
+                    xoff = {"D (boundary OPEN)":.028,"L (tail OPEN)":-.028,
+                            "IBS nominal":-.04,"Native":-.04,"Flow W1/W2":.04,
+                            "S at B":-.085,"D at B":.085}.get(method,0)
+                    ax.plot([x+xoff for x in xx],[pts[qs[x]] for x in xx],
+                            color=color,marker=marker,ms=7.5 if method in SERIES[4:] else 4.1,
+                            markerfacecolor="none" if method=="IBS nominal" else color,
+                            ls="--" if method in BASELINES else "-", lw=2.7 if selected else 1.25,
+                            alpha=1 if selected or method in SERIES[4:] else .8)
+            ax.set(xticks=range(len(qs)),xticklabels=qs,xlim=(-.27,4.27),xlabel="Fixed regular decoder Q")
+            ax.set_title(f"{NAMES[model]}   |   {title}",loc="left",fontsize=10,weight="bold")
+            ax.grid(axis="y",alpha=.19)
+            ax.spines[["right","top"]].set_visible(False)
+        tabax=fig.add_subplot(grid[2,3*i:3*i+3])
+        tabax.set_axis_off()
+        tabax.set_title(f"{NAMES[model]}: correct / 90   |   TPF   |   TE (%)",loc="left",fontsize=10)
+        cells,colors=[],[]
+        for method,color in zip(SERIES,COLORS):
+            if not any((model,q,method,"all90") in table for q in qs):
+                continue
+            cell=[method + (" *" if method=="S p="+SELECTED[model] else "")]
+            for q in qs:
+                r=table.get((model,q,method,"all90"))
+                cell.append(f"{r['correct']} | {r['macro_TPF']:.2f} | {100*r['pooled_decoder_TE']:.2f}"
+                            if r else "")
+            cells.append(cell)
+            colors.append(color)
+        tab=tabax.table(cellText=cells,colLabels=["Method",*[f"Q{q}" for q in qs]],
+                        colWidths=[.21,*[.158]*5],cellLoc="center",bbox=(0,.01,1,.97))
+        tab.auto_set_font_size(False)
+        tab.set_fontsize(8)
+        for (ri,ci),c in tab.get_celld().items():
+            c.set_edgecolor("#d9dce0")
+            c.set_linewidth(.45)
+            if ri==0:
+                c.set_facecolor("#eef0f2")
+                c.set_text_props(weight="bold")
+            elif ci==0:
+                c.set_text_props(color=colors[ri-1],weight="bold",ha="left")
+    handles=[Line2D([],[],color=c,marker=m,ls="--" if s in BASELINES else "-",
+                    markerfacecolor="none" if s=="IBS nominal" else c,label=s)
+             for s,c,m in zip(SERIES,COLORS,MARKERS) if any(k[2]==s for k in table)]
+    fig.legend(handles=handles,loc="outside lower center",ncol=6,frameon=False,fontsize=9)
+    fig.suptitle("Fixed budgets on the same 90 requests",fontsize=15,weight="bold")
+    fig.savefig(path,dpi=155,bbox_inches="tight")
+    plt.close(fig)
+
+
+def write(table,folder):
+    folder.mkdir(exist_ok=True,parents=True)
+    rows=sorted(table.values(),key=lambda r:(r["model"],list(COHORTS).index(r["cohort"]),
+                                              r["q_offer"],SERIES.index(r["method"])))
+    with (folder/"matrix.csv").open("w",newline="") as f:
+        w=csv.DictWriter(f,fieldnames=rows[0],lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    doc=["# Fixed-Q request comparison","",
+         "Each reported point uses the same frozen 90 questions. "
+         "Each cell is **correct/90 · macro TPF · decoder token efficiency**. "
+         "An empty cell is not an estimate or a zero.","","![Fixed budget comparison](matrix.png)","",
+         "TPF is the mean of per-request delivered non-special tokens / generation forwards. "
+         "Generation encodes, verify, rebuild and OPEN forwards are charged. "
+         "Efficiency is total delivered non-special tokens / total selected decoder Q; "
+         "encoder Q is excluded. Neither is elapsed time.",""]
+    for model,qs in Q.items():
+        doc.extend(["## "+NAMES[model],"","| Method | "+" | ".join(f"Q{q}" for q in qs)+" |",
+                    "|---|"+"---:|"*len(qs)])
+        for name in SERIES:
+            fields=[]
+            for q in qs:
+                r=table.get((model,q,name,"all90"))
+                fields.append(f"{r['correct']}/90 · {r['macro_TPF']:.3f} · "
+                              f"{100*r['pooled_decoder_TE']:.2f}%" if r else "")
+            if any(fields):
+                label=f"**{name}**" if name=="S p="+SELECTED[model] else name
+                doc.append("| "+label+" | "+" | ".join(fields)+" |")
+        doc.append("")
+    doc.extend(["S is the no-early-opening four-share ablation at the three small tiers. "
+                "Bold S is the single share selected per model. L receives an independent OPEN32 at "
+                "the tail; D receives it at a block boundary. OPEN is billed in both F and decoder Q, "
+                "so equal regular Q does not imply equal total work.","",
+                "S/L/D at B use a separately qualified parent: strong Flow W1 on LLaDA "
+                "(MASK .45, T2T .50, post-16), same-device native argmax on Gemma. "
+                "On Gemma the native parent still computes all 256 head rows on ordinary steps; "
+                "the comparison isolates a separate 32-row early open, including the cost of "
+                "rebuilding those rows after a head commit. "
+                "LLaDA D labels the existing boundary call; it is not an additional forward. "
+                "The B points are not evidence that small-budget thresholds extrapolate. "
+                "Full-block controls are shown only at their own budgets. Direct 2B is the separately "
+                "qualified two-block experiment, not an extrapolation of the small-budget rule. "
+                "The nominal 2B IBS point is a one-block saturation control, not a two-block update. "
+                "The Gemma W1 and native points coincide. Horizontal marker offsets separate coincident "
+                "markers; the printed Q is the actual regular offer.","",
+                "[Numeric CSV: full 90, original 30 and new 60](matrix.csv). "
+                "[Regeneration script](../../../../../tools/ordered_request_matrix.py)."])
+    (folder/"README.md").write_text("\n".join(doc)+"\n",encoding="utf-8")
+    chart(table,folder/"matrix.png")
+
+
+if __name__ == "__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--folder",type=Path,default=ROOT/"paired_results")
+    a=p.parse_args()
+    write(collect(a.folder),a.folder)

@@ -1,0 +1,46 @@
+# Fixed-Q request comparison
+
+Each reported point uses the same frozen 90 questions. Each cell is **correct/90 · macro TPF · decoder token efficiency**. An empty cell is not an estimate or a zero.
+
+![Fixed budget comparison](matrix.png)
+
+TPF is the mean of per-request delivered non-special tokens / generation forwards. Generation encodes, verify, rebuild and OPEN forwards are charged. Efficiency is total delivered non-special tokens / total selected decoder Q; encoder Q is excluded. Neither is elapsed time.
+
+## LLaDA 2.1
+
+| Method | Q4 | Q8 | Q16 | Q32 | Q64 |
+|---|---:|---:|---:|---:|---:|
+| S p=0 | 73/90 · 1.590 · 40.29% | 75/90 · 2.657 · 33.24% | 75/90 · 3.981 · 26.68% |  |  |
+| **S p=1/8** | 73/90 · 1.590 · 40.29% | 76/90 · 2.578 · 33.38% | 77/90 · 3.705 · 24.81% |  |  |
+| S p=1/4 | 72/90 · 1.569 · 40.38% | 75/90 · 2.392 · 31.32% | 74/90 · 3.452 · 23.36% |  |  |
+| S p=3/8 | 74/90 · 1.479 · 37.49% | 75/90 · 2.302 · 29.70% | 73/90 · 3.405 · 22.58% |  |  |
+| L (tail OPEN) |  | 42/90 · 2.310 · 21.02% |  |  |  |
+| D (boundary OPEN) |  | 72/90 · 3.127 · 29.13% |  |  |  |
+| Direct 2B |  |  |  |  | 68/90 · 6.470 · 6.48% |
+| IBS capped | 69/90 · 1.395 · 35.66% | 72/90 · 2.364 · 29.36% | 72/90 · 3.375 · 20.54% | 71/90 · 4.495 · 15.23% |  |
+| IBS nominal |  |  |  |  | 72/90 · 4.397 · 14.56% |
+| Native |  |  |  | 75/90 · 5.677 · 15.56% |  |
+| Flow W1/W2 |  |  |  | 75/90 · 7.111 · 17.30% | 74/90 · 10.006 · 11.61% |
+| S at B |  |  |  | 79/90 · 7.176 · 17.70% |  |
+| L at B |  |  |  | 72/90 · 6.202 · 14.74% |  |
+| D at B |  |  |  | 79/90 · 7.176 · 17.70% |  |
+
+## DiffusionGemma
+
+| Method | Q32 | Q64 | Q128 | Q256 | Q512 |
+|---|---:|---:|---:|---:|---:|
+| S p=0 | 78/90 · 4.278 · 13.35% | 82/90 · 7.012 · 11.58% | 81/90 · 10.971 · 10.01% |  |  |
+| S p=1/8 | 85/90 · 4.879 · 15.63% | 83/90 · 8.176 · 13.96% | 85/90 · 12.650 · 11.98% |  |  |
+| **S p=1/4** | 83/90 · 4.846 · 15.53% | 85/90 · 8.068 · 13.48% | 88/90 · 13.047 · 11.97% |  |  |
+| S p=3/8 | 84/90 · 4.720 · 15.21% | 81/90 · 7.971 · 13.42% | 83/90 · 12.767 · 11.58% |  |  |
+| Direct 2B |  |  |  |  | 84/90 · 21.776 · 5.63% |
+| IBS capped | 79/90 · 6.840 · 19.33% | 81/90 · 11.050 · 17.65% | 79/90 · 16.408 · 14.69% | 79/90 · 23.656 · 11.10% |  |
+| IBS nominal |  |  |  |  | 79/90 · 23.656 · 11.10% |
+| Native |  |  |  | 85/90 · 25.510 · 9.31% |  |
+| Flow W1/W2 |  |  |  | 85/90 · 25.510 · 9.31% | 84/90 · 25.390 · 4.51% |
+
+S is the no-early-opening four-share ablation at the three small tiers. Bold S is the single share selected per model. L receives an independent OPEN32 at the tail; D receives it at a block boundary. OPEN is billed in both F and decoder Q, so equal regular Q does not imply equal total work.
+
+S/L/D at B use a separately qualified parent: strong Flow W1 on LLaDA (MASK .45, T2T .50, post-16), same-device native argmax on Gemma. On Gemma the native parent still computes all 256 head rows on ordinary steps; the comparison isolates a separate 32-row early open, including the cost of rebuilding those rows after a head commit. LLaDA D labels the existing boundary call; it is not an additional forward. The B points are not evidence that small-budget thresholds extrapolate. Full-block controls are shown only at their own budgets. Direct 2B is the separately qualified two-block experiment, not an extrapolation of the small-budget rule. The nominal 2B IBS point is a one-block saturation control, not a two-block update. The Gemma W1 and native points coincide. Horizontal marker offsets separate coincident markers; the printed Q is the actual regular offer.
+
+[Numeric CSV: full 90, original 30 and new 60](matrix.csv). [Regeneration script](../../../../../tools/ordered_request_matrix.py).
