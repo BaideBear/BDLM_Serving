@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**11 月 30 日 06:40，Gemma 边界对照。** Q256 的固定 S、尾部提前开 L、边界首轮只计 32 行的 D 分别为 `83/24.252/8.69%`、`83/22.676/8.97%`、`83/23.520/9.02%`（正确数/90、宏平均 TPF、decoder TE）。D 与 S 的逐题对错完全相同，43 题输出 ID 改变。D 有 56 题实际经过边界，34 题无任何干预且复用 S，共 80 次边界调用；没有扩大为 90 道全新生成。A3 已释放。[Q256 审计数据](../experiments/t2t/serving_slots/ordered_p/paired_results/gemma-boundary256-d.json)。Q32 则是同一次物理 forward 的不同标签；原 90 题 79 次边界，另有 A2 五题 GPU 等价检查，不能当成新跑 D90。[Q32 证据](../experiments/t2t/serving_slots/ordered_p/gemma_boundary32.md)。
+
 **11 月 30 日 06:25，新实验换卡。** H0/H4 交接前只有已登记 holder；A0–A3 检查时为空，没有终止任何第三方任务。原 `p` 搜索与固定份额 S/L 对比不重跑。LLaDA Q64 在 n164 `results/ordered-mask-right-prefix-1130-v1/llada-q64-secondary-fallback-h-v1/` 启动。同 H 卡上两臂用同题和种子、实投两个物理块、原掩码和 `.85/.50` 阈值。仅在前块仍有 MASK 时，实验臂不额外接受未过阈值的后块 MASK；头块本来的保底和所有自然过阈值的 MASK/T2T 均不变。不同于推迟开块或改采样阈值。
 
 该项是独立的 90 题归因，不预设能修复相对 Flow W2 的差距。每臂每执行一次采样只调用一次原生 sampler；非收敛保留。前后两臂首次分叉核查实际采样行、原生 proposal/置信度摘要、Q/F 和落笔差异；仅两分片都正常退出并通过 90 题哈希审计才出正式点。[执行器](../experiments/t2t/serving_slots/ordered_p/llada_joint_fallback.py) · [结果汇总](../experiments/t2t/serving_slots/ordered_p/llada_joint_fallback_report.py)。

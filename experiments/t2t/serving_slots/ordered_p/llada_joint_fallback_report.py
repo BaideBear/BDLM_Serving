@@ -55,9 +55,13 @@ def collect(root):
                     "Mismatched pair")
             rows[i]=r
     ordered=[rows[i] for i in range(90)]
-    return dict(registration_sha256=registrations, full90=summary(ordered),
+    return dict(protocol="q64-secondary-fallback-v1", samples_sha256=first_protocol[1],
+                source_sha256=first_protocol[0], q=64, p=[1,8], thresholds=[.85,.50],
+                registration_sha256=registrations, full90=summary(ordered),
                 original30=summary(ordered[:30]), new60=summary(ordered[30:]),
-                cases=[dict(index=i, first_fork=r["first_fork"],
+                cases=[dict(index=i, task_id=r["stock"]["case"]["task_id"],
+                            seed=r["stock"]["case"]["seed"], dataset=r["stock"]["case"]["dataset"],
+                            first_fork=r["first_fork"],
                             **{arm:{k:r[arm]["case"][k] for k in ("correct","N","F","Q","failure")}
                                for arm in ("stock","single")}) for i,r in enumerate(ordered)])
 

@@ -20,11 +20,13 @@ COHORTS = {"all90":90, "original30":30, "new60":60}
 PANEL = "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed"
 SERIES = [*("S p="+p for p in SHARES), "L (tail OPEN)", "D (boundary OPEN)",
           "Direct 2B", "IBS capped", "IBS nominal", "Native", "Flow W1/W2",
-          "S at B", "L at B", "D at B", "L sparse steps only","C (refresh then OPEN)"]
+          "S at B", "L at B", "D at B", "L sparse steps only","C (refresh then OPEN)",
+          "No second fallback"]
 BASELINES = {"IBS capped","IBS nominal","Native","Flow W1/W2"}
 COLORS = ["#77828b","#17764a","#2974a3","#98682c","#8a237b","#ba4861","#bd4425",
-          "#292e33","#585b62","#394f78","#287c81","#224e3b","#8a237b","#ba4861","#8d5842","#00758b"]
-MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h","d"]
+          "#292e33","#585b62","#394f78","#287c81","#224e3b","#8a237b","#ba4861","#8d5842","#00758b",
+          "#be6d0c"]
+MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h","d","p"]
 
 
 def read_csv(path):
@@ -441,6 +443,63 @@ def collect(folder):
                     check_s("llada21",4,co,point)
                 if arm=="C":
                     stats("llada21",4,"C (refresh then OPEN)",co,point,p.name)
+    p=folder/"gemma-boundary256-d.json"
+    if p.is_file():
+        d=json.loads(p.read_bytes())
+        validate(d["schema"]=="gemma-v5-b256-boundary-d-sealed-v1" and d["status"]=="pass"
+                 and int(d["qualify_rc"])==int(d["run_rc"])==0 and d["samples_sha256"]==PANEL
+                 and d["provenance"]["boundary_only"] and not d["provenance"]["threshold_search"]
+                 and d["provenance"]["p"]==[1,4] and d["provenance"]["q"]==256,
+                 "Unsealed/wrong boundary D point")
+        pair=d["s_d_paired"]["per_case"]
+        compact=d["compact"]["rows"]
+        panel=json.loads((BASE.parents[2]/"benchmarks/frozen90/manifest.json").read_bytes())
+        validate([r["index"] for r in pair]==list(range(90)) and
+                 len(compact)==90 and all(all(r[k]==t[k] for k in ("index","task_id","dataset","seed"))
+                 for r,t in zip(compact,panel["samples"])), "Wrong boundary panel")
+        for row, receipt in zip(pair,compact):
+            validate(all(row["D"][k]==receipt[k] for k in ("correct","N","F","decoder_Q"))
+                     and receipt["F"]==receipt["decoder_F"]+receipt["encoder_F"]
+                     and receipt["open_Q"]==32*receipt["open_F"]
+                     and receipt["rebuild_F"]==receipt["rebuild_Q"]==0,
+                     "Changed D receipt or invalid OPEN32 bill")
+            if not receipt["opened"]:
+                validate(row["S"]==row["D"] and receipt["ids_equal"], "No-boundary fork")
+        for co,rs in (("all90",pair),("original30",pair[:30]),("new60",pair[30:])):
+            for arm in ("S","D"):
+                raw=[r[arm] for r in rs]
+                validate(all(r["F"]>0 and r["decoder_Q"]>0 for r in raw),"Invalid bill")
+                point={k:sum(r[k] for r in raw) for k in ("correct","N","F","decoder_Q")}
+                point.update(cases=len(rs),macro_TPF=mean(r["N"]/r["F"] for r in raw),
+                             pooled_TE=point["N"]/point["decoder_Q"])
+                if arm=="S":
+                    check_s("gemma",256,co,point)
+                else:
+                    for key,val in point.items():
+                        validate(isclose(d["compact"]["cohorts"][co][key],val), "D cohort mismatch")
+                    stats("gemma",256,"D (boundary OPEN)",co,point,p.name)
+    p=folder/"llada-joint-fallback-q64.json"
+    if p.is_file():
+        d=json.loads(p.read_bytes())
+        validate(d["protocol"]=="q64-secondary-fallback-v1" and d["samples_sha256"]==PANEL and
+                 d["p"]==[1,8] and d["q"]==64 and d["thresholds"]==[.85,.50] and
+                 set(d["registration_sha256"])=={"H0","H4"}, "Wrong Q64 fallback experiment")
+        rows=d["cases"]
+        panel=json.loads((BASE.parents[2]/"benchmarks/frozen90/manifest.json").read_bytes())
+        validate(len(rows)==90 and all(all(r[k]==t[k] for k in ("index","task_id","dataset","seed"))
+                 for r,t in zip(rows,panel["samples"])), "Wrong Q64 fallback panel")
+        for co,rs,key in (("all90",rows,"full90"),("original30",rows[:30],"original30"),
+                          ("new60",rows[30:],"new60")):
+            for arm in ("stock","single"):
+                t=d[key][arm]
+                raw=[r[arm] for r in rs]
+                validate(all(r["F"]>0 and r["Q"]>0 for r in raw) and
+                         all(t[k]==sum(r[k] for r in raw) for k in ("N","F","Q","correct")) and
+                         isclose(t["macro_TPF"],mean(r["N"]/r["F"] for r in raw)) and
+                         isclose(t["decoder_TE"],t["N"]/t["Q"]), "Q64 accounting mismatch")
+                if arm=="single":
+                    add("llada21",64,"No second fallback",co,len(rs),t["correct"],
+                        t["macro_TPF"],t["decoder_TE"],p.name)
     return table
 
 
@@ -600,6 +659,17 @@ def write(table,folder):
                         f"The Q64 policy had higher / equal / lower TPF on "
                         f"{r['TPF_wins']} / {r['TPF_ties']} / {r['TPF_losses']} items. "
                         f"[Paired results and original 30 / new 60 splits]({pairs.name})."])
+    fall=folder/"llada-joint-fallback-q64.json"
+    if fall.is_file():
+        f=json.loads(fall.read_bytes())["full90"]
+        s=f["stock"]
+        doc.extend(["",f"The same-H800 Q64 fallback control is **{s['correct']}/90, TPF "
+                    f"{s['macro_TPF']:.3f}, TE {100*s['decoder_TE']:.2f}%**. Without a second "
+                    f"below-threshold fallback, {f['single_only']} questions changed from wrong to "
+                    f"right and {f['stock_only']} from right to wrong. {f['treated_cases']}/90 "
+                    "requests reached a differing write. Both arms still compute two whole blocks "
+                    "and accept all ordinary threshold-passing writes. The A800 point on the S "
+                    f"line is not the matched control. [Paired data]({fall.name})."])
     eq=folder/"gemma-boundary32-equivalence.json"
     if eq.is_file():
         d=json.loads(eq.read_bytes())
