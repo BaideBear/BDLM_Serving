@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+2026-11-29 10:08 北京时间：LLaDA Q16 中间阈值 `.85` 在 A0 同卡六题比 `.9` 为 5→6、TPF 3.935→4.162、TE 28.57%→31.74%；**不能跨卡与 H0 `.8` 做单因素归因**。余 84 已按题号升序三等分至 A0/A1/A3（各28对），A1/A3 等同卡 Q4 `verified-summary.json` 后启动。原始目录 `results/llada-q16-frontier-admission085-a0-six-v1/run` 和 `results/llada-q16-frontier-admission085-confirm84-v1/{A0,A1,A3}`。[规则、低档和双块验证](../experiments/t2t/serving_slots/controls/frontier-window/README.md#llada-q16-admission-frozen-90)。H0 的 Q64 六题两臂均 5/6，实测近九成 forward 同跨两块；这版暂不扩 90。新 Q16 付费行编辑先导只由 H0 执行，不要在 A3 重复启动。
+
 2026-11-29：[LLaDA Q16、90 题](../experiments/t2t/serving_slots/controls/frontier-window/README.md#llada-q16-admission-frozen-90)：MASK 接受阈值 .9→.8，76→72 题、TPF 3.620→4.231、TE 23.99%→28.13%；独立余 84 净少四题。与同档 capped IBS（72/90）成绩相同、效率更高；不能称作优于同卡父版。[Gemma Q64、90 题](../experiments/t2t/serving_slots/controls/frontier-window/README.md#gemma-q64-move-a-single-admission-to-the-unresolved-prefix)：在需要付费验证 EOS 的 IBS 父版上交换一次采纳位置，76→78 题，所有净增来自刻意筛选过的六题；独立 84 为 73→73、TPF 12.584→12.666。标准 capped IBS 为 81/90。两项都不作为算法定版的单独依据。Q64=2B 的 LLaDA 后续测试必须让两个 B32 块实际参与跨块因果注意力，不能复用断言“后块行数为零”的小档验收器。
 
 2026-11-29：[LLaDA Q4/8/16/32 同六题、实际 Q 分账与编辑资格](../experiments/t2t/serving_slots/controls/frontier-window/README.md#llada-four-budget-screen-what-the-refresh-actually-does)。放宽 MASK 接受条件使四档 TPF 均上升。但 `.8` 的强制写回占实际 Q 的 46.37% / 41.59% / 36.41% / 28.91%，两臂却均无已解行进入采样；`T2T > 0.5` 只是配置，并未执行编辑。同题限额 IBS 有 5/3/8/10 次已解位置改写；旧事件格式无法区分目标是否 MASK。六题表、完整 90 题和后续允许写回行参与编辑的实验必须分开。本轮并行边界仍是 H0/H4 和 A0–A3，不能给 A800 启 holder。

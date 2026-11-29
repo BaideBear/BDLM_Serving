@@ -1,0 +1,46 @@
+{
+  "completion_sha256": "793beece0ec9fd2484f4a593d4f939137d8b488b79ead0a808d4f92609575917",
+  "evidence": {
+    "handoff.ndjson": "9fa0f20fe28d140514d0c40663d715a4f4c5cc4c841c8bc38af6b11da558e86a",
+    "loaded.json": "3dd798a602f78031f14ee23cfb1ca6ce4bc48cae41899ca76632210b61a0ed1b",
+    "registration.json": "c06c8b36ec4384c47907288d846786dc26f6582178d7a27b97c1129f5b80016d",
+    "worker.ndjson": "f25d65dcc0afb0f1e04c68ed63801ad1c8f764bed9162c21da4fb9d9087d0e5c"
+  },
+  "indices": [
+    7,
+    13,
+    25,
+    33,
+    55,
+    71
+  ],
+  "schema": "llada-q64-frontier-m2t08-h0-risk-six-v1",
+  "summary": {
+    "admission08": {
+      "F": 212,
+      "N": 1364,
+      "Q": 7852,
+      "correct": 5,
+      "delivered_after_first_head": 1266,
+      "dual_F": 192,
+      "full64_F": 19,
+      "macro_TPF": 7.7506361883264585,
+      "pooled_TE": 0.17371370351502802,
+      "requests": 6,
+      "tail_Q": 4929
+    },
+    "admission09": {
+      "F": 299,
+      "N": 1642,
+      "Q": 10710,
+      "correct": 5,
+      "delivered_after_first_head": 1544,
+      "dual_F": 271,
+      "full64_F": 20,
+      "macro_TPF": 6.68403201736535,
+      "pooled_TE": 0.15331465919701215,
+      "requests": 6,
+      "tail_Q": 6769
+    }
+  }
+}

@@ -15,6 +15,11 @@ ARMS = {"control": .9, "treatment": .8}
 def panel(cfg):
     if cfg.get("wave", "six") == "six":
         ids = SIX
+    elif cfg["wave"] == "midpoint84":
+        shards = {"A800:0": 0, "A800:1": 1, "A800:3": 2}
+        require(cfg["offer"] == 16 and cfg["arms"] == {"control": .9, "treatment": .85},
+                "wrong midpoint confirmation")
+        ids = tuple(i for i in range(90) if i not in SIX)[shards[cfg["board"]]::3]
     else:
         require(cfg["wave"] == "confirm84" and cfg["offer"] == 4, "unknown confirmation")
         shards = {"A800:1": 0, "A800:3": 1}
@@ -180,6 +185,7 @@ def run(args):
 def audit(out):
     require((out/"pipeline.status").read_text().split() == ["0", "0", "0"], "pipeline failed")
     cfg = json.loads((out/"registration.json").read_bytes())
+    require(cfg["arms"] == ARMS, "audit thresholds differ from registration")
     raw = (out/"progress.ndjson").read_bytes()
     pairs = [json.loads(line) for line in raw.splitlines()]
     require(tuple(p["index"] for p in pairs) == panel(cfg) and len({p["pid"] for p in pairs}) == 1
@@ -219,5 +225,7 @@ if __name__ == "__main__":
     parser.add_argument("--samples", type=Path)
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--audit", type=Path)
+    parser.add_argument("--candidate-admission", type=float, choices=(.8,.85), default=.8)
     args = parser.parse_args()
+    ARMS["treatment"] = args.candidate_admission
     audit(args.audit) if args.audit else run(args)

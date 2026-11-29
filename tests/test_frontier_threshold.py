@@ -25,6 +25,19 @@ def test_strict_fp32_cutoff_and_fallback_order():
     assert votes(tie,"treatment",9)["fallback"] == [6]
 
 
+def test_midpoint_shards_partition_the_complement_and_fix_the_factor():
+    rest = sorted(set(range(90)) - set(SIX))
+    got = []
+    for j, board in enumerate(["A800:0", "A800:1", "A800:3"]):
+        cfg = dict(board=board, wave="midpoint84", offer=16, indices=rest[j::3],
+                   arms={"control": .9, "treatment": .85})
+        got.extend(panel(cfg))
+        with pytest.raises(ValueError, match="confirmation"):
+            panel(dict(cfg, arms={"control": .9, "treatment": .8}))
+    assert len(got) == len(set(got)) == 84
+    assert sorted([*got,*SIX]) == list(range(90))
+
+
 def test_role_bill_separates_projection_opportunity_and_edit():
     step = dict(rows=[5, 6, 7, 8], dirty=[5], cold=[6], mask=[7], prefix=[8],
                 sampled=[6, 7, 8], proposals=[[99, 11], [99, 12], [20, 21]],
