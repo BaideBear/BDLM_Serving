@@ -1,0 +1,66 @@
+{
+  "llada21": {
+    "4": {
+      "decoder_Q": 119398,
+      "mandatory_Q": 49470,
+      "mask_Q": 69928,
+      "p": "1/8",
+      "prefix_Q": 0,
+      "actual_prefix_share": 0.0,
+      "prefix_T2T": 0,
+      "all_T2T": 0,
+      "cases": 90
+    },
+    "8": {
+      "decoder_Q": 145273,
+      "prefix_Q": 688,
+      "mandatory_Q": 49721,
+      "mask_Q": 94864,
+      "p": "1/8",
+      "actual_prefix_share": 0.004735911008928019,
+      "prefix_T2T": 0,
+      "all_T2T": 0,
+      "cases": 90
+    },
+    "16": {
+      "decoder_Q": 174689,
+      "prefix_Q": 9010,
+      "mandatory_Q": 44758,
+      "mask_Q": 120921,
+      "prefix_T2T": 22,
+      "all_T2T": 22,
+      "p": "1/8",
+      "actual_prefix_share": 0.051577374648661335,
+      "cases": 90
+    }
+  },
+  "gemma": {
+    "32": {
+      "decoder_Q": 207728,
+      "prefix_Q": 8888,
+      "prefix_T2T": 264,
+      "all_T2T": 390,
+      "p": "1/4",
+      "actual_prefix_share": 0.042786721096818914,
+      "cases": 90
+    },
+    "64": {
+      "decoder_Q": 247314,
+      "prefix_Q": 11328,
+      "p": "1/4",
+      "actual_prefix_share": 0.045804119459472575,
+      "prefix_T2T": null,
+      "all_T2T": null,
+      "cases": 90
+    },
+    "128": {
+      "decoder_Q": 253634,
+      "prefix_Q": 13092,
+      "prefix_T2T": 24,
+      "all_T2T": 42,
+      "p": "1/4",
+      "actual_prefix_share": 0.05161768532609981,
+      "cases": 90
+    }
+  }
+}

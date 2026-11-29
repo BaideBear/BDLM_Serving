@@ -62,6 +62,28 @@ stock Flow W2 at Q64 is 74/90, 10.006, 11.61%.
 [Per-budget paired wins, losses and costs](llada21-s-pairs.json).
 Frozen S evidence SHA-256: `501143c6814e3807fc32dca07d623528dcc16bdc5dd8b789be563e55a9f84b15`.
 
+### How much optional prefix is actually selected?
+
+`p` is a share of the remaining budget after mandatory work, subject to
+integer rounding and available prefix positions. It is **not** the share of
+all selected decoder rows. The denominator below is actual selected Q, not
+the nominal offer multiplied by F.
+
+| Model | Regular Q | Optional prefix Q / all decoder Q | Actual share | T2T at optional prefix positions |
+|---|---:|---:|---:|---:|
+| LLaDA, p=1/8 | 4 | 0 / 119,398 | 0.00% | 0 |
+| LLaDA, p=1/8 | 8 | 688 / 145,273 | 0.47% | 0 |
+| LLaDA, p=1/8 | 16 | 9,010 / 174,689 | 5.16% | 22 |
+| Gemma, p=1/4 | 32 | 8,888 / 207,728 | 4.28% | 264 |
+| Gemma, p=1/4 | 64 | 11,328 / 247,314 | 4.58% | Not recorded in compact S |
+| Gemma, p=1/4 | 128 | 13,092 / 253,634 | 5.16% | 24 |
+
+In LLaDA Q4, `floor(remaining/8)` is always zero. Q8's difference from
+`p=0` cannot be attributed to directly editing an optional prefix token:
+it made no such edits. Changes to cached representations and which MASK
+rows were selected remain possible explanations; the grid does not separate
+them. [Counts and bills](selected-prefix-use.json) · [Reproduce](selected_prefix_use.py).
+
 ## Reused single-block control
 
 `gemma_q32_reuse.py` reads three sealed n164 archives and joins each of the
