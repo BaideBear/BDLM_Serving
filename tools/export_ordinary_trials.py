@@ -284,10 +284,108 @@ def llada_feedback(root):
                 editing=reg["editing"], arms=costs, vs_zero=compare(rows,"feedback","zero"))
 
 
+def _replay_carry(raw):
+    from bdlm_serving.methods.t2t.active_coverage import ordinary_call
+    from bdlm_serving.methods.t2t.previous_mask_feedback import MaskConfidence, PendingMaskFeedback
+    from bdlm_serving.methods.t2t.unified_rows import Block
+
+    def observation(x):
+        if x is not None:
+            return MaskConfidence(x["tick"], tuple(x["scope"]), x["count"], x["mean"])
+
+    state = PendingMaskFeedback()
+    accepted, resident = set(), set()
+    origin, ordinal = len(raw["trace"]["encoder"][0][0]), 0
+    counts = Counter()
+    steps = raw["trace"]["steps"]
+    for j, e in enumerate(steps):
+        base = origin+256*ordinal
+        scope = (ordinal,base)
+        part, = e["parts"]
+        require(e["tick"] == j and e["ordinal"] == ordinal, "carry tick or block mismatch")
+        if str(j) in raw["policy"]:
+            pol = raw["policy"][str(j)]
+            masks = set(range(256))-accepted
+            dirty = set(part["dirty_before"])
+            warm = bool(len(resident) == 256 and masks and any(i < min(masks) for i in resident-dirty))
+            law, source = state.select(raw["q"],256,len(dirty),tick=j,scope=scope,warm=warm)
+            require(source == observation(pol["source"]) and [law.num,law.den] == pol["law"],
+                    "carry source or quota mismatch")
+            absolute = lambda s: {base+i for i in s}
+            block = Block(base,256,absolute(masks),absolute(dirty),absolute(resident))
+            dec = ordinary_call(raw["q"],256,[block],sampling_open=True,law=law,frontier_width=0,
+                                separate_first_visits=True,resample_paid=True)
+            require(list(dec.rows) == e["positions"] and list(dec.sampled) == e["sampled_absolute"] and
+                    list(dec.optional_prefix) == pol["actual"] and list(dec.paid_dirty) == pol["paid"],
+                    "carry projection, prefix, paid or sampling mismatch")
+            counts["ordinary_decisions"] += 1
+            counts["optional_prefix_Q"] += len(dec.optional_prefix)
+            if source is not None and j-source.tick > 1:
+                counts["bridged"] += 1
+                counts["bridged_prefix_rows"] += len(dec.optional_prefix)
+        if e["sampled_absolute"]:
+            state.observed(observation(raw["observations"][str(j)]["obs"]),tick=j,scope=scope)
+        if e["route"].startswith("verify") or e["encoded"] or j+1 == len(steps):
+            state.invalidate(tick=j)
+        resident.update(part["rows"])
+        accepted.difference_update(part["revoked"])
+        accepted.update(part["admitted"])
+        if e["encoded"]:
+            ordinal += 1
+            resident.clear()
+            accepted.clear()
+    return counts
+
+
+def gemma_carry(root):
+    p = root/"carry-six.json"
+    s, reg = load(p), load(root/"carry-registration.json")
+    require(s["registration"] == sha(root/"carry-registration.json") and
+            sha(root/"plan.json") == reg["code"]["plan.json"] and load(root/"plan.json") == reg["plan"] and
+            s["parent"] == reg["strict_summary"], "carry plan drift")
+    out = {}
+    quarter_root = Path(load(root/"feedback-registration.json")["parent_root"])
+    for q in (64,128):
+        rows = [dict(v,index=v["case"]) for v in s["pairs"] if v["q"] == q]
+        require(sorted(v["index"] for v in rows) == sorted(i for x in reg["schedule"].values() for i in x)
+                and len({v["index"] for v in rows}) == 6, "missing paired carry case")
+        replay = Counter()
+        prefixes = {a:Counter() for a in ("carry","strict","quarter")}
+        for row in rows:
+            for a, f in (("carry",Path(row["packet"])), ("strict",Path(row["strict_packet"])),
+                         ("quarter",quarter_root/row["quarter_packet"])):
+                require(sha(f) == f.stem.split("-")[1], "paired feedback packet drift")
+                raw = json.loads(gzip.decompress(f.read_bytes()))
+                require(raw["kind"] == "case" and raw["index"] == row["index"] and raw["q"] == q and
+                        raw["uuid"] == row["uuid"] and raw["identity"]["seed"] == row["seed"],
+                        "invalid feedback receipt")
+                if a == "carry":
+                    require(raw["registration"] == s["registration"], "invalid carry registration")
+                    replay.update(_replay_carry(raw))
+                for e in raw["trace"]["steps"]:
+                    for part in e["parts"]:
+                        pref = set(part["prefix"])
+                        for k in ("sampled","edited","revoked","input_changed"):
+                            prefixes[a][k] += len(pref.intersection(part[k]))
+        seal = s["arms"][str(q)]
+        for a in ("carry","strict","quarter"):
+            v = metrics(rows,a,"D_Q")
+            sealed_counts(v,seal[a],"pooled_decoder_TE")
+            require(v["decoder_Q"] == seal[a]["D_Q"] and prefixes[a]["sampled"] == seal[a]["optional_prefix_Q"],
+                    "carry decoder/prefix Q drift")
+        require(all(replay[k] == seal["lifecycle"][k] for k in ("bridged","bridged_prefix_rows"))
+                and replay["optional_prefix_Q"] == seal["carry"]["optional_prefix_Q"], "carry replay exposure drift")
+        out[str(q)] = dict(**seal,replay=replay,prefix_outcomes=prefixes,
+                           vs={a:compare(rows,"carry",a) for a in ("strict","quarter")})
+    return dict(source=root.name,source_sha256=sha(p),registration=s["registration"],parent=s["parent"],
+                scope="qualification panel only; reference controls from same board per case",tiers=out)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     trials = {"llada":llada, "gemma_rng":gemma_rng, "gemma_dense":gemma_dense,
-              "gemma_feedback":gemma_feedback, "llada_opening":llada_opening, "llada_feedback":llada_feedback}
+              "gemma_feedback":gemma_feedback, "llada_opening":llada_opening, "llada_feedback":llada_feedback,
+              "gemma_carry":gemma_carry}
     p.add_argument("trial", choices=trials)
     p.add_argument("root", type=Path)
     args = p.parse_args()

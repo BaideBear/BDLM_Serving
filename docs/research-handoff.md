@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**11 月 29 日，跨纯写回保留置信度：[Gemma 两档六题及逐行核对](../experiments/t2t/serving_slots/controls/coverage-profile-search/README.md#动态刷新验证计划)。** Q64 / Q128 仍为 6/6，TPF 为 8.293 / 12.948；固定余量 1/4 的同卡对照为 8.420 / 12.399。Q128 前缀 662 Q，0 次 T2T、2 次撤销。233 次普通选位在公共状态机回放时完全复现；冻结 90 扩展 `gemma-mask-carry-a1a3-fixed90-v1` 与 `llada-q16-ordinary-feedback-h0h4-confirm84-v1` 要以完整回执归并，不按单卡进程或注册目录宣告完成。
+
 **最新约定：阈值不可选参，前缀刷新份额由请求状态产生。** [冻结定义、公式和对照](../experiments/t2t/serving_slots/controls/coverage-profile-search/README.md)。LLaDA 五档沿用原生 MASK/T2T `.50/.50`；Gemma 沿用该模型原生采样/停止。共同开块候选固定最近同头轮新接受率 `>=.80`。下一轮可选前缀取紧前轮未解行实测置信度的补数；高置信少刷，低置信多刷。必刷不打折，未算的位置不构造 logits。以后的主表不使用历史按 Q 选优的阈值或手调前缀比例；历史表继续保留作对照。
 
 **11 月 29 日 19:51，北京时间：[动态刷新验证计划与六题实测](../experiments/t2t/serving_slots/controls/coverage-profile-search/README.md#动态刷新验证计划)。** LLaDA Q16 提速但少对一题，补全 90；Gemma Q64/Q128 同分但 TPF 下降，先核查信号跨纯写回的有效期。大档另已核验两项固定预算 90 题：LLaDA Q64 把开块统计量换成紧前新接受率反而少对 9 题；Gemma 连续 RNG 的 Q512 相对 Q256 真实多算但无净收益。都不是动态前缀的正式 90 题成绩。
