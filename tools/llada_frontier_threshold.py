@@ -20,6 +20,11 @@ def panel(cfg):
         require(cfg["offer"] == 16 and cfg["arms"] == {"control": .9, "treatment": .85},
                 "wrong midpoint confirmation")
         ids = tuple(i for i in range(90) if i not in SIX)[shards[cfg["board"]]::3]
+    elif cfg["wave"] == "q8-midpoint84":
+        require(cfg["offer"] == 8 and cfg["arms"] == {"control": .9,"treatment": .85},
+                "wrong Q8 midpoint confirmation")
+        offset = {"A800:1": 0, "A800:3": 1}[cfg["board"]]
+        ids = tuple(i for i in range(90) if i not in SIX)[offset::2]
     else:
         require(cfg["wave"] == "confirm84" and cfg["offer"] == 4, "unknown confirmation")
         shards = {"A800:1": 0, "A800:3": 1}

@@ -16,7 +16,7 @@ def test_lost_pipeline_exit_does_not_allow_unregistered_content(tmp_path):
 def test_midpoint_does_not_accept_a_different_offer_or_partial_shards(tmp_path):
     with pytest.raises(ValueError, match="Q16"):
         run(4, [], tmp_path, range(90), 90, cutoff=.85)
-    with pytest.raises(ValueError, match="four independently"):
+    with pytest.raises(ValueError, match="all independently"):
         run(16, [], tmp_path, range(90), 90, cutoff=.85)
 
 
@@ -52,6 +52,18 @@ def test_midpoint_shards_partition_the_complement_and_fix_the_factor():
             panel(dict(cfg, arms={"control": .9, "treatment": .8}))
     assert len(got) == len(set(got)) == 84
     assert sorted([*got,*SIX]) == list(range(90))
+
+
+def test_q8_midpoint_pairs_do_not_repeat_the_pilot():
+    rest = sorted(set(range(90)) - set(SIX))
+    group = []
+    for offset, board in enumerate(("A800:1","A800:3")):
+        cfg = dict(offer=8,board=board,arms={"control":.9,"treatment":.85},
+                   wave="q8-midpoint84",indices=rest[offset::2])
+        group.extend(panel(cfg))
+        with pytest.raises(ValueError):
+            panel(dict(cfg, offer=16))
+    assert sorted([*group, *SIX]) == list(range(90))
 
 
 def test_role_bill_separates_projection_opportunity_and_edit():

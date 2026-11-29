@@ -19,7 +19,7 @@ if [[ $mode == resume-midpoint84 ]]; then
     mode=midpoint84
     resume=true
 fi
-[[ $mode == default || $mode == midpoint84 ]] || exit 64
+[[ $mode == default || $mode == midpoint84 || $mode == q8-midpoint-six || $mode == q8-midpoint84 ]] || exit 64
 case $card in
     A0) idx=0; uuid=GPU-d3c3fc9c-b15d-9776-9094-7d3b85b705c1 ;;
     A1) idx=1; uuid=GPU-861c9b5d-1e73-2550-f832-b73988bc64ff ;;
@@ -41,6 +41,17 @@ if [[ $mode == midpoint84 ]]; then
     screen=$base/results/llada-q16-frontier-admission085-a0-six-v1/run
     out=$base/results/llada-q16-frontier-admission085-confirm84-v1/$card
 fi
+if [[ $mode == q8-midpoint-six ]]; then
+    [[ $card == A1 ]] || exit 64
+    threshold=.85
+    out=$base/results/llada-q8-frontier-admission085-a1-six-v1/run
+fi
+if [[ $mode == q8-midpoint84 ]]; then
+    [[ $card == A1 || $card == A3 ]] || exit 64
+    threshold=.85
+    screen=$base/results/llada-q8-frontier-admission085-a1-six-v1/run
+    out=$base/results/llada-q8-frontier-admission085-confirm84-v1/$card
+fi
 src=$base/runtime/formal90-7a38ffc/src
 py=$base/runtime/venv/bin/python
 here=$(cd "$(dirname "$0")" && pwd)
@@ -59,13 +70,24 @@ idx,uuid,src,mode = sys.argv[3:]
 read = lambda p: json.loads(p.read_bytes())
 digest = lambda p: sha256(p.read_bytes()).hexdigest()
 s = read(scr/"verified-summary.json")
-sha = ("f70f658fc676674603b2350e9ccc189f6a45a6a6bcb725d1a75e03cdf00667b6" if mode=="midpoint84" else "f76d0a69ea5d9bd9571a5eb3a83d58ee60212e3c35413519845d0fd7bf8bf0db")
+sha = {"midpoint84":"f70f658fc676674603b2350e9ccc189f6a45a6a6bcb725d1a75e03cdf00667b6",
+       "q8-midpoint84":"30a22eb2d8a6f81d83da8fc4e563bc713ae131a46ad7b6930e71c71ac810721e"}.get(mode,"f76d0a69ea5d9bd9571a5eb3a83d58ee60212e3c35413519845d0fd7bf8bf0db")
 assert s["pairs"] == 6 and digest(scr/"progress.ndjson") == s["raw_sha256"] == sha
 c = read(scr/"registration.json")
-q = 16 if mode=="midpoint84" else 4
-assert c["offer"] == c["frontier_width"] == q and c["editing"] == .5 and c["arms"] == {"control":.9,"treatment":.85 if q==16 else .8}
+q = {"midpoint84":16,"q8-midpoint84":8}.get(mode,4)
+assert c["offer"] == c["frontier_width"] == q and c["editing"] == .5 and c["arms"] == {"control":.9,"treatment":.85 if q!=4 else .8}
 assert digest(out/"runtime.sha256") == c["runtime_manifest_sha256"] and src == c["runtime"]
-if mode=="midpoint84":
+if mode=="q8-midpoint84":
+    assert c["indices"] == [7,13,25,33,55,71]
+    ids = [i for i in range(90) if i not in c["indices"]][{"1":0,"3":1}[idx]::2]
+    c.update(schema="frontier-q8-midpoint-confirm84",wave="q8-midpoint84",indices=ids,
+             parent_screen_sha256=digest(scr/"verified-summary.json"))
+elif mode=="q8-midpoint-six":
+    assert idx=="1" and c["indices"] == [7,13,25,33,55,71]
+    c.update(schema="frontier-q8-midpoint-screen6",wave="six",offer=8,frontier_width=8,
+             arms={"control":.9,"treatment":.85},expand=False,
+             parent="fresh same-card Q8 .9; prior frozen H4 Q8 .9 vs .8 is historical only")
+elif mode=="midpoint84":
     ids = [i for i in range(90) if i not in c["indices"]][{"0":0,"1":1,"3":2}[idx]::3]
     assert len(ids)==28
     c.update(schema="frontier-m2t-midpoint-confirm84",wave="midpoint84",indices=ids,
@@ -93,6 +115,15 @@ if [[ $mode == midpoint84 && $card != A0 ]]; then
         test \"\$(cat '$predecessor/pipeline.status')\" = '0 0 0'
         for i in \$(seq 1 180); do test ! -s '$predecessor/verified-summary.json' || break; sleep 2; done
         '$py' -c \"import json; assert json.load(open('$predecessor/verified-summary.json'))['pairs'] == 42\""
+fi
+if [[ $mode == q8-midpoint-six ]]; then
+    predecessor=$base/results/llada-q16-frontier-admission085-confirm84-v1/$card
+    "${n[@]}" -n "set -eu
+        until test -s '$predecessor/pipeline.status'; do sleep 4; done
+        test \"\$(cat '$predecessor/pipeline.status')\" = '0 0 0'
+        for i in \$(seq 1 180); do test ! -s '$predecessor/verified-summary.json' || break; sleep 2; done
+        cd '$predecessor'; sha256sum --quiet -c inputs.sha256
+        '$py' -c \"import json,hashlib,pathlib; d=json.load(open('verified-summary.json')); assert d['pairs']==28 and d['raw_sha256']==hashlib.sha256(pathlib.Path('progress.ndjson').read_bytes()).hexdigest()\""
 fi
 else
     # Reuse an untouched, pre-registered shard. The predecessor's content can be

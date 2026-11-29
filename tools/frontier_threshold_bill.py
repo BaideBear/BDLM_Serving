@@ -27,6 +27,13 @@ Q4_RECOVERY = {
            "e51bbe977519243c7f1e2355fcf1c94b68d5449e06d6880862a9fba84d29d65c"),
 }
 
+MIDPOINT = {
+    8: ("A800:1", "30a22eb2d8a6f81d83da8fc4e563bc713ae131a46ad7b6930e71c71ac810721e",
+        "q8-midpoint84", ("A800:1","A800:3")),
+    16: ("A800:0", "f70f658fc676674603b2350e9ccc189f6a45a6a6bcb725d1a75e03cdf00667b6",
+         "midpoint84", ("A800:0","A800:1","A800:3")),
+}
+
 
 def frontier(raw, mask):
     b = Counter(N=raw["N"], F=raw["F"], Q=raw["Q"], correct=int(raw["correct"]))
@@ -126,31 +133,33 @@ def verify_seal(path, blob, content_only=False, cutoff=.8):
                 (folder/"pipeline.status").read_text().split() == ["0"]*3, "incomplete pipeline")
         if cutoff == .85:
             pairs = [json.loads(line) for line in blob.splitlines()]
-            require(reg["offer"] == 16
+            require(reg["offer"] in MIDPOINT
                     and seal["pairs"] == len(pairs) and [p["index"] for p in pairs] == reg["indices"]
                     and all(p["pid"] == seal["pid"] and p["gpu"] == reg["gpu"] for p in pairs),
                     "midpoint arm, worker or membership differs")
+            pilot_board, pilot_sha, wave, boards = MIDPOINT[reg["offer"]]
             if reg["wave"] == "six":
-                require(reg["board"] == "A800:0" and reg["indices"] == list(SIX)
-                        and digest(blob) == "f70f658fc676674603b2350e9ccc189f6a45a6a6bcb725d1a75e03cdf00667b6",
+                require(reg["board"] == pilot_board and reg["indices"] == list(SIX)
+                        and digest(blob) == pilot_sha,
                         "not the registered midpoint screen")
             else:
-                offsets = {"A800:0": 0, "A800:1": 1, "A800:3": 2}
                 rest = [i for i in range(90) if i not in SIX]
-                require(reg["wave"] == "midpoint84" and reg["board"] in offsets
-                        and reg["indices"] == rest[offsets[reg["board"]]::3],
+                require(reg["wave"] == wave and reg["board"] in boards
+                        and reg["indices"] == rest[boards.index(reg["board"])::len(boards)],
                         "not a registered midpoint confirmation")
 
 
 def run(q, files, history, ids, n, ibs_scores=None, content_only=False, cutoff=.8):
-    require(cutoff == .8 or (cutoff == .85 and q == 16 and n == 90 and not content_only),
-            "midpoint requires sealed Q16 full panel")
+    require(cutoff == .8 or (cutoff == .85 and q in MIDPOINT and n == 90 and not content_only),
+            "midpoint requires sealed Q8 or Q16 full panel")
     if cutoff == .85:
-        require(len(files) == 4 and all((p.parent/"pipeline.status").exists() and
+        require(len(files) == len(MIDPOINT[q][3])+1 and all((p.parent/"pipeline.status").exists() and
                 (p.parent/"verified-summary.json").exists() and not (p.parent/"complete.json").exists()
-                for p in files), "midpoint requires four independently audited shards")
+                for p in files), "midpoint requires all independently audited shards")
         screen = [p for p in files if json.loads((p.parent/"registration.json").read_bytes())["wave"] == "six"]
         require(len(screen) == 1, "missing midpoint pilot")
+        require(all(json.loads((p.parent/"registration.json").read_bytes())["offer"] == q for p in files),
+                "wrong midpoint offer")
         screen_sha = digest((screen[0].parent/"verified-summary.json").read_bytes())
         require(all(json.loads((p.parent/"registration.json").read_bytes())["parent_screen_sha256"] ==
                     screen_sha for p in files if p != screen[0]), "midpoint screen changed")

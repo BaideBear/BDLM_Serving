@@ -1,5 +1,22 @@
 # Prefer unresolved rows within one local frontier window
 
+## Four fixed budgets: does looser MASK admission beat the baseline?
+
+![Frozen 90; actual capped decoder Q, from 4 to 32](llada-admission-family90.png)
+
+The `.8` policy uses the same full-width frontier, mandatory writes and threshold at each offer. It is not a lookup of per-budget winners. Below, each cell is correct / 90 · macro TPF · pooled decoder TE. Capped IBS uses the same per-forward Q ceiling and the same tasks/seeds; it is historical, not a third fresh paired arm.
+
+| Fixed Q | Fresh `.9` parent | Fresh `.8` | Capped IBS |
+|---:|---:|---:|---:|
+| [4](llada-q4-admission-content90.json) | 74 · 1.567 · 39.45% | 75 · 1.637 · 41.89% | 69 · 1.395 · 35.66% |
+| [8](llada-q8-admission90.json) | 75 · 2.518 · 31.70% | 74 · 2.774 · 35.22% | 72 · 2.364 · 29.36% |
+| [16](llada-q16-admission90.json) | 76 · 3.620 · 23.99% | 72 · 4.231 · 28.13% | 72 · 3.375 · 20.54% |
+| [32](llada-q32-admission90.json) | 72 · 4.702 · 17.97% | 73 · 5.575 · 21.83% | 71 · 4.495 · 15.23% |
+
+All four TPF point estimates improve over capped IBS with no lower correct count, but quality is not monotonic across budgets. At Q32, **Flow W1 (75 · 7.111 · 17.30%) beats `.8` on quality and TPF**, as does native (75 · 5.677 · 15.56%); `.8` has higher TE than both. Do not extend these lines to 2B: the Q64 policy additionally opens a second block and was measured on six cases only in this sweep. For the Q4 evidence limitation see the content-replay section. Reproduce with `tools/plot_frontier_confirmation.py <this-directory> <output.png> --admission-family --title <title>`.
+
+At Q8 the `.8` change lost two correct answers on the original 30 and gained one on the new 60 relative to its fresh `.9` control. A separate same-A1 `.9→.85` six-case pilot maintained 6/6, improved TPF 2.639→2.862 and TE 35.09%→38.41%. [Pilot](llada-q8-midpoint6.json). The remaining 84 are split across A1 and A3 by alternating positions in the sorted complement of the six pilot IDs. Compare to the new same-card `.9` when interpreting this follow-up.
+
 ![One full-width frontier policy versus capped IBS on 90 tasks per fixed offer](llada-fixed-low-frontier90.png)
 
 In this figure LLaDA uses the **same** policy at all three budgets: width = Q, no optional prefix, no early opening. TPF increases at every step; quality does not (74, 71, 76). Against capped IBS the frontier scores +5, −1, +4 correct at Q4, Q8, Q16 respectively. See the per-budget sections below for exact counts and the original 30. Reproduce with `tools/plot_frontier_confirmation.py <this-directory> <output.png> --llada-frontier --title <title>`.
@@ -149,6 +166,23 @@ The lower threshold saves 2,282 F and 25,985 Q (15,010 → 12,728 F; 183,213 →
 [Cohorts, row roles, rescues/losses and hashes](llada-q16-admission90.json). On n164, replay `tools/frontier_threshold_bill.py --q 16 --full --history "$H" --ibs-scores "$H/llada21-q16-ibs-original-vs-capped-paired.csv" "$R/llada-q16-frontier-m2t08-h0-six-v1/worker.ndjson" "$R/llada-q16-frontier-m2t08-h0-formal84-v1/worker.ndjson"`, where `$H` is `runtime/t2t-native-1125/prefix90` and `$R` is `results` under the experiment root. `tools/plot_frontier_confirmation.py` takes the compact JSON, output filename, `--admission` and `--title`.
 
 **Midpoint follow-up.** On A0, `.9 → .85` at Q16 scored **5/6 → 6/6**, TPF **3.935 → 4.162**, TE **28.57% → 31.74%**, with 379 → 336 F and 4,586 → 4,172 Q. This is a paired development screen. The A0 `.9` trajectory is not numerically the same as H0 `.9`; do not subtract the A0 `.85` outcome from H0 `.8` to infer a threshold effect. [Screen receipt](llada-q16-midpoint6.json). The remaining 84 are registered in ascending order excluding the screen; A0/A1/A3 own offsets 0/1/2 with stride 3 (28 unique pairs per card). All three wrote complete pairs. A1 and A3 started after independent content replay of their previous Q4 shards and fresh GPU-idle checks; the previous shell exit codes remain unknown. Archive: `results/llada-q16-frontier-admission085-{a0-six-v1/run,confirm84-v1}`. The [launcher](../../../../../../tools/launch_llada_frontier_confirmation.sh) runs each new worker from an immutable private copy. No waiting supervisor occupies an A800.
+
+### LLaDA Q16 midpoint: frozen 90
+
+Paired single-request measurements on A800, same input, seed and board within each pair. The four audited streams cover the six pilot IDs plus three disjoint 28-pair shards. Figures are correct / macro TPF / pooled decoder TE.
+
+| Cohort | MASK > 0.9 | MASK > 0.85 | Capped IBS (historical) |
+|---|---:|---:|---:|
+| Frozen 90 | 74/90 · 3.665 · 23.76% | 75/90 · 4.044 · 26.28% | 72/90 · 3.375 · 20.54% |
+| Original 30 | 24/30 · 3.485 · 22.84% | 24/30 · 3.848 · 24.22% | 23/30 · 3.189 · 19.32% |
+| Added 60 | 50/60 · 3.755 · 24.26% | 51/60 · 4.143 · 27.67% | 49/60 · 3.468 · 21.17% |
+| Outside the pilot (84) | 69/84 · 3.646 · 23.64% | 69/84 · 4.036 · 26.15% | 66/84 · 3.341 · 20.39% |
+
+The independent 84 retained the same number correct, not the same answers. Across all 90, four answers were rescued and three lost. All the **net** gain comes from the pilot. The candidate spent 1,268 fewer forwards and 14,654 fewer decoder Q than the fresh parent. Historical Q16 Live is 75/90 · 3.356 · 25.60%; native Q32 is 75/90 · 5.677 · 15.56% at twice the budget. Keep `.85` as a Q16 operating point: it outperformed capped IBS on this sample and preserved Live's correct count. It does not demonstrate statistical quality equivalence, the value of T2T (zero eligible resolved rows), or superiority to `.8` in a paired test. The 90-case `.8` experiment ran on H800 with a different fresh `.9` trajectory.
+
+[Physical counts, evidence hashes and split results](llada-q16-midpoint90.json) · [Plot source](../../../../../../tools/plot_frontier_confirmation.py).
+
+![Q16 midpoint on all 90, original 30, new 60, and the 84 outside the pilot](llada-q16-midpoint90.png)
 
 ### LLaDA Q4 admission: frozen 90, content replay
 

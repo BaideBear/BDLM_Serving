@@ -124,6 +124,57 @@ def plot_llada_frozen(directory, title, target):
     plt.close(fig)
 
 
+def plot_admission_family(directory, title, target):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    offers = [4, 8, 16, 32]
+    rows = {}
+    labels = ["Frontier 0.9", "Frontier 0.8", "Capped IBS", "Flow W1", "Native"]
+    for q in offers:
+        suffix = "-content90" if q == 4 else "90"
+        data = json.loads((directory/f"llada-q{q}-admission{suffix}.json").read_bytes())
+        if q == 32:
+            d = data["cohorts"]["frozen90"]
+            rows[q] = [d[k] for k in ("Frontier .9","Frontier .8","IBS capped","Flow W1","Native")]
+        else:
+            assert data["offer"] == q and data.get("candidate_admission", .8) == .8
+            d = data["cohorts"]["full"]
+            rows[q] = [d[k] for k in ("control","treatment","ibs")] + [None,None]
+        assert all(v is None or v["n"] == 90 for v in rows[q])
+    colors = ["#56677a","#067965","#ad532a","#763c82","#27313f"]
+    fig, axes = plt.subplots(1,3,figsize=(15,5.8))
+    fig.subplots_adjust(left=.088,right=.985,top=.79,bottom=.43,wspace=.40)
+    for ax, (k,name) in zip(axes,[("correct","Correct answers / 90"),("macro_TPF","Tokens per forward"),("pooled_TE","Token efficiency (%)")]):
+        text = []
+        for j,label in enumerate(labels):
+            idx = [i for i,q in enumerate(offers) if rows[q][j] is not None]
+            ys = [rows[offers[i]][j][k] * (100 if k=="pooled_TE" else 1) for i in idx]
+            ax.plot(idx,ys,label=label,color=colors[j],ls="-" if j==1 else "--",
+                    marker=("o","o","s","^","D")[j],ms=5,lw=2 if j==1 else 1.3)
+            fmt = (lambda v: f"{v:.0f}") if k=="correct" else (lambda v: f"{v:.2f}")
+            text.append([fmt(ys[idx.index(i)]) if i in idx else "-" for i in range(len(offers))])
+        ax.set_xticks(range(4),[f"Q{q}" for q in offers])
+        ax.set_xlim(-.2,3.2)
+        ax.margins(y=.12)
+        ax.grid(axis="y",alpha=.2)
+        ax.spines[["top","right"]].set_visible(False)
+        ax.set_title(name)
+        t=ax.table(cellText=text,rowLabels=labels if ax==axes[0] else None,
+                   colLabels=[f"Q{q}" for q in offers],cellLoc="center",bbox=[0,-.89,1,.7])
+        t.auto_set_font_size(False)
+        t.set_fontsize(8)
+        for (r,c),cell in t.get_celld().items():
+            cell.set_edgecolor("#dfe4e8")
+            if r:
+                cell.get_text().set_color(colors[r-1])
+    fig.suptitle(title,fontweight="bold")
+    fig.legend(*axes[0].get_legend_handles_labels(),loc="upper center",bbox_to_anchor=(.5,.94),ncol=5,frameon=False)
+    fig.text(.5,.035,"Fixed budgets, not a switching trajectory. Q4: two shard exits missing; full content replayed. Flow W1 and native are Q32 only.",ha="center",fontsize=9)
+    fig.savefig(target,dpi=150,bbox_inches="tight")
+    plt.close(fig)
+
+
 def plot_paid_family(directory, title, target, *, residency=False):
     """Use only complete fixed-offer cohorts; do not interpolate serving states."""
     import csv
@@ -210,10 +261,13 @@ if __name__ == "__main__":
     mode.add_argument("--admission", action="store_true", help="Plot two MASK admission thresholds and matched IBS")
     mode.add_argument("--quarantine", action="store_true", help="Plot all confirmed fixed offers on frozen 90")
     mode.add_argument("--llada-frontier", action="store_true", help="Input is the directory of Q4/Q8/Q16 confirmations")
+    mode.add_argument("--admission-family", action="store_true", help="Frozen Q4/8/16/32 family, zero interpolation across runs")
     mode.add_argument("--paid-family", action="store_true", help="Input is the directory of Q32/Q64/Q128 paid-row confirmations")
     mode.add_argument("--residency-family", action="store_true", help="Full or partial residence; needs all three frozen-90 results")
     args = ap.parse_args()
-    if args.llada_frontier:
+    if args.admission_family:
+        plot_admission_family(args.summary,args.title,args.output)
+    elif args.llada_frontier:
         plot_llada_frozen(args.summary, args.title, args.output)
     elif args.paid_family or args.residency_family:
         plot_paid_family(args.summary, args.title, args.output, residency=args.residency_family)

@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+2026-11-29 10:33 北京时间：[LLaDA 硬 Q16，A0/A1/A3 三片与先导六题全部验收](../experiments/t2t/serving_slots/controls/frontier-window/README.md#llada-q16-midpoint-frozen-90)。同卡 `.9→.85`：74→75 正确、TPF 3.665→4.044、TE 23.76%→26.28%。余84是69→69，不能称质量改善已在余84复现。较历史同档 capped IBS (72/90、3.375、20.54%) 三项均高，较 Live (75/90、3.356、25.60%) 同正确数但效率更高。该版本不让已解行编辑；单独的 Q16 `.8` 付费 dirty 行编辑 84 对在 H0/H4 分片扩测。A1 的下个六题先导是 Q8 `.9→.85`，只在原28对收齐并核验后接力。尚未冻结跨两模型十档的最终算法。
+
 2026-11-29 10:24 北京时间：[LLaDA 硬 Q4，冻结 90 题内容复核](../experiments/t2t/serving_slots/controls/frontier-window/README.md#llada-q4-admission-frozen-90-content-replay)。`.9→.8`：74→75 正确，TPF 1.567→1.637，TE 39.45%→41.89%；原30少1、新60多2。历史同档 capped IBS 为 69/90、1.395、35.66%，Live 为 72/90、1.504、37.68%。A1/A3 的两个 42 对分片原始退出码缺失，逐题原始内容、登记和 GPU 身份已独立回放通过；不标作原始流水线正常退出，不重跑或替换题目。新启动器固定脚本副本。Q16 `.85` 在 A0/A1/A3 各有实际新配对，A2 续 Q32、H4 续 Q8；A800 不占卡。H0 的 Q16 付费 dirty 行编辑 v1 在首题校验失败，不算结果；`results/llada-q16-frontier08-paid-dirty-edit-h0-six-reuse-v2` 实收六对、退出 0、holder 归还。5→6 正确但 TPF 4.554→4.492、TE 34.72%→34.48%，正式确认要报告这个取舍。
 
 2026-11-29 10:08 北京时间：LLaDA Q16 中间阈值 `.85` 在 A0 同卡六题比 `.9` 为 5→6、TPF 3.935→4.162、TE 28.57%→31.74%；**不能跨卡与 H0 `.8` 做单因素归因**。余 84 已按题号升序三等分至 A0/A1/A3（各28对），A1/A3 等同卡 Q4 `verified-summary.json` 后启动。原始目录 `results/llada-q16-frontier-admission085-a0-six-v1/run` 和 `results/llada-q16-frontier-admission085-confirm84-v1/{A0,A1,A3}`。[规则、低档和双块验证](../experiments/t2t/serving_slots/controls/frontier-window/README.md#llada-q16-admission-frozen-90)。H0 的 Q64 六题两臂均 5/6，实测近九成 forward 同跨两块；这版暂不扩 90。新 Q16 付费行编辑先导只由 H0 执行，不要在 A3 重复启动。
