@@ -1,0 +1,281 @@
+{
+  "128": {
+    "cohorts": {
+      "confirm84": {
+        "arms": {
+          "control": {
+            "F": 2657,
+            "N": 29241,
+            "correct": 76,
+            "decoder_Q": 269301,
+            "encoder_F": 73,
+            "macro_TPF": 11.759654502963338,
+            "pooled_TE": 0.10858110441476267
+          },
+          "treatment": {
+            "F": 2667,
+            "N": 30031,
+            "correct": 76,
+            "decoder_Q": 255260,
+            "encoder_F": 79,
+            "macro_TPF": 12.188437105676858,
+            "pooled_TE": 0.1176486719423333
+          }
+        },
+        "cold_draws": 157,
+        "exposure": 84,
+        "historical_ibs": {
+          "F": 1966,
+          "N": 29399,
+          "candidate_TPF_equal": 2,
+          "candidate_TPF_greater": 8,
+          "candidate_correct_only": [
+            17,
+            27,
+            60,
+            61,
+            70,
+            76
+          ],
+          "correct": 73,
+          "decoder_Q": 200310,
+          "ibs_correct_only": [
+            41,
+            67,
+            86
+          ],
+          "macro_TPF": 16.248336286983893,
+          "pooled_TE": 0.14676751035894364
+        },
+        "ids_equal": 9,
+        "improved": [
+          53,
+          88
+        ],
+        "n": 84,
+        "regressed": [
+          23,
+          67
+        ]
+      },
+      "full": {
+        "arms": {
+          "control": {
+            "F": 2793,
+            "N": 30680,
+            "correct": 82,
+            "decoder_Q": 283313,
+            "encoder_F": 76,
+            "macro_TPF": 11.715271016133771,
+            "pooled_TE": 0.10829012435010042
+          },
+          "treatment": {
+            "F": 2789,
+            "N": 31482,
+            "correct": 82,
+            "decoder_Q": 267530,
+            "encoder_F": 82,
+            "macro_TPF": 12.180080433826042,
+            "pooled_TE": 0.11767652225918589
+          }
+        },
+        "cold_draws": 165,
+        "exposure": 90,
+        "historical_ibs": {
+          "F": 2055,
+          "N": 30814,
+          "candidate_TPF_equal": 2,
+          "candidate_TPF_greater": 9,
+          "candidate_correct_only": [
+            17,
+            27,
+            60,
+            61,
+            70,
+            76
+          ],
+          "correct": 79,
+          "decoder_Q": 209763,
+          "ibs_correct_only": [
+            41,
+            67,
+            86
+          ],
+          "macro_TPF": 16.40823248699324,
+          "pooled_TE": 0.14689911948246354
+        },
+        "ids_equal": 9,
+        "improved": [
+          53,
+          88
+        ],
+        "n": 90,
+        "regressed": [
+          23,
+          67
+        ]
+      },
+      "new60": {
+        "arms": {
+          "control": {
+            "F": 1878,
+            "N": 20949,
+            "correct": 54,
+            "decoder_Q": 190531,
+            "encoder_F": 52,
+            "macro_TPF": 11.81503495635442,
+            "pooled_TE": 0.10995061171148002
+          },
+          "treatment": {
+            "F": 1852,
+            "N": 21613,
+            "correct": 55,
+            "decoder_Q": 178724,
+            "encoder_F": 58,
+            "macro_TPF": 12.383394681587822,
+            "pooled_TE": 0.12092947785412143
+          }
+        },
+        "cold_draws": 112,
+        "exposure": 60,
+        "historical_ibs": {
+          "F": 1341,
+          "N": 20406,
+          "candidate_TPF_equal": 2,
+          "candidate_TPF_greater": 6,
+          "candidate_correct_only": [
+            60,
+            61,
+            70,
+            76
+          ],
+          "correct": 54,
+          "decoder_Q": 137136,
+          "ibs_correct_only": [
+            41,
+            67,
+            86
+          ],
+          "macro_TPF": 16.37718828469601,
+          "pooled_TE": 0.14880119005950299
+        },
+        "ids_equal": 6,
+        "improved": [
+          53,
+          88
+        ],
+        "n": 60,
+        "regressed": [
+          67
+        ]
+      },
+      "original30": {
+        "arms": {
+          "control": {
+            "F": 915,
+            "N": 9731,
+            "correct": 28,
+            "decoder_Q": 92782,
+            "encoder_F": 24,
+            "macro_TPF": 11.515743135692475,
+            "pooled_TE": 0.10488025694639046
+          },
+          "treatment": {
+            "F": 937,
+            "N": 9869,
+            "correct": 27,
+            "decoder_Q": 88806,
+            "encoder_F": 24,
+            "macro_TPF": 11.773451938302484,
+            "pooled_TE": 0.11112987861180551
+          }
+        },
+        "cold_draws": 53,
+        "exposure": 30,
+        "historical_ibs": {
+          "F": 714,
+          "N": 10408,
+          "candidate_TPF_equal": 0,
+          "candidate_TPF_greater": 3,
+          "candidate_correct_only": [
+            17,
+            27
+          ],
+          "correct": 25,
+          "decoder_Q": 72627,
+          "ibs_correct_only": [],
+          "macro_TPF": 16.4703208915877,
+          "pooled_TE": 0.14330758533327825
+        },
+        "ids_equal": 3,
+        "improved": [],
+        "n": 30,
+        "regressed": [
+          23
+        ]
+      },
+      "screen6": {
+        "arms": {
+          "control": {
+            "F": 136,
+            "N": 1439,
+            "correct": 6,
+            "decoder_Q": 14012,
+            "encoder_F": 3,
+            "macro_TPF": 11.093902200519848,
+            "pooled_TE": 0.10269768769626035
+          },
+          "treatment": {
+            "F": 122,
+            "N": 1451,
+            "correct": 6,
+            "decoder_Q": 12270,
+            "encoder_F": 3,
+            "macro_TPF": 12.063087027914614,
+            "pooled_TE": 0.1182559087204564
+          }
+        },
+        "cold_draws": 8,
+        "exposure": 6,
+        "historical_ibs": {
+          "F": 89,
+          "N": 1415,
+          "candidate_TPF_equal": 0,
+          "candidate_TPF_greater": 1,
+          "candidate_correct_only": [],
+          "correct": 6,
+          "decoder_Q": 9453,
+          "ibs_correct_only": [],
+          "macro_TPF": 18.646779287124115,
+          "pooled_TE": 0.14968792975774886
+        },
+        "ids_equal": 0,
+        "improved": [],
+        "n": 6,
+        "regressed": []
+      }
+    },
+    "offer": 128,
+    "receipts": {
+      "confirm/A2": {
+        "carried": 0,
+        "complete_sha256": "53fb2e602658983d47630f79b7e0700d6f603a6d045836cd003c8a85698a866b",
+        "fresh": 84,
+        "raw_sha256": "02d7dcb065906fca90b3b33c755c35730f9e540dc30b303144a9a919b4926c97",
+        "registration": "6d9ee6ab059d700425cc81f23218299490f3cf1b7d00aaab81ad862b990822ee"
+      },
+      "historical_ibs": {
+        "ledger_sha256": "122061d3fb2501cd823615967b4abd25e9cf015a0740498444702fb1207246e5",
+        "summary_sha256": "7e574095ab662a424f8f1461145c42eb23b5720bcb15469c8654e5a6eecd8c16"
+      },
+      "six/A2": {
+        "carried": 0,
+        "complete_sha256": "3ab92b96dec0bebf647bfdc0cc12729bd633fcd4b62587fc0f58b35cfc8eca68",
+        "fresh": 6,
+        "raw_sha256": "31336de17de88f584b849fc1abf4f2eef7b5b5e6d3cdd3197e2ad81482970b73",
+        "registration": "0e08bf1e17908e7def4f79540932247afdb13f5154aa9d9108720826a36c00d9"
+      }
+    },
+    "status": "frozen90"
+  }
+}

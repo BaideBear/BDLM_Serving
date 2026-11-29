@@ -119,15 +119,23 @@ def plot_llada_frozen(directory, title, target):
     plt.close(fig)
 
 
-def plot_paid_family(directory, title, target):
+def plot_paid_family(directory, title, target, *, residency=False):
     """Use only complete fixed-offer cohorts; do not interpolate serving states."""
     import csv
+    import math
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     offers = (32, 64, 128)
     points = {}
     for q in offers:
+        if residency:
+            s = json.loads((directory/f"gemma-q{q}-residency90.json").read_bytes())[str(q)]
+            cohort = s["cohorts"]["full"]
+            if s["offer"] != q or s["status"] != "frozen90" or cohort["n"] != 90:
+                raise ValueError("incomplete residency confirmation")
+            points[q] = dict(cohort["arms"], ibs=cohort["historical_ibs"])
+            continue
         s = json.loads((directory/f"gemma-q{q}-paid-resample90.json").read_bytes())
         cohort = s["cohorts"]["full"]
         if s["offer"] != q or any(cohort[a]["requests"] != 90 for a in ("control", "treatment", "ibs")):
@@ -143,10 +151,13 @@ def plot_paid_family(directory, title, target):
                     pooled_TE=float(row["token_efficiency"]))
     for q in offers:
         points[q]["live"] = reference(q, "Live profile")
+        if residency and not all(math.isclose(points[q]["ibs"][k], v, rel_tol=1e-10)
+                                 for k, v in reference(q, "IBS capped").items()):
+            raise ValueError(f"Historical IBS aggregate disagrees with the joined Q{q} ledger")
     native = reference(256, "Native")
     fig, axes = plt.subplots(1, 3, figsize=(12.8, 5.4))
-    arms = [("control", "Writeback only", "#485a70", "--"),
-            ("treatment", "Sample paid rows", "#117358", "-"),
+    arms = [("control", "Full head only" if residency else "Writeback only", "#485a70", "--"),
+            ("treatment", "Allow partial head" if residency else "Sample paid rows", "#117358", "-"),
             ("ibs", "Capped IBS", "#ac582a", "--"),
             ("live", "Live profile", "#7158a6", "--")]
     for ax, (key, label, scale) in zip(axes, (("correct", "Correct / 90", 1),
@@ -194,11 +205,12 @@ if __name__ == "__main__":
     mode.add_argument("--quarantine", action="store_true", help="Plot all confirmed fixed offers on frozen 90")
     mode.add_argument("--llada-frontier", action="store_true", help="Input is the directory of Q4/Q8/Q16 confirmations")
     mode.add_argument("--paid-family", action="store_true", help="Input is the directory of Q32/Q64/Q128 paid-row confirmations")
+    mode.add_argument("--residency-family", action="store_true", help="Full or partial residence; needs all three frozen-90 results")
     args = ap.parse_args()
     if args.llada_frontier:
         plot_llada_frozen(args.summary, args.title, args.output)
-    elif args.paid_family:
-        plot_paid_family(args.summary, args.title, args.output)
+    elif args.paid_family or args.residency_family:
+        plot_paid_family(args.summary, args.title, args.output, residency=args.residency_family)
     else:
         data = json.loads(args.summary.read_bytes())
         if args.quarantine:

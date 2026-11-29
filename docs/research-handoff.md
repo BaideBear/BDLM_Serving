@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+2026-11-29 09:32 北京时间：Gemma [头块未全驻留也允许在已付费写回行采样，三档完整 90 题](../experiments/t2t/serving_slots/controls/frontier-window/README.md#partial-head-residency-frozen-90)验收完毕。Q32/64/128 正确数 76/82/82，相对同卡父版 −5/−2/0，三档 TPF 均升但均不及 capped IBS。不作为统一默认，下一项应从强对照做单因素。输入分片、每片双端退出码、原始两臂物理计数及历史 IBS 的题号、种子、提示词哈希均核对过。LLaDA 在固定全宽前沿上单改 MASK 接受阈值 0.9→0.8（T2T 为 0.5），H0/Q16 正式补集、H4/Q8 修复先导与 A3/Q4 先导分别记录，不并入此 Gemma 结论。A3 在 Q32 分片退出后接力，Q4 结果在 `n164:results/llada-q4-frontier-admission-a3-six-v1`。
+
 2026-11-29 09:12 北京时间：放宽头块驻留门槛的 Q32/64/128 [六题筛查](../experiments/t2t/serving_slots/controls/frontier-window/README.md#removing-only-the-full-head-residency-condition)已有全账本。正式确认的 A0–A3 均已写回真实配对。原六题在 `results/gemma-paid-residency-three-six-v2`；余 84 在 `results/gemma-paid-residency-confirm84-{main,assist}-v1`。A0/A3 分别取 Q64 的偶数/奇数序位，之后分别取 Q32 的 `L[1::4]`、`L[3::4]`；A1 取 Q32 的 `L[::2]`，A2 取 Q128 全部余 84。L 是余 84 的升序列表，切分的是列表序位、不是题号。每档用 `tools/residency_confirmation.py <screen> --confirm <main> --assist <assist> --offers <Q>` 验收后才能发布完整数字。H0/Q16、H4/Q8 的 LLaDA 接受阈值消融是独立实验，不属于上述方法。A800 不启 holder。
 
 2026-11-29 09:04 北京时间：[Gemma 同一规则 Q32、64、128 的固定 90 题](../experiments/t2t/serving_slots/controls/frontier-window/README.md#diffusiongemma-sample-paid-unresolved-rows-at-three-fixed-budgets)已核。复用纯写回中未接受行提高三档 TPF，但均低于同档 IBS，质量相对父版为 −1、−1、0；不定版。Q64 A0 缺原传输退出证明，已由原接收器逐字节重建 129 个文件，不能声称原传输退出已验证。下一项仅放宽头块全驻留门槛，固定六题同卡配对，运行目录 `n164:results/gemma-paid-residency-three-six-v2`，A1/Q32、A0/Q64、A2/Q128。A3 恢复 Q256 原分片；H800 只用 0、4，A800 只用 0–3、任务结束不占卡。仍不启动混合预算或响应曲线拟合。

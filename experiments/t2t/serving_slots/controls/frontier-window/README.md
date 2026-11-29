@@ -62,6 +62,28 @@ Same six cases and same physical Q upper bound per offer. Only one active head i
 
 All 18 pairs encountered the additional opportunity. Q32 fixed #71 and produced more tokens, but also took more forwards. Q64 and Q128 both did less work; neither six-case result establishes the corresponding 90-case score. Each offer has its own registered 84-case complement. [Compact screen receipts](gemma-residency-screen6.json) · [Single-factor adapter](../../../../../../tools/paid_residency_screen.py) · [Verifier](../../../../../../tools/residency_confirmation.py).
 
+### Partial head residency: frozen 90
+
+All three offers now have 90 paired requests (six above plus their 84-case complement). Each cell below is correct / 90, macro TPF, and pooled token efficiency. The two residency rules ran on the same card within each pair; IBS and Live are archived references, not newly paired interventions. IBS was joined by task, prompt digest, dataset and seed; its physical decoder maximum is within each offer.
+
+| Fixed Q | Full head only | Also partially resident | Capped Optimus IBS | Live profile |
+|---:|---:|---:|---:|---:|
+| [32](gemma-q32-residency90.json) | 81 · 4.645 · 14.81% | 76 · 5.119 · 16.15% | 79 · 6.840 · 19.33% | 85 · 4.879 · 15.63% |
+| [64](gemma-q64-residency90.json) | 84 · 7.525 · 12.47% | 82 · 8.517 · 14.28% | 81 · 11.050 · 17.65% | 83 · 8.176 · 13.96% |
+| [128](gemma-q128-residency90.json) | 82 · 11.715 · 10.83% | 82 · 12.180 · 11.77% | 79 · 16.408 · 14.69% | 88 · 13.047 · 11.97% |
+
+![Budget vs score, TPF and token efficiency; dashed historical references with numerical values](gemma-residency-fixed90.png)
+
+| Q | Original 30 correct, full→partial | Added 60 correct, full→partial | Gained / lost answers (all 90) | Generation F, full→partial | Actual decoder Q, full→partial | TPF wins / ties / losses vs IBS |
+|---:|---:|---:|---:|---:|---:|---:|
+| 32 | 29→26 | 52→50 | 3 / 8 | 7,271→7,034 | 221,146→212,465 | 13 / 0 / 77 |
+| 64 | 29→28 | 55→54 | 3 / 5 | 4,399→3,827 | 250,875→217,000 | 8 / 1 / 81 |
+| 128 | 28→27 | 54→55 | 2 / 2 | 2,793→2,789 | 283,313→267,530 | 9 / 2 / 79 |
+
+**Decision: do not promote this change to the common algorithm.** All 90 requests at each offer exposed the new behavior. At Q32 the six-case net gain did not generalize: outside the screen the candidate gained two and lost eight. Capped IBS beats the Q32 candidate on all three metrics. At Q64 the candidate trades one correct answer over IBS for lower TPF and efficiency; at Q128 Live beats it on all three. Only four forwards were saved on aggregate at Q128 while output length rose (30,680→31,482 nonspecial tokens). Higher macro TPF here does not imply a similar reduction in forward count or elapsed time.
+
+Reproduce with `tools/residency_confirmation.py <screen-root> --confirm <main-root> --assist <assist-root> --offers <q> --ibs-history <gemma-quarantine90.json> --ibs-ledger <ledger90.ndjson>`, once per offer. All original exit receipts for this study are present. Regenerate the chart with `tools/plot_frontier_confirmation.py <this-directory> <output.png> --residency-family --title <title>`. Native Q256 is an off-budget reference: 85/90 · 25.510 · 9.31%.
+
 ## DiffusionGemma Q128: sample unresolved rows during mandatory writeback
 
 ![Same-card paired Q128 comparison and archived IBS reference](gemma-q128-paid-resample90.png)
