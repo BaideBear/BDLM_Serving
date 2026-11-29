@@ -112,6 +112,12 @@ Reproduce from `n164:results/gemma-q128-pay-unaccepted-confirm84-v1`: run `pytho
 
 Only the offer and device changed across these screens; the actual sampler implementation was byte-identical to the Q128 experiment. TPF increased over the paired parent at both offers but not over historical IBS. These are screens, not 90-case confirmations. Both exclude prompt prefill and include decoder and post-prefill encoder forwards in F. `n164:results/gemma-pay-unaccepted-q32q64-six-v1/{A1-main-v4,A2-main-v4}/complete.json`, SHA-256 `6c195907f7547a845cdb6efa1633c0dcfeb1fb8f80f0c4f879367ee5832fee92` and `f4a2f1fc0857001dd7456a11e058f0ba95eda8f384d4a9ace162163e03ab2103`.
 
+### LLaDA Q4: change only MASK admission on the full-width frontier
+
+The same A3 ran both `>0.9` and `>0.8` on the prespecified six; T2T stays `>0.5`, with the native per-block fallback, no optional prefix and no successor. The candidate changed a real write on every case. Both scored 6/6. Macro TPF went **1.572→1.673**, pooled TE **40.26%→42.98%**, total N **1,407→1,372**, generation F **914→830**, and actual decoder Q **3,495→3,192**. Both peak widths were 4; each step's width is verified on all 20 layers. **Screen only**, not a 90-case claim.
+
+The unchanged evaluation arms run on the complementary 84 in two predeclared shards: sort indices excluding 7,13,25,33,55,71; A1 takes alternate entries starting at offset 0, A3 takes offset 1. Raw pairs remain on `n164:results/llada-q4-frontier-admission-confirm84-v1/{A1,A3}`. [Screen receipt](llada-q4-admission-screen6.json) · [Worker and physical replay](../../../../../../tools/llada_frontier_threshold.py) · [Launcher](../../../../../../tools/launch_llada_frontier_confirmation.sh) · [90-case verifier](../../../../../../tools/merge_llada_frontier_threshold.py). Use Python 3.10+ for replay. The original receiver's system Python lacked `zip(strict=True)`; replay under the project interpreter passed on the original unchanged screen bytes, with all three transport exit codes zero.
+
 ## LLaDA 2.1 fixed Q4: 90 paired requests
 
 | Cohort | Cold-first | Frontier window | Capped IBS (historical) |

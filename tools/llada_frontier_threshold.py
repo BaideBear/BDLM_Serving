@@ -12,6 +12,17 @@ SIX = (7, 13, 25, 33, 55, 71)
 ARMS = {"control": .9, "treatment": .8}
 
 
+def panel(cfg):
+    if cfg.get("wave", "six") == "six":
+        ids = SIX
+    else:
+        require(cfg["wave"] == "confirm84" and cfg["offer"] == 4, "unknown confirmation")
+        shards = {"A800:1": 0, "A800:3": 1}
+        ids = tuple(i for i in range(90) if i not in SIX)[shards[cfg["board"]]::2]
+    require(list(ids) == cfg["indices"], "wrong registered panel")
+    return ids
+
+
 def f32(x):
     return struct.unpack("=f", struct.pack("=f", x))[0]
 
@@ -129,10 +140,10 @@ def run(args):
     spec.loader.exec_module(m)
     require(m._stock_plan is unified_rows.plan_rows, "frontier bound a foreign planner")
     tasks = load_tasks(args.samples)
-    refs = {i: sha(w.reference_root()/f"{i:02}-native32.json") for i in SIX}
+    ids = panel(cfg)
+    refs = {i: sha(w.reference_root()/f"{i:02}-native32.json") for i in ids}
     require(cfg["arms"] == ARMS and cfg["offer"] in (4, 8, 16, 32)
-            and cfg["offer"] == cfg["frontier_width"] and cfg["indices"] == list(SIX),
-            "wrong panel, threshold or width")
+            and cfg["offer"] == cfg["frontier_width"], "wrong threshold or width")
     check_board(cfg["board"])
     with redirect_stdout(sys.stderr):
         handle = w.load(args.checkpoint)
@@ -148,7 +159,7 @@ def run(args):
     params = unified_rows.Params(0, 0)
     pid, gpu = os.getpid(), os.environ["CUDA_VISIBLE_DEVICES"]
     mask = handle["mask_id"]
-    for j, i in enumerate(SIX):
+    for j, i in enumerate(ids):
         raw = {}
         for arm in tuple(ARMS)[::1 if j % 2 == 0 else -1]:
             def tap(*a, **kw):
@@ -171,7 +182,7 @@ def audit(out):
     cfg = json.loads((out/"registration.json").read_bytes())
     raw = (out/"progress.ndjson").read_bytes()
     pairs = [json.loads(line) for line in raw.splitlines()]
-    require(tuple(p["index"] for p in pairs) == SIX and len({p["pid"] for p in pairs}) == 1
+    require(tuple(p["index"] for p in pairs) == panel(cfg) and len({p["pid"] for p in pairs}) == 1
             and all(p["gpu"] == cfg["gpu"] for p in pairs), "wrong frozen pairs or process identity")
     by_arm = {k: [] for k in ARMS}
     fields = ("index", "arm", "N", "F", "Q", "correct", "failure", "peak_Q", "score",

@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+2026-11-29 09:38 北京时间：[LLaDA Q4 全宽前沿：只调低 MASK 接受阈值](../experiments/t2t/serving_slots/controls/frontier-window/README.md#llada-q4-change-only-mask-admission-on-the-full-width-frontier)六题验过 6→6，TPF 1.572→1.673，TE 40.26%→42.98%。余 84 已在 A1、A3 并行，每片已实写首个配对。原始件在 `results/llada-q4-frontier-admission-a3-six-v1/attempt-9Qlf07yN` 和 `results/llada-q4-frontier-admission-confirm84-v1/{A1,A3}`；三片未全部验收前不定版。此处的 90 是固定 Q、不是混合档位的结果。
+
 2026-11-29 09:32 北京时间：Gemma [头块未全驻留也允许在已付费写回行采样，三档完整 90 题](../experiments/t2t/serving_slots/controls/frontier-window/README.md#partial-head-residency-frozen-90)验收完毕。Q32/64/128 正确数 76/82/82，相对同卡父版 −5/−2/0，三档 TPF 均升但均不及 capped IBS。不作为统一默认，下一项应从强对照做单因素。输入分片、每片双端退出码、原始两臂物理计数及历史 IBS 的题号、种子、提示词哈希均核对过。LLaDA 在固定全宽前沿上单改 MASK 接受阈值 0.9→0.8（T2T 为 0.5），H0/Q16 正式补集、H4/Q8 修复先导与 A3/Q4 先导分别记录，不并入此 Gemma 结论。A3 在 Q32 分片退出后接力，Q4 结果在 `n164:results/llada-q4-frontier-admission-a3-six-v1`。
 
 2026-11-29 09:12 北京时间：放宽头块驻留门槛的 Q32/64/128 [六题筛查](../experiments/t2t/serving_slots/controls/frontier-window/README.md#removing-only-the-full-head-residency-condition)已有全账本。正式确认的 A0–A3 均已写回真实配对。原六题在 `results/gemma-paid-residency-three-six-v2`；余 84 在 `results/gemma-paid-residency-confirm84-{main,assist}-v1`。A0/A3 分别取 Q64 的偶数/奇数序位，之后分别取 Q32 的 `L[1::4]`、`L[3::4]`；A1 取 Q32 的 `L[::2]`，A2 取 Q128 全部余 84。L 是余 84 的升序列表，切分的是列表序位、不是题号。每档用 `tools/residency_confirmation.py <screen> --confirm <main> --assist <assist> --offers <Q>` 验收后才能发布完整数字。H0/Q16、H4/Q8 的 LLaDA 接受阈值消融是独立实验，不属于上述方法。A800 不启 holder。
