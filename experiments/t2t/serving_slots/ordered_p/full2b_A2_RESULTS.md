@@ -1,0 +1,83 @@
+# A2 LLaDA Q64 direct full A+B: frozen90 result
+
+Status: completed on A2 (host `n1`, UUID
+`GPU-1d5b27ea-c99d-15a4-af2b-fd82c414a0c5`). No holder was taken and no other
+card was moved.
+
+## Qualification
+
+- Archive: `n164:/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/qualification-r2/A2`
+- `exit = 0 0`; `receipt.json` SHA-256
+  `cc5c1d25e529598bec9cf29eaae550e068e3a0a3bccd86fc9412e2718ba70eb7`.
+- Probe: 27 `dense_joint` forwards, 26 dual/full A+B, 9 gate witnesses,
+  all 20 layers mask-verified, case 0 correct.
+
+## Frozen90
+
+Archive: `n164:/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/full2b-llada-q64-a2-r2`
+
+| Cohort | Correct | Macro TPF | Pooled TE | N | F | Decoder Q |
+|---|---:|---:|---:|---:|---:|---:|
+| original30 | 25/30 | 6.664770 | 6.835736% | 13,488 | 3,149 | 197,316 |
+| new60 | 41/60 | 6.382350 | 6.114213% | 27,709 | 7,259 | 453,190 |
+| full90 | **66/90** | **6.476490** | **6.333070%** | **41,197** | **10,408** | **650,506** |
+
+- `attention_mask_verified = 90/90`; `probe_ok = true`.
+- `dual_events = full_ab_events = 10,121`; `gate_witness = 4,776`.
+- `logits_checked = 0`: this run makes no full-model logits bitwise claim.
+- `complete.json` SHA-256 `ad468df5d2656720e850450641016a508da42bd424d67db0178b7c5f7c4e45a4`.
+- `verify.json` SHA-256 `132c2cd8f1dfb2ed154e39edc10bb46f338ebc78b6b4909099b83de43f524c9e`.
+- `stream.ndjson` SHA-256 `7cd044d50b876746be96781cf9a3156debdd593e97e96df42d741380003a124c`.
+- `archive.sha256` SHA-256 `938420ade430028f1a4344abd282296dfadc9b7662c5cafdcb25f66d38918dba`.
+
+The 90 cases were streamed and validated to n164 one-by-one while the job ran
+(`full2b_stream.py`); the archive was not deferred to the end. All 90 case
+hashes match `stream.ndjson`, `complete.json` is `status=complete`, and the
+recomputed metrics equal the sealed summary.
+
+## Stock W2 comparison
+
+Source: `experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv`
+row 40 and `experiments/t2t/serving_slots/controls/llada-flow-active-w2/summary.json`
+(SHA-256 `8fc9ffd15eb305ba887b59716058a55d81618b8e5acfc7da16b1c7ac62785a15`).
+
+| Arm | Correct | Macro TPF | Pooled TE | N | F | Decoder Q |
+|---|---:|---:|---:|---:|---:|---:|
+| A2 direct full A+B Q64 | 66/90 | 6.476490 | 6.333070% | 41,197 | 10,408 | 650,506 |
+| Stock FlowBlock W2 | **74/90** | **10.006237** | **11.606465%** | 41,553 | 5,594 | 358,016 |
+| A2 minus stock | **-8** | **-3.529747** | **-5.273395 pp** | -356 | +4,814 | +292,490 |
+
+The direct 2B arm is not competitive with stock W2 on this frozen90 panel under
+either quality or TPF/TE.  This is the measured result, not a mask-only
+inference.
+
+## Mask visibility vs full-model logits
+
+Separate receipt: `n164:.../full2b-llada-q64-logits-a2-r3/logits.json`
+(SHA-256 `1adedefd0500b4d7fdadaf2cbf873b6158d33ebbecf559c26d888425525db2bc`).
+
+| Check | Result |
+|---|---|
+| Per-layer physical mask, 20 layers / 160 observations | **true** |
+| Joint 64-row head logits == A-only 32-row head logits, bitwise | **false** |
+| Same 64-row joint forward: change only B values, A logits unchanged, bitwise | **false** |
+| Same 64-row joint forward: change A values, B logits change | **true** |
+
+Conclusion with evidence: the physical block mask is correct (A never receives
+a visible B key), and B is sensitive to A.  However, the full model is **not**
+bitwise causal at the logits level: changing only B token values changes A's
+logits in the same 64-row forward.  This is consistent with MoE batch/grouping
+coupling, not a mask violation.  Therefore the frozen90 receipt claims only
+`attention_mask_verified`; it does not claim full-model logits bitwise
+equality.
+
+## Preserved failed receipts
+
+- `full2b-llada-q64-a2-r1-fail1`: first 90 attempt stopped at case 3 on a
+  generic terminal-tail debt audit.  Its valid cases 00–02 are preserved under
+  `run_fail1/`; no old valid receipt was overwritten.
+- `full2b-llada-q64-logits-a2-r1-fail1`, `...-r2-fail2`: logits-probe
+  implementation errors, preserved separately.
+
+The terminal-tail fix is generic (tail rows are allowed only when they are
+captured write debt); no question index was patched.

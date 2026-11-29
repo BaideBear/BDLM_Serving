@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**11 月 30 日：[LLaDA Q64 双整块诊断](../experiments/t2t/serving_slots/ordered_p/full2b_A2_RESULTS.md)。** 原始双块执行在冻结 90 题上是 66/90、TPF 6.476、TE 6.33%；同面板的 Flow W2 是 74/90、10.006、11.61%。双块执行的注意力掩码通过验证，但固定 64 行、只动后块输入时前块 logits 未逐位保持一致；这不是已通过请求级隔离验证的定版结果。旧 Q4 frontier 确认任务留在 n164 的两个 A1/A3 结果等待进程也已定点停止，不恢复旧队列，保留已有记录。
+
 **11 月 30 日：[Gemma 不提前开块、同题逐项对比](../experiments/t2t/serving_slots/ordered_p/README.md#what-changed-on-the-same-tasks)。** 三档统一 `p=1/4` 相对零前缀，正确题净增 5、3、7，逐题 TPF 胜出 72、73、80 次。相对同档 capped IBS，Q32/64/128 的质量反转（赢/输）为 8/4、7/3、9/0，但每题 forward 增量中位数为 +18、+10、+4。Q32 的 MATH 子集净少 3 题。不能据此宣布小档胜出，更不能用它代替“开块 vs 不开”的配对测试。
 
 **11 月 30 日：旧 A0/A2 搜索已停止，不再接力。** 两条退出码均为 143，部分结果不并入新实验。[Gemma 不开块的四比例消融](../experiments/t2t/serving_slots/ordered_p/README.md#gemma-frozen-s-only-grid)已核完 1,080 条，后续开块对照固定 `p=1/4`，三档相对同预算 capped IBS 均提高题数但降低 TPF。[Gemma Q512 双整块与原 Flow W2 配对结果](../experiments/t2t/serving_slots/ordered_p/gemma_full2b_report/README.md)单列。H0/H4 只在对应 `p` 母版回执完整、占卡归还且本模型比例冻结后，才运行同题 `S/L/D`；A800 结束不占卡。不能把探针成功或样本数到齐表述为正式开块结果。

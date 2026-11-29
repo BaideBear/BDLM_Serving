@@ -132,5 +132,13 @@ Evidence on n164 below `results/ordered-mask-right-prefix-1130-v1/`:
 
 A2 separately qualified the native direct Q64 joint path on case 0: 26 dual
 events, 9 before the comparison tail gate would allow them, 560 layer-mask
-checks with no violations. This is an attention-mask check, not a logit
-counterfactual or a 90-case result. See `qualification-r2/A2/receipt.json`.
+checks with no violations. This was an attention-mask check only. The
+[subsequent frozen90 and separate same-shape counterfactual](full2b_A2_RESULTS.md)
+are now available. Dense Q64 scored 66/90, TPF 6.476 and TE 6.33%; stock
+Flow W2 scored 74/90, 10.006 and 11.61%. The dense run used 4,814 more
+generation forwards for 356 fewer output tokens. The per-layer physical
+masks passed, but changing only the second block changed first-block logits
+in the separate fixed-width test. The magnitude and effect on decoded tokens
+are not established by that boolean test. Do not use this endpoint as a
+verified full-model causal implementation or attribute the quality gap to
+one mechanism from this comparison.
