@@ -355,3 +355,34 @@ does not isolate a threshold or prove that every remaining refresh was wasted.
 [Corrected paired results](direct64-isolated-pairs-verified.json) ·
 [Replay of decoder work](direct64-isolated-work-verified.json) ·
 [Full experiment and counterfactual](full2b_A2_RESULTS.md).
+
+### Where did the fixed-policy Q64 work go?
+
+The `.85/.50` endpoint on the highlighted Q curve is a different experiment
+from the corrected Direct 2B above. On the same 90 tasks its quality / macro
+TPF / decoder efficiency were **65/90 / 7.120 / 6.68%**, compared with
+**74/90 / 10.006 / 11.61%** for stock Flow W2. Replaying the sealed GPU
+traces gives:
+
+| Full 90 | `.85` Q64 | Stock Flow W2 |
+|---|---:|---:|
+| Generation forwards | 10,517 | 5,594 |
+| Selected decoder Q, including padding actually projected | 654,608 | 358,016 |
+| Forwards with a live successor | 10,161 | 2,001 |
+| Q spent on a live successor | 325,152 | 64,032 |
+| Projected padding before a successor opens | 0 | 114,976 |
+| Joint forwards with no successor token change | 605 | 185 |
+| Delivered positions last changed as successor, not rewritten as head | 24,948 | 23,559 |
+
+The fixed policy projected about five times as many **live successor rows**,
+not five times as many total rows. The two executions also have different
+outputs. The last row counts positions (including special IDs), not correct
+tokens or tokens added to the TPF numerator. In all 605 no-change joint
+forwards of the fixed policy, the successor had no sampled row. Absence of
+a token change does not establish that the KV writes could safely be
+removed. Flow W2's `.80` acceptance rule controls window admission, not the
+sampling threshold for a block already open.
+
+[Matched quality and TPF](paired_results/llada21-v5-2b-pairs.json) ·
+[Work counts by cohort and dataset](llada_v5_2b_work_compact.json) ·
+[Trace replay and projection checks](llada_v5_2b_work.py).

@@ -60,3 +60,20 @@ python3 -B -m experiments.t2t.serving_slots.ordered_p.llada_v5_b32_seal "$run"
 
 Only terminal `complete`, verified cases `0..89`, and worker/relay `0 0`
 permit a formal seal. A partial stream is not a benchmark point.
+
+## Sealed result
+
+Both arms completed the same 90 tasks, with no failed requests.
+
+| Arm | Correct (original 30 + new 60) | Macro TPF | Delivered / selected decoder Q |
+|---|---:|---:|---:|
+| No early OPEN (S) | 76 (26 + 50) | 5.106 | 43,391 / 333,050 = 13.03% |
+| Tail OPEN (L) | 67 (23 + 44) | 4.671 | 41,974 / 394,360 = 10.64% |
+
+Early OPEN occurred on 87 tasks. Of 929 early openings, 927 successors
+became the head and 2 were discarded. L rescued 3 previously incorrect
+answers but lost 12 that S got right. Promotion alone is therefore not
+a useful success criterion for this intervention. The comparison holds
+the sampler fixed; it does not measure the effect of a threshold change.
+[Sealed results and paired IDs](paired_results/llada21-v5-b32.json)
+(SHA-256 `bfa2bd0138b404d17ba4d9be8400c7ba26c97c166ac772a36adda6c745ebc657`).
