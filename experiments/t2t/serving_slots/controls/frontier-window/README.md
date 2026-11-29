@@ -51,6 +51,15 @@ On an otherwise writeback-only forward, a single fully resident head can reuse t
 
 Reproduce from `n164:results/gemma-q128-pay-unaccepted-confirm84-v1`: run `python3 -B merge-recovery-v1.py` to produce a sealed merge only after validating the registered six and all four disjoint 21-pair shards. The first A0/A3 attempts supplied 5 and 4 complete pairs respectively; unfinished attempts with no pairs contribute nothing. Pass the sealed merge and `gemma-quarantine90.json` to `tools/paid_resample_confirmation.py`; the [compact report](gemma-q128-paid-resample90.json) records both input digests. Use `tools/plot_frontier_confirmation.py <compact-report> <figure> --paid-resample --title <title>` to plot.
 
+### Same paid-row sampler at two smaller offers: six-case screen
+
+| Actual Q cap | Writeback only: correct / 6 · TPF · TE | Sample paid rows: correct / 6 · TPF · TE | Historical capped IBS, same six | Candidate triggers | F, control → treatment |
+|---:|---:|---:|---:|---:|---:|
+| 32 | 5 · 4.562 · 14.90% | 5 · 4.704 · 15.04% | 6 · 5.882 · 12.18% | 7 in 4 cases | 306 → 297 |
+| 64 | 6 · 7.537 · 13.21% | 6 · 8.078 · 13.52% | 6 · 12.100 · 21.02% | 11 in 5 cases | 190 → 178 |
+
+Only the offer and device changed across these screens; the actual sampler implementation was byte-identical to the Q128 experiment. TPF increased over the paired parent at both offers but not over historical IBS. These are screens, not 90-case confirmations. Both exclude prompt prefill and include decoder and post-prefill encoder forwards in F. `n164:results/gemma-pay-unaccepted-q32q64-six-v1/{A1-main-v4,A2-main-v4}/complete.json`, SHA-256 `6c195907f7547a845cdb6efa1633c0dcfeb1fb8f80f0c4f879367ee5832fee92` and `f4a2f1fc0857001dd7456a11e058f0ba95eda8f384d4a9ace162163e03ab2103`.
+
 ## LLaDA 2.1 fixed Q4: 90 paired requests
 
 | Cohort | Cold-first | Frontier window | Capped IBS (historical) |
