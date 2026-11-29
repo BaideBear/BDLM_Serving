@@ -9,6 +9,7 @@ gemma,64,S p=1/8,all90,90,83,8.176140694316357,0.13962571124921822,gemma-s-grid.
 gemma,64,S p=1/4,all90,90,85,8.068424571627737,0.1348245550191255,gemma-s-grid.csv
 gemma,64,S p=3/8,all90,90,81,7.9711117884517355,0.13417643693374434,gemma-s-grid.csv
 gemma,64,IBS capped,all90,90,81,11.0503476415242,0.17651019377610927,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,64,L sparse steps only,all90,90,84,7.752804970383388,0.1289182334232457,gemma-q64-sparse-only.json
 gemma,128,S p=0,all90,90,81,10.97139507829401,0.1000715543116222,gemma-s-grid.csv
 gemma,128,S p=1/8,all90,90,85,12.650112698674517,0.11975186619542268,gemma-s-grid.csv
 gemma,128,S p=1/4,all90,90,88,13.047157730912748,0.11966455601378365,gemma-s-grid.csv
@@ -17,6 +18,8 @@ gemma,128,IBS capped,all90,90,79,16.408232486993242,0.14689911948246354,experime
 gemma,256,IBS capped,all90,90,79,23.655898667497123,0.11095792677252471,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,256,Native,all90,90,85,25.51000587920045,0.09306136018237082,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 gemma,256,Flow W1/W2,all90,90,85,25.51000587920045,0.09306136018237082,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
+gemma,256,S at B,all90,90,84,25.828547033010942,0.0924905761355175,gemma-bridge-b.json
+gemma,256,L at B,all90,90,84,23.58159104782913,0.09082758941877794,gemma-bridge-b.json
 gemma,512,Direct 2B,all90,90,84,21.77558785585318,0.056312318374023354,gemma_full2b_report/cohorts.csv
 gemma,512,IBS nominal,all90,90,79,23.655898667497123,0.11095792677252471,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 gemma,512,Flow W1/W2,all90,90,84,25.39007299524574,0.045088334517045456,experiments/t2t/serving_slots/controls/llada-flow-active-w2/gemma-decoder-bills.json
@@ -30,6 +33,7 @@ gemma,64,S p=1/8,original30,30,29,8.030146992442736,0.13620269825600526,gemma-s-
 gemma,64,S p=1/4,original30,30,29,8.055563578429211,0.13477133911615255,gemma-s-grid.csv
 gemma,64,S p=3/8,original30,30,27,7.957110626909135,0.13421695881207274,gemma-s-grid.csv
 gemma,64,IBS capped,original30,30,28,10.918134607467806,0.15553615044863764,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,64,L sparse steps only,original30,30,28,7.638168536031885,0.12462316504448191,gemma-q64-sparse-only.json
 gemma,128,S p=0,original30,30,28,10.631099459052646,0.10002286236854138,gemma-s-grid.csv
 gemma,128,S p=1/8,original30,30,30,12.417142378811276,0.11495618594979949,gemma-s-grid.csv
 gemma,128,S p=1/4,original30,30,30,12.424388459821783,0.11438055188055188,gemma-s-grid.csv
@@ -38,6 +42,8 @@ gemma,128,IBS capped,original30,30,25,16.470320891587697,0.14330758533327825,exp
 gemma,256,IBS capped,original30,30,27,23.04530992747327,0.09742632915288144,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,256,Native,original30,30,28,24.283680695475073,0.08871991009280743,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 gemma,256,Flow W1/W2,original30,30,28,24.283680695475073,0.08871991009280743,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
+gemma,256,S at B,original30,30,29,26.77034571264284,0.09739912974683544,gemma-bridge-b.json
+gemma,256,L at B,original30,30,28,24.360554748841192,0.0850732104121475,gemma-bridge-b.json
 gemma,512,Direct 2B,original30,30,29,21.508877477374742,0.051470257351286755,gemma_full2b_report/cohorts.csv
 gemma,512,IBS nominal,original30,30,27,23.04530992747327,0.09742632915288144,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 gemma,512,Flow W1/W2,original30,30,29,23.892728228568217,0.043259368161925604,experiments/t2t/serving_slots/controls/llada-flow-active-w2/gemma-decoder-bills.json
@@ -51,6 +57,7 @@ gemma,64,S p=1/8,new60,60,54,8.249137545253168,0.1413291238734018,gemma-s-grid.c
 gemma,64,S p=1/4,new60,60,56,8.074855068226999,0.13484903944929214,gemma-s-grid.csv
 gemma,64,S p=3/8,new60,60,54,7.978112369223038,0.1341567804401722,gemma-s-grid.csv
 gemma,64,IBS capped,new60,60,53,11.116454158552395,0.19067108703453697,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,64,L sparse steps only,new60,60,56,7.81012318755914,0.13100687525804655,gemma-q64-sparse-only.json
 gemma,128,S p=0,new60,60,53,11.141542887914692,0.10009288940696488,gemma-s-grid.csv
 gemma,128,S p=1/8,new60,60,55,12.766597858606131,0.12218537671312293,gemma-s-grid.csv
 gemma,128,S p=1/4,new60,60,58,13.358542366458225,0.12231178023174614,gemma-s-grid.csv
@@ -59,6 +66,8 @@ gemma,128,IBS capped,new60,60,54,16.37718828469601,0.14880119005950299,experimen
 gemma,256,IBS capped,new60,60,52,23.96119303750905,0.11851569340517079,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,256,Native,new60,60,57,26.123168471063142,0.0951756709039548,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 gemma,256,Flow W1/W2,new60,60,57,26.123168471063142,0.0951756709039548,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
+gemma,256,S at B,new60,60,55,25.35764769319499,0.09044534546413502,gemma-bridge-b.json
+gemma,256,L at B,new60,60,56,23.1921091973231,0.09383867763904653,gemma-bridge-b.json
 gemma,512,Direct 2B,new60,60,55,21.908943045092393,0.05889700563961449,gemma_full2b_report/cohorts.csv
 gemma,512,IBS nominal,new60,60,52,23.96119303750905,0.11851569340517079,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 gemma,512,Flow W1/W2,new60,60,55,26.138745378584495,0.04596723843322818,experiments/t2t/serving_slots/controls/llada-flow-active-w2/gemma-decoder-bills.json

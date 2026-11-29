@@ -17,11 +17,11 @@ COHORTS = {"all90":90, "original30":30, "new60":60}
 PANEL = "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed"
 SERIES = [*("S p="+p for p in SHARES), "L (tail OPEN)", "D (boundary OPEN)",
           "Direct 2B", "IBS capped", "IBS nominal", "Native", "Flow W1/W2",
-          "S at B", "L at B", "D at B"]
+          "S at B", "L at B", "D at B", "L sparse steps only"]
 BASELINES = {"IBS capped","IBS nominal","Native","Flow W1/W2"}
 COLORS = ["#77828b","#17764a","#2974a3","#98682c","#8a237b","#ba4861","#bd4425",
-          "#292e33","#585b62","#394f78","#287c81","#224e3b","#8a237b","#ba4861"]
-MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v"]
+          "#292e33","#585b62","#394f78","#287c81","#224e3b","#8a237b","#ba4861","#8d5842"]
+MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h"]
 
 
 def read_csv(path):
@@ -121,6 +121,7 @@ def collect(folder):
     if p.is_file():
         d=json.loads(p.read_bytes())
         validate(d["schema"]=="gemma_q256_a1_native_argmax_open32_paired90_v1" and
+                 d["samples_sha"]==PANEL==d["model"]["samples_sha256"] and d["model"]["verified"] is True and
                  d["p"]=="1/4" and d["S"]["kind"]=="same_device_native_argmax_step256" and
                  d["L"]["kind"]=="native_argmax_open32_bridge" and
                  d["receipt_sha"]["panel"]=="b95a7a3aec58ac20e2abe98b7ef5f4932e0a643674c6ac9469bc26096a1bdb02" and
@@ -132,6 +133,18 @@ def collect(folder):
         for co in COHORTS:
             for arm in ("S","L"):
                 stats("gemma",256,arm+" at B",co,d[arm]["cohorts"][co],p.name)
+    p=folder/"gemma-q64-sparse-only.json"
+    if p.is_file():
+        d=json.loads(p.read_bytes())
+        validate(d["schema"]=="gemma-q64-parent-open32-verified-v1" and
+                 (d["model"],d["q"],d["cases"],d["p"])==("gemma",64,90,[1,4]) and
+                 d["status"]=="verified" and d["opening_policy"]=="sparse-only" and
+                 d["drain_actual"]["mixed_calls"]==0 and d["paired"]["open_F"]>0,
+                 "Not the completed sparse-only Q64 control")
+        for co in COHORTS:
+            r=d["cohorts"][co]
+            check_s("gemma",64,co,r["S"])
+            stats("gemma",64,"L sparse steps only",co,r["L"],p.name)
     for model,q,method in {(m,q,a) for m,q,a,_ in table}:
         a,b,c=(table[model,q,method,co] for co in COHORTS)
         validate(a["correct"]==b["correct"]+c["correct"] and
@@ -253,11 +266,14 @@ def write(table,folder):
                 "(MASK .45, T2T .50, post-16), same-device native argmax on Gemma. "
                 "On Gemma the native parent still computes all 256 head rows on ordinary steps; "
                 "the comparison isolates a separate 32-row early open, including the cost of "
-                "rebuilding those rows after a head commit. "
+                "rebuilding those rows after a head commit. The Gemma Q256 same-device S is "
+                "not numerically identical to the previously archived native control. "
                 "LLaDA D labels the existing boundary call; it is not an additional forward. "
                 "The B points are not evidence that small-budget thresholds extrapolate. "
                 "Full-block controls are shown only at their own budgets. Direct 2B is the separately "
                 "qualified two-block experiment, not an extrapolation of the small-budget rule. "
+                "Gemma Q64 'L sparse steps only' lends spare rows on ordinary sparse steps but "
+                "not on dirty-row drain steps. It is a separate diagnostic, not the full L policy. "
                 "The nominal 2B IBS point is a one-block saturation control, not a two-block update. "
                 "The Gemma W1 and native points coincide. Horizontal marker offsets separate coincident "
                 "markers; the printed Q is the actual regular offer.","",
