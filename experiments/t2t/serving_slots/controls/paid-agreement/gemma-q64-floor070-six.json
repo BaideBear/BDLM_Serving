@@ -1,0 +1,70 @@
+{
+  "n": 6,
+  "q": 64,
+  "floor": 0.7,
+  "cases": [
+    7,
+    13,
+    25,
+    33,
+    55,
+    71
+  ],
+  "metrics": {
+    "stock": {
+      "N": 1256,
+      "D": 101,
+      "E": 1,
+      "F": 102,
+      "Q": 5958,
+      "encoder_Q": 256,
+      "correct": 5,
+      "macro_tpf": 12.406222766884532,
+      "decoder_te": 0.21080899630748573
+    },
+    "observer": {
+      "N": 1256,
+      "D": 101,
+      "E": 1,
+      "F": 102,
+      "Q": 5958,
+      "encoder_Q": 256,
+      "correct": 5,
+      "macro_tpf": 12.406222766884532,
+      "decoder_te": 0.21080899630748573
+    },
+    "apply": {
+      "N": 1530,
+      "D": 152,
+      "E": 2,
+      "F": 154,
+      "Q": 7526,
+      "encoder_Q": 512,
+      "correct": 5,
+      "macro_tpf": 11.458039215686274,
+      "decoder_te": 0.20329524315705555
+    }
+  },
+  "gained": [],
+  "lost": [],
+  "exposed": [
+    7,
+    13,
+    25,
+    55
+  ],
+  "sha256": {
+    "registration.json": "90c307241f89b79cffb53e3e28a718e849f31284b30ba1f353a5c9f50596337d",
+    "SHA256SUMS": "08c4501d37d2fe6605c8b55f7672aa9b803aaeca63d529fb22c816b1135d3dd5",
+    "progress.log": "78555590dc075b97fa8542b2f4573f651761c060d1cebcb349199fdf22809391",
+    "pipeline.status": "a17138988e1387532b5cb0bd7a23f18a11d537123873e67154dada3c6359e53e",
+    "receipts/launcher.exit": "0ccdb5a77ba5bf7687f2565a8ed97dfb9c1af45503c496fb646312239fab5101",
+    "receipts/summary.json": "a3adcfa4e8b9eb90b28a1e12002b18a625774d3a45f17a53abd104c0d5f34274",
+    "receipts/case-07.json": "aee01c464e76fc41216af188149cee64f451358d10b65ecc21b8547b01504a06",
+    "receipts/case-13.json": "26328b328ee83868937a6dca18931857d39b4d3883eb5b508780921e4f2c6a28",
+    "receipts/case-25.json": "a87db39fd1c96034959468608d75dbb908c6725ed84b2d1ae57065e099f70e1f",
+    "receipts/case-33.json": "87d039c7c6b3c0c0516e5edfc91daa1b92417f77f49c086cef06c5c4a32dea56",
+    "receipts/case-55.json": "ad052c500c912d9dca6ea8bcaae7b911c8b52d795ddd8aaae4ef1e761e14e8fb",
+    "receipts/case-71.json": "49422310d0a477745f2db79289ef09889593bb92e7267e756aef99eee2f9a8cd"
+  }
+}

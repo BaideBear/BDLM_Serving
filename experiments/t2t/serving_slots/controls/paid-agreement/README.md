@@ -1,5 +1,31 @@
 # Two paid observations on the same unresolved row
 
+## Three fixed Gemma budgets with the original Optimus IBS stopping rule
+
+Each point uses the same frozen 90 requests, including the original 30. Stock, observe-only, and apply use the same device and seed for each request. Only apply may additionally accept a previously rejected MASK after two matching proposals with both probabilities above .5. TPF is mean per-request delivered tokens per generation forward (including generation-time encoder calls); decoder TE is pooled delivered tokens divided by selected decoder queries.
+
+| Fixed Q | Correct / 90, stock → apply | Macro TPF | Decoder TE |
+|---:|---:|---:|---:|
+| [32](gemma-q32-stock-eos90.json) | 75 → 74 | 6.681 → 6.991 | 18.28% → 21.47% |
+| [64](gemma-q64-stock-eos90.json) | 83 → 77 | 10.715 → 11.803 | 17.46% → 18.24% |
+| [128](gemma-q128-stock-eos90.json) | 78 → 79 | 15.349 → 17.952 | 13.24% → 16.27% |
+
+![Gemma at fixed Q32, Q64 and Q128. Dashed lines are measured stock IBS.](gemma-stock-eos32-64-128.png)
+
+At Q32 the observer reproduced stock on all 90. Applying the votes rescued six answers and lost seven: original 30 stayed 26→26; new 60 went 49→48. The pilot six explained 691 of the 1,226 fewer forwards. The remaining 84 still needed 535 fewer forwards, despite delivering 159 more tokens. Thus the efficiency change is not solely due to shorter outputs, but the candidate does not dominate IBS. The 270-row, three-arm ledger and raw receipts remain on n164; the compact JSON records their digests. This sweep does not test Q256, Q512 or switching budgets.
+
+## Raising the confidence floor: paired six-request screens
+
+Keep the original IBS closing rule. Both consecutive measurements on a rejected MASK must exceed the stated floor before accepting it. These pilots use the same six indices and seeds; each row is stock vs treatment on the same A1, not a comparison with stock measured on another GPU. The observer-only arm reproduced its own stock arm exactly.
+
+| Fixed Q / floor | Requests with an extra acceptance | Correct | Macro TPF | Decoder TE | Total generation F |
+|---|---:|---:|---:|---:|---:|
+| [64 / .70](gemma-q64-floor070-six.json) | 4/6 | 5 → 5 | 12.406 → 11.458 | 21.08% → 20.33% | 102 → 154 |
+| [64 / .85](gemma-q64-floor085-six.json) | 1/6 | 5 → 5 | 12.406 → 12.298 | 21.08% → 20.86% | 102 → 103 |
+| [128 / .85](gemma-q128-floor085-six.json) | 0/6 | 6 → 6 | 15.271 → 15.271 | 12.87% → 12.87% | 103 → 103 |
+
+Neither Q64 pilot earns a confirmation run; Q128/.85 did not change a single request and is not evidence of a useful quality-preserving speedup. These are not 90-case estimates. The Q64 .5 full-panel result below illustrates why six unchanged correctness labels do not suffice. Raw and exact launch receipts remain on n164 in `results/gemma-q64-stock-ibs-agreement-floor{070,085}-a1-six-v1` and `results/gemma-q128-stock-ibs-agreement-floor085-a1-six-v3`; the abandoned A3 attempt had no requests. All three use the [same vote rule](../../../../../../bdlm_serving/methods/t2t/paid_agreement.py).
+
 ## Q64 with stock IBS closing, frozen 90
 
 | Cohort | Stock IBS: correct · TPF · TE | Stock IBS + agreement | Rescued / lost |

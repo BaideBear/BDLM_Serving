@@ -197,6 +197,8 @@ H4 的 [LLaDA Q4 逐轮回放](../experiments/t2t/serving_slots/controls/llada-q
 
 [两模型八个固定 IBS 档的块尾审计](../experiments/t2t/serving_slots/controls/ibs-frozen-eos/README.md)：第一枚已交付 EOS 进入不可改写的块内前缀以后，LLaDA Q4、Gemma Q32 的旧执行分别实际消耗了 556、1,036 次后续 decoder F；等到所有欠账自然清空，则分别只剩 394、42 次。已安排同卡实测“确认前缀＋真实后缀欠账写回＋停止”，不得把旧账本直接相减称为实测；原强基线也须使用相同停止规则，不能把共用端点收益记为 Q 选择的优势。
 
+[Gemma 固定 Q32、64、128 的同卡 90 题结果和合图](../experiments/t2t/serving_slots/controls/paid-agreement/README.md#three-fixed-gemma-budgets-with-the-original-optimus-ibs-stopping-rule)：三档均保留 Optimus IBS 原结束规则。两次同提案且两次概率都超过 .5 后额外采纳，三档 TPF 和 decoder TE 都升高，但正确数分别是 75→74、83→77、78→79。Q32 新增 60 题为 49→48；单独排除六题先导后仍少 535 次 forward。Q64/.70、Q64/.85、Q128/.85 只做了六题筛选，不扩为 90。不能将三档推广为可发布的统一算法。
+
 [两模型共用的停止函数与六题实测轨迹复核](../experiments/t2t/serving_slots/controls/ibs-frozen-eos/README.md#shared-stop-predicate-on-the-six-registered-gpu-pairs-per-model)：LLaDA Q4 的 1,814 个、Gemma Q32 的 289 个普通 decoder 轮均已复核；处理组实际额外偿还的后缀分别是 2 F / 3 Q、4 F / 20 Q。Gemma 一题是自然整块结束。此结果只限定在冻结前缀的 IBS，不能用于还可能编辑前缀的原生执行器；十档统一算法仍未通过。
 
 [冻结 90 题的同卡停止基线](../experiments/t2t/serving_slots/controls/ibs-frozen-eos/README.md#same-device-frozen90-results-gemma-q32-q64-and-q128)已封存 Gemma Q32/Q64/Q128，并同图展示独立配对的 LLaDA Q4。Gemma 各档内四臂交付 ID、N 与正确性完全一致；实算后缀欠账后分别净省 1,067、508、238 F。图表仅用各档同卡 stock，不混历史对照，不把共同停止规则的收益计入候选。
