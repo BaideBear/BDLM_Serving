@@ -152,13 +152,22 @@ def plot_fixed_shares(files, output):
         raise ValueError("Give fixed-share grids for exactly one model")
     model, = models
     block = 256 if model=="gemma" else 32
-    grids.sort(key=lambda g:g["q"])
-    qs = [g["q"] for g in grids]
-    if len(set(qs)) != len(qs) or any(g["cohorts"]["all90"]["pairs"] != 90 for g in grids):
-        raise ValueError("One sealed 90-case grid per fixed budget required")
-    arms = sorted(grids[0]["order"],key=Fraction)
-    if any(set(g["order"]) != set(arms) for g in grids):
-        raise ValueError("Ratios must agree across input grids")
+    points = {}
+    for g in grids:
+        q = g["q"]
+        scores = g["cohorts"]["all90"]
+        if scores["pairs"] != 90:
+            raise ValueError("One sealed 90-case grid per point required")
+        current = {a:scores[a] for a in g["order"]}
+        if q in points and ("0" not in current or points[q].get("0") != current["0"]):
+            raise ValueError("Overlapping grids must share the same zero control")
+        table = points.setdefault(q,{})
+        for a,v in current.items():
+            if a in table and table[a] != v:
+                raise ValueError(f"Inconsistent control at Q{q}, ratio {a}")
+            table[a] = v
+    qs = sorted(points)
+    arms = sorted(set().union(*(p.keys() for p in points.values())),key=Fraction)
     with (CONTROL/"quality-first-shortlist/numbers.csv").open() as f:
         refs = [r for r in csv.DictReader(f) if r["cohort"]=="frozen90" and r["model"]==model]
     colors = plt.get_cmap("tab10").colors
@@ -170,11 +179,11 @@ def plot_fixed_shares(files, output):
         cells, row_names, row_colors = [], [], []
         def series(name, values, color, style, marker):
             ax.plot(qs,values,linestyle=style,marker=marker,color=color,lw=1.6,ms=4,label=name)
-            cells.append([format(v,fmt) for v in values])
+            cells.append([format(v,fmt) if v is not None else "-" for v in values])
             row_names.append(name)
             row_colors.append(color)
         for n,a in enumerate(arms):
-            series(a,[g["cohorts"]["all90"][a][key]*scale for g in grids],colors[n],"-","o")
+            series(a,[points[q][a][key]*scale if a in points[q] else None for q in qs],colors[n],"-","o")
         for role,name,color in (("ibs","IBS","#5a5962"),("native",f"Native Q{block}","#997229")):
             values = []
             for q in qs:

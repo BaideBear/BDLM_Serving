@@ -37,6 +37,18 @@ def sealed_counts(agg, sealed, te_key):
             abs(agg["pooled_TE"]-sealed[te_key]) < 1e-12, "cohort aggregate drift")
 
 
+def tpf_accounting(rows, arm, reference):
+    """Symmetric identity for N/F on paired requests; not a causal attribution."""
+    from agreement_fixed90_comparison import decompose
+    changes = [decompose(r[reference],r[arm]) for r in rows]
+    length, calls = [sum(v)/len(rows) for v in zip(*changes)]
+    df = [r[arm]["F"]-r[reference]["F"] for r in rows]
+    observed = sum(r[arm]["N"]/r[arm]["F"]-r[reference]["N"]/r[reference]["F"] for r in rows)/len(rows)
+    require(abs(length+calls-observed) < 1e-10, "paired TPF identity")
+    return dict(from_delivered_length=length,from_forward_count=calls,total=observed,
+                fewer_F=sum(v<0 for v in df),same_F=df.count(0),more_F=sum(v>0 for v in df))
+
+
 def llada(root):
     p = root/"compact-verified.json"
     s = load(p)
@@ -547,7 +559,7 @@ def feedback_forks(root):
     return dict(source_sha256=sha(root/"summary.json"),tiers=tiers)
 
 
-def fixed_gemma(root):
+def fixed_gemma(root, edge_root=None):
     """Join the new same-board zero pairs to three historical sealed dose grids."""
     path = root/"summary.json"
     seal, reg = load(path), load(root/"registration.json")
@@ -556,6 +568,13 @@ def fixed_gemma(root):
             and seal["parent_summary_sha"] == reg["parent_summary_sha"] ==
             sha(Path(reg["parent_root"])/"summary.json"), "incomplete zero study or parent drift")
     out = {}
+    if edge_root:
+        ext, extreg = load(edge_root/"summary.json"), load(edge_root/"registration.json")
+        require(ext["physical_verified"] and ext["registration"] == sha(edge_root/"registration.json")
+                and extreg["zero_summary_sha"] == sha(path) and
+                ext["parent_summary_sha"] == seal["parent_summary_sha"] and extreg["tiers"] == [64,128] and
+                set(ext["pairs"]) == {f"{i}/{q}" for q in extreg["tiers"] for i in range(90)},
+                "different grid or missing neighbor")
     for q in (32,64,128):
         old_path = Path(reg["existing_grids"][str(q)]["path"])
         old = load(old_path)
@@ -591,35 +610,69 @@ def fixed_gemma(root):
                     len(tr["positions"]) == o["decoder_F"] and o["decoder_F"]+o["encoder_F"] == o["F"] and
                     v["candidate"]["optional_prefix_Q"] == 0 and all(0<len(p)<=q for p in tr["positions"]) and
                     all(v["candidate"][k] == z[k] for k in ("N","F","correct")), f"direct zero bill: {i}/{q}")
-            rows.append(dict(index=i, **{"0":z}, **h["metrics"]))
+            row = dict(index=i, **{"0":z}, **h["metrics"])
+            if edge_root and q in extreg["tiers"]:
+                w = ext["pairs"][f"{i}/{q}"]
+                ep = edge_root/w["packet"]
+                require(extreg["arms"][str(q)] == dict(close=True,parent=[1,4],r=[5,16])
+                        and all(w[k]==v[k] for k in ("index","q","lane","uuid","parent_packet","input_sha256","identity"))
+                        and sha(ep) == ep.name[4:-3], "edge not paired to the zero grid")
+                e = json.loads(gzip.decompress(ep.read_bytes()))
+                require(e["law"]==[5,16] and w["candidate"]["optional_prefix_Q"]==w["replay"]["prefix_Q"] and
+                        e["out"]["decoder_Q"] == sum(map(len,e["trace"]["positions"])) == w["candidate"]["D_Q"]
+                        and all(0<len(p)<=q for p in e["trace"]["positions"]) and
+                        e["out"]["F"] == w["candidate"]["F"] == e["out"]["decoder_F"] + e["out"]["encoder_F"] and
+                        all(e["out"][k]==w["candidate"][k] for k in ("N","correct")), "edge bill drift")
+                row["5/16"] = {k:e["out"][k] for k in z}
+            rows.append(row)
         ratios = ("0","1/8","3/16","1/4")
+        if edge_root and q in extreg["tiers"]:
+            ratios += ("5/16",)
         groups = {}
         for label, ii in GROUPS.items():
             sub = [rows[i] for i in ii]
             scores = {a:metrics(sub,a,"decoder_Q") for a in ratios}
-            for a in ratios[1:]:
+            for a in ("1/8","3/16","1/4"):
                 sealed_counts(scores[a],old["groups"][label][a],"pooled_TE")
             sealed_counts(scores["0"],seal["arms"][str(q)][label]["candidate"],"pooled_decoder_TE")
             paired = {a:compare(sub,a,"0") for a in ratios[1:]}
             zero = seal["arms"][str(q)][label]
             require(paired[anchor] == {"gained":zero["losses"],"lost":zero["gains"]}, "anchor pairing drift")
-            groups[label] = dict(arms=scores,vs_zero=paired)
+            groups[label] = dict(arms=scores,vs_zero=paired,
+                                 tpf_accounting_vs_zero={a:tpf_accounting(sub,a,"0") for a in ratios[1:]})
+            if "5/16" in ratios:
+                other = ext["arms"][str(q)][label]
+                sealed_counts(scores["5/16"],other["candidate"],"pooled_decoder_TE")
+                changes = compare(sub,"5/16",anchor)
+                require(changes == dict(gained=other["gains"],lost=other["losses"]), "neighbor pair drift")
+                groups[label]["neighbor_vs_quarter"] = changes
         out[str(q)] = dict(cohorts=groups,positive_grid=old_path.parent.name,positive_sha256=sha(old_path),
                            same_board_zero_vs=anchor,anchor_equal_output_and_bill=90,anchor_equal_tape=exact_tapes)
-    return dict(model="gemma", source=root.name, source_sha256=sha(path), registration=seal["registration"],tiers=out)
+    result = dict(model="gemma", source=root.name, source_sha256=sha(path), registration=seal["registration"],tiers=out)
+    if edge_root:
+        result.update(neighbor=edge_root.name,neighbor_sha256=sha(edge_root/"summary.json"))
+    return result
 
 
 def fixed_llada(root):
     """Accept either H0/H4's Q16 paired seal or A0/A2's two fresh triplet grids."""
     plan_file = root/"plan.json"
     plan = load(plan_file)
-    named = {"zero":"0", "eighth":"1/8", "quarter":"1/4"}
+    standard = {"zero":[0,1],"eighth":[1,8],"quarter":[1,4]}
+    edge = plan["arms"] == {"zero":[0,1],"sixteenth":[1,16]}
+    named = {k:str(Fraction(*v)) for k,v in plan["arms"].items()}
     require(plan["mask"] == plan["t2t"] == .5 and plan["block"] == 32 and plan["cap"] == 2048 and
-            plan["arms"] == {"zero":[0,1],"eighth":[1,8],"quarter":[1,4]}, "LLaDA protocol drift")
+            (plan["arms"] == standard or edge), "LLaDA protocol drift")
     fresh = "lanes" in plan
     path = root/("verified90.json" if fresh else "compact-verified.json")
     seal = load(path)
     require(sha(plan_file) == seal["plan"], "plan does not match seal")
+    parent_rows = {}
+    if edge:
+        parent_path = root.parent/"llada-q16-ordinary-fixed-prefix-h0h4-grid90-v1"/"compact-verified.json"
+        require(sha(parent_path) == plan["grid"], "unverified Q16 parent")
+        parent_rows = {r["index"]:r for r in load(parent_path)["rows"]}
+        require(set(parent_rows) == set(range(90)), "incomplete Q16 parent")
     if fresh:
         require({a[0] for a in plan["lanes"].values()} == {4,8} and
                 set(seal["lanes"]) == set(plan["lanes"]), "not both small budgets")
@@ -647,7 +700,12 @@ def fixed_llada(root):
             else:
                 lane, = (name for name,h in seal["handoff"].items() if h["holder"]["gpu_uuid"] == r["gpu"])
                 p = root/lane/f"q16-{i:02}.json"
-                require(r["zero_fresh"] == (i in plan["panel"]), "misidentified zero replay")
+                require(r["zero_fresh"] == (not edge and i in plan["panel"]), "misidentified zero replay")
+                if edge:
+                    old = parent_rows[i]
+                    require(r["gpu"] == old["gpu"] and r["arms"]["zero"] == old["arms"]["zero"] and
+                            r["zero_sha"] in (old["zero_sha"],old["raw_sha"]),
+                            f"Q16 case {i}: mismatched shared zero control")
             require(sha(p) == r["raw_sha"], "unverified LLaDA case evidence")
             for name,a in r["arms"].items():
                 require(0 < a["max_decoder_Q"] <= q and 0 < a["Q"] <= a["F"]*q and
@@ -675,7 +733,8 @@ def fixed_llada(root):
                 roles[a].update(exposed=len(firsts),same_output_ids=sum(r["pairs"][name]["same_ids"] for r in selected),
                                 first_added=sum(len(f["added"]) for f in firsts),
                                 first_displaced_mask=sum(len(f["removed_masks"]) for f in firsts))
-            groups[label] = dict(arms=metrics_by_arm,vs_zero=vs,role_counts=roles)
+            groups[label] = dict(arms=metrics_by_arm,vs_zero=vs,role_counts=roles,tpf_accounting_vs_zero={
+                a:tpf_accounting([r["arms"] for r in selected],k,"zero") for k,a in named.items() if k!="zero"})
         tiers[str(q)] = dict(cohorts=groups,fresh_zero=90 if fresh else sum(r["zero_fresh"] for r in rows))
     return dict(model="llada21",source=root.name,source_sha256=sha(path),registration=seal["plan"],tiers=tiers)
 
@@ -690,5 +749,8 @@ if __name__ == "__main__":
               "llada_fixed_shares":fixed_llada}
     p.add_argument("trial", choices=trials)
     p.add_argument("root", type=Path)
+    p.add_argument("--neighbor",type=Path,help="Include the sealed Gemma 5/16 grid paired to this zero study")
     args = p.parse_args()
-    print(json.dumps(trials[args.trial](args.root), indent=2))
+    if args.neighbor and args.trial != "gemma_fixed_shares":
+        p.error("--neighbor only applies to gemma_fixed_shares")
+    print(json.dumps(fixed_gemma(args.root,args.neighbor) if args.neighbor else trials[args.trial](args.root), indent=2))
