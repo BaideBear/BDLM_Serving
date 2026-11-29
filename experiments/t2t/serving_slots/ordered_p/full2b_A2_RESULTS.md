@@ -72,6 +72,31 @@ MoE rounding as the cause of the quality gap. [Numbers by cohort and dataset](ll
 The corrected comparison must use a complete second run on the same A2 and
 pass the independent directional probe and formal split-call reconciliation.
 
+### Is eager successor work retained?
+
+Replaying all token writes reconstructs the full delivered IDs of each of the
+90 requests in all three arms. A carried position was written while in the
+successor and was never rewritten in the head. This diagnostic counts output
+**positions including special IDs**, not the nonspecial TPF numerator.
+
+| Fixed Q64 offer | Decoder F | F with an open successor | Active successor Q | Unopened padding Q | Carried positions / final ID positions |
+|---|---:|---:|---:|---:|---:|
+| Eager direct (ungrouped) | 10,408 | 10,121 | 322,835 | 0 | 22,865 / 41,281 |
+| Stock dense W2 | 5,594 | 2,001 | 64,032 | 114,976 | 23,559 / 41,637 |
+| Compact W2 | 5,558 | 2,003 | 64,096 | 0 | 23,555 / 40,565 |
+
+Direct performs 5.04x the **active successor projections** of stock W2 but
+does not carry more token positions through unchanged. Only 9,798 of its
+322,835 successor rows were beyond the eventual final output. The measured
+difference is therefore not simply speculation past EOS. None of these
+ratios is a speedup or proves that a projection without a token write is
+unnecessary; it can change KV and other positions' later proposals. The
+arms also differ in the sampler (`.90/.50` direct vs `.50/.50` stock), the
+post-edit logic and admission. This is not an isolated gate comparison.
+
+[Cohorts, work and output accounting](llada-direct64-work.json) ·
+[Receipt replay and validation](llada_2b_work.py).
+
 ## Mask visibility vs full-model logits
 
 Separate receipt: `n164:.../full2b-llada-q64-logits-a2-r3/logits.json`

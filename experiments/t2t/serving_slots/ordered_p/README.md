@@ -135,6 +135,30 @@ after that gate. At Q64 the exact total is verified; phase attribution is not.
 
 [Compact counts](gemma-s-headroom.json) and [regeneration script](gemma_s_headroom.py).
 
+### Gemma at the physical block size
+
+For Q256 the full-head control is the
+[native-argmax step](../controls/gemma-factors/native-argmax-q256/README.md)
+qualified against upstream `model.generate`. A fixed *offer* of 256 to a
+sparse `StrictRequest` does not make it the same parent. Do not promote a
+bridge using that label or compare it as the L half of a native/S pair.
+Use a same-device parent parity check; do not require different machines to
+generate exactly the same IDs.
+
+On the H0 native reference all 1,316 decoder calls used 256 rows (336,896
+decoder Q); 81 generation encoders are charged separately. Therefore an
+ordinary forward can donate **zero** residual rows on its unchanged path.
+On 85/90 requests a non-hit step reached `0<U<=64` with room under the
+generation cap. This happened in 76/81 blocks followed by another and 73/90
+final blocks. The former had 227 head decoder calls left after their first
+such signal (2.99 on average); the latter had 189. These are mask-count
+opportunities on S, ignoring live sampled EOS, not actual L opens. In the
+Q256 L arm, any benefit must pay for its independent OPEN32 forward and
+survive the encoder context change; do not report these rows as free.
+
+[Checked source hashes and all cohorts](gemma-q256-s-maskgate.json) ·
+[Reproduce from the original 90 paired H0 receipts](gemma_b_gate.py).
+
 ## GPU qualification, not evaluation
 
 On 2026-11-30 the two legacy A800 frontier-search workers were explicitly
