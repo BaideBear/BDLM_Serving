@@ -1,5 +1,20 @@
 # Two paid observations on the same unresolved row
 
+## Q128 with stock IBS closing, frozen 90
+
+Does agreement still help when the baseline keeps the original IBS block completion and EOS logic? Yes for TPF and decoder TE. The two experiment arms have the same hard Q128 ceiling. A third arm recorded votes without applying them and matched stock on every request, including output IDs, widths, and termination. Each three-arm comparison used the same GPU and seed. A2 ran the six pilot cases and 42 new cases; A0 ran the other 42.
+
+| Frozen cohort | Stock IBS: correct · TPF · TE | Stock IBS + agreement | Rescued / lost |
+|---|---:|---:|---:|
+| All 90 | 78 · 15.349 · 13.24% | 79 · 17.952 · 16.27% | 5 / 4 |
+| Original 30 | 27 · 15.263 · 12.59% | 28 · 17.794 · 15.87% | 1 / 0 |
+| Added 60 | 51 · 15.392 · 13.56% | 51 · 18.032 · 16.46% | 4 / 4 |
+| Outside the six pilot cases | 72/84 · 15.355 · 13.26% | 73/84 · 17.989 · 16.28% | 5 / 4 |
+
+Both stock runs used 2,495 generation forwards; applying the extra admissions used 2,074. Decoder Q fell from 248,692 to 210,026. This is not a claim of wall-clock speedup. The separately measured [Live Q128](q128-same-card-live-point.json) still answers nine more correctly (88/90 at 13.047 TPF, 11.97% TE). Do not mix this experiment with the paid-EOS A3 experiment below. [Verified metrics, cohorts and receipt hashes](gemma-q128-stock-eos90.json) · [Plot script](plot.py).
+
+![Q128 stock EOS, paired quality, TPF and decoder token efficiency](gemma-q128-stock-eos90.png)
+
 [本轮阶段版本：四档正式结果、LLaDA Q16 限额的 90 题确认、两模型的六题消融](admission-checkpoint.md) (`paid-agreement-admission-20261128`).
 
 [四档阶段归档：90 题同卡主表、带数值的图、六题消融与未测档说明](four-slot-checkpoint.md) (`paid-agreement-four-slot-20261128`).

@@ -13,12 +13,24 @@ def plot(sources, output):
     splits = ("original30", "new60", "frozen90")
     for axrow, source in zip(axes, sources):
         doc = json.loads(source.read_bytes())
+        baseline = "Paid IBS"
+        if doc.get("schema") == "gemma-q128-stock-ibs-agreement-confirm84-v1":
+            assert doc["n"] == 90 and doc["q"] == 128
+            baseline = "Stock IBS (native close)"
+            converted = {}
+            for label, group in (("original30", "original30"), ("new60", "new60"), ("frozen90", "all90")):
+                r = doc["cohorts"][group]
+                assert r["stock"] == r["observer"]
+                converted[label] = {"requests": r["n"], **{
+                    k: dict(correct=r[k]["correct"], tpf=r[k]["macro_tpf"], te=r[k]["decoder_te"])
+                    for k in ("stock", "apply")}}
+            doc = dict(model="gemma", fixed_q=128, cohorts=converted)
         model = {"llada":"LLaDA 2.1", "gemma":"DiffusionGemma"}[doc["model"]]
         vals = [doc["cohorts"][s] for s in splits]
         for col, (key, title) in enumerate((("correct","Correct / total"), ("tpf","Tokens per forward"),
                                           ("te","Token efficiency"))):
             ax = axrow[col]
-            for name, label, color, style, offset in (("stock","Paid IBS","#46576a","--",-9),
+            for name, label, color, style, offset in (("stock",baseline,"#46576a","--",-9),
                                                       ("apply","Repeat agreement","#007966","-",7)):
                 def value(v):
                     return 100*v[name][key]/v["requests"] if key=="correct" else v[name][key]*(100 if key=="te" else 1)
