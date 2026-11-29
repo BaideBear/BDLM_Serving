@@ -140,9 +140,10 @@ def plot_feedback90(files, output):
             gemma = "carry" in arms
             model = "gemma" if gemma else "llada21"
             name = "DiffusionGemma" if gemma else "LLaDA 2.1"
-            current, control = ("carry","quarter") if gemma else ("feedback","zero")
+            current, control = ("carry","eighth" if "eighth" in arms else "quarter") if gemma else ("feedback","zero")
             rows = [(f"{'Carry' if gemma else 'Strict'} feedback", arms[current], "#146e75", "o"),
-                    ("Fixed 1/4" if gemma else "Zero optional", arms[control], "#526b98", "s")]
+                    ({"eighth":"Fixed 1/8","quarter":"Fixed 1/4","zero":"Zero optional"}[control],
+                     arms[control], "#526b98", "s")]
             for role,label in (("ibs","IBS"),("native","Default native"),("flow","Flow")):
                 for r in refs:
                     if r["model"] == model and r["role"] == role and (r["q"] == q or role == "native"):

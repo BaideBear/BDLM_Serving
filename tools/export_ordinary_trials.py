@@ -384,14 +384,24 @@ def gemma_carry(root):
 def feedback90(root, *, model):
     """Reduce only a sealed 90-case extension. Retain original, added and nonpilot groups."""
     from agreement_fixed90_comparison import decompose, paired_intervals
-    gemma = model == "gemma"
+    gemma = model.startswith("gemma")
+    eighth = model == "gemma32"
     p = root/("summary.json" if gemma else "compact-verified.json")
     s = load(p)
-    reg = root/("extension.json" if gemma else "plan.json")
+    reg = root/("q32-registration.json" if eighth else "extension.json" if gemma else "plan.json")
     require(sha(reg) == s["registration" if gemma else "plan"], "extension digest mismatch")
     tiers = {}
-    for q in ((64,128) if gemma else (16,)):
-        if gemma:
+    for q in ((32,) if eighth else (64,128) if gemma else (16,)):
+        if eighth:
+            qual = root/"q32-six.json"
+            require(sha(qual) == s["pilot_sha256"], "pilot digest mismatch")
+            pilot_result = load(qual)
+            rows = [dict(v,eighth=v["parent"]) for v in s["pairs"].values()]
+            sealed = {k:s[k] for k in GROUPS}
+            sealed["six"] = pilot_result["six"]
+            arms, qkey, tekey = ("carry","eighth"), "D_Q", "pooled_decoder_TE"
+            pilot = sorted(int(i) for i in pilot_result["pairs"])
+        elif gemma:
             rows = [v for v in s["receipts"].values() if v["q"] == q]
             sealed = s["tiers"][str(q)]
             arms, qkey, tekey = ("carry","quarter"), "D_Q", "pooled_decoder_TE"
@@ -411,7 +421,7 @@ def feedback90(root, *, model):
                 require(sha(f) == f.stem.split("-")[1], "corrupt carry receipt")
                 raw = json.loads(gzip.decompress(f.read_bytes()))
                 require(raw["index"] == i and raw["q"] == q and raw["uuid"] == r["uuid"], "case drift")
-                samples.append({"dataset":r["task"]["dataset"],"index":i})
+                samples.append({"dataset":r["identity" if eighth else "task"]["dataset"],"index":i})
                 stats[i] = _replay_carry(raw)
                 for e in raw["trace"]["steps"]:
                     for part in e["parts"]:
@@ -437,12 +447,14 @@ def feedback90(root, *, model):
             costs = {a:metrics(sub,a,qkey) for a in arms}
             if label in sealed:
                 for a,v in costs.items():
-                    sealed_counts(v,sealed[label][a],tekey)
-                    require(v["decoder_Q"] == sealed[label][a][qkey], "aggregate Q drift")
+                    arm = "parent" if a == "eighth" else a
+                    sealed_counts(v,sealed[label][arm],tekey)
+                    require(v["decoder_Q"] == sealed[label][arm][qkey], "aggregate Q drift")
             changes = compare(sub,*arms)
             if label in sealed:
                 z = sealed[label]
-                paired = (z["vs_quarter"]["gain"],z["vs_quarter"]["loss"]) if gemma else (z["gains"],z["losses"])
+                paired = ((z["vs_quarter"]["gain"],z["vs_quarter"]["loss"])
+                          if gemma and not eighth else (z["gains"],z["losses"]))
                 require((changes["gained"],changes["lost"]) == paired, "correctness pairing drift")
             counts = Counter()
             for i in ids:
@@ -540,7 +552,8 @@ if __name__ == "__main__":
     trials = {"llada":llada, "gemma_rng":gemma_rng, "gemma_dense":gemma_dense,
               "gemma_feedback":gemma_feedback, "llada_opening":llada_opening, "llada_feedback":llada_feedback,
               "gemma_carry":gemma_carry,"gemma_feedback90":lambda r:feedback90(r,model="gemma"),
-              "llada_feedback90":lambda r:feedback90(r,model="llada"),"gemma_feedback_forks":feedback_forks}
+              "llada_feedback90":lambda r:feedback90(r,model="llada"),"gemma_feedback_forks":feedback_forks,
+              "gemma_q32_feedback90":lambda r:feedback90(r,model="gemma32")}
     p.add_argument("trial", choices=trials)
     p.add_argument("root", type=Path)
     args = p.parse_args()
