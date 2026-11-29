@@ -56,3 +56,15 @@ class FixedMatrixTest(unittest.TestCase):
         (self.folder/"gemma-q64.json").write_text(json.dumps(d))
         with self.assertRaisesRegex(ValueError, "Wrong Q64 drain policy"):
             matrix.collect(self.folder)
+
+    def test_six_case_q128_proof_is_not_a_formal_result(self):
+        d=dict(model="gemma",q=128,p=[1,4],status="qualified")
+        (self.folder/"gemma-q128.json").write_text(json.dumps(d))
+        with self.assertRaisesRegex(ValueError,"Unsealed Q128"):
+            matrix.collect(self.folder)
+
+    def test_q32_qualification_only_is_not_a_formal_result(self):
+        d=dict(model="gemma",q=32,p=[1,4],phase="full-qual",valid=True)
+        (self.folder/"gemma-q32.json").write_text(json.dumps(d))
+        with self.assertRaisesRegex(ValueError,"Unsealed Q32"):
+            matrix.collect(self.folder)

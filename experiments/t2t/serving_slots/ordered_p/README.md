@@ -6,18 +6,27 @@
 Only completed frozen-90 observations enter the chart. The direct 2B route
 is a separate experiment, not the fourth-share curve continued past B.
 
-**OPEN32 progress, 2026-11-30 03:31 Asia/Shanghai.** The previous frontier
-searches are off. Do not restart them. The new H0/H4 queue is LLaDA Q8, Q4,
-then Q16, odd/even shards of the same 90. The linked matrix now contains
-completed Q8 and Q32 LLaDA and Q256 Gemma pairs. For Gemma Q64 it contains
-only the sparse-step loan control, not the full policy. On its fixed trajectories
-83 underfilled drain calls offered 4,631 spare rows. After checking EOS,
-eligibility and pending writes, 57 calls in 40 requests had 3,168 usable rows
-(2,241 sample candidates and 927 refreshes). This is available work, not a
-projected improvement. The A0 follow-up executes the real drain loans. The
-A2 Q32 paired run is separate; A3 Q128's no-open parent passed all 90 exact
-trajectory checks, which does not qualify its OPEN treatment. A800 workers
-use no holders; large per-request streams remain on n164.
+**OPEN32 progress, 2026-11-30.** The previous frontier searches are off.
+Do not restart them. The H0/H4 queue runs LLaDA Q8, Q4, then Q16 on the same
+90 tasks. No-open vs early-open accuracy at Q4 is 73 vs 38: 24 vs 12 on
+the original 30 and 49 vs 26 on the added 60. Q8 is 76 vs 42. The strong
+Q32 W1 control uses a different threshold; it is not the Q32 extension of
+these small-budget runs. A1 is testing that extension separately.
+
+On Gemma Q32 both arms scored 83/90 (one answer rescued, one lost); OPEN
+reduced TPF from 4.846 to 4.690. Its 73 mixed drain calls used 1,890
+successor rows, of which 738 were selected for sampling. On Gemma Q64
+the sparse-step-only control had 3,168 eligible drain rows
+on its recorded trajectories. The full policy actually borrowed 3,046 rows
+in 55 drain calls (2,139 sample candidates and 907 refreshes). This did not
+improve the old control's 84/90: TPF went from 7.753 to 7.686, versus 8.068
+and 85/90 for no OPEN. At Q128, L borrowed 3,684 drain rows, including 2,477
+selected for sampling. It lost 2 tasks and rescued none against S (86 vs
+88). Its 74 OPEN and 103 rebuild calls were real and billed. Both
+quality losses were in the original 30; measured TPF fell in both cohorts.
+The [matrix](paired_results/README.md) reports measured results separately
+from the what-if calculation that waives OPEN/rebuild charges on the same
+outputs. No A800 holder is used. Full generation receipts remain on n164.
 
 Gemma Q64 files: [frozen parent](q64_parent.py),
 [early open and normal/drain loan](q64_parent_open.py),

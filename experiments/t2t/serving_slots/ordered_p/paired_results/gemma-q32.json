@@ -1,0 +1,377 @@
+{
+  "valid": true,
+  "phase": "formal90",
+  "qualification_repeat_equal": true,
+  "model": "gemma",
+  "q": 32,
+  "p": [
+    1,
+    4
+  ],
+  "panel_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "panel_hash_subject": "frozen90 samples.json bytes",
+  "panel_manifest_sha256": "2e67d12f5045d486d1676a4b9cd35718b0791ad1b2a3c81fdec86a27bd773e62",
+  "paired": {
+    "S": {
+      "correct": 83,
+      "N": 32269,
+      "F": 6792,
+      "decoder_F": 6713,
+      "decoder_Q": 207728,
+      "encoder_F": 79,
+      "encoder_Q": 20224,
+      "sumN": 32269,
+      "accuracy": 0.9222222222222223,
+      "macro_TPF": 4.845905733705877,
+      "pooled_decoder_TE": 0.1553425633520758
+    },
+    "L": {
+      "correct": 83,
+      "N": 32288,
+      "F": 7139,
+      "decoder_F": 7060,
+      "decoder_Q": 221189,
+      "encoder_F": 79,
+      "encoder_Q": 20224,
+      "sumN": 32288,
+      "accuracy": 0.9222222222222223,
+      "macro_TPF": 4.690466636052391,
+      "pooled_decoder_TE": 0.14597470941140833
+    },
+    "cases": 90,
+    "exposed": 57,
+    "L_wins": [
+      18
+    ],
+    "L_losses": [
+      15
+    ]
+  },
+  "cohorts": {
+    "all90": {
+      "S": {
+        "correct": 83,
+        "N": 32269,
+        "F": 6792,
+        "decoder_F": 6713,
+        "decoder_Q": 207728,
+        "encoder_F": 79,
+        "encoder_Q": 20224,
+        "sumN": 32269,
+        "accuracy": 0.9222222222222223,
+        "macro_TPF": 4.845905733705877,
+        "pooled_decoder_TE": 0.1553425633520758
+      },
+      "L": {
+        "correct": 83,
+        "N": 32288,
+        "F": 7139,
+        "decoder_F": 7060,
+        "decoder_Q": 221189,
+        "encoder_F": 79,
+        "encoder_Q": 20224,
+        "sumN": 32288,
+        "accuracy": 0.9222222222222223,
+        "macro_TPF": 4.690466636052391,
+        "pooled_decoder_TE": 0.14597470941140833
+      },
+      "cases": 90,
+      "exposed": 57,
+      "L_wins": [
+        18
+      ],
+      "L_losses": [
+        15
+      ]
+    },
+    "original30": {
+      "S": {
+        "correct": 28,
+        "N": 10656,
+        "F": 2322,
+        "decoder_F": 2295,
+        "decoder_Q": 71106,
+        "encoder_F": 27,
+        "encoder_Q": 6912,
+        "sumN": 10656,
+        "accuracy": 0.9333333333333333,
+        "macro_TPF": 4.707953874735236,
+        "pooled_decoder_TE": 0.1498607712429331
+      },
+      "L": {
+        "correct": 28,
+        "N": 10787,
+        "F": 2486,
+        "decoder_F": 2458,
+        "decoder_Q": 76894,
+        "encoder_F": 28,
+        "encoder_Q": 7168,
+        "sumN": 10787,
+        "accuracy": 0.9333333333333333,
+        "macro_TPF": 4.536580256186542,
+        "pooled_decoder_TE": 0.14028402736234297
+      },
+      "cases": 30,
+      "exposed": 20,
+      "L_wins": [
+        18
+      ],
+      "L_losses": [
+        15
+      ]
+    },
+    "new60": {
+      "S": {
+        "correct": 55,
+        "N": 21613,
+        "F": 4470,
+        "decoder_F": 4418,
+        "decoder_Q": 136622,
+        "encoder_F": 52,
+        "encoder_Q": 13312,
+        "sumN": 21613,
+        "accuracy": 0.9166666666666666,
+        "macro_TPF": 4.9148816631911965,
+        "pooled_decoder_TE": 0.1581956053929821
+      },
+      "L": {
+        "correct": 55,
+        "N": 21501,
+        "F": 4653,
+        "decoder_F": 4602,
+        "decoder_Q": 144295,
+        "encoder_F": 51,
+        "encoder_Q": 13056,
+        "sumN": 21501,
+        "accuracy": 0.9166666666666666,
+        "macro_TPF": 4.7674098259853155,
+        "pooled_decoder_TE": 0.14900724210818117
+      },
+      "cases": 60,
+      "exposed": 37,
+      "L_wins": [],
+      "L_losses": []
+    }
+  },
+  "opening_policy": "sparse-plus-eligible-drain",
+  "policy_supports_mixed_drain": true,
+  "cost_scope": "Formal L only. Mixed route is the head route. Tail refresh = projected but not sampled. Resident tail + spare is a necessary condition, not an EOS or plan eligibility witness.",
+  "costs": {
+    "all90": {
+      "mixed_sparse": {
+        "calls": 134,
+        "cases": 55,
+        "decoder_Q": 4280,
+        "head_Q": 2647,
+        "head_sampled_Q": 2647,
+        "tail_Q": 1633,
+        "tail_sampled_Q": 338,
+        "tail_refresh_Q": 1295
+      },
+      "mixed_drain": {
+        "calls": 73,
+        "cases": 55,
+        "decoder_Q": 2336,
+        "head_Q": 446,
+        "head_sampled_Q": 0,
+        "tail_Q": 1890,
+        "tail_sampled_Q": 738,
+        "tail_refresh_Q": 1152
+      },
+      "other": {
+        "open_F": 75,
+        "open_Q": 2400,
+        "rebuild_F": 133,
+        "rebuild_Q": 3309,
+        "drain_F": 1432,
+        "resident_tail_drain_F": 76,
+        "resident_tail_spare_drain_F": 75,
+        "resident_tail_spare_drain_Q": 1946
+      },
+      "drain_observation": "mixed drain observed"
+    },
+    "original30": {
+      "mixed_sparse": {
+        "calls": 44,
+        "cases": 20,
+        "decoder_Q": 1408,
+        "head_Q": 851,
+        "head_sampled_Q": 851,
+        "tail_Q": 557,
+        "tail_sampled_Q": 42,
+        "tail_refresh_Q": 515
+      },
+      "mixed_drain": {
+        "calls": 26,
+        "cases": 20,
+        "decoder_Q": 832,
+        "head_Q": 138,
+        "head_sampled_Q": 0,
+        "tail_Q": 694,
+        "tail_sampled_Q": 371,
+        "tail_refresh_Q": 323
+      },
+      "other": {
+        "open_F": 26,
+        "open_Q": 832,
+        "rebuild_F": 51,
+        "rebuild_Q": 1245,
+        "drain_F": 485,
+        "resident_tail_drain_F": 26,
+        "resident_tail_spare_drain_F": 26,
+        "resident_tail_spare_drain_Q": 694
+      },
+      "drain_observation": "mixed drain observed"
+    },
+    "new60": {
+      "mixed_sparse": {
+        "calls": 90,
+        "cases": 35,
+        "decoder_Q": 2872,
+        "head_Q": 1796,
+        "head_sampled_Q": 1796,
+        "tail_Q": 1076,
+        "tail_sampled_Q": 296,
+        "tail_refresh_Q": 780
+      },
+      "mixed_drain": {
+        "calls": 47,
+        "cases": 35,
+        "decoder_Q": 1504,
+        "head_Q": 308,
+        "head_sampled_Q": 0,
+        "tail_Q": 1196,
+        "tail_sampled_Q": 367,
+        "tail_refresh_Q": 829
+      },
+      "other": {
+        "open_F": 49,
+        "open_Q": 1568,
+        "rebuild_F": 82,
+        "rebuild_Q": 2064,
+        "drain_F": 947,
+        "resident_tail_drain_F": 50,
+        "resident_tail_spare_drain_F": 49,
+        "resident_tail_spare_drain_Q": 1252
+      },
+      "drain_observation": "mixed drain observed"
+    }
+  },
+  "datasets": {
+    "gsm8k": {
+      "S": {
+        "correct": 29,
+        "N": 7775,
+        "F": 1716,
+        "decoder_F": 1702,
+        "decoder_Q": 52675,
+        "encoder_F": 14,
+        "encoder_Q": 3584,
+        "sumN": 7775,
+        "accuracy": 0.9666666666666667,
+        "macro_TPF": 4.601403372487031,
+        "pooled_decoder_TE": 0.1476032273374466
+      },
+      "L": {
+        "correct": 29,
+        "N": 7743,
+        "F": 1750,
+        "decoder_F": 1736,
+        "decoder_Q": 54217,
+        "encoder_F": 14,
+        "encoder_Q": 3584,
+        "sumN": 7743,
+        "accuracy": 0.9666666666666667,
+        "macro_TPF": 4.523085120292871,
+        "pooled_decoder_TE": 0.14281498423003855
+      },
+      "cases": 30,
+      "exposed": 15,
+      "L_wins": [],
+      "L_losses": []
+    },
+    "humaneval": {
+      "S": {
+        "correct": 30,
+        "N": 7546,
+        "F": 1520,
+        "decoder_F": 1506,
+        "decoder_Q": 46229,
+        "encoder_F": 14,
+        "encoder_Q": 3584,
+        "sumN": 7546,
+        "accuracy": 1.0,
+        "macro_TPF": 5.153143465801197,
+        "pooled_decoder_TE": 0.163230872396115
+      },
+      "L": {
+        "correct": 30,
+        "N": 7504,
+        "F": 1550,
+        "decoder_F": 1536,
+        "decoder_Q": 47923,
+        "encoder_F": 14,
+        "encoder_Q": 3584,
+        "sumN": 7504,
+        "accuracy": 1.0,
+        "macro_TPF": 5.069726892832624,
+        "pooled_decoder_TE": 0.1565845210024414
+      },
+      "cases": 30,
+      "exposed": 14,
+      "L_wins": [],
+      "L_losses": []
+    },
+    "math500": {
+      "S": {
+        "correct": 24,
+        "N": 16948,
+        "F": 3556,
+        "decoder_F": 3505,
+        "decoder_Q": 108824,
+        "encoder_F": 51,
+        "encoder_Q": 13056,
+        "sumN": 16948,
+        "accuracy": 0.8,
+        "macro_TPF": 4.783170362829403,
+        "pooled_decoder_TE": 0.1557377049180328
+      },
+      "L": {
+        "correct": 24,
+        "N": 17041,
+        "F": 3839,
+        "decoder_F": 3788,
+        "decoder_Q": 119049,
+        "encoder_F": 51,
+        "encoder_Q": 13056,
+        "sumN": 17041,
+        "accuracy": 0.8,
+        "macro_TPF": 4.478587895031679,
+        "pooled_decoder_TE": 0.1431427395442213
+      },
+      "cases": 30,
+      "exposed": 28,
+      "L_wins": [
+        18
+      ],
+      "L_losses": [
+        15
+      ]
+    }
+  },
+  "physical_counts": {
+    "sparse": 4355,
+    "drain": 1432,
+    "open32": 75,
+    "mixed": 207,
+    "verify": 1063,
+    "promoted": 73,
+    "rebuild": 133,
+    "early_eos": 73,
+    "discarded": 2,
+    "verify_paid": 2
+  },
+  "full90_raw_sha256": "ac75716b1c0e44ac2bebb85be043bc6f9d24d4a75f5089c75bb6bf75adf14a87",
+  "full90_verify_sha256": "83f61e585ec2e07a56380fbde0fae40692ba28b2f8692adc4c9471819bda7eb1"
+}

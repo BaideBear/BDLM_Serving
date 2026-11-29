@@ -1,0 +1,270 @@
+{
+  "schema": "gemma-q128-open32-verified-v2",
+  "status": "verified",
+  "model": "gemma",
+  "q": 128,
+  "p": [
+    1,
+    4
+  ],
+  "policy": "open32+sparse-and-drain",
+  "cohorts": {
+    "all90": {
+      "S": {
+        "correct": 88,
+        "N": 30351,
+        "F": 2384,
+        "decoder_F": 2310,
+        "encoder_F": 74,
+        "decoder_Q": 253634,
+        "macro_TPF": 13.047157730912744,
+        "pooled_TE": 0.11966455601378365
+      },
+      "L": {
+        "correct": 86,
+        "N": 30053,
+        "F": 2534,
+        "decoder_F": 2463,
+        "encoder_F": 71,
+        "decoder_Q": 268874,
+        "macro_TPF": 12.400218773969845,
+        "pooled_TE": 0.1117735444855211
+      },
+      "cases": 90,
+      "wins": 0,
+      "losses": 2
+    },
+    "original30": {
+      "S": {
+        "correct": 30,
+        "N": 9683,
+        "F": 801,
+        "decoder_F": 779,
+        "encoder_F": 22,
+        "decoder_Q": 84656,
+        "macro_TPF": 12.424388459821785,
+        "pooled_TE": 0.11438055188055188
+      },
+      "L": {
+        "correct": 28,
+        "N": 9657,
+        "F": 849,
+        "decoder_F": 827,
+        "encoder_F": 22,
+        "decoder_Q": 89075,
+        "macro_TPF": 11.966612265543192,
+        "pooled_TE": 0.10841425764804939
+      },
+      "cases": 30,
+      "wins": 0,
+      "losses": 2
+    },
+    "new60": {
+      "S": {
+        "correct": 58,
+        "N": 20668,
+        "F": 1583,
+        "decoder_F": 1531,
+        "encoder_F": 52,
+        "decoder_Q": 168978,
+        "macro_TPF": 13.358542366458225,
+        "pooled_TE": 0.12231178023174614
+      },
+      "L": {
+        "correct": 58,
+        "N": 20396,
+        "F": 1685,
+        "decoder_F": 1636,
+        "encoder_F": 49,
+        "decoder_Q": 179799,
+        "macro_TPF": 12.617022028183172,
+        "pooled_TE": 0.11343778330246553
+      },
+      "cases": 60,
+      "wins": 0,
+      "losses": 0
+    }
+  },
+  "datasets": {
+    "gsm8k": {
+      "S": {
+        "correct": 30,
+        "N": 7996,
+        "F": 630,
+        "decoder_F": 614,
+        "encoder_F": 16,
+        "decoder_Q": 67480,
+        "macro_TPF": 12.989284231129925,
+        "pooled_TE": 0.11849436870183758
+      },
+      "L": {
+        "correct": 29,
+        "N": 8034,
+        "F": 663,
+        "decoder_F": 647,
+        "encoder_F": 16,
+        "decoder_Q": 69867,
+        "macro_TPF": 12.528020414917789,
+        "pooled_TE": 0.11498990939928722
+      },
+      "cases": 30,
+      "wins": 0,
+      "losses": 1
+    },
+    "humaneval": {
+      "S": {
+        "correct": 30,
+        "N": 7113,
+        "F": 527,
+        "decoder_F": 515,
+        "encoder_F": 12,
+        "decoder_Q": 54706,
+        "macro_TPF": 13.65564166991449,
+        "pooled_TE": 0.1300223010273096
+      },
+      "L": {
+        "correct": 30,
+        "N": 7107,
+        "F": 549,
+        "decoder_F": 537,
+        "encoder_F": 12,
+        "decoder_Q": 55900,
+        "macro_TPF": 13.253498008950139,
+        "pooled_TE": 0.12713774597495528
+      },
+      "cases": 30,
+      "wins": 0,
+      "losses": 0
+    },
+    "math500": {
+      "S": {
+        "correct": 28,
+        "N": 15242,
+        "F": 1227,
+        "decoder_F": 1181,
+        "encoder_F": 46,
+        "decoder_Q": 131448,
+        "macro_TPF": 12.496547291693819,
+        "pooled_TE": 0.11595459801594547
+      },
+      "L": {
+        "correct": 27,
+        "N": 14912,
+        "F": 1322,
+        "decoder_F": 1279,
+        "encoder_F": 43,
+        "decoder_Q": 143107,
+        "macro_TPF": 11.419137898041608,
+        "pooled_TE": 0.10420175113726093
+      },
+      "cases": 30,
+      "wins": 0,
+      "losses": 1
+    }
+  },
+  "qualification": {
+    "kind": "q128-L-qualified",
+    "indices": [
+      41,
+      84,
+      14,
+      64,
+      59,
+      47
+    ],
+    "routes": [
+      "drain",
+      "sparse"
+    ],
+    "rebuild_F": 13,
+    "reordered_rebuild_F": 4
+  },
+  "drain_witnesses": {
+    "14": {
+      "tick": 15,
+      "head_Q": 3,
+      "tail_Q": 125,
+      "tail_sampled_Q": 77,
+      "logits_max_delta": {
+        "repeat": {
+          "head": 0.0,
+          "tail": 0.0
+        },
+        "C": {
+          "head": 0.0,
+          "tail": 16.832639694213867
+        },
+        "A": {
+          "head": 30.746021270751953,
+          "tail": 6.027222633361816
+        }
+      }
+    },
+    "59": {
+      "tick": 19,
+      "head_Q": 2,
+      "tail_Q": 126,
+      "tail_sampled_Q": 93,
+      "logits_max_delta": {
+        "repeat": {
+          "head": 0.0,
+          "tail": 0.0
+        },
+        "C": {
+          "head": 0.0,
+          "tail": 17.275129318237305
+        },
+        "A": {
+          "head": 9.781542778015137,
+          "tail": 9.120386123657227
+        }
+      }
+    }
+  },
+  "work": {
+    "dirty_before": 140011,
+    "dirty_after": 140203,
+    "dirty_paid": 139655,
+    "sparse_F": 1638,
+    "sparse_Q": 184770,
+    "isolated_expert_group_calls": 10740,
+    "drain_F": 367,
+    "drain_Q": 36968,
+    "open32_F": 74,
+    "open32_Q": 2368,
+    "sparse_tail_Q": 7832,
+    "sparse_tail_sampled_Q": 4147,
+    "drain_tail_Q": 3684,
+    "drain_tail_sampled_Q": 2477,
+    "verify_F": 240,
+    "verify_Q": 30720,
+    "rebuild_F": 103,
+    "rebuild_Q": 8800,
+    "promoted": 68,
+    "discarded": 6,
+    "exposed_tasks": 58,
+    "changed_ids": 45,
+    "drain_lent_tasks": 27,
+    "drain_sampled_tasks": 27,
+    "verify_paid_F": 41,
+    "verify_paid_Q": 5248
+  },
+  "stream_sha256": "d448a5fd636e8b6fc490195e35d7dcb21e1cb2d9262fd699cd12be93b34e25b6",
+  "stream_bytes": 70130,
+  "s_evidence_sha256": "fdfcd7306e781ddc611d40c9d35257a030b4c2d5fbc680b3900dc140ff748112",
+  "prior_s_stream_sha256": "91ff7283d791514adfc26f75abdf7fdb73b17b37e018068b36f33c30f5145b68",
+  "reference_sha256": "4faf818c84c4366a25b2dcb23fc49a64584685761e04242035e8537837019f45",
+  "archive_path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-q128-open32-A3-v3",
+  "gpu": "GPU-94c61e79-d80b-cae2-d85f-6bd2a2c99a1c",
+  "worker_pid": 2344493,
+  "worker_start_ticks": 50125867,
+  "manifest_sha256": "2e67d12f5045d486d1676a4b9cd35718b0791ad1b2a3c81fdec86a27bd773e62",
+  "scorer_sha256": "a72cec90206f69616b9de436d052f6df54cf075ba9abeac4a75a11e46587d692",
+  "exit_codes": {
+    "worker": 0,
+    "archive": 0
+  },
+  "exit_verification": "checked_at=2026-11-30T03:55:48+08:00 boot_id=6dec2931-6410-419e-89d2-b81c5cec7de0 gpu=GPU-94c61e79-d80b-cae2-d85f-6bd2a2c99a1c pid=2344493 start_ticks=50125867 status=pid_absent worker_not_in_compute=1 a3_compute_pids=",
+  "worker_start": "event=worker_exec pid=2344493 at=2026-11-30T03:42:30+08:00 gpu=GPU-94c61e79-d80b-cae2-d85f-6bd2a2c99a1c",
+  "worker_exit": "event=worker_exit rc=0 at=2026-11-30T03:51:13+08:00"
+}

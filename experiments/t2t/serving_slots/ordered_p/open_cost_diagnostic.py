@@ -125,6 +125,38 @@ def gemma_b(folder):
     return summarize(rows,lambda co:tuple(p[a]["cohorts"][co] for a in ("S","L")))
 
 
+def gemma_small(folder,q):
+    """Read completed eligible-drain runs, never the sparse-only qualification."""
+    rows=[]
+    if q==64:
+        p=source(folder/"verified.json")
+        check(p["status"]=="verified" and p["opening_policy"]=="sparse-plus-eligible-drain",
+              "wrong Q64 run")
+        def consume(r):
+            if r["kind"]=="case":
+                l=r["L"]
+                early=sum(e["route"]=="open32" for e in l["trace"])
+                rebuild=sum(e["route"]=="rebuild" for e in l["trace"])
+                check(len(l["opened"])==early and r["S"]["input_sha256"]==l["out"]["input_sha256"],
+                      "Q64 open or input mismatch")
+                rows.append(project(r["index"],r["S"],l["out"],early,rebuild=rebuild))
+        sealed_stream(folder/"formal90.stream",p["sha256"],consume)
+    elif q==128:
+        p=source(folder/"seal/gemma-q128-open32-summary.json")
+        check(p["exit_codes"]==dict(worker=0,archive=0) and p["policy"]=="open32+sparse-and-drain",
+              "wrong Q128 run")
+        def consume(r):
+            if r["kind"]=="q128-L-case":
+                c=r["counts"]
+                early=c.get("open32_F",0)
+                check(len(r["opened"])==early,"Q128 open mismatch")
+                rows.append(project(r["i"],r["S"],r["L"],early,rebuild=c.get("rebuild_F",0)))
+        sealed_stream(folder/"progress.log",p["stream_sha256"],consume)
+    else:
+        raise ValueError("unsupported receipt format")
+    return summarize(rows,lambda co:tuple(p["cohorts"][co][a] for a in ("S","L")))
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("results",type=Path)
@@ -133,6 +165,10 @@ def main():
     small=args.results/"ordered-open32-paired-h-v1"
     out={"llada21_Q32_strong":llada_b(ordered/"llada-bridge32-qual-A3-idx01"),
          "gemma_Q256_native":gemma_b(ordered/"gemma-q256-true-native-A1-l-r1")}
+    for q,root,seal in ((64,ordered/"gemma-open32-A0-q64/formal90-r5.PjQoi4OW","verified.json"),
+                        (128,ordered/"gemma-q128-open32-A3-v3","seal/gemma-q128-open32-summary.json")):
+        if (root/seal).is_file():
+            out[f"gemma_Q{q}"]=gemma_small(root,q)
     for q in (4,8,16):
         if (small/"work-reports-v1"/f"q{q}.json").is_file():
             out[f"llada21_Q{q}"]=llada_small(small,q)

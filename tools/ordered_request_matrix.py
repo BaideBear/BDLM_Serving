@@ -161,9 +161,22 @@ def collect(folder):
         if q==32:
             validate(d["valid"] is True and d["phase"]=="formal90" and
                      d["qualification_repeat_equal"] is True and d["paired"]==d["cohorts"]["all90"]
+                     and d["panel_sha256"]==PANEL and d["policy_supports_mixed_drain"] is True
+                     and d["opening_policy"]=="sparse-plus-eligible-drain"
                      and all(d["physical_counts"][k]>0 for k in ("open32","mixed","promoted","rebuild"))
                      and all(len(d[k])==64 for k in ("full90_raw_sha256","full90_verify_sha256")),
                      "Unsealed Q32 treatment")
+            for co in COHORTS:
+                routes=d["costs"][co]
+                for k in ("mixed_sparse","mixed_drain"):
+                    v=routes[k]
+                    validate(0<=v["cases"]<=min(COHORTS[co],v["calls"]) and
+                             v["tail_Q"]==v["tail_refresh_Q"]+v["tail_sampled_Q"] and
+                             0<=v["tail_Q"]<=v["decoder_Q"]==v["tail_Q"]+v["head_Q"],
+                             "Inconsistent Q32 mixed bill")
+            routes=d["costs"]["all90"]
+            validate(routes["mixed_sparse"]["calls"]+routes["mixed_drain"]["calls"]==
+                     d["physical_counts"]["mixed"], "Inconsistent Q32 mixed call count")
         else:
             validate(d["status"]=="verified" and d["schema"]=="gemma-q128-open32-verified-v2" and
                      d["exit_codes"]==dict(worker=0,archive=0) and d["policy"]=="open32+sparse-and-drain"
@@ -179,6 +192,9 @@ def collect(folder):
                     arm["pooled_TE"]=arm["pooled_decoder_TE"]
             check_s("gemma",q,co,s)
             stats("gemma",q,"L (tail OPEN)",co,l,p.name)
+        for arm in ("S","L"):
+            a,b,c=(d["cohorts"][co][arm] for co in COHORTS)
+            validate(all(a[k]==b[k]+c[k] for k in ("N","F","decoder_Q")), "Partition totals disagree")
     for model,q,method in {(m,q,a) for m,q,a,_ in table}:
         a,b,c=(table[model,q,method,co] for co in COHORTS)
         validate(a["correct"]==b["correct"]+c["correct"] and
@@ -339,7 +355,7 @@ def write(table,folder):
             r=cohorts["all90"]
             model,q,method=(("gemma",256,"L at B") if key=="gemma_Q256_native" else
                             ("llada21",32,"L at B") if key=="llada21_Q32_strong" else
-                            ("llada21",int(key.split("_Q")[1]),"L (tail OPEN)"))
+                            (key.split("_Q")[0],int(key.split("_Q")[1]),"L (tail OPEN)"))
             l=r["L"]
             s_method="S at B" if method=="L at B" else "S p="+SELECTED[model]
             validate(all(isclose(table[model,q,arm,"all90"]["macro_TPF"],value,rel_tol=1e-12)
