@@ -1,0 +1,6793 @@
+{
+  "cases": [
+    {
+      "IBS": {
+        "F": 60,
+        "N": 385,
+        "Q": 2035,
+        "correct": true,
+        "decoder_Q": 1779
+      },
+      "S": {
+        "F": 80,
+        "N": 357,
+        "correct": true,
+        "decoder_Q": 2420
+      },
+      "S_record_sha256": "3df9c5014cc9311289d71a939c75ee61484593df599a8e64978634e996ce7ab1",
+      "ibs_receipt_sha256": "64ce5124157d7659f972bf64114014bfff761fa663001ffe56c83375952774cf",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17000,
+        "task_id": "gsm8k/167"
+      },
+      "index": 0,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 20,
+        "N": 121,
+        "Q": 591,
+        "correct": true,
+        "decoder_Q": 591
+      },
+      "S": {
+        "F": 28,
+        "N": 122,
+        "correct": true,
+        "decoder_Q": 881
+      },
+      "S_record_sha256": "89081c7cc03eae53385b43925baf4af555e52a7c4875d2c52ffe7c089a2ddb54",
+      "ibs_receipt_sha256": "634ec6e8fc00b0641dc03045ee62ea7dc23d33399b963fc8471ad62b8ef17854",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17001,
+        "task_id": "gsm8k/251"
+      },
+      "index": 1,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 162,
+        "N": 266,
+        "Q": 5246,
+        "correct": true,
+        "decoder_Q": 4990
+      },
+      "S": {
+        "F": 69,
+        "N": 294,
+        "correct": true,
+        "decoder_Q": 2093
+      },
+      "S_record_sha256": "017be5c08c8683dd384320f5c3be6fefd070af4aa5d467bb27cc0d0fc6a79b2b",
+      "ibs_receipt_sha256": "b67aabbb716d54570eed56bdfda8bb77075c2f3dda80f326effaadab8d7e884e",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17002,
+        "task_id": "gsm8k/442"
+      },
+      "index": 2,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 55,
+        "N": 345,
+        "Q": 1807,
+        "correct": true,
+        "decoder_Q": 1551
+      },
+      "S": {
+        "F": 69,
+        "N": 312,
+        "correct": true,
+        "decoder_Q": 2115
+      },
+      "S_record_sha256": "ada02ef6fefa2f858c5752917cbde70b4e8c193bcd7d9bbd87a0e55337b3f493",
+      "ibs_receipt_sha256": "05efec429439f0bdfccecc3a8f0e0cec7958309fe35ca0679b682c2d631034f5",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17003,
+        "task_id": "gsm8k/493"
+      },
+      "index": 3,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 52,
+        "N": 336,
+        "Q": 1776,
+        "correct": true,
+        "decoder_Q": 1520
+      },
+      "S": {
+        "F": 68,
+        "N": 317,
+        "correct": true,
+        "decoder_Q": 2066
+      },
+      "S_record_sha256": "d877abd93bcd6f0a8bf9e0829636724a96be9ab0e661aca1b851e7a2ff6d25cd",
+      "ibs_receipt_sha256": "6d1fd2f56e5cbaacf0e013c60702e23b9af379385e7341bcf76947e52a33423a",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17004,
+        "task_id": "gsm8k/514"
+      },
+      "index": 4,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 52,
+        "N": 356,
+        "Q": 1783,
+        "correct": true,
+        "decoder_Q": 1527
+      },
+      "S": {
+        "F": 73,
+        "N": 316,
+        "correct": true,
+        "decoder_Q": 2214
+      },
+      "S_record_sha256": "36ab3601bd37978a88c9cc76b9be045d9c8d0acf3366c553ef083af35800d9a3",
+      "ibs_receipt_sha256": "9c647370a9e0cf87bfda60d413db22fa1974b6204afa976dc2c616f42c935ce0",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17005,
+        "task_id": "gsm8k/664"
+      },
+      "index": 5,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 49,
+        "N": 360,
+        "Q": 1688,
+        "correct": true,
+        "decoder_Q": 1432
+      },
+      "S": {
+        "F": 78,
+        "N": 348,
+        "correct": true,
+        "decoder_Q": 2366
+      },
+      "S_record_sha256": "5f4a30d8b3f20e2abbd71544c16bb3783df6c19b0d673a961ea12be8e3bf3f57",
+      "ibs_receipt_sha256": "f54da4171153ac95d84953e315791eef9bb7d01474c20ecc0cd233404af5b0f9",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17006,
+        "task_id": "gsm8k/1029"
+      },
+      "index": 6,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 27,
+        "N": 200,
+        "Q": 845,
+        "correct": true,
+        "decoder_Q": 845
+      },
+      "S": {
+        "F": 44,
+        "N": 207,
+        "correct": true,
+        "decoder_Q": 1383
+      },
+      "S_record_sha256": "efe710de6be74831741faf524656b34969d1a8b3a40bec8da6f980eb67a3ef27",
+      "ibs_receipt_sha256": "9e5d5546f22db76cdb81a3eb0d42597ad84f3fc86d421b67d28afe7cae9370d2",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17007,
+        "task_id": "gsm8k/1057"
+      },
+      "index": 7,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 62,
+        "N": 283,
+        "Q": 2146,
+        "correct": true,
+        "decoder_Q": 1890
+      },
+      "S": {
+        "F": 85,
+        "N": 297,
+        "correct": true,
+        "decoder_Q": 2535
+      },
+      "S_record_sha256": "32d4dabcf1974e101132ccb81bae7c01f4659b609165df9d9f83686cfa629fe5",
+      "ibs_receipt_sha256": "3d94a0ee0454bf9ec1122b9935c71715fc730bf88cb161906da467bf60a4d333",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17008,
+        "task_id": "gsm8k/1112"
+      },
+      "index": 8,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 27,
+        "N": 129,
+        "Q": 799,
+        "correct": true,
+        "decoder_Q": 799
+      },
+      "S": {
+        "F": 32,
+        "N": 126,
+        "correct": true,
+        "decoder_Q": 984
+      },
+      "S_record_sha256": "027dd835b0069231c7964a53fdeffe86d8ba7886d3d6835150f2c8a63f19b0c0",
+      "ibs_receipt_sha256": "b2e279eab846d42f3a73e38e61f32b0c11b86162bb8ca01281911992a7108e64",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17009,
+        "task_id": "gsm8k/1162"
+      },
+      "index": 9,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 67,
+        "N": 368,
+        "Q": 2264,
+        "correct": true,
+        "decoder_Q": 2008
+      },
+      "S": {
+        "F": 78,
+        "N": 362,
+        "correct": true,
+        "decoder_Q": 2398
+      },
+      "S_record_sha256": "76335dc675aea168b2f1c969a33be28a8f3875e70a87f85424543bb47be7a2c4",
+      "ibs_receipt_sha256": "cb335af23d150674da0fdf075302aef634b83587df03ba7156cc5e0ecafe6833",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17010,
+        "task_id": "test/precalculus/807.json"
+      },
+      "index": 10,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 58,
+        "N": 414,
+        "Q": 1978,
+        "correct": true,
+        "decoder_Q": 1722
+      },
+      "S": {
+        "F": 82,
+        "N": 436,
+        "correct": true,
+        "decoder_Q": 2529
+      },
+      "S_record_sha256": "68d6c9b7c8ef806f1b4b1a9dbab5390ad36b2fee7d86cd7b9e298784f3241060",
+      "ibs_receipt_sha256": "55be93ec66b23bdf5cd6a94131aee081777fcd80ce5ed3440b6e916cc347aca2",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17011,
+        "task_id": "test/counting_and_probability/666.json"
+      },
+      "index": 11,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 28,
+        "N": 237,
+        "Q": 871,
+        "correct": true,
+        "decoder_Q": 871
+      },
+      "S": {
+        "F": 49,
+        "N": 240,
+        "correct": true,
+        "decoder_Q": 1532
+      },
+      "S_record_sha256": "24c72005909444c28696cefb4491d151f0d94f597ad7fd4be9526cc939040068",
+      "ibs_receipt_sha256": "2407dc92d38a6d7477b7b50f3915deabbc6ac2c2159d152d813d49c7d3754c3f",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17012,
+        "task_id": "test/algebra/24.json"
+      },
+      "index": 12,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 49,
+        "N": 340,
+        "Q": 1725,
+        "correct": true,
+        "decoder_Q": 1469
+      },
+      "S": {
+        "F": 69,
+        "N": 276,
+        "correct": true,
+        "decoder_Q": 2123
+      },
+      "S_record_sha256": "8fca7a82f2af14eed71e211af77013c5867a16bb2ee8c38c54e36a8371eb286e",
+      "ibs_receipt_sha256": "ffac29c45063409f39ed05e65ed79f69e19f4e81b134c06d4f504854238925ec",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17013,
+        "task_id": "test/geometry/456.json"
+      },
+      "index": 13,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 111,
+        "N": 676,
+        "Q": 3822,
+        "correct": true,
+        "decoder_Q": 3310
+      },
+      "S": {
+        "F": 115,
+        "N": 525,
+        "correct": true,
+        "decoder_Q": 3522
+      },
+      "S_record_sha256": "c47e3601b2aa1844bbecb3db34dad1ba8bfb67647dff651de1c3ab1b18112acb",
+      "ibs_receipt_sha256": "15febab50977c649d2b15cb71b97f361188901a41129cdf7338177ca0ca87ef5",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17014,
+        "task_id": "test/number_theory/631.json"
+      },
+      "index": 14,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 79,
+        "N": 745,
+        "Q": 2871,
+        "correct": true,
+        "decoder_Q": 2359
+      },
+      "S": {
+        "F": 133,
+        "N": 709,
+        "correct": true,
+        "decoder_Q": 4122
+      },
+      "S_record_sha256": "bf71da682a71d47f8027075dbb529c926eb8b0f12c67937cda019cc0f34742a7",
+      "ibs_receipt_sha256": "40307ab7846d83b391477b6e838259e88c5ddefe1772e5c6ffa5a47b16227c52",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17015,
+        "task_id": "test/precalculus/881.json"
+      },
+      "index": 15,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 164,
+        "N": 881,
+        "Q": 5719,
+        "correct": true,
+        "decoder_Q": 4951
+      },
+      "S": {
+        "F": 282,
+        "N": 1206,
+        "correct": false,
+        "decoder_Q": 8630
+      },
+      "S_record_sha256": "013a6c5d24e024afc2d3eba2947b8e5cd256d44414b36160fd7955a9b580e73c",
+      "ibs_receipt_sha256": "10b32205289f382b42f92238183e434882c86445921e4da0b007436ae9b46759",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17016,
+        "task_id": "test/intermediate_algebra/955.json"
+      },
+      "index": 16,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 89,
+        "N": 574,
+        "Q": 3123,
+        "correct": true,
+        "decoder_Q": 2611
+      },
+      "S": {
+        "F": 150,
+        "N": 750,
+        "correct": true,
+        "decoder_Q": 4616
+      },
+      "S_record_sha256": "626445f4e515a90aa98227cca97e607127d7837d2c210862f7050026e785ada2",
+      "ibs_receipt_sha256": "6ec7f980b488ba1bcfe7d6bef75e1a8e28763d3ad625b3c43d434733e7103417",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17017,
+        "task_id": "test/intermediate_algebra/1797.json"
+      },
+      "index": 17,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 53,
+        "N": 366,
+        "Q": 1850,
+        "correct": true,
+        "decoder_Q": 1594
+      },
+      "S": {
+        "F": 97,
+        "N": 401,
+        "correct": false,
+        "decoder_Q": 2979
+      },
+      "S_record_sha256": "d7f6bede5867836d6b39b759dccade7695a87b9b10f725fab19c8c049666bd7b",
+      "ibs_receipt_sha256": "b661b1b80b70de6f7ebd66600246799e160d16325b6b7d1c8f5c260e6344c141",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17018,
+        "task_id": "test/algebra/2476.json"
+      },
+      "index": 18,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 64,
+        "N": 508,
+        "Q": 2157,
+        "correct": true,
+        "decoder_Q": 1901
+      },
+      "S": {
+        "F": 127,
+        "N": 603,
+        "correct": true,
+        "decoder_Q": 3811
+      },
+      "S_record_sha256": "d6d8059caf2a97d778389f619e99134eb0e2f20e58cc4634d47b79cc70e42712",
+      "ibs_receipt_sha256": "136f0406ee70a6ae2fef073459dd30ae8ca69491bfed37021496389eece6db90",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17019,
+        "task_id": "test/number_theory/1090.json"
+      },
+      "index": 19,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 22,
+        "N": 246,
+        "Q": 639,
+        "correct": false,
+        "decoder_Q": 639
+      },
+      "S": {
+        "F": 36,
+        "N": 238,
+        "correct": true,
+        "decoder_Q": 1125
+      },
+      "S_record_sha256": "f6e77aabf340c60c4a6d3763656ced99d193b9f9a82760c49e7da39333667fb0",
+      "ibs_receipt_sha256": "d6b014b3c946267e637b87f65824fe5fa2b35e430b83c45f798dcf194dcd70f6",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17020,
+        "task_id": "HumanEval/6"
+      },
+      "index": 20,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 19,
+        "N": 165,
+        "Q": 574,
+        "correct": true,
+        "decoder_Q": 574
+      },
+      "S": {
+        "F": 29,
+        "N": 165,
+        "correct": true,
+        "decoder_Q": 909
+      },
+      "S_record_sha256": "821021777a9d1005a770212fb168c6fe73e470fc8218fc0783a7ad1e855fafe1",
+      "ibs_receipt_sha256": "086875ba1eb897c39aca9926a4f65db791379a49fe6af99cff5d4aa0524633ec",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17021,
+        "task_id": "HumanEval/18"
+      },
+      "index": 21,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 49,
+        "N": 303,
+        "Q": 1593,
+        "correct": true,
+        "decoder_Q": 1337
+      },
+      "S": {
+        "F": 62,
+        "N": 298,
+        "correct": true,
+        "decoder_Q": 1853
+      },
+      "S_record_sha256": "960eb73dfaed02f9f76f59c02446fd0c728b1f4db7f417c122de913b9c71b628",
+      "ibs_receipt_sha256": "a5d08c4a05d19b60db84bf758c0ba1dbce5a2459f4c677224c7e50e417379890",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17022,
+        "task_id": "HumanEval/19"
+      },
+      "index": 22,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 26,
+        "N": 242,
+        "Q": 802,
+        "correct": true,
+        "decoder_Q": 802
+      },
+      "S": {
+        "F": 45,
+        "N": 212,
+        "correct": true,
+        "decoder_Q": 1394
+      },
+      "S_record_sha256": "6ce389505784fb7a2fb4ab9b0a24172c10577740913603de03a0eaa18f2d86e8",
+      "ibs_receipt_sha256": "4a8610a99e4101dd2c365ad9e29c032c09d996de1b07f2348a00333cf1d39f25",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17023,
+        "task_id": "HumanEval/64"
+      },
+      "index": 23,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 39,
+        "N": 138,
+        "Q": 1239,
+        "correct": true,
+        "decoder_Q": 1239
+      },
+      "S": {
+        "F": 56,
+        "N": 270,
+        "correct": true,
+        "decoder_Q": 1661
+      },
+      "S_record_sha256": "b744bb4a176b8183fcd23ff2083c2168b57533e8a6633b747278bf5720325b49",
+      "ibs_receipt_sha256": "ecf8d85e1e69f790b20a20b3046fe442adbd7c51a6aee8c27d85e1440e74d255",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17024,
+        "task_id": "HumanEval/74"
+      },
+      "index": 24,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 79,
+        "N": 257,
+        "Q": 2502,
+        "correct": true,
+        "decoder_Q": 2246
+      },
+      "S": {
+        "F": 37,
+        "N": 222,
+        "correct": true,
+        "decoder_Q": 1143
+      },
+      "S_record_sha256": "8ec49cd623884294faabc877808dfaa3fb94f323da33de5d7d5b84502e015701",
+      "ibs_receipt_sha256": "b98ef18bad2436f4257edf34f3dd6d0bd53c556198403d54f13157a6bae86ba9",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17025,
+        "task_id": "HumanEval/90"
+      },
+      "index": 25,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 29,
+        "N": 217,
+        "Q": 896,
+        "correct": false,
+        "decoder_Q": 896
+      },
+      "S": {
+        "F": 83,
+        "N": 452,
+        "correct": true,
+        "decoder_Q": 2529
+      },
+      "S_record_sha256": "c9ce175c36f47b46a4581aef91d4476ec6f989d5668ecdca5da8d6ab77620c08",
+      "ibs_receipt_sha256": "77e31e6b387a45cddcd1b870b653ce699ae0d778c686a3bbe0100ad9fd51070c",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17026,
+        "task_id": "HumanEval/115"
+      },
+      "index": 26,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 20,
+        "N": 170,
+        "Q": 626,
+        "correct": true,
+        "decoder_Q": 626
+      },
+      "S": {
+        "F": 38,
+        "N": 180,
+        "correct": true,
+        "decoder_Q": 1190
+      },
+      "S_record_sha256": "9d45d140283b0ea76fa368133b6630a79022424c9bdd051afa5c43e2be206b4b",
+      "ibs_receipt_sha256": "d900b64deeb326c6ea375b4024532115e0c0b41030af4d7cef645473defc5244",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17027,
+        "task_id": "HumanEval/138"
+      },
+      "index": 27,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 18,
+        "N": 155,
+        "Q": 542,
+        "correct": true,
+        "decoder_Q": 542
+      },
+      "S": {
+        "F": 27,
+        "N": 155,
+        "correct": true,
+        "decoder_Q": 836
+      },
+      "S_record_sha256": "f10f746355ee0a7cd19ec8927d2bfc0951138606247fc62ef394e4e8c776ceb4",
+      "ibs_receipt_sha256": "ecb94decc146cc3d240a92fd8200276ddc7df05720609eac26b99f107a768ad5",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17028,
+        "task_id": "HumanEval/150"
+      },
+      "index": 28,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 27,
+        "N": 205,
+        "Q": 824,
+        "correct": true,
+        "decoder_Q": 824
+      },
+      "S": {
+        "F": 101,
+        "N": 260,
+        "correct": true,
+        "decoder_Q": 3147
+      },
+      "S_record_sha256": "503add91d60a25070025e6e708133e6a917bcec9838f4ca0b690e5e742281502",
+      "ibs_receipt_sha256": "d532fe5e3c406c6be0985c4d743132ba70513faff1c6d47a4a9950274f3dde02",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17029,
+        "task_id": "HumanEval/163"
+      },
+      "index": 29,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 27,
+        "N": 248,
+        "Q": 809,
+        "correct": true,
+        "decoder_Q": 809
+      },
+      "S": {
+        "F": 42,
+        "N": 242,
+        "correct": true,
+        "decoder_Q": 1310
+      },
+      "S_record_sha256": "cbcc6d14e1a36a6f9869f906c4e6b291c138936b9c1054db0d0228f5cfa445aa",
+      "ibs_receipt_sha256": "a99d40b471924bfb09c7c64d58840cba9a45e203dc002167aa38a86290bf7763",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17030,
+        "task_id": "gsm8k/291"
+      },
+      "index": 30,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 46,
+        "N": 239,
+        "Q": 1196,
+        "correct": true,
+        "decoder_Q": 1196
+      },
+      "S": {
+        "F": 50,
+        "N": 233,
+        "correct": true,
+        "decoder_Q": 1485
+      },
+      "S_record_sha256": "ff31682f1a08fc868ceb7b95f014c210f4973be5f04df76d9b9b99b89c5aeb8e",
+      "ibs_receipt_sha256": "c4ca5d7cc5510ca2a88b026777533ba3087fb9baf4fca1c18e7af0db937a3fe2",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17031,
+        "task_id": "gsm8k/472"
+      },
+      "index": 31,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 32,
+        "N": 228,
+        "Q": 1016,
+        "correct": true,
+        "decoder_Q": 1016
+      },
+      "S": {
+        "F": 46,
+        "N": 250,
+        "correct": true,
+        "decoder_Q": 1434
+      },
+      "S_record_sha256": "1ca3a6b326f727647479135fa3700ef1b121dc13934521e00b8e391808ad56f8",
+      "ibs_receipt_sha256": "9219aa07761a2fe5c2340aa29f33c3cf5ceec35efa11edfdd7b9b31a0fed962d",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17032,
+        "task_id": "gsm8k/484"
+      },
+      "index": 32,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 25,
+        "N": 243,
+        "Q": 777,
+        "correct": true,
+        "decoder_Q": 777
+      },
+      "S": {
+        "F": 65,
+        "N": 265,
+        "correct": true,
+        "decoder_Q": 1976
+      },
+      "S_record_sha256": "054144132ff74d396bf19cf55f0d9e326e3d10a9266915a62b04e21f8793078e",
+      "ibs_receipt_sha256": "5679a3aa7b2a3fe7fb156e72cdbab3cda51e0bed212296d88dc4446ab93e4667",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17033,
+        "task_id": "gsm8k/498"
+      },
+      "index": 33,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 46,
+        "N": 275,
+        "Q": 1573,
+        "correct": true,
+        "decoder_Q": 1317
+      },
+      "S": {
+        "F": 67,
+        "N": 286,
+        "correct": true,
+        "decoder_Q": 2045
+      },
+      "S_record_sha256": "e73ba9924b0f46461457850d9f902bae03be6c5e06f34bc7ffa405d98bf5cfb8",
+      "ibs_receipt_sha256": "1322f87932a6dd078bdbb16459f47756663040d64126af8f19ead1901b1beb9e",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17034,
+        "task_id": "gsm8k/577"
+      },
+      "index": 34,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 109,
+        "N": 262,
+        "Q": 3309,
+        "correct": true,
+        "decoder_Q": 3053
+      },
+      "S": {
+        "F": 48,
+        "N": 224,
+        "correct": true,
+        "decoder_Q": 1507
+      },
+      "S_record_sha256": "51bd1897c65d98c813b6617cf9f4428dcde013b3a5d311826730a8148ce8f955",
+      "ibs_receipt_sha256": "a60a2210d5d654eb382c0591948b71bdac1d86a28baf2640864e1ad69163bde3",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17035,
+        "task_id": "gsm8k/593"
+      },
+      "index": 35,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 32,
+        "N": 235,
+        "Q": 1001,
+        "correct": true,
+        "decoder_Q": 1001
+      },
+      "S": {
+        "F": 44,
+        "N": 177,
+        "correct": true,
+        "decoder_Q": 1363
+      },
+      "S_record_sha256": "8bbb09fdd0e4a903f4e3071d76e486fe5e750532d5755c8d643210bc681b50bc",
+      "ibs_receipt_sha256": "3f560c13a973fecff6f282b0e4f05945f198db964eb9a4e8a8f634243244ae4c",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17036,
+        "task_id": "gsm8k/663"
+      },
+      "index": 36,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 55,
+        "N": 318,
+        "Q": 1757,
+        "correct": true,
+        "decoder_Q": 1501
+      },
+      "S": {
+        "F": 73,
+        "N": 318,
+        "correct": true,
+        "decoder_Q": 2215
+      },
+      "S_record_sha256": "bd86b5ac01e1da62a83c0bb4c1b51d5100c1f6758c73ad1ad1ee52f723f50565",
+      "ibs_receipt_sha256": "e9f9f07d4456c688c3d328db814ec03febe3ab45f14f2a9e14c41af6efdeee27",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17037,
+        "task_id": "gsm8k/666"
+      },
+      "index": 37,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 31,
+        "N": 231,
+        "Q": 954,
+        "correct": true,
+        "decoder_Q": 954
+      },
+      "S": {
+        "F": 47,
+        "N": 246,
+        "correct": true,
+        "decoder_Q": 1487
+      },
+      "S_record_sha256": "f0bf5726f7e43b1529450bf2814a3cae955ec2f9deb51ba4743cb305efd30057",
+      "ibs_receipt_sha256": "fec93e08c2c631dbd2da580480f51029c364b5500cd143a78f1243e36ba6eb03",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17038,
+        "task_id": "gsm8k/730"
+      },
+      "index": 38,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 27,
+        "N": 247,
+        "Q": 814,
+        "correct": true,
+        "decoder_Q": 814
+      },
+      "S": {
+        "F": 45,
+        "N": 216,
+        "correct": true,
+        "decoder_Q": 1379
+      },
+      "S_record_sha256": "69b8d639afdd0672632b7764cb49dd0ea8aa98223aea88018de2d24af96af92e",
+      "ibs_receipt_sha256": "1ef84cd19815ed27c19cd128383b16320dc9e212c47b90cb8ff099d82b34692b",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17039,
+        "task_id": "gsm8k/776"
+      },
+      "index": 39,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 30,
+        "N": 199,
+        "Q": 941,
+        "correct": true,
+        "decoder_Q": 941
+      },
+      "S": {
+        "F": 43,
+        "N": 205,
+        "correct": true,
+        "decoder_Q": 1344
+      },
+      "S_record_sha256": "69cb3c2282f5b1c22ed3b10af60e0f295ed0911bfce95052afa9ecfb8c1afbf2",
+      "ibs_receipt_sha256": "d11271544c90006b12f24dcb4968fb6b0c06ced22822417c6932118e1708cb3f",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17040,
+        "task_id": "gsm8k/896"
+      },
+      "index": 40,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 81,
+        "N": 364,
+        "Q": 2762,
+        "correct": false,
+        "decoder_Q": 2506
+      },
+      "S": {
+        "F": 89,
+        "N": 377,
+        "correct": false,
+        "decoder_Q": 2771
+      },
+      "S_record_sha256": "25d30c8a4cd0dd9bf1e9bfba8b94abb97e8ddfd610b293efb82aa80c2cb8790e",
+      "ibs_receipt_sha256": "f9d159d27bf1c13b326ff5865734831da219eb2288d36de2a4f5bf71ab479408",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17041,
+        "task_id": "gsm8k/951"
+      },
+      "index": 41,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 50,
+        "N": 394,
+        "Q": 1753,
+        "correct": false,
+        "decoder_Q": 1497
+      },
+      "S": {
+        "F": 78,
+        "N": 352,
+        "correct": true,
+        "decoder_Q": 2379
+      },
+      "S_record_sha256": "c9de5481ac39d3993f0d803f4c2c733da30a256998bd53e3bbfe8a5f38ac9d28",
+      "ibs_receipt_sha256": "4085207de8973bc8548eef820942c9d4485d54963783fd160e4d8058269dcce1",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17042,
+        "task_id": "gsm8k/1021"
+      },
+      "index": 42,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 28,
+        "N": 243,
+        "Q": 864,
+        "correct": true,
+        "decoder_Q": 864
+      },
+      "S": {
+        "F": 45,
+        "N": 227,
+        "correct": true,
+        "decoder_Q": 1412
+      },
+      "S_record_sha256": "e23571b7bee8649139d5e50fdcf9f6debf447b5ec9cf8db8f6b4cf66cf4214af",
+      "ibs_receipt_sha256": "674bbc6443368c9f0a144d14424003a6711629c095c764b89c41900807fc79da",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17043,
+        "task_id": "gsm8k/1025"
+      },
+      "index": 43,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 29,
+        "N": 215,
+        "Q": 877,
+        "correct": true,
+        "decoder_Q": 877
+      },
+      "S": {
+        "F": 41,
+        "N": 213,
+        "correct": true,
+        "decoder_Q": 1253
+      },
+      "S_record_sha256": "b85d8a8b92082aeef46088d48bbe1f9bb9bba38dddf0667aa3eb4dd4a42a6edd",
+      "ibs_receipt_sha256": "e1a768f2064507a9c7784f6ec6581af4c5b0decdd9d030e74fb8bd2812b9a980",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17044,
+        "task_id": "gsm8k/1041"
+      },
+      "index": 44,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 25,
+        "N": 188,
+        "Q": 746,
+        "correct": true,
+        "decoder_Q": 746
+      },
+      "S": {
+        "F": 38,
+        "N": 184,
+        "correct": true,
+        "decoder_Q": 1188
+      },
+      "S_record_sha256": "1aa221dcb6c5341e3023d0f685dc55d9b3e6a50346792457bbb09098f6d1d788",
+      "ibs_receipt_sha256": "5af8c9e50feec7b052e9c2f20be843dbdbaa9148d00688f2ddc83a885ee37487",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17045,
+        "task_id": "gsm8k/1085"
+      },
+      "index": 45,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 47,
+        "N": 323,
+        "Q": 1657,
+        "correct": true,
+        "decoder_Q": 1401
+      },
+      "S": {
+        "F": 75,
+        "N": 340,
+        "correct": true,
+        "decoder_Q": 2255
+      },
+      "S_record_sha256": "54fb8bbc5df0d35680176b55e17dec1aa2a5f059239639b21daded95ea98d4b9",
+      "ibs_receipt_sha256": "c00eb347a09cea6953ad49af2e9d8c86539cfd5fb9e630eb641b20305277a311",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17046,
+        "task_id": "gsm8k/1093"
+      },
+      "index": 46,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 44,
+        "N": 304,
+        "Q": 1558,
+        "correct": true,
+        "decoder_Q": 1302
+      },
+      "S": {
+        "F": 74,
+        "N": 321,
+        "correct": true,
+        "decoder_Q": 2307
+      },
+      "S_record_sha256": "ff2fdf57c6e8211d89f173ab2f543d13596175892ccff96e9dd6e24a3d66f0b9",
+      "ibs_receipt_sha256": "cf4c7bfbf1c3a89640880e55e852ed3c81d945b6a5e1726d1924939c8638e06b",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17047,
+        "task_id": "gsm8k/1198"
+      },
+      "index": 47,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 27,
+        "N": 217,
+        "Q": 821,
+        "correct": true,
+        "decoder_Q": 821
+      },
+      "S": {
+        "F": 39,
+        "N": 217,
+        "correct": true,
+        "decoder_Q": 1228
+      },
+      "S_record_sha256": "dbed894beed90c833345a6fcba060b3739cca15714fc648f9e38096f121ea7f0",
+      "ibs_receipt_sha256": "86c619de9a656477d751e417a331e58580a216e6d74cecfdc5f2dba80e9bad8b",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17048,
+        "task_id": "gsm8k/1228"
+      },
+      "index": 48,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 33,
+        "N": 189,
+        "Q": 1004,
+        "correct": true,
+        "decoder_Q": 1004
+      },
+      "S": {
+        "F": 41,
+        "N": 186,
+        "correct": true,
+        "decoder_Q": 1280
+      },
+      "S_record_sha256": "28db6d335112f1d16c36a0e483bef90e703a039bf1b3ec287ab3a501b67ceea1",
+      "ibs_receipt_sha256": "1930a1969b5709240c4b423249979062810e8899245ad55a4b48dbb7e5574209",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17049,
+        "task_id": "gsm8k/1276"
+      },
+      "index": 49,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 82,
+        "N": 638,
+        "Q": 3023,
+        "correct": true,
+        "decoder_Q": 2511
+      },
+      "S": {
+        "F": 122,
+        "N": 539,
+        "correct": false,
+        "decoder_Q": 3721
+      },
+      "S_record_sha256": "e5ec4450ba8d76facf03940a9e38b3abd2f6ad521317ec066b552ee66ec668ea",
+      "ibs_receipt_sha256": "448a5675b1cd94b2568812e0bed3051cb6faed1c295dbd9229b854a32afc6882",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17050,
+        "task_id": "test/intermediate_algebra/1247.json"
+      },
+      "index": 50,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 434,
+        "N": 1919,
+        "Q": 14490,
+        "correct": false,
+        "decoder_Q": 12698
+      },
+      "S": {
+        "F": 296,
+        "N": 1334,
+        "correct": false,
+        "decoder_Q": 8919
+      },
+      "S_record_sha256": "515fd035f15cb8c36d3dfc09ef05d497ed05e5c0f26cd59a5c45ced697be4749",
+      "ibs_receipt_sha256": "52f6623d8069eee5abba06288dff80f9385c3b520d2add8f9650d12c69678961",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17051,
+        "task_id": "test/intermediate_algebra/362.json"
+      },
+      "index": 51,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 51,
+        "N": 420,
+        "Q": 1781,
+        "correct": true,
+        "decoder_Q": 1525
+      },
+      "S": {
+        "F": 82,
+        "N": 424,
+        "correct": true,
+        "decoder_Q": 2511
+      },
+      "S_record_sha256": "00a8e259396ab2e6f8ecfd91a25a63ca3dfd5f3039a9143013fe00bd68e4f615",
+      "ibs_receipt_sha256": "13aae64642179446a9a275afd7b56ce6bcbf4a87629981503e484c534f8a55be",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17052,
+        "task_id": "test/algebra/2593.json"
+      },
+      "index": 52,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 28,
+        "N": 252,
+        "Q": 796,
+        "correct": true,
+        "decoder_Q": 796
+      },
+      "S": {
+        "F": 45,
+        "N": 249,
+        "correct": true,
+        "decoder_Q": 1416
+      },
+      "S_record_sha256": "9269b5aa8fc3c7ef5f6b1a949b6acab3fb3a69d0dec2087cd6c977c639364ad3",
+      "ibs_receipt_sha256": "7b2187c2ce852b179c1b83983db16b33b286f5e2742de6cfee5beb41b29a0b6d",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17053,
+        "task_id": "test/algebra/2251.json"
+      },
+      "index": 53,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 53,
+        "N": 308,
+        "Q": 1811,
+        "correct": true,
+        "decoder_Q": 1555
+      },
+      "S": {
+        "F": 73,
+        "N": 306,
+        "correct": true,
+        "decoder_Q": 2238
+      },
+      "S_record_sha256": "e98aa1347470f0f5c0be5fd06643e129ee2a696e677907e1c522d5bc478a00d1",
+      "ibs_receipt_sha256": "4022e72e4259296c21b4f367d1d88498fee5c4fad3b6982b0363be85cb7b0ffe",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17054,
+        "task_id": "test/algebra/2232.json"
+      },
+      "index": 54,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 677,
+        "N": 2046,
+        "Q": 22009,
+        "correct": true,
+        "decoder_Q": 20217
+      },
+      "S": {
+        "F": 76,
+        "N": 382,
+        "correct": true,
+        "decoder_Q": 2333
+      },
+      "S_record_sha256": "28610adf736c6b8cd214bc981dde252ae2adacbb7d8ef3169e1bfcb8555c0f0e",
+      "ibs_receipt_sha256": "3a1f23f44997ac91d725e6ea865503c929f1e76802d71fadd046a727eb079720",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17055,
+        "task_id": "test/number_theory/847.json"
+      },
+      "index": 55,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 61,
+        "N": 394,
+        "Q": 2056,
+        "correct": true,
+        "decoder_Q": 1800
+      },
+      "S": {
+        "F": 97,
+        "N": 414,
+        "correct": true,
+        "decoder_Q": 2986
+      },
+      "S_record_sha256": "53329b4cf09c85cefbbefe96ce874d9bd5349c7633405b0cf4b5d7401b6714da",
+      "ibs_receipt_sha256": "7bdea34833850778fa1fee5132f9a4885e7b073e3ee31f7ee2ac2e3589c6d40b",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17056,
+        "task_id": "test/number_theory/156.json"
+      },
+      "index": 56,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 85,
+        "N": 514,
+        "Q": 3094,
+        "correct": true,
+        "decoder_Q": 2582
+      },
+      "S": {
+        "F": 89,
+        "N": 418,
+        "correct": true,
+        "decoder_Q": 2739
+      },
+      "S_record_sha256": "939a54e6c753ee4ace684fbbbe58fe9ac57b2404553b40c18de3d06098ea0e9c",
+      "ibs_receipt_sha256": "e5d11aca01557c355c38164f0e90d348a8e1ab04ebf584751669f4f1a50aba91",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17057,
+        "task_id": "test/intermediate_algebra/1123.json"
+      },
+      "index": 57,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 79,
+        "N": 599,
+        "Q": 2882,
+        "correct": true,
+        "decoder_Q": 2370
+      },
+      "S": {
+        "F": 133,
+        "N": 750,
+        "correct": true,
+        "decoder_Q": 4079
+      },
+      "S_record_sha256": "6c66a9750082f4784da8048a879cfa917ba6bc8858c71ba421d2003857daf0bf",
+      "ibs_receipt_sha256": "899f1ffe52e20b555d561c060e00d8cc1cc5771730fbd5799d5677f958085fdb",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17058,
+        "task_id": "test/algebra/1282.json"
+      },
+      "index": 58,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 118,
+        "N": 791,
+        "Q": 4233,
+        "correct": true,
+        "decoder_Q": 3465
+      },
+      "S": {
+        "F": 166,
+        "N": 849,
+        "correct": false,
+        "decoder_Q": 5040
+      },
+      "S_record_sha256": "5c93e9db3138b8a953bb9c869983afeb895f48ed7153790d4a305b5600c6f2cb",
+      "ibs_receipt_sha256": "697993196774e7ec6739d567f4eaa69d43573b5c5fe72f6f6b5b9f902b6d2453",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17059,
+        "task_id": "test/precalculus/768.json"
+      },
+      "index": 59,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 75,
+        "N": 701,
+        "Q": 2712,
+        "correct": true,
+        "decoder_Q": 2200
+      },
+      "S": {
+        "F": 139,
+        "N": 695,
+        "correct": true,
+        "decoder_Q": 4248
+      },
+      "S_record_sha256": "12d604fc835715d0d49457868a6015840fdb92547b6dd8f4152383cea148746e",
+      "ibs_receipt_sha256": "a99945466c962347a608a4626790d9ae7ad898fb7b77cbafb3134c0d6a374763",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17060,
+        "task_id": "test/number_theory/488.json"
+      },
+      "index": 60,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 83,
+        "N": 637,
+        "Q": 2923,
+        "correct": true,
+        "decoder_Q": 2411
+      },
+      "S": {
+        "F": 113,
+        "N": 535,
+        "correct": true,
+        "decoder_Q": 3442
+      },
+      "S_record_sha256": "ed7352fa992df3e8933f0878e50256ee3644ecbae558c36555214407c0f19155",
+      "ibs_receipt_sha256": "5770627819cc07b95d79020c8101f540ac1ec79e046489ef43da744568a502f7",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17061,
+        "task_id": "test/algebra/509.json"
+      },
+      "index": 61,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 95,
+        "N": 620,
+        "Q": 3344,
+        "correct": true,
+        "decoder_Q": 2832
+      },
+      "S": {
+        "F": 136,
+        "N": 588,
+        "correct": true,
+        "decoder_Q": 4106
+      },
+      "S_record_sha256": "7f07f8b405e081ec827984495469a5e84294c600917e7ca0cdc87ecfea884e77",
+      "ibs_receipt_sha256": "7ab60e88e340d02f83d57d7ef6c51bc1d6360d9683957b4432bb137116a85a9b",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17062,
+        "task_id": "test/counting_and_probability/1014.json"
+      },
+      "index": 62,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 79,
+        "N": 510,
+        "Q": 2826,
+        "correct": false,
+        "decoder_Q": 2314
+      },
+      "S": {
+        "F": 111,
+        "N": 569,
+        "correct": false,
+        "decoder_Q": 3387
+      },
+      "S_record_sha256": "c49ff2b0a88b8ebebd550f5426174388c0ae8d693ed5156d4f8c6111d33c3ad7",
+      "ibs_receipt_sha256": "d8ad79e9853db9f3140243918b46aabb949dde893de84463fcecbe86576d08ae",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17063,
+        "task_id": "test/prealgebra/1865.json"
+      },
+      "index": 63,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 52,
+        "N": 418,
+        "Q": 1815,
+        "correct": true,
+        "decoder_Q": 1559
+      },
+      "S": {
+        "F": 101,
+        "N": 479,
+        "correct": true,
+        "decoder_Q": 3123
+      },
+      "S_record_sha256": "aa6469caee5c030fb864c207523edd7074ada5625171ae0394451a0854d1632f",
+      "ibs_receipt_sha256": "8bb61ea615d4ef35ee89184ddc3534394e0cba6040f1fb29e01f5acf6cc0ec5a",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17064,
+        "task_id": "test/algebra/518.json"
+      },
+      "index": 64,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 47,
+        "N": 319,
+        "Q": 1623,
+        "correct": true,
+        "decoder_Q": 1367
+      },
+      "S": {
+        "F": 76,
+        "N": 340,
+        "correct": true,
+        "decoder_Q": 2335
+      },
+      "S_record_sha256": "d04f9271a773a4aa105247c90f562f484d136e1d805cf52e7d68726a321032e5",
+      "ibs_receipt_sha256": "e54def3bfafa37d85d72203675cf90ba25b56fb43b3891a308f3f0118ac0b2c3",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17065,
+        "task_id": "test/counting_and_probability/761.json"
+      },
+      "index": 65,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 175,
+        "N": 1161,
+        "Q": 6189,
+        "correct": true,
+        "decoder_Q": 5165
+      },
+      "S": {
+        "F": 142,
+        "N": 647,
+        "correct": true,
+        "decoder_Q": 4339
+      },
+      "S_record_sha256": "6ca2180a1251fc12b661fa189034d02ecaf65052120485a4d6528d1866dff371",
+      "ibs_receipt_sha256": "14700567958720fb1ccab8bb51ecf30fb75afe7411ad871663d6e4d02e3c370b",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17066,
+        "task_id": "test/intermediate_algebra/199.json"
+      },
+      "index": 66,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 108,
+        "N": 816,
+        "Q": 3975,
+        "correct": true,
+        "decoder_Q": 3207
+      },
+      "S": {
+        "F": 138,
+        "N": 752,
+        "correct": true,
+        "decoder_Q": 4273
+      },
+      "S_record_sha256": "f88118d37ba2ff31106fb2bf094da80f3a1f7dde4fdc50c22fde4e1e2477016e",
+      "ibs_receipt_sha256": "836c7df4654151486b2601024fbecb425e3bc62a6e3658902acd57fd43339cc3",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17067,
+        "task_id": "test/precalculus/323.json"
+      },
+      "index": 67,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 90,
+        "N": 680,
+        "Q": 3169,
+        "correct": true,
+        "decoder_Q": 2657
+      },
+      "S": {
+        "F": 158,
+        "N": 803,
+        "correct": true,
+        "decoder_Q": 4841
+      },
+      "S_record_sha256": "756ff8154c5a00959ed96423d6f945c59f41c1a1a1ea935f39ac198a04a92059",
+      "ibs_receipt_sha256": "43ac2664472723414755b7a4c8e8455965f4ae3f15bb88823faec9c548e3bb10",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17068,
+        "task_id": "test/counting_and_probability/199.json"
+      },
+      "index": 68,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 58,
+        "N": 320,
+        "Q": 2024,
+        "correct": false,
+        "decoder_Q": 1768
+      },
+      "S": {
+        "F": 81,
+        "N": 367,
+        "correct": true,
+        "decoder_Q": 2486
+      },
+      "S_record_sha256": "3ca1f93958dea31125cebb786fbc97fa05eced62bbe4eacb43a615b7145cc1a8",
+      "ibs_receipt_sha256": "6f06edac491f241b9b88ae1767f750a7d0050f3f1e9ef04cd9dfc80c93685f57",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17069,
+        "task_id": "test/prealgebra/1128.json"
+      },
+      "index": 69,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 63,
+        "N": 220,
+        "Q": 1817,
+        "correct": false,
+        "decoder_Q": 1817
+      },
+      "S": {
+        "F": 26,
+        "N": 189,
+        "correct": true,
+        "decoder_Q": 794
+      },
+      "S_record_sha256": "170c09a2579b2a14cde35b56c7f94e40b9878f1d39b8157a3c433dabe0c23e92",
+      "ibs_receipt_sha256": "563523f620d769935927f9b22456a96f74f877b1097aa18b1d3fe0cb3f36dd8c",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17070,
+        "task_id": "HumanEval/0"
+      },
+      "index": 70,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 20,
+        "N": 99,
+        "Q": 605,
+        "correct": true,
+        "decoder_Q": 605
+      },
+      "S": {
+        "F": 24,
+        "N": 99,
+        "correct": true,
+        "decoder_Q": 756
+      },
+      "S_record_sha256": "033c1668aeb8a505b6a4a7c8a49ad44af9e8e596bea8c0cb5030a86685ab7dae",
+      "ibs_receipt_sha256": "0c4cdb5e8d2fbd31f1c7e10727125efe8a146373e8d0d05dc6b49cf7088ead32",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17071,
+        "task_id": "HumanEval/2"
+      },
+      "index": 71,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 21,
+        "N": 174,
+        "Q": 633,
+        "correct": true,
+        "decoder_Q": 633
+      },
+      "S": {
+        "F": 31,
+        "N": 174,
+        "correct": true,
+        "decoder_Q": 969
+      },
+      "S_record_sha256": "b4b7eb5aebede00c1ad01ae14c7832273f3d03ad842010899b97060c6c5a314d",
+      "ibs_receipt_sha256": "c9756f8c019f336d89a2f2f523e4abff00c3ed3519e1f910e643445fc90ded90",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17072,
+        "task_id": "HumanEval/9"
+      },
+      "index": 72,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 188,
+        "N": 851,
+        "Q": 6461,
+        "correct": true,
+        "decoder_Q": 5693
+      },
+      "S": {
+        "F": 87,
+        "N": 273,
+        "correct": true,
+        "decoder_Q": 2209
+      },
+      "S_record_sha256": "0daae75e18b8f9c35794ee2933349faa48a83d73155621aa3621b03d9b9df8eb",
+      "ibs_receipt_sha256": "066c82cbe16a62c42fc3b355f1982ff0786f8545ba867bb1c9f491014c6c0908",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17073,
+        "task_id": "HumanEval/17"
+      },
+      "index": 73,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 20,
+        "N": 134,
+        "Q": 600,
+        "correct": false,
+        "decoder_Q": 600
+      },
+      "S": {
+        "F": 38,
+        "N": 237,
+        "correct": true,
+        "decoder_Q": 1195
+      },
+      "S_record_sha256": "a7bd08bafea2f913bf881d8555a9a1b8a5148890c84141cf58add57b15e0c90f",
+      "ibs_receipt_sha256": "88d09ba099565c0c7ac4f00dabdc1e43a0881379e5919c117c56d1f8fa5c2662",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17074,
+        "task_id": "HumanEval/37"
+      },
+      "index": 74,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 17,
+        "N": 138,
+        "Q": 517,
+        "correct": true,
+        "decoder_Q": 517
+      },
+      "S": {
+        "F": 23,
+        "N": 138,
+        "correct": true,
+        "decoder_Q": 731
+      },
+      "S_record_sha256": "97c4a0d53b4b5e2faaf96575d430432255a578d291f9469e13e12088912d00ab",
+      "ibs_receipt_sha256": "aed4960a9d6e0ebe26a5176b96e9a200144787fbb660b69393252457555fc5d7",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17075,
+        "task_id": "HumanEval/42"
+      },
+      "index": 75,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 17,
+        "N": 63,
+        "Q": 513,
+        "correct": true,
+        "decoder_Q": 513
+      },
+      "S": {
+        "F": 21,
+        "N": 63,
+        "correct": true,
+        "decoder_Q": 653
+      },
+      "S_record_sha256": "a1f2a9a0e7be6f14242507554c39794c6bb9a089659c89f37c802d92e24d41d6",
+      "ibs_receipt_sha256": "8218fc52f6d1a4633f5027ea9e92971e32fa37b5f140f6d2112eb8fad8726032",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17076,
+        "task_id": "HumanEval/53"
+      },
+      "index": 76,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 25,
+        "N": 197,
+        "Q": 780,
+        "correct": true,
+        "decoder_Q": 780
+      },
+      "S": {
+        "F": 36,
+        "N": 196,
+        "correct": true,
+        "decoder_Q": 1125
+      },
+      "S_record_sha256": "1c63ec91f93e2fce039f0b9ee38e2f9719875a0114aa0f1713cb8132e5b23fc8",
+      "ibs_receipt_sha256": "36ecf1736570d8640b73797cc71dcc1c25fec45fd1fe9b036f03f08be6081262",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17077,
+        "task_id": "HumanEval/65"
+      },
+      "index": 77,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 19,
+        "N": 251,
+        "Q": 565,
+        "correct": false,
+        "decoder_Q": 565
+      },
+      "S": {
+        "F": 68,
+        "N": 322,
+        "correct": true,
+        "decoder_Q": 2043
+      },
+      "S_record_sha256": "e79a8fe2c5578dac2949da2d53baa440741596318f36f99b1763574295fb9478",
+      "ibs_receipt_sha256": "6d85585dd69b5634c6cfc0b22d361750fda4965533acea19e6220b698771c3fd",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17078,
+        "task_id": "HumanEval/72"
+      },
+      "index": 78,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 20,
+        "N": 187,
+        "Q": 616,
+        "correct": true,
+        "decoder_Q": 616
+      },
+      "S": {
+        "F": 38,
+        "N": 224,
+        "correct": true,
+        "decoder_Q": 1170
+      },
+      "S_record_sha256": "aaad5ec7f4dc4c719b4fc960df0ce0e93e237dc1040a5737347e6f71aecf7e33",
+      "ibs_receipt_sha256": "22780a5f39db90c3a98696c5a0ed3fe4bc2cb6efc3b463a8648ac809348e6581",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17079,
+        "task_id": "HumanEval/79"
+      },
+      "index": 79,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 345,
+        "N": 2046,
+        "Q": 11863,
+        "correct": true,
+        "decoder_Q": 10071
+      },
+      "S": {
+        "F": 86,
+        "N": 552,
+        "correct": true,
+        "decoder_Q": 2606
+      },
+      "S_record_sha256": "0c120794f47eb5d3539e0b9cfb4d89760eb76e20520b07ad82d90a13c6540115",
+      "ibs_receipt_sha256": "33f7941e88a44a512ae6948707db5adf333638fa5360e2a0cd3720e626e74d9b",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17080,
+        "task_id": "HumanEval/81"
+      },
+      "index": 80,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 210,
+        "N": 261,
+        "Q": 6518,
+        "correct": false,
+        "decoder_Q": 6262
+      },
+      "S": {
+        "F": 69,
+        "N": 262,
+        "correct": true,
+        "decoder_Q": 2084
+      },
+      "S_record_sha256": "09b3b9e288ecf8eb8ece3b1f79b9dff9ece810376c9084e36fb11304c474d101",
+      "ibs_receipt_sha256": "a783ca5d498e7c46d605c1f78a8eafde0b07cff8c70c1b74f1917472c75a24fe",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17081,
+        "task_id": "HumanEval/89"
+      },
+      "index": 81,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 37,
+        "N": 279,
+        "Q": 1376,
+        "correct": true,
+        "decoder_Q": 1120
+      },
+      "S": {
+        "F": 53,
+        "N": 279,
+        "correct": true,
+        "decoder_Q": 1613
+      },
+      "S_record_sha256": "57fa7e806ed98f7fffc54f6716b67424fad15827c826a56c27bf385a91764909",
+      "ibs_receipt_sha256": "7b2f3f93a82fd25e811ede17e7e2df14339ef48357e022d5f17476204359de21",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17082,
+        "task_id": "HumanEval/96"
+      },
+      "index": 82,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 43,
+        "N": 361,
+        "Q": 1529,
+        "correct": true,
+        "decoder_Q": 1273
+      },
+      "S": {
+        "F": 76,
+        "N": 377,
+        "correct": true,
+        "decoder_Q": 2308
+      },
+      "S_record_sha256": "7b80d6d85aa1a8690395d6acc4eb554e8c716c3cd03e5367fa1cb61596c5a0d3",
+      "ibs_receipt_sha256": "6cfdaf67a608f69af5eb830d9b4a3e481bd81427475d2212022ef2eb3ce3fe95",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17083,
+        "task_id": "HumanEval/110"
+      },
+      "index": 83,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 28,
+        "N": 193,
+        "Q": 865,
+        "correct": true,
+        "decoder_Q": 865
+      },
+      "S": {
+        "F": 38,
+        "N": 197,
+        "correct": true,
+        "decoder_Q": 1194
+      },
+      "S_record_sha256": "b15f236da024c2ab990ed97138d5e5e31a1cc31341937d8ed177d64e1565c1cb",
+      "ibs_receipt_sha256": "04de45df10665fbb89d6a76318335c358b2097b4bc56648f2b27ec575477011a",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17084,
+        "task_id": "HumanEval/112"
+      },
+      "index": 84,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 25,
+        "N": 230,
+        "Q": 766,
+        "correct": true,
+        "decoder_Q": 766
+      },
+      "S": {
+        "F": 45,
+        "N": 249,
+        "correct": true,
+        "decoder_Q": 1417
+      },
+      "S_record_sha256": "a9fe0694f21caf057bc932e8e9b59ef148b3f0cbe50edba51de1122be6803b3a",
+      "ibs_receipt_sha256": "ae373e560c9a89acc3fd8c89872865d1eb06926166970af3ec40e0f2f03c82e2",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17085,
+        "task_id": "HumanEval/114"
+      },
+      "index": 85,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 48,
+        "N": 284,
+        "Q": 1641,
+        "correct": true,
+        "decoder_Q": 1385
+      },
+      "S": {
+        "F": 72,
+        "N": 309,
+        "correct": true,
+        "decoder_Q": 2183
+      },
+      "S_record_sha256": "c8c3a0e5f07e0340fa17c65264a667d4af52c06a57ab30fdfe540fca242e4969",
+      "ibs_receipt_sha256": "20a9eda13e86b65e2e7097eeb10d994bec5f6ca2987d8ff1acb75fed350e8b34",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17086,
+        "task_id": "HumanEval/134"
+      },
+      "index": 86,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 40,
+        "N": 254,
+        "Q": 1429,
+        "correct": true,
+        "decoder_Q": 1173
+      },
+      "S": {
+        "F": 66,
+        "N": 285,
+        "correct": true,
+        "decoder_Q": 2008
+      },
+      "S_record_sha256": "09bb8a8471c6eff78e0a99b741ce2d2e7fab1c88a537e4608086cf11198ffae4",
+      "ibs_receipt_sha256": "d4cb79a2f5ea10b8545fe2446ffb3df41ecfd3d2b0461beadb6ed592140e6560",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17087,
+        "task_id": "HumanEval/142"
+      },
+      "index": 87,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 43,
+        "N": 285,
+        "Q": 1557,
+        "correct": true,
+        "decoder_Q": 1301
+      },
+      "S": {
+        "F": 42,
+        "N": 253,
+        "correct": true,
+        "decoder_Q": 1321
+      },
+      "S_record_sha256": "cbf70b99bacaa44803262e9d498ad3e7a28f5cc2ac9de7dda1e4ac844e1adbae",
+      "ibs_receipt_sha256": "bb6eb97026cc9e9508c8fbe965a4860a80b95d7219689c51038809e648daab7a",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17088,
+        "task_id": "HumanEval/158"
+      },
+      "index": 88,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 48,
+        "N": 398,
+        "Q": 1689,
+        "correct": true,
+        "decoder_Q": 1433
+      },
+      "S": {
+        "F": 67,
+        "N": 416,
+        "correct": true,
+        "decoder_Q": 2063
+      },
+      "S_record_sha256": "8e22ca7d0fb953cabc345c41f0d8d4dcee2d78f2ef6d3de54b3e4c58d21f0a93",
+      "ibs_receipt_sha256": "1b9c7a67011404910bc6d1366bd154bca21633f564b8d86b771c2a1ccbfc6342",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17089,
+        "task_id": "HumanEval/159"
+      },
+      "index": 89,
+      "q": 32
+    },
+    {
+      "IBS": {
+        "F": 80,
+        "N": 384,
+        "Q": 4547,
+        "correct": true,
+        "decoder_Q": 4291
+      },
+      "S": {
+        "F": 45,
+        "N": 377,
+        "correct": true,
+        "decoder_Q": 2630
+      },
+      "S_record_sha256": "f686b0505a77b28352e98a4fcbc5defe30d29fd8040188b25e96eefd6abfdb83",
+      "ibs_receipt_sha256": "61b1169145196c5661d9e077977c9ea254cae253f52589beef13f8574a236e07",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17000,
+        "task_id": "gsm8k/167"
+      },
+      "index": 0,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 12,
+        "N": 123,
+        "Q": 690,
+        "correct": true,
+        "decoder_Q": 690
+      },
+      "S": {
+        "F": 16,
+        "N": 120,
+        "correct": true,
+        "decoder_Q": 967
+      },
+      "S_record_sha256": "35fcc6e3564f0c9795d35731ec6982948acab558e8270c3766eee11f57ca37b6",
+      "ibs_receipt_sha256": "3e4cef7ce3432b78bd864f8978b5d2d43545a5b596b6af5fd302bcaea924e77e",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17001,
+        "task_id": "gsm8k/251"
+      },
+      "index": 1,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 36,
+        "N": 291,
+        "Q": 2276,
+        "correct": true,
+        "decoder_Q": 2020
+      },
+      "S": {
+        "F": 41,
+        "N": 307,
+        "correct": true,
+        "decoder_Q": 2371
+      },
+      "S_record_sha256": "ab08fc1c54a00abfbc811b34648d0bd857920884df7441ca898258ef532e0987",
+      "ibs_receipt_sha256": "393b65185b4799c1b8e354d76e00fdad0d2365400e88c06ffe4930e21b9d6220",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17002,
+        "task_id": "gsm8k/442"
+      },
+      "index": 2,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 36,
+        "N": 364,
+        "Q": 2149,
+        "correct": true,
+        "decoder_Q": 1893
+      },
+      "S": {
+        "F": 42,
+        "N": 332,
+        "correct": true,
+        "decoder_Q": 2441
+      },
+      "S_record_sha256": "aacfc46e4f78b368f18a130ae971dab9532398e6421b779e8134ed39598508d1",
+      "ibs_receipt_sha256": "998ea43a82b0786b23e69d245ac3869d57419e0b12b3487638d068ad6314df0a",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17003,
+        "task_id": "gsm8k/493"
+      },
+      "index": 3,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 31,
+        "N": 329,
+        "Q": 2073,
+        "correct": true,
+        "decoder_Q": 1817
+      },
+      "S": {
+        "F": 41,
+        "N": 331,
+        "correct": true,
+        "decoder_Q": 2478
+      },
+      "S_record_sha256": "8c9ca8114c478c406a5c8aeb21f1ca2ea7cdd3e6fb93ed27f739682f40881987",
+      "ibs_receipt_sha256": "a8042861305e29fb46a1753a3ba9514e5eff59100eef3e2fac04a96191b04dac",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17004,
+        "task_id": "gsm8k/514"
+      },
+      "index": 4,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 34,
+        "N": 341,
+        "Q": 2065,
+        "correct": true,
+        "decoder_Q": 1809
+      },
+      "S": {
+        "F": 46,
+        "N": 349,
+        "correct": true,
+        "decoder_Q": 2691
+      },
+      "S_record_sha256": "ee45ed88816c2c908515ae539efd7b6ba93a7a3ca9d1523c5753a34ee539cca5",
+      "ibs_receipt_sha256": "ebb4e08f20599b1261a31049c8c0f4584cdc1df3a896d7bb512caa5a670eb90a",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17005,
+        "task_id": "gsm8k/664"
+      },
+      "index": 5,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 36,
+        "N": 393,
+        "Q": 2298,
+        "correct": true,
+        "decoder_Q": 2042
+      },
+      "S": {
+        "F": 44,
+        "N": 397,
+        "correct": true,
+        "decoder_Q": 2655
+      },
+      "S_record_sha256": "0f7a26695f056b437600b2189458277c7f4d93d9c4176858750fe7f08314e99b",
+      "ibs_receipt_sha256": "d3090440605349693a33a7f8fa3448468592b7a7f9e5ed837c96935a4f6bd118",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17006,
+        "task_id": "gsm8k/1029"
+      },
+      "index": 6,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 17,
+        "N": 199,
+        "Q": 971,
+        "correct": true,
+        "decoder_Q": 971
+      },
+      "S": {
+        "F": 26,
+        "N": 202,
+        "correct": true,
+        "decoder_Q": 1627
+      },
+      "S_record_sha256": "7eef8ed2a700cc1168ed7cc06e2b44862bad8f791efa8b4162c7b0129387df22",
+      "ibs_receipt_sha256": "1aac43f84c29837db887666527cdb11dca832d6f497e8816ed83de32b563e056",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17007,
+        "task_id": "gsm8k/1057"
+      },
+      "index": 7,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 40,
+        "N": 297,
+        "Q": 2585,
+        "correct": true,
+        "decoder_Q": 2329
+      },
+      "S": {
+        "F": 44,
+        "N": 288,
+        "correct": true,
+        "decoder_Q": 2528
+      },
+      "S_record_sha256": "40b86422c35a8086587f2181fa6d626f297e68d4ad3845cbbf780b00a42a3600",
+      "ibs_receipt_sha256": "ab234ce3d52e41d22f8a87129281a68591f42288c3b45a648862ff4156884c83",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17008,
+        "task_id": "gsm8k/1112"
+      },
+      "index": 8,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 13,
+        "N": 130,
+        "Q": 752,
+        "correct": true,
+        "decoder_Q": 752
+      },
+      "S": {
+        "F": 19,
+        "N": 129,
+        "correct": true,
+        "decoder_Q": 1146
+      },
+      "S_record_sha256": "c67e54682b1d01eede68ad59437913b9507d6f42c0676da4b311d6dc3c7975d4",
+      "ibs_receipt_sha256": "43165b4f5852210f80429a97710454a539e206a0be938261725b9f23dd702e36",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17009,
+        "task_id": "gsm8k/1162"
+      },
+      "index": 9,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 38,
+        "N": 371,
+        "Q": 2458,
+        "correct": true,
+        "decoder_Q": 2202
+      },
+      "S": {
+        "F": 55,
+        "N": 379,
+        "correct": true,
+        "decoder_Q": 3179
+      },
+      "S_record_sha256": "7810a68b531900309b239457236ffa56ac8c2b4812d9df4c0e3a9a6ec5773b56",
+      "ibs_receipt_sha256": "0fd14a2b5bd0fdebdec01ec9871f3b195352f066c72452c47571230c78137c46",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17010,
+        "task_id": "test/precalculus/807.json"
+      },
+      "index": 10,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 34,
+        "N": 415,
+        "Q": 2193,
+        "correct": false,
+        "decoder_Q": 1937
+      },
+      "S": {
+        "F": 49,
+        "N": 436,
+        "correct": true,
+        "decoder_Q": 2904
+      },
+      "S_record_sha256": "b1a1075182ccee0fa94b287b4fc127d8efbefda7b08d39cc2765aaad6e17f05d",
+      "ibs_receipt_sha256": "f7850f6725dd2a0942558f5bb2aba6d8d8536c68cfaea3862c29c6965a42fb4e",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17011,
+        "task_id": "test/counting_and_probability/666.json"
+      },
+      "index": 11,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 33,
+        "N": 280,
+        "Q": 2142,
+        "correct": true,
+        "decoder_Q": 1886
+      },
+      "S": {
+        "F": 31,
+        "N": 235,
+        "correct": true,
+        "decoder_Q": 1841
+      },
+      "S_record_sha256": "53ead482874ca4fc7120e87fd99414e7c7533bdbd9fb5c59fd650cbe9cd09e69",
+      "ibs_receipt_sha256": "babcb4ae3b360bfc47365415ef757eb0a63a28fe3984ec4daeb05b6634df572d",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17012,
+        "task_id": "test/algebra/24.json"
+      },
+      "index": 12,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 34,
+        "N": 353,
+        "Q": 2187,
+        "correct": true,
+        "decoder_Q": 1931
+      },
+      "S": {
+        "F": 38,
+        "N": 270,
+        "correct": true,
+        "decoder_Q": 2199
+      },
+      "S_record_sha256": "406ff16b290d545b4417f8ec8273c167535ee66ca4f6160f466336b5ad284a41",
+      "ibs_receipt_sha256": "0ca837ed48b8d7834e0425b9ea88b9ab577f8bbd8c9dd64da2a0217345c4a053",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17013,
+        "task_id": "test/geometry/456.json"
+      },
+      "index": 13,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 46,
+        "N": 605,
+        "Q": 3103,
+        "correct": true,
+        "decoder_Q": 2591
+      },
+      "S": {
+        "F": 75,
+        "N": 560,
+        "correct": true,
+        "decoder_Q": 4276
+      },
+      "S_record_sha256": "e9a99aaa27d47aa9c2e7fb428a8a53d073d18e2ab7344f504bf51022c6da0676",
+      "ibs_receipt_sha256": "9209eaf5f890dde7466b6b3ebc6813f3fe6984b85b6ac842611e7fbcd8a45a44",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17014,
+        "task_id": "test/number_theory/631.json"
+      },
+      "index": 14,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 63,
+        "N": 752,
+        "Q": 4129,
+        "correct": true,
+        "decoder_Q": 3617
+      },
+      "S": {
+        "F": 108,
+        "N": 774,
+        "correct": true,
+        "decoder_Q": 5795
+      },
+      "S_record_sha256": "7d5afbe0df733687a3cc8d4ee153cf92f75a9410a331380e8f4dba18f0e8a959",
+      "ibs_receipt_sha256": "a2c2a026ea93dbce95e267bb0c3efd2f911679d50ff8bb55491500fdd0f3d9f9",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17015,
+        "task_id": "test/precalculus/881.json"
+      },
+      "index": 15,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 126,
+        "N": 930,
+        "Q": 7846,
+        "correct": true,
+        "decoder_Q": 7078
+      },
+      "S": {
+        "F": 151,
+        "N": 1115,
+        "correct": true,
+        "decoder_Q": 8821
+      },
+      "S_record_sha256": "1826ba702b504bd9ea016ce321743e53a926a15eeae9dc133c27f3f68a206357",
+      "ibs_receipt_sha256": "2d2e44913bf7917f8b2136d419f8da57cd16b2c4b3d52038d9e5050ecdc93687",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17016,
+        "task_id": "test/intermediate_algebra/955.json"
+      },
+      "index": 16,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 57,
+        "N": 542,
+        "Q": 3775,
+        "correct": true,
+        "decoder_Q": 3263
+      },
+      "S": {
+        "F": 77,
+        "N": 589,
+        "correct": true,
+        "decoder_Q": 4495
+      },
+      "S_record_sha256": "b9e894ba02f20f7b29196a3845121deafeaf39d0f2bfc2fc67b4b8d676fb0c60",
+      "ibs_receipt_sha256": "f4ede66bbdcb14233de24dd8d2f7dead9a99e45662947aa3cb9a75034a1bd7a3",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17017,
+        "task_id": "test/intermediate_algebra/1797.json"
+      },
+      "index": 17,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 38,
+        "N": 361,
+        "Q": 2416,
+        "correct": true,
+        "decoder_Q": 2160
+      },
+      "S": {
+        "F": 53,
+        "N": 358,
+        "correct": true,
+        "decoder_Q": 3081
+      },
+      "S_record_sha256": "c2f7c824930c0f424a872b5af7762da0c1c640c13d671098b6ecc6680eaf47e0",
+      "ibs_receipt_sha256": "afc0ff1e94863946d387c8ac971beb68d9666ed03cec3f949114d7d777e1276c",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17018,
+        "task_id": "test/algebra/2476.json"
+      },
+      "index": 18,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 58,
+        "N": 542,
+        "Q": 3539,
+        "correct": true,
+        "decoder_Q": 3027
+      },
+      "S": {
+        "F": 82,
+        "N": 686,
+        "correct": true,
+        "decoder_Q": 4739
+      },
+      "S_record_sha256": "43c959260fb828786fada83f09b649556c7a33858aa82d82d2278bc6830faea5",
+      "ibs_receipt_sha256": "840682e020f5a0111bc8143347c2f7816538f88d678ae3ed7ff3dfad6c0e3a22",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17019,
+        "task_id": "test/number_theory/1090.json"
+      },
+      "index": 19,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 12,
+        "N": 238,
+        "Q": 696,
+        "correct": true,
+        "decoder_Q": 696
+      },
+      "S": {
+        "F": 21,
+        "N": 238,
+        "correct": true,
+        "decoder_Q": 1271
+      },
+      "S_record_sha256": "46baa2b2c95d2fe3d83b6b23ecae712e54f9f04145dcf4e17bfc1bd0c67ebdee",
+      "ibs_receipt_sha256": "1a625e30d3c6fded9f9edcc425ed8a7cf0161cd49452310a2926e36821697b08",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17020,
+        "task_id": "HumanEval/6"
+      },
+      "index": 20,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 13,
+        "N": 165,
+        "Q": 765,
+        "correct": true,
+        "decoder_Q": 765
+      },
+      "S": {
+        "F": 19,
+        "N": 165,
+        "correct": true,
+        "decoder_Q": 1081
+      },
+      "S_record_sha256": "0eb8582f9b172357eb025db38f7d2a242ac417a8886f30b92cbfe7773edd2b86",
+      "ibs_receipt_sha256": "0b12201ab87f80d777450cdfe32a976f0723718cb35af882b4b67aa1a1768f2e",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17021,
+        "task_id": "HumanEval/18"
+      },
+      "index": 21,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 30,
+        "N": 297,
+        "Q": 1989,
+        "correct": true,
+        "decoder_Q": 1733
+      },
+      "S": {
+        "F": 36,
+        "N": 286,
+        "correct": true,
+        "decoder_Q": 2103
+      },
+      "S_record_sha256": "ed423821cb139f217f5065bc7e48c0becf107f1e3de49ff847470f9c04720807",
+      "ibs_receipt_sha256": "fae106d572d8315675fc3a72eca10c9e120b40e0f690380d73fd1ea5bfbec546",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17022,
+        "task_id": "HumanEval/19"
+      },
+      "index": 22,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 391,
+        "N": 2046,
+        "Q": 23184,
+        "correct": false,
+        "decoder_Q": 21392
+      },
+      "S": {
+        "F": 22,
+        "N": 220,
+        "correct": true,
+        "decoder_Q": 1332
+      },
+      "S_record_sha256": "f700990a900891b31d9e80624a16dc9baba0b53cb95460d3a6534f2ca8cdd3d9",
+      "ibs_receipt_sha256": "364c521e17c800683390611460ea979fcad85773acca5c730fb97cddebcb0d15",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17023,
+        "task_id": "HumanEval/64"
+      },
+      "index": 23,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 27,
+        "N": 270,
+        "Q": 1624,
+        "correct": true,
+        "decoder_Q": 1368
+      },
+      "S": {
+        "F": 21,
+        "N": 138,
+        "correct": false,
+        "decoder_Q": 1107
+      },
+      "S_record_sha256": "f5f835553139b6e6f47e4f396b416fe19376cf920a6a15b441671f18abbbc493",
+      "ibs_receipt_sha256": "0e216b817fbfb0b644e5469c41f793c1ad552fc717d9b28da71de562df000c5f",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17024,
+        "task_id": "HumanEval/74"
+      },
+      "index": 24,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 14,
+        "N": 224,
+        "Q": 833,
+        "correct": true,
+        "decoder_Q": 833
+      },
+      "S": {
+        "F": 22,
+        "N": 223,
+        "correct": true,
+        "decoder_Q": 1333
+      },
+      "S_record_sha256": "f075c5e19c6e689ebf394f34e2c819b6a1eea99f809df04483236271be6aedb6",
+      "ibs_receipt_sha256": "54df16ccbe7f38a658161bc06007ac66e391e442d10e40a5f1550d78fa375ed3",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17025,
+        "task_id": "HumanEval/90"
+      },
+      "index": 25,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 30,
+        "N": 473,
+        "Q": 1865,
+        "correct": true,
+        "decoder_Q": 1609
+      },
+      "S": {
+        "F": 51,
+        "N": 459,
+        "correct": true,
+        "decoder_Q": 2963
+      },
+      "S_record_sha256": "0e47e82c17e7b237e9ae2d397bbdb75e9b865f9088c29d4e368bf92c822f7f20",
+      "ibs_receipt_sha256": "813b5e48f387ca946258849d501c4baadb1d0aa1f3b3af20b7d8bd54552fe520",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17026,
+        "task_id": "HumanEval/115"
+      },
+      "index": 26,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 14,
+        "N": 184,
+        "Q": 808,
+        "correct": true,
+        "decoder_Q": 808
+      },
+      "S": {
+        "F": 20,
+        "N": 180,
+        "correct": true,
+        "decoder_Q": 1249
+      },
+      "S_record_sha256": "56a758f84e237bc3ea44268d865b32d2029d72cce9faa234b9bc3d288a00594e",
+      "ibs_receipt_sha256": "5a60a149a3769d9810e7f7b19bea15caa0043ade068a5aae33a208ecfd583b13",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17027,
+        "task_id": "HumanEval/138"
+      },
+      "index": 27,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 10,
+        "N": 155,
+        "Q": 570,
+        "correct": true,
+        "decoder_Q": 570
+      },
+      "S": {
+        "F": 19,
+        "N": 153,
+        "correct": true,
+        "decoder_Q": 1171
+      },
+      "S_record_sha256": "346d70b915a6f6f5a3b5f0b9876940a0ec015e3a94f8077472a50fdc8405716b",
+      "ibs_receipt_sha256": "47828b09353b549cd1c517b795995094c7f9447f4f76cee45666c24de0bdb6b7",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17028,
+        "task_id": "HumanEval/150"
+      },
+      "index": 28,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 17,
+        "N": 236,
+        "Q": 937,
+        "correct": true,
+        "decoder_Q": 937
+      },
+      "S": {
+        "F": 24,
+        "N": 207,
+        "correct": true,
+        "decoder_Q": 1458
+      },
+      "S_record_sha256": "94b192ca88d7a98b213ca53f535a6e084a2ec8b11ac37e5310fb176b9a193022",
+      "ibs_receipt_sha256": "a2ee5db34a6f43ed0c3eceb4abe1c8ab89cec5f048361282e51abedcf9efa20a",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17029,
+        "task_id": "HumanEval/163"
+      },
+      "index": 29,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 18,
+        "N": 242,
+        "Q": 1039,
+        "correct": true,
+        "decoder_Q": 1039
+      },
+      "S": {
+        "F": 30,
+        "N": 247,
+        "correct": true,
+        "decoder_Q": 1607
+      },
+      "S_record_sha256": "be286358cdf4bdf1d6626f622c025945cbce9ed8b7a22fab706e498778658eb3",
+      "ibs_receipt_sha256": "98850e62ede7fe56b950dc20cb56f4dd3346bfa8e56b68e123d78cf6f71b4017",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17030,
+        "task_id": "gsm8k/291"
+      },
+      "index": 30,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 20,
+        "N": 231,
+        "Q": 1228,
+        "correct": true,
+        "decoder_Q": 1228
+      },
+      "S": {
+        "F": 28,
+        "N": 231,
+        "correct": true,
+        "decoder_Q": 1694
+      },
+      "S_record_sha256": "79d5d949355901134ecd2c218dffcbd7d86466918f3b965986697326b46645c1",
+      "ibs_receipt_sha256": "45464e8aa0ef5452627e468ed32aff9f30380c21f6f95ada0113941fde36a019",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17031,
+        "task_id": "gsm8k/472"
+      },
+      "index": 31,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 18,
+        "N": 240,
+        "Q": 981,
+        "correct": true,
+        "decoder_Q": 981
+      },
+      "S": {
+        "F": 38,
+        "N": 261,
+        "correct": true,
+        "decoder_Q": 2200
+      },
+      "S_record_sha256": "5d84bd27ef24fab02a4ba2682dc5982103a1685222e5b8596a702ef0773dae10",
+      "ibs_receipt_sha256": "0a59433d977759bbb0ea96575c21082f366e57decd51c419d8e78b7d7b7452fb",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17032,
+        "task_id": "gsm8k/484"
+      },
+      "index": 32,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 19,
+        "N": 231,
+        "Q": 937,
+        "correct": true,
+        "decoder_Q": 937
+      },
+      "S": {
+        "F": 26,
+        "N": 229,
+        "correct": true,
+        "decoder_Q": 1574
+      },
+      "S_record_sha256": "c99ab5163db3d0c162d2d72bf962b62bc68b81a3241d454a5e45d22f7969265e",
+      "ibs_receipt_sha256": "238b19550eaeaaf5cd5f2da5a76cee0ffd137ef2e214e7ae56ac794244ce14ba",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17033,
+        "task_id": "gsm8k/498"
+      },
+      "index": 33,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 29,
+        "N": 275,
+        "Q": 1929,
+        "correct": true,
+        "decoder_Q": 1673
+      },
+      "S": {
+        "F": 42,
+        "N": 293,
+        "correct": true,
+        "decoder_Q": 2464
+      },
+      "S_record_sha256": "46f011f1883de3fdbcc38c19a3f2b5f22fd12b70d57d09791e6b73738fa50421",
+      "ibs_receipt_sha256": "66e3ae9180c5dd823138b4b75c6de3f591b60f769022019faff8e43d22be5915",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17034,
+        "task_id": "gsm8k/577"
+      },
+      "index": 34,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 27,
+        "N": 258,
+        "Q": 1794,
+        "correct": true,
+        "decoder_Q": 1538
+      },
+      "S": {
+        "F": 45,
+        "N": 315,
+        "correct": true,
+        "decoder_Q": 2626
+      },
+      "S_record_sha256": "068c4591a99ebaf23012272120c1f847974f155cd3ea7538c2fe29d7fcf6ae8a",
+      "ibs_receipt_sha256": "045f7e0054f92af84ab1517bde620d48a8b91b72e9da3177f1e75ea1a94c3699",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17035,
+        "task_id": "gsm8k/593"
+      },
+      "index": 35,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 31,
+        "N": 268,
+        "Q": 2035,
+        "correct": true,
+        "decoder_Q": 1779
+      },
+      "S": {
+        "F": 26,
+        "N": 250,
+        "correct": true,
+        "decoder_Q": 1564
+      },
+      "S_record_sha256": "4aee1dcc87d9419b807c68773ca4043e1139f717eed4dab9f99c0d035d00c0af",
+      "ibs_receipt_sha256": "9625c36f07cf75dd03cc951eca9b116861777c67aaf48767d17e72fc6642d66b",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17036,
+        "task_id": "gsm8k/663"
+      },
+      "index": 36,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 33,
+        "N": 323,
+        "Q": 2066,
+        "correct": true,
+        "decoder_Q": 1810
+      },
+      "S": {
+        "F": 40,
+        "N": 308,
+        "correct": true,
+        "decoder_Q": 2287
+      },
+      "S_record_sha256": "d17b8b62aa7caec855aea2667c2388e637d5e06deb476999770ab6a00bc1a003",
+      "ibs_receipt_sha256": "740005b0492d1fba5c0fd278c90565f825b51ad8f5c47914bfd06e8ed23a5b5a",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17037,
+        "task_id": "gsm8k/666"
+      },
+      "index": 37,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 16,
+        "N": 242,
+        "Q": 953,
+        "correct": true,
+        "decoder_Q": 953
+      },
+      "S": {
+        "F": 42,
+        "N": 256,
+        "correct": true,
+        "decoder_Q": 2403
+      },
+      "S_record_sha256": "28a4f0c12b053b0c327b0ee4f61f30ca13e5da265c260bb35c6547f09c656686",
+      "ibs_receipt_sha256": "42314603ee96b4b34425cd267e5ac957dacb613d972a7cb94619f6a713c24d8f",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17038,
+        "task_id": "gsm8k/730"
+      },
+      "index": 38,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 17,
+        "N": 246,
+        "Q": 886,
+        "correct": true,
+        "decoder_Q": 886
+      },
+      "S": {
+        "F": 38,
+        "N": 227,
+        "correct": true,
+        "decoder_Q": 2097
+      },
+      "S_record_sha256": "ce726cfc0016de181c99ee19a10cd78f7e0cd4e50efd283356f4155de6f68e70",
+      "ibs_receipt_sha256": "a8ec741d3519f0cbff8548d50b355068a8a7c54d642c7e2f76466953646ac51b",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17039,
+        "task_id": "gsm8k/776"
+      },
+      "index": 39,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 20,
+        "N": 206,
+        "Q": 1230,
+        "correct": true,
+        "decoder_Q": 1230
+      },
+      "S": {
+        "F": 26,
+        "N": 217,
+        "correct": true,
+        "decoder_Q": 1596
+      },
+      "S_record_sha256": "584c99e925bf1eab9694117270f2cc483ccb827096e158df82bea95822a5d8d2",
+      "ibs_receipt_sha256": "7aab113e844b5442fb566899117436356db2b7ea22dc2331336fc848dd721158",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17040,
+        "task_id": "gsm8k/896"
+      },
+      "index": 40,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 50,
+        "N": 321,
+        "Q": 2614,
+        "correct": true,
+        "decoder_Q": 2358
+      },
+      "S": {
+        "F": 28,
+        "N": 224,
+        "correct": true,
+        "decoder_Q": 1643
+      },
+      "S_record_sha256": "5791ef2d4367ab7d6083a8205e1588db6dd0ab8dbc7f570dafb26405eeb00c9b",
+      "ibs_receipt_sha256": "b0d500b8772977547c7012f6a475f8d9dcb9930f9da5bf9745c9dc6f84baefb7",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17041,
+        "task_id": "gsm8k/951"
+      },
+      "index": 41,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 32,
+        "N": 370,
+        "Q": 1962,
+        "correct": true,
+        "decoder_Q": 1706
+      },
+      "S": {
+        "F": 44,
+        "N": 349,
+        "correct": true,
+        "decoder_Q": 2645
+      },
+      "S_record_sha256": "1179ba82f4b085ec577a2c9ad2973b51160a506519b9ccef838de91f9e05611e",
+      "ibs_receipt_sha256": "98fbbad0641b42386ad46fb6438784baf31235150f9bbce1f3f9635d2f23618d",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17042,
+        "task_id": "gsm8k/1021"
+      },
+      "index": 42,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 17,
+        "N": 199,
+        "Q": 1053,
+        "correct": true,
+        "decoder_Q": 1053
+      },
+      "S": {
+        "F": 26,
+        "N": 210,
+        "correct": true,
+        "decoder_Q": 1585
+      },
+      "S_record_sha256": "b9ec77d79427bba9fbff340caa3131c7f0412d60bf2d7e7cec78e84e061dc77a",
+      "ibs_receipt_sha256": "70dd6f2f2d3698ff5b806e82af762bed15cea10b2821611a3c902f5c5db4ebef",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17043,
+        "task_id": "gsm8k/1025"
+      },
+      "index": 43,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 17,
+        "N": 209,
+        "Q": 985,
+        "correct": true,
+        "decoder_Q": 985
+      },
+      "S": {
+        "F": 24,
+        "N": 210,
+        "correct": true,
+        "decoder_Q": 1433
+      },
+      "S_record_sha256": "2dfafe913abd55d846574f567388814d484f05a7c606710693014e87db3b500d",
+      "ibs_receipt_sha256": "1defe6e7533503355478dfe70e6f5d5b44484f30f3385c79586edc2ba36596bf",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17044,
+        "task_id": "gsm8k/1041"
+      },
+      "index": 44,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 24,
+        "N": 186,
+        "Q": 1413,
+        "correct": true,
+        "decoder_Q": 1413
+      },
+      "S": {
+        "F": 21,
+        "N": 188,
+        "correct": true,
+        "decoder_Q": 1296
+      },
+      "S_record_sha256": "e78b2dc618f083bc4ea055a363d5bcf618f4d4882f6a5cfdc1d39b1bdf2b3c0d",
+      "ibs_receipt_sha256": "42b226bfd66b016e57df8383ee8ed32e6f30200dc828b8000961e90b41efa2a2",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17045,
+        "task_id": "gsm8k/1085"
+      },
+      "index": 45,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 31,
+        "N": 348,
+        "Q": 2097,
+        "correct": true,
+        "decoder_Q": 1841
+      },
+      "S": {
+        "F": 48,
+        "N": 398,
+        "correct": true,
+        "decoder_Q": 2764
+      },
+      "S_record_sha256": "0dcf3b4fe1c2638902634a522c2435349b7b9397c12fb54b2b2779426be2a8cf",
+      "ibs_receipt_sha256": "79a50769012a30af93462304943f146fd1eed2eacc7b0c78b2e41081be59a912",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17046,
+        "task_id": "gsm8k/1093"
+      },
+      "index": 46,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 32,
+        "N": 326,
+        "Q": 2149,
+        "correct": true,
+        "decoder_Q": 1893
+      },
+      "S": {
+        "F": 42,
+        "N": 330,
+        "correct": true,
+        "decoder_Q": 2495
+      },
+      "S_record_sha256": "a128bba3187abc7510d309b18d72b084c72cc41e2845eac9742fc18ac5665048",
+      "ibs_receipt_sha256": "b2d0fe158f1af896350694e4a56931e96a66a40366baabb156aa2368f389bd5c",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17047,
+        "task_id": "gsm8k/1198"
+      },
+      "index": 47,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 17,
+        "N": 214,
+        "Q": 997,
+        "correct": true,
+        "decoder_Q": 997
+      },
+      "S": {
+        "F": 37,
+        "N": 282,
+        "correct": true,
+        "decoder_Q": 2182
+      },
+      "S_record_sha256": "7554906cf9e7e33771fee3340033d66d16acbcf85479508e6b7af5e0f8d94495",
+      "ibs_receipt_sha256": "b5472116e50f973feb442b941c5b7514ada9ab40afb067945aa852ff7e4f478f",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17048,
+        "task_id": "gsm8k/1228"
+      },
+      "index": 48,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 16,
+        "N": 157,
+        "Q": 977,
+        "correct": true,
+        "decoder_Q": 977
+      },
+      "S": {
+        "F": 22,
+        "N": 181,
+        "correct": true,
+        "decoder_Q": 1282
+      },
+      "S_record_sha256": "05cf13fd819fd3378525523cd3cb0f6dd2a77d1364d63bfec01d682ff884817a",
+      "ibs_receipt_sha256": "6693d9a317e8ab8231143dc8728d83d738871fd10f92f2e2f98a37d36c84b99c",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17049,
+        "task_id": "gsm8k/1276"
+      },
+      "index": 49,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 43,
+        "N": 394,
+        "Q": 2747,
+        "correct": true,
+        "decoder_Q": 2491
+      },
+      "S": {
+        "F": 75,
+        "N": 533,
+        "correct": false,
+        "decoder_Q": 4313
+      },
+      "S_record_sha256": "8e649653d26b175e1e6d732ceb802e374e36e94aabc2b36c5fe26a5c8148f5a8",
+      "ibs_receipt_sha256": "8a80df860aa264844f2807b2865ece7cc398096add59c2815e5027c1f43888c3",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17050,
+        "task_id": "test/intermediate_algebra/1247.json"
+      },
+      "index": 50,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 83,
+        "N": 1062,
+        "Q": 5591,
+        "correct": true,
+        "decoder_Q": 4567
+      },
+      "S": {
+        "F": 134,
+        "N": 1262,
+        "correct": true,
+        "decoder_Q": 7853
+      },
+      "S_record_sha256": "eabd2d4b96d4355fc178a2e6d057db30891905532dfd6b91655a1e9138f6f75e",
+      "ibs_receipt_sha256": "6c4a36f05fdbc41d70d38a94c931d44836a6c80e92fb8fb7a5ec78aa06221ac6",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17051,
+        "task_id": "test/intermediate_algebra/362.json"
+      },
+      "index": 51,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 28,
+        "N": 362,
+        "Q": 1849,
+        "correct": true,
+        "decoder_Q": 1593
+      },
+      "S": {
+        "F": 51,
+        "N": 408,
+        "correct": true,
+        "decoder_Q": 3034
+      },
+      "S_record_sha256": "521595f1dc6aae445a4be8b72157b65ab37ce7d13b9a0cea24644a371ce0deca",
+      "ibs_receipt_sha256": "7d7e4d7ad0309c7d37aa5b68ce59288fbec3d26289ac5e07f4d68aa01452302a",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17052,
+        "task_id": "test/algebra/2593.json"
+      },
+      "index": 52,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 25,
+        "N": 257,
+        "Q": 1607,
+        "correct": true,
+        "decoder_Q": 1351
+      },
+      "S": {
+        "F": 38,
+        "N": 281,
+        "correct": true,
+        "decoder_Q": 2233
+      },
+      "S_record_sha256": "5519132cfd08da7152f52879ef7a83a08c447547cd764c19da1fd85eb2b9de64",
+      "ibs_receipt_sha256": "8d647b2014ce57e3fd053920bf2441ca50baade8e63760604c028097b8ec94ec",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17053,
+        "task_id": "test/algebra/2251.json"
+      },
+      "index": 53,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 37,
+        "N": 284,
+        "Q": 2175,
+        "correct": true,
+        "decoder_Q": 1919
+      },
+      "S": {
+        "F": 39,
+        "N": 265,
+        "correct": true,
+        "decoder_Q": 2208
+      },
+      "S_record_sha256": "3f27c481bd932c973d614092533f1cc828c2ccb317a11b4aa20f6a04cdfff196",
+      "ibs_receipt_sha256": "103249bb7fbc68742890d07318a9cf903a92cf0477d25169fcef03873f0ccdcf",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17054,
+        "task_id": "test/algebra/2232.json"
+      },
+      "index": 54,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 31,
+        "N": 352,
+        "Q": 1973,
+        "correct": true,
+        "decoder_Q": 1717
+      },
+      "S": {
+        "F": 48,
+        "N": 381,
+        "correct": true,
+        "decoder_Q": 2868
+      },
+      "S_record_sha256": "e2add0a9a15535f385c99b2abf074ecf95e949cc5002874ad3b17d46be6a794f",
+      "ibs_receipt_sha256": "c1abd7789881c8186fef12ccfdd479d452b36f391e1a70aa47d379ebfe90c352",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17055,
+        "task_id": "test/number_theory/847.json"
+      },
+      "index": 55,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 40,
+        "N": 409,
+        "Q": 2482,
+        "correct": true,
+        "decoder_Q": 2226
+      },
+      "S": {
+        "F": 57,
+        "N": 381,
+        "correct": true,
+        "decoder_Q": 3370
+      },
+      "S_record_sha256": "ec30acd42c183781e60759d3c327da973b411602dd8f6bf4ce51e8bc8a08f6ad",
+      "ibs_receipt_sha256": "08335e9d219f71e9d0fd1e22860b79a94b0b4fb05c82066e2c093bf51cdc2fa0",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17056,
+        "task_id": "test/number_theory/156.json"
+      },
+      "index": 56,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 30,
+        "N": 356,
+        "Q": 1973,
+        "correct": false,
+        "decoder_Q": 1717
+      },
+      "S": {
+        "F": 72,
+        "N": 526,
+        "correct": true,
+        "decoder_Q": 4198
+      },
+      "S_record_sha256": "24eca728955a38848a2693426dfb34b993d959767eeb28c0758faafb6cd045f3",
+      "ibs_receipt_sha256": "94a4e73d5bfc8af0034d2b3214a59d9c18597b544cb4e02b6425b43564d0b254",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17057,
+        "task_id": "test/intermediate_algebra/1123.json"
+      },
+      "index": 57,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 53,
+        "N": 585,
+        "Q": 3556,
+        "correct": true,
+        "decoder_Q": 3044
+      },
+      "S": {
+        "F": 86,
+        "N": 766,
+        "correct": true,
+        "decoder_Q": 4972
+      },
+      "S_record_sha256": "b368d908494d3876c0e4d1cbe4dd84f54b09cbcee1d5da225a9979cd06f66a8e",
+      "ibs_receipt_sha256": "fd69fdd7ba4521e5e0f91cd714a8bd7f1f44cf06a6e0147f9fe03bff91e8ce31",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17058,
+        "task_id": "test/algebra/1282.json"
+      },
+      "index": 58,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 57,
+        "N": 714,
+        "Q": 3651,
+        "correct": false,
+        "decoder_Q": 3139
+      },
+      "S": {
+        "F": 97,
+        "N": 879,
+        "correct": false,
+        "decoder_Q": 5675
+      },
+      "S_record_sha256": "8606382fae9c5ebe55d8b0cfd02ec2121eceaabc5c4019fea0a380907f39cb8e",
+      "ibs_receipt_sha256": "a5aef04f90f8ff143b0b5c139ad5f454cf87ab5474198bfab1d86f2842ecaaa6",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17059,
+        "task_id": "test/precalculus/768.json"
+      },
+      "index": 59,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 60,
+        "N": 660,
+        "Q": 3912,
+        "correct": true,
+        "decoder_Q": 3400
+      },
+      "S": {
+        "F": 90,
+        "N": 616,
+        "correct": true,
+        "decoder_Q": 5024
+      },
+      "S_record_sha256": "3ee7aaa6c037a0c0d6663151e9aea1aae84c32c4a27d9680ad29034785f187bb",
+      "ibs_receipt_sha256": "228d9e9611f7b2fb8bae0f47d51b16ad3292568f7efbac118e483f1953e55bec",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17060,
+        "task_id": "test/number_theory/488.json"
+      },
+      "index": 60,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 58,
+        "N": 603,
+        "Q": 3737,
+        "correct": true,
+        "decoder_Q": 3225
+      },
+      "S": {
+        "F": 72,
+        "N": 596,
+        "correct": true,
+        "decoder_Q": 4105
+      },
+      "S_record_sha256": "a3332f4f12b659bb7c1d5547f55c8c58e1d3c09633cd37d50490b041ecc1fc79",
+      "ibs_receipt_sha256": "740bae1b24d029abb6596e144176789643ec12a73fdd618f8551d9c14187b644",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17061,
+        "task_id": "test/algebra/509.json"
+      },
+      "index": 61,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 42,
+        "N": 496,
+        "Q": 2672,
+        "correct": true,
+        "decoder_Q": 2416
+      },
+      "S": {
+        "F": 108,
+        "N": 516,
+        "correct": true,
+        "decoder_Q": 6290
+      },
+      "S_record_sha256": "f95772186c7840bde6bfbf450eb5ff843cc755c3dbd7be774e33ff847b370b8f",
+      "ibs_receipt_sha256": "fb4af76ceeb11b6f95fd0f6908ec9472e19fe46c39ea8e895fabbefca744ee56",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17062,
+        "task_id": "test/counting_and_probability/1014.json"
+      },
+      "index": 62,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 52,
+        "N": 575,
+        "Q": 3552,
+        "correct": false,
+        "decoder_Q": 3040
+      },
+      "S": {
+        "F": 75,
+        "N": 662,
+        "correct": false,
+        "decoder_Q": 4404
+      },
+      "S_record_sha256": "ce02f4626d3ba8828350ac3a1433395e5deff695feae5b5d58b0b4e1b67a59a2",
+      "ibs_receipt_sha256": "3be74faf0cc96e150386d8e67f64bed61cee398e78e6e961c109e9a496dd4721",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17063,
+        "task_id": "test/prealgebra/1865.json"
+      },
+      "index": 63,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 40,
+        "N": 486,
+        "Q": 2571,
+        "correct": true,
+        "decoder_Q": 2315
+      },
+      "S": {
+        "F": 50,
+        "N": 403,
+        "correct": true,
+        "decoder_Q": 2951
+      },
+      "S_record_sha256": "a495529f648088bcaa40cd9d9468cc5594c7520398a2e3688996b111c0220e62",
+      "ibs_receipt_sha256": "89c1be7e9f8dcb7ea2608c4d5d6c68d626f480001ade5765c69218299fb41378",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17064,
+        "task_id": "test/algebra/518.json"
+      },
+      "index": 64,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 33,
+        "N": 349,
+        "Q": 2063,
+        "correct": true,
+        "decoder_Q": 1807
+      },
+      "S": {
+        "F": 45,
+        "N": 346,
+        "correct": true,
+        "decoder_Q": 2557
+      },
+      "S_record_sha256": "3298a73a107a361b18cbf6971a7fa6169f74706a39b8db2c95940b095ba6613f",
+      "ibs_receipt_sha256": "7d725651868ad2d6a5b6a82e28d9ef7b45dfd9d3ec7886cde604e297a0e28334",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17065,
+        "task_id": "test/counting_and_probability/761.json"
+      },
+      "index": 65,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 96,
+        "N": 876,
+        "Q": 5804,
+        "correct": true,
+        "decoder_Q": 5036
+      },
+      "S": {
+        "F": 97,
+        "N": 860,
+        "correct": true,
+        "decoder_Q": 5724
+      },
+      "S_record_sha256": "c7486f117ff0f4abacc6f9a289909501155f879a1fdadf43412452ba458d0739",
+      "ibs_receipt_sha256": "012dbeb9b52396b8206fcbaf0b1fe7ad13cf09cc299ee2a6e703f3c282938ed7",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17066,
+        "task_id": "test/intermediate_algebra/199.json"
+      },
+      "index": 66,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 53,
+        "N": 733,
+        "Q": 3425,
+        "correct": true,
+        "decoder_Q": 2913
+      },
+      "S": {
+        "F": 92,
+        "N": 787,
+        "correct": true,
+        "decoder_Q": 5324
+      },
+      "S_record_sha256": "4422bf498fba201b03ab071bec3bb5b2fb527349222d8e7dd814821552383f77",
+      "ibs_receipt_sha256": "aacb5ad38080deea9479e2a6fb3c4fe4d9d9f20999a66d222f4f5a6cce9735b4",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17067,
+        "task_id": "test/precalculus/323.json"
+      },
+      "index": 67,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 61,
+        "N": 676,
+        "Q": 3984,
+        "correct": true,
+        "decoder_Q": 3472
+      },
+      "S": {
+        "F": 93,
+        "N": 848,
+        "correct": true,
+        "decoder_Q": 5445
+      },
+      "S_record_sha256": "c60ad5ef587078fad2f28955b97546143db3165ed47bae6d26e2647d921990ff",
+      "ibs_receipt_sha256": "52fb4b8ab338313f3e5e1be82eb30b0a9c278464ce28c0d2af4dcf6df2c9ce6a",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17068,
+        "task_id": "test/counting_and_probability/199.json"
+      },
+      "index": 68,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 35,
+        "N": 322,
+        "Q": 2219,
+        "correct": true,
+        "decoder_Q": 1963
+      },
+      "S": {
+        "F": 45,
+        "N": 354,
+        "correct": true,
+        "decoder_Q": 2634
+      },
+      "S_record_sha256": "25001f9079f60205773b35ec188db70563b1d5e4baa466a35ac43c7f8fad32e6",
+      "ibs_receipt_sha256": "84bea1fccf2db2546696446949ef105923f1d99ca1e292a47d50b29d1c5db6c5",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17069,
+        "task_id": "test/prealgebra/1128.json"
+      },
+      "index": 69,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 39,
+        "N": 189,
+        "Q": 2164,
+        "correct": false,
+        "decoder_Q": 2164
+      },
+      "S": {
+        "F": 17,
+        "N": 189,
+        "correct": true,
+        "decoder_Q": 996
+      },
+      "S_record_sha256": "0e1ecfee7268302ab0dc1e87d76945408f091bae1102eeb2e6810010ba16c90a",
+      "ibs_receipt_sha256": "ffc27d56fd2307db9b45587d73d41fba99a97df8781796816f00293c6dbaf322",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17070,
+        "task_id": "HumanEval/0"
+      },
+      "index": 70,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 9,
+        "N": 99,
+        "Q": 546,
+        "correct": true,
+        "decoder_Q": 546
+      },
+      "S": {
+        "F": 14,
+        "N": 99,
+        "correct": true,
+        "decoder_Q": 811
+      },
+      "S_record_sha256": "1ef17c8747dfe80a65f4bb30f44274c762c5e3007e5da2de898029c6558e34d4",
+      "ibs_receipt_sha256": "64bbc770ab9ffab634fc4a05c83455101e33d4dd78fa447d541c8f98e45b8864",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17071,
+        "task_id": "HumanEval/2"
+      },
+      "index": 71,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 15,
+        "N": 179,
+        "Q": 870,
+        "correct": false,
+        "decoder_Q": 870
+      },
+      "S": {
+        "F": 17,
+        "N": 174,
+        "correct": true,
+        "decoder_Q": 1044
+      },
+      "S_record_sha256": "3a359cf62c1d2f46fa1f9fe9d017d9d499237c56f09102e5228ed083b438c7f6",
+      "ibs_receipt_sha256": "6224a0de41db604da1ffa2c1c1e49086f9ed27577c9b1c4fb9f83ab63f4f2aa6",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17072,
+        "task_id": "HumanEval/9"
+      },
+      "index": 72,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 33,
+        "N": 274,
+        "Q": 2165,
+        "correct": true,
+        "decoder_Q": 1909
+      },
+      "S": {
+        "F": 36,
+        "N": 259,
+        "correct": true,
+        "decoder_Q": 2159
+      },
+      "S_record_sha256": "69eb60fd9005b55f54b1c2adbbec1b4487b8e0280578de89a18886ec2b32b6b5",
+      "ibs_receipt_sha256": "7cb051c7deacfef490a5ad4b59e7cd4d1008acab32e725744a657e1264fd75b3",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17073,
+        "task_id": "HumanEval/17"
+      },
+      "index": 73,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 17,
+        "N": 246,
+        "Q": 996,
+        "correct": true,
+        "decoder_Q": 996
+      },
+      "S": {
+        "F": 35,
+        "N": 267,
+        "correct": true,
+        "decoder_Q": 2052
+      },
+      "S_record_sha256": "e48bfe8be3e721838197737baa906588350b602834bdf379cff101f314d0d31f",
+      "ibs_receipt_sha256": "55968e65263674b1f8c8b29d7f2eeda3e035e137e6d85e45553c19d0fd8beadd",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17074,
+        "task_id": "HumanEval/37"
+      },
+      "index": 74,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 9,
+        "N": 138,
+        "Q": 575,
+        "correct": true,
+        "decoder_Q": 575
+      },
+      "S": {
+        "F": 15,
+        "N": 138,
+        "correct": true,
+        "decoder_Q": 860
+      },
+      "S_record_sha256": "6b4f8d418b7f032935898918e4b21424d380b0b23e348202363a5c952fa6c736",
+      "ibs_receipt_sha256": "dc886b8c4938df2a94607e4dbb37720fd874ef6c6c0b020df619c88f76d18aa3",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17075,
+        "task_id": "HumanEval/42"
+      },
+      "index": 75,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 9,
+        "N": 63,
+        "Q": 575,
+        "correct": true,
+        "decoder_Q": 575
+      },
+      "S": {
+        "F": 11,
+        "N": 63,
+        "correct": true,
+        "decoder_Q": 701
+      },
+      "S_record_sha256": "3e0c9cfa3fa789d865308659b4f77648f72d1306bc52beed92650938cb56bb77",
+      "ibs_receipt_sha256": "bc4b136b41bf30b227757d18edf678d21f0839b745f1c2c30b23f462bb93510b",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17076,
+        "task_id": "HumanEval/53"
+      },
+      "index": 76,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 22,
+        "N": 214,
+        "Q": 1299,
+        "correct": false,
+        "decoder_Q": 1299
+      },
+      "S": {
+        "F": 22,
+        "N": 196,
+        "correct": true,
+        "decoder_Q": 1355
+      },
+      "S_record_sha256": "9f2f60e838594cdfbe02bf90d812bc16862cdfac2de41b05158dceddcf8e43fc",
+      "ibs_receipt_sha256": "767de3d3028f08d37df5115208559ca59771e624b32570513697413408d5cdf2",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17077,
+        "task_id": "HumanEval/65"
+      },
+      "index": 77,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 15,
+        "N": 148,
+        "Q": 854,
+        "correct": true,
+        "decoder_Q": 854
+      },
+      "S": {
+        "F": 38,
+        "N": 322,
+        "correct": true,
+        "decoder_Q": 2153
+      },
+      "S_record_sha256": "fc571b0a0489a5c33bec182ab8bfeb5c66659917ee28ebf9e5412f7c40a557d4",
+      "ibs_receipt_sha256": "ca3c52cade46f0ae4ae8c54a420342560d556c51eeb960de6b93c849d4697684",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17078,
+        "task_id": "HumanEval/72"
+      },
+      "index": 78,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 13,
+        "N": 187,
+        "Q": 832,
+        "correct": true,
+        "decoder_Q": 832
+      },
+      "S": {
+        "F": 24,
+        "N": 227,
+        "correct": true,
+        "decoder_Q": 1439
+      },
+      "S_record_sha256": "da96562aac1ae0252a0c6798d3763d4a660abe53b5f86ae6d1bf237e619a6e22",
+      "ibs_receipt_sha256": "25ccb6dab59ba9de472a1f4e4562968be6b960a09f805fa78a63eec35b64d17e",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17079,
+        "task_id": "HumanEval/79"
+      },
+      "index": 79,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 35,
+        "N": 552,
+        "Q": 2304,
+        "correct": true,
+        "decoder_Q": 1792
+      },
+      "S": {
+        "F": 216,
+        "N": 1419,
+        "correct": false,
+        "decoder_Q": 13104
+      },
+      "S_record_sha256": "ef63cec1da640b046e9649fe38d7f5297d453a4d3502061a73f6cc887d9c5162",
+      "ibs_receipt_sha256": "e84c77ba8599c425a2897daa93faf30673c4b51cd234b78af2aa559c66fc5458",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17080,
+        "task_id": "HumanEval/81"
+      },
+      "index": 80,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 35,
+        "N": 269,
+        "Q": 2174,
+        "correct": true,
+        "decoder_Q": 1918
+      },
+      "S": {
+        "F": 38,
+        "N": 264,
+        "correct": true,
+        "decoder_Q": 2153
+      },
+      "S_record_sha256": "b3a57d9b51c8722b461e8c00a6d6ba5ec9fb3ea7d2c4246c80771cc9e17dc247",
+      "ibs_receipt_sha256": "4bf329717e64e21fd45f3f6e67216ad25925cd31c0063c0453a0191fe3939a95",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17081,
+        "task_id": "HumanEval/89"
+      },
+      "index": 81,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 136,
+        "N": 1106,
+        "Q": 8841,
+        "correct": true,
+        "decoder_Q": 7817
+      },
+      "S": {
+        "F": 30,
+        "N": 279,
+        "correct": true,
+        "decoder_Q": 1760
+      },
+      "S_record_sha256": "4be5d951342e498ee881e695931fb14bd9d020e7aec7bd7edc4bea657e1fde78",
+      "ibs_receipt_sha256": "eb6936a8df5f923827253602a348be98027c6a177bf84ec725e301fd9ec34d1f",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17082,
+        "task_id": "HumanEval/96"
+      },
+      "index": 82,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 29,
+        "N": 375,
+        "Q": 1944,
+        "correct": true,
+        "decoder_Q": 1688
+      },
+      "S": {
+        "F": 39,
+        "N": 357,
+        "correct": true,
+        "decoder_Q": 2283
+      },
+      "S_record_sha256": "994092deb1f3690de5276fdeccb94a095d22544e4389c437f993649756be32dc",
+      "ibs_receipt_sha256": "4bba30f8c71c028efb8e727ee7f742ea40b733215469e2875201059081b99533",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17083,
+        "task_id": "HumanEval/110"
+      },
+      "index": 83,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 25,
+        "N": 268,
+        "Q": 1783,
+        "correct": true,
+        "decoder_Q": 1527
+      },
+      "S": {
+        "F": 24,
+        "N": 204,
+        "correct": true,
+        "decoder_Q": 1480
+      },
+      "S_record_sha256": "863db950bd0875347dccf919c47ed5cf516fcbf5e2b7095b5409fe8eb8a589da",
+      "ibs_receipt_sha256": "2ea88eb2cfb40df7666b27473229376431808c70ef7d7944268bba86ed9d71ed",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17084,
+        "task_id": "HumanEval/112"
+      },
+      "index": 84,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 16,
+        "N": 241,
+        "Q": 922,
+        "correct": true,
+        "decoder_Q": 922
+      },
+      "S": {
+        "F": 36,
+        "N": 258,
+        "correct": true,
+        "decoder_Q": 2081
+      },
+      "S_record_sha256": "56192e647c8a2d5dac96217ced5d7b0536f2d88c7e7f1f581b93c1578af958e4",
+      "ibs_receipt_sha256": "39482a5dbed1d78cee33ee1313c40390076cccf9a15ed742e47c68166bdf64eb",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17085,
+        "task_id": "HumanEval/114"
+      },
+      "index": 85,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 30,
+        "N": 302,
+        "Q": 1917,
+        "correct": true,
+        "decoder_Q": 1661
+      },
+      "S": {
+        "F": 41,
+        "N": 303,
+        "correct": true,
+        "decoder_Q": 2363
+      },
+      "S_record_sha256": "20636e2cf13260457f7a0357fb1227bddf324f4a6c43a2aa12842fdefbdeded5",
+      "ibs_receipt_sha256": "045571fc651fdf030b459df20abeea648dc29bb4883d2a71c6adf658548872de",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17086,
+        "task_id": "HumanEval/134"
+      },
+      "index": 86,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 101,
+        "N": 1166,
+        "Q": 6647,
+        "correct": true,
+        "decoder_Q": 5623
+      },
+      "S": {
+        "F": 21,
+        "N": 247,
+        "correct": true,
+        "decoder_Q": 1304
+      },
+      "S_record_sha256": "da4e7eff6c6407c3ccd9cfe5de0de5e95f16a70b5fd8a219dd1269a2aba1408f",
+      "ibs_receipt_sha256": "cac699dc289d9c3f277db9481b3bf5e06773249ef1188185cf92923cb5f3d9c2",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17087,
+        "task_id": "HumanEval/142"
+      },
+      "index": 87,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 18,
+        "N": 239,
+        "Q": 1097,
+        "correct": false,
+        "decoder_Q": 1097
+      },
+      "S": {
+        "F": 38,
+        "N": 284,
+        "correct": true,
+        "decoder_Q": 2234
+      },
+      "S_record_sha256": "8d48445e076cef0303d7551d6b4360813795b9456cb5855cb4e2c22ba21c6a4f",
+      "ibs_receipt_sha256": "4c69068aed424ada72b7695451e6536bc84cd68397afb9017fbd2c3fc39ca002",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17088,
+        "task_id": "HumanEval/158"
+      },
+      "index": 88,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 31,
+        "N": 417,
+        "Q": 1997,
+        "correct": true,
+        "decoder_Q": 1741
+      },
+      "S": {
+        "F": 41,
+        "N": 416,
+        "correct": true,
+        "decoder_Q": 2431
+      },
+      "S_record_sha256": "fb633fa29e0c9324210dcd7a0e24760b2951e5c9b4d604d1bac457e095568dba",
+      "ibs_receipt_sha256": "be6e0084f34a95aef2ad544a7f3ebf7db79bb28cb57722443ca0885638847699",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17089,
+        "task_id": "HumanEval/159"
+      },
+      "index": 89,
+      "q": 64
+    },
+    {
+      "IBS": {
+        "F": 23,
+        "N": 375,
+        "Q": 2577,
+        "correct": true,
+        "decoder_Q": 2321
+      },
+      "S": {
+        "F": 30,
+        "N": 386,
+        "correct": true,
+        "decoder_Q": 3318
+      },
+      "S_record_sha256": "9f794c284c8a2b9ef84951d8ad1726c1ab78a68c3b57d30be5ea7996beeb17df",
+      "ibs_receipt_sha256": "ccb15e675ccb6e1a8f8ad17e2bb9de20801078db67a6ef54ef5265c4182db629",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17000,
+        "task_id": "gsm8k/167"
+      },
+      "index": 0,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 9,
+        "N": 121,
+        "Q": 945,
+        "correct": true,
+        "decoder_Q": 945
+      },
+      "S": {
+        "F": 9,
+        "N": 121,
+        "correct": true,
+        "decoder_Q": 1058
+      },
+      "S_record_sha256": "dcdd5fc41c028bad1e8fa28ebe5845ee4be63e409df8a8c48d09d1755ac7a62b",
+      "ibs_receipt_sha256": "5c16635859f35695a57c781048f258e89abea883a823683096789a3c176c40d4",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17001,
+        "task_id": "gsm8k/251"
+      },
+      "index": 1,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 27,
+        "N": 285,
+        "Q": 2863,
+        "correct": true,
+        "decoder_Q": 2607
+      },
+      "S": {
+        "F": 23,
+        "N": 324,
+        "correct": true,
+        "decoder_Q": 2502
+      },
+      "S_record_sha256": "07447102b8d6510c3f18248e70c6cdb9f98e36150035b5c379c3a86486bfdccb",
+      "ibs_receipt_sha256": "15d17bdb65662ae7ba23f539edcd3cc802358e5928f4648636d4d3c00f23effa",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17002,
+        "task_id": "gsm8k/442"
+      },
+      "index": 2,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 25,
+        "N": 317,
+        "Q": 2939,
+        "correct": true,
+        "decoder_Q": 2683
+      },
+      "S": {
+        "F": 25,
+        "N": 321,
+        "correct": true,
+        "decoder_Q": 2699
+      },
+      "S_record_sha256": "2bcded9d718962f373feb2a1eb6eb63b63f250b98bbf771bec9e99a6104c5a8e",
+      "ibs_receipt_sha256": "471a588b75a44452985b4b2f6d3340549f146a3b54f23a3e06f6f5ce7a6e0530",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17003,
+        "task_id": "gsm8k/493"
+      },
+      "index": 3,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 22,
+        "N": 325,
+        "Q": 2383,
+        "correct": true,
+        "decoder_Q": 2127
+      },
+      "S": {
+        "F": 25,
+        "N": 325,
+        "correct": true,
+        "decoder_Q": 2652
+      },
+      "S_record_sha256": "3e661afcc1af43b79f9e052185f1e1af74a93802be25c1929b4aa1ef1b09ff1e",
+      "ibs_receipt_sha256": "ea795f183b04c462674319776b847dd8f2fa554861858830331860ebb9e1f8af",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17004,
+        "task_id": "gsm8k/514"
+      },
+      "index": 4,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 25,
+        "N": 318,
+        "Q": 2661,
+        "correct": true,
+        "decoder_Q": 2405
+      },
+      "S": {
+        "F": 24,
+        "N": 293,
+        "correct": true,
+        "decoder_Q": 2574
+      },
+      "S_record_sha256": "c298f8e74bcfba22870284deff3990b780b155e0933a0271f47558179f6d39e6",
+      "ibs_receipt_sha256": "527530f1407eb7c3984919f5319e3dbb2668ea4d803a0f0c965b7259f8eb5c66",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17005,
+        "task_id": "gsm8k/664"
+      },
+      "index": 5,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 20,
+        "N": 372,
+        "Q": 2292,
+        "correct": true,
+        "decoder_Q": 2036
+      },
+      "S": {
+        "F": 28,
+        "N": 378,
+        "correct": true,
+        "decoder_Q": 3144
+      },
+      "S_record_sha256": "951f17fa04ccc15ca8af3636a340dee3db3ab2ca03de137cd53e91857350d475",
+      "ibs_receipt_sha256": "c8693e5946eb0ea9aff20b121b2e0753cc6be188da58c8c26d2b431a6147ec1c",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17006,
+        "task_id": "gsm8k/1029"
+      },
+      "index": 6,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 11,
+        "N": 203,
+        "Q": 1270,
+        "correct": true,
+        "decoder_Q": 1270
+      },
+      "S": {
+        "F": 17,
+        "N": 213,
+        "correct": true,
+        "decoder_Q": 1826
+      },
+      "S_record_sha256": "c7cbad9d2cd7e2bb5bd8f2e389d16e2800a7b43c5aa35dab2627012cbbd7d518",
+      "ibs_receipt_sha256": "f21871bc95a5a92521d2e878d555aaea8dc07494f5b3e32014242e29c7d5c5f5",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17007,
+        "task_id": "gsm8k/1057"
+      },
+      "index": 7,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 33,
+        "N": 287,
+        "Q": 3596,
+        "correct": true,
+        "decoder_Q": 3340
+      },
+      "S": {
+        "F": 32,
+        "N": 274,
+        "correct": true,
+        "decoder_Q": 2703
+      },
+      "S_record_sha256": "c61f0700663a14d26e953cc0c3c9a7451fc36fe5b0af57af982678a3d6393854",
+      "ibs_receipt_sha256": "51c324dfd4e82cbd9b1b28e4c9a7a19a37f98214ff22a0e8a28a9e54bb9002e4",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17008,
+        "task_id": "gsm8k/1112"
+      },
+      "index": 8,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 10,
+        "N": 127,
+        "Q": 1168,
+        "correct": true,
+        "decoder_Q": 1168
+      },
+      "S": {
+        "F": 12,
+        "N": 133,
+        "correct": true,
+        "decoder_Q": 1380
+      },
+      "S_record_sha256": "a163874e6efdb8af4558e59f17fce31d91bce70e1e78d21883f5b8ff5d25e6d2",
+      "ibs_receipt_sha256": "1eae5ef419722b591ab21ff808de635a654fa90f64c68eee5102013da458a204",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17009,
+        "task_id": "gsm8k/1162"
+      },
+      "index": 9,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 28,
+        "N": 377,
+        "Q": 2971,
+        "correct": true,
+        "decoder_Q": 2715
+      },
+      "S": {
+        "F": 29,
+        "N": 323,
+        "correct": true,
+        "decoder_Q": 3023
+      },
+      "S_record_sha256": "8918254a63776bf4e805c879cadadbe028de39384bd1b46f2fb5c2acd3e7c1d4",
+      "ibs_receipt_sha256": "7746d36657113699d8d1e1524ff9d37f93d5fbb9f1d9f3d4193efbcfc61fcfe4",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17010,
+        "task_id": "test/precalculus/807.json"
+      },
+      "index": 10,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 23,
+        "N": 410,
+        "Q": 2356,
+        "correct": true,
+        "decoder_Q": 2100
+      },
+      "S": {
+        "F": 32,
+        "N": 401,
+        "correct": true,
+        "decoder_Q": 3512
+      },
+      "S_record_sha256": "7569990b6fc6a2855bd4feafe44a0ccd8428d587cfa267bf400b5239f4559bc4",
+      "ibs_receipt_sha256": "415092ff023f7e8f493f74c40f172731ff8e55e1c29012dbef70727bb5067086",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17011,
+        "task_id": "test/counting_and_probability/666.json"
+      },
+      "index": 11,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 14,
+        "N": 248,
+        "Q": 1466,
+        "correct": true,
+        "decoder_Q": 1466
+      },
+      "S": {
+        "F": 17,
+        "N": 232,
+        "correct": true,
+        "decoder_Q": 1893
+      },
+      "S_record_sha256": "d0c84c2317ac87717070d71c2263ab212f40a5733e057864cb794265c54f9188",
+      "ibs_receipt_sha256": "b5d611e9efc9948c4af915f81fdf304ad3ef60081f09c1534e50f8488ae9ebf4",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17012,
+        "task_id": "test/algebra/24.json"
+      },
+      "index": 12,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 25,
+        "N": 273,
+        "Q": 2773,
+        "correct": true,
+        "decoder_Q": 2517
+      },
+      "S": {
+        "F": 25,
+        "N": 277,
+        "correct": true,
+        "decoder_Q": 2707
+      },
+      "S_record_sha256": "b0a83fa4fdd2cfaa527d64f48218bcdbdf18e6c8721a75c0c28c1cdd9a2a5707",
+      "ibs_receipt_sha256": "9b331c0f2c3f7f51567229e163f8595fb83e5adee120adb36b0a4b18307bdeb9",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17013,
+        "task_id": "test/geometry/456.json"
+      },
+      "index": 13,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 41,
+        "N": 634,
+        "Q": 4942,
+        "correct": true,
+        "decoder_Q": 4430
+      },
+      "S": {
+        "F": 49,
+        "N": 588,
+        "correct": true,
+        "decoder_Q": 5196
+      },
+      "S_record_sha256": "f8bc175ced3b343851bbb92842ee856b0c32b74a577dd195a20ed4eeda567166",
+      "ibs_receipt_sha256": "8824883a2fe85110f05840a9216201bd188680d9d655b69d8022a84f24acf148",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17014,
+        "task_id": "test/number_theory/631.json"
+      },
+      "index": 14,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 48,
+        "N": 755,
+        "Q": 5740,
+        "correct": true,
+        "decoder_Q": 5228
+      },
+      "S": {
+        "F": 48,
+        "N": 735,
+        "correct": true,
+        "decoder_Q": 5226
+      },
+      "S_record_sha256": "fbce3815a065c3df6cc970927b2a652eec0384fb16961e10843400131f32727c",
+      "ibs_receipt_sha256": "f8a3e08fe5c33d937a37b9ca24da97e27328297799ed3b36c1e33e2439323317",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17015,
+        "task_id": "test/precalculus/881.json"
+      },
+      "index": 15,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 82,
+        "N": 1110,
+        "Q": 9200,
+        "correct": false,
+        "decoder_Q": 8176
+      },
+      "S": {
+        "F": 95,
+        "N": 962,
+        "correct": true,
+        "decoder_Q": 10556
+      },
+      "S_record_sha256": "946e5563c9fa16f1ea4bd582c11a70bf7a19b8237447a1d26d65adf0d17abdb1",
+      "ibs_receipt_sha256": "18a03f12cd2a93bd2ed8dcb84b3d593ca845d312701bfd9ee58dd7cd4f6fb376",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17016,
+        "task_id": "test/intermediate_algebra/955.json"
+      },
+      "index": 16,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 45,
+        "N": 600,
+        "Q": 4930,
+        "correct": false,
+        "decoder_Q": 4418
+      },
+      "S": {
+        "F": 43,
+        "N": 506,
+        "correct": true,
+        "decoder_Q": 4375
+      },
+      "S_record_sha256": "4a03143ca9f04d1cfd9565be74fa8075b740c6d3050c7f77f2a76ae8e0b7f1f7",
+      "ibs_receipt_sha256": "8bce46d6312007844dd2bb39e2b13f67290cab3b152af5060d0ab0487411b15b",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17017,
+        "task_id": "test/intermediate_algebra/1797.json"
+      },
+      "index": 17,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 21,
+        "N": 341,
+        "Q": 2438,
+        "correct": true,
+        "decoder_Q": 2182
+      },
+      "S": {
+        "F": 29,
+        "N": 332,
+        "correct": true,
+        "decoder_Q": 3176
+      },
+      "S_record_sha256": "15cbd776ddd058b98381eccd538b297367520decf3d58c94ec9e7a28d196029a",
+      "ibs_receipt_sha256": "1111209f3564d43629c19bfaea6af2f5ff5344c9e0e7863304dd53acb80b7d9b",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17018,
+        "task_id": "test/algebra/2476.json"
+      },
+      "index": 18,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 45,
+        "N": 615,
+        "Q": 4904,
+        "correct": true,
+        "decoder_Q": 4392
+      },
+      "S": {
+        "F": 45,
+        "N": 569,
+        "correct": true,
+        "decoder_Q": 4853
+      },
+      "S_record_sha256": "b68ad3f5437dc16ec600bc737ae0711fe36769329b6ea6a90a3e7d033f06cebe",
+      "ibs_receipt_sha256": "462632141b8be9574e17a511de52626b5f153099e44e2da0be2662f1c8307365",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17019,
+        "task_id": "test/number_theory/1090.json"
+      },
+      "index": 19,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 9,
+        "N": 238,
+        "Q": 958,
+        "correct": true,
+        "decoder_Q": 958
+      },
+      "S": {
+        "F": 14,
+        "N": 238,
+        "correct": true,
+        "decoder_Q": 1447
+      },
+      "S_record_sha256": "d747dc8a38373fc78a05b6026c69ac7c101537b1c9b711174c36d4d0061b9add",
+      "ibs_receipt_sha256": "c5cd83137e2e674085a98f5231484ff58ff03054e421cbc585f3724162b1120c",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17020,
+        "task_id": "HumanEval/6"
+      },
+      "index": 20,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 6,
+        "N": 163,
+        "Q": 736,
+        "correct": true,
+        "decoder_Q": 736
+      },
+      "S": {
+        "F": 11,
+        "N": 165,
+        "correct": true,
+        "decoder_Q": 1190
+      },
+      "S_record_sha256": "9da6b4fb69250b71d355f237300def7d2b5ee7baa27dde6937212b972228cbf4",
+      "ibs_receipt_sha256": "02c1b339a4ca548ec18050bb3e0dc8e10f140a629e81ef182b3663742a6b69d4",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17021,
+        "task_id": "HumanEval/18"
+      },
+      "index": 21,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 38,
+        "N": 571,
+        "Q": 4325,
+        "correct": true,
+        "decoder_Q": 3813
+      },
+      "S": {
+        "F": 22,
+        "N": 275,
+        "correct": true,
+        "decoder_Q": 2215
+      },
+      "S_record_sha256": "02edd933699a3d57d7807888e489d2f31880bef8543c168363513937e8bda585",
+      "ibs_receipt_sha256": "7a3db463c6e1ea7ce9fcaaae5778fb738f42b4b296a05b02f6067e4f9c571224",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17022,
+        "task_id": "HumanEval/19"
+      },
+      "index": 22,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 12,
+        "N": 231,
+        "Q": 1100,
+        "correct": false,
+        "decoder_Q": 1100
+      },
+      "S": {
+        "F": 15,
+        "N": 227,
+        "correct": true,
+        "decoder_Q": 1652
+      },
+      "S_record_sha256": "7846f1ee360c6d1a79f2a9296c20756ba904cb5c6caaff871fddabd865cdecee",
+      "ibs_receipt_sha256": "bafc6ece4c0f758cf2d1fcd1da28add8441d84545732c6710ffa6512e34dfa1e",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17023,
+        "task_id": "HumanEval/64"
+      },
+      "index": 23,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 29,
+        "N": 139,
+        "Q": 2582,
+        "correct": false,
+        "decoder_Q": 2582
+      },
+      "S": {
+        "F": 14,
+        "N": 138,
+        "correct": true,
+        "decoder_Q": 1368
+      },
+      "S_record_sha256": "d2363412d0637cf940addec7833891cd7d67b73544b24924610e55aaecf471ff",
+      "ibs_receipt_sha256": "8d98b8820a9ae1ac539549ab1aba740274ab67ce671f279a60b171deded056a4",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17024,
+        "task_id": "HumanEval/74"
+      },
+      "index": 24,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 9,
+        "N": 224,
+        "Q": 1109,
+        "correct": true,
+        "decoder_Q": 1109
+      },
+      "S": {
+        "F": 18,
+        "N": 199,
+        "correct": true,
+        "decoder_Q": 1619
+      },
+      "S_record_sha256": "0a6f380e278e92626f920e1bc98de817779afab8955bb5e205976776435e5481",
+      "ibs_receipt_sha256": "9f1c0195746075ace24563c987f919ca80c60440a74cc47b2253bcab6998d676",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17025,
+        "task_id": "HumanEval/90"
+      },
+      "index": 25,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 11,
+        "N": 216,
+        "Q": 1261,
+        "correct": true,
+        "decoder_Q": 1261
+      },
+      "S": {
+        "F": 18,
+        "N": 218,
+        "correct": true,
+        "decoder_Q": 1769
+      },
+      "S_record_sha256": "155811f4c8a0b2e9709b3f3723e2aa748d7191dc38bdda97b97f93c3c00166c0",
+      "ibs_receipt_sha256": "34e132c72aa962074cf702c97bd75333d251faf3e132d6bf6e90b86aac9b0ceb",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17026,
+        "task_id": "HumanEval/115"
+      },
+      "index": 26,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 8,
+        "N": 170,
+        "Q": 947,
+        "correct": false,
+        "decoder_Q": 947
+      },
+      "S": {
+        "F": 25,
+        "N": 171,
+        "correct": true,
+        "decoder_Q": 2180
+      },
+      "S_record_sha256": "5f38aa7a1af2b1dda2dcb22d918e018002dda830ecf7d8f0b59ef64e0112f938",
+      "ibs_receipt_sha256": "08a5b0517a21a601f70b4f93d9c91f92b6085975cad76e657f399baaffa78127",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17027,
+        "task_id": "HumanEval/138"
+      },
+      "index": 27,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 6,
+        "N": 153,
+        "Q": 638,
+        "correct": true,
+        "decoder_Q": 638
+      },
+      "S": {
+        "F": 10,
+        "N": 153,
+        "correct": true,
+        "decoder_Q": 1144
+      },
+      "S_record_sha256": "4f653af3c034297326721f00bafe87a0137dd52d52a34e137ce27f973cb6d2ac",
+      "ibs_receipt_sha256": "51f07cefb07b85670a315852015ed1e10f5bf0c05fa75fb7e21a94ac0fa4415f",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17028,
+        "task_id": "HumanEval/150"
+      },
+      "index": 28,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 9,
+        "N": 210,
+        "Q": 957,
+        "correct": true,
+        "decoder_Q": 957
+      },
+      "S": {
+        "F": 17,
+        "N": 206,
+        "correct": true,
+        "decoder_Q": 1699
+      },
+      "S_record_sha256": "9c3b6793825359cb5112edae425eea54413d90b2570f8af43e748f368500e2ac",
+      "ibs_receipt_sha256": "6088d9861db3c8738ca71f1d6fdf018ef174407f7feb0aba0470cca2e95e2a55",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17029,
+        "task_id": "HumanEval/163"
+      },
+      "index": 29,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 14,
+        "N": 242,
+        "Q": 1383,
+        "correct": true,
+        "decoder_Q": 1383
+      },
+      "S": {
+        "F": 18,
+        "N": 243,
+        "correct": true,
+        "decoder_Q": 1781
+      },
+      "S_record_sha256": "0330b1a3403ab212d28378322180c2bcd27f46b30894365558ef11ea71d7f050",
+      "ibs_receipt_sha256": "569c7a640b19697a8051fda43c31f1f4b9876104b0ad207f104874c6f3e04534",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17030,
+        "task_id": "gsm8k/291"
+      },
+      "index": 30,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 19,
+        "N": 249,
+        "Q": 1933,
+        "correct": true,
+        "decoder_Q": 1933
+      },
+      "S": {
+        "F": 16,
+        "N": 247,
+        "correct": true,
+        "decoder_Q": 1803
+      },
+      "S_record_sha256": "7e81c89995ae01050e51ad5a44d3aac2a72b520858c8bc7b937c6980dae0fc91",
+      "ibs_receipt_sha256": "6404407bd13b1fe3c0a19ceffcbf532926b340454ce95e576876ecc58b0a0210",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17031,
+        "task_id": "gsm8k/472"
+      },
+      "index": 31,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 15,
+        "N": 236,
+        "Q": 1690,
+        "correct": true,
+        "decoder_Q": 1690
+      },
+      "S": {
+        "F": 15,
+        "N": 233,
+        "correct": true,
+        "decoder_Q": 1706
+      },
+      "S_record_sha256": "908b37de1d71aefb0cd0404ab7c6007475079f4ee28ca331287b612a3d5c184a",
+      "ibs_receipt_sha256": "626f878c280778957b4cd9f1ead7cfeb0bcba584abd9acd4bbba9e23908d4882",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17032,
+        "task_id": "gsm8k/484"
+      },
+      "index": 32,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 10,
+        "N": 253,
+        "Q": 1177,
+        "correct": true,
+        "decoder_Q": 1177
+      },
+      "S": {
+        "F": 21,
+        "N": 262,
+        "correct": true,
+        "decoder_Q": 2215
+      },
+      "S_record_sha256": "a426e20921e024eabb4d88eaa0be4f0b99d7e1373204c36db319a29d6a5c11f0",
+      "ibs_receipt_sha256": "053223c7f1568ac73f00edf7029ebed66fe2788cb51e85fd306030c00cd2c271",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17033,
+        "task_id": "gsm8k/498"
+      },
+      "index": 33,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 25,
+        "N": 318,
+        "Q": 2717,
+        "correct": true,
+        "decoder_Q": 2461
+      },
+      "S": {
+        "F": 28,
+        "N": 317,
+        "correct": true,
+        "decoder_Q": 2729
+      },
+      "S_record_sha256": "5a4b023a9c76d1282ffb03d048a5abdff3e8867faa0333c0d69b6e80df21ad08",
+      "ibs_receipt_sha256": "c43ad1adb3613c2aefefa67d9f84c3aa6af549dd7ef40b755bebb5955fba83dc",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17034,
+        "task_id": "gsm8k/577"
+      },
+      "index": 34,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 18,
+        "N": 267,
+        "Q": 2232,
+        "correct": true,
+        "decoder_Q": 1976
+      },
+      "S": {
+        "F": 25,
+        "N": 281,
+        "correct": true,
+        "decoder_Q": 2720
+      },
+      "S_record_sha256": "4e11eaf9e1becf518353681b3da9086935e0fecbed20accb410936904611ec6c",
+      "ibs_receipt_sha256": "1e1621cc1e56f0d5013effbb29c2ea52ff87c81cbea6e546812fa7753cecb505",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17035,
+        "task_id": "gsm8k/593"
+      },
+      "index": 35,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 9,
+        "N": 176,
+        "Q": 1099,
+        "correct": true,
+        "decoder_Q": 1099
+      },
+      "S": {
+        "F": 17,
+        "N": 247,
+        "correct": true,
+        "decoder_Q": 1865
+      },
+      "S_record_sha256": "8e78b1a662dbb1a0aa95d5a0d110bfc763886f0d40576a0ac7151fe12fb3a5e0",
+      "ibs_receipt_sha256": "caaf03ac37b8e4a3d90a89defe00b7998438b54eae6d0abfb2ce6051a4277ca1",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17036,
+        "task_id": "gsm8k/663"
+      },
+      "index": 36,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 26,
+        "N": 348,
+        "Q": 3010,
+        "correct": true,
+        "decoder_Q": 2754
+      },
+      "S": {
+        "F": 25,
+        "N": 358,
+        "correct": true,
+        "decoder_Q": 2797
+      },
+      "S_record_sha256": "77c83558d1cc5c9a7298970846e2f26c11cc9c330e920b63d2030ec3395854c1",
+      "ibs_receipt_sha256": "923d9897e637250bcb5d043deed026f0ce5fc0a053b3c1a23956ea5b9b4705e6",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17037,
+        "task_id": "gsm8k/666"
+      },
+      "index": 37,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 8,
+        "N": 179,
+        "Q": 937,
+        "correct": true,
+        "decoder_Q": 937
+      },
+      "S": {
+        "F": 16,
+        "N": 239,
+        "correct": true,
+        "decoder_Q": 1898
+      },
+      "S_record_sha256": "61193f4b7d0bf6ad951b7b459b7a3d5a3c899fd23d1a3b8d18deb54cf2aaff9c",
+      "ibs_receipt_sha256": "46a07327947a1edb78d6770c3c2faf6f51be145f7caa1171945e55a8f4d7aa60",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17038,
+        "task_id": "gsm8k/730"
+      },
+      "index": 38,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 11,
+        "N": 205,
+        "Q": 1372,
+        "correct": true,
+        "decoder_Q": 1372
+      },
+      "S": {
+        "F": 16,
+        "N": 211,
+        "correct": true,
+        "decoder_Q": 1760
+      },
+      "S_record_sha256": "e202350c610faa258a4a886b23e9873634147ba208bfb6484a8b3ffb8264d2fa",
+      "ibs_receipt_sha256": "5c3ce35af01bfd81d7a01e10a115184eddfa676dedb303d02ad8660df87cdc0a",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17039,
+        "task_id": "gsm8k/776"
+      },
+      "index": 39,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 11,
+        "N": 232,
+        "Q": 1238,
+        "correct": true,
+        "decoder_Q": 1238
+      },
+      "S": {
+        "F": 18,
+        "N": 233,
+        "correct": true,
+        "decoder_Q": 1972
+      },
+      "S_record_sha256": "1e1286d7b0cdae36112f0de73376bd39cea5bdc7c26848a68b096b086eef9ca7",
+      "ibs_receipt_sha256": "848dbf6363bb18ddfff5f2c839a13f1dfb28d28109f391d9de211f18d203674b",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17040,
+        "task_id": "gsm8k/896"
+      },
+      "index": 40,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 31,
+        "N": 321,
+        "Q": 3103,
+        "correct": true,
+        "decoder_Q": 2847
+      },
+      "S": {
+        "F": 28,
+        "N": 274,
+        "correct": true,
+        "decoder_Q": 2762
+      },
+      "S_record_sha256": "dd9eb7afb7c55e518b71c656fbdea19cb7fd7da264574d0acc9621a8e5c9f4fb",
+      "ibs_receipt_sha256": "4a214deef865e2dbe46b3d208326bab27af826dff23a940454b77ce80f845155",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17041,
+        "task_id": "gsm8k/951"
+      },
+      "index": 41,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 24,
+        "N": 346,
+        "Q": 2676,
+        "correct": true,
+        "decoder_Q": 2420
+      },
+      "S": {
+        "F": 27,
+        "N": 349,
+        "correct": true,
+        "decoder_Q": 2955
+      },
+      "S_record_sha256": "1e75317bc277560604c4d0ecc5c79337b7b3dad9ed2d6b01cfe6bfb8f8b158a0",
+      "ibs_receipt_sha256": "50153ef34a0b713250ba3801ee5bd6bc04928fc857fc8afb66d28e39c95b2adc",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17042,
+        "task_id": "gsm8k/1021"
+      },
+      "index": 42,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 15,
+        "N": 199,
+        "Q": 1660,
+        "correct": true,
+        "decoder_Q": 1660
+      },
+      "S": {
+        "F": 15,
+        "N": 194,
+        "correct": true,
+        "decoder_Q": 1757
+      },
+      "S_record_sha256": "5ee435fcb90389d632ec2d565f5f22ab2487100440a60a4826b468571f777dbb",
+      "ibs_receipt_sha256": "9c2f533b305e066d2ef19b8ccd86bba5c210d07d7babde34ec75b7adb4253500",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17043,
+        "task_id": "gsm8k/1025"
+      },
+      "index": 43,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 13,
+        "N": 227,
+        "Q": 1241,
+        "correct": true,
+        "decoder_Q": 1241
+      },
+      "S": {
+        "F": 14,
+        "N": 229,
+        "correct": true,
+        "decoder_Q": 1531
+      },
+      "S_record_sha256": "89d2fe4ea2fa60583cbb35c15b81f048b483ee87a60477018ba398d53eaae50c",
+      "ibs_receipt_sha256": "315af56c42d4a6b42d9336fc4b828690f52ef8585c62be3c252c32e760d6526e",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17044,
+        "task_id": "gsm8k/1041"
+      },
+      "index": 44,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 8,
+        "N": 193,
+        "Q": 943,
+        "correct": true,
+        "decoder_Q": 943
+      },
+      "S": {
+        "F": 12,
+        "N": 189,
+        "correct": true,
+        "decoder_Q": 1454
+      },
+      "S_record_sha256": "c9da01328526097f6b3aa30265cf583183968c66a8e023cd02cff3b3fe158598",
+      "ibs_receipt_sha256": "c525eb8269f27917767bd51eeb6dbd6832307c7dc2a690fe85549695a4b25449",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17045,
+        "task_id": "gsm8k/1085"
+      },
+      "index": 45,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 25,
+        "N": 333,
+        "Q": 2459,
+        "correct": true,
+        "decoder_Q": 2203
+      },
+      "S": {
+        "F": 33,
+        "N": 376,
+        "correct": true,
+        "decoder_Q": 3090
+      },
+      "S_record_sha256": "a29ff9400fe31d9e6ed22eb5c8dbb7005f57b47f7204635f8481795aab147d19",
+      "ibs_receipt_sha256": "2dd64f949e8963e7a2469b6a85ad22c10a79faddf58cb43e5a9c22cb3e2829cb",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17046,
+        "task_id": "gsm8k/1093"
+      },
+      "index": 46,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 23,
+        "N": 307,
+        "Q": 2736,
+        "correct": true,
+        "decoder_Q": 2480
+      },
+      "S": {
+        "F": 26,
+        "N": 293,
+        "correct": true,
+        "decoder_Q": 2734
+      },
+      "S_record_sha256": "c53eff27d940d54797e54070a5a4902ac1e19d668ef9a8ff0546e227415cfe1a",
+      "ibs_receipt_sha256": "ef8d344f3be77a420b6816daee61847d2e1b89a53188efb5bb61bed9ec443970",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17047,
+        "task_id": "gsm8k/1198"
+      },
+      "index": 47,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 23,
+        "N": 269,
+        "Q": 2900,
+        "correct": true,
+        "decoder_Q": 2644
+      },
+      "S": {
+        "F": 21,
+        "N": 279,
+        "correct": true,
+        "decoder_Q": 2403
+      },
+      "S_record_sha256": "dadb7c5505bb1e2e7e83021f640e375cac0ae1291f432ce1079be2065e51afcb",
+      "ibs_receipt_sha256": "ebf6d077afadcdf88a0f1017649a223580b9378992ace5a6b3a2d0d41a497ece",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17048,
+        "task_id": "gsm8k/1228"
+      },
+      "index": 48,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 13,
+        "N": 220,
+        "Q": 1396,
+        "correct": true,
+        "decoder_Q": 1396
+      },
+      "S": {
+        "F": 14,
+        "N": 174,
+        "correct": true,
+        "decoder_Q": 1692
+      },
+      "S_record_sha256": "f95b8cf29cf2809b3d2cace70fd0c8dbc37c99e9fd1069bacde47d96328862f7",
+      "ibs_receipt_sha256": "492e0dac6cdf235f73dfa868fff6e33ac7ed1e4bf8a6f98a5599295b3b5d1546",
+      "identity": {
+        "dataset": "gsm8k",
+        "seed": 17049,
+        "task_id": "gsm8k/1276"
+      },
+      "index": 49,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 45,
+        "N": 519,
+        "Q": 4724,
+        "correct": true,
+        "decoder_Q": 4212
+      },
+      "S": {
+        "F": 31,
+        "N": 382,
+        "correct": true,
+        "decoder_Q": 3570
+      },
+      "S_record_sha256": "fc23f4eb7f8716d9677b3c1f313641943b40d7e008a0f08840f10b5d456089ca",
+      "ibs_receipt_sha256": "3c0d605c96e2acaa076fe0e7204b75f5f48c948c21597ca90ac0c853118f8afe",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17050,
+        "task_id": "test/intermediate_algebra/1247.json"
+      },
+      "index": 50,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 76,
+        "N": 1109,
+        "Q": 8824,
+        "correct": true,
+        "decoder_Q": 7800
+      },
+      "S": {
+        "F": 81,
+        "N": 1117,
+        "correct": true,
+        "decoder_Q": 8722
+      },
+      "S_record_sha256": "9f77cf8663002b958d2fdce914d7d28be1bdd91b2f1c64325cad7c7412a933c3",
+      "ibs_receipt_sha256": "f8b8bb4c942477c2cf09f522e75f87bab943591041d98b02dc1d5be58e09855b",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17051,
+        "task_id": "test/intermediate_algebra/362.json"
+      },
+      "index": 51,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 25,
+        "N": 404,
+        "Q": 2757,
+        "correct": true,
+        "decoder_Q": 2501
+      },
+      "S": {
+        "F": 26,
+        "N": 378,
+        "correct": true,
+        "decoder_Q": 2886
+      },
+      "S_record_sha256": "b1a997b94e85187ecde9e296f343e6cd2952de2ccebed65b0e2abb393fdfc568",
+      "ibs_receipt_sha256": "b070a4f0e8e1ac40d75210d85a58a1f5869bfacc2b7c1e5157dde137348bac9e",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17052,
+        "task_id": "test/algebra/2593.json"
+      },
+      "index": 52,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 24,
+        "N": 269,
+        "Q": 2879,
+        "correct": true,
+        "decoder_Q": 2623
+      },
+      "S": {
+        "F": 16,
+        "N": 243,
+        "correct": true,
+        "decoder_Q": 1692
+      },
+      "S_record_sha256": "332c599dc88a6ead21ed1068e333175d97b42eb27c39b021fccd6262b957e698",
+      "ibs_receipt_sha256": "8ea377ed851bd15d54ee9fdce92fc8ab7051ef66afa129c644bfe299425e380e",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17053,
+        "task_id": "test/algebra/2251.json"
+      },
+      "index": 53,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 16,
+        "N": 255,
+        "Q": 1862,
+        "correct": true,
+        "decoder_Q": 1606
+      },
+      "S": {
+        "F": 27,
+        "N": 290,
+        "correct": true,
+        "decoder_Q": 2841
+      },
+      "S_record_sha256": "a7fb9f7b2f19fd65e09d1929a25eb65921eb276b79b05474ed02098af08dff4f",
+      "ibs_receipt_sha256": "662db7f85c76545de3da7688c669715d2631069ff812935c484030e8a84ec39f",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17054,
+        "task_id": "test/algebra/2232.json"
+      },
+      "index": 54,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 29,
+        "N": 363,
+        "Q": 3021,
+        "correct": true,
+        "decoder_Q": 2765
+      },
+      "S": {
+        "F": 32,
+        "N": 369,
+        "correct": true,
+        "decoder_Q": 3227
+      },
+      "S_record_sha256": "86299919bb7e5c2a714c7424ba803742ccb1dba8172e4c3bfa1d1c6bac0d946e",
+      "ibs_receipt_sha256": "92ef719fd2024d0a2ada6f129a03057f7fa0a7e80cb57b7ab165744c9a675872",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17055,
+        "task_id": "test/number_theory/847.json"
+      },
+      "index": 55,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 27,
+        "N": 370,
+        "Q": 2766,
+        "correct": true,
+        "decoder_Q": 2510
+      },
+      "S": {
+        "F": 31,
+        "N": 410,
+        "correct": true,
+        "decoder_Q": 3330
+      },
+      "S_record_sha256": "209e6f6c92443cf1d41d7735ead4f17ffa9c1ad8c2376da1a0687fa62c803db6",
+      "ibs_receipt_sha256": "ab9bf1445617c5e15dc13714d4f3de99976397a228c139450ed41a65cc1631d1",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17056,
+        "task_id": "test/number_theory/156.json"
+      },
+      "index": 56,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 24,
+        "N": 389,
+        "Q": 2576,
+        "correct": true,
+        "decoder_Q": 2320
+      },
+      "S": {
+        "F": 33,
+        "N": 423,
+        "correct": true,
+        "decoder_Q": 3610
+      },
+      "S_record_sha256": "75ca0cdda70af55bc1fdc13828d5423d697da3845c9c56edaaa8cb82735278fa",
+      "ibs_receipt_sha256": "76e5dc19e89be6954df5796bb2afa22047d4e46c0ab429b508975be5f61476e1",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17057,
+        "task_id": "test/intermediate_algebra/1123.json"
+      },
+      "index": 57,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 42,
+        "N": 580,
+        "Q": 4748,
+        "correct": true,
+        "decoder_Q": 4236
+      },
+      "S": {
+        "F": 45,
+        "N": 729,
+        "correct": true,
+        "decoder_Q": 4856
+      },
+      "S_record_sha256": "09496e5d35c8566e3b507b5cd2efda4d9a03d7bef2e1baaf1e9b13ab21198232",
+      "ibs_receipt_sha256": "25bb29d87ffa4554092493143556ad2321997d9688d07f18fdb63d33471c6133",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17058,
+        "task_id": "test/algebra/1282.json"
+      },
+      "index": 58,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 51,
+        "N": 860,
+        "Q": 5793,
+        "correct": false,
+        "decoder_Q": 5025
+      },
+      "S": {
+        "F": 61,
+        "N": 784,
+        "correct": false,
+        "decoder_Q": 6403
+      },
+      "S_record_sha256": "fb335cfefad8f1e43ed597d4502a57065306859037fb5265e0efa6b9f59b4b51",
+      "ibs_receipt_sha256": "d0e5d9423164aabddc4a11587d763e8ec91d93f18b99dab3e3b73baf0a97f32e",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17059,
+        "task_id": "test/precalculus/768.json"
+      },
+      "index": 59,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 41,
+        "N": 660,
+        "Q": 4554,
+        "correct": false,
+        "decoder_Q": 4042
+      },
+      "S": {
+        "F": 36,
+        "N": 428,
+        "correct": true,
+        "decoder_Q": 3941
+      },
+      "S_record_sha256": "3ea0806d9a4e09883ae98fcd4255bbfe3c10bc50c0d507b691c1eb7c4bab8180",
+      "ibs_receipt_sha256": "0b38dc43dd1e9cacecc6d951df91ff107cdb2bb8c0053239c9ca0da470c8561a",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17060,
+        "task_id": "test/number_theory/488.json"
+      },
+      "index": 60,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 36,
+        "N": 561,
+        "Q": 4384,
+        "correct": false,
+        "decoder_Q": 3872
+      },
+      "S": {
+        "F": 45,
+        "N": 579,
+        "correct": true,
+        "decoder_Q": 4818
+      },
+      "S_record_sha256": "0da6a5a2f63cf93326e7b4917936532d3c3d5b74cd97b11696a219fd39852be6",
+      "ibs_receipt_sha256": "d40739b393c2f0dc6a6d6499d50ce8ce612ce78204ffcf2ea66ea76f419bc775",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17061,
+        "task_id": "test/algebra/509.json"
+      },
+      "index": 61,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 32,
+        "N": 480,
+        "Q": 3740,
+        "correct": true,
+        "decoder_Q": 3484
+      },
+      "S": {
+        "F": 46,
+        "N": 520,
+        "correct": true,
+        "decoder_Q": 4804
+      },
+      "S_record_sha256": "ef3fa0a34147aead855be0959a3abaf583a6605352c99283b72fa5ab17c2a25b",
+      "ibs_receipt_sha256": "7003bee9ddfbd3ffc619ef4a9f708766179221c6ddaf9bba70333ef3a7f89b5d",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17062,
+        "task_id": "test/counting_and_probability/1014.json"
+      },
+      "index": 62,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 33,
+        "N": 579,
+        "Q": 3938,
+        "correct": false,
+        "decoder_Q": 3426
+      },
+      "S": {
+        "F": 47,
+        "N": 604,
+        "correct": false,
+        "decoder_Q": 5013
+      },
+      "S_record_sha256": "a70cd3a595dfebf1a2963f425ebc81f0009002c9d9e754bc5e36636511590d00",
+      "ibs_receipt_sha256": "e59d82bfe157a7083cc1f166ea99691b6b44114670ae2d84a5f7917d63a8bc1c",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17063,
+        "task_id": "test/prealgebra/1865.json"
+      },
+      "index": 63,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 26,
+        "N": 389,
+        "Q": 3093,
+        "correct": true,
+        "decoder_Q": 2837
+      },
+      "S": {
+        "F": 33,
+        "N": 418,
+        "correct": true,
+        "decoder_Q": 3625
+      },
+      "S_record_sha256": "7012ceebc5423ca2229f4fa1460a07cd0161524280744cf046820e41825ec952",
+      "ibs_receipt_sha256": "cb6ef30473eaa73c4833b3bdb7ed77fbc2200e4ff0062810682dc22f305cb51f",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17064,
+        "task_id": "test/algebra/518.json"
+      },
+      "index": 64,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 21,
+        "N": 322,
+        "Q": 2514,
+        "correct": true,
+        "decoder_Q": 2258
+      },
+      "S": {
+        "F": 34,
+        "N": 319,
+        "correct": true,
+        "decoder_Q": 3516
+      },
+      "S_record_sha256": "05112bb99e38bd61e0bbae7b28459e6d1e12f7b8a8c6846c6bcb5a25c415959b",
+      "ibs_receipt_sha256": "b79a917d563dfc12dd99379c2b6ce918d460a3072db719cb1dceef980d3d1cb8",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17065,
+        "task_id": "test/counting_and_probability/761.json"
+      },
+      "index": 65,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 31,
+        "N": 416,
+        "Q": 3582,
+        "correct": true,
+        "decoder_Q": 3326
+      },
+      "S": {
+        "F": 54,
+        "N": 593,
+        "correct": true,
+        "decoder_Q": 5620
+      },
+      "S_record_sha256": "9dd3f4d38232e7728c0587327236607fc58485768d399b84736abaf2acadaff4",
+      "ibs_receipt_sha256": "fe18324194b9aa8ce4a2155672906c937bdee5887552ce74fe314f292b124352",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17066,
+        "task_id": "test/intermediate_algebra/199.json"
+      },
+      "index": 66,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 45,
+        "N": 720,
+        "Q": 4511,
+        "correct": true,
+        "decoder_Q": 3999
+      },
+      "S": {
+        "F": 64,
+        "N": 799,
+        "correct": true,
+        "decoder_Q": 6489
+      },
+      "S_record_sha256": "c9e224d561b902e9b831b2e94f40212b04436fa547e06b927622ffe9579a0eae",
+      "ibs_receipt_sha256": "975f3ce696577d330fcff4c18e0908456596a1147d83373d302f6b43a1107938",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17067,
+        "task_id": "test/precalculus/323.json"
+      },
+      "index": 67,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 42,
+        "N": 525,
+        "Q": 4823,
+        "correct": true,
+        "decoder_Q": 4311
+      },
+      "S": {
+        "F": 45,
+        "N": 572,
+        "correct": true,
+        "decoder_Q": 4888
+      },
+      "S_record_sha256": "ae1942464ea33441ec3bdf73322c73253d3c139a6aa71b3f7519ceb7678cd9a9",
+      "ibs_receipt_sha256": "83a18d31e7b5958fc5b15902c19b7f78940d9890c3cf3d01a5215c4c260c35a1",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17068,
+        "task_id": "test/counting_and_probability/199.json"
+      },
+      "index": 68,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 22,
+        "N": 325,
+        "Q": 2829,
+        "correct": true,
+        "decoder_Q": 2573
+      },
+      "S": {
+        "F": 28,
+        "N": 360,
+        "correct": true,
+        "decoder_Q": 3080
+      },
+      "S_record_sha256": "33fc7121a2bf050bc17fdd5dd4c01afd781147a39e92e7c05be8f5eb959148e2",
+      "ibs_receipt_sha256": "9b17b3acf577707153742fbd6244936c2056353e8b51f1d60875f8a17ffb9a8a",
+      "identity": {
+        "dataset": "math500",
+        "seed": 17069,
+        "task_id": "test/prealgebra/1128.json"
+      },
+      "index": 69,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 6,
+        "N": 189,
+        "Q": 745,
+        "correct": false,
+        "decoder_Q": 745
+      },
+      "S": {
+        "F": 11,
+        "N": 189,
+        "correct": true,
+        "decoder_Q": 1227
+      },
+      "S_record_sha256": "26250dc775867c249815134e561d88d87df0a43c3d7bc496561c2eb8e21f7e55",
+      "ibs_receipt_sha256": "0fbf23ede5ee2e9f653fc43e2d59b6082ce64b30b2e85c30b8011ddda4abebd8",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17070,
+        "task_id": "HumanEval/0"
+      },
+      "index": 70,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 5,
+        "N": 99,
+        "Q": 615,
+        "correct": true,
+        "decoder_Q": 615
+      },
+      "S": {
+        "F": 7,
+        "N": 100,
+        "correct": true,
+        "decoder_Q": 857
+      },
+      "S_record_sha256": "5c5ec9c9f92a5955d4dc7a32c3e9543d472c6cc0e168a429ad5aa34a8be4f0ba",
+      "ibs_receipt_sha256": "449216ed53e1655556cd1631dc9d161310ded40bc34b61d4a81789bc2c394b9c",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17071,
+        "task_id": "HumanEval/2"
+      },
+      "index": 71,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 35,
+        "N": 403,
+        "Q": 3632,
+        "correct": true,
+        "decoder_Q": 3376
+      },
+      "S": {
+        "F": 13,
+        "N": 174,
+        "correct": true,
+        "decoder_Q": 1349
+      },
+      "S_record_sha256": "164ec4711b32b504b3e71a5c0b5d7225d1511b5c01c9213a2cd7e52a16962e23",
+      "ibs_receipt_sha256": "8d23d0556d5692fb79002c379ece8d43e9d81f1db7a7435ccef7e389d222e2a8",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17072,
+        "task_id": "HumanEval/9"
+      },
+      "index": 72,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 18,
+        "N": 274,
+        "Q": 2255,
+        "correct": true,
+        "decoder_Q": 1999
+      },
+      "S": {
+        "F": 20,
+        "N": 275,
+        "correct": true,
+        "decoder_Q": 2309
+      },
+      "S_record_sha256": "3307d4eecfa0f5f41dd2324de0fa61fa03b5dbc8201f9bedf5183fbd030d0981",
+      "ibs_receipt_sha256": "282bbe31293697b1d49719cdec495a8adfff9a8fe4277f7246eb176f776dcc26",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17073,
+        "task_id": "HumanEval/17"
+      },
+      "index": 73,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 17,
+        "N": 255,
+        "Q": 1959,
+        "correct": true,
+        "decoder_Q": 1703
+      },
+      "S": {
+        "F": 14,
+        "N": 238,
+        "correct": true,
+        "decoder_Q": 1566
+      },
+      "S_record_sha256": "18af87615667ddf546cfae4db0203f3640843cfe45dc75b2c163e1901aaeb39a",
+      "ibs_receipt_sha256": "29f6021d31636d4eb4630d0d6d22e8b38d4d5ac4543482eb47bb767789a47501",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17074,
+        "task_id": "HumanEval/37"
+      },
+      "index": 74,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 5,
+        "N": 138,
+        "Q": 639,
+        "correct": true,
+        "decoder_Q": 639
+      },
+      "S": {
+        "F": 10,
+        "N": 138,
+        "correct": true,
+        "decoder_Q": 1026
+      },
+      "S_record_sha256": "4691af4bcecb777c7b9cb5530521740450c8d4d3994c1d565ba058fa94c170dc",
+      "ibs_receipt_sha256": "4487b706048f0b0c86ea9c7801b8ae356dec4b04fde742bfd4bf815169785f15",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17075,
+        "task_id": "HumanEval/42"
+      },
+      "index": 75,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 5,
+        "N": 63,
+        "Q": 610,
+        "correct": false,
+        "decoder_Q": 610
+      },
+      "S": {
+        "F": 6,
+        "N": 63,
+        "correct": true,
+        "decoder_Q": 702
+      },
+      "S_record_sha256": "86023af9f0cd9a5767664df8cdfd1501f8054b2445d4ee2fd585ac21dc05a4bf",
+      "ibs_receipt_sha256": "feff3de165e62b5fb78725b0a871d673d6395d60f4f883c79c357c4a2305fac9",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17076,
+        "task_id": "HumanEval/53"
+      },
+      "index": 76,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 14,
+        "N": 209,
+        "Q": 1648,
+        "correct": true,
+        "decoder_Q": 1648
+      },
+      "S": {
+        "F": 15,
+        "N": 196,
+        "correct": true,
+        "decoder_Q": 1576
+      },
+      "S_record_sha256": "fee230b85623acc9c405e4eb2cd279f1c96e3031a740866a6e41d8e6fc6fb7d5",
+      "ibs_receipt_sha256": "f70b42c7447e6d14594a18dcc2c2c8454c91bed9ba419c08118b4072f4f0e8e1",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17077,
+        "task_id": "HumanEval/65"
+      },
+      "index": 77,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 8,
+        "N": 152,
+        "Q": 1019,
+        "correct": true,
+        "decoder_Q": 1019
+      },
+      "S": {
+        "F": 24,
+        "N": 323,
+        "correct": true,
+        "decoder_Q": 2511
+      },
+      "S_record_sha256": "43d8b27233c154ff7ef28397a67d404147b46824fb6897ecb4bfd71e3dc73d71",
+      "ibs_receipt_sha256": "bd311b90d646d0c18082b5d2f7dbef246dc2f49bd4093243fdad9844b5273132",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17078,
+        "task_id": "HumanEval/72"
+      },
+      "index": 78,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 15,
+        "N": 227,
+        "Q": 1393,
+        "correct": true,
+        "decoder_Q": 1393
+      },
+      "S": {
+        "F": 14,
+        "N": 227,
+        "correct": true,
+        "decoder_Q": 1521
+      },
+      "S_record_sha256": "b089a576438c1ef253b6293c2868e76f93af75f7aff2d5e967e96f8189904950",
+      "ibs_receipt_sha256": "1f2944a963c8785e8c6d06a5b967f2810482182eaac5d1fdd2cb27f568a028fe",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17079,
+        "task_id": "HumanEval/79"
+      },
+      "index": 79,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 28,
+        "N": 552,
+        "Q": 3208,
+        "correct": true,
+        "decoder_Q": 2696
+      },
+      "S": {
+        "F": 33,
+        "N": 552,
+        "correct": true,
+        "decoder_Q": 3566
+      },
+      "S_record_sha256": "4f8ecb2b6ab1556fa6cda24d3a5aba10e656520d5984bc8ea5a653133ae11275",
+      "ibs_receipt_sha256": "bb1953a9e2bf0bfdcbf956846832ad76f51d2f3b50cef146f2c44c4d833c04ea",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17080,
+        "task_id": "HumanEval/81"
+      },
+      "index": 80,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 20,
+        "N": 263,
+        "Q": 2014,
+        "correct": true,
+        "decoder_Q": 1758
+      },
+      "S": {
+        "F": 16,
+        "N": 252,
+        "correct": true,
+        "decoder_Q": 1778
+      },
+      "S_record_sha256": "b7c1159203ea1780fdccd03b899140c87e29b02e3cc05a27c0bfcbbeb98440a1",
+      "ibs_receipt_sha256": "8c0792163ac6f1d90dd020fbb84cb29f4b34817809fb7882e0d7c280f3d53f25",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17081,
+        "task_id": "HumanEval/89"
+      },
+      "index": 81,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 12,
+        "N": 265,
+        "Q": 1523,
+        "correct": true,
+        "decoder_Q": 1267
+      },
+      "S": {
+        "F": 18,
+        "N": 265,
+        "correct": true,
+        "decoder_Q": 2045
+      },
+      "S_record_sha256": "1dcfcb1fbf80b1056857bdcbdd23b5118b4096a6b834d44ce0609a53121b1d84",
+      "ibs_receipt_sha256": "81d757a771ffdfd60cef3fe8e2228728b3c04dc633e365059a91fefae52af9b2",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17082,
+        "task_id": "HumanEval/96"
+      },
+      "index": 82,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 20,
+        "N": 361,
+        "Q": 2058,
+        "correct": true,
+        "decoder_Q": 1802
+      },
+      "S": {
+        "F": 25,
+        "N": 358,
+        "correct": true,
+        "decoder_Q": 2492
+      },
+      "S_record_sha256": "a49cf3c5e6b848169e9c205c4aa3db3c7e52db98f91fa929fc8edb159747b862",
+      "ibs_receipt_sha256": "79e47eaa874432b352734e01a14a862649027b14fa8e0c7419784bc3fd789983",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17083,
+        "task_id": "HumanEval/110"
+      },
+      "index": 83,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 16,
+        "N": 279,
+        "Q": 1812,
+        "correct": true,
+        "decoder_Q": 1556
+      },
+      "S": {
+        "F": 24,
+        "N": 276,
+        "correct": true,
+        "decoder_Q": 2283
+      },
+      "S_record_sha256": "3d5561da1b6d7ab6798a859ab819fef672cda9b6d7d97c6fb23f426afc399910",
+      "ibs_receipt_sha256": "d153ecf2beb19842c7addfd2904781f788c86be8287576eaab464f31ca33d6ed",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17084,
+        "task_id": "HumanEval/112"
+      },
+      "index": 84,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 10,
+        "N": 237,
+        "Q": 1019,
+        "correct": true,
+        "decoder_Q": 1019
+      },
+      "S": {
+        "F": 17,
+        "N": 242,
+        "correct": true,
+        "decoder_Q": 1688
+      },
+      "S_record_sha256": "6a11cbe0f22bca0137c6c1eac7d704353b81bd6cda4e5af15c36364ecaabc972",
+      "ibs_receipt_sha256": "4547180a16611255ad507f9688525bf82f08432bead1e0fc72c9c4aa173440a7",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17085,
+        "task_id": "HumanEval/114"
+      },
+      "index": 85,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 23,
+        "N": 301,
+        "Q": 2325,
+        "correct": true,
+        "decoder_Q": 2069
+      },
+      "S": {
+        "F": 29,
+        "N": 302,
+        "correct": true,
+        "decoder_Q": 2634
+      },
+      "S_record_sha256": "6f1960cff3347175481fc6eed7fdb6a031412413e5045b99694dcce671981a12",
+      "ibs_receipt_sha256": "759cfc4de7f1839051174870e0016ddc8d1b6a827364cab2a0e4612433efbe3c",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17086,
+        "task_id": "HumanEval/134"
+      },
+      "index": 86,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 15,
+        "N": 254,
+        "Q": 1847,
+        "correct": true,
+        "decoder_Q": 1591
+      },
+      "S": {
+        "F": 18,
+        "N": 257,
+        "correct": true,
+        "decoder_Q": 2034
+      },
+      "S_record_sha256": "1eb1dbe1d626907a7e4f2a34aaab1be9baa8d5c0f60beb04b68493f426efe39b",
+      "ibs_receipt_sha256": "eeb7a6b3a63873b74e5c1a0f113df6772ac1b9fbe4f1f85e574c6588da499176",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17087,
+        "task_id": "HumanEval/142"
+      },
+      "index": 87,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 20,
+        "N": 254,
+        "Q": 2203,
+        "correct": true,
+        "decoder_Q": 1947
+      },
+      "S": {
+        "F": 21,
+        "N": 278,
+        "correct": true,
+        "decoder_Q": 2283
+      },
+      "S_record_sha256": "2c4f1950f5a3b9928e5df4b53cfa88350c6e5457ed80792c6f9fe8f5b08e79ea",
+      "ibs_receipt_sha256": "cf340954dfb7bbd51708b762ff111701c4cfa5116ac43ab96300b45ec77adf7e",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17088,
+        "task_id": "HumanEval/158"
+      },
+      "index": 88,
+      "q": 128
+    },
+    {
+      "IBS": {
+        "F": 20,
+        "N": 416,
+        "Q": 2360,
+        "correct": true,
+        "decoder_Q": 2104
+      },
+      "S": {
+        "F": 28,
+        "N": 418,
+        "correct": true,
+        "decoder_Q": 2976
+      },
+      "S_record_sha256": "7d44f61780498f6652b6a7f41b97106dc188e670c286321ce143d0164bc74c77",
+      "ibs_receipt_sha256": "177668d74afe89a1502c43a80ef8afceb566c79e4e33120e278339d5b687ce2f",
+      "identity": {
+        "dataset": "humaneval",
+        "seed": 17089,
+        "task_id": "HumanEval/159"
+      },
+      "index": 89,
+      "q": 128
+    }
+  ],
+  "matrix_binding": {
+    "128": {
+      "F": 2384,
+      "N": 30351,
+      "correct": 88,
+      "decoder_Q": 253634,
+      "macro_TPF": 13.047157730912744,
+      "pooled_TE": 0.11966455601378365
+    },
+    "32": {
+      "F": 6792,
+      "N": 32269,
+      "correct": 83,
+      "decoder_Q": 207728,
+      "macro_TPF": 4.8459057337058775,
+      "pooled_TE": 0.1553425633520758
+    },
+    "64": {
+      "F": 4228,
+      "N": 33344,
+      "correct": 85,
+      "decoder_Q": 247314,
+      "macro_TPF": 8.068424571627737,
+      "pooled_TE": 0.1348245550191255
+    }
+  },
+  "panel": {
+    "cases_per_q": 90,
+    "p": "1/4",
+    "q": [
+      32,
+      64,
+      128
+    ],
+    "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+    "selection_arms": [
+      "S"
+    ]
+  },
+  "reproducibility": {
+    "attribution": {
+      "fixed_p": {
+        "available_tiers": [
+          "32",
+          "64",
+          "128"
+        ],
+        "claim_scope": "observational accounting; historical IBS is not a same-card simultaneous run",
+        "pairing": "same frozen90 index/task/seed between official S p=1/4 and capped IBS",
+        "route_dependent": false
+      },
+      "matched_route": {
+        "available_tiers": [
+          "32",
+          "128"
+        ],
+        "claim_scope": "descriptive S role accounting only; no IBS route counterpart and no de-expensing",
+        "pairing": "route rows are matched to the same official S output/bills; Q64 unavailable",
+        "route_dependent": true
+      }
+    },
+    "compact_input_scope": "per-case observables and hashes only; no logits/KV/output text",
+    "gpu_or_generation_used": false,
+    "ibs_raw_receipt_roots": [
+      "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/gemma-fixed-caps-q32q64-v1/{00..89}-ibs_cap_32.json",
+      "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/gemma-fixed-caps-q32q64-v1/{00..89}-ibs_cap_64.json",
+      "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/private-optimus-cap90-v1/gemma-optimus-cap90-v1/{00..89}-ibs_cap_128.json"
+    ],
+    "inputs": [
+      {
+        "bytes": 332,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-frozen-p.json",
+        "role": "frozen_policy",
+        "sha256": "bb7afbbc0d4ebcf22a17434704428d0cbf5b7a3cbe15feedd451a4b428f54ed9",
+        "used_for": "pins official Gemma S p=1/4"
+      },
+      {
+        "bytes": 95391,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-S-evidence.json",
+        "role": "S_evidence",
+        "sha256": "e1022baa2e0283452de2d2f055b8009a4f44fccd4c9fccf8d5934fbfa544b4ad",
+        "used_for": "fixed-p aggregates, source-row hashes, panel hash"
+      },
+      {
+        "bytes": 40230,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-q32-S-reused.json",
+        "role": "q32_S_reuse",
+        "sha256": "8f7c8f9b0e40bf8a2b271c29ff2e47e207dad47c63045b9d2a6190bb9a82033d",
+        "used_for": "90 Q32 p=1/4 N/F/Q/correct records"
+      },
+      {
+        "bytes": 23760,
+        "format": "jsonl",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma/A1/progress.jsonl",
+        "role": "q64_q128_progress",
+        "sha256": "dd1bfbb163d7fd8234d13ed9be92e2738d9f7cf66b491c488825bc395416a6ac",
+        "used_for": "first-attempt Q64/Q128 p=1/4 rows"
+      },
+      {
+        "bytes": 66450,
+        "format": "jsonl",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma/A3/progress.jsonl",
+        "role": "q64_q128_progress",
+        "sha256": "d0eb06af09e847d51c364a6c18732fe1e3188693a7ed31edc5f581d2cf19f203",
+        "used_for": "first-attempt Q64/Q128 p=1/4 rows"
+      },
+      {
+        "bytes": 5905425,
+        "format": "jsonl",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-r2/A1/progress.jsonl",
+        "role": "q64_q128_progress",
+        "sha256": "2b2f22c51ed9a87701bbfea5d251e7549779a0e9ab17d9996fbf1e6ae5dcbdda",
+        "used_for": "retry/final Q64/Q128 p=1/4 rows"
+      },
+      {
+        "bytes": 5819293,
+        "format": "jsonl",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-r2/A3/progress.jsonl",
+        "role": "q64_q128_progress",
+        "sha256": "3bc8817346dbf872c7f3158a5422d34d596d2bc0ffe137446048a57c191fbffd",
+        "used_for": "retry/final Q64/Q128 p=1/4 rows"
+      },
+      {
+        "bytes": 243769,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/results/gemma-live-q32-close-off-prefix-dose-grid90-v1/verified90-grid.json",
+        "role": "q32_route_raw_manifest",
+        "sha256": "fd62a2421093ff8aca3a7d95e3b0ccf2153c1457262d9c5346eb1bdcb2c72f5e",
+        "used_for": "matched-route Q32 replay"
+      },
+      {
+        "bytes": 2757326,
+        "format": "jsonl",
+        "path": "/data1/project_data/gx-erqw-20261123/results/gemma-live-q32-close-off-prefix-dose-grid90-v1/A0/raw.log",
+        "role": "q32_route_raw_log",
+        "sha256": "c345dd4c5e3259374a12c6babacbafdca558835ef60165d2926e9980b4bf059c",
+        "used_for": "matched-route Q32 replay"
+      },
+      {
+        "bytes": 2933794,
+        "format": "jsonl",
+        "path": "/data1/project_data/gx-erqw-20261123/results/gemma-live-q32-close-off-prefix-dose-grid90-v1/A2/raw.log",
+        "role": "q32_route_raw_log",
+        "sha256": "68f6a56542e48171e9962d4ef97767a7d0d13db696e179bb63286ec83594335b",
+        "used_for": "matched-route Q32 replay"
+      },
+      {
+        "bytes": 1443731,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/results/gemma-live-q128-close-prefix-confirm84-v1/verified90.json",
+        "role": "q128_route_raw_manifest",
+        "sha256": "4ade4ef8e01c4942ef4c27488589d6618a012742750cb7fba1437e7771990ef2",
+        "used_for": "matched-route Q128 replay"
+      },
+      {
+        "bytes": 207640,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/fixed-family-reference-case-ledger-v1.json",
+        "role": "IBS_case_ledger",
+        "sha256": "ff9caccbf776416f0237ddcc73af774fbe567c57929b359583f70fba128d64ce",
+        "used_for": "per-index capped-IBS identity/bill/score"
+      },
+      {
+        "bytes": 1096,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/gemma-fixed-caps-q32q64-v1/run.json",
+        "role": "IBS_32_run",
+        "sha256": "c390d5e7c02ecc608592448e19cb9ab8d2125241be38d1ee59cd728716277855",
+        "used_for": "hard-cap registration Q32/Q64"
+      },
+      {
+        "bytes": 40,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/gemma-fixed-caps-q32q64-v1/complete-ibs_cap_32.json",
+        "role": "IBS_32_complete",
+        "sha256": "ff2dd78ab7faa4eae54b81aa260032a1862a660883ad975e648a736fb3ae3b0d",
+        "used_for": "90/90 completion"
+      },
+      {
+        "bytes": 40,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/gemma-fixed-caps-q32q64-v1/complete-ibs_cap_64.json",
+        "role": "IBS_64_complete",
+        "sha256": "ef82053b6cf2eb5d606fcce4b6b052082053947ce5b53902f7039fc827b03825",
+        "used_for": "90/90 completion"
+      },
+      {
+        "bytes": 1338,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/private-optimus-cap90-v1/gemma-optimus-cap90-v1/run.json",
+        "role": "IBS_128_run",
+        "sha256": "8675ed5de76a4b24e70dac0213a1e275840f4fa3bee7a8e2fa16d5845b187b9a",
+        "used_for": "hard-cap registration Q128"
+      },
+      {
+        "bytes": 41,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/private-optimus-cap90-v1/gemma-optimus-cap90-v1/complete-ibs_cap_128.json",
+        "role": "IBS_128_complete",
+        "sha256": "a09e2c6331e88da8ce5bc00b0c3d6fc9cf154f01f986665d0a11bca10eb562ca",
+        "used_for": "90/90 completion"
+      },
+      {
+        "bytes": 6713,
+        "format": "python",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/report-src/experiments/t2t/serving_slots/ordered_p/gemma_s_headroom.py",
+        "role": "route_replay_code",
+        "sha256": "72e51831b6ece696e818214ad02e0ed0528c36d548c0094b6f3d83c61fdbef20",
+        "used_for": "matched-route Q32/Q128 strict replay"
+      },
+      {
+        "bytes": 15463,
+        "format": "python",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/report-src/experiments/t2t/serving_slots/ordered_p/gemma_q32_mother.py",
+        "role": "route_replay_dependency",
+        "sha256": "2e22d57617008c77cdf86698bfc70cd2a9091c0bc7b0a429f013c8eb67e6700c",
+        "used_for": "Q32 tape verification"
+      },
+      {
+        "bytes": 9775,
+        "format": "python",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/report-src/experiments/t2t/serving_slots/ordered_p/freeze_s.py",
+        "role": "route_replay_dependency",
+        "sha256": "beb4811c7e8ef1f1c0981439111114ae1ac4cec22276e3feb4ff7e6618f80f88",
+        "used_for": "sealed digest helpers"
+      }
+    ],
+    "read_only": true,
+    "route_intermediate": {
+      "available_tiers": [
+        "32",
+        "128"
+      ],
+      "bytes": 6356,
+      "path": "experiments/t2t/serving_slots/ordered_p/gemma-s-headroom.json",
+      "schema": "gemma-S-headroom-v1",
+      "sha256": "591a516d0c6eaaf0caac0383be434678634f0b3d6c950fd14e88ac88b93585e7"
+    },
+    "source_archive_host": "n164"
+  },
+  "routes": {
+    "128": {
+      "available": true,
+      "decoder_Q": {
+        "joint_verify_writeback": 5504,
+        "mandatory_drain": 45792,
+        "ordinary_sparse": 171746,
+        "total_decoder_Q": 253634,
+        "verify_only": 30592
+      },
+      "forward_counts": {
+        "generation_encoder_inferred": 74,
+        "joint_verify_writeback": 43,
+        "mandatory_drain": 461,
+        "ordinary_sparse": 1567,
+        "total_F": 2384,
+        "verify_only": 239
+      },
+      "strict_replay": "gemma-S-headroom-v1; raw trajectory/output/bill matching"
+    },
+    "32": {
+      "available": true,
+      "decoder_Q": {
+        "joint_verify_writeback": 192,
+        "mandatory_drain": 45178,
+        "ordinary_sparse": 128662,
+        "total_decoder_Q": 207728,
+        "verify_only": 33696
+      },
+      "forward_counts": {
+        "generation_encoder_inferred": 79,
+        "joint_verify_writeback": 6,
+        "mandatory_drain": 1540,
+        "ordinary_sparse": 4114,
+        "total_F": 6792,
+        "verify_only": 1053
+      },
+      "strict_replay": "gemma-S-headroom-v1; raw trajectory/output/bill matching"
+    },
+    "64": {
+      "available": false,
+      "reason": "no strict all-90 per-case route replay; official progress binds bills/projections only"
+    }
+  },
+  "schema": "gemma-ibs-gap-squarter-input-v2",
+  "scope": "Compact read-only n164 observations for official frozen Gemma S p=1/4; raw logs/trajectories remain on n164.",
+  "source": {
+    "S_evidence_path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-S-evidence.json",
+    "S_evidence_sha256": "e1022baa2e0283452de2d2f055b8009a4f44fccd4c9fccf8d5934fbfa544b4ad",
+    "frozen_p_path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-frozen-p.json",
+    "frozen_p_sha256": "bb7afbbc0d4ebcf22a17434704428d0cbf5b7a3cbe15feedd451a4b428f54ed9",
+    "host": "n164",
+    "ibs_ledger_path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/fixed-family-reference-case-ledger-v1.json",
+    "ibs_ledger_sha256": "ff9caccbf776416f0237ddcc73af774fbe567c57929b359583f70fba128d64ce",
+    "ordered_root": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1",
+    "q32_reuse_path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-q32-S-reused.json",
+    "q32_reuse_sha256": "8f7c8f9b0e40bf8a2b271c29ff2e47e207dad47c63045b9d2a6190bb9a82033d",
+    "q64_q128_progress_globs": [
+      "gemma/A1/progress.jsonl",
+      "gemma/A3/progress.jsonl",
+      "gemma-r2/A1/progress.jsonl",
+      "gemma-r2/A3/progress.jsonl"
+    ],
+    "receipts": 270,
+    "route_replay_sha256": "591a516d0c6eaaf0caac0383be434678634f0b3d6c950fd14e88ac88b93585e7"
+  }
+}

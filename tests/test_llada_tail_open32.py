@@ -46,6 +46,28 @@ def run(request):
     return request.report()
 
 
+def test_clean_open_pays_before_first_open_and_charges_every_row():
+    from experiments.t2t.serving_slots.ordered_p.llada_clean_open import CleanOpenRequest, audit_pair
+    class Instrumented(Fake):
+        def project(self, rows, ids, keys, end):
+            d,logits=super().project(rows,ids,keys,end)
+            n=len(rows)
+            return dict(d,lm_head_q=n,layer_physical_q=[n]*20,layer_kv_writes=[n]*20),logits
+    def run_arm(cls,arm):
+        r=cls(Instrumented(),[7]*32,cap=96,q=4,arm="L",law=Law(1,8),mask_id=MASK,eos_ids=[EOS])
+        d=run(r)
+        ps=[e for e in d["trace"] if e["phase"]=="prepay"]
+        return dict(d,index=0,task_id="test/0",seed=0,dataset="test",input_sha256="fixture",
+                    arm=arm,prepay_F=len(ps),prepay_Q=sum(e["q"] for e in ps),
+                    decoder_Q=d["Q"],decoder_F=d["F"],correct=True)
+    l,c=run_arm(Request,"L"),run_arm(CleanOpenRequest,"C")
+    assert audit_pair(l,c,4)["prepay_F"]>0
+    assert l["output_ids"]==c["output_ids"]
+    c["prepay_Q"]-=1
+    with pytest.raises(RuntimeError,match="uncharged prepayment"):
+        audit_pair(l,c,4)
+
+
 def test_primary_pair_same_head_plan_until_first_lending_and_charge_once():
     s, l = req("S"), req("L")
     until(l, lambda: l.pending is not None)

@@ -1,0 +1,484 @@
+{
+  "acceptance_evidence": {
+    "macro_TPF_gap_S_minus_IBS": {
+      "128": -3.3610747560804946,
+      "32": -1.9940851338619696,
+      "64": -2.981923069896462
+    },
+    "quality_higher_all_tiers": true,
+    "tpf_higher_all_tiers": false,
+    "tpf_higher_any_tier": false
+  },
+  "attribution_scope": {
+    "fixed_p_tpf_gap": [
+      "32",
+      "64",
+      "128"
+    ],
+    "matched_route_description": [
+      "32",
+      "128"
+    ],
+    "matched_route_unavailable": [
+      "64"
+    ]
+  },
+  "excluded_sources": [
+    {
+      "source": "coverage-profile-search/gemma-forward-bill.json",
+      "status": "historical shared-ordinary stack; not incorporated"
+    },
+    {
+      "source": "prior gemma_ibs_gap_ordinary90.json",
+      "status": "superseded wrong-S stack; not incorporated"
+    }
+  ],
+  "panel": {
+    "cases_per_q": 90,
+    "p": "1/4",
+    "q": [
+      32,
+      64,
+      128
+    ],
+    "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+    "selection_arms": [
+      "S"
+    ]
+  },
+  "reproducibility": {
+    "attribution": {
+      "fixed_p": {
+        "available_tiers": [
+          "32",
+          "64",
+          "128"
+        ],
+        "claim_scope": "observational accounting; historical IBS is not a same-card simultaneous run",
+        "pairing": "same frozen90 index/task/seed between official S p=1/4 and capped IBS",
+        "route_dependent": false
+      },
+      "matched_route": {
+        "available_tiers": [
+          "32",
+          "128"
+        ],
+        "claim_scope": "descriptive S role accounting only; no IBS route counterpart and no de-expensing",
+        "pairing": "route rows are matched to the same official S output/bills; Q64 unavailable",
+        "route_dependent": true
+      }
+    },
+    "gpu_or_generation_used": false,
+    "ibs_raw_receipt_roots": [
+      "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/gemma-fixed-caps-q32q64-v1/{00..89}-ibs_cap_32.json",
+      "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/gemma-fixed-caps-q32q64-v1/{00..89}-ibs_cap_64.json",
+      "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/private-optimus-cap90-v1/gemma-optimus-cap90-v1/{00..89}-ibs_cap_128.json"
+    ],
+    "input_schema": "gemma-ibs-gap-squarter-input-v2",
+    "inputs": [
+      {
+        "bytes": 332,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-frozen-p.json",
+        "role": "frozen_policy",
+        "sha256": "bb7afbbc0d4ebcf22a17434704428d0cbf5b7a3cbe15feedd451a4b428f54ed9",
+        "used_for": "pins official Gemma S p=1/4"
+      },
+      {
+        "bytes": 95391,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-S-evidence.json",
+        "role": "S_evidence",
+        "sha256": "e1022baa2e0283452de2d2f055b8009a4f44fccd4c9fccf8d5934fbfa544b4ad",
+        "used_for": "fixed-p aggregates, source-row hashes, panel hash"
+      },
+      {
+        "bytes": 40230,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-q32-S-reused.json",
+        "role": "q32_S_reuse",
+        "sha256": "8f7c8f9b0e40bf8a2b271c29ff2e47e207dad47c63045b9d2a6190bb9a82033d",
+        "used_for": "90 Q32 p=1/4 N/F/Q/correct records"
+      },
+      {
+        "bytes": 23760,
+        "format": "jsonl",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma/A1/progress.jsonl",
+        "role": "q64_q128_progress",
+        "sha256": "dd1bfbb163d7fd8234d13ed9be92e2738d9f7cf66b491c488825bc395416a6ac",
+        "used_for": "first-attempt Q64/Q128 p=1/4 rows"
+      },
+      {
+        "bytes": 66450,
+        "format": "jsonl",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma/A3/progress.jsonl",
+        "role": "q64_q128_progress",
+        "sha256": "d0eb06af09e847d51c364a6c18732fe1e3188693a7ed31edc5f581d2cf19f203",
+        "used_for": "first-attempt Q64/Q128 p=1/4 rows"
+      },
+      {
+        "bytes": 5905425,
+        "format": "jsonl",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-r2/A1/progress.jsonl",
+        "role": "q64_q128_progress",
+        "sha256": "2b2f22c51ed9a87701bbfea5d251e7549779a0e9ab17d9996fbf1e6ae5dcbdda",
+        "used_for": "retry/final Q64/Q128 p=1/4 rows"
+      },
+      {
+        "bytes": 5819293,
+        "format": "jsonl",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-r2/A3/progress.jsonl",
+        "role": "q64_q128_progress",
+        "sha256": "3bc8817346dbf872c7f3158a5422d34d596d2bc0ffe137446048a57c191fbffd",
+        "used_for": "retry/final Q64/Q128 p=1/4 rows"
+      },
+      {
+        "bytes": 243769,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/results/gemma-live-q32-close-off-prefix-dose-grid90-v1/verified90-grid.json",
+        "role": "q32_route_raw_manifest",
+        "sha256": "fd62a2421093ff8aca3a7d95e3b0ccf2153c1457262d9c5346eb1bdcb2c72f5e",
+        "used_for": "matched-route Q32 replay"
+      },
+      {
+        "bytes": 2757326,
+        "format": "jsonl",
+        "path": "/data1/project_data/gx-erqw-20261123/results/gemma-live-q32-close-off-prefix-dose-grid90-v1/A0/raw.log",
+        "role": "q32_route_raw_log",
+        "sha256": "c345dd4c5e3259374a12c6babacbafdca558835ef60165d2926e9980b4bf059c",
+        "used_for": "matched-route Q32 replay"
+      },
+      {
+        "bytes": 2933794,
+        "format": "jsonl",
+        "path": "/data1/project_data/gx-erqw-20261123/results/gemma-live-q32-close-off-prefix-dose-grid90-v1/A2/raw.log",
+        "role": "q32_route_raw_log",
+        "sha256": "68f6a56542e48171e9962d4ef97767a7d0d13db696e179bb63286ec83594335b",
+        "used_for": "matched-route Q32 replay"
+      },
+      {
+        "bytes": 1443731,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/results/gemma-live-q128-close-prefix-confirm84-v1/verified90.json",
+        "role": "q128_route_raw_manifest",
+        "sha256": "4ade4ef8e01c4942ef4c27488589d6618a012742750cb7fba1437e7771990ef2",
+        "used_for": "matched-route Q128 replay"
+      },
+      {
+        "bytes": 207640,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/fixed-family-reference-case-ledger-v1.json",
+        "role": "IBS_case_ledger",
+        "sha256": "ff9caccbf776416f0237ddcc73af774fbe567c57929b359583f70fba128d64ce",
+        "used_for": "per-index capped-IBS identity/bill/score"
+      },
+      {
+        "bytes": 1096,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/gemma-fixed-caps-q32q64-v1/run.json",
+        "role": "IBS_32_run",
+        "sha256": "c390d5e7c02ecc608592448e19cb9ab8d2125241be38d1ee59cd728716277855",
+        "used_for": "hard-cap registration Q32/Q64"
+      },
+      {
+        "bytes": 40,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/gemma-fixed-caps-q32q64-v1/complete-ibs_cap_32.json",
+        "role": "IBS_32_complete",
+        "sha256": "ff2dd78ab7faa4eae54b81aa260032a1862a660883ad975e648a736fb3ae3b0d",
+        "used_for": "90/90 completion"
+      },
+      {
+        "bytes": 40,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/gemma-fixed-caps-q32q64-v1/complete-ibs_cap_64.json",
+        "role": "IBS_64_complete",
+        "sha256": "ef82053b6cf2eb5d606fcce4b6b052082053947ce5b53902f7039fc827b03825",
+        "used_for": "90/90 completion"
+      },
+      {
+        "bytes": 1338,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/private-optimus-cap90-v1/gemma-optimus-cap90-v1/run.json",
+        "role": "IBS_128_run",
+        "sha256": "8675ed5de76a4b24e70dac0213a1e275840f4fa3bee7a8e2fa16d5845b187b9a",
+        "used_for": "hard-cap registration Q128"
+      },
+      {
+        "bytes": 41,
+        "format": "json",
+        "path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/private-optimus-cap90-v1/gemma-optimus-cap90-v1/complete-ibs_cap_128.json",
+        "role": "IBS_128_complete",
+        "sha256": "a09e2c6331e88da8ce5bc00b0c3d6fc9cf154f01f986665d0a11bca10eb562ca",
+        "used_for": "90/90 completion"
+      },
+      {
+        "bytes": 6713,
+        "format": "python",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/report-src/experiments/t2t/serving_slots/ordered_p/gemma_s_headroom.py",
+        "role": "route_replay_code",
+        "sha256": "72e51831b6ece696e818214ad02e0ed0528c36d548c0094b6f3d83c61fdbef20",
+        "used_for": "matched-route Q32/Q128 strict replay"
+      },
+      {
+        "bytes": 15463,
+        "format": "python",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/report-src/experiments/t2t/serving_slots/ordered_p/gemma_q32_mother.py",
+        "role": "route_replay_dependency",
+        "sha256": "2e22d57617008c77cdf86698bfc70cd2a9091c0bc7b0a429f013c8eb67e6700c",
+        "used_for": "Q32 tape verification"
+      },
+      {
+        "bytes": 9775,
+        "format": "python",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/report-src/experiments/t2t/serving_slots/ordered_p/freeze_s.py",
+        "role": "route_replay_dependency",
+        "sha256": "beb4811c7e8ef1f1c0981439111114ae1ac4cec22276e3feb4ff7e6618f80f88",
+        "used_for": "sealed digest helpers"
+      }
+    ],
+    "read_only": true,
+    "route_intermediate": {
+      "available_tiers": [
+        "32",
+        "128"
+      ],
+      "bytes": 6356,
+      "path": "experiments/t2t/serving_slots/ordered_p/gemma-s-headroom.json",
+      "schema": "gemma-S-headroom-v1",
+      "sha256": "591a516d0c6eaaf0caac0383be434678634f0b3d6c950fd14e88ac88b93585e7"
+    },
+    "source_archive_host": "n164"
+  },
+  "route_attribution": {
+    "available_tiers": [
+      "32",
+      "128"
+    ],
+    "causal_note": "Route counts are exact S replay roles, not a causal decomposition of the IBS trajectory. No arithmetic de-expensing is included as an algorithm result.",
+    "unavailable_tiers": [
+      "64"
+    ]
+  },
+  "route_semantics": {
+    "generation_encoder_inferred": "S F minus all route decoder forwards",
+    "joint_verify_writeback": "recorded paid verify/writeback event",
+    "mandatory_drain": "writeback/drain call without token delivery",
+    "ordinary_sparse": "ordinary sparse call that samples",
+    "verify_only": "terminal verification without token delivery"
+  },
+  "schema": "gemma-ibs-gap-squarter-audit-v2",
+  "scope": "Official frozen Gemma S p=1/4. No GPU, generation, public-matrix edit, commit, or permission change; source logs and trajectories remain on n164.",
+  "score_field": "correct",
+  "source": {
+    "S_evidence_path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-S-evidence.json",
+    "S_evidence_sha256": "e1022baa2e0283452de2d2f055b8009a4f44fccd4c9fccf8d5934fbfa544b4ad",
+    "compact_input_path": "experiments/t2t/serving_slots/ordered_p/gemma_ibs_gap_squarter_input.json",
+    "compact_input_sha256": "6e28dcc61c4c5456ec99f77e866f79a83ec34c6e73801aea3a28617e96d6a999",
+    "frozen_p_path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-frozen-p.json",
+    "frozen_p_sha256": "bb7afbbc0d4ebcf22a17434704428d0cbf5b7a3cbe15feedd451a4b428f54ed9",
+    "host": "n164",
+    "ibs_ledger_path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/fixed-family-reference-case-ledger-v1.json",
+    "ibs_ledger_sha256": "ff9caccbf776416f0237ddcc73af774fbe567c57929b359583f70fba128d64ce",
+    "ordered_root": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1",
+    "q32_reuse_path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-q32-S-reused.json",
+    "q32_reuse_sha256": "8f7c8f9b0e40bf8a2b271c29ff2e47e207dad47c63045b9d2a6190bb9a82033d",
+    "q64_q128_progress_globs": [
+      "gemma/A1/progress.jsonl",
+      "gemma/A3/progress.jsonl",
+      "gemma-r2/A1/progress.jsonl",
+      "gemma-r2/A3/progress.jsonl"
+    ],
+    "receipts": 270,
+    "route_replay_sha256": "591a516d0c6eaaf0caac0383be434678634f0b3d6c950fd14e88ac88b93585e7"
+  },
+  "status": "accounting_and_paired_replay_only; not acceptance",
+  "tiers": {
+    "128": {
+      "IBS": {
+        "F": 2055,
+        "N": 30814,
+        "cases": 90,
+        "correct": 79,
+        "decoder_Q": 209763,
+        "macro_TPF": 16.40823248699324,
+        "pooled_TE": 0.14689911948246354
+      },
+      "S": {
+        "F": 2384,
+        "N": 30351,
+        "cases": 90,
+        "correct": 88,
+        "decoder_Q": 253634,
+        "macro_TPF": 13.047157730912744,
+        "pooled_TE": 0.11966455601378365
+      },
+      "paired": {
+        "TPF_losses": 73,
+        "TPF_ties": 1,
+        "TPF_wins": 16,
+        "correct_losses": 0,
+        "correct_wins": 9,
+        "delta_macro_TPF": -3.3610747560804946,
+        "extra_F": {
+          "S_equal_F": 7,
+          "S_fewer_F": 17,
+          "S_more_F": 66,
+          "extra_F_when_without_more_N": 145,
+          "median_delta_F": 4.0,
+          "more_F_without_more_N": 27
+        },
+        "final_N": {
+          "IBS_N": 30814,
+          "S_N": 30351,
+          "S_equal": 10,
+          "S_longer": 44,
+          "S_longer_N": 1245,
+          "S_shorter": 36,
+          "S_shorter_N": -1708,
+          "delta_N": -463,
+          "median_delta_N": 0.0
+        }
+      },
+      "routes": {
+        "available": true,
+        "decoder_Q": {
+          "joint_verify_writeback": 5504,
+          "mandatory_drain": 45792,
+          "ordinary_sparse": 171746,
+          "total_decoder_Q": 253634,
+          "verify_only": 30592
+        },
+        "forward_counts": {
+          "generation_encoder_inferred": 74,
+          "joint_verify_writeback": 43,
+          "mandatory_drain": 461,
+          "ordinary_sparse": 1567,
+          "total_F": 2384,
+          "verify_only": 239
+        },
+        "strict_replay": "gemma-S-headroom-v1; raw trajectory/output/bill matching"
+      },
+      "tpf_supports_acceptance": false
+    },
+    "32": {
+      "IBS": {
+        "F": 6287,
+        "N": 36118,
+        "cases": 90,
+        "correct": 79,
+        "decoder_Q": 186829,
+        "macro_TPF": 6.839990867567846,
+        "pooled_TE": 0.19332116534371002
+      },
+      "S": {
+        "F": 6792,
+        "N": 32269,
+        "cases": 90,
+        "correct": 83,
+        "decoder_Q": 207728,
+        "macro_TPF": 4.845905733705877,
+        "pooled_TE": 0.1553425633520758
+      },
+      "paired": {
+        "TPF_losses": 81,
+        "TPF_ties": 0,
+        "TPF_wins": 9,
+        "correct_losses": 4,
+        "correct_wins": 8,
+        "delta_macro_TPF": -1.9940851338619696,
+        "extra_F": {
+          "S_equal_F": 0,
+          "S_fewer_F": 11,
+          "S_more_F": 79,
+          "extra_F_when_without_more_N": 713,
+          "median_delta_F": 18.0,
+          "more_F_without_more_N": 40
+        },
+        "final_N": {
+          "IBS_N": 36118,
+          "S_N": 32269,
+          "S_equal": 9,
+          "S_longer": 41,
+          "S_longer_N": 2130,
+          "S_shorter": 40,
+          "S_shorter_N": -5979,
+          "delta_N": -3849,
+          "median_delta_N": 0.0
+        }
+      },
+      "routes": {
+        "available": true,
+        "decoder_Q": {
+          "joint_verify_writeback": 192,
+          "mandatory_drain": 45178,
+          "ordinary_sparse": 128662,
+          "total_decoder_Q": 207728,
+          "verify_only": 33696
+        },
+        "forward_counts": {
+          "generation_encoder_inferred": 79,
+          "joint_verify_writeback": 6,
+          "mandatory_drain": 1540,
+          "ordinary_sparse": 4114,
+          "total_F": 6792,
+          "verify_only": 1053
+        },
+        "strict_replay": "gemma-S-headroom-v1; raw trajectory/output/bill matching"
+      },
+      "tpf_supports_acceptance": false
+    },
+    "64": {
+      "IBS": {
+        "F": 3498,
+        "N": 34605,
+        "cases": 90,
+        "correct": 81,
+        "decoder_Q": 196051,
+        "macro_TPF": 11.0503476415242,
+        "pooled_TE": 0.17651019377610927
+      },
+      "S": {
+        "F": 4228,
+        "N": 33344,
+        "cases": 90,
+        "correct": 85,
+        "decoder_Q": 247314,
+        "macro_TPF": 8.068424571627737,
+        "pooled_TE": 0.1348245550191255
+      },
+      "paired": {
+        "TPF_losses": 81,
+        "TPF_ties": 0,
+        "TPF_wins": 9,
+        "correct_losses": 3,
+        "correct_wins": 7,
+        "delta_macro_TPF": -2.981923069896462,
+        "extra_F": {
+          "S_equal_F": 1,
+          "S_fewer_F": 11,
+          "S_more_F": 78,
+          "extra_F_when_without_more_N": 322,
+          "median_delta_F": 10.0,
+          "more_F_without_more_N": 35
+        },
+        "final_N": {
+          "IBS_N": 34605,
+          "S_N": 33344,
+          "S_equal": 7,
+          "S_longer": 44,
+          "S_longer_N": 3230,
+          "S_shorter": 39,
+          "S_shorter_N": -4491,
+          "delta_N": -1261,
+          "median_delta_N": 0.0
+        }
+      },
+      "routes": {
+        "available": false,
+        "reason": "no strict all-90 per-case route replay; official progress binds bills/projections only"
+      },
+      "tpf_supports_acceptance": false
+    }
+  }
+}

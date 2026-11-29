@@ -1,0 +1,144 @@
+{
+  "schema": "llada-first-tail-open-debt-visibility-v1-summary",
+  "sample_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "source_sha256": "e4757d07e0e8b1f2acd72272cb646269fc7fbec9c51ce4f87b26925739c2f2d0",
+  "lane_sha256": {
+    "H0": "63bc58fc11d9ce62f74860a2a072bd5ff30b79915a13c677317d1c9677d05d46",
+    "H4": "ab50895a07ebc17ee73d71df09e10d1711b33280ca2c18a81cbe75e605fb12a0"
+  },
+  "unit": "one first tail OPEN per exposed request and regular Q",
+  "cohorts": {
+    "4": {
+      "all90": {
+        "cases": 90,
+        "exposed": 89,
+        "over_regular_q": 10,
+        "debt_rows": 430,
+        "hidden_matches_stock_logits": 86,
+        "hidden_matches_stock_writes": 88,
+        "visibility_changes_logits": 89,
+        "visibility_changes_top1_cases": 89,
+        "visibility_changes_writes": 79,
+        "visibility_changes_writes_exact_logits_bridge": 76,
+        "visibility_changes_writes_matched_writes_bridge": 78,
+        "visibility_changed_top1_rows": 1815
+      },
+      "original30": {
+        "cases": 30,
+        "exposed": 30,
+        "over_regular_q": 4,
+        "debt_rows": 164,
+        "hidden_matches_stock_logits": 28,
+        "hidden_matches_stock_writes": 30,
+        "visibility_changes_logits": 30,
+        "visibility_changes_top1_cases": 30,
+        "visibility_changes_writes": 26,
+        "visibility_changes_writes_exact_logits_bridge": 24,
+        "visibility_changes_writes_matched_writes_bridge": 26,
+        "visibility_changed_top1_rows": 644
+      },
+      "new60": {
+        "cases": 60,
+        "exposed": 59,
+        "over_regular_q": 6,
+        "debt_rows": 266,
+        "hidden_matches_stock_logits": 58,
+        "hidden_matches_stock_writes": 58,
+        "visibility_changes_logits": 59,
+        "visibility_changes_top1_cases": 59,
+        "visibility_changes_writes": 53,
+        "visibility_changes_writes_exact_logits_bridge": 52,
+        "visibility_changes_writes_matched_writes_bridge": 52,
+        "visibility_changed_top1_rows": 1171
+      }
+    },
+    "8": {
+      "all90": {
+        "cases": 90,
+        "exposed": 88,
+        "over_regular_q": 15,
+        "debt_rows": 590,
+        "hidden_matches_stock_logits": 88,
+        "hidden_matches_stock_writes": 88,
+        "visibility_changes_logits": 88,
+        "visibility_changes_top1_cases": 87,
+        "visibility_changes_writes": 74,
+        "visibility_changes_writes_exact_logits_bridge": 74,
+        "visibility_changes_writes_matched_writes_bridge": 74,
+        "visibility_changed_top1_rows": 1758
+      },
+      "original30": {
+        "cases": 30,
+        "exposed": 30,
+        "over_regular_q": 7,
+        "debt_rows": 245,
+        "hidden_matches_stock_logits": 30,
+        "hidden_matches_stock_writes": 30,
+        "visibility_changes_logits": 30,
+        "visibility_changes_top1_cases": 30,
+        "visibility_changes_writes": 26,
+        "visibility_changes_writes_exact_logits_bridge": 26,
+        "visibility_changes_writes_matched_writes_bridge": 26,
+        "visibility_changed_top1_rows": 616
+      },
+      "new60": {
+        "cases": 60,
+        "exposed": 58,
+        "over_regular_q": 8,
+        "debt_rows": 345,
+        "hidden_matches_stock_logits": 58,
+        "hidden_matches_stock_writes": 58,
+        "visibility_changes_logits": 58,
+        "visibility_changes_top1_cases": 57,
+        "visibility_changes_writes": 48,
+        "visibility_changes_writes_exact_logits_bridge": 48,
+        "visibility_changes_writes_matched_writes_bridge": 48,
+        "visibility_changed_top1_rows": 1142
+      }
+    },
+    "16": {
+      "all90": {
+        "cases": 90,
+        "exposed": 87,
+        "over_regular_q": 0,
+        "debt_rows": 681,
+        "hidden_matches_stock_logits": 87,
+        "hidden_matches_stock_writes": 87,
+        "visibility_changes_logits": 87,
+        "visibility_changes_top1_cases": 86,
+        "visibility_changes_writes": 74,
+        "visibility_changes_writes_exact_logits_bridge": 74,
+        "visibility_changes_writes_matched_writes_bridge": 74,
+        "visibility_changed_top1_rows": 1706
+      },
+      "original30": {
+        "cases": 30,
+        "exposed": 30,
+        "over_regular_q": 0,
+        "debt_rows": 259,
+        "hidden_matches_stock_logits": 30,
+        "hidden_matches_stock_writes": 30,
+        "visibility_changes_logits": 30,
+        "visibility_changes_top1_cases": 30,
+        "visibility_changes_writes": 26,
+        "visibility_changes_writes_exact_logits_bridge": 26,
+        "visibility_changes_writes_matched_writes_bridge": 26,
+        "visibility_changed_top1_rows": 609
+      },
+      "new60": {
+        "cases": 60,
+        "exposed": 57,
+        "over_regular_q": 0,
+        "debt_rows": 422,
+        "hidden_matches_stock_logits": 57,
+        "hidden_matches_stock_writes": 57,
+        "visibility_changes_logits": 57,
+        "visibility_changes_top1_cases": 56,
+        "visibility_changes_writes": 48,
+        "visibility_changes_writes_exact_logits_bridge": 48,
+        "visibility_changes_writes_matched_writes_bridge": 48,
+        "visibility_changed_top1_rows": 1097
+      }
+    }
+  }
+}
