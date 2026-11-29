@@ -148,7 +148,24 @@ The lower threshold saves 2,282 F and 25,985 Q (15,010 → 12,728 F; 183,213 →
 
 [Cohorts, row roles, rescues/losses and hashes](llada-q16-admission90.json). On n164, replay `tools/frontier_threshold_bill.py --q 16 --full --history "$H" --ibs-scores "$H/llada21-q16-ibs-original-vs-capped-paired.csv" "$R/llada-q16-frontier-m2t08-h0-six-v1/worker.ndjson" "$R/llada-q16-frontier-m2t08-h0-formal84-v1/worker.ndjson"`, where `$H` is `runtime/t2t-native-1125/prefix90` and `$R` is `results` under the experiment root. `tools/plot_frontier_confirmation.py` takes the compact JSON, output filename, `--admission` and `--title`.
 
-**Midpoint follow-up.** On A0, `.9 → .85` at Q16 scored **5/6 → 6/6**, TPF **3.935 → 4.162**, TE **28.57% → 31.74%**, with 379 → 336 F and 4,586 → 4,172 Q. This is a paired development screen. The A0 `.9` trajectory is not numerically the same as H0 `.9`; do not subtract the A0 `.85` outcome from H0 `.8` to infer a threshold effect. [Screen receipt](llada-q16-midpoint6.json). The remaining 84 are registered in ascending order excluding the screen; A0/A1/A3 own offsets 0/1/2 with stride 3 (28 unique pairs per card). A1 and A3 wait for their respective previous Q4 shards' successful end-to-end receipts before staging. Archive: `results/llada-q16-frontier-admission085-{a0-six-v1/run,confirm84-v1}`. Run the [launcher](../../../../../../tools/launch_llada_frontier_confirmation.sh) with the assigned board and `midpoint84`. No waiting supervisor occupies an A800.
+**Midpoint follow-up.** On A0, `.9 → .85` at Q16 scored **5/6 → 6/6**, TPF **3.935 → 4.162**, TE **28.57% → 31.74%**, with 379 → 336 F and 4,586 → 4,172 Q. This is a paired development screen. The A0 `.9` trajectory is not numerically the same as H0 `.9`; do not subtract the A0 `.85` outcome from H0 `.8` to infer a threshold effect. [Screen receipt](llada-q16-midpoint6.json). The remaining 84 are registered in ascending order excluding the screen; A0/A1/A3 own offsets 0/1/2 with stride 3 (28 unique pairs per card). All three wrote complete pairs. A1 and A3 started after independent content replay of their previous Q4 shards and fresh GPU-idle checks; the previous shell exit codes remain unknown. Archive: `results/llada-q16-frontier-admission085-{a0-six-v1/run,confirm84-v1}`. The [launcher](../../../../../../tools/launch_llada_frontier_confirmation.sh) runs each new worker from an immutable private copy. No waiting supervisor occupies an A800.
+
+### LLaDA Q4 admission: frozen 90, content replay
+
+Same fixed cap of four actual decoder rows. Correct / macro TPF / pooled decoder TE:
+
+| Cohort | MASK > 0.9 | MASK > 0.8 | Capped IBS (historical) |
+|---|---:|---:|---:|
+| Frozen 90 | 74/90 · 1.567 · 39.45% | 75/90 · 1.637 · 41.89% | 69/90 · 1.395 · 35.66% |
+| Original 30 | 25/30 · 1.551 · 39.13% | 24/30 · 1.619 · 41.95% | 23/30 · 1.382 · 33.42% |
+| Added 60 | 49/60 · 1.575 · 39.60% | 51/60 · 1.646 · 41.86% | 46/60 · 1.402 · 36.70% |
+| Outside the pilot (84) | 68/84 · 1.566 · 39.42% | 69/84 · 1.634 · 41.85% | 64/84 · 1.387 · 35.57% |
+
+All 90 frozen IDs are present once. The candidate rescued #60, #66 and #69 and lost #22 and #80. It spent 27,980 forwards and 107,484 decoder Q, versus 31,729 and 121,412 for the parent. Its 46,396 mandatory dirty-row visits were writeback only; it had no eligible resolved row. In measured IBS, 441 of 455 changes from a resolved row were on dirty rows; its six progress-limit cases still contribute their full F and Q. At Q4 historical Live was 72/90 · 1.504 · 37.68%. Native uses **Q32**, not Q4 (75/90 · 5.677 · 15.56%). The threshold is promising at Q4, not a common winner: at Q16 it lost four answers to its parent.
+
+**Evidence limitation:** the original six have a verified zero exit. The two 42-pair streams were complete, but their launcher was edited in place while Bash was reading it; it failed before persisting the pipeline exit codes. Those codes are unknown. We did not rerun, replace any case or fabricate a zero exit. Independent per-case replay plus the [billing reducer](../../../../../../tools/frontier_threshold_bill.py) check both original byte streams against their frozen registrations, prompts, proposals, writes, debt and all 20 measured projection widths. The nonzero recovery flag is opt-in and restricted to these two exact outputs. [Compact counts, cohorts and evidence hashes](llada-q4-admission-content90.json).
+
+![Q4 measured metrics; content replay, two original transport exits missing](llada-q4-admission-content90.png)
 
 **Q64 is two B32 blocks, not one wide block.** In the [same-H0 six-case risk test](llada-q64-admission6.json) `.9 → .8` gives **5/6 → 5/6**, TPF **6.684 → 7.751**, TE **15.33% → 17.37%**. Of 299 → 212 forwards, **271 → 192** contained rows in both blocks; just **20 → 19** used all 64 rows. The successor accounted for 6,769 → 4,929 paid rows. The actual two-block mask and physical widths were instrumented at all 20 layers, with the earlier block forbidden from seeing later KV. Six cases do not establish parity with Flow W2. No 90-case expansion registered for this version.
 

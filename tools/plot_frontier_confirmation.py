@@ -27,7 +27,7 @@ def plot(s, title, target, *, eos_open=False, half_window=False, fill_head=False
                 ("ibs", "Capped IBS (historical)", "#aa512e", "--")]
     if admission:
         arms = [("control", "MASK threshold 0.9 (parent)", "#556473", "--"),
-                ("treatment", "MASK threshold 0.8", "#087f69", "-"),
+                ("treatment", f"MASK threshold {s.get('candidate_admission', .8):g}", "#087f69", "-"),
                 ("ibs", "Capped IBS (historical)", "#aa512e", "--")]
     for ax, (k, heading) in zip(axs, [("correct", "Correct answers (%)"), ("macro_TPF", "Tokens per forward"),
                                        ("pooled_TE", "Token efficiency (%)")]):

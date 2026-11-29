@@ -1,7 +1,23 @@
 import pytest
 
 from tools.llada_frontier_threshold import SIX, f32, panel, votes
-from tools.frontier_threshold_bill import baseline, compact, frontier
+from tools.frontier_threshold_bill import baseline, compact, frontier, run, verify_seal
+
+
+def test_lost_pipeline_exit_does_not_allow_unregistered_content(tmp_path):
+    folder = tmp_path / "A1"
+    folder.mkdir()
+    (folder/"registration.json").write_text("{}")
+    (folder/"content-replay.json").write_text('{"ok": true}')
+    with pytest.raises(ValueError, match="identified Q4"):
+        verify_seal(folder/"progress.ndjson", b"not the original bytes", content_only=True)
+
+
+def test_midpoint_does_not_accept_a_different_offer_or_partial_shards(tmp_path):
+    with pytest.raises(ValueError, match="Q16"):
+        run(4, [], tmp_path, range(90), 90, cutoff=.85)
+    with pytest.raises(ValueError, match="four independently"):
+        run(16, [], tmp_path, range(90), 90, cutoff=.85)
 
 
 def test_confirm84_no_overlap():

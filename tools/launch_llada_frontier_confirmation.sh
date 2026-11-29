@@ -1,8 +1,24 @@
 #!/usr/bin/env bash
 # Stream a registered shard to an available A800; retain raw output on the archive host.
 set -euo pipefail
+if [[ ${1:-} != --snapshot ]]; then
+    umask 077
+    private=$(mktemp -d "${TMPDIR:-/tmp}/bdlm-frontier-launch.XXXXXXXX")
+    trap 'rm -f "$private/launcher.sh" "$private/llada_frontier_threshold.py"; rmdir "$private"' EXIT
+    cp "$0" "$private/launcher.sh"
+    cp "$(dirname "$0")/llada_frontier_threshold.py" "$private/"
+    bash "$private/launcher.sh" --snapshot "$@"
+    exit $?
+fi
+shift
 card=${1:?expected an assigned board}
 mode=${2:-default}
+resume=false
+if [[ $mode == resume-midpoint84 ]]; then
+    [[ $card == A1 || $card == A3 ]] || exit 64
+    mode=midpoint84
+    resume=true
+fi
 [[ $mode == default || $mode == midpoint84 ]] || exit 64
 case $card in
     A0) idx=0; uuid=GPU-d3c3fc9c-b15d-9776-9094-7d3b85b705c1 ;;
@@ -29,6 +45,7 @@ src=$base/runtime/formal90-7a38ffc/src
 py=$base/runtime/venv/bin/python
 here=$(cd "$(dirname "$0")" && pwd)
 umask 077
+if [[ $resume == false ]]; then
 "${n[@]}" -n "set -eu; mkdir -p -m700 '$(dirname "$out")'; mkdir -m700 '$out';
     cd '$screen'; sha256sum --quiet -c inputs.sha256; test \"\$(cat pipeline.status)\" = '0 0 0';
     cp frontier_window.py runtime.sha256 '$out'"
@@ -76,6 +93,29 @@ if [[ $mode == midpoint84 && $card != A0 ]]; then
         test \"\$(cat '$predecessor/pipeline.status')\" = '0 0 0'
         for i in \$(seq 1 180); do test ! -s '$predecessor/verified-summary.json' || break; sleep 2; done
         '$py' -c \"import json; assert json.load(open('$predecessor/verified-summary.json'))['pairs'] == 42\""
+fi
+else
+    # Reuse an untouched, pre-registered shard. The predecessor's content can be
+    # checked even when its shell failed to preserve the original transport exit.
+    prev=$base/results/llada-q4-frontier-admission-confirm84-v1/$card
+    "${n[@]}" "$py - '$prev' '$out' '$idx' '$uuid'" <<'PY'
+from hashlib import sha256
+import json, sys
+from pathlib import Path
+p, dst = map(Path, sys.argv[1:3])
+i, gpu = sys.argv[3:]
+prior = json.loads((p/"registration.json").read_bytes())
+replay = json.loads((p/"content-replay.json").read_bytes())
+reg = json.loads((dst/"registration.json").read_bytes())
+assert replay["ok"] is True and replay["problems"] == [] and replay["cases"] == 42
+assert replay["registration_sha256"] == sha256((p/"registration.json").read_bytes()).hexdigest()
+assert replay["case_indices"] == prior["indices"] and prior["gpu"] == reg["gpu"] == gpu
+assert reg["wave"] == "midpoint84" and reg["offer"] == 16 and reg["arms"] == {"control":.9,"treatment":.85}
+rest = [j for j in range(90) if j not in [7,13,25,33,55,71]]
+assert reg["indices"] == rest[{"1":1,"3":2}[i]::3]
+assert all(not (dst/name).exists() for name in ("progress.ndjson","pipeline.status","verified-summary.json"))
+PY
+    "${n[@]}" -n "set -eu; cd '$out'; sha256sum --quiet -c inputs.sha256; mkdir -m700 dispatch-after-content-replay"
 fi
 w=$("${a[@]}" -n 'umask 077; mktemp -d /dev/shm/llada-q4-confirm.XXXXXXXX')
 [[ $w == /dev/shm/llada-q4-confirm.* ]]
