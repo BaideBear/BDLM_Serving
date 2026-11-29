@@ -119,6 +119,68 @@ def plot_llada_frozen(directory, title, target):
     plt.close(fig)
 
 
+def plot_paid_family(directory, title, target):
+    """Use only complete fixed-offer cohorts; do not interpolate serving states."""
+    import csv
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    offers = (32, 64, 128)
+    points = {}
+    for q in offers:
+        s = json.loads((directory/f"gemma-q{q}-paid-resample90.json").read_bytes())
+        cohort = s["cohorts"]["full"]
+        if s["offer"] != q or any(cohort[a]["requests"] != 90 for a in ("control", "treatment", "ibs")):
+            raise ValueError("incomplete or mismatched offer")
+        points[q] = cohort
+    with (directory.parent/"shared-request"/"formal90"/"metrics.csv").open() as f:
+        refs = [r for r in csv.DictReader(f) if r["model"] == "gemma" and r["cohort"] == "frozen90"]
+    def reference(q, method):
+        row, = [r for r in refs if int(r["budget"]) == q and r["method"] == method]
+        if int(row["n"]) != 90:
+            raise ValueError("incomplete reference")
+        return dict(correct=int(row["correct"]), macro_TPF=float(row["macro_TPF"]),
+                    pooled_TE=float(row["token_efficiency"]))
+    for q in offers:
+        points[q]["live"] = reference(q, "Live profile")
+    native = reference(256, "Native")
+    fig, axes = plt.subplots(1, 3, figsize=(12.8, 5.4))
+    arms = [("control", "Writeback only", "#485a70", "--"),
+            ("treatment", "Sample paid rows", "#117358", "-"),
+            ("ibs", "Capped IBS", "#ac582a", "--"),
+            ("live", "Live profile", "#7158a6", "--")]
+    for ax, (key, label, scale) in zip(axes, (("correct", "Correct / 90", 1),
+                                              ("macro_TPF", "Tokens per forward", 1),
+                                              ("pooled_TE", "Token efficiency (%)", 100))):
+        vals = [[points[q][a][key]*scale for q in offers] for a, *_ in arms]
+        for (_, name, col, line), values in zip(arms, vals):
+            ax.plot(range(3), values, ls=line, marker="o", color=col, label=name)
+        # Separate the printed measurements from the lines: several scores tie.
+        table = ax.table(cellText=[[name, *(str(v) if key == "correct" else f"{v:.2f}" for v in vs)]
+                                  for (_, name, _, _), vs in zip(arms, vals)],
+                         colLabels=["Method", *(f"Q{q}" for q in offers)], colWidths=[.43,.19,.19,.19],
+                         bbox=[0, -.78, 1, .50], cellLoc="center", edges="open")
+        table.auto_set_font_size(False)
+        table.set_fontsize(9)
+        for r, (_, _, col, _) in enumerate(arms, 1):
+            table[r, 0].get_text().set_color(col)
+        ax.set_xticks(range(3), list(map(str, offers)))
+        ax.set_xlabel("Fixed decoder Q budget")
+        ax.set_title(label)
+        ax.grid(axis="y", alpha=.18)
+        ax.spines[["right", "top"]].set_visible(False)
+        ax.margins(x=.19, y=.28)
+    fig.suptitle(title, fontweight="bold")
+    fig.subplots_adjust(left=.06, right=.98, top=.78, bottom=.43, wspace=.26)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", bbox_to_anchor=(.5,.928),
+               ncol=4, frameon=False)
+    fig.text(.5,.035, f"Historical references: capped IBS and Live. Native at Q256 (different budget): "
+             f"{native['correct']}/90, {native['macro_TPF']:.3f} TPF, {100*native['pooled_TE']:.2f}% efficiency.",
+             ha="center", fontsize=9)
+    fig.savefig(target, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("summary", type=Path)
@@ -131,9 +193,12 @@ if __name__ == "__main__":
     mode.add_argument("--paid-resample", action="store_true")
     mode.add_argument("--quarantine", action="store_true", help="Plot all confirmed fixed offers on frozen 90")
     mode.add_argument("--llada-frontier", action="store_true", help="Input is the directory of Q4/Q8/Q16 confirmations")
+    mode.add_argument("--paid-family", action="store_true", help="Input is the directory of Q32/Q64/Q128 paid-row confirmations")
     args = ap.parse_args()
     if args.llada_frontier:
         plot_llada_frozen(args.summary, args.title, args.output)
+    elif args.paid_family:
+        plot_paid_family(args.summary, args.title, args.output)
     else:
         data = json.loads(args.summary.read_bytes())
         if args.quarantine:

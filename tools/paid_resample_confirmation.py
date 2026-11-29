@@ -93,8 +93,20 @@ def physical(raw, reg, q):
     return r
 
 
-def audit_lane(directory, card, indices, q):
-    check((directory/"pipeline.exit").read_text().split() == ["0", "0"], "unsuccessful lane")
+def audit_lane(directory, card, indices, q, *, replay=None):
+    if replay is None or (directory/"pipeline.exit").exists():
+        check((directory/"pipeline.exit").read_text().split() == ["0", "0"], "unsuccessful lane")
+    else:
+        r = read(replay)
+        names = {"complete.json", "progress.ndjson", "started.json"}
+        names.update(f"pair-{i:02}.json" for i in indices)
+        names.update(f"{i:02}-{a}.json" for i in indices for a in ("control", "treatment"))
+        check(r["schema"] == "paid-receiver-replay-v1" and r["original_pipeline_exit"] is None
+              and r["receiver_replay_exit"] == 0 and set(r["files"]) == names
+              and r["registration_sha256"] == digest(directory.parent/"registration.json")
+              and r["receiver_sha256"] == digest(directory.parent/"receive_confirm.py")
+              and all(digest(directory/name) == r["files"][name] for name in names),
+              "receiver replay did not reproduce this complete lane")
     start = read(directory/"started.json")
     sealed = read(directory/"complete.json")
     check(sealed["registration"] == start and start["card"] == card and start["q"] == q
@@ -120,7 +132,7 @@ def audit_lane(directory, card, indices, q):
         carried=0, fresh=len(indices))
 
 
-def small_confirm(screen_dir, confirm_dir, q):
+def small_confirm(screen_dir, confirm_dir, q, *, replay=None):
     lanes = {32: ("A1", "A3"), 64: ("A2", "A0")}[q]
     rule = read(confirm_dir/"registration.json")
     six = [7, 13, 25, 33, 55, 71]
@@ -129,11 +141,12 @@ def small_confirm(screen_dir, confirm_dir, q):
     pairs, boards = [], {}
     for d, c, indices in [(screen_dir/f"{lanes[0]}-main-v4", lanes[0], six),
                           *((confirm_dir/f"{c}-q{q}", c, L[j::2]) for j, c in enumerate(lanes))]:
-        check((d/"complete.json").is_file() and (d/"pipeline.exit").is_file(), f"unsealed shard: {d.name}")
+        missing = not (d/"pipeline.exit").is_file()
+        check((d/"complete.json").is_file() and (not missing or replay is not None), f"unsealed shard: {d.name}")
         if indices != six:
             check(rule["lanes"][c]["cases"] == indices and rule["lanes"][c]["offer"] == q,
                   "assigned case drift")
-        p, proof = audit_lane(d, c, indices, q)
+        p, proof = audit_lane(d, c, indices, q, replay=replay if missing else None)
         check(read(d/"started.json")["runner_sha256"] == rule["files"]["worker_pay.py"],
               "different policy code")
         pairs.extend(p)
@@ -166,12 +179,20 @@ if __name__ == "__main__":
     ap.add_argument("archived_ibs", type=Path, help="frontier-window/gemma-quarantine90.json")
     ap.add_argument("--screen-dir", type=Path, help="Validated six-case source for small budgets")
     ap.add_argument("--offer", type=int, choices=(32, 64))
+    ap.add_argument("--receiver-replay", type=Path, help="Audit data only when an original exit receipt is missing; not original transport confirmation")
     args = ap.parse_args()
     if bool(args.screen_dir) != bool(args.offer):
         ap.error("use --screen-dir and --offer together")
-    raw = (json.dumps(small_confirm(args.screen_dir, args.sealed_merge, args.offer),
+    if args.receiver_replay and not args.offer:
+        ap.error("receiver replay applies only to small-offer raw lanes")
+    raw = (json.dumps(small_confirm(args.screen_dir, args.sealed_merge, args.offer, replay=args.receiver_replay),
                       separators=(",", ":"), sort_keys=True).encode() if args.offer else args.sealed_merge.read_bytes())
     ref = args.archived_ibs.read_bytes()
     result = compact(json.loads(raw), json.loads(ref))
+    if args.receiver_replay:
+        result["transport"] = dict(status="data_verified_original_transport_unconfirmed",
+            receiver_replay_sha256=digest(args.receiver_replay), original_pipeline_exit=None,
+            lanes_without_original_exit=[name for name in result["boards"]
+                if not ((args.screen_dir if "-main-" in name else args.sealed_merge)/name/"pipeline.exit").is_file()])
     print(json.dumps(dict(result, merge_sha256=sha256(raw).hexdigest(),
                           history_sha256=sha256(ref).hexdigest()), indent=2, sort_keys=True))

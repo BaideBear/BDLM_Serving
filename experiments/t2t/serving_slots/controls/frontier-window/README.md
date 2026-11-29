@@ -34,6 +34,22 @@ Q8 took fewer total forwards but delivered fewer tokens, predominantly on case 5
 
 Evidence: `n164:results/llada-frontier-prefix-dose-six-v1/{A1-q8,A2-q16}/progress.ndjson` and `summary6.json`. SHA-256 of the two summaries, respectively: `ccaf21381891a8941ee31540a65dc0b52a2419d5dfed22d522e32b9c67acccc5`, `849b10b4916f067288c3a9a79cce8bd699d835a84b2af97e08d6651fa5765269`.
 
+## DiffusionGemma: sample paid unresolved rows at three fixed budgets
+
+The treatment samples unresolved rows that are already being projected for writeback, only when the head is fully resident. It adds no Q to that forward. Each control/treatment pair ran on the same device. IBS and Live are separate historical runs. Cells: **correct / 90 · macro TPF · pooled decoder token efficiency**.
+
+| Q | Writeback only | Sample paid rows | Capped Optimus IBS | Live profile |
+|---:|---:|---:|---:|---:|
+| [32](gemma-q32-paid-resample90.json) | 82 · 4.518 · 14.43% | 81 · 4.645 · 14.81% | 79 · 6.840 · 19.33% | 85 · 4.879 · 15.63% |
+| [64](gemma-q64-paid-resample90.json) | 85 · 7.192 · 12.10% | 84 · 7.525 · 12.47% | 81 · 11.050 · 17.65% | 83 · 8.176 · 13.96% |
+| [128](gemma-q128-paid-resample90.json) | 82 · 9.894 · 9.86% | 82 · 11.715 · 10.83% | 79 · 16.408 · 14.69% | 88 · 13.047 · 11.97% |
+
+![Three fixed offers, with numerical values below each panel](gemma-paid-resample-fixed90.png)
+
+Q32 lost #16: original 30 went 30→29, added 60 stayed at 52. Q64 lost #80: original 30 stayed at 29, added 60 went 56→55. Q128 gained #51 and lost #16: original 30 went 29→28, added 60 went 53→54. Generation forwards fell at every offer (7,621→7,271; 4,865→4,399; 3,455→2,793). The candidate delivers fewer tokens per forward than IBS at every offer despite more correct answers on this panel; Live beats it on all three metrics at Q32 and Q128. **Do not promote this family or infer a dynamic response curve from these endpoints.** Native Q256 is an off-budget reference (85/90 · 25.510 · 9.31%).
+
+Q64 provenance: A0's original SSH pipeline status file is **missing**, and the transport is not reported as confirmed. The [receiver replay](../../../../../../tools/replay_paid_receiver.py) regenerated all 129 files (84 raw arms, 42 pairs, three bookkeeping files) byte-identically; the reducer revalidated physical row counts, token IDs and all cohorts. The Q64 JSON records this exception. Q32 has all original pipeline receipts. The chart uses the [formal90 reference file](../shared-request/formal90/metrics.csv); regenerate with `tools/plot_frontier_confirmation.py <this-directory> <output.png> --paid-family --title <title>`.
+
 ## DiffusionGemma Q128: sample unresolved rows during mandatory writeback
 
 ![Same-card paired Q128 comparison and archived IBS reference](gemma-q128-paid-resample90.png)
@@ -48,6 +64,8 @@ On an otherwise writeback-only forward, a single fully resident head can reuse t
 | Outside screen (84) | 76 · 9.890 · 9.87% | 76 · 11.760 · 10.86% | 73 · 16.248 · 14.68% |
 
 85 of 90 requests used this rule, for 486 forwards. Aggregate delivered N: 30,493 → 30,680; generation F (decoder + post-prefill encoder): 3,455 → 2,793; decoder Q: 309,262 → 283,313. Only 42 requests returned identical token IDs; #51 improved and #16 regressed. Useful over its paired parent, but not a throughput win over IBS. All three extra correct answers relative to IBS come from the original 30, not the added 60.
+
+The older [Live Q128 execution](../paid-agreement/q128-same-card-live-point.json) produced **88/90 · 13.047 · 11.97%** on the same benchmark, against **82/90 · 11.715 · 10.83%** here. It was run separately, not as a paired intervention in this study. The new candidate does not displace that operating point on any of the three metrics.
 
 Reproduce from `n164:results/gemma-q128-pay-unaccepted-confirm84-v1`: run `python3 -B merge-recovery-v1.py` to produce a sealed merge only after validating the registered six and all four disjoint 21-pair shards. The first A0/A3 attempts supplied 5 and 4 complete pairs respectively; unfinished attempts with no pairs contribute nothing. Pass the sealed merge and `gemma-quarantine90.json` to `tools/paid_resample_confirmation.py`; the [compact report](gemma-q128-paid-resample90.json) records both input digests. Use `tools/plot_frontier_confirmation.py <compact-report> <figure> --paid-resample --title <title>` to plot.
 

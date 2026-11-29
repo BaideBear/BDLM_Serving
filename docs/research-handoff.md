@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+2026-11-29 09:04 北京时间：[Gemma 同一规则 Q32、64、128 的固定 90 题](../experiments/t2t/serving_slots/controls/frontier-window/README.md#diffusiongemma-sample-paid-unresolved-rows-at-three-fixed-budgets)已核。复用纯写回中未接受行提高三档 TPF，但均低于同档 IBS，质量相对父版为 −1、−1、0；不定版。Q64 A0 缺原传输退出证明，已由原接收器逐字节重建 129 个文件，不能声称原传输退出已验证。下一项仅放宽头块全驻留门槛，固定六题同卡配对，运行目录 `n164:results/gemma-paid-residency-three-six-v2`，A1/Q32、A0/Q64、A2/Q128。A3 恢复 Q256 原分片；H800 只用 0、4，A800 只用 0–3、任务结束不占卡。仍不启动混合预算或响应曲线拟合。
+
 **2026-11-29：[LLaDA 在前沿选择上固定预留 1/4 余量刷新前缀](../experiments/t2t/serving_slots/controls/frontier-window/README.md#does-reserving-a-quarter-of-the-remaining-seats-for-prefix-refresh-help)。** Q8 六题正确数持平，Q16 只有 #55 由错转对；两档 TPF 和 TE 均下降。不作为统一默认，也不使用这六题外推 90 题质量。逐层 Q 已核实。
 
 **2026-11-29：[Gemma 稀疏预算 32/64/128，隔离旧噪声 KV 的 90 题确认](../experiments/t2t/serving_slots/controls/frontier-window/README.md#frozen-90-delayed-noise-only-writes)。** 每档都比父版提高 TPF，但质量分别少 5、少 3、持平；相对各自限额 IBS，三档 TPF 都低，Q128 高 3 题但 TPF 为 14.708 对 16.408。Q32 原 30 题从父版 30/30 跌到 24/30。不能设为默认；区分同卡消融和历史 IBS 对照。
