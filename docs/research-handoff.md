@@ -2,6 +2,13 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**11 月 30 日，同卡 Q16 补测。** LLaDA 在相同的尾部开块条件下，直接开块为
+50/90、3.662 TPF、17.26% TE，先付清前块 KV 更新再开为 61/90、3.772、17.43%。
+不开块是 77/90、3.705、24.81%。提前开块的损失不只来自待刷新的 KV；
+质量优先时，固定 Q16 仍选不开块。原 30 和新 60 的结果、配对输赢和全部计算量见
+[Q16 分析](../experiments/t2t/serving_slots/ordered_p/llada_open_visibility.md#fixed-q16-result)。
+两张 H800 的逐题审计通过并恢复占卡。旧搜索不要重启。
+
 **11 月 30 日：两模型十个固定预算点已齐，尚未定版。** [只看冻结算法与基线的图](../experiments/t2t/serving_slots/ordered_p/paired_results/selected-policy.png)保留实际测量预算，不把原生推理画成所有预算下的实测值。LLaDA Q32 同阈值 `.85/.50` 的不开块 S 为 76/90、5.106 TPF、13.03% TE，提前开块 L 为 67/90、4.671、10.64%；历史强 W1 不是这个母版。LLaDA 三个小档 S 的三项均超过同档 capped IBS，但 Q64 不如 Flow W2；Gemma 三个小档 S 质量高于 IBS、TPF 低于 IBS。LLaDA Q8 先付清头块 KV 债再开（C）为 50/90、2.421、21.42%，比 L 净多 8 题，但 S 独对 26 题、C 独对 0 题。26 题里的 19 题，C 的首个分叉 token 是在后块写入、晋升后未被再次采样；全体 90 题中为 53 题，不能据此单独解释质量差距。详见[执行轨迹与分组](../experiments/t2t/serving_slots/ordered_p/llada_open_visibility.md#fixed-q8-result)。Q4 与 Q16 的 C 保持同阈值、同一套付费规则。此阶段仍不跑混合预算。
 
 **11 月 30 日：LLaDA 统一 Q64 已封存。** 冻结 90 题、`.85/.50`，两整块间有因果掩码，无独立开块调用。正确 65/90（原 30 为 21，新 60 为 44）、宏 TPF 7.120、token efficiency 6.68%；同题 Flow W2 为 74/90、10.006、11.61%。逐题比较是本法独对 5 题、W2 独对 14 题，TPF 本法高 14 题、低 74 题、平 2 题。9,797 次调用确实投影 64 行，总计 10,517 次生成 forward，故不是名义 64 实际只算一块。两块可见性和实算行数验证通过，不代表这个执行策略有收益。详见[冻结总表](../experiments/t2t/serving_slots/ordered_p/paired_results/README.md)和[封存账单](../experiments/t2t/serving_slots/ordered_p/paired_results/llada21-v5-2b.json)。不要用旧 `.90` Direct 2B 或强 W1 覆盖此行；A0 完成后不占卡。

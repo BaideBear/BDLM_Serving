@@ -43,7 +43,7 @@ to check every fork and its corresponding sealed original L trace.
 
 ## End-to-end follow-up
 
-The separate C arm at Q4/Q8 admits the same successor on the same tail
+The separate C arm at Q4/Q8/Q16 admits the same successor on the same tail
 criterion as L. While head debt remains it refreshes at most the normal Q
 rows of debt, in ascending order, without sampling or changing the head.
 Once the debt is clear it spends exactly 32 Q on the originally requested
@@ -78,6 +78,17 @@ on **53 of all 90** requests. It is not specific to incorrect outputs, and
 the first different token is not necessarily the token that causes an error.
 Comparing C against boundary-only D instead gives 17 of the 24 D-only wins.
 
+Of those 19 S-only first differences written as successor, only **1**
+was projected after promotion; the other 18 provided no already-paid
+logit at that position. Across all 53 matching witnesses the corresponding
+count is 4. This rules out broad *direct coverage of these positions* by
+reusing previously unconsumed logits, not indirect effects on the trajectory.
+Across all 3,626 delivered positions last changed early, 948 were later
+projected without sampling, 74 sampled, and 2,604 not projected as head.
+The trace records the LM-head row exposure, not its top-token logits.
+[Opportunity counts](llada_promotion_opportunity_q8.json) and
+[receipt replay](llada_promotion_opportunity.py).
+
 [Compact per-request comparisons and first-difference witnesses](paired_results/llada-clean-q8-pairs.json).
 Raw C receipts: `ordered-open32-clean-open-v5/{H0,H4}` in the n164 results
 directory. The executed runner and source hashes are recorded in its
@@ -85,3 +96,31 @@ directory. The executed runner and source hashes are recorded in its
 receipts with no audit failures. Rebuild the compact report with
 `python -m experiments.t2t.serving_slots.ordered_p.llada_open_work
 C_ROOT STOCK_ROOT FROZEN_DATA 8 --clean-audit AUDIT_PATH`.
+
+### Fixed Q16 result
+
+| Strategy | Correct / 90 | Macro TPF | Decoder TE |
+|---|---:|---:|---:|
+| S, no early or boundary grant | 77 | 3.705 | 24.81% |
+| D, grant at boundary | 72 | 4.280 | 23.61% |
+| L, grant at tail | 50 | 3.662 | 17.26% |
+| C, pay head KV then grant at tail | 61 | 3.772 | 17.43% |
+
+C got 20/30 and 41/60 on the two cohorts. Compared with L it rescued
+18 answers and lost 7. Compared with S it rescued 3 and lost 19.
+The 87 requests needing payment spent 1,302 extra calls on 6,120 rows;
+these are already included in C's 17,977 forwards and 283,651 decoder Q.
+Although C slightly exceeds S on macro TPF, the quality loss is 16
+answers and decoder efficiency is lower. The two hardware shards have
+different questions: even indices used 17,265 more total Q than L, odd
+indices 22,720 fewer. This is not a measured hardware effect.
+
+The first different output ID was last changed as a successor and not
+re-sampled as head on 7 of the 19 S-only wins (19/26 at Q8).
+That trace pattern alone cannot explain all the Q16 regressions.
+[Paired results, cohort splits and first-difference witnesses](paired_results/llada-clean-q16-pairs.json).
+The n164 receipts are in `ordered-open32-clean-open-v5-q16`; both 45-task
+shards passed independent checks. Q8 and Q16 used the same algorithm SHA,
+but different runner versions. The Q16 runner SHA was
+`b80cd786dfe9df9de34a639ef9b3f0082ea88f2eca9336ca945353f6e5e89707`
+(the earlier Q8 runner was `c689cbf148a166ed3eda6c9a3e94f4fa44d2afbcd6640183fcb15e14cc788d8d`).

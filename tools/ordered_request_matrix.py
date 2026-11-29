@@ -407,6 +407,40 @@ def collect(folder):
                              isclose(old["macro_TPF"],point["macro_TPF"]) and
                              isclose(old["pooled_decoder_TE"],point["pooled_TE"]),
                              "Changed clean-OPEN parent")
+    p=folder/"llada-clean-A-q4.json"
+    if p.is_file():
+        d=json.loads(p.read_bytes())
+        panel=json.loads((BASE.parents[2]/"benchmarks/frozen90/manifest.json").read_bytes())
+        validate(d["schema"]=="llada-clean-open-A-q4-pairs-v1" and d["frozen_samples"]==PANEL
+                 and d["q"]==4 and d["p"]==[1,8] and d["same_card_S"] is False
+                 and d["source_sha256"]=="5df4f071e15a581a3182419483892279063bca6d1ae3f697d1cb067fed345586"
+                 and set(d["lanes"])=={"A2","A3"} and re.fullmatch("[0-9a-f]{64}",d["final_sha256"])
+                 and all(d["lanes"][f"A{i}"]["physical_index"]==i and d["lanes"][f"A{i}"]["cases"]==45
+                         for i in (2,3)), "Wrong A800 Q4 panel")
+        rows=d["rows"]
+        validate(len(rows)==len(panel["samples"])==90 and all(all(r[k]==t[k] for k in
+                 ("index","seed","task_id","dataset")) for r,t in zip(rows,panel["samples"])),
+                 "A800 Q4 task identity mismatch")
+        for co,rs in (("all90",rows),("original30",rows[:30]),("new60",rows[30:])):
+            group=d["cohorts"][co]
+            pairs=group["paired"]
+            validate(pairs["C-L"]["candidate"]==pairs["C-S"]["candidate"] and
+                     all(0<=r["prepay_F"]<=r["prepay_Q"]<=4*r["prepay_F"] for r in rs) and
+                     all(group[k]==sum(r[k] for r in rs) for k in ("prepay_F","prepay_Q")),
+                     "A800 Q4 prepayment or cohort mismatch")
+            for arm,point in (("C",pairs["C-L"]["candidate"]),("L",pairs["C-L"]["comparator"]),
+                              ("S",pairs["C-S"]["comparator"])):
+                raw=[r[arm] for r in rs]
+                validate(point["cases"]==len(raw) and all(type(x["correct"]) is bool and x["F"]>0
+                         and 0<=x["N"]<=x["decoder_Q"] for x in raw) and
+                         all(point[k]==sum(x[k] for x in raw) for k in ("N","F","decoder_Q","correct"))
+                         and isclose(point["macro_TPF"],mean(x["N"]/x["F"] for x in raw))
+                         and isclose(point["pooled_TE"],point["N"]/point["decoder_Q"]),
+                         "A800 Q4 per-request accounting mismatch")
+                if arm=="S":
+                    check_s("llada21",4,co,point)
+                if arm=="C":
+                    stats("llada21",4,"C (refresh then OPEN)",co,point,p.name)
     return table
 
 
@@ -569,6 +603,16 @@ def write(table,folder):
     if (folder/"gemma-v5-b256-l.json").is_file():
         doc.extend(["","[Q256 fixed-parent OPEN: paired scores, actual work, and provenance]"
                     "(../gemma_q256_open.md)."])
+    a4=folder/"llada-clean-A-q4.json"
+    if a4.is_file():
+        d=json.loads(a4.read_bytes())
+        pair=d["cohorts"]["all90"]["paired"]["C-L"]
+        l=pair["comparator"]
+        doc.extend(["",f"The LLaDA Q4 C point uses two A800 shards. Its **same-card L comparator** "
+                    f"scored {l['correct']}/90, macro TPF {l['macro_TPF']:.3f}, decoder TE "
+                    f"{100*l['pooled_TE']:.2f}%. C alone was correct on {pair['correct_wins']} tasks, "
+                    f"L alone on {pair['correct_losses']}. The plotted L and S curves are the original "
+                    f"H800 series, not re-labelled A800 results. [Paired data]({a4.name})."])
     for p in sorted(folder.glob("llada-clean-q*-pairs.json")):
         d=json.loads(p.read_bytes())
         c=d["cohorts"]["all90"]

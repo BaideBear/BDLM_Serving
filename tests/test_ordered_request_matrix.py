@@ -45,6 +45,19 @@ class FixedMatrixTest(unittest.TestCase):
         c["trace"][1]["sampled"]=[]
         self.assertFalse(first_difference(c,ref)["later_head_sampled"])
 
+    def test_q16_clean_uses_q16_parent_and_keeps_ninety(self):
+        name="llada-clean-q16-pairs.json"
+        for key in (name,"llada21-q16.json"):
+            (self.folder/key).write_bytes((matrix.ROOT/"paired_results"/key).read_bytes())
+        table=matrix.collect(self.folder)
+        point=table["llada21",16,"C (refresh then OPEN)","all90"]
+        self.assertEqual((point["correct"],point["n"]),(61,90))
+        pairs=json.loads((self.folder/name).read_bytes())
+        pairs["q"]=8
+        (self.folder/name).write_text(json.dumps(pairs))
+        with self.assertRaisesRegex(ValueError,"registration"):
+            matrix.collect(self.folder)
+
     def test_rejects_partial_pair(self):
         self.source["cohorts"]["all90"]["paired"]["L-D"]["comparator"]["cases"] = 89
         self.path.write_text(json.dumps(self.source))

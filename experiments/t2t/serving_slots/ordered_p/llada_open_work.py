@@ -261,15 +261,75 @@ def clean_report(root, stock, audit_path, tasks_path, q=8):
                 source_sha256=av["source_sha256"],rows=[rows[i] for i in range(90)],cohorts=cohorts)
 
 
+def clean_a4_report(final, lanes, tasks_path):
+    """Same-A800 C vs L at Q4; S is a frozen, different-device reference."""
+    tasks=s.read(tasks_path,s.SAMPLE_SHA)["samples"]
+    panel=s.read(final)
+    s.check(panel["schema"]=="llada21-clean-open-q4-final-v1" and panel["status"]=="pass"
+            and panel["cases"]==len(tasks)==90 and panel["q"]==4 and panel["p"]==[1,8]
+            and panel["same_card_S"] is False and set(lanes)==set(panel["lanes"])=={"A2","A3"},
+            "Incomplete A800 Q4 panel")
+    core="5df4f071e15a581a3182419483892279063bca6d1ae3f697d1cb067fed345586"
+    checked={}
+    for parity,(lane,physical) in enumerate((("A2",2),("A3",3))):
+        meta=panel["lanes"][lane]
+        d=s.read(lanes[lane],meta["compact_sha256"])
+        s.check(d["lane"]==lane and d["status"]=="pass" and d["same_card_S"] is False
+                and d["q"]==4 and d["p"]==[1,8] and d["samples_sha256"]==s.SAMPLE_SHA
+                and d["physical_index"]==meta["physical_index"]==physical
+                and d["torch_uuid"]==meta["torch_uuid"] and d["gpu"]==meta["gpu"]
+                and d["sources"]["experiments/t2t/serving_slots/ordered_p/llada_clean_open.py"]==core
+                and sorted(r["index"] for r in d["rows"])==list(range(parity,90,2)),
+                "A800 Q4 shard changed")
+        checked.update((r["index"],r) for r in d["rows"])
+    s.check(len(panel["rows"])==90 and sorted(r["index"] for r in panel["rows"])==list(range(90))
+            and all(r==checked[r["index"]] for r in panel["rows"]), "Final differs from measured shards")
+    out=[]
+    for i,t in enumerate(tasks):
+        r=checked[i]
+        s.check(all(r[k]==t[k] for k in ID) and r["q"]==4 and r["p"]==[1,8]
+                and r["same_card_S"] is False and r["S_frozen"]["same_card"] is False
+                and r["S_frozen"]["index"]==i and r["audit_ok"] is True and r["audit_error"] is None,
+                "Wrong Q4 task or attribution")
+        vals={}
+        for k,v in (("S",r["S_frozen"]),("L",r["L"]),("C",r["C"])):
+            s.check(v["input_sha256"]==r["input_sha256"] and (k=="S" or v["decoder_Q"]==v["Q"])
+                    and (k=="S" or v["correct"]==v["score"]["correct"])
+                    and type(v["correct"]) is bool and v["F"]>0 and v["Q"]>0 and 0<=v["N"]<=v["Q"]
+                    and (not v["failure"] or not v["correct"]), "Invalid Q4 score or work")
+            vals[k]=dict(correct=v["correct"],N=v["N"],F=v["F"],decoder_Q=v["Q"])
+        c=r["C"]
+        s.check(c["prepay_F"]==r["audit"]["prepay_F"] and c["prepay_Q"]==r["audit"]["prepay_Q"]
+                and 0<=c["prepay_F"]<=c["prepay_Q"]<=4*c["prepay_F"] and r["L"]["prepay_F"]==0,
+                "Incorrect Q4 charge")
+        out.append(dict(**{k:r[k] for k in ID},input_sha256=r["input_sha256"],**vals,
+                        prepay_F=c["prepay_F"],prepay_Q=c["prepay_Q"]))
+    groups={}
+    for g,rs in (("all90",out),("original30",out[:30]),("new60",out[30:])):
+        groups[g]=dict(paired={"C-"+k:summarize([(r["C"],r[k]) for r in rs]) for k in ("L","S")},
+                       prepay_F=sum(r["prepay_F"] for r in rs),prepay_Q=sum(r["prepay_Q"] for r in rs),
+                       exposed=sum(r["prepay_F"]>0 for r in rs))
+    return dict(schema="llada-clean-open-A-q4-pairs-v1",model="llada21",q=4,p=[1,8],
+                frozen_samples=s.SAMPLE_SHA,same_card_S=False,source_sha256=core,
+                final_sha256=digest(final),lanes=panel["lanes"],rows=out,cohorts=groups)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("root", "parent", "data"):
         p.add_argument(key, type=Path)
     p.add_argument("q", choices=(4,8,16), type=int)
-    p.add_argument("--clean-audit", type=Path,
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--clean-audit", type=Path,
                    help="For the audited clean H panel: root=clean panel, parent=stock panel, data=frozen data")
+    mode.add_argument("--a4-final", type=Path,
+                   help="For clean Q4 only: final seal; root=A2 compact, parent=A3 compact, data=frozen data")
     args = p.parse_args()
-    if args.clean_audit:
+    if args.a4_final:
+        if args.q!=4:
+            p.error("--a4-final requires Q4")
+        data=clean_a4_report(args.a4_final,{"A2":args.root,"A3":args.parent},args.data/"samples.json")
+    elif args.clean_audit:
         data=clean_report(args.root,args.parent,args.clean_audit,args.data/"samples.json",args.q)
     else:
         data=report(args.root,args.parent,args.data,args.q)
