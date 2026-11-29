@@ -229,6 +229,8 @@ The extra votes produced 143 edits across 48 requests. The full treatment trajec
 
 ![Frozen Q16 refresh and edit ablation](llada-q16-paid-dirty-edit90.png)
 
+At hard Q4 the same toggle did not pass the six-case screen on H0. Six fresh paired requests gave **6 → 5 correct, 1.675 → 1.656 macro TPF, and 42.97% → 42.60% decoder TE**. Case 33 regressed, with no rescue. The edit arm used fewer total forwards (890 → 865) and fewer decoder Q (3,419 → 3,319), but delivered fewer tokens (1,469 → 1,414). The separate A2 attempt produced no verifiable pairs and contributed nothing. [H0 measured pairs and provenance](llada-q4-paid-dirty-edit-six.json).
+
 ### LLaDA Q4 admission: frozen 90, content replay
 
 Same fixed cap of four actual decoder rows. Correct / macro TPF / pooled decoder TE:
