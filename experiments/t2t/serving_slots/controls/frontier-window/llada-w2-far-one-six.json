@@ -1,0 +1,276 @@
+{
+  "arms": {
+    "bare": {
+      "F": 213,
+      "N": 1703,
+      "Q": 9184,
+      "correct": 6,
+      "macro_TPF": 10.153601656877399,
+      "n": 6,
+      "prefill_F": 6,
+      "prefill_Q": 448
+    },
+    "candidate": {
+      "F": 183,
+      "N": 1349,
+      "Q": 8051,
+      "correct": 6,
+      "macro_TPF": 9.659363629653681,
+      "n": 6,
+      "prefill_F": 6,
+      "prefill_Q": 448
+    },
+    "noop": {
+      "F": 213,
+      "N": 1703,
+      "Q": 9184,
+      "correct": 6,
+      "macro_TPF": 10.153601656877399,
+      "n": 6,
+      "prefill_F": 6,
+      "prefill_Q": 448
+    }
+  },
+  "cases": [
+    {
+      "F": [
+        45,
+        31
+      ],
+      "N": [
+        205,
+        196
+      ],
+      "Q": [
+        1792,
+        1435
+      ],
+      "bare": true,
+      "candidate": true,
+      "delta_F": -14,
+      "delta_Q": -357,
+      "first_decision_fork": 7,
+      "h4_bare_match": false,
+      "h4_tick_match": false,
+      "hits": 5,
+      "ids_equal": false,
+      "index": 7,
+      "picks": [
+        [
+          7,
+          96,
+          30
+        ],
+        [
+          19,
+          160,
+          27
+        ],
+        [
+          22,
+          192,
+          26
+        ],
+        [
+          24,
+          225,
+          9
+        ],
+        [
+          25,
+          224,
+          20
+        ]
+      ]
+    },
+    {
+      "F": [
+        31,
+        42
+      ],
+      "N": [
+        297,
+        298
+      ],
+      "Q": [
+        1440,
+        1885
+      ],
+      "bare": true,
+      "candidate": true,
+      "delta_F": 11,
+      "delta_Q": 445,
+      "first_decision_fork": 4,
+      "h4_bare_match": false,
+      "h4_tick_match": false,
+      "hits": 3,
+      "ids_equal": false,
+      "index": 13,
+      "picks": [
+        [
+          4,
+          64,
+          29
+        ],
+        [
+          13,
+          160,
+          28
+        ],
+        [
+          39,
+          320,
+          10
+        ]
+      ]
+    },
+    {
+      "F": [
+        17,
+        17
+      ],
+      "N": [
+        222,
+        222
+      ],
+      "Q": [
+        864,
+        863
+      ],
+      "bare": true,
+      "candidate": true,
+      "delta_F": 0,
+      "delta_Q": -1,
+      "first_decision_fork": null,
+      "h4_bare_match": false,
+      "h4_tick_match": false,
+      "hits": 1,
+      "ids_equal": true,
+      "index": 25,
+      "picks": [
+        [
+          6,
+          288,
+          31
+        ]
+      ]
+    },
+    {
+      "F": [
+        39,
+        39
+      ],
+      "N": [
+        218,
+        218
+      ],
+      "Q": [
+        1568,
+        1567
+      ],
+      "bare": true,
+      "candidate": true,
+      "delta_F": 0,
+      "delta_Q": -1,
+      "first_decision_fork": null,
+      "h4_bare_match": false,
+      "h4_tick_match": false,
+      "hits": 1,
+      "ids_equal": true,
+      "index": 33,
+      "picks": [
+        [
+          4,
+          96,
+          20
+        ]
+      ]
+    },
+    {
+      "F": [
+        76,
+        49
+      ],
+      "N": [
+        664,
+        318
+      ],
+      "Q": [
+        3232,
+        2013
+      ],
+      "bare": true,
+      "candidate": true,
+      "delta_F": -27,
+      "delta_Q": -1219,
+      "first_decision_fork": 27,
+      "h4_bare_match": false,
+      "h4_tick_match": false,
+      "hits": 3,
+      "ids_equal": false,
+      "index": 55,
+      "picks": [
+        [
+          27,
+          96,
+          24
+        ],
+        [
+          32,
+          128,
+          31
+        ],
+        [
+          45,
+          288,
+          27
+        ]
+      ]
+    },
+    {
+      "F": [
+        5,
+        5
+      ],
+      "N": [
+        97,
+        97
+      ],
+      "Q": [
+        288,
+        288
+      ],
+      "bare": true,
+      "candidate": true,
+      "delta_F": 0,
+      "delta_Q": 0,
+      "first_decision_fork": null,
+      "h4_bare_match": false,
+      "h4_tick_match": false,
+      "hits": 0,
+      "ids_equal": true,
+      "index": 71,
+      "picks": []
+    }
+  ],
+  "loaded": {
+    "A1": {
+      "fingerprint": "aac79bb98f76cfe422079843f1dcc53a9e8c9b5cf56008d43f3ad4a4d3791518",
+      "pid": 1580427,
+      "scorer": "a72cec90206f69616b9de436d052f6df54cf075ba9abeac4a75a11e46587d692",
+      "uuid": "GPU-861c9b5d-1e73-2550-f832-b73988bc64ff"
+    },
+    "A3": {
+      "fingerprint": "aac79bb98f76cfe422079843f1dcc53a9e8c9b5cf56008d43f3ad4a4d3791518",
+      "pid": 1580431,
+      "scorer": "a72cec90206f69616b9de436d052f6df54cf075ba9abeac4a75a11e46587d692",
+      "uuid": "GPU-94c61e79-d80b-cae2-d85f-6bd2a2c99a1c"
+    }
+  },
+  "losses": [],
+  "raw_sha256": {
+    "A1": "d1c404a9c0ba8a682cbfeed1562a731b768ff186447ccc21e0be2f435eaf8a07",
+    "A3": "d3efc6323dda6c9e44eadf42e51b41d48b792f808e17a4f71ad01954e5501236"
+  },
+  "wins": []
+}

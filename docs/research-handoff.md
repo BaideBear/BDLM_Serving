@@ -4,7 +4,9 @@
 
 **当前取舍（2026-11-29）：先保住质量优势，再尽量提高 TPF。** 每个模型、每个固定的实际 decoder Q 上限单独比较，参照同档有竞争力的基线和已有高质量版本，不只比较实验自己的父版。显著少答对的版本不能用更高 TPF 换取晋升；质量更好但 TPF 略低的版本保留。两者质量接近时，看同题配对、原 30 / 新 60 的方向，再比较逐请求平均 TPF；90 题上一题之差不是总体优劣的证明，也没有预设“允许丢几题”。同时披露实际 decoder Q 与 token efficiency；TPF 不等于墙钟速度。
 
-具体起点：Gemma Q128 优先从 Live 的 **88/90、13.047 TPF** 做单因素省工，IBS 加两票的 **79/90、17.952** 仅作速度参照；LLaDA Q64 以紧凑 Flow W2 **78/90、9.988 TPF** 为质量参照，不能用 `.8` 的 **59/90、8.343** 代替。它们是参照，不是把各档冠军拼成发布版。仍需一套执行逻辑完成两模型各五档的冻结 90 题比较，之后才进入切档与状态响应曲线。
+**原生对照是每个档位的必报项。** LLaDA 原生 B32 是 **75/90、5.677 TPF、15.56% TE**；Gemma 原生 B256 是 **85/90、25.510、9.31%**。逐档列：相对默认原生的正确数差（及同题得失）、`本档 macro TPF / 默认原生 macro TPF`、与同档 IBS 及适用的 Flow W1/W2 的实际差距。小于 B 时默认整块原生不遵守这个硬上限，只作水平线，不把拆块后推算的 TPF 当实测；等于 B 可作同预算比较；大于 B 时同一上限允许原生执行，但原生只用 B，不等于实付相同。目标是在质量接近或超过原生的条件下让整条曲线靠近原生，能超过则保留真值，不截到 100%。不预设“接近”容许丢几题，不按 Q/B 外推。
+
+具体起点：Gemma Q128 的 Live 父版 **88/90、13.047 TPF**；收尾时用写回余槽做部分有序验证的新版 **88/90、13.418**，冻结 90 逐题正误不变，但 8 题 token ID 不同，不能宣称实现等价。[分组、配对与复核说明](../experiments/t2t/serving_slots/controls/frontier-window/README.md#gemma-q128-partial-ordered-verification-at-close)。LLaDA Q64 以紧凑 Flow W2 **78/90、9.988 TPF** 为质量参照，不能用 `.8` 的 **59/90、8.343** 代替。它们是参照，不是把各档冠军拼成发布版。仍需一套执行逻辑完成两模型各五档的冻结 90 题比较，之后才进入切档与状态响应曲线。
 
 两组中档例子（正确 / 90、macro TPF、pooled decoder TE）：LLaDA [Q16 的完整 16 位候选窗口](../experiments/t2t/serving_slots/controls/frontier-window/README.md#llada-21-fixed-q16-frontier-width-16-versus-8) 为 **76、3.627、23.55%**，历史同档限额 IBS 为 **72、3.375、20.54%**；Gemma [Q64 的候选窗口](../experiments/t2t/serving_slots/controls/frontier-window/README.md#diffusiongemma-fixed-q64-90-paired-requests) 为 **85、7.192、12.10%**，历史限额 IBS 为 **81、11.050、17.65%**。后一版本虽慢仍值得保留；其原 30 是 29 对 28，新 60 是 56 对 53。两组 IBS 均是相同题目、种子的历史对照，不是本轮同卡同时新跑。这些数字不是对总体质量优势的保证。
 
@@ -12,7 +14,7 @@
 
 **三档共同解释（从既有数据提出，不是重新运行 270 条）：** 对普通选位令 `α=min(q/B,1/4)`，强制写回与冷启动优先；在常规暖态从剩余额度分出 `floor(min(余量,B)×α)` 个槽位上限给当前物理块的连续已解前缀，仍为未解行留位。Q32、64、128 自然给出 1/8、1/4、1/4。三份同一设备的冻结记录可核对同一模型执行器、采样、EOS 与题单指纹；按逐题账本重算的正确数是 **85、85、88**，宏 TPF 是 **4.879、8.068、13.047**。相对历史同档硬限额 IBS，质量分别 +6、+4、+9，TPF 均较低。外部基线不是同期配对；这不是一个独立测试集，也不是当步响应预测。先与常量 1/4 正面对照再选规则，不外推到大档或 LLaDA。[原30、新60与完整90](../experiments/t2t/serving_slots/controls/frontier-window/gemma-subblock-pressure.json) · [含 IBS 的三指标图](../experiments/t2t/serving_slots/controls/frontier-window/gemma-subblock-pressure.png)。重画：`python -m tools.strong_parent_budget_curve . --plot <output.png>`。
 
-**新证据：** [两模型高质量父版逐行账本](../experiments/t2t/serving_slots/controls/frontier-window/README.md#what-the-high-quality-parents-actually-spend-on-prefix)已将必须写回与可选前缀分开，含原30/新60。LLaDA 真 Q64 的 prompt 尾行搬移在六题救回 #55，但多 26 F；不替换紧凑 W2。Gemma Live Q128 [合并最后一次写回与部分有序验证的六题](../experiments/t2t/serving_slots/controls/frontier-window/gemma-live-q128-close-prefix-six.json)保持所有输出 token、采样记录和 encoder 输入不变；F 120→118、decoder Q 12,451→12,447、宏 TPF 12.160→12.399。六题 gate 已过；冻结余84单独确认，尚不能宣称 88/90 得以保持。
+**前缀的两项筛查：** [两模型高质量父版逐行账本](../experiments/t2t/serving_slots/controls/frontier-window/README.md#what-the-high-quality-parents-actually-spend-on-prefix)已将必须写回与可选前缀分开。Gemma Q32 在同卡六题把前缀上限从余量 1/8 改为 1/4，6/6 持平但 TPF 4.876→4.727，不扩跑。LLaDA 紧凑 W2 去掉一个干净远前缀行并保留可读 KV，六题 6/6 持平，TPF 10.154→9.659，输出也变短，不晋升。这两项均不是冻结 90 的新结果。
 
 2026-11-29 12:04 北京时间：[LLaDA 固定五档、90 题实测及对照](../experiments/t2t/serving_slots/controls/frontier-window/README.md#five-fixed-budgets-does-looser-mask-admission-beat-the-baseline)。最后一档 Q64 是真实双块：`.8` 为 59/90、TPF 8.343、TE 15.15%；原版 Flow W2 为 74/90、10.006、11.61%，紧凑 W2 为 78/90、9.988、16.73%。`.8` 比同卡 `.9` 总体多对 2 题，但新 60 题少对 4 题，不采用这版双块规则。原版 IBS C64 的 14,004 次生成 forward 已逐次核对：最大实算 32 Q，72/90（含一个失败请求），不可说它使用了两个物理块。外部基线与同期双臂试验分列。下一项优先分离全块采样本身与阈值效应；暂不进入混合预算或轨迹拟合。
 

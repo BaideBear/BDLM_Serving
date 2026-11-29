@@ -1,5 +1,25 @@
 # Prefer unresolved rows within one local frontier window
 
+## Gemma Q128: partial ordered verification at close
+
+On the **final mandatory writeback** of a fully resident B256 head, project the dirty rows and use only the remaining Q128 slots to verify a contiguous prefix from row zero. Continue verification from that cursor; no extra sampler draw. The per-call cap is unchanged. Using both kinds of rows in one forward changes which K/V are refreshed together inside a bidirectional block. This is not mathematically guaranteed to be output-equivalent.
+
+Same 90 requests and seeds; each new-vs-parent pair was collected on one A800. Six registered pairs plus the disjoint 84-case follow-up. Cells: correct / macro TPF / pooled decoder TE.
+
+| Cohort | Live Q128 parent | Partial close Q128 | Optimus IBS Q128, capped | Default native Q256 |
+|---|---:|---:|---:|---:|
+| Frozen 90 | 88 · 13.047 · 11.97% | **88 · 13.418 · 11.97%** | 79 · 16.408 · 14.69% | 85 · 25.510 · 9.31% |
+| Original 30 | 30 · 12.424 · 11.44% | 30 · 12.835 · 11.44% | 25 · 16.470 · 14.33% | 28 · 24.284 · 8.87% |
+| Added 60 | 58 · 13.359 · 12.23% | 58 · 13.709 · 12.23% | 54 · 16.377 · 14.88% | 57 · 26.123 · 9.52% |
+
+The candidate kept every parent answer's correctness. Decoder F went 2,310 to 2,276; generation encoder F stayed at 74. N went 30,351 to 30,354, decoder Q 253,634 to 253,578; TE moved **11.9665% to 11.9703%** before rounding. The candidate kept all the correct historical IBS answers and gained 9; against default native it kept all correct answers and gained 3 (indices 16, 23, 86). It reached **81.8% of same-cap IBS TPF and 52.6% of native TPF**. IBS and native are archived comparisons, not concurrent treatment arms. Only IBS obeys Q128; native Q256 is a target level, not a same-cap Q128 run. No wall-clock or generalization claim.
+
+**Strict output-equivalence gate: failed.** The 90 fresh controls reproduced the historical parent; 8 candidates changed delivered IDs and 5 changed sampling/encoder records. First changed output was localized to the fused prefix on 2 cases, later verification in the same head on 5, and a later head on 1. These are temporal observations, not verified per-layer numerical causes. Retain the candidate for quality-first evaluation, not as an exact implementation change.
+
+[Compact per-case counts and source fingerprints](gemma-live-q128-partial-close90.json) · [Exact measured optional adapter](../../gemma_partial_close.py) · [Receipt reducer, run on n164](../../../../../../tools/summarize_gemma_partial_close.py) · [Historical native per-case endpoint](../fixed-step-endpoints/frozen90.json). Full ID sequences and logs stay on n164 in `results/gemma-live-q128-close-prefix-confirm84-v1`. There, `sha256sum -c archive.sha256` and `python3 -B verify.py | cmp - verified90.json` reproduce the seal.
+
+Two independent screens: [Gemma Q32 prefix dose 1/8 to 1/4](gemma-q32-prefix-quarter-six.json) stayed **6/6**, TPF **4.876 to 4.727**, TE **15.71% to 15.25%**; [LLaDA Q64 omitting one clean distant row](llada-w2-far-one-six.json) stayed **6/6**, TPF **10.154 to 9.659**, TE **18.54% to 16.76%** even though F fell **213 to 183** (N fell **1,703 to 1,349**). Neither advances on these data. The latter's control is fresh same-card compact W2, not pooled with historic H800 outputs.
+
 ## Why the two-block Q64 planners diverge immediately
 
 For all 90 frozen prompts, compare the logged first generation forward of compact Flow W2 (physical row IDs and widths on all 20 layers) with a replay of the sparse planner on the same input. Compact W2 projects only complete B32 blocks in pure prefill; its first generation forward opens the head block alone and includes any prompt suffix in that block **for the first time**. The sparse planner first prefills the entire prompt, then selects generated head rows plus 32 successor rows. The first row sets differ on **90/90** requests. Even disabling the successor in the replay leaves a difference on **88/90**: 1,573 prompt-tail rows move between prefill and generation. At Q64 the original planner schedules 2,880 additional successor rows across these first calls. This identifies two independent changes to test, not the cause of the 19-answer quality gap. [Aggregate and cohort receipt](llada-q64-first-geometry90.json); reproduce with `python -m tools.audit_llada_first_geometry <compact-W2-receipts> <frozen90-manifest>`.
