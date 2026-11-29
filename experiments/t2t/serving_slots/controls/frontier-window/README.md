@@ -142,3 +142,21 @@ Same-card treatment/control pairs; historical IBS uses the same cases, seeds and
 Do not adopt this as a lossless default. Q32 lost six of the parent's correct answers on the original 30 (net), despite scoring one more on the added 60. At Q64, the candidate scored one more than IBS, but its macro TPF was lower even with 3,483 total generation forwards versus IBS's 3,498: N also differed (32,348 versus 34,605) and the reported TPF is a per-request mean. At Q128 the candidate matched the parent's correct count, with two rescued and two lost; it traded higher score for lower TPF versus IBS. Formal confirmation does not retroactively pass the separate original #7 boundary gate.
 
 [Counts, exposure and matched gains/losses for each cohort](gemma-quarantine90.json) · [Physical recheck of 90 cases per offer](../../../../../../tools/verify_gemma_quarantine90.py) · [Plotter](../../../../../../tools/plot_frontier_confirmation.py) (`--quarantine`).
+
+## DiffusionGemma Q256: fill the current head on a partial writeback
+
+Only when one head is active, its context is fully available, the original call would only repay partial writeback, and the whole valid head fits in Q256, fill its remaining rows and sample it in that same forward. This is not the earlier switch that only makes already-projected full-block writes eligible for sampling.
+
+| Frozen cohort | Writeback control | Fill head | Native Q256 (historical) |
+|---|---:|---:|---:|
+| All 90 | 86/90 · 12.708 · 8.54% | 84/90 · 19.645 · 8.32% | 85/90 · 25.510 · 9.31% |
+| Original 30 | 29/30 · 11.897 · 8.05% | 28/30 · 19.177 · 7.98% | 28/30 · 24.284 · 8.87% |
+| Added 60 | 57/60 · 13.114 · 8.78% | 56/60 · 19.879 · 8.48% | 57/60 · 26.123 · 9.52% |
+| Outside screen (84) | 80/84 · 12.802 · 8.54% | 78/84 · 19.759 · 8.38% | 79/84 · 25.777 · 9.36% |
+| Screen (6) | 6/6 · 11.390 · 8.39% | 6/6 · 18.049 · 7.22% | 6/6 · 21.776 · 8.33% |
+
+Fill head reduces total generation F from 2,972 to 1,679 vs its paired parent, while decoder Q rises from 368,130 to 369,055. Native used 1,397 F and 336,896 decoder Q. **Do not adopt fill head as a substitute for native Q256.** The historical native endpoint is not a third fresh run on every card. The first six paired arms ran on the same H0 in separate runs; each subsequent case used fresh control and treatment on one card.
+
+![Q256 quality, macro TPF and pooled decoder TE](gemma-q256-fill90.png)
+
+[Per-case counters and hashes](gemma-q256-fill90.json) · [Verifier](../../../../../../tools/gemma_fill_confirmation.py) · [Plotter (`--fill-head`)](../../../../../../tools/plot_frontier_confirmation.py). The verifier checks physical forward counts/widths, distinguishes prompt from generation encoder, and includes only the registered three 28-case shards and the original six.
