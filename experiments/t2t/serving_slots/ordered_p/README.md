@@ -20,3 +20,35 @@ policy, input IDs, scorer and accounting match exactly. A successful yes/no
 comparison needs a complete paired 90; if a model cannot execute OPEN32
 correctly, report that limitation rather than omitting the S results or using
 an old gated profile as L.
+
+## GPU qualification, not evaluation
+
+On 2026-11-30 the two legacy A800 frontier-search workers were explicitly
+stopped. Preserve their partial receipts separately; do not mix them with the
+ordered MASK experiment. H0/H4 and A1/A3 run the S-only grid. A0/A2 can run
+protocol checks and the independent 2B endpoints before selecting `p`.
+
+The A0 LLaDA OPEN32 counterfactual first **failed** even with the intended
+attention masks on all 20 layers. Repeating an identical input and perturbing
+an excluded dirty key were both bit-identical. Changing only a future token
+first changed the head at zero-based layer 2's MLP (max `0.00048828125`);
+final logit max difference `0.125`. In the corrected mixed-block call, native
+attention and QKV remain joint, but MoE dispatch is grouped by physical block.
+Single-block calls and prompt prefill keep native dispatch. Extra expert calls
+are counted in the trace; this check is **not** evidence of wall-time speedup.
+With unchanged zero tolerances, all three counterfactuals passed. The S path
+also matched 12 successive steps of the frozen single-block parent. The
+qualifying arguments were ordinary `q=8,p=0`, not a selected performance point.
+
+Evidence on n164 below `results/ordered-mask-right-prefix-1130-v1/`:
+
+| Receipt | SHA-256 |
+|---|---|
+| `qualification-r2/A0/stderr`, first-divergence trace | `fc1ddf72fb24863bebb8732705be9b654c32cb103ddc6d8b2b7c938ed74ace82` |
+| `qualification-r3/A0/receipt.json`, passing execution | `c820ee41909671f591ccb25a1f71cc9df11913ed849a8838b97db7a37829a285` |
+| `qualification-r3/A0/stderr`, bitwise controls | `40cd0816bd818cff5890ab92d18e35131d3f191a8b3a6851473f57d5fca023a5` |
+
+A2 separately qualified the native direct Q64 joint path on case 0: 26 dual
+events, 9 before the comparison tail gate would allow them, 560 layer-mask
+checks with no violations. This is an attention-mask check, not a logit
+counterfactual or a 90-case result. See `qualification-r2/A2/receipt.json`.
