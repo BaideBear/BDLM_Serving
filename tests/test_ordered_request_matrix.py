@@ -21,6 +21,30 @@ class FixedMatrixTest(unittest.TestCase):
         self.assertEqual(list(matrix.runs([4, 8, 16], {4, 16})), [[0], [2]])
         self.assertNotIn(("gemma", 512, "S p=1/4", "all90"), t)
 
+    def test_clean_open_must_pay_refresh_and_match_the_stock_panel(self):
+        name="llada-clean-q8-pairs.json"
+        for key in (name,"llada21-q8.json"):
+            (self.folder/key).write_bytes((matrix.ROOT/"paired_results"/key).read_bytes())
+        table=matrix.collect(self.folder)
+        self.assertEqual(table["llada21",8,"C (refresh then OPEN)","all90"]["correct"],50)
+        pairs=json.loads((self.folder/name).read_bytes())
+        pairs["rows"][0]["C"]["F"]-=1
+        (self.folder/name).write_text(json.dumps(pairs))
+        with self.assertRaisesRegex(ValueError,"per-request accounting"):
+            matrix.collect(self.folder)
+
+    def test_first_different_token_can_be_resampled_without_being_rewritten(self):
+        from experiments.t2t.serving_slots.ordered_p.llada_open_work import first_difference
+        ref={"output_ids":[3]}
+        c=dict(prefill_Q=32,output_ids=[9],trace=[
+            dict(F_index=2,phase="open32",head_rows=[],tail_rows=[32],sampled=[32],
+                 updates=[[32,0,9]]),
+            dict(F_index=4,phase="ordinary",head_rows=[32],tail_rows=[],sampled=[32],updates=[])])
+        w=first_difference(c,ref)
+        self.assertEqual((w["role"],w["later_head_sampled"],w["write_F"]),("successor",True,2))
+        c["trace"][1]["sampled"]=[]
+        self.assertFalse(first_difference(c,ref)["later_head_sampled"])
+
     def test_rejects_partial_pair(self):
         self.source["cohorts"]["all90"]["paired"]["L-D"]["comparator"]["cases"] = 89
         self.path.write_text(json.dumps(self.source))

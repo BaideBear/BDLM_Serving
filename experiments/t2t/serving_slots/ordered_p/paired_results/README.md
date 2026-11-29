@@ -1,5 +1,7 @@
 # Fixed-Q request comparison
 
+[Focused chart: the two frozen policies vs. native, IBS and Flow](selected-policy.png). Only measured operating points are shown; the native reference has one budget.
+
 Each reported point uses the same frozen 90 questions. Each cell is **correct/90 · macro TPF · decoder token efficiency**. An empty cell is not an estimate or a zero.
 
 ![Fixed budget comparison](matrix.png)
@@ -11,10 +13,10 @@ TPF is the mean of per-request delivered non-special tokens / generation forward
 | Method | Q4 | Q8 | Q16 | Q32 | Q64 |
 |---|---:|---:|---:|---:|---:|
 | S p=0 | 73/90 · 1.590 · 40.29% | 75/90 · 2.657 · 33.24% | 75/90 · 3.981 · 26.68% |  |  |
-| **S p=1/8** | 73/90 · 1.590 · 40.29% | 76/90 · 2.578 · 33.38% | 77/90 · 3.705 · 24.81% |  | 65/90 · 7.120 · 6.68% |
+| **S p=1/8** | 73/90 · 1.590 · 40.29% | 76/90 · 2.578 · 33.38% | 77/90 · 3.705 · 24.81% | 76/90 · 5.106 · 13.03% | 65/90 · 7.120 · 6.68% |
 | S p=1/4 | 72/90 · 1.569 · 40.38% | 75/90 · 2.392 · 31.32% | 74/90 · 3.452 · 23.36% |  |  |
 | S p=3/8 | 74/90 · 1.479 · 37.49% | 75/90 · 2.302 · 29.70% | 73/90 · 3.405 · 22.58% |  |  |
-| L (tail OPEN) | 38/90 · 1.399 · 24.57% | 42/90 · 2.310 · 21.02% | 50/90 · 3.662 · 17.26% |  |  |
+| L (tail OPEN) | 38/90 · 1.399 · 24.57% | 42/90 · 2.310 · 21.02% | 50/90 · 3.662 · 17.26% | 67/90 · 4.671 · 10.64% |  |
 | D (boundary OPEN) | 70/90 · 2.028 · 34.55% | 72/90 · 3.127 · 29.13% | 72/90 · 4.280 · 23.61% |  |  |
 | Direct 2B |  |  |  |  | 68/90 · 6.470 · 6.48% |
 | IBS capped | 69/90 · 1.395 · 35.66% | 72/90 · 2.364 · 29.36% | 72/90 · 3.375 · 20.54% | 71/90 · 4.495 · 15.23% |  |
@@ -24,6 +26,7 @@ TPF is the mean of per-request delivered non-special tokens / generation forward
 | S at B |  |  |  | 79/90 · 7.176 · 17.70% |  |
 | L at B |  |  |  | 72/90 · 6.202 · 14.74% |  |
 | D at B |  |  |  | 79/90 · 7.176 · 17.70% |  |
+| C (refresh then OPEN) |  | 50/90 · 2.421 · 21.42% |  |  |  |
 
 ## DiffusionGemma
 
@@ -54,6 +57,8 @@ At LLaDA Q64 the highlighted policy uses both physical blocks when eligible (MAS
 On the 90 paired items, only this Q64 policy was correct on 5, and only Flow W2 was correct on 14. The Q64 policy had higher / equal / lower TPF on 14 / 2 / 74 items. [Paired results and original 30 / new 60 splits](llada21-v5-2b-pairs.json).
 
 [Q256 fixed-parent OPEN: paired scores, actual work, and provenance](../gemma_q256_open.md).
+
+LLaDA Q8 C pays outstanding head KV after the same tail signal, then decodes on the independent OPEN32. 88/90 requests triggered the change (1,657 extra writeback calls, 5,368 rows, all charged). Relative to L, only C is correct on 11 and only L on 3. [Matched C/L/S and both cohorts](llada-clean-q8-pairs.json).
 
 The archived H800 native reference and the A800 Q256 no-open parent agree on all 90 task IDs, inputs and seeds. Output token IDs agree on 10/90; 5 scores change. This is a comparison across executions, not an estimate of the effect of early opening or proof of a hardware cause. [Compact receipt comparison](gemma-q256-native-receipt-comparison.json).
 

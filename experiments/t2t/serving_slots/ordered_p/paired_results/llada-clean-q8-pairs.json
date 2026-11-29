@@ -1,0 +1,5171 @@
+{
+ "schema": "llada-clean-open-q8-pairs-v1",
+ "model": "llada21",
+ "q": 8,
+ "p": [
+  1,
+  8
+ ],
+ "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+ "audit_sha256": "2b54cce50851b3750c6bc4d424d804134165a6df1c5e1ee1cb39a91c3620e01e",
+ "sources": {
+  "H0": {
+   "candidate": "8ac53cdef5b8142b224ef112f1844def372c62cf0f5dcade24550a43700f11af",
+   "stock": "5bbe9e652a04a9970e0e846271e51aeda3e42d960ab5e1ed102d984e7c291408"
+  },
+  "H4": {
+   "candidate": "844d9fdd7bd5a6b3e2693144c3db5c5e3f9906622abfefa87070e99c284442ed",
+   "stock": "a6846e055a77b4b481bdfd3d69d39551459efec3868f369455d937ed338ed943"
+  }
+ },
+ "source_sha256": "5df4f071e15a581a3182419483892279063bca6d1ae3f697d1cb067fed345586",
+ "rows": [
+  {
+   "index": 0,
+   "task_id": "gsm8k/167",
+   "dataset": "gsm8k",
+   "seed": 17000,
+   "receipt": "6b019fc359938a4c7e95900b7e8cafe46b8cf7f8f8412f2fce39ad8b7a4dbd97",
+   "input_sha256": "8a1ff22dc65d0aa395f269536728e82b7b9a13b357a714f0b5ba87fe777cdcbb",
+   "prepay_F": 13,
+   "prepay_Q": 55,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 16,
+     "phase": "ordinary",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 38,
+     "phase": "ordinary",
+     "write_F": 17,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 422,
+    "F": 178,
+    "decoder_Q": 1693
+   },
+   "L": {
+    "correct": true,
+    "N": 378,
+    "F": 152,
+    "decoder_Q": 1478
+   },
+   "S": {
+    "correct": true,
+    "N": 328,
+    "F": 123,
+    "decoder_Q": 865
+   },
+   "D": {
+    "correct": true,
+    "N": 296,
+    "F": 91,
+    "decoder_Q": 881
+   }
+  },
+  {
+   "index": 1,
+   "task_id": "gsm8k/251",
+   "dataset": "gsm8k",
+   "seed": 17001,
+   "receipt": "90bc039c6c2ec56b6bf1c12b8ed5e7e73a88411fc11d05fd037b7008a267d10b",
+   "input_sha256": "389915e273844bc2e2d0b7ce752f8809566838118fd3735a45d0cfbc535617db",
+   "prepay_F": 2,
+   "prepay_Q": 11,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 66,
+     "phase": "ordinary",
+     "write_F": 26,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 66,
+     "phase": "ordinary",
+     "write_F": 26,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 81,
+    "F": 37,
+    "decoder_Q": 328
+   },
+   "L": {
+    "correct": true,
+    "N": 87,
+    "F": 35,
+    "decoder_Q": 320
+   },
+   "S": {
+    "correct": true,
+    "N": 82,
+    "F": 40,
+    "decoder_Q": 284
+   },
+   "D": {
+    "correct": true,
+    "N": 82,
+    "F": 35,
+    "decoder_Q": 297
+   }
+  },
+  {
+   "index": 2,
+   "task_id": "gsm8k/442",
+   "dataset": "gsm8k",
+   "seed": 17002,
+   "receipt": "6023f4878d98f98cf93851a9a5971ab75ff029d2b8477bb20007a1b0827c736e",
+   "input_sha256": "cf1bba4f57b6dfe77f1857b5caddd4fcbc2c9b81eac67346f83a5b2c31d1a0fe",
+   "prepay_F": 9,
+   "prepay_Q": 35,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 24,
+     "phase": "ordinary",
+     "write_F": 10,
+     "later_head_sampled": true,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 24,
+     "phase": "ordinary",
+     "write_F": 10,
+     "later_head_sampled": true,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 309,
+    "F": 143,
+    "decoder_Q": 1320
+   },
+   "L": {
+    "correct": true,
+    "N": 318,
+    "F": 139,
+    "decoder_Q": 1351
+   },
+   "S": {
+    "correct": true,
+    "N": 259,
+    "F": 127,
+    "decoder_Q": 876
+   },
+   "D": {
+    "correct": true,
+    "N": 278,
+    "F": 121,
+    "decoder_Q": 1018
+   }
+  },
+  {
+   "index": 3,
+   "task_id": "gsm8k/493",
+   "dataset": "gsm8k",
+   "seed": 17003,
+   "receipt": "c647be18adf836e2087031e7e466f16d0500c16dd8410afc9eebcde33ed3bc33",
+   "input_sha256": "c890e3bcb99359f9e1621df4e375d6fd3e6cae71c1eb414190909432dbce172b",
+   "prepay_F": 24,
+   "prepay_Q": 60,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 44,
+     "phase": "ordinary",
+     "write_F": 23,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 42,
+     "phase": "ordinary",
+     "write_F": 20,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 787,
+    "F": 463,
+    "decoder_Q": 4131
+   },
+   "L": {
+    "correct": true,
+    "N": 932,
+    "F": 521,
+    "decoder_Q": 4852
+   },
+   "S": {
+    "correct": true,
+    "N": 718,
+    "F": 444,
+    "decoder_Q": 3116
+   },
+   "D": {
+    "correct": true,
+    "N": 509,
+    "F": 276,
+    "decoder_Q": 2306
+   }
+  },
+  {
+   "index": 4,
+   "task_id": "gsm8k/514",
+   "dataset": "gsm8k",
+   "seed": 17004,
+   "receipt": "3d9ffa608a59a30b8adfa2b81f8d10e5ff032bb3747fd6751a79a9915ddefdf2",
+   "input_sha256": "4947f3f8d04bb1a0055296389a6bd8339a5ab937ca9dcf2a933a98054a866efe",
+   "prepay_F": 5,
+   "prepay_Q": 25,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 12,
+     "phase": "ordinary",
+     "write_F": 21,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 40,
+     "phase": "ordinary",
+     "write_F": 22,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 182,
+    "F": 76,
+    "decoder_Q": 705
+   },
+   "L": {
+    "correct": true,
+    "N": 224,
+    "F": 84,
+    "decoder_Q": 840
+   },
+   "S": {
+    "correct": true,
+    "N": 185,
+    "F": 73,
+    "decoder_Q": 506
+   },
+   "D": {
+    "correct": true,
+    "N": 194,
+    "F": 68,
+    "decoder_Q": 641
+   }
+  },
+  {
+   "index": 5,
+   "task_id": "gsm8k/664",
+   "dataset": "gsm8k",
+   "seed": 17005,
+   "receipt": "edc4f762570e29aad2ace5729272a7a20102f215476431a6a587c9daa747d9f5",
+   "input_sha256": "debae85846d031cc7e6ae1d3ddfef75d0a82252ea633c61f2c785f00b1c8431d",
+   "prepay_F": 7,
+   "prepay_Q": 21,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 15,
+     "phase": "ordinary",
+     "write_F": 32,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 15,
+     "phase": "ordinary",
+     "write_F": 32,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 214,
+    "F": 98,
+    "decoder_Q": 910
+   },
+   "L": {
+    "correct": true,
+    "N": 233,
+    "F": 113,
+    "decoder_Q": 1069
+   },
+   "S": {
+    "correct": true,
+    "N": 174,
+    "F": 76,
+    "decoder_Q": 528
+   },
+   "D": {
+    "correct": true,
+    "N": 207,
+    "F": 86,
+    "decoder_Q": 789
+   }
+  },
+  {
+   "index": 6,
+   "task_id": "gsm8k/1029",
+   "dataset": "gsm8k",
+   "seed": 17006,
+   "receipt": "0dabb75f5dbb5246abf275a4a5fe221085162d17edcdf4fc658db8835151fc63",
+   "input_sha256": "3fcad66112a60572f5cdc1640bd98edf1b1ed470ce8ed5cfb8c086d2213b7a9c",
+   "prepay_F": 14,
+   "prepay_Q": 47,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 16,
+     "phase": "ordinary",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 80,
+     "phase": "open32",
+     "write_F": 25,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 465,
+    "F": 224,
+    "decoder_Q": 2074
+   },
+   "L": {
+    "correct": true,
+    "N": 407,
+    "F": 175,
+    "decoder_Q": 1699
+   },
+   "S": {
+    "correct": true,
+    "N": 470,
+    "F": 218,
+    "decoder_Q": 1501
+   },
+   "D": {
+    "correct": true,
+    "N": 408,
+    "F": 166,
+    "decoder_Q": 1486
+   }
+  },
+  {
+   "index": 7,
+   "task_id": "gsm8k/1057",
+   "dataset": "gsm8k",
+   "seed": 17007,
+   "receipt": "3a17dab9922cdd4fbbecd50426b938064ed7a8669ac044b135700b3ee2ac67e9",
+   "input_sha256": "eb98a06f491ba781ef7aeaa1caf2fb658f27d4674a2e67c9e12fbc333bd2563d",
+   "prepay_F": 6,
+   "prepay_Q": 26,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 34,
+     "phase": "ordinary",
+     "write_F": 32,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 34,
+     "phase": "ordinary",
+     "write_F": 32,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 212,
+    "F": 81,
+    "decoder_Q": 764
+   },
+   "L": {
+    "correct": true,
+    "N": 210,
+    "F": 75,
+    "decoder_Q": 738
+   },
+   "S": {
+    "correct": true,
+    "N": 175,
+    "F": 73,
+    "decoder_Q": 510
+   },
+   "D": {
+    "correct": true,
+    "N": 235,
+    "F": 86,
+    "decoder_Q": 748
+   }
+  },
+  {
+   "index": 8,
+   "task_id": "gsm8k/1112",
+   "dataset": "gsm8k",
+   "seed": 17008,
+   "receipt": "cdc7a0d912ff9f999470606479a95f8fcc532b5671fa123d44cf38369f4eec18",
+   "input_sha256": "6fe5d7fdd42c95a8b3e855536ce67120e9a16fa89afe87dd2ac235c1ae65632e",
+   "prepay_F": 12,
+   "prepay_Q": 29,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 7,
+     "phase": "ordinary",
+     "write_F": 18,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 7,
+     "phase": "ordinary",
+     "write_F": 18,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 412,
+    "F": 242,
+    "decoder_Q": 2129
+   },
+   "L": {
+    "correct": true,
+    "N": 443,
+    "F": 256,
+    "decoder_Q": 2332
+   },
+   "S": {
+    "correct": true,
+    "N": 2048,
+    "F": 1296,
+    "decoder_Q": 9155
+   },
+   "D": {
+    "correct": true,
+    "N": 593,
+    "F": 410,
+    "decoder_Q": 3369
+   }
+  },
+  {
+   "index": 9,
+   "task_id": "gsm8k/1162",
+   "dataset": "gsm8k",
+   "seed": 17009,
+   "receipt": "96e63a7d0c9fcc97716e89865e01943b3f3e503f549719bde38e6efd36e25e52",
+   "input_sha256": "1fca886c29ca78301ae28dbc062c433726db497d371a23d010b1bd5bbc2c4365",
+   "prepay_F": 4,
+   "prepay_Q": 17,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 52,
+     "phase": "open32",
+     "write_F": 9,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 32,
+     "phase": "ordinary",
+     "write_F": 11,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 110,
+    "F": 45,
+    "decoder_Q": 434
+   },
+   "L": {
+    "correct": true,
+    "N": 103,
+    "F": 37,
+    "decoder_Q": 390
+   },
+   "S": {
+    "correct": true,
+    "N": 112,
+    "F": 51,
+    "decoder_Q": 349
+   },
+   "D": {
+    "correct": true,
+    "N": 106,
+    "F": 38,
+    "decoder_Q": 349
+   }
+  },
+  {
+   "index": 10,
+   "task_id": "test/precalculus/807.json",
+   "dataset": "math500",
+   "seed": 17010,
+   "receipt": "4e33cbf123d3d1aeaabfd6eb09cfd2b02ce81c7b2bc4ce3e7fb5b789f9a6b693",
+   "input_sha256": "33be6fad93dc0446d5af00f23c950760662ecfea9c571feb8eb480507f305e32",
+   "prepay_F": 11,
+   "prepay_Q": 51,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 13,
+     "phase": "ordinary",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 13,
+     "phase": "ordinary",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 340,
+    "F": 143,
+    "decoder_Q": 1364
+   },
+   "L": {
+    "correct": true,
+    "N": 297,
+    "F": 140,
+    "decoder_Q": 1324
+   },
+   "S": {
+    "correct": true,
+    "N": 324,
+    "F": 130,
+    "decoder_Q": 934
+   },
+   "D": {
+    "correct": true,
+    "N": 292,
+    "F": 114,
+    "decoder_Q": 1023
+   }
+  },
+  {
+   "index": 11,
+   "task_id": "test/counting_and_probability/666.json",
+   "dataset": "math500",
+   "seed": 17011,
+   "receipt": "1cdc58a199bd8da1a051abccb594dee8f8daad6e6128037cf5c2b18c2ce7282e",
+   "input_sha256": "8b1ce4c4774c06aef258e78514799e2643e23d72f83d4da2d7a56129ac1293a5",
+   "prepay_F": 9,
+   "prepay_Q": 41,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 22,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 22,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 281,
+    "F": 113,
+    "decoder_Q": 1082
+   },
+   "L": {
+    "correct": false,
+    "N": 321,
+    "F": 185,
+    "decoder_Q": 1694
+   },
+   "S": {
+    "correct": true,
+    "N": 302,
+    "F": 115,
+    "decoder_Q": 787
+   },
+   "D": {
+    "correct": true,
+    "N": 352,
+    "F": 121,
+    "decoder_Q": 1107
+   }
+  },
+  {
+   "index": 12,
+   "task_id": "test/algebra/24.json",
+   "dataset": "math500",
+   "seed": 17012,
+   "receipt": "13ca958b7cc8735c0d77dc5060fab59632704382392a10544c4a09449f49b518",
+   "input_sha256": "0cc14085ed82eb589db8e18413ce2473a922a5732cf44ba1a0bcc5de569a3f50",
+   "prepay_F": 6,
+   "prepay_Q": 21,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 40,
+     "phase": "open32",
+     "write_F": 9,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 39,
+     "phase": "ordinary",
+     "write_F": 17,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 190,
+    "F": 84,
+    "decoder_Q": 780
+   },
+   "L": {
+    "correct": true,
+    "N": 190,
+    "F": 75,
+    "decoder_Q": 734
+   },
+   "S": {
+    "correct": true,
+    "N": 184,
+    "F": 75,
+    "decoder_Q": 519
+   },
+   "D": {
+    "correct": true,
+    "N": 172,
+    "F": 63,
+    "decoder_Q": 572
+   }
+  },
+  {
+   "index": 13,
+   "task_id": "test/geometry/456.json",
+   "dataset": "math500",
+   "seed": 17013,
+   "receipt": "0129626b47a84ad066cfc881684cd0c553a99f8dccad91f2f3c14d7c482b733a",
+   "input_sha256": "efdc8993e3da1d924164ba9779e673e0404efa21e898563f452cacf9a7cc07b5",
+   "prepay_F": 11,
+   "prepay_Q": 37,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 37,
+     "phase": "ordinary",
+     "write_F": 14,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 37,
+     "phase": "ordinary",
+     "write_F": 14,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 368,
+    "F": 228,
+    "decoder_Q": 2016
+   },
+   "L": {
+    "correct": false,
+    "N": 355,
+    "F": 243,
+    "decoder_Q": 2187
+   },
+   "S": {
+    "correct": true,
+    "N": 322,
+    "F": 106,
+    "decoder_Q": 745
+   },
+   "D": {
+    "correct": true,
+    "N": 331,
+    "F": 101,
+    "decoder_Q": 971
+   }
+  },
+  {
+   "index": 14,
+   "task_id": "test/number_theory/631.json",
+   "dataset": "math500",
+   "seed": 17014,
+   "receipt": "da1f84fd034bb755b409f4f02fd752aef72a9f1d054f69a351171564b3ed2e9b",
+   "input_sha256": "921abbe683077a350c1ec677e784d0f214fc17c14f6da169c0a5ab805d844054",
+   "prepay_F": 62,
+   "prepay_Q": 180,
+   "nonconverged": false,
+   "hit_output_cap": true,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 40,
+     "phase": "open32",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 40,
+     "phase": "open32",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 2048,
+    "F": 1048,
+    "decoder_Q": 9539
+   },
+   "L": {
+    "correct": false,
+    "N": 2048,
+    "F": 1054,
+    "decoder_Q": 9908
+   },
+   "S": {
+    "correct": false,
+    "N": 2048,
+    "F": 896,
+    "decoder_Q": 6315
+   },
+   "D": {
+    "correct": true,
+    "N": 1742,
+    "F": 748,
+    "decoder_Q": 6622
+   }
+  },
+  {
+   "index": 15,
+   "task_id": "test/precalculus/881.json",
+   "dataset": "math500",
+   "seed": 17015,
+   "receipt": "18ea1157c5c9f9b1b3628be22526e3aeb737e932835c0cdc711582e641c90961",
+   "input_sha256": "c461d5a7feb19bd7cc67d464714d834cab659277f0a958f5b6d49e5b55244464",
+   "prepay_F": 62,
+   "prepay_Q": 211,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 36,
+     "phase": "ordinary",
+     "write_F": 19,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 64,
+     "phase": "ordinary",
+     "write_F": 23,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 1982,
+    "F": 903,
+    "decoder_Q": 8409
+   },
+   "L": {
+    "correct": false,
+    "N": 1509,
+    "F": 806,
+    "decoder_Q": 7566
+   },
+   "S": {
+    "correct": true,
+    "N": 749,
+    "F": 266,
+    "decoder_Q": 1874
+   },
+   "D": {
+    "correct": false,
+    "N": 772,
+    "F": 208,
+    "decoder_Q": 2024
+   }
+  },
+  {
+   "index": 16,
+   "task_id": "test/intermediate_algebra/955.json",
+   "dataset": "math500",
+   "seed": 17016,
+   "receipt": "d0bebd14669836fa77401c4e664e0a8d79a73d9418a11d57a5222b53abea3db7",
+   "input_sha256": "ce9448f6700c77abf0f2cf4b762a5b0ea1cf37d6f382cb4b62c3b8b48278221e",
+   "prepay_F": 64,
+   "prepay_Q": 196,
+   "nonconverged": false,
+   "hit_output_cap": true,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 35,
+     "phase": "ordinary",
+     "write_F": 11,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 35,
+     "phase": "ordinary",
+     "write_F": 11,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 2048,
+    "F": 995,
+    "decoder_Q": 9106
+   },
+   "L": {
+    "correct": false,
+    "N": 2048,
+    "F": 1036,
+    "decoder_Q": 9764
+   },
+   "S": {
+    "correct": false,
+    "N": 2048,
+    "F": 877,
+    "decoder_Q": 6182
+   },
+   "D": {
+    "correct": false,
+    "N": 2048,
+    "F": 834,
+    "decoder_Q": 7357
+   }
+  },
+  {
+   "index": 17,
+   "task_id": "test/intermediate_algebra/1797.json",
+   "dataset": "math500",
+   "seed": 17017,
+   "receipt": "2a1da8c89eb49e92572b838a30328f8798f5b9498481d70e84d96e6bd308cfcd",
+   "input_sha256": "d326df32667b9d326830f6f2a8c90501858fa2cb13a63fbf41f6844497822608",
+   "prepay_F": 63,
+   "prepay_Q": 204,
+   "nonconverged": false,
+   "hit_output_cap": true,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 9,
+     "phase": "open32",
+     "write_F": 3,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 9,
+     "phase": "open32",
+     "write_F": 3,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 2048,
+    "F": 1044,
+    "decoder_Q": 9558
+   },
+   "L": {
+    "correct": false,
+    "N": 2048,
+    "F": 1117,
+    "decoder_Q": 10441
+   },
+   "S": {
+    "correct": false,
+    "N": 2048,
+    "F": 910,
+    "decoder_Q": 6425
+   },
+   "D": {
+    "correct": false,
+    "N": 2048,
+    "F": 1008,
+    "decoder_Q": 8487
+   }
+  },
+  {
+   "index": 18,
+   "task_id": "test/algebra/2476.json",
+   "dataset": "math500",
+   "seed": 17018,
+   "receipt": "4899904be57e13954526cb6ea860daba105d04c80eae085151617b559735982f",
+   "input_sha256": "ca441646cd829fa17f07b29a04d7b40cecfea2f69529ef59e836d8efd18dbdc5",
+   "prepay_F": 11,
+   "prepay_Q": 38,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 7,
+     "phase": "ordinary",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 7,
+     "phase": "ordinary",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 339,
+    "F": 152,
+    "decoder_Q": 1416
+   },
+   "L": {
+    "correct": true,
+    "N": 341,
+    "F": 160,
+    "decoder_Q": 1518
+   },
+   "S": {
+    "correct": true,
+    "N": 442,
+    "F": 202,
+    "decoder_Q": 1405
+   },
+   "D": {
+    "correct": true,
+    "N": 331,
+    "F": 135,
+    "decoder_Q": 1203
+   }
+  },
+  {
+   "index": 19,
+   "task_id": "test/number_theory/1090.json",
+   "dataset": "math500",
+   "seed": 17019,
+   "receipt": "275da4f2390a5d13d1aff147e173e1710e264c58998feeb2b27b24520b5ceb3a",
+   "input_sha256": "7dd9c4860e740c53c00a92ad9055fe44c117a1e6ac076b3ee506f20ef2dc2a81",
+   "prepay_F": 47,
+   "prepay_Q": 189,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 22,
+     "phase": "open32",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 22,
+     "phase": "open32",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 1482,
+    "F": 667,
+    "decoder_Q": 6228
+   },
+   "L": {
+    "correct": false,
+    "N": 2048,
+    "F": 965,
+    "decoder_Q": 9195
+   },
+   "S": {
+    "correct": true,
+    "N": 1236,
+    "F": 517,
+    "decoder_Q": 3590
+   },
+   "D": {
+    "correct": true,
+    "N": 1061,
+    "F": 410,
+    "decoder_Q": 3654
+   }
+  },
+  {
+   "index": 20,
+   "task_id": "HumanEval/6",
+   "dataset": "humaneval",
+   "seed": 17020,
+   "receipt": "336c916583eff3dcd80444128c9422f2227cf213eebbfea162648be8567a40c6",
+   "input_sha256": "9e2d904afa5f6b5e4a115c2cd1e87e5f933f54ad8d267f6b4c2fa7c458785a82",
+   "prepay_F": 6,
+   "prepay_Q": 22,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 104,
+     "phase": "open32",
+     "write_F": 18,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 104,
+     "phase": "open32",
+     "write_F": 18,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 239,
+    "F": 141,
+    "decoder_Q": 1250
+   },
+   "L": {
+    "correct": false,
+    "N": 222,
+    "F": 61,
+    "decoder_Q": 624
+   },
+   "S": {
+    "correct": true,
+    "N": 219,
+    "F": 70,
+    "decoder_Q": 491
+   },
+   "D": {
+    "correct": true,
+    "N": 227,
+    "F": 56,
+    "decoder_Q": 573
+   }
+  },
+  {
+   "index": 21,
+   "task_id": "HumanEval/18",
+   "dataset": "humaneval",
+   "seed": 17021,
+   "receipt": "579f2395636a3d2c2038ecaef5e98dee3ca8372d10934b0572bf994dd992c002",
+   "input_sha256": "cd105bbd28ee7a23e14a90d4f68bd59df1e30e94076a461514815e171388f87a",
+   "prepay_F": 8,
+   "prepay_Q": 46,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 156,
+     "phase": "open32",
+     "write_F": 29,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 156,
+     "phase": "open32",
+     "write_F": 29,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 181,
+    "F": 67,
+    "decoder_Q": 620
+   },
+   "L": {
+    "correct": false,
+    "N": 177,
+    "F": 54,
+    "decoder_Q": 549
+   },
+   "S": {
+    "correct": true,
+    "N": 170,
+    "F": 58,
+    "decoder_Q": 409
+   },
+   "D": {
+    "correct": true,
+    "N": 178,
+    "F": 46,
+    "decoder_Q": 433
+   }
+  },
+  {
+   "index": 22,
+   "task_id": "HumanEval/19",
+   "dataset": "humaneval",
+   "seed": 17022,
+   "receipt": "cf9220b192742191df80e6c2523a57ac76430539a0abb4d8c9e3e8164006f3ab",
+   "input_sha256": "6e35c96cb0122fb6cc971199781c0483bf4ddbdf8c335d666c66be17e377343d",
+   "prepay_F": 10,
+   "prepay_Q": 39,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 80,
+     "phase": "open32",
+     "write_F": 20,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 80,
+     "phase": "open32",
+     "write_F": 20,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 300,
+    "F": 109,
+    "decoder_Q": 1046
+   },
+   "L": {
+    "correct": false,
+    "N": 296,
+    "F": 119,
+    "decoder_Q": 1155
+   },
+   "S": {
+    "correct": true,
+    "N": 287,
+    "F": 102,
+    "decoder_Q": 725
+   },
+   "D": {
+    "correct": true,
+    "N": 287,
+    "F": 80,
+    "decoder_Q": 789
+   }
+  },
+  {
+   "index": 23,
+   "task_id": "HumanEval/64",
+   "dataset": "humaneval",
+   "seed": 17023,
+   "receipt": "580b61c4180eb27fcfefaada9d29e5bee1d2eec349fa5e777a4066a882761387",
+   "input_sha256": "8b4c26fbc8fdfbe5b94281127a207ed21fd8b8e5265501060100f4142cdbb8fb",
+   "prepay_F": 8,
+   "prepay_Q": 50,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 89,
+     "phase": "open32",
+     "write_F": 17,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 89,
+     "phase": "open32",
+     "write_F": 17,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 230,
+    "F": 71,
+    "decoder_Q": 708
+   },
+   "L": {
+    "correct": true,
+    "N": 225,
+    "F": 68,
+    "decoder_Q": 699
+   },
+   "S": {
+    "correct": true,
+    "N": 233,
+    "F": 83,
+    "decoder_Q": 595
+   },
+   "D": {
+    "correct": true,
+    "N": 233,
+    "F": 68,
+    "decoder_Q": 660
+   }
+  },
+  {
+   "index": 24,
+   "task_id": "HumanEval/74",
+   "dataset": "humaneval",
+   "seed": 17024,
+   "receipt": "792c1559f3750a7f9479cb4e2e025a25a4b27ebb5032ce721122a5ac73b8409f",
+   "input_sha256": "0ea34d0b37485fca2a198a72d57b6bc0d29035e487c4841d537e25ca62fbbc90",
+   "prepay_F": 7,
+   "prepay_Q": 37,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 262,
+     "phase": "open32",
+     "write_F": 46,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 262,
+     "phase": "open32",
+     "write_F": 46,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 267,
+    "F": 60,
+    "decoder_Q": 659
+   },
+   "L": {
+    "correct": false,
+    "N": 267,
+    "F": 59,
+    "decoder_Q": 674
+   },
+   "S": {
+    "correct": true,
+    "N": 270,
+    "F": 86,
+    "decoder_Q": 619
+   },
+   "D": {
+    "correct": true,
+    "N": 270,
+    "F": 54,
+    "decoder_Q": 635
+   }
+  },
+  {
+   "index": 25,
+   "task_id": "HumanEval/90",
+   "dataset": "humaneval",
+   "seed": 17025,
+   "receipt": "356e646fd2a14565633121e653fbb554c2aff271616ff249ccb63fb2caa506db",
+   "input_sha256": "bfe67b7365a918b6ee124762e42f40e41a86eed49ee9621057b6bf9da0c83b44",
+   "prepay_F": 8,
+   "prepay_Q": 47,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 29,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 29,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 207,
+    "F": 57,
+    "decoder_Q": 566
+   },
+   "L": {
+    "correct": false,
+    "N": 225,
+    "F": 150,
+    "decoder_Q": 1356
+   },
+   "S": {
+    "correct": true,
+    "N": 205,
+    "F": 70,
+    "decoder_Q": 501
+   },
+   "D": {
+    "correct": true,
+    "N": 209,
+    "F": 48,
+    "decoder_Q": 492
+   }
+  },
+  {
+   "index": 26,
+   "task_id": "HumanEval/115",
+   "dataset": "humaneval",
+   "seed": 17026,
+   "receipt": "ae0946c0b830614c3f0eea9bc0cef64f9751a2b2ad04400a515ad14068d8047d",
+   "input_sha256": "f8f112c231dec0b88876fc2758a63413d199e124f55da4b135d1052f4a298c41",
+   "prepay_F": 10,
+   "prepay_Q": 55,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 258,
+     "phase": "open32",
+     "write_F": 44,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 258,
+     "phase": "open32",
+     "write_F": 44,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 439,
+    "F": 103,
+    "decoder_Q": 1117
+   },
+   "L": {
+    "correct": false,
+    "N": 423,
+    "F": 193,
+    "decoder_Q": 1864
+   },
+   "S": {
+    "correct": false,
+    "N": 466,
+    "F": 162,
+    "decoder_Q": 1138
+   },
+   "D": {
+    "correct": false,
+    "N": 464,
+    "F": 119,
+    "decoder_Q": 1233
+   }
+  },
+  {
+   "index": 27,
+   "task_id": "HumanEval/138",
+   "dataset": "humaneval",
+   "seed": 17027,
+   "receipt": "d8b4fead2c07bb46bf05541720310aedd808bce86670652ac113d8594e739b28",
+   "input_sha256": "7abaa9f7900685669266de2ccd7929a6c8188a09f3bc73c8909bc68f58f15249",
+   "prepay_F": 9,
+   "prepay_Q": 47,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 110,
+     "phase": "ordinary",
+     "write_F": 27,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 94,
+     "phase": "ordinary",
+     "write_F": 22,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 268,
+    "F": 117,
+    "decoder_Q": 1115
+   },
+   "L": {
+    "correct": true,
+    "N": 288,
+    "F": 141,
+    "decoder_Q": 1329
+   },
+   "S": {
+    "correct": true,
+    "N": 359,
+    "F": 154,
+    "decoder_Q": 1112
+   },
+   "D": {
+    "correct": true,
+    "N": 276,
+    "F": 101,
+    "decoder_Q": 933
+   }
+  },
+  {
+   "index": 28,
+   "task_id": "HumanEval/150",
+   "dataset": "humaneval",
+   "seed": 17028,
+   "receipt": "e76f2d2c1cfa8775d5b0375008fec0db5482cf8487cedd8c1db6976eeae9b254",
+   "input_sha256": "439c01f99989b016dff8a83f33ef940b303338b943cb7ed6be7f47edfd8a29f9",
+   "prepay_F": 6,
+   "prepay_Q": 33,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 49,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 49,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 201,
+    "F": 65,
+    "decoder_Q": 642
+   },
+   "L": {
+    "correct": false,
+    "N": 178,
+    "F": 104,
+    "decoder_Q": 924
+   },
+   "S": {
+    "correct": true,
+    "N": 177,
+    "F": 58,
+    "decoder_Q": 430
+   },
+   "D": {
+    "correct": false,
+    "N": 195,
+    "F": 88,
+    "decoder_Q": 751
+   }
+  },
+  {
+   "index": 29,
+   "task_id": "HumanEval/163",
+   "dataset": "humaneval",
+   "seed": 17029,
+   "receipt": "f3a2806a868a98e2b1344e093617a39499fd69581c077b36c7723235afdb9e69",
+   "input_sha256": "e1dd9b3ad42af6091af6b197776f8328073829a3d8a09316b3de263a40dfd445",
+   "prepay_F": 10,
+   "prepay_Q": 59,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 142,
+     "phase": "ordinary",
+     "write_F": 37,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 142,
+     "phase": "ordinary",
+     "write_F": 37,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 247,
+    "F": 85,
+    "decoder_Q": 841
+   },
+   "L": {
+    "correct": false,
+    "N": 207,
+    "F": 153,
+    "decoder_Q": 1369
+   },
+   "S": {
+    "correct": false,
+    "N": 231,
+    "F": 86,
+    "decoder_Q": 609
+   },
+   "D": {
+    "correct": false,
+    "N": 191,
+    "F": 52,
+    "decoder_Q": 531
+   }
+  },
+  {
+   "index": 30,
+   "task_id": "gsm8k/291",
+   "dataset": "gsm8k",
+   "seed": 17030,
+   "receipt": "f5f772514f2352428d869a9216f309ef82d8da6ecef54bbb473f68179ec2dd09",
+   "input_sha256": "4d4e2f936cdcaeea1cb1c598554ebcf6a133fddbaff1352af278445128bcf397",
+   "prepay_F": 9,
+   "prepay_Q": 38,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 17,
+     "phase": "open32",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 17,
+     "phase": "open32",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 272,
+    "F": 107,
+    "decoder_Q": 1031
+   },
+   "L": {
+    "correct": true,
+    "N": 326,
+    "F": 141,
+    "decoder_Q": 1362
+   },
+   "S": {
+    "correct": true,
+    "N": 297,
+    "F": 114,
+    "decoder_Q": 803
+   },
+   "D": {
+    "correct": true,
+    "N": 302,
+    "F": 103,
+    "decoder_Q": 925
+   }
+  },
+  {
+   "index": 31,
+   "task_id": "gsm8k/472",
+   "dataset": "gsm8k",
+   "seed": 17031,
+   "receipt": "7e825a55711645108254e4b185652d9fe46a4a8e3accb91b7aa88b466f1a172d",
+   "input_sha256": "54e0a7274ff843cf28b1aad5b2d13a28d75dc88f3aba6acb546356aa55e25ae9",
+   "prepay_F": 9,
+   "prepay_Q": 24,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 43,
+     "phase": "ordinary",
+     "write_F": 18,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 43,
+     "phase": "ordinary",
+     "write_F": 18,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 269,
+    "F": 152,
+    "decoder_Q": 1368
+   },
+   "L": {
+    "correct": false,
+    "N": 217,
+    "F": 107,
+    "decoder_Q": 998
+   },
+   "S": {
+    "correct": true,
+    "N": 243,
+    "F": 97,
+    "decoder_Q": 688
+   },
+   "D": {
+    "correct": true,
+    "N": 222,
+    "F": 86,
+    "decoder_Q": 753
+   }
+  },
+  {
+   "index": 32,
+   "task_id": "gsm8k/484",
+   "dataset": "gsm8k",
+   "seed": 17032,
+   "receipt": "f470a87105e901e46346ed997a7cc26fc0f9824c2b83dad2ed337a00a8f3effc",
+   "input_sha256": "13c4b220c7ca9a67ae729cbeef52a1b834c2f306ab4d82bbf46cb39578c9dbfc",
+   "prepay_F": 6,
+   "prepay_Q": 24,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 10,
+     "phase": "ordinary",
+     "write_F": 20,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 54,
+     "phase": "ordinary",
+     "write_F": 25,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 223,
+    "F": 89,
+    "decoder_Q": 832
+   },
+   "L": {
+    "correct": true,
+    "N": 212,
+    "F": 115,
+    "decoder_Q": 1054
+   },
+   "S": {
+    "correct": true,
+    "N": 209,
+    "F": 93,
+    "decoder_Q": 624
+   },
+   "D": {
+    "correct": true,
+    "N": 202,
+    "F": 92,
+    "decoder_Q": 782
+   }
+  },
+  {
+   "index": 33,
+   "task_id": "gsm8k/498",
+   "dataset": "gsm8k",
+   "seed": 17033,
+   "receipt": "9f235d9624e165db9a4491f1f7ce08edfd5997a3efaeb445ebc25c241c2bb42a",
+   "input_sha256": "4e62b61e8f13140f4e9052ecaec24de01fea2539ca7e8fbb5b39e9f3aeab5b01",
+   "prepay_F": 8,
+   "prepay_Q": 36,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 21,
+     "phase": "open32",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 21,
+     "phase": "open32",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 240,
+    "F": 100,
+    "decoder_Q": 939
+   },
+   "L": {
+    "correct": true,
+    "N": 266,
+    "F": 117,
+    "decoder_Q": 1118
+   },
+   "S": {
+    "correct": true,
+    "N": 241,
+    "F": 87,
+    "decoder_Q": 594
+   },
+   "D": {
+    "correct": true,
+    "N": 251,
+    "F": 90,
+    "decoder_Q": 809
+   }
+  },
+  {
+   "index": 34,
+   "task_id": "gsm8k/577",
+   "dataset": "gsm8k",
+   "seed": 17034,
+   "receipt": "bbe545b28f889461256eff67365c4cd435c51e1433bda9656f253707a3167733",
+   "input_sha256": "a71a60f9ceb869320cc1e512d563a1fa5192888b8d214f2ead0e16e76d6cd99e",
+   "prepay_F": 18,
+   "prepay_Q": 60,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 9,
+     "phase": "ordinary",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 9,
+     "phase": "ordinary",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 581,
+    "F": 259,
+    "decoder_Q": 2395
+   },
+   "L": {
+    "correct": false,
+    "N": 289,
+    "F": 175,
+    "decoder_Q": 1633
+   },
+   "S": {
+    "correct": false,
+    "N": 267,
+    "F": 114,
+    "decoder_Q": 826
+   },
+   "D": {
+    "correct": false,
+    "N": 343,
+    "F": 133,
+    "decoder_Q": 1201
+   }
+  },
+  {
+   "index": 35,
+   "task_id": "gsm8k/593",
+   "dataset": "gsm8k",
+   "seed": 17035,
+   "receipt": "fd59bf9576945a8735c93dfb641ec41ba859dfabd813f7a902880d60b6bba294",
+   "input_sha256": "a6112132afdc633d6a0ebdac568f0c2376c6c82897e5a8029dfa9266b49b1242",
+   "prepay_F": 11,
+   "prepay_Q": 37,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 42,
+     "phase": "ordinary",
+     "write_F": 19,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 42,
+     "phase": "ordinary",
+     "write_F": 19,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 351,
+    "F": 166,
+    "decoder_Q": 1525
+   },
+   "L": {
+    "correct": true,
+    "N": 425,
+    "F": 178,
+    "decoder_Q": 1716
+   },
+   "S": {
+    "correct": true,
+    "N": 444,
+    "F": 185,
+    "decoder_Q": 1285
+   },
+   "D": {
+    "correct": true,
+    "N": 296,
+    "F": 114,
+    "decoder_Q": 1005
+   }
+  },
+  {
+   "index": 36,
+   "task_id": "gsm8k/663",
+   "dataset": "gsm8k",
+   "seed": 17036,
+   "receipt": "25c2c498d887a4a4a55aef49bcae86dc9d10f6945324a7d46cd67e75d4fe1b4f",
+   "input_sha256": "94c92734bfdd7ac51464f56977c2bdd86c75f8a644d8806a873449640b201953",
+   "prepay_F": 6,
+   "prepay_Q": 27,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 24,
+     "phase": "ordinary",
+     "write_F": 11,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 24,
+     "phase": "ordinary",
+     "write_F": 11,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 192,
+    "F": 91,
+    "decoder_Q": 848
+   },
+   "L": {
+    "correct": true,
+    "N": 193,
+    "F": 81,
+    "decoder_Q": 788
+   },
+   "S": {
+    "correct": true,
+    "N": 198,
+    "F": 89,
+    "decoder_Q": 639
+   },
+   "D": {
+    "correct": true,
+    "N": 200,
+    "F": 91,
+    "decoder_Q": 775
+   }
+  },
+  {
+   "index": 37,
+   "task_id": "gsm8k/666",
+   "dataset": "gsm8k",
+   "seed": 17037,
+   "receipt": "b6b5e2eca07a408ba2f10799257c196622cf45dfa764faa3908f61b4ede2de5e",
+   "input_sha256": "080fc3dcfee566ac3a55ec9550b37d7a482cbe16eb4a5565e6cb9c98322ef095",
+   "prepay_F": 12,
+   "prepay_Q": 35,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 42,
+     "phase": "open32",
+     "write_F": 12,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 33,
+     "phase": "ordinary",
+     "write_F": 13,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 376,
+    "F": 158,
+    "decoder_Q": 1488
+   },
+   "L": {
+    "correct": false,
+    "N": 409,
+    "F": 252,
+    "decoder_Q": 2310
+   },
+   "S": {
+    "correct": true,
+    "N": 425,
+    "F": 162,
+    "decoder_Q": 1151
+   },
+   "D": {
+    "correct": true,
+    "N": 429,
+    "F": 138,
+    "decoder_Q": 1294
+   }
+  },
+  {
+   "index": 38,
+   "task_id": "gsm8k/730",
+   "dataset": "gsm8k",
+   "seed": 17038,
+   "receipt": "011a5e292e0c239bfa8cb7f564fc9e5529def2a8d6829f6a5a34a94d824b0e90",
+   "input_sha256": "0115dd038541995502fa00e34d6409c530840f225dcba9e8beaa07c8e432ef51",
+   "prepay_F": 4,
+   "prepay_Q": 18,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 23,
+     "phase": "ordinary",
+     "write_F": 12,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 23,
+     "phase": "ordinary",
+     "write_F": 12,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 131,
+    "F": 58,
+    "decoder_Q": 533
+   },
+   "L": {
+    "correct": true,
+    "N": 129,
+    "F": 57,
+    "decoder_Q": 551
+   },
+   "S": {
+    "correct": true,
+    "N": 146,
+    "F": 65,
+    "decoder_Q": 436
+   },
+   "D": {
+    "correct": true,
+    "N": 130,
+    "F": 55,
+    "decoder_Q": 469
+   }
+  },
+  {
+   "index": 39,
+   "task_id": "gsm8k/776",
+   "dataset": "gsm8k",
+   "seed": 17039,
+   "receipt": "524dac83681f29383de8901af47d76ccedb9618ee463c03d996ff085d542fd28",
+   "input_sha256": "cdf59a963babb182b7e3e7f2f3049e4e67971b7e270754bd964f0a3adda52e00",
+   "prepay_F": 4,
+   "prepay_Q": 18,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 18,
+     "phase": "ordinary",
+     "write_F": 12,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 33,
+     "phase": "ordinary",
+     "write_F": 17,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 135,
+    "F": 57,
+    "decoder_Q": 550
+   },
+   "L": {
+    "correct": true,
+    "N": 135,
+    "F": 53,
+    "decoder_Q": 526
+   },
+   "S": {
+    "correct": true,
+    "N": 134,
+    "F": 60,
+    "decoder_Q": 429
+   },
+   "D": {
+    "correct": true,
+    "N": 136,
+    "F": 48,
+    "decoder_Q": 464
+   }
+  },
+  {
+   "index": 40,
+   "task_id": "gsm8k/896",
+   "dataset": "gsm8k",
+   "seed": 17040,
+   "receipt": "cc6690dbe6305672cf959c220fb52ffb9baff0aeac8e6185de0c05abeff21faf",
+   "input_sha256": "eeb50ca1056e7d725816c0c8979c7c9f2469be39498b1959114351022dae04bb",
+   "prepay_F": 8,
+   "prepay_Q": 17,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 19,
+     "phase": "open32",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 19,
+     "phase": "open32",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 264,
+    "F": 126,
+    "decoder_Q": 1124
+   },
+   "L": {
+    "correct": true,
+    "N": 250,
+    "F": 102,
+    "decoder_Q": 1000
+   },
+   "S": {
+    "correct": true,
+    "N": 285,
+    "F": 132,
+    "decoder_Q": 900
+   },
+   "D": {
+    "correct": true,
+    "N": 293,
+    "F": 120,
+    "decoder_Q": 1044
+   }
+  },
+  {
+   "index": 41,
+   "task_id": "gsm8k/951",
+   "dataset": "gsm8k",
+   "seed": 17041,
+   "receipt": "75d160f3f6e78b2ae80571c68006e62d60216871e789ba44bc3391278716f731",
+   "input_sha256": "d520c3fb278a1889122bd9926329ebefd1adb939db8bf442cb455ac5524b91d1",
+   "prepay_F": 30,
+   "prepay_Q": 77,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 12,
+     "phase": "ordinary",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 12,
+     "phase": "ordinary",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 965,
+    "F": 592,
+    "decoder_Q": 5265
+   },
+   "L": {
+    "correct": false,
+    "N": 352,
+    "F": 203,
+    "decoder_Q": 1879
+   },
+   "S": {
+    "correct": false,
+    "N": 905,
+    "F": 589,
+    "decoder_Q": 4143
+   },
+   "D": {
+    "correct": false,
+    "N": 670,
+    "F": 428,
+    "decoder_Q": 3527
+   }
+  },
+  {
+   "index": 42,
+   "task_id": "gsm8k/1021",
+   "dataset": "gsm8k",
+   "seed": 17042,
+   "receipt": "93c7767c1813d66d8327262c6d9091aaa9b30ecdd0bf4a4f4a8dde4addb7d9d2",
+   "input_sha256": "56ce51c1320af43c02b41440dd76ca49e82747fcb231f9b011a913888002f6ac",
+   "prepay_F": 15,
+   "prepay_Q": 62,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 3,
+     "phase": "ordinary",
+     "write_F": 4,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 3,
+     "phase": "ordinary",
+     "write_F": 4,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 477,
+    "F": 225,
+    "decoder_Q": 2092
+   },
+   "L": {
+    "correct": false,
+    "N": 420,
+    "F": 197,
+    "decoder_Q": 1902
+   },
+   "S": {
+    "correct": true,
+    "N": 510,
+    "F": 220,
+    "decoder_Q": 1514
+   },
+   "D": {
+    "correct": true,
+    "N": 496,
+    "F": 194,
+    "decoder_Q": 1700
+   }
+  },
+  {
+   "index": 43,
+   "task_id": "gsm8k/1025",
+   "dataset": "gsm8k",
+   "seed": 17043,
+   "receipt": "2df74640757b64033608b51576003632f4e5fc4d359b6716ff425db2c106926e",
+   "input_sha256": "1e760a635f7b2cf093f96eb9641074adbfda63ff0e6d212ea582e969f3f06ad3",
+   "prepay_F": 63,
+   "prepay_Q": 125,
+   "nonconverged": false,
+   "hit_output_cap": true,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 24,
+     "phase": "ordinary",
+     "write_F": 9,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 24,
+     "phase": "ordinary",
+     "write_F": 9,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 2048,
+    "F": 1399,
+    "decoder_Q": 12306
+   },
+   "L": {
+    "correct": false,
+    "N": 1490,
+    "F": 915,
+    "decoder_Q": 8399
+   },
+   "S": {
+    "correct": true,
+    "N": 253,
+    "F": 141,
+    "decoder_Q": 958
+   },
+   "D": {
+    "correct": true,
+    "N": 298,
+    "F": 174,
+    "decoder_Q": 1414
+   }
+  },
+  {
+   "index": 44,
+   "task_id": "gsm8k/1041",
+   "dataset": "gsm8k",
+   "seed": 17044,
+   "receipt": "88413df4fbb5073481a0d256e6d5c81936f5694060dd97a0dd14b1da18193a68",
+   "input_sha256": "18a3a18bdd835145bb22d74389a4ea33f3a140ce943120f8ceb0d87c8d7cd9ee",
+   "prepay_F": 7,
+   "prepay_Q": 12,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 9,
+     "phase": "ordinary",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 38,
+     "phase": "ordinary",
+     "write_F": 22,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 205,
+    "F": 155,
+    "decoder_Q": 1352
+   },
+   "L": {
+    "correct": false,
+    "N": 179,
+    "F": 111,
+    "decoder_Q": 1025
+   },
+   "S": {
+    "correct": true,
+    "N": 171,
+    "F": 85,
+    "decoder_Q": 588
+   },
+   "D": {
+    "correct": true,
+    "N": 171,
+    "F": 72,
+    "decoder_Q": 656
+   }
+  },
+  {
+   "index": 45,
+   "task_id": "gsm8k/1085",
+   "dataset": "gsm8k",
+   "seed": 17045,
+   "receipt": "d654dd59bdea65fd907c5cb5f18b1378bc2d46da2d433189a8e4e712aaed36b7",
+   "input_sha256": "8a43ac5d13580ad83d966c6ef63fb6dc1b9c4e64c8788a24dec7d9eaddf304ce",
+   "prepay_F": 5,
+   "prepay_Q": 19,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 49,
+     "phase": "open32",
+     "write_F": 12,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 49,
+     "phase": "open32",
+     "write_F": 12,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 193,
+    "F": 72,
+    "decoder_Q": 691
+   },
+   "L": {
+    "correct": true,
+    "N": 198,
+    "F": 74,
+    "decoder_Q": 745
+   },
+   "S": {
+    "correct": true,
+    "N": 197,
+    "F": 69,
+    "decoder_Q": 493
+   },
+   "D": {
+    "correct": true,
+    "N": 162,
+    "F": 44,
+    "decoder_Q": 441
+   }
+  },
+  {
+   "index": 46,
+   "task_id": "gsm8k/1093",
+   "dataset": "gsm8k",
+   "seed": 17046,
+   "receipt": "1e5386084095daf9cf930a0ab9fd07f7d67babd57ca65884fad275fa892f6c17",
+   "input_sha256": "d5f86249229517747a2b9d119aea483b48efb0f23c5f594eadfa706a56d8e5b6",
+   "prepay_F": 9,
+   "prepay_Q": 18,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 5,
+     "phase": "open32",
+     "write_F": 6,
+     "later_head_sampled": true,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 6,
+     "phase": "ordinary",
+     "write_F": 25,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 302,
+    "F": 179,
+    "decoder_Q": 1595
+   },
+   "L": {
+    "correct": true,
+    "N": 292,
+    "F": 145,
+    "decoder_Q": 1361
+   },
+   "S": {
+    "correct": true,
+    "N": 288,
+    "F": 112,
+    "decoder_Q": 758
+   },
+   "D": {
+    "correct": true,
+    "N": 327,
+    "F": 137,
+    "decoder_Q": 1221
+   }
+  },
+  {
+   "index": 47,
+   "task_id": "gsm8k/1198",
+   "dataset": "gsm8k",
+   "seed": 17047,
+   "receipt": "07bee156d9baffb486baabeb84785c109834ecd01d663e2184b4f3b9b810e39d",
+   "input_sha256": "96fa71d90930d0c196a797530c3dafa3488bb2f90e7a3c2b1a5f812524b7453f",
+   "prepay_F": 12,
+   "prepay_Q": 41,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 22,
+     "phase": "ordinary",
+     "write_F": 9,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 22,
+     "phase": "ordinary",
+     "write_F": 9,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 385,
+    "F": 180,
+    "decoder_Q": 1672
+   },
+   "L": {
+    "correct": true,
+    "N": 388,
+    "F": 157,
+    "decoder_Q": 1529
+   },
+   "S": {
+    "correct": true,
+    "N": 441,
+    "F": 178,
+    "decoder_Q": 1279
+   },
+   "D": {
+    "correct": true,
+    "N": 401,
+    "F": 142,
+    "decoder_Q": 1334
+   }
+  },
+  {
+   "index": 48,
+   "task_id": "gsm8k/1228",
+   "dataset": "gsm8k",
+   "seed": 17048,
+   "receipt": "b97a0286026c7b60774bda7498a29da4774128755d86e55abed65366cdd1d511",
+   "input_sha256": "8cde2b0eb8a3ee732be411479a4490f83059b3770bc99dc488643a8f9ff5fe4c",
+   "prepay_F": 9,
+   "prepay_Q": 33,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 32,
+     "phase": "open32",
+     "write_F": 9,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 32,
+     "phase": "open32",
+     "write_F": 9,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 314,
+    "F": 136,
+    "decoder_Q": 1256
+   },
+   "L": {
+    "correct": false,
+    "N": 278,
+    "F": 142,
+    "decoder_Q": 1320
+   },
+   "S": {
+    "correct": true,
+    "N": 199,
+    "F": 83,
+    "decoder_Q": 572
+   },
+   "D": {
+    "correct": true,
+    "N": 195,
+    "F": 68,
+    "decoder_Q": 633
+   }
+  },
+  {
+   "index": 49,
+   "task_id": "gsm8k/1276",
+   "dataset": "gsm8k",
+   "seed": 17049,
+   "receipt": "ffc3e8a84e9b4fd2928b8c5bafd5d705ac87441d23f8b159ac2bbfd15377dc61",
+   "input_sha256": "9d55e78d10a168682a699583238e49be3cff862b2410b352d38b9e9155287c62",
+   "prepay_F": 6,
+   "prepay_Q": 16,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 29,
+     "phase": "ordinary",
+     "write_F": 14,
+     "later_head_sampled": true,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 43,
+     "phase": "ordinary",
+     "write_F": 22,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 168,
+    "F": 69,
+    "decoder_Q": 653
+   },
+   "L": {
+    "correct": true,
+    "N": 186,
+    "F": 130,
+    "decoder_Q": 1156
+   },
+   "S": {
+    "correct": true,
+    "N": 179,
+    "F": 73,
+    "decoder_Q": 517
+   },
+   "D": {
+    "correct": true,
+    "N": 163,
+    "F": 60,
+    "decoder_Q": 537
+   }
+  },
+  {
+   "index": 50,
+   "task_id": "test/intermediate_algebra/1247.json",
+   "dataset": "math500",
+   "seed": 17050,
+   "receipt": "2297910bdef1dee2f55966466942fc161fca629df63556c04d299358a15b7311",
+   "input_sha256": "3e24094ad313305dab3065b57f1255bf2c072908c9bc0953ea41e46739d1fd9d",
+   "prepay_F": 61,
+   "prepay_Q": 125,
+   "nonconverged": false,
+   "hit_output_cap": true,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 86,
+     "phase": "ordinary",
+     "write_F": 24,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 84,
+     "phase": "ordinary",
+     "write_F": 23,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 2048,
+    "F": 1419,
+    "decoder_Q": 12431
+   },
+   "L": {
+    "correct": false,
+    "N": 1569,
+    "F": 968,
+    "decoder_Q": 8902
+   },
+   "S": {
+    "correct": true,
+    "N": 2048,
+    "F": 841,
+    "decoder_Q": 5946
+   },
+   "D": {
+    "correct": true,
+    "N": 1138,
+    "F": 419,
+    "decoder_Q": 3793
+   }
+  },
+  {
+   "index": 51,
+   "task_id": "test/intermediate_algebra/362.json",
+   "dataset": "math500",
+   "seed": 17051,
+   "receipt": "aed554a1dbf89eb4ab18c1d5dfbee6fb677af2835af1a15df0b269b120a340fc",
+   "input_sha256": "e06aba6221a70294f42b69144ec5160477df770a028bbb2d0767a9a406e20dfd",
+   "prepay_F": 62,
+   "prepay_Q": 221,
+   "nonconverged": false,
+   "hit_output_cap": true,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 20,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 20,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 2048,
+    "F": 938,
+    "decoder_Q": 8712
+   },
+   "L": {
+    "correct": false,
+    "N": 2048,
+    "F": 909,
+    "decoder_Q": 8754
+   },
+   "S": {
+    "correct": false,
+    "N": 2048,
+    "F": 811,
+    "decoder_Q": 5744
+   },
+   "D": {
+    "correct": false,
+    "N": 2048,
+    "F": 754,
+    "decoder_Q": 6810
+   }
+  },
+  {
+   "index": 52,
+   "task_id": "test/algebra/2593.json",
+   "dataset": "math500",
+   "seed": 17052,
+   "receipt": "0ae1711ba26813a07209b2d520520bf5d1388629e700c115bfeb6f1a64802cd9",
+   "input_sha256": "4761279274546c5fb425b1a443cc9ab34d0e23ae419288814ec947d8ebfe59c8",
+   "prepay_F": 9,
+   "prepay_Q": 31,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 41,
+     "phase": "ordinary",
+     "write_F": 15,
+     "later_head_sampled": true,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 180,
+     "phase": "open32",
+     "write_F": 51,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 274,
+    "F": 96,
+    "decoder_Q": 934
+   },
+   "L": {
+    "correct": true,
+    "N": 283,
+    "F": 106,
+    "decoder_Q": 1058
+   },
+   "S": {
+    "correct": true,
+    "N": 257,
+    "F": 96,
+    "decoder_Q": 671
+   },
+   "D": {
+    "correct": true,
+    "N": 271,
+    "F": 60,
+    "decoder_Q": 651
+   }
+  },
+  {
+   "index": 53,
+   "task_id": "test/algebra/2251.json",
+   "dataset": "math500",
+   "seed": 17053,
+   "receipt": "feb13c4e18996ba47359224406897fa709740f9bef4a66cbd930dfa0bb0a05ee",
+   "input_sha256": "94a6de9555c9f9fc0483086bde4e70e9d2e162c359fa8465385e3456c410616d",
+   "prepay_F": 8,
+   "prepay_Q": 30,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 25,
+     "phase": "ordinary",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 60,
+     "phase": "open32",
+     "write_F": 12,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 242,
+    "F": 118,
+    "decoder_Q": 1091
+   },
+   "L": {
+    "correct": true,
+    "N": 230,
+    "F": 101,
+    "decoder_Q": 948
+   },
+   "S": {
+    "correct": true,
+    "N": 222,
+    "F": 73,
+    "decoder_Q": 519
+   },
+   "D": {
+    "correct": true,
+    "N": 230,
+    "F": 57,
+    "decoder_Q": 557
+   }
+  },
+  {
+   "index": 54,
+   "task_id": "test/algebra/2232.json",
+   "dataset": "math500",
+   "seed": 17054,
+   "receipt": "4e1b05e9eeabc2f3bbf964165d08ff3db1d8f2a6c80bce4108d7b4b897feddbb",
+   "input_sha256": "2b4898bfa4b2f68450501e81aa575212d643591646ac60c4274c89f736c412ce",
+   "prepay_F": 9,
+   "prepay_Q": 22,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 17,
+     "phase": "open32",
+     "write_F": 4,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 17,
+     "phase": "open32",
+     "write_F": 4,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 269,
+    "F": 181,
+    "decoder_Q": 1599
+   },
+   "L": {
+    "correct": true,
+    "N": 355,
+    "F": 121,
+    "decoder_Q": 1226
+   },
+   "S": {
+    "correct": true,
+    "N": 253,
+    "F": 94,
+    "decoder_Q": 652
+   },
+   "D": {
+    "correct": true,
+    "N": 263,
+    "F": 73,
+    "decoder_Q": 737
+   }
+  },
+  {
+   "index": 55,
+   "task_id": "test/number_theory/847.json",
+   "dataset": "math500",
+   "seed": 17055,
+   "receipt": "a60f9e03e5864b48b02eca58c94f9fb108392dace318be315af68f55fab60ecb",
+   "input_sha256": "b41756209576381bd5085ef91dfea0b951c4520bfb3220827612ea538b66b410",
+   "prepay_F": 18,
+   "prepay_Q": 74,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 44,
+     "phase": "ordinary",
+     "write_F": 25,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 44,
+     "phase": "ordinary",
+     "write_F": 25,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 591,
+    "F": 246,
+    "decoder_Q": 2316
+   },
+   "L": {
+    "correct": true,
+    "N": 366,
+    "F": 159,
+    "decoder_Q": 1528
+   },
+   "S": {
+    "correct": true,
+    "N": 447,
+    "F": 201,
+    "decoder_Q": 1408
+   },
+   "D": {
+    "correct": true,
+    "N": 361,
+    "F": 130,
+    "decoder_Q": 1161
+   }
+  },
+  {
+   "index": 56,
+   "task_id": "test/number_theory/156.json",
+   "dataset": "math500",
+   "seed": 17056,
+   "receipt": "1c397d4b552b0f628ad46b1c9df394b5348b8d7dca8f559a08b2080de39f58b7",
+   "input_sha256": "8fd7f6293ee7fe2ed8c8287c4ac8827f8240784463893d3b86a3523b4ae97758",
+   "prepay_F": 26,
+   "prepay_Q": 84,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 38,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 38,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 826,
+    "F": 377,
+    "decoder_Q": 3486
+   },
+   "L": {
+    "correct": true,
+    "N": 1416,
+    "F": 760,
+    "decoder_Q": 7140
+   },
+   "S": {
+    "correct": true,
+    "N": 717,
+    "F": 265,
+    "decoder_Q": 1874
+   },
+   "D": {
+    "correct": true,
+    "N": 596,
+    "F": 192,
+    "decoder_Q": 1792
+   }
+  },
+  {
+   "index": 57,
+   "task_id": "test/intermediate_algebra/1123.json",
+   "dataset": "math500",
+   "seed": 17057,
+   "receipt": "6ef9b5dedccf331b8acd9147e8efeccf901b37901eb92ea41f72373cd948e8d1",
+   "input_sha256": "06c58afad752839b2a0c3b3dc33e93b4da04c5bffdd577b081ff944f7667f2ec",
+   "prepay_F": 17,
+   "prepay_Q": 58,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 50,
+     "phase": "ordinary",
+     "write_F": 21,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 65,
+     "phase": "ordinary",
+     "write_F": 39,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 564,
+    "F": 242,
+    "decoder_Q": 2254
+   },
+   "L": {
+    "correct": false,
+    "N": 582,
+    "F": 250,
+    "decoder_Q": 2404
+   },
+   "S": {
+    "correct": true,
+    "N": 484,
+    "F": 179,
+    "decoder_Q": 1275
+   },
+   "D": {
+    "correct": false,
+    "N": 565,
+    "F": 171,
+    "decoder_Q": 1647
+   }
+  },
+  {
+   "index": 58,
+   "task_id": "test/algebra/1282.json",
+   "dataset": "math500",
+   "seed": 17058,
+   "receipt": "6825cccdde62c17e4d815400d208cb01e2f33364d2254bd4055c4ee093dd22d7",
+   "input_sha256": "4b4102fac379deecd70ad85404ff88a6eae200e1b6b7ff10331340f14e2b3657",
+   "prepay_F": 35,
+   "prepay_Q": 121,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 17,
+     "phase": "open32",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 17,
+     "phase": "open32",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 1127,
+    "F": 544,
+    "decoder_Q": 5026
+   },
+   "L": {
+    "correct": true,
+    "N": 720,
+    "F": 321,
+    "decoder_Q": 3115
+   },
+   "S": {
+    "correct": true,
+    "N": 726,
+    "F": 330,
+    "decoder_Q": 2308
+   },
+   "D": {
+    "correct": true,
+    "N": 554,
+    "F": 216,
+    "decoder_Q": 1895
+   }
+  },
+  {
+   "index": 59,
+   "task_id": "test/precalculus/768.json",
+   "dataset": "math500",
+   "seed": 17059,
+   "receipt": "7ea6a050c842e7497ab87e5342793b57d4ccaac940dd7663b5aea986008fc804",
+   "input_sha256": "fc41caa4a6f78d30c5081f1b1f7daef35190e3a85d9db0b4c5553c60e5396a8f",
+   "prepay_F": 64,
+   "prepay_Q": 257,
+   "nonconverged": false,
+   "hit_output_cap": true,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 82,
+     "phase": "ordinary",
+     "write_F": 22,
+     "later_head_sampled": true,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 61,
+     "phase": "ordinary",
+     "write_F": 21,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 2048,
+    "F": 903,
+    "decoder_Q": 8459
+   },
+   "L": {
+    "correct": false,
+    "N": 2048,
+    "F": 1105,
+    "decoder_Q": 10293
+   },
+   "S": {
+    "correct": false,
+    "N": 2048,
+    "F": 852,
+    "decoder_Q": 5953
+   },
+   "D": {
+    "correct": false,
+    "N": 2048,
+    "F": 810,
+    "decoder_Q": 7162
+   }
+  },
+  {
+   "index": 60,
+   "task_id": "test/number_theory/488.json",
+   "dataset": "math500",
+   "seed": 17060,
+   "receipt": "839cb48a05817895c0caff779e24188f4574686ea47797c9f5430879edefd473",
+   "input_sha256": "991e030ba6779c1504d55c638bf8cda7f9f67121fc03ccd2c299e8c1f89576d1",
+   "prepay_F": 62,
+   "prepay_Q": 176,
+   "nonconverged": false,
+   "hit_output_cap": true,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 55,
+     "phase": "ordinary",
+     "write_F": 23,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 55,
+     "phase": "ordinary",
+     "write_F": 23,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 2048,
+    "F": 1093,
+    "decoder_Q": 9879
+   },
+   "L": {
+    "correct": false,
+    "N": 2048,
+    "F": 1154,
+    "decoder_Q": 10685
+   },
+   "S": {
+    "correct": true,
+    "N": 1692,
+    "F": 711,
+    "decoder_Q": 5015
+   },
+   "D": {
+    "correct": true,
+    "N": 2048,
+    "F": 870,
+    "decoder_Q": 7682
+   }
+  },
+  {
+   "index": 61,
+   "task_id": "test/algebra/509.json",
+   "dataset": "math500",
+   "seed": 17061,
+   "receipt": "8b9d8f91830bc2b70cd3ecc30f6bf20666d33a451ddd618d2a8d5b9f5f2609bb",
+   "input_sha256": "db42c5b30771ddf57785f10f1ad9dba3d9ba81da39c3656f6844a9f75db8c632",
+   "prepay_F": 63,
+   "prepay_Q": 137,
+   "nonconverged": false,
+   "hit_output_cap": true,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 27,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 27,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 2048,
+    "F": 1347,
+    "decoder_Q": 11868
+   },
+   "L": {
+    "correct": false,
+    "N": 2048,
+    "F": 917,
+    "decoder_Q": 8809
+   },
+   "S": {
+    "correct": true,
+    "N": 914,
+    "F": 322,
+    "decoder_Q": 2249
+   },
+   "D": {
+    "correct": true,
+    "N": 834,
+    "F": 251,
+    "decoder_Q": 2352
+   }
+  },
+  {
+   "index": 62,
+   "task_id": "test/counting_and_probability/1014.json",
+   "dataset": "math500",
+   "seed": 17062,
+   "receipt": "06b2b403b4332c7a78d13e9141a5f9805cd981d45ad0a0a35e47604d7fdb9b14",
+   "input_sha256": "462bc9bdfeb1121c67a587879ba8121514f2062c9446384f44aae116cde6b8ac",
+   "prepay_F": 15,
+   "prepay_Q": 69,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 19,
+     "phase": "open32",
+     "write_F": 6,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 19,
+     "phase": "open32",
+     "write_F": 6,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 464,
+    "F": 187,
+    "decoder_Q": 1778
+   },
+   "L": {
+    "correct": true,
+    "N": 421,
+    "F": 232,
+    "decoder_Q": 2163
+   },
+   "S": {
+    "correct": true,
+    "N": 447,
+    "F": 192,
+    "decoder_Q": 1381
+   },
+   "D": {
+    "correct": true,
+    "N": 428,
+    "F": 165,
+    "decoder_Q": 1482
+   }
+  },
+  {
+   "index": 63,
+   "task_id": "test/prealgebra/1865.json",
+   "dataset": "math500",
+   "seed": 17063,
+   "receipt": "875915e2eb4f98d9b63cc2fab6534ac330efddd068d1d4305a66d3c8487a7e57",
+   "input_sha256": "13b9617757a8fcc575a3fcbe1a5d44e662104220460cb38a3d2cc79230c28233",
+   "prepay_F": 53,
+   "prepay_Q": 176,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 7,
+     "phase": "ordinary",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 86,
+     "phase": "open32",
+     "write_F": 34,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 1683,
+    "F": 771,
+    "decoder_Q": 7159
+   },
+   "L": {
+    "correct": false,
+    "N": 2048,
+    "F": 978,
+    "decoder_Q": 9294
+   },
+   "S": {
+    "correct": false,
+    "N": 1324,
+    "F": 517,
+    "decoder_Q": 3688
+   },
+   "D": {
+    "correct": false,
+    "N": 1100,
+    "F": 327,
+    "decoder_Q": 3195
+   }
+  },
+  {
+   "index": 64,
+   "task_id": "test/algebra/518.json",
+   "dataset": "math500",
+   "seed": 17064,
+   "receipt": "19b3f644fd3839e17df0e2f97009486fff686a726e2e2de7df53a526a2a61846",
+   "input_sha256": "103b2e1869f2fd20fc6433c570e5b2e0665a541aae571fb0cc925cbff52e3cc4",
+   "prepay_F": 21,
+   "prepay_Q": 50,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 18,
+     "phase": "open32",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 18,
+     "phase": "open32",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 673,
+    "F": 381,
+    "decoder_Q": 3420
+   },
+   "L": {
+    "correct": true,
+    "N": 423,
+    "F": 186,
+    "decoder_Q": 1776
+   },
+   "S": {
+    "correct": true,
+    "N": 357,
+    "F": 147,
+    "decoder_Q": 1049
+   },
+   "D": {
+    "correct": true,
+    "N": 428,
+    "F": 180,
+    "decoder_Q": 1549
+   }
+  },
+  {
+   "index": 65,
+   "task_id": "test/counting_and_probability/761.json",
+   "dataset": "math500",
+   "seed": 17065,
+   "receipt": "a15614e64e3ac6581343f78f748a3f5082960c7bb3c8697237ce3ae03075f546",
+   "input_sha256": "a58a12fc6a2ecbbce0fe1eec99dc6f25380181c3939d12ef548283642d52d7f3",
+   "prepay_F": 8,
+   "prepay_Q": 22,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 74,
+     "phase": "open32",
+     "write_F": 19,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 74,
+     "phase": "open32",
+     "write_F": 19,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 251,
+    "F": 106,
+    "decoder_Q": 991
+   },
+   "L": {
+    "correct": true,
+    "N": 266,
+    "F": 125,
+    "decoder_Q": 1171
+   },
+   "S": {
+    "correct": true,
+    "N": 266,
+    "F": 102,
+    "decoder_Q": 712
+   },
+   "D": {
+    "correct": true,
+    "N": 256,
+    "F": 86,
+    "decoder_Q": 798
+   }
+  },
+  {
+   "index": 66,
+   "task_id": "test/intermediate_algebra/199.json",
+   "dataset": "math500",
+   "seed": 17066,
+   "receipt": "fb455a585ffa7c16ebe8d801706b8725e7679aa722f019cc88110ec22f876e8e",
+   "input_sha256": "84b19786fdf504609793539265c114626f77f5a173232790d6d002b407c41b98",
+   "prepay_F": 22,
+   "prepay_Q": 55,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 50,
+     "phase": "ordinary",
+     "write_F": 18,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 65,
+     "phase": "ordinary",
+     "write_F": 25,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 749,
+    "F": 474,
+    "decoder_Q": 4194
+   },
+   "L": {
+    "correct": false,
+    "N": 2048,
+    "F": 922,
+    "decoder_Q": 8855
+   },
+   "S": {
+    "correct": true,
+    "N": 1633,
+    "F": 714,
+    "decoder_Q": 5034
+   },
+   "D": {
+    "correct": true,
+    "N": 781,
+    "F": 285,
+    "decoder_Q": 2601
+   }
+  },
+  {
+   "index": 67,
+   "task_id": "test/precalculus/323.json",
+   "dataset": "math500",
+   "seed": 17067,
+   "receipt": "774bb3cbf02aed371d27b1cf67a0e7b5bfee1f122c07569bbe3fa42b96342ffa",
+   "input_sha256": "781d3704ff521c135ac093aa9d0a92142edab90f52ea1ce38e3dd5d3c96b1e78",
+   "prepay_F": 52,
+   "prepay_Q": 145,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 32,
+     "phase": "open32",
+     "write_F": 9,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 32,
+     "phase": "open32",
+     "write_F": 9,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 1695,
+    "F": 951,
+    "decoder_Q": 8567
+   },
+   "L": {
+    "correct": false,
+    "N": 2048,
+    "F": 1197,
+    "decoder_Q": 11061
+   },
+   "S": {
+    "correct": false,
+    "N": 1499,
+    "F": 504,
+    "decoder_Q": 3631
+   },
+   "D": {
+    "correct": false,
+    "N": 1612,
+    "F": 769,
+    "decoder_Q": 6590
+   }
+  },
+  {
+   "index": 68,
+   "task_id": "test/counting_and_probability/199.json",
+   "dataset": "math500",
+   "seed": 17068,
+   "receipt": "fc41cc2b622971639d5c46f949d2226c0c89654ade652c6358cb8cfe98ff0d1a",
+   "input_sha256": "65cd6e3493af255b1aa43ec4406d46c0d8c55e11453824ea5308e7d92738c7cd",
+   "prepay_F": 63,
+   "prepay_Q": 75,
+   "nonconverged": false,
+   "hit_output_cap": true,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 18,
+     "phase": "open32",
+     "write_F": 6,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 18,
+     "phase": "open32",
+     "write_F": 6,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 2048,
+    "F": 1754,
+    "decoder_Q": 15059
+   },
+   "L": {
+    "correct": false,
+    "N": 2048,
+    "F": 1429,
+    "decoder_Q": 12888
+   },
+   "S": {
+    "correct": false,
+    "N": 2048,
+    "F": 998,
+    "decoder_Q": 6939
+   },
+   "D": {
+    "correct": false,
+    "N": 2048,
+    "F": 987,
+    "decoder_Q": 8357
+   }
+  },
+  {
+   "index": 69,
+   "task_id": "test/prealgebra/1128.json",
+   "dataset": "math500",
+   "seed": 17069,
+   "receipt": "32cc0e6620d75ddf4c81b3bde841dfa3728322fb1e2d89604590ea1220a6fe72",
+   "input_sha256": "9dd6e27e00903873c4c15c7fb969ac837b2960389981191e9fa47165fc740bd3",
+   "prepay_F": 63,
+   "prepay_Q": 148,
+   "nonconverged": false,
+   "hit_output_cap": true,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 28,
+     "phase": "open32",
+     "write_F": 16,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 28,
+     "phase": "open32",
+     "write_F": 16,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 2048,
+    "F": 1247,
+    "decoder_Q": 11078
+   },
+   "L": {
+    "correct": false,
+    "N": 894,
+    "F": 546,
+    "decoder_Q": 5030
+   },
+   "S": {
+    "correct": true,
+    "N": 957,
+    "F": 620,
+    "decoder_Q": 4387
+   },
+   "D": {
+    "correct": true,
+    "N": 575,
+    "F": 291,
+    "decoder_Q": 2510
+   }
+  },
+  {
+   "index": 70,
+   "task_id": "HumanEval/0",
+   "dataset": "humaneval",
+   "seed": 17070,
+   "receipt": "d27950f9183c187080be023ba55670af8750b131220fdbfed57245c59a4a2548",
+   "input_sha256": "c9f4c7ba3ab3ea1a1499e649c069b6ca0e06ddcd502381ddcce0e3cd93f1bef2",
+   "prepay_F": 6,
+   "prepay_Q": 24,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 28,
+     "phase": "open32",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 28,
+     "phase": "open32",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 216,
+    "F": 101,
+    "decoder_Q": 900
+   },
+   "L": {
+    "correct": false,
+    "N": 204,
+    "F": 105,
+    "decoder_Q": 956
+   },
+   "S": {
+    "correct": true,
+    "N": 221,
+    "F": 79,
+    "decoder_Q": 548
+   },
+   "D": {
+    "correct": true,
+    "N": 221,
+    "F": 58,
+    "decoder_Q": 572
+   }
+  },
+  {
+   "index": 71,
+   "task_id": "HumanEval/2",
+   "dataset": "humaneval",
+   "seed": 17071,
+   "receipt": "abc17de98647347aa107b361f049c3432c055067a087a0a3b2aca04747312ed0",
+   "input_sha256": "6883e3597f5d9c518f7c4a247df7ef70c6f89f1464125fc04406c3bfffe42799",
+   "prepay_F": 4,
+   "prepay_Q": 25,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 30,
+     "phase": "ordinary",
+     "write_F": 10,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 50,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 99,
+    "F": 34,
+    "decoder_Q": 352
+   },
+   "L": {
+    "correct": true,
+    "N": 97,
+    "F": 40,
+    "decoder_Q": 382
+   },
+   "S": {
+    "correct": true,
+    "N": 97,
+    "F": 31,
+    "decoder_Q": 215
+   },
+   "D": {
+    "correct": true,
+    "N": 97,
+    "F": 23,
+    "decoder_Q": 231
+   }
+  },
+  {
+   "index": 72,
+   "task_id": "HumanEval/9",
+   "dataset": "humaneval",
+   "seed": 17072,
+   "receipt": "6a4dc0eefafd8acd3238453ef1e304690631e4ba5fe3029239aee29d3b02fad9",
+   "input_sha256": "56568d6d22e6b235aa253d13e6c4cd52f8ff905228dd10913a51b3705675ebb6",
+   "prepay_F": 7,
+   "prepay_Q": 41,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 22,
+     "phase": "open32",
+     "write_F": 6,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 22,
+     "phase": "open32",
+     "write_F": 6,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 172,
+    "F": 39,
+    "decoder_Q": 403
+   },
+   "L": {
+    "correct": false,
+    "N": 171,
+    "F": 72,
+    "decoder_Q": 688
+   },
+   "S": {
+    "correct": true,
+    "N": 169,
+    "F": 53,
+    "decoder_Q": 376
+   },
+   "D": {
+    "correct": true,
+    "N": 169,
+    "F": 34,
+    "decoder_Q": 375
+   }
+  },
+  {
+   "index": 73,
+   "task_id": "HumanEval/17",
+   "dataset": "humaneval",
+   "seed": 17073,
+   "receipt": "3babdec906d3899430d87372466e9adad61786c286d7496ed5c6a45b40e24c79",
+   "input_sha256": "c4609272409b52bd31dfdaf094741e6342903bfdf5738207dddc08b06286ce00",
+   "prepay_F": 8,
+   "prepay_Q": 33,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 66,
+     "phase": "ordinary",
+     "write_F": 17,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 66,
+     "phase": "ordinary",
+     "write_F": 17,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 258,
+    "F": 89,
+    "decoder_Q": 842
+   },
+   "L": {
+    "correct": true,
+    "N": 263,
+    "F": 79,
+    "decoder_Q": 838
+   },
+   "S": {
+    "correct": true,
+    "N": 259,
+    "F": 83,
+    "decoder_Q": 601
+   },
+   "D": {
+    "correct": true,
+    "N": 256,
+    "F": 60,
+    "decoder_Q": 619
+   }
+  },
+  {
+   "index": 74,
+   "task_id": "HumanEval/37",
+   "dataset": "humaneval",
+   "seed": 17074,
+   "receipt": "61855560cf4f8afbdb5651ffd21009ac53d9f0d4fa0aebe85202c46ea648c7ae",
+   "input_sha256": "a30a4d39f462e7d7916943fd1f5de3791464d821ccfc9d8dfe22d11172a1b34c",
+   "prepay_F": 8,
+   "prepay_Q": 30,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 26,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 26,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 253,
+    "F": 111,
+    "decoder_Q": 1033
+   },
+   "L": {
+    "correct": false,
+    "N": 260,
+    "F": 100,
+    "decoder_Q": 979
+   },
+   "S": {
+    "correct": true,
+    "N": 263,
+    "F": 88,
+    "decoder_Q": 628
+   },
+   "D": {
+    "correct": true,
+    "N": 252,
+    "F": 70,
+    "decoder_Q": 703
+   }
+  },
+  {
+   "index": 75,
+   "task_id": "HumanEval/42",
+   "dataset": "humaneval",
+   "seed": 17075,
+   "receipt": "02baa697f9a28afeb4ea83f300efe14ce42cb3427f98b8122f815d74d4f06b56",
+   "input_sha256": "21f16a84a8a0d2ca11e52f73edc0ad0c3a11f497797756f39a3319103353b5d8",
+   "prepay_F": 0,
+   "prepay_Q": 0,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "identical",
+     "offset": 134
+    },
+    "D": {
+     "role": "identical",
+     "offset": 134
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 133,
+    "F": 22,
+    "decoder_Q": 268
+   },
+   "L": {
+    "correct": true,
+    "N": 133,
+    "F": 22,
+    "decoder_Q": 268
+   },
+   "S": {
+    "correct": true,
+    "N": 133,
+    "F": 38,
+    "decoder_Q": 272
+   },
+   "D": {
+    "correct": true,
+    "N": 133,
+    "F": 22,
+    "decoder_Q": 268
+   }
+  },
+  {
+   "index": 76,
+   "task_id": "HumanEval/53",
+   "dataset": "humaneval",
+   "seed": 17076,
+   "receipt": "74635d7fec08ff6556ae0fc137671263f5c76c4d17466ac8ae2cd54bc0b6fdab",
+   "input_sha256": "5866f2620024ea0a0ebc44c39358eff371a9aa4d094350c3a9b33c9a272433f9",
+   "prepay_F": 0,
+   "prepay_Q": 0,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "identical",
+     "offset": 64
+    },
+    "D": {
+     "role": "identical",
+     "offset": 64
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 63,
+    "F": 12,
+    "decoder_Q": 138
+   },
+   "L": {
+    "correct": true,
+    "N": 63,
+    "F": 12,
+    "decoder_Q": 138
+   },
+   "S": {
+    "correct": true,
+    "N": 63,
+    "F": 20,
+    "decoder_Q": 140
+   },
+   "D": {
+    "correct": true,
+    "N": 63,
+    "F": 12,
+    "decoder_Q": 138
+   }
+  },
+  {
+   "index": 77,
+   "task_id": "HumanEval/65",
+   "dataset": "humaneval",
+   "seed": 17077,
+   "receipt": "c4806658181a64843ccd95842867efb4ec2db57329debafdb8fdcd29b4a26573",
+   "input_sha256": "eb29374ac38469e4e5efd629af292e98f73c7a161769f07a41714b9feb6121d4",
+   "prepay_F": 5,
+   "prepay_Q": 25,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 66,
+     "phase": "open32",
+     "write_F": 13,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 129,
+     "phase": "ordinary",
+     "write_F": 32,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 170,
+    "F": 80,
+    "decoder_Q": 732
+   },
+   "L": {
+    "correct": false,
+    "N": 221,
+    "F": 123,
+    "decoder_Q": 1121
+   },
+   "S": {
+    "correct": true,
+    "N": 230,
+    "F": 105,
+    "decoder_Q": 735
+   },
+   "D": {
+    "correct": true,
+    "N": 177,
+    "F": 61,
+    "decoder_Q": 551
+   }
+  },
+  {
+   "index": 78,
+   "task_id": "HumanEval/72",
+   "dataset": "humaneval",
+   "seed": 17078,
+   "receipt": "541a0e66a42c5787492d991e6e0b7f1568bb398af0aafc69009de34aba916a90",
+   "input_sha256": "7694050050289a779d5d3635fd47cd5cf56c56fbd9e59832ce4a8fcf50d0cc96",
+   "prepay_F": 9,
+   "prepay_Q": 50,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 66,
+     "phase": "ordinary",
+     "write_F": 16,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 71,
+     "phase": "ordinary",
+     "write_F": 17,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 349,
+    "F": 107,
+    "decoder_Q": 1086
+   },
+   "L": {
+    "correct": false,
+    "N": 328,
+    "F": 159,
+    "decoder_Q": 1530
+   },
+   "S": {
+    "correct": true,
+    "N": 322,
+    "F": 106,
+    "decoder_Q": 760
+   },
+   "D": {
+    "correct": true,
+    "N": 329,
+    "F": 84,
+    "decoder_Q": 885
+   }
+  },
+  {
+   "index": 79,
+   "task_id": "HumanEval/79",
+   "dataset": "humaneval",
+   "seed": 17079,
+   "receipt": "e50d6551f8ad7b3396ff7d9e1b8f67e28b963622fd78f098581222e5ea28c7bd",
+   "input_sha256": "5bb4fa866b24e7f28b7e8da68466e80b580c844c38a3c0e00cdab8521a6f85f3",
+   "prepay_F": 9,
+   "prepay_Q": 55,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 195,
+     "phase": "open32",
+     "write_F": 52,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "head",
+     "offset": 187,
+     "phase": "ordinary",
+     "write_F": 50,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 222,
+    "F": 61,
+    "decoder_Q": 620
+   },
+   "L": {
+    "correct": false,
+    "N": 216,
+    "F": 95,
+    "decoder_Q": 888
+   },
+   "S": {
+    "correct": true,
+    "N": 223,
+    "F": 67,
+    "decoder_Q": 475
+   },
+   "D": {
+    "correct": false,
+    "N": 225,
+    "F": 45,
+    "decoder_Q": 494
+   }
+  },
+  {
+   "index": 80,
+   "task_id": "HumanEval/81",
+   "dataset": "humaneval",
+   "seed": 17080,
+   "receipt": "64fe71749eb9c709ef4278043b5895f51cacfb9a1ca28c7a72b6caad14fef33c",
+   "input_sha256": "c73542b0c9d8e1dcf8baddfaf083f0ba6bfc6a5d7045a51266574118cc41ae05",
+   "prepay_F": 17,
+   "prepay_Q": 44,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 161,
+     "phase": "open32",
+     "write_F": 34,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 161,
+     "phase": "open32",
+     "write_F": 34,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 600,
+    "F": 262,
+    "decoder_Q": 2451
+   },
+   "L": {
+    "correct": false,
+    "N": 601,
+    "F": 308,
+    "decoder_Q": 2893
+   },
+   "S": {
+    "correct": true,
+    "N": 587,
+    "F": 177,
+    "decoder_Q": 1279
+   },
+   "D": {
+    "correct": true,
+    "N": 587,
+    "F": 118,
+    "decoder_Q": 1310
+   }
+  },
+  {
+   "index": 81,
+   "task_id": "HumanEval/89",
+   "dataset": "humaneval",
+   "seed": 17081,
+   "receipt": "27052462859d7cc4b1ee8e24a6ef0b1969ea95d55ca0e850d487e1621be67afc",
+   "input_sha256": "e4473c52fe1944f8cd716dd7d98ad66f914bac3529c72f6b9602f0fe3cdd39fe",
+   "prepay_F": 7,
+   "prepay_Q": 24,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 76,
+     "phase": "open32",
+     "write_F": 13,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 76,
+     "phase": "open32",
+     "write_F": 13,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 275,
+    "F": 98,
+    "decoder_Q": 960
+   },
+   "L": {
+    "correct": false,
+    "N": 261,
+    "F": 81,
+    "decoder_Q": 825
+   },
+   "S": {
+    "correct": false,
+    "N": 264,
+    "F": 98,
+    "decoder_Q": 694
+   },
+   "D": {
+    "correct": false,
+    "N": 279,
+    "F": 75,
+    "decoder_Q": 745
+   }
+  },
+  {
+   "index": 82,
+   "task_id": "HumanEval/96",
+   "dataset": "humaneval",
+   "seed": 17082,
+   "receipt": "ef077d2bce9b7fed2d13a8c2efcc058b19b8a1106b313e842f22facacbd3f5ca",
+   "input_sha256": "4b810b0a8ff33dd7b4f38a47790a5b627f1f20687d3def3d3d3a4845ea6cb243",
+   "prepay_F": 10,
+   "prepay_Q": 36,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 28,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 28,
+     "phase": "open32",
+     "write_F": 7,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 319,
+    "F": 144,
+    "decoder_Q": 1340
+   },
+   "L": {
+    "correct": false,
+    "N": 320,
+    "F": 121,
+    "decoder_Q": 1202
+   },
+   "S": {
+    "correct": true,
+    "N": 316,
+    "F": 105,
+    "decoder_Q": 746
+   },
+   "D": {
+    "correct": true,
+    "N": 315,
+    "F": 79,
+    "decoder_Q": 801
+   }
+  },
+  {
+   "index": 83,
+   "task_id": "HumanEval/110",
+   "dataset": "humaneval",
+   "seed": 17083,
+   "receipt": "6b5e3d502471f15de8505a3100afe8fcad968fdf1dd11fac05568ec857e4650e",
+   "input_sha256": "da77dba34a88d62192921727dd78b29d0f467dff57da10ca023e60979d57627f",
+   "prepay_F": 12,
+   "prepay_Q": 49,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "head",
+     "offset": 40,
+     "phase": "open32",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 115,
+     "phase": "open32",
+     "write_F": 29,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 428,
+    "F": 165,
+    "decoder_Q": 1574
+   },
+   "L": {
+    "correct": false,
+    "N": 396,
+    "F": 166,
+    "decoder_Q": 1607
+   },
+   "S": {
+    "correct": true,
+    "N": 447,
+    "F": 170,
+    "decoder_Q": 1220
+   },
+   "D": {
+    "correct": false,
+    "N": 441,
+    "F": 159,
+    "decoder_Q": 1484
+   }
+  },
+  {
+   "index": 84,
+   "task_id": "HumanEval/112",
+   "dataset": "humaneval",
+   "seed": 17084,
+   "receipt": "cdb9361d0887060475d23bfba89507b939c2ce9de89ac7ba30b5d4322eb1889a",
+   "input_sha256": "761ef54851c3d245cfb8be4a08b664c82149e83a5ebe9b840bab16908ec817ab",
+   "prepay_F": 8,
+   "prepay_Q": 22,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 20,
+     "phase": "open32",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 20,
+     "phase": "open32",
+     "write_F": 5,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 250,
+    "F": 166,
+    "decoder_Q": 1451
+   },
+   "L": {
+    "correct": true,
+    "N": 250,
+    "F": 98,
+    "decoder_Q": 971
+   },
+   "S": {
+    "correct": true,
+    "N": 254,
+    "F": 82,
+    "decoder_Q": 580
+   },
+   "D": {
+    "correct": true,
+    "N": 273,
+    "F": 78,
+    "decoder_Q": 764
+   }
+  },
+  {
+   "index": 85,
+   "task_id": "HumanEval/114",
+   "dataset": "humaneval",
+   "seed": 17085,
+   "receipt": "b358dc5cbb1a8f9f264bc6a4c9b89b74de61e816e7d161e43c7b23065f700a84",
+   "input_sha256": "05e732932658b1863bbc64ac5563ea6a96f6fd1ba8f31aa22500c07eacb632b3",
+   "prepay_F": 3,
+   "prepay_Q": 22,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "identical",
+     "offset": 195
+    },
+    "D": {
+     "role": "identical",
+     "offset": 195
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 194,
+    "F": 34,
+    "decoder_Q": 397
+   },
+   "L": {
+    "correct": false,
+    "N": 194,
+    "F": 42,
+    "decoder_Q": 494
+   },
+   "S": {
+    "correct": true,
+    "N": 194,
+    "F": 59,
+    "decoder_Q": 412
+   },
+   "D": {
+    "correct": true,
+    "N": 194,
+    "F": 34,
+    "decoder_Q": 395
+   }
+  },
+  {
+   "index": 86,
+   "task_id": "HumanEval/134",
+   "dataset": "humaneval",
+   "seed": 17086,
+   "receipt": "ae0306ec70808ac398ada696e72ad77f14b0a2ca5c41e14f6b914f4ba016b6ac",
+   "input_sha256": "748544240ba761a943e2f7ffe03977274bb1772f69754efd989abdc7fe63e50f",
+   "prepay_F": 9,
+   "prepay_Q": 40,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 174,
+     "phase": "open32",
+     "write_F": 32,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 174,
+     "phase": "open32",
+     "write_F": 32,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 284,
+    "F": 106,
+    "decoder_Q": 1015
+   },
+   "L": {
+    "correct": false,
+    "N": 304,
+    "F": 193,
+    "decoder_Q": 1770
+   },
+   "S": {
+    "correct": false,
+    "N": 345,
+    "F": 139,
+    "decoder_Q": 993
+   },
+   "D": {
+    "correct": false,
+    "N": 395,
+    "F": 155,
+    "decoder_Q": 1428
+   }
+  },
+  {
+   "index": 87,
+   "task_id": "HumanEval/142",
+   "dataset": "humaneval",
+   "seed": 17087,
+   "receipt": "9bb81cd680d9d5696cc0e7278d3988462d1cf9779bbb339948496465184a0270",
+   "input_sha256": "2409862be1d58b143b50dde4710f2c85e826fac65afe1811452e58e9020f1d88",
+   "prepay_F": 9,
+   "prepay_Q": 40,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 41,
+     "phase": "open32",
+     "write_F": 8,
+     "later_head_sampled": true,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 41,
+     "phase": "open32",
+     "write_F": 8,
+     "later_head_sampled": true,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 274,
+    "F": 104,
+    "decoder_Q": 1015
+   },
+   "L": {
+    "correct": false,
+    "N": 304,
+    "F": 118,
+    "decoder_Q": 1174
+   },
+   "S": {
+    "correct": true,
+    "N": 260,
+    "F": 87,
+    "decoder_Q": 622
+   },
+   "D": {
+    "correct": true,
+    "N": 260,
+    "F": 61,
+    "decoder_Q": 625
+   }
+  },
+  {
+   "index": 88,
+   "task_id": "HumanEval/158",
+   "dataset": "humaneval",
+   "seed": 17088,
+   "receipt": "90ae2067a0a6d4149b21b4c3d7bc053026aec20bf57ffff517543b0104d004f3",
+   "input_sha256": "d82ddb580f514069040ab342078ffe481e9cc87180723cab52b94b49b456431c",
+   "prepay_F": 6,
+   "prepay_Q": 11,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 32,
+     "phase": "open32",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 32,
+     "phase": "open32",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": false,
+    "N": 212,
+    "F": 107,
+    "decoder_Q": 956
+   },
+   "L": {
+    "correct": true,
+    "N": 214,
+    "F": 92,
+    "decoder_Q": 873
+   },
+   "S": {
+    "correct": true,
+    "N": 212,
+    "F": 65,
+    "decoder_Q": 489
+   },
+   "D": {
+    "correct": true,
+    "N": 212,
+    "F": 54,
+    "decoder_Q": 545
+   }
+  },
+  {
+   "index": 89,
+   "task_id": "HumanEval/159",
+   "dataset": "humaneval",
+   "seed": 17089,
+   "receipt": "de72d3d2aef43ee0f5a034a6126fc9f5d2660d652b0dab1fd46a396368c1bcb8",
+   "input_sha256": "19ac4d1601a85d2538216137bb9f7486faaea8c60957c21c65412065a168bf75",
+   "prepay_F": 14,
+   "prepay_Q": 55,
+   "nonconverged": false,
+   "hit_output_cap": false,
+   "first_difference": {
+    "S": {
+     "role": "successor",
+     "offset": 39,
+     "phase": "open32",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    },
+    "D": {
+     "role": "successor",
+     "offset": 39,
+     "phase": "open32",
+     "write_F": 8,
+     "later_head_sampled": false,
+     "reference_ended": false
+    }
+   },
+   "C": {
+    "correct": true,
+    "N": 395,
+    "F": 189,
+    "decoder_Q": 1762
+   },
+   "L": {
+    "correct": false,
+    "N": 363,
+    "F": 214,
+    "decoder_Q": 1983
+   },
+   "S": {
+    "correct": true,
+    "N": 349,
+    "F": 105,
+    "decoder_Q": 761
+   },
+   "D": {
+    "correct": true,
+    "N": 350,
+    "F": 74,
+    "decoder_Q": 815
+   }
+  }
+ ],
+ "cohorts": {
+  "all90": {
+   "paired": {
+    "C-L": {
+     "candidate": {
+      "cases": 90,
+      "correct": 50,
+      "N": 53900,
+      "F": 27615,
+      "decoder_Q": 251661,
+      "macro_TPF": 2.421161352859072,
+      "pooled_TE": 0.21417700795911962
+     },
+     "comparator": {
+      "cases": 90,
+      "correct": 42,
+      "N": 52754,
+      "F": 26648,
+      "decoder_Q": 250995,
+      "macro_TPF": 2.31021046752872,
+      "pooled_TE": 0.21017948564712444
+     },
+     "correct_wins": 11,
+     "correct_losses": 3,
+     "correct_both": 39,
+     "correct_neither": 37,
+     "TPF_wins": 47,
+     "TPF_losses": 41,
+     "TPF_ties": 2,
+     "delta_TPF": 0.11095088533035202,
+     "median_delta_F": -3.0,
+     "median_delta_N": 0.0,
+     "more_F": 41,
+     "more_F_no_more_N": 16
+    },
+    "C-S": {
+     "candidate": {
+      "cases": 90,
+      "correct": 50,
+      "N": 53900,
+      "F": 27615,
+      "decoder_Q": 251661,
+      "macro_TPF": 2.421161352859072,
+      "pooled_TE": 0.21417700795911962
+     },
+     "comparator": {
+      "cases": 90,
+      "correct": 76,
+      "N": 48498,
+      "F": 20618,
+      "decoder_Q": 145273,
+      "macro_TPF": 2.5777443227519807,
+      "pooled_TE": 0.3338404245799288
+     },
+     "correct_wins": 0,
+     "correct_losses": 26,
+     "correct_both": 50,
+     "correct_neither": 14,
+     "TPF_wins": 29,
+     "TPF_losses": 61,
+     "TPF_ties": 0,
+     "delta_TPF": -0.15658296989290887,
+     "median_delta_F": 8.5,
+     "median_delta_N": 2.0,
+     "more_F": 59,
+     "more_F_no_more_N": 20
+    },
+    "C-D": {
+     "candidate": {
+      "cases": 90,
+      "correct": 50,
+      "N": 53900,
+      "F": 27615,
+      "decoder_Q": 251661,
+      "macro_TPF": 2.421161352859072,
+      "pooled_TE": 0.21417700795911962
+     },
+     "comparator": {
+      "cases": 90,
+      "correct": 72,
+      "N": 43686,
+      "F": 16669,
+      "decoder_Q": 149987,
+      "macro_TPF": 3.127047425581678,
+      "pooled_TE": 0.2912652429877256
+     },
+     "correct_wins": 2,
+     "correct_losses": 24,
+     "correct_both": 48,
+     "correct_neither": 16,
+     "TPF_wins": 6,
+     "TPF_losses": 81,
+     "TPF_ties": 3,
+     "delta_TPF": -0.7058860727226062,
+     "median_delta_F": 34.5,
+     "median_delta_N": 3.0,
+     "more_F": 79,
+     "more_F_no_more_N": 30
+    }
+   },
+   "prepay_F": 1657,
+   "prepay_Q": 5368,
+   "exposed": 88
+  },
+  "original30": {
+   "paired": {
+    "C-L": {
+     "candidate": {
+      "cases": 30,
+      "correct": 18,
+      "N": 16899,
+      "F": 7839,
+      "decoder_Q": 72550,
+      "macro_TPF": 2.4740464305410614,
+      "pooled_TE": 0.2329290144727774
+     },
+     "comparator": {
+      "cases": 30,
+      "correct": 15,
+      "N": 17048,
+      "F": 8470,
+      "decoder_Q": 79943,
+      "macro_TPF": 2.3061737399668245,
+      "pooled_TE": 0.2132519420086812
+     },
+     "correct_wins": 3,
+     "correct_losses": 0,
+     "correct_both": 15,
+     "correct_neither": 12,
+     "TPF_wins": 16,
+     "TPF_losses": 14,
+     "TPF_ties": 0,
+     "delta_TPF": 0.16787269057423693,
+     "median_delta_F": -8.0,
+     "median_delta_N": 0.0,
+     "more_F": 13,
+     "more_F_no_more_N": 4
+    },
+    "C-S": {
+     "candidate": {
+      "cases": 30,
+      "correct": 18,
+      "N": 16899,
+      "F": 7839,
+      "decoder_Q": 72550,
+      "macro_TPF": 2.4740464305410614,
+      "pooled_TE": 0.2329290144727774
+     },
+     "comparator": {
+      "cases": 30,
+      "correct": 25,
+      "N": 16871,
+      "F": 7544,
+      "decoder_Q": 53095,
+      "macro_TPF": 2.5032052545208434,
+      "pooled_TE": 0.3177512006780299
+     },
+     "correct_wins": 0,
+     "correct_losses": 7,
+     "correct_both": 18,
+     "correct_neither": 5,
+     "TPF_wins": 13,
+     "TPF_losses": 17,
+     "TPF_ties": 0,
+     "delta_TPF": -0.029158823979781978,
+     "median_delta_F": 7.5,
+     "median_delta_N": 4.0,
+     "more_F": 19,
+     "more_F_no_more_N": 5
+    },
+    "C-D": {
+     "candidate": {
+      "cases": 30,
+      "correct": 18,
+      "N": 16899,
+      "F": 7839,
+      "decoder_Q": 72550,
+      "macro_TPF": 2.4740464305410614,
+      "pooled_TE": 0.2329290144727774
+     },
+     "comparator": {
+      "cases": 30,
+      "correct": 24,
+      "N": 14587,
+      "F": 5831,
+      "decoder_Q": 51934,
+      "macro_TPF": 2.9426959308468765,
+      "pooled_TE": 0.28087572688412216
+     },
+     "correct_wins": 1,
+     "correct_losses": 7,
+     "correct_both": 17,
+     "correct_neither": 5,
+     "TPF_wins": 3,
+     "TPF_losses": 27,
+     "TPF_ties": 0,
+     "delta_TPF": -0.4686495003058151,
+     "median_delta_F": 21.0,
+     "median_delta_N": 6.5,
+     "more_F": 25,
+     "more_F_no_more_N": 8
+    }
+   },
+   "prepay_F": 524,
+   "prepay_Q": 1929,
+   "exposed": 30
+  },
+  "new60": {
+   "paired": {
+    "C-L": {
+     "candidate": {
+      "cases": 60,
+      "correct": 32,
+      "N": 37001,
+      "F": 19776,
+      "decoder_Q": 179111,
+      "macro_TPF": 2.394718814018077,
+      "pooled_TE": 0.2065813936609142
+     },
+     "comparator": {
+      "cases": 60,
+      "correct": 27,
+      "N": 35706,
+      "F": 18178,
+      "decoder_Q": 171052,
+      "macro_TPF": 2.312228831309668,
+      "pooled_TE": 0.2087435399761476
+     },
+     "correct_wins": 8,
+     "correct_losses": 3,
+     "correct_both": 24,
+     "correct_neither": 25,
+     "TPF_wins": 31,
+     "TPF_losses": 27,
+     "TPF_ties": 2,
+     "delta_TPF": 0.08248998270840913,
+     "median_delta_F": -0.5,
+     "median_delta_N": 0.0,
+     "more_F": 28,
+     "more_F_no_more_N": 12
+    },
+    "C-S": {
+     "candidate": {
+      "cases": 60,
+      "correct": 32,
+      "N": 37001,
+      "F": 19776,
+      "decoder_Q": 179111,
+      "macro_TPF": 2.394718814018077,
+      "pooled_TE": 0.2065813936609142
+     },
+     "comparator": {
+      "cases": 60,
+      "correct": 51,
+      "N": 31627,
+      "F": 13074,
+      "decoder_Q": 92178,
+      "macro_TPF": 2.615013856867549,
+      "pooled_TE": 0.3431078999327388
+     },
+     "correct_wins": 0,
+     "correct_losses": 19,
+     "correct_both": 32,
+     "correct_neither": 9,
+     "TPF_wins": 16,
+     "TPF_losses": 44,
+     "TPF_ties": 0,
+     "delta_TPF": -0.2202950428494721,
+     "median_delta_F": 15.0,
+     "median_delta_N": 1.5,
+     "more_F": 40,
+     "more_F_no_more_N": 15
+    },
+    "C-D": {
+     "candidate": {
+      "cases": 60,
+      "correct": 32,
+      "N": 37001,
+      "F": 19776,
+      "decoder_Q": 179111,
+      "macro_TPF": 2.394718814018077,
+      "pooled_TE": 0.2065813936609142
+     },
+     "comparator": {
+      "cases": 60,
+      "correct": 48,
+      "N": 29099,
+      "F": 10838,
+      "decoder_Q": 98053,
+      "macro_TPF": 3.219223172949079,
+      "pooled_TE": 0.29676807440873815
+     },
+     "correct_wins": 1,
+     "correct_losses": 17,
+     "correct_both": 31,
+     "correct_neither": 11,
+     "TPF_wins": 3,
+     "TPF_losses": 54,
+     "TPF_ties": 3,
+     "delta_TPF": -0.8245043589310019,
+     "median_delta_F": 43.0,
+     "median_delta_N": 2.0,
+     "more_F": 54,
+     "more_F_no_more_N": 22
+    }
+   },
+   "prepay_F": 1133,
+   "prepay_Q": 3439,
+   "exposed": 58
+  }
+ }
+}

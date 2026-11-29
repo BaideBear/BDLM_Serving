@@ -169,10 +169,108 @@ def report(root, parent, data, q):
                 shard_seals=sources, cohorts=by)
 
 
+def first_difference(candidate, reference):
+    """Locate the final writer of the first different delivered ID on the candidate path."""
+    a,b=candidate["output_ids"],reference["output_ids"]
+    pos=next((i for i,(x,y) in enumerate(zip(a,b)) if x!=y),min(len(a),len(b)))
+    if pos==len(a):
+        return dict(role="identical" if a==b else "candidate_ended",offset=pos)
+    absolute=candidate["prefill_Q"]+pos
+    final=None
+    head_resampled=False
+    for step in candidate["trace"]:
+        if final and absolute in step["head_rows"] and absolute in step["sampled"]:
+            head_resampled=True
+        for p,_,token in step["updates"]:
+            if p!=absolute:
+                continue
+            tail=p in step["tail_rows"]
+            s.check(tail!=(p in step["head_rows"]) and p in step["sampled"],
+                    "First different ID written outside sample set")
+            final=(token,"successor" if tail else "head",step["phase"],step["F_index"])
+            head_resampled=False
+    s.check(final is not None and final[0]==a[pos], "First different output ID not reconstructed")
+    return dict(role=final[1],offset=pos,phase=final[2],write_F=final[3],
+                later_head_sampled=head_resampled,reference_ended=pos==len(b))
+
+
+def clean_report(root, stock, audit_path, tasks_path, q=8):
+    """Aggregate the clean-open H panel after the independent physical/identity audit."""
+    tasks = s.read(tasks_path, s.SAMPLE_SHA)["samples"]
+    av = s.read(audit_path)
+    s.check(q in (8,16) and av["failed_cases"]==0 and av["schema"]==f"llada-clean-open-q{q}-audit-v1"
+            and set(av["lanes"])=={"H0","H4"} and len(tasks)==90, "Incomplete clean-open audit")
+    rows, sources = {}, {}
+    for lane,parity in (("H0",0),("H4",1)):
+        a,b = root/lane,stock/lane/f"q{q}"
+        seal = s.read(a/"complete.json")
+        parent_seal = s.read(b/"complete.json",seal["stock_seal_sha256"])
+        reg = s.read(b/"registration.json",seal["stock_registration_sha256"])
+        ix = list(range(parity,90,2))
+        checks = av["lanes"][lane]
+        s.check(seal["lane"]==lane and reg["indices"]==ix and reg["arms"]==["S","L","D"]
+                and parent_seal["registration_sha256"]==seal["stock_registration_sha256"]
+                and seal["sample_sha256"]==reg["samples_sha256"]==s.SAMPLE_SHA
+                and reg["stack"]["q"]==q and reg["stack"]["p"]==[1,8]
+                and seal["source_sha256"]==av["source_sha256"] and checks["failed"]==[]
+                and set(checks["per_case"])=={str(i) for i in ix}
+                and set(seal["cases"])=={f"{i:02d}.json" for i in ix}, "Wrong clean-open panel")
+        sources[lane] = dict(candidate=digest(a/"complete.json"),stock=seal["stock_seal_sha256"])
+        for i in ix:
+            name=f"{i:02d}.json"
+            receipt=s.read(a/name,seal["cases"][name])
+            c=receipt["candidate"]
+            v=checks["per_case"][str(i)]
+            lkey=f"{i:02d}-L.json"
+            s.check(receipt["stock_sha256"]==parent_seal["cases"][lkey] and v["ok"] and
+                    v["correct"]==c["correct"] and v["F"]==c["F"] and v["Q"]==c["Q"]
+                    and receipt["source_sha256"]==seal["source_sha256"] and
+                    receipt["stock_registration_sha256"]==seal["stock_registration_sha256"] and
+                    v["prepay_F"]==c["prepay_F"] and v["prepay_Q"]==c["prepay_Q"], "Clean-open audit drift")
+            l=s.read(b/lkey,receipt["stock_sha256"])
+            skey=f"{i:02d}-S.json"
+            sr=s.read(b/skey,parent_seal["cases"][skey])
+            dkey=f"{i:02d}-D.json"
+            boundary=s.read(b/dkey,parent_seal["cases"][dkey])
+            vals={}
+            for arm,r in (("C",c),("L",l),("S",sr),("D",boundary)):
+                s.check(r["arm"]==arm and all(r[k]==tasks[i][k] for k in ID)
+                        and r["input_sha256"]==receipt["prompt_sha256"]
+                        and type(r["correct"]) is bool and r["correct"]==r["score"]["correct"]
+                        and r["decoder_Q"]==r["Q"] and r["F"]==r["decoder_F"]==len(r["trace"])
+                        and 0<=r["N"]<=len(r["output_ids"])<=2048, "Different task/arm/bill")
+                vals[arm]={k:r[k] for k in ("correct","N","F","decoder_Q")}
+            s.check(l["F"]==v["stock_F"] and l["Q"]==v["stock_Q"]
+                    and l["correct"]==v["stock_correct"], "Stock audit drift")
+            rows[i]=dict(index=i,task_id=c["task_id"],dataset=c["dataset"],seed=c["seed"],
+                         receipt=seal["cases"][name],input_sha256=c["input_sha256"],
+                         prepay_F=c["prepay_F"],prepay_Q=c["prepay_Q"],
+                         nonconverged=bool(c["failure"]),hit_output_cap=len(c["output_ids"])==2048,
+                         first_difference={arm:first_difference(c,ref) for arm,ref in
+                                           (("S",sr),("D",boundary))},**vals)
+    cohorts={}
+    for group,ix in (("all90",range(90)),("original30",range(30)),("new60",range(30,90))):
+        part=[rows[i] for i in ix]
+        cohorts[group]=dict(paired={"C-"+ref:summarize([(r["C"],r[ref]) for r in part])
+                                    for ref in ("L","S","D")},
+                            prepay_F=sum(r["prepay_F"] for r in part),
+                            prepay_Q=sum(r["prepay_Q"] for r in part),
+                            exposed=sum(r["prepay_F"]>0 for r in part))
+    return dict(schema=f"llada-clean-open-q{q}-pairs-v1",model="llada21",q=q,p=[1,8],
+                samples_sha256=s.SAMPLE_SHA,audit_sha256=digest(audit_path),sources=sources,
+                source_sha256=av["source_sha256"],rows=[rows[i] for i in range(90)],cohorts=cohorts)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("root", "parent", "data"):
         p.add_argument(key, type=Path)
     p.add_argument("q", choices=(4,8,16), type=int)
+    p.add_argument("--clean-audit", type=Path,
+                   help="For the audited clean H panel: root=clean panel, parent=stock panel, data=frozen data")
     args = p.parse_args()
-    print(json.dumps(report(**vars(args)), indent=2, allow_nan=False))
+    if args.clean_audit:
+        data=clean_report(args.root,args.parent,args.clean_audit,args.data/"samples.json",args.q)
+    else:
+        data=report(args.root,args.parent,args.data,args.q)
+    print(json.dumps(data, indent=2, allow_nan=False))

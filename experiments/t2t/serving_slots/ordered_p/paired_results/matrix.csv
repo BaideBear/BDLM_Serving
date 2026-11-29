@@ -103,6 +103,7 @@ llada21,8,S p=3/8,all90,90,75,2.302452056323796,0.2969605102563093,llada21-s-gri
 llada21,8,L (tail OPEN),all90,90,42,2.31021046752872,0.21017948564712444,llada21-q8.json
 llada21,8,D (boundary OPEN),all90,90,72,3.127047425581678,0.2912652429877256,llada21-q8.json
 llada21,8,IBS capped,all90,90,72,2.364478500486853,0.2935991302193719,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,8,C (refresh then OPEN),all90,90,50,2.421161352859072,0.21417700795911962,llada-clean-q8-pairs.json
 llada21,16,S p=0,all90,90,75,3.980589559774032,0.266778410995642,llada21-s-grid.csv
 llada21,16,S p=1/8,all90,90,77,3.704840211544969,0.2480694262374849,llada21-s-grid.csv
 llada21,16,S p=1/4,all90,90,74,3.4518308032581597,0.23358773840680783,llada21-s-grid.csv
@@ -110,6 +111,8 @@ llada21,16,S p=3/8,all90,90,73,3.405128486570802,0.225805778767384,llada21-s-gri
 llada21,16,L (tail OPEN),all90,90,50,3.661937996669823,0.17261834759569156,llada21-q16.json
 llada21,16,D (boundary OPEN),all90,90,72,4.27990108264817,0.23608864534160806,llada21-q16.json
 llada21,16,IBS capped,all90,90,72,3.3749400574064903,0.2053864406288208,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,32,S p=1/8,all90,90,76,5.106107963786951,0.130283741180003,llada21-v5-b32.json
+llada21,32,L (tail OPEN),all90,90,67,4.671066812489443,0.1064357439902627,llada21-v5-b32.json
 llada21,32,IBS capped,all90,90,71,4.49489631253014,0.15233620464630646,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 llada21,32,Native,all90,90,75,5.677016808731616,0.15557779271571742,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 llada21,32,Flow W1/W2,all90,90,75,7.111364906001894,0.17301765200336228,experiments/t2t/serving_slots/controls/fixed-request-comparison/llada-flow-w1-calls90.json
@@ -134,6 +137,7 @@ llada21,8,S p=3/8,original30,30,26,2.2547629387681964,0.29684094751206797,llada2
 llada21,8,L (tail OPEN),original30,30,15,2.3061737399668245,0.2132519420086812,llada21-q8.json
 llada21,8,D (boundary OPEN),original30,30,24,2.9426959308468765,0.28087572688412216,llada21-q8.json
 llada21,8,IBS capped,original30,30,25,2.26508013979001,0.28364845295641355,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,8,C (refresh then OPEN),original30,30,18,2.4740464305410614,0.2329290144727774,llada-clean-q8-pairs.json
 llada21,16,S p=0,original30,30,25,3.8681344495099195,0.2564605364521325,llada21-s-grid.csv
 llada21,16,S p=1/8,original30,30,24,3.5918368465925976,0.2270136749847477,llada21-s-grid.csv
 llada21,16,S p=1/4,original30,30,24,3.3905112138789093,0.22214914575267933,llada21-s-grid.csv
@@ -141,6 +145,8 @@ llada21,16,S p=3/8,original30,30,25,3.276743824945234,0.2190189961289058,llada21
 llada21,16,L (tail OPEN),original30,30,14,3.4971996222853354,0.17468306572620187,llada21-q16.json
 llada21,16,D (boundary OPEN),original30,30,24,4.106437419444139,0.2384834323061246,llada21-q16.json
 llada21,16,IBS capped,original30,30,23,3.188676501344037,0.19323534419158958,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,32,S p=1/8,original30,30,26,4.751227715928215,0.11702469797550819,llada21-v5-b32.json
+llada21,32,L (tail OPEN),original30,30,23,4.5918433006172465,0.10756078761123958,llada21-v5-b32.json
 llada21,32,IBS capped,original30,30,25,4.270729227338895,0.13340547661616636,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 llada21,32,Native,original30,30,26,5.72768303612695,0.15550970873786407,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 llada21,32,Flow W1/W2,original30,30,26,7.042368260206579,0.1786511835640911,experiments/t2t/serving_slots/controls/fixed-request-comparison/llada-flow-w1-calls90.json
@@ -165,6 +171,7 @@ llada21,8,S p=3/8,new60,60,49,2.326296615101598,0.29701733835445365,llada21-s-gr
 llada21,8,L (tail OPEN),new60,60,27,2.312228831309668,0.2087435399761476,llada21-q8.json
 llada21,8,D (boundary OPEN),new60,60,48,3.219223172949079,0.29676807440873815,llada21-q8.json
 llada21,8,IBS capped,new60,60,47,2.414177680835274,0.2986655589594475,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,8,C (refresh then OPEN),new60,60,32,2.394718814018077,0.2065813936609142,llada-clean-q8-pairs.json
 llada21,16,S p=0,new60,60,50,4.036817114906087,0.27228866095054655,llada21-s-grid.csv
 llada21,16,S p=1/8,new60,60,53,3.761341894021155,0.2612340211748507,llada21-s-grid.csv
 llada21,16,S p=1/4,new60,60,50,3.482490597947786,0.23973306779307132,llada21-s-grid.csv
@@ -172,6 +179,8 @@ llada21,16,S p=3/8,new60,60,48,3.469320817383587,0.22898857125348532,llada21-s-g
 llada21,16,L (tail OPEN),new60,60,36,3.7443071838620665,0.1717636586833083,llada21-q16.json
 llada21,16,D (boundary OPEN),new60,60,48,4.366632914250186,0.2349967958987504,llada21-q16.json
 llada21,16,IBS capped,new60,60,49,3.468071835437717,0.21166347852216677,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,32,S p=1/8,new60,60,50,5.28354808771632,0.13787567580329108,llada21-v5-b32.json
+llada21,32,L (tail OPEN),new60,60,44,4.710678568425541,0.1058923514878479,llada21-v5-b32.json
 llada21,32,IBS capped,new60,60,46,4.606979855125763,0.1647621988882026,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 llada21,32,Native,new60,60,49,5.65168369503395,0.15560906010344214,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 llada21,32,Flow W1/W2,new60,60,49,7.145863228899552,0.17044294754031436,experiments/t2t/serving_slots/controls/fixed-request-comparison/llada-flow-w1-calls90.json

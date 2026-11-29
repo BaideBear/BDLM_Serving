@@ -17,7 +17,10 @@ Do not restart them. The H0/H4 queue completed LLaDA Q8, Q4, then Q16 on the sam
 90 tasks. No-open vs early-open accuracy at Q4 is 73 vs 38: 24 vs 12 on
 the original 30 and 49 vs 26 on the added 60. Q8 is 76 vs 42; Q16 is 77
 vs 50. The strong Q32 W1 control uses a different threshold; it is not the Q32 extension of
-these small-budget runs. A1 is testing that extension separately.
+these small-budget runs. On the completed Q32 extension of the small-budget
+policy, S scored 76/90 (TPF 5.106, TE 13.03%) and L scored 67/90
+(4.671, 10.64%). The [two-model focused chart](paired_results/selected-policy.png)
+shows the measured fixed policy at all ten regular budgets against its controls.
 
 On Gemma Q32 both arms scored 83/90 (one answer rescued, one lost); OPEN
 reduced TPF from 4.846 to 4.690. Its 73 mixed drain calls used 1,890

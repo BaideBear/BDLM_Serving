@@ -20,11 +20,11 @@ COHORTS = {"all90":90, "original30":30, "new60":60}
 PANEL = "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed"
 SERIES = [*("S p="+p for p in SHARES), "L (tail OPEN)", "D (boundary OPEN)",
           "Direct 2B", "IBS capped", "IBS nominal", "Native", "Flow W1/W2",
-          "S at B", "L at B", "D at B", "L sparse steps only"]
+          "S at B", "L at B", "D at B", "L sparse steps only","C (refresh then OPEN)"]
 BASELINES = {"IBS capped","IBS nominal","Native","Flow W1/W2"}
 COLORS = ["#77828b","#17764a","#2974a3","#98682c","#8a237b","#ba4861","#bd4425",
-          "#292e33","#585b62","#394f78","#287c81","#224e3b","#8a237b","#ba4861","#8d5842"]
-MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h"]
+          "#292e33","#585b62","#394f78","#287c81","#224e3b","#8a237b","#ba4861","#8d5842","#00758b"]
+MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h","d"]
 
 
 def read_csv(path):
@@ -365,6 +365,48 @@ def collect(folder):
         validate(a["correct"]==b["correct"]+c["correct"] and
                  isclose(a["macro_TPF"],(b["macro_TPF"]+2*c["macro_TPF"])/3,rel_tol=1e-10),
                  f"cohort mismatch: {model} {q} {method}")
+    for p in sorted(folder.glob("llada-clean-q*-pairs.json")):
+        d=json.loads(p.read_bytes())
+        q=d["q"]
+        validate(q in (8,16) and p.name==f"llada-clean-q{q}-pairs.json" and
+                 d["schema"]==f"llada-clean-open-q{q}-pairs-v1" and d["p"]==[1,8] and
+                 d["model"]=="llada21" and d["samples_sha256"]==PANEL and
+                 d["source_sha256"]=="5df4f071e15a581a3182419483892279063bca6d1ae3f697d1cb067fed345586"
+                 and set(d["sources"])=={"H0","H4"} and
+                 re.fullmatch("[0-9a-f]{64}",d["audit_sha256"]), "Wrong clean-OPEN registration")
+        rows=d["rows"]
+        validate([r["index"] for r in rows]==list(range(90))
+                 and len({r["receipt"] for r in rows})==90
+                 and all(re.fullmatch("[0-9a-f]{64}",r["receipt"]) and
+                         0<=r["prepay_F"]<=r["prepay_Q"]<=q*r["prepay_F"] for r in rows),
+                 "Incomplete clean-OPEN receipts or impossible prepayment")
+        for co,rs in (("all90",rows),("original30",rows[:30]),("new60",rows[30:])):
+            c=d["cohorts"][co]
+            validate(c["prepay_Q"]==sum(r["prepay_Q"] for r in rs)
+                     and c["prepay_F"]==sum(r["prepay_F"] for r in rs)
+                     and c["exposed"]==sum(r["prepay_F"]>0 for r in rs),
+                     "Inconsistent clean-OPEN payments")
+            pair=c["paired"]
+            validate(pair["C-S"]["candidate"]==pair["C-L"]["candidate"], "Different clean-OPEN cohorts")
+            for arm,method,point in (("S","S p=1/8",pair["C-S"]["comparator"]),
+                                     ("L","L (tail OPEN)",pair["C-L"]["comparator"]),
+                                     ("C","C (refresh then OPEN)",pair["C-L"]["candidate"])):
+                raw=[r[arm] for r in rs]
+                validate(point["cases"]==len(raw) and all(type(x["correct"]) is bool and
+                         x["F"]>0 and 0<=x["N"]<=x["decoder_Q"] for x in raw)
+                         and point["correct"]==sum(r["correct"] for r in raw)
+                         and all(point[k]==sum(r[k] for r in raw) for k in ("N","F","decoder_Q"))
+                         and isclose(point["macro_TPF"],mean(r["N"]/r["F"] for r in raw))
+                         and isclose(point["pooled_TE"],point["N"]/point["decoder_Q"]),
+                         "Clean-OPEN per-request accounting mismatch")
+                if arm=="C":
+                    stats("llada21",q,method,co,point,p.name)
+                else:
+                    old=table.get(("llada21",q,method,co))
+                    validate(old and old["correct"]==point["correct"] and
+                             isclose(old["macro_TPF"],point["macro_TPF"]) and
+                             isclose(old["pooled_decoder_TE"],point["pooled_TE"]),
+                             "Changed clean-OPEN parent")
     return table
 
 
@@ -381,13 +423,15 @@ def runs(qs, available):
         yield segment
 
 
-def chart(table,path):
+def chart(table,path, *, focus=False):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
-    fig=plt.figure(figsize=(16,10.7),layout="constrained")
-    grid=fig.add_gridspec(3,6,height_ratios=(1,1,1.10))
+    if focus:
+        table={k:v for k,v in table.items() if k[2] in BASELINES or k[2]=="S p="+SELECTED[k[0]]}
+    fig=plt.figure(figsize=(16,8.7 if focus else 10.7),layout="constrained")
+    grid=fig.add_gridspec(3,6,height_ratios=(1,1,.64 if focus else 1.10))
     axes=[[fig.add_subplot(grid[i,2*j:2*j+2]) for j in range(3)] for i in range(2)]
     for i,(model,qs) in enumerate(Q.items()):
         for ax,(field,title,scale) in zip(axes[i], (("correct","Correct / 90",1),
@@ -439,7 +483,9 @@ def chart(table,path):
                     markerfacecolor="none" if s=="IBS nominal" else c,label=s)
              for s,c,m in zip(SERIES,COLORS,MARKERS) if any(k[2]==s for k in table)]
     fig.legend(handles=handles,loc="outside lower center",ncol=6,frameon=False,fontsize=9)
-    fig.suptitle("Fixed budgets on the same 90 requests",fontsize=15,weight="bold")
+    title=("One fixed policy per model vs. baselines (90 matched requests)" if focus else
+           "Fixed budgets on the same 90 requests")
+    fig.suptitle(title,fontsize=15,weight="bold")
     fig.savefig(path,dpi=155,bbox_inches="tight")
     plt.close(fig)
 
@@ -460,6 +506,11 @@ def write(table,folder):
          "Generation encodes, verify, rebuild and OPEN forwards are charged. "
          "Efficiency is total delivered non-special tokens / total selected decoder Q; "
          "encoder Q is excluded. Neither is elapsed time.",""]
+    full_policy=all((model,q,"S p="+SELECTED[model],"all90") in table
+                    for model,qs in Q.items() for q in qs)
+    if full_policy:
+        doc[2:2]=["[Focused chart: the two frozen policies vs. native, IBS and Flow](selected-policy.png). "
+                  "Only measured operating points are shown; the native reference has one budget.",""]
     for model,qs in Q.items():
         doc.extend(["## "+NAMES[model],"","| Method | "+" | ".join(f"Q{q}" for q in qs)+" |",
                     "|---|"+"---:|"*len(qs)])
@@ -518,6 +569,16 @@ def write(table,folder):
     if (folder/"gemma-v5-b256-l.json").is_file():
         doc.extend(["","[Q256 fixed-parent OPEN: paired scores, actual work, and provenance]"
                     "(../gemma_q256_open.md)."])
+    for p in sorted(folder.glob("llada-clean-q*-pairs.json")):
+        d=json.loads(p.read_bytes())
+        c=d["cohorts"]["all90"]
+        pair=c["paired"]["C-L"]
+        doc.extend(["",f"LLaDA Q{d['q']} C pays outstanding head KV after the same tail signal, "
+                    f"then decodes on the independent OPEN32. {c['exposed']}/90 requests triggered "
+                    f"the change ({c['prepay_F']:,} extra writeback calls, {c['prepay_Q']:,} rows, "
+                    f"all charged). Relative to L, only C is correct on {pair['correct_wins']} "
+                    f"and only L on {pair['correct_losses']}. "
+                    f"[Matched C/L/S and both cohorts]({p.name})."])
     native_compare=folder/"gemma-q256-native-receipt-comparison.json"
     if native_compare.exists():
         d=json.loads(native_compare.read_bytes())
@@ -556,6 +617,8 @@ def write(table,folder):
         doc.extend(["","[Counts and original 30 / new 60 breakdown](open-cost-diagnostic.json)."])
     (folder/"README.md").write_text("\n".join(doc)+"\n",encoding="utf-8")
     chart(table,folder/"matrix.png")
+    if full_policy:
+        chart(table,folder/"selected-policy.png",focus=True)
 
 
 if __name__ == "__main__":

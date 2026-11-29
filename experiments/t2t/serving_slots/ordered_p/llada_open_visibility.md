@@ -51,3 +51,37 @@ successor and samples immediately. All these forwards count. The same-shape
 fork above performs a different operation; its numbers are not C results.
 Validate the complete unchanged pre-divergence trajectory against L and
 report paired quality, macro TPF, and decoder efficiency on the full panel.
+
+### Fixed Q8 result
+
+| Strategy | Correct / 90 | Original 30 | Added 60 | Macro TPF | Decoder TE |
+|---|---:|---:|---:|---:|---:|
+| S, no early or boundary grant | 76 | 25 | 51 | 2.578 | 33.38% |
+| D, grant at boundary | 72 | 24 | 48 | 3.127 | 29.13% |
+| L, grant at tail | 42 | 15 | 27 | 2.310 | 21.02% |
+| C, pay head KV then grant at tail | 50 | 18 | 32 | 2.421 | 21.42% |
+
+Same 90 prompts and seeds, `p=1/8`, MASK .85, T2T .50. C required
+1,657 prepayment calls (5,368 physical decoder rows) across 88 exposed
+requests; the 27,615 generation forwards and 251,661 decoder rows charged
+to C include all of them. Against L, C alone was correct on 11 tasks
+and L alone on 3. Against S, C alone was correct on **none**, and S alone
+on 26. Against D these counts were 2 and 24. Clearing head debt improves
+this early-opening implementation but does not justify using it at Q8.
+
+To localize the remaining discrepancy, replay the **last actual token write**
+for the earliest differing delivered ID between C and S. For 19 of the 26
+S-only wins, this ID was written by a successor and never sampled again
+as a head token; in 1 more it was sampled again without a change, and in
+6 the final write was made as head. The same never-resampled pattern occurs
+on **53 of all 90** requests. It is not specific to incorrect outputs, and
+the first different token is not necessarily the token that causes an error.
+Comparing C against boundary-only D instead gives 17 of the 24 D-only wins.
+
+[Compact per-request comparisons and first-difference witnesses](paired_results/llada-clean-q8-pairs.json).
+Raw C receipts: `ordered-open32-clean-open-v5/{H0,H4}` in the n164 results
+directory. The executed runner and source hashes are recorded in its
+`RUN-MANIFEST.json`; `AUDIT-Q8-PANEL.json` independently checked 45 + 45
+receipts with no audit failures. Rebuild the compact report with
+`python -m experiments.t2t.serving_slots.ordered_p.llada_open_work
+C_ROOT STOCK_ROOT FROZEN_DATA 8 --clean-audit AUDIT_PATH`.
