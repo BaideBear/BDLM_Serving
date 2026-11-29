@@ -483,6 +483,11 @@ def write(table,folder):
                 "markers; the printed Q is the actual regular offer.","",
                 "[Numeric CSV: full 90, original 30 and new 60](matrix.csv). "
                 "[Regeneration script](../../../../../tools/ordered_request_matrix.py)."])
+    if ("llada21",64,"S p=1/8","all90") in table:
+        doc.extend(["","At LLaDA Q64 the highlighted policy uses both physical blocks when eligible "
+                    "(MASK .85, T2T .50). It has no separate OPEN and no optional prefix rows. "
+                    "Its position on the `S p=1/8` line identifies the policy family, not an "
+                    "effect of p. Flow W2 and the earlier Direct 2B are separate measurements."])
     if (folder/"gemma-v5-b256-l.json").is_file():
         doc.extend(["","[Q256 fixed-parent OPEN: paired scores, actual work, and provenance]"
                     "(../gemma_q256_open.md)."])

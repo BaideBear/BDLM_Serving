@@ -11,7 +11,7 @@ TPF is the mean of per-request delivered non-special tokens / generation forward
 | Method | Q4 | Q8 | Q16 | Q32 | Q64 |
 |---|---:|---:|---:|---:|---:|
 | S p=0 | 73/90 · 1.590 · 40.29% | 75/90 · 2.657 · 33.24% | 75/90 · 3.981 · 26.68% |  |  |
-| **S p=1/8** | 73/90 · 1.590 · 40.29% | 76/90 · 2.578 · 33.38% | 77/90 · 3.705 · 24.81% |  |  |
+| **S p=1/8** | 73/90 · 1.590 · 40.29% | 76/90 · 2.578 · 33.38% | 77/90 · 3.705 · 24.81% |  | 65/90 · 7.120 · 6.68% |
 | S p=1/4 | 72/90 · 1.569 · 40.38% | 75/90 · 2.392 · 31.32% | 74/90 · 3.452 · 23.36% |  |  |
 | S p=3/8 | 74/90 · 1.479 · 37.49% | 75/90 · 2.302 · 29.70% | 73/90 · 3.405 · 22.58% |  |  |
 | L (tail OPEN) | 38/90 · 1.399 · 24.57% | 42/90 · 2.310 · 21.02% | 50/90 · 3.662 · 17.26% |  |  |
@@ -48,6 +48,8 @@ S is the no-early-opening four-share ablation at the three small tiers. Bold S i
 S/L/D at B use a separately qualified parent: strong Flow W1 on LLaDA (MASK .45, T2T .50, post-16), same-device native argmax on Gemma. On Gemma the native parent still computes all 256 head rows on ordinary steps; the comparison isolates a separate 32-row early open, including the cost of rebuilding those rows after a head commit. The Gemma Q256 same-device S is not numerically identical to the previously archived native control. LLaDA D labels the existing boundary call; it is not an additional forward. The separate at-B controls are not evidence that small-budget thresholds extrapolate. The Gemma `S p=1/4` point at Q256 instead uses the small-tier verified-EOS sampler with a full head and counts its terminal verification. The matched `L (tail OPEN)` at Q256 uses this same sampler, charges stand-alone OPEN32 and post-commit rebuilds, and reuses S only when no early opening occurs. No additional shares were searched there. At Q512 the `S p=1/4` series uses two whole block-causal canvases on ordinary calls and verification whenever both fit, without an OPEN grant. This common top-budget rule is measured once, not counted as two independent S/L or four prefix-share ablations. Full-block controls are shown only at their own budgets. Direct 2B is the separately qualified two-block experiment, not an extrapolation of the small-budget rule. Gemma Q64 'L sparse steps only' lends spare rows on ordinary sparse steps but not on dirty-row drain steps. It is a separate diagnostic, not the full L policy. The nominal 2B IBS point is a one-block saturation control, not a two-block update. The Gemma W1 and native points coincide. Horizontal marker offsets separate coincident markers; the printed Q is the actual regular offer.
 
 [Numeric CSV: full 90, original 30 and new 60](matrix.csv). [Regeneration script](../../../../../tools/ordered_request_matrix.py).
+
+At LLaDA Q64 the highlighted policy uses both physical blocks when eligible (MASK .85, T2T .50). It has no separate OPEN and no optional prefix rows. Its position on the `S p=1/8` line identifies the policy family, not an effect of p. Flow W2 and the earlier Direct 2B are separate measurements.
 
 [Q256 fixed-parent OPEN: paired scores, actual work, and provenance](../gemma_q256_open.md).
 

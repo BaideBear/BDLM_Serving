@@ -116,6 +116,7 @@ llada21,32,Flow W1/W2,all90,90,75,7.111364906001894,0.17301765200336228,experime
 llada21,32,S at B,all90,90,79,7.175621184177886,0.17699951442841289,llada21-bridge-b.json
 llada21,32,L at B,all90,90,72,6.202064187317739,0.14735481244723195,llada21-bridge-b.json
 llada21,32,D at B,all90,90,79,7.175621184177886,0.17699951442841289,llada21-bridge-b.json
+llada21,64,S p=1/8,all90,90,65,7.119708900492495,0.06682319800552391,llada21-v5-2b.json
 llada21,64,Direct 2B,all90,90,68,6.46973575988661,0.06478951315746569,direct64-isolated-pairs-verified.json
 llada21,64,IBS nominal,all90,90,72,4.396527554223952,0.1456058295551075,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 llada21,64,Flow W1/W2,all90,90,74,10.006237065081923,0.11606464515552378,experiments/t2t/serving_slots/controls/llada-flow-active-w2/summary.json
@@ -146,6 +147,7 @@ llada21,32,Flow W1/W2,original30,30,26,7.042368260206579,0.1786511835640911,expe
 llada21,32,S at B,original30,30,26,6.983139907220094,0.1694391155088853,llada21-bridge-b.json
 llada21,32,L at B,original30,30,24,5.732089849143964,0.14048145627764547,llada21-bridge-b.json
 llada21,32,D at B,original30,30,26,6.983139907220094,0.1694391155088853,llada21-bridge-b.json
+llada21,64,S p=1/8,original30,30,21,6.6116473513491325,0.05828209625111393,llada21-v5-2b.json
 llada21,64,Direct 2B,original30,30,24,6.196040608591789,0.06414091386091034,direct64-isolated-pairs-verified.json
 llada21,64,IBS nominal,original30,30,24,4.22794833788424,0.13742959452143272,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 llada21,64,Flow W1/W2,original30,30,23,9.720801426962556,0.11806242929864254,experiments/t2t/serving_slots/controls/llada-flow-active-w2/summary.json
@@ -176,6 +178,7 @@ llada21,32,Flow W1/W2,new60,60,49,7.145863228899552,0.17044294754031436,experime
 llada21,32,S at B,new60,60,53,7.271861822656781,0.18095546280642436,llada21-bridge-b.json
 llada21,32,L at B,new60,60,48,6.437051356404627,0.15112925074738415,llada21-bridge-b.json
 llada21,32,D at B,new60,60,53,7.271861822656781,0.18095546280642436,llada21-bridge-b.json
+llada21,64,S p=1/8,new60,60,44,7.373739675064176,0.07195705078817674,llada21-v5-2b.json
 llada21,64,Direct 2B,new60,60,44,6.60658333553402,0.06511257553478875,direct64-isolated-pairs-verified.json
 llada21,64,IBS nominal,new60,60,48,4.480817162393808,0.15018845424927066,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 llada21,64,Flow W1/W2,new60,60,51,10.148954884141606,0.11514146628332463,experiments/t2t/serving_slots/controls/llada-flow-active-w2/summary.json
