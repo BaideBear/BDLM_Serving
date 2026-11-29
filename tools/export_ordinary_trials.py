@@ -547,13 +547,147 @@ def feedback_forks(root):
     return dict(source_sha256=sha(root/"summary.json"),tiers=tiers)
 
 
+def fixed_gemma(root):
+    """Join the new same-board zero pairs to three historical sealed dose grids."""
+    path = root/"summary.json"
+    seal, reg = load(path), load(root/"registration.json")
+    require(seal["physical_verified"] and seal["registration"] == sha(root/"registration.json")
+            and set(seal["pairs"]) == {f"{i}/{q}" for i in range(90) for q in (32,64,128)}
+            and seal["parent_summary_sha"] == reg["parent_summary_sha"] ==
+            sha(Path(reg["parent_root"])/"summary.json"), "incomplete zero study or parent drift")
+    out = {}
+    for q in (32,64,128):
+        old_path = Path(reg["existing_grids"][str(q)]["path"])
+        old = load(old_path)
+        require(sha(old_path) == reg["existing_grids"][str(q)]["sha256"] and old["physical_verified"]
+                and set(map(int,old["rows"])) == set(range(90))
+                and sha(old_path.parent/"registration.json") == old["registration_sha256"],
+                "historical grid changed")
+        registered = load(old_path.parent/"registration.json")
+        anchor = "1/8" if q == 32 else "1/4"
+        require(registered["q"] == q and old.get("q",q) == q and old.get("anchor", "1/4") == anchor and reg["arms"][str(q)] ==
+                dict(r=[0,1],parent=[1,8 if q == 32 else 4],close=q!=32)
+                and registered["closing_enabled"] == (q != 32), "different ratio or close rule")
+        rows, exact_tapes = [], 0
+        for i in range(90):
+            v, h = seal["pairs"][f"{i}/{q}"], old["rows"][str(i)]
+            reference = registered["refs"][str(i)]["anchor"]
+            values = []
+            for p in (root/v["packet"],Path(v["parent_packet"])):
+                require(sha(p) == p.name[4:-3], f"corrupt {i}/{q} packet")
+                values.append(json.loads(gzip.decompress(p.read_bytes())))
+            new, parent = values
+            require(v["index"] == i and v["q"] == q and h["index"] == i and h["anchor_exact"] and
+                    new["identity"] == parent["identity"] == v["identity"] == h["identity"] and
+                    new["lane"] == parent["lane"] == v["lane"] and new["uuid"] == parent["uuid"] == v["uuid"]
+                    and new["input_sha256"] == parent["input_sha256"] == reference["input_sha256"] == v["input_sha256"]
+                    and reference["output_ids"] == parent["out"]["output_ids"]
+                    and all(parent["out"][k] == reference[k] == u for k,u in h["metrics"][anchor].items()),
+                    f"unmatched anchor or task: {i}/{q}")
+            exact_tapes += parent["out"]["tape"] == reference["tape"]
+            o, tr = new["out"], new["trace"]
+            z = dict(N=o["N"], F=o["F"], decoder_Q=o["decoder_Q"], correct=o["correct"])
+            require(z["decoder_Q"] == sum(map(len,tr["positions"])) == v["candidate"]["D_Q"] and
+                    len(tr["positions"]) == o["decoder_F"] and o["decoder_F"]+o["encoder_F"] == o["F"] and
+                    v["candidate"]["optional_prefix_Q"] == 0 and all(0<len(p)<=q for p in tr["positions"]) and
+                    all(v["candidate"][k] == z[k] for k in ("N","F","correct")), f"direct zero bill: {i}/{q}")
+            rows.append(dict(index=i, **{"0":z}, **h["metrics"]))
+        ratios = ("0","1/8","3/16","1/4")
+        groups = {}
+        for label, ii in GROUPS.items():
+            sub = [rows[i] for i in ii]
+            scores = {a:metrics(sub,a,"decoder_Q") for a in ratios}
+            for a in ratios[1:]:
+                sealed_counts(scores[a],old["groups"][label][a],"pooled_TE")
+            sealed_counts(scores["0"],seal["arms"][str(q)][label]["candidate"],"pooled_decoder_TE")
+            paired = {a:compare(sub,a,"0") for a in ratios[1:]}
+            zero = seal["arms"][str(q)][label]
+            require(paired[anchor] == {"gained":zero["losses"],"lost":zero["gains"]}, "anchor pairing drift")
+            groups[label] = dict(arms=scores,vs_zero=paired)
+        out[str(q)] = dict(cohorts=groups,positive_grid=old_path.parent.name,positive_sha256=sha(old_path),
+                           same_board_zero_vs=anchor,anchor_equal_output_and_bill=90,anchor_equal_tape=exact_tapes)
+    return dict(model="gemma", source=root.name, source_sha256=sha(path), registration=seal["registration"],tiers=out)
+
+
+def fixed_llada(root):
+    """Accept either H0/H4's Q16 paired seal or A0/A2's two fresh triplet grids."""
+    plan_file = root/"plan.json"
+    plan = load(plan_file)
+    named = {"zero":"0", "eighth":"1/8", "quarter":"1/4"}
+    require(plan["mask"] == plan["t2t"] == .5 and plan["block"] == 32 and plan["cap"] == 2048 and
+            plan["arms"] == {"zero":[0,1],"eighth":[1,8],"quarter":[1,4]}, "LLaDA protocol drift")
+    fresh = "lanes" in plan
+    path = root/("verified90.json" if fresh else "compact-verified.json")
+    seal = load(path)
+    require(sha(plan_file) == seal["plan"], "plan does not match seal")
+    if fresh:
+        require({a[0] for a in plan["lanes"].values()} == {4,8} and
+                set(seal["lanes"]) == set(plan["lanes"]), "not both small budgets")
+        shards = {}
+        for lane, sub in seal["lanes"].items():
+            q, gpu = plan["lanes"][lane]
+            require(sub["gpu"] == gpu and sub["q"] == q, "wrong lane")
+            shards[q] = sub
+    else:
+        require(plan["offer"] == plan["frontier_width"] == 16 and set(seal["handoff"]) == {"H0","H4"},
+                "not the split Q16 study")
+        shards = {16:seal}
+    tiers = {}
+    for q, tier in sorted(shards.items()):
+        rows = sorted(tier["rows"],key=lambda r:r["index"])
+        require([r["index"] for r in rows] == list(range(90)), "missing or duplicate LLaDA case")
+        for r in rows:
+            i = r["index"]
+            require(set(r["arms"]) == set(named), "incomplete LLaDA triplet")
+            if fresh:
+                lane = r["lane"]
+                p = root/"attempts"/"02"/lane/f"raw-{i:02}.json"
+                require(r["gpu"] == tier["gpu"] and r["pid"] == tier["pid"] and r["q"] == q,
+                        "unmatched small-budget worker")
+            else:
+                lane, = (name for name,h in seal["handoff"].items() if h["holder"]["gpu_uuid"] == r["gpu"])
+                p = root/lane/f"q16-{i:02}.json"
+                require(r["zero_fresh"] == (i in plan["panel"]), "misidentified zero replay")
+            require(sha(p) == r["raw_sha"], "unverified LLaDA case evidence")
+            for name,a in r["arms"].items():
+                require(0 < a["max_decoder_Q"] <= q and 0 < a["Q"] <= a["F"]*q and
+                        0 <= a["refresh_t2t"]+a["refresh_revoked"] <= a["refresh_Q"] <= a["Q"] and
+                        (name != "zero" or a["refresh_Q"] == 0), "inconsistent LLaDA effort bill")
+        groups = {}
+        for label,indices in GROUPS.items():
+            selected = [rows[i] for i in indices]
+            metrics_by_arm, vs, roles = {}, {}, {}
+            sealed = tier["cohorts"][label]
+            for name,a in named.items():
+                record = metrics([r["arms"] for r in selected],name,"Q")
+                sealed_counts(record,sealed[name],"pooled_TE")
+                require(record["decoder_Q"] == sealed[name]["Q"], "wrong decoder denominator")
+                metrics_by_arm[a] = record
+                roles[a] = {k:sum(r["arms"][name][k] for r in selected) for k in (
+                    "refresh_Q","refresh_calls","refresh_t2t","refresh_revoked","mask_sampled","mask_admitted")}
+                roles[a]["failures"] = [r["index"] for r in selected if r["arms"][name]["failure"]]
+                if name == "zero":
+                    continue
+                vs[a] = compare([dict(index=r["index"],**r["arms"]) for r in selected],name,"zero")
+                require(vs[a] == {"gained":sealed[name]["gains"],"lost":sealed[name]["losses"]},
+                        "paired LLaDA correctness drift")
+                firsts = [r["pairs"][name]["first"] for r in selected if r["pairs"][name]["first"] is not None]
+                roles[a].update(exposed=len(firsts),same_output_ids=sum(r["pairs"][name]["same_ids"] for r in selected),
+                                first_added=sum(len(f["added"]) for f in firsts),
+                                first_displaced_mask=sum(len(f["removed_masks"]) for f in firsts))
+            groups[label] = dict(arms=metrics_by_arm,vs_zero=vs,role_counts=roles)
+        tiers[str(q)] = dict(cohorts=groups,fresh_zero=90 if fresh else sum(r["zero_fresh"] for r in rows))
+    return dict(model="llada21",source=root.name,source_sha256=sha(path),registration=seal["plan"],tiers=tiers)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     trials = {"llada":llada, "gemma_rng":gemma_rng, "gemma_dense":gemma_dense,
               "gemma_feedback":gemma_feedback, "llada_opening":llada_opening, "llada_feedback":llada_feedback,
               "gemma_carry":gemma_carry,"gemma_feedback90":lambda r:feedback90(r,model="gemma"),
               "llada_feedback90":lambda r:feedback90(r,model="llada"),"gemma_feedback_forks":feedback_forks,
-              "gemma_q32_feedback90":lambda r:feedback90(r,model="gemma32")}
+              "gemma_q32_feedback90":lambda r:feedback90(r,model="gemma32"), "gemma_fixed_shares":fixed_gemma,
+              "llada_fixed_shares":fixed_llada}
     p.add_argument("trial", choices=trials)
     p.add_argument("root", type=Path)
     args = p.parse_args()

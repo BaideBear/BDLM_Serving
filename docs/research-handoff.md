@@ -2,9 +2,9 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
-**当前优先级（取代下方的置信度反馈约定）：只消融固定可选 KV 刷新比例，不消融阈值；暂停随置信度决定比例，不再扩跑动态先导。** [固定比例 90 题矩阵、六题补充与缺口](../experiments/t2t/serving_slots/controls/coverage-profile-search/README.md#当前实验只消融固定-kv-刷新比例)。Gemma Q32 在现有三臂中 `1/8` 全优；Q64 `1/4` 对两题更多但 `1/8` TPF 较高；Q128 `1/4` 全优。LLaDA `.50/.50` Q16 零点 58/90，须补同一执行器的非零比例对照，不将旧六题作正式成绩。
+**当前优先级：只消融固定可选 KV 刷新比例，不消融阈值；暂停置信度动态比例。** [90 题固定比例矩阵及同题得失](../experiments/t2t/serving_slots/controls/coverage-profile-search/README.md#当前实验只消融固定-kv-刷新比例)。Gemma 的新零点 Q32/Q64/Q128 分别是 78/84/81 题；质量优先的已测比例 `1/8、1/4、1/4` 分别是 85/85/88 题，TPF 4.879/8.210/13.418，尚未追平同档 IBS 的 TPF。LLaDA Q16 的零点 58 题优于 `1/8` 的 52 和 `1/4` 的 53，但仍比同档 IBS 少 14 题，不能定版。下一步只补边缘相邻比例及 LLaDA Q4/Q8 的原定矩阵。
 
-**正式补测不按六题筛选。** LLaDA Q4/Q8/Q16 的固定比例对照和 Gemma Q32/Q64/Q128 的零刷新对照均按原 30 + 新 60 执行。[已验收的 Gemma 非零比例及基线图](../experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-shares90.png)每点 90 题。[分角色实算 Q](../experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-roles90.json)核对了 810 条请求记录：在 `1/8→1/4` 第一次选位不同时，大部分新增前缀行挤出原本可采样的 MASK，并非利用空闲槽位。不要据此预测未完成的零点质量。
+**正式补测不按六题筛选。** [Gemma 含零点、IBS 和原生的图](../experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-fixed-including-zero.png)每点 90 题。[非零比例分角色实算 Q](../experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-roles90.json)核对 810 条请求记录，`1/8→1/4` 首次选位差异主要挤出可采样 MASK。新的 270 条零刷新记录各与注册的同卡阳性对照配对；该对照在 270/270 个请求的交付 ID、实际计费与轨迹摘要上和历史比例矩阵锚点一致。
 
 **11 月 29 日，三档动态刷新完成冻结 90 核账：[正式表、首分叉和图](../experiments/t2t/serving_slots/controls/coverage-profile-search/README.md#置信度反馈的三档冻结-90)。** LLaDA Q16 仅取紧前物理轮反馈，51/90、TPF 4.562；零可选刷新为 58、4.009。Gemma 同块跨纯写回保留一次反馈，Q64 为 86、8.252，对照 85、8.210；Q128 为 83、13.142，对照 88、13.418。两模型不是同一有效期，不能拼成统一策略。Q128 五道失分首次分叉有两题多刷、三题少刷，不能归因于单向剂量错误；也不能凭 T2T 命中数定优。LLaDA Q16 和 Gemma Q128 的动态版不晋升。Gemma Q32 在未验收前不报正式指标。原生等价性、独立题单等平均剂量对照及其他固定档尚需验证，暂不进预算切换。
 

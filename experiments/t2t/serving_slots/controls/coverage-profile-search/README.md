@@ -4,13 +4,18 @@
 
 按 11 月 29 日最新约定，暂停按置信度选比例及其先导标定。以下“动态刷新”段落均为历史记录。现只在同一执行器和预算内改一个数：付完必刷后，给本物理块干净已解前缀的可选份额。阈值、前缀选位顺序、采样器、开块及收尾规则均不因份额改变。`0` 不是跳过必刷。表中每格为正确/90、macro TPF、pooled TE；仅在同一行内作比例消融。
 
-| 预算 | 1/8 | 3/16 | 1/4 | 同档历史限额 IBS |
-|---|---|---|---|---|
-| [Gemma Q32，收尾优化关](gemma-q32.json) | 85 · 4.879 · 15.63% | 82 · 4.867 · 15.62% | 83 · 4.846 · 15.53% | 79 · 6.840 · 19.33% |
-| [Gemma Q64，收尾优化开](gemma-q64.json) | 83 · 8.314 · 13.96% | 80 · 8.219 · 13.60% | 85 · 8.210 · 13.52% | 81 · 11.050 · 17.65% |
-| [Gemma Q128，收尾优化开](gemma-q128.json) | 85 · 13.007 · 11.96% | 85 · 13.200 · 11.86% | 88 · 13.418 · 11.97% | 79 · 16.408 · 14.69% |
+| 预算 | 0（仍做必刷） | 1/8 | 3/16 | 1/4 | 同档历史限额 IBS |
+|---|---|---|---|---|---|
+| [LLaDA 2.1 Q16，阈值 .50/.50](llada-q16-fixed-shares.json) | **58 · 4.009 · 24.70%** | 52 · 3.743 · 24.02% | 未测 | 53 · 3.538 · 24.14% | 72 · 3.375 · 20.54% |
+| [Gemma Q32，收尾优化关](gemma-q32.json) | 78 · 4.278 · 13.35% | **85 · 4.879 · 15.63%** | 82 · 4.867 · 15.62% | 83 · 4.846 · 15.53% | 79 · 6.840 · 19.33% |
+| [Gemma Q64，收尾优化开](gemma-q64.json) | 84 · 7.156 · 11.72% | 83 · 8.314 · 13.96% | 80 · 8.219 · 13.60% | **85 · 8.210 · 13.52%** | 81 · 11.050 · 17.65% |
+| [Gemma Q128，收尾优化开](gemma-q128.json) | 81 · 11.258 · 10.02% | 85 · 13.007 · 11.96% | 85 · 13.200 · 11.86% | **88 · 13.418 · 11.97%** | 79 · 16.408 · 14.69% |
 
-![Gemma 三种固定前缀比例与同档 IBS、原生 Q256 的质量、TPF 和 token efficiency](fixed-shares90.png)
+![Gemma 从零到 1/4 的固定前缀比例与同档 IBS、原生 Q256 的质量、TPF 和 token efficiency](gemma-fixed-including-zero.png)
+
+**同卡配对、每个端点均为 90 题。** Gemma 从 `0` 改为加粗的比例，Q32、Q64、Q128 分别救回/丢掉 `7/0`、`2/1`、`7/0` 题；零点原30/新60为 `27+51`、`29+55`、`28+53`。零点的 270 个 GPU 请求都是新跑。三档各有一个同卡非零对照，该对照与历史非零矩阵对应比例的输入、输出 token、轨迹摘要和实际计费逐题一致；其他非零比例是有此锚点的历史比较，不是本次在零点同卡新跑。详见[各组的原30、新60、全90与配对得失](gemma-fixed-including-zero.json)。历史原生 Q256 为 `85 · 25.510 · 9.31%`。这三个预算保住了原生正确数，但距同预算 IBS 的 TPF 仍有差距。
+
+LLaDA Q16 的 `0 / 1/8 / 1/4` 分别为 `19+39 / 17+35 / 18+35`。相对 `0`，两条非零臂为 `7 得 13 失 / 9 得 14 失`，两臂都在 90/90 题上改变了选位；各实刷干净前缀 `11,036 / 25,769` Q，产生 `165 / 390` 次前缀 T2T。零点的六个同卡锚点重新执行，其余 84 题复用已验收的同卡对照；非零臂各 90 个请求都是新跑。**零点在这三臂中三指标全优，但比 IBS 少 14 题、比原生 Q32（`75 · 5.677 · 15.56%`）少 17 题，不能定版。** 下方旧阈值扫描的 Q16 77/90 并不是本次固定阈值执行器的表现。
 
 图中两条虚线分别是逐档 IBS 和历史原生 Q256；原生是参考水平，不是同预算对照。固定比例是**暖态还清必刷之后的余量份额**，不是所有 forward 中刷新 Q 的实占比。下表统计每个预算的 90 个配对请求；完整实算分母与互斥角色见[逐档核账](fixed-share-roles90.json)。
 
@@ -22,11 +27,9 @@
 
 三个预算分别有 89/90 题出现首次选位差，其中有 MASK 被挤出的分别是 88、88、87 题。对 Q128，`1/4` 比 `1/8` 多答对 3 题，但实际发生的前缀 T2T 反而少 3 次；不能用 T2T 次数替代质量。右两列只统计每题第一次分叉，不能外推整条轨迹的代价，也不说明哪一个行替换导致得失分。Q128 另有一题选位、采样事件及输出一致而轨迹摘要不同，未记为完全相同的轨迹。
 
-复现：`C=experiments/t2t/serving_slots/controls/coverage-profile-search`；`python tools/plot_request_grid.py --fixed-shares "$C/gemma-q32.json" "$C/gemma-q64.json" "$C/gemma-q128.json" --output "$C/fixed-shares90.png"`。在 n164 上，可对 `fixed-share-roles90.json` 的每个 `source` 运行 `python tools/export_coverage_grid.py dose-roles "$R/$source"`（`R` 定义见下），从已验收的 GPU 回执重建角色表。
+从仓库根设置 `C=experiments/t2t/serving_slots/controls/coverage-profile-search`。运行 `python tools/plot_request_grid.py --fixed-shares "$C/gemma-fixed-including-zero.json" --output "$C/gemma-fixed-including-zero.png"` 可从紧凑摘要重画上图；历史[非零三臂图](fixed-shares90.png)仍可用 `--fixed-shares` 传三个 `gemma-q*.json`（仅 Q32、64、128）重绘。在 n164 上，可对 `fixed-share-roles90.json` 的每个 `source` 运行 `python tools/export_coverage_grid.py dose-roles "$R/$source"`（`R` 定义见下），从 GPU 回执重建角色表。零点合表用 `tools/export_ordinary_trials.py gemma_fixed_shares "$R/gemma-fixed-zero-a1a3-frozen90-v1"`；LLaDA 合表用 `tools/export_ordinary_trials.py llada_fixed_shares "$R/llada-q16-ordinary-fixed-prefix-h0h4-grid90-v1"`。
 
-**补测直接使用正式 90 题**（原 30 + 新 60）。Gemma Q32/64/128 补零可选刷新；LLaDA Q4/8/16 固定原生 `.50/.50` 阈值比较 `0、1/8、1/4`。同题同行为复用的零点需核对来源。六题不作为是否继续的门槛；在验齐各臂 90 个题号前不选最终比例。
-
-LLaDA Q16 当前 `.50/.50` 版本有正式零份额点 58/90（19+39）、4.009、24.70%；动态版不是固定比例的第二臂。旧版同卡六题固定 `0 → 1/4` 的真实比较：Q8 `6→6、2.639→2.392、35.09%→32.51%`；Q16 `5→6、3.936→3.548、28.57%→26.06%`。[六题的执行配置](../frontier-window/README.md#does-reserving-a-quarter-of-the-remaining-seats-for-prefix-refresh-help)。优先补 LLaDA Q16 的同版本固定非零臂、核对 Gemma 是否有同版零份额 90；不按数据集或请求单独选比例。
+**余项直接使用正式 90 题**（原 30 + 新 60）。LLaDA Q4/8 沿用 `.50/.50` 比较 `0、1/8、1/4`，六题不作是否继续的门槛。只在已有矩阵边缘加一个相邻比例：LLaDA Q16 的 `1/16` 只在必刷后仍有全部 16 个空位时才可能刷新一行；Gemma Q64/Q128 的 `5/16` 检验 `1/4` 是否已足够。新比例未验收前不计入表格。LLaDA 代码见 `bdlm_serving/methods/t2t/llada_ordinary_plan.py`、`llada_ordinary_request.py`，本次使用 `Profile(open_signal="last_acceptance", prefix=...)`；小档不会因此开后块。
 
 已封存但不参与上述消融的末项：[Gemma Q32 动态对固定 1/8](gemma-q32-carry90.json)，83/90（29+54）、4.892、15.82%，对照 85（29+56）、4.879、15.63%。n164 的 `gemma-mask-carry-q32-a1a3-fixed90-v1` 有 90 个完整配对及 A800 临时文件清理回执。[四档历史反馈图](feedback90.png) 可用 `tools/plot_request_grid.py --feedback90`，依次传 `llada-strict90.json gemma-q32-carry90.json gemma-carry90.json` 并指定 `--output` 复现。新 Q32 摘要用 `tools/export_ordinary_trials.py gemma_q32_feedback90` 从上述结果目录导出。
 

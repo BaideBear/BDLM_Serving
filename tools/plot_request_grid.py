@@ -131,9 +131,27 @@ def plot_large_request(data, output):
 
 
 def plot_fixed_shares(files, output):
-    """Only compare static-dose grids, never include feedback or threshold sweeps."""
+    """Compare static ratios within one model; inputs can also be joined zero grids."""
     from fractions import Fraction
-    grids = [json.loads(Path(path).read_text()) for path in files]
+    grids, models = [], set()
+    for path in files:
+        data = json.loads(Path(path).read_text())
+        if "tiers" not in data:
+            if "verified_sha256" not in data or "closing_enabled" not in data:
+                raise ValueError("Expected a sealed static-dose grid")
+            models.add("gemma")
+            grids.append(data)
+            continue
+        models.add(data["model"])
+        for q,v in data["tiers"].items():
+            arms = v["cohorts"]["all90"]["arms"]
+            if not all(a["n"] == 90 for a in arms.values()) or "0" not in arms:
+                raise ValueError("Expected a complete zero-inclusive static dose grid")
+            grids.append(dict(q=int(q),order=list(arms),cohorts={"all90":dict(arms,pairs=90)}))
+    if len(models) != 1 or not models <= {"gemma","llada21"}:
+        raise ValueError("Give fixed-share grids for exactly one model")
+    model, = models
+    block = 256 if model=="gemma" else 32
     grids.sort(key=lambda g:g["q"])
     qs = [g["q"] for g in grids]
     if len(set(qs)) != len(qs) or any(g["cohorts"]["all90"]["pairs"] != 90 for g in grids):
@@ -142,7 +160,7 @@ def plot_fixed_shares(files, output):
     if any(set(g["order"]) != set(arms) for g in grids):
         raise ValueError("Ratios must agree across input grids")
     with (CONTROL/"quality-first-shortlist/numbers.csv").open() as f:
-        refs = [r for r in csv.DictReader(f) if r["cohort"]=="frozen90" and r["model"]=="gemma"]
+        refs = [r for r in csv.DictReader(f) if r["cohort"]=="frozen90" and r["model"]==model]
     colors = plt.get_cmap("tab10").colors
     fig, axes = plt.subplots(1,3,figsize=(12.8,5.1))
     fig.subplots_adjust(left=.075,right=.985,bottom=.34,top=.82,wspace=.38)
@@ -157,7 +175,7 @@ def plot_fixed_shares(files, output):
             row_colors.append(color)
         for n,a in enumerate(arms):
             series(a,[g["cohorts"]["all90"][a][key]*scale for g in grids],colors[n],"-","o")
-        for role,name,color in (("ibs","IBS","#5a5962"),("native","Native Q256","#997229")):
+        for role,name,color in (("ibs","IBS","#5a5962"),("native",f"Native Q{block}","#997229")):
             values = []
             for q in qs:
                 r, = [x for x in refs if x["role"]==role and (role=="native" or int(x["q"])==q)]
@@ -174,7 +192,8 @@ def plot_fixed_shares(files, output):
             cell.set_edgecolor("#dddddd");cell.set_linewidth(.4)
             if i>0 and j==-1:
                 cell.get_text().set_color(row_colors[i-1])
-    fig.suptitle("DiffusionGemma: fixed optional prefix share after mandatory KV writes",fontsize=14,y=.96)
+    name = "DiffusionGemma" if model=="gemma" else "LLaDA 2.1"
+    fig.suptitle(f"{name}: fixed optional prefix share after mandatory KV writes",fontsize=14,y=.96)
     fig.text(.5,.89,"90 tasks per point. Within each Q, only the fraction changes. Dashed lines: historical references.",
              ha="center",fontsize=9)
     fig.savefig(output,dpi=160,bbox_inches="tight",facecolor="white")
