@@ -1,0 +1,415 @@
+{
+  "sources": {
+    "paired90-cases.csv": "660d05a2f3812e3e98bb3a95d005b94c94675ef9e85eb944f4529257bacddc14",
+    "llada-q32-admission90.json": "1e0abc6494464fb1a799618454436a610315686ec482a9c11bbd2d412655e190",
+    "frozen90.json": "2ecfa7c010846aaa076c856de39bffa56ab2b878b3674147a3188bf3441b3eaf",
+    "manifest.json": "2e67d12f5045d486d1676a4b9cd35718b0791ad1b2a3c81fdec86a27bd773e62"
+  },
+  "same_output_ids_between_flow_runs": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    6,
+    7,
+    8,
+    9,
+    10,
+    13,
+    14,
+    16,
+    18,
+    19,
+    20,
+    21,
+    23,
+    24,
+    25,
+    27,
+    28,
+    29,
+    30,
+    32,
+    33,
+    36,
+    37,
+    38,
+    41,
+    42,
+    43,
+    44,
+    46,
+    47,
+    49,
+    52,
+    53,
+    54,
+    55,
+    57,
+    58,
+    59,
+    62,
+    63,
+    64,
+    66,
+    67,
+    68,
+    70,
+    71,
+    72,
+    74,
+    75,
+    76,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    89
+  ],
+  "same_ids_but_different_F": [
+    9,
+    75
+  ],
+  "cohorts": {
+    "frozen90": {
+      "Frontier .8": {
+        "cases": 90,
+        "correct": 73,
+        "N": 42837,
+        "F": 10778,
+        "Q": 196237,
+        "macro_TPF": 5.5753364564925425,
+        "pooled_TE": 0.21829216712444646
+      },
+      "Flow W1": {
+        "cases": 90,
+        "correct": 75,
+        "N": 39520,
+        "F": 7138,
+        "Q": 228416,
+        "macro_TPF": 7.111364906001894,
+        "pooled_TE": 0.17301765200336228,
+        "candidate_gained": [
+          3,
+          47,
+          63,
+          73,
+          78,
+          81
+        ],
+        "candidate_lost": [
+          12,
+          15,
+          24,
+          28,
+          66,
+          79,
+          84,
+          86
+        ],
+        "candidate_delta_TPF": -1.5360284495093515
+      },
+      "Flow W1 rerun": {
+        "cases": 90,
+        "correct": 72,
+        "N": 39052,
+        "F": 6865,
+        "Q": 219680,
+        "macro_TPF": 7.151564811966152,
+        "pooled_TE": 0.17776766205389657,
+        "candidate_gained": [
+          3,
+          17,
+          47,
+          48,
+          63,
+          69,
+          73,
+          78,
+          81,
+          88
+        ],
+        "candidate_lost": [
+          12,
+          15,
+          24,
+          28,
+          60,
+          66,
+          79,
+          84,
+          86
+        ],
+        "candidate_delta_TPF": -1.5762283554736092
+      }
+    },
+    "original30": {
+      "Frontier .8": {
+        "cases": 30,
+        "correct": 23,
+        "N": 13141,
+        "F": 3488,
+        "Q": 63022,
+        "macro_TPF": 5.179953429629443,
+        "pooled_TE": 0.2085144870045381
+      },
+      "Flow W1": {
+        "cases": 30,
+        "correct": 26,
+        "N": 12800,
+        "F": 2239,
+        "Q": 71648,
+        "macro_TPF": 7.042368260206579,
+        "pooled_TE": 0.1786511835640911,
+        "candidate_gained": [
+          3
+        ],
+        "candidate_lost": [
+          12,
+          15,
+          24,
+          28
+        ],
+        "candidate_delta_TPF": -1.8624148305771353
+      },
+      "Flow W1 rerun": {
+        "cases": 30,
+        "correct": 25,
+        "N": 13260,
+        "F": 2213,
+        "Q": 70816,
+        "macro_TPF": 7.128095110056845,
+        "pooled_TE": 0.1872458201536376,
+        "candidate_gained": [
+          3,
+          17
+        ],
+        "candidate_lost": [
+          12,
+          15,
+          24,
+          28
+        ],
+        "candidate_delta_TPF": -1.9481416804274012
+      }
+    },
+    "new60": {
+      "Frontier .8": {
+        "cases": 60,
+        "correct": 50,
+        "N": 29696,
+        "F": 7290,
+        "Q": 133215,
+        "macro_TPF": 5.773027969924092,
+        "pooled_TE": 0.2229178395826296
+      },
+      "Flow W1": {
+        "cases": 60,
+        "correct": 49,
+        "N": 26720,
+        "F": 4899,
+        "Q": 156768,
+        "macro_TPF": 7.145863228899551,
+        "pooled_TE": 0.17044294754031436,
+        "candidate_gained": [
+          47,
+          63,
+          73,
+          78,
+          81
+        ],
+        "candidate_lost": [
+          66,
+          79,
+          84,
+          86
+        ],
+        "candidate_delta_TPF": -1.372835258975459
+      },
+      "Flow W1 rerun": {
+        "cases": 60,
+        "correct": 47,
+        "N": 25792,
+        "F": 4652,
+        "Q": 148864,
+        "macro_TPF": 7.163299662920806,
+        "pooled_TE": 0.17325881341358557,
+        "candidate_gained": [
+          47,
+          48,
+          63,
+          69,
+          73,
+          78,
+          81,
+          88
+        ],
+        "candidate_lost": [
+          60,
+          66,
+          79,
+          84,
+          86
+        ],
+        "candidate_delta_TPF": -1.3902716929967136
+      }
+    },
+    "rerun_A1": {
+      "Frontier .8": {
+        "cases": 29,
+        "correct": 23,
+        "N": 14321,
+        "F": 3607,
+        "Q": 65888,
+        "macro_TPF": 5.545589362402766,
+        "pooled_TE": 0.21735369111219038
+      },
+      "Flow W1": {
+        "cases": 29,
+        "correct": 23,
+        "N": 13823,
+        "F": 2382,
+        "Q": 76224,
+        "macro_TPF": 6.97625828321758,
+        "pooled_TE": 0.18134708228379512,
+        "candidate_gained": [
+          73,
+          78
+        ],
+        "candidate_lost": [
+          12,
+          15
+        ],
+        "candidate_delta_TPF": -1.4306689208148136
+      },
+      "Flow W1 rerun": {
+        "cases": 29,
+        "correct": 20,
+        "N": 13355,
+        "F": 2109,
+        "Q": 67488,
+        "macro_TPF": 7.101016612072174,
+        "pooled_TE": 0.19788703176861072,
+        "candidate_gained": [
+          17,
+          48,
+          69,
+          73,
+          78,
+          88
+        ],
+        "candidate_lost": [
+          12,
+          15,
+          60
+        ],
+        "candidate_delta_TPF": -1.5554272496694077
+      }
+    },
+    "rerun_H0": {
+      "Frontier .8": {
+        "cases": 34,
+        "correct": 25,
+        "N": 16731,
+        "F": 4015,
+        "Q": 73962,
+        "macro_TPF": 5.768046707427283,
+        "pooled_TE": 0.2262107568751521
+      },
+      "Flow W1": {
+        "cases": 34,
+        "correct": 29,
+        "N": 14637,
+        "F": 2379,
+        "Q": 76128,
+        "macro_TPF": 7.486839024394125,
+        "pooled_TE": 0.19226828499369483,
+        "candidate_gained": [
+          81
+        ],
+        "candidate_lost": [
+          24,
+          28,
+          66,
+          79,
+          86
+        ],
+        "candidate_delta_TPF": -1.7187923169668418
+      },
+      "Flow W1 rerun": {
+        "cases": 34,
+        "correct": 29,
+        "N": 14637,
+        "F": 2379,
+        "Q": 76128,
+        "macro_TPF": 7.486839024394125,
+        "pooled_TE": 0.19226828499369483,
+        "candidate_gained": [
+          81
+        ],
+        "candidate_lost": [
+          24,
+          28,
+          66,
+          79,
+          86
+        ],
+        "candidate_delta_TPF": -1.7187923169668418
+      }
+    },
+    "rerun_H4": {
+      "Frontier .8": {
+        "cases": 27,
+        "correct": 25,
+        "N": 11785,
+        "F": 3156,
+        "Q": 56387,
+        "macro_TPF": 5.364614871189667,
+        "pooled_TE": 0.2090020749463529
+      },
+      "Flow W1": {
+        "cases": 27,
+        "correct": 23,
+        "N": 11060,
+        "F": 2377,
+        "Q": 76064,
+        "macro_TPF": 6.7836601665726075,
+        "pooled_TE": 0.14540387042490535,
+        "candidate_gained": [
+          3,
+          47,
+          63
+        ],
+        "candidate_lost": [
+          84
+        ],
+        "candidate_delta_TPF": -1.4190452953829409
+      },
+      "Flow W1 rerun": {
+        "cases": 27,
+        "correct": 23,
+        "N": 11060,
+        "F": 2377,
+        "Q": 76064,
+        "macro_TPF": 6.7836601665726075,
+        "pooled_TE": 0.14540387042490535,
+        "candidate_gained": [
+          3,
+          47,
+          63
+        ],
+        "candidate_lost": [
+          84
+        ],
+        "candidate_delta_TPF": -1.4190452953829409
+      }
+    }
+  },
+  "interpretation": "Candidate ran on A2. Both W1 references are historical relative to the candidate. Rerun card subsets are descriptive, not a hardware or method causal comparison."
+}

@@ -13,7 +13,15 @@ The `.8` policy uses the same full-width frontier, mandatory writes and threshol
 | [16](llada-q16-admission90.json) | 76 · 3.620 · 23.99% | 72 · 4.231 · 28.13% | 72 · 3.375 · 20.54% |
 | [32](llada-q32-admission90.json) | 72 · 4.702 · 17.97% | 73 · 5.575 · 21.83% | 71 · 4.495 · 15.23% |
 
-All four TPF point estimates improve over capped IBS with no lower correct count, but quality is not monotonic across budgets. At Q32, **Flow W1 (75 · 7.111 · 17.30%) beats `.8` on quality and TPF**, as does native (75 · 5.677 · 15.56%); `.8` has higher TE than both. Do not extend these lines to 2B: the Q64 policy additionally opens a second block and was measured on six cases only in this sweep. For the Q4 evidence limitation see the content-replay section. Reproduce with `tools/plot_frontier_confirmation.py <this-directory> <output.png> --admission-family --title <title>`.
+All four TPF point estimates improve over capped IBS with no lower correct count, but quality is not monotonic across budgets. At Q32, `.8` trails both Flow W1 references in TPF; **the quality ordering changes with the choice of reference**. Native scored 75 · 5.677 · 15.56%. Do not extend these lines to 2B: Q64 additionally opens a second block. For the Q4 evidence limitation see the content-replay section. Reproduce with `tools/plot_frontier_confirmation.py <this-directory> <output.png> --admission-family --title <title>`.
+
+| Q32, identical tasks and seeds | Correct: original 30 + new 60 | Correct / 90 | Macro TPF | Pooled TE | Candidate gains / losses vs reference |
+|---|---:|---:|---:|---:|---:|
+| Frontier `.8` on A2 | 23 + 50 | 73 | 5.575 | 21.83% | — |
+| Flow W1, archived | 26 + 49 | 75 | 7.111 | 17.30% | 6 / 8 |
+| Flow W1, stock/step rerun | 25 + 47 | 72 | 7.152 | 17.78% | 10 / 9 |
+
+Neither Flow result is a W1 arm run alongside the candidate on A2. The rerun used A1 for 29 tasks, H0 for 34 and H4 for 27. The two W1 runs yielded identical output IDs on 65/90; on two of those 65, they used different numbers of forwards. The comparison is paired by task, not hardware. [Cohort, board and per-task discordances](llada-q32-flow-w1-sensitivity.json) · [Reproduce the join](../../../../../../tools/frontier_flow_sensitivity.py).
 
 At Q8 the `.8` change lost two correct answers on the original 30 and gained one on the new 60 relative to its fresh `.9` control. A separate same-A1 `.9→.85` six-case pilot maintained 6/6, improved TPF 2.639→2.862 and TE 35.09%→38.41%. [Pilot](llada-q8-midpoint6.json). The remaining 84 are split across A1 and A3 by alternating positions in the sorted complement of the six pilot IDs. Compare to the new same-card `.9` when interpreting this follow-up.
 
