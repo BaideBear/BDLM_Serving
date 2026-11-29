@@ -43,7 +43,13 @@ def collect(paths):
     require(set(paths) == set(LANES), "Requires six lanes")
     cases, manifest, common = [], {}, None
     for lane in LANES:
-        raw = paths[lane].read_bytes()
+        path = paths[lane]
+        require((path.parent/"exit").read_text().split() == (["0"] if lane.startswith("H") else ["0","0"]),
+                "Worker or relay did not exit cleanly")
+        raw = path.read_bytes()
+        if lane.startswith("A"):
+            require((path.parent/"verified.sha256").read_text().split()[0] == sha256(raw).hexdigest(),
+                    "Relay receipt changed")
         reg, rows = read_lane(lane, raw)
         identity = (reg["source"], reg["panel"], *(reg["stack"][k] for k in ("weights","scorer","files")))
         require(common is None or common == identity, "Mixed executable, weights, scorer or panel")

@@ -61,6 +61,8 @@ On the 90 paired items, only this Q64 policy was correct on 5, and only Flow W2 
 
 The same-H800 Q64 fallback control is **62/90, TPF 7.099, TE 6.58%**. Without a second below-threshold fallback, 14 questions changed from wrong to right and 5 from right to wrong. 83/90 requests reached a differing write. Both arms still compute two whole blocks and accept all ordinary threshold-passing writes. The A800 point on the S line is not the matched control. [Paired data](llada-joint-fallback-q64.json).
 
+[Follow-up: natural successor writes](../llada_successor_fork.md). The 90-case parent audit and eight new same-device, one-write counterfactual pairs are separate from the 90-case score curves. In all eight probes the next measured MASK proposal agreed and still passed the original threshold.
+
 Gemma Q64: S and D ran on the same A0 GPU on all 90 tasks. D changes the first ordinary call after a continuing encoder commit to a paid 32-row call and then resumes Q64. 58/90 requests crossed a boundary; 83 boundary calls. D alone was correct on 2, S alone on 4. [Paired bills and split cohorts](gemma-boundary64-d.json).
 
 Gemma Q128: S and D ran on the same A1 GPU on all 90 tasks. D changes the first ordinary call after a continuing encoder commit to a paid 32-row call and then resumes Q128. 55/90 requests crossed a boundary; 77 boundary calls. D alone was correct on 0, S alone on 2. [Paired bills and split cohorts](gemma-boundary128-d.json).
