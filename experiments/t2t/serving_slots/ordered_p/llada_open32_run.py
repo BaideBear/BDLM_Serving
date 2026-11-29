@@ -97,7 +97,30 @@ def run_case(handle, task, prompt, cap, q, law, arm):
     return dict(**{k: task[k] for k in ("index", "dataset", "task_id", "seed")},
                 **result, decoder_F=result["F"], decoder_Q=result["Q"], encoder_F=0,
                 N=n, TPF=n/result["F"], arm=arm, score=score, correct=bool(score["correct"]),
-                input_sha256=sha256(json.dumps(prompt).encode()).hexdigest(), failure=failure)
+                input_sha256=sha256(json.dumps(prompt, separators=(",", ":")).encode()).hexdigest(),
+                failure=failure)
+
+
+def confirm_parent(row, case_path, expected_sha, law, q):
+    raw = case_path.read_bytes()
+    if sha256(raw).hexdigest() != expected_sha:
+        raise ValueError("Changed S-only parent case")
+    case = json.loads(raw)
+    a = case["actual"]
+    from fractions import Fraction
+    if row["arm"] != "S" or Fraction(case["p"]) != Fraction(law.num, law.den) or a["q"] != q:
+        raise ValueError("Wrong S-only parent assignment")
+    for key in ("index", "dataset", "task_id", "seed", "prefill_Q", "input_sha256", "output_ids",
+                "correct", "score", "failure", "F", "N", "decoder_Q"):
+        if row[key] != a[key]:
+            raise ValueError(f"S differs from S-only parent: case={row['index']} q={q} {key}")
+    if len(row["trace"]) != len(a["trace"]) or len(a["trace"]) != a["F"]:
+        raise ValueError("Different numbers of paid calls in S and parent")
+    for t, (x, y) in enumerate(zip(row["trace"], a["trace"])):
+        for key in ("rows", "sampled", "prefix", "cold", "dirty_before", "dirty_after", "layer_physical_q"):
+            if x[key] != y[key]:
+                raise ValueError(f"S differs from parent: case={row['index']} q={q} t={t} {key}")
+    return expected_sha
 
 
 def arm_order(index, include_d):
@@ -106,7 +129,7 @@ def arm_order(index, include_d):
     return arms[offset:] + arms[:offset]
 
 
-def main():
+def main(argv=None, handle=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="mode", required=True)
     probe = sub.add_parser("probe", help="protocol only; never opens a frozen-90 dataset")
@@ -119,12 +142,13 @@ def main():
                        help="qualification parameter only; does not select or freeze p")
     formal.add_argument("--frozen-p", type=Path, required=True)
     formal.add_argument("--frozen-p-sha256", required=True)
+    formal.add_argument("--parent-root", type=Path, required=True, help="sealed S-only H0/H4 receipts")
     formal.add_argument("--qualification", type=Path, required=True)
     formal.add_argument("--samples", type=Path, required=True)
     formal.add_argument("--reference", type=Path, required=True)
     formal.add_argument("--indices", nargs="+", type=int, required=True)
     formal.add_argument("--with-d", action="store_true", help="extra boundary attribution; S and L still run")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.out.exists():
         parser.error("--out must not exist")
     if args.mode == "formal":
@@ -143,10 +167,21 @@ def main():
     else:
         law = Law(*(int(s) for s in args.p.split("/")))
 
+    if args.mode == "formal":
+        from .freeze_s import read
+        from fractions import Fraction
+        evidence = read(args.parent_root/"llada21-S-evidence.json",
+                        json.loads(args.frozen_p.read_bytes())["p_only_evidence_sha256"])
+        label = str(Fraction(law.num, law.den))
+        parents = {i: (args.parent_root/("H4" if i % 2 else "H0")/
+                       f"q{args.q}-{i:02d}-{law.num}of{law.den}.json",
+                       evidence["source_rows"][f"{i}:{args.q}:{label}"]) for i in args.indices}
+
     from experiments.t2t.serving_slots import shared_llada_worker as worker
     from .llada_open32_probe import qualification
 
-    handle = worker.load(args.checkpoint)
+    if handle is None:
+        handle = worker.load(args.checkpoint)
     stack = stack_identity(handle, args, law)
     if args.mode == "probe":
         result = qualification(handle, args.q, law)
@@ -180,6 +215,8 @@ def main():
     for i in args.indices:
         for arm in arm_order(i, args.with_d):
             row = run_case(handle, tasks[i], prompts[i], CAP, args.q, law, arm)
+            if arm == "S":
+                row["parent_sha256"] = confirm_parent(row, *parents[i], law, args.q)
             dst = args.out/f"{i:02d}-{arm}.json"
             write(dst, dict(registration_sha256=reg_sha, **row))
             cases[dst.name] = sha256(dst.read_bytes()).hexdigest()

@@ -194,3 +194,20 @@ def test_freeze_declares_s_only_and_pair_never_d_only(tmp_path):
     for i in range(6):
         assert set(arm_order(i, False)) == {"S", "L"}
         assert set(arm_order(i, True)) == {"S", "L", "D"}
+
+
+def test_formal_s_uses_the_complete_parent_not_equal_totals(tmp_path):
+    from experiments.t2t.serving_slots.ordered_p.llada_open32_run import confirm_parent
+    trace = [{"rows":[i], "sampled":[i], "prefix":[], "cold":[i], "dirty_before":[],
+              "dirty_after":[i], "layer_physical_q":[1]*20} for i in (7, 8)]
+    row = dict(index=0, dataset="demo", task_id="id", seed=11, prefill_Q=7, input_sha256="x",
+               output_ids=[], correct=False, score={"correct": False}, failure="not converged",
+               F=2, N=0, decoder_Q=2, trace=trace, arm="S")
+    parent = tmp_path/"parent.json"
+    parent.write_text(json.dumps({"actual":dict(row, q=4), "p":"1/4"}))
+    expected = sha256(parent.read_bytes()).hexdigest()
+    assert confirm_parent(row, parent, expected, Law(1,4), 4) == expected
+    with pytest.raises(ValueError, match="t=0 rows"):
+        confirm_parent(dict(row, trace=trace[::-1]), parent, expected, Law(1,4), 4)
+    with pytest.raises(ValueError, match="numbers"):
+        confirm_parent(dict(row, trace=trace[:1]), parent, expected, Law(1,4), 4)
