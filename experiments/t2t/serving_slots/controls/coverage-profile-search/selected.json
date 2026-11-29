@@ -5,6 +5,7 @@
     "4": {"controller": "frontier window", "B": 32, "frontier_width": 4, "mask_accept_threshold": 0.85, "prefix_fraction": "0", "early_open": false, "result": "llada-q4.json"},
     "8": {"controller": "frontier window", "B": 32, "frontier_width": 8, "mask_accept_threshold": 0.90, "prefix_fraction": "0", "early_open": false, "result": "llada-q8.json"},
     "16": {"controller": "frontier window", "B": 32, "frontier_width": 16, "mask_accept_threshold": 0.85, "prefix_fraction": "0", "early_open": false, "result": "llada-q16.json"},
+    "32": {"controller": "full-cover Flow W1", "B": 32, "mask_threshold": 0.45, "edit_threshold": 0.5, "max_post_steps": 16, "result": "llada-q32.json"},
     "64": {"controller": "compact W2", "B": 32, "open_threshold": 0.8, "mask_threshold": 0.5, "edit_threshold": 0.5, "max_post_steps": 16, "result": "llada-q64.json"}
   },
   "gemma": {

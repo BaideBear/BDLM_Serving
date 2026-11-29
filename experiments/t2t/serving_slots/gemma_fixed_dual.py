@@ -274,6 +274,7 @@ class AblationRequest(FixedFamilyRequest):
     prefix_order = 'right'
     reuse_paid_masks = False
     fuse_first_verify = False
+    shared_ordinary = False
 
     def __init__(self, model, data, *, q, seed, ablation='00', max_new_tokens=2048, law=Law(),
                  top_gate='eager', head_first=False, late_den=4, receipt_tail_ids=False,
@@ -453,6 +454,10 @@ class AblationRequest(FixedFamilyRequest):
                     return run('verify_paid', first)
                 return run('drain', sorted(debt)[:q])
             return run('verify', range(base+self.cursor, base+min(B,self.cursor+q)))
+
+        if self.shared_ordinary and q < B:
+            from .gemma_ordinary import project_sparse_head
+            return project_sparse_head(self, head, base, q, run)
 
         late_open = (self.ablation != '00' and self.tail is None and room_for_tail
                      and head_initialized == B and head_masks <= B//self.late_den and self._no_accepted_eos(head))

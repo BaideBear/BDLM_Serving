@@ -110,6 +110,29 @@ def export_llada(root, q):
                 if r["peak_Q"] > q or r["failures"]:
                     raise ValueError("physical overflow or execution failure")
         winner = s["winner"]
+    elif q == 32:
+        if (not s["complete"] or (s["accepted"], s["matched"]) != (270, 90)
+                or s["endpoint"] != "stock Flow W1 only" or s["registration_sha256"] != sha(root/"registration.json")
+                or set(s["arms"]) != {"0.45", "0.5", "0.55"}):
+            raise ValueError("incomplete or incorrect W1 endpoint")
+        cohorts = {}
+        for group, n in (("all90", 90), ("original30", 30), ("new60", 60)):
+            cohorts[group] = {}
+            for arm, data in s["arms"].items():
+                r = data[group]
+                if (r["count"] != n or r["Q"] != q*r["F"] or
+                        abs(r["N"]/r["Q"] - r["TE"]) > 1e-12):
+                    raise ValueError("incorrect W1 physical bill")
+                row = dict(n=n, correct=r["correct"], macro_TPF=r["macro_TPF"], pooled_TE=r["TE"],
+                           N=r["N"], F=r["F"], Q=r["Q"])
+                for k in ("gains", "losses"):
+                    row[k] = [i for i in s["pairs_vs_050"][arm][k] if group == "all90"
+                              or ((i < 30) == (group == "original30"))]
+                cohorts[group][arm] = row
+        winner = max(cohorts["all90"], key=lambda k: tuple(cohorts["all90"][k][m]
+                     for m in ("correct", "macro_TPF", "pooled_TE"))+(k == "0.5",))
+        if s["ranked"][0] != winner:
+            raise ValueError("independent W1 rank disagrees")
     else:
         if not s["complete"] or (s["accepted_arms"], s["paired_tasks"]) != (270, 90):
             raise ValueError("incomplete opening grid")
@@ -133,7 +156,7 @@ def export_llada(root, q):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("kind", choices=["gemma512", "close", "dose", "llada4", "llada8", "llada16", "llada64"])
+    p.add_argument("kind", choices=["gemma512", "close", "dose", "llada4", "llada8", "llada16", "llada32", "llada64"])
     p.add_argument("directory", type=Path)
     p.add_argument("--manifest", type=Path)
     a = p.parse_args()
