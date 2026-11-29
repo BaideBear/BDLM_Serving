@@ -279,6 +279,19 @@ def write(table,folder):
                 "markers; the printed Q is the actual regular offer.","",
                 "[Numeric CSV: full 90, original 30 and new 60](matrix.csv). "
                 "[Regeneration script](../../../../../tools/ordered_request_matrix.py)."])
+    native_compare=folder/"gemma-q256-native-receipt-comparison.json"
+    if native_compare.exists():
+        d=json.loads(native_compare.read_bytes())
+        n=d["cases"]
+        match=d["matches"]
+        validate(n==90 and all(match[k]==n for k in ("input","task","seed")),
+                 "Mismatched native-reference cohorts")
+        doc.extend(["",f"The archived H800 native reference and the A800 Q256 no-open parent "
+                    f"agree on all {n} task IDs, inputs and seeds. Output token IDs agree on "
+                    f"{match['ids']}/{n}; {len(d['score_changes'])} scores change. "
+                    "This is a comparison across executions, not an estimate of the effect of "
+                    "early opening or proof of a hardware cause. "
+                    f"[Compact receipt comparison]({native_compare.name})."])
     (folder/"README.md").write_text("\n".join(doc)+"\n",encoding="utf-8")
     chart(table,folder/"matrix.png")
 
