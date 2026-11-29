@@ -16,7 +16,7 @@ def matrix(tmp_path):
         for q, arms in qs.items():
             groups = {}
             for cohort, (_, n) in COHORTS.items():
-                groups[cohort] = {"arms": {a:dict(n=n, correct=n//2, macro_TPF=1.25, N=n,
+                groups[cohort] = {"arms": {a:dict(n=n, correct=n//2, macro_TPF=1.25, N=n, F=n,
                                                        decoder_Q=n*4, pooled_TE=.25) for a in arms}}
             tiers[str(q)] = {"cohorts":groups}
         p = tmp_path / (model + ".json")
@@ -73,3 +73,14 @@ def test_uniform_requires_each_real_budget_share(matrix,tmp_path):
     tables(rows,tmp_path,UNIFORM)
     text = (tmp_path/"fixed-share-comparison.md").read_text()
     assert "40 configurations" in text and "at all ten budgets" in text and "3/8" in text
+
+
+@pytest.mark.parametrize("field,reason", [("correct","cohort totals"),("F","cohort totals"),
+                                          ("macro_TPF","cohort macro TPF")])
+def test_reject_split_drift(matrix,field,reason):
+    file = matrix[0]
+    doc = json.loads(file.read_text())
+    doc["tiers"]["4"]["cohorts"]["new60"]["arms"]["0"][field] += 1
+    file.write_text(json.dumps(doc))
+    with pytest.raises(ValueError,match=reason):
+        load_rows(matrix)

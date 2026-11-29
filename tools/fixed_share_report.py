@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 from fractions import Fraction
+from math import isclose
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +30,18 @@ def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+def reconcile_splits(tier, shares):
+    groups = tier["cohorts"]
+    for share in shares:
+        full, original, new = (groups[key]["arms"][share] for key in COHORTS)
+        for field in ("n", "correct", "N", "F", "decoder_Q"):
+            check(full[field] == original[field] + new[field],
+                  f"cohort totals differ: {share} {field}")
+        check(isclose(full["macro_TPF"] * full["n"],
+                      original["macro_TPF"] * original["n"] + new["macro_TPF"] * new["n"],
+                      rel_tol=1e-12, abs_tol=1e-12), f"cohort macro TPF differs: {share}")
+
+
 def load_rows(files, matrix=SHARES):
     data = {}
     for path in files:
@@ -36,14 +49,17 @@ def load_rows(files, matrix=SHARES):
         model = doc["model"]
         for q_str, tier in doc["tiers"].items():
             q = int(q_str)
+            arm_names = set(tier["cohorts"]["all90"]["arms"])
             for group, (cohort, size) in COHORTS.items():
+                check(set(tier["cohorts"][group]["arms"]) == arm_names,
+                      f"cohort shares differ: {model} Q{q}")
                 for share, arm in tier["cohorts"][group]["arms"].items():
                     if matrix is UNIFORM and share not in UNIFORM_LAWS:
                         check(share in SHARES.get(model,{}).get(q,()), "unexpected unregistered historical arm")
                         continue
                     key = (model, q, "Request", share, cohort)
                     values = (arm["n"], arm["correct"], arm["macro_TPF"], arm["pooled_TE"])
-                    check(share in matrix[model][q] and arm["n"] == size and
+                    check(share in matrix[model][q] and arm["n"] == size and arm["F"] >= size and
                           0 <= arm["correct"] <= size and arm["macro_TPF"] >= 0 and
                           arm["decoder_Q"] > 0 and arm["N"] / arm["decoder_Q"] == arm["pooled_TE"],
                           f"invalid study point: {key}")
@@ -51,6 +67,7 @@ def load_rows(files, matrix=SHARES):
                         check(share == "0" and data[key][:4] == values, f"conflicting repeat: {key}")
                     else:
                         data[key] = (*values, path.name)
+            reconcile_splits(tier, arm_names.intersection(matrix[model][q]))
     expected = {(m,q,"Request",s,c) for m,tiers in matrix.items() for q,shares in tiers.items()
                 for s in shares for c,_ in COHORTS.values()}
     check(data.keys() == expected, f"registered configurations not complete: {sorted(expected - data.keys())}")
