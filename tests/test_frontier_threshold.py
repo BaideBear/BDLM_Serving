@@ -1,6 +1,7 @@
 import pytest
 
 from tools.llada_frontier_threshold import SIX, f32, panel, votes
+from tools.frontier_threshold_bill import baseline, compact, frontier
 
 
 def test_confirm84_no_overlap():
@@ -22,3 +23,29 @@ def test_strict_fp32_cutoff_and_fallback_order():
     assert votes(stock,"control",9)["fallback"] == [2]
     tie = dict(stock, proposals=[[9,11,.7,True,False] for _ in xs], admitted=[6], written_absolute=[6])
     assert votes(tie,"treatment",9)["fallback"] == [6]
+
+
+def test_role_bill_separates_projection_opportunity_and_edit():
+    step = dict(rows=[5, 6, 7, 8], dirty=[5], cold=[6], mask=[7], prefix=[8],
+                sampled=[6, 7, 8], proposals=[[99, 11], [99, 12], [20, 21]],
+                q=4, layer_physical_q=[4]*20, edited=[8], revoked=[])
+    row = dict(N=2, F=1, Q=4, correct=True, q=4, trace=[step])
+    b = frontier(row, 99)
+    assert (b["mandatory"], b["cold_MASK"], b["warm_MASK"], b["clean_prefix"]) == (1, 1, 1, 1)
+    assert (b["eligible_resolved_dirty"], b["eligible_resolved"], b["edited_nonmask"]) == (0, 1, 1)
+    assert compact([b])["pooled_TE"] == .5
+    with pytest.raises(ValueError, match="destination"):
+        frontier(dict(row, trace=[dict(step, edited=[], revoked=[8])]), 99)
+    with pytest.raises(ValueError, match="duplicate"):
+        frontier(dict(row, trace=[dict(step, dirty=[5, 5])]), 99)
+
+
+def test_ibs_excludes_prompt_and_checks_the_physical_bill():
+    event = dict(phase="optimus", absolute_positions=[0, 1, 2], selected_masked=[False, False, True],
+                 edited_positions=[1], edited=1, dirty_before=[1], physical_forwards=1)
+    row = dict(prompt_ids=[7], output_tokens=1, calls=[dict(physical_rows=3)], events=[event],
+               generation_forwards=1, generation_query_rows=3, t2t_edits=1)
+    b = baseline(row, 4)
+    assert (b["eligible_resolved"], b["changed_on_dirty"], b["Q"]) == (1, 1, 3)
+    with pytest.raises(ValueError, match="eligibility"):
+        baseline(dict(row, events=[dict(event, edited_positions=[0])]), 4)

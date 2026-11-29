@@ -118,6 +118,21 @@ The same A3 ran both `>0.9` and `>0.8` on the prespecified six; T2T stays `>0.5`
 
 The unchanged evaluation arms run on the complementary 84 in two predeclared shards: sort indices excluding 7,13,25,33,55,71; A1 takes alternate entries starting at offset 0, A3 takes offset 1. Raw pairs remain on `n164:results/llada-q4-frontier-admission-confirm84-v1/{A1,A3}`. [Screen receipt](llada-q4-admission-screen6.json) · [Worker and physical replay](../../../../../../tools/llada_frontier_threshold.py) · [Launcher](../../../../../../tools/launch_llada_frontier_confirmation.sh) · [90-case verifier](../../../../../../tools/merge_llada_frontier_threshold.py). Use Python 3.10+ for replay. The original receiver's system Python lacked `zip(strict=True)`; replay under the project interpreter passed on the original unchanged screen bytes, with all three transport exit codes zero.
 
+### LLaDA four-budget screen: what the refresh actually does
+
+These are the **same six** requests (7, 13, 25, 33, 55, 71) at each offer, not 24 independent inputs. Both arms of each pair are on the same board. IBS is the **historical hard-capped** implementation on the same tokenized prompts, seeds and task IDs. TPF is the mean per-request delivered tokens per generation forward; TE is pooled delivered tokens divided by measured decoder query rows reading historical KV. Thresholds below apply to MASK admission, not editing.
+
+| Q | Correct /6 (.9 → .8) | TPF (.9 → .8) | TE (.9 → .8) | Capped IBS TPF / TE | Mandatory writeback / actual Q at .8 | IBS writes on decoded rows (of which on dirty rows) |
+|--:|--:|--:|--:|--:|--:|--:|
+| 4 | 6 → 6 | 1.572 → 1.673 | 40.26% → 42.98% | 1.506 / 38.02% | 1,480 / 3,192 (46.37%) | 5 (4) |
+| 8 | 6 → 6 | 2.623 → 2.921 | 35.14% → 39.17% | 2.576 / 33.57% | 1,448 / 3,482 (41.59%) | 3 (3) |
+| 16 | 5 → 5 | 3.651 → 4.554 | 26.53% → 34.72% | 3.855 / 26.21% | 1,448 / 3,977 (36.41%) | 8 (8) |
+| 32 | 6 → 6 | 4.702 → 5.714 | 23.12% → 27.52% | 4.929 / 18.46% | 1,480 / 5,119 (28.91%) | 10 (7) |
+
+**No decoded row was even eligible for T2T in either frontier arm at any of these offers.** With optional prefix share zero, only unresolved, non-dirty rows are sampled; the logits for mandatory writeback rows are not used for editing. Accordingly, the configured 0.5 edit threshold does not explain a single changed output. IBS did write on decoded positions; its event counter does not distinguish edits to another token from revocations to MASK. These traces neither show that the models cannot edit nor demonstrate a causal benefit of editing. The Q16 tie hides an answer lost and another rescued. Do not infer quality equivalence or a production default from this screen.
+
+[Compact counts and source digests](llada-admission6-roles.json) · [Role and edit verifier](../../../../../../tools/frontier_threshold_bill.py) (Python 3.10+, `--q Q --history PREFIX90 RAW...` on the archive host). The four actual role counts are mutually exclusive; the recorded answer and digest use the unmodified GPU output. See the [older cold-MASK-only dirty edit test](../llada-q4-first-fork/README.md#follow-up-existing-single-factor-evidence-no-new-h4-inference) before treating more edit eligibility as a new intervention.
+
 ## LLaDA 2.1 fixed Q4: 90 paired requests
 
 | Cohort | Cold-first | Frontier window | Capped IBS (historical) |
