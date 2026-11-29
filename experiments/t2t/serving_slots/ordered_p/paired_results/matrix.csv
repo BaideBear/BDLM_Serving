@@ -128,6 +128,8 @@ llada21,64,S p=1/8,all90,90,65,7.119708900492495,0.06682319800552391,llada21-v5-
 llada21,64,Direct 2B,all90,90,68,6.46973575988661,0.06478951315746569,direct64-isolated-pairs-verified.json
 llada21,64,IBS nominal,all90,90,72,4.396527554223952,0.1456058295551075,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 llada21,64,Flow W1/W2,all90,90,74,10.006237065081923,0.11606464515552378,experiments/t2t/serving_slots/controls/llada-flow-active-w2/summary.json
+llada21,64,No second fallback,all90,90,71,7.618964698977428,0.07824812167857798,llada-joint-fallback-q64.json
+llada21,64,Stock fallback (H),all90,90,62,7.098511187902057,0.06575776862538256,llada-joint-fallback-q64.json
 llada21,4,S p=0,original30,30,24,1.5664341051128474,0.40450676784249384,llada21-s-grid.csv
 llada21,4,S p=1/8,original30,30,24,1.5664341051128474,0.40450676784249384,llada21-s-grid.csv
 llada21,4,S p=1/4,original30,30,22,1.5404097536148247,0.40446232998828385,llada21-s-grid.csv
@@ -164,6 +166,8 @@ llada21,64,S p=1/8,original30,30,21,6.6116473513491325,0.05828209625111393,llada
 llada21,64,Direct 2B,original30,30,24,6.196040608591789,0.06414091386091034,direct64-isolated-pairs-verified.json
 llada21,64,IBS nominal,original30,30,24,4.22794833788424,0.13742959452143272,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 llada21,64,Flow W1/W2,original30,30,23,9.720801426962556,0.11806242929864254,experiments/t2t/serving_slots/controls/llada-flow-active-w2/summary.json
+llada21,64,No second fallback,original30,30,25,6.812757227204548,0.07464828480674429,llada-joint-fallback-q64.json
+llada21,64,Stock fallback (H),original30,30,18,6.4248566797451865,0.0638544013131472,llada-joint-fallback-q64.json
 llada21,4,S p=0,new60,60,49,1.6022448324357756,0.4021022515238214,llada21-s-grid.csv
 llada21,4,S p=1/8,new60,60,49,1.6022448324357756,0.4021022515238214,llada21-s-grid.csv
 llada21,4,S p=1/4,new60,60,50,1.5830533426621058,0.40354259982275026,llada21-s-grid.csv
@@ -200,3 +204,5 @@ llada21,64,S p=1/8,new60,60,44,7.373739675064176,0.07195705078817674,llada21-v5-
 llada21,64,Direct 2B,new60,60,44,6.60658333553402,0.06511257553478875,direct64-isolated-pairs-verified.json
 llada21,64,IBS nominal,new60,60,48,4.480817162393808,0.15018845424927066,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
 llada21,64,Flow W1/W2,new60,60,51,10.148954884141606,0.11514146628332463,experiments/t2t/serving_slots/controls/llada-flow-active-w2/summary.json
+llada21,64,No second fallback,new60,60,46,8.022068434863868,0.08000645236977945,llada-joint-fallback-q64.json
+llada21,64,Stock fallback (H),new60,60,44,7.435338441980491,0.0668624316237259,llada-joint-fallback-q64.json

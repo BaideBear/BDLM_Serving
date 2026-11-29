@@ -21,12 +21,12 @@ PANEL = "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed"
 SERIES = [*("S p="+p for p in SHARES), "L (tail OPEN)", "D (boundary OPEN)",
           "Direct 2B", "IBS capped", "IBS nominal", "Native", "Flow W1/W2",
           "S at B", "L at B", "D at B", "L sparse steps only","C (refresh then OPEN)",
-          "No second fallback"]
+          "No second fallback","Stock fallback (H)"]
 BASELINES = {"IBS capped","IBS nominal","Native","Flow W1/W2"}
 COLORS = ["#77828b","#17764a","#2974a3","#98682c","#8a237b","#ba4861","#bd4425",
           "#292e33","#585b62","#394f78","#287c81","#224e3b","#8a237b","#ba4861","#8d5842","#00758b",
-          "#be6d0c"]
-MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h","d","p"]
+          "#be6d0c","#65533d"]
+MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h","d","p","+"]
 
 
 def read_csv(path):
@@ -490,6 +490,12 @@ def collect(folder):
                  for r,t in zip(rows,panel["samples"])), "Wrong Q64 fallback panel")
         for co,rs,key in (("all90",rows,"full90"),("original30",rows[:30],"original30"),
                           ("new60",rows[30:],"new60")):
+            g=d[key]
+            validate(g["n"]==len(rs) and
+                     g["treated_cases"]==sum(r["first_fork"] is not None for r in rs) and
+                     all(g[a+"_only"]==sum(r[a]["correct"] and not r[b]["correct"] for r in rs)
+                         for a,b in (("stock","single"),("single","stock"))),
+                     "Q64 paired outcomes mismatch")
             for arm in ("stock","single"):
                 t=d[key][arm]
                 raw=[r[arm] for r in rs]
@@ -497,9 +503,8 @@ def collect(folder):
                          all(t[k]==sum(r[k] for r in raw) for k in ("N","F","Q","correct")) and
                          isclose(t["macro_TPF"],mean(r["N"]/r["F"] for r in raw)) and
                          isclose(t["decoder_TE"],t["N"]/t["Q"]), "Q64 accounting mismatch")
-                if arm=="single":
-                    add("llada21",64,"No second fallback",co,len(rs),t["correct"],
-                        t["macro_TPF"],t["decoder_TE"],p.name)
+                add("llada21",64,"No second fallback" if arm=="single" else "Stock fallback (H)",
+                    co,len(rs),t["correct"],t["macro_TPF"],t["decoder_TE"],p.name)
     return table
 
 
@@ -536,7 +541,8 @@ def chart(table,path, *, focus=False):
                 for xx in runs(qs,pts):
                     xoff = {"D (boundary OPEN)":.028,"L (tail OPEN)":-.028,
                             "IBS nominal":-.04,"Native":-.04,"Flow W1/W2":.04,
-                            "S at B":-.085,"D at B":.085}.get(method,0)
+                            "S at B":-.085,"D at B":.085,"Stock fallback (H)":-.08,
+                            "No second fallback":.08}.get(method,0)
                     ax.plot([x+xoff for x in xx],[pts[qs[x]] for x in xx],
                             color=color,marker=marker,ms=7.5 if method in SERIES[4:] else 4.1,
                             markerfacecolor="none" if method=="IBS nominal" else color,

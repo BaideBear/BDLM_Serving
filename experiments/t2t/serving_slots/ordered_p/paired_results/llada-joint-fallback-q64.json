@@ -1,0 +1,2324 @@
+{
+  "protocol": "q64-secondary-fallback-v1",
+  "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "source_sha256": {
+    "llada_joint_fallback.py": "08e495091fc5d70555a2abf381c2fcf634969d718effc3383e365785084d1efa",
+    "llada_v5_2b_run.py": "9fd503339af4cdcba3ffaaf8a06c744077b4932ed8fe4200d321f5037cbce0e5",
+    "llada_v5_2b.py": "6d1d763cdeddad993b5d0902ad496008e9ae47283648bf363c2133a1b22eaf37"
+  },
+  "q": 64,
+  "p": [
+    1,
+    8
+  ],
+  "thresholds": [
+    0.85,
+    0.5
+  ],
+  "registration_sha256": {
+    "H0": "d0d89aa49ba3b37d618cd4ce4bc325e255cbdb224b9b7b5cf99e8eb6bc4ac52e",
+    "H4": "733ac7fd5d595adfb96782a862245a3e351355288dd20076e914890265d397cb"
+  },
+  "full90": {
+    "n": 90,
+    "treated_cases": 83,
+    "stock": {
+      "correct": 62,
+      "macro_TPF": 7.098511187902057,
+      "decoder_TE": 0.06575776862538256,
+      "N": 41017,
+      "F": 10091,
+      "Q": 623759,
+      "algorithm_failures": 0,
+      "secondary_fallback_opportunities": 5466
+    },
+    "single": {
+      "correct": 71,
+      "macro_TPF": 7.618964698977428,
+      "decoder_TE": 0.07824812167857798,
+      "N": 39711,
+      "F": 8136,
+      "Q": 507501,
+      "algorithm_failures": 0,
+      "secondary_fallback_opportunities": 5122
+    },
+    "stock_only": 5,
+    "single_only": 14
+  },
+  "original30": {
+    "n": 30,
+    "treated_cases": 28,
+    "stock": {
+      "correct": 18,
+      "macro_TPF": 6.4248566797451865,
+      "decoder_TE": 0.0638544013131472,
+      "N": 14627,
+      "F": 3722,
+      "Q": 229068,
+      "algorithm_failures": 0,
+      "secondary_fallback_opportunities": 2013
+    },
+    "single": {
+      "correct": 25,
+      "macro_TPF": 6.812757227204548,
+      "decoder_TE": 0.07464828480674429,
+      "N": 12432,
+      "F": 2667,
+      "Q": 166541,
+      "algorithm_failures": 0,
+      "secondary_fallback_opportunities": 1718
+    },
+    "stock_only": 2,
+    "single_only": 9
+  },
+  "new60": {
+    "n": 60,
+    "treated_cases": 55,
+    "stock": {
+      "correct": 44,
+      "macro_TPF": 7.435338441980491,
+      "decoder_TE": 0.0668624316237259,
+      "N": 26390,
+      "F": 6369,
+      "Q": 394691,
+      "algorithm_failures": 0,
+      "secondary_fallback_opportunities": 3453
+    },
+    "single": {
+      "correct": 46,
+      "macro_TPF": 8.022068434863868,
+      "decoder_TE": 0.08000645236977945,
+      "N": 27279,
+      "F": 5469,
+      "Q": 340960,
+      "algorithm_failures": 0,
+      "secondary_fallback_opportunities": 3404
+    },
+    "stock_only": 3,
+    "single_only": 5
+  },
+  "cases": [
+    {
+      "index": 0,
+      "task_id": "gsm8k/167",
+      "seed": 17000,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 67,
+        "confidence": 0.5456790924072266
+      },
+      "stock": {
+        "correct": true,
+        "N": 375,
+        "F": 127,
+        "Q": 7992,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 294,
+        "F": 40,
+        "Q": 2456,
+        "failure": null
+      }
+    },
+    {
+      "index": 1,
+      "task_id": "gsm8k/251",
+      "seed": 17001,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 107,
+        "confidence": 0.10951471328735352
+      },
+      "stock": {
+        "correct": true,
+        "N": 86,
+        "F": 29,
+        "Q": 1406,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 78,
+        "F": 37,
+        "Q": 1403,
+        "failure": null
+      }
+    },
+    {
+      "index": 2,
+      "task_id": "gsm8k/442",
+      "seed": 17002,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 129,
+        "confidence": 0.11827444285154343
+      },
+      "stock": {
+        "correct": true,
+        "N": 295,
+        "F": 83,
+        "Q": 5036,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 263,
+        "F": 50,
+        "Q": 3087,
+        "failure": null
+      }
+    },
+    {
+      "index": 3,
+      "task_id": "gsm8k/493",
+      "seed": 17003,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 154,
+        "confidence": 0.08289308100938797
+      },
+      "stock": {
+        "correct": true,
+        "N": 571,
+        "F": 224,
+        "Q": 14191,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 614,
+        "F": 277,
+        "Q": 17549,
+        "failure": null
+      }
+    },
+    {
+      "index": 4,
+      "task_id": "gsm8k/514",
+      "seed": 17004,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 84,
+        "confidence": 0.5646601915359497
+      },
+      "stock": {
+        "correct": false,
+        "N": 194,
+        "F": 37,
+        "Q": 2278,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 201,
+        "F": 35,
+        "Q": 2150,
+        "failure": null
+      }
+    },
+    {
+      "index": 5,
+      "task_id": "gsm8k/664",
+      "seed": 17005,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 96,
+        "confidence": 0.36860838532447815
+      },
+      "stock": {
+        "correct": false,
+        "N": 195,
+        "F": 54,
+        "Q": 3261,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 177,
+        "F": 43,
+        "Q": 2684,
+        "failure": null
+      }
+    },
+    {
+      "index": 6,
+      "task_id": "gsm8k/1029",
+      "seed": 17006,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 160,
+        "confidence": 0.7489482164382935
+      },
+      "stock": {
+        "correct": false,
+        "N": 480,
+        "F": 119,
+        "Q": 7544,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 449,
+        "F": 236,
+        "Q": 14905,
+        "failure": null
+      }
+    },
+    {
+      "index": 7,
+      "task_id": "gsm8k/1057",
+      "seed": 17007,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 107,
+        "confidence": 0.12027022987604141
+      },
+      "stock": {
+        "correct": true,
+        "N": 156,
+        "F": 60,
+        "Q": 3804,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 246,
+        "F": 44,
+        "Q": 2691,
+        "failure": null
+      }
+    },
+    {
+      "index": 8,
+      "task_id": "gsm8k/1112",
+      "seed": 17008,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 122,
+        "confidence": 0.08197499811649323
+      },
+      "stock": {
+        "correct": true,
+        "N": 370,
+        "F": 100,
+        "Q": 6012,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 291,
+        "F": 113,
+        "Q": 7133,
+        "failure": null
+      }
+    },
+    {
+      "index": 9,
+      "task_id": "gsm8k/1162",
+      "seed": 17009,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 3,
+        "row": 88,
+        "confidence": 0.56963050365448
+      },
+      "stock": {
+        "correct": true,
+        "N": 106,
+        "F": 17,
+        "Q": 992,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 120,
+        "F": 21,
+        "Q": 1248,
+        "failure": null
+      }
+    },
+    {
+      "index": 10,
+      "task_id": "test/precalculus/807.json",
+      "seed": 17010,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 111,
+        "confidence": 0.30201342701911926
+      },
+      "stock": {
+        "correct": true,
+        "N": 273,
+        "F": 66,
+        "Q": 4152,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 300,
+        "F": 51,
+        "Q": 3138,
+        "failure": null
+      }
+    },
+    {
+      "index": 11,
+      "task_id": "test/counting_and_probability/666.json",
+      "seed": 17011,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 129,
+        "confidence": 0.19749800860881805
+      },
+      "stock": {
+        "correct": true,
+        "N": 343,
+        "F": 53,
+        "Q": 3322,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 319,
+        "F": 81,
+        "Q": 5059,
+        "failure": null
+      }
+    },
+    {
+      "index": 12,
+      "task_id": "test/algebra/24.json",
+      "seed": 17012,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 104,
+        "confidence": 0.34529176354408264
+      },
+      "stock": {
+        "correct": true,
+        "N": 154,
+        "F": 23,
+        "Q": 1369,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 165,
+        "F": 26,
+        "Q": 1649,
+        "failure": null
+      }
+    },
+    {
+      "index": 13,
+      "task_id": "test/geometry/456.json",
+      "seed": 17013,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 6,
+        "row": 109,
+        "confidence": 0.7942502498626709
+      },
+      "stock": {
+        "correct": true,
+        "N": 285,
+        "F": 50,
+        "Q": 3024,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 327,
+        "F": 56,
+        "Q": 3497,
+        "failure": null
+      }
+    },
+    {
+      "index": 14,
+      "task_id": "test/number_theory/631.json",
+      "seed": 17014,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 5,
+        "row": 171,
+        "confidence": 0.49660858511924744
+      },
+      "stock": {
+        "correct": false,
+        "N": 2048,
+        "F": 668,
+        "Q": 40549,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 1133,
+        "F": 244,
+        "Q": 15471,
+        "failure": null
+      }
+    },
+    {
+      "index": 15,
+      "task_id": "test/precalculus/881.json",
+      "seed": 17015,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 2,
+        "row": 202,
+        "confidence": 0.6464657187461853
+      },
+      "stock": {
+        "correct": true,
+        "N": 766,
+        "F": 115,
+        "Q": 7314,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 751,
+        "F": 102,
+        "Q": 6484,
+        "failure": null
+      }
+    },
+    {
+      "index": 16,
+      "task_id": "test/intermediate_algebra/955.json",
+      "seed": 17016,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 104,
+        "confidence": 0.4035264253616333
+      },
+      "stock": {
+        "correct": false,
+        "N": 2048,
+        "F": 857,
+        "Q": 53086,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 2048,
+        "F": 435,
+        "Q": 27660,
+        "failure": null
+      }
+    },
+    {
+      "index": 17,
+      "task_id": "test/intermediate_algebra/1797.json",
+      "seed": 17017,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 6,
+        "row": 160,
+        "confidence": 0.5616694688796997
+      },
+      "stock": {
+        "correct": false,
+        "N": 2048,
+        "F": 361,
+        "Q": 22448,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 963,
+        "F": 256,
+        "Q": 16338,
+        "failure": null
+      }
+    },
+    {
+      "index": 18,
+      "task_id": "test/algebra/2476.json",
+      "seed": 17018,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 99,
+        "confidence": 0.4453975558280945
+      },
+      "stock": {
+        "correct": true,
+        "N": 353,
+        "F": 106,
+        "Q": 6536,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 278,
+        "F": 71,
+        "Q": 4264,
+        "failure": null
+      }
+    },
+    {
+      "index": 19,
+      "task_id": "test/number_theory/1090.json",
+      "seed": 17019,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 112,
+        "confidence": 0.18661651015281677
+      },
+      "stock": {
+        "correct": true,
+        "N": 924,
+        "F": 250,
+        "Q": 15857,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 939,
+        "F": 173,
+        "Q": 10992,
+        "failure": null
+      }
+    },
+    {
+      "index": 20,
+      "task_id": "HumanEval/6",
+      "seed": 17020,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 8,
+        "row": 291,
+        "confidence": 0.1651855707168579
+      },
+      "stock": {
+        "correct": true,
+        "N": 227,
+        "F": 23,
+        "Q": 1385,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 225,
+        "F": 18,
+        "Q": 970,
+        "failure": null
+      }
+    },
+    {
+      "index": 21,
+      "task_id": "HumanEval/18",
+      "seed": 17021,
+      "dataset": "humaneval",
+      "first_fork": null,
+      "stock": {
+        "correct": true,
+        "N": 180,
+        "F": 13,
+        "Q": 611,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 180,
+        "F": 13,
+        "Q": 611,
+        "failure": null
+      }
+    },
+    {
+      "index": 22,
+      "task_id": "HumanEval/19",
+      "seed": 17022,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 4,
+        "row": 233,
+        "confidence": 0.7384686470031738
+      },
+      "stock": {
+        "correct": false,
+        "N": 286,
+        "F": 34,
+        "Q": 2063,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 288,
+        "F": 33,
+        "Q": 2001,
+        "failure": null
+      }
+    },
+    {
+      "index": 23,
+      "task_id": "HumanEval/64",
+      "seed": 17023,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 6,
+        "row": 328,
+        "confidence": 0.09880515933036804
+      },
+      "stock": {
+        "correct": false,
+        "N": 216,
+        "F": 21,
+        "Q": 1292,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 228,
+        "F": 27,
+        "Q": 1708,
+        "failure": null
+      }
+    },
+    {
+      "index": 24,
+      "task_id": "HumanEval/74",
+      "seed": 17024,
+      "dataset": "humaneval",
+      "first_fork": null,
+      "stock": {
+        "correct": true,
+        "N": 266,
+        "F": 12,
+        "Q": 676,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 266,
+        "F": 12,
+        "Q": 676,
+        "failure": null
+      }
+    },
+    {
+      "index": 25,
+      "task_id": "HumanEval/90",
+      "seed": 17025,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 12,
+        "row": 383,
+        "confidence": 0.45294907689094543
+      },
+      "stock": {
+        "correct": false,
+        "N": 208,
+        "F": 32,
+        "Q": 2040,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 208,
+        "F": 33,
+        "Q": 2041,
+        "failure": null
+      }
+    },
+    {
+      "index": 26,
+      "task_id": "HumanEval/115",
+      "seed": 17026,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 15,
+        "row": 738,
+        "confidence": 0.5173045992851257
+      },
+      "stock": {
+        "correct": false,
+        "N": 470,
+        "F": 62,
+        "Q": 3493,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 465,
+        "F": 48,
+        "Q": 3012,
+        "failure": null
+      }
+    },
+    {
+      "index": 27,
+      "task_id": "HumanEval/138",
+      "seed": 17027,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 5,
+        "row": 235,
+        "confidence": 0.12855073809623718
+      },
+      "stock": {
+        "correct": true,
+        "N": 309,
+        "F": 67,
+        "Q": 4196,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 246,
+        "F": 56,
+        "Q": 3491,
+        "failure": null
+      }
+    },
+    {
+      "index": 28,
+      "task_id": "HumanEval/150",
+      "seed": 17028,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 1,
+        "row": 161,
+        "confidence": 0.754132866859436
+      },
+      "stock": {
+        "correct": false,
+        "N": 179,
+        "F": 9,
+        "Q": 520,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 179,
+        "F": 11,
+        "Q": 666,
+        "failure": null
+      }
+    },
+    {
+      "index": 29,
+      "task_id": "HumanEval/163",
+      "seed": 17029,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 6,
+        "row": 288,
+        "confidence": 0.1479983776807785
+      },
+      "stock": {
+        "correct": false,
+        "N": 216,
+        "F": 50,
+        "Q": 2619,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 191,
+        "F": 25,
+        "Q": 1507,
+        "failure": null
+      }
+    },
+    {
+      "index": 30,
+      "task_id": "gsm8k/291",
+      "seed": 17030,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 97,
+        "confidence": 0.38489240407943726
+      },
+      "stock": {
+        "correct": true,
+        "N": 267,
+        "F": 43,
+        "Q": 2677,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 281,
+        "F": 44,
+        "Q": 2741,
+        "failure": null
+      }
+    },
+    {
+      "index": 31,
+      "task_id": "gsm8k/472",
+      "seed": 17031,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 4,
+        "row": 135,
+        "confidence": 0.595487654209137
+      },
+      "stock": {
+        "correct": true,
+        "N": 225,
+        "F": 40,
+        "Q": 2233,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 199,
+        "F": 47,
+        "Q": 2765,
+        "failure": null
+      }
+    },
+    {
+      "index": 32,
+      "task_id": "gsm8k/484",
+      "seed": 17032,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 96,
+        "confidence": 0.7911596298217773
+      },
+      "stock": {
+        "correct": true,
+        "N": 221,
+        "F": 57,
+        "Q": 3133,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 200,
+        "F": 46,
+        "Q": 2812,
+        "failure": null
+      }
+    },
+    {
+      "index": 33,
+      "task_id": "gsm8k/498",
+      "seed": 17033,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 100,
+        "confidence": 0.17560549080371857
+      },
+      "stock": {
+        "correct": true,
+        "N": 229,
+        "F": 39,
+        "Q": 2274,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 228,
+        "F": 33,
+        "Q": 1921,
+        "failure": null
+      }
+    },
+    {
+      "index": 34,
+      "task_id": "gsm8k/577",
+      "seed": 17034,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 128,
+        "confidence": 0.4975121319293976
+      },
+      "stock": {
+        "correct": false,
+        "N": 378,
+        "F": 86,
+        "Q": 5435,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 375,
+        "F": 80,
+        "Q": 4991,
+        "failure": null
+      }
+    },
+    {
+      "index": 35,
+      "task_id": "gsm8k/593",
+      "seed": 17035,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 96,
+        "confidence": 0.4484751224517822
+      },
+      "stock": {
+        "correct": true,
+        "N": 282,
+        "F": 61,
+        "Q": 3629,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 241,
+        "F": 62,
+        "Q": 3873,
+        "failure": null
+      }
+    },
+    {
+      "index": 36,
+      "task_id": "gsm8k/663",
+      "seed": 17036,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 100,
+        "confidence": 0.13077150285243988
+      },
+      "stock": {
+        "correct": true,
+        "N": 185,
+        "F": 39,
+        "Q": 2446,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 191,
+        "F": 57,
+        "Q": 3352,
+        "failure": null
+      }
+    },
+    {
+      "index": 37,
+      "task_id": "gsm8k/666",
+      "seed": 17037,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 101,
+        "confidence": 0.7309973835945129
+      },
+      "stock": {
+        "correct": true,
+        "N": 387,
+        "F": 83,
+        "Q": 5043,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 377,
+        "F": 58,
+        "Q": 3347,
+        "failure": null
+      }
+    },
+    {
+      "index": 38,
+      "task_id": "gsm8k/730",
+      "seed": 17038,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 99,
+        "confidence": 0.4191190004348755
+      },
+      "stock": {
+        "correct": true,
+        "N": 130,
+        "F": 46,
+        "Q": 2366,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 164,
+        "F": 37,
+        "Q": 2079,
+        "failure": null
+      }
+    },
+    {
+      "index": 39,
+      "task_id": "gsm8k/776",
+      "seed": 17039,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 70,
+        "confidence": 0.2816088795661926
+      },
+      "stock": {
+        "correct": true,
+        "N": 147,
+        "F": 20,
+        "Q": 1107,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 122,
+        "F": 26,
+        "Q": 1502,
+        "failure": null
+      }
+    },
+    {
+      "index": 40,
+      "task_id": "gsm8k/896",
+      "seed": 17040,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 99,
+        "confidence": 0.15079490840435028
+      },
+      "stock": {
+        "correct": true,
+        "N": 257,
+        "F": 63,
+        "Q": 3725,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 233,
+        "F": 74,
+        "Q": 4493,
+        "failure": null
+      }
+    },
+    {
+      "index": 41,
+      "task_id": "gsm8k/951",
+      "seed": 17041,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 5,
+        "row": 158,
+        "confidence": 0.13220980763435364
+      },
+      "stock": {
+        "correct": false,
+        "N": 264,
+        "F": 104,
+        "Q": 6347,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 291,
+        "F": 99,
+        "Q": 6124,
+        "failure": null
+      }
+    },
+    {
+      "index": 42,
+      "task_id": "gsm8k/1021",
+      "seed": 17042,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 101,
+        "confidence": 0.6277782917022705
+      },
+      "stock": {
+        "correct": true,
+        "N": 470,
+        "F": 194,
+        "Q": 11821,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 437,
+        "F": 75,
+        "Q": 4623,
+        "failure": null
+      }
+    },
+    {
+      "index": 43,
+      "task_id": "gsm8k/1025",
+      "seed": 17043,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 100,
+        "confidence": 0.3475281596183777
+      },
+      "stock": {
+        "correct": true,
+        "N": 246,
+        "F": 101,
+        "Q": 6305,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 198,
+        "F": 77,
+        "Q": 4803,
+        "failure": null
+      }
+    },
+    {
+      "index": 44,
+      "task_id": "gsm8k/1041",
+      "seed": 17044,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 96,
+        "confidence": 0.39822110533714294
+      },
+      "stock": {
+        "correct": true,
+        "N": 206,
+        "F": 41,
+        "Q": 2528,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 182,
+        "F": 34,
+        "Q": 2080,
+        "failure": null
+      }
+    },
+    {
+      "index": 45,
+      "task_id": "gsm8k/1085",
+      "seed": 17045,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 3,
+        "row": 105,
+        "confidence": 0.24376700818538666
+      },
+      "stock": {
+        "correct": true,
+        "N": 185,
+        "F": 50,
+        "Q": 3024,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 183,
+        "F": 24,
+        "Q": 1427,
+        "failure": null
+      }
+    },
+    {
+      "index": 46,
+      "task_id": "gsm8k/1093",
+      "seed": 17046,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 96,
+        "confidence": 0.35213229060173035
+      },
+      "stock": {
+        "correct": true,
+        "N": 289,
+        "F": 93,
+        "Q": 5723,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 291,
+        "F": 62,
+        "Q": 3833,
+        "failure": null
+      }
+    },
+    {
+      "index": 47,
+      "task_id": "gsm8k/1198",
+      "seed": 17047,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 133,
+        "confidence": 0.32784029841423035
+      },
+      "stock": {
+        "correct": true,
+        "N": 374,
+        "F": 79,
+        "Q": 4898,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 333,
+        "F": 76,
+        "Q": 4706,
+        "failure": null
+      }
+    },
+    {
+      "index": 48,
+      "task_id": "gsm8k/1228",
+      "seed": 17048,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 102,
+        "confidence": 0.5182275772094727
+      },
+      "stock": {
+        "correct": true,
+        "N": 353,
+        "F": 70,
+        "Q": 4480,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 337,
+        "F": 69,
+        "Q": 4321,
+        "failure": null
+      }
+    },
+    {
+      "index": 49,
+      "task_id": "gsm8k/1276",
+      "seed": 17049,
+      "dataset": "gsm8k",
+      "first_fork": {
+        "f": 1,
+        "row": 96,
+        "confidence": 0.8159865736961365
+      },
+      "stock": {
+        "correct": true,
+        "N": 183,
+        "F": 27,
+        "Q": 1581,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 164,
+        "F": 28,
+        "Q": 1619,
+        "failure": null
+      }
+    },
+    {
+      "index": 50,
+      "task_id": "test/intermediate_algebra/1247.json",
+      "seed": 17050,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 3,
+        "row": 172,
+        "confidence": 0.6053691506385803
+      },
+      "stock": {
+        "correct": true,
+        "N": 2048,
+        "F": 883,
+        "Q": 55109,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 2048,
+        "F": 553,
+        "Q": 34780,
+        "failure": null
+      }
+    },
+    {
+      "index": 51,
+      "task_id": "test/intermediate_algebra/362.json",
+      "seed": 17051,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 5,
+        "row": 210,
+        "confidence": 0.35786202549934387
+      },
+      "stock": {
+        "correct": false,
+        "N": 2048,
+        "F": 608,
+        "Q": 37826,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 2048,
+        "F": 324,
+        "Q": 20378,
+        "failure": null
+      }
+    },
+    {
+      "index": 52,
+      "task_id": "test/algebra/2593.json",
+      "seed": 17052,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 5,
+        "row": 129,
+        "confidence": 0.3211493194103241
+      },
+      "stock": {
+        "correct": true,
+        "N": 268,
+        "F": 22,
+        "Q": 1276,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 268,
+        "F": 22,
+        "Q": 1276,
+        "failure": null
+      }
+    },
+    {
+      "index": 53,
+      "task_id": "test/algebra/2251.json",
+      "seed": 17053,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 3,
+        "row": 97,
+        "confidence": 0.4377736449241638
+      },
+      "stock": {
+        "correct": true,
+        "N": 223,
+        "F": 20,
+        "Q": 1250,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 223,
+        "F": 20,
+        "Q": 1250,
+        "failure": null
+      }
+    },
+    {
+      "index": 54,
+      "task_id": "test/algebra/2232.json",
+      "seed": 17054,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 3,
+        "row": 89,
+        "confidence": 0.7558375597000122
+      },
+      "stock": {
+        "correct": true,
+        "N": 259,
+        "F": 87,
+        "Q": 5118,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 283,
+        "F": 31,
+        "Q": 1829,
+        "failure": null
+      }
+    },
+    {
+      "index": 55,
+      "task_id": "test/number_theory/847.json",
+      "seed": 17055,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 68,
+        "confidence": 0.37523016333580017
+      },
+      "stock": {
+        "correct": true,
+        "N": 321,
+        "F": 86,
+        "Q": 5366,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 289,
+        "F": 105,
+        "Q": 6640,
+        "failure": null
+      }
+    },
+    {
+      "index": 56,
+      "task_id": "test/number_theory/156.json",
+      "seed": 17056,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 9,
+        "row": 186,
+        "confidence": 0.14965128898620605
+      },
+      "stock": {
+        "correct": true,
+        "N": 640,
+        "F": 146,
+        "Q": 9288,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 531,
+        "F": 85,
+        "Q": 5323,
+        "failure": null
+      }
+    },
+    {
+      "index": 57,
+      "task_id": "test/intermediate_algebra/1123.json",
+      "seed": 17057,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 105,
+        "confidence": 0.5456780195236206
+      },
+      "stock": {
+        "correct": true,
+        "N": 519,
+        "F": 54,
+        "Q": 3442,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 517,
+        "F": 54,
+        "Q": 3379,
+        "failure": null
+      }
+    },
+    {
+      "index": 58,
+      "task_id": "test/algebra/1282.json",
+      "seed": 17058,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 65,
+        "confidence": 0.4649735987186432
+      },
+      "stock": {
+        "correct": true,
+        "N": 522,
+        "F": 183,
+        "Q": 11225,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 448,
+        "F": 189,
+        "Q": 11797,
+        "failure": null
+      }
+    },
+    {
+      "index": 59,
+      "task_id": "test/precalculus/768.json",
+      "seed": 17059,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 3,
+        "row": 166,
+        "confidence": 0.6242300271987915
+      },
+      "stock": {
+        "correct": true,
+        "N": 892,
+        "F": 236,
+        "Q": 15060,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 2048,
+        "F": 488,
+        "Q": 30206,
+        "failure": null
+      }
+    },
+    {
+      "index": 60,
+      "task_id": "test/number_theory/488.json",
+      "seed": 17060,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 3,
+        "row": 158,
+        "confidence": 0.3299317955970764
+      },
+      "stock": {
+        "correct": true,
+        "N": 1060,
+        "F": 235,
+        "Q": 14938,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 1207,
+        "F": 210,
+        "Q": 13388,
+        "failure": null
+      }
+    },
+    {
+      "index": 61,
+      "task_id": "test/algebra/509.json",
+      "seed": 17061,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 115,
+        "confidence": 0.7393494248390198
+      },
+      "stock": {
+        "correct": true,
+        "N": 875,
+        "F": 163,
+        "Q": 10382,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 790,
+        "F": 132,
+        "Q": 8398,
+        "failure": null
+      }
+    },
+    {
+      "index": 62,
+      "task_id": "test/counting_and_probability/1014.json",
+      "seed": 17062,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 123,
+        "confidence": 0.2925190031528473
+      },
+      "stock": {
+        "correct": true,
+        "N": 383,
+        "F": 70,
+        "Q": 4325,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 438,
+        "F": 102,
+        "Q": 6463,
+        "failure": null
+      }
+    },
+    {
+      "index": 63,
+      "task_id": "test/prealgebra/1865.json",
+      "seed": 17063,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 3,
+        "row": 286,
+        "confidence": 0.17880423367023468
+      },
+      "stock": {
+        "correct": false,
+        "N": 1056,
+        "F": 192,
+        "Q": 12230,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 898,
+        "F": 168,
+        "Q": 10601,
+        "failure": null
+      }
+    },
+    {
+      "index": 64,
+      "task_id": "test/algebra/518.json",
+      "seed": 17064,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 129,
+        "confidence": 0.42216551303863525
+      },
+      "stock": {
+        "correct": false,
+        "N": 391,
+        "F": 133,
+        "Q": 7861,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 353,
+        "F": 77,
+        "Q": 4727,
+        "failure": null
+      }
+    },
+    {
+      "index": 65,
+      "task_id": "test/counting_and_probability/761.json",
+      "seed": 17065,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 116,
+        "confidence": 0.1367521435022354
+      },
+      "stock": {
+        "correct": true,
+        "N": 270,
+        "F": 59,
+        "Q": 3662,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 255,
+        "F": 38,
+        "Q": 2408,
+        "failure": null
+      }
+    },
+    {
+      "index": 66,
+      "task_id": "test/intermediate_algebra/199.json",
+      "seed": 17066,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 3,
+        "row": 96,
+        "confidence": 0.19440174102783203
+      },
+      "stock": {
+        "correct": false,
+        "N": 368,
+        "F": 99,
+        "Q": 6270,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 665,
+        "F": 124,
+        "Q": 7870,
+        "failure": null
+      }
+    },
+    {
+      "index": 67,
+      "task_id": "test/precalculus/323.json",
+      "seed": 17067,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 188,
+        "confidence": 0.2911745011806488
+      },
+      "stock": {
+        "correct": true,
+        "N": 1184,
+        "F": 111,
+        "Q": 7072,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 1239,
+        "F": 151,
+        "Q": 9609,
+        "failure": null
+      }
+    },
+    {
+      "index": 68,
+      "task_id": "test/counting_and_probability/199.json",
+      "seed": 17068,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 256,
+        "confidence": 0.2408718317747116
+      },
+      "stock": {
+        "correct": false,
+        "N": 2048,
+        "F": 899,
+        "Q": 56270,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 2048,
+        "F": 814,
+        "Q": 51908,
+        "failure": null
+      }
+    },
+    {
+      "index": 69,
+      "task_id": "test/prealgebra/1128.json",
+      "seed": 17069,
+      "dataset": "math500",
+      "first_fork": {
+        "f": 1,
+        "row": 199,
+        "confidence": 0.06686362624168396
+      },
+      "stock": {
+        "correct": false,
+        "N": 648,
+        "F": 233,
+        "Q": 14844,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 576,
+        "F": 188,
+        "Q": 11902,
+        "failure": null
+      }
+    },
+    {
+      "index": 70,
+      "task_id": "HumanEval/0",
+      "seed": 17070,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 1,
+        "row": 194,
+        "confidence": 0.814336895942688
+      },
+      "stock": {
+        "correct": false,
+        "N": 233,
+        "F": 28,
+        "Q": 1748,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 224,
+        "F": 20,
+        "Q": 1236,
+        "failure": null
+      }
+    },
+    {
+      "index": 71,
+      "task_id": "HumanEval/2",
+      "seed": 17071,
+      "dataset": "humaneval",
+      "first_fork": null,
+      "stock": {
+        "correct": true,
+        "N": 97,
+        "F": 7,
+        "Q": 299,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 97,
+        "F": 7,
+        "Q": 299,
+        "failure": null
+      }
+    },
+    {
+      "index": 72,
+      "task_id": "HumanEval/9",
+      "seed": 17072,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 1,
+        "row": 160,
+        "confidence": 0.819621205329895
+      },
+      "stock": {
+        "correct": true,
+        "N": 169,
+        "F": 8,
+        "Q": 479,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 169,
+        "F": 8,
+        "Q": 479,
+        "failure": null
+      }
+    },
+    {
+      "index": 73,
+      "task_id": "HumanEval/17",
+      "seed": 17073,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 9,
+        "row": 356,
+        "confidence": 0.4400448799133301
+      },
+      "stock": {
+        "correct": false,
+        "N": 273,
+        "F": 40,
+        "Q": 2425,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 259,
+        "F": 22,
+        "Q": 1304,
+        "failure": null
+      }
+    },
+    {
+      "index": 74,
+      "task_id": "HumanEval/37",
+      "seed": 17074,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 10,
+        "row": 352,
+        "confidence": 0.40853333473205566
+      },
+      "stock": {
+        "correct": true,
+        "N": 252,
+        "F": 19,
+        "Q": 1172,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 252,
+        "F": 18,
+        "Q": 1108,
+        "failure": null
+      }
+    },
+    {
+      "index": 75,
+      "task_id": "HumanEval/42",
+      "seed": 17075,
+      "dataset": "humaneval",
+      "first_fork": null,
+      "stock": {
+        "correct": true,
+        "N": 133,
+        "F": 6,
+        "Q": 300,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 133,
+        "F": 6,
+        "Q": 300,
+        "failure": null
+      }
+    },
+    {
+      "index": 76,
+      "task_id": "HumanEval/53",
+      "seed": 17076,
+      "dataset": "humaneval",
+      "first_fork": null,
+      "stock": {
+        "correct": true,
+        "N": 63,
+        "F": 4,
+        "Q": 170,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 63,
+        "F": 4,
+        "Q": 170,
+        "failure": null
+      }
+    },
+    {
+      "index": 77,
+      "task_id": "HumanEval/65",
+      "seed": 17077,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 5,
+        "row": 225,
+        "confidence": 0.39378610253334045
+      },
+      "stock": {
+        "correct": false,
+        "N": 172,
+        "F": 32,
+        "Q": 1986,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 176,
+        "F": 33,
+        "Q": 2050,
+        "failure": null
+      }
+    },
+    {
+      "index": 78,
+      "task_id": "HumanEval/72",
+      "seed": 17078,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 13,
+        "row": 546,
+        "confidence": 0.26682019233703613
+      },
+      "stock": {
+        "correct": true,
+        "N": 323,
+        "F": 33,
+        "Q": 1778,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 322,
+        "F": 38,
+        "Q": 1937,
+        "failure": null
+      }
+    },
+    {
+      "index": 79,
+      "task_id": "HumanEval/79",
+      "seed": 17079,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 8,
+        "row": 384,
+        "confidence": 0.3141825795173645
+      },
+      "stock": {
+        "correct": true,
+        "N": 223,
+        "F": 11,
+        "Q": 592,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 223,
+        "F": 11,
+        "Q": 599,
+        "failure": null
+      }
+    },
+    {
+      "index": 80,
+      "task_id": "HumanEval/81",
+      "seed": 17080,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 13,
+        "row": 576,
+        "confidence": 0.38218191266059875
+      },
+      "stock": {
+        "correct": true,
+        "N": 591,
+        "F": 43,
+        "Q": 2691,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 591,
+        "F": 41,
+        "Q": 2608,
+        "failure": null
+      }
+    },
+    {
+      "index": 81,
+      "task_id": "HumanEval/89",
+      "seed": 17081,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 9,
+        "row": 320,
+        "confidence": 0.07327878475189209
+      },
+      "stock": {
+        "correct": false,
+        "N": 278,
+        "F": 44,
+        "Q": 2766,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 279,
+        "F": 35,
+        "Q": 2190,
+        "failure": null
+      }
+    },
+    {
+      "index": 82,
+      "task_id": "HumanEval/96",
+      "seed": 17082,
+      "dataset": "humaneval",
+      "first_fork": null,
+      "stock": {
+        "correct": true,
+        "N": 316,
+        "F": 16,
+        "Q": 1009,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 316,
+        "F": 16,
+        "Q": 1009,
+        "failure": null
+      }
+    },
+    {
+      "index": 83,
+      "task_id": "HumanEval/110",
+      "seed": 17083,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 11,
+        "row": 480,
+        "confidence": 0.6060174703598022
+      },
+      "stock": {
+        "correct": true,
+        "N": 357,
+        "F": 35,
+        "Q": 2206,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 348,
+        "F": 44,
+        "Q": 2782,
+        "failure": null
+      }
+    },
+    {
+      "index": 84,
+      "task_id": "HumanEval/112",
+      "seed": 17084,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 1,
+        "row": 231,
+        "confidence": 0.8197831511497498
+      },
+      "stock": {
+        "correct": true,
+        "N": 277,
+        "F": 31,
+        "Q": 1888,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 249,
+        "F": 20,
+        "Q": 1216,
+        "failure": null
+      }
+    },
+    {
+      "index": 85,
+      "task_id": "HumanEval/114",
+      "seed": 17085,
+      "dataset": "humaneval",
+      "first_fork": null,
+      "stock": {
+        "correct": true,
+        "N": 194,
+        "F": 9,
+        "Q": 425,
+        "failure": null
+      },
+      "single": {
+        "correct": true,
+        "N": 194,
+        "F": 9,
+        "Q": 425,
+        "failure": null
+      }
+    },
+    {
+      "index": 86,
+      "task_id": "HumanEval/134",
+      "seed": 17086,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 8,
+        "row": 354,
+        "confidence": 0.14157509803771973
+      },
+      "stock": {
+        "correct": false,
+        "N": 272,
+        "F": 56,
+        "Q": 3472,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 326,
+        "F": 64,
+        "Q": 4042,
+        "failure": null
+      }
+    },
+    {
+      "index": 87,
+      "task_id": "HumanEval/142",
+      "seed": 17087,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 3,
+        "row": 256,
+        "confidence": 0.7805172204971313
+      },
+      "stock": {
+        "correct": false,
+        "N": 262,
+        "F": 39,
+        "Q": 2450,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 255,
+        "F": 31,
+        "Q": 1938,
+        "failure": null
+      }
+    },
+    {
+      "index": 88,
+      "task_id": "HumanEval/158",
+      "seed": 17088,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 5,
+        "row": 292,
+        "confidence": 0.8346163630485535
+      },
+      "stock": {
+        "correct": false,
+        "N": 216,
+        "F": 18,
+        "Q": 1110,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 212,
+        "F": 14,
+        "Q": 894,
+        "failure": null
+      }
+    },
+    {
+      "index": 89,
+      "task_id": "HumanEval/159",
+      "seed": 17089,
+      "dataset": "humaneval",
+      "first_fork": {
+        "f": 16,
+        "row": 679,
+        "confidence": 0.09172524511814117
+      },
+      "stock": {
+        "correct": false,
+        "N": 388,
+        "F": 35,
+        "Q": 2136,
+        "failure": null
+      },
+      "single": {
+        "correct": false,
+        "N": 392,
+        "F": 45,
+        "Q": 2830,
+        "failure": null
+      }
+    }
+  ]
+}

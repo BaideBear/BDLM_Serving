@@ -27,6 +27,8 @@ TPF is the mean of per-request delivered non-special tokens / generation forward
 | L at B |  |  |  | 72/90 · 6.202 · 14.74% |  |
 | D at B |  |  |  | 79/90 · 7.176 · 17.70% |  |
 | C (refresh then OPEN) | 47/90 · 1.495 · 25.13% | 50/90 · 2.421 · 21.42% | 61/90 · 3.772 · 17.43% |  |  |
+| No second fallback |  |  |  |  | 71/90 · 7.619 · 7.82% |
+| Stock fallback (H) |  |  |  |  | 62/90 · 7.099 · 6.58% |
 
 ## DiffusionGemma
 
@@ -56,6 +58,8 @@ S/L/D at B use a separately qualified parent: strong Flow W1 on LLaDA (MASK .45,
 At LLaDA Q64 the highlighted policy uses both physical blocks when eligible (MASK .85, T2T .50). It has no separate OPEN and no optional prefix rows. Its position on the `S p=1/8` line identifies the policy family, not an effect of p. Flow W2 and the earlier Direct 2B are separate measurements.
 
 On the 90 paired items, only this Q64 policy was correct on 5, and only Flow W2 was correct on 14. The Q64 policy had higher / equal / lower TPF on 14 / 2 / 74 items. [Paired results and original 30 / new 60 splits](llada21-v5-2b-pairs.json).
+
+The same-H800 Q64 fallback control is **62/90, TPF 7.099, TE 6.58%**. Without a second below-threshold fallback, 14 questions changed from wrong to right and 5 from right to wrong. 83/90 requests reached a differing write. Both arms still compute two whole blocks and accept all ordinary threshold-passing writes. The A800 point on the S line is not the matched control. [Paired data](llada-joint-fallback-q64.json).
 
 Gemma Q32 boundary-only D replaces the first 32-row ordinary call on the new head. It reuses S: **83/90, TPF 4.846, TE 15.53%**. All 5 GPU gate pairs agreed. The original 90 have 79 such calls already charged. There is no second independently measured D90 point. [Proof and run details](../gemma_boundary32.md).
 

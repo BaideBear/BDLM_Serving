@@ -143,6 +143,21 @@ class FixedMatrixTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Q64 paired endpoint"):
             matrix.collect(self.folder)
 
+    def test_joint_fallback_shows_both_h800_arms_and_keeps_paired_counts(self):
+        name="llada-joint-fallback-q64.json"
+        source=matrix.ROOT/"paired_results"/name
+        d=json.loads(source.read_bytes())
+        p=self.folder/name
+        p.write_bytes(source.read_bytes())
+        table=matrix.collect(self.folder)
+        for case,method in (("stock","Stock fallback (H)"),("single","No second fallback")):
+            self.assertEqual(table["llada21",64,method,"all90"]["correct"],
+                             d["full90"][case]["correct"])
+        d["original30"]["stock_only"]+=1
+        p.write_text(json.dumps(d))
+        with self.assertRaisesRegex(ValueError,"Q64 paired outcomes"):
+            matrix.collect(self.folder)
+
     def test_gemma_s_at_b_requires_new_receipt_and_cannot_fill_in_its_l(self):
         name="gemma-v5-b256.json"
         src=matrix.ROOT/"paired_results"/name
