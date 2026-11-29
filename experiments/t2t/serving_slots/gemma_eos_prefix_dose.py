@@ -1,9 +1,17 @@
 """Instrument the existing fixed verified-EOS request; the sole setting is Law.den."""
 from bdlm_serving.methods.t2t.budget_family import Law, choose
+from bdlm_serving.methods.t2t.prefix_pressure import prefix_law
 from .gemma_joint_verify_eval import check, digest
 
 
 ROLES = ("dirty", "mask", "prefix", "verify_clean")
+
+
+def pressure_class(base_cls, fixed_q, parent_den, observations):
+    """Wire the same law to each measured sub-block offer; no model defaults change."""
+    law = prefix_law(fixed_q, 256)
+    check(law.num == 1, "Unsupported experimental dose")
+    return arm_class(base_cls, law.den, observations, fixed_q=fixed_q, parent_den=parent_den)
 
 
 def classify(rows, debt, unresolved, prefix, route):

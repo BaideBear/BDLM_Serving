@@ -1,0 +1,176 @@
+{
+  "scope": "Retrospective configuration match; not a new GPU run or a switched path.",
+  "gpu": "GPU-f7fcacba-741b-a1ea-b370-4780cd948f6d",
+  "common_executor_sources": {
+    "gemma_fixed_dual": "6d7652cdd24eef0aac47b3a4b1b4b53659d5c9bbbea13f618fefd06ca31571d9",
+    "gemma_strict_request": "d461a8a60cf67fd26846e87183c7524e30f4367987d379dc653d1e5edc16a5b4",
+    "gemma_strict_rows": "26b4a658142913b74b9ca9f82a1acd49c47ced43b992f2f66599d098d18c31d0",
+    "gemma_strict_sampler": "81da34a0f057519948fa5381230a27d5146210cfeb99b0378ad09fc7567991d0",
+    "gemma_unified_audit": "c7de97410f56f30de106a85a7f4421efb5b283f0b27ffb5e6fe29cfe87ab5daf",
+    "gemma_verified_eos": "1469ba441c9075ae92f90f71d9cf8eb459344fb2a2beab22e6ee8eccc2133177",
+    "gemma_verified_eos_eval": "df658f981898afad9adcf94fd8dab6703be12d02e3f87c0b22053629785b1aa1"
+  },
+  "sources": {
+    "32": {
+      "pairs_sha256": "fc92882c02f0be8d2d8fa688c69ae3292a123b80e025e3142fa678d92f843f13",
+      "proof_sha256": "13970dab5519ed99957af89a1cb605d161bd1cf56085d8a52038fc72f984e12f",
+      "source": "experiments/t2t/serving_slots/controls/gemma-factors/verified-eos/q32"
+    },
+    "64": {
+      "pairs_sha256": "50059b35bce82af206a0bb9d37c4f4c2d7d8faf9c65d023c0ef1d3ba1f8ff254",
+      "proof_sha256": "d9513ea82d3e3859d243228eaa7b9cae3171ba8744f891af7db562ab783e4038",
+      "source": "experiments/t2t/serving_slots/controls/gemma-factors/eos-prefix-dose-q64"
+    },
+    "128": {
+      "pairs_sha256": "e11e38ea183ba33d40d179dddb0ec9cfeee6bfa139df79b022bf2f10c72c37ab",
+      "proof_sha256": "e0aea085cb602c6436ac0a2270d24ca050cfc4f4089b7e69c35dbfc3704ce727",
+      "source": "experiments/t2t/serving_slots/controls/gemma-factors/verified-eos/q128"
+    }
+  },
+  "rows": [
+    {
+      "q": 32,
+      "prefix_fraction": "1/8",
+      "cohort": "original30",
+      "correct": 29,
+      "N": 10495,
+      "F": 2247,
+      "decoder_Q": 68412,
+      "macro_tpf": 4.832301794857417,
+      "decoder_te": 0.15340875869730455,
+      "historical_ibs": {
+        "correct": 28,
+        "macro_tpf": 6.744657791964522,
+        "decoder_te": 0.20200222469410456
+      }
+    },
+    {
+      "q": 32,
+      "prefix_fraction": "1/8",
+      "cohort": "new60",
+      "correct": 56,
+      "N": 22279,
+      "F": 4627,
+      "decoder_Q": 141277,
+      "macro_tpf": 4.90198170859464,
+      "decoder_te": 0.15769728972161073,
+      "historical_ibs": {
+        "correct": 51,
+        "macro_tpf": 6.8876574053695085,
+        "decoder_te": 0.19019682059046178
+      }
+    },
+    {
+      "q": 32,
+      "prefix_fraction": "1/8",
+      "cohort": "frozen90",
+      "correct": 85,
+      "N": 32774,
+      "F": 6874,
+      "decoder_Q": 209689,
+      "macro_tpf": 4.8787550706822325,
+      "decoder_te": 0.1562981367644464,
+      "historical_ibs": {
+        "correct": 79,
+        "macro_tpf": 6.839990867567846,
+        "decoder_te": 0.19332116534371002
+      }
+    },
+    {
+      "q": 64,
+      "prefix_fraction": "1/4",
+      "cohort": "original30",
+      "correct": 29,
+      "N": 10503,
+      "F": 1338,
+      "decoder_Q": 77932,
+      "macro_tpf": 8.055563578429211,
+      "decoder_te": 0.13477133911615255,
+      "historical_ibs": {
+        "correct": 28,
+        "macro_tpf": 10.918134607467806,
+        "decoder_te": 0.15553615044863764
+      }
+    },
+    {
+      "q": 64,
+      "prefix_fraction": "1/4",
+      "cohort": "new60",
+      "correct": 56,
+      "N": 22841,
+      "F": 2890,
+      "decoder_Q": 169382,
+      "macro_tpf": 8.074855068226999,
+      "decoder_te": 0.13484903944929214,
+      "historical_ibs": {
+        "correct": 53,
+        "macro_tpf": 11.116454158552395,
+        "decoder_te": 0.19067108703453697
+      }
+    },
+    {
+      "q": 64,
+      "prefix_fraction": "1/4",
+      "cohort": "frozen90",
+      "correct": 85,
+      "N": 33344,
+      "F": 4228,
+      "decoder_Q": 247314,
+      "macro_tpf": 8.068424571627737,
+      "decoder_te": 0.1348245550191255,
+      "historical_ibs": {
+        "correct": 81,
+        "macro_tpf": 11.0503476415242,
+        "decoder_te": 0.17651019377610927
+      }
+    },
+    {
+      "q": 128,
+      "prefix_fraction": "1/4",
+      "cohort": "original30",
+      "correct": 30,
+      "N": 9683,
+      "F": 801,
+      "decoder_Q": 84656,
+      "macro_tpf": 12.424388459821785,
+      "decoder_te": 0.11438055188055188,
+      "historical_ibs": {
+        "correct": 25,
+        "macro_tpf": 16.470320891587697,
+        "decoder_te": 0.14330758533327825
+      }
+    },
+    {
+      "q": 128,
+      "prefix_fraction": "1/4",
+      "cohort": "new60",
+      "correct": 58,
+      "N": 20668,
+      "F": 1583,
+      "decoder_Q": 168978,
+      "macro_tpf": 13.358542366458225,
+      "decoder_te": 0.12231178023174614,
+      "historical_ibs": {
+        "correct": 54,
+        "macro_tpf": 16.37718828469601,
+        "decoder_te": 0.14880119005950299
+      }
+    },
+    {
+      "q": 128,
+      "prefix_fraction": "1/4",
+      "cohort": "frozen90",
+      "correct": 88,
+      "N": 30351,
+      "F": 2384,
+      "decoder_Q": 253634,
+      "macro_tpf": 13.047157730912744,
+      "decoder_te": 0.11966455601378365,
+      "historical_ibs": {
+        "correct": 79,
+        "macro_tpf": 16.408232486993242,
+        "decoder_te": 0.14689911948246354
+      }
+    }
+  ]
+}
