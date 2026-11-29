@@ -6,6 +6,27 @@ For all 90 frozen prompts, compare the logged first generation forward of compac
 
 An independent [paired W1 six-case screen](llada-w1-mask05-vs08-six.json) held the physical rows fixed and changed only MASK admission from .5 to .8. Both scored 6/6, but TPF fell from 7.997 to 6.410, TE from 23.15% to 17.48%, and F rose from 176 to 251. That does not establish a quality improvement or justify expanding this threshold change. Both GPU workers returned zero; the H0 holder required a separate recovery receipt.
 
+The [Q64 six-case follow-up](llada-q64-prompt-tail-six.json) **moved**, rather than repeated, the 88 prompt-tail projections from prefill to the first generation call. The 32 successor rows and all head sampling positions still fit, with no row displaced. Every generation call stayed within 64 rows; prompt rows were read-only. On each request the two arms used the same card (A1 or A3). Correctness rose **4/6 to 5/6** (rescued #55; no loss); macro TPF **8.510 to 8.310**, pooled TE **19.43% to 18.69%**, F **177 to 203**. On these same six the historical compact W2 reference is **6/6, 11.937, 21.94%**. The first-call change matters on some inputs but does not close the gap on this panel. A1 released normally. A3 returned its six arm receipts and later the worker was absent and the locks available; its formal release check did not pass. Not a new 90-case quality point. Raw source: `results/llada-q64-frontier08-crossstage-a1a3-six-v1` on n164.
+
+## What the high-quality parents actually spend on prefix
+
+Recount the real decoder rows of **two distinct fixed-budget 90-request runs**, not a matched intervention between models. Within each physical block, compute the first unresolved position **before** the forward. Classify each projected row exactly once: immutable prompt first, mandatory writeback next, then remaining verifier work, unresolved rows, clean prefix strictly before the first unresolved, clean resolved islands after it, or an already resolved block with no frontier. `T2T` here is a strict token-to-different-token edit of an already resolved position; Gemma revocations and changes to still-unresolved inputs are not T2T.
+
+| Measured parent | Decoder Q | Mandatory writeback Q | Other unresolved Q | Clean prefix Q | Strict T2T: all / on debt / on clean prefix |
+|---|---:|---:|---:|---:|---:|
+| LLaDA compact W2, Q64 (78/90) | 241,952 | 45,919 (18.98%) | 97,230 (40.19%) | 45,210 (18.69%) | 3,429 / 1,852 / 780 |
+| Gemma Live, Q128 (88/90) | 253,634 | 130,447 (51.43%) | 74,486 (29.37%) | 13,092 (5.16%) | 42 / 18 / 24 |
+
+LLaDA's other rows are prompt (4,311), islands (7,048, including 276 edits) and already resolved blocks (42,234, including 521 edits). Gemma's balance is 35,609 verification rows not already counted as debt. All its explicit prefix selections equal the counted clean prefix on this run; 41 such selections revoked an acceptance, separately from 24 strict edits. These shares use all decoder Q, not only the discretionary budget. An edit is not automatically a corrected answer.
+
+| Clean prefix distance from first unresolved (within the same block) | LLaDA projections / strict edits | Gemma projections / strict edits |
+|---|---:|---:|
+| 1–2 | 3,577 / 159 | 1,469 / 11 |
+| 3–8 | 13,555 / 346 | 3,903 / 6 |
+| 9 or more | 28,078 / 275 | 7,720 / 7 |
+
+Only observed positions count. The data do not identify edits on unselected rows, hidden-state drift without an edit, or the accuracy effect of omitting even one row. They argue against declaring distant prefix rows redundant. Screen a bounded change in true physical selection while keeping debt paid and resident KV readable; do not choose the row using logits from that forward. [Totals and original-30/new-60 split](strong-parent-row-mix.json). Reproduce on the archived GPU tapes using `python -m tools.strong_parent_row_mix <compact-W2-directory> <A3-Live-raw.log> benchmarks/frozen90/manifest.json`.
+
 ## Q32: filling spare Q with KV refresh
 
 On H4, hold the `.8` frontier and sampling positions fixed. During an ordinary step, if the remaining Q slots fit all other valid current-block rows, evaluate those rows and refresh their KV without accepting any additional proposals that step. The cap is 32 for both arms.

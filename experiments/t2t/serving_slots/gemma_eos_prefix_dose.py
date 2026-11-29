@@ -18,13 +18,15 @@ def classify(rows, debt, unresolved, prefix, route):
     return dict(zip(ROLES, map(len, (paid, mask, prefix, closing))))
 
 
-def arm_class(base_cls, den, observations):
-    check(den in (4, 8), "Unregistered prefix dose")
+def arm_class(base_cls, den, observations, *, fixed_q=64, parent_den=8):
+    """One shared sub-block intervention; the original Q64 defaults stay pinned."""
+    check(den in (4, 8) and parent_den in (4, 8) and fixed_q in (32, 64, 128),
+          "Unregistered prefix dose or offer")
 
     class Dose(base_cls):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
-            check(self.fixed_q == 64 and self.law == Law(1, 8) and self.early and
+            check(self.fixed_q == fixed_q and self.law == Law(1, parent_den) and self.early and
                   self.tick == 0 and self.top_gate == "off" and self.fuse_first_verify and
                   self.ablation == "00" and self.prefix_order == "right" and not self.reuse_paid_masks,
                   "Wrong base profile")
@@ -33,7 +35,7 @@ def arm_class(base_cls, den, observations):
 
         def _apply(self, states, pos, sample, prefix, cold, offer, route):
             h, = states
-            check(offer == 64 and self.tail is None and not self.rebuild and
+            check(offer == fixed_q and self.tail is None and not self.rebuild and
                   route in ("sparse", "drain", "verify", "verify_paid"), "Wrong dose route")
             base = self.origin + 256*h.ordinal
             local = tuple(p-base for p in pos)
@@ -49,7 +51,7 @@ def arm_class(base_cls, den, observations):
             if route == "sparse":
                 # Both plans are metadata-only counterfactuals on this exact state.
                 pool = [i for i in reversed(range(min(mask, default=256))) if i in init-dirty]
-                plans = {d:choose(64, 256, dirty, mask, pool, law=Law(1,d),
+                plans = {d:choose(offer, 256, dirty, mask, pool, law=Law(1,d),
                                   cold=set(range(256))-init) for d in (8,4)}
                 a, b = plans[8], plans[4]
                 actual = plans[den]
