@@ -24,7 +24,7 @@ FIELDS = ("i", "seed", "q", "p", "close", "input_sha256", *BILL,
           "optional_prefix_Q", "ids", "projections", "tape", "encoder")
 
 
-def archive_reference(results):
+def archive_reference(results, *, visit=None):
     """Join the sealed grid to the historical control's full encoder hook tape."""
     root = results / TAG
     freeze = seal.read(root / "gemma-frozen-p.json", FREEZE)
@@ -77,7 +77,10 @@ def archive_reference(results):
                     lo = n * 256
                     seal.check(ids == row["ids"][lo:lo+256]
                                and pos == list(range(origin+lo, origin+lo+256)), f"Wrong encoder at {i}/{n}")
-                rows[i] = dict(source_sha256=sha, fields=field_hashes(dict(row, encoder=enc)))
+                full = dict(row, encoder=enc)
+                rows[i] = dict(source_sha256=sha, fields=field_hashes(full))
+                if visit is not None:
+                    visit(i, {k: full[k] for k in FIELDS})
     seal.check(set(rows) == set(PANEL), "Incomplete historical encoder tape")
     return dict(schema="gemma-q128-frozen-S-parity-v1", freeze_sha256=FREEZE,
                 evidence_sha256=EVIDENCE_SHA, encoder_archive_sha256=Q128_SHA,

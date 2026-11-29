@@ -35,6 +35,21 @@ Gemma Q64 files: [frozen parent](q64_parent.py),
 [post-run accounting](q64_parent_audit.py). The `sparse-only` and
 `sparse-plus-eligible-drain` receipts are different protocols.
 
+Gemma Q32 uses the [paired runner](gemma_stock_open_parent_a2.py),
+[complete request](gemma_stock_open_parent_full.py) and
+[physical accounting](gemma_stock_open_parent_full_verify.py). Its
+[reporter](gemma_stock_open_parent_brief.py) checks that the 5 qualification
+trajectories recur unchanged in the 90. The [Q32 compact](paired_results/gemma-q32.json)
+separates mixed sparse and mixed drain calls, including sampled and refreshed
+successor rows. All 9 staged files match the n164 `src-r2/stage.sha256`.
+
+Gemma Q128 uses a [stock parity gate](q128_parent_gate.py),
+[cross-block policy](q128_parent_open.py), [runner](q128_parent_run.py) and
+[independent audit](q128_parent_audit.py). The [Q128 compact](paired_results/gemma-q128.json)
+identifies the completed `A3-v3` stream, scorer, reference and both exit
+codes. The archived worker's 11 Python file hashes match `bundle.sha256`.
+Earlier qualification attempts are not part of any denominator.
+
 | Stage | Independent variable | Arms | Fixed settings |
 |---|---|---|---|
 | P | Clean-prefix share `p` | 0, 1/8, 1/4, 3/8 | No successor, no OPEN grant. LLaDA Q4/8/16, Gemma Q32/64/128. No search of sampling thresholds or optional close behavior. |
