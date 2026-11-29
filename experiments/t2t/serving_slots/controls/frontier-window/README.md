@@ -34,6 +34,23 @@ Q8 took fewer total forwards but delivered fewer tokens, predominantly on case 5
 
 Evidence: `n164:results/llada-frontier-prefix-dose-six-v1/{A1-q8,A2-q16}/progress.ndjson` and `summary6.json`. SHA-256 of the two summaries, respectively: `ccaf21381891a8941ee31540a65dc0b52a2419d5dfed22d522e32b9c67acccc5`, `849b10b4916f067288c3a9a79cce8bd699d835a84b2af97e08d6651fa5765269`.
 
+## DiffusionGemma Q128: sample unresolved rows during mandatory writeback
+
+![Same-card paired Q128 comparison and archived IBS reference](gemma-q128-paid-resample90.png)
+
+On an otherwise writeback-only forward, a single fully resident head can reuse the positions already selected for physical projection to sample unresolved rows. It adds no Q to **that decision**. New changes still incur normal writeback; the intervention can change the trajectory. The frontier selector, seed, cap, and scorer are unchanged. Both arms of each request ran on the same device. Historical IBS is the archived hard-cap variant, not a synchronous third arm.
+
+| Frozen cohort | Writeback only: correct · TPF · TE | Sample paid rows: correct · TPF · TE | Historical capped IBS: correct · TPF · TE |
+|---|---:|---:|---:|
+| All 90 | 82 · 9.894 · 9.86% | 82 · 11.715 · 10.83% | 79 · 16.408 · 14.69% |
+| Original 30 | 29 · 9.868 · 9.79% | 28 · 11.516 · 10.49% | 25 · 16.470 · 14.33% |
+| Added 60 | 53 · 9.907 · 9.90% | 54 · 11.815 · 11.00% | 54 · 16.377 · 14.88% |
+| Outside screen (84) | 76 · 9.890 · 9.87% | 76 · 11.760 · 10.86% | 73 · 16.248 · 14.68% |
+
+85 of 90 requests used this rule, for 486 forwards. Aggregate delivered N: 30,493 → 30,680; generation F (decoder + post-prefill encoder): 3,455 → 2,793; decoder Q: 309,262 → 283,313. Only 42 requests returned identical token IDs; #51 improved and #16 regressed. Useful over its paired parent, but not a throughput win over IBS. All three extra correct answers relative to IBS come from the original 30, not the added 60.
+
+Reproduce from `n164:results/gemma-q128-pay-unaccepted-confirm84-v1`: run `python3 -B merge-recovery-v1.py` to produce a sealed merge only after validating the registered six and all four disjoint 21-pair shards. The first A0/A3 attempts supplied 5 and 4 complete pairs respectively; unfinished attempts with no pairs contribute nothing. Pass the sealed merge and `gemma-quarantine90.json` to `tools/paid_resample_confirmation.py`; the [compact report](gemma-q128-paid-resample90.json) records both input digests. Use `tools/plot_frontier_confirmation.py <compact-report> <figure> --paid-resample --title <title>` to plot.
+
 ## LLaDA 2.1 fixed Q4: 90 paired requests
 
 | Cohort | Cold-first | Frontier window | Capped IBS (historical) |

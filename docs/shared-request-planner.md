@@ -112,6 +112,8 @@ Q16 的 A2 分片在启动前按已登记题号的序位二分：A2 留偶数序
 
 ### 下一轮只保留哪些因素
 
+**完整确认（Gemma Q128）**：[已支付写回的位置再次采样，90 对](../experiments/t2t/serving_slots/controls/frontier-window/README.md#diffusiongemma-q128-sample-unresolved-rows-during-mandatory-writeback)。正确数 82→82，TPF 9.894→11.715，decoder TE 9.86%→10.83%；同档历史 capped IBS 为 79/90、16.408、14.69%。相对 IBS 的正确数净差来自原 30 题，在新增 60 题上为 54 对 54。选位不增加但改变生成轨迹，不能声称对输出无损或所有指标胜过基线。
+
 | 单因素，同卡原六题 | 对照：正确 / TPF / TE | 改动：正确 / TPF / TE | 判定 |
 |---|---|---|---|
 | LLaDA Q8，前沿宽 8 → 4，实际 Q 上限仍是 8 | 6/6 · 2.639 · 35.09% | 5/6 · 2.614 · 34.39% | 收窄区间未显示收益；Q16 的完整确认也不支持半窗。 |

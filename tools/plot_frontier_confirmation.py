@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 
-def plot(s, title, target, *, eos_open=False, half_window=False, fill_head=False):
+def plot(s, title, target, *, eos_open=False, half_window=False, fill_head=False, paid_resample=False):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -21,6 +21,10 @@ def plot(s, title, target, *, eos_open=False, half_window=False, fill_head=False
     if fill_head:
         arms = [("paid_full", "Writeback control", "#556473", "--"),
                 ("fill_head", "Fill head", "#087f69", "-"), ("native", "Native Q256", "#aa512e", "--")]
+    if paid_resample:
+        arms = [("control", "Writeback only", "#556473", "--"),
+                ("treatment", "Resample paid rows", "#087f69", "-"),
+                ("ibs", "Capped IBS (historical)", "#aa512e", "--")]
     for ax, (k, heading) in zip(axs, [("correct", "Correct answers (%)"), ("macro_TPF", "Tokens per forward"),
                                        ("pooled_TE", "Token efficiency (%)")]):
         for j, (arm, label, color, line) in enumerate(arms):
@@ -124,6 +128,7 @@ if __name__ == "__main__":
     mode.add_argument("--eos-open", action="store_true")
     mode.add_argument("--half-window", action="store_true")
     mode.add_argument("--fill-head", action="store_true")
+    mode.add_argument("--paid-resample", action="store_true")
     mode.add_argument("--quarantine", action="store_true", help="Plot all confirmed fixed offers on frozen 90")
     mode.add_argument("--llada-frontier", action="store_true", help="Input is the directory of Q4/Q8/Q16 confirmations")
     args = ap.parse_args()
@@ -135,4 +140,4 @@ if __name__ == "__main__":
             plot_quarantine(data, args.title, args.output)
         else:
             plot(data, args.title, args.output, eos_open=args.eos_open, half_window=args.half_window,
-                 fill_head=args.fill_head)
+                 fill_head=args.fill_head, paid_resample=args.paid_resample)
