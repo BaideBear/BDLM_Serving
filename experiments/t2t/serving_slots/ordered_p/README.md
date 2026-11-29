@@ -103,6 +103,38 @@ an estimate on an independent holdout.
 [Paired counts and cost deltas, including original 30 and new 60](gemma-s-pairs.json)
 and [receipt reconciliation](paired_s.py).
 
+### How much budget could a successor inherit?
+
+On the same 90 S trajectories at frozen `p=1/4`, sum `offer - selected`
+over **decoder** forwards only. These are unused decoder slots, not
+token efficiency, predicted output or savings in forwards. The partition by
+final block is retrospective; the planner does not know whether it will stop.
+
+| Regular Q | All decoder F | Underfilled F | Unused / offered slots | Unused in blocks actually followed by another |
+|---:|---:|---:|---:|---:|
+| 32 | 6,713 | 428 | 7,088 / 214,816 (3.30%) | 4,051 |
+| 64 | 4,139 | 551 | 17,582 / 264,896 (6.64%) | 10,372 |
+| 128 | 2,310 | 692 | 42,046 / 295,680 (14.22%) | 21,258 |
+
+At Q32 the full stock step tapes separate 2,986 unused slots in ordinary
+sparse rounds, 4,102 in drain and zero in verification. Among blocks with a
+real successor those numbers are 1,985, 2,066 and zero. All these unused
+rows appeared *after* a sampled step had left 1..64 unresolved rows in the
+same head. This checks the mask-count gate, not the live EOS guard (the
+archive lacks the intermediate sampled IDs for that check). Exposing a
+successor during ordinary sparse rounds alone cannot use the drain slots.
+The independent 32-row OPEN would itself cost one forward; only a paired L
+run can establish net TPF and quality.
+
+At Q128 all 90 **control** trajectories in the historical close study reproduce
+the registered S prompt, output, projection positions, per-step hashes and bills.
+They attribute 28,830 unused slots to sparse rounds, 13,216 to drain and
+zero to verification. Of the 21,258 unused slots in continued blocks, 11,606
+were in ordinary sparse rounds after the mask-count gate and 7,831 in drain
+after that gate. At Q64 the exact total is verified; phase attribution is not.
+
+[Compact counts](gemma-s-headroom.json) and [regeneration script](gemma_s_headroom.py).
+
 ## GPU qualification, not evaluation
 
 On 2026-11-30 the two legacy A800 frontier-search workers were explicitly
