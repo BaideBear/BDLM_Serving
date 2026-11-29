@@ -51,6 +51,27 @@ The direct 2B arm is not competitive with stock W2 on this frozen90 panel under
 either quality or TPF/TE.  This is the measured result, not a mask-only
 inference.
 
+### Paired outcomes, including native
+
+The [paired receipt audit](llada_2b_pairs.py) verifies the raw IDs, measured
+Q widths, frozen quality scores and output lengths. Native is the stock Q32
+reference, not a same-budget W2 rival. Its full90 is **75/90, TPF 5.677,
+TE 15.56%**. The ungrouped direct Q64 exceeds its macro TPF but not its
+quality or TE; it wins on per-request TPF on 42 tasks and loses on 48.
+
+| Direct Q64 vs stock W2 | Direct correct | W2 correct | Only direct correct | Only W2 correct | Direct TPF wins / losses / ties |
+|---|---:|---:|---:|---:|---:|
+| Original 30 | 25 | 23 | 4 | 2 | 5 / 25 / 0 |
+| Added 60 | 41 | 51 | 1 | 11 | 6 / 52 / 2 |
+| All 90 | 66 | 74 | 5 | 13 | 11 / 77 / 2 |
+
+The quality ordering on the original subset reverses on the larger panel.
+Relative to W2, 40 requests used more forwards without yielding more output;
+the median request used 20 extra forwards. These observations do not identify
+MoE rounding as the cause of the quality gap. [Numbers by cohort and dataset](llada-direct64-pairs.json).
+The corrected comparison must use a complete second run on the same A2 and
+pass the independent directional probe and formal split-call reconciliation.
+
 ## Mask visibility vs full-model logits
 
 Separate receipt: `n164:.../full2b-llada-q64-logits-a2-r3/logits.json`
