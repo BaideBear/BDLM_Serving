@@ -39,7 +39,7 @@ TPF is the mean of per-request delivered non-special tokens / generation forward
 | **S p=1/4** | 83/90 · 4.846 · 15.53% | 85/90 · 8.068 · 13.48% | 88/90 · 13.047 · 11.97% | 83/90 · 24.252 · 8.69% | 84/90 · 25.344 · 4.98% |
 | S p=3/8 | 84/90 · 4.720 · 15.21% | 81/90 · 7.971 · 13.42% | 83/90 · 12.767 · 11.58% |  |  |
 | L (tail OPEN) | 83/90 · 4.690 · 14.60% | 84/90 · 7.686 · 12.48% | 86/90 · 12.400 · 11.18% | 83/90 · 22.676 · 8.97% |  |
-| D (boundary OPEN) |  |  | 86/90 · 12.727 · 11.57% | 83/90 · 23.520 · 9.02% |  |
+| D (boundary OPEN) |  | 83/90 · 8.094 · 13.53% | 86/90 · 12.727 · 11.57% | 83/90 · 23.520 · 9.02% |  |
 | Direct 2B |  |  |  |  | 84/90 · 21.776 · 5.63% |
 | IBS capped | 79/90 · 6.840 · 19.33% | 81/90 · 11.050 · 17.65% | 79/90 · 16.408 · 14.69% | 79/90 · 23.656 · 11.10% |  |
 | IBS nominal |  |  |  |  | 79/90 · 23.656 · 11.10% |
@@ -60,6 +60,8 @@ At LLaDA Q64 the highlighted policy uses both physical blocks when eligible (MAS
 On the 90 paired items, only this Q64 policy was correct on 5, and only Flow W2 was correct on 14. The Q64 policy had higher / equal / lower TPF on 14 / 2 / 74 items. [Paired results and original 30 / new 60 splits](llada21-v5-2b-pairs.json).
 
 The same-H800 Q64 fallback control is **62/90, TPF 7.099, TE 6.58%**. Without a second below-threshold fallback, 14 questions changed from wrong to right and 5 from right to wrong. 83/90 requests reached a differing write. Both arms still compute two whole blocks and accept all ordinary threshold-passing writes. The A800 point on the S line is not the matched control. [Paired data](llada-joint-fallback-q64.json).
+
+Gemma Q64: S and D ran on the same A0 GPU on all 90 tasks. D changes the first ordinary call after a continuing encoder commit to a paid 32-row call and then resumes Q64. 58/90 requests crossed a boundary; 83 boundary calls. D alone was correct on 2, S alone on 4. [Paired bills and split cohorts](gemma-boundary64-d.json).
 
 Gemma Q128: S and D ran on the same A1 GPU on all 90 tasks. D changes the first ordinary call after a continuing encoder commit to a paid 32-row call and then resumes Q128. 55/90 requests crossed a boundary; 77 boundary calls. D alone was correct on 0, S alone on 2. [Paired bills and split cohorts](gemma-boundary128-d.json).
 

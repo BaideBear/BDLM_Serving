@@ -62,7 +62,7 @@ def seal(root, mother_path=None):
     if mother_path is not None:
         check(sha256(reg_raw).hexdigest() == registered_sha, "Unexpected deployment registration")
         manifest = json.loads((root/"source-snapshot.manifest.json").read_bytes())
-        check(manifest["run_id"] == root.name, "Wrong source snapshot")
+        check(manifest["run_id"] in (root.name,reg["run_id"]), "Wrong source snapshot")
         with tarfile.open(root/"source-snapshot.tar.gz","r:gz") as bundle:
             hashes = {}
             for entry in manifest["files"]:

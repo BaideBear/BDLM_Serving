@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**11 月 30 日 07:34，Gemma Q64 同卡对照收齐，本轮队列结束。** 同一 A0 上固定 `p=1/4`：S `85/90、8.068 TPF、13.48% TE`，边界首轮只投影 32 行的 D `83/90、8.094、13.53%`。D 独对 2、S 独对 4；原 30 从 29 到 27，新 60 为 56 对 56。58 个请求共有 83 次边界调用；D 总 F 少 110，decoder Q 少 8,953，交付 token 也少 1,096。小幅 TPF 提升不值得用两个正确答案交换。Q64、Q128 均保留不开块，不调阈值、不重新搜索 `p`。A0–A3 均已释放；n164 H0/H4 同卡 holder 已核实。未重启历史任务或开展混合预算。[Q64 全部配对](../experiments/t2t/serving_slots/ordered_p/paired_results/gemma-boundary64-d.json) · [含同预算 IBS 和适用档位原生/Flow 的大表与图](../experiments/t2t/serving_slots/ordered_p/paired_results/README.md)。
+
 **11 月 30 日，Gemma Q128 的边界 32 行对照已完成。** 同一 A1 上新跑 S 和 D 各 90 个请求；资格 6 题不重复计入。不开块 S `88/90、13.047 TPF、11.97% TE`，边界首轮 32 行的 D `86/90、12.727、11.57%`。55 题跨过边界，77 次边界调用；D 独对 0，S 独对 2（原 30 和新增 60 各 1）。尽管首个边界轮变窄，总生成 forward 增加 157、实选 decoder Q 增加 12,055。对这一档保留 S；S 和 D 的模板、种子和现跑 GPU 相同，不能把历史参考轨迹说成在同一物理卡生成。[90 题配对与分组](../experiments/t2t/serving_slots/ordered_p/paired_results/gemma-boundary128-d.json)。
 
 **11 月 30 日 06:59，LLaDA Q64 双整块同卡对照已封存。** 前块尚有 MASK 时，保留后块所有过阈值的写入，但不再硬填一个未过阈值的后块 MASK。前后块的投影、物理块因果掩码、阈值 `.85/.50` 和头块保底均不变。冻结 90 题中有 83 题真正发生不同写入。H800 上逐题配对：原策略 `62/90、7.099 TPF、6.58% TE`，改动版 `71/90、7.619、7.82%`。改动版独对 14 题、原策略独对 5 题；原 30 从 18 到 25，新 60 从 44 到 46。两臂均无算法失败；总生成 forward 从 10,091 降至 8,136，实际 decoder Q 从 623,759 降至 507,501。可以保留此改动作为 2B 候选，但仍未达到已归档的 Flow W2（`74/90、10.006、11.61%`）；不要用异卡原策略的 `65/90` 来估计这次收益，或据此宣称所有预算定版。H0、H4 两分片正常退出、恢复各自 holder。[配对账单与两个子集](../experiments/t2t/serving_slots/ordered_p/paired_results/llada-joint-fallback-q64.json) · [更新后的对照图表](../experiments/t2t/serving_slots/ordered_p/paired_results/README.md)。

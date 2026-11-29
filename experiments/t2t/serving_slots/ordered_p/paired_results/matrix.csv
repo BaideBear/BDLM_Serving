@@ -10,6 +10,7 @@ gemma,64,S p=1/8,all90,90,83,8.176140694316357,0.13962571124921822,gemma-s-grid.
 gemma,64,S p=1/4,all90,90,85,8.068424571627737,0.1348245550191255,gemma-s-grid.csv
 gemma,64,S p=3/8,all90,90,81,7.9711117884517355,0.13417643693374434,gemma-s-grid.csv
 gemma,64,L (tail OPEN),all90,90,84,7.6859378079504825,0.12481896086448371,gemma-q64.json
+gemma,64,D (boundary OPEN),all90,90,83,8.09430826113606,0.1352905886449545,gemma-boundary64-d.json
 gemma,64,IBS capped,all90,90,81,11.0503476415242,0.17651019377610927,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,64,L sparse steps only,all90,90,84,7.752804970383388,0.1289182334232457,gemma-q64-sparse-only.json
 gemma,128,S p=0,all90,90,81,10.97139507829401,0.1000715543116222,gemma-s-grid.csv
@@ -42,6 +43,7 @@ gemma,64,S p=1/8,original30,30,29,8.030146992442736,0.13620269825600526,gemma-s-
 gemma,64,S p=1/4,original30,30,29,8.055563578429211,0.13477133911615255,gemma-s-grid.csv
 gemma,64,S p=3/8,original30,30,27,7.957110626909135,0.13421695881207274,gemma-s-grid.csv
 gemma,64,L (tail OPEN),original30,30,27,7.577918175021505,0.11982231969029024,gemma-q64.json
+gemma,64,D (boundary OPEN),original30,30,27,8.001863118020724,0.13301444090119519,gemma-boundary64-d.json
 gemma,64,IBS capped,original30,30,28,10.918134607467806,0.15553615044863764,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,64,L sparse steps only,original30,30,28,7.638168536031885,0.12462316504448191,gemma-q64-sparse-only.json
 gemma,128,S p=0,original30,30,28,10.631099459052646,0.10002286236854138,gemma-s-grid.csv
@@ -74,6 +76,7 @@ gemma,64,S p=1/8,new60,60,54,8.249137545253168,0.1413291238734018,gemma-s-grid.c
 gemma,64,S p=1/4,new60,60,56,8.074855068226999,0.13484903944929214,gemma-s-grid.csv
 gemma,64,S p=3/8,new60,60,54,7.978112369223038,0.1341567804401722,gemma-s-grid.csv
 gemma,64,L (tail OPEN),new60,60,57,7.739947624414971,0.12747447477804802,gemma-q64.json
+gemma,64,D (boundary OPEN),new60,60,56,8.140530832693727,0.13637970710648248,gemma-boundary64-d.json
 gemma,64,IBS capped,new60,60,53,11.116454158552395,0.19067108703453697,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,64,L sparse steps only,new60,60,56,7.81012318755914,0.13100687525804655,gemma-q64-sparse-only.json
 gemma,128,S p=0,new60,60,53,11.141542887914692,0.10009288940696488,gemma-s-grid.csv
