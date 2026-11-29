@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**11 月 30 日：[LLaDA Q32 强 W1 / OPEN32 正式配对](../experiments/t2t/serving_slots/ordered_p/llada_bridge32.md)。** A3 冻结 90 已封存，S 逐题复现 stock `.45/.50/post16`；L 正确 72/90 对 S 的 79/90，decoder Q 多 15.0%，不晋升。D 只重标等价的 stock 边界调用；L 未早开的边界仍是 `ordinary`，不算 D。
+
 **11 月 30 日：[LLaDA Q64 双整块诊断](../experiments/t2t/serving_slots/ordered_p/full2b_A2_RESULTS.md)。** 原始双块执行在冻结 90 题上是 66/90、TPF 6.476、TE 6.33%；同面板的 Flow W2 是 74/90、10.006、11.61%。双块执行的注意力掩码通过验证，但固定 64 行、只动后块输入时前块 logits 未逐位保持一致；这不是已通过请求级隔离验证的定版结果。旧 Q4 frontier 确认任务留在 n164 的两个 A1/A3 结果等待进程也已定点停止，不恢复旧队列，保留已有记录。
 
 **11 月 30 日：[Gemma 不提前开块、同题逐项对比](../experiments/t2t/serving_slots/ordered_p/README.md#what-changed-on-the-same-tasks)。** 三档统一 `p=1/4` 相对零前缀，正确题净增 5、3、7，逐题 TPF 胜出 72、73、80 次。相对同档 capped IBS，Q32/64/128 的质量反转（赢/输）为 8/4、7/3、9/0，但每题 forward 增量中位数为 +18、+10、+4。Q32 的 MATH 子集净少 3 题。不能据此宣布小档胜出，更不能用它代替“开块 vs 不开”的配对测试。
