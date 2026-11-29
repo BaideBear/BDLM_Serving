@@ -1,0 +1,50 @@
+{
+  "source": "llada-q16-ordinary-feedback-h0h4-six-v1",
+  "registration": "589d4789356a83541ab5635da8709e0a193599e24c624e5c85e8486538de2e82",
+  "module": "a03d56868e7021e70f0d0ed3888a1a6d092818ddb5de257e5f61e3dbc7220433",
+  "lane_seals": {
+    "H0": "b170d704f3f2379d2449d94d17a9fd720b33447b12b7b6bd7268d78897646d8d",
+    "H4": "9e1831092e5977439e454dd965cdfce68643eaad2fe3a43b960a0a1466aeae89"
+  },
+  "indices": [
+    7,
+    13,
+    25,
+    33,
+    55,
+    71
+  ],
+  "q": 16,
+  "mask": 0.5,
+  "editing": 0.5,
+  "arms": {
+    "zero": {
+      "n": 6,
+      "correct": 6,
+      "N": 1336,
+      "F": 345,
+      "decoder_Q": 4280,
+      "macro_TPF": 4.6624599341209825,
+      "pooled_TE": 0.3121495327102804,
+      "optional_prefix_Q": 0,
+      "prefix_edits": 0
+    },
+    "feedback": {
+      "n": 6,
+      "correct": 5,
+      "N": 1386,
+      "F": 302,
+      "decoder_Q": 4167,
+      "macro_TPF": 5.137861895599991,
+      "pooled_TE": 0.3326133909287257,
+      "optional_prefix_Q": 376,
+      "prefix_edits": 9
+    }
+  },
+  "vs_zero": {
+    "gained": [],
+    "lost": [
+      7
+    ]
+  }
+}

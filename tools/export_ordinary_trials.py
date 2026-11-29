@@ -1,6 +1,9 @@
 """Reduce sealed fixed-request trials on the results host without exporting answers."""
 import argparse
+from collections import Counter
 from fractions import Fraction
+import gzip
+from hashlib import sha256
 from pathlib import Path
 
 from export_coverage_grid import load, sha
@@ -114,9 +117,178 @@ def gemma_rng(root):
                 selected=s["selected"], historical_exact=s["historical_exact"], cohorts=groups)
 
 
+def gemma_dense(root):
+    p = root/"summary90.json"
+    s = load(p)
+    for key, name in (("registration", "registration.json"), ("extension", "extension.json"),
+                      ("qualification_sha", "six-summary.json")):
+        require(s[key] == sha(root/name), f"{key} digest drift")
+    reg, ext = load(root/"registration.json"), load(root/"extension.json")
+    require(ext["registration_sha256"] == s["registration"] and
+            ext["six_summary_sha256"] == s["qualification_sha"], "extension drift")
+    tiers, pairs = {}, {}
+    for q, arm in s["arms"].items():
+        rows = sorted(arm["rows"], key=lambda r:r["index"])
+        require([r["index"] for r in rows] == list(range(90)), "incomplete dense arm")
+        for r in rows:
+            packet = Path(r["path"]).read_bytes()
+            require(sha256(packet).hexdigest() == r["sha256"], "dense packet drift")
+            raw = json.loads(gzip.decompress(packet))
+            i, m = r["index"], r["metrics"]
+            widths = Counter(map(len, raw["physical_positions"]))
+            ids = json.dumps(raw["ids"], separators=(",",":")).encode()
+            require(raw["q"] == int(q) and raw["metrics"] == m and
+                    all(raw[k] == r[k] for k in ("index", "input", "original30", "seed")) and
+                    raw["registration"] == s["registration"] and raw["uuid"] == arm["board"] and
+                    r["original30"] == (i < 30) and sha256(ids).hexdigest() == r["ids_sha"] and
+                    widths == {int(k):v for k,v in r["physical_widths"].items()} and
+                    set(widths) <= {256,512} and 0 < max(widths) <= int(q) and
+                    sum(widths.values()) == m["D"] and sum(k*v for k,v in widths.items()) == m["D_Q"]
+                    and m["F"] == m["D"] + m["E"], "dense case or physical bill drift")
+            pairs.setdefault(i, {})[q] = r
+        cohorts = {}
+        for group, indices in dict(GROUPS, six=reg["panel"]).items():
+            out = metrics([rows[i] for i in indices], "metrics", "D_Q")
+            sealed = arm["cohorts"][group]
+            sealed_counts(out, sealed, "pooled_decoder_TE")
+            require(out["decoder_Q"] == sealed["D_Q"], "dense Q drift")
+            cohorts[group] = out
+        ref = s["cross_board_90"][q]
+        require(sha(Path(ref["file"])) == ref["sha256"], "reference drift")
+        tiers[q] = dict(cohorts=cohorts, historical90={k:ref[k] for k in ("label","metrics","scope","sha256")},
+                        same_board_six=s["same_board_six"][q], routes=arm["routes"],
+                        openings=len(arm["opens"]), paid_verifications=arm["paid_verifications"])
+    require(set(tiers) == {"256","512"}, "missing dense tier")
+    groups = {"with_joint_projection":[], "no_joint_projection":[]}
+    for i, pair in sorted(pairs.items()):
+        lo, hi = pair["256"], pair["512"]
+        require(all(lo[k] == hi[k] for k in ("input","seed","index")), "unpaired inputs")
+        hit = hi["physical_widths"].get("512", 0) > 0
+        groups["with_joint_projection" if hit else "no_joint_projection"].append(
+            {"index":i, "256":lo["metrics"], "512":hi["metrics"],
+             "same_ids":lo["ids_sha"] == hi["ids_sha"], "same_bill":lo["metrics"] == hi["metrics"]})
+    exposure = {k:dict(cases=len(rs), same_ids=sum(r["same_ids"] for r in rs),
+                       same_metrics=sum(r["same_bill"] for r in rs), correctness=compare(rs, "512", "256"),
+                       arms={a:metrics(rs, a, "D_Q") for a in ("256","512")})
+                for k,rs in groups.items() if rs}
+    return dict(source=root.name, source_sha256=sha(p), registration=s["registration"], extension=s["extension"],
+                qualification_sha=s["qualification_sha"], arm=s["arm"], opening=s["opening"], delivery=s["delivery"],
+                tiers=tiers, exposure=exposure)
+
+
+def gemma_feedback(root):
+    p = root/"feedback-six.json"
+    s, regfile = load(p), root/"feedback-registration.json"
+    reg = load(regfile)
+    require(s["physical_audit_passed"] and s["registration"] == sha(regfile) and
+            s["module"] == sha(root/"previous_mask_feedback.py"), "unverified feedback experiment")
+    out = {}
+    for q in (64,128):
+        rows = [r for r in s["pairs"] if r["q"] == q]
+        expected = sorted(i for panel in reg["schedule"].values() for i in panel)
+        require(len(set(expected)) == 6 and sorted(r["index"] for r in rows) == expected, "wrong panel")
+        reasons = Counter()
+        for r in rows:
+            for k in ("packet", "parent"):
+                f = Path(r[k])
+                require(sha(f) == f.stem.split("-")[1], "feedback case digest drift")
+            raw = json.loads(gzip.decompress(Path(r["packet"]).read_bytes()))
+            for tick, decision in raw["policy"].items():
+                prev = decision["previous"]
+                if decision["room"] < 2:
+                    why = "insufficient_room"
+                elif prev is None:
+                    why = "no_observation"
+                elif prev["scope"] != decision["scope"]:
+                    why = "changed_scope"
+                elif prev["tick"] != int(tick)-1:
+                    why = "older_same_scope"
+                else:
+                    why = "fresh_with_room"
+                reasons[why] += 1
+        seal = s["arms"][str(q)]
+        for arm in ("candidate","control"):
+            v = metrics(rows,arm,"D_Q")
+            sealed_counts(v,seal[arm],"pooled_decoder_TE")
+            require(v["decoder_Q"] == seal[arm]["D_Q"] and seal[arm]["optional_prefix_Q"] ==
+                    sum(r[arm]["optional_prefix_Q"] for r in rows), "prefix bill drift")
+        require(sum(reasons.values()) == seal["observation"]["ordinary"] and
+                reasons["fresh_with_room"] == seal["observation"]["fresh_quota"], "invalid freshness counts")
+        out[str(q)] = dict(**seal, indices=expected, vs_control=compare(rows,"candidate","control"),
+                           observation_availability=reasons)
+    return dict(source=root.name, source_sha256=sha(p), registration=s["registration"], module=s["module"],
+                seeding=s["seeding"], scope="qualification only; same cases for both budgets", arms=out)
+
+
+def llada_opening(root):
+    p = root/"compact-verified.json"
+    s = load(p)
+    rows = sorted(s["rows"], key=lambda r:r["index"])
+    require([r["index"] for r in rows] == list(range(90)), "incomplete opening trial")
+    for r in rows:
+        packet, = root.glob(f"H*/q64-{r['index']:02d}.json")
+        require(sha(packet) == r["raw_sha"], "opening packet drift")
+        case = load(packet)
+        x = case["actual"]
+        require(x["index"] == r["index"] and case["stock_sha"] == r["stock_sha"] and
+                all(x[k] == r["candidate"][k] for k in ("N","Q","F","correct","max_decoder_Q")) and
+                x["F"] == len(x["trace"]) and x["Q"] == sum(len(e["absolute_positions"]) for e in x["trace"])
+                and 0 < x["max_decoder_Q"] <= 64, "opening case drift")
+    for name, ids in GROUPS.items():
+        rs = [rows[i] for i in ids]
+        seal = s["cohorts"][name]
+        for a in ("candidate","cumulative"):
+            v = metrics(rs,a,"Q")
+            sealed_counts(v, seal[a],"pooled_TE")
+            require(v["decoder_Q"] == seal[a]["Q"], "opening cost drift")
+        diff = compare(rs, "candidate", "cumulative")
+        require((diff["gained"],diff["lost"]) == (seal["gains"],seal["losses"]), "opening pair drift")
+    return dict(source=root.name, source_sha256=sha(p), cumulative=s["cumulative"], cohorts=s["cohorts"])
+
+
+def llada_feedback(root):
+    plan = root/"plan.json"
+    reg = load(plan)
+    rows, sources = [], {}
+    for lane, indices in reg["panel"].items():
+        folder = root/lane
+        seal = load(folder/"complete.json")
+        rp = folder/"registration.json"
+        require(seal["registration"] == sha(rp) and load(rp)["plan"] == sha(plan), "feedback plan drift")
+        require(sorted(r["index"] for r in seal["rows"]) == sorted(indices), "incomplete lane")
+        sources[lane] = sha(folder/"complete.json")
+        for r in seal["rows"]:
+            i = r["index"]
+            f = folder/f"q16-{i:02}.json"
+            require(sha(f) == r["raw_sha"], "LLaDA feedback digest drift")
+            raw = load(f)
+            require(raw["task"]["index"] == i, "LLaDA feedback identity drift")
+            arms = {}
+            for a in ("feedback","zero"):
+                x = raw["arms"][a]["actual"]
+                require(x["q"] == 16 and x["index"] == i and x["failure"] is None and
+                        all(x[k] == r[a][k] for k in ("N","F","Q","correct")) and x["F"] == len(x["trace"]) and
+                        x["Q"] == sum(len(e["absolute_positions"]) for e in x["trace"]) and
+                        all(0 < e["actual_q"] == len(e["absolute_positions"]) <= 16 for e in x["trace"]),
+                        "LLaDA feedback physical bill drift")
+                v = x["row_visits"]
+                pref = sum(len(e["prefix"]) for e in x["trace"])
+                require(pref == v["prefix"], "wrong optional prefix Q")
+                arms[a] = dict(**r[a], prefix_Q=pref, prefix_edits=v["prefix_edits"])
+            rows.append(dict(index=i, **arms))
+    require(len(rows) == 6 and len({r["index"] for r in rows}) == 6, "invalid LLaDA panel")
+    costs = {a:dict(**metrics(rows,a,"Q"), optional_prefix_Q=sum(r[a]["prefix_Q"] for r in rows),
+                    prefix_edits=sum(r[a]["prefix_edits"] for r in rows)) for a in ("zero","feedback")}
+    return dict(source=root.name, registration=sha(plan), module=reg["modules"]["previous_mask_feedback"],
+                lane_seals=sources, indices=sorted(r["index"] for r in rows), q=16, mask=reg["mask"],
+                editing=reg["editing"], arms=costs, vs_zero=compare(rows,"feedback","zero"))
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("trial", choices=("llada", "gemma_rng"))
+    trials = {"llada":llada, "gemma_rng":gemma_rng, "gemma_dense":gemma_dense,
+              "gemma_feedback":gemma_feedback, "llada_opening":llada_opening, "llada_feedback":llada_feedback}
+    p.add_argument("trial", choices=trials)
     p.add_argument("root", type=Path)
     args = p.parse_args()
-    print(json.dumps({"llada":llada, "gemma_rng":gemma_rng}[args.trial](args.root), indent=2))
+    print(json.dumps(trials[args.trial](args.root), indent=2))

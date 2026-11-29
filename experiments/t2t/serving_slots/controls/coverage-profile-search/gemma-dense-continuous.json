@@ -1,0 +1,299 @@
+{
+  "source": "gemma-samereq-dense-a1a3-fixed90-v1",
+  "source_sha256": "fd1c0ac307a6ef9bfece9f6439d131ce19802178145d8af37632528eefd438c2",
+  "registration": "c1bd1f91321cc1f494977326ce9fac8acf8c5553baaea4d34db9025748d35d5f",
+  "extension": "33d87867b1365b65299ca5f9dd4d842e1f514d882d191cd029a2fe27263234ae",
+  "qualification_sha": "ef1db301cd65b439a83535398bcab234492fcc639f253a593238cba29ea618bd",
+  "arm": "dense continuous; one request-owned CUDA RNG across head, tail and promotion; unchanged per-case seeds",
+  "opening": "5*just_admitted >= 4*previously_unaccepted_sampled; nonzero; immediately previous head sample current epoch; no accepted EOS",
+  "delivery": "Paid full head verify only. When a joint canvas has terminal debt, drain both full live blocks before head verification. Do not deliver observer drafts.",
+  "tiers": {
+    "256": {
+      "cohorts": {
+        "all90": {
+          "n": 90,
+          "correct": 84,
+          "N": 31620,
+          "F": 1476,
+          "decoder_Q": 357888,
+          "macro_TPF": 24.287519552425586,
+          "pooled_TE": 0.08835166309012875
+        },
+        "original30": {
+          "n": 30,
+          "correct": 29,
+          "N": 9839,
+          "F": 478,
+          "decoder_Q": 116736,
+          "macro_TPF": 23.437958858730063,
+          "pooled_TE": 0.08428419682017543
+        },
+        "new60": {
+          "n": 60,
+          "correct": 55,
+          "N": 21781,
+          "F": 998,
+          "decoder_Q": 241152,
+          "macro_TPF": 24.712299899273347,
+          "pooled_TE": 0.09032062765392782
+        },
+        "six": {
+          "n": 6,
+          "correct": 6,
+          "N": 1360,
+          "F": 72,
+          "decoder_Q": 17920,
+          "macro_TPF": 22.319877344877344,
+          "pooled_TE": 0.07589285714285714
+        }
+      },
+      "historical90": {
+        "label": "native model.generate on A0/A2",
+        "metrics": {
+          "D": 1343,
+          "D_Q": 343808,
+          "E": 81,
+          "E_Q": 20736,
+          "F": 1424,
+          "N": 31799,
+          "Q": 364544,
+          "cases": 90,
+          "correct": 84,
+          "macro_TPF": 25.828547033010942,
+          "pooled_decoder_TE": 0.0924905761355175,
+          "prefill_Q": 10065
+        },
+        "scope": "descriptive reference, not a same-board pair",
+        "sha256": "06e08514a97e1a35f2a630b9cc2136f1548962866f5972b16fbf5380cb550307"
+      },
+      "same_board_six": {
+        "board": "A1",
+        "candidate": {
+          "D": 70,
+          "D_Q": 17920,
+          "E": 2,
+          "E_Q": 512,
+          "F": 72,
+          "N": 1360,
+          "correct": 6,
+          "macro_TPF": 22.319877344877344,
+          "new3": 3,
+          "orig3": 3,
+          "pooled_TE": 0.07589285714285714,
+          "prefill_Q": 474
+        },
+        "control": "unmodified model.generate; fresh same A1 (known sealed native90 is A0/A2)",
+        "panel": [
+          7,
+          13,
+          25,
+          33,
+          55,
+          71
+        ],
+        "parent": {
+          "D": 52,
+          "D_Q": 13312,
+          "E": 3,
+          "E_Q": 768,
+          "F": 55,
+          "N": 1397,
+          "correct": 6,
+          "macro_TPF": 28.363369963369962,
+          "new3": 3,
+          "orig3": 3,
+          "pooled_TE": 0.10494290865384616,
+          "prefill_Q": 474
+        }
+      },
+      "routes": {
+        "dense_single": 1230,
+        "discarded": 0,
+        "full_same_tick_stop_hits": 139,
+        "promoted": 0,
+        "verify_paid": 168
+      },
+      "openings": 0,
+      "paid_verifications": 168
+    },
+    "512": {
+      "cohorts": {
+        "all90": {
+          "n": 90,
+          "correct": 84,
+          "N": 31799,
+          "F": 1493,
+          "decoder_Q": 379904,
+          "macro_TPF": 24.20833896241456,
+          "pooled_TE": 0.08370272489892183
+        },
+        "original30": {
+          "n": 30,
+          "correct": 29,
+          "N": 9927,
+          "F": 480,
+          "decoder_Q": 121344,
+          "macro_TPF": 23.386293853969217,
+          "pooled_TE": 0.0818087420886076
+        },
+        "new60": {
+          "n": 60,
+          "correct": 55,
+          "N": 21872,
+          "F": 1013,
+          "decoder_Q": 258560,
+          "macro_TPF": 24.619361516637234,
+          "pooled_TE": 0.08459158415841585
+        },
+        "six": {
+          "n": 6,
+          "correct": 6,
+          "N": 1360,
+          "F": 73,
+          "decoder_Q": 19456,
+          "macro_TPF": 22.256615696131824,
+          "pooled_TE": 0.06990131578947369
+        }
+      },
+      "historical90": {
+        "label": "guarded W2 .80 on H0/H4",
+        "metrics": {
+          "D": 1266,
+          "D_Q": 337664,
+          "E": 82,
+          "E_Q": 20992,
+          "F": 1348,
+          "N": 31716,
+          "correct": 85,
+          "dual": 53,
+          "forks": 0,
+          "harmed": [],
+          "ids_changed": 0,
+          "macro_TPF": 26.338549628719665,
+          "n": 90,
+          "pooled_TE": 0.09392769143290372,
+          "rescued": [],
+          "tail_delivered_ids": 5479,
+          "vetoes": 75
+        },
+        "scope": "descriptive reference, not a same-board pair",
+        "sha256": "31a268c55d77891c09c61771ad74e9449e1eea81557fbc61f37f63013ca73cb9"
+      },
+      "same_board_six": {
+        "board": "A3",
+        "candidate": {
+          "D": 71,
+          "D_Q": 19456,
+          "E": 2,
+          "E_Q": 512,
+          "F": 73,
+          "N": 1360,
+          "correct": 6,
+          "macro_TPF": 22.256615696131824,
+          "new3": 3,
+          "orig3": 3,
+          "pooled_TE": 0.06990131578947369,
+          "prefill_Q": 474
+        },
+        "control": "A3 archived guarded compact W2, .80 current-step fraction",
+        "panel": [
+          7,
+          13,
+          25,
+          33,
+          55,
+          71
+        ],
+        "parent": {
+          "D": 49,
+          "D_Q": 13056,
+          "E": 3,
+          "E_Q": 768,
+          "F": 52,
+          "N": 1394,
+          "correct": 6,
+          "macro_TPF": 29.526068376068377,
+          "new3": 3,
+          "orig3": 3,
+          "pooled_TE": 0.10677083333333333,
+          "prefill_Q": 474
+        }
+      },
+      "routes": {
+        "dense_joint": 40,
+        "dense_single": 1149,
+        "discarded": 0,
+        "drain": 29,
+        "full_same_tick_stop_hits": 112,
+        "physical_512": 69,
+        "promoted": 29,
+        "rebuild_sample": 29,
+        "sampled_tail_ticks": 40,
+        "verify": 29,
+        "verify_paid": 139
+      },
+      "openings": 29,
+      "paid_verifications": 168
+    }
+  },
+  "exposure": {
+    "with_joint_projection": {
+      "cases": 27,
+      "same_ids": 6,
+      "same_metrics": 0,
+      "correctness": {
+        "gained": [],
+        "lost": []
+      },
+      "arms": {
+        "256": {
+          "n": 27,
+          "correct": 26,
+          "N": 13806,
+          "F": 660,
+          "decoder_Q": 157696,
+          "macro_TPF": 22.733498348604943,
+          "pooled_TE": 0.0875481939935065
+        },
+        "512": {
+          "n": 27,
+          "correct": 26,
+          "N": 13985,
+          "F": 677,
+          "decoder_Q": 179712,
+          "macro_TPF": 22.469563048568194,
+          "pooled_TE": 0.07781895477207977
+        }
+      }
+    },
+    "no_joint_projection": {
+      "cases": 63,
+      "same_ids": 63,
+      "same_metrics": 63,
+      "correctness": {
+        "gained": [],
+        "lost": []
+      },
+      "arms": {
+        "256": {
+          "n": 63,
+          "correct": 58,
+          "N": 17814,
+          "F": 816,
+          "decoder_Q": 200192,
+          "macro_TPF": 24.95352863977729,
+          "pooled_TE": 0.08898457480818414
+        },
+        "512": {
+          "n": 63,
+          "correct": 58,
+          "N": 17814,
+          "F": 816,
+          "decoder_Q": 200192,
+          "macro_TPF": 24.95352863977729,
+          "pooled_TE": 0.08898457480818414
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,213 @@
+{
+  "source": "llada-q64-ordinary-last-acceptance-h0h4-frozen90-v1",
+  "source_sha256": "6d46a53599e59a935f9337cb08ccc373071828bada9719a4f2d4fdb70ac65e13",
+  "cumulative": "f5e7aa33a9a14159c3141fdb76daa683e42bdf7e31acdcb4d2443fbda08e13e7",
+  "cohorts": {
+    "all90": {
+      "candidate": {
+        "F": 9854,
+        "N": 46367,
+        "Q": 317660,
+        "cases": 90,
+        "correct": 61,
+        "dual_F": 973,
+        "failures": [],
+        "macro_TPF": 7.406751337765848,
+        "openings": 387,
+        "peak_Q": 64,
+        "pooled_TE": 0.1459642384939873
+      },
+      "cumulative": {
+        "F": 5992,
+        "N": 40127,
+        "Q": 244120,
+        "cases": 90,
+        "correct": 70,
+        "dual_F": 2136,
+        "failures": [],
+        "macro_TPF": 8.349994541569984,
+        "openings": 648,
+        "peak_Q": 64,
+        "pooled_TE": 0.16437407832213666
+      },
+      "exposed": 73,
+      "gains": [
+        47,
+        66
+      ],
+      "losses": [
+        2,
+        3,
+        10,
+        15,
+        17,
+        27,
+        49,
+        59,
+        63,
+        77,
+        80
+      ],
+      "same_ids": 21
+    },
+    "new60": {
+      "candidate": {
+        "F": 6123,
+        "N": 30757,
+        "Q": 197742,
+        "cases": 60,
+        "correct": 43,
+        "dual_F": 653,
+        "failures": [],
+        "macro_TPF": 7.543481414481933,
+        "openings": 260,
+        "peak_Q": 64,
+        "pooled_TE": 0.15554105855104125
+      },
+      "cumulative": {
+        "F": 4051,
+        "N": 26963,
+        "Q": 165593,
+        "cases": 60,
+        "correct": 46,
+        "dual_F": 1452,
+        "failures": [],
+        "macro_TPF": 8.514953635499673,
+        "openings": 442,
+        "peak_Q": 64,
+        "pooled_TE": 0.1628269310900823
+      },
+      "exposed": 51,
+      "gains": [
+        47,
+        66
+      ],
+      "losses": [
+        49,
+        59,
+        63,
+        77,
+        80
+      ],
+      "same_ids": 12
+    },
+    "original30": {
+      "candidate": {
+        "F": 3731,
+        "N": 15610,
+        "Q": 119918,
+        "cases": 30,
+        "correct": 18,
+        "dual_F": 320,
+        "failures": [],
+        "macro_TPF": 7.133291184333679,
+        "openings": 127,
+        "peak_Q": 64,
+        "pooled_TE": 0.13017228439433612
+      },
+      "cumulative": {
+        "F": 1941,
+        "N": 13164,
+        "Q": 78527,
+        "cases": 30,
+        "correct": 24,
+        "dual_F": 684,
+        "failures": [],
+        "macro_TPF": 8.020076353710607,
+        "openings": 206,
+        "peak_Q": 64,
+        "pooled_TE": 0.16763660906439823
+      },
+      "exposed": 22,
+      "gains": [],
+      "losses": [
+        2,
+        3,
+        10,
+        15,
+        17,
+        27
+      ],
+      "same_ids": 9
+    },
+    "rest84": {
+      "candidate": {
+        "F": 9547,
+        "N": 44891,
+        "Q": 307741,
+        "cases": 84,
+        "correct": 55,
+        "dual_F": 939,
+        "failures": [],
+        "macro_TPF": 7.408893287730606,
+        "openings": 375,
+        "peak_Q": 64,
+        "pooled_TE": 0.1458726656506608
+      },
+      "cumulative": {
+        "F": 5829,
+        "N": 38727,
+        "Q": 237688,
+        "cases": 84,
+        "correct": 64,
+        "dual_F": 2071,
+        "failures": [],
+        "macro_TPF": 8.281921173712835,
+        "openings": 629,
+        "peak_Q": 64,
+        "pooled_TE": 0.16293207902796944
+      },
+      "exposed": 70,
+      "gains": [
+        47,
+        66
+      ],
+      "losses": [
+        2,
+        3,
+        10,
+        15,
+        17,
+        27,
+        49,
+        59,
+        63,
+        77,
+        80
+      ],
+      "same_ids": 18
+    },
+    "six": {
+      "candidate": {
+        "F": 307,
+        "N": 1476,
+        "Q": 9919,
+        "cases": 6,
+        "correct": 6,
+        "dual_F": 34,
+        "failures": [],
+        "macro_TPF": 7.376764038259235,
+        "openings": 12,
+        "peak_Q": 64,
+        "pooled_TE": 0.14880532311724973
+      },
+      "cumulative": {
+        "F": 163,
+        "N": 1400,
+        "Q": 6432,
+        "cases": 6,
+        "correct": 6,
+        "dual_F": 65,
+        "failures": [],
+        "macro_TPF": 9.303021691570079,
+        "openings": 19,
+        "peak_Q": 64,
+        "pooled_TE": 0.21766169154228857
+      },
+      "exposed": 3,
+      "gains": [],
+      "losses": [],
+      "same_ids": 3
+    }
+  }
+}

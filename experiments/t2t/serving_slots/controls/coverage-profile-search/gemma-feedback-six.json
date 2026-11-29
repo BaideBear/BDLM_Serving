@@ -1,0 +1,124 @@
+{
+  "source": "gemma-prev-mask-a1a3-six-v1",
+  "source_sha256": "55b51c91b9bc80472c7ef8fc62b7456f40ef2080908991ee5807103468f8bfbd",
+  "registration": "1824124384527e164564c2b99515f2c5f8a62e53a945fb17222944fee3663bd0",
+  "module": "a03d56868e7021e70f0d0ed3888a1a6d092818ddb5de257e5f61e3dbc7220433",
+  "seeding": "per block",
+  "scope": "qualification only; same cases for both budgets",
+  "arms": {
+    "64": {
+      "candidate": {
+        "D": 203,
+        "D_Q": 11987,
+        "E": 2,
+        "E_Q": 512,
+        "F": 205,
+        "N": 1372,
+        "cases": 6,
+        "correct": 6,
+        "macro_TPF": 6.965690591454557,
+        "optional_prefix_Q": 111,
+        "pooled_decoder_TE": 0.11445732877283724,
+        "prefill_Q": 474
+      },
+      "control": {
+        "D": 168,
+        "D_Q": 10423,
+        "E": 2,
+        "E_Q": 512,
+        "F": 170,
+        "N": 1404,
+        "cases": 6,
+        "correct": 6,
+        "macro_TPF": 8.41953256538783,
+        "optional_prefix_Q": 430,
+        "pooled_decoder_TE": 0.13470210112251751,
+        "prefill_Q": 474
+      },
+      "observation": {
+        "actual_prefix": 111,
+        "fresh_quota": 20,
+        "observed_later_rejected": 3214,
+        "observed_rows": 5272,
+        "ordinary": 176
+      },
+      "physical_changed": 6,
+      "indices": [
+        7,
+        13,
+        25,
+        33,
+        55,
+        71
+      ],
+      "vs_control": {
+        "gained": [],
+        "lost": []
+      },
+      "observation_availability": {
+        "no_observation": 6,
+        "insufficient_room": 74,
+        "older_same_scope": 74,
+        "fresh_with_room": 20,
+        "changed_scope": 2
+      }
+    },
+    "128": {
+      "candidate": {
+        "D": 128,
+        "D_Q": 13857,
+        "E": 3,
+        "E_Q": 768,
+        "F": 131,
+        "N": 1380,
+        "cases": 6,
+        "correct": 6,
+        "macro_TPF": 10.970257428481112,
+        "optional_prefix_Q": 372,
+        "pooled_decoder_TE": 0.09958865555315004,
+        "prefill_Q": 474
+      },
+      "control": {
+        "D": 115,
+        "D_Q": 12447,
+        "E": 3,
+        "E_Q": 768,
+        "F": 118,
+        "N": 1420,
+        "cases": 6,
+        "correct": 6,
+        "macro_TPF": 12.39858951914099,
+        "optional_prefix_Q": 690,
+        "pooled_decoder_TE": 0.11408371495139391,
+        "prefill_Q": 474
+      },
+      "observation": {
+        "actual_prefix": 372,
+        "fresh_quota": 28,
+        "observed_later_rejected": 3873,
+        "observed_rows": 6181,
+        "ordinary": 109
+      },
+      "physical_changed": 6,
+      "indices": [
+        7,
+        13,
+        25,
+        33,
+        55,
+        71
+      ],
+      "vs_control": {
+        "gained": [],
+        "lost": []
+      },
+      "observation_availability": {
+        "no_observation": 6,
+        "insufficient_room": 36,
+        "older_same_scope": 36,
+        "fresh_with_room": 28,
+        "changed_scope": 3
+      }
+    }
+  }
+}
