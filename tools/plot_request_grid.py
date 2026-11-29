@@ -99,5 +99,43 @@ def main():
     plt.close(fig)
 
 
+def plot_large_request(data, output):
+    """Do not join the independently implemented small tiers to these endpoints."""
+    tiers = json.loads(Path(data).read_text())["tiers"]
+    fig, axes = plt.subplots(1, 3, figsize=(10.8, 3.8), layout="constrained")
+    for ax, (key, title, fmt, scale) in zip(axes, (
+            ("correct", "Correct / 90", ".0f", 1), ("macro_TPF", "Macro TPF", ".3f", 1),
+            ("pooled_TE", "Token efficiency (%)", ".2f", 100))):
+        for i, q in enumerate(("32", "64")):
+            a = tiers[q]["all90"]["arms"]
+            for arm, dx, col, shape in (
+                    ("actual", -.15, "#176e72", "o"), ("flow", .15, "#8c5328", "s")):
+                y = a[arm][key]*scale
+                ax.scatter(i+dx, y, marker=shape, color=col, s=45, zorder=4,
+                           label=("Shared request" if arm == "actual" else "Flow reference") if i == 0 else None)
+                ax.annotate(format(y, fmt), (i+dx, y), xytext=(0, 7), textcoords="offset points",
+                            ha="center", fontsize=9, color=col)
+        native = tiers["32"]["all90"]["arms"]["native"][key]*scale
+        ax.axhline(native, ls="--", lw=1.25, color="#666b74", label="Default native Q32")
+        ax.annotate(f"Native {native:{fmt}}", (.98, native), xycoords=("axes fraction","data"),
+                    xytext=(0, -10), textcoords="offset points", ha="right", color="#545861", fontsize=8)
+        ax.set(xticks=(0,1), xticklabels=("Q32","Q64"), xlim=(-.45,1.45), title=title)
+        ax.margins(y=.23)
+        ax.grid(axis="y", lw=.6, alpha=.23); ax.spines[["top","right"]].set_visible(False)
+    axes[0].set_xlabel("Fixed request budget")
+    axes[1].legend(loc="upper center", bbox_to_anchor=(.5, -.19), ncol=3, frameon=False, fontsize=9)
+    fig.suptitle("LLaDA 2.1  |  One request executor vs historical same-task references\n"
+                 "90 tasks per point; Flow = W1 at Q32 and compact W2 at Q64", fontsize=12)
+    fig.savefig(output, dpi=160, facecolor="white")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--large-request", nargs=2, metavar=("COMPACT_JSON","FIGURE"))
+    args = parser.parse_args()
+    if args.large_request:
+        plot_large_request(*args.large_request)
+    else:
+        main()

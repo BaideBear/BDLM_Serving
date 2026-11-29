@@ -6,6 +6,28 @@
 
 **大档开块还未统一。** 正在验收的同 Request 实现里，LLaDA Q64 在头块 KV 全部已建、仍有 MASK 等必要条件满足时，比较「头块累计已解行 / 有效行」和 0.80；Gemma Q512 比较「上一轮头块新接受行 / 上一轮参与采样且此前未接受的行」和 0.80，要求仍为同一头块和同一 encoder 上下文。例：LLaDA #1 的 tick 8，累计为 26/31，上一轮为 3/8，实际开启了后块，后一判据在同一状态不通过。回执 `llada-single-ordinary-q32q64-h0h4-frozen90-v1/H0/q64-01.json`，SHA256 `032b1639a91e64e1b7d511b260a881e2a1a1e35cbb3cc89892503c6e93169b35`。这是对开块时机的观察，不是对另一轨迹质量或 TPF 的估计。不能将两者写作统一算法只调了阈值，也不能把下表父版分数当作同 Request 实现分数。
 
+## 同一 Request 的正式检验
+
+11 月 29 日，两项独立试验已在全部冻结 90 题上封存。它们没有改变原生或 IBS 的基线。
+
+| 模型和固定 Q | 实现 / 单一变化 | 正确/90（原30+新60） | macro TPF | token efficiency |
+|---|---|---:|---:|---:|
+| LLaDA Q32 | `LLaDAOrdinaryRequest`，整块 MASK .45 | **56（20+36）** | **6.616** | **15.10%** |
+| LLaDA Q32 | 参照：stock Flow W1，整块 MASK .45 | 79（26+53） | 7.176 | 17.70% |
+| LLaDA Q64 | 同一 Request，MASK .50，累计已解比例 .80 开块 | **70（24+46）** | **8.350** | **16.44%** |
+| LLaDA Q64 | 参照：紧凑 W2，.80、含 EOS 开块保护（H800 归档） | 78（27+51） | 9.988 | 16.95% |
+| LLaDA 原生 Q32 | 两档的共同参照，Q64 不代表原生也实付 64 行 | 75（26+49） | 5.677 | 15.56% |
+| Gemma Q128 | 每物理块按既定规则播种；前缀 1/4，部分收尾验证开 | **88（30+58）** | **13.418** | **11.97%** |
+| Gemma Q128 | 只改为同一请求的连续随机数流 | 87（29+58） | 13.407 | 11.92% |
+
+![LLaDA Q32/Q64 同一执行器对比，原生为虚线](ordinary-llada-large.png)
+
+* **LLaDA 大档不晋升。** 两档各 90 个请求均无执行失败。Q32 相比 W1 救回 1 题、丢 24 题；按 GSM8K / Math500 / HumanEval，新执行器与 W1 分别为 26/28、17/25、13/26（各组 30 题）。Q64 相比紧凑 W2 救回 5、丢 13；86/90 题有实际双块，共 2,136 次双块 forward。Q32 不开后块，故至少 Q32 的质量回退不能归因于跨块掩码或开块阈值。两档的 Flow 和原生均为同题历史对照，不是本轮同卡重新运行。[签名、分组、同题得失和实际调用数](ordinary-llada-large.json)。
+* **Gemma Q128 保留逐块播种。** 仅 RNG 变动，选行、验证、EOS 规则不变。55/90 题实际经历后续块的随机数差异；40 题输出 token 不同；只丢原 30 中的 #16，没有救回。90 个对照全部与强参考一致。这不证明每个预算都应如此播种，也不把一题的波动当普遍规律。[分组及签名](ordinary-gemma-rng.json)。
+* **复现边界。** 受测 LLaDA 选择器为 `bdlm_serving/methods/t2t/llada_ordinary_plan.py`（SHA256 `f4832518644647942c2e825ddbd8cc27dd5dde37644fb558240039546a1b9117`），请求适配为同目录 `llada_ordinary_request.py`（`34f7ea7b5e2a750f42d802c557411c4caef24fb47086894a5deabfaf1f47ff63`）。底层 `llada_budget_request.py` 使用 Git `0c16e200845d60e0be4baad29bec0d6232a9fc3c` 的精确文件（`0780d7b700ac3915b120fd76848e8aba84a544cb24353949bac768591093d5f6`）；这是研究候选，不更改默认入口。
+
+重算：`python tools/export_ordinary_trials.py llada "$R/llada-single-ordinary-q32q64-h0h4-frozen90-v1"`；`python tools/export_ordinary_trials.py gemma_rng "$R/gemma-live-q128-ordinary-rng-frozen90-v1"`。重画：在仓库根运行 `python tools/plot_request_grid.py --large-request experiments/t2t/serving_slots/controls/coverage-profile-search/ordinary-llada-large.json ordinary-llada-large.png`。
+
 ## 已核实的选择
 
 ![逐档三臂与原生、IBS 和可用的 FlowBlock 基线](paired-grids.png)

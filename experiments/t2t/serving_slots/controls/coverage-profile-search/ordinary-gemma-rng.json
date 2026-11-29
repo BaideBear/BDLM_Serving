@@ -1,0 +1,97 @@
+{
+  "source": "gemma-live-q128-ordinary-rng-frozen90-v1",
+  "source_sha256": "6a685a9f091a2cfa5188d305dbfeda9c71c3c98b4fe2baa6da57ceba4a1288f7",
+  "registration": "399a3dbd63bbf02106051e14cb4aeae93f98f1c35da1acb98173288c22553adf",
+  "selected": "seeded",
+  "historical_exact": 90,
+  "cohorts": {
+    "all90": {
+      "arms": {
+        "seeded": {
+          "n": 90,
+          "correct": 88,
+          "N": 30354,
+          "F": 2350,
+          "decoder_Q": 253578,
+          "macro_TPF": 13.41771629699148,
+          "pooled_TE": 0.11970281333554172
+        },
+        "continuous": {
+          "n": 90,
+          "correct": 87,
+          "N": 30950,
+          "F": 2436,
+          "decoder_Q": 259725,
+          "macro_TPF": 13.406992134021506,
+          "pooled_TE": 0.11916450091442872
+        }
+      },
+      "vs_seeded": {
+        "gained": [],
+        "lost": [
+          16
+        ]
+      },
+      "exposed": 55,
+      "different_outputs": 40
+    },
+    "original30": {
+      "arms": {
+        "seeded": {
+          "n": 30,
+          "correct": 30,
+          "N": 9686,
+          "F": 787,
+          "decoder_Q": 84648,
+          "macro_TPF": 12.834688100649377,
+          "pooled_TE": 0.11442680275966355
+        },
+        "continuous": {
+          "n": 30,
+          "correct": 29,
+          "N": 9973,
+          "F": 850,
+          "decoder_Q": 88822,
+          "macro_TPF": 12.7078638628548,
+          "pooled_TE": 0.1122807412577965
+        }
+      },
+      "vs_seeded": {
+        "gained": [],
+        "lost": [
+          16
+        ]
+      },
+      "exposed": 17,
+      "different_outputs": 13
+    },
+    "new60": {
+      "arms": {
+        "seeded": {
+          "n": 60,
+          "correct": 58,
+          "N": 20668,
+          "F": 1563,
+          "decoder_Q": 168930,
+          "macro_TPF": 13.709230395162532,
+          "pooled_TE": 0.12234653406736518
+        },
+        "continuous": {
+          "n": 60,
+          "correct": 58,
+          "N": 20977,
+          "F": 1586,
+          "decoder_Q": 170903,
+          "macro_TPF": 13.756556269604857,
+          "pooled_TE": 0.12274214027840354
+        }
+      },
+      "vs_seeded": {
+        "gained": [],
+        "lost": []
+      },
+      "exposed": 38,
+      "different_outputs": 27
+    }
+  }
+}
