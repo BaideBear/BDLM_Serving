@@ -23,7 +23,18 @@ All four TPF point estimates improve over capped IBS with no lower correct count
 
 Neither Flow result is a W1 arm run alongside the candidate on A2. The rerun used A1 for 29 tasks, H0 for 34 and H4 for 27. The two W1 runs yielded identical output IDs on 65/90; on two of those 65, they used different numbers of forwards. The comparison is paired by task, not hardware. [Cohort, board and per-task discordances](llada-q32-flow-w1-sensitivity.json) · [Reproduce the join](../../../../../../tools/frontier_flow_sensitivity.py).
 
-At Q8 the `.8` change lost two correct answers on the original 30 and gained one on the new 60 relative to its fresh `.9` control. A separate same-A1 `.9→.85` six-case pilot maintained 6/6, improved TPF 2.639→2.862 and TE 35.09%→38.41%. [Pilot](llada-q8-midpoint6.json). The remaining 84 are split across A1 and A3 by alternating positions in the sorted complement of the six pilot IDs. Compare to the new same-card `.9` when interpreting this follow-up.
+At Q8 the `.8` change lost two correct answers on the original 30 and gained one on the new 60 relative to its fresh `.9` control. In a separate experiment the [`.85` six-case pilot](llada-q8-midpoint6.json) was extended to all 90, with the 84 additional cases divided equally between A1 and A3. The table below uses its own same-card `.9` arm. Do not treat the difference between the two experiments' `.9` arms as a threshold effect.
+
+| Q8 cohort | `.9`: correct · TPF · TE | `.85` | Historical capped IBS |
+|---|---:|---:|---:|
+| All 90 | 71 · 2.499 · 30.81% | 73 · 2.659 · 34.26% | 72 · 2.364 · 29.36% |
+| Original 30 | 22 · 2.437 · 30.27% | 23 · 2.562 · 33.71% | 25 · 2.265 · 28.36% |
+| Added 60 | 49 · 2.531 · 31.09% | 50 · 2.707 · 34.53% | 47 · 2.414 · 29.87% |
+| Outside the pilot (84) | 65 · 2.489 · 30.67% | 67 · 2.644 · 34.13% | 66 · 2.349 · 29.24% |
+
+[Counts, physical Q and matched score changes](llada-q8-midpoint90.json). The improvement in total correct over historical IBS does not extend to the original 30. The same `--admission` plot option as Q16 reproduces the figure.
+
+![Q8 midpoint, fresh paired control and capped IBS](llada-q8-midpoint90.png)
 
 ![One full-width frontier policy versus capped IBS on 90 tasks per fixed offer](llada-fixed-low-frontier90.png)
 
