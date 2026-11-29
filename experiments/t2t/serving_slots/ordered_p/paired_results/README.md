@@ -51,6 +51,8 @@ S/L/D at B use a separately qualified parent: strong Flow W1 on LLaDA (MASK .45,
 
 At LLaDA Q64 the highlighted policy uses both physical blocks when eligible (MASK .85, T2T .50). It has no separate OPEN and no optional prefix rows. Its position on the `S p=1/8` line identifies the policy family, not an effect of p. Flow W2 and the earlier Direct 2B are separate measurements.
 
+On the 90 paired items, only this Q64 policy was correct on 5, and only Flow W2 was correct on 14. The Q64 policy had higher / equal / lower TPF on 14 / 2 / 74 items. [Paired results and original 30 / new 60 splits](llada21-v5-2b-pairs.json).
+
 [Q256 fixed-parent OPEN: paired scores, actual work, and provenance](../gemma_q256_open.md).
 
 The archived H800 native reference and the A800 Q256 no-open parent agree on all 90 task IDs, inputs and seeds. Output token IDs agree on 10/90; 5 scores change. This is a comparison across executions, not an estimate of the effect of early opening or proof of a hardware cause. [Compact receipt comparison](gemma-q256-native-receipt-comparison.json).

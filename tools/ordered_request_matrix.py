@@ -158,6 +158,25 @@ def collect(folder):
                      and r["promoted"]>0 and r["discarded_tail_Q"]<=r["tail_Q"]<=r["Q"],
                      "Invalid unified Q64 bill")
             stats("llada21",64,"S p=1/8",co,dict(r,decoder_Q=r["Q"]),p.name)
+    pairs=folder/"llada21-v5-2b-pairs.json"
+    if pairs.is_file():
+        d=json.loads(pairs.read_bytes())
+        validate(p.is_file() and d["compact_sha256"]==sha256(p.read_bytes()).hexdigest()
+                 and d["frozen_samples"]==PANEL, "Wrong Q64 comparison receipt")
+        for co,n in COHORTS.items():
+            r=d["contrasts"]["flow_w2"][co]
+            for side,method in (("candidate","S p=1/8"),("comparator","Flow W1/W2")):
+                v=r[side]
+                point=table["llada21",64,method,co]
+                validate(v["cases"]==n and v["correct"]==point["correct"]
+                         and isclose(v["macro_TPF"],point["macro_TPF"])
+                         and isclose(v["pooled_TE"],point["pooled_decoder_TE"]),
+                         "Q64 paired endpoint differs from matrix")
+            validate(r["TPF_wins"]+r["TPF_losses"]+r["TPF_ties"]==n and
+                     r["correct_wins"]+r["correct_both"]==r["candidate"]["correct"] and
+                     r["correct_losses"]+r["correct_both"]==r["comparator"]["correct"] and
+                     sum(r[k] for k in ("correct_wins","correct_losses","correct_both","correct_neither"))==n,
+                     "Invalid Q64 pair counts")
     p=folder/"llada21-bridge-b.json"
     if p.is_file():
         d=json.loads(p.read_bytes())
@@ -488,6 +507,14 @@ def write(table,folder):
                     "(MASK .85, T2T .50). It has no separate OPEN and no optional prefix rows. "
                     "Its position on the `S p=1/8` line identifies the policy family, not an "
                     "effect of p. Flow W2 and the earlier Direct 2B are separate measurements."])
+        pairs=folder/"llada21-v5-2b-pairs.json"
+        if pairs.is_file():
+            r=json.loads(pairs.read_bytes())["contrasts"]["flow_w2"]["all90"]
+            doc.extend(["",f"On the 90 paired items, only this Q64 policy was correct on "
+                        f"{r['correct_wins']}, and only Flow W2 was correct on {r['correct_losses']}. "
+                        f"The Q64 policy had higher / equal / lower TPF on "
+                        f"{r['TPF_wins']} / {r['TPF_ties']} / {r['TPF_losses']} items. "
+                        f"[Paired results and original 30 / new 60 splits]({pairs.name})."])
     if (folder/"gemma-v5-b256-l.json").is_file():
         doc.extend(["","[Q256 fixed-parent OPEN: paired scores, actual work, and provenance]"
                     "(../gemma_q256_open.md)."])

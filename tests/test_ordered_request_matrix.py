@@ -81,6 +81,18 @@ class FixedMatrixTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Unsealed unified LLaDA Q64"):
             matrix.collect(self.folder)
 
+    def test_q64_pairs_are_bound_to_the_new_endpoint_and_flow(self):
+        pair_name="llada21-v5-2b-pairs.json"
+        for name in (pair_name,"llada21-v5-2b.json"):
+            (self.folder/name).write_bytes((matrix.ROOT/"paired_results"/name).read_bytes())
+        matrix.collect(self.folder)
+        p=self.folder/pair_name
+        d=json.loads(p.read_bytes())
+        d["contrasts"]["flow_w2"]["new60"]["comparator"]["correct"]-=1
+        p.write_text(json.dumps(d))
+        with self.assertRaisesRegex(ValueError,"Q64 paired endpoint"):
+            matrix.collect(self.folder)
+
     def test_gemma_s_at_b_requires_new_receipt_and_cannot_fill_in_its_l(self):
         name="gemma-v5-b256.json"
         src=matrix.ROOT/"paired_results"/name
