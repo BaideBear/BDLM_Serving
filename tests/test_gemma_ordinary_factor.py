@@ -3,7 +3,9 @@ from types import SimpleNamespace
 import pytest
 
 from experiments.t2t.serving_slots.ordered_p.gemma_ordinary_factor import B, Q, install, summarize
-from experiments.t2t.serving_slots.ordered_p.gemma_ordinary_factor_receipt import GPU, compact
+from experiments.t2t.serving_slots.ordered_p.gemma_ordinary_factor_receipt import (
+    GPU, H0_STAGE, compact, verify_h0_exception,
+)
 
 
 def event(tick, route, *, sample=False, before=(), after=(), changed=(), admit=()):
@@ -77,3 +79,11 @@ def test_compact_reducer_reconciles_payment_and_censored_observations():
     del pair["counts"][label + "/no_later_projection"]
     with pytest.raises(ValueError, match="next projection ledger"):
         compact([pair])
+
+
+def test_terminal_exception_does_not_apply_to_other_stages_or_exit_codes(tmp_path):
+    holder = dict(gpu_uuid=GPU, before_pid=2217168, after_pid=2434423, sole_compute_pid=2434423)
+    with pytest.raises(ValueError, match="exact H0 terminal exception"):
+        verify_h0_exception(tmp_path, {}, {"worker": 0, "launcher": 70}, holder)
+    with pytest.raises(ValueError, match="exact H0 terminal exception"):
+        verify_h0_exception(H0_STAGE, {}, {"worker": 0, "launcher": 0}, holder)
