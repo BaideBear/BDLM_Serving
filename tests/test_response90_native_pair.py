@@ -43,3 +43,23 @@ def test_balanced_ledger_drift_and_missing_terminal(tmp_path):
     assert check(a, b, 1)["issues"][0]["differing_records"] == {"bill": 2}
     write(b, new[:-2] + [new[-1]])
     assert "footer" in check(a, b, 1)["issues"][0]["error"]
+
+
+def test_uniform_excludes_gate_and_timing_but_not_mother_selection(tmp_path):
+    a, b = tmp_path/"old", tmp_path/"new"
+    rows = receipt()
+    for r in rows:
+        r["path"] = "uniform"
+        if r["kind"] != "decision":
+            continue
+        r["offer"] = 8
+        r["mother"].update(offer=8, selected_rows=[2], sampled=1, updates=[], roles={},
+                           dN=0, m2t=0, t2t=0, dirty_after=0, retired=False, promoted=False, done=False)
+    write(a, rows)
+    rows[1]["state"]["gate"] = {"source": "shadow"}
+    rows[1]["mother"]["wall_ms"] = 42
+    write(b, rows)
+    assert check(a, b, 1, "uniform")["matched"] == 1
+    rows[1]["mother"]["selected_rows"] = [3]
+    write(b, rows)
+    assert check(a, b, 1, "uniform")["issues"][0]["differing_records"] == {"mother_action": 1}
