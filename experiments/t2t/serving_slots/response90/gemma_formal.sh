@@ -14,7 +14,7 @@ paths=${7:-native,flow_w2,uniform}
   printf 'refusing tasks=%q: expected ALL or numeric task IDs\n' "$tasks" >&2
   exit 64
 }
-[[ $paths =~ ^(native|flow_w2|uniform)(,(native|flow_w2|uniform))*$ ]] || {
+[[ $paths == paired_m0 || $paths =~ ^(native|flow_w2|uniform)(,(native|flow_w2|uniform))*$ ]] || {
   printf 'refusing paths=%q\n' "$paths" >&2
   exit 65
 }
@@ -59,7 +59,7 @@ stable() {
   sleep 5
   read -r next_pid next_ticks next_h next_rest <<<"$(holder)"
   [[ $pid == "$next_pid" && $ticks == "$next_ticks" && $next_h -gt $h &&
-     $(compute) == "$allowed" ]]
+     $(compute) == "$allowed" ]] || return 1
   printf '%s\n' "$allowed"
 }
 restore=0 worker= released=0
@@ -104,13 +104,15 @@ stable >"$out/holder-before.txt"
 read -r pid _ <"$out/holder-before.txt"
 [[ $pid == "$expected_holder" ]]
 args=(--gpu "$gpu" --out "$out/raw" --worker "H$gpu" --paths "$paths")
+module=experiments.t2t.serving_slots.response90.gemma_formal
+if [[ $paths == paired_m0 ]]; then module=experiments.t2t.serving_slots.response90.gemma_m0_pair; fi
 if [[ $tasks != ALL ]]; then
   read -ra task_array <<<"${tasks//,/ }"
   for t in "${task_array[@]}"; do args+=(--task "$t"); done
 fi
 printf '%q ' "${args[@]}" >"$out/argv.txt"
 export CUDA_VISIBLE_DEVICES="$uuid"
-"$py" -Bu -m experiments.t2t.serving_slots.response90.gemma_formal \
+"$py" -Bu -m "$module" \
   "${args[@]}" --ready "$out/ready" --go "$out/go" 9>&- \
   >"$out/events.ndjson" 2>"$out/worker.stderr" &
 worker=$!
@@ -121,7 +123,7 @@ for ((i=0;i<1200;i++)); do
   sleep 1
 done
 [[ -f $out/ready ]] || { wait "$worker" || true; exit 71; }
-stable "$pid $worker" >"$out/holder-pre-release.txt"
+stable "$(printf '%s\n' "$pid" "$worker" | sort -n | xargs)" >"$out/holder-pre-release.txt"
 released=1
 "$hold" stop "$gpu" --force 9>&- >"$out/holder-stop.log" 2>&1
 for ((i=0;i<30;i++)); do
