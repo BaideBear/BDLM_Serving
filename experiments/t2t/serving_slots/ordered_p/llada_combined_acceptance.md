@@ -72,4 +72,21 @@ are 3 and 1. The old cap-after and seal-after entry points are disabled.
 The A1 cap diagnostic finished with a zero exit and is archived; do not rerun.
 Only the twelve missing A0 groups (68,72,76,80,84,88 at Q32 and Q64) have a new
 physical registration on n164 H4. No partial arm or score transfers from A0.
-An eventual mixed-device panel cannot be reported as an all-A800 panel.
+
+**Final mixed-device seal.** A2/A3 completed their original tails; H4 did not
+take any A3 rows. Each large tier has 90 distinct indices: A0 17, A1 23,
+A2 22, A3 22, H4 6. All arms of each case were measured on a single UUID.
+The 186 closed groups include 180 large-tier measurements and six small-tier
+equivalence probes. Do not report this as an all-A800 panel or the probes as
+three new 90-case small-tier runs.
+
+The n164 audit directory under the results root above is `llada-combined-audit.44haS2gZ`.
+`panel.json` SHA-256: `5f9179ed23a62a1e68c742cd7a06cb8b9a9a735ca30db8ce362ad58a6f89d6ed`.
+The cluster export `llada_combined_mixed_device_v1.json`, archived as the
+[chart input](fixed_request_v1_results/llada-large-complete.json), has SHA-256
+`5bfd9b2a6b80cd13a9b11ad4268973272f21661e8d48b83a3c708f4b963b38d4`.
+`llada_combined_large_mechanism.json` is the byte-identical local copy of the
+audit's `compact.json`; it separates triggered EOS from no-signal cases and
+writeback exposure from actual edits. Neither compact file includes raw traces.
+`llada-combined-move-H4.Eh3Bii1h` is the measured H4 source; `llada-combined-move-H4.EZ5oaPTG`
+failed its directory fingerprint gate before any measured arm and supplies no results.

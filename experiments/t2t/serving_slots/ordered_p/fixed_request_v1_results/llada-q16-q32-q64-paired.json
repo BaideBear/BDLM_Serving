@@ -1,0 +1,302 @@
+{
+  "schema": "paired-fixed-llada-upper-v1",
+  "small_receipt": "5b563d673acf97767dcb8cd3c666ca89e238e1079755cb9f537695771d6f8c89",
+  "large_receipt": "5f9179ed23a62a1e68c742cd7a06cb8b9a9a735ca30db8ce362ad58a6f89d6ed",
+  "offers": {
+    "16:32": {
+      "all90": {
+        "n": 90,
+        "gained": [
+          3,
+          14,
+          17,
+          60,
+          63,
+          66
+        ],
+        "lost": [
+          24,
+          34,
+          50,
+          55,
+          89
+        ],
+        "identical_output_count": 5,
+        "TPF_up": 76,
+        "TPF_equal": 0,
+        "TPF_down": 14,
+        "macro_TPF_change": 1.3148152674987885,
+        "lower_totals": {
+          "N": 43800,
+          "F": 14218,
+          "decoder_Q": 176491,
+          "encoder_F": 0,
+          "correct": 75
+        },
+        "upper_totals": {
+          "N": 43391,
+          "F": 11480,
+          "decoder_Q": 327617,
+          "encoder_F": 0,
+          "correct": 76
+        }
+      },
+      "original30": {
+        "n": 30,
+        "gained": [
+          3,
+          14,
+          17
+        ],
+        "lost": [
+          24
+        ],
+        "identical_output_count": 0,
+        "TPF_up": 25,
+        "TPF_equal": 0,
+        "TPF_down": 5,
+        "macro_TPF_change": 1.0674011708011863,
+        "lower_totals": {
+          "N": 15636,
+          "F": 5358,
+          "decoder_Q": 66806,
+          "encoder_F": 0,
+          "correct": 24
+        },
+        "upper_totals": {
+          "N": 14191,
+          "F": 4202,
+          "decoder_Q": 121199,
+          "encoder_F": 0,
+          "correct": 26
+        }
+      },
+      "new60": {
+        "n": 60,
+        "gained": [
+          60,
+          63,
+          66
+        ],
+        "lost": [
+          34,
+          50,
+          55,
+          89
+        ],
+        "identical_output_count": 5,
+        "TPF_up": 51,
+        "TPF_equal": 0,
+        "TPF_down": 9,
+        "macro_TPF_change": 1.4385223158475897,
+        "lower_totals": {
+          "N": 28164,
+          "F": 8860,
+          "decoder_Q": 109685,
+          "encoder_F": 0,
+          "correct": 51
+        },
+        "upper_totals": {
+          "N": 29200,
+          "F": 7278,
+          "decoder_Q": 206418,
+          "encoder_F": 0,
+          "correct": 50
+        }
+      },
+      "same_physical_card": {
+        "n": 23,
+        "gained": [
+          14,
+          63
+        ],
+        "lost": [
+          34,
+          50
+        ],
+        "identical_output_count": 0,
+        "TPF_up": 19,
+        "TPF_equal": 0,
+        "TPF_down": 4,
+        "macro_TPF_change": 1.0324644426030043,
+        "lower_totals": {
+          "N": 13045,
+          "F": 4048,
+          "decoder_Q": 50599,
+          "encoder_F": 0,
+          "correct": 21
+        },
+        "upper_totals": {
+          "N": 14036,
+          "F": 3778,
+          "decoder_Q": 108271,
+          "encoder_F": 0,
+          "correct": 21
+        }
+      },
+      "different_physical_card": {
+        "n": 67,
+        "gained": [
+          3,
+          17,
+          60,
+          66
+        ],
+        "lost": [
+          24,
+          55,
+          89
+        ],
+        "identical_output_count": 5,
+        "TPF_up": 57,
+        "TPF_equal": 0,
+        "TPF_down": 10,
+        "macro_TPF_change": 1.4117416700749532,
+        "lower_totals": {
+          "N": 30755,
+          "F": 10170,
+          "decoder_Q": 125892,
+          "encoder_F": 0,
+          "correct": 54
+        },
+        "upper_totals": {
+          "N": 29355,
+          "F": 7702,
+          "decoder_Q": 219346,
+          "encoder_F": 0,
+          "correct": 55
+        }
+      }
+    },
+    "32:64": {
+      "all90": {
+        "n": 90,
+        "gained": [
+          24,
+          50,
+          55
+        ],
+        "lost": [
+          22,
+          60,
+          63,
+          73
+        ],
+        "identical_output_count": 7,
+        "TPF_up": 84,
+        "TPF_equal": 0,
+        "TPF_down": 6,
+        "macro_TPF_change": 2.514200004538667,
+        "lower_totals": {
+          "N": 43391,
+          "F": 11480,
+          "decoder_Q": 327617,
+          "encoder_F": 0,
+          "correct": 76
+        },
+        "upper_totals": {
+          "N": 39784,
+          "F": 7878,
+          "decoder_Q": 491133,
+          "encoder_F": 0,
+          "correct": 75
+        }
+      },
+      "original30": {
+        "n": 30,
+        "gained": [
+          24
+        ],
+        "lost": [
+          22
+        ],
+        "identical_output_count": 1,
+        "TPF_up": 29,
+        "TPF_equal": 0,
+        "TPF_down": 1,
+        "macro_TPF_change": 2.074575184586295,
+        "lower_totals": {
+          "N": 14191,
+          "F": 4202,
+          "decoder_Q": 121199,
+          "encoder_F": 0,
+          "correct": 26
+        },
+        "upper_totals": {
+          "N": 12887,
+          "F": 2744,
+          "decoder_Q": 171745,
+          "encoder_F": 0,
+          "correct": 26
+        }
+      },
+      "new60": {
+        "n": 60,
+        "gained": [
+          50,
+          55
+        ],
+        "lost": [
+          60,
+          63,
+          73
+        ],
+        "identical_output_count": 6,
+        "TPF_up": 55,
+        "TPF_equal": 0,
+        "TPF_down": 5,
+        "macro_TPF_change": 2.734012414514853,
+        "lower_totals": {
+          "N": 29200,
+          "F": 7278,
+          "decoder_Q": 206418,
+          "encoder_F": 0,
+          "correct": 50
+        },
+        "upper_totals": {
+          "N": 26897,
+          "F": 5134,
+          "decoder_Q": 319388,
+          "encoder_F": 0,
+          "correct": 49
+        }
+      },
+      "same_physical_card": {
+        "n": 90,
+        "gained": [
+          24,
+          50,
+          55
+        ],
+        "lost": [
+          22,
+          60,
+          63,
+          73
+        ],
+        "identical_output_count": 7,
+        "TPF_up": 84,
+        "TPF_equal": 0,
+        "TPF_down": 6,
+        "macro_TPF_change": 2.514200004538667,
+        "lower_totals": {
+          "N": 43391,
+          "F": 11480,
+          "decoder_Q": 327617,
+          "encoder_F": 0,
+          "correct": 76
+        },
+        "upper_totals": {
+          "N": 39784,
+          "F": 7878,
+          "decoder_Q": 491133,
+          "encoder_F": 0,
+          "correct": 75
+        }
+      },
+      "different_physical_card": {
+        "n": 0
+      }
+    }
+  }
+}
