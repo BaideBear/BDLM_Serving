@@ -4,6 +4,8 @@
 
 **当前只采单步响应：LLaDA 最多生成 512，Gemma 最多生成 1024。** 每题三条母路径正常生成到 EOS 或上限，各非终态的候选只试一步，不跑反事实后缀。[当前协议](request-q-response-sampling.md)；[实卡记录、数据位置、耗时估算与未完成项](../experiments/t2t/serving_slots/response90/README.md)。原生 B、原 FlowBlock W2 与独立随机四档的状态不能互相冒充。2B 仅在原生开块信号允许或后块已驻留可算时扫描。
 
+**运行登记与核查。** n164 的 `results/first-step-90-llada512-gemma1024/registration.json` 固定本轮两种长度与题单摘要。用[轻量进度工具](../tools/response90_path_progress.py)核对终点文件数量；它不替代两个模型各自的逐步完整性审计。调试文件、题中断和旧 cap 不属于本轮 540 条正式路径。
+
 **参数归档（11 月 30 日）：** [三指标与消融证据](ablations/README.md)按实验版本拆分阈值、KV 可选份额/实际行数、开块、掩码、EOS 和写回编辑。此项仅整理已有回执，未启动推理。
 
 **Gemma Q128 六道翻转题已重放。** [同源码跨卡、同卡收尾消融及逐题判错原因](ablations/gemma-q128-six-case-replay.md)。90 题回执为 A800 S 88 → H800 S 83 → H800 正式入口 82。第一段丢五题，第二段仅丢 HumanEval/163；对六道翻转题，H0 上历史融合实现与 v1 物理轨迹逐步相同。不外推到全部预算，不覆盖正式成绩。
