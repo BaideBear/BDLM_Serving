@@ -91,6 +91,28 @@ Fixed v1 vs each reference. Identical input token IDs and seeds, not necessarily
 
 The two-block Flow reference used 64.00 decoder rows per forward, v1 used 62.34, and single-block IBS used 20.93. Thus the IBS comparison matches an upper limit, not the actual work performed. Against Flow, v1 used 2,284 more forwards while delivering 1,769 fewer tokens. Only the 6 H4 Flow pairs are certified same-card (TPF: 1 higher, 1 tied, 4 lower). [Sealed paired counts and bills](llada-q64-paired-baselines.json).
 
+## Gemma: paired full-block and two-block comparisons
+
+Same frozen tasks, seeds and prefill lengths; not a hardware-controlled speed test. None of the three original references retained prompt IDs; the fixed arm's input digests match the reconstructed processor inputs. All differences are v1 minus reference. The length, decoder-F and encoder-F terms sum to the mean per-request TPF difference before rounding; they describe the bills and do not identify a causal change in the algorithm.
+
+| Offer | Reference | Only v1 / only ref correct | TPF higher / tied / lower | Median TPF difference | Mean TPF difference | Length / decoder-F / encoder-F terms |
+|---:|---|---:|---:|---:|---:|---:|
+| 256 | Native | 2 / 2 | 32 / 3 / 55 | -1.439 | -1.718 | +0.094 / -1.854 / +0.042 |
+| 512 | Flow W2 | 0 / 1 | 32 / 8 / 50 | -0.811 | -0.613 | +0.061 / -0.677 / +0.003 |
+| 512 | IBS (nominal) | 7 / 3 | 56 / 1 / 33 | +1.811 | +1.122 | +0.058 / +1.109 / -0.045 |
+
+Length split uses the 23 longest *reference* outputs (N), breaking ties by frozen index. The last column counts only deficits, not the net after gains on other requests.
+
+| Offer | Reference | Mean difference, longest 23 | Mean difference, other 67 | TPF higher / tied / lower, other 67 | Share of total deficits from longest 23 |
+|---:|---|---:|---:|---:|---:|
+| 256 | Native | -1.894 | -1.658 | 27 / 2 / 38 | 21.1% |
+| 512 | Flow W2 | +0.504 | -0.996 | 21 / 8 / 38 | 17.3% |
+| 512 | IBS (nominal) | +2.776 | +0.554 | 39 / 1 / 27 | 7.4% |
+
+Fixed Q512 and Flow W2 produced identical output token IDs on 38 requests. Even within these pairs, fixed Q512 had higher TPF on 7, tied on 7, and had lower TPF on 24 (mean difference -2.617).
+
+[Cohort counts, decoder and encoder bills, and input fingerprints](gemma-dense-paired-baselines.json).
+
 ## LLaDA: paired EOS and writeback ablations
 
 All contrasts use all 90 questions. Quality flips are gains/losses; deltas are treatment minus control. TPF is a per-question macro mean; F and decoder Q are pooled counts. A token edited during writeback is not a new delivered token.

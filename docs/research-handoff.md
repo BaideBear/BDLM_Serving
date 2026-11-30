@@ -6,6 +6,8 @@
 
 **当前定版指令：EOS 是最后一项行为验收。** 通过后直接采用 [Fixed Request v1 的两个固定实现](../experiments/t2t/serving_slots/ordered_p/fixed-request-v1.md)，不继续加特性。完整 90 题逐档封存；证据不齐标待验，不用父版代填。版本身份与各档成绩独立，输给已有基线不是另起搜索的理由。
 
+**11 月 30 日，Gemma Q256/Q512 的 90 题基线差异。** [逐题升降、按基线长度分组与账单拆分](../experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/README.md#gemma-paired-full-block-and-two-block-comparisons)。Q256 和原生均 85/90，各独对两题；固定版净多 58 次 decoder、少一次生成期 encoder。Q512 对 Flow W2 的宏 TPF 差 −0.613，不由少数长题拖低：最长 23 题差 +0.504，其余 67 题差 −0.996。即使在最终输出 IDs 相同的 38 题里，固定版 TPF 仍是 7 胜、7 平、24 负。三组对照都匹配冻结任务、种子和 prefill 长度；旧基线没有当时的输入 token IDs，不宣称跨方法逐 token 输入验证或同卡。没有换档或新增推理实验。
+
 **11 月 30 日，LLaDA Q64 同题对照已逐题核对。** [分组表与账单](../experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/README.md#llada-q64-what-changes-on-the-same-requests)。相对原版 IBS C64，固定版 TPF 在 87/90 题更高，但每轮实算 62.34 行对 20.93 行；相对每轮 64 行的原版 Flow W2，TPF 在 71/90 题更低。固定版对 Flow 的正确数原 30 净增 3，新 60 净减 2，不认定有稳健质量优势。两组对照均匹配输入 token、种子与任务标识；仅单列的 6 对 Flow 为同 H4。利用封存记录核对，不重跑推理、不重新开放算法搜索。
 
 **11 月 30 日 16:24（上海）：固定版统一入口已通过同卡重放。** [调用示例](single-request.md#fixed-request-v1)和[两种模型的账单验收](../experiments/t2t/serving_slots/ordered_p/fixed-request-v1.md)。H0 两题 Gemma Q128 各有一次生成 encoder；H4 两题 LLaDA Q64 都实际用了双块。输出、N、F、实算 Q 均匹配封存件。30 项接口测试通过，不涉及模型推理。两张 H800 已恢复官方占卡；正式评分无缺档，本次不重测 90 题、不做换档。

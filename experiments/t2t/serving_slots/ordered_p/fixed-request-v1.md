@@ -89,3 +89,7 @@ LLaDA Q32 为 **76/90、TPF 5.124、TE 13.24%**，比原生和 Flow W1 各多答
 Gemma 的[相邻固定档逐题结果](fixed_request_v1_results/gemma-sparse-adjacent.json)显示：H0 上 Q32→64 的 90 题 TPF 全升，质量 4 得 5 失；Q64→128 有 88 题 TPF 升、2 题降，质量 4 得 3 失（原 30 题 0 得 3 失，新增 60 题 4 得 0 失）。Q128→256 有 89 题 TPF 升、1 题降，但这里从 H0 换到 H4。Q256 质量与原生均为 85/90，TPF 为 23.792 对 25.510；Q512 对 Flow W2 为 83 对 84 题、24.777 对 25.390 TPF、4.77% 对 4.51% TE。
 
 两模型的固定预算宏 TPF 都随预算逐档上升，质量不单调。就本面板而言，LLaDA 优势最清楚的是 Q4/8/16 对同档 IBS；Gemma 小档体现的是质量与 TPF 的取舍。以上是同一请求从头到尾固定预算的成绩，不是中途换档或墙钟加速结果。
+
+**Gemma 大档：不是少数长输出拉低了宏 TPF。** [按原 30、新 60、基线输出长度及相同输出 IDs 分组的实测账单](fixed_request_v1_results/gemma-dense-paired-baselines.json)。Q256 对原生的宏 TPF 差为 −1.718，按逐题比值的对称分解，交付长度项 +0.094，decoder 次数项 −1.854，encoder 次数项 +0.042。Q512 对 Flow W2 的 90 题合计少做了 94 次生成 forward，但逐题 TPF 为 32 胜、8 平、50 负：总 forward 和宏平均回答的是两个问题。按 Flow 的交付长度取最长 23 题，本版平均高 0.504；剩余 67 题低 0.996。在输出 token IDs 也相同的 38 题中，本版有 24 题 TPF 较低。账单显示下一步若要解释大档性能，应关注 decoder 调用何时增加；它没有证明哪次写回或验证可以安全删除。使用冻结原题、种子和历史 prefill 长度匹配，未假定旧基线保留了逐 token 的输入证据。
+
+在 n164 的固定 Gemma 环境中，从仓库根目录运行 `CUDA_VISIBLE_DEVICES="" python -m tools.gemma_dense_fixed_pairs /data1/project_data/gx-erqw-20261123` 可重建该对照。此命令只处理封存回执、题目和 tokenizer，不加载模型权重；原始输出留在集群。

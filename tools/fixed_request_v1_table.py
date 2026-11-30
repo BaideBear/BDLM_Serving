@@ -165,6 +165,64 @@ def q64_baseline_contrasts(folder, pts, refs):
                   f"[Sealed paired counts and bills]({path.name}).", ""]
 
 
+def gemma_dense_contrasts(folder, pts, refs):
+    path = folder / "gemma-dense-paired-baselines.json"
+    if not path.exists():
+        return []
+    impact = json.loads(path.read_bytes())["comparisons"]
+    lines = ["## Gemma: paired full-block and two-block comparisons", "",
+             "Same frozen tasks, seeds and prefill lengths; not a hardware-controlled speed test. "
+             "None of the three original references retained prompt IDs; the fixed arm's input "
+             "digests match the reconstructed processor inputs. "
+             "All differences are v1 minus reference. The length, decoder-F and encoder-F "
+             "terms sum to the mean per-request TPF difference before rounding; they describe "
+             "the bills and do not identify a causal change in the algorithm.", "",
+             "| Offer | Reference | Only v1 / only ref correct | TPF higher / tied / lower | "
+             "Median TPF difference | Mean TPF difference | Length / decoder-F / encoder-F terms |",
+             "|---:|---|---:|---:|---:|---:|---:|"]
+    tail = []
+    for q, key, label, method in ((256,"native","Native","Native"), (512,"flow_W2","Flow W2","Flow W1/W2"),
+                                  (512,"ibs_C512","IBS (nominal)","IBS nominal")):
+        contrast = impact[f"Q{q}_vs_{key}"]
+        need(contrast["reference_prompt_ids_verified"] == 0 and
+             contrast["task_seed_prefill_length_verified"] == 90,
+             f"Gemma Q{q} {label} input evidence changed; update report wording")
+        for cohort, size in GROUPS.items():
+            d = contrast["cohorts"][cohort]
+            release, ref = pts["gemma",q,cohort], refs["gemma",q,cohort,method]
+            for arm, target in ((d["fixed"],release),(d["reference"],ref)):
+                need(arm["correct"]==target["correct"] and isclose(arm["macro_TPF"],target["tpf"]) and
+                     isclose(arm["pooled_TE"],target["te"]), f"Gemma Q{q} {label} {cohort} reference drift")
+            delta = d["macro_delta"]
+            need(sum(d[k] for k in ("TPF_up","TPF_down","TPF_tied"))==d["n"]==size and
+                 d["only_fixed"]-d["only_reference"]==release["correct"]-ref["correct"] and
+                 isclose(delta["total"],release["tpf"]-ref["tpf"],abs_tol=1e-10) and
+                 isclose(delta["total"],sum(delta[k] for k in ("length","decoder","encoder")),abs_tol=1e-10),
+                 f"inconsistent Gemma Q{q} paired accounting")
+        d = contrast["cohorts"]["all90"]
+        delta = d["macro_delta"]
+        lines.append(f"| {q} | {label} | {d['only_fixed']} / {d['only_reference']} | {d['TPF_up']} / "
+                     f"{d['TPF_tied']} / {d['TPF_down']} | {d['median_delta_TPF']:+.3f} | {delta['total']:+.3f} | "
+                     f"{delta['length']:+.3f} / {delta['decoder']:+.3f} / {delta['encoder']:+.3f} |")
+        longest = contrast["cohorts"]["longest_reference_23"]
+        rest = contrast["cohorts"]["remaining_67"]
+        share = contrast["longest_23_share_of_negative_delta"]
+        frac = f"{share:.1%}" if share is not None else "no negative deltas"
+        tail.append(f"| {q} | {label} | {longest['macro_delta']['total']:+.3f} | {rest['macro_delta']['total']:+.3f} | "
+                    f"{rest['TPF_up']} / {rest['TPF_tied']} / {rest['TPF_down']} | {frac} |")
+    flow_exact = impact["Q512_vs_flow_W2"]["cohorts"]["identical_output_ids"]
+    return lines+["", "Length split uses the 23 longest *reference* outputs (N), breaking ties by frozen index. "
+                  "The last column counts only deficits, not the net after gains on other requests.", "",
+                  "| Offer | Reference | Mean difference, longest 23 | Mean difference, other 67 | "
+                  "TPF higher / tied / lower, other 67 | Share of total deficits from longest 23 |",
+                  "|---:|---|---:|---:|---:|---:|", *tail, "",
+                  f"Fixed Q512 and Flow W2 produced identical output token IDs on {flow_exact['n']} requests. "
+                  f"Even within these pairs, fixed Q512 had higher TPF on {flow_exact['TPF_up']}, "
+                  f"tied on {flow_exact['TPF_tied']}, and had lower TPF on {flow_exact['TPF_down']} "
+                  f"(mean difference {flow_exact['macro_delta']['total']:+.3f}).", "",
+                  f"[Cohort counts, decoder and encoder bills, and input fingerprints]({path.name}).", ""]
+
+
 def render(folder=RESULTS, matrix=BASE/"paired_results/matrix.csv"):
     pts = release_rows(folder)
     refs = baseline_rows(matrix)
@@ -225,6 +283,7 @@ def render(folder=RESULTS, matrix=BASE/"paired_results/matrix.csv"):
                              f"{x['encoder_F']:,} | {x['decoder_Q']:,} | {mean_rows:.2f} | {mean_rows/q:.2%} |")
     lines.append("")
     lines.extend(q64_baseline_contrasts(folder, pts, refs))
+    lines.extend(gemma_dense_contrasts(folder, pts, refs))
     lines.extend(large_contrasts(folder))
     return "\n".join(lines)
 
