@@ -1,0 +1,225 @@
+{
+  "protocol": "llada-fixed-small-eos-release90-v1",
+  "candidate": "a8c0fd368ee589115163295f7130679aa86e26ef30b1b487656d94af87bd54a8",
+  "formal": true,
+  "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "runtime": "f794fe4ad1900b01c060b4f97faa5014198e3af0342e23451a08662af2a8eff1",
+  "prompt_ids_sha256": "58fbe363ed75c648f5ed6e0014cd55023133a09d19e8cb751c328781de6ddbea",
+  "tiers": {
+    "16": {
+      "all90": {
+        "cases": 90,
+        "N": 43800,
+        "F": 14218,
+        "Q": 176491,
+        "correct": 75,
+        "macro_TPF": 3.8093521933931243,
+        "decoder_TE": 0.24817129485356193,
+        "failures": 0,
+        "eos": 83,
+        "settle_F": 83,
+        "settle_Q": 854,
+        "history_card": {
+          "same": {
+            "total": 90,
+            "fully_equal": 90
+          },
+          "different": {
+            "total": 0,
+            "fully_equal": 0
+          }
+        }
+      },
+      "original30": {
+        "cases": 30,
+        "N": 15636,
+        "F": 5358,
+        "Q": 66806,
+        "correct": 24,
+        "macro_TPF": 3.687487845440421,
+        "decoder_TE": 0.23405083375744692,
+        "failures": 0,
+        "eos": 27,
+        "settle_F": 27,
+        "settle_Q": 262,
+        "history_card": {
+          "same": {
+            "total": 30,
+            "fully_equal": 30
+          },
+          "different": {
+            "total": 0,
+            "fully_equal": 0
+          }
+        }
+      },
+      "new60": {
+        "cases": 60,
+        "N": 28164,
+        "F": 8860,
+        "Q": 109685,
+        "correct": 51,
+        "macro_TPF": 3.870284367369476,
+        "decoder_TE": 0.2567716643114373,
+        "failures": 0,
+        "eos": 56,
+        "settle_F": 56,
+        "settle_Q": 592,
+        "history_card": {
+          "same": {
+            "total": 60,
+            "fully_equal": 60
+          },
+          "different": {
+            "total": 0,
+            "fully_equal": 0
+          }
+        }
+      }
+    },
+    "8": {
+      "all90": {
+        "cases": 90,
+        "N": 47688,
+        "F": 19996,
+        "Q": 140993,
+        "correct": 75,
+        "macro_TPF": 2.630876500660469,
+        "decoder_TE": 0.3382295574957622,
+        "failures": 0,
+        "eos": 82,
+        "settle_F": 82,
+        "settle_Q": 459,
+        "history_card": {
+          "same": {
+            "total": 0,
+            "fully_equal": 0
+          },
+          "different": {
+            "total": 90,
+            "fully_equal": 90
+          }
+        }
+      },
+      "original30": {
+        "cases": 30,
+        "N": 17018,
+        "F": 7525,
+        "Q": 53008,
+        "correct": 23,
+        "macro_TPF": 2.5820682194778017,
+        "decoder_TE": 0.32104587986718985,
+        "failures": 0,
+        "eos": 26,
+        "settle_F": 26,
+        "settle_Q": 142,
+        "history_card": {
+          "same": {
+            "total": 0,
+            "fully_equal": 0
+          },
+          "different": {
+            "total": 30,
+            "fully_equal": 30
+          }
+        }
+      },
+      "new60": {
+        "cases": 60,
+        "N": 30670,
+        "F": 12471,
+        "Q": 87985,
+        "correct": 52,
+        "macro_TPF": 2.655280641251802,
+        "decoder_TE": 0.3485821446837529,
+        "failures": 0,
+        "eos": 56,
+        "settle_F": 56,
+        "settle_Q": 317,
+        "history_card": {
+          "same": {
+            "total": 0,
+            "fully_equal": 0
+          },
+          "different": {
+            "total": 60,
+            "fully_equal": 60
+          }
+        }
+      }
+    },
+    "4": {
+      "all90": {
+        "cases": 90,
+        "N": 46114,
+        "F": 28797,
+        "Q": 110275,
+        "correct": 75,
+        "macro_TPF": 1.6637957618853314,
+        "decoder_TE": 0.4181727499433235,
+        "failures": 0,
+        "eos": 82,
+        "settle_F": 82,
+        "settle_Q": 243,
+        "history_card": {
+          "same": {
+            "total": 30,
+            "fully_equal": 30
+          },
+          "different": {
+            "total": 60,
+            "fully_equal": 31
+          }
+        }
+      },
+      "original30": {
+        "cases": 30,
+        "N": 14872,
+        "F": 9275,
+        "Q": 35488,
+        "correct": 25,
+        "macro_TPF": 1.6442395299988126,
+        "decoder_TE": 0.4190712353471596,
+        "failures": 0,
+        "eos": 28,
+        "settle_F": 28,
+        "settle_Q": 88,
+        "history_card": {
+          "same": {
+            "total": 10,
+            "fully_equal": 10
+          },
+          "different": {
+            "total": 20,
+            "fully_equal": 10
+          }
+        }
+      },
+      "new60": {
+        "cases": 60,
+        "N": 31242,
+        "F": 19522,
+        "Q": 74787,
+        "correct": 50,
+        "macro_TPF": 1.6735738778285907,
+        "decoder_TE": 0.41774639977536204,
+        "failures": 0,
+        "eos": 54,
+        "settle_F": 54,
+        "settle_Q": 155,
+        "history_card": {
+          "same": {
+            "total": 20,
+            "fully_equal": 20
+          },
+          "different": {
+            "total": 40,
+            "fully_equal": 21
+          }
+        }
+      }
+    }
+  },
+  "source_archive": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/llada-small-release90.a5oQMeIR/verified-small-full.json",
+  "full_receipt_sha256": "5b563d673acf97767dcb8cd3c666ca89e238e1079755cb9f537695771d6f8c89"
+}
