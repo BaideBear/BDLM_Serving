@@ -14,6 +14,7 @@ case "$mode" in
   paired) runner=gemma_combined_sparse.py ;;
   q128-standalone) runner=gemma_combined_sparse_q128.py ;;
   q128-parent-audit) runner=gemma_combined_sparse_q128_parent.py ;;
+  q128-phase-replay) runner=gemma_q128_phase_replay.py ;;
   *) exit 64 ;;
 esac
 [[ $(hostname -s) == amax && "$root" == "$base"/results/gemma-combined-sparse-h0.* &&

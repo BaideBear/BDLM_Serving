@@ -91,3 +91,24 @@ and [reducer](../../../../tools/gemma_q128_tpf_gap.py). Run
 `python3 -B tools/gemma_q128_tpf_gap.py` on n164. It verifies the
 published pair receipt plus all 180 case hashes, compares output ID
 digests, and exports only counts and indices. No new inference.
+
+## Physical phase replay
+
+The frozen standalone runner can [replay Q128 on H0](gemma_q128_phase_replay.py)
+with the `q128-phase-replay` launcher mode. The identical passive hooks run
+as in the original qualification. After a request ends, its receipt must
+match every field of the original, including the full physical frame hash.
+Only then does the observer record role counts. IBS is not rerun: each of
+its sealed 90 traces records the selected rows and admissions on every call.
+Both sides exclude prompt prefill and count generation encoders separately.
+
+Decoder calls belong to exactly one class. **Sample** means at least one
+position went through the selection/sampling logic, possibly in the same
+call as some mandatory writes. **Payment only** means every projected row
+paid outstanding debt and no position was sampled or explicitly verified.
+**Other no-sample** includes unsampled projections that are not exclusively
+debts. Verification of the ordered contiguous prefix is subdivided into
+calls with and without a debt payment. A row can be both paid and verified
+but a forward is never counted twice. IBS inspects finished tokens for EOS;
+it does not make a separate decoder call to verify a prefix using new
+logits. A difference in these counts is not the effect of dropping a class.
