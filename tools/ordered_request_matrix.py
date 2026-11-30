@@ -21,12 +21,12 @@ PANEL = "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed"
 SERIES = [*("S p="+p for p in SHARES), "L (tail OPEN)", "D (boundary OPEN)",
           "Direct 2B", "IBS capped", "IBS nominal", "Native", "Flow W1/W2",
           "S at B", "L at B", "D at B", "L sparse steps only","C (refresh then OPEN)",
-          "No second fallback","Stock fallback (H)"]
+          "No second fallback","Stock fallback (H)","S (EOS control)","Paid EOS"]
 BASELINES = {"IBS capped","IBS nominal","Native","Flow W1/W2"}
 COLORS = ["#77828b","#17764a","#2974a3","#98682c","#8a237b","#ba4861","#bd4425",
           "#292e33","#585b62","#394f78","#287c81","#224e3b","#8a237b","#ba4861","#8d5842","#00758b",
-          "#be6d0c","#65533d"]
-MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h","d","p","+"]
+          "#be6d0c","#65533d","#7b756c","#bc4317"]
+MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h","d","p","+","x","D"]
 
 
 def read_csv(path):
@@ -525,6 +525,31 @@ def collect(folder):
                          isclose(t["decoder_TE"],t["N"]/t["Q"]), "Q64 accounting mismatch")
                 add("llada21",64,"No second fallback" if arm=="single" else "Stock fallback (H)",
                     co,len(rs),t["correct"],t["macro_TPF"],t["decoder_TE"],p.name)
+    eos=folder/"llada-paid-eos-q4.json"
+    if eos.is_file():
+        d=json.loads(eos.read_bytes())
+        rows=d["rows"]
+        panel=json.loads((BASE.parents[2]/"benchmarks/frozen90/manifest.json").read_bytes())["samples"]
+        validate(d["protocol"]=="llada-fixed-q4-paid-eos-frozen90-v1" and len(rows)==90 and
+                 d["samples_sha256"]==PANEL and
+                 set(d["receipts"])=={"H0","H4","A0","A1","A2","A3"} and
+                 all(all(r[k]==t[k] for k in ("index","task_id","dataset","seed"))
+                     for r,t in zip(rows,panel)), "Unsealed Q4 paid EOS panel")
+        for co,part in (("all90",rows),("original30",rows[:30]),("new60",rows[30:])):
+            dirs=[r["paid"]["N"]*r["S"]["F"]-r["S"]["N"]*r["paid"]["F"] for r in part]
+            validate(d[co]["cases"] == len(part) and
+                     [d[co][k] for k in ("tpf_higher","tpf_tied","tpf_lower")] ==
+                     [sum(x>0 for x in dirs), dirs.count(0), sum(x<0 for x in dirs)] and
+                     d[co]["same_ids"] == sum(r["S"]["ids_sha256"] == r["paid"]["ids_sha256"]
+                                              for r in part), "Q4 paired outcomes mismatch")
+            for arm,method in (("S","S (EOS control)"),("paid","Paid EOS")):
+                t=d[co][arm]
+                rs=[r[arm] for r in part]
+                validate(all(0<r["F"]<=r["Q"]<=4*r["F"] for r in rs) and
+                         all(t[k]==sum(r[k] for r in rs) for k in ("N","F","Q","correct")) and
+                         isclose(t["macro_TPF"],mean(r["N"]/r["F"] for r in rs)) and
+                         isclose(t["decoder_TE"],t["N"]/t["Q"]), "Q4 terminal bill mismatch")
+                add("llada21",4,method,co,len(rs),t["correct"],t["macro_TPF"],t["decoder_TE"],eos.name)
     return table
 
 
@@ -562,7 +587,7 @@ def chart(table,path, *, focus=False):
                     xoff = {"D (boundary OPEN)":.028,"L (tail OPEN)":-.028,
                             "IBS nominal":-.04,"Native":-.04,"Flow W1/W2":.04,
                             "S at B":-.085,"D at B":.085,"Stock fallback (H)":-.08,
-                            "No second fallback":.08}.get(method,0)
+                            "No second fallback":.08,"S (EOS control)":-.085,"Paid EOS":.085}.get(method,0)
                     ax.plot([x+xoff for x in xx],[pts[qs[x]] for x in xx],
                             color=color,marker=marker,ms=7.5 if method in SERIES[4:] else 4.1,
                             markerfacecolor="none" if method=="IBS nominal" else color,
@@ -696,6 +721,22 @@ def write(table,folder):
                     "requests reached a differing write. Both arms still compute two whole blocks "
                     "and accept all ordinary threshold-passing writes. The A800 point on the S "
                     f"line is not the matched control. [Paired data]({fall.name})."])
+    if (folder/"llada-q64-successor-fork-pilot.json").is_file():
+        doc.extend(["","[Follow-up: natural successor writes](../llada_successor_fork.md). The "
+                    "90-case parent audit and eight new same-device, one-write counterfactual pairs "
+                    "are separate from the 90-case score curves. In all eight probes the next "
+                    "measured MASK proposal agreed and still passed the original threshold."])
+    if (folder/"llada-fixed-parity.json").is_file():
+        doc.extend(["","[Follow-up: fixed Q4–64 request parity and terminal KV payments](../paid_eos.md). "
+                    "The four-prompt implementation check and five-budget stop replay are not new 90-task points."])
+    eos=folder/"llada-paid-eos-q4.json"
+    if eos.is_file():
+        r=json.loads(eos.read_bytes())["all90"]
+        doc.extend(["",f"Q4 paid EOS vs S (EOS control) is a separate six-card comparison on all 90: "
+                    f"{r['triggered']} triggers, {r['same_ids']} identical delivered sequences. "
+                    f"The paid arm won / tied / lost on per-task TPF on "
+                    f"{r['tpf_higher']} / {r['tpf_tied']} / {r['tpf_lower']} tasks. "
+                    f"Do not use the historical H800-only S grid as its matched arm. [Receipts]({eos.name})."])
     for q in (64,128):
         pair=folder/f"gemma-boundary{q}-d.json"
         if pair.is_file():

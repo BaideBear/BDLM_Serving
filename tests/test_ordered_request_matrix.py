@@ -131,6 +131,31 @@ class FixedMatrixTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Unsealed unified LLaDA Q64"):
             matrix.collect(self.folder)
 
+    def test_paid_eos_is_a_separate_q4_pair_and_checks_all_three_metrics(self):
+        name="llada-paid-eos-q4.json"
+        src=matrix.ROOT/"paired_results"/name
+        dst=self.folder/name
+        dst.write_bytes(src.read_bytes())
+        table=matrix.collect(self.folder)
+        d=json.loads(dst.read_bytes())
+        for arm,method in (("S","S (EOS control)"),("paid","Paid EOS")):
+            for co in matrix.COHORTS:
+                row=table["llada21",4,method,co]
+                self.assertEqual(row["correct"], d[co][arm]["correct"])
+                self.assertAlmostEqual(row["macro_TPF"],d[co][arm]["macro_TPF"])
+                self.assertAlmostEqual(row["pooled_decoder_TE"],d[co][arm]["decoder_TE"])
+            self.assertNotIn(("llada21",8,method,"all90"),table)
+        for key in ("correct","macro_TPF","decoder_TE"):
+            d["all90"]["paid"][key]+=1
+            dst.write_text(json.dumps(d))
+            with self.assertRaisesRegex(ValueError,"terminal bill"):
+                matrix.collect(self.folder)
+            d=json.loads(src.read_bytes())
+        d["new60"]["tpf_tied"]+=1
+        dst.write_text(json.dumps(d))
+        with self.assertRaisesRegex(ValueError,"paired outcomes"):
+            matrix.collect(self.folder)
+
     def test_q64_pairs_are_bound_to_the_new_endpoint_and_flow(self):
         pair_name="llada21-v5-2b-pairs.json"
         for name in (pair_name,"llada21-v5-2b.json"):

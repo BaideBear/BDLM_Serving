@@ -57,3 +57,38 @@ quality test. The official comparison reruns paired S and paid EOS at Q4
 on all frozen 90 in their usual six 15-case shards; it includes no-trigger
 requests and scores both outputs. The four qualification pairs are not
 additional formal samples.
+
+### Measured Q4, paired frozen 90
+
+Every request ran both S (no early block) and the paid terminal stop on the
+same physical card with the same prompt and seed. Each of H0/H4/A0/A1/A2/A3
+ran 15 pairs. No request was filtered by whether its EOS triggered the change.
+No special token or T2T edit was counted as a second delivery. Forward counts
+include settlement; decoder Q counts actual projections, not offered slots.
+
+| Cohort | Correct, both | S → paid macro TPF | S → paid decoder TE | S → paid total F | S → paid selected Q |
+|---|---:|---:|---:|---:|---:|
+| All 90 | 75/90 | 1.5956 → 1.6604 | 40.89% → 41.80% | 29,368 → 28,744 | 112,543 → 110,080 |
+| Original 30 | 25/30 | 1.5627 → 1.6377 | 40.65% → 41.71% | 9,480 → 9,245 | 36,301 → 35,375 |
+| Added 60 | 50/60 | 1.6121 → 1.6718 | 41.00% → 41.84% | 19,888 → 19,499 | 76,242 → 74,705 |
+
+All 90 delivered token sequences matched; neither arm had a failed request.
+83 requests used the new stop, paying 83 final calls and 243 decoder rows.
+With those calls included, TPF rose on 77 requests, tied on 13, and fell on
+none. Total delivery remained 46,014 tokens. The 4.06% improvement in macro
+TPF is an algorithmic work result, not a measured latency gain. This isolates
+the terminal stop, not `p`: at Q4 the optional `floor(remaining / 8)` is zero.
+
+On the same panel, historical capped IBS Q4 scored 69/90, TPF 1.3951, TE
+35.66%. Native Q32 scored 75/90, TPF 5.6770, TE 15.56% at a different budget.
+Those references were measured in separate executions; the treatment effect is
+the six-card S → paid pair, not a comparison with either reference or with the
+earlier H800-only S (73/90). Adopt the terminal stop **at Q4**; the other
+tiers above remain replay-only evidence for this particular modification.
+
+[Verified per-request bills and hashes](paired_results/llada-paid-eos-q4.json)
+· [Fixed-budget baseline table and chart](paired_results/README.md).
+The raw streams are in `llada-paid-eos-h.QLmyfAhl` and `llada-paid-eos-a.HDG7XQe4`
+under the n164 ordered-mask results root. Only the compact sealed comparison
+is in Git. Regenerate the charts from the repository root with
+`python -m tools.ordered_request_matrix`.
