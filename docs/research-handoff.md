@@ -2,7 +2,7 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
-**响应曲线采样改为每题三条路径、每个非终态决策都扫描。** [当前协议](request-q-response-sampling.md)；[实卡记录、数据位置、耗时估算与未完成项](../experiments/t2t/serving_slots/response90/README.md)。原生 B、原 FlowBlock W2 与独立随机四档的状态不能互相冒充。2B 仅在原生开块信号允许或后块已驻留可算时扫描。全量启动前先验收实卡后端及终点标签。
+**当前只采单步响应：LLaDA 最多生成 256，Gemma 最多生成 1024。** 每题三条母路径正常生成到 EOS 或上限，各非终态的候选只试一步，不跑反事实后缀。[当前协议](request-q-response-sampling.md)；[实卡记录、数据位置、耗时估算与未完成项](../experiments/t2t/serving_slots/response90/README.md)。原生 B、原 FlowBlock W2 与独立随机四档的状态不能互相冒充。2B 仅在原生开块信号允许或后块已驻留可算时扫描。
 
 **参数归档（11 月 30 日）：** [三指标与消融证据](ablations/README.md)按实验版本拆分阈值、KV 可选份额/实际行数、开块、掩码、EOS 和写回编辑。此项仅整理已有回执，未启动推理。
 
