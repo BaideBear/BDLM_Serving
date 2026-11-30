@@ -112,3 +112,43 @@ calls with and without a debt payment. A row can be both paid and verified
 but a forward is never counted twice. IBS inspects finished tokens for EOS;
 it does not make a separate decoder call to verify a prefix using new
 logits. A difference in these counts is not the effect of dropping a class.
+
+All 90 replayed physical hashes, outputs, scores and bills matched the
+original. Fixed v1 still scored 82/90, TPF 12.872, TE 11.60%, versus
+79/90, 16.408 and 14.69% for IBS. This is the same evaluation, not a
+second independent set of 90 observations.
+
+| Decoder role | Fixed F | IBS F | Fixed minus IBS F | Fixed Q | IBS Q | Contribution to macro TPF gap |
+|---|---:|---:|---:|---:|---:|---:|
+| Sample, including mixed payment | 1,790 | 1,804 | -14 | 189,349 | 200,497 | -0.164 |
+| Payment only | 359 | 73 | +286 | 45,952 | 4,644 | -2.089 |
+| Other no-sample | 0 | 100 | -100 | 0 | 4,622 | +0.808 |
+| Verify with payment | 168 | 0 | +168 | 21,504 | 0 | -1.208 |
+| Verify without payment | 216 | 0 | +216 | 18,045 | 0 | -1.451 |
+| All decoder calls | 2,533 | 1,977 | **+556** | 274,850 | 209,763 | **-4.105** |
+
+The forward contribution is computed **within each request**, so its sign
+need not be the opposite of the pooled call-count difference. Decoder,
+encoder (-0.025) and delivered length (+0.593) reconcile to -3.537 TPF
+before rounding. Both original30 and new60 show the same principal costs:
+pure payment (-2.079 / -2.094 TPF), and ordered verification including
+fused calls (-2.637 / -2.669 TPF).
+
+All 359 pure-payment calls used **128/128** rows for debt. There are no
+spare slots in those calls for new MASK rows under a strict 128 offer.
+168 calls already combine verification with debt payment. A follow-on
+design would have to change how debt accumulates or which already-paid
+rows can do useful work, or prove earlier logits valid for final verification.
+Counting verification calls alone is not a license to delete them.
+
+The specific rule that postpones EOS in a short first verification slice
+affected four requests (50, 73, 74, 88). If the same sequences ended one
+call sooner at that already verified EOS, the upper bound on these **fixed
+paths** is four decoder forwards, 512 rows and **+0.0141 macro TPF**.
+This is not a new policy score and only covers this one rule.
+
+[Exact counts, both cohort splits and the three identical-output pairs](fixed_request_v1_results/gemma-q128-ibs-phases.json).
+The replay stage on n164 is
+`/data1/project_data/gx-erqw-20261123/results/gemma-combined-sparse-h0.phase128.1kTIvdEv`.
+Run `python3 -B tools/gemma_q128_tpf_gap.py --phase-replay STAGE` to
+rebuild the compact table after worker and launcher exit and holder restoration.
