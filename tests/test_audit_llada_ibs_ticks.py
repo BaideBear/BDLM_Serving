@@ -2,7 +2,7 @@ from copy import deepcopy
 
 import pytest
 
-from tools.audit_llada_ibs_ticks import inspect
+from tools.audit_llada_ibs_ticks import inspect, paired_summary
 
 
 def trace():
@@ -48,3 +48,14 @@ def test_failed_case_keeps_every_paid_forward_and_terminal_debt():
         inspect(dict(r,status="success"),4)
     with pytest.raises(ValueError,match="physical forward"):
         inspect(dict(r,calls=[]),4)
+
+
+def test_comparison_keeps_zero_output_costs_and_exact_ratio_ties():
+    def row(n,f,q,correct):
+        return dict(N=n,F=f,Q=q,correct=correct)
+    result = paired_summary([(row(0,8,90,False),row(4,2,11,True)),
+                             (row(10,4,16,True),row(5,2,5,False))])
+    assert (result["TPF_up"],result["TPF_tied"],result["TPF_down"]) == (0,1,1)
+    assert (result["only_v1"],result["only_reference"]) == (1,1)
+    assert result["fixed"]["macro_TPF"] == 1.25
+    assert result["fixed"]["pooled_TE"] == pytest.approx(10/106)

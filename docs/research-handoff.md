@@ -6,6 +6,8 @@
 
 **当前定版指令：EOS 是最后一项行为验收。** 通过后直接采用 [Fixed Request v1 的两个固定实现](../experiments/t2t/serving_slots/ordered_p/fixed-request-v1.md)，不继续加特性。完整 90 题逐档封存；证据不齐标待验，不用父版代填。版本身份与各档成绩独立，输给已有基线不是另起搜索的理由。
 
+**11 月 30 日，LLaDA Q64 同题对照已逐题核对。** [分组表与账单](../experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/README.md#llada-q64-what-changes-on-the-same-requests)。相对原版 IBS C64，固定版 TPF 在 87/90 题更高，但每轮实算 62.34 行对 20.93 行；相对每轮 64 行的原版 Flow W2，TPF 在 71/90 题更低。固定版对 Flow 的正确数原 30 净增 3，新 60 净减 2，不认定有稳健质量优势。两组对照均匹配输入 token、种子与任务标识；仅单列的 6 对 Flow 为同 H4。利用封存记录核对，不重跑推理、不重新开放算法搜索。
+
 **11 月 30 日 16:24（上海）：固定版统一入口已通过同卡重放。** [调用示例](single-request.md#fixed-request-v1)和[两种模型的账单验收](../experiments/t2t/serving_slots/ordered_p/fixed-request-v1.md)。H0 两题 Gemma Q128 各有一次生成 encoder；H4 两题 LLaDA Q64 都实际用了双块。输出、N、F、实算 Q 均匹配封存件。30 项接口测试通过，不涉及模型推理。两张 H800 已恢复官方占卡；正式评分无缺档，本次不重测 90 题、不做换档。
 
 **11 月 30 日 15:15（上海），固定预算正式成绩已齐：10/10 档，各 90 题。** [三项指标、原 30 / 新 60、基线与图](../experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/README.md)。LLaDA 最后两档 Q32 为 76/90、TPF 5.124、TE 13.24%；Q64 为 75/90、7.638、8.10%。每档 84 题在 A800、6 题在 H4，同题不同消融臂均在同一物理卡；六个小档探针不计分。Gemma Q256 持平原生质量（85/90），TPF 未追平；Q512 比 Q256 的宏 TPF 高，但少答对两题。H0 已补真正硬限的 Gemma Q128 IBS，H4 已补 LLaDA 同卡 Flow 诊断。2B 的历史 IBS 对照仍标 nominal；Gemma Q128 不声称与旧父版等价。H0/H4 恢复占卡；A2/A3 已结束，无占卡。未启动换档、Serving 或曲线拟合。下文带时间戳的条目保留当时状态。

@@ -4,7 +4,7 @@ Each cell is **correct / cases · macro TPF · decoder token efficiency**. Pendi
 
 IBS at 2B is the archived **nominal** IBS point. It is not a new hard-cap run. Native and Flow are shown only at their actual budgets. No wall-clock claims.
 
-For [Gemma IBS with offered Q512](gemma-ibs-q512-width-audit.json), all 1,481 measured decoder calls used 1–256 rows; none entered a second block. A ceiling of 512 would not have intervened on this panel. For [LLaDA capped IBS at Q32](../llada_ibs_2b_saturation_evidence.json), 3,113 of 12,694 decoder calls reached 32 rows. This verifies that Q32 run, not the separate nominal Q64 score.
+For [Gemma IBS with offered Q512](gemma-ibs-q512-width-audit.json), all 1,481 measured decoder calls used 1–256 rows; none entered a second block. A ceiling of 512 would not have intervened on this panel. For [original LLaDA IBS C64](../../controls/frontier-window/llada-ibs64-width90.json), all 14,004 generation forwards used at most 32 rows in a single physical block. The run had no hard-cap flag, but a ceiling of 64 would not have clipped any observed call. The failed request (#75) remains in the denominator. This is independent of the [separate hard-capped Q32 run](../llada_ibs_2b_saturation_evidence.json).
 
 The new Gemma Q128 run measures the fixed candidate alone. Its earlier parent comparison stopped before candidate execution: the old driver asserted p=1/8, not the registered p=1/4. After correcting that audit assertion, the [unaltered parent closing module](../gemma_combined_sparse_q128_parent.md) accepted only Q32 and Q64. It made no decoder calls at Q128. No parent equivalence is claimed for this tier.
 
@@ -75,6 +75,21 @@ All 90, excluding prompt prefill. Mean rows = actual decoder Q / decoder forward
 | DiffusionGemma | 128 | 31,887 | 2,533 | 81 | 274,850 | 108.51 | 84.77% |
 | DiffusionGemma | 256 | 31,305 | 1,374 | 80 | 351,744 | 256.00 | 100.00% |
 | DiffusionGemma | 512 | 32,144 | 1,316 | 84 | 673,792 | 512.00 | 100.00% |
+
+## LLaDA Q64: what changes on the same requests?
+
+Fixed v1 vs each reference. Identical input token IDs and seeds, not necessarily identical hardware. Quality counts are questions that only one method got right.
+
+| Reference | Cohort | Only v1 / only reference | TPF higher / tied / lower |
+|---|---|---:|---:|
+| Original IBS C64 | all90 | 6 / 3 | 87 / 0 / 3 |
+| Original IBS C64 | original30 | 3 / 1 | 29 / 0 / 1 |
+| Original IBS C64 | new60 | 3 / 2 | 58 / 0 / 2 |
+| Original Flow W2 | all90 | 4 / 3 | 16 / 3 / 71 |
+| Original Flow W2 | original30 | 3 / 0 | 4 / 1 / 25 |
+| Original Flow W2 | new60 | 1 / 3 | 12 / 2 / 46 |
+
+The two-block Flow reference used 64.00 decoder rows per forward, v1 used 62.34, and single-block IBS used 20.93. Thus the IBS comparison matches an upper limit, not the actual work performed. Against Flow, v1 used 2,284 more forwards while delivering 1,769 fewer tokens. Only the 6 H4 Flow pairs are certified same-card (TPF: 1 higher, 1 tied, 4 lower). [Sealed paired counts and bills](llada-q64-paired-baselines.json).
 
 ## LLaDA: paired EOS and writeback ablations
 

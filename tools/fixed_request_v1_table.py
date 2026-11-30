@@ -126,6 +126,45 @@ def large_contrasts(folder):
     return lines+["", f"[Full paired data and cohort splits]({files[0].name}).", ""]
 
 
+def q64_baseline_contrasts(folder, pts, refs):
+    path = folder / "llada-q64-paired-baselines.json"
+    if not path.exists():
+        return []
+    evidence = json.loads(path.read_bytes())
+    lines = ["## LLaDA Q64: what changes on the same requests?", "",
+             "Fixed v1 vs each reference. Identical input token IDs and seeds, not necessarily "
+             "identical hardware. Quality counts are questions that only one method got right.", "",
+             "| Reference | Cohort | Only v1 / only reference | TPF higher / tied / lower |",
+             "|---|---|---:|---:|"]
+    for key, label, method in (("ibs_C64","Original IBS C64","IBS nominal"),
+                               ("flow_W2","Original Flow W2","Flow W1/W2")):
+        for g in GROUPS:
+            p = evidence["comparisons"][key][g]
+            rowkey = "llada21",64,g
+            for arm, published in ((p["fixed"], pts[rowkey]), (p["reference"], refs[(*rowkey,method)])):
+                need(arm["correct"] == published["correct"] and isclose(arm["macro_TPF"],published["tpf"])
+                     and isclose(arm["pooled_TE"],published["te"]), f"Q64 {key} {g} disagrees with main table")
+            need(p["TPF_up"] + p["TPF_tied"] + p["TPF_down"] == p["n"] == GROUPS[g] and
+                 p["both_correct"] + p["only_v1"] == p["fixed"]["correct"] and
+                 p["both_correct"] + p["only_reference"] == p["reference"]["correct"] and
+                 sum(p[k] for k in ("both_correct","both_wrong","only_reference","only_v1")) == p["n"],
+                 f"inconsistent outcome directions: Q64 {key} {g}")
+            lines.append(f"| {label} | {g} | {p['only_v1']} / {p['only_reference']} "
+                         f"| {p['TPF_up']} / {p['TPF_tied']} / {p['TPF_down']} |")
+    panel = evidence["comparisons"]
+    flow = panel["flow_W2"]["all90"]["reference"]
+    fixed = panel["flow_W2"]["all90"]["fixed"]
+    ibs = panel["ibs_C64"]["all90"]["reference"]
+    h4 = panel["flow_W2"]["same_H4"]
+    return lines+["", f"The two-block Flow reference used {flow['mean_Q_per_F']:.2f} decoder rows per forward, "
+                  f"v1 used {fixed['mean_Q_per_F']:.2f}, and single-block IBS used {ibs['mean_Q_per_F']:.2f}. Thus the IBS comparison "
+                  "matches an upper limit, not the actual work performed. Against Flow, v1 "
+                  f"used {fixed['F']-flow['F']:,} more forwards while delivering {flow['N']-fixed['N']:,} fewer tokens. "
+                  f"Only the {h4['n']} H4 Flow pairs are certified same-card (TPF: {h4['TPF_up']} higher, "
+                  f"{h4['TPF_tied']} tied, {h4['TPF_down']} lower). "
+                  f"[Sealed paired counts and bills]({path.name}).", ""]
+
+
 def render(folder=RESULTS, matrix=BASE/"paired_results/matrix.csv"):
     pts = release_rows(folder)
     refs = baseline_rows(matrix)
@@ -136,9 +175,12 @@ def render(folder=RESULTS, matrix=BASE/"paired_results/matrix.csv"):
              "Native and Flow are shown only at their actual budgets. No wall-clock claims.", "",
              "For [Gemma IBS with offered Q512](gemma-ibs-q512-width-audit.json), all 1,481 "
              "measured decoder calls used 1–256 rows; none entered a second block. A ceiling of "
-             "512 would not have intervened on this panel. For [LLaDA capped IBS at Q32]"
-             "(../llada_ibs_2b_saturation_evidence.json), 3,113 of 12,694 decoder calls reached "
-             "32 rows. This verifies that Q32 run, not the separate nominal Q64 score.", "",
+             "512 would not have intervened on this panel. For [original LLaDA IBS C64]"
+             "(../../controls/frontier-window/llada-ibs64-width90.json), all 14,004 generation "
+             "forwards used at most 32 rows in a single physical block. The run had no hard-cap "
+             "flag, but a ceiling of 64 would not have clipped any observed call. The failed "
+             "request (#75) remains in the denominator. This is independent of the "
+             "[separate hard-capped Q32 run](../llada_ibs_2b_saturation_evidence.json).", "",
              "The new Gemma Q128 run measures the fixed candidate alone. Its earlier parent comparison "
              "stopped before candidate execution: the old driver asserted p=1/8, not the registered p=1/4. "
              "After correcting that audit assertion, the [unaltered parent closing module]"
@@ -182,6 +224,7 @@ def render(folder=RESULTS, matrix=BASE/"paired_results/matrix.csv"):
                 lines.append(f"| {NAMES[model]} | {q} | {x['N']:,} | {x['decoder_F']:,} | "
                              f"{x['encoder_F']:,} | {x['decoder_Q']:,} | {mean_rows:.2f} | {mean_rows/q:.2%} |")
     lines.append("")
+    lines.extend(q64_baseline_contrasts(folder, pts, refs))
     lines.extend(large_contrasts(folder))
     return "\n".join(lines)
 

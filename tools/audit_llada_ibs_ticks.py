@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 import csv
+from fractions import Fraction
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -166,11 +167,93 @@ def nominal64(root, manifest):
                                                   ("new60",rows[30:]))})
 
 
+def paired_summary(pairs):
+    """Each pair is (fixed v1, reference) for the same frozen request."""
+    def totals(side):
+        rows = [p[side] for p in pairs]
+        sums = {k: sum(row[k] for row in rows) for k in ("N", "F", "Q", "correct")}
+        return dict(sums, macro_TPF=mean(r["N"]/r["F"] for r in rows),
+                    pooled_TE=sums["N"]/sums["Q"], mean_Q_per_F=sums["Q"]/sums["F"])
+    directions = Counter()
+    for a, b in pairs:
+        delta = Fraction(a["N"], a["F"]) - Fraction(b["N"], b["F"])
+        directions["TPF_up" if delta > 0 else "TPF_down" if delta < 0 else "TPF_tied"] += 1
+        directions["both_correct" if a["correct"] and b["correct"] else
+                   "only_v1" if a["correct"] else "only_reference" if b["correct"] else "both_wrong"] += 1
+    keys = ("TPF_up", "TPF_tied", "TPF_down", "only_v1", "only_reference", "both_correct", "both_wrong")
+    return dict(n=len(pairs), **{k:directions[k] for k in keys},
+                fixed=totals(0), reference=totals(1))
+
+
+def compare_v1(root, manifest, panel, slots):
+    """Join original IBS C64, original Flow W2 and fixed v1 Q64, without moving raw answers."""
+    def jhash(x):
+        return sha256(json.dumps(x, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    controls = slots / "controls"
+    saved = json.loads((controls / "frontier-window/llada-ibs64-width90.json").read_bytes())
+    actual = nominal64(root, manifest)
+    check(json.loads(json.dumps(actual)) == saved, "C64 raw audit differs from archived seal")
+    release = json.loads((slots / "ordered_p/fixed_request_v1_results/llada-large-complete.json").read_bytes())
+    raw = panel.read_bytes()
+    check(sha256(raw).hexdigest() == release["audit_sha256"], "wrong v1 panel")
+    large = json.loads(raw)
+    rows = [r for r in large["cases"] if r["q"] == 64]
+    check(len(rows) == 90 and {r["index"] for r in rows} == set(range(90)), "incomplete Q64 panel")
+    candidates = {r["index"]: r for r in rows}
+    flow = controls / "llada-flow-active-w2"
+    reg_raw = (flow / "registration.json").read_bytes()
+    reg = json.loads(reg_raw)
+    rc = json.loads((flow / "complete.json").read_bytes())
+    lines = [json.loads(s) for s in (flow / "compact.ndjson").read_bytes().splitlines()]
+    check(reg["samples_sha256"] == manifest["samples_sha256"] == release["samples_sha256"] and
+          reg["board"] == "n164:H4" and rc["reg"] == sha256(reg_raw).hexdigest() and
+          rc["pairs"] == len(lines) == 90 and jhash(lines) == rc["pairs_sha256"] and
+          {r["index"] for r in lines} == set(range(90)), "wrong Flow W2 panel")
+    flows = {r["index"]: r for r in lines}
+    with (root / "scores-frozen90.csv").open() as stream:
+        scores = {int(r["index"]): r for r in csv.DictReader(stream)}
+    groups = {"ibs_C64": [], "flow_W2": []}
+    same_flow = []
+    for task in manifest["samples"]:
+        i = task["index"]
+        a, f = candidates[i], flows[i]
+        b = json.loads((root / f"{i:02}-optimus_ibs_c64.json").read_bytes())
+        check(all(a[k] == b[k] == f[k] == task[k] for k in ("index", "seed", "dataset", "task_id"))
+              and a["input_sha256"] == f["prompt_sha256"] == jhash(b["prompt_ids"])
+              and f["fresh_matches_archive"] is True and f["reg"] == rc["reg"],
+              f"inputs or original Flow replay differ at {i}")
+        fixed = a["arms"]["combined"]
+        groups["ibs_C64"].append((fixed, dict(N=b["output_tokens"], F=b["generation_forwards"],
+                      Q=b["generation_physical_padded_rows"], correct=scores[i]["correct"] == "True")))
+        groups["flow_W2"].append((fixed, f["flow_w2"]))
+        if large["receipts"][a["lane"]]["stack"]["uuid"] == reg["uuid"]:
+            same_flow.append(i)
+    cohorts = {"all90": list(range(90)), "original30": list(range(30)), "new60": list(range(30,90))}
+    check(len(same_flow) == 6, "unexpected count of identical Flow boards")
+    sides = {}
+    for name, pairs in groups.items():
+        indices = dict(cohorts)
+        if name == "flow_W2":
+            indices["same_H4"] = same_flow
+        sides[name] = {key: paired_summary([pairs[i] for i in selection]) for key, selection in indices.items()}
+    return dict(schema="llada-fixed-q64-vs-original-ibs-flow-v1", fixed_receipt=release["audit_sha256"],
+                raw_ibs64_digest=saved["raw_digest"], flow_pairs=rc["pairs_sha256"],
+                failed_ibs_indices=saved["failed_indices"], same_H4_flow_indices=same_flow,
+                hardware="Input matched. Only the same_H4 Flow subset asserts same-card execution.",
+                comparisons=sides)
+
+
 if __name__=="__main__":
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("root",type=Path)
     ap.add_argument("manifest",type=Path)
     ap.add_argument("--nominal64", action="store_true", help="Audit an original C64 IBS result directory")
+    ap.add_argument("--compare-v1-panel", type=Path, help="Also join the sealed v1 Q64 panel and original Flow W2")
     a=ap.parse_args()
-    inspector = nominal64 if a.nominal64 else audit
-    print(json.dumps(inspector(a.root,json.loads(a.manifest.read_bytes())),indent=2,sort_keys=True))
+    manifest = json.loads(a.manifest.read_bytes())
+    if a.compare_v1_panel:
+        result = compare_v1(a.root, manifest, a.compare_v1_panel,
+                            Path(__file__).resolve().parents[1] / "experiments/t2t/serving_slots")
+    else:
+        result = (nominal64 if a.nominal64 else audit)(a.root, manifest)
+    print(json.dumps(result, indent=2, sort_keys=True))
