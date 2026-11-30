@@ -3,7 +3,7 @@
 Run from the repository on each archive host, using the same registration:
   n32:  python -m tools.response90_summary --registration REG --llada21 L_ROOT
   n164: python -m tools.response90_summary --registration REG --gemma G_SHARD [...]
-L_ROOT is /data1/gx/BDLM_Serving/results/response90-formal-20261130.
+Repeat --llada21 for the W2 archive and both repaired archive roots.
 G_SHARD is a registered Gemma shard (or its enclosing directory), not a
 qualification run. Transfer only stdout, not the JSONL. --require-complete
 checks only selected models; omission of the other host is not missing data.
@@ -177,7 +177,7 @@ def add_metrics(counts, values):
     for name in METRICS:
         value = values.get(name)
         if value is not None:
-            need(type(value) is int and (value >= 0 or name == "dN"), "invalid_measurement")
+            need(type(value) is int and value >= 0, "invalid_measurement")
             counts[name] += value
             counts[name+"_measured"] += 1
 
@@ -245,6 +245,7 @@ def profile(model, path, candidate, task, identity, *, state_support=False):
     all_counts, mother, physical = Counter(), Counter(), Counter()
     by_q = defaultdict(Counter)
     cells = Counter()
+    paired_base, delivery = Counter(), Counter()
     terminal = None
     previous_head = None
     with candidate.open("rb") as stream:
@@ -266,6 +267,9 @@ def profile(model, path, candidate, task, identity, *, state_support=False):
                 need(type(row.get("mask_id")) is int and row["mask_id"] >= 0
                      and (g or row.get("tape_source") == "block_tape"),
                      "unregistered_block_codec", "unsupported")
+                if not g and path == "uniform":
+                    need(row.get("gate_policy") == "full_pre_head_v1",
+                         "uncertified_uniform_gate_policy", "unsupported")
                 replay = tape_audit.BlockReplay(row["mask_id"])
                 continue
             need(terminal is None, "records_after_footer")
@@ -319,6 +323,14 @@ def profile(model, path, candidate, task, identity, *, state_support=False):
             for q, v in values.items():
                 by_q[q].update(states=1, arms=1)
                 add_metrics(by_q[q], v)
+            base = BASE[model][-1]
+            if 2*base in values:
+                paired_base.update(states=1, arms=1)
+                add_metrics(paired_base, values[base])
+                lo, hi = values[base].get("dN"), values[2*base].get("dN")
+                if lo is not None and hi is not None:
+                    delivery["more" if hi > lo else "less" if hi < lo else "equal"] += 1
+                    delivery["both_zero"] += int(lo == hi == 0)
     need(terminal is not None, "missing_terminal", "unfinished")
     need(not terminal.get("link_test") and terminal["path"] == header["path"]
          and terminal["decisions"] == all_counts["mother_decision_rows"], "invalid_footer")
@@ -348,7 +360,8 @@ def profile(model, path, candidate, task, identity, *, state_support=False):
     need((stat.st_ino, stat.st_size, stat.st_mtime_ns) == (final.st_ino, final.st_size, final.st_mtime_ns),
          "file_changed_during_read", "unfinished")
     need(tape["anchors"] == all_counts["states"], "tape_state_denominator_mismatch")
-    return dict(counts=all_counts, by_q=by_q, batch=physical, tape=tape, mother=mother, cells=cells,
+    return dict(counts=all_counts, by_q=by_q, paired_base=paired_base, delivery=delivery,
+                batch=physical, tape=tape, mother=mother, cells=cells,
                 terminal=Counter(paths=1, correct=int(correct), output_non_special=N, output_length=gen_len),
                 reason=reason, digest=digest.hexdigest())
 
@@ -358,9 +371,17 @@ def partial(candidates):
                for p, _ in candidates)
 
 
+def arm_totals(c):
+    return dict(states=c["states"], arms=c["arms"], metrics={
+        k: dict(total=c[k] if c[k+"_measured"] else None, measured_arms=c[k+"_measured"],
+                missing_arms=c["arms"]-c[k+"_measured"]) for k in METRICS})
+
+
 def fold(rows, model, expected, state_support=False):
     cov, why, counts, physical, mother, tape = (Counter() for _ in range(6))
     out, by_q = defaultdict(Counter), defaultdict(Counter)
+    paired_base, delivery = Counter(), Counter()
+    paired_questions = 0
     for status, reason, r in rows:
         cov[status] += 1
         if reason:
@@ -373,12 +394,13 @@ def fold(rows, model, expected, state_support=False):
             out[r["reason"]].update(r["terminal"])
             for q, v in r["by_q"].items():
                 by_q[q].update(v)
-    metrics = {}
-    for q in (*BASE[model], 2*BASE[model][-1]):
-        c = by_q[q]
-        metrics[str(q)] = dict(states=c["states"], arms=c["arms"], metrics={
-            k: dict(total=c[k] if c[k+"_measured"] else None, measured_arms=c[k+"_measured"],
-                    missing_arms=c["arms"]-c[k+"_measured"]) for k in METRICS})
+            paired_base.update(r["paired_base"])
+            delivery.update(r["delivery"])
+            paired_questions += int(r["paired_base"]["states"] > 0)
+    base = BASE[model][-1]
+    metrics = {str(q): arm_totals(by_q[q]) for q in (*BASE[model], 2*base)}
+    pairs = paired_base["states"]
+    need(pairs == by_q[2*base]["states"], "unpaired_2b_decision")
     extra = {}
     if state_support:
         extra["state_support"] = support.fold(r["cells"] for _, _, r in rows if r is not None)
@@ -391,6 +413,10 @@ def fold(rows, model, expected, state_support=False):
                 output={k: {m: out[k][m] for m in ("paths", "correct", "output_non_special", "output_length")}
                         for k in ("eos", "cap")},
                 by_q=metrics, mother_work=mother or None, decoder_batch_work=physical or None,
+                same_state_b_vs_2b=dict(anchors=pairs, questions=paired_questions,
+                    by_q={str(base): arm_totals(paired_base), str(2*base): metrics[str(2*base)]},
+                    two_b_delivery_vs_b={**{k: delivery[k] for k in ("more", "equal", "less", "both_zero")},
+                        "missing": pairs-sum(delivery[k] for k in ("more", "equal", "less"))}),
                 gate_observations=(dict(states=counts["certified_gate_policy_states"],
                     extra_f=counts["gate_observation_f"], extra_q=counts["gate_observation_q"],
                     paired_sparse=counts["paired_sparse_gate_decisions"], flips=counts["paired_sparse_gate_flips"])
@@ -402,11 +428,19 @@ def fold(rows, model, expected, state_support=False):
 
 def complete_for(model, data):
     exclusions = set(data["root_exclusions"])
+    if not data["full_structural_coverage"] or set(data["paths"]) != set(PATHS):
+        return False
+    required = METRICS if model == "gemma" else ("dN", "m2t", "t2t", "decoder_f", "decoder_q")
+    for path in data["paths"].values():
+        group = path["full90"]
+        if group["skipped_decision_rows"] or any(
+                arm["metrics"][k]["missing_arms"] for arm in group["by_q"].values() for k in required):
+            return False
     if model == "llada21":
         # A deliberately quarantined path is allowed only with every question
         # supplied exactly once by another, independently verified receipt.
-        return data["full_structural_coverage"] and not exclusions - {"invalidated_llada_path"}
-    return (data["full_structural_coverage"] and not exclusions
+        return not exclusions - {"invalidated_llada_path"}
+    return (not exclusions
             and 0 < data["registered_shards"] == data["declared_closed_shards"]
             and data["shard_assignments"] == len(PATHS)*90)
 

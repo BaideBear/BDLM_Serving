@@ -125,7 +125,9 @@ def test_superseded_llada_path_is_not_a_duplicate_of_rerun(tmp_path):
 
 
 def test_final_gate_requires_real_replacements_and_closed_gemma_shards():
-    r = dict(full_structural_coverage=True, root_exclusions={"invalidated_llada_path": 2})
+    group = dict(skipped_decision_rows=0, by_q={"32": s.arm_totals(s.Counter())})
+    paths = {p: {"full90": group} for p in s.PATHS}
+    r = dict(full_structural_coverage=True, root_exclusions={"invalidated_llada_path": 2}, paths=paths)
     assert s.complete_for("llada21", r)
     assert not s.complete_for("llada21", dict(r, full_structural_coverage=False))
     assert not s.complete_for("llada21", dict(r, root_exclusions={"missing_root": 1}))
@@ -133,6 +135,50 @@ def test_final_gate_requires_real_replacements_and_closed_gemma_shards():
              shard_assignments=270)
     assert s.complete_for("gemma", g)
     assert not s.complete_for("gemma", dict(g, declared_closed_shards=2))
+    group["by_q"]["32"]["metrics"]["encoder_f"]["missing_arms"] = 1
+    assert s.complete_for("llada21", r) and not s.complete_for("gemma", g)
+    group["by_q"]["32"]["metrics"]["dN"]["missing_arms"] = 1
+    assert not s.complete_for("llada21", r)
+    group["by_q"]["32"]["metrics"]["dN"]["missing_arms"] = 0
+    group["skipped_decision_rows"] = 1
+    assert not s.complete_for("llada21", r)
+
+
+def test_pair_excludes_closed_states_from_the_small_arm(tmp_path):
+    reg, panel, _ = registration(tmp_path)
+    root = tmp_path/"formal"
+    for i in (0, 1):
+        data = llada_rows(panel[i])
+        row = data[1]
+        if i == 1:
+            row.update(menu=row["menu"]+[64], q64_admitted=True,
+                       gate=dict(block_start=32, fired=True, complete=True, den=28, seen=28, num=28))
+            selected = list(range(36, 96))
+            row["scan"].append(dict(offer=64, F=1, Q=60, rows=60, group_id=0, phase="dense_joint",
+                                    selected_rows=selected, actual_rows=selected, KV_written_rows=selected,
+                                    dN=0, m2t=0, t2t=0, updates=[]))
+            row["shared_physical_calls"][0].update(lanes=row["menu"], lane_widths=[2]*4+[60],
+                qpad=60, useful_rows=68, physical_rows=300, padding_rows=232)
+        jsonl(root/"native"/f"{i:02d}.jsonl", data)
+    summary = s.summarize(reg, {"llada21": [root]})["models"]["llada21"]["paths"]["native"]["full90"]
+    paired = summary["same_state_b_vs_2b"]
+    assert summary["by_q"]["32"]["states"] == 2
+    assert paired["anchors"] == paired["questions"] == paired["by_q"]["32"]["states"] == 1
+    assert paired["by_q"]["32"]["metrics"]["decoder_q"]["total"] == 2
+    assert paired["by_q"]["64"]["metrics"]["decoder_q"]["total"] == 60
+    assert paired["two_b_delivery_vs_b"] == dict(more=0, equal=1, less=0, both_zero=1, missing=0)
+
+
+def test_uncertified_uniform_header_is_not_formal(tmp_path):
+    reg, panel, _ = registration(tmp_path)
+    root = tmp_path/"uncertified"
+    data = llada_rows(panel[0])
+    for row in data:
+        row["path"] = "uniform"
+    jsonl(root/"uniform/00.jsonl", data)
+    group = s.summarize(reg, {"llada21":[root]})["models"]["llada21"]["paths"]["uniform"]["full90"]
+    assert group["coverage"]["unsupported"] == 1
+    assert group["exclusions"] == {"uncertified_uniform_gate_policy": 1}
 
 
 def test_support_counts_one_head_tail_state_per_anchor_and_question():
