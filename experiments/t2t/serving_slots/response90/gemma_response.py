@@ -214,6 +214,9 @@ class ResponseRequest(CombinedRequest):
         if self.status != "ready":
             raise RuntimeError("Invalid new-epoch rebuild chunk")
         event = self._apply([head], take, set(), (), (), q, "rebuild")
+        # A cold promoted canvas starts with no initialized rows.  Completion
+        # must be measured over the whole block, not only rows initialized so far.
+        self.rebuild = any(base+i not in self.bank.live for i in FULL)
         event.update(rebuild_chunk=True, rebuild_remaining=len(missing)-len(take),
                      decoder_Q=len(take), decoder_F=1, encoder_F=0, encoder_Q=0)
         return event
