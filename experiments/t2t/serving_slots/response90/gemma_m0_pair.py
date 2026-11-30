@@ -11,9 +11,11 @@ from .gemma_formal import (B, CAP, CKPT, COUNTERS, GPUS, SAMPLES, Meter, bill,
                            canonical, increment_bill, load, load_tasks, make_template,
                            meter_bill, non_special, observed_signal, sha, terminal_record,
                            uniform_gate)
+from .gemma_close_control import CloseControl, common_close
 
 PHYSICAL = ("decoder_f", "encoder_f", "decoder_q", "encoder_q")
-PROFILES = {"paired_m0": ("joint", "cap_m0"), "paired_head": ("cap_m0", "head_only", "stock")}
+PROFILES = {"paired_m0": ("joint", "cap_m0"), "paired_head": ("cap_m0", "head_only", "stock"),
+            "paired_close": ("verify_close", "draft_close")}
 
 
 def offer(arm, mode, missing):
@@ -35,6 +37,7 @@ def run_arm(handle, task, data, arm, *, trace_tail=False):
     steps, signal = [], None
     with Meter(handle.model) as meter:
         req = make_template(handle, task, data)
+        close_control = CloseControl(req, arm == "draft_close") if arm in PROFILES["paired_close"] else None
         if meter.events != [("encoder", data["input_ids"].shape[1])]:
             raise RuntimeError(f"Unexpected initial prefill: {meter.events}")
         initial = sha(req.sampler.ids[0].tolist())
@@ -49,10 +52,10 @@ def run_arm(handle, task, data, arm, *, trace_tail=False):
             can_open, evidence = uniform_gate(req, signal)
             mode = ("resident" if req.tail is not None and evidence["no_accepted_eos"]
                     else "parked" if req.tail is not None else "can_open" if can_open else "head")
-            q = offer(arm, mode, missing)
+            q = B if close_control else offer(arm, mode, missing)
             mark, n = len(meter.events), len(req.tokens)
             origin = req.origin + (ordinal + 1) * B
-            event = req.step(q)
+            event, close_info = close_control.step(req, q) if close_control else (req.step(q), {})
             signal = observed_signal(req, mask, event, ordinal)
             cost = bill([event])
             measured = increment_bill(meter.events[mark:])
@@ -64,7 +67,7 @@ def run_arm(handle, task, data, arm, *, trace_tail=False):
                                               if p["ordinal"] == ordinal + 1),
                               encoded=event["encoded"], promoted=event.get("promoted"),
                               discarded=event.get("discarded"), epoch_refresh=event.get("epoch_refresh"),
-                              dN=non_special(req.tokens[n:], handle.special_ids), **cost))
+                              dN=non_special(req.tokens[n:], handle.special_ids), **cost, **close_info))
             if trace_tail:
                 steps[-1].update(opened=event["joint_admission"],
                                  tail_m2t=sum(len(p["admitted"]) for p in event["parts"]
@@ -107,7 +110,8 @@ def main(args):
             or len(indices) != len(set(indices)) or any(i not in range(90) for i in indices)):
         raise ValueError("Invalid run identity")
     handle = load(CKPT)
-    meta = dict(schema={"paired_m0": "gemma-m0-pair-v1", "paired_head": "gemma-head-triple-v1"}[args.paths],
+    meta = dict(schema={"paired_m0": "gemma-m0-pair-v1", "paired_head": "gemma-head-triple-v1",
+                        "paired_close": "gemma-close-pair-v1"}[args.paths],
                 gpu=args.gpu, uuid=GPUS[args.gpu], cap=CAP,
                 tasks=indices, samples_sha256=hashlib.sha256(SAMPLES.read_bytes()).hexdigest(),
                 source_manifest_sha256=hashlib.sha256(Path("source.sha256").read_bytes()).hexdigest(),
@@ -129,27 +133,35 @@ def main(args):
         a, b = (arms[name] for name in names[:2])
         if a["initial"] != b["initial"]:
             raise RuntimeError("Different starting canvas")
-        common = 0
-        for x, y in zip(a["steps"], b["steps"]):
-            if (x["mode"], x["M"], x["ordinal"]) != (y["mode"], y["M"], y["ordinal"]):
-                raise RuntimeError("Diverged before policy intervention")
-            if x["q"] != y["q"]:
-                if ((x["q"], y["q"]) != (2*B, B) or x["mode"] not in ("can_open", "resident")
-                        or ((x["M"] == 0) != (args.paths == "paired_m0"))):
-                    raise RuntimeError("Unregistered first intervention")
-                break
-            if x != y:
-                raise RuntimeError("Different observed work before intervention")
-            common += 1
+        if args.paths == "paired_close":
+            common = common_close(a, b)
         else:
-            if (len(a["steps"]) != len(b["steps"]) or
-                    a["output_ids_sha256"] != b["output_ids_sha256"] or a["score"] != b["score"]):
-                raise RuntimeError("No-intervention pair failed equality")
+            common = common_budget(a, b, args.paths)
         identity = {k: task[k] for k in ("index", "seed", "dataset", "task_id")}
         write(args.out/f"pair-{i:02d}.json", dict(**identity, gpu=args.gpu, order=order, arms=arms,
               prompt_ids_sha256=sha(data["input_ids"][0].tolist()), common_steps=common))
         print(canonical(dict(event="pair_done", index=i, common_steps=common)), flush=True)
     write(args.out/"manifest.json", dict(complete=True, **meta))
+
+
+def common_budget(a, b, profile):
+    common = 0
+    for x, y in zip(a["steps"], b["steps"]):
+        if (x["mode"], x["M"], x["ordinal"]) != (y["mode"], y["M"], y["ordinal"]):
+            raise RuntimeError("Diverged before policy intervention")
+        if x["q"] != y["q"]:
+            if ((x["q"], y["q"]) != (2*B, B) or x["mode"] not in ("can_open", "resident")
+                    or ((x["M"] == 0) != (profile == "paired_m0"))):
+                raise RuntimeError("Unregistered first intervention")
+            break
+        if x != y:
+            raise RuntimeError("Different observed work before intervention")
+        common += 1
+    else:
+        if (len(a["steps"]) != len(b["steps"]) or
+                a["output_ids_sha256"] != b["output_ids_sha256"] or a["score"] != b["score"]):
+            raise RuntimeError("No-intervention pair failed equality")
+    return common
 
 
 if __name__ == "__main__":
