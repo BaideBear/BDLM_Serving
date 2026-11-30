@@ -2,6 +2,8 @@
 
 [用户原文（逐字归档）](request-q-response-target.original.md) 定义目标，不指定实现。原文件 SHA-256：`a3cb84085550264f15168c9f335fe7dfde400aabab93f306752eda96cdcde280`。以下是本项目的执行与验证决定。
 
+Fixed Request v1 定版后的[状态与采样设计草案](request-q-response-sampling.md)仅规定决策边界、在线输入、起点抽取及五档标签，不启动实验。下文旧 Live 和额外 admission 的结果保留各自版本身份。
+
 **执行顺序：**先在完整请求、固定 Q 的 90 题上冻结通过对照的执行器。在此之前，不新增以下响应轨迹、预测模型或动态切档实验。既有五臂记录不是任何固定档位的性能结果。[冻结条件与现有差距](research-handoff.md)。
 
 ## 先固定执行器
