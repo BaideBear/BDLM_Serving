@@ -2,7 +2,7 @@ from copy import deepcopy
 
 import pytest
 
-from tools.fixed_gap_components import ceilings, groups, indexed, parts, run
+from tools.fixed_gap_components import ceilings, groups, indexed, parts, pointwise_row_floor, run
 
 
 def arm(n, f, correct=True):
@@ -49,3 +49,12 @@ def test_against_archived_frozen_totals():
             assert pair[k]["tpf_gap"] == pytest.approx(pair[k]["length_component"]+pair[k]["forward_component"])
         assert pair["both_correct"]["tpf_gap"] < 0
     assert report["cohorts"]["llada64_vs_FlowW2"]["all90"]["correct"] == [71,74]
+
+
+def test_per_request_break_even_includes_encoder_and_handles_zero_delivery():
+    a = dict(arm(12,5), Q=17)
+    # Allowed total forwards floor(12*2/10)=2; one is an encode.
+    r = pointwise_row_floor([(a,arm(10,2),1), (a,arm(0,2),1),
+                             (dict(a,N=0),arm(10,2),1), (dict(a,Q=8),arm(12,2),1)], 8)
+    assert r == dict(cases=4, decoder_Q=59, cases_needing_cuts=1, cuts=9,
+                     jointly_correct_needing_cuts=1, impossible_at_fixed_N_E=1)

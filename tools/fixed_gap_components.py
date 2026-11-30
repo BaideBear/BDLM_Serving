@@ -56,6 +56,28 @@ def groups(pairs):
     }.items()}
 
 
+def pointwise_row_floor(pairs, q):
+    """Minimum row cuts for each request to match its reference TPF, not their mean."""
+    counts = Counter(cases=0, decoder_Q=0, cases_needing_cuts=0, cuts=0,
+                     jointly_correct_needing_cuts=0, impossible_at_fixed_N_E=0)
+    for a, b, encodes in pairs:
+        check(q > 0 and a["Q"] > 0 and 0 <= encodes < a["F"] and b["F"] > 0
+              and min(a["N"], b["N"]) >= 0, "invalid single-request bill")
+        counts.update(cases=1, decoder_Q=a["Q"])
+        if not b["N"]:
+            continue
+        # One or more decoder calls remain. Use integer arithmetic at ties.
+        max_decoder_calls = (a["N"] * b["F"]) // b["N"] - encodes
+        if max_decoder_calls < 1:
+            counts["impossible_at_fixed_N_E"] += 1
+            continue
+        cut = max(0, a["Q"] - q * max_decoder_calls)
+        if cut:
+            counts.update(cases_needing_cuts=1, cuts=cut,
+                          jointly_correct_needing_cuts=int(a["correct"] and b["correct"]))
+    return dict(counts)
+
+
 def load(path):
     return json.loads(path.read_bytes())
 
@@ -164,7 +186,7 @@ def run():
     routes = load(routes_path)
     check(routes["panel"] == panel["samples_sha256"]
           and routes["compact_sha256"] == sha256(cm.read_bytes()).hexdigest(), "route source mismatch")
-    bounds = {}
+    bounds, cuts = {}, {}
     check(sorted(x["q"] for x in c["points"]) == [32,64,128], "unexpected tiers")
     for point in c["points"]:
         q, obs = point["q"], indexed(point["rows"])
@@ -174,7 +196,10 @@ def run():
             identity(r["identity"], i)
         results[f"gemma{q}_vs_IBS"] = groups([(obs[i]["on"], ref[i]["IBS"]) for i in range(90)])
         results[f"gemma{q}_vs_close_off"] = groups([(obs[i]["on"], obs[i]["off"]) for i in range(90)])
-        bounds[str(q)] = ceilings(obs,ref,indexed(routes["tiers"][str(q)]),q)
+        bills = indexed(routes["tiers"][str(q)])
+        bounds[str(q)] = ceilings(obs,ref,bills,q)
+        cuts[f"gemma{q}_vs_IBS"] = pointwise_row_floor(
+            ((obs[i]["on"], ref[i]["IBS"], bills[i]["roles"].get("encoder",0)) for i in range(90)), q)
     curr = indexed(llada["cases"])
     flow = indexed([json.loads(line) for line in fl.read_bytes().splitlines()])
     for i in range(90):
@@ -186,9 +211,11 @@ def run():
     results["llada64_vs_stock_fallback"] = groups([(curr[i]["single"],curr[i]["stock"]) for i in range(90)])
     check(all(0 < (s["Q"]+63)//64 <= s["F"] for s,_ in ll_pairs), "LLaDA bill infeasible")
     ll_ideal = mean(s["N"]/((s["Q"]+63)//64)-b["N"]/b["F"] for s,b in ll_pairs)
+    cuts["llada64_vs_FlowW2"] = pointwise_row_floor(((s,b,0) for s,b in ll_pairs),64)
     return dict(sources={str(p.relative_to(ROOT)):sha256(p.read_bytes()).hexdigest()
                          for p in (PANEL, cm, ib, ll, fl, routes_path)}, cohorts=results,
-                gemma_accounting_only=bounds, llada64_residual_tpf_gap_perfect_pack=ll_ideal)
+                gemma_accounting_only=bounds, llada64_residual_tpf_gap_perfect_pack=ll_ideal,
+                pointwise_parity_minimum_decoder_row_cuts=cuts)
 
 
 if __name__ == "__main__":

@@ -36,6 +36,26 @@ one perfectly packed job; this is a single-request objective.
 | Gemma Q128 | 13.418 | 14.755 | 16.408 |
 | LLaDA Q64 | 7.619 | 8.128 | 10.006 |
 
+**Is the deficit concentrated in a handful of requests?** Hold each candidate
+answer length `N` and generation encoder count `E` fixed. To match *that
+request's* reference TPF, at most `floor(N * F_ref / N_ref) - E` decoder
+calls are available. Even with perfect packing, this gives a lower bound on
+the number of selected rows that would have to disappear. A zero-delivery
+reference imposes no target; fewer than one available decoder call makes a
+positive target unattainable at fixed `N,E` (no such case on this panel).
+
+| Contrast | Requests needing fewer real decoder rows | Of those, both answers correct | Minimum rows to remove / current decoder rows |
+|---|---:|---:|---:|
+| Gemma Q32 vs IBS | 81/90 | 66 | 58,717 / 212,127 |
+| Gemma Q64 vs IBS | 80/90 | 70 | 62,822 / 251,435 |
+| Gemma Q128 vs IBS | 55/90 | 46 | 26,539 / 253,578 |
+| LLaDA Q64 vs Flow W2 | 70/90 | 47 | 179,369 / 507,501 |
+
+This answers a stronger question than tying the *mean* TPF, where gains on
+some requests can offset losses on others. The row counts do not identify
+safe rows to drop, predict scores after changing the algorithm, or measure
+latency.
+
 For the exact **fused** Gemma candidate at Q64, the 4,252 measured calls
 break down into 2,726 ordinary samples, 741 pure writebacks, 515 pure
 verifications, 179 joint writeback/verifications, and 91 generation
