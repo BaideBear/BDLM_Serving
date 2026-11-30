@@ -2,6 +2,16 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**2026-11-30 08:50（北京时间），六卡固定预算收尾复验已出数。** 不提前开块，不重搜 `p`，不测混合预算。n164 结果根目录 `/data1/project_data/gx-erqw-20261123/results/` 下：
+
+| 新任务 | 分片 | 正式原始回执（相对结果根目录） |
+|---|---|---|
+| Gemma Q32，`p=1/4`，末轮写回是否合并前缀验证 | H0/H4 各 45 对 | `gemma_q32_closing_h.IkLHcgvf/{H0,H4}/stdout.ndjson` |
+| LLaDA Q8，`p=1/8`，到 EOS 停采样并写清 KV 对原策略 | A0/A1 各 45 对 | `ordered-mask-right-prefix-1130-v1/llada-paid-eos-a.wNRn3UU7/{A0,A1}/stdout.jsonl` |
+| LLaDA Q16，同一协议 | A2/A3 各 45 对 | `ordered-mask-right-prefix-1130-v1/llada-paid-eos-a.wNRn3UU7/{A2,A3}/stdout.jsonl` |
+
+每档独立覆盖含原 30 的冻结 90，不把不同档的分片合成一个样本集。登记时三档均有真实配对，尚未形成新的 90 题结论。A800 4–7 未使用，A800 不占卡。不要把空的启动尝试拼入正式结果。
+
 **11 月 30 日，LLaDA Q4 收尾正式实测通过。** 不提前开块，冻结 `p=1/8` 与 `.85/.50`。每题在同一张卡上跑原策略和“到 EOS 停采样、写清剩余 KV”，六张卡共 90 对。两臂均为 75/90，90 题逐 token 相同；TPF `1.596→1.660`，token efficiency `40.89%→41.80%`。原 30 为 25/30，新增 60 为 50/60，两组都省 forward。实付 83 次终端写回后，净省 624 次 forward、2,463 行 decoder Q。Q4 保留该规则；不可将其他预算的回放视作同等验证。旧份额/开块队列不重开；目前 Gemma 的补项是固定 `p=1/4` 下 Q32 收尾合并的同卡对照，不是重搜 `p`。[同题账单和基线](../experiments/t2t/serving_slots/ordered_p/paid_eos.md#measured-q4-paired-frozen-90)。
 
 **Gemma 固定 `p=1/4` 的收尾对照已对齐。** 历史 90 题 Q64 和 Q128 的最后一轮写回兼做部分验证，都没有改变逐题正误，TPF 分别 `8.068→8.210`、`13.047→13.418`；这是同题同卡比较，不是新跑两组，也未追平 IBS 的 TPF。Q32 同一比例只找到关闭组，不能借用 `p=1/8` 开启组补齐。[原 30 / 新 60 和来源](../experiments/t2t/serving_slots/ordered_p/gemma_closing_evidence.md)。
