@@ -6,6 +6,8 @@
 
 [逐题留出检验：单档交付率和升档增量的预测误差](question-holdout.md)
 
+[用曲线实际选一档：能省多少 decoder Q，是否损失当步交付或块内进展？](budget-choice.md)
+
 [分块进展查询：同一状态从 B 升到 2B，头块和后块各得到什么？](block-progress.md)
 
 [后块接受能否兑现为输出：两模型原生 W2 的最终 token 核对](w2-retention.md)
