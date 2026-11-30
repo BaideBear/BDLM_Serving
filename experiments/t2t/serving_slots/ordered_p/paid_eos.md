@@ -83,8 +83,8 @@ On the same panel, historical capped IBS Q4 scored 69/90, TPF 1.3951, TE
 35.66%. Native Q32 scored 75/90, TPF 5.6770, TE 15.56% at a different budget.
 Those references were measured in separate executions; the treatment effect is
 the six-card S → paid pair, not a comparison with either reference or with the
-earlier H800-only S (73/90). Adopt the terminal stop **at Q4**; the other
-tiers above remain replay-only evidence for this particular modification.
+earlier H800-only S (73/90). Adopt the terminal stop **at Q4**; Q8 and Q16 are
+independently validated below. Q32/Q64 remain replay-only for this modification.
 
 [Verified per-request bills and hashes](paired_results/llada-paid-eos-q4.json)
 · [Fixed-budget baseline table and chart](paired_results/README.md).
@@ -92,3 +92,36 @@ The raw streams are in `llada-paid-eos-h.QLmyfAhl` and `llada-paid-eos-a.HDG7XQe
 under the n164 ordered-mask results root. Only the compact sealed comparison
 is in Git. Regenerate the charts from the repository root with
 `python -m tools.ordered_request_matrix`.
+
+### Q8 and Q16: same rule, measured independently
+
+These are additional GPU runs, not the historical H800 replay above. For
+each offer there were 90 paired requests with the same prompt, seed and
+physical A800 for both arms. The protocol, share and thresholds were unchanged.
+Each target tier had its own two 45-pair shards (A0/A1 for Q8; A2/A3 for Q16).
+
+| Q | Cohort | Correct, both | S → paid TPF | S → paid decoder TE | Net saved F / actual Q |
+|---:|---|---:|---:|---:|---:|
+| 8 | Original 30 | 23/30 | 2.501 → 2.582 | 31.73% → 32.10% | 90 / 619 |
+| 8 | Added 60 | 52/60 | 2.584 → 2.655 | 34.35% → 34.86% | 191 / 1,309 |
+| 8 | All 90 | 75/90 | 2.556 → 2.631 | 33.37% → 33.82% | 281 / 1,928 |
+| 16 | Original 30 | 24/30 | 3.624 → 3.687 | 23.26% → 23.41% | 38 / 417 |
+| 16 | Added 60 | 51/60 | 3.791 → 3.870 | 25.49% → 25.68% | 82 / 785 |
+| 16 | All 90 | 75/90 | 3.735 → 3.809 | 24.65% → 24.82% | 120 / 1,202 |
+
+All 90 output token sequences matched **within each budget**. No request failed.
+Q8 paid 82 final forwards / 459 rows and improved/tied/lost TPF on 65/25/0
+requests; Q16 paid 83 / 854 and improved/tied/lost on 63/27/0. Together with
+Q4 this supports the same terminal rule at the three small offers. The gain
+shrinks from 4.06% to 2.92% to 1.99% macro TPF. Accuracy is flat across
+these offers, not increasing. The matched controls, not an earlier H-only
+measurement or a different budget, identify the effect of changing the stop.
+Against the separate capped IBS references on the same panel, all three small
+offers have higher accuracy, macro TPF and decoder TE. This says nothing
+about elapsed time or whether the Q64 gap to Flow W2 has closed.
+
+[Q8 per-request bills](paired_results/llada-paid-eos-q8.json) ·
+[Q16 per-request bills](paired_results/llada-paid-eos-q16.json) ·
+[Closing-only chart with native/IBS/Flow controls](paired_results/closing-policy.png).
+Raw streams: n164 ordered-mask results, `llada-paid-eos-a.wNRn3UU7`;
+both worker and relay exited zero on all four lanes.

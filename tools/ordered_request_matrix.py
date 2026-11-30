@@ -760,10 +760,13 @@ def write(table,folder):
     if (folder/"llada-fixed-parity.json").is_file():
         doc.extend(["","[Follow-up: fixed Q4–64 request parity and terminal KV payments](../paid_eos.md). "
                     "The four-prompt implementation check and five-budget stop replay are not new 90-task points."])
-    eos=folder/"llada-paid-eos-q4.json"
-    if eos.is_file():
+    for q in (4,8,16):
+        eos=folder/f"llada-paid-eos-q{q}.json"
+        if not eos.is_file():
+            continue
         r=json.loads(eos.read_bytes())["all90"]
-        doc.extend(["",f"Q4 paid EOS vs S (EOS control) is a separate six-card comparison on all 90: "
+        boards="six-card" if q==4 else "two-A800"
+        doc.extend(["",f"Q{q} paid EOS vs S (EOS control) is a separate {boards} comparison on all 90: "
                     f"{r['triggered']} triggers, {r['same_ids']} identical delivered sequences. "
                     f"The paid arm won / tied / lost on per-task TPF on "
                     f"{r['tpf_higher']} / {r['tpf_tied']} / {r['tpf_lower']} tasks. "

@@ -19,6 +19,9 @@ modformal=experiments.t2t.serving_slots.ordered_p.llada_paid_eos_formal
 formal_sha=${PAID_EOS_FORMAL_SHA:-}
 formal_cases=${PAID_EOS_FORMAL_CASES:-15}
 formal_files=${PAID_EOS_FORMAL_FILES:-"llada_paid_eos_a.sh llada_paid_eos_formal.py llada_paid_eos_probe.py llada_fixed_request.py llada_fixed_eos.py llada_eos_frontier.py llada_successor_writes.py"}
+modsmall=experiments.t2t.serving_slots.ordered_p.llada_paid_eos_small_formal
+small_cases=${PAID_EOS_SMALL_CASES:-45}
+small_files=${PAID_EOS_SMALL_FILES:-"llada_paid_eos_a.sh llada_paid_eos_small_formal.py llada_paid_eos_small_formal_compare.py llada_paid_eos_probe.py llada_fixed_request.py llada_fixed_eos.py llada_eos_frontier.py llada_successor_writes.py"}
 a=(ssh -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=15 -S "$socket" A800-80g-2)
 n=(ssh -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=15 n164)
 
@@ -38,6 +41,13 @@ index_for_lane() {
     case "$lane" in
         A0) printf '0\n' ;; A1) printf '1\n' ;; A2) printf '30\n' ;; A3) printf '31\n' ;;
         *) die 64 "no frozen90 index for $lane" ;;
+    esac
+}
+small_plan() {
+    case "$lane" in
+        A0) tier=Q8; half=0 ;; A1) tier=Q8; half=1 ;;
+        A2) tier=Q16; half=0 ;; A3) tier=Q16; half=1 ;;
+        *) die 64 "no small-tier plan for $lane" ;;
     esac
 }
 valid_stage() { [[ "$1" =~ ^/dev/shm/llada-paid-eos-a\.[A-Za-z0-9]+$ ]] || die 64 "Invalid stage: $1"; }
@@ -370,7 +380,136 @@ for r in (x for x in rows if x.get("kind") == "case"):
              c["signal_F"], c["pay_F"], c["pay_Q"], P["N"], P["correct"], c["same_ids"]))
 PY
         ;;
+    deploysmall)
+        local_sub=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+        local_root=$(cd "$local_sub/../../../.." && pwd)
+        read -r -a sf <<< "$small_files"
+        for f in "${sf[@]}"; do [[ -s "$local_sub/$f" ]] || die 66 "Missing $local_sub/$f"; done
+        [[ -s "$local_root/tools/frozen90_six_shards.py" ]] || die 66 "Missing six-shard tool"
+        small_sha=$(sha256sum "$local_sub/llada_paid_eos_small_formal.py" | cut -d' ' -f1)
+        six_sha=$(sha256sum "$local_root/tools/frozen90_six_shards.py" | cut -d' ' -f1)
+        stage=$("${a[@]}" -n "set -eu; test \"\$(hostname -s)\" = n1; test \"\$(stat -f -c %T /dev/shm)\" = tmpfs; test -r '$ready/source.sha256'; umask 077; mktemp -d /dev/shm/llada-paid-eos-a.XXXXXXXX")
+        valid_stage "$stage"
+        printf 'Staged path: %s\n' "$stage" >&2
+        tar -C "$local_sub" -cf - "${sf[@]}" |
+            "${a[@]}" "set -eu; umask 077; cp -as '$ready/source' '$stage/source'; cd '$stage/source/$sub'
+                for f in ${sf[*]}; do test ! -e \"\$f\" && test ! -L \"\$f\" || exit 73; done
+                tar --keep-old-files -xf -"
+        "${a[@]}" -n "set -eu; test \"\$(sha256sum '$stage/source/$sub/llada_paid_eos_small_formal.py' | cut -d' ' -f1)\" = '$small_sha'; test \"\$(sha256sum '$stage/source/$sub/llada_fixed_eos.py' | cut -d' ' -f1)\" = 'ba7565fc03eeb96090ddd5ebc61d87ea40d2adee5dca65cdf54cc893191ff08e'; test \"\$(sha256sum '$stage/source/$sub/llada_eos_frontier.py' | cut -d' ' -f1)\" = '3b6ca8f67db6c4cefd6b7b34014d30063b47e27770c04d8b1086fc2151d6c966'; test \"\$(sha256sum '$stage/source/tools/frozen90_six_shards.py' | cut -d' ' -f1)\" = '$six_sha'"
+        "${a[@]}" -n "set -eu; cd '$stage/source'; sha256sum ${sf[*]/#/$sub/} tools/frozen90_six_shards.py > '$stage/overlay.sha256'"
+        printf '%s\n' "$stage"
+        ;;
+    checksmall)
+        stage=${2:?A800 stage}
+        valid_stage "$stage"
+        "${a[@]}" -n "bash '$stage/source/$sub/llada_paid_eos_a.sh' remote-checksmall '$stage'"
+        ;;
+    remote-checksmall)
+        stage=${2:?A800 stage}
+        valid_stage "$stage"
+        setup
+        (cd "$ready/source" && sha256sum --quiet -c "$ready/source.sha256")
+        sha256sum --quiet -c "$stage/overlay.sha256"
+        env CUDA_VISIBLE_DEVICES= "$py" -B - "$samples" "$stage/source" <<'PY'
+import sys
+from pathlib import Path
+import torch
+root = Path(sys.argv[2]); sys.path.insert(0, str(root))
+from bdlm_serving.evaluation import frozen90
+from experiments.t2t.serving_slots.ordered_p import llada_paid_eos_small_formal as r
+tasks = frozen90.load_tasks(Path(sys.argv[1]))
+seen = []
+for half in (0, 1):
+    idx = r.half_indices(tasks, half)
+    comp = r.composition(tasks, idx)
+    assert len(idx) == 45, comp
+    assert all(v["cases"] == 15 and v["original"] == 5 and v["new"] == 10
+               for v in comp.values()), comp
+    seen += idx
+assert sorted(seen) == list(range(90)) and len(set(seen)) == 90
+for lane in ("A0", "A1", "A2", "A3"):
+    print("PLAN", lane, r.LANE_PLAN[lane])
+assert not torch.cuda.is_initialized()
+print("SMALL PLAN OK")
+PY
+        for lane in A0 A1 A2 A3; do
+            select_lane "$lane"; binding; locks_ok
+            idle3 || die 75 "BUSY $lane"
+            printf 'Ready %s idx=%s %s\n' "$lane" "$idx" "$uuid"
+        done
+        cat "$stage/overlay.sha256"
+        ;;
+    workersmall)
+        select_lane "${2:?lane}"
+        stage=${3:?A800 stage}
+        valid_stage "$stage"; small_plan
+        setup; scratch_env "$lane"
+        env CUDA_VISIBLE_DEVICES= "$py" -B -m "$modsmall" preflight --lane "$lane" \
+            --tier "$tier" --half "$half" --samples "$samples" \
+            --reference "$reference" --root "$stage/source" >/dev/null
+        binding; locks_ok
+        mapfile -t lk < <(lock_paths)
+        exec 9<"${lk[0]}"; flock -n 9 || { printf 'BUSY gpu-a%s\n' "$idx" >&2; exit 75; }
+        exec 8<"${lk[1]}"; flock -n 8 || { printf 'BUSY formal-%s\n' "$lane" >&2; exit 75; }
+        if [ "${#lk[@]}" -ge 3 ]; then
+            exec 7<"${lk[2]}"; flock -n 7 || { printf 'BUSY full-admission-a%s\n' "$idx" >&2; exit 75; }
+        fi
+        idle3 || { printf 'BUSY %s\n' "$lane" >&2; exit 75; }
+        export CUDA_VISIBLE_DEVICES="$uuid"
+        printf 'STARTSMALL lane=%s tier=%s half=%s gpu=%s idx=%s pid=%s utc=%s\n' \
+            "$lane" "$tier" "$half" "$uuid" "$idx" "$$" "$(date -u +%FT%TZ)" >&2
+        exec "$py" -Bu -m "$modsmall" run --lane "$lane" --tier "$tier" --half "$half" \
+            --samples "$samples" --reference "$reference" --checkpoint "$ckpt" \
+            --root "$stage/source"
+        ;;
+    relaysmall)
+        select_lane "${2:?lane}"
+        stage=${3:?A800 stage}; archive=${4:?n164 archive}
+        valid_stage "$stage"; valid_archive "$archive"; small_plan
+        dir=$archive/$lane
+        "${n[@]}" -n "umask 077; mkdir '$dir'"
+        set +e
+        "${a[@]}" -n "bash '$stage/source/$sub/llada_paid_eos_a.sh' workersmall '$lane' '$stage'" |
+            "${n[@]}" "umask 077; set -C; cat > '$dir/stdout.jsonl'"
+        status=("${PIPESTATUS[@]}")
+        set -e
+        "${n[@]}" -n "umask 077; set -C; printf '%s\n' '${status[*]}' > '$dir/exit'"
+        [[ "${status[*]}" == '0 0' ]] || die 1 "$lane workersmall/relay exit: ${status[*]}"
+        "${n[@]}" "python3 - '$dir/stdout.jsonl' '$lane' '$tier' '$half' '$small_cases'" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1]); lane, tier, half, want = sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
+rows = [json.loads(x) for x in p.read_bytes().splitlines() if x.strip()]
+kinds = [r.get("kind") for r in rows]
+assert kinds.count("registration") == 1 and kinds.count("start") == 1, kinds
+assert kinds.count("case") == want and kinds.count("complete") == 1, (lane, kinds)
+assert kinds[0] == "registration" and kinds[1] == "start" and kinds[-1] == "complete", kinds
+cases = [r for r in rows if r.get("kind") == "case"]
+agg = dict(cases=len(cases), correct=sum(bool(r["paid"]["correct"]) for r in cases),
+           S_F=sum(r["S"]["F"] for r in cases), S_Q=sum(r["S"]["Q"] for r in cases),
+           paid_F=sum(r["paid"]["F"] for r in cases), paid_Q=sum(r["paid"]["Q"] for r in cases),
+           triggered=sum(bool(r["checks"]["triggered"]) for r in cases),
+           same_ids=sum(bool(r["checks"]["same_ids"]) for r in cases),
+           settle_F=sum(r["checks"]["pay_F"] for r in cases),
+           settle_Q=sum(r["checks"]["pay_Q"] for r in cases))
+agg["saves_F"] = agg["S_F"] - agg["paid_F"]; agg["saves_Q"] = agg["S_Q"] - agg["paid_Q"]
+reg = [r for r in rows if r.get("kind") == "registration"][0]
+seal = dict(schema="llada-paid-eos-small-formal-seal-v1", lane=lane, tier=tier,
+            half=half, offer=reg["offer"], protocol=reg["protocol"],
+            indices=reg["indices"], composition=reg["composition"],
+            source=reg["source"], files=reg["files"], cases=agg,
+            case_hashes=[r["hash"] for r in cases])
+(p.parent / "SEAL.json").write_text(json.dumps(seal, indent=2) + "\n")
+print("SEAL", lane, tier, "half", half, json.dumps(agg))
+for r in cases:
+    c = r["checks"]
+    print("%s idx=%d S F=%d Q=%d | paid F=%d Q=%d | trig=%s sigF=%s pay=%dF/%dQ N=%d correct=%s same=%s"
+          % (lane, r["index"], r["S"]["F"], r["S"]["Q"], r["paid"]["F"], r["paid"]["Q"],
+             c["triggered"], c["signal_F"], c["pay_F"], c["pay_Q"], r["paid"]["N"],
+             r["paid"]["correct"], c["same_ids"]))
+PY
+        ;;
     *)
-        die 64 'usage: deploy|deployformal | preflight | check|checkformal <stage> | archive-init | relay|relayformal <lane> <stage> <archive>'
+        die 64 'usage: deploy|deployformal|deploysmall | preflight | check|checkformal|checksmall <stage> | archive-init | relay|relayformal|relaysmall <lane> <stage> <archive>'
         ;;
 esac

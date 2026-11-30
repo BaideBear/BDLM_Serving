@@ -1,0 +1,3517 @@
+{
+  "protocol": "llada-paid-eos-small-q8q16-v1",
+  "tier": "Q8",
+  "offer": 8,
+  "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "source_sha256": "b9038cbcbb0a112384119a64641b664913dc98395fc03f0e5c2c86055516d615",
+  "scorer_sha256": "a72cec90206f69616b9de436d052f6df54cf075ba9abeac4a75a11e46587d692",
+  "weights_manifest_sha256": "e4ad165156c6a7cc8f4e49791bfdd4165339d748a88c0881640666580b69b8a0",
+  "devices": {
+    "A0": "GPU-d3c3fc9c-b15d-9776-9094-7d3b85b705c1",
+    "A1": "GPU-861c9b5d-1e73-2550-f832-b73988bc64ff"
+  },
+  "receipts": {
+    "A0": {
+      "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/llada-paid-eos-a.wNRn3UU7/A0/stdout.jsonl",
+      "sha256": "ebc30eeb9b2346a242ee661658d7bdd33ef4b3fb2ffdb13e5aad9666a070cbfc",
+      "gpu": "GPU-d3c3fc9c-b15d-9776-9094-7d3b85b705c1",
+      "source_sha256": "b9038cbcbb0a112384119a64641b664913dc98395fc03f0e5c2c86055516d615",
+      "exit": "0 0",
+      "scorer": "a72cec90206f69616b9de436d052f6df54cf075ba9abeac4a75a11e46587d692",
+      "weights_sha256": "e4ad165156c6a7cc8f4e49791bfdd4165339d748a88c0881640666580b69b8a0"
+    },
+    "A1": {
+      "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/llada-paid-eos-a.wNRn3UU7/A1/stdout.jsonl",
+      "sha256": "8efa47d5a230b5a2e9a1e0209c64ac56a3aa54b12f60b6fd6328a824494a9ba2",
+      "gpu": "GPU-861c9b5d-1e73-2550-f832-b73988bc64ff",
+      "source_sha256": "b9038cbcbb0a112384119a64641b664913dc98395fc03f0e5c2c86055516d615",
+      "exit": "0 0",
+      "scorer": "a72cec90206f69616b9de436d052f6df54cf075ba9abeac4a75a11e46587d692",
+      "weights_sha256": "e4ad165156c6a7cc8f4e49791bfdd4165339d748a88c0881640666580b69b8a0"
+    }
+  },
+  "all90": {
+    "cases": 90,
+    "S": {
+      "correct": 75,
+      "N": 47688,
+      "F": 20277,
+      "Q": 142921,
+      "macro_TPF": 2.556313254605875,
+      "decoder_TE": 0.3336668509176398,
+      "failures": 0
+    },
+    "paid": {
+      "correct": 75,
+      "N": 47688,
+      "F": 19996,
+      "Q": 140993,
+      "macro_TPF": 2.630876500660469,
+      "decoder_TE": 0.3382295574957622,
+      "failures": 0
+    },
+    "same_ids": 90,
+    "tpf_higher": 65,
+    "tpf_tied": 25,
+    "tpf_lower": 0,
+    "S_only": 0,
+    "paid_only": 0,
+    "triggered": 82,
+    "pay_F": 82,
+    "pay_Q": 459
+  },
+  "original30": {
+    "cases": 30,
+    "S": {
+      "correct": 23,
+      "N": 17018,
+      "F": 7615,
+      "Q": 53627,
+      "macro_TPF": 2.500909714720467,
+      "decoder_TE": 0.31734014582206727,
+      "failures": 0
+    },
+    "paid": {
+      "correct": 23,
+      "N": 17018,
+      "F": 7525,
+      "Q": 53008,
+      "macro_TPF": 2.5820682194778017,
+      "decoder_TE": 0.32104587986718985,
+      "failures": 0
+    },
+    "same_ids": 30,
+    "tpf_higher": 20,
+    "tpf_tied": 10,
+    "tpf_lower": 0,
+    "S_only": 0,
+    "paid_only": 0,
+    "triggered": 26,
+    "pay_F": 26,
+    "pay_Q": 142
+  },
+  "new60": {
+    "cases": 60,
+    "S": {
+      "correct": 52,
+      "N": 30670,
+      "F": 12662,
+      "Q": 89294,
+      "macro_TPF": 2.584015024548579,
+      "decoder_TE": 0.343472125786727,
+      "failures": 0
+    },
+    "paid": {
+      "correct": 52,
+      "N": 30670,
+      "F": 12471,
+      "Q": 87985,
+      "macro_TPF": 2.655280641251802,
+      "decoder_TE": 0.3485821446837529,
+      "failures": 0
+    },
+    "same_ids": 60,
+    "tpf_higher": 45,
+    "tpf_tied": 15,
+    "tpf_lower": 0,
+    "S_only": 0,
+    "paid_only": 0,
+    "triggered": 56,
+    "pay_F": 56,
+    "pay_Q": 317
+  },
+  "by_device": {
+    "A0": {
+      "cases": 45,
+      "S": {
+        "correct": 41,
+        "N": 19228,
+        "F": 7818,
+        "Q": 55048,
+        "macro_TPF": 2.625088233758618,
+        "decoder_TE": 0.34929516058712395,
+        "failures": 0
+      },
+      "paid": {
+        "correct": 41,
+        "N": 19228,
+        "F": 7687,
+        "Q": 54137,
+        "macro_TPF": 2.7030169653537595,
+        "decoder_TE": 0.3551729870513697,
+        "failures": 0
+      },
+      "same_ids": 45,
+      "tpf_higher": 31,
+      "tpf_tied": 14,
+      "tpf_lower": 0,
+      "S_only": 0,
+      "paid_only": 0,
+      "triggered": 42,
+      "pay_F": 42,
+      "pay_Q": 231
+    },
+    "A1": {
+      "cases": 45,
+      "S": {
+        "correct": 34,
+        "N": 28460,
+        "F": 12459,
+        "Q": 87873,
+        "macro_TPF": 2.487538275453132,
+        "decoder_TE": 0.32387650359040887,
+        "failures": 0
+      },
+      "paid": {
+        "correct": 34,
+        "N": 28460,
+        "F": 12309,
+        "Q": 86856,
+        "macro_TPF": 2.558736035967178,
+        "decoder_TE": 0.3276687851155936,
+        "failures": 0
+      },
+      "same_ids": 45,
+      "tpf_higher": 34,
+      "tpf_tied": 11,
+      "tpf_lower": 0,
+      "S_only": 0,
+      "paid_only": 0,
+      "triggered": 40,
+      "pay_F": 40,
+      "pay_Q": 228
+    }
+  },
+  "rows": [
+    {
+      "index": 0,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/167",
+      "seed": 17000,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 58,
+      "input_sha256": "8a1ff22dc65d0aa395f269536728e82b7b9a13b357a714f0b5ba87fe777cdcbb",
+      "checks": {
+        "triggered": true,
+        "signal_F": 119,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 334,
+        "F": 125,
+        "Q": 867,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "5b9dbb4ef0cce09d84aaf092738d3288cc0d29742149a6ddbf3ef17cf619edfc",
+        "trace_sha256": "8889d2a4bf9c777f7784b6416e4664743e86da10a06492173a05045d41093811"
+      },
+      "paid": {
+        "N": 334,
+        "F": 120,
+        "Q": 833,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "5b9dbb4ef0cce09d84aaf092738d3288cc0d29742149a6ddbf3ef17cf619edfc",
+        "trace_sha256": "68c0041b3b3034582c8cca1b7ed84c61555348fc5f252b4861686790646ea18b"
+      }
+    },
+    {
+      "index": 1,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/251",
+      "seed": 17001,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 65,
+      "input_sha256": "389915e273844bc2e2d0b7ce752f8809566838118fd3735a45d0cfbc535617db",
+      "checks": {
+        "triggered": true,
+        "signal_F": 36,
+        "pay_F": 1,
+        "pay_Q": 2,
+        "same_ids": true
+      },
+      "S": {
+        "N": 84,
+        "F": 37,
+        "Q": 261,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "89b780566a720d43c9d831cbd2bbdb494c2f638dc3b1627aa30510f2693db9fa",
+        "trace_sha256": "706007d047579cc3ca2104c9cc1e4b04f6ec811702d5e9801fa4d1e9679db098"
+      },
+      "paid": {
+        "N": 84,
+        "F": 37,
+        "Q": 261,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "89b780566a720d43c9d831cbd2bbdb494c2f638dc3b1627aa30510f2693db9fa",
+        "trace_sha256": "fc23bbe5944ad730216e41ccd2191ab86345b518f8c1384ad0ccfcd9bd4d86fc"
+      }
+    },
+    {
+      "index": 2,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/442",
+      "seed": 17002,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 104,
+      "input_sha256": "cf1bba4f57b6dfe77f1857b5caddd4fcbc2c9b81eac67346f83a5b2c31d1a0fe",
+      "checks": {
+        "triggered": true,
+        "signal_F": 129,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 278,
+        "F": 130,
+        "Q": 920,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "f39bb2f69246dd1fe2be46e778bdedf408faa2f901ce0223b3ad0476b35156a1",
+        "trace_sha256": "4a23bc8a3220cb2ee5d747534491c4a5921a161cf74d57821e97a97d447cb1f6"
+      },
+      "paid": {
+        "N": 278,
+        "F": 130,
+        "Q": 920,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "f39bb2f69246dd1fe2be46e778bdedf408faa2f901ce0223b3ad0476b35156a1",
+        "trace_sha256": "b304a1450bfaf083bff08bbc51e7f3d7a3b008ab15e4b27d93f73d54c9a8b1e3"
+      }
+    },
+    {
+      "index": 3,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/493",
+      "seed": 17003,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 98,
+      "input_sha256": "c890e3bcb99359f9e1621df4e375d6fd3e6cae71c1eb414190909432dbce172b",
+      "checks": {
+        "triggered": true,
+        "signal_F": 494,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 927,
+        "F": 502,
+        "Q": 3516,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "20b81779ccf7c538a8141418e3348e6e1e1fa3c1ffd8a69c9b9771655204b897",
+        "trace_sha256": "90eb73a8f34055a33dd5f391e8416e087ee9e2885224d28a1d3276e35e53ac9c"
+      },
+      "paid": {
+        "N": 927,
+        "F": 495,
+        "Q": 3467,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "20b81779ccf7c538a8141418e3348e6e1e1fa3c1ffd8a69c9b9771655204b897",
+        "trace_sha256": "060f9c109208dcd73dd9da1d9f8ca490b5ae710d4bda3eaa282a91057b301f7f"
+      }
+    },
+    {
+      "index": 4,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/514",
+      "seed": 17004,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 62,
+      "input_sha256": "4947f3f8d04bb1a0055296389a6bd8339a5ab937ca9dcf2a933a98054a866efe",
+      "checks": {
+        "triggered": true,
+        "signal_F": 93,
+        "pay_F": 1,
+        "pay_Q": 2,
+        "same_ids": true
+      },
+      "S": {
+        "N": 245,
+        "F": 97,
+        "Q": 649,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "25fad70e35ea868ee8741941f74f13211022f508172fa0b1bfa12d525acc75a7",
+        "trace_sha256": "ea516eab5f0ddf91b51ee3f331372a1054811cf07746dccfa99de0e2f10ff550"
+      },
+      "paid": {
+        "N": 245,
+        "F": 94,
+        "Q": 625,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "25fad70e35ea868ee8741941f74f13211022f508172fa0b1bfa12d525acc75a7",
+        "trace_sha256": "8d5863ed8a5b8202a93aa21c4c131f3d86c3e30781e2b726aa96999c567972e0"
+      }
+    },
+    {
+      "index": 5,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/664",
+      "seed": 17005,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 81,
+      "input_sha256": "debae85846d031cc7e6ae1d3ddfef75d0a82252ea633c61f2c785f00b1c8431d",
+      "checks": {
+        "triggered": true,
+        "signal_F": 76,
+        "pay_F": 1,
+        "pay_Q": 5,
+        "same_ids": true
+      },
+      "S": {
+        "N": 174,
+        "F": 77,
+        "Q": 535,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "684e43e472775bfccfe3e9b9c877f46729ef739656ff412b39beec95be2a8d5c",
+        "trace_sha256": "e33675a95ca22eb476728d41cd2900239e940bc8cc27227c4f954a9227610cb8"
+      },
+      "paid": {
+        "N": 174,
+        "F": 77,
+        "Q": 535,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "684e43e472775bfccfe3e9b9c877f46729ef739656ff412b39beec95be2a8d5c",
+        "trace_sha256": "4a351b65dcfbeac55a74c4701e38e5fbe3875ed28b5cec6c7c469a266636f8ae"
+      }
+    },
+    {
+      "index": 6,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1029",
+      "seed": 17006,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 152,
+      "input_sha256": "3fcad66112a60572f5cdc1640bd98edf1b1ed470ce8ed5cfb8c086d2213b7a9c",
+      "checks": {
+        "triggered": true,
+        "signal_F": 192,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 440,
+        "F": 196,
+        "Q": 1361,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "b32e48da1d7e83d6b7cecfe811e14221546d5c4c935546925e1faa0d04232400",
+        "trace_sha256": "fbac3303489477b2734441ee8ae1a8cd3747ea23363752120ae83e630097ca4d"
+      },
+      "paid": {
+        "N": 440,
+        "F": 193,
+        "Q": 1343,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "b32e48da1d7e83d6b7cecfe811e14221546d5c4c935546925e1faa0d04232400",
+        "trace_sha256": "6aaab12dcac44ebab6ec33b251dfac3a47211ac1e7e349c5f56d227ad9aad61a"
+      }
+    },
+    {
+      "index": 7,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1057",
+      "seed": 17007,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 68,
+      "input_sha256": "eb98a06f491ba781ef7aeaa1caf2fb658f27d4674a2e67c9e12fbc333bd2563d",
+      "checks": {
+        "triggered": true,
+        "signal_F": 78,
+        "pay_F": 1,
+        "pay_Q": 1,
+        "same_ids": true
+      },
+      "S": {
+        "N": 211,
+        "F": 81,
+        "Q": 567,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "27fcbc271af80caca04c097b203140a869fd7b9a7fae699172d358ffc3067e1e",
+        "trace_sha256": "cabfce42a59a0120275b58d0a3d7ad95f0f01f8083b5343d8e86c45869a616fa"
+      },
+      "paid": {
+        "N": 211,
+        "F": 79,
+        "Q": 551,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "27fcbc271af80caca04c097b203140a869fd7b9a7fae699172d358ffc3067e1e",
+        "trace_sha256": "6bf9e83fb2bc41554907282bef0e4ebd3826cc587d6f917ffee97d56d85a11fe"
+      }
+    },
+    {
+      "index": 8,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1112",
+      "seed": 17008,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 67,
+      "input_sha256": "6fe5d7fdd42c95a8b3e855536ce67120e9a16fa89afe87dd2ac235c1ae65632e",
+      "checks": {
+        "triggered": false,
+        "signal_F": null,
+        "pay_F": 0,
+        "pay_Q": 0,
+        "same_ids": true
+      },
+      "S": {
+        "N": 2048,
+        "F": 1252,
+        "Q": 8880,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "65d2cd6200b611db313eb6919337fe84268fbb58741130a7bef71cc873b9605c",
+        "trace_sha256": "b376d73b7fce6d2fd01cc2c955f9215dfbc8ced89f0df5ff0b41de7819954bd1"
+      },
+      "paid": {
+        "N": 2048,
+        "F": 1252,
+        "Q": 8880,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "65d2cd6200b611db313eb6919337fe84268fbb58741130a7bef71cc873b9605c",
+        "trace_sha256": "b376d73b7fce6d2fd01cc2c955f9215dfbc8ced89f0df5ff0b41de7819954bd1"
+      }
+    },
+    {
+      "index": 9,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1162",
+      "seed": 17009,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 56,
+      "input_sha256": "1fca886c29ca78301ae28dbc062c433726db497d371a23d010b1bd5bbc2c4365",
+      "checks": {
+        "triggered": true,
+        "signal_F": 44,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 119,
+        "F": 49,
+        "Q": 326,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "8c35cc67b2ade8a98dfdf11d0aa9e44d0a408160f84c6f43c272665aab1d8681",
+        "trace_sha256": "d2636432c5bf7c95feb3f4b5ab8adc73d5720d59b88b1fc93ed4c0f6bf4ae1ae"
+      },
+      "paid": {
+        "N": 119,
+        "F": 45,
+        "Q": 304,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "8c35cc67b2ade8a98dfdf11d0aa9e44d0a408160f84c6f43c272665aab1d8681",
+        "trace_sha256": "59a0f5caba022de241658bc2da0572649a2fc5c358ea6fd2a8079fdc1afc4331"
+      }
+    },
+    {
+      "index": 10,
+      "dataset": "math500",
+      "task_id": "test/precalculus/807.json",
+      "seed": 17010,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 76,
+      "input_sha256": "33be6fad93dc0446d5af00f23c950760662ecfea9c571feb8eb480507f305e32",
+      "checks": {
+        "triggered": true,
+        "signal_F": 126,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 315,
+        "F": 134,
+        "Q": 949,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "e770e1448478e25d1b7aac2fa8658a7e56745a7cc341439b12730afd7adef7a0",
+        "trace_sha256": "f0d4c3fb704a27feb8b736748d79def12825d0f0122dbe42bc1ffe366fc8acd7"
+      },
+      "paid": {
+        "N": 315,
+        "F": 127,
+        "Q": 900,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "e770e1448478e25d1b7aac2fa8658a7e56745a7cc341439b12730afd7adef7a0",
+        "trace_sha256": "f2b29c85f0c7b158f061c472b18fe52a35208885d7c41130036513ca7f02620d"
+      }
+    },
+    {
+      "index": 11,
+      "dataset": "math500",
+      "task_id": "test/counting_and_probability/666.json",
+      "seed": 17011,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 106,
+      "input_sha256": "8b1ce4c4774c06aef258e78514799e2643e23d72f83d4da2d7a56129ac1293a5",
+      "checks": {
+        "triggered": true,
+        "signal_F": 147,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 386,
+        "F": 153,
+        "Q": 1061,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "95b53251b21e2ab5af49874a28eaff4d435d4cf807d0938df94ebb23e203d770",
+        "trace_sha256": "c62165ca4d4a558ac297a43b352531daee88b96e9257ab8bb58cfdce86e8767a"
+      },
+      "paid": {
+        "N": 386,
+        "F": 148,
+        "Q": 1027,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "95b53251b21e2ab5af49874a28eaff4d435d4cf807d0938df94ebb23e203d770",
+        "trace_sha256": "1b3a61a53f578101f11d8747145ebf7ec7df503155bd39de3477de74744b9b02"
+      }
+    },
+    {
+      "index": 12,
+      "dataset": "math500",
+      "task_id": "test/algebra/24.json",
+      "seed": 17012,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 67,
+      "input_sha256": "0cc14085ed82eb589db8e18413ce2473a922a5732cf44ba1a0bcc5de569a3f50",
+      "checks": {
+        "triggered": true,
+        "signal_F": 63,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 163,
+        "F": 71,
+        "Q": 509,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "6e840bf6f19d9e649dac9de9e92910c60b93132a94fa448d0536a67a89a60293",
+        "trace_sha256": "60abf8b2a9057299cf0e3ec00bc1a1df3427acab08b8071ab33655cd24f6b316"
+      },
+      "paid": {
+        "N": 163,
+        "F": 64,
+        "Q": 460,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "6e840bf6f19d9e649dac9de9e92910c60b93132a94fa448d0536a67a89a60293",
+        "trace_sha256": "44146bf61f67e01503a97a88bae60876405e848ee7f8567675d88ac58af11a32"
+      }
+    },
+    {
+      "index": 13,
+      "dataset": "math500",
+      "task_id": "test/geometry/456.json",
+      "seed": 17013,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 61,
+      "input_sha256": "efdc8993e3da1d924164ba9779e673e0404efa21e898563f452cacf9a7cc07b5",
+      "checks": {
+        "triggered": true,
+        "signal_F": 102,
+        "pay_F": 1,
+        "pay_Q": 3,
+        "same_ids": true
+      },
+      "S": {
+        "N": 313,
+        "F": 105,
+        "Q": 733,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "5566c99cb41e846a52c5758cc54050fd0a0fadc78e2186c36d230e056ddf2cf9",
+        "trace_sha256": "3fdafedb1546792923cd8801c4ff7f168272bf1a9316a054410de6469a5285e4"
+      },
+      "paid": {
+        "N": 313,
+        "F": 103,
+        "Q": 717,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "5566c99cb41e846a52c5758cc54050fd0a0fadc78e2186c36d230e056ddf2cf9",
+        "trace_sha256": "a88fdfac3637cf87c9382f2f06acf7dd5f92985750645ea1a5e814c7baa871eb"
+      }
+    },
+    {
+      "index": 14,
+      "dataset": "math500",
+      "task_id": "test/number_theory/631.json",
+      "seed": 17014,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 91,
+      "input_sha256": "921abbe683077a350c1ec677e784d0f214fc17c14f6da169c0a5ab805d844054",
+      "checks": {
+        "triggered": false,
+        "signal_F": null,
+        "pay_F": 0,
+        "pay_Q": 0,
+        "same_ids": true
+      },
+      "S": {
+        "N": 2048,
+        "F": 1036,
+        "Q": 7357,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "a031fa873e6fc05d0fc5975ac0f9bef1781a9cd7a4715e6d40b54db0b38b65bd",
+        "trace_sha256": "07f4f30a118ba1020dd0c8e51329a10257a98aa171decea6cd0144ebf4904493"
+      },
+      "paid": {
+        "N": 2048,
+        "F": 1036,
+        "Q": 7357,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "a031fa873e6fc05d0fc5975ac0f9bef1781a9cd7a4715e6d40b54db0b38b65bd",
+        "trace_sha256": "07f4f30a118ba1020dd0c8e51329a10257a98aa171decea6cd0144ebf4904493"
+      }
+    },
+    {
+      "index": 15,
+      "dataset": "math500",
+      "task_id": "test/precalculus/881.json",
+      "seed": 17015,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 162,
+      "input_sha256": "c461d5a7feb19bd7cc67d464714d834cab659277f0a958f5b6d49e5b55244464",
+      "checks": {
+        "triggered": true,
+        "signal_F": 252,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 753,
+        "F": 256,
+        "Q": 1802,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "eb53e292a11633f9ec947c6d31d6000e0a57f287b29f2013e72acabd7551ecc1",
+        "trace_sha256": "f6c0781c103b8992b4614f94ad0e15927307f40e8f890cf83c73b533ea9c031c"
+      },
+      "paid": {
+        "N": 753,
+        "F": 253,
+        "Q": 1784,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "eb53e292a11633f9ec947c6d31d6000e0a57f287b29f2013e72acabd7551ecc1",
+        "trace_sha256": "366503fabd4488520dba158d434bb58e1eceb55e33e5bc0d34248ed0104dc4a5"
+      }
+    },
+    {
+      "index": 16,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/955.json",
+      "seed": 17016,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 90,
+      "input_sha256": "ce9448f6700c77abf0f2cf4b762a5b0ea1cf37d6f382cb4b62c3b8b48278221e",
+      "checks": {
+        "triggered": false,
+        "signal_F": null,
+        "pay_F": 0,
+        "pay_Q": 0,
+        "same_ids": true
+      },
+      "S": {
+        "N": 2048,
+        "F": 866,
+        "Q": 6060,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "01ad29d6f760b4051f33ab40d57671bd647fca60a31c3b31e669f366917cd09b",
+        "trace_sha256": "9cbbd1c89f47cfa710cbe29af60f308b11b75877f6ff20a7ccf2cc23b082076c"
+      },
+      "paid": {
+        "N": 2048,
+        "F": 866,
+        "Q": 6060,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "01ad29d6f760b4051f33ab40d57671bd647fca60a31c3b31e669f366917cd09b",
+        "trace_sha256": "9cbbd1c89f47cfa710cbe29af60f308b11b75877f6ff20a7ccf2cc23b082076c"
+      }
+    },
+    {
+      "index": 17,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/1797.json",
+      "seed": 17017,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 87,
+      "input_sha256": "d326df32667b9d326830f6f2a8c90501858fa2cb13a63fbf41f6844497822608",
+      "checks": {
+        "triggered": false,
+        "signal_F": null,
+        "pay_F": 0,
+        "pay_Q": 0,
+        "same_ids": true
+      },
+      "S": {
+        "N": 2048,
+        "F": 866,
+        "Q": 6140,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "53ba4db5cf398f5eb047dff069e01c25b362a6546960360a55a05f377a9ad9ae",
+        "trace_sha256": "03252cf6bb9f895a13862c5cdab55433d7267d65711a95a2c663a15bf5387f33"
+      },
+      "paid": {
+        "N": 2048,
+        "F": 866,
+        "Q": 6140,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "53ba4db5cf398f5eb047dff069e01c25b362a6546960360a55a05f377a9ad9ae",
+        "trace_sha256": "03252cf6bb9f895a13862c5cdab55433d7267d65711a95a2c663a15bf5387f33"
+      }
+    },
+    {
+      "index": 18,
+      "dataset": "math500",
+      "task_id": "test/algebra/2476.json",
+      "seed": 17018,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 90,
+      "input_sha256": "ca441646cd829fa17f07b29a04d7b40cecfea2f69529ef59e836d8efd18dbdc5",
+      "checks": {
+        "triggered": true,
+        "signal_F": 156,
+        "pay_F": 1,
+        "pay_Q": 2,
+        "same_ids": true
+      },
+      "S": {
+        "N": 350,
+        "F": 158,
+        "Q": 1074,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "062347ba1a424f6e4691ab9092a45ebed0d5ad4fa8b832d74e0eee4ce146dcc7",
+        "trace_sha256": "391f602b793737954cb4cebcbebd0a8383d96f3e934281de28d8756e67eaee2a"
+      },
+      "paid": {
+        "N": 350,
+        "F": 157,
+        "Q": 1062,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "062347ba1a424f6e4691ab9092a45ebed0d5ad4fa8b832d74e0eee4ce146dcc7",
+        "trace_sha256": "ca22f9d25aaa80e0edb34bedec71d4889c7ec2bbe3bccdf1fa5a1f0a8daa81b9"
+      }
+    },
+    {
+      "index": 19,
+      "dataset": "math500",
+      "task_id": "test/number_theory/1090.json",
+      "seed": 17019,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 80,
+      "input_sha256": "7dd9c4860e740c53c00a92ad9055fe44c117a1e6ac076b3ee506f20ef2dc2a81",
+      "checks": {
+        "triggered": true,
+        "signal_F": 488,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 1178,
+        "F": 494,
+        "Q": 3500,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "05055ab508e922278234d8c912a847c7924c70500549272b51e28809069c2908",
+        "trace_sha256": "23c25cff65f42201d66bea5117ecaf75e87c7dd59638f1aae51ab1795e0c31af"
+      },
+      "paid": {
+        "N": 1178,
+        "F": 489,
+        "Q": 3466,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "05055ab508e922278234d8c912a847c7924c70500549272b51e28809069c2908",
+        "trace_sha256": "e4530c3742170e26e3b49693b6cea4e0620cd401de3be5de7f50d61e749cef48"
+      }
+    },
+    {
+      "index": 20,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/6",
+      "seed": 17020,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 157,
+      "input_sha256": "9e2d904afa5f6b5e4a115c2cd1e87e5f933f54ad8d267f6b4c2fa7c458785a82",
+      "checks": {
+        "triggered": true,
+        "signal_F": 68,
+        "pay_F": 1,
+        "pay_Q": 4,
+        "same_ids": true
+      },
+      "S": {
+        "N": 219,
+        "F": 70,
+        "Q": 491,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "a669f89b071a052f0b8bf11a91c9b5e3b2b73e7add200556bdcf2eb82b5c4ad3",
+        "trace_sha256": "d23d293379ef046cc2566f82d53e3c212a6391cb0d55a7909e2b2bc00a0ee23a"
+      },
+      "paid": {
+        "N": 219,
+        "F": 69,
+        "Q": 483,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "a669f89b071a052f0b8bf11a91c9b5e3b2b73e7add200556bdcf2eb82b5c4ad3",
+        "trace_sha256": "dd5ed2b7721f0dde703c4ada7ebf3189dbd7f05dc7ad02cff05fafdf3bad0b5d"
+      }
+    },
+    {
+      "index": 21,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/18",
+      "seed": 17021,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 127,
+      "input_sha256": "cd105bbd28ee7a23e14a90d4f68bd59df1e30e94076a461514815e171388f87a",
+      "checks": {
+        "triggered": true,
+        "signal_F": 61,
+        "pay_F": 1,
+        "pay_Q": 1,
+        "same_ids": true
+      },
+      "S": {
+        "N": 180,
+        "F": 62,
+        "Q": 426,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "e66a0643bafcf5a487a7487aaa6bf7ed26889bf875b66d8e3e16dbc0fab70188",
+        "trace_sha256": "93b0ba1ddb65997d4e217ab0585334cb1c38f2f372e5e59ec33d0d9180b768c6"
+      },
+      "paid": {
+        "N": 180,
+        "F": 62,
+        "Q": 426,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "e66a0643bafcf5a487a7487aaa6bf7ed26889bf875b66d8e3e16dbc0fab70188",
+        "trace_sha256": "772bc4c419fbceaaa58dc91fc9c7c868b4cbf415086a21092e6bd79420a27b18"
+      }
+    },
+    {
+      "index": 22,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/19",
+      "seed": 17022,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 147,
+      "input_sha256": "6e35c96cb0122fb6cc971199781c0483bf4ddbdf8c335d666c66be17e377343d",
+      "checks": {
+        "triggered": true,
+        "signal_F": 132,
+        "pay_F": 1,
+        "pay_Q": 2,
+        "same_ids": true
+      },
+      "S": {
+        "N": 332,
+        "F": 133,
+        "Q": 927,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "200be28b662cb8a1cb586e97d613512ad507e9d4f3150544f0ad88df660ecff1",
+        "trace_sha256": "07249525143664fdb723d878d1b196e5ded502b1fadf8ce22309e9cb4bf0bcf7"
+      },
+      "paid": {
+        "N": 332,
+        "F": 133,
+        "Q": 927,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "200be28b662cb8a1cb586e97d613512ad507e9d4f3150544f0ad88df660ecff1",
+        "trace_sha256": "dae81571ac58b12d2f87a9ebfe189393b2b6e98d23b59c31aae9125c79630281"
+      }
+    },
+    {
+      "index": 23,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/64",
+      "seed": 17023,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 170,
+      "input_sha256": "8b4c26fbc8fdfbe5b94281127a207ed21fd8b8e5265501060100f4142cdbb8fb",
+      "checks": {
+        "triggered": true,
+        "signal_F": 68,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 215,
+        "F": 76,
+        "Q": 556,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "37298afd2f0a4817cd2ecbb6a70daa1c88640a6e6c1105d4676d4d887efdbefb",
+        "trace_sha256": "2bd26dbc7eea737ff918a5af04a28d827f648803b50d1bc49c79dd286f12f240"
+      },
+      "paid": {
+        "N": 215,
+        "F": 69,
+        "Q": 507,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "37298afd2f0a4817cd2ecbb6a70daa1c88640a6e6c1105d4676d4d887efdbefb",
+        "trace_sha256": "8c6405af39e4155c3c4d088b4bd830a5dd0448472eb9a34d9a7fb75d073fe16c"
+      }
+    },
+    {
+      "index": 24,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/74",
+      "seed": 17024,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 244,
+      "input_sha256": "0ea34d0b37485fca2a198a72d57b6bc0d29035e487c4841d537e25ca62fbbc90",
+      "checks": {
+        "triggered": true,
+        "signal_F": 79,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 270,
+        "F": 87,
+        "Q": 620,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "1e2a8f0aa741cf6f18c6041dabe67b79c8c93cce1c0dc728730bf27b9710445e",
+        "trace_sha256": "c7e92405633788d51e64fdeb50cc23fbfd2289c8379e94b105c28b063e8b24e4"
+      },
+      "paid": {
+        "N": 270,
+        "F": 80,
+        "Q": 571,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "1e2a8f0aa741cf6f18c6041dabe67b79c8c93cce1c0dc728730bf27b9710445e",
+        "trace_sha256": "45b39b3fd54360be599f8f9e2138de771be78a1b0b63e7ff5b4ae9a7beac0cbe"
+      }
+    },
+    {
+      "index": 25,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/90",
+      "seed": 17025,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 164,
+      "input_sha256": "bfe67b7365a918b6ee124762e42f40e41a86eed49ee9621057b6bf9da0c83b44",
+      "checks": {
+        "triggered": true,
+        "signal_F": 65,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 205,
+        "F": 69,
+        "Q": 493,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "d1a5d855e417f5836f6594501caefdd20990a5a516a1f42afc019733bb667bcb",
+        "trace_sha256": "87921b3a6dfe894f22185e7549383fad1ed52c85eac7e1631252e18dfa8a8bc1"
+      },
+      "paid": {
+        "N": 205,
+        "F": 66,
+        "Q": 475,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "d1a5d855e417f5836f6594501caefdd20990a5a516a1f42afc019733bb667bcb",
+        "trace_sha256": "ce1ce7fed15c23023728a8d1eb57913d99b8b80efff961d27eb5eadc764a2851"
+      }
+    },
+    {
+      "index": 26,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/115",
+      "seed": 17026,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 382,
+      "input_sha256": "f8f112c231dec0b88876fc2758a63413d199e124f55da4b135d1052f4a298c41",
+      "checks": {
+        "triggered": true,
+        "signal_F": 165,
+        "pay_F": 1,
+        "pay_Q": 1,
+        "same_ids": true
+      },
+      "S": {
+        "N": 476,
+        "F": 166,
+        "Q": 1171,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "209ef0052b1332cd8f5035d2ba59c52fe2b58e5d1c0e661550e96c67986d8893",
+        "trace_sha256": "ea3eaf0ce7a7697359eaf555977fe79a474f346b256f6e01a2e636014ac64210"
+      },
+      "paid": {
+        "N": 476,
+        "F": 166,
+        "Q": 1171,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "209ef0052b1332cd8f5035d2ba59c52fe2b58e5d1c0e661550e96c67986d8893",
+        "trace_sha256": "fe40c40eaf206c53029246cb7e4f77e0aa1633ef091efa8010671aebbaf99c2c"
+      }
+    },
+    {
+      "index": 27,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/138",
+      "seed": 17027,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 115,
+      "input_sha256": "7abaa9f7900685669266de2ccd7929a6c8188a09f3bc73c8909bc68f58f15249",
+      "checks": {
+        "triggered": true,
+        "signal_F": 101,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 240,
+        "F": 109,
+        "Q": 761,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "15f8cb9f2defd21adb5eeeacd69b7d3fd6869bdadb80d382e40924d83959a7b2",
+        "trace_sha256": "3254ab4f8c4223d008bb2fff6dfb54a74bca6985cb7906ae6b4e3b4f5481fa21"
+      },
+      "paid": {
+        "N": 240,
+        "F": 102,
+        "Q": 712,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "15f8cb9f2defd21adb5eeeacd69b7d3fd6869bdadb80d382e40924d83959a7b2",
+        "trace_sha256": "47064b78d6e577580bb1acc7cb84cc724ccffe0a2123c4b3c3a0815bd5f9018f"
+      }
+    },
+    {
+      "index": 28,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/150",
+      "seed": 17028,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 130,
+      "input_sha256": "439c01f99989b016dff8a83f33ef940b303338b943cb7ed6be7f47edfd8a29f9",
+      "checks": {
+        "triggered": true,
+        "signal_F": 52,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 177,
+        "F": 57,
+        "Q": 415,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "5ae2d2bd650211aed4c288bd64e7a986822f2583794b9928857cd9d34e8d0303",
+        "trace_sha256": "96e5b73797df85501d6261ddebc58fca914f4cd03b0755cbff1fa02d79e7b537"
+      },
+      "paid": {
+        "N": 177,
+        "F": 53,
+        "Q": 393,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "5ae2d2bd650211aed4c288bd64e7a986822f2583794b9928857cd9d34e8d0303",
+        "trace_sha256": "df603eb3e01299157eacfaa89a7e115c7f4b7c995cac64be24bfef6cb7dfe202"
+      }
+    },
+    {
+      "index": 29,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/163",
+      "seed": 17029,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 147,
+      "input_sha256": "e1dd9b3ad42af6091af6b197776f8328073829a3d8a09316b3de263a40dfd445",
+      "checks": {
+        "triggered": true,
+        "signal_F": 93,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 242,
+        "F": 101,
+        "Q": 700,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "3e63ec36754ce71fb784c2bd143d25f9ea36823f346c8987f8f5768f0bdc0ef1",
+        "trace_sha256": "7ab86353f534064bfc92a02eedfb03c201e749285b4c8089074258352b36fcee"
+      },
+      "paid": {
+        "N": 242,
+        "F": 94,
+        "Q": 651,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "3e63ec36754ce71fb784c2bd143d25f9ea36823f346c8987f8f5768f0bdc0ef1",
+        "trace_sha256": "c2355c53f9886e6ce560d50b91291483d777dbd68fa9ed83f326c81faf781bad"
+      }
+    },
+    {
+      "index": 30,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/291",
+      "seed": 17030,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 79,
+      "input_sha256": "4d4e2f936cdcaeea1cb1c598554ebcf6a133fddbaff1352af278445128bcf397",
+      "checks": {
+        "triggered": true,
+        "signal_F": 134,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 339,
+        "F": 142,
+        "Q": 979,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "f7881deb30040f66935832c5c618da3c15538ed8010f10fed904b1318e8939f0",
+        "trace_sha256": "8f7c1a9fe144da90f269d100ebd461021e1585e1b73311b6119712c988fa74e0"
+      },
+      "paid": {
+        "N": 339,
+        "F": 135,
+        "Q": 930,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "f7881deb30040f66935832c5c618da3c15538ed8010f10fed904b1318e8939f0",
+        "trace_sha256": "5f8d1e8e1bbfbf484bda69f7495ba300c8dd526bf3f8a25bd7ed0cc2cb3922da"
+      }
+    },
+    {
+      "index": 31,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/472",
+      "seed": 17031,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 92,
+      "input_sha256": "54e0a7274ff843cf28b1aad5b2d13a28d75dc88f3aba6acb546356aa55e25ae9",
+      "checks": {
+        "triggered": true,
+        "signal_F": 103,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 262,
+        "F": 111,
+        "Q": 777,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "dc581963204ea1a00a8130548f3fe1cab43909610ce11f08af9b7a2ff7f60e86",
+        "trace_sha256": "8d1d85daeec7c0a879df8708a2194c30d948b08324058a0fdf2ed8ecc7c0aa03"
+      },
+      "paid": {
+        "N": 262,
+        "F": 104,
+        "Q": 728,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "dc581963204ea1a00a8130548f3fe1cab43909610ce11f08af9b7a2ff7f60e86",
+        "trace_sha256": "a392a7c04636c78da64ac7e2294fe6fb16b2ff6f87b151d43107d372df0f3c0b"
+      }
+    },
+    {
+      "index": 32,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/484",
+      "seed": 17032,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 89,
+      "input_sha256": "13c4b220c7ca9a67ae729cbeef52a1b834c2f306ab4d82bbf46cb39578c9dbfc",
+      "checks": {
+        "triggered": true,
+        "signal_F": 99,
+        "pay_F": 1,
+        "pay_Q": 1,
+        "same_ids": true
+      },
+      "S": {
+        "N": 220,
+        "F": 100,
+        "Q": 698,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "84faf2fe83296473a12d8a7b1f33b3d18adaed88ff87c7213297dc2c90282c46",
+        "trace_sha256": "9480fa15aa14b9c916c0737ef7d887f2b1d763096c8c6fbd33260212a15159e1"
+      },
+      "paid": {
+        "N": 220,
+        "F": 100,
+        "Q": 698,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "84faf2fe83296473a12d8a7b1f33b3d18adaed88ff87c7213297dc2c90282c46",
+        "trace_sha256": "cc2cff969945707e1435d7528724afd9a3c4b6f8a142a95732ea85d7898a6af6"
+      }
+    },
+    {
+      "index": 33,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/498",
+      "seed": 17033,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 78,
+      "input_sha256": "4e62b61e8f13140f4e9052ecaec24de01fea2539ca7e8fbb5b39e9f3aeab5b01",
+      "checks": {
+        "triggered": true,
+        "signal_F": 90,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 244,
+        "F": 98,
+        "Q": 672,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "d5ec5d3bd0684f089e923aad6a8d94b674cef4e7570fd478c8636ace0e7771e3",
+        "trace_sha256": "0c7d02cd53fadc0060c23fbbafd8017372af8c61208315805795676b1fc9579f"
+      },
+      "paid": {
+        "N": 244,
+        "F": 91,
+        "Q": 622,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "d5ec5d3bd0684f089e923aad6a8d94b674cef4e7570fd478c8636ace0e7771e3",
+        "trace_sha256": "646dc1d7899122b1c318e6a8a7abd8472b819232a5c2f10eaad059f43661ca70"
+      }
+    },
+    {
+      "index": 34,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/577",
+      "seed": 17034,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 119,
+      "input_sha256": "a71a60f9ceb869320cc1e512d563a1fa5192888b8d214f2ead0e16e76d6cd99e",
+      "checks": {
+        "triggered": true,
+        "signal_F": 113,
+        "pay_F": 1,
+        "pay_Q": 3,
+        "same_ids": true
+      },
+      "S": {
+        "N": 255,
+        "F": 116,
+        "Q": 828,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "671dac8104d9ca3daf44d02fdf9baebd18c08fc8ee02ff2b4a46313bdb6a37ca",
+        "trace_sha256": "60ec39e675e65c4b23f96b89f8a243f1ae98f245f6cdba0e45b68007e59a25e9"
+      },
+      "paid": {
+        "N": 255,
+        "F": 114,
+        "Q": 812,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "671dac8104d9ca3daf44d02fdf9baebd18c08fc8ee02ff2b4a46313bdb6a37ca",
+        "trace_sha256": "1725f7f66dec174d2fe7fdb0a32c106559818ce2e415c70a3e6df1ea7822e009"
+      }
+    },
+    {
+      "index": 35,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/593",
+      "seed": 17035,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 83,
+      "input_sha256": "a6112132afdc633d6a0ebdac568f0c2376c6c82897e5a8029dfa9266b49b1242",
+      "checks": {
+        "triggered": true,
+        "signal_F": 147,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 366,
+        "F": 155,
+        "Q": 1097,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "90f07004bfbff940f0a522d93b0186200d7df5efbd335b80850077c5abf4199b",
+        "trace_sha256": "cba94d73e1c0d9e11759c425a2f4da967f705badb4dd38db30d12ed8e2deff8e"
+      },
+      "paid": {
+        "N": 366,
+        "F": 148,
+        "Q": 1047,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "90f07004bfbff940f0a522d93b0186200d7df5efbd335b80850077c5abf4199b",
+        "trace_sha256": "d7430c0e531c9bd37b923c9f30ff3f842694dac82e968b73385dad1870dc8821"
+      }
+    },
+    {
+      "index": 36,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/663",
+      "seed": 17036,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 74,
+      "input_sha256": "94c92734bfdd7ac51464f56977c2bdd86c75f8a644d8806a873449640b201953",
+      "checks": {
+        "triggered": true,
+        "signal_F": 86,
+        "pay_F": 1,
+        "pay_Q": 1,
+        "same_ids": true
+      },
+      "S": {
+        "N": 198,
+        "F": 90,
+        "Q": 652,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "273c518428a4f12e7e68689ea6340aa67c87b787072fc718cdf466a8e7f666c6",
+        "trace_sha256": "d99279274f223c3013d93f61490e084ad25167b47daaa546ab4a4a92fee3e5d4"
+      },
+      "paid": {
+        "N": 198,
+        "F": 87,
+        "Q": 622,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "273c518428a4f12e7e68689ea6340aa67c87b787072fc718cdf466a8e7f666c6",
+        "trace_sha256": "9dbd982885a48c6c4d54c801d4d1469d22c4e6f5ca4609e1a80c587a409320c5"
+      }
+    },
+    {
+      "index": 37,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/666",
+      "seed": 17037,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 86,
+      "input_sha256": "080fc3dcfee566ac3a55ec9550b37d7a482cbe16eb4a5565e6cb9c98322ef095",
+      "checks": {
+        "triggered": true,
+        "signal_F": 155,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 396,
+        "F": 163,
+        "Q": 1126,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "ec74787eb042470a5d5114c56277303f989d13b512d378f3f5ebbf98d883a897",
+        "trace_sha256": "37da8389416438cf03644113696af3542c210bc672319dfb827fc1587b295dab"
+      },
+      "paid": {
+        "N": 396,
+        "F": 156,
+        "Q": 1077,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "ec74787eb042470a5d5114c56277303f989d13b512d378f3f5ebbf98d883a897",
+        "trace_sha256": "dfb73fa69059d760fa0af477a77f9835ad7864a12328e0c47f0060d321f41767"
+      }
+    },
+    {
+      "index": 38,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/730",
+      "seed": 17038,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 73,
+      "input_sha256": "0115dd038541995502fa00e34d6409c530840f225dcba9e8beaa07c8e432ef51",
+      "checks": {
+        "triggered": true,
+        "signal_F": 91,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 199,
+        "F": 96,
+        "Q": 664,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "c6dc5339ec2ccf35b959931e33b921975c8957b99b76a467af357f956361a082",
+        "trace_sha256": "12ee03cdafc92660f2dffdf8fafab0228ed1dd19f4c9d3e659465ac5f3912878"
+      },
+      "paid": {
+        "N": 199,
+        "F": 92,
+        "Q": 634,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "c6dc5339ec2ccf35b959931e33b921975c8957b99b76a467af357f956361a082",
+        "trace_sha256": "8dadedeb338946e4c99f5fcd9508301a78f3dd6c5d1c05f3d5f8eb2ae6c124dd"
+      }
+    },
+    {
+      "index": 39,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/776",
+      "seed": 17039,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 58,
+      "input_sha256": "cdf59a963babb182b7e3e7f2f3049e4e67971b7e270754bd964f0a3adda52e00",
+      "checks": {
+        "triggered": true,
+        "signal_F": 53,
+        "pay_F": 1,
+        "pay_Q": 3,
+        "same_ids": true
+      },
+      "S": {
+        "N": 130,
+        "F": 54,
+        "Q": 385,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "bbf510842a1ca049d89f6de9909ab0e285584611407bdec9321a61d067d5596c",
+        "trace_sha256": "974111bf1232a88467cfd8dab87d1f89b94d8d663a4963185903296670d96903"
+      },
+      "paid": {
+        "N": 130,
+        "F": 54,
+        "Q": 385,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "bbf510842a1ca049d89f6de9909ab0e285584611407bdec9321a61d067d5596c",
+        "trace_sha256": "063cf2f498d2d6b9cfd773916e3c91c36cb7225ce96a441f5af7239691c0c946"
+      }
+    },
+    {
+      "index": 40,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/896",
+      "seed": 17040,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 77,
+      "input_sha256": "eeb50ca1056e7d725816c0c8979c7c9f2469be39498b1959114351022dae04bb",
+      "checks": {
+        "triggered": true,
+        "signal_F": 127,
+        "pay_F": 1,
+        "pay_Q": 6,
+        "same_ids": true
+      },
+      "S": {
+        "N": 292,
+        "F": 130,
+        "Q": 914,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "82896938e592bf61060e65989c003e5b07d1637e4b2dbcc5cb184e4c49e9d3a0",
+        "trace_sha256": "e1463cc9e259f9a2eef5e475f03ca266f38904d0a2584ec6223f6ae7d15a7bf4"
+      },
+      "paid": {
+        "N": 292,
+        "F": 128,
+        "Q": 898,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "82896938e592bf61060e65989c003e5b07d1637e4b2dbcc5cb184e4c49e9d3a0",
+        "trace_sha256": "c482557e62ede5755ba94b704fd423d4e7af351b9a812c03dfa06ca17e9b009f"
+      }
+    },
+    {
+      "index": 41,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/951",
+      "seed": 17041,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 86,
+      "input_sha256": "d520c3fb278a1889122bd9926329ebefd1adb939db8bf442cb455ac5524b91d1",
+      "checks": {
+        "triggered": true,
+        "signal_F": 1082,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 1745,
+        "F": 1090,
+        "Q": 7736,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "b002732547c6355bf82d2452c43cdb2881170100c790aebcd68cb095c37809c0",
+        "trace_sha256": "22cb8166d3260e3ec976774f2a2753e43a6b4d4f3517392affdff038a7e35f45"
+      },
+      "paid": {
+        "N": 1745,
+        "F": 1083,
+        "Q": 7687,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "b002732547c6355bf82d2452c43cdb2881170100c790aebcd68cb095c37809c0",
+        "trace_sha256": "73c53097f58c261f99fc2064f7ab4df24d9b48a2ca60cb5b17130b598dd0c9d5"
+      }
+    },
+    {
+      "index": 42,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1021",
+      "seed": 17042,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 92,
+      "input_sha256": "56ce51c1320af43c02b41440dd76ca49e82747fcb231f9b011a913888002f6ac",
+      "checks": {
+        "triggered": true,
+        "signal_F": 167,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 426,
+        "F": 174,
+        "Q": 1209,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "311405f62f0b61285d7583eb8f8f19e0f7042f0c1235a61ab9d7ba5fcdc2ae45",
+        "trace_sha256": "60745ac19746ec13e1f3fd8adb26445b0e9cf7d14cdff2a6e0e198988aaf9dfa"
+      },
+      "paid": {
+        "N": 426,
+        "F": 168,
+        "Q": 1169,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "311405f62f0b61285d7583eb8f8f19e0f7042f0c1235a61ab9d7ba5fcdc2ae45",
+        "trace_sha256": "9058778d15e6c89469421258554768194624c355668878d227ea7adef11c1720"
+      }
+    },
+    {
+      "index": 43,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1025",
+      "seed": 17043,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 72,
+      "input_sha256": "1e760a635f7b2cf093f96eb9641074adbfda63ff0e6d212ea582e969f3f06ad3",
+      "checks": {
+        "triggered": true,
+        "signal_F": 138,
+        "pay_F": 1,
+        "pay_Q": 6,
+        "same_ids": true
+      },
+      "S": {
+        "N": 257,
+        "F": 144,
+        "Q": 976,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "a4a8d6cd7b14f493c4e3273840c7f59a0094f3ae49c1df3fda3118ad9781b1b1",
+        "trace_sha256": "fe081d697037626efbd4b2a9ab8881dbb0f9990df12f7ec960c80dd38a174423"
+      },
+      "paid": {
+        "N": 257,
+        "F": 139,
+        "Q": 940,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "a4a8d6cd7b14f493c4e3273840c7f59a0094f3ae49c1df3fda3118ad9781b1b1",
+        "trace_sha256": "b53a83e6a8127b4604b11f91aa646c323cbdf229b9a34c9714b3dcef80a25a46"
+      }
+    },
+    {
+      "index": 44,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1041",
+      "seed": 17044,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 88,
+      "input_sha256": "18a3a18bdd835145bb22d74389a4ea33f3a140ce943120f8ceb0d87c8d7cd9ee",
+      "checks": {
+        "triggered": true,
+        "signal_F": 75,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 170,
+        "F": 83,
+        "Q": 578,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "a9058d37e14bfec7d010dc3698a2911bc70537f1812f3bfcd1c4a0b6e046067c",
+        "trace_sha256": "51b8dea4e6ee2b3c6dce58ba0f354719c065e613dcbb1e6ee61a151c48941a98"
+      },
+      "paid": {
+        "N": 170,
+        "F": 76,
+        "Q": 529,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "a9058d37e14bfec7d010dc3698a2911bc70537f1812f3bfcd1c4a0b6e046067c",
+        "trace_sha256": "ee9ba3cdad1f26d3a25b63c2ca3e50262bbb9e2ebbaaa071dd3e4a59bebd7908"
+      }
+    },
+    {
+      "index": 45,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1085",
+      "seed": 17045,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 57,
+      "input_sha256": "8a43ac5d13580ad83d966c6ef63fb6dc1b9c4e64c8788a24dec7d9eaddf304ce",
+      "checks": {
+        "triggered": true,
+        "signal_F": 67,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 197,
+        "F": 69,
+        "Q": 494,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "4aa493b3fb19d20d33e0e817b75a60eecb8089063f597f02b3c7f78dd2fd12e4",
+        "trace_sha256": "7c6a8636499f5a63ac28ce02b7653240929631c744afc63f79396b2c77e8f21d"
+      },
+      "paid": {
+        "N": 197,
+        "F": 68,
+        "Q": 492,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "4aa493b3fb19d20d33e0e817b75a60eecb8089063f597f02b3c7f78dd2fd12e4",
+        "trace_sha256": "661c5c1aeb343093d66b4648c875267d037586febc7a3d03f1fd50040f5b757b"
+      }
+    },
+    {
+      "index": 46,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1093",
+      "seed": 17046,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 91,
+      "input_sha256": "d5f86249229517747a2b9d119aea483b48efb0f23c5f594eadfa706a56d8e5b6",
+      "checks": {
+        "triggered": true,
+        "signal_F": 109,
+        "pay_F": 1,
+        "pay_Q": 5,
+        "same_ids": true
+      },
+      "S": {
+        "N": 288,
+        "F": 112,
+        "Q": 795,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "52be5a933d3ac0fa6a16ffd4ba730e746d838ca738fc7293779dd3e541bb063b",
+        "trace_sha256": "ef4398616ce3399f86d02e5fd9f402630970120a17fb5df3cc999cb490bc065d"
+      },
+      "paid": {
+        "N": 288,
+        "F": 110,
+        "Q": 787,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "52be5a933d3ac0fa6a16ffd4ba730e746d838ca738fc7293779dd3e541bb063b",
+        "trace_sha256": "e6ac8fd743a1c4b9d6090846da43361172558a9a316102671434b26238602cf9"
+      }
+    },
+    {
+      "index": 47,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1198",
+      "seed": 17047,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 112,
+      "input_sha256": "96fa71d90930d0c196a797530c3dafa3488bb2f90e7a3c2b1a5f812524b7453f",
+      "checks": {
+        "triggered": true,
+        "signal_F": 204,
+        "pay_F": 1,
+        "pay_Q": 3,
+        "same_ids": true
+      },
+      "S": {
+        "N": 480,
+        "F": 208,
+        "Q": 1470,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "0d3b1184aa97138b12248f8fb68941a7b288d25ae02cc81c3df6f837eba51b64",
+        "trace_sha256": "7e0820e9ec74f9023623e109faee1604075adb5de81f3c81b60c24760abaccb8"
+      },
+      "paid": {
+        "N": 480,
+        "F": 205,
+        "Q": 1448,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "0d3b1184aa97138b12248f8fb68941a7b288d25ae02cc81c3df6f837eba51b64",
+        "trace_sha256": "176531ee178496cac79e6198697b5aa64a611d0e0a75f5942892dff81883955d"
+      }
+    },
+    {
+      "index": 48,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1228",
+      "seed": 17048,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 64,
+      "input_sha256": "8cde2b0eb8a3ee732be411479a4490f83059b3770bc99dc488643a8f9ff5fe4c",
+      "checks": {
+        "triggered": true,
+        "signal_F": 98,
+        "pay_F": 1,
+        "pay_Q": 3,
+        "same_ids": true
+      },
+      "S": {
+        "N": 240,
+        "F": 103,
+        "Q": 726,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "82140359a98f465c6021bfb27c20b1afe5fcdca529ed63f1b4edac96447b1cb9",
+        "trace_sha256": "0121ae103e2f0fe038648124fe4d9fe89ddf12c47e843b9a5bf96c1a4edddb83"
+      },
+      "paid": {
+        "N": 240,
+        "F": 99,
+        "Q": 698,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "82140359a98f465c6021bfb27c20b1afe5fcdca529ed63f1b4edac96447b1cb9",
+        "trace_sha256": "a4c43202e92085a0d6261c0fb8a952b6f5a385aa2e83c159d84ec6de15f7c324"
+      }
+    },
+    {
+      "index": 49,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1276",
+      "seed": 17049,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 86,
+      "input_sha256": "9d55e78d10a168682a699583238e49be3cff862b2410b352d38b9e9155287c62",
+      "checks": {
+        "triggered": true,
+        "signal_F": 71,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 178,
+        "F": 78,
+        "Q": 535,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "0da6ea27453c2bca66a0cfff81669b972361de0eadc084f90ca610ebd7bcf347",
+        "trace_sha256": "c043720fd09555fb7635664e69063f83a1e3ffb3409ed7ef6dfeb1e1f9ab7dcd"
+      },
+      "paid": {
+        "N": 178,
+        "F": 72,
+        "Q": 489,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "0da6ea27453c2bca66a0cfff81669b972361de0eadc084f90ca610ebd7bcf347",
+        "trace_sha256": "b6a426ffe25c0c500a42a320e1f96217ac594415724d1a6e0eb38d0f4c47a8b7"
+      }
+    },
+    {
+      "index": 50,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/1247.json",
+      "seed": 17050,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 95,
+      "input_sha256": "3e24094ad313305dab3065b57f1255bf2c072908c9bc0953ea41e46739d1fd9d",
+      "checks": {
+        "triggered": true,
+        "signal_F": 559,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 1421,
+        "F": 565,
+        "Q": 3957,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "9dba1e67e72040b38d2e19ad1d25bdd9d52bbae9a50a67fa82ce9b852457eedc",
+        "trace_sha256": "6804e2378282c1b40de65cdd567fa59aeb57d45729b2b140963869f5ac2d28b8"
+      },
+      "paid": {
+        "N": 1421,
+        "F": 560,
+        "Q": 3923,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "9dba1e67e72040b38d2e19ad1d25bdd9d52bbae9a50a67fa82ce9b852457eedc",
+        "trace_sha256": "232715a09d198e7b554ff243fe03d8db51e06f1a80879fd0db578604e071b53a"
+      }
+    },
+    {
+      "index": 51,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/362.json",
+      "seed": 17051,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 108,
+      "input_sha256": "e06aba6221a70294f42b69144ec5160477df770a028bbb2d0767a9a406e20dfd",
+      "checks": {
+        "triggered": false,
+        "signal_F": null,
+        "pay_F": 0,
+        "pay_Q": 0,
+        "same_ids": true
+      },
+      "S": {
+        "N": 2048,
+        "F": 769,
+        "Q": 5428,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "2adc7bc9453d2bec98fe0df6ab33af69382196373f8df4bbb2d79515c435445f",
+        "trace_sha256": "bae3bb6174547aa4f0a1c580beea12adf873685079782427c95871fbbbf9af7d"
+      },
+      "paid": {
+        "N": 2048,
+        "F": 769,
+        "Q": 5428,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "2adc7bc9453d2bec98fe0df6ab33af69382196373f8df4bbb2d79515c435445f",
+        "trace_sha256": "bae3bb6174547aa4f0a1c580beea12adf873685079782427c95871fbbbf9af7d"
+      }
+    },
+    {
+      "index": 52,
+      "dataset": "math500",
+      "task_id": "test/algebra/2593.json",
+      "seed": 17052,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 57,
+      "input_sha256": "4761279274546c5fb425b1a443cc9ab34d0e23ae419288814ec947d8ebfe59c8",
+      "checks": {
+        "triggered": true,
+        "signal_F": 90,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 261,
+        "F": 92,
+        "Q": 645,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "ec8da7a5570500856a511c2cbda3b132d3753f6744510870a4b68d6a047bf0c3",
+        "trace_sha256": "d191c548a0490453d2640a001fae45a3f4e083fd76b14377cd50f0578ab260f7"
+      },
+      "paid": {
+        "N": 261,
+        "F": 91,
+        "Q": 643,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "ec8da7a5570500856a511c2cbda3b132d3753f6744510870a4b68d6a047bf0c3",
+        "trace_sha256": "8d950182b921b83645ac5277b1dae872cfce54cb4605d6d24d43f64d8af3702b"
+      }
+    },
+    {
+      "index": 53,
+      "dataset": "math500",
+      "task_id": "test/algebra/2251.json",
+      "seed": 17053,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 47,
+      "input_sha256": "94a6de9555c9f9fc0483086bde4e70e9d2e162c359fa8465385e3456c410616d",
+      "checks": {
+        "triggered": true,
+        "signal_F": 67,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 222,
+        "F": 73,
+        "Q": 519,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "407aa1f51d5fb5aede0bb93183754d42ab2bdd63a03cba536808ee97dad3b0c9",
+        "trace_sha256": "951bf4547414738751892729c2f738232001121d1b2eaa5b5f32d287c5095f31"
+      },
+      "paid": {
+        "N": 222,
+        "F": 68,
+        "Q": 485,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "407aa1f51d5fb5aede0bb93183754d42ab2bdd63a03cba536808ee97dad3b0c9",
+        "trace_sha256": "fb25b2456b9e54d609b4696cb60bfbe8da7fe5006450ca4e2c2a15a74fcd36da"
+      }
+    },
+    {
+      "index": 54,
+      "dataset": "math500",
+      "task_id": "test/algebra/2232.json",
+      "seed": 17054,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 57,
+      "input_sha256": "2b4898bfa4b2f68450501e81aa575212d643591646ac60c4274c89f736c412ce",
+      "checks": {
+        "triggered": true,
+        "signal_F": 91,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 257,
+        "F": 93,
+        "Q": 626,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "ed0dd46c8b199159a8e46ca61baeacd0d00525d4a3e6838a8abb8f0b1d51d68b",
+        "trace_sha256": "608c232c4bc3d36f617e0fc0922dfdbfa24375a7e11c58cd0fb7fb2b88454c80"
+      },
+      "paid": {
+        "N": 257,
+        "F": 92,
+        "Q": 624,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "ed0dd46c8b199159a8e46ca61baeacd0d00525d4a3e6838a8abb8f0b1d51d68b",
+        "trace_sha256": "feaa2627683ac2f8bd88ef2ebd252b5165cb308b9b3ce151db47b6913d063c9a"
+      }
+    },
+    {
+      "index": 55,
+      "dataset": "math500",
+      "task_id": "test/number_theory/847.json",
+      "seed": 17055,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 42,
+      "input_sha256": "b41756209576381bd5085ef91dfea0b951c4520bfb3220827612ea538b66b410",
+      "checks": {
+        "triggered": true,
+        "signal_F": 112,
+        "pay_F": 1,
+        "pay_Q": 1,
+        "same_ids": true
+      },
+      "S": {
+        "N": 262,
+        "F": 116,
+        "Q": 813,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "3acb9eda1e6c3790121888ff4c2ed0d6e13caa6b55ef64a0f42c75d3806c30dc",
+        "trace_sha256": "7822fa00c9e6502cbffa69bb4d7cd8cbc360e1797ac76815476c37260cb1c6ed"
+      },
+      "paid": {
+        "N": 262,
+        "F": 113,
+        "Q": 783,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "3acb9eda1e6c3790121888ff4c2ed0d6e13caa6b55ef64a0f42c75d3806c30dc",
+        "trace_sha256": "d82a4d156ed94c87232047a71e2b7035e5ca899a665f234fcf59ef5e796bd2a3"
+      }
+    },
+    {
+      "index": 56,
+      "dataset": "math500",
+      "task_id": "test/number_theory/156.json",
+      "seed": 17056,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 60,
+      "input_sha256": "8fd7f6293ee7fe2ed8c8287c4ac8827f8240784463893d3b86a3523b4ae97758",
+      "checks": {
+        "triggered": true,
+        "signal_F": 214,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 610,
+        "F": 216,
+        "Q": 1530,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "f3cb8e59a69dab73739be70a07cee0a184ffe85880cf351696c741dd075dde05",
+        "trace_sha256": "c469f7f46116cc85a5b84affeccf89695715c755d8e686ec091a6965c63b5679"
+      },
+      "paid": {
+        "N": 610,
+        "F": 215,
+        "Q": 1528,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "f3cb8e59a69dab73739be70a07cee0a184ffe85880cf351696c741dd075dde05",
+        "trace_sha256": "b8f7ae969f1b1b446048dbd018e594cdc2c6d55fb9a50c983383337c74508070"
+      }
+    },
+    {
+      "index": 57,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/1123.json",
+      "seed": 17057,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 66,
+      "input_sha256": "06c58afad752839b2a0c3b3dc33e93b4da04c5bffdd577b081ff944f7667f2ec",
+      "checks": {
+        "triggered": true,
+        "signal_F": 219,
+        "pay_F": 1,
+        "pay_Q": 3,
+        "same_ids": true
+      },
+      "S": {
+        "N": 571,
+        "F": 220,
+        "Q": 1581,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "86a4a9b16da2a77964f9874b9681aeef7db151a27145cbd1373fb17c55baac03",
+        "trace_sha256": "7b2d15433d772d88e0abefc23979ddd04d466eb852e82139263e74eeeeb716fb"
+      },
+      "paid": {
+        "N": 571,
+        "F": 220,
+        "Q": 1581,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "86a4a9b16da2a77964f9874b9681aeef7db151a27145cbd1373fb17c55baac03",
+        "trace_sha256": "b014752d76b2599a745fd269cf4f7746abfe8f2debb0bbb574c1d69e137b26bb"
+      }
+    },
+    {
+      "index": 58,
+      "dataset": "math500",
+      "task_id": "test/algebra/1282.json",
+      "seed": 17058,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 51,
+      "input_sha256": "4b4102fac379deecd70ad85404ff88a6eae200e1b6b7ff10331340f14e2b3657",
+      "checks": {
+        "triggered": true,
+        "signal_F": 274,
+        "pay_F": 1,
+        "pay_Q": 4,
+        "same_ids": true
+      },
+      "S": {
+        "N": 615,
+        "F": 275,
+        "Q": 1933,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "a48b2ff01537ce744302e6002fd2c28313ee916d5a4036ecc18a287137b38e74",
+        "trace_sha256": "5f4765ae875e9322ee5122414532d65529ed1762201033b5fa8ac44780345e23"
+      },
+      "paid": {
+        "N": 615,
+        "F": 275,
+        "Q": 1933,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "a48b2ff01537ce744302e6002fd2c28313ee916d5a4036ecc18a287137b38e74",
+        "trace_sha256": "890141b68f0e2f56604824a6c35e48369b08953c49408af844034b405019c4ab"
+      }
+    },
+    {
+      "index": 59,
+      "dataset": "math500",
+      "task_id": "test/precalculus/768.json",
+      "seed": 17059,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 86,
+      "input_sha256": "fc41caa4a6f78d30c5081f1b1f7daef35190e3a85d9db0b4c5553c60e5396a8f",
+      "checks": {
+        "triggered": false,
+        "signal_F": null,
+        "pay_F": 0,
+        "pay_Q": 0,
+        "same_ids": true
+      },
+      "S": {
+        "N": 2048,
+        "F": 789,
+        "Q": 5583,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "88743a03a73e2f203d5dc7c24c5be86d783814ee866382da87350385a08f7cb3",
+        "trace_sha256": "6558e16c26a8a573f08e863080efc24c89641fcf01ddccb62559fa3f4e99a6cf"
+      },
+      "paid": {
+        "N": 2048,
+        "F": 789,
+        "Q": 5583,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "88743a03a73e2f203d5dc7c24c5be86d783814ee866382da87350385a08f7cb3",
+        "trace_sha256": "6558e16c26a8a573f08e863080efc24c89641fcf01ddccb62559fa3f4e99a6cf"
+      }
+    },
+    {
+      "index": 60,
+      "dataset": "math500",
+      "task_id": "test/number_theory/488.json",
+      "seed": 17060,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 90,
+      "input_sha256": "991e030ba6779c1504d55c638bf8cda7f9f67121fc03ccd2c299e8c1f89576d1",
+      "checks": {
+        "triggered": false,
+        "signal_F": null,
+        "pay_F": 0,
+        "pay_Q": 0,
+        "same_ids": true
+      },
+      "S": {
+        "N": 2048,
+        "F": 870,
+        "Q": 6107,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "32cdfffb51faa9c064ca50aeaf441bfbb5b4c7c89b43387ce02b0fda43abd359",
+        "trace_sha256": "26e1a1a548b85ee9769a03aee347fea7d9d244ec9500e79f4f308362ec869625"
+      },
+      "paid": {
+        "N": 2048,
+        "F": 870,
+        "Q": 6107,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "32cdfffb51faa9c064ca50aeaf441bfbb5b4c7c89b43387ce02b0fda43abd359",
+        "trace_sha256": "26e1a1a548b85ee9769a03aee347fea7d9d244ec9500e79f4f308362ec869625"
+      }
+    },
+    {
+      "index": 61,
+      "dataset": "math500",
+      "task_id": "test/algebra/509.json",
+      "seed": 17061,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 70,
+      "input_sha256": "db42c5b30771ddf57785f10f1ad9dba3d9ba81da39c3656f6844a9f75db8c632",
+      "checks": {
+        "triggered": true,
+        "signal_F": 327,
+        "pay_F": 1,
+        "pay_Q": 1,
+        "same_ids": true
+      },
+      "S": {
+        "N": 911,
+        "F": 328,
+        "Q": 2318,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "b86c93ae2d981296b42112c196d0a18e51fbee9915257457b9b91413285673bf",
+        "trace_sha256": "d9fab38a8fac582b2c07e122599ea56f591c2513a9b7980a67a486f8d85a85d6"
+      },
+      "paid": {
+        "N": 911,
+        "F": 328,
+        "Q": 2318,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "b86c93ae2d981296b42112c196d0a18e51fbee9915257457b9b91413285673bf",
+        "trace_sha256": "9744914ab6d76e6839b8dd6b47c274e22075f708ee88594b98112038742100e8"
+      }
+    },
+    {
+      "index": 62,
+      "dataset": "math500",
+      "task_id": "test/counting_and_probability/1014.json",
+      "seed": 17062,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 77,
+      "input_sha256": "462bc9bdfeb1121c67a587879ba8121514f2062c9446384f44aae116cde6b8ac",
+      "checks": {
+        "triggered": true,
+        "signal_F": 191,
+        "pay_F": 1,
+        "pay_Q": 3,
+        "same_ids": true
+      },
+      "S": {
+        "N": 465,
+        "F": 192,
+        "Q": 1380,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "82d781b2c43acf69473a1c90b3df2d33994eec076169634a45003656f09338df",
+        "trace_sha256": "1b60adb83f089f602f64f4f9e3019239828b964b021cedb6b49a9a7c8462e889"
+      },
+      "paid": {
+        "N": 465,
+        "F": 192,
+        "Q": 1380,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "82d781b2c43acf69473a1c90b3df2d33994eec076169634a45003656f09338df",
+        "trace_sha256": "f853386f139a21036688c096c10b1b5721a9ee23ad1d298752b822fec4cd59bf"
+      }
+    },
+    {
+      "index": 63,
+      "dataset": "math500",
+      "task_id": "test/prealgebra/1865.json",
+      "seed": 17063,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 221,
+      "input_sha256": "13b9617757a8fcc575a3fcbe1a5d44e662104220460cb38a3d2cc79230c28233",
+      "checks": {
+        "triggered": true,
+        "signal_F": 472,
+        "pay_F": 1,
+        "pay_Q": 6,
+        "same_ids": true
+      },
+      "S": {
+        "N": 1254,
+        "F": 480,
+        "Q": 3384,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "a8bc37d97f4b235fa89d1644a6b5930607660156191dee23708e324774f7ab86",
+        "trace_sha256": "4b1ab41593465d1e0ffdc38c6577cf6107506f8521c013e2f425f10e151f0bcb"
+      },
+      "paid": {
+        "N": 1254,
+        "F": 473,
+        "Q": 3332,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "a8bc37d97f4b235fa89d1644a6b5930607660156191dee23708e324774f7ab86",
+        "trace_sha256": "804ecf81bb54620c8be3e31875315f1cc39dd6fb3326e14b040470bc9ef4123c"
+      }
+    },
+    {
+      "index": 64,
+      "dataset": "math500",
+      "task_id": "test/algebra/518.json",
+      "seed": 17064,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 110,
+      "input_sha256": "103b2e1869f2fd20fc6433c570e5b2e0665a541aae571fb0cc925cbff52e3cc4",
+      "checks": {
+        "triggered": true,
+        "signal_F": 144,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 318,
+        "F": 150,
+        "Q": 1030,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "a4432d8939570eb5c4701a3f295988f3138c4ea5f4f6c1ee58345fb57ea87345",
+        "trace_sha256": "14e1cd8ac62620f08b76c1511d55a11df656298afb0d74aee7f6d754509d03d3"
+      },
+      "paid": {
+        "N": 318,
+        "F": 145,
+        "Q": 996,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "a4432d8939570eb5c4701a3f295988f3138c4ea5f4f6c1ee58345fb57ea87345",
+        "trace_sha256": "6c4dd0a0e005c320efe5a6b4b7582284eb774d33dd179152a74029fb15d5bcec"
+      }
+    },
+    {
+      "index": 65,
+      "dataset": "math500",
+      "task_id": "test/counting_and_probability/761.json",
+      "seed": 17065,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 68,
+      "input_sha256": "a58a12fc6a2ecbbce0fe1eec99dc6f25380181c3939d12ef548283642d52d7f3",
+      "checks": {
+        "triggered": true,
+        "signal_F": 94,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 257,
+        "F": 102,
+        "Q": 740,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "1a835d2bda2910413513da3171ce414fa2e79158c2e26a84e12dbc88d47828a3",
+        "trace_sha256": "dd5448cab7fdba8d8293f31f4839a7fad714a0e60e73ffffb9c5d34c73386a72"
+      },
+      "paid": {
+        "N": 257,
+        "F": 95,
+        "Q": 691,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "1a835d2bda2910413513da3171ce414fa2e79158c2e26a84e12dbc88d47828a3",
+        "trace_sha256": "cefe5a5168ddb8e39a00ee604d8d1fdad5bf2b580f4f24ef059a46b0604ba4c1"
+      }
+    },
+    {
+      "index": 66,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/199.json",
+      "seed": 17066,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 49,
+      "input_sha256": "84b19786fdf504609793539265c114626f77f5a173232790d6d002b407c41b98",
+      "checks": {
+        "triggered": true,
+        "signal_F": 318,
+        "pay_F": 1,
+        "pay_Q": 5,
+        "same_ids": true
+      },
+      "S": {
+        "N": 754,
+        "F": 325,
+        "Q": 2317,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "2896c1c229598cbd4cae84c31c927b25e7b3d13024f963fc2615fea47ceb0f5e",
+        "trace_sha256": "e473c8ff8088a565422d65fad51068542855f770e7a58bd1bb26d55a07450665"
+      },
+      "paid": {
+        "N": 754,
+        "F": 319,
+        "Q": 2267,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "2896c1c229598cbd4cae84c31c927b25e7b3d13024f963fc2615fea47ceb0f5e",
+        "trace_sha256": "53695054d6069cb6c1429bee6c017786e43542411e9512d9df59480eea4daa17"
+      }
+    },
+    {
+      "index": 67,
+      "dataset": "math500",
+      "task_id": "test/precalculus/323.json",
+      "seed": 17067,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 128,
+      "input_sha256": "781d3704ff521c135ac093aa9d0a92142edab90f52ea1ce38e3dd5d3c96b1e78",
+      "checks": {
+        "triggered": true,
+        "signal_F": 420,
+        "pay_F": 1,
+        "pay_Q": 2,
+        "same_ids": true
+      },
+      "S": {
+        "N": 1275,
+        "F": 422,
+        "Q": 3021,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "ec4ffabb637b47924dcfe60d2b309471cc1ac971cc61a7da7c516d25fc6fbfe3",
+        "trace_sha256": "96316b8460d35f8c5014492f319498155e52b6b985861378c9f4be2595fcda6c"
+      },
+      "paid": {
+        "N": 1275,
+        "F": 421,
+        "Q": 3015,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "ec4ffabb637b47924dcfe60d2b309471cc1ac971cc61a7da7c516d25fc6fbfe3",
+        "trace_sha256": "8367e55baaac01e32dd31bd1eba943bdee775bb9730a11565ff4ddbdb49e89c0"
+      }
+    },
+    {
+      "index": 68,
+      "dataset": "math500",
+      "task_id": "test/counting_and_probability/199.json",
+      "seed": 17068,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 238,
+      "input_sha256": "65cd6e3493af255b1aa43ec4406d46c0d8c55e11453824ea5308e7d92738c7cd",
+      "checks": {
+        "triggered": false,
+        "signal_F": null,
+        "pay_F": 0,
+        "pay_Q": 0,
+        "same_ids": true
+      },
+      "S": {
+        "N": 2048,
+        "F": 966,
+        "Q": 6754,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "f3e6fac016f15ef77aa5800c3ddeb9d428433138d48247d2083f05a9184834f9",
+        "trace_sha256": "90d029fce7598806f1553cadf2d854e723f1887da20aa7c61c63fff69f52b812"
+      },
+      "paid": {
+        "N": 2048,
+        "F": 966,
+        "Q": 6754,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "f3e6fac016f15ef77aa5800c3ddeb9d428433138d48247d2083f05a9184834f9",
+        "trace_sha256": "90d029fce7598806f1553cadf2d854e723f1887da20aa7c61c63fff69f52b812"
+      }
+    },
+    {
+      "index": 69,
+      "dataset": "math500",
+      "task_id": "test/prealgebra/1128.json",
+      "seed": 17069,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 164,
+      "input_sha256": "9dd6e27e00903873c4c15c7fb969ac837b2960389981191e9fa47165fc740bd3",
+      "checks": {
+        "triggered": true,
+        "signal_F": 403,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 748,
+        "F": 407,
+        "Q": 2848,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "47162c5cd10fbaa1d27e91211b984be1b401fd5118de92505ec6014bf14c9a33",
+        "trace_sha256": "2535709ec37199e22e46df67f93620e593cf187a1088345b467c5eed78f94b9e"
+      },
+      "paid": {
+        "N": 748,
+        "F": 404,
+        "Q": 2830,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "47162c5cd10fbaa1d27e91211b984be1b401fd5118de92505ec6014bf14c9a33",
+        "trace_sha256": "f72bbbc0dc556395b2d5b50dd8c81f7eb4eb9e47ed3deb26cbad14ff929f8391"
+      }
+    },
+    {
+      "index": 70,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/0",
+      "seed": 17070,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 164,
+      "input_sha256": "c9f4c7ba3ab3ea1a1499e649c069b6ca0e06ddcd502381ddcce0e3cd93f1bef2",
+      "checks": {
+        "triggered": true,
+        "signal_F": 71,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 222,
+        "F": 79,
+        "Q": 548,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "df83fc7f36c001551ed52158977d67f51e40d2088db092b57599df31147529c8",
+        "trace_sha256": "d20a45037e731bf5699c5675898e2310c62bf97f7fadc1f006a58d478b33f61f"
+      },
+      "paid": {
+        "N": 222,
+        "F": 72,
+        "Q": 499,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "df83fc7f36c001551ed52158977d67f51e40d2088db092b57599df31147529c8",
+        "trace_sha256": "aee60ebdb9a6d247181470488383366f9b9267a9ecdbc6d840bf6d114cba5559"
+      }
+    },
+    {
+      "index": 71,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/2",
+      "seed": 17071,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 123,
+      "input_sha256": "6883e3597f5d9c518f7c4a247df7ef70c6f89f1464125fc04406c3bfffe42799",
+      "checks": {
+        "triggered": true,
+        "signal_F": 30,
+        "pay_F": 1,
+        "pay_Q": 4,
+        "same_ids": true
+      },
+      "S": {
+        "N": 97,
+        "F": 31,
+        "Q": 215,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "d38efe3660a239f2f96ef665d6d34b7c09651cbbc938c8dbe96467fd0d17e6ee",
+        "trace_sha256": "e15f05aafd49357c657a0a4b128f3d1b148443250fc06f6f45f01aa1069bac2e"
+      },
+      "paid": {
+        "N": 97,
+        "F": 31,
+        "Q": 215,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "d38efe3660a239f2f96ef665d6d34b7c09651cbbc938c8dbe96467fd0d17e6ee",
+        "trace_sha256": "279853fd9ca7539b26b8d0ffc97e074fb848b2428056dafcfe05b26d482139f3"
+      }
+    },
+    {
+      "index": 72,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/9",
+      "seed": 17072,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 139,
+      "input_sha256": "56568d6d22e6b235aa253d13e6c4cd52f8ff905228dd10913a51b3705675ebb6",
+      "checks": {
+        "triggered": true,
+        "signal_F": 49,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 169,
+        "F": 53,
+        "Q": 376,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "4695ff5ec795b1f29b273afc614145caea42c8d232da1e3fff7a75627f680cd5",
+        "trace_sha256": "8aae76601c2930ec93fa306be0a7c7c34eb7b7908daaa28a970a0dc93efc67a4"
+      },
+      "paid": {
+        "N": 169,
+        "F": 50,
+        "Q": 358,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "4695ff5ec795b1f29b273afc614145caea42c8d232da1e3fff7a75627f680cd5",
+        "trace_sha256": "359122e8f433fdd942ce41335ae4c8e03db0d2bef9277eb9865ff113751687c3"
+      }
+    },
+    {
+      "index": 73,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/17",
+      "seed": 17073,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 216,
+      "input_sha256": "c4609272409b52bd31dfdaf094741e6342903bfdf5738207dddc08b06286ce00",
+      "checks": {
+        "triggered": true,
+        "signal_F": 82,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 259,
+        "F": 84,
+        "Q": 594,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "77b461c7358a1856e0d5609cce7a386de8dd1b53d82f3274213f9d85f0a6513e",
+        "trace_sha256": "462d204fe2d1fc8edd7f8475068cc0bf4d3e4fba0cc60b1aa811557db36bd1b4"
+      },
+      "paid": {
+        "N": 259,
+        "F": 83,
+        "Q": 592,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "77b461c7358a1856e0d5609cce7a386de8dd1b53d82f3274213f9d85f0a6513e",
+        "trace_sha256": "1d4a25bae3ae7f733dc9be9ff6fa06e33e45fd61011613a2733f7ea69645a2ac"
+      }
+    },
+    {
+      "index": 74,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/37",
+      "seed": 17074,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 166,
+      "input_sha256": "a30a4d39f462e7d7916943fd1f5de3791464d821ccfc9d8dfe22d11172a1b34c",
+      "checks": {
+        "triggered": true,
+        "signal_F": 89,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 275,
+        "F": 91,
+        "Q": 640,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "deaa2d189bdb615a067eefa2029407d85ca2026dda4c8fbba99ff38118f84a39",
+        "trace_sha256": "1b42afd8304e0814906d0601d615c6a09d1f1c6408cb9c8a4f55d03730f49f28"
+      },
+      "paid": {
+        "N": 275,
+        "F": 90,
+        "Q": 638,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "deaa2d189bdb615a067eefa2029407d85ca2026dda4c8fbba99ff38118f84a39",
+        "trace_sha256": "f135f5a3b25d6862e15d2a5e5047f8fd77e0183fcb0d9feaf35979efdba1c467"
+      }
+    },
+    {
+      "index": 75,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/42",
+      "seed": 17075,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 154,
+      "input_sha256": "21f16a84a8a0d2ca11e52f73edc0ad0c3a11f497797756f39a3319103353b5d8",
+      "checks": {
+        "triggered": true,
+        "signal_F": 37,
+        "pay_F": 1,
+        "pay_Q": 1,
+        "same_ids": true
+      },
+      "S": {
+        "N": 133,
+        "F": 38,
+        "Q": 272,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "713e85bb9b7c6d355652b9fae4a0414027f44389cb6d0bc11fa5073a4c55079a",
+        "trace_sha256": "163b1e6e2e60a62d9d55c20a6928474180b2a83d70843c13c56fb69a1975dcb6"
+      },
+      "paid": {
+        "N": 133,
+        "F": 38,
+        "Q": 272,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "713e85bb9b7c6d355652b9fae4a0414027f44389cb6d0bc11fa5073a4c55079a",
+        "trace_sha256": "8be84ac7f7e9489d50f3c13b32e5242e2cc10858ac8d648369f4500a9634bc81"
+      }
+    },
+    {
+      "index": 76,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/53",
+      "seed": 17076,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 91,
+      "input_sha256": "5866f2620024ea0a0ebc44c39358eff371a9aa4d094350c3a9b33c9a272433f9",
+      "checks": {
+        "triggered": true,
+        "signal_F": 18,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 63,
+        "F": 20,
+        "Q": 140,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "66256358f9da6e4d14d442cf4eb8c9c311a7695d9c80a70b258d47d9fe28b9de",
+        "trace_sha256": "5cb09f59dba5c6747b54a43cba4383f7b9679c920cf8763abe5f8db6b1a72056"
+      },
+      "paid": {
+        "N": 63,
+        "F": 19,
+        "Q": 138,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "66256358f9da6e4d14d442cf4eb8c9c311a7695d9c80a70b258d47d9fe28b9de",
+        "trace_sha256": "892a695630a00f59857608c3c850cade048bc81ae46a3a2b0c575d6222424355"
+      }
+    },
+    {
+      "index": 77,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/65",
+      "seed": 17077,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 127,
+      "input_sha256": "eb29374ac38469e4e5efd629af292e98f73c7a161769f07a41714b9feb6121d4",
+      "checks": {
+        "triggered": true,
+        "signal_F": 97,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 235,
+        "F": 103,
+        "Q": 715,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "049b93847718afd5e42e57e4ce8711fc7e25dc9d15ea57741ee615c62bb5f8dc",
+        "trace_sha256": "690c72cef19f2ef3fca696c48b2009a683074080d0a2f2efbe6068edd87f3853"
+      },
+      "paid": {
+        "N": 235,
+        "F": 98,
+        "Q": 681,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "049b93847718afd5e42e57e4ce8711fc7e25dc9d15ea57741ee615c62bb5f8dc",
+        "trace_sha256": "13efa5eeb60e12e27d7356893d55efbe755488dc2bf09f94a2b341883349cd39"
+      }
+    },
+    {
+      "index": 78,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/72",
+      "seed": 17078,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 280,
+      "input_sha256": "7694050050289a779d5d3635fd47cd5cf56c56fbd9e59832ce4a8fcf50d0cc96",
+      "checks": {
+        "triggered": true,
+        "signal_F": 98,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 319,
+        "F": 101,
+        "Q": 737,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "5717db19f9341db515cc40260844af43e0927062a010c4c1fbf06b90dbbb1482",
+        "trace_sha256": "b44ce458d8bb7d046362713922e8dc6be1a165c6453f32bf400f3914016e622a"
+      },
+      "paid": {
+        "N": 319,
+        "F": 99,
+        "Q": 721,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "5717db19f9341db515cc40260844af43e0927062a010c4c1fbf06b90dbbb1482",
+        "trace_sha256": "8e3e2feb2797ad88321aab30a3da1b9b3b5aa076bb6f5bdb959097faa7690c4f"
+      }
+    },
+    {
+      "index": 79,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/79",
+      "seed": 17079,
+      "lane": "A0",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 0,
+      "origin": 190,
+      "input_sha256": "5bb4fa866b24e7f28b7e8da68466e80b580c844c38a3c0e00cdab8521a6f85f3",
+      "checks": {
+        "triggered": true,
+        "signal_F": 66,
+        "pay_F": 1,
+        "pay_Q": 5,
+        "same_ids": true
+      },
+      "S": {
+        "N": 223,
+        "F": 67,
+        "Q": 476,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "abc7f0fa9019c3e76b743425ae80fc4500521f2eef4225acd4bf4b255732739b",
+        "trace_sha256": "eecce24d606e19a413792287d04e1dfffd62bd7b704a1ebcabdd86c676e1142e"
+      },
+      "paid": {
+        "N": 223,
+        "F": 67,
+        "Q": 476,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "abc7f0fa9019c3e76b743425ae80fc4500521f2eef4225acd4bf4b255732739b",
+        "trace_sha256": "4dcd9258a0b7ffe5c6e2c687ffe8353196a760ef53df9ff5b24a1008aedb0201"
+      }
+    },
+    {
+      "index": 80,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/81",
+      "seed": 17080,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 328,
+      "input_sha256": "c73542b0c9d8e1dcf8baddfaf083f0ba6bfc6a5d7045a51266574118cc41ae05",
+      "checks": {
+        "triggered": true,
+        "signal_F": 195,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 616,
+        "F": 200,
+        "Q": 1437,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "e65324353cb3492cd53f9645e48f8d24afdcc3107c0ed52614cdf555e8ef796c",
+        "trace_sha256": "912e62b299274b9fd9dc7b859935d6eb53bc27e9feea1ac45205f6d9d2396907"
+      },
+      "paid": {
+        "N": 616,
+        "F": 196,
+        "Q": 1417,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "e65324353cb3492cd53f9645e48f8d24afdcc3107c0ed52614cdf555e8ef796c",
+        "trace_sha256": "17f67d5499118db51c41f6cb8bb29f47d328ad63d5deccd571a1a6c7bee2ddab"
+      }
+    },
+    {
+      "index": 81,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/89",
+      "seed": 17081,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 153,
+      "input_sha256": "e4473c52fe1944f8cd716dd7d98ad66f914bac3529c72f6b9602f0fe3cdd39fe",
+      "checks": {
+        "triggered": true,
+        "signal_F": 92,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 264,
+        "F": 100,
+        "Q": 706,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "2cb44804ecf993abb6ca160a0bb688c9ea220c8951496652d00c386834bd61ac",
+        "trace_sha256": "4933ee7de025963eadd18e110941c645a958214d76c08aa55bbe4c8b57e7b018"
+      },
+      "paid": {
+        "N": 264,
+        "F": 93,
+        "Q": 657,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "2cb44804ecf993abb6ca160a0bb688c9ea220c8951496652d00c386834bd61ac",
+        "trace_sha256": "3f733ab8a78dcc61ea49b609f7ad4978d7ef4b48b3dc2b1f9db4b7cffd827a21"
+      }
+    },
+    {
+      "index": 82,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/96",
+      "seed": 17082,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 197,
+      "input_sha256": "4b810b0a8ff33dd7b4f38a47790a5b627f1f20687d3def3d3d3a4845ea6cb243",
+      "checks": {
+        "triggered": true,
+        "signal_F": 97,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 316,
+        "F": 105,
+        "Q": 743,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "96efe7d52b0630c3f376135a4b737b197e507ee5cf4dca541c07c834f37cb99b",
+        "trace_sha256": "7872be6e223437d57eeef2e1d0ca1512f08263f512295935285df958c093c94e"
+      },
+      "paid": {
+        "N": 316,
+        "F": 98,
+        "Q": 694,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "96efe7d52b0630c3f376135a4b737b197e507ee5cf4dca541c07c834f37cb99b",
+        "trace_sha256": "54bd53fecf636766b116f9414a2a8c89cc5368acd1d01c939fe9eef00bdfaa3a"
+      }
+    },
+    {
+      "index": 83,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/110",
+      "seed": 17083,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 241,
+      "input_sha256": "da77dba34a88d62192921727dd78b29d0f467dff57da10ca023e60979d57627f",
+      "checks": {
+        "triggered": true,
+        "signal_F": 173,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 447,
+        "F": 177,
+        "Q": 1269,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "67bc4d9255163c7579ab1ed592c3cc08eb27358bcadb3ac5a07038e6b9e3c3d2",
+        "trace_sha256": "b05249e487442da978960b04922c19b98c99b5a32712a74db980d311c3ab7013"
+      },
+      "paid": {
+        "N": 447,
+        "F": 174,
+        "Q": 1251,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "67bc4d9255163c7579ab1ed592c3cc08eb27358bcadb3ac5a07038e6b9e3c3d2",
+        "trace_sha256": "ea67df0fe9f69c8010a0fe319cd42514194daeed7aac074fb2fc79b449ee4a91"
+      }
+    },
+    {
+      "index": 84,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/112",
+      "seed": 17084,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 208,
+      "input_sha256": "761ef54851c3d245cfb8be4a08b664c82149e83a5ebe9b840bab16908ec817ab",
+      "checks": {
+        "triggered": true,
+        "signal_F": 95,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 278,
+        "F": 103,
+        "Q": 725,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "07c3e71824d1fc7734e55775e50565fe80435188952128fb0c7a65c1966e9443",
+        "trace_sha256": "6f87ed4912dbb2ac9b4c7358a1d02320862fb5bd33483706110f96be3cadc58c"
+      },
+      "paid": {
+        "N": 278,
+        "F": 96,
+        "Q": 676,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "07c3e71824d1fc7734e55775e50565fe80435188952128fb0c7a65c1966e9443",
+        "trace_sha256": "3ab762fb14adb8339f9baa3e461953448bd38bfc6a9daf46727c2cf15981fe55"
+      }
+    },
+    {
+      "index": 85,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/114",
+      "seed": 17085,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 124,
+      "input_sha256": "05e732932658b1863bbc64ac5563ea6a96f6fd1ba8f31aa22500c07eacb632b3",
+      "checks": {
+        "triggered": true,
+        "signal_F": 58,
+        "pay_F": 1,
+        "pay_Q": 1,
+        "same_ids": true
+      },
+      "S": {
+        "N": 194,
+        "F": 59,
+        "Q": 413,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "1b4d11d9003ed4c26b78378571dec5f6f68b61eacd5d0577e4b0fbabf4e56989",
+        "trace_sha256": "f1abbdba82276e175d2bf08eec07f871ca9bb3e252fba6a507a56ed98e13aa69"
+      },
+      "paid": {
+        "N": 194,
+        "F": 59,
+        "Q": 413,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "1b4d11d9003ed4c26b78378571dec5f6f68b61eacd5d0577e4b0fbabf4e56989",
+        "trace_sha256": "27f178afba7c43d8d99c3a500a8699b27074fca75f2d427001e69559519478cc"
+      }
+    },
+    {
+      "index": 86,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/134",
+      "seed": 17086,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 187,
+      "input_sha256": "748544240ba761a943e2f7ffe03977274bb1772f69754efd989abdc7fe63e50f",
+      "checks": {
+        "triggered": true,
+        "signal_F": 191,
+        "pay_F": 1,
+        "pay_Q": 8,
+        "same_ids": true
+      },
+      "S": {
+        "N": 425,
+        "F": 199,
+        "Q": 1426,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "3cb4e2ba957cebf75fcb0ed3cdb847530fdc44b1f18c04de8a1b438f158f2af9",
+        "trace_sha256": "7f4646cf5f581c724174dd90478e45dca1c05b4c9dd47f9dbde57c36208bfb69"
+      },
+      "paid": {
+        "N": 425,
+        "F": 192,
+        "Q": 1377,
+        "correct": false,
+        "failure": null,
+        "ids_sha256": "3cb4e2ba957cebf75fcb0ed3cdb847530fdc44b1f18c04de8a1b438f158f2af9",
+        "trace_sha256": "31f19784d4dbaa893d79852a9ef92cb8909898a8b161d1cfeec6619d342ee41c"
+      }
+    },
+    {
+      "index": 87,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/142",
+      "seed": 17087,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 215,
+      "input_sha256": "2409862be1d58b143b50dde4710f2c85e826fac65afe1811452e58e9020f1d88",
+      "checks": {
+        "triggered": true,
+        "signal_F": 86,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 260,
+        "F": 88,
+        "Q": 623,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "7821a8638e1fa48ef0d67558de5a02f7d8b7d16615b3e77dfdff658a2aa976bf",
+        "trace_sha256": "b147878dc49ed372a9f59a434351a48a10815b3cd8070783d49cb94174039294"
+      },
+      "paid": {
+        "N": 260,
+        "F": 87,
+        "Q": 621,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "7821a8638e1fa48ef0d67558de5a02f7d8b7d16615b3e77dfdff658a2aa976bf",
+        "trace_sha256": "51fd278b69846344b0d6e03cb82eaa1a60bf9b69b46a71e267290f9377e13e53"
+      }
+    },
+    {
+      "index": 88,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/158",
+      "seed": 17088,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 161,
+      "input_sha256": "d82ddb580f514069040ab342078ffe481e9cc87180723cab52b94b49b456431c",
+      "checks": {
+        "triggered": true,
+        "signal_F": 67,
+        "pay_F": 1,
+        "pay_Q": 7,
+        "same_ids": true
+      },
+      "S": {
+        "N": 212,
+        "F": 71,
+        "Q": 513,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "46f5aaf4da08c057d4e4c65ca4521acb013a75094113320377e070d7f3026c3c",
+        "trace_sha256": "eca91c70e6c030a74c97a0c1bc389f1446c7264fc9ef790e64dffb3529cfb38b"
+      },
+      "paid": {
+        "N": 212,
+        "F": 68,
+        "Q": 495,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "46f5aaf4da08c057d4e4c65ca4521acb013a75094113320377e070d7f3026c3c",
+        "trace_sha256": "298c390608505f14d23023a46b756d67e59fa3fe007e8d4bf356793b44231fc5"
+      }
+    },
+    {
+      "index": 89,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/159",
+      "seed": 17089,
+      "lane": "A1",
+      "tier": "Q8",
+      "offer": 8,
+      "half": 1,
+      "origin": 345,
+      "input_sha256": "19ac4d1601a85d2538216137bb9f7486faaea8c60957c21c65412065a168bf75",
+      "checks": {
+        "triggered": true,
+        "signal_F": 126,
+        "pay_F": 1,
+        "pay_Q": 1,
+        "same_ids": true
+      },
+      "S": {
+        "N": 388,
+        "F": 127,
+        "Q": 901,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "d0dc48c7ef828a93970f7c81e508809bee36d079cb83292952dd29ba41d86b50",
+        "trace_sha256": "30a4d28dfd2bccea85487b6141bf953f062d484e1a025712e59f82d0a3b9411b"
+      },
+      "paid": {
+        "N": 388,
+        "F": 127,
+        "Q": 901,
+        "correct": true,
+        "failure": null,
+        "ids_sha256": "d0dc48c7ef828a93970f7c81e508809bee36d079cb83292952dd29ba41d86b50",
+        "trace_sha256": "a5e131e9f07a848aca672b7276ebf17445b666ba2fecac7b4da45fae7d2fd8cb"
+      }
+    }
+  ]
+}

@@ -171,6 +171,19 @@ class FixedMatrixTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"closing summary drift"):
             matrix.collect(self.folder)
 
+    def test_eos_small_tiers_use_only_their_own_90_pairs(self):
+        for q in (8,16):
+            name=f"llada-paid-eos-q{q}.json"
+            (self.folder/name).write_bytes((matrix.ROOT/"paired_results"/name).read_bytes())
+        t=matrix.collect(self.folder)
+        for q,v in ((8,2.6308765),(16,3.8093522)):
+            self.assertAlmostEqual(t["llada21",q,"Paid EOS","all90"]["macro_TPF"],v,places=6)
+            self.assertEqual(t["llada21",q,"Paid EOS","all90"]["correct"],75)
+        p=self.folder/"llada-paid-eos-q8.json"
+        p.write_bytes((self.folder/"llada-paid-eos-q16.json").read_bytes())
+        with self.assertRaisesRegex(ValueError,"Unsealed Q8"):
+            matrix.collect(self.folder)
+
     def test_q64_pairs_are_bound_to_the_new_endpoint_and_flow(self):
         pair_name="llada21-v5-2b-pairs.json"
         for name in (pair_name,"llada21-v5-2b.json"):

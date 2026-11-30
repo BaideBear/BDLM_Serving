@@ -31,8 +31,8 @@ TPF is the mean of per-request delivered non-special tokens / generation forward
 | C (refresh then OPEN) | 47/90 · 1.495 · 25.13% | 50/90 · 2.421 · 21.42% | 61/90 · 3.772 · 17.43% |  |  |
 | No second fallback |  |  |  |  | 71/90 · 7.619 · 7.82% |
 | Stock fallback (H) |  |  |  |  | 62/90 · 7.099 · 6.58% |
-| S (EOS control) | 75/90 · 1.596 · 40.89% |  |  |  |  |
-| Paid EOS | 75/90 · 1.660 · 41.80% |  |  |  |  |
+| S (EOS control) | 75/90 · 1.596 · 40.89% | 75/90 · 2.556 · 33.37% | 75/90 · 3.735 · 24.65% |  |  |
+| Paid EOS | 75/90 · 1.660 · 41.80% | 75/90 · 2.631 · 33.82% | 75/90 · 3.809 · 24.82% |  |  |
 
 ## DiffusionGemma
 
@@ -72,6 +72,10 @@ The same-H800 Q64 fallback control is **62/90, TPF 7.099, TE 6.58%**. Without a 
 [Follow-up: fixed Q4–64 request parity and terminal KV payments](../paid_eos.md). The four-prompt implementation check and five-budget stop replay are not new 90-task points.
 
 Q4 paid EOS vs S (EOS control) is a separate six-card comparison on all 90: 83 triggers, 90 identical delivered sequences. The paid arm won / tied / lost on per-task TPF on 77 / 13 / 0 tasks. Do not use the historical H800-only S grid as its matched arm. [Receipts](llada-paid-eos-q4.json).
+
+Q8 paid EOS vs S (EOS control) is a separate two-A800 comparison on all 90: 82 triggers, 90 identical delivered sequences. The paid arm won / tied / lost on per-task TPF on 65 / 25 / 0 tasks. Do not use the historical H800-only S grid as its matched arm. [Receipts](llada-paid-eos-q8.json).
+
+Q16 paid EOS vs S (EOS control) is a separate two-A800 comparison on all 90: 83 triggers, 90 identical delivered sequences. The paid arm won / tied / lost on per-task TPF on 63 / 27 / 0 tasks. Do not use the historical H800-only S grid as its matched arm. [Receipts](llada-paid-eos-q16.json).
 
 Gemma Q64: S and D ran on the same A0 GPU on all 90 tasks. D changes the first ordinary call after a continuing encoder commit to a paid 32-row call and then resumes Q64. 58/90 requests crossed a boundary; 83 boundary calls. D alone was correct on 2, S alone on 4. [Paired bills and split cohorts](gemma-boundary64-d.json).
 

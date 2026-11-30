@@ -134,6 +134,8 @@ llada21,8,L (tail OPEN),all90,90,42,2.31021046752872,0.21017948564712444,llada21
 llada21,8,D (boundary OPEN),all90,90,72,3.127047425581678,0.2912652429877256,llada21-q8.json
 llada21,8,IBS capped,all90,90,72,2.364478500486853,0.2935991302193719,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 llada21,8,C (refresh then OPEN),all90,90,50,2.421161352859072,0.21417700795911962,llada-clean-q8-pairs.json
+llada21,8,S (EOS control),all90,90,75,2.556313254605875,0.3336668509176398,llada-paid-eos-q8.json
+llada21,8,Paid EOS,all90,90,75,2.630876500660469,0.3382295574957622,llada-paid-eos-q8.json
 llada21,16,S p=0,all90,90,75,3.980589559774032,0.266778410995642,llada21-s-grid.csv
 llada21,16,S p=1/8,all90,90,77,3.704840211544969,0.2480694262374849,llada21-s-grid.csv
 llada21,16,S p=1/4,all90,90,74,3.4518308032581597,0.23358773840680783,llada21-s-grid.csv
@@ -142,6 +144,8 @@ llada21,16,L (tail OPEN),all90,90,50,3.661937996669823,0.17261834759569156,llada
 llada21,16,D (boundary OPEN),all90,90,72,4.27990108264817,0.23608864534160806,llada21-q16.json
 llada21,16,IBS capped,all90,90,72,3.3749400574064903,0.2053864406288208,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 llada21,16,C (refresh then OPEN),all90,90,61,3.7718512325188733,0.17431985080257076,llada-clean-q16-pairs.json
+llada21,16,S (EOS control),all90,90,75,3.735014930214135,0.24649254613293714,llada-paid-eos-q16.json
+llada21,16,Paid EOS,all90,90,75,3.8093521933931243,0.24817129485356193,llada-paid-eos-q16.json
 llada21,32,S p=1/8,all90,90,76,5.106107963786951,0.130283741180003,llada21-v5-b32.json
 llada21,32,L (tail OPEN),all90,90,67,4.671066812489443,0.1064357439902627,llada21-v5-b32.json
 llada21,32,IBS capped,all90,90,71,4.49489631253014,0.15233620464630646,experiments/t2t/serving_slots/controls/fixed-family-references.csv
@@ -174,6 +178,8 @@ llada21,8,L (tail OPEN),original30,30,15,2.3061737399668245,0.2132519420086812,l
 llada21,8,D (boundary OPEN),original30,30,24,2.9426959308468765,0.28087572688412216,llada21-q8.json
 llada21,8,IBS capped,original30,30,25,2.26508013979001,0.28364845295641355,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 llada21,8,C (refresh then OPEN),original30,30,18,2.4740464305410614,0.2329290144727774,llada-clean-q8-pairs.json
+llada21,8,S (EOS control),original30,30,23,2.500909714720467,0.31734014582206727,llada-paid-eos-q8.json
+llada21,8,Paid EOS,original30,30,23,2.5820682194778017,0.32104587986718985,llada-paid-eos-q8.json
 llada21,16,S p=0,original30,30,25,3.8681344495099195,0.2564605364521325,llada21-s-grid.csv
 llada21,16,S p=1/8,original30,30,24,3.5918368465925976,0.2270136749847477,llada21-s-grid.csv
 llada21,16,S p=1/4,original30,30,24,3.3905112138789093,0.22214914575267933,llada21-s-grid.csv
@@ -182,6 +188,8 @@ llada21,16,L (tail OPEN),original30,30,14,3.4971996222853354,0.17468306572620187
 llada21,16,D (boundary OPEN),original30,30,24,4.106437419444139,0.2384834323061246,llada21-q16.json
 llada21,16,IBS capped,original30,30,23,3.188676501344037,0.19323534419158958,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 llada21,16,C (refresh then OPEN),original30,30,20,3.6787712484379287,0.1660680160485057,llada-clean-q16-pairs.json
+llada21,16,S (EOS control),original30,30,24,3.6235978758763157,0.23259896166490635,llada-paid-eos-q16.json
+llada21,16,Paid EOS,original30,30,24,3.687487845440421,0.23405083375744692,llada-paid-eos-q16.json
 llada21,32,S p=1/8,original30,30,26,4.751227715928215,0.11702469797550819,llada21-v5-b32.json
 llada21,32,L (tail OPEN),original30,30,23,4.5918433006172465,0.10756078761123958,llada21-v5-b32.json
 llada21,32,IBS capped,original30,30,25,4.270729227338895,0.13340547661616636,experiments/t2t/serving_slots/controls/fixed-family-references.csv
@@ -214,6 +222,8 @@ llada21,8,L (tail OPEN),new60,60,27,2.312228831309668,0.2087435399761476,llada21
 llada21,8,D (boundary OPEN),new60,60,48,3.219223172949079,0.29676807440873815,llada21-q8.json
 llada21,8,IBS capped,new60,60,47,2.414177680835274,0.2986655589594475,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 llada21,8,C (refresh then OPEN),new60,60,32,2.394718814018077,0.2065813936609142,llada-clean-q8-pairs.json
+llada21,8,S (EOS control),new60,60,52,2.584015024548579,0.343472125786727,llada-paid-eos-q8.json
+llada21,8,Paid EOS,new60,60,52,2.655280641251802,0.3485821446837529,llada-paid-eos-q8.json
 llada21,16,S p=0,new60,60,50,4.036817114906087,0.27228866095054655,llada21-s-grid.csv
 llada21,16,S p=1/8,new60,60,53,3.761341894021155,0.2612340211748507,llada21-s-grid.csv
 llada21,16,S p=1/4,new60,60,50,3.482490597947786,0.23973306779307132,llada21-s-grid.csv
@@ -222,6 +232,8 @@ llada21,16,L (tail OPEN),new60,60,36,3.7443071838620665,0.1717636586833083,llada
 llada21,16,D (boundary OPEN),new60,60,48,4.366632914250186,0.2349967958987504,llada21-q16.json
 llada21,16,IBS capped,new60,60,49,3.468071835437717,0.21166347852216677,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 llada21,16,C (refresh then OPEN),new60,60,41,3.818391224559346,0.1788093890171145,llada-clean-q16-pairs.json
+llada21,16,S (EOS control),new60,60,51,3.7907234573830446,0.25494704444645605,llada-paid-eos-q16.json
+llada21,16,Paid EOS,new60,60,51,3.870284367369476,0.2567716643114373,llada-paid-eos-q16.json
 llada21,32,S p=1/8,new60,60,50,5.28354808771632,0.13787567580329108,llada21-v5-b32.json
 llada21,32,L (tail OPEN),new60,60,44,4.710678568425541,0.1058923514878479,llada21-v5-b32.json
 llada21,32,IBS capped,new60,60,46,4.606979855125763,0.1647621988882026,experiments/t2t/serving_slots/controls/fixed-family-references.csv
