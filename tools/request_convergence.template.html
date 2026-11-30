@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>从前缀缓存到 Fixed Request v1｜BDLM 单请求研究记录</title>
+<title>固定 Q 预算下的单请求解码：行选择、跨块计算与终止｜Fixed Request v1</title>
 <style>
 :root{--ink:#192b2b;--muted:#506464;--line:#d5dfdc;--accent:#006c66;--paper:#fff;--light:#f2f6f4;--serif:"Songti SC","Noto Serif CJK SC","STSong",Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;color-scheme:light}
 *{box-sizing:border-box}html{scroll-padding-top:18px}body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.72 var(--sans);font-variant-numeric:tabular-nums}a{color:var(--accent);text-decoration-color:#9cbab2;text-underline-offset:3px}a:hover{color:#8b432a}a:focus-visible,label:focus-visible,summary:focus-visible{outline:2px solid #ac532f;outline-offset:2px}
@@ -12,15 +12,19 @@ main{min-width:0}.lead{padding:34px 0 25px;border-bottom:3px solid var(--ink)}.k
 .method{border-bottom:0}.method ol{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px}.method li{display:flex;gap:10px;border-top:1px solid var(--line);padding-top:8px}.method li small{color:var(--accent);font:12px var(--mono);padding-top:6px}.method p{font-size:14px;color:var(--muted)}details{margin:17px 0 0;border-block:1px solid var(--line);padding:8px 0}summary{cursor:pointer;font-weight:600}details p{margin:6px 0 2px}footer{padding:15px 0 35px;color:var(--muted);font-size:12px}
 @media(min-width:1650px){.wrap{max-width:1510px}}@media(max-width:1060px){.wrap{padding:0 23px}.layout{grid-template-columns:135px minmax(0,1fr);gap:19px}.plots{gap:10px}.plots figure{padding:9px}.pane th,.pane td{padding:2px}.lead h1{font-size:33px}}@media(max-width:850px){.side{position:static;margin:0}.side h2{display:none}.side nav{display:flex;gap:13px;overflow-x:auto;border:0;border-bottom:1px solid var(--line)}.side a{white-space:nowrap;border:0;padding:8px 0}.side a.last{margin:0}.layout{display:block}.lead{padding-top:22px}.wrap{padding:0 16px}}
 @media(max-width:690px){.plots,.method ol{grid-template-columns:1fr}.lead h1{font-size:29px}.sectitle h2{font-size:22px}.chapter,.method{padding:20px 0}.bar .lab{font-size:13px}.bar time{font-size:10px}.plots figure{padding:12px}.anchors{gap:4px 14px}.lead p{font-size:15px}}@media print{.bar,.side,.anchors,.switch,footer{display:none}.wrap{max-width:none;padding:0}.layout{display:block}.chapter,.method{break-inside:auto}.plots figure,.decision{break-inside:avoid}.plots{grid-template-columns:repeat(2,minmax(0,1fr))}a{color:inherit;text-decoration:none}.lead{padding-top:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+.lead{padding:23px 0 18px;border-bottom-width:2px}.lead h1{font:650 31px/1.36 var(--sans);max-width:36em}.sectitle h2{font:650 23px/1.48 var(--sans)}.lead p{line-height:1.65}.notation{display:flex;flex-wrap:wrap;gap:4px 20px;margin:9px 0 0;font-size:13px;color:var(--muted)}.notation b{color:var(--ink);font-family:var(--mono);margin-right:4px}.lead .anchors{margin-top:8px}.lead .meta{margin-top:7px}
+.fhead{display:block;margin-bottom:6px}.fhead small{font:600 11px/1.6 var(--sans);color:#496764}.fhead h3{font-size:17px;margin-top:3px}.aim,.scope{font-size:13px;line-height:1.58}.scope{color:#455857;margin:8px 0 12px}.scope b{color:#263d3a;font-weight:640;margin-right:7px}.operation{border-block:1px solid #dce6e3;margin:9px 0 0;padding:7px 1px 5px}.operation p{font-size:12px;color:#455857;line-height:1.58;margin:5px 0 2px}.mechanism{display:block;width:100%;max-width:413px;height:auto;margin:0 auto}.mechanism text{font:12px var(--sans)}.mechanism text:not([fill]){fill:#314a47}.lane{display:grid;grid-template-columns:minmax(58px,auto) minmax(0,1fr);gap:9px;align-items:baseline;font-size:12px;line-height:1.55}.lane+.lane{margin-top:5px}.lane>b{min-width:58px;font-weight:650;color:#2a4d49}.lane>span{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 5px}.lane em{font-style:normal;border-bottom:1px solid #adbfba}.lane i{font-style:normal;color:#7c918b}.readings{font-size:11px;font-weight:650;color:#385958;margin-top:4px}.switch label{font-size:12px}.diagram .lanes{border-left:2px solid #a5b7bf;padding:3px 0 3px 10px}.refs{overflow-wrap:anywhere}
+@media(max-width:690px){.lead h1{font-size:25px}.sectitle h2{font-size:20px}.fhead h3{font-size:16px}.lead{padding:14px 0}.notation{gap:2px 12px}}
 </style></head><body>
 <header class="bar"><div class="wrap"><span class="mark">BDLM</span><span class="lab">单请求推理研究记录</span><time datetime="2026-11-30">2026 / 11 / 30</time></div></header>
-<div class="wrap layout"><aside class="side"><h2>决策索引</h2><nav aria-label="章节">@@NAV@@<a class="last" href="#algorithm"><span>↓</span>最终算法</a></nav></aside><main>
-<header class="lead"><span class="kicker">BDLM Serving / Experiment Note</span><h1>从前缀缓存到 <span class="name">Fixed Request v1</span></h1>
-<p>给定一档 Q，一个请求该先算哪些位置？最终的选择是：先补上一次改写欠下的 KV，再用剩余预算推进 MASK、刷新少量已解前缀。小档不抢开后块，完整双块预算才并算。</p>
-<div class="anchors"><a href="#share">刷新比例的证据 ↓</a><a href="#release">十档成绩与基线 ↓</a><a href="#algorithm">固定算法 ↓</a></div>
-<div class="meta">LLaDA 2.1 mini · B32　/　DiffusionGemma 26B · B256　/　@@COUNT@@ 组对照图　/　主要面板：冻结 90 题</div></header>
+<div class="wrap layout"><aside class="side"><h2>实验目录</h2><nav aria-label="章节">@@NAV@@<a class="last" href="#algorithm"><span>↓</span>最终算法</a></nav></aside><main>
+<header class="lead"><span class="kicker">Fixed Request v1 · 实验设计</span><h1>固定 Q 预算下的单请求解码：行选择、跨块计算与终止</h1>
+<p>给定一档固定预算，一次常规解码应把哪些位置用于解开新的 MASK，哪些用于更新已解位置的 KV？何时应把下一个物理块纳入计算？</p>
+<div class="notation"><span><b>Q</b>每次解码调用可用的查询行预算</span><span><b>B</b>物理块大小</span><span><b>前缀</b>当前块内最左 MASK 之前的连续已解位置</span></div>
+<div class="anchors"><a href="#share">前缀刷新份额 ↓</a><a href="#release">正式版与基线 ↓</a><a href="#algorithm">最终算法 ↓</a></div>
+<div class="meta">LLaDA 2.1 mini（B=32） · DiffusionGemma 26B（B=256） · @@COUNT@@ 项实验与统计 · 主评测 90 题</div></header>
 @@CHAPTERS@@
-<section class="method" id="algorithm"><div class="sectitle"><b>v1</b><h2>最终固定下来的一次请求</h2></div><ol>@@ALGO@@</ol>
+<section class="method" id="algorithm"><div class="sectitle"><b>v1</b><h2>Fixed Request v1：一次请求的执行顺序</h2></div><ol>@@ALGO@@</ol>
 <details open><summary>指标与证据边界</summary><p><strong>质量</strong>是同一题集答对的题数。冻结 90 题包含原 30 和新增 60；更早的 30 题实验和选位的 3 题资格探针单独标注，不合并。</p>
 <p><strong>宏 TPF</strong> = 各请求「最终交付的非特殊 token 数 ÷ 实际生成 forward 次数」的均值；写回、验证、Gemma 生成期 encoder 等均按真实调用入账，不计纯 prompt prefill。它不是墙钟速度。</p>
 <p><strong>Token efficiency</strong> = 总交付 token 数 ÷ 总实选、读取历史 KV 的 decoder Q 行数；编辑不重复计入交付。早期实验使用各自历史口径，不能跨图拼接 TE。横轴是离散配置，相邻点的线段不代表未测预算，也不是换档推理轨迹。</p>
