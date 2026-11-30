@@ -8,6 +8,8 @@ Each reported point uses the same frozen 90 questions. Each cell is **correct/90
 
 TPF is the mean of per-request delivered non-special tokens / generation forwards. Generation encodes, verify, rebuild and OPEN forwards are charged. Efficiency is total delivered non-special tokens / total selected decoder Q; encoder Q is excluded. Neither is elapsed time.
 
+[Closing-only figure with numerical labels and the reference baselines](closing-policy.png). LLaDA stops sampling at the known EOS and pays all pending KV; Gemma uses slack in the final KV writeback to verify part of the prefix. Each change has its own same-device S control. Do not read this as a shared sampling rule or a timing benchmark.
+
 ## LLaDA 2.1
 
 | Method | Q4 | Q8 | Q16 | Q32 | Q64 |
@@ -50,6 +52,8 @@ TPF is the mean of per-request delivered non-special tokens / generation forward
 | S at B |  |  |  | 84/90 · 25.829 · 9.25% |  |
 | L at B |  |  |  | 84/90 · 23.582 · 9.08% |  |
 | L sparse steps only |  | 84/90 · 7.753 · 12.89% |  |  |  |
+| S (EOS control) | 79/90 · 4.804 · 15.50% | 85/90 · 8.068 · 13.48% | 88/90 · 13.047 · 11.97% |  |  |
+| Fused verify | 82/90 · 4.846 · 15.42% | 85/90 · 8.210 · 13.52% | 88/90 · 13.418 · 11.97% |  |  |
 
 S is the no-early-opening four-share ablation at the three small tiers. Bold S is the single share selected per model. L receives an independent OPEN32 at the tail; D receives it at a block boundary. OPEN is billed in both F and decoder Q, so equal regular Q does not imply equal total work.
 

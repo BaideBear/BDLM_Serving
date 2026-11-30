@@ -5,6 +5,8 @@ gemma,32,S p=1/4,all90,90,83,4.8459057337058775,0.1553425633520758,gemma-s-grid.
 gemma,32,S p=3/8,all90,90,84,4.719772369091726,0.15207444958913635,gemma-s-grid.csv
 gemma,32,L (tail OPEN),all90,90,83,4.690466636052391,0.14597470941140833,gemma-q32.json
 gemma,32,IBS capped,all90,90,79,6.839990867567846,0.19332116534371002,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,32,S (EOS control),all90,90,79,4.803962246423047,0.15499621856683682,gemma-closing-small.json
+gemma,32,Fused verify,all90,90,82,4.846083325331327,0.15420479241209276,gemma-closing-small.json
 gemma,64,S p=0,all90,90,82,7.012216435948588,0.11579630818561361,gemma-s-grid.csv
 gemma,64,S p=1/8,all90,90,83,8.176140694316357,0.13962571124921822,gemma-s-grid.csv
 gemma,64,S p=1/4,all90,90,85,8.068424571627737,0.1348245550191255,gemma-s-grid.csv
@@ -13,6 +15,8 @@ gemma,64,L (tail OPEN),all90,90,84,7.6859378079504825,0.12481896086448371,gemma-
 gemma,64,D (boundary OPEN),all90,90,83,8.09430826113606,0.1352905886449545,gemma-boundary64-d.json
 gemma,64,IBS capped,all90,90,81,11.0503476415242,0.17651019377610927,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,64,L sparse steps only,all90,90,84,7.752804970383388,0.1289182334232457,gemma-q64-sparse-only.json
+gemma,64,S (EOS control),all90,90,85,8.068424571627737,0.1348245550191255,gemma-closing-small.json
+gemma,64,Fused verify,all90,90,85,8.209643724999665,0.13524370115536818,gemma-closing-small.json
 gemma,128,S p=0,all90,90,81,10.97139507829401,0.1000715543116222,gemma-s-grid.csv
 gemma,128,S p=1/8,all90,90,85,12.650112698674517,0.11975186619542268,gemma-s-grid.csv
 gemma,128,S p=1/4,all90,90,88,13.047157730912748,0.11966455601378365,gemma-s-grid.csv
@@ -20,6 +24,8 @@ gemma,128,S p=3/8,all90,90,83,12.767127768388569,0.11575190616714352,gemma-s-gri
 gemma,128,L (tail OPEN),all90,90,86,12.400218773969845,0.1117735444855211,gemma-q128.json
 gemma,128,D (boundary OPEN),all90,90,86,12.726557303827294,0.11572552871966849,gemma-boundary128-d.json
 gemma,128,IBS capped,all90,90,79,16.408232486993242,0.14689911948246354,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,128,S (EOS control),all90,90,88,13.047157730912744,0.11966455601378365,gemma-closing-small.json
+gemma,128,Fused verify,all90,90,88,13.41771629699148,0.11970281333554172,gemma-closing-small.json
 gemma,256,S p=1/4,all90,90,83,24.251962050110535,0.08688216643502432,gemma-v5-b256.json
 gemma,256,L (tail OPEN),all90,90,83,22.67598699659327,0.08968385741393331,gemma-v5-b256-l.json
 gemma,256,D (boundary OPEN),all90,90,83,23.519637231568094,0.09015251087744743,gemma-boundary256-d.json
@@ -38,6 +44,8 @@ gemma,32,S p=1/4,original30,30,28,4.707953874735236,0.1498607712429331,gemma-s-g
 gemma,32,S p=3/8,original30,30,30,4.682741854582488,0.14940895736492918,gemma-s-grid.csv
 gemma,32,L (tail OPEN),original30,30,28,4.536580256186542,0.14028402736234297,gemma-q32.json
 gemma,32,IBS capped,original30,30,28,6.744657791964522,0.20200222469410456,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,32,S (EOS control),original30,30,28,4.708387539008944,0.15104197946069306,gemma-closing-small.json
+gemma,32,Fused verify,original30,30,28,4.773750151980392,0.15101893922353682,gemma-closing-small.json
 gemma,64,S p=0,original30,30,27,6.808856157225395,0.10921703045220611,gemma-s-grid.csv
 gemma,64,S p=1/8,original30,30,29,8.030146992442736,0.13620269825600526,gemma-s-grid.csv
 gemma,64,S p=1/4,original30,30,29,8.055563578429211,0.13477133911615255,gemma-s-grid.csv
@@ -46,6 +54,8 @@ gemma,64,L (tail OPEN),original30,30,27,7.577918175021505,0.11982231969029024,ge
 gemma,64,D (boundary OPEN),original30,30,27,8.001863118020724,0.13301444090119519,gemma-boundary64-d.json
 gemma,64,IBS capped,original30,30,28,10.918134607467806,0.15553615044863764,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,64,L sparse steps only,original30,30,28,7.638168536031885,0.12462316504448191,gemma-q64-sparse-only.json
+gemma,64,S (EOS control),original30,30,29,8.055563578429211,0.13477133911615255,gemma-closing-small.json
+gemma,64,Fused verify,original30,30,29,8.233310940687549,0.13470220079002718,gemma-closing-small.json
 gemma,128,S p=0,original30,30,28,10.631099459052646,0.10002286236854138,gemma-s-grid.csv
 gemma,128,S p=1/8,original30,30,30,12.417142378811276,0.11495618594979949,gemma-s-grid.csv
 gemma,128,S p=1/4,original30,30,30,12.424388459821783,0.11438055188055188,gemma-s-grid.csv
@@ -53,6 +63,8 @@ gemma,128,S p=3/8,original30,30,28,12.23290750632929,0.11065981716874707,gemma-s
 gemma,128,L (tail OPEN),original30,30,28,11.966612265543192,0.10841425764804939,gemma-q128.json
 gemma,128,D (boundary OPEN),original30,30,29,12.13831687191952,0.1125662790433061,gemma-boundary128-d.json
 gemma,128,IBS capped,original30,30,25,16.470320891587697,0.14330758533327825,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,128,S (EOS control),original30,30,30,12.424388459821785,0.11438055188055188,gemma-closing-small.json
+gemma,128,Fused verify,original30,30,30,12.834688100649377,0.11442680275966355,gemma-closing-small.json
 gemma,256,S p=1/4,original30,30,28,23.258489230879583,0.08064977134146341,gemma-v5-b256.json
 gemma,256,L (tail OPEN),original30,30,28,22.41226479932749,0.08535549211528004,gemma-v5-b256-l.json
 gemma,256,D (boundary OPEN),original30,30,28,23.04241276873887,0.0872762148337596,gemma-boundary256-d.json
@@ -71,6 +83,8 @@ gemma,32,S p=1/4,new60,60,55,4.914881663191197,0.1581956053929821,gemma-s-grid.c
 gemma,32,S p=3/8,new60,60,54,4.7382876263463425,0.15339746003491597,gemma-s-grid.csv
 gemma,32,L (tail OPEN),new60,60,55,4.7674098259853155,0.14900724210818117,gemma-q32.json
 gemma,32,IBS capped,new60,60,51,6.8876574053695085,0.19019682059046178,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,32,S (EOS control),new60,60,51,4.851749600130098,0.15681310190678552,gemma-closing-small.json
+gemma,32,Fused verify,new60,60,54,4.882249912006794,0.15566556655665567,gemma-closing-small.json
 gemma,64,S p=0,new60,60,55,7.113896575310183,0.11944320725251306,gemma-s-grid.csv
 gemma,64,S p=1/8,new60,60,54,8.249137545253168,0.1413291238734018,gemma-s-grid.csv
 gemma,64,S p=1/4,new60,60,56,8.074855068226999,0.13484903944929214,gemma-s-grid.csv
@@ -79,6 +93,8 @@ gemma,64,L (tail OPEN),new60,60,57,7.739947624414971,0.12747447477804802,gemma-q
 gemma,64,D (boundary OPEN),new60,60,56,8.140530832693727,0.13637970710648248,gemma-boundary64-d.json
 gemma,64,IBS capped,new60,60,53,11.116454158552395,0.19067108703453697,experiments/t2t/serving_slots/controls/fixed-family-references.csv
 gemma,64,L sparse steps only,new60,60,56,7.81012318755914,0.13100687525804655,gemma-q64-sparse-only.json
+gemma,64,S (EOS control),new60,60,56,8.074855068226999,0.13484903944929214,gemma-closing-small.json
+gemma,64,Fused verify,new60,60,56,8.197810117155724,0.13548710676051953,gemma-closing-small.json
 gemma,128,S p=0,new60,60,53,11.141542887914692,0.10009288940696488,gemma-s-grid.csv
 gemma,128,S p=1/8,new60,60,55,12.766597858606131,0.12218537671312293,gemma-s-grid.csv
 gemma,128,S p=1/4,new60,60,58,13.358542366458225,0.12231178023174614,gemma-s-grid.csv
@@ -86,6 +102,8 @@ gemma,128,S p=3/8,new60,60,55,13.034237899418205,0.11822964509394572,gemma-s-gri
 gemma,128,L (tail OPEN),new60,60,58,12.617022028183172,0.11343778330246553,gemma-q128.json
 gemma,128,D (boundary OPEN),new60,60,57,13.020677519781179,0.11728710989128417,gemma-boundary128-d.json
 gemma,128,IBS capped,new60,60,54,16.37718828469601,0.14880119005950299,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,128,S (EOS control),new60,60,58,13.358542366458225,0.12231178023174614,gemma-closing-small.json
+gemma,128,Fused verify,new60,60,58,13.709230395162532,0.12234653406736518,gemma-closing-small.json
 gemma,256,S p=1/4,new60,60,55,24.748698459726015,0.090120116156283,gemma-v5-b256.json
 gemma,256,L (tail OPEN),new60,60,55,22.807848095226156,0.0918383746109081,gemma-v5-b256-l.json
 gemma,256,D (boundary OPEN),new60,60,55,23.758249462982707,0.09149973379475576,gemma-boundary256-d.json

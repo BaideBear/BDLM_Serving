@@ -156,6 +156,21 @@ class FixedMatrixTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"paired outcomes"):
             matrix.collect(self.folder)
 
+    def test_closing_verify_uses_the_matched_control_and_checks_cohorts(self):
+        name="gemma-closing-small.json"
+        p=self.folder/name
+        p.write_bytes((matrix.ROOT/"paired_results"/name).read_bytes())
+        t=matrix.collect(self.folder)
+        for q,correct,off,on in ((64,85,8.068425,8.209644),(128,88,13.047158,13.417716)):
+            self.assertAlmostEqual(t["gemma",q,"S (EOS control)","all90"]["macro_TPF"],off,places=5)
+            self.assertAlmostEqual(t["gemma",q,"Fused verify","all90"]["macro_TPF"],on,places=5)
+            self.assertEqual(t["gemma",q,"Fused verify","all90"]["correct"],correct)
+        packet=json.loads(p.read_bytes())
+        packet["points"][0]["cohorts"]["new60"]["on"]["Q"]+=1
+        p.write_text(json.dumps(packet))
+        with self.assertRaisesRegex(ValueError,"closing summary drift"):
+            matrix.collect(self.folder)
+
     def test_q64_pairs_are_bound_to_the_new_endpoint_and_flow(self):
         pair_name="llada21-v5-2b-pairs.json"
         for name in (pair_name,"llada21-v5-2b.json"):

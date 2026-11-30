@@ -1,8 +1,9 @@
 # Gemma small-tier close-off vs closing fusion evidence alignment
 
 Date: 2026-11-30. Worktree HEAD: `ace12b9c3454d676113022acf834bea737210e9d`.
-Scope: frozen `p=1/4`, Q32/64/128, ordinary right-prefix S, fixed seeds, unchanged
-ordinary/verified-EOS protocol. This note reuses historical GPU runs; the alignment itself uses no new inference.
+Scope: frozen `p=1/4`, Q32/64/128, ordinary right-prefix S, fixed seeds and unchanged
+ordinary/verified-EOS protocol. Q32 is a new paired H800 run; Q64/Q128 reuse
+the sealed A800 pairs. Every off/on pair ran on the same physical device.
 
 `n164 results root` below is:
 
@@ -14,7 +15,7 @@ ordinary/verified-EOS protocol. This note reuses historical GPU runs; the alignm
 
 | Q | Same-protocol existing 90 pair? | Card relationship | Result |
 |---:|---|---|---|
-| 32 | **No** at `p=1/4` | missing close-on | Mark **missing**. Do not substitute the archived Q32 `p=1/8` close-on run. |
+| 32 | Yes, **new** at `p=1/4` | H0/H4, 45 pairs each | Quality 79→82/90; TPF 4.804→4.846; TE 15.50%→15.42%. |
 | 64 | Yes | same-card per pair (`A2`) | Existing 90 is reusable with explicit disclosure. |
 | 128 | Yes | same-card per pair (`A0`/`A2`) | Existing 90 is reusable with explicit disclosure. |
 
@@ -68,7 +69,38 @@ Paired safety details from the same receipt:
 - the all90 aggregate changes are F `2384 -> 2350` and decoder Q
   `253634 -> 253578`.
 
-## Q32: not reusable at `p=1/4`
+## Q32: fresh `p=1/4` pair
+
+| Cohort | Correct, off → on | Macro TPF, off → on | Decoder TE, off → on |
+|---|---|---|---|
+| Original 30 | 28 → 28 | 4.7084 → 4.7738 | 15.1042% → 15.1019% |
+| Added 60 | 51 → 54 | 4.8517 → 4.8822 | 15.6813% → 15.5666% |
+| Frozen 90 | 79 → 82 | 4.8040 → 4.8461 | 15.4996% → 15.4205% |
+
+Both arms executed on the same H800 per question, with 45 unique pairs per
+device. The only switch was whether to verify an ordered prefix using spare
+rows in the final KV writeback (max 32 real decoder Q). 89 requests triggered;
+27 outputs changed, 3 previously wrong answers became correct, and none went
+the other way. All three rescues were in the added 60. Total F went from
+6,915 to 6,876, selected decoder Q from 211,560 to 212,127, and delivery N
+from 32,791 to 32,711. Fewer forwards did **not** mean fewer decoder rows.
+Capped IBS Q32 is a separate 79/90, 6.840 TPF, 19.33% TE reference.
+
+The Q32 receipt is `<results>/gemma_q32_closing_h.IkLHcgvf/verified90.json`
+(`c0d4c32ecec37f3c7f3e21db80e72f1b96d636f5a54514fd89ae976cffe323d7`).
+`cpu-rescore.json` independently checks the 180 generated outputs; it is not
+CPU inference. The stage's `source/` holds the runner, factor, archive and H
+launcher, pinned by `source.sha256`; its raw output and weights stay on n164.
+For a fresh stage, `gemma_q32_closing_archive.py` and
+`gemma_q32_closing_factor.py` are exact copies of `run.py` and `factor.py`
+from `<results>/gemma-live-q32-close-off-prefix-dose-grid90-v1/`. This factor
+admits `(32,1/4)`; its last-write and prefix verification logic is unchanged
+from the Q64 control. Rebuild the compact three-tier packet with
+`python -m tools.gemma_closing_panel RESULTS_ROOT benchmarks/frozen90/manifest.json --q32 RESULTS_ROOT/gemma_q32_closing_h.IkLHcgvf/verified90.json`.
+[Three-budget compact pairs](paired_results/gemma-closing-small.json) ·
+[Numerical figure and reference baselines](paired_results/closing-policy.png).
+
+### Why the historical Q32 results were not combined
 
 Close-off `p=1/4` exists:
 
@@ -81,14 +113,11 @@ group `1/4`, `closing_enabled=false`, `physical_verified=true`.
 | new60 | 55, 4.914881663191197, 15.81956053929821% |
 | frozen90 | 83, 4.845905733705877, 15.53425633520758% |
 
-The only Q32 close-on 90 receipt found is lane `A0` in
+The older Q32 close-on 90 receipt was lane `A0` in
 `<results>/gemma-live-q32q64-close-prefix-confirm84-v1/verified90-both.json`
 with `q=32`, `den=8`. That is `p=1/8`, not the frozen `p=1/4` scope and is
-explicitly excluded. Therefore:
-
-```text
-Q32 p=1/4 close-on 90: MISSING
-```
+explicitly excluded. The old A800 close-off at 83/90 is not the control for the
+new H800 close-on; the matched H800 close-off scored 79/90.
 
 Do not pair Q32 `p=1/4` close-off with Q32 `p=1/8` close-on, and do not merge
 or impute across the different share.
@@ -133,6 +162,5 @@ or impute across the different share.
 3. From Q128 `verified90.json`, require `physical_verified=true`,
    `cohorts.all90.valid_pairs=90`, `missing=[]`, then compare the control and
    treatment metrics above.
-4. For Q32, read `verified90-grid.json` at `groups.all90["1/4"]` for close-off;
-   require `closing_enabled=false`. For close-on, the only Q32 lane is `den=8`,
-   so mark `p=1/4` close-on missing instead of pairing it.
+4. For Q32 use the new `verified90.json`: verify the digest above, the two
+   45-pair H lanes and `0/0` exits. Do not substitute either older A800 arm.

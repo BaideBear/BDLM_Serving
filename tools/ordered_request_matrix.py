@@ -3,11 +3,14 @@ import argparse
 import csv
 import json
 import re
+import sys
 from hashlib import sha256
 from math import isclose, isfinite
 from pathlib import Path
 from statistics import mean
 
+if __package__ in (None,""):
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 
 BASE = Path(__file__).resolve().parents[1] / "experiments/t2t/serving_slots"
 ROOT = BASE / "ordered_p"
@@ -21,12 +24,12 @@ PANEL = "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed"
 SERIES = [*("S p="+p for p in SHARES), "L (tail OPEN)", "D (boundary OPEN)",
           "Direct 2B", "IBS capped", "IBS nominal", "Native", "Flow W1/W2",
           "S at B", "L at B", "D at B", "L sparse steps only","C (refresh then OPEN)",
-          "No second fallback","Stock fallback (H)","S (EOS control)","Paid EOS"]
+          "No second fallback","Stock fallback (H)","S (EOS control)","Paid EOS","Fused verify"]
 BASELINES = {"IBS capped","IBS nominal","Native","Flow W1/W2"}
 COLORS = ["#77828b","#17764a","#2974a3","#98682c","#8a237b","#ba4861","#bd4425",
           "#292e33","#585b62","#394f78","#287c81","#224e3b","#8a237b","#ba4861","#8d5842","#00758b",
-          "#be6d0c","#65533d","#7b756c","#bc4317"]
-MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h","d","p","+","x","D"]
+          "#be6d0c","#65533d","#7b756c","#bc4317","#007c63"]
+MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h","d","p","+","x","D","d"]
 
 
 def read_csv(path):
@@ -525,31 +528,50 @@ def collect(folder):
                          isclose(t["decoder_TE"],t["N"]/t["Q"]), "Q64 accounting mismatch")
                 add("llada21",64,"No second fallback" if arm=="single" else "Stock fallback (H)",
                     co,len(rs),t["correct"],t["macro_TPF"],t["decoder_TE"],p.name)
-    eos=folder/"llada-paid-eos-q4.json"
-    if eos.is_file():
+    for offer,lanes in ((4,{"H0","H4","A0","A1","A2","A3"}),(8,{"A0","A1"}),(16,{"A2","A3"})):
+        eos=folder/f"llada-paid-eos-q{offer}.json"
+        if not eos.is_file():
+            continue
         d=json.loads(eos.read_bytes())
         rows=d["rows"]
         panel=json.loads((BASE.parents[2]/"benchmarks/frozen90/manifest.json").read_bytes())["samples"]
-        validate(d["protocol"]=="llada-fixed-q4-paid-eos-frozen90-v1" and len(rows)==90 and
-                 d["samples_sha256"]==PANEL and
-                 set(d["receipts"])=={"H0","H4","A0","A1","A2","A3"} and
+        protocol="llada-fixed-q4-paid-eos-frozen90-v1" if offer==4 else "llada-paid-eos-small-q8q16-v1"
+        validate(d["protocol"]==protocol and len(rows)==90 and d["samples_sha256"]==PANEL and
+                 set(d["receipts"])==lanes and (offer==4 or all(r["offer"]==offer for r in rows)) and
                  all(all(r[k]==t[k] for k in ("index","task_id","dataset","seed"))
-                     for r,t in zip(rows,panel)), "Unsealed Q4 paid EOS panel")
+                     for r,t in zip(rows,panel)), f"Unsealed Q{offer} paid EOS panel")
         for co,part in (("all90",rows),("original30",rows[:30]),("new60",rows[30:])):
             dirs=[r["paid"]["N"]*r["S"]["F"]-r["S"]["N"]*r["paid"]["F"] for r in part]
             validate(d[co]["cases"] == len(part) and
                      [d[co][k] for k in ("tpf_higher","tpf_tied","tpf_lower")] ==
                      [sum(x>0 for x in dirs), dirs.count(0), sum(x<0 for x in dirs)] and
                      d[co]["same_ids"] == sum(r["S"]["ids_sha256"] == r["paid"]["ids_sha256"]
-                                              for r in part), "Q4 paired outcomes mismatch")
+                                              for r in part), f"Q{offer} paired outcomes mismatch")
             for arm,method in (("S","S (EOS control)"),("paid","Paid EOS")):
                 t=d[co][arm]
                 rs=[r[arm] for r in part]
-                validate(all(0<r["F"]<=r["Q"]<=4*r["F"] for r in rs) and
+                validate(all(0<r["F"]<=r["Q"]<=offer*r["F"] for r in rs) and
                          all(t[k]==sum(r[k] for r in rs) for k in ("N","F","Q","correct")) and
                          isclose(t["macro_TPF"],mean(r["N"]/r["F"] for r in rs)) and
-                         isclose(t["decoder_TE"],t["N"]/t["Q"]), "Q4 terminal bill mismatch")
-                add("llada21",4,method,co,len(rs),t["correct"],t["macro_TPF"],t["decoder_TE"],eos.name)
+                         isclose(t["decoder_TE"],t["N"]/t["Q"]), f"Q{offer} terminal bill mismatch")
+                add("llada21",offer,method,co,len(rs),t["correct"],t["macro_TPF"],t["decoder_TE"],eos.name)
+    closing=folder/"gemma-closing-small.json"
+    if closing.is_file():
+        from tools.gemma_closing_panel import HISTORY, PARTS, Q32_SHA, fold
+        packet=json.loads(closing.read_bytes())
+        validate(packet["samples_sha256"]==PANEL, "Gemma closing panel changed")
+        for pt in packet["points"]:
+            q=pt["q"]
+            rs=pt["rows"]
+            validate(q in (32,64,128) and pt["p"]==[1,4] and
+                     pt["sha256"]==(Q32_SHA if q==32 else HISTORY[q][1]) and
+                     [r["index"] for r in rs]==list(range(90)), "invalid Gemma closing point")
+            for co,ix in PARTS.items():
+                observed=fold(rs[ix])
+                validate(observed==pt["cohorts"][co], "Gemma closing summary drift")
+                for arm,method in (("off","S (EOS control)"),("on","Fused verify")):
+                    t=observed[arm]
+                    add("gemma",q,method,co,len(rs[ix]),t["correct"],t["macro_TPF"],t["decoder_TE"],closing.name)
     return table
 
 
@@ -566,15 +588,18 @@ def runs(qs, available):
         yield segment
 
 
-def chart(table,path, *, focus=False):
+def chart(table,path, *, focus=False, closing=False):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     if focus:
         table={k:v for k,v in table.items() if k[2] in BASELINES or k[2]=="S p="+SELECTED[k[0]]}
-    fig=plt.figure(figsize=(16,8.7 if focus else 10.7),layout="constrained")
-    grid=fig.add_gridspec(3,6,height_ratios=(1,1,.64 if focus else 1.10))
+    if closing:
+        table={k:v for k,v in table.items()
+               if k[2] in {"S (EOS control)","Paid EOS","Fused verify","IBS capped","Native","Flow W1/W2"}}
+    fig=plt.figure(figsize=(16,8.7 if focus or closing else 10.7),layout="constrained")
+    grid=fig.add_gridspec(3,6,height_ratios=(1,1,.64 if focus or closing else 1.10))
     axes=[[fig.add_subplot(grid[i,2*j:2*j+2]) for j in range(3)] for i in range(2)]
     for i,(model,qs) in enumerate(Q.items()):
         for ax,(field,title,scale) in zip(axes[i], (("correct","Correct / 90",1),
@@ -627,7 +652,8 @@ def chart(table,path, *, focus=False):
                     markerfacecolor="none" if s=="IBS nominal" else c,label=s)
              for s,c,m in zip(SERIES,COLORS,MARKERS) if any(k[2]==s for k in table)]
     fig.legend(handles=handles,loc="outside lower center",ncol=6,frameon=False,fontsize=9)
-    title=("One fixed policy per model vs. baselines (90 matched requests)" if focus else
+    title=("Closing rules with paired controls and fixed-budget references (90 requests per point)" if closing else
+           "One fixed policy per model vs. baselines (90 matched requests)" if focus else
            "Fixed budgets on the same 90 requests")
     fig.suptitle(title,fontsize=15,weight="bold")
     fig.savefig(path,dpi=155,bbox_inches="tight")
@@ -650,6 +676,11 @@ def write(table,folder):
          "Generation encodes, verify, rebuild and OPEN forwards are charged. "
          "Efficiency is total delivered non-special tokens / total selected decoder Q; "
          "encoder Q is excluded. Neither is elapsed time.",""]
+    if (folder/"gemma-closing-small.json").is_file():
+        doc.extend(["[Closing-only figure with numerical labels and the reference baselines](closing-policy.png). "
+                    "LLaDA stops sampling at the known EOS and pays all pending KV; Gemma uses slack "
+                    "in the final KV writeback to verify part of the prefix. Each change has its own "
+                    "same-device S control. Do not read this as a shared sampling rule or a timing benchmark.",""])
     full_policy=all((model,q,"S p="+SELECTED[model],"all90") in table
                     for model,qs in Q.items() for q in qs)
     if full_policy:
@@ -834,6 +865,8 @@ def write(table,folder):
         doc.extend(["","[Counts and original 30 / new 60 breakdown](open-cost-diagnostic.json)."])
     (folder/"README.md").write_text("\n".join(doc)+"\n",encoding="utf-8")
     chart(table,folder/"matrix.png")
+    if (folder/"gemma-closing-small.json").is_file():
+        chart(table,folder/"closing-policy.png",closing=True)
     if full_policy:
         chart(table,folder/"selected-policy.png",focus=True)
 
