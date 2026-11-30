@@ -19,3 +19,33 @@ TPF 是逐题 `N / (decoder F + 生成期 encoder F)` 的均值，TE 是 `ΣN / 
 52 道触发题的首次干预各省 256 Q，合计 13,312 Q；从首次干预的下一步到请求结束又净少 1,536 Q。全 90 合计净少 14,848 Q（3.86%）。52 题整请求用 Q 减少，另 38 题持平，没有一题用 Q 增加。两臂逐题评分及 TPF 均相同，各 88 题到 EOS、2 题到 cap。可以保留这个窄条件，但尚无墙钟加速证据；本路径的 TPF、TE 均不及原生 B，不能外推到低预算、LLaDA 或新数据。
 
 复核：实现版本 `9f80de0`。原始配对文件在 n164 的 `/data1/project_data/gx-erqw-20261123/results/response90-paired-m0-9f80de0-H{0,4}/raw/`，两片各 45 对。使用 [汇总脚本](../../../tools/response90_m0_pair.py) 读取两片与原有 `gemma-three-paths-final-270.sha256`，逐题核对基线哈希与身份。结果 `response90-collection-analysis/gemma-m0-paired-90-v1.json` 的 SHA-256 是 `2143eb286d9285b477281a788fc0eb9f96021096335d78f4226cec562e6b9876`。原始答卷与轨迹不进入 Git。
+
+## 是跨块本身拖低 TPF，还是单块执行器已经存在差距？
+
+新增同卡三臂对照（`d75641a`），90 题共 270 次完整生成。A 是未经替换的原生 `model.generate`；B 是冻结 `ResponseRequest` 始终 Q256；C 与 B 使用同一执行器，仅在上轮门控允许且 `M>0` 时给 Q512。每题三臂同种子、同输入、同一张 H800；每张卡上轮换三臂顺序。C 的 90 份答卷、逐步公共字段与上一轮封存的 `cap_m0` 都逐题一致。B 不等于原生，也不是 `NativeArgmaxRequest`。
+
+| 本轮实测 | 正确（90） | 宏 TPF | TE | 最终 N | Decoder F / Q | 生成期 encoder F |
+|---|---:|---:|---:|---:|---:|---:|
+| A 原生 B | 83 | 25.510 | 9.32% | 31,167 | 1,306 / 334,336 | 79 |
+| B 同执行器，始终 Q256 | 83 | 23.830 | 8.95% | 31,122 | 1,359 / 347,904 | 78 |
+| C 同执行器，按门控启用 Q512，`M=0` 时 Q256 | 83 | 24.013 | 8.37% | 30,973 | 1,338 / 369,920 | 77 |
+
+| 子集 | 三臂正确 | 宏 TPF（A / B / C） | TE（A / B / C） |
+|---|---:|---:|---:|
+| 原 30 | 各 28/30 | 24.284 / 22.681 / 22.920 | 8.87% / 8.24% / 7.84% |
+| 新 60 | 各 55/60 | 26.123 / 24.404 / 24.560 | 9.54% / 9.32% / 8.65% |
+
+**单块差距先于跨块出现。** A→B 的宏 TPF 差为 −1.680。逐题对 `N/(decoder F + encoder F)` 的三个变量取六种替换顺序的平均边际贡献，N 项为 +0.095、decoder 项 −1.818、encoder 项 +0.043（四舍五入）。它们是指标的算术分解，不是把某条代码改动认作唯一根因。B 的实测路由有 1,191 次 `dense_single`、168 次 `verify_paid`；同题原生总计 1,306 次 decoder 调用。两执行器的终止、随机数消费和中间画布并不保证相同：不能把净增的 53 次都解释为验证，也不能假设删掉 168 次验证后答卷不变。A 与 B 总分持平、各独对 2 题，最终 token 序列没有一题完全相同。
+
+**提前开块有小幅 TPF 收益，但不是免费增益。** B→C：宏 TPF +0.184（N 项 −0.102、decoder +0.278、encoder +0.008），减少 21 次 decoder、1 次 encoder，却增加 22,016 行 decoder Q。TPF 为 20 题升、59 平、11 降；最终 ID 有 62 题一致，90 题对错全部一致。实际开过后块的是 39 题、47 个后块，47 个全部晋升，未发现 EOS 丢弃。后块晋升前共投影 27,392 行 Q；其中 11 个块在晋升前从未采样。累计采样 24,320 行、发生 5,253 次 M2T，不表示最终保留同样数量的 token。这里的 39 题是**实际开块**，上一实验的 52 题是**因 M=0 而降档**，不是矛盾。
+
+**决定。** 不把 C 作为 Gemma 的全局默认，也不把差距归咎于提早开块。优先核对 B 的关闭时机及交付哪个版本的 token：在同一执行器、同一已观测停止状态下对照“交付本轮原生草稿”和“全块验证后交付”，单列验证计算、后续上下文变化与质量；不能用历史另一 cap 的结果代替。本文没有测时延，也没有改变小档或 LLaDA 的算法。
+
+正式汇总位于 n164 的 `results/response90-collection-analysis/gemma-head-control-routes-90-v1.json`，SHA-256 `00c255809e2709ca047d680cc0bd1202c7c6ceb5ef6b35497dd66997ae5f5464`。在 n164 使用含本提交的仓库作为 `PYTHONPATH`，并从 `/data1/project_data/gx-erqw-20261123/results` 运行：
+
+```bash
+python -m tools.response90_head_control \
+  --root response90-head-control-d75641a-H0/raw --root response90-head-control-d75641a-H4/raw \
+  --parent-root response90-paired-m0-9f80de0-H0/raw --parent-root response90-paired-m0-9f80de0-H4/raw \
+  --parent-summary response90-collection-analysis/gemma-m0-paired-90-v1.json
+```
