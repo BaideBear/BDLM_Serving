@@ -31,6 +31,7 @@ from .llada_sampling import (CombinedRequest, MeasuredBackend, _non_special,
 from .llada_source import bridge_native, gate_from_tick
 from .llada_tape import load_tape
 from .llada_probe_round import scan_menu
+from .llada_uniform_gate import certify
 
 CAP = 512
 BASE_ARMS = (4, 8, 16, 32)
@@ -188,19 +189,25 @@ def run_uniform(handle, task, prompt, out):
                      terminal=True, menu=[], scan=[], mother=m, offer=q)
                 d += 1
                 break
-            # POST state, then gate from this tick (shadow only if ambiguous)
-            g = None
-            if m.get("Q") and m.get("sampled"):
-                last = req.backend.last_sample
-                g = observed_gate(last, st["head"]["mask_rows"], st["head"]["start"])
-                if (not g["complete"] and st["succ_openable"] and not st["succ_resident"]):
-                    sh = shadow_gate(pre_clone, st["head"]["start"])
-                    if sh:
-                        g = sh
-            if req.head != head_before:
-                g = None                                  # promotion invalidates the record
-            gate = g
-            post = snapshot(req, gate)
+            if m.get("error") or not m.get("F"):
+                raise RuntimeError("uniform mother did not execute a decision")
+            post = snapshot(req, None)
+            gate = None
+            if req.head == head_before and post["succ_openable"]:
+                last = req.backend.last_sample if m["sampled"] else {"sampled": [], "conf": []}
+                observed = observed_gate(last, st["head"]["mask_rows"], head_before)
+                full_rows = range(max(head_before, req.origin), min(head_before + B, req.end))
+
+                def dense_reference():
+                    with torch.random.fork_rng(devices=[model.device.index]):
+                        started = time.perf_counter()
+                        g = shadow_gate(pre_clone, head_before)
+                        torch.cuda.synchronize(model.device)
+                        g["wall_ms"] = 1000 * (time.perf_counter() - started)
+                        return g
+
+                gate = certify(observed, full_rows, m["selected_rows"], dense_reference)
+            post["gate"] = gate
             menu = list(BASE_ARMS)
             if _q64_ok(req, gate):
                 menu.append(64)
@@ -275,6 +282,7 @@ def main():
                  mask_id=handle["mask_id"],
                  tape_source=tape_source, tape_version=tape_version,
                  link_test=bool(a.link_test),
+                 **({"gate_policy": "full_pre_head_v1"} if a.mother == "uniform" else {}),
                  input_sha256=sha256(bytes(str(prompt), "utf-8")).hexdigest())
             t0 = time.perf_counter()
             if a.mother == "flow2":

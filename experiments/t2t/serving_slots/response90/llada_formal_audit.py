@@ -68,6 +68,9 @@ def audit_task(path, idx, rows, cap):
         if "prompt_rows" in head0:
             for reason in llada_joint_audit.issues(r, head0["prompt_rows"], cap, previous_head):
                 bad.append(f"{path}/{idx:02d}/d{d}: {reason}")
+            if path == "uniform" and head0.get("gate_policy") == "full_pre_head_v1":
+                for reason in llada_joint_audit.uniform_gate_issues(r, head0["prompt_rows"], cap, previous_head):
+                    bad.append(f"{path}/{idx:02d}/d{d}: {reason}")
             previous_head = llada_joint_audit.head_mark(r)
         if path == "native":
             mstate = (r.get("state") or {})

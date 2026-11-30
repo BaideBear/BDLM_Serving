@@ -290,8 +290,17 @@ def profile(model, path, candidate, task, identity):
                     previous_head = None
                     continue
                 errors = llada_joint_audit.issues(row, header["prompt_rows"], cap, previous_head)
+                if path == "uniform" and header.get("gate_policy") == "full_pre_head_v1":
+                    errors += llada_joint_audit.uniform_gate_issues(row, header["prompt_rows"], cap, previous_head)
                 if errors:
                     raise ReceiptError(errors[0])
+                gate = row.get("gate") or {}
+                if header.get("gate_policy") == "full_pre_head_v1":
+                    all_counts["gate_observation_f"] += gate.get("observation_F", 0)
+                    all_counts["gate_observation_q"] += gate.get("observation_Q", 0)
+                    if gate.get("context") == "full_reference" and gate.get("mother_fired") is not None:
+                        all_counts["paired_sparse_gate_decisions"] += 1
+                        all_counts["paired_sparse_gate_flips"] += gate["mother_fired"] != gate["fired"]
                 previous_head = llada_joint_audit.head_mark(row)
             arms, values = (gemma_decision(row, replay) if g else
                             llada_decision(row, replay, header["prompt_rows"], cap))

@@ -10,6 +10,45 @@ def head_mark(row):
     return head, row["state"]["M"]
 
 
+def uniform_gate_issues(row, origin, cap, previous):
+    """Check both missing and extra offers, and the context/evidence of each gate."""
+    state = row["state"]
+    head, _ = head_mark(row)
+    # Before the first tick the generated rows of the prompt's last/current
+    # block are all MASK. A real promotion clears the prior block's signal.
+    if previous is None:
+        start = origin // B * B
+        previous = (start, min(start + B, origin + cap) - origin)
+    gate = row.get("gate")
+    if previous[0] != head or not state["succ_openable"]:
+        valid = gate is None and 64 not in row["menu"]
+        return [] if valid else ["llada_uniform_gate_without_eligible_head"]
+    if not isinstance(gate, dict):
+        return ["llada_uniform_missing_pre_head_gate"]
+    den, num, ctx = gate.get("den"), gate.get("num"), gate.get("context")
+    if (type(den) is not int or den != previous[1] or type(num) is not int
+            or not 0 <= num <= den or gate.get("seen") != den
+            or gate.get("complete") is not True or gate.get("block_start") != head):
+        return ["llada_uniform_invalid_pre_mask_counts"]
+    fired = bool(den and 5*num >= 4*den)
+    if gate.get("fired") is not fired or (64 in row["menu"]) != fired:
+        return ["llada_uniform_gate_menu_disagrees"]
+    full = list(range(max(head, origin), min(head+B, origin+cap)))
+    if ctx in ("empty_pre_mask", "full_mother"):
+        ok = (gate.get("source") == "mother" and gate.get("observation_F") == 0
+              and gate.get("observation_Q") == 0 and ((ctx == "empty_pre_mask") == (den == 0))
+              and (not den or row["mother"]["selected_rows"] == full))
+    elif ctx == "full_reference":
+        ok = (den > 0 and gate.get("source") == "shadow"
+              and gate.get("F") == gate.get("observation_F") == 1
+              and gate.get("Q") == gate.get("observation_Q") == len(full)
+              and type(gate.get("wall_ms")) in (int, float) and gate["wall_ms"] >= 0
+              and gate.get("mother_rows") == len(row["mother"]["selected_rows"]))
+    else:
+        ok = False
+    return [] if ok else ["llada_uniform_unverified_attention_context"]
+
+
 def issues(row, origin, cap, previous=None):
     head, _ = head_mark(row)
     gate = row.get("gate") or {}
