@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**11 月 30 日，固定 Q64 同卡实验登记。** H0 的 Gemma [有序 MASK 写回诊断](../experiments/t2t/serving_slots/ordered_p/gemma_ordinary_factor_stage.md)已在 6 道先验资格题上验证旁路观测完全不改输出、物理调用、RNG 及缓存写入，进入冻结 90；它不是候选算法。原轮选 MASK 的 8 对不符合用户规则，已停止隔离。H4 的 LLaDA 在原有两整块的 forward 上，允许一个刚完成块的首个脏行写回顺带参与原生 T2T，所有新编辑重新欠账；旧阈值和后块不做第二次保底的规则不变。物理因果与同卡历史对照均通过，固定资格题 #1/#3/#5 的首次额外采样分别产生 0/0/1 个编辑，已开始完整 90 对。H4 运行目录（n164 结果根下）`ordered-mask-right-prefix-1130-v1/llada-q64-joint-factor-h4-r2/H4`；v1 在比较器缺字段时报错，未计分。资格题不替代正式结果；最终主指标按全 90，不只看双方答对的题。
+
 **11 月 30 日：固定预算的差距不只是 Q 没装满。** 在同一冻结 90 题，保持每题交付和实际 decoder Q 不变，即使打破依赖、把 Q 完美排满，Gemma 收尾合并版 Q32/64/128 的宏 TPF 上限也只有 4.911/8.508/14.755，仍低于 IBS；LLaDA Q64 单保底上限 8.128，仍低于 Flow W2 的 10.006。只给纯验证免单同样不能使 Gemma 三档追平。Q64 合并版的 4252 F 已逐题归类；不要误填到旧的关闭组。这些是账单上界，不是新算法实测。[逐题账单、公式与复算](../experiments/t2t/serving_slots/ordered_p/paired_results/fixed-gap.md)。
 
 **11 月 30 日，本轮六卡队列全部结束。** LLaDA Q8、Q16 各自两组 90 题逐 token 一致、均为 75/90。TPF 分别 `2.556→2.631` 和 `3.735→3.809`，TE `33.37%→33.82%` 和 `24.65%→24.82%`；分别净省 281/120 F、1928/1202 实选 Q。结合 Q4，三个小档均保留相同收尾规则，尚未证明质量随预算增长。Gemma 三个小档收尾合并与同卡对照相比 TPF 均有增加，但仍明显慢于同档 capped IBS（此处“慢”仅指 TPF）。不开启历史队列或混合预算；n164 H0/H4 已恢复 holder，A0–A3 已释放且无占卡。[三项指标、大表和图](../experiments/t2t/serving_slots/ordered_p/paired_results/README.md) · [LLaDA 三档和原30/新60](../experiments/t2t/serving_slots/ordered_p/paid_eos.md)。
