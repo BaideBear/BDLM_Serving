@@ -56,3 +56,18 @@ Rebuild from the repository root: `python -m tools.fixed_request_v1_table --plot
 | DiffusionGemma | 128 | [56/60 · 12.770 · 11.60%](gemma-q128-complete.json) | 54/60 · 16.377 · 14.88% | — | — |
 | DiffusionGemma | 256 | [56/60 · 24.359 · 9.28%](gemma-q256-complete.json) | 52/60 · 23.961 · 11.85% | 57/60 · 26.123 · 9.52% | 57/60 · 26.123 · 9.52% |
 | DiffusionGemma | 512 | [54/60 · 24.833 · 4.78%](gemma-q512-complete.json) | 52/60 · 23.961 · 11.85% | — | 55/60 · 26.139 · 4.60% |
+
+## Offered vs measured decoder work
+
+All 90, excluding prompt prefill. Mean rows = actual decoder Q / decoder forwards. Budget use is mean rows / offered Q, not token efficiency or GPU utilization. Generation encoder calls enter TPF but not the decoder-row average.
+
+| Model | Offered Q | Delivered N | Decoder forwards | Encoder forwards | Actual decoder Q | Mean rows | Budget use |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| LLaDA 2.1 | 4 | 46,114 | 28,797 | 0 | 110,275 | 3.83 | 95.73% |
+| LLaDA 2.1 | 8 | 47,688 | 19,996 | 0 | 140,993 | 7.05 | 88.14% |
+| LLaDA 2.1 | 16 | 43,800 | 14,218 | 0 | 176,491 | 12.41 | 77.58% |
+| DiffusionGemma | 32 | 32,711 | 6,792 | 84 | 212,127 | 31.23 | 97.60% |
+| DiffusionGemma | 64 | 32,881 | 4,036 | 86 | 243,490 | 60.33 | 94.26% |
+| DiffusionGemma | 128 | 31,887 | 2,533 | 81 | 274,850 | 108.51 | 84.77% |
+| DiffusionGemma | 256 | 31,305 | 1,374 | 80 | 351,744 | 256.00 | 100.00% |
+| DiffusionGemma | 512 | 32,144 | 1,316 | 84 | 673,792 | 512.00 | 100.00% |

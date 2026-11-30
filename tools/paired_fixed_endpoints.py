@@ -1,5 +1,6 @@
 """Pair sealed fixed-budget endpoints; run on the cluster, export counts only."""
 import argparse
+from collections import Counter
 from fractions import Fraction
 from hashlib import sha256
 import json
@@ -47,7 +48,7 @@ def compare(rows):
                 macro_TPF_change=float(sum(deltas)/len(rows)), lower_totals=total(0), upper_totals=total(1))
 
 
-def small_pairs(raw, expected):
+def small_grid(raw, expected):
     require(sha256(raw).hexdigest() == expected, "wrong small-tier receipt")
     seal = json.loads(raw)
     require(seal["protocol"] == "llada-fixed-small-eos-release90-v1" and seal["formal"] is True
@@ -58,14 +59,58 @@ def small_pairs(raw, expected):
         require(i not in grid[q], "duplicate request")
         grid[q][i] = dict(**row, **{k:score[k] for k in ("F","N","correct")},
                           decoder_Q=score["Q"], encoder_F=0, output_ids_sha256=score["ids_sha256"])
+    require(all(set(tier) == set(range(90)) for tier in grid.values()), "incomplete small panel")
+    return seal, grid
+
+
+def adjacent(grid, offers):
     out = {}
-    for lo,hi in ((4,8),(8,16)):
+    for lo,hi in offers:
         rows = [(grid[lo][i],grid[hi][i]) for i in range(90)]
         groups = [("all90",rows),("original30",rows[:30]),("new60",rows[30:]),
                   ("same_physical_card",[(a,b) for a,b in rows if a["uuid"] == b["uuid"]]),
                   ("different_physical_card",[(a,b) for a,b in rows if a["uuid"] != b["uuid"]])]
         out[f"{lo}:{hi}"] = {g:compare(p) if p else {"n":0} for g,p in groups}
-    return dict(schema="paired-fixed-small-v1", receipt=expected, offers=out)
+    return out
+
+
+def small_pairs(raw, expected):
+    _, grid = small_grid(raw, expected)
+    return dict(schema="paired-fixed-small-v1", receipt=expected,
+                offers=adjacent(grid, ((4,8), (8,16))))
+
+
+def upper_pairs(small_raw, small_sha, large_raw, large_sha):
+    small, grid = small_grid(small_raw, small_sha)
+    require(sha256(large_raw).hexdigest() == large_sha, "wrong large-tier receipt")
+    large = json.loads(large_raw)
+    receipts = large["receipts"]
+    require(large["scope"] == "all" and large["protocol"] == "llada-combined-mixed-device-v1"
+            and large["case_count"] == len(large["cases"]) == 186 and
+            set(receipts) == {"A0","A1","A2","A3","H4"} and
+            receipts["H4"]["registration"]["candidate"] == small["candidate"]
+            and all(r["registration"]["samples"] == small["samples_sha256"] for r in receipts.values()),
+            "wrong frozen candidate, panel or hardware")
+    for q in (32,64):
+        grid[q] = {}
+        for r in large["cases"]:
+            if r["q"] != q:
+                continue
+            i, lane, s = r["index"], r["lane"], r["arms"]["combined"]
+            uuid = receipts[lane]["stack"]["uuid"]
+            require(i not in grid[q] and r.get("uuid",uuid) == uuid and s["F"] > 0
+                    and 0 < s["Q"] <= q*s["F"], "duplicate case or invalid physical bill")
+            grid[q][i] = dict(**{k:r[k] for k in ("index","task_id","seed","dataset","input_sha256","lane")},
+                              uuid=uuid, N=s["N"], F=s["F"], decoder_Q=s["Q"], encoder_F=0,
+                              correct=s["correct"], output_ids_sha256=s["ids_sha256"])
+        require(set(grid[q]) == set(range(90)) and Counter(r["lane"] for r in grid[q].values())
+                == {"A0":17,"A1":23,"A2":22,"A3":22,"H4":6}, "incomplete large panel")
+        published = large["tiers"][str(q)]["all90"]["pairs"]["fixed:combined"]["candidate"]
+        for src, key in (("N","N"),("F","F"),("Q","decoder_Q"),("correct","correct")):
+            require(sum(row[key] for row in grid[q].values()) == published[src], "published total differs")
+    require(all(grid[32][i]["uuid"] == grid[64][i]["uuid"] for i in range(90)), "Q32:Q64 device drift")
+    return dict(schema="paired-fixed-llada-upper-v1", small_receipt=small_sha, large_receipt=large_sha,
+                offers=adjacent(grid, ((16,32), (32,64))))
 
 
 def main():
@@ -93,5 +138,14 @@ if __name__ == "__main__":
         parser.add_argument("sha256")
         args = parser.parse_args(sys.argv[2:])
         print(json.dumps(small_pairs(args.full_receipt.read_bytes(),args.sha256),indent=2))
+    elif sys.argv[1:2] == ["llada-upper"]:
+        parser = argparse.ArgumentParser(description="Adjacent Q16/Q32/Q64 from the two LLaDA full receipts")
+        parser.add_argument("small", type=Path)
+        parser.add_argument("small_sha256")
+        parser.add_argument("large", type=Path)
+        parser.add_argument("large_sha256")
+        args = parser.parse_args(sys.argv[2:])
+        print(json.dumps(upper_pairs(args.small.read_bytes(), args.small_sha256,
+                                     args.large.read_bytes(), args.large_sha256), indent=2))
     else:
         main()

@@ -74,7 +74,11 @@ def release_rows(folder):
                 key = model, q, g
                 need(key not in points and x.get("cases", x.get("n")) == n and 0 <= x["correct"] <= n
                      and 0 < tpf <= q and rows > 0 and x["F"] > 0 and isclose(eff,x["N"]/rows), p.name)
-                points[key] = dict(n=n, correct=x["correct"], tpf=tpf, te=eff, source=p.name)
+                df = x["decoder_F"] if model == "gemma" else x["F"]
+                ef = x["encoder_F"] if model == "gemma" else 0
+                need(df > 0 and ef >= 0 and df+ef == x["F"] and df <= rows <= q*df, p.name)
+                points[key] = dict(n=n, correct=x["correct"], tpf=tpf, te=eff, source=p.name,
+                                   N=x["N"], F=x["F"], decoder_F=df, encoder_F=ef, decoder_Q=rows)
     return points
 
 
@@ -164,6 +168,20 @@ def render(folder=RESULTS, matrix=BASE/"paired_results/matrix.csv"):
                              + (f"[{fmt(row)}]({row['source']})" if row else "Pending")
                              + f" | {ref(ibs)} | {ref('Native')} | {ref('Flow W1/W2')} |")
         lines.append("")
+    lines.extend(["## Offered vs measured decoder work", "",
+                  "All 90, excluding prompt prefill. Mean rows = actual decoder Q / decoder "
+                  "forwards. Budget use is mean rows / offered Q, not token efficiency or GPU "
+                  "utilization. Generation encoder calls enter TPF but not the decoder-row average.", "",
+                  "| Model | Offered Q | Delivered N | Decoder forwards | Encoder forwards | Actual decoder Q | Mean rows | Budget use |",
+                  "|---|---:|---:|---:|---:|---:|---:|---:|"])
+    for model, slots in OFFERS.items():
+        for q in slots:
+            x = pts.get((model,q,"all90"))
+            if x:
+                mean_rows = x["decoder_Q"]/x["decoder_F"]
+                lines.append(f"| {NAMES[model]} | {q} | {x['N']:,} | {x['decoder_F']:,} | "
+                             f"{x['encoder_F']:,} | {x['decoder_Q']:,} | {mean_rows:.2f} | {mean_rows/q:.2%} |")
+    lines.append("")
     lines.extend(large_contrasts(folder))
     return "\n".join(lines)
 
