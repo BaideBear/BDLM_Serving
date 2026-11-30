@@ -1,0 +1,133 @@
+{
+  "scope": "Three archived 90-question endpoints; new inference only on the six discordant items.",
+  "stages": [
+    "gemma-combined-sparse-h0.flip6.0MdoUHCD",
+    "gemma-combined-sparse-h0.same-src-r2.LWMBY7OL"
+  ],
+  "all90": [
+    88,
+    83,
+    82
+  ],
+  "A_to_H_losses": [
+    16,
+    24,
+    25,
+    41,
+    86
+  ],
+  "A_to_H_gains": [],
+  "H_to_v1_losses": [
+    29
+  ],
+  "H_to_v1_gains": [],
+  "rows": [
+    {
+      "index": 16,
+      "task_id": "test/intermediate_algebra/955.json",
+      "seed": 17016,
+      "A800_S": true,
+      "H800_S": false,
+      "H800_fused": false,
+      "H800_v1": false,
+      "input_sha256": "0e08401b8e81259c0534b55762aa6cc7768f4305c4dada2ee7eedc695038620e",
+      "physical_trace_sha256": "925592f754baa9c2c6912353fdc1f855a623dde1340b1d3a84266107f32caad5",
+      "first_forward_top1_mismatches": 14,
+      "first_admission_diff_tick": 0,
+      "same_card_first_close_diff_tick": 15,
+      "first_token_diff_S_fused": 1023
+    },
+    {
+      "index": 24,
+      "task_id": "HumanEval/74",
+      "seed": 17024,
+      "A800_S": true,
+      "H800_S": false,
+      "H800_fused": false,
+      "H800_v1": false,
+      "input_sha256": "b21a34a6db0ae254360d6ae7d4c57b0ab38591914a57e7eefde975717c793fc4",
+      "physical_trace_sha256": "7b0b78b3ee6725ffa10a65cb409e5f7b618acd602026abef3ca09f345d124f6b",
+      "first_forward_top1_mismatches": 68,
+      "first_admission_diff_tick": 0,
+      "same_card_first_close_diff_tick": 8,
+      "first_token_diff_S_fused": null
+    },
+    {
+      "index": 25,
+      "task_id": "HumanEval/90",
+      "seed": 17025,
+      "A800_S": true,
+      "H800_S": false,
+      "H800_fused": false,
+      "H800_v1": false,
+      "input_sha256": "e4c6a4ff9b917f859cd5a0b34962af4567047f5da9090b64306b8ed1c49d7ab9",
+      "physical_trace_sha256": "25b241ed75127a5377c3f54e828077923d69fe10b736abdf1bff0b6844ecf8c6",
+      "first_forward_top1_mismatches": 44,
+      "first_admission_diff_tick": 0,
+      "same_card_first_close_diff_tick": 11,
+      "first_token_diff_S_fused": null
+    },
+    {
+      "index": 29,
+      "task_id": "HumanEval/163",
+      "seed": 17029,
+      "A800_S": true,
+      "H800_S": true,
+      "H800_fused": false,
+      "H800_v1": false,
+      "input_sha256": "c4433b220f846f3688ef326d24c79c8f76af59195695cf27327caf56430ef1aa",
+      "physical_trace_sha256": "43db2e9d00d8008c7a29a2ca0e07c155ac8432add4c93f92f7a6b8f923f44144",
+      "first_forward_top1_mismatches": 51,
+      "first_admission_diff_tick": 0,
+      "same_card_first_close_diff_tick": 24,
+      "first_token_diff_S_fused": 251,
+      "first_block": {
+        "s_rows": 3,
+        "fused_rows": 128,
+        "verify": [
+          0,
+          125
+        ],
+        "different_tokens": [
+          [
+            251,
+            1637,
+            29202
+          ]
+        ],
+        "S_f": 49,
+        "fused_f": 67
+      }
+    },
+    {
+      "index": 41,
+      "task_id": "gsm8k/951",
+      "seed": 17041,
+      "A800_S": true,
+      "H800_S": false,
+      "H800_fused": false,
+      "H800_v1": false,
+      "input_sha256": "08c9a1248e58b0c3f88b17b08504ec525b653aa043a3d69eaf6d3b654a0786e3",
+      "physical_trace_sha256": "5781743b52eb8df44780d80b55c5414bd0246a513ac47fdb1aa452d51fe0116e",
+      "first_forward_top1_mismatches": 40,
+      "first_admission_diff_tick": 2,
+      "same_card_first_close_diff_tick": 18,
+      "first_token_diff_S_fused": null
+    },
+    {
+      "index": 86,
+      "task_id": "HumanEval/134",
+      "seed": 17086,
+      "A800_S": true,
+      "H800_S": false,
+      "H800_fused": false,
+      "H800_v1": false,
+      "input_sha256": "278d32d71e9dacb7329151c561874567021c744cbf6eee58a58529d007853262",
+      "physical_trace_sha256": "2133d2a7fe5bc161ebedd8797a7ae31f7dcd9bd9881c126dcee5486f9590bc71",
+      "first_forward_top1_mismatches": 38,
+      "first_admission_diff_tick": 0,
+      "same_card_first_close_diff_tick": 15,
+      "first_token_diff_S_fused": null
+    }
+  ]
+}
