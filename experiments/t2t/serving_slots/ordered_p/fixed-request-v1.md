@@ -54,3 +54,7 @@ Q4、Q8、Q16 各自独立跑完相同 90 题，正确数均为 75，宏 TPF 为
 [独立实测](fixed_request_v1_results/gemma-q128-complete.json)：82/90、宏 TPF 12.872、decoder TE 11.60%；同一冻结面板的硬限 IBS 为 79/90、16.408、14.69%。v1 多答对 3 题，但每次 forward 的交付量和每个 decoder Q 的交付量都更低。原 30 题是 26 对 25，新增 60 题是 56 对 54。v1 的 2,614 次生成 forward 包含 81 次实际 encoder 调用；decoder 共投影 274,850 行，交付 31,887 个非特殊 token。此前父版检查在推理前误断言 `p=1/8`，与冻结的 `p=1/4` 不符。这次保留旧失败记录、独立测量固定候选；90/90 题都在验证到 EOS 后停止，但不据此宣称父子版等价。[运行及复核步骤](gemma_combined_sparse.md#q128-independent-measurement)。
 
 [父版复核](gemma_combined_sparse_q128_parent.md)：只修正测试驱动中的 `p` 断言后，未修改的父版收尾模块仍显式限定 `q in (32,64)`。首题完成 prompt 编码，但 decoder forward 为 0，也就没有发生可比较的 EOS 行为。Q128 的固定候选成绩有效，不能由此给出父版分数或父子差值。
+
+## LLaDA 双块为什么没追上 FlowBlock？
+
+[H4 上 6 题同卡、同输入和同种子的诊断](llada_flow_h4_matched6.md)不替代 90 题主表。Q64 对 W2，两者均答对 5/6；固定算法 TPF 13.406，FlowBlock 为 15.930。固定算法仅多交付 14 个 token，却多用 383 次 forward。题号 68 双方均交付 2,048 个 token、均答错，单题就多用 362 次 forward；同时，题号 80、84、88 也各自需要更多 forward，题号 72 则反而少用 2 次。因而这批题的差距不能用“固定版平均输出更长”解释。尚不能只凭这些计数把差距归因于 EOS、T2T 或某一种开块条件。
