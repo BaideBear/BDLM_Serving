@@ -1,0 +1,281 @@
+{
+  "can_open": {
+    "holdout": {
+      "full90": {
+        "block": {
+          "brier": 0.03179824052760279,
+          "questions": 90,
+          "scored": 1708,
+          "static_fallback": 0
+        },
+        "block+phase": {
+          "brier": 0.03089311002823416,
+          "questions": 90,
+          "scored": 1708,
+          "static_fallback": 0
+        },
+        "phase": {
+          "brier": 0.031059978707257976,
+          "questions": 90,
+          "scored": 1708,
+          "static_fallback": 0
+        },
+        "static": {
+          "brier": 0.031936332319476096,
+          "questions": 90,
+          "scored": 1708,
+          "static_fallback": 0
+        }
+      },
+      "original30": {
+        "block": {
+          "brier": 0.0322257231291127,
+          "questions": 30,
+          "scored": 552,
+          "static_fallback": 0
+        },
+        "block+phase": {
+          "brier": 0.03191153419217448,
+          "questions": 30,
+          "scored": 552,
+          "static_fallback": 0
+        },
+        "phase": {
+          "brier": 0.03195076962400571,
+          "questions": 30,
+          "scored": 552,
+          "static_fallback": 0
+        },
+        "static": {
+          "brier": 0.032363587693848866,
+          "questions": 30,
+          "scored": 552,
+          "static_fallback": 0
+        }
+      }
+    },
+    "support": {
+      "full90": {
+        "block": {
+          "first": {
+            "boundaries": 175,
+            "crossed": 175,
+            "questions": 90,
+            "successor_positions": 5600
+          },
+          "later": {
+            "boundaries": 1533,
+            "crossed": 1490,
+            "questions": 90,
+            "successor_positions": 45869
+          }
+        },
+        "boundaries": 1708,
+        "crossed": 1665,
+        "path": {
+          "flow_w2": {
+            "boundaries": 0,
+            "crossed": 0,
+            "questions": 0,
+            "successor_positions": 0
+          },
+          "native": {
+            "boundaries": 807,
+            "crossed": 806,
+            "questions": 90,
+            "successor_positions": 24967
+          },
+          "uniform": {
+            "boundaries": 901,
+            "crossed": 859,
+            "questions": 90,
+            "successor_positions": 26502
+          }
+        },
+        "questions": 90,
+        "successor_positions": 51469
+      },
+      "original30": {
+        "block": {
+          "first": {
+            "boundaries": 58,
+            "crossed": 58,
+            "questions": 30,
+            "successor_positions": 1856
+          },
+          "later": {
+            "boundaries": 494,
+            "crossed": 481,
+            "questions": 30,
+            "successor_positions": 14738
+          }
+        },
+        "boundaries": 552,
+        "crossed": 539,
+        "path": {
+          "flow_w2": {
+            "boundaries": 0,
+            "crossed": 0,
+            "questions": 0,
+            "successor_positions": 0
+          },
+          "native": {
+            "boundaries": 261,
+            "crossed": 260,
+            "questions": 30,
+            "successor_positions": 8056
+          },
+          "uniform": {
+            "boundaries": 291,
+            "crossed": 279,
+            "questions": 30,
+            "successor_positions": 8538
+          }
+        },
+        "questions": 30,
+        "successor_positions": 16594
+      }
+    }
+  },
+  "manifest": "a1be30886931a6623ff9fbc6af80194a7d3c2bd221c0af28b7d4fb566e35a8c1",
+  "model": "llada21",
+  "resident": {
+    "holdout": {
+      "full90": {
+        "block": {
+          "brier": 0.07834749956324781,
+          "questions": 90,
+          "scored": 816,
+          "static_fallback": 0
+        },
+        "block+phase": {
+          "brier": 0.07783750650933383,
+          "questions": 90,
+          "scored": 816,
+          "static_fallback": 0
+        },
+        "phase": {
+          "brier": 0.07900257044133943,
+          "questions": 90,
+          "scored": 816,
+          "static_fallback": 0
+        },
+        "static": {
+          "brier": 0.07930323789728087,
+          "questions": 90,
+          "scored": 816,
+          "static_fallback": 0
+        }
+      },
+      "original30": {
+        "block": {
+          "brier": 0.08191149558347303,
+          "questions": 30,
+          "scored": 271,
+          "static_fallback": 0
+        },
+        "block+phase": {
+          "brier": 0.08143828065446851,
+          "questions": 30,
+          "scored": 271,
+          "static_fallback": 0
+        },
+        "phase": {
+          "brier": 0.08296799197070194,
+          "questions": 30,
+          "scored": 271,
+          "static_fallback": 0
+        },
+        "static": {
+          "brier": 0.08311652590345567,
+          "questions": 30,
+          "scored": 271,
+          "static_fallback": 0
+        }
+      }
+    },
+    "support": {
+      "full90": {
+        "block": {
+          "first": {
+            "boundaries": 83,
+            "crossed": 83,
+            "questions": 83,
+            "successor_positions": 2656
+          },
+          "later": {
+            "boundaries": 733,
+            "crossed": 678,
+            "questions": 90,
+            "successor_positions": 20582
+          }
+        },
+        "boundaries": 816,
+        "crossed": 761,
+        "path": {
+          "flow_w2": {
+            "boundaries": 816,
+            "crossed": 761,
+            "questions": 90,
+            "successor_positions": 23238
+          },
+          "native": {
+            "boundaries": 0,
+            "crossed": 0,
+            "questions": 0,
+            "successor_positions": 0
+          },
+          "uniform": {
+            "boundaries": 0,
+            "crossed": 0,
+            "questions": 0,
+            "successor_positions": 0
+          }
+        },
+        "questions": 90,
+        "successor_positions": 23238
+      },
+      "original30": {
+        "block": {
+          "first": {
+            "boundaries": 29,
+            "crossed": 29,
+            "questions": 29,
+            "successor_positions": 928
+          },
+          "later": {
+            "boundaries": 242,
+            "crossed": 223,
+            "questions": 30,
+            "successor_positions": 6749
+          }
+        },
+        "boundaries": 271,
+        "crossed": 252,
+        "path": {
+          "flow_w2": {
+            "boundaries": 271,
+            "crossed": 252,
+            "questions": 30,
+            "successor_positions": 7677
+          },
+          "native": {
+            "boundaries": 0,
+            "crossed": 0,
+            "questions": 0,
+            "successor_positions": 0
+          },
+          "uniform": {
+            "boundaries": 0,
+            "crossed": 0,
+            "questions": 0,
+            "successor_positions": 0
+          }
+        },
+        "questions": 30,
+        "successor_positions": 7677
+      }
+    }
+  },
+  "schema": "response90-successor-demand-v1"
+}

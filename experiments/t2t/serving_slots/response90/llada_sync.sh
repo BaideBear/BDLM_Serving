@@ -3,7 +3,7 @@
 # next pass; store transfer state only in the destination and the source files.
 set -eu
 dir=$(cd "$(dirname "$0")" && pwd)
-interval=${RESPONSE90_SYNC_SECONDS:-90}
+interval=${RESPONSE90_SYNC_SECONDS:-30}
 stop=${RESPONSE90_STOP_FILE:?set a run-specific stop-file name}
 while [[ ! -f $stop ]]; do
   if ! bash "$dir/llada_sync_once.sh" "$@"; then
