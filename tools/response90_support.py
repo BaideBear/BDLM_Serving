@@ -81,3 +81,36 @@ def paired(reference, target):
             target_anchors=anchors, unseen_in_same_question_reference=same_novel,
             unseen_in_any_paired_reference=pool_novel, questions_with_same_question_novelty=questions_novel)
     return report
+
+
+def joint(cases):
+    """How much support remains if one of the three mother policies is omitted?"""
+    paths = ("native", "flow_w2", "uniform")
+    common = set.intersection(*(set(cases[p]) for p in paths))
+    result = {"matched_questions": len(common)}
+    for name, joint_only in (("all", False), ("eligible_2b", True)):
+        pools = {p: set() for p in paths}
+        per_question, anchors = {}, Counter()
+        for i in common:
+            counts = Counter()
+            for p in paths:
+                for cell, n in cases[p][i].items():
+                    if joint_only and cell[0] not in ("can_open", "resident"):
+                        continue
+                    pools[p].add(cell)
+                    counts[cell] += n
+            per_question[i] = set(counts)
+            anchors.update(counts)
+        support = Counter(k for seen in per_question.values() for k in seen)
+        excluded = {}
+        for p in paths:
+            others = set.union(*(pool for other, pool in pools.items() if other != p))
+            unique = pools[p] - others
+            excluded[p] = dict(cells_without_path=len(others), cells_unique_to_path=len(unique),
+                unique_anchors=sum(anchors[k] for k in unique),
+                unique_cells_from_one_question=sum(support[k] == 1 for k in unique),
+                questions_hitting_unique=sum(bool(s & unique) for s in per_question.values()))
+        result[name] = dict(observed_cells=len(support), anchors=sum(anchors.values()),
+            cells_from_one_question=sum(n == 1 for n in support.values()),
+            questions_with_anchors=sum(bool(s) for s in per_question.values()), leave_one_out=excluded)
+    return result

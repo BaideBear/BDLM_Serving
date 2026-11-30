@@ -551,13 +551,15 @@ def summarize(registration, model_roots, samples=None, *, state_support=False):
                              full_structural_coverage=len(included) == len(panel)*len(PATHS),
                              external_numeric_gpu_qualification="not_inferred_by_reducer")
         if state_support:
-            comparisons = {}
+            comparisons, joint_support = {}, {}
             for name, ids in (("full90", set(panel)), ("original30", {t[0] for t in old})):
                 cases = {p: {i: cells for i, cells in by_i.items() if i in ids}
                          for p, by_i in cells_by_path.items()}
                 comparisons[name] = {ref: {target: support.paired(cases[ref], cases[target])
                                            for target in PATHS if target != ref} for ref in PATHS}
+                joint_support[name] = support.joint(cases)
             models[model]["paired_state_support"] = comparisons
+            models[model]["three_path_state_support"] = joint_support
         digests[model] = seal(dict(registration=reg_hash, manifests=sorted(manifests), included=included))
     report = dict(schema="response90-summary-v1", protocol=PROTOCOL, registration_sha256=reg_hash,
                   samples_sha256=sample_hash, cohort_manifests_sha256=cohort_manifests,
