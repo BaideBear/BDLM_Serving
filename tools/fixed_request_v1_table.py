@@ -59,18 +59,30 @@ def release_rows(folder):
     return points
 
 
+def baseline_rows(matrix):
+    refs = {}
+    with matrix.open() as f:
+        for r in csv.DictReader(f):
+            if r["method"] not in ("Native", "IBS nominal", "IBS capped", "Flow W1/W2"):
+                continue
+            key = r["model"], int(r["q_offer"]), r["cohort"], r["method"]
+            need(key not in refs and int(r["n"]) == GROUPS[key[2]], f"invalid baseline: {key}")
+            refs[key] = dict(correct=int(r["correct"]), n=int(r["n"]), tpf=float(r["macro_TPF"]),
+                             te=float(r["pooled_decoder_TE"]))
+    return refs
+
+
 def render(folder=RESULTS, matrix=BASE/"paired_results/matrix.csv"):
     pts = release_rows(folder)
-    with matrix.open() as f:
-        refs = {(r["model"],int(r["q_offer"]),r["cohort"],r["method"]):dict(
-                correct=int(r["correct"]), n=int(r["n"]), tpf=float(r["macro_TPF"]),
-                te=float(r["pooled_decoder_TE"])) for r in csv.DictReader(f)
-                if r["method"] in ("Native","IBS nominal","IBS capped","Flow W1/W2")}
+    refs = baseline_rows(matrix)
     lines = ["# Fixed Request v1: frozen 90", "",
              "Each cell is **correct / cases · macro TPF · decoder token efficiency**. "
              "Pending means no formal release receipt is included, not zero or a reused parent score.",
              "", "IBS at 2B is the archived **nominal** IBS point. It is not a measured hard cap. "
-             "Native and Flow are shown only at their actual budgets. No wall-clock claims.", ""]
+             "Native and Flow are shown only at their actual budgets. No wall-clock claims.", "",
+             "![Fixed-budget curves and exact values for the frozen 90 tasks](fixed-budget-90.png)", "",
+             "Rebuild from the repository root: `python -m tools.fixed_request_v1_table --plot` "
+             "(plotting requires matplotlib).", ""]
     def fmt(x):
         return f"{x['correct']}/{x['n']} · {x['tpf']:.3f} · {100*x['te']:.2f}%"
     for group in GROUPS:
@@ -89,5 +101,67 @@ def render(folder=RESULTS, matrix=BASE/"paired_results/matrix.csv"):
     return "\n".join(lines)
 
 
+def plot(folder=RESULTS, matrix=BASE/"paired_results/matrix.csv"):
+    """Adjacent measured slots only; a missing receipt breaks the line."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+
+    pts, refs = release_rows(folder), baseline_rows(matrix)
+    styles = (
+        ("Release", "Fixed v1", "#087455", "o", "-"),
+        ("IBS capped", "IBS (cap)", "#315ba6", "s", "--"),
+        ("IBS nominal", "IBS (nom.)", "#315ba6", "s", "none"),
+        ("Native", "Native", "#493654", "D", "none"),
+        ("Flow W1/W2", "Flow W1/W2", "#bb5c13", "^", "--"),
+    )
+    metrics = (("correct", "Correct / 90", 1, ".0f"), ("tpf", "Tokens per forward", 1, ".2f"),
+               ("te", "Decoder token efficiency (%)", 100, ".2f"))
+    fig, axes = plt.subplots(2, 3, figsize=(13, 8.8))
+    fig.subplots_adjust(top=.855, bottom=.205, hspace=.96, wspace=.34, left=.085, right=.98)
+    fig.suptitle("Fixed Request v1  |  frozen 90", x=.085, y=.98, ha="left", fontsize=19)
+    handles = [Line2D([], [], color=c, marker=m, ls=ls, markerfacecolor="white" if
+                      name == "IBS nominal" else c, label=label) for name,label,c,m,ls in styles]
+    fig.legend(handles=handles, ncol=5, loc="upper left", bbox_to_anchor=(.078,.945), frameon=False)
+    for i, (model, slots) in enumerate(OFFERS.items()):
+        for ax, (metric, title, scale, fmt) in zip(axes[i], metrics):
+            cells = []
+            for method, _, color, marker, ls in styles:
+                values = []
+                for q in slots:
+                    r = pts.get((model,q,"all90")) if method == "Release" else refs.get((model,q,"all90",method))
+                    if method == "IBS nominal" and q != slots[-1] or method == "IBS capped" and q == slots[-1]:
+                        r = None
+                    values.append(float("nan") if r is None else scale*r[metric])
+                ax.plot(range(len(slots)), values, color=color, marker=marker, ls=ls,
+                        markerfacecolor="white" if method == "IBS nominal" else color,
+                        ms=7 if method == "Native" else 5, zorder=4 if method == "Release" else 2)
+                cells.append(["-" if v != v else format(v,fmt) for v in values])
+            ax.set_title(f"{NAMES[model]}  |  {title}", fontsize=10, loc="left")
+            ax.set_xticks(range(len(slots)), [str(q) for q in slots])
+            ax.set_xlim(-.5, len(slots)-.5)
+            ax.grid(axis="y", alpha=.18)
+            ax.spines[["right","top"]].set_visible(False)
+            table = ax.table(cellText=cells, cellLoc="center", rowLabels=[s[1] for s in styles],
+                             bbox=(0,-.62,1,.46))
+            table.auto_set_font_size(False)
+            table.set_fontsize(7)
+            for (row,col), cell in table.get_celld().items():
+                cell.set_linewidth(0)
+                if col == -1:
+                    cell.get_text().set_color(styles[row][2])
+    fig.text(.085,.022,"x: offered Q per request and forward. A dash means not measured or not applicable. "
+             "IBS (nom.) at 2B is not hard-capped. Native is measured only at B.",fontsize=9)
+    fig.savefig(folder/"fixed-budget-90.png", dpi=145, facecolor="white")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--plot", action="store_true", help="also regenerate the all90 budget figure")
+    args = parser.parse_args()
     (RESULTS/"README.md").write_text(render(), encoding="utf-8")
+    if args.plot:
+        plot()

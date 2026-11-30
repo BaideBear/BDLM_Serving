@@ -34,3 +34,11 @@
 | Gemma Q512，[全 90 逐题见证](fixed_request_v1_results/gemma-q512-eos-witnesses.json) | 90 题都出现头块验证到 EOS 后截断并丢弃后块，终止轮均不再编码；此前必要的 84 次生成期 encoder 仍付费。题号 0 的前一头块无 EOS、有一次真实晋升，下一头块在局部第 141 个位置确认 EOS，后块未交付也未晋升。 |
 
 上述检查支持锁定收尾行为，不表示 EOS 本身给两个模型、每个档位带来质量或 TPF 增益。
+
+## Gemma 大预算在同一请求上是否更好？
+
+H4 上固定 Q256 与固定 Q512 的 90 对请求逐一匹配题号、输入 token 哈希与种子。从 Q256 到 Q512，3 题从错变对，5 题从对变错，其余 82 题对错不变。TPF 有 50 题上升、35 题下降、5 题不变；宏均值提高 0.986。两个预算的有效交付量也不同：31,305→32,144 token，生成 forward 为 1,454→1,400，实选 decoder Q 为 351,744→673,792。因而较大的预算提升了这批请求的平均 TPF，但既不能保证单个请求更快，也不能保证准确率更高。这是两条从头到尾固定预算的轨迹，不是一次请求中途换档的效果。
+
+[逐题得失与原 30 / 新 60 汇总](fixed_request_v1_results/gemma-q256-q512-paired.json) · [在集群归档上复核的脚本](../../../../tools/paired_fixed_endpoints.py)。脚本读取与已发布结果 SHA-256 一致的 `complete.json`，按其 90 个哈希检查每题原件，只导出计数、题目索引与总账。
+
+复现用的是同一个 `gemma_combined_request.py`。H0 的[小档测试驱动](gemma_combined_sparse.py)和[结果校验器](gemma_combined_sparse_receipt.py)分别负责生成与独立校验；H4 的[大档驱动](gemma_combined_h.py)记录两块和真实 encoder 账单。H4 初次正式运行的驱动哈希为 `5dc87479…`，仓库中带额外 EOS 记录的复跑驱动为 `4b7f6a38…`。已在集群对 Q256 和 Q512 的两次运行逐题复核：各 90 题的 seed、输入与输出哈希、质量、N、F、decoder Q 和 encoder Q 全部一致。配对统计取初次运行，不将复跑额外计为 90 题。
