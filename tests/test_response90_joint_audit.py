@@ -38,3 +38,17 @@ def test_resident_must_have_joint_arm_even_without_fresh_gate():
     assert not issues(row, 36, 512)
     row.update(menu=[4, 8, 16, 32], scan=[])
     assert "llada_missing_resident_q64" in issues(row, 36, 512)
+
+
+def test_native_post_edit_joint_samples_head_and_registers_promotion():
+    row = joint()
+    row["action"] = "refresh"
+    arm = row["scan"][0]
+    arm.update(sampled_rows=arm["actual_rows"], updates=[], retired=[32], promoted=[64])
+    assert not issues(row, 36, 512, previous=(32, 1))
+    arm["promoted"] = []
+    assert "llada_native_q64_missing_successor_settlement" in issues(row, 36, 512)
+    arm.update(promoted=[64], updates=[[36, 17, 18]])
+    assert "llada_native_q64_retired_dirty_head" in issues(row, 36, 512)
+    arm.update(retired=[], promoted=[], sampled_rows=list(range(64, 96)))
+    assert "llada_native_q64_not_paid_post_edit" in issues(row, 36, 512)

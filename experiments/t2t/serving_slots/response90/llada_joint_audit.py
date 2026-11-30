@@ -83,4 +83,13 @@ def issues(row, origin, cap, previous=None):
             break
     if a.get("phase") not in ("dense_joint", "refresh_joint") or a.get("Q") != len(expected):
         errors.append("llada_q64_not_dense_joint")
+    if row["path"] == "native" and row.get("action") == "refresh":
+        sampled = a.get("sampled_rows") or []
+        if len(sampled) != len(expected) or set(sampled) != expected:
+            errors.append("llada_native_q64_not_paid_post_edit")
+        retired, promoted = a.get("retired") or [], a.get("promoted") or []
+        if (head in retired) != (head + B in promoted):
+            errors.append("llada_native_q64_missing_successor_settlement")
+        if head in retired and any(head <= u[0] < head + B for u in a.get("updates", [])):
+            errors.append("llada_native_q64_retired_dirty_head")
     return errors

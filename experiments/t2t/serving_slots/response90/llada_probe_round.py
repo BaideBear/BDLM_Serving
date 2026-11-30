@@ -17,6 +17,21 @@ def _decision(req, refresh):
     if not refresh:
         return req.step()
     lo, hi = max(req.head, req.origin), min(req.head + B, req.end)
+    if req.q == 2 * B:
+        succ = req.head + B
+        if succ + B > req.end or req.eos_in(req.head):
+            raise RuntimeError("Q64 refresh without a legal cold successor")
+        head_rows = tuple(range(lo, hi))
+        tail_rows = tuple(range(succ, succ + B))
+        masks = tuple(r for r in tail_rows if req.ids[r] == req.mask_id)
+        # Explicit paid head sampling (native post-edit analogue) + tail masks.
+        # The call must be a real dense_joint so FixedRequest._project records
+        # early_resident; the successor is admitted so retirement promotes or
+        # EOS-discards it through the frozen ledger. `take` already contains the
+        # head, so CombinedRequest._call does not alter the sample set.
+        req.opened.add(req.head + B)
+        return req._call(head_rows + tail_rows, head_rows + masks, "dense_joint",
+                         head_rows=head_rows, tail_rows=tail_rows)
     rows = tuple(range(lo, min(lo + req.q, hi)))
     return req._call(rows, rows, "refresh", head_rows=rows)
 
