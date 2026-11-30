@@ -1,4 +1,20 @@
 from experiments.t2t.serving_slots.response90.llada_joint_audit import issues
+from tools.response90_joint_census import delivery_event
+
+
+def test_paired_delivery_distinguishes_head_edits_from_tail_progress():
+    base = dict(offer=32, F=1, Q=1, dN=32, phase="ordinary", retired=[32],
+                sampled_rows=[], dirty_paid=[37], updates=[])
+    joint_arm = dict(base, offer=64, Q=64, dN=0, phase="dense_joint", retired=[],
+                     sampled_rows=[37, 64], updates=[[37, 123456, 234567], [64, 0, 345678]])
+    row = dict(index=17, decision=1, state=dict(head=dict(start=32, M=0, D=1),
+               succ_resident=False), scan=[base, joint_arm])
+    case = delivery_event(row, 0)
+    assert case["b"]["head_retired"] and not case["two_b"]["head_retired"]
+    assert case["two_b"]["head_t2t_on_paid_dirty"] == case["two_b"]["tail_m2t"] == 1
+    assert case["two_b"]["head_sampled"] == 1 and "123456" not in str(case)
+    joint_arm.update(dN=32)
+    assert delivery_event(row, 0) is None
 
 
 def joint(*, head=32, start=36, stop=96, path="native", resident=False):
