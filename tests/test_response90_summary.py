@@ -196,6 +196,54 @@ def test_uncertified_uniform_header_is_not_formal(tmp_path):
     assert group["exclusions"] == {"uncertified_uniform_gate_policy": 1}
 
 
+@pytest.mark.parametrize("model,expected", [
+    ("gemma", [256, 256, 32, 128, 64, 32, 256, 256, 64]),
+    ("llada21", [16, 8, 32, 8, 16, 8, 16, 8, 16])])
+def test_recorded_random_actions_are_not_just_members_of_menu(model, expected):
+    stream = s.uniform_offers(model, 17000)
+    assert [next(stream) for _ in expected] == expected
+    q = expected[0]
+    other = s.BASE[model][0]
+    row = (dict(mother_offer=q, mother_bill=dict(decoder_f=2, decoder_q=2*q))
+           if model == "gemma" else dict(offer=q, mother=dict(offer=q, F=2, Q=2*q)))
+    assert s.check_uniform_offer(model, row, q) == (2, 2*q)
+    with pytest.raises(s.ReceiptError, match="seed_mismatch"):
+        s.check_uniform_offer(model, row, other)
+    if model == "gemma":
+        row["mother_bill"]["decoder_q"] += 1
+    else:
+        row["mother"]["offer"] = other
+        with pytest.raises(s.ReceiptError, match="inner_offer"):
+            s.check_uniform_offer(model, row, q)
+        row["mother"].update(offer=q, Q=2*q+1)
+    with pytest.raises(s.ReceiptError, match="exceeds_offer"):
+        s.check_uniform_offer(model, row, q)
+
+
+def test_terminal_only_gemma_reconciles_work_but_does_not_observe_random_budget(tmp_path):
+    _, panel, _ = registration(tmp_path)
+    task = panel[0]
+    i, ds, name, seed = task
+    q = next(s.uniform_offers("gemma", seed))
+    h = dict(kind="header", task=dict(index=i, dataset=ds, task_id=name, seed=seed),
+             path="uniform", identity={}, mask_id=0, cap=1024)
+    bill = dict(decoder_f=1, decoder_q=q, encoder_f=0, encoder_q=0, m2t=0, t2t=0)
+    t = dict(kind="terminal", path="uniform", terminal=True, reason="eos", decisions=0,
+             output_ids=[1], output_ids_sha256=s.gemma_audit.digest([1]), final_non_special=0,
+             score=False, mother_bill=bill)
+    f = tmp_path/"file.jsonl"
+    jsonl(f, [h, t])
+    r = s.profile("gemma", "uniform", f, task, {})
+    offers = s.fold([("complete", None, r)], "gemma", 1)["uniform_mother_offers"]
+    assert sum(offers["observed"].values()) == 0
+    assert offers["unrecorded_terminal_offers"] == offers["decoder_f_on_unrecorded_terminal"] == 1
+    assert offers["decoder_q_on_unrecorded_terminal"] == q
+    bill["decoder_q"] += 1
+    jsonl(f, [h, t])
+    with pytest.raises(s.ReceiptError, match="terminal_work"):
+        s.profile("gemma", "uniform", f, task, {})
+
+
 def test_support_counts_one_head_tail_state_per_anchor_and_question():
     b = dict(start=0, valid=256, M=64, U=192, D=64)
     t = dict(start=256, valid=256, M=256, U=256, D=0)

@@ -14,10 +14,12 @@ from hashlib import sha256
 import json
 import math
 from pathlib import Path
+import random
 
 from bdlm_serving.evaluation import frozen, frozen90
 from experiments.t2t.serving_slots.response90 import gemma_audit
 from experiments.t2t.serving_slots.response90 import llada_joint_audit
+from experiments.t2t.serving_slots.response90.online import random_offer
 from tools import response90_tape_audit as tape_audit
 from tools import response90_support as support
 
@@ -183,6 +185,31 @@ def add_metrics(counts, values):
             counts[name+"_measured"] += 1
 
 
+def uniform_offers(model, seed):
+    if model == "llada21":
+        stream = random.Random(seed ^ 0x5EED)
+        while True:
+            yield stream.choice(BASE[model])
+    step = 0
+    while True:
+        yield random_offer(256, seed, step)
+        step += 1
+
+
+def check_uniform_offer(model, row, expected):
+    if model == "gemma":
+        q = row.get("mother_offer")
+        bill = row["mother_bill"]
+        f, used = bill["decoder_f"], bill["decoder_q"]
+    else:
+        q, bill = row.get("offer"), row["mother"]
+        f, used = bill["F"], bill["Q"]
+        need(bill.get("offer") == q, "uniform_inner_offer_mismatch")
+    need(type(q) is int and q == expected, "uniform_mother_seed_mismatch")
+    need(nums(f, used) and f > 0 and 0 < used <= f*q, "uniform_mother_work_exceeds_offer")
+    return f, used
+
+
 def gemma_decision(r, replay):
     need(r["state"]["open_legal"] is not None, "gemma_unknown_budget_gate", "unsupported")
     issues = []
@@ -249,6 +276,7 @@ def profile(model, path, candidate, task, identity, *, state_support=False):
     paired_base, delivery = Counter(), Counter()
     terminal = None
     previous_head = None
+    offers = uniform_offers(model, task[3]) if path == "uniform" else None
     with candidate.open("rb") as stream:
         stat = candidate.stat()
         for n, raw in enumerate(stream):
@@ -283,6 +311,10 @@ def profile(model, path, candidate, task, identity, *, state_support=False):
             ordinal = all_counts["mother_decision_rows"]
             need(row["index" if g else "decision"] == ordinal, "noncontiguous_decisions")
             all_counts["mother_decision_rows"] += 1
+            if offers is not None:
+                q = next(offers)
+                f, used = check_uniform_offer(model, row, q)
+                all_counts.update({f"uniform_offer_{q}": 1, "uniform_billed_f": f, "uniform_billed_q": used})
             if not g:
                 need(row["index"] == task[0] and row["path"] == header["path"], "llada_decision_identity")
                 bill = row["mother"]
@@ -342,6 +374,13 @@ def profile(model, path, candidate, task, identity, *, state_support=False):
         need(terminal["terminal"] is True and terminal["output_ids_sha256"] == gemma_audit.digest(ids)
              and gemma_audit.valid_bill(terminal["mother_bill"]), "gemma_terminal_bill_or_hash")
         mother.update(terminal["mother_bill"])
+        if offers is not None:
+            # The Gemma terminal stores cumulative work but not its own offer.
+            # Reconcile the residual bill; never count an RNG prediction as an observation.
+            f = mother["decoder_f"]-all_counts["uniform_billed_f"]
+            used = mother["decoder_q"]-all_counts["uniform_billed_q"]
+            need(f > 0 and 0 < used <= f*next(offers), "uniform_terminal_work_outside_seed_budget")
+            all_counts.update(uniform_unrecorded_terminal=1, uniform_terminal_f=f, uniform_terminal_q=used)
     else:
         need(terminal["done"] is True and type(terminal["eos"]) is bool
              and isinstance(terminal["output_sha256"], str)
@@ -420,6 +459,12 @@ def fold(rows, model, expected, state_support=False):
             )/len(completed) if completed else None),
         pooled_tpf=non_special/gen_f if gen_f else None,
         timed_paths=len(timers), sum_recorded_path_wall_s=math.fsum(timers) if timers else None)
+    measured_offers = {str(q): counts[f"uniform_offer_{q}"] for q in BASE[model]}
+    if sum(measured_offers.values()) or counts["uniform_unrecorded_terminal"]:
+        extra["uniform_mother_offers"] = dict(observed=measured_offers,
+            unrecorded_terminal_offers=counts["uniform_unrecorded_terminal"],
+            decoder_f_on_unrecorded_terminal=counts["uniform_terminal_f"],
+            decoder_q_on_unrecorded_terminal=counts["uniform_terminal_q"])
     if state_support:
         extra["state_support"] = support.fold(r["cells"] for _, _, r in rows if r is not None)
         need(extra["state_support"]["anchors"] == counts["states"], "state_support_denominator")
