@@ -10,6 +10,23 @@ def head_mark(row):
     return head, row["state"]["M"]
 
 
+def clipped_padding_signal(row, origin, cap, previous):
+    """A physical-mask gate from padding is not a request-level 2B permission."""
+    if row["path"] != "native":
+        return False
+    head, _ = head_mark(row)
+    end = origin + cap
+    g = row.get("gate") or {}
+    den, num = g.get("den"), g.get("num")
+    return (previous == (head, 0) and head < end < head + B
+            and row["state"].get("valid") == end - max(head, origin)
+            and row["mother"].get("phase") == "denoise" and row["mother"]["F"] == 1
+            and 64 not in row["menu"] and g.get("source") == "mother"
+            and g.get("block_start") == head and g.get("complete") is True
+            and type(den) is int and type(num) is int and 0 < num <= den <= head + B - end
+            and g.get("seen") == den and g.get("fired") is True and 5*num >= 4*den)
+
+
 def uniform_gate_issues(row, origin, cap, previous):
     """Check both missing and extra offers, and the context/evidence of each gate."""
     state = row["state"]
@@ -54,7 +71,8 @@ def issues(row, origin, cap, previous=None):
     gate = row.get("gate") or {}
     errors = []
     if (row["path"] == "native" and previous == (head, 0)
-            and row["mother"]["F"] == 1 and gate.get("fired") is True):
+            and row["mother"]["F"] == 1 and gate.get("fired") is True
+            and not clipped_padding_signal(row, origin, cap, previous)):
         errors.append("llada_stale_native_gate_after_empty_mask")
     if 64 not in row["menu"]:
         if row["state"].get("succ_resident") and row["path"] == "flow2":

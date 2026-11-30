@@ -66,6 +66,13 @@ def test_frozen_membership_and_streamed_llada(tmp_path):
     assert "PRIVATE-ANSWER" not in summary and "778899" not in summary and before[2] not in summary
     digest = report.pop("summary_sha256")
     assert s.seal(report) == digest
+    extra = s.summarize(reg, {"llada21": [root]}, state_support=True)
+    cohorts = extra["models"]["llada21"]["paths"]["native"]
+    support = cohorts["full90"]["state_support"]
+    assert support["anchors"] == 2 and support["observed_cells"] == 1
+    assert support["cells"][0]["questions"] == 2
+    assert support["cells"][0]["head"] == (True, 3, 3, 0)
+    assert cohorts["original30"]["state_support"]["cells_from_one_question"] == 1
 
 
 def test_no_partial_or_duplicate_results_in_totals(tmp_path):
@@ -115,6 +122,31 @@ def test_superseded_llada_path_is_not_a_duplicate_of_rerun(tmp_path):
     report = s.summarize(reg, {"llada21": [old, new]})["models"]["llada21"]
     assert report["included_paths"] == 1
     assert report["root_exclusions"] == {"invalidated_llada_path": 1}
+
+
+def test_final_gate_requires_real_replacements_and_closed_gemma_shards():
+    r = dict(full_structural_coverage=True, root_exclusions={"invalidated_llada_path": 2})
+    assert s.complete_for("llada21", r)
+    assert not s.complete_for("llada21", dict(r, full_structural_coverage=False))
+    assert not s.complete_for("llada21", dict(r, root_exclusions={"missing_root": 1}))
+    g = dict(r, root_exclusions={}, registered_shards=3, declared_closed_shards=3,
+             shard_assignments=270)
+    assert s.complete_for("gemma", g)
+    assert not s.complete_for("gemma", dict(g, declared_closed_shards=2))
+
+
+def test_support_counts_one_head_tail_state_per_anchor_and_question():
+    b = dict(start=0, valid=256, M=64, U=192, D=64)
+    t = dict(start=256, valid=256, M=256, U=256, D=0)
+    row = dict(offers=[32,64,128,256,512], state=dict(head=b, tail=t))
+    k = s.support.cell("gemma", row, None, 1024)
+    assert k == ("resident", (False,1,2,1), (False,4,4,0))
+    row["offers"].pop()
+    parked = s.support.cell("gemma", row, None, 1024)
+    result = s.support.fold([{k: 10, parked: 1}, {k: 2}])
+    assert result["anchors"] == 13 and result["cells_from_one_question"] == 1
+    x = next(c for c in result["cells"] if c["mode"] == "resident")
+    assert x["anchors"] == 12 and x["questions"] == 2 and x["max_anchors_from_one_question"] == 10
 
 
 def test_gemma_registered_path_measured_zero_is_not_missing(tmp_path):

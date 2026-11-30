@@ -18,6 +18,7 @@ from bdlm_serving.evaluation import frozen, frozen90
 from experiments.t2t.serving_slots.response90 import gemma_audit
 from experiments.t2t.serving_slots.response90 import llada_joint_audit
 from tools import response90_tape_audit as tape_audit
+from tools import response90_support as support
 
 
 PROTOCOL = "first-step-90-llada512-gemma1024"
@@ -114,7 +115,7 @@ def inventories(model, roots, panel, sample_hash):
                  and bool(paths) and len(set(paths)) == len(paths)
                  and set(paths) <= set(PATHS) and identity.get("paths", paths) == paths,
                  "gemma_shard_assignment_mismatch")
-            manifests.append((checksum, m.get("complete") is True))
+            manifests.append((checksum, m.get("complete") is True and not m.get("failures")))
             for i in indices:
                 for p in paths:
                     assignment.add((i, p))
@@ -236,13 +237,14 @@ def llada_decision(r, replay, prompt, cap):
     return arms, values
 
 
-def profile(model, path, candidate, task, identity):
+def profile(model, path, candidate, task, identity, *, state_support=False):
     cap = CAPS[model]
     g = model == "gemma"
     header_kind, end_kind = ("header", "terminal") if g else ("start", "end")
     digest = sha256()
     all_counts, mother, physical = Counter(), Counter(), Counter()
     by_q = defaultdict(Counter)
+    cells = Counter()
     terminal = None
     previous_head = None
     with candidate.open("rb") as stream:
@@ -290,12 +292,15 @@ def profile(model, path, candidate, task, identity):
                     previous_head = None
                     continue
                 errors = llada_joint_audit.issues(row, header["prompt_rows"], cap, previous_head)
+                if llada_joint_audit.clipped_padding_signal(row, header["prompt_rows"], cap, previous_head):
+                    all_counts["ineligible_native_padding_signals"] += 1
                 if path == "uniform" and header.get("gate_policy") == "full_pre_head_v1":
                     errors += llada_joint_audit.uniform_gate_issues(row, header["prompt_rows"], cap, previous_head)
                 if errors:
                     raise ReceiptError(errors[0])
                 gate = row.get("gate") or {}
                 if header.get("gate_policy") == "full_pre_head_v1":
+                    all_counts["certified_gate_policy_states"] += 1
                     all_counts["gate_observation_f"] += gate.get("observation_F", 0)
                     all_counts["gate_observation_q"] += gate.get("observation_Q", 0)
                     if gate.get("context") == "full_reference" and gate.get("mother_fired") is not None:
@@ -304,6 +309,8 @@ def profile(model, path, candidate, task, identity):
                 previous_head = llada_joint_audit.head_mark(row)
             arms, values = (gemma_decision(row, replay) if g else
                             llada_decision(row, replay, header["prompt_rows"], cap))
+            if state_support:
+                cells[support.cell(model, row, header.get("prompt_rows"), cap)] += 1
             batch = read_groups(model, row, arms)
             need(batch["useful_rows"] == sum(a["decoder_q"] for a in values.values()),
                  "shared_useful_rows_differ_from_arm_decoder_q")
@@ -341,7 +348,7 @@ def profile(model, path, candidate, task, identity):
     need((stat.st_ino, stat.st_size, stat.st_mtime_ns) == (final.st_ino, final.st_size, final.st_mtime_ns),
          "file_changed_during_read", "unfinished")
     need(tape["anchors"] == all_counts["states"], "tape_state_denominator_mismatch")
-    return dict(counts=all_counts, by_q=by_q, batch=physical, tape=tape, mother=mother,
+    return dict(counts=all_counts, by_q=by_q, batch=physical, tape=tape, mother=mother, cells=cells,
                 terminal=Counter(paths=1, correct=int(correct), output_non_special=N, output_length=gen_len),
                 reason=reason, digest=digest.hexdigest())
 
@@ -351,7 +358,7 @@ def partial(candidates):
                for p, _ in candidates)
 
 
-def fold(rows, model, expected):
+def fold(rows, model, expected, state_support=False):
     cov, why, counts, physical, mother, tape = (Counter() for _ in range(6))
     out, by_q = defaultdict(Counter), defaultdict(Counter)
     for status, reason, r in rows:
@@ -372,7 +379,11 @@ def fold(rows, model, expected):
         metrics[str(q)] = dict(states=c["states"], arms=c["arms"], metrics={
             k: dict(total=c[k] if c[k+"_measured"] else None, measured_arms=c[k+"_measured"],
                     missing_arms=c["arms"]-c[k+"_measured"]) for k in METRICS})
-    return dict(expected_paths=expected, coverage={k: cov[k] for k in STATUSES},
+    extra = {}
+    if state_support:
+        extra["state_support"] = support.fold(r["cells"] for _, _, r in rows if r is not None)
+        need(extra["state_support"]["anchors"] == counts["states"], "state_support_denominator")
+    return dict(**extra, expected_paths=expected, coverage={k: cov[k] for k in STATUSES},
                 full_structural_coverage=cov["complete"] == expected, exclusions=why,
                 states=counts["states"], arms=counts["arms"],
                 mother_decision_rows=counts["mother_decision_rows"],
@@ -380,10 +391,27 @@ def fold(rows, model, expected):
                 output={k: {m: out[k][m] for m in ("paths", "correct", "output_non_special", "output_length")}
                         for k in ("eos", "cap")},
                 by_q=metrics, mother_work=mother or None, decoder_batch_work=physical or None,
+                gate_observations=(dict(states=counts["certified_gate_policy_states"],
+                    extra_f=counts["gate_observation_f"], extra_q=counts["gate_observation_q"],
+                    paired_sparse=counts["paired_sparse_gate_decisions"], flips=counts["paired_sparse_gate_flips"])
+                    if counts["certified_gate_policy_states"] else None),
+                ineligible_native_padding_signals=(counts["ineligible_native_padding_signals"]
+                    if model == "llada21" and counts["states"] else None),
                 compact_tape=dict(tape) if cov["complete"] else None)
 
 
-def summarize(registration, model_roots, samples=None):
+def complete_for(model, data):
+    exclusions = set(data["root_exclusions"])
+    if model == "llada21":
+        # A deliberately quarantined path is allowed only with every question
+        # supplied exactly once by another, independently verified receipt.
+        return data["full_structural_coverage"] and not exclusions - {"invalidated_llada_path"}
+    return (data["full_structural_coverage"] and not exclusions
+            and 0 < data["registered_shards"] == data["declared_closed_shards"]
+            and data["shard_assignments"] == len(PATHS)*90)
+
+
+def summarize(registration, model_roots, samples=None, *, state_support=False):
     panel, old, sample_hash, cohort_manifests = membership(samples)
     reg, reg_hash = read(registration)
     need(reg["protocol"] == PROTOCOL and reg["samples_sha256"] == sample_hash, "not_formal_registration")
@@ -407,7 +435,7 @@ def summarize(registration, model_roots, samples=None):
                 else:
                     p, identity = found[0]
                     try:
-                        r = profile(model, path, p, task, identity)
+                        r = profile(model, path, p, task, identity, state_support=state_support)
                         included.append((i, path, r["digest"]))
                         result = ("complete", None, r)
                     except ReceiptError as exc:
@@ -415,8 +443,8 @@ def summarize(registration, model_roots, samples=None):
                     except (ValueError, KeyError, TypeError, IndexError, OSError):
                         result = ("rejected", "malformed_receipt", None)
                 results.append((task in old, result))
-            paths[path] = dict(full90=fold([r for _, r in results], model, len(panel)),
-                               original30=fold([r for original, r in results if original], model, len(old)))
+            paths[path] = dict(full90=fold([r for _, r in results], model, len(panel), state_support),
+                               original30=fold([r for original, r in results if original], model, len(old), state_support))
         models[model] = dict(cap=CAPS[model], paths=paths, root_exclusions=root_reasons,
                              registered_shards=len(manifests), declared_closed_shards=sum(ok for _, ok in manifests),
                              shard_assignments=len(assignment), included_paths=len(included),
@@ -444,17 +472,19 @@ def main():
     for model in CAPS:
         p.add_argument("--"+model, type=Path, action="append", default=[])
     p.add_argument("--require-complete", action="store_true")
+    p.add_argument("--state-support", action="store_true",
+                   help="include anchor and distinct question counts by observed pre-decision state")
     args = p.parse_args()
     roots = {model: getattr(args, model) for model in CAPS if getattr(args, model)}
     if not roots:
         p.error("give --llada21 on n32 or --gemma on n164")
     try:
-        report = summarize(args.registration, roots, args.samples)
+        report = summarize(args.registration, roots, args.samples, state_support=args.state_support)
     except (ReceiptError, KeyError, TypeError, ValueError, OSError):
         p.error("registration or frozen cohort metadata failed verification")
     print(json.dumps(report, sort_keys=True, separators=(",", ":"), allow_nan=False))
-    return int(args.require_complete and not all(m["full_structural_coverage"] and not m["root_exclusions"]
-                                               for m in report["models"].values()))
+    return int(args.require_complete and not all(complete_for(model, m)
+                                                 for model, m in report["models"].items()))
 
 
 if __name__ == "__main__":

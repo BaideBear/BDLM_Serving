@@ -40,6 +40,20 @@ def test_resident_must_have_joint_arm_even_without_fresh_gate():
     assert "llada_missing_resident_q64" in issues(row, 36, 512)
 
 
+def test_clipped_native_physical_gate_never_admits_q64():
+    row = joint(head=608)
+    row.update(menu=[4, 8, 16, 32], scan=[])
+    row["state"]["valid"] = 2
+    row["gate"].update(source="mother", num=1, den=1, seen=1)
+    row["mother"]["phase"] = "denoise"
+    assert not issues(row, 98, 512, previous=(608, 0))
+    row["gate"].update(num=31, den=31, seen=31)
+    assert "llada_stale_native_gate_after_empty_mask" in issues(row, 98, 512, (608, 0))
+    row["gate"].update(num=1, den=1, seen=1)
+    row["menu"].append(64)
+    assert "llada_stale_native_gate_after_empty_mask" in issues(row, 98, 512, (608, 0))
+
+
 def test_native_post_edit_joint_samples_head_and_registers_promotion():
     row = joint()
     row["action"] = "refresh"
