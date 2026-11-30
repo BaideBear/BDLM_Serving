@@ -247,13 +247,46 @@ def audit_path(path, expected_task, expected_path, issues, *, manifest_identity=
     return stats
 
 
+def bind_replacement(seen, primary_manifest, replacement_dir, ids):
+    """Replace assignments, never files. An old output must be quarantined first."""
+    addition = json.loads((replacement_dir/"manifest.json").read_text())
+    a, b = primary_manifest["identity"], addition["identity"]
+    location = {"hostname", "pid", "gpu", "gpu_uuid", "worker"}
+    required = {"source_sha256", "backend_sha256", "checkpoint_manifest_sha256", "samples_sha256",
+                "model", "torch", "cap", "paths"}
+    if (not required <= a.keys() or not all(a[k] for k in required)
+            or {k: v for k, v in a.items() if k not in location} !=
+               {k: v for k, v in b.items() if k not in location}
+            or addition["cap"] != primary_manifest["cap"] or addition["paths"] != primary_manifest["paths"]):
+        raise ValueError("replacement protocol or code identity differs")
+    tasks = addition["tasks"]
+    if not ids or len(tasks) != len(ids) or {t["index"] for t in tasks} != ids:
+        raise ValueError("replacement task assignment differs from requested IDs")
+    updates = {}
+    for task in tasks:
+        for path in addition["paths"]:
+            key = (task["index"], path)
+            if key not in seen or seen[key][2] != task:
+                raise ValueError(f"replacement question/seed differs: {key}")
+            original = seen[key][0]
+            if original.exists() or original.is_symlink():
+                raise ValueError(f"primary still contains a replacement receipt: {key}")
+            updates[key] = (replacement_dir/"paths"/original.name, b, task)
+    seen.update(updates)
+    return addition
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--root", type=Path, required=True)
     p.add_argument("--expect-tasks", type=int, default=90)
     p.add_argument("--allow-partial", action="store_true")
     p.add_argument("--output", type=Path, help="write the audit outside the raw shard if desired")
+    p.add_argument("--replacement-root", type=Path, help="separate raw shard for a registered subset")
+    p.add_argument("--replace-tasks", type=int, nargs="+", help="exact task IDs assigned to the replacement")
     a = p.parse_args()
+    if bool(a.replacement_root) != bool(a.replace_tasks):
+        p.error("provide both --replacement-root and --replace-tasks")
     issues, manifests = [], sorted(a.root.rglob("manifest.json"))
     if not manifests:
         raise SystemExit("no manifests")
@@ -274,6 +307,18 @@ def main():
                     issues.append(f"duplicate assignment: {key}")
                 expected.add(key)
                 seen[key] = (mp.parent/"paths"/f"task-{task['index']:03d}-{path}.jsonl", m["identity"], task)
+    if a.replacement_root:
+        if (len(manifests) != 1 or a.replacement_root.resolve() == manifests[0].parent.resolve()
+                or len(a.replace_tasks) != len(set(a.replace_tasks))):
+            p.error("replacement requires one distinct primary shard and unique task IDs")
+        try:
+            addition = bind_replacement(seen, m, a.replacement_root, set(a.replace_tasks))
+        except (KeyError, ValueError, OSError, TypeError) as exc:
+            p.error(f"cannot combine shards: {exc}")
+        if addition.get("complete") is not True or addition.get("failures"):
+            all_closed = False
+            if not a.allow_partial:
+                issues.append("replacement shard did not close successfully")
     if len({i for i, _ in expected}) != a.expect_tasks:
         issues.append(f"expected {a.expect_tasks} tasks, got {len({i for i, _ in expected})}")
     complete, per_path = set(), {}
@@ -296,6 +341,8 @@ def main():
         complete_groups=len(complete), qualified=not issues and all_closed and complete == expected,
         valid_present=not issues, issues=issues,
         per_path={})
+    if a.replacement_root:
+        summary.update(replacement_root=str(a.replacement_root), replacement_tasks=sorted(a.replace_tasks))
     for path in sorted(PATHS):
         rows = per_path.get(path, [])
         summary["per_path"][path] = dict(

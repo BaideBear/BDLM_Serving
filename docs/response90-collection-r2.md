@@ -5,11 +5,13 @@
 | 模型与位置 | 原生 B | 随机非 2B | 原始 FlowBlock W2 |
 |---|---|---|---|
 | LLaDA 2.1，A800 2/3，cap 512 | A3 修订版，90/90 已验收 | A2，按题归档到 n32 | A2，90/90 已验收 |
-| DiffusionGemma，n164 H800 0/4，cap 1024 | H4 | H0 | H4 原生 90 题正常收尾后启动；未开始的任务不计为完成 |
+| DiffusionGemma，n164 H800 0/4，cap 1024 | H4，90/90 已验收 | H0，90/90 已验收 | H4 主分片继续，H0 六题已独立验收；两分片须联合验收后才报告 90 题结果 |
 
 **归档边界。** LLaDA 在 `n32:/data1/gx/BDLM_Serving/results/` 按路径分成三处：`response90-formal-20261130/flow2/`、`response90-llada-native-joint-r3/native/`、`response90-llada-uniform-fullgate-r3/uniform/`。`receipts/` 中的资格验证不计入 90 题；其中 W2 第 0 题的完整观测另存为 `response90-formal-20261130/receipts/w2-stock-parity-v3/observed-00.jsonl`。Gemma 的下列分片位于 `n164:/data1/project_data/gx-erqw-20261123/results/`。`*.partial`、`*.error` 以及带 `INVALIDATED.json` 的目录不计数。记录位置不代表任务已结束。
 
 A800 转存每 30 秒扫描一次；正式分片按题、按路径写出 `end` 后才搬。n32 先验 SHA-256、再无覆盖发布；源端再次验 SHA-256 后才清理。同名不同内容放入隔离目录，不进入正式统计。2026-12-01 单独清理了 29 份已停用的试跑文件：23 份已收尾，6 份没有终止记录。n32 上的 `transfer-manifests/retired-a800-20261130T172431Z.sha256` 可逐文件复核；未收尾的旧文件留在 `receipts/interrupted-a800/`，不是仍在写入的正式文件。Mac 仅作 SSH 流式中转。
+
+2026-12-01 对正在转存的随机路径现场抽查：题号 61 封口后，A800 和 n32 独立计算的 SHA-256 均为 `4f478aeb6d402cd98b32f59e7f73d41c12c9748e31011a3c32d3463e4692554c`。复查源目录时该文件已移除，下一题 `62.jsonl` 仍由原 worker 写入。这里的“已归档”按 n32 的正式题文件计数，不包含 A800 尚未封口的同名文件。
 
 随机路径的第 0 题有两种记录：`response90-llada-uniform-fullgate-r3/uniform/00.jsonl` 是正式采样，`response90-llada-uniform-fullgate-r3/receipts/task00/` 是独立资格验证。后者包括空 MASK 计数修订前的失败记录、复验和当时部署的代码差异。该目录的 `SHA256SUMS` 在 n32 逐文件验证为 10/10，清单本身的 SHA-256 为 `f1557d8a59155eaeb184377280a393b3b592e0d265b697d9a32f209b388eb382`；该目录不计入正式题数。
 
@@ -19,6 +21,8 @@ A800 转存每 30 秒扫描一次；正式分片按题、按路径写出 `end` �
 | 随机 | `response90-gemma-prod-uniform-v2-H0-20261130T170903Z/raw` |
 | W2，修订中，尚未完成 90 题验收 | `response90-gemma-prod-w2-r4b-H4-20261130T191911Z/raw`；仅当题目身份与登记分片一致时计入 |
 | W2，独立补采题号 0、1、3、8、9、10 | `response90-gemma-prod-w2-six-H0-20261130T194408Z/raw`；按各自 manifest 核验，最终每题只计一次 |
+
+H0 补采分片独立审计通过：6/6 条母路径均到 EOS，57 个决策点、230 个预算分支。回执为 n164 归档根下的 `response90-collection-analysis/w2-h0-six-identity.json`。H0 正常退出并恢复官方 holder。H4 收尾后，先把主分片中不属于该 worker 的六份旧文件移出正式目录并保留校验清单，再运行 `gemma_audit --root <H4/raw> --replacement-root <H0/raw> --replace-tasks 0 1 3 8 9 10 --expect-tasks 90`。只接受共同的模型、代码、数据与采样协议；逐题绑定各自登记的题号、种子和 worker。两个分片不能仅按文件数相加。
 
 Gemma W2 早期 `r2` 中，第 3 题后块晋升时物理 KV 为空，小预算仅重建了第一段后便错误地结束了重建。该题保留在 `r2` 的 `quarantine/`。修订按整个物理块的 KV 就绪情况判定是否完成重建。`r2`、`r3` 的试跑目录不能与新根直接相加；手工带入的旧文件即使文件名相同，也不能按新进程的 PID 和代码摘要计数。
 
