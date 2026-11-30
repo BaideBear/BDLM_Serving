@@ -88,12 +88,13 @@ def reconcile(model, rows, report):
                         raise ValueError(f"sealed {model}/{cohort}/{mother}/Q{q} {key} mismatch")
 
 
-def summarize(model, root, manifest):
+def decisions(model, root, manifest):
+    """Yield fully measured sibling arms. Consume to exhaustion before publishing any result."""
     blob = manifest.read_bytes()
     if sha256(blob).hexdigest() != SEALED[model]:
         raise ValueError("not the sealed final checksum index")
     panel, orig, _, _ = summary.membership()
-    seen, groups = set(), defaultdict(lambda: defaultdict(lambda: defaultdict(Counter)))
+    seen = set()
     for line in blob.decode().splitlines():
         digest, rel = line.split("  ", 1)
         name = root/rel
@@ -117,22 +118,28 @@ def summarize(model, root, manifest):
                 row = json.loads(raw)
                 if row["kind"] != "decision" or row.get("terminal") or row.get("skip"):
                     continue
-                _, v = (summary.gemma_decision(row, replay) if model == "gemma"
-                        else summary.llada_decision(row, replay, prompt, header["cap"]))
+                arms, v = (summary.gemma_decision(row, replay) if model == "gemma"
+                           else summary.llada_decision(row, replay, prompt, header["cap"]))
                 mode, phase = stage(model, row, prompt)
                 menu = summary.BASE[model]
                 if mode in ("can_open", "resident"):
                     menu += (2*menu[-1],)
                 if tuple(sorted(v)) != menu:
                     raise ValueError("state and measured menu disagree")
-                for cohort in (("full90", "original30") if task in orig else ("full90",)):
-                    for mother in (path, "all"):
-                        for bucket in (phase, "all"):
-                            record(groups[cohort, mother, mode, bucket], i, v)
+                yield (i, task in orig, path, mode, phase, header, row, arms, v)
         if hashed.hexdigest() != digest:
             raise ValueError(f"changed receipt: {name}")
     if seen != {(i, p) for i in panel for p in summary.PATHS}:
         raise ValueError("incomplete dataset")
+
+
+def summarize(model, root, manifest):
+    groups = defaultdict(lambda: defaultdict(lambda: defaultdict(Counter)))
+    for i, orig, path, mode, phase, _, _, _, v in decisions(model, root, manifest):
+        for cohort in (("full90", "original30") if orig else ("full90",)):
+            for mother in (path, "all"):
+                for bucket in (phase, "all"):
+                    record(groups[cohort, mother, mode, bucket], i, v)
     for (cohort, path, mode, phase), acc in sorted(groups.items()):
         for row in reduce_group(acc):
             yield dict(model=model, cohort=cohort, path=path, mode=mode, phase=phase, **row)
