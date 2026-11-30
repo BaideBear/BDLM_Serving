@@ -3,6 +3,7 @@ import csv
 import json
 from math import isclose
 from pathlib import Path
+import re
 
 BASE = Path(__file__).resolve().parents[1] / "experiments/t2t/serving_slots/ordered_p"
 RESULTS = BASE / "fixed_request_v1_results"
@@ -33,8 +34,17 @@ def release_rows(folder):
             need(data["formal"] is True and data["candidate"] == LLADA and data["samples_sha256"] == PANEL
                  and set(data["tiers"]) == {"4","8","16"}, p.name)
             tables = {("llada21",int(q)): t for q,t in data["tiers"].items()}
-        elif data.get("protocol") == "llada-combined-a800-v1":
+        elif data.get("protocol") in ("llada-combined-a800-v1", "llada-combined-mixed-device-v1"):
             # The reducer emits small probes as well. Only its two full tiers are eligible.
+            if data["protocol"] == "llada-combined-mixed-device-v1":
+                counts = {f"{lane}/Q{q}": n for q in (32,64)
+                          for lane,n in (("A0",17),("A1",23),("A2",22),("A3",22),("H4",6))}
+                counts.update({k:1 for k in ("A0/Q4","A0/Q8","A1/Q4","A1/Q8","A2/Q16","A3/Q16")})
+                need(data["scope"] == "all" and data["candidate"] == LLADA
+                     and data["samples_sha256"] == PANEL and data["by_device_offer"] == counts
+                     and (data["case_count"], data["large_case_count"], data["small_probe_count"]) == (186,180,6)
+                     and bool(re.fullmatch(r"[0-9a-f]{64}", data["audit_sha256"]))
+                     and set(data["tiers"]) == {"4","8","16","32","64"}, p.name)
             tables = {("llada21",q): {g:dict(x["pairs"]["fixed:combined"]["candidate"],
                        cases=x["pairs"]["fixed:combined"]["cases"]) for g,x in data["tiers"][str(q)].items()}
                       for q in (32,64)}
@@ -95,6 +105,12 @@ def render(folder=RESULTS, matrix=BASE/"paired_results/matrix.csv"):
              "![Fixed-budget curves and exact values for the frozen 90 tasks](fixed-budget-90.png)", "",
              "Rebuild from the repository root: `python -m tools.fixed_request_v1_table --plot` "
              "(plotting requires matplotlib).", ""]
+    if ("llada21",64,"all90") in pts and any(
+            json.loads(path.read_bytes()).get("protocol") == "llada-combined-mixed-device-v1"
+            for path in folder.glob("*-complete.json")):
+        lines += ["LLaDA Q32 and Q64 each contain 84 A800 and 6 H800 requests. Every contrast "
+                  "uses the same physical card for both arms of a given question. The six "
+                  "additional small-tier probes do not enter either score.", ""]
     def fmt(x):
         return f"{x['correct']}/{x['n']} · {x['tpf']:.3f} · {100*x['te']:.2f}%"
     for group in GROUPS:
