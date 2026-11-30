@@ -107,8 +107,13 @@ def packed_logits(model, candidates, pad_to=0):
                 stack.enter_context(patch.object(
                     mlp, "forward", _per_candidate_experts(mlp.forward, groups, k, qpad)))
         embeds = model.get_input_embeddings()(ids)
+        cache = PackedBank(banks, [c["rows"] for c in candidates], kmax)
         out = model(inputs_embeds=embeds, position_ids=pos, attention_mask=mask,
-                    past_key_values=PackedBank(banks, [c["rows"] for c in candidates], kmax),
+                    past_key_values=cache,
                     use_cache=True, output_attentions=True)
+    if (cache.writes != [sizes] * len(model.model.layers)
+            or tuple(out.logits.shape[:2]) != (k, qpad)):
+        raise RuntimeError("packed layer writes/logit geometry differ from plan")
+    bill["layers"] = len(cache.writes)
     logits = [out.logits[i:i + 1, :len(c["rows"])] for i, c in enumerate(candidates)]
     return logits, bill

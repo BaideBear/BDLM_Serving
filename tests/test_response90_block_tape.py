@@ -39,3 +39,22 @@ def test_roles_promotion_partial_block_and_missing_baseline():
         BlockReplay(9).read("=")
     with pytest.raises(ValueError):
         source.capture(35, [1, 5], dirty=[1])
+
+
+def test_features_use_real_acceptance_and_follow_promoted_tail():
+    from tools.response90_state_features import stream_features
+
+    t = BlockTape(9)
+    def frame(start, ids, accepted, role):
+        return t.capture(start, ids, accepted=accepted, eligible=[True]*len(ids), role=role)
+    rows = [dict(kind="header", mask_id=9, path="flow_w2", cap=1024),
+            dict(kind="decision", index=0, block_tape={
+                "head": frame(0, [7, 8], [True, True], "head"),
+                "tail": frame(2, [1, 8], [False, True], "tail")}),
+            dict(kind="decision", index=1, block_tape={
+                "head": frame(2, [1, 4], [False, True], "head")})]
+    a, b = list(stream_features(rows))
+    assert a["blocks"]["tail"]["resolved_prefix"] == 0
+    assert b["blocks"]["head"]["n_unresolved"] == 1
+    assert b["blocks"]["head"]["resolved_ids_changed_since_previous"] == 1
+    assert b["blocks"]["head"]["kv_dirty"] is None

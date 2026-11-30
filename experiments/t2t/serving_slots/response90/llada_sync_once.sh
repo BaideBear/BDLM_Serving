@@ -4,7 +4,9 @@ set -euo pipefail
 stage2=${1:?A2 stage under /dev/shm}; stage3=${2:?A3 stage under /dev/shm}
 root=${3:-/data1/project_data/gx-erqw-20261123/results/response90-formal-20261130}
 [[ $root =~ ^/data1/project_data/[a-zA-Z0-9_/-]+/results/[a-zA-Z0-9_/-]+$ ]]
-for stage in "$stage2" "$stage3"; do [[ $stage =~ ^[a-zA-Z0-9_-]+$ ]]; done
+for stage in "$stage2" "$stage3"; do
+  [[ $stage =~ ^(response90/)?[a-zA-Z0-9_][a-zA-Z0-9_.-]+$ ]]
+done
 a=(ssh -o BatchMode=yes -o ConnectTimeout=12)
 [[ -z ${RESPONSE90_SSH_SOCKET:-} ]] || a+=(-S "$RESPONSE90_SSH_SOCKET")
 a+=("${RESPONSE90_A_HOST:-A800-80g-2}")
