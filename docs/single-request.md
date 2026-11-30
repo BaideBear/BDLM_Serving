@@ -1,7 +1,37 @@
 # Single-request execution at a given Q budget
 
+## Fixed Request v1
+
+This is the fixed-budget algorithm reported on [all 90 frozen tasks](../experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/README.md).
+Choose one offer before prefill: LLaDA 2.1 `4/8/16/32/64`, DiffusionGemma `32/64/128/256/512`.
+Both calls below use the same [serial entry point](../bdlm_serving/methods/t2t/fixed_request_v1.py).
+Start from a full checkout in the corresponding model's pinned environment, with the checkpoint in eval mode on one CUDA device.
+Here `prompt` is the benchmark's **already formatted user prompt**, before applying the model's native chat template; `seed` is the task's registered seed.
+
+```python
+from bdlm_serving.methods.t2t.fixed_request_v1 import run_fixed_request
+
+messages = [{"role": "user", "content": prompt}]
+# LLaDA: tok and model are the tokenizer and the raw LLaDA model.
+text = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+ids = tok(text, add_special_tokens=False, return_tensors="pt").input_ids[0].tolist()
+result = run_fixed_request("llada21", model, ids, q=64, seed=seed, tokenizer=tok)
+
+# Gemma: processor and model are from the DiffusionGemma checkpoint.
+data = processor.apply_chat_template(messages, tokenize=True, add_generation_prompt=True,
+                                     return_tensors="pt", return_dict=True).to(model.device)
+result = run_fixed_request("gemma", model, data, q=128, seed=seed,
+                           tokenizer=processor.tokenizer)
+```
+
+`output_ids` are the delivered IDs; `N` excludes model-specific special tokens. For one request, TPF is `N/F`, with `F = decoder_F + encoder_F`. `decoder_Q` is the actual projected width summed across decoder forwards, **not** `offer × steps`. `encoder_Q` counts only generation-time encoder rows. Both prefill and its rows are excluded. For multiple requests use `mean(N/F)` and `sum(N)/sum(decoder_Q)`. The wrapper does not score answers; use the frozen task scorer separately.
+
+The default output cap is 2,048 tokens, as in the release. Calls are serial and isolate the CPU and model-device PyTorch RNG for the duration of the request. This is not a concurrent batching API. A failed request raises; do not retry with its partially written KV or count it as a completed answer. To inspect individual steps use the two native no-argument `step()` loops linked in the [algorithm specification](../experiments/t2t/serving_slots/ordered_p/fixed-request-v1.md). The historical APIs below are **not** alternative entry points for this frozen algorithm.
+
+## Historical switchable requests
+
 [Fixed-budget comparison with capped IBS, nominal IBS, native, and Flow W1/W2](../experiments/t2t/serving_slots/controls/fixed-request-comparison/README.md).
-This table covers both current opt-in public handles, with original30, new60, and frozen90 measured separately.
+This older table covers the two opt-in handles below, with original30, new60, and frozen90 measured separately.
 
 `open_strict_gemma(..., profile="dense_stop_joint_verified_eos")` is the verified-EOS
 variant of the single-resident-stop handle below. A fully paid, ordered single-canvas
