@@ -19,6 +19,7 @@
 
 ## 如何读成绩
 
+- [本入口的正式 90 题结果，含原生、IBS、FlowBlock 同表对照](fixed_request_v1_results/README.md)。只纳入完整回执。`python -m tools.fixed_request_v1_table` 根据归档回执重新生成三个分组，未完成档保留为空缺。
 - 质量是同一固定 90 题的正确数；另报原 30、新 60。宏 TPF 为 `mean_i(N_i/F_i)`；token efficiency 为 `sum_i(N_i)/sum_i(decoder_Q_i)`。`N` 只计交付的非特殊 token，不把 EOS、后块废弃的草稿或反复 T2T 当作新交付。Gemma 的生成期 encoder 计 F，encoder Q 单列，不进 decoder efficiency。
 - [全档原生、Optimus IBS、FlowBlock 和历史消融](paired_results/README.md)与[选择依据](freeze-decision.md)是对照来源，不是本入口的全档成绩。原生 B 和 Flow W2 只放在对应的真实预算上。质量优先；不宣称每个档位都快于基线，也不把 TPF 解释成墙钟加速。
 - [LLaDA 的实测 EOS 单因素](paid_eos.md)：Q4/8/16 各 90 对同卡，交付 IDs 不变，整体各净省 624、281、120 次生成 forward。该对照说明 EOS 策略本身的效果；不等同于组合入口的新跑结果。
