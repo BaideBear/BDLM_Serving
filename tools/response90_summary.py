@@ -12,6 +12,7 @@ import argparse
 from collections import Counter, defaultdict
 from hashlib import sha256
 import json
+import math
 from pathlib import Path
 
 from bdlm_serving.evaluation import frozen, frozen90
@@ -352,6 +353,11 @@ def profile(model, path, candidate, task, identity, *, state_support=False):
     need(reason in ("eos", "cap") and nums(N, gen_len) and N <= gen_len <= cap
          and (gen_len == cap if reason == "cap" else gen_len > 0) and type(correct) is bool,
          "invalid_terminal_measurements")
+    generation_f = mother["decoder_f"] + mother["encoder_f"] if g else mother["F"]
+    need(type(generation_f) is int and generation_f > 0, "no_generation_forward")
+    wall_s = terminal.get("wall_s")
+    need(wall_s is None or (type(wall_s) in (int, float) and math.isfinite(wall_s) and wall_s >= 0),
+         "invalid_path_wall_seconds")
     try:
         tape = tape_audit.audit(candidate)
     except (ValueError, TypeError, KeyError, OSError):
@@ -363,6 +369,7 @@ def profile(model, path, candidate, task, identity, *, state_support=False):
     return dict(counts=all_counts, by_q=by_q, paired_base=paired_base, delivery=delivery,
                 batch=physical, tape=tape, mother=mother, cells=cells,
                 terminal=Counter(paths=1, correct=int(correct), output_non_special=N, output_length=gen_len),
+                generation_f=generation_f, path_wall_s=wall_s,
                 reason=reason, digest=digest.hexdigest())
 
 
@@ -402,6 +409,17 @@ def fold(rows, model, expected, state_support=False):
     pairs = paired_base["states"]
     need(pairs == by_q[2*base]["states"], "unpaired_2b_decision")
     extra = {}
+    completed = [r for _, _, r in rows if r is not None]
+    gen_f = sum(r["generation_f"] for r in completed)
+    non_special = sum(r["terminal"]["output_non_special"] for r in completed)
+    correct = sum(r["terminal"]["correct"] for r in completed)
+    timers = [r["path_wall_s"] for r in completed if r["path_wall_s"] is not None]
+    extra["mother_request_metrics"] = dict(completed=len(completed), correct=correct, generation_f=gen_f,
+        non_special_tokens=non_special, request_mean_tpf=(math.fsum(
+            r["terminal"]["output_non_special"]/r["generation_f"] for r in completed
+            )/len(completed) if completed else None),
+        pooled_tpf=non_special/gen_f if gen_f else None,
+        timed_paths=len(timers), sum_recorded_path_wall_s=math.fsum(timers) if timers else None)
     if state_support:
         extra["state_support"] = support.fold(r["cells"] for _, _, r in rows if r is not None)
         need(extra["state_support"]["anchors"] == counts["states"], "state_support_denominator")

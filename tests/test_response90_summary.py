@@ -88,6 +88,21 @@ def test_no_partial_or_duplicate_results_in_totals(tmp_path):
     assert results["coverage"] == dict(complete=0, missing=87, unfinished=1,
                                        unsupported=0, rejected=1, duplicate=1)
     assert results["states"] == 0 and results["decoder_batch_work"] is None
+    assert results["mother_request_metrics"]["request_mean_tpf"] is None
+
+
+def test_request_mean_does_not_pool_long_and_short_requests(tmp_path):
+    reg, panel, _ = registration(tmp_path)
+    root = tmp_path/"formal"
+    for i, f, n in [(0, 2, 20), (1, 4, 0)]:
+        data = llada_rows(panel[i])
+        data[2]["mother"]["F"] = f-1
+        data[3].update(F=f, N=n, wall_s=1.25+i)
+        jsonl(root/"native"/f"{i:02d}.jsonl", data)
+    report = s.summarize(reg, {"llada21": [root]})
+    out = report["models"]["llada21"]["paths"]["native"]["full90"]["mother_request_metrics"]
+    assert out == dict(completed=2, correct=2, generation_f=6, non_special_tokens=20,
+                       request_mean_tpf=5.0, pooled_tpf=20/6, timed_paths=2, sum_recorded_path_wall_s=3.5)
 
 
 def test_gemma_lane_aliases_count_one_group_and_fail_closed_on_conflict():
@@ -231,3 +246,10 @@ def test_gemma_registered_path_measured_zero_is_not_missing(tmp_path):
     assert counts["decoder_batch_work"] == dict(physical_f=1, paid_rows=4, useful_rows=4, padding_rows=0)
     m = counts["by_q"]["32"]["metrics"]
     assert m["dN"]["total"] is None and m["encoder_q"]["total"] == 0
+    assert counts["mother_request_metrics"]["timed_paths"] == 0
+    assert counts["mother_request_metrics"]["sum_recorded_path_wall_s"] is None
+    footer["mother_bill"] = dict(work, encoder_f=1, encoder_q=256)
+    jsonl(path, [header, row, footer])
+    bill = s.summarize(reg, {"gemma":[root]})["models"]["gemma"]["paths"]["native"]["full90"]
+    assert bill["mother_request_metrics"]["generation_f"] == 2
+    assert bill["mother_request_metrics"]["request_mean_tpf"] == .5
