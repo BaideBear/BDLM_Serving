@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**12 月 1 日，Gemma 完整请求降档对照。** [90 对真实请求与历史同题基线](ablations/first-step-response/gemma-m0-pair.md)：52 题在头块无 MASK 时从已合法的 Q512 降到 Q256；两臂 90/90 最终 token 序列相同，宏 TPF 不变，实算 decoder Q 净少 14,848。该规则可用于这条双块路径的节省计算，但它仍未追平原生 B 的 TPF，不能据此推荐整条路径。
+
 **12 月 1 日，单步选档留出审计。** [十档实测、保护块内进展的对照及反例](ablations/first-step-response/budget-choice.md)。Gemma 在 2B 合法且头块无 MASK 的 102 个前态可用 Q256 替代 Q512，省下的 26,112 个后块投影行没有进入本步采样；两臂均仍要继续生成。仅作为端到端候选，不更改冻结行为。Q64 下已有 `M=0` 并不保证可降档的反例。
 
 **12 月 1 日，已验收轨迹的单步分析。** [可开边界的实际输出需求](ablations/first-step-response/boundary-demand.md)和[后块内的实际位置分布](ablations/first-step-response/successor-offset.md)不改变冻结 Request。Gemma 原生 W2 的 248 个可观测最终命中全部在前半后块；固定 Request 2B 可新开时 70.25% 的后块 M2T 却在后半。两者分属真实母路径和单步候选，不可合并为保留率。LLaDA 原生 W2 的 15,554 个命中有 5,874 个在后半。
