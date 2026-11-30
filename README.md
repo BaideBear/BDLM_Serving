@@ -4,6 +4,8 @@
 
 当前固定版：[Fixed Request v1 算法](experiments/t2t/serving_slots/ordered_p/fixed-request-v1.md) · [两个模型的统一调用示例](docs/single-request.md) · [十个固定预算档各 90 题：质量、TPF、token efficiency 与基线](experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/README.md)。每个请求从开始到结束只用一档，未验证中途换档。
 
+[参数消融总表](docs/ablations/README.md)：MASK / T2T 阈值、KV 刷新份额与实选行数、开块、掩码、EOS 和写回编辑；含[全 90、原 30、新 60 的机读三指标](docs/ablations/core-metrics.csv)。同母版因果对照与最终发布成绩分开。
+
 历史：[Live Profile v1](docs/live-profile-v1.md) · [前缀、跨块掩码及旧版切换实验](experiments/t2t/serving_slots/EXPANDED.md)。下表为原 30 题归档。
 
 同一批 30 题上，单请求解码每次 forward 交付多少 token，实际计算多少 Q，最终答对多少题？结果按研究问题组织，不按模型版本或测试日期拆目录。

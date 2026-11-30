@@ -1,0 +1,571 @@
+series,model,q,arm,cohort,n,correct,macro_TPF,decoder_TE_fraction,table_file,source_record
+compact_w2_open_threshold,gemma,512,0.75,all90,90,84,26.42993227348496,0.09293988027903469,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q512.json,
+compact_w2_open_threshold,gemma,512,0.75,original30,30,27,24.776357451193537,0.0869857368119266,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q512.json,
+compact_w2_open_threshold,gemma,512,0.75,new60,60,57,27.256719684630678,0.09585674157303371,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q512.json,
+compact_w2_open_threshold,gemma,512,0.8,all90,90,85,26.338549628719665,0.09392769143290372,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q512.json,
+compact_w2_open_threshold,gemma,512,0.8,original30,30,28,24.58090323873932,0.08679366438356165,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q512.json,
+compact_w2_open_threshold,gemma,512,0.8,new60,60,57,27.217372823709834,0.09747446083995459,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q512.json,
+compact_w2_open_threshold,gemma,512,0.85,all90,90,85,26.064915857837484,0.09369334446564885,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q512.json,
+compact_w2_open_threshold,gemma,512,0.85,original30,30,28,24.689175569894008,0.08842988689095127,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q512.json,
+compact_w2_open_threshold,gemma,512,0.85,new60,60,57,26.752786001809223,0.09627417519908987,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q512.json,
+compact_w2_open_threshold,llada21,64,0.75,all90,90,77,9.51443783182159,0.15378319527348033,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q64.json,
+compact_w2_open_threshold,llada21,64,0.75,original30,30,26,9.451220839707155,0.15579331941544886,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q64.json,
+compact_w2_open_threshold,llada21,64,0.75,new60,60,51,9.546046327878807,0.15270032802249298,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q64.json,
+compact_w2_open_threshold,llada21,64,0.8,all90,90,77,9.723363559465842,0.16952690972222223,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q64.json,
+compact_w2_open_threshold,llada21,64,0.8,original30,30,27,9.564100624601311,0.15815471353108493,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q64.json,
+compact_w2_open_threshold,llada21,64,0.8,new60,60,50,9.802995026898106,0.17543258071323065,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q64.json,
+compact_w2_open_threshold,llada21,64,0.85,all90,90,74,9.796729716289152,0.17195864790665752,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q64.json,
+compact_w2_open_threshold,llada21,64,0.85,original30,30,26,9.835286423665599,0.1724406677393403,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q64.json,
+compact_w2_open_threshold,llada21,64,0.85,new60,60,48,9.777451362600926,0.1717089497812044,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q64.json,
+confidence_feedback,gemma,32,carry,all90,90,83,4.891636435638181,0.15824486050097597,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q32-carry90.json,
+confidence_feedback,gemma,32,carry,original30,30,29,4.851233073158626,0.1552083036299866,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q32-carry90.json,
+confidence_feedback,gemma,32,carry,new60,60,54,4.911838116877958,0.1597185223113276,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q32-carry90.json,
+confidence_feedback,gemma,32,eighth,all90,90,85,4.8787550706822325,0.1562981367644464,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q32-carry90.json,
+confidence_feedback,gemma,32,eighth,original30,30,29,4.832301794857417,0.15340875869730455,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q32-carry90.json,
+confidence_feedback,gemma,32,eighth,new60,60,56,4.90198170859464,0.15769728972161073,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-q32-carry90.json,
+confidence_feedback,gemma,64,carry,all90,90,86,8.252334304675603,0.13711696673423154,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-carry90.json,
+confidence_feedback,gemma,64,carry,original30,30,29,8.187685885425102,0.13666317506198702,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-carry90.json,
+confidence_feedback,gemma,64,carry,new60,60,57,8.284658514300853,0.1373316522077319,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-carry90.json,
+confidence_feedback,gemma,64,quarter,all90,90,85,8.209643724999665,0.13524370115536818,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-carry90.json,
+confidence_feedback,gemma,64,quarter,original30,30,29,8.233310940687549,0.13470220079002718,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-carry90.json,
+confidence_feedback,gemma,64,quarter,new60,60,56,8.197810117155724,0.13548710676051953,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-carry90.json,
+confidence_feedback,gemma,128,carry,all90,90,83,13.141707472577249,0.11880428940315954,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-carry90.json,
+confidence_feedback,gemma,128,carry,original30,30,27,12.30777823390741,0.1112479161445678,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-carry90.json,
+confidence_feedback,gemma,128,carry,new60,60,56,13.558672091912166,0.12278366250846369,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-carry90.json,
+confidence_feedback,gemma,128,quarter,all90,90,88,13.41771629699148,0.11970281333554172,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-carry90.json,
+confidence_feedback,gemma,128,quarter,original30,30,30,12.834688100649377,0.11442680275966355,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-carry90.json,
+confidence_feedback,gemma,128,quarter,new60,60,58,13.709230395162532,0.12234653406736518,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-carry90.json,
+confidence_feedback,llada21,16,feedback,all90,90,51,4.562472831503504,0.26590515091785605,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-strict90.json,
+confidence_feedback,llada21,16,feedback,original30,30,15,4.415721315813715,0.2365349416389114,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-strict90.json,
+confidence_feedback,llada21,16,feedback,new60,60,36,4.635848589348398,0.2851388261185671,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-strict90.json,
+confidence_feedback,llada21,16,zero,all90,90,58,4.009369397721466,0.24697257113560625,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-strict90.json,
+confidence_feedback,llada21,16,zero,original30,30,19,4.136998773351154,0.2452091180575356,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-strict90.json,
+confidence_feedback,llada21,16,zero,new60,60,39,3.9455547099066215,0.24788767492387842,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-strict90.json,
+earlier_live_profile,gemma,32,Live profile,all90,90,85,4.878755,0.1562981367644464,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q32/cohorts.csv
+earlier_live_profile,gemma,32,Live profile,original30,30,29,4.832302,0.15340875869730455,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q32/cohorts.csv
+earlier_live_profile,gemma,32,Live profile,new60,60,56,4.901982,0.15769728972161073,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q32/cohorts.csv
+earlier_live_profile,gemma,32,Request,all90,90,85,4.878755,0.1562981367644464,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q32/cohorts.csv
+earlier_live_profile,gemma,32,Request,original30,30,29,4.832302,0.15340875869730455,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q32/cohorts.csv
+earlier_live_profile,gemma,32,Request,new60,60,56,4.901982,0.15769728972161073,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q32/cohorts.csv
+earlier_live_profile,gemma,64,Live profile,all90,90,83,8.176141,0.13962571124921822,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q64/cohorts.csv
+earlier_live_profile,gemma,64,Live profile,original30,30,29,8.030147,0.13620269825600526,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q64/cohorts.csv
+earlier_live_profile,gemma,64,Live profile,new60,60,54,8.249138,0.1413291238734018,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q64/cohorts.csv
+earlier_live_profile,gemma,64,Request,all90,90,83,8.176141,0.13962571124921822,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q64/cohorts.csv
+earlier_live_profile,gemma,64,Request,original30,30,29,8.030147,0.13620269825600526,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q64/cohorts.csv
+earlier_live_profile,gemma,64,Request,new60,60,54,8.249138,0.1413291238734018,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q64/cohorts.csv
+earlier_live_profile,gemma,128,Live profile,all90,90,88,13.047158,0.11966455601378365,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q128/cohorts.csv
+earlier_live_profile,gemma,128,Live profile,original30,30,30,12.424388,0.11438055188055188,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q128/cohorts.csv
+earlier_live_profile,gemma,128,Live profile,new60,60,58,13.358542,0.12231178023174614,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q128/cohorts.csv
+earlier_live_profile,gemma,128,Request,all90,90,88,13.047158,0.11966455601378365,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q128/cohorts.csv
+earlier_live_profile,gemma,128,Request,original30,30,30,12.424388,0.11438055188055188,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q128/cohorts.csv
+earlier_live_profile,gemma,128,Request,new60,60,58,13.358542,0.12231178023174614,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/verified-eos/q128/cohorts.csv
+earlier_live_profile,gemma,256,Live profile,all90,90,83,24.252,0.08688216643502432,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/fullstop/dense-summary.jsonl
+earlier_live_profile,gemma,256,Live profile,original30,30,28,23.2585,0.08064977134146341,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/fullstop/dense-summary.jsonl
+earlier_live_profile,gemma,256,Live profile,new60,60,55,24.7487,0.090120116156283,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/fullstop/dense-summary.jsonl
+earlier_live_profile,gemma,256,Request,all90,90,83,24.252,0.08688216643502432,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/fullstop/dense-summary.jsonl
+earlier_live_profile,gemma,256,Request,original30,30,28,23.2585,0.08064977134146341,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/fullstop/dense-summary.jsonl
+earlier_live_profile,gemma,256,Request,new60,60,55,24.7487,0.090120116156283,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/fullstop/dense-summary.jsonl
+earlier_live_profile,gemma,512,Live profile,all90,90,84,25.595579,0.07417025113168918,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/single512-stop/cohorts.csv
+earlier_live_profile,gemma,512,Live profile,original30,30,28,24.922764,0.07364775162981807,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/single512-stop/cohorts.csv
+earlier_live_profile,gemma,512,Live profile,new60,60,56,25.931986,0.07441227699506323,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/single512-stop/cohorts.csv
+earlier_live_profile,gemma,512,Request,all90,90,84,25.595579,0.07417025113168918,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/single512-stop/cohorts.csv
+earlier_live_profile,gemma,512,Request,original30,30,28,24.922764,0.07364775162981807,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/single512-stop/cohorts.csv
+earlier_live_profile,gemma,512,Request,new60,60,56,25.931986,0.07441227699506323,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,gemma-factors/single512-stop/cohorts.csv
+earlier_live_profile,llada21,4,Active window,all90,90,72,1.503742925930372,0.3767520150195837,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c4-window-frozen90.json
+earlier_live_profile,llada21,4,Active window,original30,30,25,1.4893036792114627,0.37445383046897757,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c4-window-frozen90.json
+earlier_live_profile,llada21,4,Active window,new60,60,47,1.5109625492898269,0.37790133048460717,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c4-window-frozen90.json
+earlier_live_profile,llada21,4,Live profile,all90,90,72,1.503742925930372,0.3767520150195837,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c4-window-frozen90.json
+earlier_live_profile,llada21,4,Live profile,original30,30,25,1.4893036792114627,0.37445383046897757,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c4-window-frozen90.json
+earlier_live_profile,llada21,4,Live profile,new60,60,47,1.5109625492898269,0.37790133048460717,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c4-window-frozen90.json
+earlier_live_profile,llada21,4,Request,all90,90,18,1.1822641897785249,0.27216530226173136,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,fixed-request-comparison/llada-lower.json
+earlier_live_profile,llada21,4,Request,original30,30,8,1.1956803381618237,0.27189940340495705,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,fixed-request-comparison/llada-lower.json
+earlier_live_profile,llada21,4,Request,new60,60,10,1.1755561155868757,0.2723054504550568,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,fixed-request-comparison/llada-lower.json
+earlier_live_profile,llada21,8,Active window,all90,90,72,2.300235898494972,0.29942193521508176,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c8-window-frozen90.json
+earlier_live_profile,llada21,8,Active window,original30,30,24,2.210190103936281,0.29324967380458977,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c8-window-frozen90.json
+earlier_live_profile,llada21,8,Active window,new60,60,48,2.3452587957743174,0.3025911330049261,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c8-window-frozen90.json
+earlier_live_profile,llada21,8,Live profile,all90,90,72,2.300235898494972,0.29942193521508176,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c8-window-frozen90.json
+earlier_live_profile,llada21,8,Live profile,original30,30,24,2.210190103936281,0.29324967380458977,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c8-window-frozen90.json
+earlier_live_profile,llada21,8,Live profile,new60,60,48,2.3452587957743174,0.3025911330049261,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c8-window-frozen90.json
+earlier_live_profile,llada21,8,Paid MASK,all90,90,70,2.4243050044903867,0.32078651302099326,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c8-paid-frozen90.json
+earlier_live_profile,llada21,8,Paid MASK,original30,30,24,2.325674013560711,0.3093431282978763,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c8-paid-frozen90.json
+earlier_live_profile,llada21,8,Paid MASK,new60,60,46,2.4736204999552243,0.32739030321289464,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c8-paid-frozen90.json
+earlier_live_profile,llada21,8,Request,all90,90,29,1.6765373694760866,0.16224329386581043,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,fixed-request-comparison/llada-lower.json
+earlier_live_profile,llada21,8,Request,original30,30,9,1.5284680819260072,0.15703937528861198,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,fixed-request-comparison/llada-lower.json
+earlier_live_profile,llada21,8,Request,new60,60,20,1.7505720132511262,0.1657767274258839,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,fixed-request-comparison/llada-lower.json
+earlier_live_profile,llada21,16,Active window,all90,90,70,2.9325306726730958,0.21054030155726702,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c16-window-frozen90.json
+earlier_live_profile,llada21,16,Active window,original30,30,21,2.799245669771937,0.20467046356509266,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c16-window-frozen90.json
+earlier_live_profile,llada21,16,Active window,new60,60,49,2.9991731741236753,0.21341854780340586,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-slot-allocation/c16-window-frozen90.json
+earlier_live_profile,llada21,16,Live profile,all90,90,75,3.356292594528104,0.2559527538427368,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-window-sample-q16/summary.json
+earlier_live_profile,llada21,16,Live profile,original30,30,25,3.183109846962505,0.22996743639688935,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-window-sample-q16/summary.json
+earlier_live_profile,llada21,16,Live profile,new60,60,50,3.442883968310903,0.2720836640883162,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-window-sample-q16/summary.json
+earlier_live_profile,llada21,16,Paid MASK,all90,90,75,3.356292594528104,0.2559527538427368,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-window-sample-q16/summary.json
+earlier_live_profile,llada21,16,Paid MASK,original30,30,25,3.183109846962505,0.22996743639688935,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-window-sample-q16/summary.json
+earlier_live_profile,llada21,16,Paid MASK,new60,60,50,3.442883968310903,0.2720836640883162,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-window-sample-q16/summary.json
+earlier_live_profile,llada21,16,Request,all90,90,62,2.886971312771468,0.17663444653374566,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,fixed-request-comparison/llada-lower.json
+earlier_live_profile,llada21,16,Request,original30,30,20,2.7690017671245455,0.17312198483804273,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,fixed-request-comparison/llada-lower.json
+earlier_live_profile,llada21,16,Request,new60,60,42,2.9459560855949287,0.17842969190306218,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,fixed-request-comparison/llada-lower.json
+earlier_live_profile,llada21,32,Live profile,all90,90,75,5.792839285838914,0.18057384090094836,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q32-frontier-frozen90.json
+earlier_live_profile,llada21,32,Live profile,original30,30,26,5.636738730313281,0.1765370138017566,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q32-frontier-frozen90.json
+earlier_live_profile,llada21,32,Live profile,new60,60,49,5.87088956360173,0.18269097896253791,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q32-frontier-frozen90.json
+earlier_live_profile,llada21,32,Paid frontier,all90,90,75,5.792839285838914,0.18057384090094836,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q32-frontier-frozen90.json
+earlier_live_profile,llada21,32,Paid frontier,original30,30,26,5.636738730313281,0.1765370138017566,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q32-frontier-frozen90.json
+earlier_live_profile,llada21,32,Paid frontier,new60,60,49,5.87088956360173,0.18269097896253791,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q32-frontier-frozen90.json
+earlier_live_profile,llada21,32,Request,all90,90,74,4.936736713656729,0.16249559393725765,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-close/paired.json
+earlier_live_profile,llada21,32,Request,original30,30,26,4.81122041305965,0.15313937378775283,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-close/paired.json
+earlier_live_profile,llada21,32,Request,new60,60,48,4.9994948639552685,0.16769788251534498,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-close/paired.json
+earlier_live_profile,llada21,64,Live profile,all90,90,75,7.672274070481151,0.1087254511328126,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q64-agreement-frozen90.json
+earlier_live_profile,llada21,64,Live profile,original30,30,28,7.271089892793664,0.10829646385682445,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q64-agreement-frozen90.json
+earlier_live_profile,llada21,64,Live profile,new60,60,47,7.872866159324896,0.10891046494528474,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q64-agreement-frozen90.json
+earlier_live_profile,llada21,64,Paid frontier,all90,90,68,7.9663017244277325,0.11935445918452263,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q64-frontier-frozen90.json
+earlier_live_profile,llada21,64,Paid frontier,original30,30,24,7.671933164505901,0.11994813053814567,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q64-frontier-frozen90.json
+earlier_live_profile,llada21,64,Paid frontier,new60,60,44,8.113486004388648,0.11905948249201058,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q64-frontier-frozen90.json
+earlier_live_profile,llada21,64,Paid repeat,all90,90,75,7.672274070481151,0.1087254511328126,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q64-agreement-frozen90.json
+earlier_live_profile,llada21,64,Paid repeat,original30,30,28,7.271089892793664,0.10829646385682445,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q64-agreement-frozen90.json
+earlier_live_profile,llada21,64,Paid repeat,new60,60,47,7.872866159324896,0.10891046494528474,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/q64-agreement-frozen90.json
+earlier_live_profile,llada21,64,Request,all90,90,72,6.979013776185376,0.0993750839296334,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/summary-quarter-warm-single-factor.csv
+earlier_live_profile,llada21,64,Request,original30,30,25,6.387052365141179,0.09085297688039669,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/summary-quarter-warm-single-factor.csv
+earlier_live_profile,llada21,64,Request,new60,60,47,7.274994481707475,0.10395672709976439,experiments/t2t/serving_slots/controls/fixed-request-comparison/metrics.csv,llada-paid-head/summary-quarter-warm-single-factor.csv
+early_global_mask_threshold,llada21,16,0.5,all90,90,42,3.180713288219521,0.14921120239977112,experiments/t2t/serving_slots/controls/llada-admission/c16.json,
+early_global_mask_threshold,llada21,16,0.5,original30,30,16,3.2197811123761455,0.13201084730441662,experiments/t2t/serving_slots/controls/llada-admission/c16.json,
+early_global_mask_threshold,llada21,16,0.5,new60,60,26,3.1611793761412086,0.16112526965088464,experiments/t2t/serving_slots/controls/llada-admission/c16.json,
+early_global_mask_threshold,llada21,16,0.9,all90,90,55,2.7228512237873574,0.1344573678857564,experiments/t2t/serving_slots/controls/llada-admission/c16.json,
+early_global_mask_threshold,llada21,16,0.9,original30,30,18,2.4944671708938486,0.12780885131625502,experiments/t2t/serving_slots/controls/llada-admission/c16.json,
+early_global_mask_threshold,llada21,16,0.9,new60,60,37,2.8370432502341116,0.138330906475325,experiments/t2t/serving_slots/controls/llada-admission/c16.json,
+early_global_mask_threshold,llada21,32,0.5,all90,90,51,5.967610549069462,0.191453066572917,experiments/t2t/serving_slots/controls/llada-admission/c32.json,
+early_global_mask_threshold,llada21,32,0.5,original30,30,16,5.629247706582977,0.17431131467194344,experiments/t2t/serving_slots/controls/llada-admission/c32.json,
+early_global_mask_threshold,llada21,32,0.5,new60,60,35,6.136791970312705,0.20106885842926453,experiments/t2t/serving_slots/controls/llada-admission/c32.json,
+early_global_mask_threshold,llada21,32,0.9,all90,90,72,4.5129605089247935,0.16616642282921826,experiments/t2t/serving_slots/controls/llada-admission/c32.json,
+early_global_mask_threshold,llada21,32,0.9,original30,30,23,3.9448113355605385,0.1493730802155194,experiments/t2t/serving_slots/controls/llada-admission/c32.json,
+early_global_mask_threshold,llada21,32,0.9,new60,60,49,4.797035095606922,0.17621708285867554,experiments/t2t/serving_slots/controls/llada-admission/c32.json,
+early_global_mask_threshold,llada21,64,0.5,all90,90,59,9.31737597161222,0.1235668450148426,experiments/t2t/serving_slots/controls/llada-admission/c64.json,
+early_global_mask_threshold,llada21,64,0.5,original30,30,19,8.509712342118595,0.12001192752275877,experiments/t2t/serving_slots/controls/llada-admission/c64.json,
+early_global_mask_threshold,llada21,64,0.5,new60,60,40,9.721207786359033,0.12538027916964925,experiments/t2t/serving_slots/controls/llada-admission/c64.json,
+early_global_mask_threshold,llada21,64,0.9,all90,90,70,6.2785957038071825,0.09143416845286201,experiments/t2t/serving_slots/controls/llada-admission/c64.json,
+early_global_mask_threshold,llada21,64,0.9,original30,30,24,5.6432593200472425,0.08641142752046102,experiments/t2t/serving_slots/controls/llada-admission/c64.json,
+early_global_mask_threshold,llada21,64,0.9,new60,60,46,6.596263895687152,0.09423773821215553,experiments/t2t/serving_slots/controls/llada-admission/c64.json,
+exploratory_share,gemma,32,0,all90,90,78,4.277514280316302,0.13354196678422997,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,32,0,original30,30,27,4.243369354023793,0.132612016293279,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,32,0,new60,60,51,4.294586743462555,0.13399013569553161,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,32,1/4,all90,90,83,4.845905733705877,0.1553425633520758,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,32,1/4,original30,30,28,4.707953874735236,0.1498607712429331,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,32,1/4,new60,60,55,4.9148816631911965,0.1581956053929821,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,32,1/8,all90,90,85,4.8787550706822325,0.1562981367644464,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,32,1/8,original30,30,29,4.832301794857417,0.15340875869730455,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,32,1/8,new60,60,56,4.90198170859464,0.15769728972161073,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,32,3/16,all90,90,82,4.866712961245563,0.1561829304496367,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,32,3/16,original30,30,29,4.764360550798896,0.1509235445405658,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,32,3/16,new60,60,53,4.917889166468896,0.15880915027910542,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,0,all90,90,84,7.156117927616486,0.1172484880279895,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,0,original30,30,29,7.018708736402827,0.11307310696568056,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,0,new60,60,55,7.224822523223315,0.11944582280765066,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,1/4,all90,90,85,8.209643724999665,0.13524370115536818,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,1/4,original30,30,29,8.233310940687549,0.13470220079002718,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,1/4,new60,60,56,8.197810117155724,0.13548710676051953,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,1/8,all90,90,83,8.314144413088762,0.13964701043918062,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,1/8,original30,30,29,8.202054430279574,0.1363510502234939,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,1/8,new60,60,54,8.370189404493358,0.14128377891711028,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,3/16,all90,90,80,8.219227592584435,0.13600889002863614,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,3/16,original30,30,28,8.059585910755027,0.13229931565013237,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,3/16,new60,60,52,8.29904843349914,0.1379391009396078,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,5/16,all90,90,86,8.225711704909958,0.13630801334484047,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,5/16,original30,30,29,7.947923007133788,0.13083364514922002,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,64,5/16,new60,60,57,8.364606053798044,0.13903832788488765,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,0,all90,90,81,11.257672205039604,0.10017527344876659,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,0,original30,30,28,10.905271498335981,0.09962832206565965,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,0,new60,60,53,11.433872558391414,0.1004165943412602,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,1/4,all90,90,88,13.41771629699148,0.11970281333554172,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,1/4,original30,30,30,12.834688100649377,0.11442680275966355,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,1/4,new60,60,58,13.709230395162532,0.12234653406736518,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,1/8,all90,90,85,13.007052588635217,0.11961599336170997,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,1/8,original30,30,30,12.82052753045421,0.11452475811041549,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,1/8,new60,60,55,13.100315117725719,0.12220946549304758,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,3/16,all90,90,85,13.200486346571072,0.1186264587262885,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,3/16,original30,30,29,12.735631331695478,0.11153846153846154,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,3/16,new60,60,56,13.43291385400887,0.12244079630153788,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,5/16,all90,90,85,13.376786524082448,0.1172886967718201,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,5/16,original30,30,28,12.756322216793171,0.10999128350403138,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,gemma,128,5/16,new60,60,57,13.687018677727087,0.12100863672970646,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,gemma-fixed-final90.json
+exploratory_share,llada21,4,0,all90,90,64,1.6645822718894556,0.4164877518818386,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,4,0,original30,30,23,1.623889893511796,0.413407225833955,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,4,0,new60,60,41,1.6849284610782853,0.41796162916693225,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,4,1/4,all90,90,56,1.6134866300741204,0.40258998132766727,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,4,1/4,original30,30,16,1.5710008089398957,0.3961979553235808,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,4,1/4,new60,60,40,1.6347295406412328,0.40582679647433956,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,4,1/8,all90,90,64,1.6645822718894556,0.4164877518818386,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,4,1/8,original30,30,23,1.623889893511796,0.413407225833955,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,4,1/8,new60,60,41,1.6849284610782853,0.41796162916693225,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,8,0,all90,90,56,2.741682619970953,0.3137995847877768,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,8,0,original30,30,18,2.75041854545334,0.33351537556713157,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,8,0,new60,60,38,2.73731465722976,0.3048674882238188,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,8,1/4,all90,90,57,2.4198900170076985,0.301900807325597,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,8,1/4,original30,30,18,2.3922233044712398,0.2882353965958781,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,8,1/4,new60,60,39,2.4337233732759276,0.3092423604286583,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,8,1/8,all90,90,52,2.488669457951623,0.29596454252417553,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,8,1/8,original30,30,16,2.5435298914096323,0.2989974937343358,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,8,1/8,new60,60,36,2.4612392412226187,0.2943580504456666,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q4-q8-fixed90.json
+exploratory_share,llada21,16,0,all90,90,58,4.009369397721466,0.24697257113560625,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q16-fixed-shares.json
+exploratory_share,llada21,16,0,original30,30,19,4.136998773351154,0.2452091180575356,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q16-fixed-shares.json
+exploratory_share,llada21,16,0,new60,60,39,3.9455547099066215,0.24788767492387842,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q16-fixed-shares.json
+exploratory_share,llada21,16,1/16,all90,90,52,3.6889403669279126,0.22821776504297994,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q16-sixteenth90.json
+exploratory_share,llada21,16,1/16,original30,30,17,3.840582014771787,0.24356650398946472,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q16-sixteenth90.json
+exploratory_share,llada21,16,1/16,new60,60,35,3.6131195430059755,0.22176715718192472,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q16-sixteenth90.json
+exploratory_share,llada21,16,1/4,all90,90,53,3.537744045262664,0.2414309186445641,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q16-fixed-shares.json
+exploratory_share,llada21,16,1/4,original30,30,18,3.553149601512489,0.23620913600726123,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q16-fixed-shares.json
+exploratory_share,llada21,16,1/4,new60,60,35,3.5300412671377512,0.24419974774296335,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q16-fixed-shares.json
+exploratory_share,llada21,16,1/8,all90,90,52,3.7433883938702386,0.2402022327033355,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q16-fixed-shares.json
+exploratory_share,llada21,16,1/8,original30,30,17,3.6017213930764056,0.22507793283964908,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q16-fixed-shares.json
+exploratory_share,llada21,16,1/8,new60,60,35,3.8142218942671553,0.24902893989406616,experiments/t2t/serving_slots/controls/coverage-profile-search/fixed-share-comparison.csv,llada-q16-fixed-shares.json
+flow_w1_mask_threshold,llada21,32,0.45,all90,90,79,7.175621184177886,0.17699951442841289,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q32.json,
+flow_w1_mask_threshold,llada21,32,0.45,original30,30,26,6.983139907220094,0.1694391155088853,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q32.json,
+flow_w1_mask_threshold,llada21,32,0.45,new60,60,53,7.271861822656781,0.18095546280642436,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q32.json,
+flow_w1_mask_threshold,llada21,32,0.5,all90,90,78,7.174535694681166,0.18568102444703144,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q32.json,
+flow_w1_mask_threshold,llada21,32,0.5,original30,30,25,7.238254448542714,0.19110307312696276,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q32.json,
+flow_w1_mask_threshold,llada21,32,0.5,new60,60,53,7.142676317750392,0.1830780206762869,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q32.json,
+flow_w1_mask_threshold,llada21,32,0.55,all90,90,73,7.053990327912757,0.1846054964539007,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q32.json,
+flow_w1_mask_threshold,llada21,32,0.55,original30,30,25,7.015816594442657,0.1882553317535545,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q32.json,
+flow_w1_mask_threshold,llada21,32,0.55,new60,60,48,7.073077194647807,0.18304655870445344,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q32.json,
+frontier_mask_threshold,llada21,4,0.8,all90,90,73,1.6404347915489887,0.42196011513543413,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q4.json,
+frontier_mask_threshold,llada21,4,0.8,original30,30,24,1.6199442209760304,0.4217699115044248,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q4.json,
+frontier_mask_threshold,llada21,4,0.8,new60,60,49,1.650680076835468,0.4220487375785148,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q4.json,
+frontier_mask_threshold,llada21,4,0.85,all90,90,77,1.6042670074419263,0.41023468987409495,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q4.json,
+frontier_mask_threshold,llada21,4,0.85,original30,30,25,1.5805320540304046,0.4068659479472939,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q4.json,
+frontier_mask_threshold,llada21,4,0.85,new60,60,52,1.6161344841476872,0.41187546409250025,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q4.json,
+frontier_mask_threshold,llada21,4,0.9,all90,90,73,1.55993211639057,0.3933355917588002,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q4.json,
+frontier_mask_threshold,llada21,4,0.9,original30,30,24,1.5261443777682837,0.3865241924734527,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q4.json,
+frontier_mask_threshold,llada21,4,0.9,new60,60,49,1.5768259857017128,0.3969482738305644,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q4.json,
+frontier_mask_threshold,llada21,8,0.8,all90,90,74,2.7741234510116946,0.35218101346713687,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q8.json,
+frontier_mask_threshold,llada21,8,0.8,original30,30,23,2.683529558514365,0.33717066478015734,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q8.json,
+frontier_mask_threshold,llada21,8,0.8,new60,60,51,2.8194203972603593,0.3609217786432976,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q8.json,
+frontier_mask_threshold,llada21,8,0.85,all90,90,73,2.655430628705049,0.3234468245693708,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q8.json,
+frontier_mask_threshold,llada21,8,0.85,original30,30,23,2.543063916884502,0.30979199654527134,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q8.json,
+frontier_mask_threshold,llada21,8,0.85,new60,60,50,2.711613984615322,0.3309780181610678,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q8.json,
+frontier_mask_threshold,llada21,8,0.9,all90,90,75,2.517806008928762,0.3169924030907084,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q8.json,
+frontier_mask_threshold,llada21,8,0.9,original30,30,25,2.400261861444997,0.3062485606816612,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q8.json,
+frontier_mask_threshold,llada21,8,0.9,new60,60,50,2.576578082670644,0.3234644686188599,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q8.json,
+frontier_mask_threshold,llada21,16,0.8,all90,90,72,4.231323540113348,0.2813366575927952,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q16.json,
+frontier_mask_threshold,llada21,16,0.8,original30,30,24,4.122248399226218,0.2766870926193357,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q16.json,
+frontier_mask_threshold,llada21,16,0.8,new60,60,48,4.285861110556913,0.28358462438435267,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q16.json,
+frontier_mask_threshold,llada21,16,0.85,all90,90,77,3.9598247741268993,0.2477116986837132,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q16.json,
+frontier_mask_threshold,llada21,16,0.85,original30,30,25,3.7985637388828977,0.21975529935769475,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q16.json,
+frontier_mask_threshold,llada21,16,0.85,new60,60,52,4.040455291748899,0.26661341559705465,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q16.json,
+frontier_mask_threshold,llada21,16,0.9,all90,90,76,3.620317362615054,0.23986289182536175,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q16.json,
+frontier_mask_threshold,llada21,16,0.9,original30,30,26,3.435658456013618,0.24316722300354135,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q16.json,
+frontier_mask_threshold,llada21,16,0.9,new60,60,50,3.7126468159157717,0.23829269863763727,experiments/t2t/serving_slots/controls/coverage-profile-search/llada-q16.json,
+gemma_partial_close,gemma,32,control,all90,90,85,4.8787550706822325,0.1562981367644464,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-close.json,
+gemma_partial_close,gemma,32,control,original30,30,29,4.832301794857417,0.15340875869730455,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-close.json,
+gemma_partial_close,gemma,32,control,new60,60,56,4.90198170859464,0.15769728972161073,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-close.json,
+gemma_partial_close,gemma,32,treatment,all90,90,83,4.928359289387313,0.1559046706061343,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-close.json,
+gemma_partial_close,gemma,32,treatment,original30,30,29,4.869847739392951,0.1517338318190381,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-close.json,
+gemma_partial_close,gemma,32,treatment,new60,60,54,4.957615064384494,0.15795086162770858,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-close.json,
+gemma_partial_close,gemma,64,control,all90,90,85,8.068424571627737,0.1348245550191255,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-close.json,
+gemma_partial_close,gemma,64,control,original30,30,29,8.055563578429211,0.13477133911615255,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-close.json,
+gemma_partial_close,gemma,64,control,new60,60,56,8.074855068226999,0.13484903944929214,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-close.json,
+gemma_partial_close,gemma,64,treatment,all90,90,85,8.209643724999665,0.13524370115536818,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-close.json,
+gemma_partial_close,gemma,64,treatment,original30,30,29,8.233310940687549,0.13470220079002718,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-close.json,
+gemma_partial_close,gemma,64,treatment,new60,60,56,8.197810117155724,0.13548710676051953,experiments/t2t/serving_slots/controls/coverage-profile-search/gemma-close.json,
+llada_final_eos_writeback,llada21,32,combined,all90,90,76,5.124167460891913,0.13244428707911982,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,32,combined,original30,30,26,4.7548890162416075,0.11708842482198697,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,32,combined,new60,60,50,5.308806683217066,0.1414605315427918,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,32,fixed,all90,90,76,5.121342934776964,0.13240306482077632,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,32,fixed,original30,30,26,4.751227715928215,0.11702469797550819,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,32,fixed,new60,60,50,5.306400544201337,0.14143586464781502,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,64,combined,all90,90,75,7.63836746543058,0.0810045344132852,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,64,combined,original30,30,26,6.8294642008279025,0.07503566333808845,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,64,combined,new60,60,49,8.042819097731918,0.08421418462810125,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,64,fixed,all90,90,72,7.533428905505325,0.08093561154785645,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,64,fixed,original30,30,25,6.864489114225715,0.08021296740638902,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,64,fixed,new60,60,47,7.867898801145129,0.08126263767546009,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,64,paid,all90,90,72,7.53490422037832,0.08086845930232558,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,64,paid,original30,30,25,6.864489114225715,0.08012463400098463,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,64,paid,new60,60,47,7.870111773454623,0.08120520370218307,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,64,wb,all90,90,75,7.636820693889209,0.08106957058640132,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,64,wb,original30,30,26,6.8294642008279025,0.07509600424225119,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+llada_final_eos_writeback,llada21,64,wb,new60,60,49,8.040498940419864,0.08428173921762781,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+ordered_parent_matrix,gemma,32,Fused verify,all90,90,82,4.846083325331327,0.15420479241209276,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,32,Fused verify,original30,30,28,4.773750151980392,0.15101893922353682,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,32,Fused verify,new60,60,54,4.882249912006794,0.15566556655665567,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,32,L (tail OPEN),all90,90,83,4.690466636052391,0.14597470941140833,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q32.json
+ordered_parent_matrix,gemma,32,L (tail OPEN),original30,30,28,4.536580256186542,0.14028402736234297,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q32.json
+ordered_parent_matrix,gemma,32,L (tail OPEN),new60,60,55,4.7674098259853155,0.14900724210818117,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q32.json
+ordered_parent_matrix,gemma,32,S (EOS control),all90,90,79,4.803962246423047,0.15499621856683682,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,32,S (EOS control),original30,30,28,4.708387539008944,0.15104197946069306,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,32,S (EOS control),new60,60,51,4.851749600130098,0.15681310190678552,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,32,S p=0,all90,90,78,4.277514280316302,0.13354196678422997,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,32,S p=0,original30,30,27,4.243369354023795,0.132612016293279,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,32,S p=0,new60,60,51,4.294586743462556,0.13399013569553161,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,32,S p=1/4,all90,90,83,4.8459057337058775,0.1553425633520758,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,32,S p=1/4,original30,30,28,4.707953874735236,0.1498607712429331,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,32,S p=1/4,new60,60,55,4.914881663191197,0.1581956053929821,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,32,S p=1/8,all90,90,85,4.878755070682233,0.1562981367644464,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,32,S p=1/8,original30,30,29,4.8323017948574165,0.15340875869730455,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,32,S p=1/8,new60,60,56,4.901981708594641,0.15769728972161073,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,32,S p=3/8,all90,90,84,4.719772369091726,0.15207444958913635,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,32,S p=3/8,original30,30,30,4.682741854582488,0.14940895736492918,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,32,S p=3/8,new60,60,54,4.7382876263463425,0.15339746003491597,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,64,D (boundary OPEN),all90,90,83,8.09430826113606,0.1352905886449545,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-boundary64-d.json
+ordered_parent_matrix,gemma,64,D (boundary OPEN),original30,30,27,8.001863118020724,0.13301444090119519,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-boundary64-d.json
+ordered_parent_matrix,gemma,64,D (boundary OPEN),new60,60,56,8.140530832693727,0.13637970710648248,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-boundary64-d.json
+ordered_parent_matrix,gemma,64,Fused verify,all90,90,85,8.209643724999665,0.13524370115536818,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,64,Fused verify,original30,30,29,8.233310940687549,0.13470220079002718,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,64,Fused verify,new60,60,56,8.197810117155724,0.13548710676051953,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,64,L (tail OPEN),all90,90,84,7.6859378079504825,0.12481896086448371,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q64.json
+ordered_parent_matrix,gemma,64,L (tail OPEN),original30,30,27,7.577918175021505,0.11982231969029024,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q64.json
+ordered_parent_matrix,gemma,64,L (tail OPEN),new60,60,57,7.739947624414971,0.12747447477804802,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q64.json
+ordered_parent_matrix,gemma,64,L sparse steps only,all90,90,84,7.752804970383388,0.1289182334232457,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q64-sparse-only.json
+ordered_parent_matrix,gemma,64,L sparse steps only,original30,30,28,7.638168536031885,0.12462316504448191,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q64-sparse-only.json
+ordered_parent_matrix,gemma,64,L sparse steps only,new60,60,56,7.81012318755914,0.13100687525804655,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q64-sparse-only.json
+ordered_parent_matrix,gemma,64,S (EOS control),all90,90,85,8.068424571627737,0.1348245550191255,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,64,S (EOS control),original30,30,29,8.055563578429211,0.13477133911615255,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,64,S (EOS control),new60,60,56,8.074855068226999,0.13484903944929214,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,64,S p=0,all90,90,82,7.012216435948588,0.11579630818561361,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,64,S p=0,original30,30,27,6.808856157225395,0.10921703045220611,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,64,S p=0,new60,60,55,7.113896575310183,0.11944320725251306,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,64,S p=1/4,all90,90,85,8.068424571627737,0.1348245550191255,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,64,S p=1/4,original30,30,29,8.055563578429211,0.13477133911615255,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,64,S p=1/4,new60,60,56,8.074855068226999,0.13484903944929214,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,64,S p=1/8,all90,90,83,8.176140694316357,0.13962571124921822,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,64,S p=1/8,original30,30,29,8.030146992442736,0.13620269825600526,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,64,S p=1/8,new60,60,54,8.249137545253168,0.1413291238734018,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,64,S p=3/8,all90,90,81,7.9711117884517355,0.13417643693374434,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,64,S p=3/8,original30,30,27,7.957110626909135,0.13421695881207274,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,64,S p=3/8,new60,60,54,7.978112369223038,0.1341567804401722,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,128,D (boundary OPEN),all90,90,86,12.726557303827294,0.11572552871966849,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-boundary128-d.json
+ordered_parent_matrix,gemma,128,D (boundary OPEN),original30,30,29,12.13831687191952,0.1125662790433061,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-boundary128-d.json
+ordered_parent_matrix,gemma,128,D (boundary OPEN),new60,60,57,13.020677519781179,0.11728710989128417,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-boundary128-d.json
+ordered_parent_matrix,gemma,128,Fused verify,all90,90,88,13.41771629699148,0.11970281333554172,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,128,Fused verify,original30,30,30,12.834688100649377,0.11442680275966355,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,128,Fused verify,new60,60,58,13.709230395162532,0.12234653406736518,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,128,L (tail OPEN),all90,90,86,12.400218773969845,0.1117735444855211,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q128.json
+ordered_parent_matrix,gemma,128,L (tail OPEN),original30,30,28,11.966612265543192,0.10841425764804939,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q128.json
+ordered_parent_matrix,gemma,128,L (tail OPEN),new60,60,58,12.617022028183172,0.11343778330246553,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q128.json
+ordered_parent_matrix,gemma,128,S (EOS control),all90,90,88,13.047157730912744,0.11966455601378365,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,128,S (EOS control),original30,30,30,12.424388459821785,0.11438055188055188,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,128,S (EOS control),new60,60,58,13.358542366458225,0.12231178023174614,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-closing-small.json
+ordered_parent_matrix,gemma,128,S p=0,all90,90,81,10.97139507829401,0.1000715543116222,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,128,S p=0,original30,30,28,10.631099459052646,0.10002286236854138,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,128,S p=0,new60,60,53,11.141542887914692,0.10009288940696488,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,128,S p=1/4,all90,90,88,13.047157730912748,0.11966455601378365,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,128,S p=1/4,original30,30,30,12.424388459821783,0.11438055188055188,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,128,S p=1/4,new60,60,58,13.358542366458225,0.12231178023174614,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,128,S p=1/8,all90,90,85,12.650112698674517,0.11975186619542268,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,128,S p=1/8,original30,30,30,12.417142378811276,0.11495618594979949,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,128,S p=1/8,new60,60,55,12.766597858606131,0.12218537671312293,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,128,S p=3/8,all90,90,83,12.767127768388569,0.11575190616714352,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,128,S p=3/8,original30,30,28,12.23290750632929,0.11065981716874707,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,128,S p=3/8,new60,60,55,13.034237899418205,0.11822964509394572,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-s-grid.csv
+ordered_parent_matrix,gemma,256,D (boundary OPEN),all90,90,83,23.519637231568094,0.09015251087744743,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-boundary256-d.json
+ordered_parent_matrix,gemma,256,D (boundary OPEN),original30,30,28,23.04241276873887,0.0872762148337596,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-boundary256-d.json
+ordered_parent_matrix,gemma,256,D (boundary OPEN),new60,60,55,23.758249462982707,0.09149973379475576,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-boundary256-d.json
+ordered_parent_matrix,gemma,256,L (tail OPEN),all90,90,83,22.67598699659327,0.08968385741393331,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-v5-b256-l.json
+ordered_parent_matrix,gemma,256,L (tail OPEN),original30,30,28,22.41226479932749,0.08535549211528004,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-v5-b256-l.json
+ordered_parent_matrix,gemma,256,L (tail OPEN),new60,60,55,22.807848095226156,0.0918383746109081,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-v5-b256-l.json
+ordered_parent_matrix,gemma,256,L at B,all90,90,84,23.58159104782913,0.09082758941877794,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-bridge-b.json
+ordered_parent_matrix,gemma,256,L at B,original30,30,28,24.360554748841192,0.0850732104121475,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-bridge-b.json
+ordered_parent_matrix,gemma,256,L at B,new60,60,56,23.1921091973231,0.09383867763904653,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-bridge-b.json
+ordered_parent_matrix,gemma,256,S at B,all90,90,84,25.828547033010942,0.0924905761355175,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-bridge-b.json
+ordered_parent_matrix,gemma,256,S at B,original30,30,29,26.77034571264284,0.09739912974683544,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-bridge-b.json
+ordered_parent_matrix,gemma,256,S at B,new60,60,55,25.35764769319499,0.09044534546413502,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-bridge-b.json
+ordered_parent_matrix,gemma,256,S p=1/4,all90,90,83,24.251962050110535,0.08688216643502432,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-v5-b256.json
+ordered_parent_matrix,gemma,256,S p=1/4,original30,30,28,23.258489230879583,0.08064977134146341,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-v5-b256.json
+ordered_parent_matrix,gemma,256,S p=1/4,new60,60,55,24.748698459726015,0.090120116156283,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-v5-b256.json
+ordered_parent_matrix,gemma,512,Direct 2B,all90,90,84,21.77558785585318,0.056312318374023354,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma_full2b_report/cohorts.csv
+ordered_parent_matrix,gemma,512,Direct 2B,original30,30,29,21.508877477374742,0.051470257351286755,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma_full2b_report/cohorts.csv
+ordered_parent_matrix,gemma,512,Direct 2B,new60,60,55,21.908943045092393,0.05889700563961449,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma_full2b_report/cohorts.csv
+ordered_parent_matrix,gemma,512,S p=1/4,all90,90,84,25.343824243267303,0.04983618951612903,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q512-s-A2.json
+ordered_parent_matrix,gemma,512,S p=1/4,original30,30,28,24.41702442453441,0.04774767287234043,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q512-s-A2.json
+ordered_parent_matrix,gemma,512,S p=1/4,new60,60,56,25.807224152633747,0.05087798496462264,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,gemma-q512-s-A2.json
+ordered_parent_matrix,llada21,4,C (refresh then OPEN),all90,90,47,1.4947712666386135,0.2512755102040816,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-clean-A-q4.json
+ordered_parent_matrix,llada21,4,C (refresh then OPEN),original30,30,17,1.4621510141671008,0.25503865160880546,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-clean-A-q4.json
+ordered_parent_matrix,llada21,4,C (refresh then OPEN),new60,60,30,1.51108139287437,0.24942753463320375,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-clean-A-q4.json
+ordered_parent_matrix,llada21,4,D (boundary OPEN),all90,90,70,2.028110419232694,0.3454719382584939,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q4.json
+ordered_parent_matrix,llada21,4,D (boundary OPEN),original30,30,25,1.9575426519151153,0.3353945146716561,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q4.json
+ordered_parent_matrix,llada21,4,D (boundary OPEN),new60,60,45,2.063394302891484,0.3510254379015932,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q4.json
+ordered_parent_matrix,llada21,4,L (tail OPEN),all90,90,38,1.3990481732738071,0.24568295611590657,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q4.json
+ordered_parent_matrix,llada21,4,L (tail OPEN),original30,30,12,1.367824667014236,0.2412837475415698,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q4.json
+ordered_parent_matrix,llada21,4,L (tail OPEN),new60,60,26,1.4146599264035926,0.24810208366984332,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q4.json
+ordered_parent_matrix,llada21,4,Paid EOS,all90,90,75,1.6604383426589584,0.41800508720930235,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q4.json
+ordered_parent_matrix,llada21,4,Paid EOS,original30,30,25,1.637697456039265,0.41713074204947,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q4.json
+ordered_parent_matrix,llada21,4,Paid EOS,new60,60,50,1.6718087859688051,0.41841911518639985,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q4.json
+ordered_parent_matrix,llada21,4,S (EOS control),all90,90,75,1.5956013783069432,0.40885705907964065,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q4.json
+ordered_parent_matrix,llada21,4,S (EOS control),original30,30,25,1.562660304601597,0.40649017933390263,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q4.json
+ordered_parent_matrix,llada21,4,S (EOS control),new60,60,50,1.6120719151596163,0.40998399832113536,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q4.json
+ordered_parent_matrix,llada21,4,S p=0,all90,90,73,1.5903079233281328,0.4028878205665086,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,4,S p=0,original30,30,24,1.5664341051128474,0.40450676784249384,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,4,S p=0,new60,60,49,1.6022448324357756,0.4021022515238214,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,4,S p=1/4,all90,90,72,1.568838812979679,0.40383675464320623,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,4,S p=1/4,original30,30,22,1.5404097536148247,0.40446232998828385,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,4,S p=1/4,new60,60,50,1.5830533426621058,0.40354259982275026,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,4,S p=1/8,all90,90,73,1.5903079233281328,0.4028878205665086,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,4,S p=1/8,original30,30,24,1.5664341051128474,0.40450676784249384,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,4,S p=1/8,new60,60,49,1.6022448324357756,0.4021022515238214,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,4,S p=3/8,all90,90,74,1.4791841350698807,0.3748886772142586,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,4,S p=3/8,original30,30,23,1.4620659474239452,0.37427136154684615,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,4,S p=3/8,new60,60,51,1.4877432288928492,0.3751883764538061,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,8,C (refresh then OPEN),all90,90,50,2.421161352859072,0.21417700795911962,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-clean-q8-pairs.json
+ordered_parent_matrix,llada21,8,C (refresh then OPEN),original30,30,18,2.4740464305410614,0.2329290144727774,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-clean-q8-pairs.json
+ordered_parent_matrix,llada21,8,C (refresh then OPEN),new60,60,32,2.394718814018077,0.2065813936609142,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-clean-q8-pairs.json
+ordered_parent_matrix,llada21,8,D (boundary OPEN),all90,90,72,3.127047425581678,0.2912652429877256,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q8.json
+ordered_parent_matrix,llada21,8,D (boundary OPEN),original30,30,24,2.9426959308468765,0.28087572688412216,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q8.json
+ordered_parent_matrix,llada21,8,D (boundary OPEN),new60,60,48,3.219223172949079,0.29676807440873815,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q8.json
+ordered_parent_matrix,llada21,8,L (tail OPEN),all90,90,42,2.31021046752872,0.21017948564712444,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q8.json
+ordered_parent_matrix,llada21,8,L (tail OPEN),original30,30,15,2.3061737399668245,0.2132519420086812,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q8.json
+ordered_parent_matrix,llada21,8,L (tail OPEN),new60,60,27,2.312228831309668,0.2087435399761476,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q8.json
+ordered_parent_matrix,llada21,8,Paid EOS,all90,90,75,2.630876500660469,0.3382295574957622,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q8.json
+ordered_parent_matrix,llada21,8,Paid EOS,original30,30,23,2.5820682194778017,0.32104587986718985,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q8.json
+ordered_parent_matrix,llada21,8,Paid EOS,new60,60,52,2.655280641251802,0.3485821446837529,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q8.json
+ordered_parent_matrix,llada21,8,S (EOS control),all90,90,75,2.556313254605875,0.3336668509176398,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q8.json
+ordered_parent_matrix,llada21,8,S (EOS control),original30,30,23,2.500909714720467,0.31734014582206727,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q8.json
+ordered_parent_matrix,llada21,8,S (EOS control),new60,60,52,2.584015024548579,0.343472125786727,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q8.json
+ordered_parent_matrix,llada21,8,S p=0,all90,90,75,2.657345530964118,0.33244269966489287,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,8,S p=0,original30,30,25,2.548278998821233,0.3231422877291343,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,8,S p=0,new60,60,50,2.7118787970355593,0.33725063967574664,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,8,S p=1/4,all90,90,75,2.3919300504105325,0.3131664616451111,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,8,S p=1/4,original30,30,27,2.353507146773589,0.309765625,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,8,S p=1/4,new60,60,48,2.4111415022290035,0.314845835998335,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,8,S p=1/8,all90,90,76,2.5777443227519807,0.3338404245799288,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,8,S p=1/8,original30,30,25,2.503205254520843,0.3177512006780299,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,8,S p=1/8,new60,60,51,2.615013856867549,0.3431078999327388,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,8,S p=3/8,all90,90,75,2.302452056323796,0.2969605102563093,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,8,S p=3/8,original30,30,26,2.2547629387681964,0.29684094751206797,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,8,S p=3/8,new60,60,49,2.326296615101598,0.29701733835445365,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,16,C (refresh then OPEN),all90,90,61,3.7718512325188733,0.17431985080257076,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-clean-q16-pairs.json
+ordered_parent_matrix,llada21,16,C (refresh then OPEN),original30,30,20,3.6787712484379287,0.1660680160485057,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-clean-q16-pairs.json
+ordered_parent_matrix,llada21,16,C (refresh then OPEN),new60,60,41,3.818391224559346,0.1788093890171145,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-clean-q16-pairs.json
+ordered_parent_matrix,llada21,16,D (boundary OPEN),all90,90,72,4.27990108264817,0.23608864534160806,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q16.json
+ordered_parent_matrix,llada21,16,D (boundary OPEN),original30,30,24,4.106437419444139,0.2384834323061246,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q16.json
+ordered_parent_matrix,llada21,16,D (boundary OPEN),new60,60,48,4.366632914250186,0.2349967958987504,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q16.json
+ordered_parent_matrix,llada21,16,L (tail OPEN),all90,90,50,3.661937996669823,0.17261834759569156,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q16.json
+ordered_parent_matrix,llada21,16,L (tail OPEN),original30,30,14,3.4971996222853354,0.17468306572620187,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q16.json
+ordered_parent_matrix,llada21,16,L (tail OPEN),new60,60,36,3.7443071838620665,0.1717636586833083,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-q16.json
+ordered_parent_matrix,llada21,16,Paid EOS,all90,90,75,3.8093521933931243,0.24817129485356193,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q16.json
+ordered_parent_matrix,llada21,16,Paid EOS,original30,30,24,3.687487845440421,0.23405083375744692,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q16.json
+ordered_parent_matrix,llada21,16,Paid EOS,new60,60,51,3.870284367369476,0.2567716643114373,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q16.json
+ordered_parent_matrix,llada21,16,S (EOS control),all90,90,75,3.735014930214135,0.24649254613293714,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q16.json
+ordered_parent_matrix,llada21,16,S (EOS control),original30,30,24,3.6235978758763157,0.23259896166490635,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q16.json
+ordered_parent_matrix,llada21,16,S (EOS control),new60,60,51,3.7907234573830446,0.25494704444645605,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-paid-eos-q16.json
+ordered_parent_matrix,llada21,16,S p=0,all90,90,75,3.980589559774032,0.266778410995642,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,16,S p=0,original30,30,25,3.8681344495099195,0.2564605364521325,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,16,S p=0,new60,60,50,4.036817114906087,0.27228866095054655,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,16,S p=1/4,all90,90,74,3.4518308032581597,0.23358773840680783,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,16,S p=1/4,original30,30,24,3.3905112138789093,0.22214914575267933,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,16,S p=1/4,new60,60,50,3.482490597947786,0.23973306779307132,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,16,S p=1/8,all90,90,77,3.704840211544969,0.2480694262374849,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,16,S p=1/8,original30,30,24,3.5918368465925976,0.2270136749847477,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,16,S p=1/8,new60,60,53,3.761341894021155,0.2612340211748507,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,16,S p=3/8,all90,90,73,3.405128486570802,0.225805778767384,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,16,S p=3/8,original30,30,25,3.276743824945234,0.2190189961289058,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,16,S p=3/8,new60,60,48,3.469320817383587,0.22898857125348532,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-s-grid.csv
+ordered_parent_matrix,llada21,32,D at B,all90,90,79,7.175621184177886,0.17699951442841289,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-bridge-b.json
+ordered_parent_matrix,llada21,32,D at B,original30,30,26,6.983139907220094,0.1694391155088853,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-bridge-b.json
+ordered_parent_matrix,llada21,32,D at B,new60,60,53,7.271861822656781,0.18095546280642436,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-bridge-b.json
+ordered_parent_matrix,llada21,32,L (tail OPEN),all90,90,67,4.671066812489443,0.1064357439902627,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-v5-b32.json
+ordered_parent_matrix,llada21,32,L (tail OPEN),original30,30,23,4.5918433006172465,0.10756078761123958,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-v5-b32.json
+ordered_parent_matrix,llada21,32,L (tail OPEN),new60,60,44,4.710678568425541,0.1058923514878479,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-v5-b32.json
+ordered_parent_matrix,llada21,32,L at B,all90,90,72,6.202064187317739,0.14735481244723195,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-bridge-b.json
+ordered_parent_matrix,llada21,32,L at B,original30,30,24,5.732089849143964,0.14048145627764547,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-bridge-b.json
+ordered_parent_matrix,llada21,32,L at B,new60,60,48,6.437051356404627,0.15112925074738415,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-bridge-b.json
+ordered_parent_matrix,llada21,32,S at B,all90,90,79,7.175621184177886,0.17699951442841289,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-bridge-b.json
+ordered_parent_matrix,llada21,32,S at B,original30,30,26,6.983139907220094,0.1694391155088853,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-bridge-b.json
+ordered_parent_matrix,llada21,32,S at B,new60,60,53,7.271861822656781,0.18095546280642436,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-bridge-b.json
+ordered_parent_matrix,llada21,32,S p=1/8,all90,90,76,5.106107963786951,0.130283741180003,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-v5-b32.json
+ordered_parent_matrix,llada21,32,S p=1/8,original30,30,26,4.751227715928215,0.11702469797550819,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-v5-b32.json
+ordered_parent_matrix,llada21,32,S p=1/8,new60,60,50,5.28354808771632,0.13787567580329108,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-v5-b32.json
+ordered_parent_matrix,llada21,32,Single post-edit (H4),all90,90,76,5.331204796208507,0.14177539804603234,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-q32-post-edit-h4-completion.json
+ordered_parent_matrix,llada21,32,Single post-edit (H4),original30,30,25,5.111545826755704,0.13614321546254857,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-q32-post-edit-h4-completion.json
+ordered_parent_matrix,llada21,32,Single post-edit (H4),new60,60,51,5.441034280934908,0.14470466660527742,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-q32-post-edit-h4-completion.json
+ordered_parent_matrix,llada21,32,Single writeback (H4),all90,90,77,5.3315525204963645,0.14224716484961375,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-q32-post-edit-h4-completion.json
+ordered_parent_matrix,llada21,32,Single writeback (H4),original30,30,26,5.09811615026445,0.1349605527613067,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-q32-post-edit-h4-completion.json
+ordered_parent_matrix,llada21,32,Single writeback (H4),new60,60,51,5.448270705612321,0.14604173067209605,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-q32-post-edit-h4-completion.json
+ordered_parent_matrix,llada21,64,Direct 2B,all90,90,68,6.46973575988661,0.06478951315746569,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,direct64-isolated-pairs-verified.json
+ordered_parent_matrix,llada21,64,Direct 2B,original30,30,24,6.196040608591789,0.06414091386091034,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,direct64-isolated-pairs-verified.json
+ordered_parent_matrix,llada21,64,Direct 2B,new60,60,44,6.60658333553402,0.06511257553478875,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,direct64-isolated-pairs-verified.json
+ordered_parent_matrix,llada21,64,No second fallback,all90,90,71,7.618964698977428,0.07824812167857798,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-joint-fallback-q64.json
+ordered_parent_matrix,llada21,64,No second fallback,original30,30,25,6.812757227204548,0.07464828480674429,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-joint-fallback-q64.json
+ordered_parent_matrix,llada21,64,No second fallback,new60,60,46,8.022068434863868,0.08000645236977945,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-joint-fallback-q64.json
+ordered_parent_matrix,llada21,64,S p=1/8,all90,90,65,7.119708900492495,0.06682319800552391,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-v5-2b.json
+ordered_parent_matrix,llada21,64,S p=1/8,original30,30,21,6.6116473513491325,0.05828209625111393,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-v5-2b.json
+ordered_parent_matrix,llada21,64,S p=1/8,new60,60,44,7.373739675064176,0.07195705078817674,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada21-v5-2b.json
+ordered_parent_matrix,llada21,64,Stock fallback (H),all90,90,62,7.098511187902057,0.06575776862538256,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-joint-fallback-q64.json
+ordered_parent_matrix,llada21,64,Stock fallback (H),original30,30,18,6.4248566797451865,0.0638544013131472,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-joint-fallback-q64.json
+ordered_parent_matrix,llada21,64,Stock fallback (H),new60,60,44,7.435338441980491,0.0668624316237259,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada-joint-fallback-q64.json
+ordered_parent_matrix,llada21,64,Writeback T2T,all90,90,73,7.726388604971464,0.08155223704004191,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada_joint_factor_q64_compact.json
+ordered_parent_matrix,llada21,64,Writeback T2T,original30,30,25,6.933837838415675,0.0772124331815482,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada_joint_factor_q64_compact.json
+ordered_parent_matrix,llada21,64,Writeback T2T,new60,60,48,8.12266398824936,0.08380284401550347,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,llada_joint_factor_q64_compact.json
+reference,gemma,32,IBS capped,all90,90,79,6.839990867567846,0.19332116534371002,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,gemma,32,IBS capped,original30,30,28,6.744657791964522,0.20200222469410456,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,gemma,32,IBS capped,new60,60,51,6.8876574053695085,0.19019682059046178,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,gemma,64,IBS capped,all90,90,81,11.0503476415242,0.17651019377610927,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,gemma,64,IBS capped,original30,30,28,10.918134607467806,0.15553615044863764,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,gemma,64,IBS capped,new60,60,53,11.116454158552395,0.19067108703453697,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,gemma,128,IBS capped,all90,90,79,16.408232486993242,0.14689911948246354,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,gemma,128,IBS capped,original30,30,25,16.470320891587697,0.14330758533327825,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,gemma,128,IBS capped,new60,60,54,16.37718828469601,0.14880119005950299,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,gemma,256,Flow W1/W2,all90,90,85,25.51000587920045,0.09306136018237082,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
+reference,gemma,256,Flow W1/W2,original30,30,28,24.283680695475073,0.08871991009280743,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
+reference,gemma,256,Flow W1/W2,new60,60,57,26.123168471063142,0.0951756709039548,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
+reference,gemma,256,IBS capped,all90,90,79,23.655898667497123,0.11095792677252471,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,gemma,256,IBS capped,original30,30,27,23.04530992747327,0.09742632915288144,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,gemma,256,IBS capped,new60,60,52,23.96119303750905,0.11851569340517079,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,gemma,256,Native,all90,90,85,25.51000587920045,0.09306136018237082,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+reference,gemma,256,Native,original30,30,28,24.283680695475073,0.08871991009280743,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+reference,gemma,256,Native,new60,60,57,26.123168471063142,0.0951756709039548,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+reference,gemma,512,Flow W1/W2,all90,90,84,25.39007299524574,0.045088334517045456,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/llada-flow-active-w2/gemma-decoder-bills.json
+reference,gemma,512,Flow W1/W2,original30,30,29,23.892728228568217,0.043259368161925604,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/llada-flow-active-w2/gemma-decoder-bills.json
+reference,gemma,512,Flow W1/W2,new60,60,55,26.138745378584495,0.04596723843322818,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/llada-flow-active-w2/gemma-decoder-bills.json
+reference,gemma,512,IBS nominal,all90,90,79,23.655898667497123,0.11095792677252471,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+reference,gemma,512,IBS nominal,original30,30,27,23.04530992747327,0.09742632915288144,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+reference,gemma,512,IBS nominal,new60,60,52,23.96119303750905,0.11851569340517079,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+reference,llada21,4,IBS capped,all90,90,69,1.3951084478751463,0.35655664163951456,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,llada21,4,IBS capped,original30,30,23,1.382170616090818,0.33423493044822256,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,llada21,4,IBS capped,new60,60,46,1.4015773637673106,0.36695228471366675,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,llada21,8,IBS capped,all90,90,72,2.364478500486853,0.2935991302193719,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,llada21,8,IBS capped,original30,30,25,2.26508013979001,0.28364845295641355,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,llada21,8,IBS capped,new60,60,47,2.414177680835274,0.2986655589594475,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,llada21,16,IBS capped,all90,90,72,3.3749400574064903,0.2053864406288208,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,llada21,16,IBS capped,original30,30,23,3.188676501344037,0.19323534419158958,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,llada21,16,IBS capped,new60,60,49,3.468071835437717,0.21166347852216677,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,llada21,32,Flow W1/W2,all90,90,75,7.111364906001894,0.17301765200336228,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-request-comparison/llada-flow-w1-calls90.json
+reference,llada21,32,Flow W1/W2,original30,30,26,7.042368260206579,0.1786511835640911,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-request-comparison/llada-flow-w1-calls90.json
+reference,llada21,32,Flow W1/W2,new60,60,49,7.145863228899552,0.17044294754031436,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-request-comparison/llada-flow-w1-calls90.json
+reference,llada21,32,IBS capped,all90,90,71,4.49489631253014,0.15233620464630646,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,llada21,32,IBS capped,original30,30,25,4.270729227338895,0.13340547661616636,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,llada21,32,IBS capped,new60,60,46,4.606979855125763,0.1647621988882026,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+reference,llada21,32,Native,all90,90,75,5.677016808731616,0.15557779271571742,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+reference,llada21,32,Native,original30,30,26,5.72768303612695,0.15550970873786407,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+reference,llada21,32,Native,new60,60,49,5.65168369503395,0.15560906010344214,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+reference,llada21,64,Flow W1/W2,all90,90,74,10.006237065081923,0.11606464515552378,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/llada-flow-active-w2/summary.json
+reference,llada21,64,Flow W1/W2,original30,30,23,9.720801426962556,0.11806242929864254,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/llada-flow-active-w2/summary.json
+reference,llada21,64,Flow W1/W2,new60,60,51,10.148954884141606,0.11514146628332463,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/llada-flow-active-w2/summary.json
+reference,llada21,64,IBS nominal,all90,90,72,4.396527554223952,0.1456058295551075,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+reference,llada21,64,IBS nominal,original30,30,24,4.22794833788424,0.13742959452143272,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+reference,llada21,64,IBS nominal,new60,60,48,4.480817162393808,0.15018845424927066,experiments/t2t/serving_slots/ordered_p/paired_results/matrix.csv,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+release_not_ablation,gemma,32,Fixed Request v1,all90,90,82,4.846083325331327,0.15420479241209276,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q32-complete.json,
+release_not_ablation,gemma,32,Fixed Request v1,original30,30,28,4.773750151980392,0.15101893922353682,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q32-complete.json,
+release_not_ablation,gemma,32,Fixed Request v1,new60,60,54,4.882249912006794,0.15566556655665567,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q32-complete.json,
+release_not_ablation,gemma,64,Fixed Request v1,all90,90,81,8.12125337004747,0.13504045340671075,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q64-complete.json,
+release_not_ablation,gemma,64,Fixed Request v1,original30,30,29,8.109672122260449,0.13253567103669772,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q64-complete.json,
+release_not_ablation,gemma,64,Fixed Request v1,new60,60,52,8.127043993940982,0.13617641089315774,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q64-complete.json,
+release_not_ablation,gemma,128,Fixed Request v1,all90,90,82,12.871590160530985,0.11601600873203566,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q128-complete.json,
+release_not_ablation,gemma,128,Fixed Request v1,original30,30,26,13.07425225928449,0.11609501585065164,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q128-complete.json,
+release_not_ablation,gemma,128,Fixed Request v1,new60,60,56,12.770259111154232,0.11597700024999728,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q128-complete.json,
+release_not_ablation,gemma,256,Fixed Request v1,all90,90,85,23.791802826654102,0.08899938591703056,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q256-complete.json,
+release_not_ablation,gemma,256,Fixed Request v1,original30,30,29,22.657583658685397,0.08183470911949685,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q256-complete.json,
+release_not_ablation,gemma,256,Fixed Request v1,new60,60,56,24.358912410638457,0.09280936454849498,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q256-complete.json,
+release_not_ablation,gemma,512,Fixed Request v1,all90,90,83,24.777422659039065,0.0477061170212766,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q512-complete.json,
+release_not_ablation,gemma,512,Fixed Request v1,original30,30,29,24.666998253806437,0.04757719494047619,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q512-complete.json,
+release_not_ablation,gemma,512,Fixed Request v1,new60,60,54,24.832634861655375,0.04776654924665179,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q512-complete.json,
+release_not_ablation,llada21,4,Fixed Request v1,all90,90,75,1.6637957618853314,0.4181727499433235,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-small-complete.json,
+release_not_ablation,llada21,4,Fixed Request v1,original30,30,25,1.6442395299988126,0.4190712353471596,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-small-complete.json,
+release_not_ablation,llada21,4,Fixed Request v1,new60,60,50,1.6735738778285907,0.41774639977536204,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-small-complete.json,
+release_not_ablation,llada21,8,Fixed Request v1,all90,90,75,2.630876500660469,0.3382295574957622,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-small-complete.json,
+release_not_ablation,llada21,8,Fixed Request v1,original30,30,23,2.5820682194778017,0.32104587986718985,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-small-complete.json,
+release_not_ablation,llada21,8,Fixed Request v1,new60,60,52,2.655280641251802,0.3485821446837529,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-small-complete.json,
+release_not_ablation,llada21,16,Fixed Request v1,all90,90,75,3.8093521933931243,0.24817129485356193,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-small-complete.json,
+release_not_ablation,llada21,16,Fixed Request v1,original30,30,24,3.687487845440421,0.23405083375744692,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-small-complete.json,
+release_not_ablation,llada21,16,Fixed Request v1,new60,60,51,3.870284367369476,0.2567716643114373,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-small-complete.json,
+release_not_ablation,llada21,32,Fixed Request v1,all90,90,76,5.124167460891913,0.13244428707911982,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+release_not_ablation,llada21,32,Fixed Request v1,original30,30,26,4.7548890162416075,0.11708842482198697,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+release_not_ablation,llada21,32,Fixed Request v1,new60,60,50,5.308806683217066,0.1414605315427918,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+release_not_ablation,llada21,64,Fixed Request v1,all90,90,75,7.63836746543058,0.0810045344132852,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+release_not_ablation,llada21,64,Fixed Request v1,original30,30,26,6.8294642008279025,0.07503566333808845,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
+release_not_ablation,llada21,64,Fixed Request v1,new60,60,49,8.042819097731918,0.08421418462810125,experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/llada-large-complete.json,
