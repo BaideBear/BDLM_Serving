@@ -51,3 +51,33 @@ def fold(cases):
                 cells=[dict(mode=k[0], head=k[1], tail=k[2] or None, anchors=totals[k],
                             questions=questions[k], max_anchors_from_one_question=longest[k])
                        for k in sorted(totals)])
+
+
+def paired(reference, target):
+    """Compare only questions with two audited paths, counting target anchors once each."""
+    common = sorted(reference.keys() & target.keys())
+    report = {"matched_questions": len(common)}
+    for view in ("full_state", "head_mask_only"):
+        def key(cell):
+            return cell if view == "full_state" else cell[1][:2]  # clipped flag and M band
+        ref_sets = {i: {key(c) for c in reference[i]} for i in common}
+        ref_pool = set().union(*ref_sets.values())
+        target_pool = set()
+        anchors = same_novel = pool_novel = questions_novel = 0
+        for i in common:
+            new_here = 0
+            for c, n in target[i].items():
+                k = key(c)
+                target_pool.add(k)
+                anchors += n
+                if k not in ref_sets[i]:
+                    new_here += n
+                if k not in ref_pool:
+                    pool_novel += n
+            same_novel += new_here
+            questions_novel += bool(new_here)
+        report[view] = dict(reference_cells=len(ref_pool), target_cells=len(target_pool),
+            shared_cells=len(ref_pool & target_pool), target_only_cells=len(target_pool - ref_pool),
+            target_anchors=anchors, unseen_in_same_question_reference=same_novel,
+            unseen_in_any_paired_reference=pool_novel, questions_with_same_question_novelty=questions_novel)
+    return report
