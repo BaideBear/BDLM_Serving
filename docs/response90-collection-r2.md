@@ -5,11 +5,13 @@
 | 模型与位置 | 原生 B | 随机非 2B | 原始 FlowBlock W2 |
 |---|---|---|---|
 | LLaDA 2.1，A800 2/3，cap 512 | A3 修订版，90/90 已验收 | A2 修订版，90/90 已验收 | A2，90/90 已验收 |
-| DiffusionGemma，n164 H800 0/4，cap 1024 | H4，90/90 已验收 | H0，90/90 已验收 | H4 主分片继续，H0 六题已独立验收；两分片须联合验收后才报告 90 题结果 |
+| DiffusionGemma，n164 H800 0/4，cap 1024 | H4，90/90 已验收 | H0，90/90 已验收 | H4 84 题 + H0 6 题，联合验收 90/90 |
 
 **归档边界。** LLaDA 在 `n32:/data1/gx/BDLM_Serving/results/` 按路径分成三处：`response90-formal-20261130/flow2/`、`response90-llada-native-joint-r3/native/`、`response90-llada-uniform-fullgate-r3/uniform/`。`receipts/` 中的资格验证不计入 90 题；其中 W2 第 0 题的完整观测另存为 `response90-formal-20261130/receipts/w2-stock-parity-v3/observed-00.jsonl`。Gemma 的下列分片位于 `n164:/data1/project_data/gx-erqw-20261123/results/`。`*.partial`、`*.error` 以及带 `INVALIDATED.json` 的目录不计数。记录位置不代表任务已结束。
 
 A800 转存每 30 秒扫描一次；正式分片按题、按路径写出 `end` 后才搬。n32 先验 SHA-256、再无覆盖发布；源端再次验 SHA-256 后才清理。同名不同内容放入隔离目录，不进入正式统计。2026-12-01 单独清理了 29 份已停用的试跑文件：23 份已收尾，6 份没有终止记录。n32 上的 `transfer-manifests/retired-a800-20261130T172431Z.sha256` 可逐文件复核；未收尾的旧文件留在 `receipts/interrupted-a800/`，不是仍在写入的正式文件。Mac 仅作 SSH 流式中转。
+
+收尾时在 n32 从磁盘重新计算 270 份正式题文件的 SHA-256，270/270 匹配；A800 本轮暂存目录已无 JSONL 题文件或未封口题文件。六个已退出的运行目录另有 43 份诊断日志，已流式转到 n32 的 `response90-formal-20261130/receipts/closed-a800-logs-20261201/`，两端复核后移除源日志。该目录内 `SHA256SUMS` 的 SHA-256 为 `61c30c69161fb469a8e80b15d90e5c9f019b6e7fcef51556ec7f7803db2821d3`；日志不计入题数。
 
 2026-12-01 对正在转存的随机路径现场抽查：题号 61 封口后，A800 和 n32 独立计算的 SHA-256 均为 `4f478aeb6d402cd98b32f59e7f73d41c12c9748e31011a3c32d3463e4692554c`。复查源目录时该文件已移除，下一题 `62.jsonl` 仍由原 worker 写入。这里的“已归档”按 n32 的正式题文件计数，不包含 A800 尚未封口的同名文件。
 
@@ -19,10 +21,10 @@ A800 转存每 30 秒扫描一次；正式分片按题、按路径写出 `end` �
 |---|---|
 | 原生 | `response90-gemma-prod-native-r2-H4-20261130T170945Z/raw` |
 | 随机 | `response90-gemma-prod-uniform-v2-H0-20261130T170903Z/raw` |
-| W2，修订中，尚未完成 90 题验收 | `response90-gemma-prod-w2-r4b-H4-20261130T191911Z/raw`；仅当题目身份与登记分片一致时计入 |
+| W2，主分片有效 84 题 | `response90-gemma-prod-w2-r4b-H4-20261130T191911Z/raw`；仅当题目身份与登记分片一致时计入 |
 | W2，独立补采题号 0、1、3、8、9、10 | `response90-gemma-prod-w2-six-H0-20261130T194408Z/raw`；按各自 manifest 核验，最终每题只计一次 |
 
-H0 补采分片独立审计通过：6/6 条母路径均到 EOS，57 个决策点、230 个预算分支。回执为 n164 归档根下的 `response90-collection-analysis/w2-h0-six-identity.json`。H0 正常退出并恢复官方 holder。H4 收尾后，先把主分片中不属于该 worker 的六份旧文件移出正式目录并保留校验清单，再运行 `gemma_audit --root <H4/raw> --replacement-root <H0/raw> --replace-tasks 0 1 3 8 9 10 --expect-tasks 90`。只接受共同的模型、代码、数据与采样协议；逐题绑定各自登记的题号、种子和 worker。两个分片不能仅按文件数相加。
+H0 补采分片独立审计通过：6/6 条母路径均到 EOS，57 个决策点、230 个预算分支。回执为 n164 归档根下的 `response90-collection-analysis/w2-h0-six-identity.json`。H4 正常退出后，已将主分片中不属于该 worker 的六份旧文件移入主运行目录的 `quarantine-foreign-six/`，保留逐题新旧摘要及 PID（`receipt.json` SHA-256 `f518aadea0472e027df44a092f13bcb1dfc7cc997cccbe40094ff362969ee994`）。`gemma_audit --root <H4/raw> --replacement-root <H0/raw> --replace-tasks 0 1 3 8 9 10 --expect-tasks 90` 联合验收 90/90，无问题；按共同的模型、代码、数据与采样协议，逐题绑定题号、种子和各自的 worker，没有修改原始 header 或 manifest。
 
 Gemma W2 早期 `r2` 中，第 3 题后块晋升时物理 KV 为空，小预算仅重建了第一段后便错误地结束了重建。该题保留在 `r2` 的 `quarantine/`。修订按整个物理块的 KV 就绪情况判定是否完成重建。`r2`、`r3` 的试跑目录不能与新根直接相加；手工带入的旧文件即使文件名相同，也不能按新进程的 PID 和代码摘要计数。
 
@@ -59,6 +61,24 @@ Gemma W2 早期 `r2` 中，第 3 题后块晋升时物理 KV 为空，小预算�
 
 随机正式 worker 从启动至 supervisor 正常退出为 6,390.448 秒（1 小时 46 分 30 秒），含分支采样；A800 的 2、3 卡收尾后均无本实验进程，正式结果暂存已清空。正式索引和报告位于 `n32:/data1/gx/BDLM_Serving/results/response90-llada-uniform-fullgate-r3/analysis/`。`llada-three-paths-final-270.sha256` 列出相对于 n32 结果根的 270 条路径与哈希，可从该根运行 `sha256sum -c` 复核；清单自身 SHA-256 为 `a1be30886931a6623ff9fbc6af80194a7d3c2bd221c0af28b7d4fb566e35a8c1`。汇总 `llada-three-paths-final-270.json` 的 SHA-256 为 `51aefeab991ccf657a2c4936aaa14e3f4fba0b640ecc0d4a3c4ee2376be4f5e1`。前者定位原始数据，后者包含原 30 与全 90、各预算账单和状态覆盖。
 
+### Gemma：90 题完整归档
+
+四份正式 manifest 均正常关闭。按清单逐题核对后，三条路径共 270 份题文件、5,499 个非终止决策点、22,224 个实测预算分支。每个决策点都实测 Q32/64/128/256，仅合法时额外测 Q512；228 个合法状态来自 62 道不同题目。下表的 TPF 是整条母路径逐请求平均值，不是每个决策点的候选报价。
+
+| 90 题母路径 | 正确数 | 平均 TPF | EOS / 到长度上限 | 决策点 | 预算分支 | 合法 Q512 |
+|---|---:|---:|---:|---:|---:|---:|
+| 原生 Q256 | 83/90 | 25.510 | 88 / 2 | 1,216 | 4,916 | 52 |
+| 原始 FlowBlock W2 | 83/90 | 25.441 | 87 / 3 | 1,217 | 4,928 | 60 |
+| 随机 Q32/64/128/256 | 83/90 | 10.400 | 88 / 2 | 3,066 | 12,380 | 116 |
+
+**同一状态给一块或两块预算，区别在哪里？** 在全部 228 对 Q256/Q512 上，两侧当步交付的非特殊 token 数逐对相等，生成期 decoder + encoder F 也逐对相等，因此这批状态上的即时 `dN/F` 相同。两臂实际 decoder Q 合计分别为 58,368 和 116,736；M2T 合计为 766 和 9,524，119 对的 M2T 数不同。不能据当步交付相同，把 Q512 的模型计算当成没有执行；也不能把后块新解开的 MASK 直接算成将来的 TPF 收益。该比较不含未来步骤。
+
+随机路径把原生和 W2 已访问的 22 个粗分状态格扩展至 60 个；只看 Q512 合法状态，是从 9 格扩展至 13 格。全量 60 格中有 6 格只由一道题支撑；尚无数据的格不赋零值。当前块及驻留后块的 token ID、所记录的状态位图均可按时间回放。三条 Gemma 路径的块记录编码合计 2,517,093 字节，LLaDA 为 579,407 字节；两数均不含 JSON 结构、候选账单和文件系统开销。
+
+**耗时及资源归还。** 同一台 n164 上从各分片 `worker.pid` 标记到末份有效题文件发布，原生 6,316.80 秒、随机 9,114.72 秒、W2 主分片 5,629.98 秒、W2 六题补采 340.38 秒。部分运行并发；从首个正式分片的 PID 标记（北京时间 12 月 1 日 01:10:02）到最后一题发布（04:53:24），墙钟 **3 小时 43 分 22 秒**，包含预算探针和中间等待，不是模型无插桩推理耗时。H4 启动器于 04:54:35 退出，返回码为 0；实查 n164 上 0、4 的官方 holder 均恢复。
+
+最终报告和校验清单位于 `n164:/data1/project_data/gx-erqw-20261123/results/response90-collection-analysis/`；在其上级 `results/` 可运行 `sha256sum -c response90-collection-analysis/gemma-three-paths-final-270.sha256` 复核。汇总报告 `gemma-three-paths-final-270.json` 的 SHA-256 为 `37f20fb1a73ee5d7f8b746c1a006761ea0baf29f033dcb208e6f673ed5026089`，270 题文件清单为 `3d6e5adfd256f298448cf16a39f15feb2273e1f3ce843671e217a0197a9ccf9c`，四份 manifest 的清单为 `6ed860b28f908c0c6cd3ac104c5cf65b0e8119448c5122db33d016370c32b74e`。W2 独立联合审计 `w2-merged-complete-90.json` 的 SHA-256 为 `7fe880a8ee06d08f62975af10f61bde411a74c762a3345f147b3b34354c84d66`。
+
 ### 原 30 题：三条路径的完整请求结果
 
 这是冻结 90 题中原先的 30 道（注册题号 0–29），不是先完成的 30 条。每个模型的每条路径均有 30 个独立终点。TPF 是每题非特殊输出数除以生成期 forward 数，再对 30 题取算术平均；探针不计入母路径。决策点是母路径结算后仍能继续推理的状态；最后一列是五档中在这些状态实际合法并执行的候选总数，不是母路径 forward 数。
@@ -72,7 +92,7 @@ Gemma W2 早期 `r2` 中，第 3 题后块晋升时物理 KV 为空，小预算�
 | DiffusionGemma | FlowBlock W2 | 29/30 | 23.917 | 412 | 1,663 |
 | DiffusionGemma | 随机四档，不含 2B | 28/30 | 10.387 | 1,005 | 4,052 |
 
-来源与账单随模型归档在 `original30-three-mothers-v1.json`：n32 原 LLaDA 归档根 `analysis/` 中 SHA-256 `fa5163d52685fd5e0d808cc3f7e6784658e69e24e34db6ee65da98a462cd6b7f`；n164 的 `results/response90-collection-analysis/` 中 SHA-256 `f14c5567126ea4001d47675ac124d057fe59db728e3cfc7fcea45c5a06a67e58`。Gemma W2 按上文分工使用 H0 六题，其余使用 H4 对应 worker 的题文件。这张表不宣告 90 题分片收尾，也不将随机采样当成推荐的预算策略。
+来源与账单随模型归档在 `original30-three-mothers-v1.json`：n32 原 LLaDA 归档根 `analysis/` 中 SHA-256 `fa5163d52685fd5e0d808cc3f7e6784658e69e24e34db6ee65da98a462cd6b7f`；n164 的 `results/response90-collection-analysis/` 中 SHA-256 `f14c5567126ea4001d47675ac124d057fe59db728e3cfc7fcea45c5a06a67e58`。Gemma W2 使用 H0 的六题，其余使用 H4 对应 worker 的题文件。该表是全 90 题的固定子集，不是额外 30 题；随机采样用于增加状态覆盖，不是推荐的换档策略。
 
 **随机路径预算是否执行正确？** 汇总器按登记种子重放每个外部决策的预算，并验证实际 decoder 行数不多于该预算乘以本次 decoder F。LLaDA 另检查母路径内部与外部记录的预算一致，含终止轮；Gemma 只将显式记录的 `mother_offer` 算入频数。Gemma 全 90 题的终止轮均未单列预算；用每题终点总账减去此前的实际 decoder 账单，90 题合计为 **90 F、12,920 Q**，原 30 题为 **30 F、4,206 Q**。逐题残差与种子给出的预算上界相容，不等于实测到终止轮的档位。
 
