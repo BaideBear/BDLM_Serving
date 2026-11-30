@@ -29,7 +29,24 @@
 
 ## 归因边界与复算
 
-五题在没有改变 S 策略时就因运行栈切换失分。两边均用同一历史 S 源码、冻结输入、模型 checkpoint、BF16、`sdpa`、`grouped_mm` 和 Transformers 5.12.0。首次 forward 的 top‑1 已不同，发生在采样和收尾之前。GPU 型号、PyTorch 和 CUDA 版本共同变化，现有测试不能单独归因给 attention、MoE 或特定硬件。若需定位具体算子，下一步应固定软件栈，再对同一首轮输入比较 prefill KV 及各层激活，避免把后续生成分歧反推为首因。
+五题在没有改变 S 策略时就因运行栈切换失分。两边均用同一历史 S 源码、冻结输入、模型 checkpoint、BF16、`sdpa`、`grouped_mm` 和 Transformers 5.12.0。首次 forward 的 top‑1 已不同，发生在采样和收尾之前。GPU 型号、PyTorch 和 CUDA 版本共同变化，不能单独归因给某种硬件。
+
+### 首轮算子对照：锁定 attention 和 MoE 后，分歧还在吗？
+
+两边各做六题 × 四种设置。每次从相同 prompt 重新 prefill，只取第一次 decoder forward 的 128 行，按物理位置比较采样前的 top‑1。默认设置在每台机器上均逐行复现上一次完整重放（各 768/768）；其余设置没有做整题评分。分母是六题的 768 个预测位置，不是 768 个独立样本，也不是正确率。
+
+| 两边的算子设置 | A800 与 H800 首轮 top‑1 不同的行数 |
+|---|---:|
+| 各自默认 | 255/768 |
+| 仅强制 SDPA math 后端 | 270/768 |
+| 仅强制 MoE 使用 fallback | 220/768 |
+| 两项都强制 | 182/768 |
+
+第 24 题的默认 profile 记录到，两边均调用 efficient attention 60 次；专家矩阵乘法 A800 走 fallback 120 次，H800 走原生 grouped MM 120 次（均合计 prefill 与首个 decoder forward）。仅在同一台 H800 上切换 MoE 路径，六题就有 220/768 个首轮预测改变；同一台 A800 原本就在 fallback，重复选择它为 0/768。软件算子选择足以造成差异，但同时限制这两项也不足以消除跨环境差异。
+
+第 24 题的四种设置下，encoder embedding 和第 0 层输入归一化的输出均跨机逐位一致；随后 Q、K、V 三个线性投影的输出哈希均已不同。**这是最早观测到不同的检查点**，在该层 attention 和 MoE 之前；哈希不能说明误差幅度，也不能区分 GPU 架构、底层 GEMM 库及其内核。需把设备与软件栈分开控制才能进一步归因。不能把首轮分歧数换算成会多答错几题。
+
+[首轮 GPU 探针](../../experiments/t2t/serving_slots/ordered_p/gemma_q128_backend_probe.py) · [首轮对照复算脚本](../../tools/gemma_q128_backend_report.py)。n164 下的 `gemma-combined-sparse-h0.firstfwd.yZcQFecd/backend-summary.json` 保留逐题行数及检查点。A2 第一次因样本路径类型错误在模型预测前退出，使用修正路径后的 `a2-retry.ndjson`；H0 输入路径不受影响。
 
 **一个容易读反的数：**历史 A800 的收尾开关保持 88/90，**82 题的全部输出 IDs 相同，8 题不同**，不是 82 题的 IDs 改变。本次证明融合 S 与 v1 同卡逐步等价的范围为这六题，不是全 90 题。
 

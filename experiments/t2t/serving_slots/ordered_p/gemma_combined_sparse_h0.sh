@@ -17,6 +17,7 @@ case "$mode" in
   q128-phase-replay) runner=gemma_q128_phase_replay.py ;;
   q128-flip-replay) runner=gemma_q128_flip_replay.py ;;
   q128-flip-same-source) runner=gemma_q128_flip_same_source.py ;;
+  q128-backend-probe) runner=gemma_q128_backend_probe.py ;;
   *) exit 64 ;;
 esac
 [[ $(hostname -s) == amax && "$root" == "$base"/results/gemma-combined-sparse-h0.* &&
