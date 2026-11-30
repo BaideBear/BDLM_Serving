@@ -8,6 +8,7 @@ import subprocess
 from html import escape
 from pathlib import Path
 from tools.request_experiment_designs import DESIGNS
+from tools.request_q128_evidence import appendix
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/ablations/request-convergence.html"
@@ -297,7 +298,8 @@ class Report:
         self.chapter("release","固定算法与基线","怎样在十个固定预算上评估最终算法？",
                      "在同一套 90 题上，每个模型评估五档固定预算。比较最终入口与各方法的实测档位，并单列选参版本，以区分消融成绩与发布成绩。",
                      figs,"正式成绩只引用 Fixed Request v1 入口。原生只报告 B 档；不把 IBS 的名义 2B 当成双整块计算，也不把预算曲线当作请求内的换档轨迹。",
-                     [link(RELEASE,"正式 90 题、原 30 / 新 60、实际 Q 与基线"),link(PLAN,"冻结实现与逐请求逻辑")])
+                     [link(RELEASE,"正式 90 题、原 30 / 新 60、实际 Q 与基线"),link(PLAN,"冻结实现与逐请求逻辑"),
+                      '<a href="#gemma-q128-attribution">Gemma Q128：六题复现与算子归因 ↓</a>'])
         return self.render()
 
     def render(self):
@@ -310,6 +312,8 @@ class Report:
             ("04","采样、结清、停止","仅实算且合格的行可采样；编辑后重新标为必刷。LLaDA 采用 .85/.50、双块首次合格写回可编辑；Gemma 用有序验证和必要的 encoder 晋升。两者都只认头块已确认的 EOS。")]
         algorithm="".join(f'<li><small>{i}</small><div><strong>{escape(t)}</strong><p>{escape(s)}</p></div></li>' for i,t,s in verdicts)
         template=Path(__file__).with_name("request_convergence.template.html").read_text()
+        replay_url = "https://github.com/BaideBear/BDLM_Serving/blob/00295e7af82df2ca03592df08f8659b14a73a363/docs/ablations/gemma-q128-six-case-replay.md"
+        template=template.replace("@@ATTRIBUTION@@",appendix(ROOT / ORDER / "fixed_request_v1_results", replay_url))
         return template.replace("@@NAV@@",nav).replace("@@CHAPTERS@@",body).replace("@@ALGO@@",algorithm).replace("@@COUNT@@",str(self.figures)).replace("@@INDEX@@",REPO+INDEX).replace("@@PLAN@@",REPO+PLAN)
 
 
