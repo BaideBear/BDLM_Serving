@@ -196,12 +196,20 @@ def audit_decision(row, issues, stats, replay=None):
     stats["decisions"] += 1
 
 
-def audit_path(path, expected_task, expected_path, issues):
+def audit_path(path, expected_task, expected_path, issues, *, manifest_identity=None, manifest_task=None):
     rows = load_jsonl(path)
     if not rows or rows[0].get("kind") != "header":
         issues.append(f"{path}: missing header")
         return None
     header = rows[0]
+    if manifest_identity is not None and header.get("identity") != manifest_identity:
+        issues.append(f"{path}: file header identity differs from shard manifest")
+        return None
+    if manifest_task is not None and any(
+            k not in manifest_task or header.get("task", {}).get(k) != manifest_task[k]
+            for k in ("index", "dataset", "task_id", "seed")):
+        issues.append(f"{path}: file task identity differs from shard manifest")
+        return None
     if (header["path"] != expected_path or header["task"]["index"] != expected_task
             or header["cap"] != 1024 or type(header.get("mask_id")) is not int
             or header["mask_id"] < 0):
@@ -244,31 +252,40 @@ def main():
     p.add_argument("--root", type=Path, required=True)
     p.add_argument("--expect-tasks", type=int, default=90)
     p.add_argument("--allow-partial", action="store_true")
+    p.add_argument("--output", type=Path, help="write the audit outside the raw shard if desired")
     a = p.parse_args()
     issues, manifests = [], sorted(a.root.rglob("manifest.json"))
     if not manifests:
         raise SystemExit("no manifests")
-    expected, seen = set(), {}
+    expected, seen, all_closed = set(), {}, True
     for mp in manifests:
         m = json.loads(mp.read_text())
+        if not isinstance(m.get("identity"), dict) or not m["identity"]:
+            issues.append(f"{mp}: missing shard identity")
+            continue
+        if m.get("complete") is not True or m.get("failures"):
+            all_closed = False
+            if not a.allow_partial:
+                issues.append(f"{mp}: shard did not close successfully")
         for task in m["tasks"]:
             for path in m["paths"]:
                 key = (task["index"], path)
                 if key in expected:
                     issues.append(f"duplicate assignment: {key}")
                 expected.add(key)
-                seen[key] = mp.parent/"paths"/f"task-{task['index']:03d}-{path}.jsonl"
+                seen[key] = (mp.parent/"paths"/f"task-{task['index']:03d}-{path}.jsonl", m["identity"], task)
     if len({i for i, _ in expected}) != a.expect_tasks:
         issues.append(f"expected {a.expect_tasks} tasks, got {len({i for i, _ in expected})}")
     complete, per_path = set(), {}
     for key in sorted(expected):
-        path = seen[key]
+        path, ident, task = seen[key]
         if not path.exists():
             if not a.allow_partial:
                 issues.append(f"missing path file: {path}")
             continue
-        stats = audit_path(path, key[0], key[1], issues)
-        if stats is not None:
+        before = len(issues)
+        stats = audit_path(path, key[0], key[1], issues, manifest_identity=ident, manifest_task=task)
+        if stats is not None and len(issues) == before:
             complete.add(key)
             per_path.setdefault(key[1], []).append(stats)
     if not a.allow_partial and complete != expected:
@@ -276,7 +293,7 @@ def main():
     summary = dict(
         schema="response90-gemma-audit-v1", root=str(a.root), generated_at=time.time(),
         expected_tasks=a.expect_tasks, expected_groups=len(expected),
-        complete_groups=len(complete), qualified=not issues and complete == expected,
+        complete_groups=len(complete), qualified=not issues and all_closed and complete == expected,
         valid_present=not issues, issues=issues,
         per_path={})
     for path in sorted(PATHS):
@@ -294,7 +311,7 @@ def main():
             eos=sum(r["reason"] == "eos" for r in rows),
             cap=sum(r["reason"] == "cap" for r in rows),
             correct=sum(r["score"] for r in rows))
-    out = a.root/"audit-summary.json"
+    out = a.output if a.output is not None else a.root/"audit-summary.json"
     out.write_text(json.dumps(summary, ensure_ascii=True, sort_keys=True, indent=2)+"\n")
     print(json.dumps(summary, ensure_ascii=True, sort_keys=True))
     if issues:
