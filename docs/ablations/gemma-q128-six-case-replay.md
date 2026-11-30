@@ -48,6 +48,22 @@
 
 [首轮 GPU 探针](../../experiments/t2t/serving_slots/ordered_p/gemma_q128_backend_probe.py) · [首轮对照复算脚本](../../tools/gemma_q128_backend_report.py)。n164 下的 `gemma-combined-sparse-h0.firstfwd.yZcQFecd/backend-summary.json` 保留逐题行数及检查点。A2 第一次因样本路径类型错误在模型预测前退出，使用修正路径后的 `a2-retry.ndjson`；H0 输入路径不受影响。
 
+### 同一题、同一矩阵：比较 encoder 第一层 Q 投影
+
+在第 24 题实际执行的 `encoder.language_model.layers.0.self_attn.q_proj` 上比较 `Y=XWᵀ`。两台机器实际收到的 BF16 输入 `[1,231,2816]` 和权重 `[4096,2816]` 的原始字节哈希、形状、步幅均相同，无 bias。两边默认输出哈希分别复现先前记录；在同卡对同一输入重复调用也分别逐位复现。GPU profiler 在单独重放该投影时记录到的 CUDA 内核不同：
+
+| | A800，Torch 2.6/cu124 | H800，Torch 2.9/cu128 |
+|---|---|---|
+| 默认 BF16 GEMM | `ampere_bf16_s16816gemm_bf16_128x128_ldg8_f2f_stages_64x3_tn` | `nvjet_tst_128x80_64x8_4x1_v_bz_TNT` |
+| 相对 FP64 后转 BF16 的参考值，不同元素数 | 1,324 / 946,176 | 1,148 / 946,176 |
+| 仅关闭 `allow_bf16_reduced_precision_reduction` 后改变的元素 | 0 | 0 |
+
+默认 BF16 输出跨机有 **250/946,176** 个元素不同，其中 **230** 个只差一个相邻 BF16 可表示值。FP64 原始输出哈希跨机不同，但将其各自舍入回 BF16 后，两份参考张量的哈希完全相同。可将该投影的分歧定位到实际的矩阵乘法执行路径；没有隔离出内核内部哪一步（如归约顺序）造成每个舍入差，更未隔离出 GPU 型号与库版本的独立作用。
+
+**因果干预**：保持其余网络不动，只用上述相同的参考输出替换这一处 Q 投影。首个 decoder forward 的 128 行 top‑1，默认跨机有 **68** 行不同，替换后仍有 **62** 行不同。同卡比较替换前后，A800 有 **43** 行改变，H800 有 **40** 行改变。这证明该投影的细小扰动足以改变后续预测，但不是全部跨机差异的来源。68→62 是不同数的净变化，不等于“这层解释了特定六行”。本探针不生成整题、不重新打分，不将六题失分归因到单层。
+
+[单层干预复算脚本](../../tools/gemma_q128_projection_report.py)。n164 原始回执及汇总在 `gemma-combined-sparse-h0.qproj.8NdKXHoW`，使用上节首轮对照的第 24 题作为核验锚点。
+
 **一个容易读反的数：**历史 A800 的收尾开关保持 88/90，**82 题的全部输出 IDs 相同，8 题不同**，不是 82 题的 IDs 改变。本次证明融合 S 与 v1 同卡逐步等价的范围为这六题，不是全 90 题。
 
 [六题机器可读摘要](../../experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/gemma-q128-flip6.json) · [回执核对脚本](../../tools/gemma_q128_flip_report.py) · [H0 三臂重放](../../experiments/t2t/serving_slots/ordered_p/gemma_q128_flip_replay.py) · [两种 GPU 共用的原 S 入口诊断](../../experiments/t2t/serving_slots/ordered_p/gemma_q128_flip_a2.py)

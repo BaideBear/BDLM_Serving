@@ -10,6 +10,67 @@ import sys
 from unittest.mock import patch
 
 
+def isolate_projection(torch, model, data, seed, open_request, fingerprint, gpu):
+    import base64
+    import zlib
+
+    layer = model.get_submodule("model.encoder.language_model.layers.0.self_attn.q_proj")
+    assert type(layer) is torch.nn.Linear and layer.bias is None
+    result = dict(gpu=gpu, torch=str(torch.__version__), case=24)
+
+    def intervene(module, args, out):
+        x, = args
+        w = module.weight
+        assert all(t.dtype == torch.bfloat16 for t in (x, w, out))
+        ref = torch.nn.functional.linear(x.double(), w.double())
+        rounded = ref.bfloat16()
+        result.update(x=fingerprint(x), w=fingerprint(w), actual=fingerprint(out),
+                      ref64=fingerprint(ref), rounded=fingerprint(rounded),
+                      x_shape=list(x.shape), w_shape=list(w.shape), x_stride=list(x.stride()),
+                      w_stride=list(w.stride()), n=out.numel())
+        # Store just the isolated projection, never the input or the weights.
+        result["bf16_bytes_zlib"] = base64.b64encode(zlib.compress(
+            out.contiguous().view(torch.uint8).cpu().numpy().tobytes())).decode("ascii")
+        result["native_diff_from_reference"] = int((out != rounded).sum())
+        result["max_abs_native_minus_rounded"] = float((out.float() - rounded.float()).abs().max())
+        result["native_repeats"] = fingerprint(module.forward(x)) == result["actual"]
+        old = torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction
+        try:
+            torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = False
+            no_reduced = module.forward(x)
+            result.update(reduced_allowed=old, no_reduced=fingerprint(no_reduced),
+                          no_reduced_changed=int((out != no_reduced).sum()))
+        finally:
+            torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = old
+        try:
+            activities = [torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA]
+            with torch.profiler.profile(activities=activities) as prof:
+                module.forward(x)
+                torch.cuda.synchronize()
+            result["profile_cuda"] = sorted({e.name for e in prof.events()
+                                             if str(e.device_type).endswith("CUDA")})
+        except RuntimeError as exc:
+            result["profiler_error"] = str(exc)
+        return rounded
+
+    for replace in (False, True):
+        torch.manual_seed(seed)
+        top = []
+        def record(module, args, out):
+            top.append(out.logits[0].argmax(-1).tolist())
+        with torch.inference_mode(), ExitStack() as stack:
+            stack.callback(model.register_forward_hook(record).remove)
+            if replace:
+                stack.callback(layer.register_forward_hook(intervene).remove)
+            h = open_request(model, data, seed=seed, initial_offer=128, max_new_tokens=2048,
+                             profile="dense_stop_joint_verified_eos")
+            stack.callback(h.close)
+            step = h.step(128)
+            assert len(top) == 1 and len(top[0]) == step["q"] == 128
+            result["fixed_q" if replace else "default"] = dict(top=top[0], pos=step["positions"])
+    print(json.dumps(result), flush=True)
+
+
 def run(h0):
     import torch
     from torch.nn.attention import SDPBackend, sdpa_kernel
@@ -45,6 +106,9 @@ def run(h0):
         t=tasks[i]
         data=proc.apply_chat_template([{"role":"user","content":t["prompt"]}],tokenize=True,
             add_generation_prompt=True,return_dict=True,return_tensors="pt").to("cuda:0")
+        if os.environ.get("GEMMA_QPROJ") == "1":
+            assert i == 24
+            return isolate_projection(torch, model, data, t["seed"], open_strict_gemma, fingerprint, gpu)
         for label in ("default", "math", "fallback", "both"):
             assert apps() == str(os.getpid())
             torch.manual_seed(t["seed"])
