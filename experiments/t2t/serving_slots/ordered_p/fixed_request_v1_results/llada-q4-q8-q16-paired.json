@@ -1,0 +1,281 @@
+{
+  "schema": "paired-fixed-small-v1",
+  "receipt": "5b563d673acf97767dcb8cd3c666ca89e238e1079755cb9f537695771d6f8c89",
+  "offers": {
+    "4:8": {
+      "all90": {
+        "n": 90,
+        "gained": [
+          22,
+          50,
+          60,
+          83
+        ],
+        "lost": [
+          3,
+          8,
+          14,
+          86
+        ],
+        "identical_output_count": 10,
+        "TPF_up": 90,
+        "TPF_equal": 0,
+        "TPF_down": 0,
+        "macro_TPF_change": 0.9670807387751372,
+        "lower_totals": {
+          "N": 46114,
+          "F": 28797,
+          "decoder_Q": 110275,
+          "encoder_F": 0,
+          "correct": 75
+        },
+        "upper_totals": {
+          "N": 47688,
+          "F": 19996,
+          "decoder_Q": 140993,
+          "encoder_F": 0,
+          "correct": 75
+        }
+      },
+      "original30": {
+        "n": 30,
+        "gained": [
+          22
+        ],
+        "lost": [
+          3,
+          8,
+          14
+        ],
+        "identical_output_count": 2,
+        "TPF_up": 30,
+        "TPF_equal": 0,
+        "TPF_down": 0,
+        "macro_TPF_change": 0.9378286894789888,
+        "lower_totals": {
+          "N": 14872,
+          "F": 9275,
+          "decoder_Q": 35488,
+          "encoder_F": 0,
+          "correct": 25
+        },
+        "upper_totals": {
+          "N": 17018,
+          "F": 7525,
+          "decoder_Q": 53008,
+          "encoder_F": 0,
+          "correct": 23
+        }
+      },
+      "new60": {
+        "n": 60,
+        "gained": [
+          50,
+          60,
+          83
+        ],
+        "lost": [
+          86
+        ],
+        "identical_output_count": 8,
+        "TPF_up": 60,
+        "TPF_equal": 0,
+        "TPF_down": 0,
+        "macro_TPF_change": 0.9817067634232115,
+        "lower_totals": {
+          "N": 31242,
+          "F": 19522,
+          "decoder_Q": 74787,
+          "encoder_F": 0,
+          "correct": 50
+        },
+        "upper_totals": {
+          "N": 30670,
+          "F": 12471,
+          "decoder_Q": 87985,
+          "encoder_F": 0,
+          "correct": 52
+        }
+      },
+      "same_physical_card": {
+        "n": 76,
+        "gained": [
+          22,
+          50,
+          60,
+          83
+        ],
+        "lost": [
+          3,
+          8,
+          14
+        ],
+        "identical_output_count": 9,
+        "TPF_up": 76,
+        "TPF_equal": 0,
+        "TPF_down": 0,
+        "macro_TPF_change": 0.9506572600345462,
+        "lower_totals": {
+          "N": 38284,
+          "F": 23985,
+          "decoder_Q": 91867,
+          "encoder_F": 0,
+          "correct": 63
+        },
+        "upper_totals": {
+          "N": 39776,
+          "F": 16905,
+          "decoder_Q": 119204,
+          "encoder_F": 0,
+          "correct": 64
+        }
+      },
+      "different_physical_card": {
+        "n": 14,
+        "gained": [],
+        "lost": [
+          86
+        ],
+        "identical_output_count": 1,
+        "TPF_up": 14,
+        "TPF_equal": 0,
+        "TPF_down": 0,
+        "macro_TPF_change": 1.0562367662240602,
+        "lower_totals": {
+          "N": 7830,
+          "F": 4812,
+          "decoder_Q": 18408,
+          "encoder_F": 0,
+          "correct": 12
+        },
+        "upper_totals": {
+          "N": 7912,
+          "F": 3091,
+          "decoder_Q": 21789,
+          "encoder_F": 0,
+          "correct": 11
+        }
+      }
+    },
+    "8:16": {
+      "all90": {
+        "n": 90,
+        "gained": [
+          8,
+          69
+        ],
+        "lost": [
+          60,
+          66
+        ],
+        "identical_output_count": 11,
+        "TPF_up": 86,
+        "TPF_equal": 0,
+        "TPF_down": 4,
+        "macro_TPF_change": 1.1784756927326556,
+        "lower_totals": {
+          "N": 47688,
+          "F": 19996,
+          "decoder_Q": 140993,
+          "encoder_F": 0,
+          "correct": 75
+        },
+        "upper_totals": {
+          "N": 43800,
+          "F": 14218,
+          "decoder_Q": 176491,
+          "encoder_F": 0,
+          "correct": 75
+        }
+      },
+      "original30": {
+        "n": 30,
+        "gained": [
+          8
+        ],
+        "lost": [],
+        "identical_output_count": 2,
+        "TPF_up": 29,
+        "TPF_equal": 0,
+        "TPF_down": 1,
+        "macro_TPF_change": 1.1054196259626197,
+        "lower_totals": {
+          "N": 17018,
+          "F": 7525,
+          "decoder_Q": 53008,
+          "encoder_F": 0,
+          "correct": 23
+        },
+        "upper_totals": {
+          "N": 15636,
+          "F": 5358,
+          "decoder_Q": 66806,
+          "encoder_F": 0,
+          "correct": 24
+        }
+      },
+      "new60": {
+        "n": 60,
+        "gained": [
+          69
+        ],
+        "lost": [
+          60,
+          66
+        ],
+        "identical_output_count": 9,
+        "TPF_up": 57,
+        "TPF_equal": 0,
+        "TPF_down": 3,
+        "macro_TPF_change": 1.2150037261176738,
+        "lower_totals": {
+          "N": 30670,
+          "F": 12471,
+          "decoder_Q": 87985,
+          "encoder_F": 0,
+          "correct": 52
+        },
+        "upper_totals": {
+          "N": 28164,
+          "F": 8860,
+          "decoder_Q": 109685,
+          "encoder_F": 0,
+          "correct": 51
+        }
+      },
+      "same_physical_card": {
+        "n": 90,
+        "gained": [
+          8,
+          69
+        ],
+        "lost": [
+          60,
+          66
+        ],
+        "identical_output_count": 11,
+        "TPF_up": 86,
+        "TPF_equal": 0,
+        "TPF_down": 4,
+        "macro_TPF_change": 1.1784756927326556,
+        "lower_totals": {
+          "N": 47688,
+          "F": 19996,
+          "decoder_Q": 140993,
+          "encoder_F": 0,
+          "correct": 75
+        },
+        "upper_totals": {
+          "N": 43800,
+          "F": 14218,
+          "decoder_Q": 176491,
+          "encoder_F": 0,
+          "correct": 75
+        }
+      },
+      "different_physical_card": {
+        "n": 0
+      }
+    }
+  }
+}

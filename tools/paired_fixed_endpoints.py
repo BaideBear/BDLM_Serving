@@ -1,4 +1,4 @@
-"""Pair two sealed H4 fixed-budget endpoints; run on the cluster, export counts only."""
+"""Pair sealed fixed-budget endpoints; run on the cluster, export counts only."""
 import argparse
 from fractions import Fraction
 from hashlib import sha256
@@ -47,6 +47,27 @@ def compare(rows):
                 macro_TPF_change=float(sum(deltas)/len(rows)), lower_totals=total(0), upper_totals=total(1))
 
 
+def small_pairs(raw, expected):
+    require(sha256(raw).hexdigest() == expected, "wrong small-tier receipt")
+    seal = json.loads(raw)
+    require(seal["protocol"] == "llada-fixed-small-eos-release90-v1" and seal["formal"] is True
+            and len(seal["rows"]) == 270, "small tiers not sealed")
+    grid = {q:{} for q in (4,8,16)}
+    for row in seal["rows"]:
+        i, q, score = row["index"],row["q"],row["score"]
+        require(i not in grid[q], "duplicate request")
+        grid[q][i] = dict(**row, **{k:score[k] for k in ("F","N","correct")},
+                          decoder_Q=score["Q"], encoder_F=0, output_ids_sha256=score["ids_sha256"])
+    out = {}
+    for lo,hi in ((4,8),(8,16)):
+        rows = [(grid[lo][i],grid[hi][i]) for i in range(90)]
+        groups = [("all90",rows),("original30",rows[:30]),("new60",rows[30:]),
+                  ("same_physical_card",[(a,b) for a,b in rows if a["uuid"] == b["uuid"]]),
+                  ("different_physical_card",[(a,b) for a,b in rows if a["uuid"] != b["uuid"]])]
+        out[f"{lo}:{hi}"] = {g:compare(p) if p else {"n":0} for g,p in groups}
+    return dict(schema="paired-fixed-small-v1", receipt=expected, offers=out)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lower_run", type=Path)
@@ -65,4 +86,12 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if sys.argv[1:2] == ["llada-small"]:
+        parser = argparse.ArgumentParser(description="Adjacent LLaDA small tiers from the 270-case seal")
+        parser.add_argument("full_receipt", type=Path)
+        parser.add_argument("sha256")
+        args = parser.parse_args(sys.argv[2:])
+        print(json.dumps(small_pairs(args.full_receipt.read_bytes(),args.sha256),indent=2))
+    else:
+        main()

@@ -42,3 +42,13 @@ H4 上固定 Q256 与固定 Q512 的 90 对请求逐一匹配题号、输入 tok
 [逐题得失与原 30 / 新 60 汇总](fixed_request_v1_results/gemma-q256-q512-paired.json) · [在集群归档上复核的脚本](../../../../tools/paired_fixed_endpoints.py)。脚本读取与已发布结果 SHA-256 一致的 `complete.json`，按其 90 个哈希检查每题原件，只导出计数、题目索引与总账。
 
 复现用的是同一个 `gemma_combined_request.py`。H0 的[小档测试驱动](gemma_combined_sparse.py)和[结果校验器](gemma_combined_sparse_receipt.py)分别负责生成与独立校验；H4 的[大档驱动](gemma_combined_h.py)记录两块和真实 encoder 账单。H4 初次正式运行的驱动哈希为 `5dc87479…`，仓库中带额外 EOS 记录的复跑驱动为 `4b7f6a38…`。已在集群对 Q256 和 Q512 的两次运行逐题复核：各 90 题的 seed、输入与输出哈希、质量、N、F、decoder Q 和 encoder Q 全部一致。配对统计取初次运行，不将复跑额外计为 90 题。
+
+## LLaDA 小预算的收益是速度还是质量？
+
+Q4、Q8、Q16 各自独立跑完相同 90 题，正确数均为 75，宏 TPF 为 1.664、2.631、3.809，decoder token efficiency 为 41.82%、33.82%、24.82%。固定一个预算看，这三档的三个指标都高于历史同档硬上限 IBS，但这不是同卡比较两种算法的因果检验。跨预算看，Q4→Q8 的 90 题 TPF 全升，正确答案 4 得 4 失；其中 14 对从一张 A800 换到另一张，不能把这 14 对的变化完全归因于预算。Q8→Q16 全部同卡，86 题 TPF 上升、4 题下降，质量 2 得 2 失。小预算更充足时，观测到的主要收益是每次 forward 的交付量，不是题目总分。
+
+[相邻预算逐题比较（含同卡/换卡分组）](fixed_request_v1_results/llada-q4-q8-q16-paired.json)。在 n164 上使用 `python -m tools.paired_fixed_endpoints llada-small FULL_RECEIPT SHA256` 可从原始验收件复核。
+
+## Gemma Q128 的成绩和证据边界
+
+[独立实测](fixed_request_v1_results/gemma-q128-complete.json)：82/90、宏 TPF 12.872、decoder TE 11.60%；同一冻结面板的硬限 IBS 为 79/90、16.408、14.69%。v1 多答对 3 题，但每次 forward 的交付量和每个 decoder Q 的交付量都更低。原 30 题是 26 对 25，新增 60 题是 56 对 54。v1 的 2,614 次生成 forward 包含 81 次实际 encoder 调用；decoder 共投影 274,850 行，交付 31,887 个非特殊 token。此前父版检查在推理前误断言 `p=1/8`，与冻结的 `p=1/4` 不符。这次保留旧失败记录、独立测量固定候选；90/90 题都在验证到 EOS 后停止，但不据此宣称父子版等价。[运行及复核步骤](gemma_combined_sparse.md#q128-independent-measurement)。

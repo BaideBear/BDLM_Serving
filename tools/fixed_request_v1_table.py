@@ -38,6 +38,15 @@ def release_rows(folder):
             tables = {("llada21",q): {g:dict(x["pairs"]["fixed:combined"]["candidate"],
                        cases=x["pairs"]["fixed:combined"]["cases"]) for g,x in data["tiers"][str(q)].items()}
                       for q in (32,64)}
+        elif data.get("protocol") == "gemma-combined-sparse-q128-h0-standalone-v1":
+            need(data["q"] == 128 and data["gpu"] == "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb"
+                 and data["measured_cases"] == 90 and data["pairs"] == 0
+                 and data["equality_to_parent"] == "not tested"
+                 and data["registration_sha256"] == "e54b33988c2c3632281a949a4f60aeb2802f59a9ba10b6988f8b5d25644ee1e0"
+                 and data["sources"] == "8afddb07a53906f8006575703ebf4343e400975d73fd7571a784df3a4a7e5c8a"
+                 and set(data["cases_sha256"]) == {str(i) for i in range(90)}
+                 and len(set(data["cases_sha256"].values())) == 90, p.name)
+            tables = {("gemma",128): data["cohorts"]}
         elif "pairs_sha256" in data and "source_manifest" in data:
             q = data["q"]
             need(q in (32,64,128) and len(data["pairs_sha256"]) == 64 and data["gpu"] ==
@@ -80,6 +89,9 @@ def render(folder=RESULTS, matrix=BASE/"paired_results/matrix.csv"):
              "Pending means no formal release receipt is included, not zero or a reused parent score.",
              "", "IBS at 2B is the archived **nominal** IBS point. It is not a measured hard cap. "
              "Native and Flow are shown only at their actual budgets. No wall-clock claims.", "",
+             "The new Gemma Q128 run measures the fixed candidate alone. Its earlier parent comparison "
+             "stopped before candidate execution: the old driver asserted p=1/8, not the registered p=1/4. "
+             "No parent equivalence is claimed for this tier.", "",
              "![Fixed-budget curves and exact values for the frozen 90 tasks](fixed-budget-90.png)", "",
              "Rebuild from the repository root: `python -m tools.fixed_request_v1_table --plot` "
              "(plotting requires matplotlib).", ""]

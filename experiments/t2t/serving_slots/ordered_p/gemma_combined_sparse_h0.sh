@@ -9,6 +9,12 @@ uuid=GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb
 root=${1:?stage}
 approved=${2:?manifest hash}
 owner=${3:?authorized holder PID}
+mode=${4:-paired}
+case "$mode" in
+  paired) runner=gemma_combined_sparse.py ;;
+  q128-standalone) runner=gemma_combined_sparse_q128.py ;;
+  *) exit 64 ;;
+esac
 [[ $(hostname -s) == amax && "$root" == "$base"/results/gemma-combined-sparse-h0.* &&
    $(realpath "$root") == "$root" && -O "$root" ]]
 cd "$root/source"
@@ -23,7 +29,6 @@ exec 9<"$rt/shared-formal-H0.lock"
 flock -n 9
 out=$root/H0
 mkdir "$out"
-runner=gemma_combined_sparse.py
 "$py" -Bu "$runner" preflight "$out" > "$out/registration.json"
 compute() { nvidia-smi -i "$uuid" --query-compute-apps=pid --format=csv,noheader,nounits; }
 holder() {

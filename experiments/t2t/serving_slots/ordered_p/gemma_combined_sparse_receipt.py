@@ -85,8 +85,96 @@ def status(stage):
                 tiers=checks, exits=exits, holder=beat)
 
 
+def standalone_q128(stage):
+    if __package__:
+        # The sealed standalone runner is launched as a script.
+        protocol = "gemma-combined-sparse-q128-h0-standalone-v1"
+    else:
+        from gemma_combined_sparse_q128 import PROTOCOL as protocol
+
+    out = stage / "H0"
+    reg_path = out / "registration.json"
+    reg = read(reg_path)
+    need(reg["protocol"] == protocol and reg["gpu"] == GPU and reg["q"] == 128
+         and reg["p"] == [1, 4] and reg["cap"] == 2048 and reg["fixed"] and not reg["opens"]
+         and reg["sources"] == sha(stage / "source.sha256")
+         and [r["index"] for r in reg["cases"]] == list(range(90)), "wrong standalone registration")
+    witness_path = out / "first-blocked.json"
+    if witness_path.exists():
+        need(read(witness_path) == reg["witness"] and not reg["witness"]["candidate_called"],
+             "old parent initialization witness changed")
+    tier = out / "Q128"
+    paths = sorted(tier.glob("[0-9][0-9].json"))
+    seen = {int(p.stem): read(p) for p in paths}
+    need(set(seen) == set(PANEL[:len(seen)]), "unexpected standalone case set")
+    for i, r in seen.items():
+        need(r["q"] == 128 and r["index"] == i
+             and all(r[k] == reg["cases"][i][k] for k in ("task_id", "seed", "input_sha256"))
+             and r["F"] == r["decoder_F"]+r["encoder_F"] and r["encoder_Q"] == 256*r["encoder_F"]
+             and 0 < r["max_decoder_width"] <= 128
+             and r["max_decoder_width"] <= r["decoder_Q"] <= r["max_decoder_width"]*r["decoder_F"]
+             and all(len(r[k]) == 64 for k in ("output_sha256", "physical_trace_sha256")),
+             f"bad standalone Q128 bill at case {i}")
+        e = r["eos"]
+        if e is None:
+            need(r["output_length"] == 2048, f"bad cap at case {i}")
+        else:
+            start, end = e["sealed_prefix"]
+            stop = e["eos_local_end"]
+            # An EOS in the initial short fused prefix is acted on only
+            # after the following physically paid verification call.
+            in_final_chunk = start < stop <= end
+            in_initial_fused = 0 < stop <= start < 128 and end == start + 128
+            need(0 <= start < end <= 256 and (in_final_chunk or in_initial_fused)
+                 and end-start <= e["physical_decoder_width"] <= r["max_decoder_width"]
+                 and e["tick"] == r["decoder_F"]-1 and e["head"] == r["encoder_F"]
+                 and e["eos_id"] in (1, 50, 106)
+                 and r["output_length"] == e["output_length"] == 256*e["head"]+e["eos_local_end"],
+                 f"bad EOS at case {i}")
+    answer = dict(stage=str(stage), q=128, gpu=GPU, measured_cases=len(seen), pairs=0,
+                  equality_to_parent="not tested", registration_sha256=sha(reg_path),
+                  state="qualifying", source_manifest=reg["sources"])
+    gate, complete, failure = (tier/n for n in ("qualification.json", "complete.json", "failure.json"))
+    if gate.exists():
+        eos = [dict(index=i, **seen[i]["eos"]) for i in ANCHORS if seen[i]["eos"] is not None]
+        need(eos and read(gate) == dict(protocol=protocol, q=128, gpu=GPU, cases=list(ANCHORS),
+            physical_eos=eos, sources=reg["sources"], equality_to_parent="not tested"), "invalid standalone EOS gate")
+        answer.update(state="formal_running", qualification_sha256=sha(gate), eos_cases=eos)
+    if failure.exists():
+        need(not complete.exists(), "conflicting Q128 terminal markers")
+        answer.update(state="failed", failure=read(failure))
+    if complete.exists():
+        need(gate.exists() and len(seen) == 90, "incomplete Q128 formal run")
+        rows = list(seen.values())
+        cohorts = {
+            label: dict(totals(rs), eos=sum(r["eos"] is not None for r in rs), cap=sum(r["eos"] is None for r in rs))
+            for label, rs in (("all90", rows), ("original30", rows[:30]), ("new60", rows[30:]))
+        }
+        need(read(complete) == dict(protocol=protocol, q=128, gpu=GPU, sources=reg["sources"],
+             equality_to_parent="not tested", registration_sha256=sha(reg_path), cohorts=cohorts,
+             cases_sha256={str(int(p.stem)): sha(p) for p in paths}, pairs=0, measured_cases=90),
+             "standalone completion or cohort totals differ")
+        answer.update(state="formal_complete", cohorts=cohorts, complete_sha256=sha(complete))
+    exits = {k: int((out/f"{k}.exit").read_text()) if (out/f"{k}.exit").exists() else None
+             for k in ("worker", "launcher")}
+    heartbeat = out / "holder-heartbeat.txt"
+    if heartbeat.exists():
+        pid, start, first, second = map(int, heartbeat.read_text().split())
+        need(pid > 0 and start > 0 and second > first, "H0 restore heartbeat did not advance")
+        answer["holder"] = dict(pid=pid, start_ticks=start, heartbeat_before=first, heartbeat_after=second)
+    if exits["worker"] == 0:
+        need(answer["state"] == "formal_complete", "successful standalone worker without formal result")
+    elif exits["worker"] is not None and answer["state"] in ("qualifying", "formal_running"):
+        answer.update(state="stopped_incomplete")
+    if exits["launcher"] == 0:
+        need(exits["worker"] == 0 and "holder" in answer, "launcher exit without verified worker / holder")
+    return dict(answer, exits=exits)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", type=Path)
+    parser.add_argument("--standalone-q128", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(status(args.stage), sort_keys=True))
+    report = standalone_q128 if args.standalone_q128 else status
+    print(json.dumps(report(args.stage), sort_keys=True))

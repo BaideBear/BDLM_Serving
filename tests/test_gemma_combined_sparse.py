@@ -70,3 +70,37 @@ def test_partial_exit_is_neither_running_nor_formal_complete(tmp_path):
     assert status["tiers"][0]["state"] == "stopped_incomplete"
     assert status["tiers"][1]["state"] == "not_started"
     assert status["holder"] is None
+
+
+def test_standalone_q128_checks_real_width_and_does_not_claim_pairs(tmp_path):
+    out = tmp_path / "H0"
+    tier = out / "Q128"
+    tier.mkdir(parents=True)
+    manifest = tmp_path / "source.sha256"
+    manifest.write_text("test\n")
+    sources = receipt.sha(manifest)
+    cases = [dict(index=i, task_id=f"task/{i}", seed=i, input_sha256="a"*64) for i in range(90)]
+    witness = dict(candidate_called=False)
+    run.store(out / "first-blocked.json", witness)
+    run.store(out / "registration.json",
+              dict(protocol="gemma-combined-sparse-q128-h0-standalone-v1", gpu=run.GPU,
+                   q=128, p=[1, 4], cap=2048, fixed=True, opens=False, sources=sources,
+                   cases=cases, witness=witness))
+    eos = dict(sealed_prefix=[124, 252], eos_local_end=4, physical_decoder_width=128,
+               tick=1, head=0, eos_id=106, output_length=4)
+    for i in run.ANCHORS:
+        run.store(tier / f"{i:02d}.json", dict(cases[i], q=128, N=3, F=2, decoder_F=2,
+                  decoder_Q=256, encoder_F=0, encoder_Q=0, max_decoder_width=128, correct=True,
+                  eos=eos, output_length=4, output_sha256="b"*64, physical_trace_sha256="c"*64))
+    run.store(tier / "qualification.json",
+              dict(protocol="gemma-combined-sparse-q128-h0-standalone-v1", gpu=run.GPU,
+                   q=128, cases=list(run.ANCHORS), physical_eos=[dict(index=i, **eos) for i in run.ANCHORS],
+                   sources=sources, equality_to_parent="not tested"))
+    result = receipt.standalone_q128(tmp_path)
+    assert (result["state"], result["measured_cases"], result["pairs"]) == ("formal_running", 3, 0)
+    path = tier / "01.json"
+    bad = dict(receipt.read(path), decoder_Q=257)
+    path.unlink()
+    run.store(path, bad)
+    with pytest.raises(RuntimeError, match="bad standalone Q128 bill"):
+        receipt.standalone_q128(tmp_path)

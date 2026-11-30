@@ -1,0 +1,35 @@
+import json
+
+import pytest
+
+from tools.fixed_request_v1_table import RESULTS, release_rows, render
+from tools.paired_fixed_endpoints import compare
+
+
+def test_paired_macro_uses_request_ratios_and_keeps_quality_flips():
+    def case(i, n, f, correct):
+        return dict(index=i, task_id=str(i), seed=3+i, input_sha256=str(i), dataset="unit",
+                    F=f, N=n, correct=correct, decoder_Q=2*f, encoder_F=0,
+                    output_ids_sha256=str(n))
+    lower = [case(0, 2, 1, True), case(1, 2, 4, False)]
+    higher = [case(0, 3, 1, False), case(1, 1, 4, True)]
+    result = compare(list(zip(lower, higher)))
+    assert result["macro_TPF_change"] == pytest.approx((1-.25)/2)
+    assert result["gained"] == [1] and result["lost"] == [0]
+    assert (result["TPF_up"], result["TPF_down"], result["TPF_equal"]) == (1,1,0)
+    higher[0]["seed"] += 1
+    with pytest.raises(ValueError, match="same request"):
+        compare(list(zip(lower, higher)))
+
+
+def test_all90_is_not_a_subgroup_or_a_partial_receipt(tmp_path):
+    path = RESULTS/"gemma-q32-complete.json"
+    blob = json.loads(path.read_bytes())
+    (tmp_path/path.name).write_text(json.dumps(blob))
+    row = release_rows(tmp_path)["gemma",32,"all90"]
+    assert (row["correct"], row["n"]) == (82,90)
+    assert "| LLaDA 2.1 | 4 | Pending |" in render(tmp_path)
+    blob["cohorts"]["all90"]["cases"] = 89
+    (tmp_path/path.name).write_text(json.dumps(blob))
+    with pytest.raises(ValueError):
+        release_rows(tmp_path)
