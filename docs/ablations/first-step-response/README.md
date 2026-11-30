@@ -4,6 +4,8 @@
 
 [原 30 题的同口径图](original30.png) · [LLaDA 汇总数据](llada21.csv) · [Gemma 汇总数据](gemma.csv) · [采样协议与完整请求结果](../../response90-collection-r2.md)
 
+[逐题留出检验：单档交付率和升档增量的预测误差](question-holdout.md)
+
 ## 怎样读图
 
 横轴是本步提供的 Q 档位。对同一非终止决策状态 `s`，纵轴的原始观测是 `r(s,q) = dN(s,q) / F(s,q)`：分子是本步实际交付的非特殊 token 数，分母是该外部决策实际需要的生成 forward 数，Gemma 包含 encoder 和 decoder。一次结算可以交付此前多个 forward 共同解出的 token；反过来，发生 M2T 而尚未交付时，`dN` 为零。这里测量的不是完整后缀、最终正确率或端到端 TPF。
