@@ -32,6 +32,7 @@ def ends(path):
 
 def coverage(model, roots, panel):
     found, errors, incomplete = {}, [], 0
+    excluded = set()
     shapes = ("paths/task-*.jsonl",) if model == "gemma" else (
         "native/[0-9][0-9].jsonl", "uniform/[0-9][0-9].jsonl",
         "flow2/[0-9][0-9].jsonl", "flow_w2/[0-9][0-9].jsonl")
@@ -40,6 +41,12 @@ def coverage(model, roots, panel):
             errors.append(str(root) + ": missing result root")
             continue
         for spec in shapes:
+            directory = root / spec.split("/", 1)[0]
+            marked = next((p for p in (directory, *directory.parents)
+                           if (p/"INVALIDATED.json").is_file()), None)
+            if marked is not None:
+                excluded.add(str(marked))
+                continue
             incomplete += sum(1 for _ in root.glob(spec+".partial"))
             for file in root.glob(spec):
                 try:
@@ -67,7 +74,8 @@ def coverage(model, roots, panel):
                     errors.append(f"{file}: {e}")
     return dict(terminal_files=len(found), expected=3*len(panel),
                 per_path=dict(Counter(p for p, _ in found)),
-                pending_files=incomplete, errors=errors, semantic_audit_required=True)
+                pending_files=incomplete, excluded_paths=sorted(excluded),
+                errors=errors, semantic_audit_required=True)
 
 
 def main():

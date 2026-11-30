@@ -24,3 +24,5 @@ A800 转存每 30 秒扫描一次；正式分片按题、按路径写出 `end` �
 **复核。** 先按注册题号、种子、cap 和路径核对终点，再按每个状态核对合法档位、块内 token 位图、候选账单和共享物理调用。`tools.response90_summary --require-complete` 仅对显式提供的模型验收；两台归档主机均须覆盖各自 270 条。上述单题对照只证明该题与对应源一致，不证明所有状态数值等价，也不代表质量或速度优势。
 
 **LLaDA 原生母路径上的 Q64 修订（12 月 1 日）。** 首批原生 90 题共有 4,465 个锚点和 1,185 个标为 Q64 的候选。按有效生成行检查，927 个刷新分支只投影头块，258 个确实投影双块。另查到 202 个锚点在前一状态已无 MASK 的同头单次推理后仍保留开块信号；这个计数不限于给出 Q64 的锚点，不能与 927 相加。涉及全部 90 题，因此旧 `native/` 整组不用于正式五档汇总。文件与既有 checksum 保留，`native/INVALIDATED.json` 是读取端标记，不表示原生母轨迹作废。补采目标为 `n32:/data1/gx/BDLM_Serving/results/response90-llada-native-joint-r3/native/`。对照时要把原归档根和本修订根一同传给汇总器，按题去重；目录已建立或数据已传输均不等于验收。用 `python3 -m tools.response90_joint_census <目录>` 可在归档机上复查分支统计。
+
+**LLaDA W2 首题同源验收。** A2 使用原始 `FlowBlockControl(W=2)` 与加观测的同一执行器，冻结题 0、seed 17000。相同 prompt 和 EOS 裁剪下，输出逐 token 一致；两侧都是 41 次母路径 forward、2,624 个物理 Q，prefill 单列。观测端另用了 40 次候选批 forward、8,342 个含 padding 的物理 Q，不计入母路径。完整回执在 n32 原归档根的 `receipts/w2-stock-parity-v3/task00.json`，SHA-256 为 `cda99329d46fd3fb06b2bfd540baaa3da0b0c9404a31b504263276ab96c16a31`。先前另一执行器的比对不作为此处的验收依据。
