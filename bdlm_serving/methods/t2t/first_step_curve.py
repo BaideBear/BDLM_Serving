@@ -11,6 +11,18 @@ TABLES = {
     "llada21": (32, "ed204c3b5f5f9074923023b00ac1fce256b2e26ad531ed65c3ac9997a482f727"),
     "gemma": (256, "dddf6fab821a35ef5786743795aecce810436e2cbbc071c2fd8e3ef3db66a4f7"),
 }
+BLOCK_DIGESTS = {
+    "llada21": "2c4b405bdef0f6a97ec4526bcd7d2edb137f49ac5ab8bbd6452669da25f5f585",
+    "gemma": "7946c53c95486be97edcc34791c8284ae9dc2148dbb6579322c70d5c8a79eabf",
+}
+BLOCK_FIELDS = ("q", "sample", "m2t", "revoked", "t2t", "net")
+
+
+def _read_table(path, digest):
+    blob = Path(path).read_bytes()
+    if hashlib.sha256(blob).hexdigest() != digest:
+        raise ValueError("not the frozen table for this model")
+    return csv.DictReader(io.StringIO(blob.decode("ascii")))
 
 
 def head_phase(m, u, width):
@@ -33,18 +45,26 @@ def _block(width, block):
 class FirstStepCurve:
     """Load a single sealed table once; each query is a pre-decision lookup."""
 
-    def __init__(self, model, csv_path, cohort="full90"):
+    def __init__(self, model, csv_path, cohort="full90", *, block_work_csv=None):
         if model not in TABLES or cohort not in ("full90", "original30"):
             raise ValueError("unknown model or cohort")
         self.model, self.cohort = model, cohort
         self.width, digest = TABLES[model]
-        blob = Path(csv_path).read_bytes()
-        if hashlib.sha256(blob).hexdigest() != digest:
-            raise ValueError("not the frozen table for this model")
         self._rows = {}
-        for r in csv.DictReader(io.StringIO(blob.decode("ascii"))):
+        for r in _read_table(csv_path, digest):
             if r["cohort"] == cohort and r["path"] == "all" and r["phase"] != "all":
                 self._rows[r["mode"], r["phase"], int(r["q"])] = r
+        self._blocks = None
+        if block_work_csv is not None:
+            self._blocks = {(r["mode"], r["phase"], int(r["q"])): r
+                            for r in _read_table(block_work_csv, BLOCK_DIGESTS[model])
+                            if r["cohort"] == cohort}
+            if self._rows.keys() != self._blocks.keys():
+                raise ValueError("curve group mismatch")
+            for k, r in self._blocks.items():
+                base = self._rows[k]
+                if (r["questions"], r["states"]) != (base["questions"], base["anchors"]):
+                    raise ValueError("curve support mismatch")
 
     def query(self, *, head, tail, open_legal, tail_usable, terminal, settled):
         """Flags are resolved by the request engine, not inferred from M or from probes."""
@@ -77,9 +97,20 @@ class FirstStepCurve:
                         ("delivered", "dN"), ("forwards", "generation_F"),
                         ("decoder_q", "decoder_Q"), ("m2t", "M2T"), ("t2t", "T2T"))},
                 }
+                if self._blocks is not None:
+                    work = self._blocks[mode, phase, q]
+                    metrics["question_mean_block_work"] = {
+                        role: {k: float(work[f"{role}_{k}_qmean"]) for k in BLOCK_FIELDS}
+                        for role in ("head", "tail")}
             estimates.append(dict(q=q, questions=counts[0], states=counts[1], estimate=metrics))
-        return dict(model=self.model, cohort=self.cohort, successor_mode=mode,
-                    head_phase=phase, arms=estimates)
+        out = dict(model=self.model, cohort=self.cohort, successor_mode=mode,
+                   head_phase=phase, arms=estimates)
+        if self._blocks is not None and menu[-1] == 2*self.width:
+            lo, hi = (el["estimate"] for el in estimates[-2:])
+            out["B_to_2B_question_mean_delta"] = None if hi is None or lo is None else {
+                role: {k: hi["question_mean_block_work"][role][k]-lo["question_mean_block_work"][role][k]
+                       for k in BLOCK_FIELDS} for role in ("head", "tail")}
+        return out
 
 
 if __name__ == "__main__":
@@ -88,9 +119,10 @@ if __name__ == "__main__":
     p.add_argument("csv_path", type=Path)
     p.add_argument("state", help="JSON containing settled pre-decision state")
     p.add_argument("--cohort", choices=("full90", "original30"), default="full90")
+    p.add_argument("--block-work", type=Path, help="optional frozen block-work CSV for this model")
     args = p.parse_args()
     try:
-        print(json.dumps(FirstStepCurve(args.model, args.csv_path, args.cohort).query(
+        print(json.dumps(FirstStepCurve(args.model, args.csv_path, args.cohort, block_work_csv=args.block_work).query(
             **json.loads(args.state)), allow_nan=False, indent=2))
     except (ValueError, TypeError) as exc:
         p.error(str(exc))
