@@ -16,6 +16,19 @@ BLOCK_DIGESTS = {
     "gemma": "7946c53c95486be97edcc34791c8284ae9dc2148dbb6579322c70d5c8a79eabf",
 }
 BLOCK_FIELDS = ("q", "sample", "m2t", "revoked", "t2t", "net")
+DEBT_DIGESTS = {
+    "llada21": "4bacae56e7ff14e2f39bf69e845b1fb02a1da1c3f58f18a7bde15498e5c560cb",
+    "gemma": "a1f091a750a4abad22e9860fb5bb6467ba6c4e526eb80ffefb7c446634be23b4",
+}
+DEBT_MIN_QUESTIONS = 8
+
+
+def debt_band(d, width, target):
+    lo, hi = target
+    cap = min(lo or hi, width)
+    if type(d) is not int or not 0 <= d <= width or cap < 1:
+        raise ValueError("invalid pre-decision debt or target")
+    return "zero" if not d else "below" if d < cap else "at_or_above"
 
 
 def _read_table(path, digest):
@@ -45,7 +58,7 @@ def _block(width, block):
 class FirstStepCurve:
     """Load a single sealed table once; each query is a pre-decision lookup."""
 
-    def __init__(self, model, csv_path, cohort="full90", *, block_work_csv=None):
+    def __init__(self, model, csv_path, cohort="full90", *, block_work_csv=None, debt_csv=None):
         if model not in TABLES or cohort not in ("full90", "original30"):
             raise ValueError("unknown model or cohort")
         self.model, self.cohort = model, cohort
@@ -65,6 +78,25 @@ class FirstStepCurve:
                 base = self._rows[k]
                 if (r["questions"], r["states"]) != (base["questions"], base["anchors"]):
                     raise ValueError("curve support mismatch")
+        self._debt = None
+        if debt_csv is not None:
+            if cohort != "full90":
+                raise ValueError("debt estimates are fitted on full90 only")
+            self._debt = {(r["mode"], r["phase"], int(r["low_q"]), int(r["q"]), r["band"]): r
+                          for r in _read_table(debt_csv, DEBT_DIGESTS[model])}
+
+    def _debt_estimate(self, mode, phase, low, high, dirty):
+        group = debt_band(dirty, self.width, (low, high))
+        key = (mode, phase, low, high)
+        child = self._debt.get((*key, group))
+        support = int(child["questions"]) if child is not None else 0
+        use_child = support >= DEBT_MIN_QUESTIONS
+        r = child if use_child else self._debt.get((*key, "all"))
+        if r is None:
+            return None
+        return dict(low_q=low, q=high, band=group, band_questions=support,
+                    fallback=not use_child, questions=int(r["questions"]),
+                    states=int(r["states"]), question_mean=float(r["question_mean"]))
 
     def query(self, *, head, tail, open_legal, tail_usable, terminal, settled):
         """Flags are resolved by the request engine, not inferred from M or from probes."""
@@ -105,6 +137,13 @@ class FirstStepCurve:
             estimates.append(dict(q=q, questions=counts[0], states=counts[1], estimate=metrics))
         out = dict(model=self.model, cohort=self.cohort, successor_mode=mode,
                    head_phase=phase, arms=estimates)
+        if self._debt is not None:
+            # Paired deltas use the low arm's band on both siblings, not a subtraction
+            # between predictions conditioned on two different groups of states.
+            out["debt_conditioned"] = dict(
+                rate=[self._debt_estimate(mode, phase, 0, q, head["D"]) for q in menu],
+                paired_delta=[self._debt_estimate(mode, phase, lo, hi, head["D"])
+                              for lo, hi in zip(menu, menu[1:])])
         if self._blocks is not None and menu[-1] == 2*self.width:
             lo, hi = (el["estimate"] for el in estimates[-2:])
             out["B_to_2B_question_mean_delta"] = None if hi is None or lo is None else {
@@ -120,9 +159,11 @@ if __name__ == "__main__":
     p.add_argument("state", help="JSON containing settled pre-decision state")
     p.add_argument("--cohort", choices=("full90", "original30"), default="full90")
     p.add_argument("--block-work", type=Path, help="optional frozen block-work CSV for this model")
+    p.add_argument("--debt", type=Path, help="optional frozen full90 debt-cell CSV for this model")
     args = p.parse_args()
     try:
-        print(json.dumps(FirstStepCurve(args.model, args.csv_path, args.cohort, block_work_csv=args.block_work).query(
+        print(json.dumps(FirstStepCurve(args.model, args.csv_path, args.cohort,
+                                        block_work_csv=args.block_work, debt_csv=args.debt).query(
             **json.loads(args.state)), allow_nan=False, indent=2))
     except (ValueError, TypeError) as exc:
         p.error(str(exc))
