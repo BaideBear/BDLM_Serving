@@ -23,9 +23,11 @@ from unittest.mock import patch
 import torch
 
 from experiments.t2t.serving_slots.gemma_fixed_dual import AblationRequest, B, Canvas, FULL
-from experiments.t2t.serving_slots.gemma_fullstop import FullHeadStop
+from experiments.t2t.serving_slots.gemma_fullstop import FullHeadStop, HeadTick
+from experiments.t2t.serving_slots.gemma_strict_rows import RowPlan
+from experiments.t2t.serving_slots.gemma_verified_eos import verified_end
 from experiments.t2t.serving_slots.gemma_wave_kv import wave_attention
-from experiments.t2t.serving_slots.ordered_p.gemma_combined_request import CombinedRequest
+from experiments.t2t.serving_slots.ordered_p.gemma_combined_request import CombinedRequest, close_call
 from experiments.t2t.serving_slots.ordered_p.gemma_stock_open_parent_experts import mixed_experts
 from experiments.t2t.serving_slots.packed_decode import projection_audit
 from experiments.t2t.serving_slots.packed_gemma import gemma_forward
@@ -187,12 +189,34 @@ class ResponseRequest(CombinedRequest):
         q = self.fixed_q if q is None else q
         if self.status != "ready" or type(q) is not int or q not in OFFERS:
             raise ValueError("Expected a ready request and a Gemma response offer")
+        if self.rebuild and q < B:
+            event = self._rebuild_chunk(q)
+            if event is not None:
+                return event
         if q == B:
             self._enable_b_stop()
         self.fixed_q = q
         # Skip CombinedRequest.step's fixed-offer guard, retaining the common
         # exception -> failed transition and all transactional apply logic.
         return AblationRequest.step(self, q)
+
+    @torch.inference_mode()
+    def _rebuild_chunk(self, q):
+        """Pay one mandatory new-epoch KV chunk; no sampler or token progress."""
+        head = Canvas(self.ordinal, self.rows, self.sampler)
+        base = self.origin+B*self.ordinal
+        candidates = FULL
+        missing = sorted(base+i for i in candidates if base+i not in self.bank.live)
+        if not missing:
+            self.rebuild = False
+            return None
+        take = tuple(missing[:q])
+        if self.status != "ready":
+            raise RuntimeError("Invalid new-epoch rebuild chunk")
+        event = self._apply([head], take, set(), (), (), q, "rebuild")
+        event.update(rebuild_chunk=True, rebuild_remaining=len(missing)-len(take),
+                     decoder_Q=len(take), decoder_F=1, encoder_F=0, encoder_Q=0)
+        return event
 
     def _project(self, states, positions):
         batch = self._response_batch
@@ -207,7 +231,91 @@ class ResponseRequest(CombinedRequest):
         # Native encoder cache is request-private.  It may not overlap the
         # globally patched decoder attention or another encoder.
         with batch.model_lock:
-            return super()._encode(length, first=first)
+            result = super()._encode(length, first=first)
+            batch.encoder_calls.append(dict(offer=self.fixed_q, rows=length, first=first))
+            return result
+
+    def _close(self, states, q, base, debt):
+        """Bridge only the closing cases absent from the frozen fixed-offer parent."""
+        parked = len(states) == 1 and self.tail is not None
+        if q == 2*B and self.cursor:
+            # A variable-offer fork can already have a sealed prefix. The
+            # 2B projection is still real; consume only the remaining head
+            # logits while paying any real participating successor debt.
+            need(not any(p < base+B for p in debt), "Unpaid head during terminal sweep")
+            positions = tuple(range(base, base+B*len(states)))
+            verify = tuple(range(self.cursor, B))
+            route = "s_full_verify"
+        elif parked:
+            call = close_call(q, base, 1, self.cursor, debt)
+            if not call.verify or self.cursor+len(call.verify) == B:
+                # In particular, keep the tail attached so _commit promotes
+                # the real sampler through the normal encoder epoch change.
+                return super()._close(states, q, base, debt)
+            positions, verify, route = call.rows, call.verify, call.route
+        else:
+            return super()._close(states, q, base, debt)
+
+        h = states[0]
+        start = self.cursor
+        need(h.rows.initialized == FULL and not h.can_sample and
+             h.sampler.phase == ("closing" if start else "sample"), "Unready terminal head")
+        logits = self._project(states, positions)
+        event = dict(tick=self.tick, ordinal=h.ordinal, q=len(positions), offer=q, route=route,
+                     positions=list(positions), parts=[], decoder_Q=len(positions), decoder_F=1,
+                     encoded=False, encoder_F=0, encoder_Q=0, discarded=[], promoted=None)
+        for c in states:
+            sbase = self.origin+B*c.ordinal
+            local = tuple(p-sbase for p in positions if sbase <= p < sbase+B)
+            rows, sampler = c.rows, c.sampler
+            before = sorted(rows.dirty)
+            need(rows.dirty.issubset(local) and rows._pending is None, "Unpaid terminal write")
+            if rows.dirty or q == 2*B:
+                transaction = RowPlan(q, local, (), (), ())
+                rows._pending = transaction
+                rows.finish(transaction)
+            if c is h:
+                offset = positions.index(base+verify[0])
+                n = len(verify)
+                need(positions[offset:offset+n] == tuple(base+i for i in verify),
+                     "Invalid measured prefix slice")
+                if not start:
+                    sampler.begin_close()
+                sampler.close_chunk(verify, lambda *_: logits[:, offset:offset+n])
+                self.cursor += n
+            event["parts"].append(dict(ordinal=c.ordinal, phase="verify" if c is h else "drain",
+                                       rows=list(local), sampled=[], prefix=[], dirty_before=before,
+                                       dirty_after=sorted(rows.dirty), age_before=sampler.age,
+                                       age_after=sampler.age, admitted=[], edited=[], revoked=[],
+                                       input_changed=[]))
+        if self.stop_observer is not None:
+            self.stop_observer.observe(HeadTick(self.tick, h.ordinal, base, q), phase="verify")
+        end = self.cursor
+        event["verify_range"] = [start, end]
+        eos = verified_end(h.sampler._sealed, 0, end, self.eos) if end >= min(q, B) else None
+        if end == B:
+            draft = [h.sampler._sealed[i] for i in range(B)]
+            tail, bank = self.tail, self.bank
+            encoded = self._commit()
+            event.update(verified_head_ids=draft, verified_eos_end=eos, encoded=encoded,
+                         encoder_F=int(encoded), encoder_Q=B*int(encoded))
+            if encoded:
+                need(self.bank is not bank and not self.bank.live and
+                     self.cache.get_seq_length() == base+B, "Promotion reused a stale encoder epoch")
+                if tail is not None:
+                    need(self.sampler is tail.sampler and self.rows is tail.rows, "Lost promoted sampler")
+                    event["promoted"] = tail.ordinal
+            else:
+                event["discarded"] = [tail.ordinal] if tail is not None else []
+                self.bank = self.tail = None
+        elif eos is not None:
+            need(not h.rows.dirty, "Unpaid EOS head")
+            self.tokens.extend(h.sampler._sealed[i] for i in range(eos))
+            self.status = "done"
+            event.update(verified_eos_end=eos, discarded=[self.tail.ordinal])
+            self.lane = self.sampler = self.rows = self.bank = self.tail = None
+        self.tick += 1
+        return event
 
     def _advance(self, q):
         if q != self.fixed_q:
@@ -218,6 +326,10 @@ class ResponseRequest(CombinedRequest):
         admitted = q == 2*B and self.ordinal+1 < self.max_new_tokens//B and self.tail is None
         if admitted:
             self.tail = self._spawn()
+        tail = self.tail
+        parked = tail is not None and q < 2*B
+        tail_base = base+B
+        tail_dirty_before = sorted(tail_base+i for i in tail.rows.dirty) if tail is not None else []
         # Small offers are head-only, including after a resident successor.
         # self.tail stays alive so terminal commit can still promote it.
         states = [h] + ([self.tail] if self.tail is not None and q == 2*B else [])
@@ -246,15 +358,26 @@ class ResponseRequest(CombinedRequest):
             event = self._apply(states, call.rows, sample, call.optional_prefix, cold, q, route)
         else:
             event = self._close(states, q, base, debt)
-        all_states = [h] + ([self.tail] if self.tail is not None else [])
+        survivors = ([Canvas(self.ordinal, self.rows, self.sampler)] +
+                     ([self.tail] if self.tail is not None else [])) if self.status == "ready" else []
+        if tail is not None and tail.ordinal in event["discarded"]:
+            need(self.status == "done" and self.tail is None, "Discarded successor remained live")
+            event["discarded_tail"] = dict(
+                ordinal=tail.ordinal, accepted_rows=len(tail.rows.accepted),
+                dirty_before_absolute=tail_dirty_before,
+                unpaid_dirty_absolute=sorted(tail_base+i for i in tail.rows.dirty),
+                reason="verified_head_eos" if event.get("verified_eos_end") is not None else "cap",
+                tokens_published=0)
         event.update(dirty_before_absolute=debt,
                      dirty_after_absolute=sorted(self.origin+B*c.ordinal+i
-                                                  for c in all_states for i in c.rows.dirty),
+                                                  for c in survivors for i in c.rows.dirty),
                      sampled_absolute=[self.origin+B*p["ordinal"]+i for p in event["parts"] for i in p["sampled"]],
                      written_absolute=sorted({self.origin+B*p["ordinal"]+i for p in event["parts"]
                                               for k in ("input_changed", "admitted", "revoked") for i in p[k]}),
                      joint_admission=admitted, open_F=0, epoch_refresh=epoch_refresh,
-                     parked_tail=q < 2*B and self.tail is not None)
+                     parked_tail=parked)
+        if parked:
+            event["parked_tail_dirty_before_absolute"] = tail_dirty_before
         return event
 
 
@@ -273,11 +396,13 @@ class Call:
 
 
 class Coordinator:
-    def __init__(self, model, expected, *, force_single=False):
+    def __init__(self, model, expected, *, force_single=False, target_rows=512):
         self.model, self.expected, self.force_single = model, expected, force_single
+        self.target_rows = target_rows
         self.queue = queue = __import__("queue").Queue()
         self.model_lock = threading.Lock()
         self.calls = []
+        self.encoder_calls = []
         self.cancelled = threading.Event()
 
     def submit(self, req, states, positions):
@@ -325,7 +450,7 @@ class Coordinator:
                     item.done.set()
             raise errors[0]
         calls.sort(key=lambda c: (len(c.positions), OFFERS.index(c.req.fixed_q)))
-        groups = [calls] if self.force_single else _partition(calls)
+        groups = [calls] if self.force_single else _partition(calls, self.target_rows)
         print(f"COORDINATOR calls={len(calls)} groups={[len(g) for g in groups]}",
               file=sys.stderr, flush=True)
         receipts = []
@@ -346,11 +471,12 @@ class Coordinator:
         return receipts
 
 
-def _partition(calls):
+def _partition(calls, target_rows=512):
     groups, current = [], []
     for call in calls:
         width = len(call.positions)
-        if current and (width > 2*len(current[0].positions) or len(current) == 4):
+        padded = max(width, len(current[-1].positions)) if current else width
+        if current and ((len(current)+1)*padded > target_rows or len(current) == 4):
             groups.append(current)
             current = []
         current.append(call)
@@ -424,18 +550,22 @@ def fork(mother, q):
     return branch, time.monotonic()-begin
 
 
-def observed_signal(req, before_mask, event):
-    """Measured full-head accepted / previously eligible, not native x0_p confidence."""
-    local = before_mask.nonzero(as_tuple=False).flatten().tolist()
-    if not local or req.status != "ready" or req.rows is None:
+def observed_signal(req, before_mask, event, before_ordinal=None):
+    """Exact accepted/previously-unaccepted ratio from the real head masks.
+
+    Unsampled rows keep their prior acceptance and therefore contribute no new
+    acceptance.  This is the wave runner's gate, not an unobserved-logit proxy.
+    """
+    if req.status != "ready" or req.rows is None:
         return None
-    part = next((p for p in event.get("parts", []) if p["ordinal"] == req.ordinal), None)
-    if part is None or part["phase"] != "sample" or not set(local).issubset(part["sampled"]):
-        return None
-    accepted = req.sampler.accepted[0, local].bool()
-    return dict(kind="observed_accepted_over_previously_eligible_full_head",
-                numerator=int(accepted.sum().item()), denominator=len(local),
-                ratio=float(accepted.sum().item())/len(local),
+    denominator = max(int(before_mask.sum().item()), 1)
+    if before_ordinal is not None and before_ordinal != req.ordinal:
+        return dict(kind="promotion_clears_old_gate", numerator=0,
+                    denominator=denominator, ratio=0.0, native_flowblock_confidence=False)
+    new = req.sampler.accepted[0].bool() & before_mask
+    return dict(kind="exact_new_accepts_over_previously_unaccepted",
+                numerator=int(new.sum().item()), denominator=denominator,
+                ratio=float(new.sum().item())/denominator,
                 native_flowblock_confidence=False)
 
 

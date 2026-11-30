@@ -66,6 +66,18 @@ def audit_decision(row, issues, stats, replay=None):
     want = expected_offers(state)
     if state["open_legal"] is None:
         issues.append(f"decision {index}: formal gate may not be unknown")
+    if "gate_evidence" in row:
+        evidence = row["gate_evidence"]
+        signal = evidence["signal"]
+        if signal is not None:
+            ratio = signal["numerator"]/max(1, signal["denominator"])
+            if abs(signal["ratio"]-ratio) > 1e-12:
+                issues.append(f"decision {index}: gate ratio disagrees with observed accepts")
+        else:
+            ratio = 0.0
+        allowed = ratio >= .8 and evidence["no_accepted_eos"] and evidence["room_for_successor"]
+        if allowed != state["open_legal"]:
+            issues.append(f"decision {index}: EOS, capacity or threshold gate inverted")
     tape = row.get("block_tape")
     if not isinstance(tape, dict) or not isinstance(tape.get("head"), str):
         issues.append(f"decision {index}: missing lossless head block_tape")
@@ -96,6 +108,11 @@ def audit_decision(row, issues, stats, replay=None):
                 (initialized is not None and bin(initialized).count("1") == valid-block["U"]))
             if not all(checks):
                 issues.append(f"decision {index}: {role} tape flags differ from M/U/D")
+            if "cold_write_debt_hex" in block and initialized is not None and dirty is not None:
+                cold = int(block["cold_write_debt_hex"], 16)
+                if (dirty & ~initialized or cold < 0 or cold >> valid or cold & initialized
+                        or block["U"]+block["D"]+block["H"] != valid):
+                    issues.append(f"decision {index}: {role} physical KV partition is inconsistent")
     if tuple(row["offers"]) != want:
         issues.append(f"decision {index}: offers {row['offers']} != legal {want}")
     if set(row["arms"]) != {str(q) for q in want}:
@@ -117,6 +134,11 @@ def audit_decision(row, issues, stats, replay=None):
         if not events:
             issues.append(f"decision {index} Q{q}: no physical event")
             continue
+        if "cold_write_debt_hex" in state["head"]:
+            details = arm.get("details", [])
+            raw_growth = (details[-1]["tokens_after"]-details[0]["tokens_before"]) if details else -1
+            if type(arm.get("dN")) is not int or not 0 <= arm["dN"] <= raw_growth:
+                issues.append(f"decision {index} Q{q}: invalid non-special delivery delta")
         if not valid_bill(arm["work"]) or arm["work"] != event_bill(events):
             issues.append(f"decision {index} Q{q}: work does not match events")
         for e in events:
@@ -204,6 +226,12 @@ def audit_path(path, expected_task, expected_path, issues):
         issues.append(f"{path}: terminal decision count mismatch")
     if terminal["reason"] not in ("eos", "cap") or not valid_bill(terminal["mother_bill"]):
         issues.append(f"{path}: invalid terminal reason/bill")
+    if decisions and "cold_write_debt_hex" in decisions[0]["state"]["head"]:
+        fields = {k: sum(r["mother_bill"][k] for r in decisions) for k in COUNTERS}
+        if any(fields[k] > terminal["mother_bill"][k] for k in fields):
+            issues.append(f"{path}: terminal bill smaller than work already charged at anchors")
+        if expected_path == "uniform" and terminal["mother_bill"]["decoder_f"] <= fields["decoder_f"]:
+            issues.append(f"{path}: terminal uniform decode is missing from total")
     if terminal["output_ids_sha256"] != digest(terminal["output_ids"]):
         issues.append(f"{path}: output digest mismatch")
     stats.update(reason=terminal["reason"], output_tokens=terminal["final_non_special"],

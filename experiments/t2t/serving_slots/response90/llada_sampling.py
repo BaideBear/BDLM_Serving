@@ -197,7 +197,11 @@ def _roles(ev, pre_ids, mask_id):
 
 
 def _outcome(fork, ev, before_tokens, special, wall_ms, cuda_ms, offer, pre_ids):
+    m2t = sum(1 for r, old, _ in ev["updates"] if pre_ids[r] == fork.mask_id)
     return dict(offer=offer, Q=ev["q"], phase=ev["phase"], rows=len(ev["rows"]),
+                selected_rows=list(ev["rows"]),
+                updates=[[r, old, new] for r, old, new in ev["updates"]],
+                m2t=m2t, t2t=len(ev["updates"]) - m2t,
                 sampled=len(ev["sampled"]), roles=_roles(ev, pre_ids, fork.mask_id),
                 dN=_non_special(fork.tokens[before_tokens:], special),
                 retired=ev["retired"], promoted=ev["promoted"],
@@ -226,21 +230,58 @@ def scan_one(req, q, special):
     fork = clone_request(req)
     fork.q = q
     before = len(fork.tokens)
+    nb = len(fork.records)
     pre = list(req.ids)
     ev, err, wall, cuda = _timed(fork.step)
     if err is not None:
-        return dict(q=q, error=err, wall_ms=wall, cuda_ms=cuda)
-    return _outcome(fork, ev, before, special, wall, cuda, q, pre)
+        plan = candidate_plan(fork, q)
+        return dict(q=q, offer=q, error=err, wall_ms=wall, cuda_ms=cuda,
+                    head=fork.head, end=fork.end,
+                    plan_rows=list(plan["rows"])[:4],
+                    plan_last=(plan["rows"][-1] if plan["rows"] else None))
+    out = _outcome(fork, ev, before, special, wall, cuda, q, pre)
+    out["F"] = len(fork.records) - nb
+    out["Q"] = sum(e["q"] for e in fork.records[nb:])
+    return out
+
+
+def scan_refresh(req, q, special):
+    """Paid refresh/recheck of q rows at M=0 (native post-edit decision).
+
+    Rows are the leftmost q generation rows of the current block, projected and
+    sampled so non-mask rows may take T2T edits exactly as the native
+    post-edit tick does.
+    """
+    fork = clone_request(req)
+    fork.q = q
+    lo, hi = max(req.head, req.origin), min(req.head + B, req.end)
+    rows = tuple(range(lo, min(lo + q, hi)))
+    if not rows:
+        return dict(offer=q, q=q, error="empty refresh rows")
+    before, nb, pre = len(fork.tokens), len(fork.records), list(req.ids)
+    ev, err, wall, cuda = _timed(
+        lambda: fork._call(rows, rows, "refresh", head_rows=rows))
+    if err is not None:
+        return dict(offer=q, q=q, error=err, wall_ms=wall, cuda_ms=cuda,
+                    head=fork.head, end=fork.end)
+    out = _outcome(fork, ev, before, special, wall, cuda, q, pre)
+    out["F"] = len(fork.records) - nb
+    out["Q"] = sum(e["q"] for e in fork.records[nb:])
+    return out
 
 
 def step_mother(req, q, special):
     req.q = q
     before = len(req.tokens)
+    nb = len(req.records)
     pre = list(req.ids)
     ev, err, wall, cuda = _timed(req.step)
     if err is not None:
         return dict(q=q, error=err, wall_ms=wall, cuda_ms=cuda)
-    return _outcome(req, ev, before, special, wall, cuda, q, pre)
+    out = _outcome(req, ev, before, special, wall, cuda, q, pre)
+    out["F"] = len(req.records) - nb
+    out["Q"] = sum(e["q"] for e in req.records[nb:])
+    return out
 
 
 def context_probe(req, q):
