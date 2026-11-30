@@ -39,9 +39,13 @@ def test_large_mixed_panel_requires_card_counts_and_excludes_small_probes(tmp_pa
     counts = {f"{lane}/Q{q}": n for q in (32,64)
               for lane,n in zip(("A0","A1","A2","A3","H4"), (17,23,22,22,6))}
     counts.update(dict.fromkeys(("A0/Q4","A0/Q8","A1/Q4","A1/Q8","A2/Q16","A3/Q16"), 1))
-    scores = {g: {"pairs": {"fixed:combined": {"cases": n, "candidate": {
-        "N":n, "F":n, "Q":2*n, "correct":n, "decoder_TE":.5, "macro_TPF":1}}}}
-              for g,n in GROUPS.items()}
+    def group(n):
+        ledger = dict(N=n,F=n,Q=2*n,correct=n,decoder_TE=.5,macro_TPF=1)
+        pair = dict(cases=n, candidate=ledger, control=ledger, rescued=[], lost=[],
+                    TPF_up=0, TPF_down=0, TPF_equal=n, mean_delta_TPF=0)
+        return {"pairs": dict.fromkeys(("fixed:combined","fixed:paid","wb:combined",
+                                        "fixed:wb","paid:combined"), pair)}
+    scores = {g:group(n) for g,n in GROUPS.items()}
     data = dict(protocol="llada-combined-mixed-device-v1", scope="all", candidate=LLADA,
                 samples_sha256=PANEL, by_device_offer=counts, case_count=186, large_case_count=180,
                 small_probe_count=6, audit_sha256="a"*64,
@@ -50,6 +54,7 @@ def test_large_mixed_panel_requires_card_counts_and_excludes_small_probes(tmp_pa
     path.write_text(json.dumps(data))
     assert set(release_rows(tmp_path)) == {("llada21",q,g) for q in (32,64) for g in GROUPS}
     assert "84 A800 and 6 H800" in render(tmp_path)
+    assert "First writeback T2T, paid EOS on | 0/0" in render(tmp_path)
     counts["H4/Q64"] -= 1
     counts["A0/Q64"] += 1
     path.write_text(json.dumps(data))

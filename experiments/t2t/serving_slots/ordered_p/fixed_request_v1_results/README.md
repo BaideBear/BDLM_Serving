@@ -2,9 +2,11 @@
 
 Each cell is **correct / cases · macro TPF · decoder token efficiency**. Pending means no formal release receipt is included, not zero or a reused parent score.
 
-IBS at 2B is the archived **nominal** IBS point. It is not a measured hard cap. Native and Flow are shown only at their actual budgets. No wall-clock claims.
+IBS at 2B is the archived **nominal** IBS point. It is not a new hard-cap run. Native and Flow are shown only at their actual budgets. No wall-clock claims.
 
-The new Gemma Q128 run measures the fixed candidate alone. Its earlier parent comparison stopped before candidate execution: the old driver asserted p=1/8, not the registered p=1/4. No parent equivalence is claimed for this tier.
+For [Gemma IBS with offered Q512](gemma-ibs-q512-width-audit.json), all 1,481 measured decoder calls used 1–256 rows; none entered a second block. A ceiling of 512 would not have intervened on this panel. For [LLaDA capped IBS at Q32](../llada_ibs_2b_saturation_evidence.json), 3,113 of 12,694 decoder calls reached 32 rows. This verifies that Q32 run, not the separate nominal Q64 score.
+
+The new Gemma Q128 run measures the fixed candidate alone. Its earlier parent comparison stopped before candidate execution: the old driver asserted p=1/8, not the registered p=1/4. After correcting that audit assertion, the [unaltered parent closing module](../gemma_combined_sparse_q128_parent.md) accepted only Q32 and Q64. It made no decoder calls at Q128. No parent equivalence is claimed for this tier.
 
 ![Fixed-budget curves and exact values for the frozen 90 tasks](fixed-budget-90.png)
 

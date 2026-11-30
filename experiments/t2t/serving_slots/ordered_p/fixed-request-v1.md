@@ -52,3 +52,5 @@ Q4、Q8、Q16 各自独立跑完相同 90 题，正确数均为 75，宏 TPF 为
 ## Gemma Q128 的成绩和证据边界
 
 [独立实测](fixed_request_v1_results/gemma-q128-complete.json)：82/90、宏 TPF 12.872、decoder TE 11.60%；同一冻结面板的硬限 IBS 为 79/90、16.408、14.69%。v1 多答对 3 题，但每次 forward 的交付量和每个 decoder Q 的交付量都更低。原 30 题是 26 对 25，新增 60 题是 56 对 54。v1 的 2,614 次生成 forward 包含 81 次实际 encoder 调用；decoder 共投影 274,850 行，交付 31,887 个非特殊 token。此前父版检查在推理前误断言 `p=1/8`，与冻结的 `p=1/4` 不符。这次保留旧失败记录、独立测量固定候选；90/90 题都在验证到 EOS 后停止，但不据此宣称父子版等价。[运行及复核步骤](gemma_combined_sparse.md#q128-independent-measurement)。
+
+[父版复核](gemma_combined_sparse_q128_parent.md)：只修正测试驱动中的 `p` 断言后，未修改的父版收尾模块仍显式限定 `q in (32,64)`。首题完成 prompt 编码，但 decoder forward 为 0，也就没有发生可比较的 EOS 行为。Q128 的固定候选成绩有效，不能由此给出父版分数或父子差值。

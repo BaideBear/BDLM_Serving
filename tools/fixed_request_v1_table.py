@@ -91,17 +91,55 @@ def baseline_rows(matrix):
     return refs
 
 
+def large_contrasts(folder):
+    files = [p for p in folder.glob("*-complete.json")
+             if json.loads(p.read_bytes()).get("protocol") == "llada-combined-mixed-device-v1"]
+    if not files:
+        return []
+    need(len(files) == 1, "ambiguous large-tier receipt")
+    tiers = json.loads(files[0].read_bytes())["tiers"]
+    lines = ["## LLaDA: paired EOS and writeback ablations", "",
+             "All contrasts use all 90 questions. Quality flips are gains/losses; deltas "
+             "are treatment minus control. TPF is a per-question macro mean; F and "
+             "decoder Q are pooled counts. A token edited during writeback is not a new delivered token.", "",
+             "| Q | Single change | Quality flips | Δ macro TPF | Δ decoder TE (pp) | Δ delivered N | Δ F | Δ decoder Q |",
+             "|---:|---|---:|---:|---:|---:|---:|---:|"]
+    for q, key, label in ((32,"fixed:combined","Paid EOS"),
+                          (64,"fixed:paid","Paid EOS, no writeback sampling"),
+                          (64,"wb:combined","Paid EOS, writeback sampling on"),
+                          (64,"fixed:wb","First writeback T2T, paid EOS off"),
+                          (64,"paid:combined","First writeback T2T, paid EOS on")):
+        v = tiers[str(q)]["all90"]["pairs"][key]
+        a,b = v["control"],v["candidate"]
+        wins,losses = len(v["rescued"]),len(v["lost"])
+        need(v["cases"] == 90 and b["correct"]-a["correct"] == wins-losses and
+             v["TPF_up"]+v["TPF_down"]+v["TPF_equal"] == 90 and
+             isclose(b["macro_TPF"]-a["macro_TPF"], v["mean_delta_TPF"], abs_tol=1e-12),
+             f"inconsistent paired contrast Q{q} {key}")
+        lines.append(f"| {q} | {label} | {wins}/{losses} | {v['mean_delta_TPF']:+.3f} "
+                     f"| {100*(b['decoder_TE']-a['decoder_TE']):+.2f} | {b['N']-a['N']:+,} "
+                     f"| {b['F']-a['F']:+,} | {b['Q']-a['Q']:+,} |")
+    return lines+["", f"[Full paired data and cohort splits]({files[0].name}).", ""]
+
+
 def render(folder=RESULTS, matrix=BASE/"paired_results/matrix.csv"):
     pts = release_rows(folder)
     refs = baseline_rows(matrix)
     lines = ["# Fixed Request v1: frozen 90", "",
              "Each cell is **correct / cases · macro TPF · decoder token efficiency**. "
              "Pending means no formal release receipt is included, not zero or a reused parent score.",
-             "", "IBS at 2B is the archived **nominal** IBS point. It is not a measured hard cap. "
+             "", "IBS at 2B is the archived **nominal** IBS point. It is not a new hard-cap run. "
              "Native and Flow are shown only at their actual budgets. No wall-clock claims.", "",
+             "For [Gemma IBS with offered Q512](gemma-ibs-q512-width-audit.json), all 1,481 "
+             "measured decoder calls used 1–256 rows; none entered a second block. A ceiling of "
+             "512 would not have intervened on this panel. For [LLaDA capped IBS at Q32]"
+             "(../llada_ibs_2b_saturation_evidence.json), 3,113 of 12,694 decoder calls reached "
+             "32 rows. This verifies that Q32 run, not the separate nominal Q64 score.", "",
              "The new Gemma Q128 run measures the fixed candidate alone. Its earlier parent comparison "
              "stopped before candidate execution: the old driver asserted p=1/8, not the registered p=1/4. "
-             "No parent equivalence is claimed for this tier.", "",
+             "After correcting that audit assertion, the [unaltered parent closing module]"
+             "(../gemma_combined_sparse_q128_parent.md) accepted only Q32 and Q64. It made no decoder calls "
+             "at Q128. No parent equivalence is claimed for this tier.", "",
              "![Fixed-budget curves and exact values for the frozen 90 tasks](fixed-budget-90.png)", "",
              "Rebuild from the repository root: `python -m tools.fixed_request_v1_table --plot` "
              "(plotting requires matplotlib).", ""]
@@ -126,6 +164,7 @@ def render(folder=RESULTS, matrix=BASE/"paired_results/matrix.csv"):
                              + (f"[{fmt(row)}]({row['source']})" if row else "Pending")
                              + f" | {ref(ibs)} | {ref('Native')} | {ref('Flow W1/W2')} |")
         lines.append("")
+    lines.extend(large_contrasts(folder))
     return "\n".join(lines)
 
 
