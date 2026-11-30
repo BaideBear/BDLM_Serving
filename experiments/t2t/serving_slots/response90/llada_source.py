@@ -67,8 +67,12 @@ def native_menu(req):
 
 def gate_from_tick(model, logits, mask_rows, block_start):
     """FlowBlock acceptance ratio from the native tick's own block logits."""
-    if logits is None or not mask_rows:
+    if logits is None:
         return None
+    if not mask_rows:
+        # stock acceptance_ratio divides by clamp(n_mask,1): zero masks -> 0.
+        return dict(block_start=block_start, den=0, num=0, seen=0, ratio=0.0,
+                    complete=True, fired=False, source="mother")
     draft, conf = model._sample_with_temperature_topk_topp(
         logits, temperature=0., top_k=None, top_p=None)
     return observed_gate(dict(sampled=list(range(block_start, block_start + logits.shape[1])),

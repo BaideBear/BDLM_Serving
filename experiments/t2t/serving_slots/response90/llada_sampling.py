@@ -38,8 +38,8 @@ def observed_gate(sample, mask_rows, block_start):
     """
     mask_rows = set(mask_rows)
     if not mask_rows:
-        return dict(block_start=block_start, den=0, num=0, seen=0, ratio=None,
-                    complete=False, fired=None, source="none")
+        return dict(block_start=block_start, den=0, num=0, seen=0, ratio=0.0,
+                    complete=True, fired=False, source="mother")
     got = {r: c for r, c in zip(sample["sampled"], sample["conf"])}
     seen = mask_rows & set(got)
     num = sum(1 for r in seen if got[r] >= ACCEPT_TAU)

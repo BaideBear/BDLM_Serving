@@ -141,7 +141,7 @@ def run_native(handle, task, prompt, out):
         last_phase = ev[-1]["phase"] if ev else None
         pending_f += len(ev)
         pending_q += sum(e["q_tokens"] for e in ev)
-        if eng.last_logits is not None and any(t == mask for t in pre):
+        if eng.last_logits is not None:
             gate = gate_from_tick(model, eng.last_logits,
                                   [start + j for j, t in enumerate(pre) if t == mask], start)
             gate_block = start
