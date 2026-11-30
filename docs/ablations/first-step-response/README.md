@@ -12,6 +12,8 @@
 
 [首次允许开块时，最终输出是否真的越界？逐题留出与后块实际使用长度](boundary-demand.md)
 
+[后块内哪些位置提前接受了最终 ID？真实 W2 与固定 Request 单步 2B 的分段图](successor-offset.md)
+
 ## 怎样读图
 
 横轴是本步提供的 Q 档位。对同一非终止决策状态 `s`，纵轴的原始观测是 `r(s,q) = dN(s,q) / F(s,q)`：分子是本步实际交付的非特殊 token 数，分母是该外部决策实际需要的生成 forward 数，Gemma 包含 encoder 和 decoder。一次结算可以交付此前多个 forward 共同解出的 token；反过来，发生 M2T 而尚未交付时，`dN` 为零。这里测量的不是完整后缀、最终正确率或端到端 TPF。

@@ -62,7 +62,7 @@ def block_arm(model, width, head, row, arm, bill, mask):
     return blocks
 
 
-def effects(model, header, row, arms, bills):
+def effects(model, header, row, arms, bills, tail_offsets=False):
     width = summary.BASE[model][-1]
     h = row["state"]["head"]
     head = h["start"] if isinstance(h, dict) else h
@@ -77,6 +77,12 @@ def effects(model, header, row, arms, bills):
         for x in ("dN", "encoder_f", "encoder_q", "decoder_f"):
             if v.get(x) is not None:
                 out[f"{name}_{x}"] = v[x]
+    if tail_offsets:
+        for metric, positions in hi[1].items():
+            for j in positions:
+                out[f"offset_{4*j//width}_{metric}"] += 1
+            require(sum(out[f"offset_{k}_{metric}"] for k in range(4)) ==
+                    out[f"two_b_tail_{metric}"], "tail offset partition lost rows")
     # Compare the identities of recorded admissions/edits on the *same* head, not just totals.
     for key in ("m2t", "t2t"):
         a, b = lo[0][key], hi[0][key]
@@ -100,13 +106,13 @@ def effects(model, header, row, arms, bills):
     return out
 
 
-def census(model, root, manifest):
+def census(model, root, manifest, tail_offsets=False):
     accumulated, items = defaultdict(Counter), defaultdict(set)
     by_mask, mask_items = defaultdict(Counter), defaultdict(set)
     for i, orig, path, mode, _, header, row, arms, bills in decisions(model, root, manifest):
         if mode not in ("can_open", "resident"):
             continue
-        v = effects(model, header, row, arms, bills)
+        v = effects(model, header, row, arms, bills, tail_offsets)
         h = row["state"]["head"]
         mask = "M>0" if (h if isinstance(h, dict) else row["state"])["M"] else "M=0"
         for cohort in (("full90", "original30") if orig else ("full90",)):
@@ -142,6 +148,13 @@ def census(model, root, manifest):
             for m in ("M=0", "M>0"):
                 total.update(by_mask.get((c, mode, m), {}))
             require(total == accumulated[c,p,mode], "predecision mask groups do not partition the observations")
+    if tail_offsets:
+        return dict(model=model, schema="response90-2b-probe-tail-offset-v1",
+                    groups=[dict(cohort=c, path=p, mode=m, anchors=v["anchors"],
+                                 questions=len(items[c,p,m]), bands=[
+                                     {s:v[f"offset_{k}_{s}"] for s in ("q","sample","m2t","t2t","revoked")}
+                                     for k in range(4)])
+                            for (c,p,m), v in sorted(accumulated.items())])
     return dict(model=model, schema="response90-joint-work-v2",
                 predecision_mask=[dict(cohort=c, mode=m, head_mask=s, questions=len(mask_items[c,m,s]), **v)
                                   for (c,m,s), v in sorted(by_mask.items())],
@@ -154,6 +167,7 @@ if __name__ == "__main__":
     parser.add_argument("model", choices=REPORTS)
     parser.add_argument("root", type=Path)
     parser.add_argument("manifest", type=Path)
+    parser.add_argument("--tail-offsets", action="store_true", help="2B candidate's tail work by physical quarter")
     args = parser.parse_args()
-    print(json.dumps(census(args.model, args.root, args.manifest), ensure_ascii=True, sort_keys=True,
+    print(json.dumps(census(args.model, args.root, args.manifest, args.tail_offsets), ensure_ascii=True, sort_keys=True,
                      indent=2, allow_nan=False))

@@ -3,7 +3,7 @@ from hashlib import sha256
 import pytest
 
 from experiments.t2t.serving_slots.response90.block_tape import BlockTape
-from tools.response90_tail_retention import Gemma, LLaDA, missing_positions, score_positions
+from tools.response90_tail_retention import Gemma, LLaDA, missing_positions, offset_bands, score_positions
 from tools.response90_empirical import summary
 
 
@@ -52,3 +52,17 @@ def test_gemma_joint_tick_that_promotes_tail_and_terminal_blind_tick():
     assert obj.stats["possible_unwitnessed_before_stop"] == 0
     assert missing_positions(set(range(4)), {1: (3, "a")}, 2) == {
         "possible_unwitnessed_positions": 3, "possible_unwitnessed_before_stop": 1}
+
+
+def test_band_uses_block_start_not_output_modulo_and_only_counts_valid_rows():
+    # Unaligned prompt, repeated joint forwards, a clipped successor, and EOS at offset 7.
+    rows = offset_bands(8, 14, {1: 3, 9: 1}, {1:(1,"x"), 7:(0,"x"), 8:(1,"x")},
+                        {1, 4, 9}, [1]*9, True)
+    assert [r["distinct"] for r in rows] == [4,4,3,2]
+    assert [r["row_visits"] for r in rows] == [8,8,7,6]
+    assert [r["same"] for r in rows] == [1,0,0,0]
+    assert rows[3]["changed"] == rows[3]["final_eos_same"] == 1
+    assert sum(r["unknown"] for r in rows) == 2  # Exclude already witnessed p=1.
+    assert rows[1]["unknown_in_output"] == 1 and rows[0]["unknown_in_output"] == 0
+    with pytest.raises(ValueError, match="outside live"):
+        offset_bands(8, 10, {}, {1:(1,"x")}, set(), [0,1], False)

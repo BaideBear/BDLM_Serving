@@ -1,0 +1,376 @@
+{
+  "groups": [
+    {
+      "anchors": 168,
+      "bands": [
+        {
+          "m2t": 698,
+          "q": 10752,
+          "revoked": 0,
+          "sample": 5248,
+          "t2t": 0
+        },
+        {
+          "m2t": 1018,
+          "q": 10752,
+          "revoked": 0,
+          "sample": 5248,
+          "t2t": 0
+        },
+        {
+          "m2t": 1628,
+          "q": 10752,
+          "revoked": 0,
+          "sample": 5248,
+          "t2t": 0
+        },
+        {
+          "m2t": 2424,
+          "q": 10752,
+          "revoked": 0,
+          "sample": 5248,
+          "t2t": 0
+        }
+      ],
+      "cohort": "full90",
+      "mode": "can_open",
+      "path": "all",
+      "questions": 60
+    },
+    {
+      "anchors": 60,
+      "bands": [
+        {
+          "m2t": 522,
+          "q": 3840,
+          "revoked": 0,
+          "sample": 2688,
+          "t2t": 0
+        },
+        {
+          "m2t": 740,
+          "q": 3840,
+          "revoked": 0,
+          "sample": 2688,
+          "t2t": 0
+        },
+        {
+          "m2t": 1090,
+          "q": 3840,
+          "revoked": 0,
+          "sample": 2688,
+          "t2t": 0
+        },
+        {
+          "m2t": 1387,
+          "q": 3840,
+          "revoked": 2,
+          "sample": 2688,
+          "t2t": 1
+        }
+      ],
+      "cohort": "full90",
+      "mode": "resident",
+      "path": "all",
+      "questions": 39
+    },
+    {
+      "anchors": 60,
+      "bands": [
+        {
+          "m2t": 522,
+          "q": 3840,
+          "revoked": 0,
+          "sample": 2688,
+          "t2t": 0
+        },
+        {
+          "m2t": 740,
+          "q": 3840,
+          "revoked": 0,
+          "sample": 2688,
+          "t2t": 0
+        },
+        {
+          "m2t": 1090,
+          "q": 3840,
+          "revoked": 0,
+          "sample": 2688,
+          "t2t": 0
+        },
+        {
+          "m2t": 1387,
+          "q": 3840,
+          "revoked": 2,
+          "sample": 2688,
+          "t2t": 1
+        }
+      ],
+      "cohort": "full90",
+      "mode": "resident",
+      "path": "flow_w2",
+      "questions": 39
+    },
+    {
+      "anchors": 52,
+      "bands": [
+        {
+          "m2t": 368,
+          "q": 3328,
+          "revoked": 0,
+          "sample": 2560,
+          "t2t": 0
+        },
+        {
+          "m2t": 525,
+          "q": 3328,
+          "revoked": 0,
+          "sample": 2560,
+          "t2t": 0
+        },
+        {
+          "m2t": 729,
+          "q": 3328,
+          "revoked": 0,
+          "sample": 2560,
+          "t2t": 0
+        },
+        {
+          "m2t": 1168,
+          "q": 3328,
+          "revoked": 0,
+          "sample": 2560,
+          "t2t": 0
+        }
+      ],
+      "cohort": "full90",
+      "mode": "can_open",
+      "path": "native",
+      "questions": 36
+    },
+    {
+      "anchors": 116,
+      "bands": [
+        {
+          "m2t": 330,
+          "q": 7424,
+          "revoked": 0,
+          "sample": 2688,
+          "t2t": 0
+        },
+        {
+          "m2t": 493,
+          "q": 7424,
+          "revoked": 0,
+          "sample": 2688,
+          "t2t": 0
+        },
+        {
+          "m2t": 899,
+          "q": 7424,
+          "revoked": 0,
+          "sample": 2688,
+          "t2t": 0
+        },
+        {
+          "m2t": 1256,
+          "q": 7424,
+          "revoked": 0,
+          "sample": 2688,
+          "t2t": 0
+        }
+      ],
+      "cohort": "full90",
+      "mode": "can_open",
+      "path": "uniform",
+      "questions": 56
+    },
+    {
+      "anchors": 44,
+      "bands": [
+        {
+          "m2t": 119,
+          "q": 2816,
+          "revoked": 0,
+          "sample": 1344,
+          "t2t": 0
+        },
+        {
+          "m2t": 181,
+          "q": 2816,
+          "revoked": 0,
+          "sample": 1344,
+          "t2t": 0
+        },
+        {
+          "m2t": 462,
+          "q": 2816,
+          "revoked": 0,
+          "sample": 1344,
+          "t2t": 0
+        },
+        {
+          "m2t": 882,
+          "q": 2816,
+          "revoked": 0,
+          "sample": 1344,
+          "t2t": 0
+        }
+      ],
+      "cohort": "original30",
+      "mode": "can_open",
+      "path": "all",
+      "questions": 16
+    },
+    {
+      "anchors": 15,
+      "bands": [
+        {
+          "m2t": 125,
+          "q": 960,
+          "revoked": 0,
+          "sample": 512,
+          "t2t": 0
+        },
+        {
+          "m2t": 190,
+          "q": 960,
+          "revoked": 0,
+          "sample": 512,
+          "t2t": 0
+        },
+        {
+          "m2t": 310,
+          "q": 960,
+          "revoked": 0,
+          "sample": 512,
+          "t2t": 0
+        },
+        {
+          "m2t": 421,
+          "q": 960,
+          "revoked": 0,
+          "sample": 512,
+          "t2t": 0
+        }
+      ],
+      "cohort": "original30",
+      "mode": "resident",
+      "path": "all",
+      "questions": 11
+    },
+    {
+      "anchors": 15,
+      "bands": [
+        {
+          "m2t": 125,
+          "q": 960,
+          "revoked": 0,
+          "sample": 512,
+          "t2t": 0
+        },
+        {
+          "m2t": 190,
+          "q": 960,
+          "revoked": 0,
+          "sample": 512,
+          "t2t": 0
+        },
+        {
+          "m2t": 310,
+          "q": 960,
+          "revoked": 0,
+          "sample": 512,
+          "t2t": 0
+        },
+        {
+          "m2t": 421,
+          "q": 960,
+          "revoked": 0,
+          "sample": 512,
+          "t2t": 0
+        }
+      ],
+      "cohort": "original30",
+      "mode": "resident",
+      "path": "flow_w2",
+      "questions": 11
+    },
+    {
+      "anchors": 12,
+      "bands": [
+        {
+          "m2t": 65,
+          "q": 768,
+          "revoked": 0,
+          "sample": 640,
+          "t2t": 0
+        },
+        {
+          "m2t": 64,
+          "q": 768,
+          "revoked": 0,
+          "sample": 640,
+          "t2t": 0
+        },
+        {
+          "m2t": 87,
+          "q": 768,
+          "revoked": 0,
+          "sample": 640,
+          "t2t": 0
+        },
+        {
+          "m2t": 288,
+          "q": 768,
+          "revoked": 0,
+          "sample": 640,
+          "t2t": 0
+        }
+      ],
+      "cohort": "original30",
+      "mode": "can_open",
+      "path": "native",
+      "questions": 10
+    },
+    {
+      "anchors": 32,
+      "bands": [
+        {
+          "m2t": 54,
+          "q": 2048,
+          "revoked": 0,
+          "sample": 704,
+          "t2t": 0
+        },
+        {
+          "m2t": 117,
+          "q": 2048,
+          "revoked": 0,
+          "sample": 704,
+          "t2t": 0
+        },
+        {
+          "m2t": 375,
+          "q": 2048,
+          "revoked": 0,
+          "sample": 704,
+          "t2t": 0
+        },
+        {
+          "m2t": 594,
+          "q": 2048,
+          "revoked": 0,
+          "sample": 704,
+          "t2t": 0
+        }
+      ],
+      "cohort": "original30",
+      "mode": "can_open",
+      "path": "uniform",
+      "questions": 16
+    }
+  ],
+  "model": "gemma",
+  "schema": "response90-2b-probe-tail-offset-v1"
+}

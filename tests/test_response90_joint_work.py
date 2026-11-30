@@ -21,6 +21,8 @@ def test_llada_absolute_rows_and_different_ids_at_equal_counts():
     assert r["head_net_equal"] == 1 and r["tail_net_positive"] == 1
     assert r["head_m2t_different_ids"] == 1 and r["head_m2t_changed_set"] == 0
     assert (r["two_b_head_q"], r["two_b_tail_q"], r["two_b_head_t2t"]) == (2, 1, 1)
+    localized = effects("llada21", header, state, a, b, tail_offsets=True)
+    assert localized["offset_0_m2t"] == 1 and localized["offset_3_m2t"] == 0
     a[64]["actual_rows"][2] = 160
     with pytest.raises(ValueError, match="outside measured block pair"):
         effects("llada21", header, state, a, b)
@@ -41,6 +43,9 @@ def test_gemma_local_geometry_revoke_and_unknown_ids():
     r = effects("gemma", dict(mask_id=999), row, arms, bills)
     assert (r["head_m2t_common_positions"], r["head_m2t_compared_ids"]) == (1, 0)
     assert r["tail_net_positive_head_net_less"] == 1
+    by_offset = effects("gemma", dict(mask_id=999), row, arms, bills, tail_offsets=True)
+    assert by_offset["offset_0_sample"] == by_offset["offset_0_m2t"] == 1
+    assert by_offset["offset_0_revoked"] == 0  # The revoked position belongs to the head.
     broken = deepcopy(arms[512])
     broken["events"][0]["positions"][-1] -= 1
     with pytest.raises(ValueError, match="local and absolute"):

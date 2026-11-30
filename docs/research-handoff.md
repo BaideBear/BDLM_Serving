@@ -2,6 +2,8 @@
 
 工作分支：`BaideBear/BDLM_Serving:T2T_experiments`。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
+**12 月 1 日，已验收轨迹的单步分析。** [可开边界的实际输出需求](ablations/first-step-response/boundary-demand.md)和[后块内的实际位置分布](ablations/first-step-response/successor-offset.md)不改变冻结 Request。Gemma 原生 W2 的 248 个可观测最终命中全部在前半后块；固定 Request 2B 可新开时 70.25% 的后块 M2T 却在后半。两者分属真实母路径和单步候选，不可合并为保留率。LLaDA 原生 W2 的 15,554 个命中有 5,874 个在后半。
+
 2026-12-01：[正式采样与修订批次](response90-collection-r2.md)。LLaDA 在 A800 物理 2/3 上运行，不占卡；封题分片校验后转 n32。Gemma 在 n164 物理 0/4 上运行。LLaDA 旧原生的 Q64 投影、旧随机的整块参考开块门控分开核查。旧文件保留作为同题母路径对照，未经修订不得计入正式五档。两次运行间逐步核对用 `tools.response90_native_pair`（随机路径加 `--mother uniform`），最终验收用 `--require-complete`，不以排队或传输结束代替数据验收。
 
 **当前只采单步响应：LLaDA 最多生成 512，Gemma 最多生成 1024。** 每题三条母路径正常生成到 EOS 或上限，各非终态的候选只试一步，不跑反事实后缀。[当前协议](request-q-response-sampling.md)；[实卡记录、数据位置、耗时估算与未完成项](../experiments/t2t/serving_slots/response90/README.md)。原生 B、原 FlowBlock W2 与独立随机四档的状态不能互相冒充。2B 仅在原生开块信号允许或后块已驻留可算时扫描。
