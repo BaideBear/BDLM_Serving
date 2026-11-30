@@ -49,3 +49,45 @@ PYTHONPATH="$ref:$rt/diffusiongemma-native-20261125/deps:$rt/fixed-baseline-deps
 The compact SHA-256 is `eb97dee24b774788417b091059e1c8f3a5f988dccd7e773c2cbac6487137e4c1`.
 It contains the 90 paired bills, correctness and evidence hashes, not
 tokens, answers or raw logs.
+
+## Why the fixed candidate has lower TPF
+
+Fixed minus IBS, measured on the same H0. For each request, split the
+observed difference in `N/F` symmetrically. The length term is
+`(N_v - N_i) * (1/F_v + 1/F_i) / 2`. The other two terms are the
+decoder and encoder forward-count differences multiplied by
+`-(N_v + N_i) / (2 * F_v * F_i)`, respectively. The three terms sum
+exactly to the observed difference before taking the 90-request mean.
+These are accounting terms, not effects of interventions.
+
+| Group | Cases | Length term | Decoder-call term | Encoder-call term | Net TPF | V1 faster / slower by TPF | Quality gains / losses |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| All | 90 | +0.593 | -4.105 | -0.025 | -3.537 | 12 / 78 | 7 / 4 |
+| GSM8K | 30 | +0.519 | -3.667 | 0.000 | -3.149 | 7 / 23 | 0 / 1 |
+| MATH500 | 30 | +0.445 | -3.053 | -0.018 | -2.626 | 3 / 27 | 3 / 0 |
+| HumanEval | 30 | +0.815 | -5.593 | -0.056 | -4.835 | 2 / 28 | 4 / 3 |
+
+The extra delivered length partially *offsets* the forward penalty.
+Of the 559 additional generation forwards, 556 are decoder calls and
+3 are encoder calls. The original 30 and new 60 both have a positive
+length term and a negative decoder-call term. The drop is not just a
+few net-wrong answers: among the 10 pairs with the same delivered `N`,
+all ten took more forwards with v1. Three produced exactly the same
+output IDs (including EOS): indices 1, 75 and 82. These three alone
+used 11 extra forwards with no difference in grade or delivered token
+count. The other seven produced different sequences of the same
+non-special length and used 32 extra forwards. These small groups are
+sanity checks, not estimates for the other 80 pairs.
+
+The candidate Q128 run kept a physical trace hash, not the raw
+per-forward sampler/verification frames in each case receipt. Those
+receipts cannot tell us which extra decoder calls are safe to remove.
+In particular, do not attribute the entire -4.105 to EOS or writeback.
+The verified [Q64 phase counts](gemma_h0_ibs_q64_compact.json) are
+evidence about a different budget.
+
+[Machine-readable results](fixed_request_v1_results/gemma-q128-ibs-tpf-gap.json)
+and [reducer](../../../../tools/gemma_q128_tpf_gap.py). Run
+`python3 -B tools/gemma_q128_tpf_gap.py` on n164. It verifies the
+published pair receipt plus all 180 case hashes, compares output ID
+digests, and exports only counts and indices. No new inference.
