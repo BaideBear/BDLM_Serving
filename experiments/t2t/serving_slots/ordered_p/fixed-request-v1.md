@@ -23,3 +23,14 @@
 - 质量是同一固定 90 题的正确数；另报原 30、新 60。宏 TPF 为 `mean_i(N_i/F_i)`；token efficiency 为 `sum_i(N_i)/sum_i(decoder_Q_i)`。`N` 只计交付的非特殊 token，不把 EOS、后块废弃的草稿或反复 T2T 当作新交付。Gemma 的生成期 encoder 计 F，encoder Q 单列，不进 decoder efficiency。
 - [全档原生、Optimus IBS、FlowBlock 和历史消融](paired_results/README.md)与[选择依据](freeze-decision.md)是对照来源，不是本入口的全档成绩。原生 B 和 Flow W2 只放在对应的真实预算上。质量优先；不宣称每个档位都快于基线，也不把 TPF 解释成墙钟加速。
 - [LLaDA 的实测 EOS 单因素](paid_eos.md)：Q4/8/16 各 90 对同卡，交付 IDs 不变，整体各净省 624、281、120 次生成 forward。该对照说明 EOS 策略本身的效果；不等同于组合入口的新跑结果。
+
+## EOS 验收结论：采用 v1
+
+| 实际请求 | 检查结果 |
+|---|---|
+| LLaDA Q64，[双块后头块确认 EOS](llada_combined_eos_positive.json) | 第 23 次 forward 确认 EOS。第 24 次为 2 个头块行和 4 个后块行结清 KV；20 层与输出头均实算 6 行。没有再采样、交付后块或晋升。与关闭提前 EOS 的同题对照同为 89 个非特殊 token、24 次 F，decoder Q 为 1,333→1,337。 |
+| LLaDA Q32，[到上限仍无 EOS](llada_combined_natural_q32.json) | 冻结题号 16 自然生成至 2,048，最终无欠账，没有虚构 EOS 结算。两臂完整输出和轨迹一致；该题答错，按原样计入。 |
+| Gemma Q64，[稀疏验证中的 EOS](fixed_request_v1_results/gemma-q64-eos-gate.json) | 题号 1、10、20 都实际验证到头块 EOS，包括晋升后才结束的请求。题号 20 最后一轮仅投影 18 行；有序验证到块末，交付长度为 241（含特殊 token）。 |
+| Gemma Q512，[全 90 逐题见证](fixed_request_v1_results/gemma-q512-eos-witnesses.json) | 90 题都出现头块验证到 EOS 后截断并丢弃后块，终止轮均不再编码；此前必要的 84 次生成期 encoder 仍付费。题号 0 的前一头块无 EOS、有一次真实晋升，下一头块在局部第 141 个位置确认 EOS，后块未交付也未晋升。 |
+
+上述检查支持锁定收尾行为，不表示 EOS 本身给两个模型、每个档位带来质量或 TPF 增益。
