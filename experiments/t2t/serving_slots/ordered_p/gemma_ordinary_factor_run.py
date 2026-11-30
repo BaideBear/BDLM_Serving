@@ -22,6 +22,13 @@ PHYSICAL_SHA = "4d25a379e827a5bb292f917a231326daf72508f806f5354afcdba752c264f806
 
 
 def run(mode, lane, outdir):
+    if mode == "verify-lane":
+        from gemma_ordinary_factor_receipt import read
+
+        if lane != "H0" or outdir.name != lane:
+            raise ValueError("verify-lane expects the H0 output directory")
+        print(json.dumps(read(outdir.parent, mode), sort_keys=True), flush=True)
+        return
     import torch
     from transformers import DiffusionGemmaForBlockDiffusion
     from bdlm_serving.evaluation import frozen90

@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from pathlib import Path
 
 import pytest
 
@@ -87,3 +88,21 @@ def test_terminal_exception_does_not_apply_to_other_stages_or_exit_codes(tmp_pat
         verify_h0_exception(tmp_path, {}, {"worker": 0, "launcher": 70}, holder)
     with pytest.raises(ValueError, match="exact H0 terminal exception"):
         verify_h0_exception(H0_STAGE, {}, {"worker": 0, "launcher": 0}, holder)
+
+
+def test_guard_worker_verification_needs_neither_cuda_nor_a_holder(tmp_path, monkeypatch, capsys):
+    # Flat module layout matches the guarded deployment on n164.
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] /
+        "experiments/t2t/serving_slots/ordered_p"))
+    import gemma_ordinary_factor_receipt as receipt
+    import gemma_ordinary_factor_run as runner
+
+    def check(root, mode):
+        assert root == tmp_path and mode == "verify-lane"
+        return {"status": "worker_verified_before_handoff"}
+
+    monkeypatch.setattr(receipt, "read", check)
+    runner.run("verify-lane", "H0", tmp_path/"H0")
+    assert "worker_verified_before_handoff" in capsys.readouterr().out
+    with pytest.raises(ValueError, match="H0 output directory"):
+        runner.run("verify-lane", "H4", tmp_path/"H4")

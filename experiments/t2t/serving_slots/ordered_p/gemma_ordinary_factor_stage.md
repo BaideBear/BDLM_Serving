@@ -39,7 +39,7 @@ stage=$(ssh -o BatchMode=yes -o ConnectTimeout=8 n164 '
   printf "%s\n" "$stage"
 ')
 scp -B -o ConnectTimeout=8 \
-  "$src"/gemma_ordinary_factor{.py,_run.py,_registration.md} \
+  "$src"/gemma_ordinary_factor{.py,_run.py,_receipt.py,_registration.md} \
   "$src"/gemma_q32_closing{_run.py,_h.sh} "n164:$stage/source/"
 ssh -o BatchMode=yes -o ConnectTimeout=8 n164 bash -s -- "$stage" <<'REMOTE'
 set -euo pipefail
@@ -86,3 +86,13 @@ Use `final` instead of `qualification` only after both exit receipts and the
 holder restoration receipt exist. Qualification is six exact anchor pairs,
 not a frozen90 result. The reducer emits no prompts, IDs, logits, raw pair
 tapes or answers, and `stdout.ndjson` stays on n164.
+
+For a **future stage**, the current diagnostic entry point implements the
+legacy guard's `verify-lane H0 <lane-directory>` command. This verifies the
+worker receipt before the holder/launcher exit exists; it cannot declare the
+handoff successful. Include the reducer in the staged source manifest. To
+reproduce the exact historical stage, use the sources pinned in its manifest,
+not the later adapter. The [original terminal outcome](gemma_ordinary_factor_h0_conclusion.md)
+remains worker 0 / launcher 70. If the holder readiness timer expired, check
+the live UUID and compute PID before using the project holder's longer
+startup timeout; verify repeated heartbeat advances and the sole compute PID.

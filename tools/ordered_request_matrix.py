@@ -24,12 +24,13 @@ PANEL = "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed"
 SERIES = [*("S p="+p for p in SHARES), "L (tail OPEN)", "D (boundary OPEN)",
           "Direct 2B", "IBS capped", "IBS nominal", "Native", "Flow W1/W2",
           "S at B", "L at B", "D at B", "L sparse steps only","C (refresh then OPEN)",
-          "No second fallback","Stock fallback (H)","S (EOS control)","Paid EOS","Fused verify"]
+          "No second fallback","Stock fallback (H)","S (EOS control)","Paid EOS","Fused verify",
+          "Writeback T2T"]
 BASELINES = {"IBS capped","IBS nominal","Native","Flow W1/W2"}
 COLORS = ["#77828b","#17764a","#2974a3","#98682c","#8a237b","#ba4861","#bd4425",
           "#292e33","#585b62","#394f78","#287c81","#224e3b","#8a237b","#ba4861","#8d5842","#00758b",
-          "#be6d0c","#65533d","#7b756c","#bc4317","#007c63"]
-MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h","d","p","+","x","D","d"]
+          "#be6d0c","#65533d","#7b756c","#bc4317","#007c63","#3354ad"]
+MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h","d","p","+","x","D","d","^"]
 
 
 def read_csv(path):
@@ -528,6 +529,36 @@ def collect(folder):
                          isclose(t["decoder_TE"],t["N"]/t["Q"]), "Q64 accounting mismatch")
                 add("llada21",64,"No second fallback" if arm=="single" else "Stock fallback (H)",
                     co,len(rs),t["correct"],t["macro_TPF"],t["decoder_TE"],p.name)
+    p=folder/"llada_joint_factor_q64_compact.json"
+    if p.is_file():
+        d=json.loads(p.read_bytes())
+        panel=json.loads((BASE.parents[2]/"benchmarks/frozen90/manifest.json").read_bytes())["samples"]
+        rows=d["cases"]
+        validate(d["schema"]=="llada-joint-factor-q64-compact-v1" and d["protocol"]=="q64-writeback-resample-v1"
+                 and d["samples_sha256"]==PANEL and d["q"]==64 and d["p"]==[1,8]
+                 and (d["m2t"],d["t2t"])==(.85,.50) and d["lane"]=="H4"
+                 and d["parent"]["seal"]=="ff2d84c6a1cb807a865fe4b21a49a1f396837df612dfa92da455122bf73b7dc3"
+                 and d["verified"]["pair_files_match"] and d["verified"]["worker_exit_zero"]
+                 and d["exit"]["worker_exit_file"]==0 and d["exit"]["launcher_exit"] is None
+                 and d["verified"]["holder_restored"] and len(rows)==d["verified"]["cases"]==90
+                 and all(all(r[k]==t[k] for k in ("index","task_id","dataset","seed"))
+                         and re.fullmatch("[0-9a-f]{64}",r["pair_sha256"]) for r,t in zip(rows,panel)),
+                 "Invalid Q64 writeback intervention or panel")
+        for co,rs in (("all90",rows),("original30",rows[:30]),("new60",rows[30:])):
+            g=d["cohorts"][co]
+            validate(g["cases"]==len(rs) and
+                     g["treatment_only"]==sum(r["treatment"]["correct"] and not r["control"]["correct"] for r in rs)
+                     and g["control_only"]==sum(r["control"]["correct"] and not r["treatment"]["correct"] for r in rs),
+                     "Q64 writeback paired outcomes mismatch")
+            for arm in ("control","treatment"):
+                a=g[arm]
+                raw=[r[arm] for r in rs]
+                validate(all(type(r["correct"]) is bool and r["N"]>=0 and 0<r["F"]<=r["Q"]<=64*r["F"] for r in raw)
+                         and all(a[k]==sum(r[k] for r in raw) for k in ("correct","N","F","Q"))
+                         and isclose(a["macro_TPF"],mean(r["N"]/r["F"] for r in raw))
+                         and isclose(a["decoder_TE"],a["N"]/a["Q"]), "Q64 writeback bill mismatch")
+            a=g["treatment"]
+            add("llada21",64,"Writeback T2T",co,len(rs),a["correct"],a["macro_TPF"],a["decoder_TE"],p.name)
     for offer,lanes in ((4,{"H0","H4","A0","A1","A2","A3"}),(8,{"A0","A1"}),(16,{"A2","A3"})):
         eos=folder/f"llada-paid-eos-q{offer}.json"
         if not eos.is_file():
@@ -612,7 +643,8 @@ def chart(table,path, *, focus=False, closing=False):
                     xoff = {"D (boundary OPEN)":.028,"L (tail OPEN)":-.028,
                             "IBS nominal":-.04,"Native":-.04,"Flow W1/W2":.04,
                             "S at B":-.085,"D at B":.085,"Stock fallback (H)":-.08,
-                            "No second fallback":.08,"S (EOS control)":-.085,"Paid EOS":.085}.get(method,0)
+                            "No second fallback":.08,"Writeback T2T":.15,
+                            "S (EOS control)":-.085,"Paid EOS":.085}.get(method,0)
                     ax.plot([x+xoff for x in xx],[pts[qs[x]] for x in xx],
                             color=color,marker=marker,ms=7.5 if method in SERIES[4:] else 4.1,
                             markerfacecolor="none" if method=="IBS nominal" else color,
@@ -728,6 +760,15 @@ def write(table,folder):
                 "markers; the printed Q is the actual regular offer.","",
                 "[Numeric CSV: full 90, original 30 and new 60](matrix.csv). "
                 "[Regeneration script](../../../../../tools/ordered_request_matrix.py)."])
+    p=folder/"llada_joint_factor_q64_compact.json"
+    if p.is_file():
+        g=json.loads(p.read_bytes())["cohorts"]["all90"]
+        a,b=g["control"],g["treatment"]
+        doc.extend(["",f"Q64 writeback T2T, paired on H4: control → treatment "
+                    f"{a['correct']} → {b['correct']}/90, macro TPF {a['macro_TPF']:.3f} → {b['macro_TPF']:.3f}, "
+                    f"decoder TE {a['decoder_TE']:.2%} → {b['decoder_TE']:.2%}. Both arms project two full blocks "
+                    f"when available. Only the treatment samples resolved dirty rows on a block's first eligible "
+                    f"writeback, and any edit incurs new debt. [Same-device receipts]({p.name})."])
     if ("llada21",64,"S p=1/8","all90") in table:
         doc.extend(["","At LLaDA Q64 the highlighted policy uses both physical blocks when eligible "
                     "(MASK .85, T2T .50). It has no separate OPEN and no optional prefix rows. "

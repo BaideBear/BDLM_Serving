@@ -211,6 +211,25 @@ class FixedMatrixTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Q64 paired outcomes"):
             matrix.collect(self.folder)
 
+    def test_paid_writeback_shows_one_new_point_and_checks_actual_decoder_q(self):
+        name="llada_joint_factor_q64_compact.json"
+        dst=self.folder/name
+        src=matrix.ROOT/"paired_results"/name
+        dst.write_bytes(src.read_bytes())
+        d=json.loads(dst.read_bytes())
+        table=matrix.collect(self.folder)
+        self.assertNotIn(("llada21",32,"Writeback T2T","all90"),table)
+        for co in matrix.COHORTS:
+            a=d["cohorts"][co]["treatment"]
+            row=table["llada21",64,"Writeback T2T",co]
+            self.assertEqual(row["correct"],a["correct"])
+            self.assertAlmostEqual(row["macro_TPF"],a["macro_TPF"])
+            self.assertAlmostEqual(row["pooled_decoder_TE"],a["N"]/a["Q"])
+        d["cohorts"]["original30"]["treatment"]["Q"]+=1
+        dst.write_text(json.dumps(d))
+        with self.assertRaisesRegex(ValueError,"writeback bill"):
+            matrix.collect(self.folder)
+
     def test_gemma_s_at_b_requires_new_receipt_and_cannot_fill_in_its_l(self):
         name="gemma-v5-b256.json"
         src=matrix.ROOT/"paired_results"/name

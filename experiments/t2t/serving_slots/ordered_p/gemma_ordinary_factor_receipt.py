@@ -137,6 +137,15 @@ def read(root, mode):
          and report["registration"] == {k:v for k,v in reg.items() if k != "kind"}
          and report["rows"] == sorted(({k:v for k,v in r.items() if k != "kind"} for r in rows),
                                       key=lambda r:r["index"]), "panel receipt differs from live pairs")
+    cohorts = {"frozen90": compact(rows),
+               "original30": compact([r for r in rows if r["index"] < 30]),
+               "new60": compact([r for r in rows if r["index"] >= 30])}
+    need(cohorts == done["cohorts"] == report["cohorts"], "independent cohort totals disagree")
+    if mode == "verify-lane":
+        # Called before the EXIT trap: neither launcher.exit nor a holder receipt is due yet.
+        need((path/"worker.exit").read_text().strip()=="0", "worker not complete")
+        return dict(protocol=PROTOCOL, status="worker_verified_before_handoff", cases=len(rows),
+                    registration_sha256=digest(registered), panel_receipt_sha256=digest(stored))
     exits = {name: int((path/f"{name}.exit").read_text()) for name in ("worker", "launcher")}
     holder_raw = (path/"holder-verified.json").read_bytes()
     holder = json.loads(holder_raw)
@@ -146,10 +155,6 @@ def read(root, mode):
     else:
         need(mode == "h0-worker-complete", "unknown terminal mode")
         answer["outcome"] = verify_h0_exception(root, reg, exits, holder)
-    cohorts = {"frozen90": compact(rows),
-               "original30": compact([r for r in rows if r["index"] < 30]),
-               "new60": compact([r for r in rows if r["index"] >= 30])}
-    need(cohorts == done["cohorts"] == report["cohorts"], "independent cohort totals disagree")
     return dict(answer, exits=exits, holder=holder, holder_receipt_sha256=digest(holder_raw),
                 stdout_sha256=digest(raw), panel_receipt_sha256=digest(stored), cohorts=cohorts)
 
@@ -157,6 +162,6 @@ def read(root, mode):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", type=Path)
-    parser.add_argument("mode", choices=("qualification", "final", "h0-worker-complete"))
+    parser.add_argument("mode", choices=("qualification", "verify-lane", "final", "h0-worker-complete"))
     args = parser.parse_args()
     print(json.dumps(read(args.stage, args.mode), indent=2, sort_keys=True, allow_nan=False))

@@ -42,6 +42,12 @@ opening nor closing. TPF is a macro average per request; decoder TE excludes
 encoder Q. See `gemma_closing_evidence.md` and `gemma_ibs_gap.md` for reference
 provenance.
 
+Matching the H0 and A2 fused receipts by frozen index gives 80 jointly
+correct, 4 jointly incorrect, 5 A2-only and 1 H0-only. The original 30
+have one exclusive success on each side (both score 29); the added 60
+have four A2-only successes and none the other way. This comparison localizes
+the score difference, not its cause. It is not a hardware-only ablation.
+
 ## Paid rows and follow-up
 
 | Cause of paid dirty event | First raw top-1 differs from paid input | Next projection observed | No next projection | Same-input next projection: top-1 agrees with first |
