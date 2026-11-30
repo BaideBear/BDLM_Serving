@@ -33,15 +33,26 @@ def census(root):
                         and r["mother"]["selected_rows"] != expect):
                     local["uncertified_sparse"] += 1
                     local["offered" if 64 in r["menu"] else "not_offered"] += 1
-                if g.get("context") == "full_reference" and g.get("mother_fired") is not None:
-                    local["paired_sparse"] += 1
-                    local["measured_flips"] += g["mother_fired"] != g["fired"]
+                if g.get("context") == "full_reference":
+                    sparse, full = g["mother_fired"], g["fired"]
+                    if type(full) is not bool or (sparse is not None and type(sparse) is not bool):
+                        raise ValueError(f"{path.name}: invalid gate verdict")
+                    if sparse is None:
+                        local["reference_only"] += 1
+                    else:
+                        local["paired_sparse"] += 1
+                        local["measured_flips"] += sparse != full
+                        local["sparse_allow_full_deny"] += sparse and not full
+                        local["sparse_deny_full_allow"] += not sparse and full
+                        local["both_allow"] += sparse and full
+                        local["both_deny"] += not sparse and not full
             if not done:
                 continue
         if local["uncertified_sparse"]:
             sources.append(header["index"])
         counts.update(local)
         counts["archived_paths"] += 1
+        counts["paths_with_flips"] += bool(local["measured_flips"])
     return dict(counts=counts, task_indices_with_uncertified_sparse=sources,
                 scope="full five-budget menu only; a different projection is not a measured gate flip")
 
