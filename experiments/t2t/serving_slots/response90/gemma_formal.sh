@@ -14,13 +14,34 @@ paths=${7:-native,flow_w2,uniform}
   printf 'refusing tasks=%q: expected ALL or numeric task IDs\n' "$tasks" >&2
   exit 64
 }
-[[ $paths =~ ^paired_(m0|head|close)$ || $paths =~ ^(native|flow_w2|uniform)(,(native|flow_w2|uniform))*$ ]] || {
-  printf 'refusing paths=%q\n' "$paths" >&2
-  exit 65
-}
+if [[ $paths == llada_debt ]]; then
+  llada_rev=${root#"$base"/runtime/response90-llada-switch-}
+  [[ $root == "$base"/runtime/response90-llada-switch-* &&
+     -n $llada_rev && $llada_rev != */* ]] || {
+    printf 'refusing root=%q: expected %s/runtime/response90-llada-switch-<rev>\n' \
+      "$root" "$base" >&2
+    exit 65
+  }
+else
+  [[ $paths =~ ^paired_(m0|head|close)$ || $paths =~ ^(native|flow_w2|uniform)(,(native|flow_w2|uniform))*$ ]] || {
+    printf 'refusing paths=%q\n' "$paths" >&2
+    exit 65
+  }
+  [[ $root == "$base"/runtime/response90-gemma-formal-* ]] || {
+    printf 'refusing root=%q: expected %s/runtime/response90-gemma-formal-<rev>\n' \
+      "$root" "$base" >&2
+    exit 65
+  }
+fi
 [[ $(hostname -s) == amax && ( $gpu == 0 || $gpu == 4 ) && -d $root &&
-   $root == "$base"/runtime/response90-gemma-formal-* &&
    $(realpath $root) == $root && ! -e $out ]]
+if [[ $paths == llada_debt ]]; then
+  [[ $out == "$base/results/response90-llada-switch-$llada_rev-H$gpu" ]] || {
+    printf 'refusing out=%q: expected %s/results/response90-llada-switch-%s-H%s\n' \
+      "$out" "$base" "$llada_rev" "$gpu" >&2
+    exit 66
+  }
+fi
 case $gpu in
   0) uuid=GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb; lock=$base/runtime/shared-formal-H0.lock ;;
   4) uuid=GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e; lock=$base/runtime/shared-formal-H4.lock ;;
@@ -35,7 +56,12 @@ flock -n 9
 mkdir -m 700 "$out" "$out/raw"
 export OMP_NUM_THREADS=2 TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1
-export PYTHONPATH="$root:$base/runtime/diffusiongemma-native-20261125/deps:$base/runtime/fixed-baseline-deps"
+if [[ $paths == llada_debt ]]; then
+  # Known-good LLaDA environment: fixed-baseline-deps are the only extra deps.
+  export PYTHONPATH="$root:$base/runtime/fixed-baseline-deps"
+else
+  export PYTHONPATH="$root:$base/runtime/diffusiongemma-native-20261125/deps:$base/runtime/fixed-baseline-deps"
+fi
 export HF_HOME="$out/hf" CUDA_CACHE_PATH="$out/cuda" PYTORCH_ALLOC_CONF=expandable_segments:True
 export CUDA_VISIBLE_DEVICES=""
 compute() { nvidia-smi -i "$uuid" --query-compute-apps=pid --format=csv,noheader,nounits | sort -n | xargs; }
@@ -105,7 +131,10 @@ read -r pid _ <"$out/holder-before.txt"
 [[ $pid == "$expected_holder" ]]
 args=(--gpu "$gpu" --out "$out/raw" --worker "H$gpu" --paths "$paths")
 module=experiments.t2t.serving_slots.response90.gemma_formal
-if [[ $paths == paired_* ]]; then module=experiments.t2t.serving_slots.response90.gemma_m0_pair; fi
+case $paths in
+  llada_debt) module=experiments.t2t.serving_slots.response90.llada_switch ;;
+  paired_*) module=experiments.t2t.serving_slots.response90.gemma_m0_pair ;;
+esac
 if [[ $tasks != ALL ]]; then
   read -ra task_array <<<"${tasks//,/ }"
   for t in "${task_array[@]}"; do args+=(--task "$t"); done
@@ -118,7 +147,12 @@ export CUDA_VISIBLE_DEVICES="$uuid"
 worker=$!
 printf '%s\n' "$worker" >"$out/worker.pid"
 for ((i=0;i<1200;i++)); do
-  [[ -f $out/ready || -f $out/raw/manifest.json ]] && break
+  if [[ $paths == llada_debt ]]; then
+    # llada_switch writes ready only after its CUDA context and weights are live.
+    [[ -f $out/ready ]]
+  else
+    [[ -f $out/ready || -f $out/raw/manifest.json ]]
+  fi && break
   kill -0 "$worker" 2>/dev/null || break
   sleep 1
 done
