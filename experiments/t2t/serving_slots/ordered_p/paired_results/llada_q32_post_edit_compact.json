@@ -1,0 +1,3280 @@
+{
+ "cap": 2048,
+ "cases": [
+  {
+   "control": {
+    "F": 45,
+    "N": 268,
+    "Q": 1156,
+    "case_sha256": "14623c5fc61a094c15f55a2763ca1fc793a1cc89f1e453fb591bb3405c5a0509",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 4,
+    "edited": [],
+    "head_start": 58,
+    "revoked": [],
+    "rows": [
+     58,
+     59,
+     60,
+     63
+    ]
+   },
+   "index": 0,
+   "pair_sha256": "6f704506ceabb3b1ae013abb22c920619e7d90e3d62c955ded4143c8acc1445b",
+   "seed": 17000,
+   "task_id": "gsm8k/167",
+   "treatment": {
+    "F": 45,
+    "N": 268,
+    "Q": 1156,
+    "case_sha256": "14623c5fc61a094c15f55a2763ca1fc793a1cc89f1e453fb591bb3405c5a0509",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 20,
+    "N": 94,
+    "Q": 549,
+    "case_sha256": "ab4fb57c23bf26a49ba8f1c82499a91e6da6bbbde0c3fcb692407a982b3de116",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 10,
+    "edited": [],
+    "head_start": 65,
+    "revoked": [],
+    "rows": [
+     88,
+     89,
+     90,
+     91,
+     94,
+     95
+    ]
+   },
+   "index": 1,
+   "pair_sha256": "afae1478c8b880782d23403463c63584c784a06f2be74a6010fed7227067302c",
+   "seed": 17001,
+   "task_id": "gsm8k/251",
+   "treatment": {
+    "F": 20,
+    "N": 94,
+    "Q": 516,
+    "case_sha256": "877104bea011e1025b8ec0733509547b579fca857eac6d401771b0a6417d0411",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 88,
+    "N": 247,
+    "Q": 2522,
+    "case_sha256": "a64791590242d31770d1be6fbc9afb284b22e45a3f9636f42261c5c7ed49c5e8",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 7,
+    "edited": [],
+    "head_start": 104,
+    "revoked": [],
+    "rows": [
+     127
+    ]
+   },
+   "index": 2,
+   "pair_sha256": "67cfc1442a7648a9be33db108436e152f5b9e11317744a39d3c938a5b08c69ba",
+   "seed": 17002,
+   "task_id": "gsm8k/442",
+   "treatment": {
+    "F": 88,
+    "N": 247,
+    "Q": 2522,
+    "case_sha256": "a64791590242d31770d1be6fbc9afb284b22e45a3f9636f42261c5c7ed49c5e8",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 386,
+    "N": 752,
+    "Q": 11598,
+    "case_sha256": "2d1770795e1e2a14b581dfcacbae9f409165c426e391b66a1d760a402f431856",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 11,
+    "edited": [],
+    "head_start": 98,
+    "revoked": [],
+    "rows": [
+     126,
+     127
+    ]
+   },
+   "index": 3,
+   "pair_sha256": "be208614fb9d28be12d5150b4b7d79c4de469b7fb0b3b543ede6536dfbb46802",
+   "seed": 17003,
+   "task_id": "gsm8k/493",
+   "treatment": {
+    "F": 386,
+    "N": 752,
+    "Q": 11598,
+    "case_sha256": "2d1770795e1e2a14b581dfcacbae9f409165c426e391b66a1d760a402f431856",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 52,
+    "N": 204,
+    "Q": 1391,
+    "case_sha256": "06456af3a56d6c4edc9416433a91e3e5777b679bd88bfe4583441b7718628f53",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 62,
+    "revoked": [],
+    "rows": [
+     62
+    ]
+   },
+   "index": 4,
+   "pair_sha256": "348b1cf6476d17c88a538fa67160e619d92c331c3ac97c197826d16a7743d3f9",
+   "seed": 17004,
+   "task_id": "gsm8k/514",
+   "treatment": {
+    "F": 52,
+    "N": 204,
+    "Q": 1391,
+    "case_sha256": "06456af3a56d6c4edc9416433a91e3e5777b679bd88bfe4583441b7718628f53",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 46,
+    "N": 178,
+    "Q": 1265,
+    "case_sha256": "8b0177173771fd171c7355aceeccae2c808c39d30df13d0b98a3949d6d264789",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 4,
+    "edited": [
+     84
+    ],
+    "head_start": 81,
+    "revoked": [],
+    "rows": [
+     84,
+     95
+    ]
+   },
+   "index": 5,
+   "pair_sha256": "2aac25bd132df878782d35cae25a4b7a4a0b15eb9ebb1fba85dfb2246d87cc08",
+   "seed": 17005,
+   "task_id": "gsm8k/664",
+   "treatment": {
+    "F": 52,
+    "N": 176,
+    "Q": 1420,
+    "case_sha256": "113dc36d33129e4d8dc47fee243d70e5b56aa071b6db032c5b25a01a767dc942",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 152,
+    "N": 450,
+    "Q": 4387,
+    "case_sha256": "3f1d2b3c15531f00e7ee7c2231177ac504ec1b81e3d0b98ad32aaa96ad9a8345",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 152,
+    "revoked": [],
+    "rows": [
+     157,
+     158,
+     159
+    ]
+   },
+   "index": 6,
+   "pair_sha256": "22da40078e02914bef27f7e396b7c1608e428fdada66fddb20459ee341fde6f4",
+   "seed": 17006,
+   "task_id": "gsm8k/1029",
+   "treatment": {
+    "F": 152,
+    "N": 450,
+    "Q": 4387,
+    "case_sha256": "3f1d2b3c15531f00e7ee7c2231177ac504ec1b81e3d0b98ad32aaa96ad9a8345",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 54,
+    "N": 224,
+    "Q": 1510,
+    "case_sha256": "e5b05c2a1ca8bbb9bca3f3dec44dda3d82c43849bc5cdda3ae3435d2b91b72b9",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 7,
+    "edited": [],
+    "head_start": 68,
+    "revoked": [],
+    "rows": [
+     77
+    ]
+   },
+   "index": 7,
+   "pair_sha256": "3b76a9343d8bf9d6b2d1ee79e36fecc3ab27e3abaae11663de84a3647fc2a2b0",
+   "seed": 17007,
+   "task_id": "gsm8k/1057",
+   "treatment": {
+    "F": 54,
+    "N": 224,
+    "Q": 1510,
+    "case_sha256": "e5b05c2a1ca8bbb9bca3f3dec44dda3d82c43849bc5cdda3ae3435d2b91b72b9",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 120,
+    "N": 301,
+    "Q": 3527,
+    "case_sha256": "c565d97587b17cb2910df00f3c9d6dd18b87221be88a740f3e5d72a1f712758d",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 13,
+    "edited": [],
+    "head_start": 67,
+    "revoked": [],
+    "rows": [
+     77
+    ]
+   },
+   "index": 8,
+   "pair_sha256": "a66f771220c878e770d855e8792c9c9c0272ad0a35b2be0ece169de40946e89f",
+   "seed": 17008,
+   "task_id": "gsm8k/1112",
+   "treatment": {
+    "F": 120,
+    "N": 301,
+    "Q": 3527,
+    "case_sha256": "c565d97587b17cb2910df00f3c9d6dd18b87221be88a740f3e5d72a1f712758d",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 29,
+    "N": 123,
+    "Q": 732,
+    "case_sha256": "943a84c42c27071c9c3163e6ef4ba793b544235debca9d1bb33cfe5f8e8e6e5a",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 4,
+    "edited": [],
+    "head_start": 56,
+    "revoked": [],
+    "rows": [
+     63
+    ]
+   },
+   "index": 9,
+   "pair_sha256": "86440c3f5345928a0c10335a9a65c25d264158dc9c9068c9b5157a82cae40c84",
+   "seed": 17009,
+   "task_id": "gsm8k/1162",
+   "treatment": {
+    "F": 29,
+    "N": 123,
+    "Q": 732,
+    "case_sha256": "943a84c42c27071c9c3163e6ef4ba793b544235debca9d1bb33cfe5f8e8e6e5a",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 74,
+    "N": 300,
+    "Q": 2041,
+    "case_sha256": "88952fd235440f16e3b33792e73860203ba2342eb418ca35e28fb779c7fec95b",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 6,
+    "edited": [],
+    "head_start": 76,
+    "revoked": [],
+    "rows": [
+     92
+    ]
+   },
+   "index": 10,
+   "pair_sha256": "a20d9dbafa9c7484c43b021736961dab4b5ce90193be68cdd291bc19f30eab1f",
+   "seed": 17010,
+   "task_id": "test/precalculus/807.json",
+   "treatment": {
+    "F": 74,
+    "N": 300,
+    "Q": 2041,
+    "case_sha256": "88952fd235440f16e3b33792e73860203ba2342eb418ca35e28fb779c7fec95b",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 100,
+    "N": 309,
+    "Q": 2863,
+    "case_sha256": "8c3425cf3629e40be170d7ba3d0968f6544b0a73b16809f6ccf0c81ffe752de1",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 7,
+    "edited": [],
+    "head_start": 106,
+    "revoked": [],
+    "rows": [
+     127
+    ]
+   },
+   "index": 11,
+   "pair_sha256": "6de5eb7659d8bce8f53e2daaa27299b11b8a363cfdcdcec917e14d41ff148243",
+   "seed": 17011,
+   "task_id": "test/counting_and_probability/666.json",
+   "treatment": {
+    "F": 79,
+    "N": 298,
+    "Q": 2210,
+    "case_sha256": "8558d09b59c923b1c7a815c94306d976c68d26f4b99b707e7503a6e9099acd98",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 30,
+    "N": 166,
+    "Q": 819,
+    "case_sha256": "2f143281a8e9b00ec950c3d2353450e6c0d391cb3150a862dab320e959788ecd",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 5,
+    "edited": [],
+    "head_start": 67,
+    "revoked": [],
+    "rows": [
+     94,
+     95
+    ]
+   },
+   "index": 12,
+   "pair_sha256": "4ad45e6371918d13c614876596bf8db94872c64595d37e1243fda6ada2e626b2",
+   "seed": 17012,
+   "task_id": "test/algebra/24.json",
+   "treatment": {
+    "F": 30,
+    "N": 166,
+    "Q": 789,
+    "case_sha256": "5f9d09067c8d126c7f085d772796ce42824dd786cc7e724027eb982effb6c5ed",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 50,
+    "N": 317,
+    "Q": 1293,
+    "case_sha256": "76c57085f00959c9453c33612bea74ee2215fdb1bbb198c8dc41fae00590c2e3",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 61,
+    "revoked": [],
+    "rows": [
+     63
+    ]
+   },
+   "index": 13,
+   "pair_sha256": "b423b5018b76d4653c5faaafbf33dbd27cf5d87ed67468a8e3605ee76d888adb",
+   "seed": 17013,
+   "task_id": "test/geometry/456.json",
+   "treatment": {
+    "F": 50,
+    "N": 317,
+    "Q": 1293,
+    "case_sha256": "76c57085f00959c9453c33612bea74ee2215fdb1bbb198c8dc41fae00590c2e3",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 337,
+    "N": 1048,
+    "Q": 9827,
+    "case_sha256": "ae0bc783d0ba4f28812a785ca748bf702ab6741bc4dc0645e8b72c97546c5393",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 91,
+    "revoked": [],
+    "rows": [
+     91,
+     92,
+     93,
+     94,
+     95
+    ]
+   },
+   "index": 14,
+   "pair_sha256": "7251133dffadd95ba7d5a97ee183d7135377ce994a7082d8aac26808bedee193",
+   "seed": 17014,
+   "task_id": "test/number_theory/631.json",
+   "treatment": {
+    "F": 351,
+    "N": 1202,
+    "Q": 10104,
+    "case_sha256": "e8941c934758612574f84a10e4bf7900ab3731f2e20e93b65e44a1196d660891",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 101,
+    "N": 792,
+    "Q": 2739,
+    "case_sha256": "89e197b2448b58a04bf28bac5de71a60e1b9d59a0396c84cb1bd7e76e34fbe37",
+    "correct": false
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 6,
+    "edited": [],
+    "head_start": 162,
+    "revoked": [],
+    "rows": [
+     166
+    ]
+   },
+   "index": 15,
+   "pair_sha256": "9dc3900c1be28184889909189d5adfa448ee6a077c5b73612bf98567712bd72e",
+   "seed": 17015,
+   "task_id": "test/precalculus/881.json",
+   "treatment": {
+    "F": 101,
+    "N": 792,
+    "Q": 2739,
+    "case_sha256": "89e197b2448b58a04bf28bac5de71a60e1b9d59a0396c84cb1bd7e76e34fbe37",
+    "correct": false
+   }
+  },
+  {
+   "control": {
+    "F": 558,
+    "N": 2048,
+    "Q": 16036,
+    "case_sha256": "dbbab9b52442b3be2634bd43263c9e1e3077fb85470d0afa2808f224042e4888",
+    "correct": false
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 4,
+    "edited": [],
+    "head_start": 90,
+    "revoked": [],
+    "rows": [
+     94
+    ]
+   },
+   "index": 16,
+   "pair_sha256": "6cdbac24215d2b2314c8153b8d730676bf30a0257a1326ad73326aca37ee8adf",
+   "seed": 17016,
+   "task_id": "test/intermediate_algebra/955.json",
+   "treatment": {
+    "F": 569,
+    "N": 2048,
+    "Q": 16327,
+    "case_sha256": "f599d0d3b56c1bcb2d1802cb117b4764fe16a296932bef81f884eefab4458b48",
+    "correct": false
+   }
+  },
+  {
+   "control": {
+    "F": 518,
+    "N": 1845,
+    "Q": 15047,
+    "case_sha256": "84f410afd90792ab8b4d2e021325abc3007ef24666f611abce18221fbb21b842",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 87,
+    "revoked": [],
+    "rows": [
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94,
+     95
+    ]
+   },
+   "index": 17,
+   "pair_sha256": "fdef514a1907c2aae099994737aa8f4f8ca1c7540edf4ea4283dc901a5b64f9f",
+   "seed": 17017,
+   "task_id": "test/intermediate_algebra/1797.json",
+   "treatment": {
+    "F": 575,
+    "N": 2048,
+    "Q": 16730,
+    "case_sha256": "1a580a228b5c9937f09173566000dd4de65a21a8914ee3c124fc1b7bbb238bae",
+    "correct": false
+   }
+  },
+  {
+   "control": {
+    "F": 85,
+    "N": 278,
+    "Q": 2292,
+    "case_sha256": "8d7a8e5372e2e15d7185d1b319114e3511ac80405e92ac576fd78f66b83264ee",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 6,
+    "edited": [],
+    "head_start": 90,
+    "revoked": [],
+    "rows": [
+     91
+    ]
+   },
+   "index": 18,
+   "pair_sha256": "5d19892304b8664a20f23d58d87182d04895c6e2ef090af140942af16d70b68c",
+   "seed": 17018,
+   "task_id": "test/algebra/2476.json",
+   "treatment": {
+    "F": 86,
+    "N": 278,
+    "Q": 2293,
+    "case_sha256": "f908f41a3eae20c51d56533d6cb1a9add5a57161ca4ccc9c39d185fbeebd8ad2",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 222,
+    "N": 914,
+    "Q": 6267,
+    "case_sha256": "a89aa8b6112e26abf1734a32d0e55e45e15325135acaf46d8cdb7eaa0e5962ed",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 5,
+    "edited": [],
+    "head_start": 80,
+    "revoked": [],
+    "rows": [
+     95
+    ]
+   },
+   "index": 19,
+   "pair_sha256": "2635ebf0131f6749dc7bf1ecfd3156c8fdbe7c4adaf9ae2b434abd0df9934b2a",
+   "seed": 17019,
+   "task_id": "test/number_theory/1090.json",
+   "treatment": {
+    "F": 222,
+    "N": 914,
+    "Q": 6267,
+    "case_sha256": "a89aa8b6112e26abf1734a32d0e55e45e15325135acaf46d8cdb7eaa0e5962ed",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 27,
+    "N": 227,
+    "Q": 663,
+    "case_sha256": "ca4bd3abaa3d789832376be4acf6413b360b55b62bb713f8929b1757f7b34785",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 157,
+    "revoked": [],
+    "rows": [
+     157,
+     159
+    ]
+   },
+   "index": 20,
+   "pair_sha256": "3a40f06a61ff4d036f8e777fca2cfbc2d650c84a2e28916e92fd14545f17d867",
+   "seed": 17020,
+   "task_id": "HumanEval/6",
+   "treatment": {
+    "F": 27,
+    "N": 227,
+    "Q": 663,
+    "case_sha256": "ca4bd3abaa3d789832376be4acf6413b360b55b62bb713f8929b1757f7b34785",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 25,
+    "N": 180,
+    "Q": 556,
+    "case_sha256": "4fdf5c1c8a12d877e00d8f79e3da86e65887e566f019c60857487fb11c42b015",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 127,
+    "revoked": [],
+    "rows": [
+     127
+    ]
+   },
+   "index": 21,
+   "pair_sha256": "29fd2132eafc03158fbbac2d8ab165dfeda2641da1cfd541a855b5312e8677ac",
+   "seed": 17021,
+   "task_id": "HumanEval/18",
+   "treatment": {
+    "F": 25,
+    "N": 180,
+    "Q": 556,
+    "case_sha256": "4fdf5c1c8a12d877e00d8f79e3da86e65887e566f019c60857487fb11c42b015",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 46,
+    "N": 288,
+    "Q": 1274,
+    "case_sha256": "f52b35bdae347f1b61d980c05cb42bfe20d04bdb2f519df4522707da3664f10d",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 147,
+    "revoked": [],
+    "rows": [
+     147,
+     148,
+     149,
+     150,
+     155,
+     156,
+     157,
+     158,
+     159
+    ]
+   },
+   "index": 22,
+   "pair_sha256": "08eb05fffe09e6a0f80809f3145d2b91998eb40acdddd741b0921084163fe74b",
+   "seed": 17022,
+   "task_id": "HumanEval/19",
+   "treatment": {
+    "F": 46,
+    "N": 288,
+    "Q": 1274,
+    "case_sha256": "f52b35bdae347f1b61d980c05cb42bfe20d04bdb2f519df4522707da3664f10d",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 43,
+    "N": 229,
+    "Q": 1221,
+    "case_sha256": "9fdbcfc802bed738ec5bde6c4b383817ec0e97fa750facc2cd3f99fa60583ab0",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 170,
+    "revoked": [],
+    "rows": [
+     170,
+     171,
+     172,
+     173,
+     174,
+     175,
+     176,
+     177,
+     178,
+     179,
+     180,
+     181,
+     182,
+     183,
+     184,
+     185,
+     186,
+     187,
+     188,
+     189,
+     190,
+     191
+    ]
+   },
+   "index": 23,
+   "pair_sha256": "9e38040cacf4dfcd14522b903bd0e35d5c71ef3eea8c6c4514f2b9186dd85d87",
+   "seed": 17023,
+   "task_id": "HumanEval/64",
+   "treatment": {
+    "F": 43,
+    "N": 229,
+    "Q": 1221,
+    "case_sha256": "9fdbcfc802bed738ec5bde6c4b383817ec0e97fa750facc2cd3f99fa60583ab0",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 26,
+    "N": 266,
+    "Q": 706,
+    "case_sha256": "690b864e40572e4a46615fe558c0cf276d179c8f74179ea4e4eb140febf19c73",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 244,
+    "revoked": [],
+    "rows": [
+     244,
+     245,
+     246,
+     247,
+     248,
+     249,
+     250,
+     251,
+     252,
+     253,
+     254,
+     255
+    ]
+   },
+   "index": 24,
+   "pair_sha256": "22ca38b0d8017206f205c84bdc6d144c05440d3abe8ec313dc317f129698f5bc",
+   "seed": 17024,
+   "task_id": "HumanEval/74",
+   "treatment": {
+    "F": 26,
+    "N": 266,
+    "Q": 706,
+    "case_sha256": "690b864e40572e4a46615fe558c0cf276d179c8f74179ea4e4eb140febf19c73",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 23,
+    "N": 206,
+    "Q": 667,
+    "case_sha256": "1989789feaf4aaed0ea8540dc819569ab522066f038f47325b47ad335697d6d1",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 164,
+    "revoked": [],
+    "rows": [
+     164,
+     165,
+     166,
+     167,
+     168,
+     169,
+     170,
+     171,
+     172,
+     173,
+     174,
+     175,
+     176,
+     177,
+     178,
+     179,
+     180,
+     181,
+     182,
+     183,
+     184,
+     185,
+     186,
+     187,
+     188,
+     189,
+     190,
+     191
+    ]
+   },
+   "index": 25,
+   "pair_sha256": "6b6d14a8519bfcd8ee8337c9319cabd82acda72c5ead6335350c06c1dc6a6e61",
+   "seed": 17025,
+   "task_id": "HumanEval/90",
+   "treatment": {
+    "F": 23,
+    "N": 206,
+    "Q": 667,
+    "case_sha256": "1989789feaf4aaed0ea8540dc819569ab522066f038f47325b47ad335697d6d1",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 84,
+    "N": 455,
+    "Q": 2428,
+    "case_sha256": "7643f58013ad5cd215a5b00a10d1982ad31ed1d0e2dc329fdb228345dd6e4cee",
+    "correct": false
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 382,
+    "revoked": [],
+    "rows": [
+     382,
+     383
+    ]
+   },
+   "index": 26,
+   "pair_sha256": "d3fcb0ece8c3ed373f796a36fbbb9f7b4e587975e8f73fcd7a9336ee75abdf4d",
+   "seed": 17026,
+   "task_id": "HumanEval/115",
+   "treatment": {
+    "F": 84,
+    "N": 455,
+    "Q": 2428,
+    "case_sha256": "7643f58013ad5cd215a5b00a10d1982ad31ed1d0e2dc329fdb228345dd6e4cee",
+    "correct": false
+   }
+  },
+  {
+   "control": {
+    "F": 104,
+    "N": 380,
+    "Q": 2996,
+    "case_sha256": "1e7f6596e72e961b6e99f4f4837382574eb137d9eac9c1b558afa35bd65ebb74",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 115,
+    "revoked": [],
+    "rows": [
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     121,
+     122,
+     123,
+     124,
+     125,
+     126,
+     127
+    ]
+   },
+   "index": 27,
+   "pair_sha256": "bf7c44526127499ab6548dd326c3e309854b426c7ac905278728e6d0b4610d5f",
+   "seed": 17027,
+   "task_id": "HumanEval/138",
+   "treatment": {
+    "F": 104,
+    "N": 380,
+    "Q": 2963,
+    "case_sha256": "d17edec2a36fa121aa9737464a31c087fc23260f2ee2141619e4b513797b602d",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 17,
+    "N": 175,
+    "Q": 479,
+    "case_sha256": "4dc9f491e4f65bdf4493a85aeea6440df5af613509a36a78a935c21a49be7100",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 130,
+    "revoked": [],
+    "rows": [
+     159
+    ]
+   },
+   "index": 28,
+   "pair_sha256": "95de45899188e72343c39019cfb37b64ee552a94e97a99a73bffefea303ecc6f",
+   "seed": 17028,
+   "task_id": "HumanEval/150",
+   "treatment": {
+    "F": 17,
+    "N": 175,
+    "Q": 479,
+    "case_sha256": "4dc9f491e4f65bdf4493a85aeea6440df5af613509a36a78a935c21a49be7100",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 42,
+    "N": 233,
+    "Q": 1156,
+    "case_sha256": "24731f1ce882e9cb788c506097bdf48b49c6acd92aa358a6ca60536f7027262a",
+    "correct": false
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 147,
+    "revoked": [],
+    "rows": [
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     158,
+     159
+    ]
+   },
+   "index": 29,
+   "pair_sha256": "e4befe61a548fd7500e81fadd4cf9adea4e32abe4c6f0f428feb15a4213dda15",
+   "seed": 17029,
+   "task_id": "HumanEval/163",
+   "treatment": {
+    "F": 42,
+    "N": 233,
+    "Q": 1156,
+    "case_sha256": "24731f1ce882e9cb788c506097bdf48b49c6acd92aa358a6ca60536f7027262a",
+    "correct": false
+   }
+  },
+  {
+   "control": {
+    "F": 57,
+    "N": 259,
+    "Q": 1540,
+    "case_sha256": "b265d2e876545c0ecffa6d86a238cb0fdbc84ede3d642c115b464b3d493e3d43",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 5,
+    "edited": [],
+    "head_start": 79,
+    "revoked": [],
+    "rows": [
+     93,
+     95
+    ]
+   },
+   "index": 30,
+   "pair_sha256": "27fa3fb3d042c0cb758b9de6da1d751dc0755c66a4beb4a9f6b9d56aa77d8e63",
+   "seed": 17030,
+   "task_id": "gsm8k/291",
+   "treatment": {
+    "F": 57,
+    "N": 259,
+    "Q": 1540,
+    "case_sha256": "b265d2e876545c0ecffa6d86a238cb0fdbc84ede3d642c115b464b3d493e3d43",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 63,
+    "N": 214,
+    "Q": 1742,
+    "case_sha256": "bb42ab0cf4e41ce5c0a4f95bb36dc48336c04223c06227ba07aaae10ba57a13d",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 92,
+    "revoked": [],
+    "rows": [
+     95
+    ]
+   },
+   "index": 31,
+   "pair_sha256": "9aa30346bd9ac2869fe447a99616d25b01cd6fd9abbf36360b178f1c854ea036",
+   "seed": 17031,
+   "task_id": "gsm8k/472",
+   "treatment": {
+    "F": 61,
+    "N": 209,
+    "Q": 1670,
+    "case_sha256": "33a92a73762dc21558abfa9b802db3e6974b28bcd207590087ffb3cc08b8b5b8",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 53,
+    "N": 201,
+    "Q": 1432,
+    "case_sha256": "532129741f7269cd8bd5ddde6b352da02de105da096fcec0afdfb7bae2ea17cd",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 4,
+    "edited": [],
+    "head_start": 89,
+    "revoked": [],
+    "rows": [
+     93,
+     94
+    ]
+   },
+   "index": 32,
+   "pair_sha256": "9390471909851bd9144a115a8ea94bdf19289cac85b003e7c450b307d1a84fb1",
+   "seed": 17032,
+   "task_id": "gsm8k/484",
+   "treatment": {
+    "F": 53,
+    "N": 201,
+    "Q": 1432,
+    "case_sha256": "532129741f7269cd8bd5ddde6b352da02de105da096fcec0afdfb7bae2ea17cd",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 50,
+    "N": 233,
+    "Q": 1313,
+    "case_sha256": "e7c23ef3ff6f37d9a85f419f38ce0f2537616fdcb46f65b43d88b56a70c15a60",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 7,
+    "edited": [],
+    "head_start": 78,
+    "revoked": [],
+    "rows": [
+     95
+    ]
+   },
+   "index": 33,
+   "pair_sha256": "6b85afbff357cec2e1dc545108c6d26ec96ffaaa0ec80248410268659400474d",
+   "seed": 17033,
+   "task_id": "gsm8k/498",
+   "treatment": {
+    "F": 50,
+    "N": 233,
+    "Q": 1313,
+    "case_sha256": "e7c23ef3ff6f37d9a85f419f38ce0f2537616fdcb46f65b43d88b56a70c15a60",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 72,
+    "N": 259,
+    "Q": 1998,
+    "case_sha256": "720c4b77f1ea2a3c8b413d48a23e8c27a9b158206bcd2dead22fe7e39fa486ae",
+    "correct": false
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 119,
+    "revoked": [],
+    "rows": [
+     122,
+     124,
+     125,
+     126,
+     127
+    ]
+   },
+   "index": 34,
+   "pair_sha256": "948c06eab79021863f5c651d842afa7588d51f0920b45565bac041ce8bf239f6",
+   "seed": 17034,
+   "task_id": "gsm8k/577",
+   "treatment": {
+    "F": 72,
+    "N": 259,
+    "Q": 1998,
+    "case_sha256": "720c4b77f1ea2a3c8b413d48a23e8c27a9b158206bcd2dead22fe7e39fa486ae",
+    "correct": false
+   }
+  },
+  {
+   "control": {
+    "F": 111,
+    "N": 291,
+    "Q": 3245,
+    "case_sha256": "c2f1e3cf0abf55f3e43c98fe9a6d9ada072da6044041c8ed375e1bab87a29b8d",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 5,
+    "edited": [],
+    "head_start": 83,
+    "revoked": [],
+    "rows": [
+     90,
+     95
+    ]
+   },
+   "index": 35,
+   "pair_sha256": "b278947d7f55252ab8f5293956589d776d4aedf3c65704c5de4f939c75fe0793",
+   "seed": 17035,
+   "task_id": "gsm8k/593",
+   "treatment": {
+    "F": 111,
+    "N": 291,
+    "Q": 3245,
+    "case_sha256": "c2f1e3cf0abf55f3e43c98fe9a6d9ada072da6044041c8ed375e1bab87a29b8d",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 74,
+    "N": 206,
+    "Q": 2125,
+    "case_sha256": "7c27d868287646cd7ba17f9d0fc8bd8ef544834f2b4e6357a1fc7fd74817aeed",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 5,
+    "edited": [],
+    "head_start": 74,
+    "revoked": [],
+    "rows": [
+     95
+    ]
+   },
+   "index": 36,
+   "pair_sha256": "6a7942f446cde9b0ff9ef302199603bc8a497905dda476fc04e6726e984d52e4",
+   "seed": 17036,
+   "task_id": "gsm8k/663",
+   "treatment": {
+    "F": 74,
+    "N": 206,
+    "Q": 2125,
+    "case_sha256": "7c27d868287646cd7ba17f9d0fc8bd8ef544834f2b4e6357a1fc7fd74817aeed",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 104,
+    "N": 390,
+    "Q": 2881,
+    "case_sha256": "96c0724b873f55e81a84f708cbd8591505881c19d66f3c987bb0100c47c25bd7",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 5,
+    "edited": [],
+    "head_start": 86,
+    "revoked": [],
+    "rows": [
+     95
+    ]
+   },
+   "index": 37,
+   "pair_sha256": "c968bc361202c65f427b1afff96e7c207816d93a16f62c432674906901b3f5cd",
+   "seed": 17037,
+   "task_id": "gsm8k/666",
+   "treatment": {
+    "F": 104,
+    "N": 390,
+    "Q": 2881,
+    "case_sha256": "96c0724b873f55e81a84f708cbd8591505881c19d66f3c987bb0100c47c25bd7",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 50,
+    "N": 159,
+    "Q": 1327,
+    "case_sha256": "43c5d42248e37d7b5e48e63d88e0cfdcdcad0cd919b8c61d2221e195c2302fab",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 11,
+    "edited": [],
+    "head_start": 73,
+    "revoked": [],
+    "rows": [
+     87
+    ]
+   },
+   "index": 38,
+   "pair_sha256": "d803ee325ed07bf500406e54eac1bad3018a82fe22783497937b7bb201fd11af",
+   "seed": 17038,
+   "task_id": "gsm8k/730",
+   "treatment": {
+    "F": 50,
+    "N": 159,
+    "Q": 1327,
+    "case_sha256": "43c5d42248e37d7b5e48e63d88e0cfdcdcad0cd919b8c61d2221e195c2302fab",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 34,
+    "N": 143,
+    "Q": 873,
+    "case_sha256": "50b333b61913a09ea597c2bedbb18c6a324c6f98970c84875b2b06496f8e10c6",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 58,
+    "revoked": [],
+    "rows": [
+     59,
+     60,
+     61,
+     62,
+     63
+    ]
+   },
+   "index": 39,
+   "pair_sha256": "d82414ffa3d05037e8e959389f019b935f69a4158c248f38db81f8404969d017",
+   "seed": 17039,
+   "task_id": "gsm8k/776",
+   "treatment": {
+    "F": 34,
+    "N": 143,
+    "Q": 873,
+    "case_sha256": "50b333b61913a09ea597c2bedbb18c6a324c6f98970c84875b2b06496f8e10c6",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 67,
+    "N": 226,
+    "Q": 1798,
+    "case_sha256": "3f4c94c068da6d63ab8e5067c28b3901e898076beea266e528e98650fb0ea38f",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 9,
+    "edited": [],
+    "head_start": 77,
+    "revoked": [],
+    "rows": [
+     95
+    ]
+   },
+   "index": 40,
+   "pair_sha256": "6e300c0e2672400150530ad3c65eb289d6472026b816c524fb3c0415f88e427e",
+   "seed": 17040,
+   "task_id": "gsm8k/896",
+   "treatment": {
+    "F": 67,
+    "N": 226,
+    "Q": 1798,
+    "case_sha256": "3f4c94c068da6d63ab8e5067c28b3901e898076beea266e528e98650fb0ea38f",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 147,
+    "N": 368,
+    "Q": 4317,
+    "case_sha256": "71ae896fa5bb829e4bb2c05701d87e4aca83e887a7547d18e4156a7f804d2f8a",
+    "correct": false
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 4,
+    "edited": [],
+    "head_start": 86,
+    "revoked": [],
+    "rows": [
+     88
+    ]
+   },
+   "index": 41,
+   "pair_sha256": "ffbbc7e5028377c0e5a8fa967a09d217c10238ce52bbb08a75c028e08acaeb0c",
+   "seed": 17041,
+   "task_id": "gsm8k/951",
+   "treatment": {
+    "F": 208,
+    "N": 414,
+    "Q": 6145,
+    "case_sha256": "657cd05556051bbe5ce5836c069baa73683a27c5b2083953b323d6207d133840",
+    "correct": false
+   }
+  },
+  {
+   "control": {
+    "F": 139,
+    "N": 466,
+    "Q": 3989,
+    "case_sha256": "1d92541f9410e8d4dc30f16041295fdf726b1c74dba274bce4f51123f0afc081",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 92,
+    "revoked": [],
+    "rows": [
+     95
+    ]
+   },
+   "index": 42,
+   "pair_sha256": "b5ba8fee403a45c1c89d154d6a3f1c9066277c3737c1eaa762228239bf400580",
+   "seed": 17042,
+   "task_id": "gsm8k/1021",
+   "treatment": {
+    "F": 139,
+    "N": 466,
+    "Q": 3989,
+    "case_sha256": "1d92541f9410e8d4dc30f16041295fdf726b1c74dba274bce4f51123f0afc081",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 85,
+    "N": 198,
+    "Q": 2452,
+    "case_sha256": "181852d451451da863ca252197ea527080f2d5c1564bef4524f4d02caa355218",
+    "correct": false
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 8,
+    "edited": [],
+    "head_start": 72,
+    "revoked": [],
+    "rows": [
+     93,
+     94,
+     95
+    ]
+   },
+   "index": 43,
+   "pair_sha256": "299683fc22d1f6b68636056ed9da7cbc64efee0c4c58c23a2bd4a5308d1e329c",
+   "seed": 17043,
+   "task_id": "gsm8k/1025",
+   "treatment": {
+    "F": 85,
+    "N": 198,
+    "Q": 2452,
+    "case_sha256": "181852d451451da863ca252197ea527080f2d5c1564bef4524f4d02caa355218",
+    "correct": false
+   }
+  },
+  {
+   "control": {
+    "F": 62,
+    "N": 207,
+    "Q": 1723,
+    "case_sha256": "4df85a42f877b14c3bb2c4a7b9bfa4c10a5f8f7ee63806f7f9cc7531e8873ab5",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 4,
+    "edited": [],
+    "head_start": 88,
+    "revoked": [],
+    "rows": [
+     92
+    ]
+   },
+   "index": 44,
+   "pair_sha256": "8bd2c83c47097a98e3ddd765d44e507a0190b42c6b25a14e9b2b324227f4983f",
+   "seed": 17044,
+   "task_id": "gsm8k/1041",
+   "treatment": {
+    "F": 62,
+    "N": 207,
+    "Q": 1723,
+    "case_sha256": "4df85a42f877b14c3bb2c4a7b9bfa4c10a5f8f7ee63806f7f9cc7531e8873ab5",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 35,
+    "N": 186,
+    "Q": 937,
+    "case_sha256": "faec8fbf26c14a6db36721a83eb5d99bcaeff1203783bb77a4b357cd54d5787d",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 57,
+    "revoked": [],
+    "rows": [
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63
+    ]
+   },
+   "index": 45,
+   "pair_sha256": "ed11c0c31874b15bce503226b7d5d96a165cf9e987214dca9ef11acd44312298",
+   "seed": 17045,
+   "task_id": "gsm8k/1085",
+   "treatment": {
+    "F": 35,
+    "N": 186,
+    "Q": 937,
+    "case_sha256": "faec8fbf26c14a6db36721a83eb5d99bcaeff1203783bb77a4b357cd54d5787d",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 92,
+    "N": 308,
+    "Q": 2558,
+    "case_sha256": "2b24d40573b82f275fadde065ecaef9fe58a629060a1b79d44b3fab84a515b1f",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 5,
+    "edited": [],
+    "head_start": 91,
+    "revoked": [],
+    "rows": [
+     94,
+     95
+    ]
+   },
+   "index": 46,
+   "pair_sha256": "c6f9c10d9bd9ce9cca0196e5d327dfde163e1f971f84d549b75e6d9cc1c805fa",
+   "seed": 17046,
+   "task_id": "gsm8k/1093",
+   "treatment": {
+    "F": 92,
+    "N": 308,
+    "Q": 2558,
+    "case_sha256": "2b24d40573b82f275fadde065ecaef9fe58a629060a1b79d44b3fab84a515b1f",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 91,
+    "N": 343,
+    "Q": 2510,
+    "case_sha256": "80d1057c65c395f59eb845d35791f65fc20003f44cccaadf2980da1025dea8f7",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 4,
+    "edited": [],
+    "head_start": 112,
+    "revoked": [],
+    "rows": [
+     127
+    ]
+   },
+   "index": 47,
+   "pair_sha256": "e7e92ac8b784078126c7f3b49f456bf1637ba5689f5bce595e92dc8218e1b20d",
+   "seed": 17047,
+   "task_id": "gsm8k/1198",
+   "treatment": {
+    "F": 91,
+    "N": 343,
+    "Q": 2510,
+    "case_sha256": "80d1057c65c395f59eb845d35791f65fc20003f44cccaadf2980da1025dea8f7",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 73,
+    "N": 325,
+    "Q": 2050,
+    "case_sha256": "ebf461a84be58f3fa1ac2e745f98130c558d3ce854fefdc95289b4a9e0c51ab0",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 5,
+    "edited": [],
+    "head_start": 64,
+    "revoked": [],
+    "rows": [
+     88
+    ]
+   },
+   "index": 48,
+   "pair_sha256": "74d14888a7a004dbe623ea77459e5691b39792cdd55de44e59e9d9cb17a95f85",
+   "seed": 17048,
+   "task_id": "gsm8k/1228",
+   "treatment": {
+    "F": 73,
+    "N": 325,
+    "Q": 2050,
+    "case_sha256": "ebf461a84be58f3fa1ac2e745f98130c558d3ce854fefdc95289b4a9e0c51ab0",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 44,
+    "N": 166,
+    "Q": 1170,
+    "case_sha256": "0b1e90385cb4be889e84070d5009292a142b9f8083cc0b385a64a27db3300eba",
+    "correct": true
+   },
+   "dataset": "gsm8k",
+   "fork": {
+    "F": 4,
+    "edited": [],
+    "head_start": 86,
+    "revoked": [],
+    "rows": [
+     87
+    ]
+   },
+   "index": 49,
+   "pair_sha256": "91a18cf647671734f7857629233a2ad88ba69f4f30d534f0279382c8e5802347",
+   "seed": 17049,
+   "task_id": "gsm8k/1276",
+   "treatment": {
+    "F": 44,
+    "N": 166,
+    "Q": 1170,
+    "case_sha256": "0b1e90385cb4be889e84070d5009292a142b9f8083cc0b385a64a27db3300eba",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 360,
+    "N": 1343,
+    "Q": 10312,
+    "case_sha256": "50fddd08f83c33f915277eb49df9c4d75de347b98155c8e818764c29c0deb7a4",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 95,
+    "revoked": [],
+    "rows": [
+     95
+    ]
+   },
+   "index": 50,
+   "pair_sha256": "81285970e0082fdb9f24416381ae7c868e8574f977b777cebc954f3488fecf15",
+   "seed": 17050,
+   "task_id": "test/intermediate_algebra/1247.json",
+   "treatment": {
+    "F": 383,
+    "N": 1400,
+    "Q": 11077,
+    "case_sha256": "0bf2f7052bfd22f9e1f8c4f4a589a5b3c4ec0e85a29dfbd3fce289a1a73f9713",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 399,
+    "N": 2048,
+    "Q": 11118,
+    "case_sha256": "e32ebd7badb0fde2bcd5ee0e7bef2013add83599d1ab32bc24479728c16096fd",
+    "correct": false
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 4,
+    "edited": [],
+    "head_start": 108,
+    "revoked": [],
+    "rows": [
+     114
+    ]
+   },
+   "index": 51,
+   "pair_sha256": "10530d8632fb3cbb8f6430ada0ec120ec774aabc4dff07ee02a583fbcaf6da43",
+   "seed": 17051,
+   "task_id": "test/intermediate_algebra/362.json",
+   "treatment": {
+    "F": 412,
+    "N": 2048,
+    "Q": 11454,
+    "case_sha256": "c9461e63a07e1a0c506128ab68a5d31d0e1710d01f16dae57389f2b0d208b490",
+    "correct": false
+   }
+  },
+  {
+   "control": {
+    "F": 37,
+    "N": 253,
+    "Q": 922,
+    "case_sha256": "dc8f35c5815694bf3242dd83ff5898ee5d1ab3be49b3d6b2351d5611241eba60",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 4,
+    "edited": [],
+    "head_start": 57,
+    "revoked": [],
+    "rows": [
+     63
+    ]
+   },
+   "index": 52,
+   "pair_sha256": "1eff92a940b82cb713443cf3875057e3e916c395eb594f3d3154b63c19c7e68f",
+   "seed": 17052,
+   "task_id": "test/algebra/2593.json",
+   "treatment": {
+    "F": 37,
+    "N": 253,
+    "Q": 922,
+    "case_sha256": "dc8f35c5815694bf3242dd83ff5898ee5d1ab3be49b3d6b2351d5611241eba60",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 25,
+    "N": 229,
+    "Q": 666,
+    "case_sha256": "54034112412aa23a1098a71df0639d41c32f3259b45f81306f4da0d60b352c04",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 47,
+    "revoked": [],
+    "rows": [
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63
+    ]
+   },
+   "index": 53,
+   "pair_sha256": "f97295b3d9ab1fbffcfe56754d1efff54e0d9b616a4d4f47b57794c2ca26f0fa",
+   "seed": 17053,
+   "task_id": "test/algebra/2251.json",
+   "treatment": {
+    "F": 25,
+    "N": 229,
+    "Q": 666,
+    "case_sha256": "54034112412aa23a1098a71df0639d41c32f3259b45f81306f4da0d60b352c04",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 45,
+    "N": 266,
+    "Q": 1122,
+    "case_sha256": "17eff184d3d26f082c7de08f705857702d5fb596a2a7ccf7f04478edd40b83ff",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 4,
+    "edited": [],
+    "head_start": 57,
+    "revoked": [],
+    "rows": [
+     63
+    ]
+   },
+   "index": 54,
+   "pair_sha256": "2beaa4445109df3731cb71c84dda9731866f7b8eb31c946910696982c84f648e",
+   "seed": 17054,
+   "task_id": "test/algebra/2232.json",
+   "treatment": {
+    "F": 45,
+    "N": 266,
+    "Q": 1122,
+    "case_sha256": "17eff184d3d26f082c7de08f705857702d5fb596a2a7ccf7f04478edd40b83ff",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 75,
+    "N": 284,
+    "Q": 2091,
+    "case_sha256": "80baa4e662dc53999763e41f602c3713865bb9e3626e47343e83c5bc009d29f8",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 8,
+    "edited": [],
+    "head_start": 42,
+    "revoked": [],
+    "rows": [
+     60
+    ]
+   },
+   "index": 55,
+   "pair_sha256": "1f1d2454ca0e813c040e2a8e6daf83d406a8d84e331bc60b9fe73492f91ff405",
+   "seed": 17055,
+   "task_id": "test/number_theory/847.json",
+   "treatment": {
+    "F": 75,
+    "N": 284,
+    "Q": 2091,
+    "case_sha256": "80baa4e662dc53999763e41f602c3713865bb9e3626e47343e83c5bc009d29f8",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 93,
+    "N": 463,
+    "Q": 2600,
+    "case_sha256": "dc3230b8e7a78c1bdcf524eb7f98a1a01cb4c29aac47ccbff44b4169467d63b0",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 60,
+    "revoked": [],
+    "rows": [
+     60,
+     61,
+     62,
+     63
+    ]
+   },
+   "index": 56,
+   "pair_sha256": "0cdc1e76bda9f3a99c988cdcb3dfa293e95bba93c82f65293bc96d0ef8a2cbb6",
+   "seed": 17056,
+   "task_id": "test/number_theory/156.json",
+   "treatment": {
+    "F": 93,
+    "N": 463,
+    "Q": 2600,
+    "case_sha256": "dc3230b8e7a78c1bdcf524eb7f98a1a01cb4c29aac47ccbff44b4169467d63b0",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 97,
+    "N": 515,
+    "Q": 2682,
+    "case_sha256": "f6f647a6431d5917445b5e6cb28afa11141e98f7814a36011187a80e223eb81a",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 7,
+    "edited": [],
+    "head_start": 66,
+    "revoked": [],
+    "rows": [
+     88,
+     89,
+     90,
+     91
+    ]
+   },
+   "index": 57,
+   "pair_sha256": "9b64bcd1f5eaaa8ea9de23107bfc72cd1edd8adb950e7001cfe9bc93b542fed1",
+   "seed": 17057,
+   "task_id": "test/intermediate_algebra/1123.json",
+   "treatment": {
+    "F": 97,
+    "N": 515,
+    "Q": 2682,
+    "case_sha256": "f6f647a6431d5917445b5e6cb28afa11141e98f7814a36011187a80e223eb81a",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 187,
+    "N": 547,
+    "Q": 5430,
+    "case_sha256": "7d6958424e4410d2e6d266ef8d0295c040644465203d325b6a5de9db7d6a5ccc",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 4,
+    "edited": [
+     56
+    ],
+    "head_start": 51,
+    "revoked": [],
+    "rows": [
+     54,
+     56,
+     57,
+     58,
+     59
+    ]
+   },
+   "index": 58,
+   "pair_sha256": "0d966d11c36623c25694d1d955f0dcbbb5a1223d894dbac3968f4145b7a52b76",
+   "seed": 17058,
+   "task_id": "test/algebra/1282.json",
+   "treatment": {
+    "F": 236,
+    "N": 730,
+    "Q": 6750,
+    "case_sha256": "47dcbec19a8df972fdc0aa1b95f7b615df6fa110f21f54e9f746479282980aea",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 554,
+    "N": 2048,
+    "Q": 15971,
+    "case_sha256": "db3fb7a9daf9beda7878ffc2bb657be538b5fd5a673334f92a1c846cdd08aaea",
+    "correct": false
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 86,
+    "revoked": [],
+    "rows": [
+     86,
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94,
+     95
+    ]
+   },
+   "index": 59,
+   "pair_sha256": "28059b98b55e92aea6d0ad3d5a905b5aeea8176805ec2515f923c12a1aa6a8e4",
+   "seed": 17059,
+   "task_id": "test/precalculus/768.json",
+   "treatment": {
+    "F": 554,
+    "N": 2048,
+    "Q": 15971,
+    "case_sha256": "db3fb7a9daf9beda7878ffc2bb657be538b5fd5a673334f92a1c846cdd08aaea",
+    "correct": false
+   }
+  },
+  {
+   "control": {
+    "F": 219,
+    "N": 970,
+    "Q": 6204,
+    "case_sha256": "3d87af7a965fba50201299fcc01c384fe88cdbf96b44ba0c4a42096817c0aacf",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 90,
+    "revoked": [],
+    "rows": [
+     90,
+     91,
+     92,
+     93,
+     94,
+     95
+    ]
+   },
+   "index": 60,
+   "pair_sha256": "63274753356df74acd8f1491f64d242a5c3d2ab2351eddbb8866884f0e51f91b",
+   "seed": 17060,
+   "task_id": "test/number_theory/488.json",
+   "treatment": {
+    "F": 219,
+    "N": 970,
+    "Q": 6204,
+    "case_sha256": "3d87af7a965fba50201299fcc01c384fe88cdbf96b44ba0c4a42096817c0aacf",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 131,
+    "N": 813,
+    "Q": 3630,
+    "case_sha256": "2d756ecf6a5ea7747d105f36e3327b15be70b8d7c83e82e79945a7436a09e34c",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 70,
+    "revoked": [],
+    "rows": [
+     77,
+     81,
+     82,
+     92,
+     93,
+     94,
+     95
+    ]
+   },
+   "index": 61,
+   "pair_sha256": "1d6628afb27141bd8ddd32881553a626e6cdb9753134eaca83be1a940ab1ba01",
+   "seed": 17061,
+   "task_id": "test/algebra/509.json",
+   "treatment": {
+    "F": 125,
+    "N": 779,
+    "Q": 3449,
+    "case_sha256": "05f29b20986d16be6c449f10a9d1add3fb903dee0e9e43d345cea7842784607d",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 124,
+    "N": 454,
+    "Q": 3524,
+    "case_sha256": "30865ef125211a168e1762c5857ae1b4c070cd3a8b297fe7a97b2f34a95a6629",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 5,
+    "edited": [],
+    "head_start": 77,
+    "revoked": [],
+    "rows": [
+     92,
+     93,
+     94
+    ]
+   },
+   "index": 62,
+   "pair_sha256": "18ab02b5f9defc73688825f7db37b19a760aee055a0d5a59afd3a0ccb6710488",
+   "seed": 17062,
+   "task_id": "test/counting_and_probability/1014.json",
+   "treatment": {
+    "F": 124,
+    "N": 454,
+    "Q": 3524,
+    "case_sha256": "30865ef125211a168e1762c5857ae1b4c070cd3a8b297fe7a97b2f34a95a6629",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 380,
+    "N": 1340,
+    "Q": 11191,
+    "case_sha256": "5961cc3435370892bd42927056353ace854e8e4ea1a86071e37ef7f2ace8b5d7",
+    "correct": false
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 221,
+    "revoked": [],
+    "rows": [
+     221,
+     222,
+     223
+    ]
+   },
+   "index": 63,
+   "pair_sha256": "24e0e3daff7fdb1636695e6e8127609efe42c0b42e4c9d8975356000f8c054da",
+   "seed": 17063,
+   "task_id": "test/prealgebra/1865.json",
+   "treatment": {
+    "F": 380,
+    "N": 1340,
+    "Q": 11191,
+    "case_sha256": "5961cc3435370892bd42927056353ace854e8e4ea1a86071e37ef7f2ace8b5d7",
+    "correct": false
+   }
+  },
+  {
+   "control": {
+    "F": 108,
+    "N": 367,
+    "Q": 2985,
+    "case_sha256": "ee7f753c43826f13125247e44aa3c97ac14a0930b3acbfb1197a20f118c0ae72",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 10,
+    "edited": [],
+    "head_start": 110,
+    "revoked": [],
+    "rows": [
+     117
+    ]
+   },
+   "index": 64,
+   "pair_sha256": "480a319c19cadd4084aad289d418abb13b773e081b3b5a9e3948f1cc351ed6a1",
+   "seed": 17064,
+   "task_id": "test/algebra/518.json",
+   "treatment": {
+    "F": 108,
+    "N": 367,
+    "Q": 2985,
+    "case_sha256": "ee7f753c43826f13125247e44aa3c97ac14a0930b3acbfb1197a20f118c0ae72",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 64,
+    "N": 266,
+    "Q": 1781,
+    "case_sha256": "a47b24c3a53998f577d4c05454129adf927735d3be10e1f21d90c69477df4ee8",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 5,
+    "edited": [],
+    "head_start": 68,
+    "revoked": [],
+    "rows": [
+     88,
+     89,
+     91,
+     93,
+     94
+    ]
+   },
+   "index": 65,
+   "pair_sha256": "78af5b34545b85d919692b1f44bf42ce370bb88502d1e740b6642007a78403f4",
+   "seed": 17065,
+   "task_id": "test/counting_and_probability/761.json",
+   "treatment": {
+    "F": 64,
+    "N": 266,
+    "Q": 1781,
+    "case_sha256": "a47b24c3a53998f577d4c05454129adf927735d3be10e1f21d90c69477df4ee8",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 434,
+    "N": 1530,
+    "Q": 12548,
+    "case_sha256": "abcb153921083d85f6bda654c0e1a9a014c0a5bbeefaac15679e70a3d62aa6c3",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 49,
+    "revoked": [],
+    "rows": [
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63
+    ]
+   },
+   "index": 66,
+   "pair_sha256": "0e7db45561043dfa34a31a4360043c15736cb3243ee3b91fe3582e359179c480",
+   "seed": 17066,
+   "task_id": "test/intermediate_algebra/199.json",
+   "treatment": {
+    "F": 434,
+    "N": 1530,
+    "Q": 12548,
+    "case_sha256": "abcb153921083d85f6bda654c0e1a9a014c0a5bbeefaac15679e70a3d62aa6c3",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 258,
+    "N": 1369,
+    "Q": 7225,
+    "case_sha256": "e004660fc562a86ebacda5d3dc09d648632813e9eb1609ecbcee729b30bec126",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 4,
+    "edited": [],
+    "head_start": 128,
+    "revoked": [],
+    "rows": [
+     138
+    ]
+   },
+   "index": 67,
+   "pair_sha256": "6d8707581dfa1a63a5cc443d5f795b207040a7785e5e32b96ab1382cf58c0fb5",
+   "seed": 17067,
+   "task_id": "test/precalculus/323.json",
+   "treatment": {
+    "F": 242,
+    "N": 1364,
+    "Q": 6686,
+    "case_sha256": "0835bd112b92a8f0a6bff0b5578b797f22c94b4a1ec2a6d3c31226c5f2a34dee",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 645,
+    "N": 2048,
+    "Q": 18919,
+    "case_sha256": "d4e430594c5e193bf449709e3dfaed21c7d15c7b0b738b4e0a2e71284374aed3",
+    "correct": false
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 4,
+    "edited": [],
+    "head_start": 238,
+    "revoked": [],
+    "rows": [
+     246,
+     247,
+     248,
+     249,
+     250,
+     251,
+     254,
+     255
+    ]
+   },
+   "index": 68,
+   "pair_sha256": "cac377500027a776000ab5ca643db12de1df5f6e1b493f7e232dd0667a679eb1",
+   "seed": 17068,
+   "task_id": "test/counting_and_probability/199.json",
+   "treatment": {
+    "F": 645,
+    "N": 2048,
+    "Q": 18919,
+    "case_sha256": "d4e430594c5e193bf449709e3dfaed21c7d15c7b0b738b4e0a2e71284374aed3",
+    "correct": false
+   }
+  },
+  {
+   "control": {
+    "F": 330,
+    "N": 740,
+    "Q": 9816,
+    "case_sha256": "374b08a4f17d6f23753a2a7808cc12f248d272ca313f37189df63befbf37b0b3",
+    "correct": true
+   },
+   "dataset": "math500",
+   "fork": {
+    "F": 18,
+    "edited": [],
+    "head_start": 164,
+    "revoked": [],
+    "rows": [
+     187
+    ]
+   },
+   "index": 69,
+   "pair_sha256": "df7fe279028f93962c9856bcd59dde054f178b99c56dbb07d1457c4cb09e7885",
+   "seed": 17069,
+   "task_id": "test/prealgebra/1128.json",
+   "treatment": {
+    "F": 330,
+    "N": 740,
+    "Q": 9816,
+    "case_sha256": "374b08a4f17d6f23753a2a7808cc12f248d272ca313f37189df63befbf37b0b3",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 26,
+    "N": 223,
+    "Q": 718,
+    "case_sha256": "0f079990bf1e6f7f62cfff94e8a8eb614207163f0c1f251b728ead32702594fc",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 164,
+    "revoked": [],
+    "rows": [
+     164,
+     165,
+     166,
+     167,
+     173,
+     175,
+     176,
+     177,
+     180,
+     182,
+     183,
+     184,
+     185,
+     186,
+     187,
+     188,
+     189,
+     190,
+     191
+    ]
+   },
+   "index": 70,
+   "pair_sha256": "e9f28d4dcf8472beaa2dfb024388ec60bf4e4c4f125d3fcb83e34efafc2462ba",
+   "seed": 17070,
+   "task_id": "HumanEval/0",
+   "treatment": {
+    "F": 26,
+    "N": 223,
+    "Q": 718,
+    "case_sha256": "0f079990bf1e6f7f62cfff94e8a8eb614207163f0c1f251b728ead32702594fc",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 14,
+    "N": 97,
+    "Q": 332,
+    "case_sha256": "85302fe502322511d0c5c07bf516f12bf599d359459df0b2c1ce6d429a07cce6",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 123,
+    "revoked": [],
+    "rows": [
+     123,
+     124,
+     125,
+     126,
+     127
+    ]
+   },
+   "index": 71,
+   "pair_sha256": "c6336321d36184c01965d0a8010aef369757c60eebe5be5091c96bbd4ef9bdad",
+   "seed": 17071,
+   "task_id": "HumanEval/2",
+   "treatment": {
+    "F": 14,
+    "N": 97,
+    "Q": 332,
+    "case_sha256": "85302fe502322511d0c5c07bf516f12bf599d359459df0b2c1ce6d429a07cce6",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 14,
+    "N": 169,
+    "Q": 376,
+    "case_sha256": "4399f5f510290449c43bdeaaca7feda9b93749aaab74be04d90de8f01805a765",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 139,
+    "revoked": [],
+    "rows": [
+     139,
+     141,
+     150,
+     151,
+     152,
+     156
+    ]
+   },
+   "index": 72,
+   "pair_sha256": "1828179957d81fd35f85fde7ed6e247afc2fb0df1b9c4e51cca8e68f38c29cc0",
+   "seed": 17072,
+   "task_id": "HumanEval/9",
+   "treatment": {
+    "F": 14,
+    "N": 169,
+    "Q": 376,
+    "case_sha256": "4399f5f510290449c43bdeaaca7feda9b93749aaab74be04d90de8f01805a765",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 37,
+    "N": 260,
+    "Q": 926,
+    "case_sha256": "0b8f8f82737f83c84faaa2e1d46e9d7c7acbadb8ba548650f15193734d460eec",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 216,
+    "revoked": [],
+    "rows": [
+     216,
+     217,
+     218,
+     219,
+     221
+    ]
+   },
+   "index": 73,
+   "pair_sha256": "f42e7c04304bebef59dd16d5078340a1664ec480001ffd4af86b104e027a5740",
+   "seed": 17073,
+   "task_id": "HumanEval/17",
+   "treatment": {
+    "F": 38,
+    "N": 258,
+    "Q": 932,
+    "case_sha256": "ad4493d7a42be8b8d47c03738d111c3c1ea84234a4579e49c27c8ea56918ef5c",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 44,
+    "N": 241,
+    "Q": 1277,
+    "case_sha256": "d008c6fa04f2e21332060808706b59025c409bbb322a79a3d6e8337ca9539527",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 166,
+    "revoked": [],
+    "rows": [
+     166,
+     167,
+     168,
+     169,
+     170,
+     171,
+     172,
+     173,
+     174,
+     175,
+     176,
+     177,
+     178,
+     179,
+     180,
+     181,
+     182,
+     183,
+     184,
+     185,
+     186,
+     187,
+     188,
+     189,
+     190,
+     191
+    ]
+   },
+   "index": 74,
+   "pair_sha256": "342ca7d2c473afbff650d3490a5339e8e82b537c9d3a57d0ea86be4cf3a776fc",
+   "seed": 17074,
+   "task_id": "HumanEval/37",
+   "treatment": {
+    "F": 44,
+    "N": 241,
+    "Q": 1277,
+    "case_sha256": "d008c6fa04f2e21332060808706b59025c409bbb322a79a3d6e8337ca9539527",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 10,
+    "N": 133,
+    "Q": 268,
+    "case_sha256": "093291686bd975ac6a192891f06a3ce6bb2d07171635bb451c687531bb36a06b",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 154,
+    "revoked": [],
+    "rows": [
+     154,
+     155,
+     156,
+     157,
+     158,
+     159
+    ]
+   },
+   "index": 75,
+   "pair_sha256": "ac6bb1e780ceaf0f5bd03f0270a83213e892d7f2596e1375f57f10c1288adc69",
+   "seed": 17075,
+   "task_id": "HumanEval/42",
+   "treatment": {
+    "F": 10,
+    "N": 133,
+    "Q": 268,
+    "case_sha256": "093291686bd975ac6a192891f06a3ce6bb2d07171635bb451c687531bb36a06b",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 6,
+    "N": 63,
+    "Q": 138,
+    "case_sha256": "e9b9ee72abec2aab264319d885d559929dfcc852c56835f23786d9c7ceb23fdc",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 91,
+    "revoked": [],
+    "rows": [
+     91,
+     92,
+     93,
+     94,
+     95
+    ]
+   },
+   "index": 76,
+   "pair_sha256": "dc4dd9aa7e5d3c9fe3a7dec6792bca1f087c61eeb082da3f414c51c5c154dfd2",
+   "seed": 17076,
+   "task_id": "HumanEval/53",
+   "treatment": {
+    "F": 6,
+    "N": 63,
+    "Q": 138,
+    "case_sha256": "e9b9ee72abec2aab264319d885d559929dfcc852c56835f23786d9c7ceb23fdc",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 36,
+    "N": 175,
+    "Q": 978,
+    "case_sha256": "d60299e188ea5d17739f47146d721f0faf17bf01a1893769279547ea5038822f",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 127,
+    "revoked": [],
+    "rows": [
+     127
+    ]
+   },
+   "index": 77,
+   "pair_sha256": "484f2eb0455043ae1a1800796d1353f91e21a7d367ddaa795e0fe74d5b3e8095",
+   "seed": 17077,
+   "task_id": "HumanEval/65",
+   "treatment": {
+    "F": 36,
+    "N": 175,
+    "Q": 978,
+    "case_sha256": "d60299e188ea5d17739f47146d721f0faf17bf01a1893769279547ea5038822f",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 52,
+    "N": 323,
+    "Q": 1474,
+    "case_sha256": "67635f372bb0325b59616513a31f28595ffe0ae69639af2d7ee3fd6709762b0d",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 280,
+    "revoked": [],
+    "rows": [
+     280,
+     281,
+     282,
+     283,
+     284,
+     285,
+     286,
+     287
+    ]
+   },
+   "index": 78,
+   "pair_sha256": "ed8c7461c0d4839e4ef5d12c60241e9ee2c516901b60fae7c6988f09e18aa67a",
+   "seed": 17078,
+   "task_id": "HumanEval/72",
+   "treatment": {
+    "F": 52,
+    "N": 323,
+    "Q": 1474,
+    "case_sha256": "67635f372bb0325b59616513a31f28595ffe0ae69639af2d7ee3fd6709762b0d",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 21,
+    "N": 223,
+    "Q": 532,
+    "case_sha256": "ff6debea7eb5cedafdb846e54b83ecec2902848e76c1697d4381e5dc138ec22a",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 190,
+    "revoked": [],
+    "rows": [
+     190,
+     191
+    ]
+   },
+   "index": 79,
+   "pair_sha256": "6b5adbb4772ab9086c055d94532fa4703234b3cb905976400e5728ff80605494",
+   "seed": 17079,
+   "task_id": "HumanEval/79",
+   "treatment": {
+    "F": 21,
+    "N": 223,
+    "Q": 532,
+    "case_sha256": "ff6debea7eb5cedafdb846e54b83ecec2902848e76c1697d4381e5dc138ec22a",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 56,
+    "N": 587,
+    "Q": 1514,
+    "case_sha256": "80a7d4a4db83a2632a8725f78566ead93f0b3190a60be88d8e86e4d8ebdd938c",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 328,
+    "revoked": [],
+    "rows": [
+     328,
+     329,
+     330,
+     331,
+     332,
+     333,
+     334,
+     335,
+     336,
+     337,
+     338,
+     339,
+     340,
+     341,
+     342,
+     343,
+     344,
+     345,
+     346,
+     347,
+     348,
+     349,
+     350,
+     351
+    ]
+   },
+   "index": 80,
+   "pair_sha256": "466cbdec93019c992d9d7464780e03538b338f56f0e5801e4e950709e627e0b0",
+   "seed": 17080,
+   "task_id": "HumanEval/81",
+   "treatment": {
+    "F": 56,
+    "N": 587,
+    "Q": 1514,
+    "case_sha256": "80a7d4a4db83a2632a8725f78566ead93f0b3190a60be88d8e86e4d8ebdd938c",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 46,
+    "N": 279,
+    "Q": 1237,
+    "case_sha256": "b5bc0ef424c8bfa4e19501920f98111b8214f602339e1897dd5951af55341f75",
+    "correct": false
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 153,
+    "revoked": [],
+    "rows": [
+     153,
+     154,
+     155,
+     156,
+     157,
+     158,
+     159
+    ]
+   },
+   "index": 81,
+   "pair_sha256": "d26292218e9deda3122bc0c75dc68922e5f865480075906a1e33259b3bd2e950",
+   "seed": 17081,
+   "task_id": "HumanEval/89",
+   "treatment": {
+    "F": 46,
+    "N": 279,
+    "Q": 1237,
+    "case_sha256": "b5bc0ef424c8bfa4e19501920f98111b8214f602339e1897dd5951af55341f75",
+    "correct": false
+   }
+  },
+  {
+   "control": {
+    "F": 32,
+    "N": 315,
+    "Q": 859,
+    "case_sha256": "daf830f31d10d2bddbbfd7444cffbe54018c1e323a031630bef2999f9288e457",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 3,
+    "edited": [],
+    "head_start": 197,
+    "revoked": [],
+    "rows": [
+     214
+    ]
+   },
+   "index": 82,
+   "pair_sha256": "22b816f57a62293549760bc3a61e67410d965f33d7a19501afa57c33bfd2db2e",
+   "seed": 17082,
+   "task_id": "HumanEval/96",
+   "treatment": {
+    "F": 32,
+    "N": 315,
+    "Q": 829,
+    "case_sha256": "b8ef97b210fb2873045f6979a8cddfb4b5280230eeb4a350d0a6815e3dbc2ce2",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 64,
+    "N": 348,
+    "Q": 1759,
+    "case_sha256": "e8df68c106b8cd7133ec254e48a643ccab088b0d976bd44bc4edb30badbd3635",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 241,
+    "revoked": [],
+    "rows": [
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     248,
+     249,
+     250,
+     251,
+     252,
+     253,
+     254,
+     255
+    ]
+   },
+   "index": 83,
+   "pair_sha256": "bad3d94b4ca382f7d3fa1da9d540266fd30fdee3f6ac05cfbec3b1ebb78a0231",
+   "seed": 17083,
+   "task_id": "HumanEval/110",
+   "treatment": {
+    "F": 64,
+    "N": 348,
+    "Q": 1759,
+    "case_sha256": "e8df68c106b8cd7133ec254e48a643ccab088b0d976bd44bc4edb30badbd3635",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 32,
+    "N": 250,
+    "Q": 764,
+    "case_sha256": "127a7313a212438454843377e9b957cb52012747fc350805da953bdcfac97274",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 4,
+    "edited": [],
+    "head_start": 208,
+    "revoked": [],
+    "rows": [
+     221,
+     223
+    ]
+   },
+   "index": 84,
+   "pair_sha256": "a40cd2e6c4c4732ae624342a872827e66f603fac347422d19d2a93cd3c1d92b7",
+   "seed": 17084,
+   "task_id": "HumanEval/112",
+   "treatment": {
+    "F": 32,
+    "N": 250,
+    "Q": 764,
+    "case_sha256": "127a7313a212438454843377e9b957cb52012747fc350805da953bdcfac97274",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 15,
+    "N": 194,
+    "Q": 393,
+    "case_sha256": "df1876d630254de80a66d2dadddc2183d03ae2f67cfce7cb7633b620dd51a4bd",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 124,
+    "revoked": [],
+    "rows": [
+     124,
+     125,
+     126,
+     127
+    ]
+   },
+   "index": 85,
+   "pair_sha256": "e964e50819a71adb26f0d3c4af205adeaa23183426febf1f8ecbe2dca6bcaa1c",
+   "seed": 17085,
+   "task_id": "HumanEval/114",
+   "treatment": {
+    "F": 15,
+    "N": 194,
+    "Q": 393,
+    "case_sha256": "df1876d630254de80a66d2dadddc2183d03ae2f67cfce7cb7633b620dd51a4bd",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 98,
+    "N": 310,
+    "Q": 2873,
+    "case_sha256": "6bd9567ff4c3bf99f3d25639bb815533e6766c7fb7ca49f0340b80dff5e8bc47",
+    "correct": false
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 187,
+    "revoked": [],
+    "rows": [
+     187,
+     188,
+     189,
+     190,
+     191
+    ]
+   },
+   "index": 86,
+   "pair_sha256": "3046b9bc6ea28a3f368a12481dfca4610f6ed7bfe62cf7a6217e4815285c7a0b",
+   "seed": 17086,
+   "task_id": "HumanEval/134",
+   "treatment": {
+    "F": 98,
+    "N": 310,
+    "Q": 2873,
+    "case_sha256": "6bd9567ff4c3bf99f3d25639bb815533e6766c7fb7ca49f0340b80dff5e8bc47",
+    "correct": false
+   }
+  },
+  {
+   "control": {
+    "F": 31,
+    "N": 254,
+    "Q": 769,
+    "case_sha256": "c82e8e34d68d2ec377ce5027a73a419dd9443c08bafe25b7d8c6483eada5ac49",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 215,
+    "revoked": [],
+    "rows": [
+     215,
+     216,
+     217,
+     218,
+     219,
+     220,
+     221,
+     222,
+     223
+    ]
+   },
+   "index": 87,
+   "pair_sha256": "ce414a0b9fba11b7d89aaac683ca48b72f3d0ba03e2a9ef83f33266be997aac2",
+   "seed": 17087,
+   "task_id": "HumanEval/142",
+   "treatment": {
+    "F": 31,
+    "N": 254,
+    "Q": 769,
+    "case_sha256": "c82e8e34d68d2ec377ce5027a73a419dd9443c08bafe25b7d8c6483eada5ac49",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 32,
+    "N": 212,
+    "Q": 912,
+    "case_sha256": "b95f89c37824d3b3b5636dae816b52b99f24a991d9a279059f73f7c112763651",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 161,
+    "revoked": [],
+    "rows": [
+     161,
+     162,
+     163,
+     164,
+     165,
+     166,
+     167,
+     168,
+     169,
+     170,
+     171,
+     172,
+     173,
+     174,
+     175,
+     176,
+     177,
+     178,
+     179,
+     180,
+     181,
+     182,
+     183,
+     184,
+     185,
+     186,
+     187,
+     188,
+     189,
+     190,
+     191
+    ]
+   },
+   "index": 88,
+   "pair_sha256": "95c4548c2841f791df8b192edb7d4db4c71a4156638ec8eaef8b34c9847ae005",
+   "seed": 17088,
+   "task_id": "HumanEval/158",
+   "treatment": {
+    "F": 32,
+    "N": 212,
+    "Q": 912,
+    "case_sha256": "b95f89c37824d3b3b5636dae816b52b99f24a991d9a279059f73f7c112763651",
+    "correct": true
+   }
+  },
+  {
+   "control": {
+    "F": 46,
+    "N": 349,
+    "Q": 1225,
+    "case_sha256": "1bd682b897d4b19d0effc399dd5af2491b1c739ccb937dd01962ac6e5eb7a46b",
+    "correct": true
+   },
+   "dataset": "humaneval",
+   "fork": {
+    "F": 2,
+    "edited": [],
+    "head_start": 345,
+    "revoked": [],
+    "rows": [
+     345,
+     346,
+     347,
+     348,
+     349,
+     350,
+     351
+    ]
+   },
+   "index": 89,
+   "pair_sha256": "7a2f8dd31e7f882ea336758eb00c83eeb197818af66971d24c995d242bc5cb92",
+   "seed": 17089,
+   "task_id": "HumanEval/159",
+   "treatment": {
+    "F": 46,
+    "N": 349,
+    "Q": 1225,
+    "case_sha256": "1bd682b897d4b19d0effc399dd5af2491b1c739ccb937dd01962ac6e5eb7a46b",
+    "correct": true
+   }
+  }
+ ],
+ "cohorts": {
+  "all90": {
+   "both_correct": {
+    "cases": 76,
+    "control_macro_TPF": 5.534371307876156,
+    "median_F_delta": 0,
+    "treatment_macro_TPF": 5.54377486929907
+   },
+   "cases": 90,
+   "control": {
+    "F": 10284,
+    "N": 41543,
+    "Q": 292048,
+    "correct": 77,
+    "decoder_TE": 0.14224716484961375,
+    "edit_events": 0,
+    "edits": 0,
+    "failures": 0,
+    "macro_TPF": 5.3315525204963645
+   },
+   "control_only": 1,
+   "treatment": {
+    "F": 10475,
+    "N": 42127,
+    "Q": 297139,
+    "correct": 76,
+    "decoder_TE": 0.14177539804603234,
+    "edit_events": 1200,
+    "edits": 25,
+    "failures": 0,
+    "macro_TPF": 5.331204796208507
+   },
+   "treatment_only": 0
+  },
+  "new60": {
+   "both_correct": {
+    "cases": 51,
+    "control_macro_TPF": 5.758953563160574,
+    "median_F_delta": 0,
+    "treatment_macro_TPF": 5.763674927048958
+   },
+   "cases": 60,
+   "control": {
+    "F": 6780,
+    "N": 28046,
+    "Q": 192041,
+    "correct": 51,
+    "decoder_TE": 0.14604173067209605,
+    "edit_events": 0,
+    "edits": 0,
+    "failures": 0,
+    "macro_TPF": 5.448270705612321
+   },
+   "control_only": 0,
+   "treatment": {
+    "F": 6903,
+    "N": 28286,
+    "Q": 195474,
+    "correct": 51,
+    "decoder_TE": 0.14470466660527742,
+    "edit_events": 802,
+    "edits": 11,
+    "failures": 0,
+    "macro_TPF": 5.441034280934908
+   },
+   "treatment_only": 0
+  },
+  "original30": {
+   "both_correct": {
+    "cases": 25,
+    "control_macro_TPF": 5.076223507095941,
+    "median_F_delta": 0,
+    "treatment_macro_TPF": 5.0951787514893
+   },
+   "cases": 30,
+   "control": {
+    "F": 3504,
+    "N": 13497,
+    "Q": 100007,
+    "correct": 26,
+    "decoder_TE": 0.1349605527613067,
+    "edit_events": 0,
+    "edits": 0,
+    "failures": 0,
+    "macro_TPF": 5.09811615026445
+   },
+   "control_only": 1,
+   "treatment": {
+    "F": 3572,
+    "N": 13841,
+    "Q": 101665,
+    "correct": 25,
+    "decoder_TE": 0.13614321546254857,
+    "edit_events": 398,
+    "edits": 14,
+    "failures": 0,
+    "macro_TPF": 5.111545826755704
+   },
+   "treatment_only": 0
+  }
+ },
+ "control": "H4 same-card .85/.50 S (LLaDAOrdinaryRequest, no early OPEN, p=1/8, no mask-free sampling)",
+ "epsilon": "no extra rows or Q; edits paid as debt",
+ "exit": {
+  "dispatcher_pid": 2807060,
+  "dispatcher_present": false,
+  "file": "H4/exit",
+  "launcher_exit": null,
+  "worker_exit_file": 0
+ },
+ "factor": "first mask-free dirty writeback samples its same projected rows once",
+ "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+ "lane": "H4",
+ "m2t": 0.85,
+ "notes": {
+  "exit_file": "H4/exit is the waited worker rc; not an independent launcher receipt.",
+  "pair_sha256": "sha256 of the raw NN.json receipt"
+ },
+ "p": [
+  1,
+  8
+ ],
+ "preregistration_sha256": "8aa4b4344fd3d381a5b221e9b0c19dde2daf5cf4ab098da23eb897f01d920769",
+ "protocol": "llada21-q32-maskfree-post-edit-v1",
+ "q": 32,
+ "receipts": {
+  "sha256": {
+   "complete.json": "0b8e5045f27442f92e841e58fd39757788ac0853812b44326309e787f5994271",
+   "holder-after.json": "5c37118a926ef44e9b9cbccc14f19e83898a30c85770ea00698261a2175f0ba5",
+   "holder-before.json": "1a8c673cbd2de06a72c0b8b826927d2d700bbd7b7de859e719735939c4acf8eb",
+   "holder-restore-independent.json": "ad5a2386ebee9dc542e384335f3ac3294ac033771f00063408cfb6bc5101c6d9",
+   "holder-stop.json": "4879579774d50e9db72a7feec158f4b639325e0c90b3ca926f8a4bed98a53fad",
+   "worker.jsonl": "e90bc1fcd87879a1bdcee513d5e92c2ddf919226fa08a5dc9a1f7f9a604616e4",
+   "worker.stderr": "909b7cb3febdd2762f203766cae974e2a8e6ea7ba6d61db70ed22c74f9187f6a"
+  },
+  "worker_pid": 2808411
+ },
+ "references": {
+  "close_fullhead_edit_once_90": {
+   "correct": 74,
+   "decoder_TE": 0.1625,
+   "macro_TPF": 4.937,
+   "n": 90,
+   "note": ".90/.50 full-head edit, not this .85 same-projection cell",
+   "source": "controls/llada-close/README.md"
+  },
+  "flow_w1": {
+   "correct": 75,
+   "decoder_TE": 0.17301765200336228,
+   "macro_TPF": 7.111364906001894,
+   "n": 90,
+   "source": "llada-flow-w1-calls90.json"
+  },
+  "q32_s_parent": {
+   "F": 11651,
+   "Q": 333050,
+   "correct": 76,
+   "decoder_TE": 0.130283741180003,
+   "macro_TPF": 5.106107963786951,
+   "n": 90,
+   "note": "sealed A1 RequestB S; this run uses the H4 same-card LLaDAOrdinaryRequest control",
+   "source": "llada21-v5-b32.json"
+  },
+  "strong_w1_45_post16": {
+   "correct": 79,
+   "decoder_TE": 0.17699951442841289,
+   "macro_TPF": 7.175621184177886,
+   "n": 90,
+   "source": "llada21-bridge-b.json"
+  }
+ },
+ "run": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/llada-q32-post-edit-h4-r3",
+ "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+ "schema": "llada-q32-post-edit-compact-v1",
+ "sources": {
+  "experiments/t2t/serving_slots/ordered_p/llada_q32_post_edit.py": "fac7bbe668c7328cd39d29084164b95831f43f55a54faeb4ebb942eeae0801f7",
+  "experiments/t2t/serving_slots/ordered_p/llada_v5_b32.py": "90f8cfe6191ae519bb51badc6c985c2868bc7a07e8578f97e9819a727a4c9e28",
+  "experiments/t2t/serving_slots/ordered_p/llada_v5_b32_seal.py": "4de1555abda0d69717c41d29f315aa16c2260b3618f4d8f5bc6aac29a010c2dc"
+ },
+ "t2t": 0.5,
+ "treatment": "same dirty-only projection, one native T2T pass once per head",
+ "verified": {
+  "audits": "module audit per case",
+  "cases": 90,
+  "holder_restored": true,
+  "holder_sole_compute": true,
+  "launcher_exit_claimed": false,
+  "pair_files_match": true,
+  "worker_exit_zero": true
+ }
+}
