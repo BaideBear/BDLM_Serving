@@ -60,3 +60,21 @@ sys.exit(p.returncode)
     for rel in ("native/01.jsonl", "native/02.jsonl", "uniform/00.jsonl"):
         assert (d / rel).read_bytes() == done
     assert not list(d.rglob("*.partial.*"))
+    # A repair is a different run: even a closed file is private until the
+    # qualification marker exists, and the old canonical root is forbidden.
+    staged = tmp_path/"src/response90/A3/formal-v2/native"
+    staged.mkdir(parents=True)
+    (staged/"04.jsonl").write_bytes(done)
+    base = ["bash", str(SCRIPT), "response90/A3", "response90/A3"]
+    env = {**os.environ, "PATH": str(tmp_path) + ":" + os.environ["PATH"],
+           "FIXTURE": str(tmp_path), "RESPONSE90_SSH_SOCKET": "",
+           "RESPONSE90_ARCHIVE_SUBDIR": "formal-v2"}
+    assert subprocess.run(base, env=env, capture_output=True).returncode != 0
+    for permitted in (False, True):
+        if permitted:
+            (tmp_path/"src/response90/A3/Q64_VALIDATED").touch()
+        proc = subprocess.run(base+["/data1/gx/BDLM_Serving/results/run"], env=env,
+                              input=b"", capture_output=True, check=True)
+        assert proc.stdout.strip() == (b"copied=1" if permitted else b"copied=0")
+        assert (d/"native/04.jsonl").exists() == permitted
+        assert (staged/"04.jsonl").exists() != permitted

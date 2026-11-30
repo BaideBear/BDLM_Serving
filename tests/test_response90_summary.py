@@ -106,6 +106,17 @@ def test_invalidated_gemma_shard_is_not_read(tmp_path):
     assert result["included_paths"] == 0
 
 
+def test_superseded_llada_path_is_not_a_duplicate_of_rerun(tmp_path):
+    reg, panel, _ = registration(tmp_path)
+    old, new = tmp_path/"old", tmp_path/"new"
+    for root in (old, new):
+        jsonl(root/"native/00.jsonl", llada_rows(panel[0]))
+    (old/"native/INVALIDATED.json").write_text("{}")
+    report = s.summarize(reg, {"llada21": [old, new]})["models"]["llada21"]
+    assert report["included_paths"] == 1
+    assert report["root_exclusions"] == {"invalidated_llada_path": 1}
+
+
 def test_gemma_registered_path_measured_zero_is_not_missing(tmp_path):
     reg, panel, _ = registration(tmp_path)
     root = tmp_path/"gemma-shard"

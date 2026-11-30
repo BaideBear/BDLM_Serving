@@ -16,6 +16,7 @@ from pathlib import Path
 
 from bdlm_serving.evaluation import frozen, frozen90
 from experiments.t2t.serving_slots.response90 import gemma_audit
+from experiments.t2t.serving_slots.response90 import llada_joint_audit
 from tools import response90_tape_audit as tape_audit
 
 
@@ -87,6 +88,9 @@ def inventories(model, roots, panel, sample_hash):
             continue
         if model == "llada21":
             for dirname in ("native", "flow2", "flow_w2", "uniform"):
+                if (root/dirname/"INVALIDATED.json").is_file():
+                    reasons["invalidated_llada_path"] += 1
+                    continue
                 p = "flow_w2" if dirname == "flow2" else dirname
                 for i in panel:
                     candidates[i, p].append((root/dirname/f"{i:02d}.jsonl", None))
@@ -240,6 +244,7 @@ def profile(model, path, candidate, task, identity):
     all_counts, mother, physical = Counter(), Counter(), Counter()
     by_q = defaultdict(Counter)
     terminal = None
+    previous_head = None
     with candidate.open("rb") as stream:
         stat = candidate.stat()
         for n, raw in enumerate(stream):
@@ -282,7 +287,12 @@ def profile(model, path, candidate, task, identity):
                          and not row.get("shared_physical_calls") and not row.get("block_tape"),
                          "non_anchor_carries_probes")
                     all_counts["terminal_decision_rows" if row.get("terminal") else "skipped_decision_rows"] += 1
+                    previous_head = None
                     continue
+                errors = llada_joint_audit.issues(row, header["prompt_rows"], cap, previous_head)
+                if errors:
+                    raise ReceiptError(errors[0])
+                previous_head = llada_joint_audit.head_mark(row)
             arms, values = (gemma_decision(row, replay) if g else
                             llada_decision(row, replay, header["prompt_rows"], cap))
             batch = read_groups(model, row, arms)

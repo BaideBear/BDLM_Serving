@@ -3,6 +3,12 @@
 set -euo pipefail
 stage2=${1:?A2 stage under /dev/shm}; stage3=${2:?A3 stage under /dev/shm}
 root=${3:-/data1/gx/BDLM_Serving/results/response90-formal-20261130}
+subdir=${RESPONSE90_ARCHIVE_SUBDIR:-formal}
+case "$subdir" in
+  formal) ;;
+  formal-v2) [[ $# -ge 3 && $root != */response90-formal-20261130 ]] || exit 64 ;;
+  *) exit 64 ;;
+esac
 [[ $root =~ ^/data1/(gx/BDLM_Serving|project_data/[a-zA-Z0-9_-]+)/results/[a-zA-Z0-9_-]+$ ]]
 for stage in "$stage2" "$stage3"; do
   [[ $stage =~ ^(response90/)?[a-zA-Z0-9_][a-zA-Z0-9_.-]+$ ]]
@@ -12,12 +18,15 @@ a=(ssh -o BatchMode=yes -o ConnectTimeout=12)
 a+=("${RESPONSE90_A_HOST:-A800-80g-2}")
 h=(ssh -o BatchMode=yes -o ConnectTimeout=12 "${RESPONSE90_ARCHIVE_HOST:-${RESPONSE90_H_HOST:-n32}}")
 copied=0
-for stage in "$stage2" "$stage3"; do
-  prefix="/dev/shm/$stage/formal"
+stages=("$stage2")
+[[ $stage3 == "$stage2" ]] || stages+=("$stage3")
+for stage in "${stages[@]}"; do
+  prefix="/dev/shm/$stage/$subdir"
   # A producer may be appending to the last JSONL. Do not relay until footer.
-  files=$("${a[@]}" bash -s -- "$prefix" <<'REMOTE'
+  files=$("${a[@]}" bash -s -- "$prefix" "$subdir" <<'REMOTE'
 set -eu
 shopt -s nullglob
+if [[ $2 == formal-v2 && ! -f ${1%/*}/Q64_VALIDATED ]]; then exit 0; fi
 for f in "$1"/{native,uniform,flow2}/[0-9][0-9].jsonl; do
   if tail -1 "$f" | grep -q '"kind":"end"'; then sha256sum "$f"; fi
 done

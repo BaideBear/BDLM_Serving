@@ -20,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from block_tape import BlockReplay                     # shared codec, no fallback
+import llada_joint_audit
 
 PATHS = ("native", "flow2", "uniform")
 LEGAL = {"native": {4, 8, 16, 32, 64}, "uniform": {4, 8, 16, 32, 64},
@@ -49,6 +50,7 @@ def audit_task(path, idx, rows, cap):
         bad.append(f"{path}/{idx:02d}: decisions not contiguous from 0")
     mother_f = mother_q = scan_f = scan_q = 0
     arms = 0
+    previous_head = None
     for r in decisions:
         d = r.get("decision")
         menu = r.get("menu")
@@ -61,7 +63,12 @@ def audit_task(path, idx, rows, cap):
                 bad.append(f"{path}/{idx:02d}/d{d}: skip carries arms")
             if r.get("terminal") and r.get("block_tape"):
                 bad.append(f"{path}/{idx:02d}/d{d}: terminal carries a tape frame")
+            previous_head = None
             continue
+        if "prompt_rows" in head0:
+            for reason in llada_joint_audit.issues(r, head0["prompt_rows"], cap, previous_head):
+                bad.append(f"{path}/{idx:02d}/d{d}: {reason}")
+            previous_head = llada_joint_audit.head_mark(r)
         if path == "native":
             mstate = (r.get("state") or {})
             if r.get("action") == "refresh":
