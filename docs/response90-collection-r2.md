@@ -4,7 +4,7 @@
 
 | 模型与位置 | 原生 B | 随机非 2B | 原始 FlowBlock W2 |
 |---|---|---|---|
-| LLaDA 2.1，A800 2/3，cap 512 | 修订版在 A3 | 修订版排在 A2 的 W2 后 | A2，题 0 与无观测源逐 token 和实际 F/Q 对齐后启动 |
+| LLaDA 2.1，A800 2/3，cap 512 | A3 修订版，90/90 已验收 | A2，按题归档到 n32 | A2，90/90 已验收 |
 | DiffusionGemma，n164 H800 0/4，cap 1024 | H4 | H0 | H4 原生 90 题正常收尾后启动；未开始的任务不计为完成 |
 
 **归档边界。** LLaDA 在 `n32:/data1/gx/BDLM_Serving/results/` 按路径分成三处：`response90-formal-20261130/flow2/`、`response90-llada-native-joint-r3/native/`、`response90-llada-uniform-fullgate-r3/uniform/`。`receipts/` 中的资格验证不计入 90 题；其中 W2 第 0 题的完整观测另存为 `response90-formal-20261130/receipts/w2-stock-parity-v3/observed-00.jsonl`。Gemma 的下列分片位于 `n164:/data1/project_data/gx-erqw-20261123/results/`。`*.partial`、`*.error` 以及带 `INVALIDATED.json` 的目录不计数。记录位置不代表任务已结束。
@@ -17,7 +17,9 @@ A800 转存每 30 秒扫描一次；正式分片按题、按路径写出 `end` �
 |---|---|
 | 原生 | `response90-gemma-prod-native-r2-H4-20261130T170945Z/raw` |
 | 随机 | `response90-gemma-prod-uniform-v2-H0-20261130T170903Z/raw` |
-| W2 | `response90-gemma-prod-w2-r2-H4-20261130T171338Z/raw` |
+| W2，修订中，尚未完成 90 题验收 | `response90-gemma-prod-w2-r4b-H4-20261130T191911Z/raw`；仅当题目身份与登记分片一致时计入 |
+
+Gemma W2 早期 `r2` 中，第 3 题后块晋升时物理 KV 为空，小预算仅重建了第一段后便错误地结束了重建。该题保留在 `r2` 的 `quarantine/`。修订按整个物理块的 KV 就绪情况判定是否完成重建。`r2`、`r3` 的试跑目录不能与新根直接相加；手工带入的旧文件即使文件名相同，也不能按新进程的 PID 和代码摘要计数。
 
 **为什么隔离旧批次。** 旧 Gemma 随机入口反转了“没有已接受 EOS”条件，且漏计无后续决策的终止调用。旧原生入口没有在每个请求调用 `generate` 前重置登记的随机种子。保留原文件用于诊断；不能用它们填补正式矩阵。在新路径中，`U` 是本上下文没有物理 KV 的行，`D` 是有物理 KV 但需刷新的行，`H` 是有物理 KV 且无需刷新的行；三者不重叠。没有物理 KV 但有写回义务的位置另存位图，不能重复计入 `D`。
 
