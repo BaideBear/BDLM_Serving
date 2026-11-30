@@ -25,12 +25,12 @@ SERIES = [*("S p="+p for p in SHARES), "L (tail OPEN)", "D (boundary OPEN)",
           "Direct 2B", "IBS capped", "IBS nominal", "Native", "Flow W1/W2",
           "S at B", "L at B", "D at B", "L sparse steps only","C (refresh then OPEN)",
           "No second fallback","Stock fallback (H)","S (EOS control)","Paid EOS","Fused verify",
-          "Writeback T2T"]
+          "Writeback T2T","Single writeback (H4)","Single post-edit (H4)"]
 BASELINES = {"IBS capped","IBS nominal","Native","Flow W1/W2"}
 COLORS = ["#77828b","#17764a","#2974a3","#98682c","#8a237b","#ba4861","#bd4425",
           "#292e33","#585b62","#394f78","#287c81","#224e3b","#8a237b","#ba4861","#8d5842","#00758b",
-          "#be6d0c","#65533d","#7b756c","#bc4317","#007c63","#3354ad"]
-MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h","d","p","+","x","D","d","^"]
+          "#be6d0c","#65533d","#7b756c","#bc4317","#007c63","#3354ad","#39485a","#954925"]
+MARKERS = ["o","o","o","o","P","v","D","s","s","X","^","*","P","v","h","d","p","+","x","D","d","^","s","v"]
 
 
 def read_csv(path):
@@ -559,6 +559,20 @@ def collect(folder):
                          and isclose(a["decoder_TE"],a["N"]/a["Q"]), "Q64 writeback bill mismatch")
             a=g["treatment"]
             add("llada21",64,"Writeback T2T",co,len(rs),a["correct"],a["macro_TPF"],a["decoder_TE"],p.name)
+    p=folder/"llada-q32-post-edit-h4-completion.json"
+    if p.is_file():
+        raw=p.read_bytes()
+        validate(sha256(raw).hexdigest()=="0b8e5045f27442f92e841e58fd39757788ac0853812b44326309e787f5994271",
+                 "Changed H4 Q32 worker completion receipt")
+        d=json.loads(raw)
+        validate(len(set(d["files"]))==len(d["files"])==90, "Incomplete H4 Q32 pair manifest")
+        for co,n in COHORTS.items():
+            g=d["summary"][co]
+            for arm,method in (("control","Single writeback (H4)"),("treatment","Single post-edit (H4)")):
+                t=g[arm]
+                validate(g["cases"]==n and not t["failures"] and 0<t["F"]<=t["Q"]<=32*t["F"]
+                         and isclose(t["decoder_TE"],t["N"]/t["Q"]), "H4 Q32 bills mismatch")
+                add("llada21",32,method,co,n,t["correct"],t["macro_TPF"],t["decoder_TE"],p.name)
     for offer,lanes in ((4,{"H0","H4","A0","A1","A2","A3"}),(8,{"A0","A1"}),(16,{"A2","A3"})):
         eos=folder/f"llada-paid-eos-q{offer}.json"
         if not eos.is_file():
@@ -644,6 +658,7 @@ def chart(table,path, *, focus=False, closing=False):
                             "IBS nominal":-.04,"Native":-.04,"Flow W1/W2":.04,
                             "S at B":-.085,"D at B":.085,"Stock fallback (H)":-.08,
                             "No second fallback":.08,"Writeback T2T":.15,
+                            "Single writeback (H4)":-.15,"Single post-edit (H4)":.15,
                             "S (EOS control)":-.085,"Paid EOS":.085}.get(method,0)
                     ax.plot([x+xoff for x in xx],[pts[qs[x]] for x in xx],
                             color=color,marker=marker,ms=7.5 if method in SERIES[4:] else 4.1,

@@ -34,6 +34,8 @@ TPF is the mean of per-request delivered non-special tokens / generation forward
 | S (EOS control) | 75/90 · 1.596 · 40.89% | 75/90 · 2.556 · 33.37% | 75/90 · 3.735 · 24.65% |  |  |
 | Paid EOS | 75/90 · 1.660 · 41.80% | 75/90 · 2.631 · 33.82% | 75/90 · 3.809 · 24.82% |  |  |
 | Writeback T2T |  |  |  |  | 73/90 · 7.726 · 8.16% |
+| Single writeback (H4) |  |  |  | 77/90 · 5.332 · 14.22% |  |
+| Single post-edit (H4) |  |  |  | 76/90 · 5.331 · 14.18% |  |
 
 ## DiffusionGemma
 

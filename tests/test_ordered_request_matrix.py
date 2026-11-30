@@ -211,6 +211,20 @@ class FixedMatrixTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Q64 paired outcomes"):
             matrix.collect(self.folder)
 
+    def test_single_post_edit_stays_separate_from_dual_post_edit(self):
+        name="llada-q32-post-edit-h4-completion.json"
+        path=self.folder/name
+        path.write_bytes((matrix.ROOT/"paired_results"/name).read_bytes())
+        t=matrix.collect(self.folder)
+        self.assertEqual(t["llada21",32,"Single writeback (H4)","all90"]["correct"],77)
+        self.assertEqual(t["llada21",32,"Single post-edit (H4)","all90"]["correct"],76)
+        self.assertNotIn(("llada21",64,"Single post-edit (H4)","all90"),t)
+        d=json.loads(path.read_bytes())
+        d["summary"]["original30"]["treatment"]["Q"]-=1
+        path.write_text(json.dumps(d))
+        with self.assertRaisesRegex(ValueError,"Changed H4 Q32"):
+            matrix.collect(self.folder)
+
     def test_paid_writeback_shows_one_new_point_and_checks_actual_decoder_q(self):
         name="llada_joint_factor_q64_compact.json"
         dst=self.folder/name
