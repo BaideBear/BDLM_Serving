@@ -13,6 +13,14 @@ from .gemma_formal import (B, CAP, CKPT, COUNTERS, GPUS, SAMPLES, Meter, bill,
                            uniform_gate)
 
 PHYSICAL = ("decoder_f", "encoder_f", "decoder_q", "encoder_q")
+PROFILES = {"paired_m0": ("joint", "cap_m0"), "paired_head": ("cap_m0", "head_only", "stock")}
+
+
+def offer(arm, mode, missing):
+    if arm not in {"joint", "cap_m0", "head_only"}:
+        raise ValueError("Unknown Request policy")
+    legal = mode in ("can_open", "resident")
+    return 2*B if legal and (arm == "joint" or arm == "cap_m0" and missing > 0) else B
 
 
 def write(path, record):
@@ -22,7 +30,7 @@ def write(path, record):
 
 
 @torch.inference_mode()
-def run_arm(handle, task, data, arm):
+def run_arm(handle, task, data, arm, *, trace_tail=False):
     torch.manual_seed(task["seed"])
     steps, signal = [], None
     with Meter(handle.model) as meter:
@@ -41,8 +49,7 @@ def run_arm(handle, task, data, arm):
             can_open, evidence = uniform_gate(req, signal)
             mode = ("resident" if req.tail is not None and evidence["no_accepted_eos"]
                     else "parked" if req.tail is not None else "can_open" if can_open else "head")
-            legal = mode in ("can_open", "resident")
-            q = 2*B if legal and not (arm == "cap_m0" and missing == 0) else B
+            q = offer(arm, mode, missing)
             mark, n = len(meter.events), len(req.tokens)
             origin = req.origin + (ordinal + 1) * B
             event = req.step(q)
@@ -58,6 +65,10 @@ def run_arm(handle, task, data, arm):
                               encoded=event["encoded"], promoted=event.get("promoted"),
                               discarded=event.get("discarded"), epoch_refresh=event.get("epoch_refresh"),
                               dN=non_special(req.tokens[n:], handle.special_ids), **cost))
+            if trace_tail:
+                steps[-1].update(opened=event["joint_admission"],
+                                 tail_m2t=sum(len(p["admitted"]) for p in event["parts"]
+                                              if p["ordinal"] == ordinal + 1))
         if req.status != "done":
             raise RuntimeError(f"Unexpected end: {req.status}")
         total = {k: sum(s[k] for s in steps) for k in COUNTERS}
@@ -71,15 +82,33 @@ def run_arm(handle, task, data, arm):
         return dict(initial=initial, steps=steps, **final)
 
 
+@torch.inference_mode()
+def run_stock(handle, task, data):
+    torch.manual_seed(task["seed"])
+    origin = data["input_ids"].shape[1]
+    with Meter(handle.model) as meter:
+        output = handle.model.generate(**data, max_new_tokens=CAP)
+    ids = output.sequences[0, origin:].tolist()
+    if not meter.events or meter.events[0] != ("encoder", origin):
+        raise RuntimeError("Unexpected stock prefill")
+    counts = meter_bill(meter.events)
+    final = terminal_record(handle, task, "stock", ids, meter.events, handle.special_ids,
+                            {k: counts[k] for k in PHYSICAL})
+    if len(ids) > CAP or (final["reason"] == "cap" and len(ids) != CAP):
+        raise RuntimeError("Unexpected stock termination")
+    return final
+
+
 def main(args):
     tasks = load_tasks(SAMPLES)
     indices = list(range(len(tasks))) if args.task is None else args.task
     uuid = str(torch.cuda.get_device_properties(0).uuid).lower().removeprefix("gpu-")
-    if (uuid != GPUS[args.gpu].lower().removeprefix("gpu-") or args.paths != "paired_m0"
+    if (uuid != GPUS[args.gpu].lower().removeprefix("gpu-") or args.paths not in PROFILES
             or len(indices) != len(set(indices)) or any(i not in range(90) for i in indices)):
         raise ValueError("Invalid run identity")
     handle = load(CKPT)
-    meta = dict(schema="gemma-m0-pair-v1", gpu=args.gpu, uuid=GPUS[args.gpu], cap=CAP,
+    meta = dict(schema={"paired_m0": "gemma-m0-pair-v1", "paired_head": "gemma-head-triple-v1"}[args.paths],
+                gpu=args.gpu, uuid=GPUS[args.gpu], cap=CAP,
                 tasks=indices, samples_sha256=hashlib.sha256(SAMPLES.read_bytes()).hexdigest(),
                 source_manifest_sha256=hashlib.sha256(Path("source.sha256").read_bytes()).hexdigest(),
                 checkpoint=str(CKPT), pid=os.getpid())
@@ -92,9 +121,12 @@ def main(args):
         data = handle.processor.apply_chat_template(
             [{"role": "user", "content": task["prompt"]}], tokenize=True, add_generation_prompt=True,
             return_dict=True, return_tensors="pt").to(handle.device)
-        order = ("joint", "cap_m0") if rank % 2 == 0 else ("cap_m0", "joint")
-        arms = {arm: run_arm(handle, task, data, arm) for arm in order}
-        a, b = (arms[name] for name in ("joint", "cap_m0"))
+        names = PROFILES[args.paths]
+        shift = rank % len(names)
+        order = names[shift:] + names[:shift]
+        arms = {arm: run_stock(handle, task, data) if arm == "stock"
+                else run_arm(handle, task, data, arm, trace_tail=args.paths == "paired_head") for arm in order}
+        a, b = (arms[name] for name in names[:2])
         if a["initial"] != b["initial"]:
             raise RuntimeError("Different starting canvas")
         common = 0
@@ -102,7 +134,8 @@ def main(args):
             if (x["mode"], x["M"], x["ordinal"]) != (y["mode"], y["M"], y["ordinal"]):
                 raise RuntimeError("Diverged before policy intervention")
             if x["q"] != y["q"]:
-                if (x["q"], y["q"], x["M"]) != (2*B, B, 0):
+                if ((x["q"], y["q"]) != (2*B, B) or x["mode"] not in ("can_open", "resident")
+                        or ((x["M"] == 0) != (args.paths == "paired_m0"))):
                     raise RuntimeError("Unregistered first intervention")
                 break
             if x != y:

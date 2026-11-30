@@ -14,7 +14,7 @@ paths=${7:-native,flow_w2,uniform}
   printf 'refusing tasks=%q: expected ALL or numeric task IDs\n' "$tasks" >&2
   exit 64
 }
-[[ $paths == paired_m0 || $paths =~ ^(native|flow_w2|uniform)(,(native|flow_w2|uniform))*$ ]] || {
+[[ $paths == paired_m0 || $paths == paired_head || $paths =~ ^(native|flow_w2|uniform)(,(native|flow_w2|uniform))*$ ]] || {
   printf 'refusing paths=%q\n' "$paths" >&2
   exit 65
 }
@@ -105,7 +105,7 @@ read -r pid _ <"$out/holder-before.txt"
 [[ $pid == "$expected_holder" ]]
 args=(--gpu "$gpu" --out "$out/raw" --worker "H$gpu" --paths "$paths")
 module=experiments.t2t.serving_slots.response90.gemma_formal
-if [[ $paths == paired_m0 ]]; then module=experiments.t2t.serving_slots.response90.gemma_m0_pair; fi
+if [[ $paths == paired_m0 || $paths == paired_head ]]; then module=experiments.t2t.serving_slots.response90.gemma_m0_pair; fi
 if [[ $tasks != ALL ]]; then
   read -ra task_array <<<"${tasks//,/ }"
   for t in "${task_array[@]}"; do args+=(--task "$t"); done
