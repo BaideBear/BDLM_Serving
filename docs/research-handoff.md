@@ -6,6 +6,8 @@
 
 **运行登记与核查。** n164 的 `results/first-step-90-llada512-gemma1024/registration.json` 固定本轮两种长度与题单摘要。用[轻量进度工具](../tools/response90_path_progress.py)核对终点文件数量；它不替代两个模型各自的逐步完整性审计。调试文件、题中断和旧 cap 不属于本轮 540 条正式路径。
 
+**2026-12-01 归档边界。** A800 上的 LLaDA 每题收尾后增量搬到 `n32:/data1/gx/BDLM_Serving/results/response90-formal-20261130`，30 秒一轮，逐份核对 SHA-256，确认目标后才删除源。`native/`、`uniform/`、`flow2/` 为正式候选；`receipts/` 含试跑和冲突版本，不计数。H800 上的 Gemma 仍在 n164。两边分别运行[逐题汇总工具](../tools/response90_summary.py)，不把原始轨迹拉回 Mac。原生 LLaDA 题 01、02 在正式 worker 日志中分别有 22、72 个决策；多一次决策的 23、73 版本已隔离，不需为此重跑。
+
 **参数归档（11 月 30 日）：** [三指标与消融证据](ablations/README.md)按实验版本拆分阈值、KV 可选份额/实际行数、开块、掩码、EOS 和写回编辑。此项仅整理已有回执，未启动推理。
 
 **Gemma Q128 六道翻转题已重放。** [同源码跨卡、同卡收尾消融及逐题判错原因](ablations/gemma-q128-six-case-replay.md)。90 题回执为 A800 S 88 → H800 S 83 → H800 正式入口 82。第一段丢五题，第二段仅丢 HumanEval/163；对六道翻转题，H0 上历史融合实现与 v1 物理轨迹逐步相同。不外推到全部预算，不覆盖正式成绩。
