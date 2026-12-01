@@ -6,6 +6,8 @@
 
 - [原始计划](plan-2026-12-01.md)：原文件 SHA-256 为 `dc2cc0746106f6791ffa212ea9d4cfc142f4cd3437005e3f1762023043dbc6c7`。
 - [SGLang 源码与补丁入口](source-map.md)；[原生 Optimus 接口及限制](optimus.md)。
+- [Optimus 与四个后端：同输入单层、真实 LLaDA logits、MoE 路由和确定性对照](optimus-model-error.md)。新增输入后，Triton 也并非总能与默认全块输出相同。
+- [DiffusionGemma 的选行、常驻 KV 和 encoder/decoder 接口](gemma-adapter.md)：该阶段仅验证主机端接口，未做 Gemma 整模型精度或速度测试。
 - [去掉重复计时序列的逐项实测表](h800-screen.csv)。每条保留所属原始 JSON 的 SHA-256；原始逐次事件时间、失败日志和机器清单保留在集群，不上传权重或模型输出。
 
 ## 执行路径

@@ -1,0 +1,268 @@
+"""Synchronous request-to-stop driver for the real SGLang ModelRunner.
+
+One compatible forward per wave; no scheduler, second model, or synthetic
+prefix. This smoke driver audits physical KV writes instead of benchmarking.
+"""
+
+from dataclasses import dataclass, field
+from itertools import accumulate
+
+import torch
+
+from .mixedq_plan import MixedQReceipt, RequestReceipt, ResidentSlot, WriteSlot, build_plan
+from .mixedq_request import B, RequestState, ordinary_proposals
+
+
+@dataclass
+class _Live:
+    state: RequestState
+    row: int
+    allocations: list = field(default_factory=list)
+    slots: list = field(default_factory=list)
+    kv_ids: list = field(default_factory=list)
+    released: bool = False
+
+
+def _forward_batch(runner, jobs):
+    from sglang.srt.model_executor.forward_batch_info import (
+        CaptureHiddenMode, ForwardBatch, ForwardMode,
+    )
+
+    def tensor(data, dtype=torch.int64):
+        return torch.tensor(data, dtype=dtype, device=runner.device)
+
+    lengths = [len(rows) for _, rows, _, _ in jobs]
+    ends = [end for _, _, end, _ in jobs]
+    prefixes = [prefix for _, _, _, prefix in jobs]
+    rows = sum(lengths)
+    return ForwardBatch(
+        forward_mode=ForwardMode.DLLM_EXTEND,
+        batch_size=len(jobs),
+        input_ids=tensor([r.state.ids[p] for r, ps, _, _ in jobs for p in ps]),
+        positions=tensor([p for _, ps, _, _ in jobs for p in ps]),
+        req_pool_indices=tensor([r.row for r, _, _, _ in jobs]),
+        seq_lens=tensor(ends),
+        seq_lens_cpu=torch.tensor(ends, dtype=torch.int64),
+        seq_lens_sum=sum(ends),
+        out_cache_loc=tensor([r.slots[p] for r, ps, _, _ in jobs for p in ps]),
+        extend_num_tokens=rows,
+        extend_seq_lens=tensor(lengths, torch.int32),
+        extend_prefix_lens=tensor(prefixes, torch.int32),
+        extend_start_loc=tensor([0, *accumulate(lengths[:-1])], torch.int32),
+        extend_seq_lens_cpu=lengths,
+        extend_prefix_lens_cpu=prefixes,
+        extend_logprob_start_lens_cpu=[0] * len(jobs),
+        num_token_non_padded=tensor(rows, torch.int32),
+        num_token_non_padded_cpu=rows,
+        capture_hidden_mode=CaptureHiddenMode.NULL,
+        spec_algorithm=runner.spec_algorithm,
+        req_to_token_pool=runner.req_to_token_pool,
+        token_to_kv_pool=runner.token_to_kv_pool,
+        attn_backend=runner.attn_backend,
+    )
+
+
+def _decoder_plan(selected):
+    receipts = []
+    for live, call, end in selected:
+        state = live.state
+        receipts.append(RequestReceipt(
+            request_id=state.spec.request_id,
+            requested_q=state.spec.q,
+            query_positions=call.rows,
+            block_start=state.head,
+            prefix_end=state.head,
+            head_end=state.head + B,
+            kv_epoch=0,  # No sharing, migration, or rebind within a request.
+            writes=tuple(WriteSlot(p, live.slots[p]) for p in call.rows),
+            resident=tuple(
+                ResidentSlot(p, live.slots[p], 0, dirty=p in state.dirty,
+                             read_only=p < state.head)
+                for p in range(state.cached_end)
+            ),
+            # Frozen ordinary semantics: unpaid KV is visible at its last
+            # projected token version; the paid rows shadow it before reads.
+            allow_dirty_reads=True,
+            sampler_eligible=bool(call.sampled),
+        ))
+    # Exercise the actual pack/restore path whenever two requests are live.
+    plan = build_plan(MixedQReceipt(tuple(receipts)),
+                      group_order=tuple(reversed(range(len(receipts)))))
+    for group in plan.groups:
+        _, _, end = selected[group.request_index]
+        if group.read.positions != tuple(range(end)):
+            raise RuntimeError("Decoder visibility differs from the frozen contiguous bank")
+    return plan
+
+
+class _Driver:
+    def __init__(self, runner, config, bind, report):
+        self.runner, self.bind, self.report = runner, bind, report
+        self.requests = runner.req_to_token_pool
+        self.allocator = runner.token_to_kv_pool_allocator
+        self.vocab = config["vocab_size"]
+        self.layers = config["num_hidden_layers"]
+        self.live = []
+        report.update(prefill_waves=[], decoder_waves=[], requests={})
+
+    def available(self):
+        return {"request_rows": self.requests.available_size(),
+                "kv_slots": self.allocator.available_size()}
+
+    def reserve(self, live, end):
+        start = len(live.slots)
+        if start > end or end > self.requests.req_to_token.shape[1]:
+            raise RuntimeError("Invalid KV extension")
+        if start == end:
+            return
+        allocation = self.allocator.alloc(end - start)
+        if allocation is None:
+            raise RuntimeError("SGLang KV allocator exhausted")
+        live.allocations.append(allocation)
+        live.slots.extend(allocation.tolist())
+        self.requests.write((live.row, slice(start, end)), allocation.to(torch.int32))
+
+    def release(self, live):
+        if not live.released:
+            self.requests.req_to_token[live.row, :len(live.slots)].zero_()
+            for allocation in live.allocations:
+                self.allocator.free(allocation)
+            self.requests.free(live.row)
+            live.allocations.clear()
+            live.released = True
+
+    def forward(self, jobs, plan=None):
+        batch = _forward_batch(self.runner, jobs)
+        if plan is not None:
+            self.bind(batch, plan, "sglang_triton")
+        # Prove each K and V row is overwritten at every layer and the old
+        # resident rows of all live requests (even those outside this wave)
+        # stay untouched. NaNs in new rows cannot be supplied by stale KV.
+        slots = batch.out_cache_loc
+        selected = set(slots.tolist())
+        untouched = torch.tensor(
+            [slot for live in self.live if not live.released
+             for slot in live.slots[:live.state.cached_end] if slot not in selected],
+            dtype=torch.long, device=self.runner.device,
+        )
+        buffers = [t for layer in range(self.layers)
+                   for t in self.runner.token_to_kv_pool.get_kv_buffer(layer)]
+        snapshots = [t.index_select(0, untouched) for t in buffers]
+        for t in buffers:
+            t.index_fill_(0, slots, float("nan"))
+        outputs, graph_used = self.runner.forward(batch)
+        if graph_used or outputs.next_token_logits is not None:
+            raise RuntimeError("Expected one eager DLLM forward with full logits")
+        logits = outputs.full_logits
+        if (not isinstance(logits, torch.Tensor)
+                or logits.shape != (batch.extend_num_tokens, self.vocab)
+                or logits.device != slots.device or not torch.isfinite(logits).all().item()):
+            raise RuntimeError("Expected one finite full-logit row per physical input")
+        if not torch.stack([torch.isfinite(t[slots]).all() for t in buffers]).all().item():
+            raise RuntimeError("A model layer did not write every selected K/V row")
+        if not all(torch.equal(t[untouched], old) for t, old in zip(buffers, snapshots)):
+            raise RuntimeError("A model layer touched unselected resident K/V")
+        for live, positions, end, _ in jobs:
+            live.kv_ids.extend([None] * (end - len(live.kv_ids)))
+            for p in positions:
+                live.kv_ids[p] = live.state.ids[p]
+        return logits
+
+    def prefill(self):
+        while jobs := [
+            (live, tuple(range(s.cached_end, end)), end, s.cached_end)
+            for live in self.live
+            if (s := live.state).cached_end < (end := min(s.cached_end + B, s.origin))
+        ]:
+            for live, _, end, _ in jobs:
+                self.reserve(live, end)
+            # Native LLaDA attention is bidirectional within extend. One B32
+            # wave plus only earlier-block prefix gives block-causal prefill.
+            self.forward(jobs)
+            for live, _, end, _ in jobs:
+                live.state.finish_prefill(end)
+            self.report["prefill_waves"].append([
+                dict(request_id=r.state.spec.request_id, positions=rows,
+                     input_ids=[r.kv_ids[p] for p in rows], kv_prefix=prefix)
+                for r, rows, _, prefix in jobs
+            ])
+
+    def decode(self):
+        while selected := [
+            (r, call, r.state.next_cached_end(call))
+            for r in self.live if not r.released for call in (r.state.select(),)
+        ]:
+            for live, _, end in selected:
+                self.reserve(live, end)
+            plan = _decoder_plan(selected)
+            jobs = [(r, call.rows, end, end - len(call.rows)) for r, call, end in selected]
+            logits = self.forward(jobs, plan)
+            wave = []
+            for i, (live, call, end) in enumerate(selected):
+                state = live.state
+                offset = plan.request_qo_indptr[i]
+                proposals = (
+                    ordinary_proposals(logits[[offset + call.rows.index(p) for p in call.sampled]])
+                    if call.sampled else ()
+                )
+                dirty_before = sorted(state.dirty)
+                changed, retired = state.finish_call(call, proposals)
+                debt = {p for p, t in enumerate(live.kv_ids) if t != state.ids[p]}
+                if debt != state.dirty or tuple(live.kv_ids[:state.origin]) != state.spec.prompt_ids:
+                    raise RuntimeError("KV token versions diverged from prompt or dirty debt")
+                wave.append(dict(
+                    request_id=state.spec.request_id, requested_q=state.spec.q,
+                    positions=call.rows, actual_q=len(call.rows), read_kv=end,
+                    sampled=call.sampled, dirty_before=dirty_before,
+                    paid_dirty=call.paid_dirty, changed=changed,
+                    dirty_after=sorted(state.dirty), retired=retired,
+                ))
+                if state.done:
+                    slots = len(live.slots)
+                    before = self.available()
+                    self.release(live)
+                    after = self.available()
+                    if after != {"request_rows": before["request_rows"] + 1,
+                                 "kv_slots": before["kv_slots"] + slots}:
+                        raise RuntimeError("Per-request allocator reclaim did not match its ownership")
+                    self.report["requests"][state.spec.request_id].update(
+                        stop=state.stop_reason, output_ids=state.tokens,
+                        pending_kv=len(debt), kv_slots_reclaimed=slots, request_rows_reclaimed=1,
+                    )
+            self.report["decoder_waves"].append(wave)
+
+    def run(self, specs, mask_id, eos_ids):
+        states = [RequestState(spec, mask_id, eos_ids, self.vocab) for spec in specs]
+        if not states or len({s.spec.request_id for s in states}) != len(states):
+            raise ValueError("Expected nonempty requests with distinct IDs")
+        before = self.available()
+        self.report["allocator_before"] = before
+        try:
+            for s in states:
+                rows = self.requests.alloc(1)
+                if rows is None:
+                    raise RuntimeError("SGLang request pool exhausted")
+                self.live.append(_Live(s, rows[0]))
+                self.report["requests"][s.spec.request_id] = dict(
+                    q=s.spec.q, prompt_tokens=s.origin, max_new_tokens=s.spec.max_new_tokens,
+                )
+            self.prefill()
+            self.decode()
+        finally:
+            # Even a partially executed batch is never replayed or published.
+            try:
+                torch.cuda.synchronize(self.runner.device)
+            finally:
+                for live in self.live:
+                    self.release(live)
+                after = self.available()
+                self.report["allocator_after"] = after
+                self.report["allocator_restored"] = before == after
+        if before != after:
+            raise RuntimeError("SGLang pools did not return to their admission baseline")
+        self.report["kv_layers_audited_per_forward"] = self.layers
+
+
+def run_requests(runner, config, bind, specs, mask_id, eos_ids, report):
+    """Run a fixed cohort on a dedicated eager, page-size-one Triton runner."""
+    _Driver(runner, config, bind, report).run(specs, mask_id, eos_ids)

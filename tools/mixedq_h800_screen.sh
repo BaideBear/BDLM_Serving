@@ -25,21 +25,32 @@ print("restored holder", x["pid"], x["phase"], sys.argv[1])' "$uuid"; }
 trap 'rc=$?; trap - EXIT; restore || exit 92; exit "$rc"' EXIT
 trap 'exit 130' HUP INT TERM
 "$holder" stop "$GPU" >/dev/null
-[[ -z "$(pids)" ]] || { echo "device not empty after release"; exit 1; }
+for ((attempt=0; attempt<24; attempt++)); do
+  remaining=$(pids)
+  [[ -z "$remaining" ]] && break
+  [[ "$remaining" == "$owner" ]] || { echo "unexpected PID after release: $remaining"; exit 1; }
+  sleep 0.25
+done
+[[ -z "$remaining" ]] || { echo "known holder PID still visible"; exit 1; }
 export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES="$uuid" PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}" MAX_JOBS=3
 export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
 entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
 case "$entry" in
-  tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner) ;;
+  tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error) ;;
   *) exit 2 ;;
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
 failed=0
 for backend in "$@"; do
   args=("$backend" --out "$RESULT_DIR/$backend.json")
-  if [[ $entry == tools.mixedq_llada_runner ]]; then
+  if [[ $entry == tools.mixedq_precision || $entry == tools.mixedq_request_smoke ]]; then
+    args=(--checkpoint "${CHECKPOINT:?}" --sglang-checkout "${SGLANG_CHECKOUT:?}" --out "$RESULT_DIR/$backend.json")
+    if [[ $entry == tools.mixedq_precision && $backend != precision ]]; then
+      args+=(--mode "$backend")
+    fi
+  elif [[ $entry == tools.mixedq_llada_runner ]]; then
     args=(--checkpoint "${CHECKPOINT:?}" --sglang-checkout "${SGLANG_CHECKOUT:?}")
     if [[ $backend == paired ]]; then
       args+=(--benchmark --timings "$RESULT_DIR/paired.json")

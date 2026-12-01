@@ -1,5 +1,7 @@
 # LLaDA 2.1 ModelRunner smoke
 
+后续实测：[原版 Optimus 与四个后端](optimus-model-error.md)。本文的零误差只适用于初始输入；新输入上原生 Triton 也出现了非零差异。
+
 **Status:** Real TP1 `ModelRunner` tested on n164 H800. One backend qualified on the matched four-request fixture. This is not an end-to-end serving benchmark.
 
 ### 实测结果

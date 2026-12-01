@@ -18,6 +18,7 @@ class GroupedAttention:
         self.ones = torch.ones_like(self.lengths)
         self.zeros = torch.zeros_like(self.lengths)
         self.max_q, self.max_k = max(qlens), max(map(len, reads))
+        self.qlens = tuple(qlens)
         self.reads = reads
 
     def prepare(self, backend, hq, hkv, dim, dtype, *, scale=None):
@@ -32,6 +33,25 @@ class GroupedAttention:
                 extend_attention_fwd_unified(q, out, k, v, self.qptr, self.kptr, self.indices,
                                              self.zeros, self.max_q, sm_scale=scale, is_causal=False)
                 return out
+        elif backend == "optimus_native_ragged_paged":
+            from .mixedq_optimus import (
+                OptimusK3Contract, OptimusK3Group, native_arm, native_page_block_ids,
+            )
+
+            page = 32
+            groups = tuple(OptimusK3Group(n, len(r), native_page_block_ids(r, page))
+                           for n, r in zip(self.qlens, self.reads))
+            contract = OptimusK3Contract(groups=groups, block_size=page, num_heads=hq,
+                                         num_kv_heads=hkv, head_dim=dim,
+                                         dtype=str(dtype).removeprefix("torch."), sm_scale=scale)
+            arm = native_arm(contract).prepare(self.qptr.device)
+
+            def run(q, k, v):
+                def page_view(t):
+                    # SRT appends a dummy slot; only complete, addressable pages are exposed.
+                    blocks = t.size(0) // page
+                    return t[:blocks*page].view(blocks, page, hkv, dim)
+                return arm.run(q.contiguous(), page_view(k), page_view(v))
         elif backend == "flashinfer_fa2":
             from flashinfer.prefill import BatchPrefillWithPagedKVCacheWrapper
 

@@ -312,7 +312,8 @@ def exercise(runner, args, config, report, bind):
         req_pool.free(request_slots)
 
 
-def run(args, config, report, expected_import):
+def run(args, config, report, expected_import, *, exercise_loaded=None,
+        max_tokens=None, max_requests=None):
     if args.benchmark:
         from tools import mixedq_runner_pairs as pairs
 
@@ -363,13 +364,14 @@ def run(args, config, report, expected_import):
         device="cuda",
         page_size=1,
         attention_backend="triton",
-        max_total_tokens=pairs.KV_SLOTS if args.benchmark else 512,
-        max_running_requests=pairs.REQUEST_SLOTS if args.benchmark else 2,
+        max_total_tokens=max_tokens or (pairs.KV_SLOTS if args.benchmark else 512),
+        max_running_requests=max_requests or (pairs.REQUEST_SLOTS if args.benchmark else 2),
         mem_fraction_static=0.80,
         disable_cuda_graph=True,
         enable_piecewise_cuda_graph=False,
         disable_radix_cache=True,
         disable_overlap_schedule=True,
+        enable_deterministic_inference=getattr(args, "deterministic", False),
         skip_tokenizer_init=True,
         disable_custom_all_reduce=True,
         tp_size=1,
@@ -418,7 +420,9 @@ def run(args, config, report, expected_import):
             runner_attention_backend="triton",
         )
         with torch.inference_mode():
-            if args.benchmark:
+            if exercise_loaded is not None:
+                exercise_loaded(runner, config, report, bind)
+            elif args.benchmark:
                 report["model_loads"] = 1
                 pairs.exercise(runner, config, report, bind)
             else:

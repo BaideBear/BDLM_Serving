@@ -38,15 +38,19 @@ the native arm.  No such patch is made here.
 from __future__ import annotations
 
 import ast
+import builtins
 import hashlib
-import importlib
+import importlib.util
 import inspect
+import logging
 import os
 import re
 import subprocess
 import sys
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
+from types import ModuleType
 from typing import Any, Sequence
 
 from bdlm_serving.runtime.mixedq_plan import MixedQPlan
@@ -74,6 +78,7 @@ OPTIMUS_CALLABLE_ARGS = (
 )
 
 OPTIMUS_KERNEL_REL = "engine/lmdeploy/pytorch/kernels/cuda/pagedattention.py"
+OPTIMUS_CUDA_UTILS_REL = "engine/lmdeploy/pytorch/kernels/cuda/utils.py"
 OPTIMUS_DEFAULT_ATTENTION_REL = (
     "engine/lmdeploy/pytorch/backends/cuda/attention/default.py"
 )
@@ -81,6 +86,7 @@ OPTIMUS_ENGINE_REL = "engine/lmdeploy/pytorch/engine/engine.py"
 OPTIMUS_VERSION_REL = "engine/lmdeploy/version.py"
 OPTIMUS_SOURCE_SHA256 = {
     OPTIMUS_KERNEL_REL: "f1f24fac35f288bb75a60667b62dbcf73fcd297650730461ed2c5bc708bf9954",
+    OPTIMUS_CUDA_UTILS_REL: "151902b3c5365c17a74fa2fba7c90e8f2aa2ac897e284b3825ffd7b394263c5a",
     OPTIMUS_DEFAULT_ATTENTION_REL:
         "a2a35d4b9aec093f27ce0321b4e471fc792ab8f68dde12018b23484692918720",
     OPTIMUS_ENGINE_REL:
@@ -330,31 +336,66 @@ def audit_optimus_source(
 
 
 def _load_native_callable(audit: OptimusSourceAudit):
-    """Load the audited callable once; never re-audit or import an engine."""
+    """Load the exact audited sources without importing the LMDeploy package."""
 
     if not audit.native_ready:
         raise OptimusNativeUnavailable(
             "Pinned Optimus native callable is not ready: "
             + "; ".join(audit.blockers))
-    source_root = Path(audit.root).resolve()
-    engine_root = (source_root / "engine").resolve()
-    engine_text = str(engine_root)
-    if engine_text not in sys.path:
-        sys.path.insert(0, engine_text)
-    module = importlib.import_module("lmdeploy.pytorch.kernels.cuda")
-    function = getattr(module, OPTIMUS_CALLABLE_NAME, None)
-    if function is None:
-        raise OptimusNativeUnavailable(
-            f"module does not export {OPTIMUS_CALLABLE_NAME}")
+    root = Path(audit.root).resolve()
+    kernel, util = root / OPTIMUS_KERNEL_REL, root / OPTIMUS_CUDA_UTILS_REL
+    if not kernel.resolve().is_relative_to(root) or not util.resolve().is_relative_to(root):
+        raise OptimusNativeUnavailable("Native kernel and CUDA utils must be inside the audited checkout")
+    bodies = []
+    for path, relative in ((kernel, OPTIMUS_KERNEL_REL), (util, OPTIMUS_CUDA_UTILS_REL)):
+        body = path.read_bytes()
+        if hashlib.sha256(body).hexdigest() != OPTIMUS_SOURCE_SHA256[relative]:
+            raise OptimusNativeUnavailable(f"Source changed since the Optimus audit: {path}")
+        bodies.append(body)
+    return _standalone_callable(kernel, util, *bodies)
+
+
+@lru_cache(maxsize=4)
+def _standalone_callable(kernel: Path, util: Path, kernel_body: bytes, util_body: bytes):
+    package_name = "_bdlm_optimus_" + hashlib.sha256(os.fsencode(kernel)).hexdigest()[:16]
+    package = ModuleType(package_name)
+    package.__path__ = [str(kernel.parent)]
+    logger = ModuleType("lmdeploy.utils")
+    logger.get_logger = logging.getLogger
+
+    def import_for_kernel(name, globals=None, locals=None, fromlist=(), level=0):
+        if level == 0 and name == "lmdeploy.utils" and tuple(fromlist) == ("get_logger",):
+            return logger
+        return builtins.__import__(name, globals, locals, fromlist, level)
+
+    def load(module_name, path, source):
+        spec = importlib.util.spec_from_file_location(module_name, path)
+        module = importlib.util.module_from_spec(spec)
+        if path == kernel:
+            # Keep the logging shim local to this module; do not shadow
+            # lmdeploy in sys.modules or run any LMDeploy __init__.py.
+            module.__builtins__ = dict(vars(builtins), __import__=import_for_kernel)
+        sys.modules[module_name] = module
+        exec(compile(source, str(path), "exec"), module.__dict__)
+        return module
+
+    names = (package_name, f"{package_name}.utils", f"{package_name}.pagedattention")
+    previous = {name: sys.modules.get(name) for name in names}
+    sys.modules[package_name] = package
     try:
-        implementation = Path(inspect.getfile(function)).resolve()
-    except (OSError, TypeError) as exc:
-        raise OptimusNativeUnavailable(
-            "cannot resolve imported native callable source") from exc
-    if engine_root not in implementation.parents:
-        raise OptimusNativeUnavailable(
-            "imported lmdeploy is outside the pinned Optimus checkout; "
-            f"resolved {implementation}, expected under {engine_root}")
+        load(names[1], util, util_body)
+        module = load(names[2], kernel, kernel_body)
+        function = getattr(module, OPTIMUS_CALLABLE_NAME)
+        if (tuple(inspect.signature(function).parameters) != OPTIMUS_CALLABLE_ARGS
+                or Path(inspect.getfile(function)).resolve() != kernel.resolve()):
+            raise OptimusNativeUnavailable("Loaded Optimus source or signature differs from the audit")
+    except BaseException:
+        for name, old in previous.items():
+            if old is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = old
+        raise
     return function
 
 
