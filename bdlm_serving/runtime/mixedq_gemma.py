@@ -16,6 +16,11 @@ decode a canvas, implement the encoder/decoder loop, or claim that SGLang can
 execute DiffusionGemma.  The runtime blockers are reported by
 ``preflight_config`` and are intentional.
 
+A separate :mod:`bdlm_serving.runtime.mixedq_gemma_reference` module provides
+the real GPU HF/frozen-decoder B=256 oracle and selected-row precision/timing
+evidence.  That reference is explicitly **not** an SGLang forward and does not
+change this module's fail-closed execution boundary.
+
 The important model facts used here were read from the checkpoint config and
 the vendored Transformers 5.12 modeling code on ``n164`` (read-only):
 

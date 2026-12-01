@@ -1,0 +1,189 @@
+# DiffusionGemma 26B / B=256 首个实 GPU 参照
+
+**状态：** 已在 n164 GPU0 跑通真实 frozen HF encoder+decoder 的 B=256
+forward，以及仓库既有 `CanvasProjector`/`WaveKV` 选行路径。它是 SGLang 的
+数值 oracle 和语义参照，**不是 SGLang `ModelRunner`/`ForwardBatch` forward**。
+
+## 原始证据
+
+| 项目 | 路径 |
+|---|---|
+| 最终精度/计时 run | `/data1/project_data/gx-erqw-20261123/results/mixedq-gemma-reference-1202-v1/gemma-b256-h0-v1/H0/run6` |
+| 同目录 compact | `run6/gemma.compact.json` |
+| SGLang 单层后端 probe | `/data1/project_data/gx-erqw-20261123/results/mixedq-gemma-reference-1202-v1/gemma-b256-h0-v1/H0/sglang-probe2` |
+| 本地 compact 副本 | [`gemma-reference-2026-12-02.json`](gemma-reference-2026-12-02.json) |
+| 本地 probe 副本 | [`gemma-sglang-probe-2026-12-02.json`](gemma-sglang-probe-2026-12-02.json) |
+
+最终 run：
+
+| 字段 | 值 |
+|---|---|
+| receipt SHA-256 | `a001cc93ceb4b46b2e614d16c61d14c44c5f19b4dd8c15beee345ef33d02d475` |
+| checkpoint config SHA-256 | `13b11d2fe87302cc2332c64eb9eb4ac305d9b8a123ffe9c5cb5b1920fc70c506` |
+| GPU | `NVIDIA H800 PCIe`，UUID `ceadb3cd-e63f-1446-a2d5-a291144f8efb` |
+| prompt | `Explain in one sentence why the sky is blue.`，19 tokens，SHA-256 `c9784bd8e237eac70bba14bdf8fe80ac70c0cb7e13262a0a58bce1c2064ff5df` |
+| canvas seed / SHA-256 | `20261202` / `76b967a592c619afab2ffc9f93270d6f10dcafe7bf37770e971a160558785111` |
+| torch / transformers | `2.9.0+cu128` / `5.12.0` |
+| load / peak allocated | `33.93 s` / `53,174 MiB` |
+| 运行前 GPU0 | holder 单进程，17,020 MiB，64,087 MiB free |
+| 运行后 | 共享 `tools/mixedq_h800_screen.sh` 已恢复 holder；GPU4 未触碰 |
+
+## 这次到底跑了什么
+
+1. **dense native**：真实 `DiffusionGemmaForBlockDiffusion` 对完整 256 行 canvas
+   做 decoder forward。mask 走冻结生成路径（2-D all-True 被 shortcut 为 `None`）。
+2. **dense masked（对照）**：同一 dense forward，显式 4-D all-True mask，强制
+   SDPA math 路径。它只用于说明 kernel 路径差异，不是主 oracle。
+3. **sparse full 256**：既有 `CanvasProjector` + `WaveKV`，冷启动写满 256 行。
+   对 all-True live mask 做了**不改变可见性**的 shortcut：丢弃 all-True mask，
+   回到 native GQA 路径；含 False 的 mask 保留。
+4. **all-resident q=128/64/32**：先用同一 bank 全量 bootstrap 256 行，再只重写
+   选中行；这是“已常驻 + 部分 dirty 写回”的真实选行路径。
+5. **cold subset q=128**：不复用 resident，直接只投影 128 行；U holes 缺席，
+   仅作为语义边界记录，不作为 dense 对拍失败。
+6. **重复性**：dense native 重复一次；q64 选行重复一次。
+7. **SGLang probe**：单独进程验证 pinned SGLang
+   `extend_attention_fwd_unified` 能否在真实 Gemma 层几何上运行；不加载权重，
+   不是模型 forward。
+
+## 精度结果
+
+`top1` 是选中行 argmax token 一致率；`top5` 是每行两个 top-5 集合的重合数
+（满分 5）。`max/mean` 是 logits 的绝对误差；`exact` 是逐元素 bitwise 相等比例。
+
+| 对比 | q | top1 | top5/5 | max abs | mean abs | exact | 结论 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| sparse full vs dense native | 256 | 1.000 | 5.000 | 0.000 | 0.000 | 1.000 | 严格过门 |
+| dense native repeat | 256 | 1.000 | 5.000 | 0.000 | 0.000 | 1.000 | 确定性过门 |
+| all-resident q128 vs dense native | 128 | 1.000 | 4.188 | 8.746 | 0.472 | 0.021 | top1/top5 过门；logits 非 bitwise |
+| all-resident q64 vs dense native | 64 | 1.000 | 4.375 | 9.493 | 0.464 | 0.032 | top1/top5 过门；logits 非 bitwise |
+| all-resident q32 vs dense native | 32 | 1.000 | 4.750 | 4.832 | 0.196 | 0.067 | top1/top5 过门；logits 非 bitwise |
+| q64 repeat | 64 | 1.000 | 5.000 | 0.000 | 0.000 | 1.000 | 同形状确定性过门 |
+| cold U-hole q128 vs dense native | 128 | 0.898 | 2.727 | 23.799 | 1.752 | 0.004 | 语义不同，不是 parity gate |
+| dense masked vs dense native | 256 | 0.980 | 3.754 | 13.032 | 0.838 | 0.009 | kernel path 对照，不是 gate |
+
+关键判断：
+
+- **full 256 选行路径与 dense native 完全 bitwise 相等**（`max/mean = 0`，
+  `exact = 1`）。这说明 256 行全部 live 时，`CanvasProjector`/`WaveKV` 的
+  选行、写入、常驻复用和可见集合没有改变真实语义。
+- **q<256 的选行路径 top1 全部一致，top5 重合 4.19–4.75/5，但 logits 不是
+  bitwise 相等**。此处 KV 已建齐；同形状 Q64 的两次输出逐值相同。跨形状差异与
+  BF16 计算路径变化相容，但重复实验不能把原因唯一归结到 attention、GEMM 或
+  MoE 的某一项，也不能保证其它输入的 top-1 一致。
+- **cold subset 与 dense 不等是预期语义**。U holes 不补零、不投影；把 cold
+  选行结果与 dense all-row 对比才是错误参照。
+- **dense masked 与 dense native 的 13.0 max 差异**说明即使数学可见性相同，
+  SDPA math path 与 native GQA/Flash path 也不能混作同一数值参照。这正是
+  之前“显式 all-True mask”会把 q128 结果伪装成 exact 的原因。
+
+## 计时结果
+
+同一 run6、同一 GPU、10 次 CUDA Event 中位数（3 次 warmup）。仅报告单请求
+decoder forward；不含 encoder、调度、采样或质量评估。
+
+| 路径 | median ms | p95 ms |
+|---|---:|---:|
+| dense native B256 | 48.142 | 48.359 |
+| dense masked B256（kernel 对照） | 48.445 | 49.129 |
+| sparse full 256 | 60.669 | 61.988 |
+| sparse q128 all-resident | 54.777 | 55.126 |
+| sparse q64 all-resident | 52.192 | 52.524 |
+| sparse q32 all-resident | 51.381 | 52.085 |
+
+**这些数字不能读成“mixed 更快”。** 本实现的 sparse q<B 每次 forward 仍比
+dense B 慢（51.4–54.8 ms vs 48.1 ms）。`WaveKV` gather 和选行控制都是可能的
+开销来源；未做分项归因。q<B 是更少实际 Q，不是同一总 Q 的均匀/混合对照。
+
+## SGLang 单层后端 probe
+
+真实层几何、随机 BF16 Q/K/V、prefix 64、canvas 256；比较 pinned SGLang
+`extend_attention_fwd_unified` 与 PyTorch SDPA：
+
+| 层型 | head dim | Q/KV heads | max abs | mean abs | cosine | exact | gate |
+|---|---:|---|---:|---:|---:|---:|---|
+| full | 512 | 16 / 2 | 0.015625 | 5.72e-5 | 0.99999982 | 0.962 | pass |
+| sliding | 256 | 16 / 8 | 0.015625 | 6.51e-5 | 0.99999988 | 0.956 | pass |
+
+结论：**SGLang 的 unified-extend Triton kernel 在两类真实 Gemma 层几何上可复用，
+单层数值与 SDPA 一致。** 但 pinned SGLang 仍没有 `DiffusionGemma` 模型 entry
+（`diffusion_gemma_entry=false`），所以 `execution_ok=false`；这不是
+SGLang 模型 forward，也不能据此宣称 SGLang 能执行 Gemma。
+
+环境注记：第一次 probe（`H0/sglang-probe1/`）用基础 venv，SGLang import 因缺
+`IPython` 失败，已原样保留；
+第二个 probe 改用 `/data1/project_data/gx-loopep-20261119/fastenv/bin/python`，
+才得到上表。该失败不是 kernel 不可用。
+
+## 对共同决策题的判断
+
+**可信的均匀饱和/混合计时参照必须同时固定：**
+
+1. `n` 与总实际 Q `S=sum(r_i)`；
+2. 每请求 live KV 集合、U/D/M 状态和本轮写入/dirty 集合；
+3. 每层 encoder prefix 长度、sliding/full 层型与可见范围；
+4. physical Q 形状对应的 attention/linear kernel 路径；
+5. 输出边界与 F/Q 计费口径。
+
+只改变 Q 在请求间的分配，才是 uniform vs mixed 的计时对照。不能用
+“sparse q<B vs dense B”代替；两者物理 Q、kernel 路径和 BF16 累加顺序都不同。
+数值精度应分两层：
+
+- **同形状重复**要求 bitwise（这里 dense repeat 和 q64 repeat 都是 1.0）；
+- **跨形状**用 top1/top5 和校准后的 BF16 误差带，不要求 bitwise。
+
+## 过门范围
+
+| 项目 | 结果 |
+|---|---|
+| 真实 frozen HF encoder+decoder B=256 on GPU0 | 通过 |
+| full 256 sparse vs dense native | **bitwise 通过** |
+| dense repeat / q64 repeat | **bitwise 通过** |
+| q128/q64/q32 选行 top1 | **1.0 通过** |
+| q128/q64/q32 选行 top5 | **4.19–4.75/5 通过** |
+| q128/q64/q32 logits vs dense B | **未过 bitwise 门；形状相关 BF16，不冒充语义失败** |
+| cold U-hole vs dense | **不作为 parity 门** |
+| SGLang full/sliding 单层 kernel | **通过** |
+| SGLang 完整 Gemma forward | **阻塞：无模型 entry** |
+| uniform vs mixed 速度结论 | **未测，不得从本表推导** |
+| 多请求 packed forward / TPF / 质量 | **未测** |
+
+## 复现
+
+只保留一个入口 `tools.mixedq_gemma_reference`；holder 管理由共享
+`tools/mixedq_h800_screen.sh` 负责，没有第二套 guard。
+
+```bash
+cd /data1/project_data/gx-erqw-20261123/results/mixedq-gemma-reference-1202-v1/gemma-b256-h0-v1/source
+
+MIXEDQ_PY=/data1/project_data/gx-erqw-20261123/runtime/venv/bin/python \
+RESULT_DIR=/data1/project_data/gx-erqw-20261123/results/mixedq-gemma-reference-1202-v1/gemma-b256-h0-v1/H0/run7 \
+GPU=0 \
+MIXEDQ_ENTRY=tools.mixedq_gemma_reference \
+BACKEND_TIMEOUT=1800 \
+CHECKPOINT=/data1/project_data/gx-erqw-20261123/models/diffusiongemma-cd40195 \
+PYTHONPATH=/data1/project_data/gx-erqw-20261123/runtime/diffusiongemma-native-20261125/deps \
+HF_HOME=/data1/project_data/gx-erqw-20261123/runtime/hf-cache \
+bash tools/mixedq_h800_screen.sh gemma
+```
+
+SGLang 单层 probe 用同一入口和共享脚本：
+
+```bash
+MIXEDQ_PY=/data1/project_data/gx-loopep-20261119/fastenv/bin/python \
+RESULT_DIR=.../H0/sglang-probe3 \
+GPU=0 \
+MIXEDQ_ENTRY=tools.mixedq_gemma_reference \
+CHECKPOINT=/data1/project_data/gx-erqw-20261123/models/diffusiongemma-cd40195 \
+PYTHONPATH=/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/sglang-pinned/python:/data1/project_data/gx-erqw-20261123/runtime/diffusiongemma-native-20261125/deps \
+bash tools/mixedq_h800_screen.sh sglang-probe
+```
+
+## 明确不宣称
+
+- 不是 SGLang `ModelRunner`/`ForwardBatch` forward；
+- 不是 uniform-vs-mixed 速度结果；
+- 不是生成质量、TPF、EOS 或任务正确率结果；
+- 不是 cold U-hole 与 dense 的等值声明；
+- 不是多请求 packed forward 结果；
+- 不接触 GPU4。

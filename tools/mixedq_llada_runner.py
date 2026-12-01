@@ -117,7 +117,8 @@ def make_plan(qs, slots, *, group_order=(1, 0)):
     return plan, positions, reference_rows
 
 
-def make_batch(runner, request_slots, token_ids, positions, write_slots, lengths):
+def make_batch(runner, request_slots, token_ids, positions, write_slots, lengths,
+               *, seq_lens=None, prefix_lens=None):
     import torch
     from sglang.srt.model_executor.forward_batch_info import (
         CaptureHiddenMode,
@@ -126,25 +127,29 @@ def make_batch(runner, request_slots, token_ids, positions, write_slots, lengths
     )
 
     def tensor(values, dtype=torch.int64):
-        return torch.tensor(values, dtype=dtype, device=runner.device)
+        return torch.as_tensor(values, dtype=dtype, device=runner.device)
 
     bs = len(request_slots)
+    ends = [BLOCK] * bs if seq_lens is None else list(seq_lens)
+    prefixes = [0] * bs if prefix_lens is None else list(prefix_lens)
+    if len(ends) != bs or len(prefixes) != bs or len(lengths) != bs:
+        raise ValueError("Expected one length per request")
     return ForwardBatch(
         forward_mode=ForwardMode.DLLM_EXTEND,
         batch_size=bs,
         input_ids=tensor(token_ids),
         positions=tensor(positions),
         req_pool_indices=tensor(request_slots),
-        seq_lens=tensor([BLOCK] * bs),
-        seq_lens_cpu=torch.full((bs,), BLOCK, dtype=torch.int64),
-        seq_lens_sum=bs * BLOCK,
+        seq_lens=tensor(ends),
+        seq_lens_cpu=torch.tensor(ends, dtype=torch.int64),
+        seq_lens_sum=sum(ends),
         out_cache_loc=tensor(write_slots),
         extend_num_tokens=sum(lengths),
         extend_seq_lens=tensor(lengths, torch.int32),
-        extend_prefix_lens=tensor([0] * bs, torch.int32),
+        extend_prefix_lens=tensor(prefixes, torch.int32),
         extend_start_loc=tensor([0, *accumulate(lengths[:-1])], torch.int32),
         extend_seq_lens_cpu=list(lengths),
-        extend_prefix_lens_cpu=[0] * bs,
+        extend_prefix_lens_cpu=prefixes,
         extend_logprob_start_lens_cpu=[0] * bs,
         num_token_non_padded=tensor(sum(lengths), torch.int32),
         num_token_non_padded_cpu=sum(lengths),

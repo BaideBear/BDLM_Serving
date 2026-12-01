@@ -1,0 +1,108 @@
+{
+  "checkpoint": "/data1/project_data/gx-erqw-20261123/models/diffusiongemma-cd40195",
+  "claims": [],
+  "execution_ok": false,
+  "model_entry": {
+    "candidate_names": [],
+    "diffusion_gemma_entry": false
+  },
+  "not_claimed": [
+    "not an SGLang ModelRunner/ForwardBatch forward",
+    "not a mixed-vs-uniform speed result",
+    "not a generation-quality or TPF result",
+    "not a cold U-hole equality claim",
+    "not a multi-request packed-forward result"
+  ],
+  "schema": "mixedq-gemma-sglang-reuse-probe-v1",
+  "sglang_import": "ok",
+  "single_layer_kernel_probe": {
+    "claims": [
+      "single-layer SGLang Triton unified-extend kernel on real Gemma geometry"
+    ],
+    "layers": {
+      "full_attention": {
+        "gate": {
+          "limits": {
+            "max_abs": 0.05,
+            "max_mean_abs": 0.002,
+            "min_cosine": 0.9999
+          },
+          "passed": true
+        },
+        "geometry": {
+          "canvas": 256,
+          "head_dim": 512,
+          "kv_heads": 2,
+          "prefix": 64,
+          "q_heads": 16,
+          "sliding_window_size": -1
+        },
+        "ok": true,
+        "sdpa_vs_sglang": {
+          "candidate_abs_max": 4.59375,
+          "cosine": 0.9999998211860657,
+          "exact_fraction": 0.9617352485656738,
+          "finite": true,
+          "max_abs": 0.015625,
+          "max_rel": 977.81103515625,
+          "mean_abs": 5.7248009397881106e-05,
+          "reference_abs_max": 4.59375,
+          "row_max_abs_p50": 7.62939453125e-06,
+          "row_max_abs_p95": 0.0078125,
+          "row_mean_abs_p50": 1.4901161193847656e-08,
+          "row_mean_abs_p95": 0.00037348270416259766,
+          "shape": [
+            256,
+            16,
+            512
+          ]
+        }
+      },
+      "sliding_attention": {
+        "gate": {
+          "limits": {
+            "max_abs": 0.05,
+            "max_mean_abs": 0.002,
+            "min_cosine": 0.9999
+          },
+          "passed": true
+        },
+        "geometry": {
+          "canvas": 256,
+          "head_dim": 256,
+          "kv_heads": 8,
+          "prefix": 64,
+          "q_heads": 16,
+          "sliding_window_size": 1024
+        },
+        "ok": true,
+        "sdpa_vs_sglang": {
+          "candidate_abs_max": 4.6875,
+          "cosine": 0.9999998807907104,
+          "exact_fraction": 0.9563255310058594,
+          "finite": true,
+          "max_abs": 0.015625,
+          "max_rel": 800.3912963867188,
+          "mean_abs": 6.514044071082026e-05,
+          "reference_abs_max": 4.6875,
+          "row_max_abs_p50": 3.0517578125e-05,
+          "row_max_abs_p95": 0.0078125,
+          "row_mean_abs_p50": 1.1920928955078125e-07,
+          "row_mean_abs_p95": 0.00040052831172943115,
+          "shape": [
+            256,
+            16,
+            256
+          ]
+        }
+      }
+    },
+    "not_claimed": [
+      "not a DiffusionGemma model forward",
+      "not an SGLang ModelRunner/ForwardBatch forward"
+    ],
+    "ok": true
+  },
+  "triton_extend_import": "ok",
+  "triton_extend_symbol": "sglang.srt.layers.attention.triton_ops.extend_attention"
+}

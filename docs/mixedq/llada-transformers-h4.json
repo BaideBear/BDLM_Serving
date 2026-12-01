@@ -1,0 +1,148 @@
+{
+  "scope": "native HF dense vs SGLang dense; full vocabulary, no cached history",
+  "reference": {
+    "transformers": "4.57.1",
+    "attention_implementation": "sdpa",
+    "torch": "2.9.1+cu128"
+  },
+  "cases": {
+    "pair": {
+      "sparse_q": [
+        8,
+        16
+      ],
+      "sparse_status": "not_compared",
+      "sparse_reason": "no verified native HF/SGLang resident-KV state correspondence",
+      "dense_status": "compared",
+      "full_vs_transformers": {
+        "hidden": {
+          "shape": [
+            64,
+            2048
+          ],
+          "max_abs": 5.5,
+          "max_row_relative_l2": 0.24249783158302307,
+          "min_row_cosine": 0.9733614921569824
+        },
+        "logits": {
+          "shape": [
+            64,
+            157184
+          ],
+          "max_abs": 2.125,
+          "max_row_relative_l2": 0.2310141772031784,
+          "min_row_cosine": 0.9758572578430176
+        },
+        "rows": 64,
+        "passes": false,
+        "hf_argmax_different": 4
+      }
+    },
+    "uniform": {
+      "sparse_q": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "sparse_status": "not_compared",
+      "sparse_reason": "no verified native HF/SGLang resident-KV state correspondence",
+      "dense_status": "compared",
+      "full_vs_transformers": {
+        "hidden": {
+          "shape": [
+            128,
+            2048
+          ],
+          "max_abs": 5.75,
+          "max_row_relative_l2": 0.23507677018642426,
+          "min_row_cosine": 0.9724442362785339
+        },
+        "logits": {
+          "shape": [
+            128,
+            157184
+          ],
+          "max_abs": 2.875,
+          "max_row_relative_l2": 0.29773274064064026,
+          "min_row_cosine": 0.9665834307670593
+        },
+        "rows": 128,
+        "passes": false,
+        "hf_argmax_different": 4
+      }
+    },
+    "mixed": {
+      "sparse_q": [
+        32,
+        16,
+        8,
+        8
+      ],
+      "sparse_status": "not_compared",
+      "sparse_reason": "no verified native HF/SGLang resident-KV state correspondence",
+      "dense_status": "compared",
+      "full_vs_transformers": {
+        "hidden": {
+          "shape": [
+            128,
+            2048
+          ],
+          "max_abs": 5.75,
+          "max_row_relative_l2": 0.23507677018642426,
+          "min_row_cosine": 0.9724442362785339
+        },
+        "logits": {
+          "shape": [
+            128,
+            157184
+          ],
+          "max_abs": 2.875,
+          "max_row_relative_l2": 0.29773274064064026,
+          "min_row_cosine": 0.9665834307670593
+        },
+        "rows": 128,
+        "passes": false,
+        "hf_argmax_different": 4
+      }
+    },
+    "mixed_second_input": {
+      "sparse_q": [
+        32,
+        16,
+        8,
+        8
+      ],
+      "sparse_status": "not_compared",
+      "sparse_reason": "no verified native HF/SGLang resident-KV state correspondence",
+      "dense_status": "compared",
+      "full_vs_transformers": {
+        "hidden": {
+          "shape": [
+            128,
+            2048
+          ],
+          "max_abs": 23.6875,
+          "max_row_relative_l2": 1.0895984172821045,
+          "min_row_cosine": 0.6391075849533081
+        },
+        "logits": {
+          "shape": [
+            128,
+            157184
+          ],
+          "max_abs": 12.1875,
+          "max_row_relative_l2": 1.9943881034851074,
+          "min_row_cosine": 0.600271463394165
+        },
+        "rows": 128,
+        "passes": false,
+        "hf_argmax_different": 12
+      }
+    }
+  },
+  "artifact_sha256": {
+    "reference": "ac8c3259ff64ad2c525a135beb46676c7406977bf8bfeaf2b4ed81368a26beee",
+    "candidate": "13468b805d5fd9c47c41f4e4d1c6295435366e4645485936ac3b1bbbf2d8da83"
+  }
+}

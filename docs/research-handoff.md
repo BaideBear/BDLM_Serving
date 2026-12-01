@@ -4,6 +4,8 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 2 日，Mixed-Q runtime 的速度与精度决策。** 两模型各自以 Transformers 正常原生推理为主精度基线，FP32 仅排查算子，既往 SGLang 原生结果不改标签。速度优先，同工作量比较完整 forward 和端到端成本；精度差异须归档。[精度口径、已有数字与尚未验证项](mixedq/precision-baseline.md)；[H800 配对测速与实测边界](mixedq/h800-capacity.md)。
+
 **12 月 1 日，[MBPP / MMLU 扩题批次](response-extension.md)。** 新增的同一套 90 题由两模型共用；MMLU 从 57 学科全量测试池等概率无放回抽取 60 题。两模型已各归档 180 题 × 3 条母路径。[Q–M2T 图册与复算](ablations/first-step-response/atlas180.md)区分 2B 可用、真实开后块以及逐步实测；全池近邻只做留出题离线回测。
 
 **12 月 1 日，Gemma 的 Q128/Q256 整请求切档。** 收尾合并相对固定 Q128 为 81→82 正确、宏 TPF 12.889→14.095、实算 decoder Q +1.65%；相对原生 Q256 为 83→82 正确、25.510→14.095、实算 decoder Q −17.45%。169 次结构条件成立时，报价全部为正，移除数值条件的回放仍作出相同决定。两卡正常退出并恢复占卡。[四臂、基线与逐轮分解](ablations/first-step-response/gemma-switch.md)。

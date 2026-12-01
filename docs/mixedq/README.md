@@ -2,12 +2,18 @@
 
 本目录独立于历史的 TPF、质量与 90 题实验。这里的时间单位是微秒，测的是给定真实 Q 行和合法 KV 后的执行成本。逐请求预算是输入，不在这里实现分配策略。
 
+**当前选型以速度为先，模型精度以 Transformers 正常原生推理为对照。** [精度口径与两模型已有证据](precision-baseline.md)区分原生生成、同状态单步和 FP32 算子诊断；[H800 实测速度](h800-capacity.md)区分单层与完整 forward。以下历史门槛不作新口径的模型质量结论。
+
 **先用 SGLang Triton 作为参考后端，不宣布最终选型。** LLaDA 2.1 的真实 `ModelRunner` 已一次处理不同 Q 的请求；四请求、64 个实际 Q、每请求 32 个可见 KV 时，Triton 的均匀/异构完整 forward 为 **12.303 / 12.291 ms**，两组所选行的 hidden 与 logits 都与原生参考相等。另外三个候选在单层测试更快，但没有通过该整模型误差门槛。[真实权重结果与拒绝计时的理由](model-smoke.md)。
 
 - [原始计划](plan-2026-12-01.md)：原文件 SHA-256 为 `dc2cc0746106f6791ffa212ea9d4cfc142f4cd3437005e3f1762023043dbc6c7`。
 - [SGLang 源码与补丁入口](source-map.md)；[原生 Optimus 接口及限制](optimus.md)。
 - [Optimus 与四个后端：同输入单层、真实 LLaDA logits、MoE 路由和确定性对照](optimus-model-error.md)。新增输入后，Triton 也并非总能与默认全块输出相同。
-- [DiffusionGemma 的选行、常驻 KV 和 encoder/decoder 接口](gemma-adapter.md)：该阶段仅验证主机端接口，未做 Gemma 整模型精度或速度测试。
+- [DiffusionGemma 的选行、常驻 KV 和 encoder/decoder 接口](gemma-adapter.md)：主机端契约与 SGLang 阻塞项；真实 GPU 精度/计时见下一条参照。
+- [DiffusionGemma B=256 首个实 GPU 参照](gemma-reference.md)：真实 frozen HF
+  encoder+decoder、`CanvasProjector`/`WaveKV` 选行、精度/重复性与单请求
+  decoder 计时；full 256 与 dense bitwise 相等，q<B 只过 top1/top5 精度门。
+  [compact 数据](gemma-reference-2026-12-02.json) 与 [SGLang 单层 probe](gemma-sglang-probe-2026-12-02.json)。
 - [去掉重复计时序列的逐项实测表](h800-screen.csv)。每条保留所属原始 JSON 的 SHA-256；原始逐次事件时间、失败日志和机器清单保留在集群，不上传权重或模型输出。
 
 ## 执行路径

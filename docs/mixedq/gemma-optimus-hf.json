@@ -1,0 +1,441 @@
+{
+  "scope": "first cold single-canvas decoder; no EOS or quality test",
+  "seed": 20261202,
+  "prompt_length": 19,
+  "config_sha256": "13b11d2fe87302cc2332c64eb9eb4ac305d9b8a123ffe9c5cb5b1920fc70c506",
+  "unused_page_fill": "9",
+  "gpu": {
+    "gpu_name": "NVIDIA H800 PCIe",
+    "gpu_uuid": "d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e"
+  },
+  "cases": {
+    "32": {
+      "operators": {
+        "0": {
+          "q": 32,
+          "kv": 51,
+          "dim": 256,
+          "kv_heads": 8,
+          "native_vs_fp32": {
+            "max_row_rel_l2": 0.0020026967395097017,
+            "min_row_cosine": 0.999998152256012,
+            "max_abs": 0.037987709045410156
+          },
+          "backends": {
+            "optimus_native_ragged_paged": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.0013742638984695077,
+                "min_row_cosine": 0.9999991059303284,
+                "max_abs": 0.03125
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.001980348490178585,
+                "min_row_cosine": 0.9999982714653015,
+                "max_abs": 0.037987709045410156
+              },
+              "median_us": 210.52800118923187
+            },
+            "sglang_triton": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.00009205999958794564,
+                "min_row_cosine": 0.9999998807907104,
+                "max_abs": 0.00390625
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.0020026967395097017,
+                "min_row_cosine": 0.999998152256012,
+                "max_abs": 0.037987709045410156
+              },
+              "median_us": 86.27200126647949
+            }
+          }
+        },
+        "5": {
+          "q": 32,
+          "kv": 51,
+          "dim": 512,
+          "kv_heads": 2,
+          "native_vs_fp32": {
+            "max_row_rel_l2": 0.0020198177080601454,
+            "min_row_cosine": 0.9999979734420776,
+            "max_abs": 0.064453125
+          },
+          "backends": {
+            "optimus_native_ragged_paged": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.0012166275409981608,
+                "min_row_cosine": 0.9999993443489075,
+                "max_abs": 0.0625
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.0020205050241202116,
+                "min_row_cosine": 0.9999979734420776,
+                "max_abs": 0.064453125
+              },
+              "median_us": 79.74400371313095
+            },
+            "sglang_triton": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.000135658192448318,
+                "min_row_cosine": 0.9999998807907104,
+                "max_abs": 0.0078125
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.0020198177080601454,
+                "min_row_cosine": 0.9999979734420776,
+                "max_abs": 0.064453125
+              },
+              "median_us": 38.784001022577286
+            }
+          }
+        }
+      },
+      "decoder": {
+        "optimus_native_ragged_paged": {
+          "max_row_rel_l2": 0.49559155106544495,
+          "top1_changed": 15,
+          "hf_native_full_top1_changed": 14,
+          "hf_native_full_max_row_rel_l2": 1.235513687133789,
+          "hf_native_full_same_visible_set": false,
+          "admitted": 9,
+          "admitted_set_diff": 0,
+          "accepted_token_diff": 0,
+          "layers": 30
+        },
+        "sglang_triton": {
+          "max_row_rel_l2": 0.49119287729263306,
+          "top1_changed": 18,
+          "hf_native_full_top1_changed": 16,
+          "hf_native_full_max_row_rel_l2": 1.203517198562622,
+          "hf_native_full_same_visible_set": false,
+          "admitted": 9,
+          "admitted_set_diff": 0,
+          "accepted_token_diff": 0,
+          "layers": 30
+        }
+      },
+      "ref_admitted": 9
+    },
+    "64": {
+      "operators": {
+        "0": {
+          "q": 64,
+          "kv": 83,
+          "dim": 256,
+          "kv_heads": 8,
+          "native_vs_fp32": {
+            "max_row_rel_l2": 0.0018245322862640023,
+            "min_row_cosine": 0.9999983906745911,
+            "max_abs": 0.03732585906982422
+          },
+          "backends": {
+            "optimus_native_ragged_paged": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.0015366881852969527,
+                "min_row_cosine": 0.9999988675117493,
+                "max_abs": 0.0625
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.0018163903150707483,
+                "min_row_cosine": 0.9999983906745911,
+                "max_abs": 0.03732585906982422
+              },
+              "median_us": 76.76800340414047
+            },
+            "sglang_triton": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.0014100795378908515,
+                "min_row_cosine": 0.9999991059303284,
+                "max_abs": 0.0625
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.001824543229304254,
+                "min_row_cosine": 0.9999983906745911,
+                "max_abs": 0.03732585906982422
+              },
+              "median_us": 40.22400081157684
+            }
+          }
+        },
+        "5": {
+          "q": 64,
+          "kv": 83,
+          "dim": 512,
+          "kv_heads": 2,
+          "native_vs_fp32": {
+            "max_row_rel_l2": 0.002220246708020568,
+            "min_row_cosine": 0.9999977350234985,
+            "max_abs": 0.07351875305175781
+          },
+          "backends": {
+            "optimus_native_ragged_paged": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.0011008325964212418,
+                "min_row_cosine": 0.999999463558197,
+                "max_abs": 0.0625
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.0022115842439234257,
+                "min_row_cosine": 0.9999977350234985,
+                "max_abs": 0.07351875305175781
+              },
+              "median_us": 185.7919991016388
+            },
+            "sglang_triton": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.0003717851359397173,
+                "min_row_cosine": 0.9999997615814209,
+                "max_abs": 0.015625
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.0022201519459486008,
+                "min_row_cosine": 0.9999977350234985,
+                "max_abs": 0.07351875305175781
+              },
+              "median_us": 39.39199820160866
+            }
+          }
+        }
+      },
+      "decoder": {
+        "optimus_native_ragged_paged": {
+          "max_row_rel_l2": 0.608142614364624,
+          "top1_changed": 10,
+          "hf_native_full_top1_changed": 15,
+          "hf_native_full_max_row_rel_l2": 1.0594587326049805,
+          "hf_native_full_same_visible_set": false,
+          "admitted": 33,
+          "admitted_set_diff": 2,
+          "accepted_token_diff": 2,
+          "layers": 30
+        },
+        "sglang_triton": {
+          "max_row_rel_l2": 0.6622937321662903,
+          "top1_changed": 12,
+          "hf_native_full_top1_changed": 16,
+          "hf_native_full_max_row_rel_l2": 1.1131912469863892,
+          "hf_native_full_same_visible_set": false,
+          "admitted": 34,
+          "admitted_set_diff": 1,
+          "accepted_token_diff": 1,
+          "layers": 30
+        }
+      },
+      "ref_admitted": 33
+    },
+    "128": {
+      "operators": {
+        "0": {
+          "q": 128,
+          "kv": 147,
+          "dim": 256,
+          "kv_heads": 8,
+          "native_vs_fp32": {
+            "max_row_rel_l2": 0.001965147675946355,
+            "min_row_cosine": 0.9999980926513672,
+            "max_abs": 0.036141395568847656
+          },
+          "backends": {
+            "optimus_native_ragged_paged": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.001266047707758844,
+                "min_row_cosine": 0.9999992251396179,
+                "max_abs": 0.03125
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.001961037516593933,
+                "min_row_cosine": 0.9999982118606567,
+                "max_abs": 0.036141395568847656
+              },
+              "median_us": 75.3600001335144
+            },
+            "sglang_triton": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.0009179783519357443,
+                "min_row_cosine": 0.9999995231628418,
+                "max_abs": 0.03125
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.0019640354439616203,
+                "min_row_cosine": 0.9999980330467224,
+                "max_abs": 0.036141395568847656
+              },
+              "median_us": 40.09599983692169
+            }
+          }
+        },
+        "5": {
+          "q": 128,
+          "kv": 147,
+          "dim": 512,
+          "kv_heads": 2,
+          "native_vs_fp32": {
+            "max_row_rel_l2": 0.002321423962712288,
+            "min_row_cosine": 0.9999972581863403,
+            "max_abs": 0.07319259643554688
+          },
+          "backends": {
+            "optimus_native_ragged_paged": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.0013700980925932527,
+                "min_row_cosine": 0.9999991059303284,
+                "max_abs": 0.0625
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.0023211075458675623,
+                "min_row_cosine": 0.9999973177909851,
+                "max_abs": 0.07319259643554688
+              },
+              "median_us": 77.95199751853943
+            },
+            "sglang_triton": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.0012574284337460995,
+                "min_row_cosine": 0.9999993443489075,
+                "max_abs": 0.0625
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.002321439329534769,
+                "min_row_cosine": 0.9999972581863403,
+                "max_abs": 0.07319259643554688
+              },
+              "median_us": 40.57599976658821
+            }
+          }
+        }
+      },
+      "decoder": {
+        "optimus_native_ragged_paged": {
+          "max_row_rel_l2": 0.7526200413703918,
+          "top1_changed": 6,
+          "hf_native_full_top1_changed": 8,
+          "hf_native_full_max_row_rel_l2": 1.0585156679153442,
+          "hf_native_full_same_visible_set": false,
+          "admitted": 97,
+          "admitted_set_diff": 3,
+          "accepted_token_diff": 3,
+          "layers": 30
+        },
+        "sglang_triton": {
+          "max_row_rel_l2": 0.7433826327323914,
+          "top1_changed": 6,
+          "hf_native_full_top1_changed": 9,
+          "hf_native_full_max_row_rel_l2": 0.9838224649429321,
+          "hf_native_full_same_visible_set": false,
+          "admitted": 97,
+          "admitted_set_diff": 1,
+          "accepted_token_diff": 1,
+          "layers": 30
+        }
+      },
+      "ref_admitted": 96
+    },
+    "256": {
+      "operators": {
+        "0": {
+          "q": 256,
+          "kv": 275,
+          "dim": 256,
+          "kv_heads": 8,
+          "native_vs_fp32": {
+            "max_row_rel_l2": 0.0019851606339216232,
+            "min_row_cosine": 0.999998152256012,
+            "max_abs": 0.040160179138183594
+          },
+          "backends": {
+            "optimus_native_ragged_paged": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.0018774947384372354,
+                "min_row_cosine": 0.9999982118606567,
+                "max_abs": 0.0625
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.0019623287953436375,
+                "min_row_cosine": 0.999998152256012,
+                "max_abs": 0.040160179138183594
+              },
+              "median_us": 82.2720006108284
+            },
+            "sglang_triton": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.0009780902182683349,
+                "min_row_cosine": 0.9999995231628418,
+                "max_abs": 0.03125
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.0019872926641255617,
+                "min_row_cosine": 0.999998152256012,
+                "max_abs": 0.040160179138183594
+              },
+              "median_us": 39.61599990725517
+            }
+          }
+        },
+        "5": {
+          "q": 256,
+          "kv": 275,
+          "dim": 512,
+          "kv_heads": 2,
+          "native_vs_fp32": {
+            "max_row_rel_l2": 0.0022356591653078794,
+            "min_row_cosine": 0.9999975562095642,
+            "max_abs": 0.07372856140136719
+          },
+          "backends": {
+            "optimus_native_ragged_paged": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.0021303303074091673,
+                "min_row_cosine": 0.9999979734420776,
+                "max_abs": 0.125
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.0022353401873260736,
+                "min_row_cosine": 0.9999974966049194,
+                "max_abs": 0.07372856140136719
+              },
+              "median_us": 81.56800270080566
+            },
+            "sglang_triton": {
+              "vs_same_input_hf": {
+                "max_row_rel_l2": 0.0010411023395135999,
+                "min_row_cosine": 0.9999995231628418,
+                "max_abs": 0.0625
+              },
+              "vs_fp32_diagnostic": {
+                "max_row_rel_l2": 0.0022358621936291456,
+                "min_row_cosine": 0.9999975562095642,
+                "max_abs": 0.07372856140136719
+              },
+              "median_us": 76.03199779987335
+            }
+          }
+        }
+      },
+      "decoder": {
+        "optimus_native_ragged_paged": {
+          "max_row_rel_l2": 0.9050909876823425,
+          "top1_changed": 5,
+          "hf_native_full_top1_changed": 2,
+          "hf_native_full_max_row_rel_l2": 0.9407758712768555,
+          "hf_native_full_same_visible_set": true,
+          "admitted": 224,
+          "admitted_set_diff": 2,
+          "accepted_token_diff": 2,
+          "layers": 30
+        },
+        "sglang_triton": {
+          "max_row_rel_l2": 0.9724098443984985,
+          "top1_changed": 8,
+          "hf_native_full_top1_changed": 7,
+          "hf_native_full_max_row_rel_l2": 0.8500970602035522,
+          "hf_native_full_same_visible_set": true,
+          "admitted": 225,
+          "admitted_set_diff": 1,
+          "accepted_token_diff": 1,
+          "layers": 30
+        }
+      },
+      "ref_admitted": 224
+    }
+  }
+}

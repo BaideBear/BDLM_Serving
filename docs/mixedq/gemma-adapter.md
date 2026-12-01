@@ -1,8 +1,11 @@
 # DiffusionGemma 26B / B=256 Mixed-Q first stage
 
-**Status:** host-side contract and preflight only. No model execution, no GPU
-use, and no claim that SGLang can run DiffusionGemma. The module deliberately
-fails closed at the execution boundary.
+**Status:** the host-side contract/preflight remains fail-closed at the SGLang
+execution boundary. A separate real-GPU HF/frozen decoder reference now exists:
+[`gemma-reference.md`](gemma-reference.md). That reference is **not** an SGLang
+`ModelRunner` forward; the pinned SGLang checkout still has no
+DiffusionGemma model entry. This module itself does not allocate GPU memory or
+run a model forward.
 
 This stage adds:
 
@@ -14,8 +17,9 @@ This stage adds:
 - an architecture/runtime preflight that separates “the config is the verified
   host contract” from “the pinned SGLang checkout can execute it.”
 
-It does not add a model entry, a scheduler, an encoder/decoder loop, a CUDA
-kernel, or a performance result.
+This module does not add a model entry, a scheduler, an encoder/decoder loop, a
+CUDA kernel, or a performance result. The separate reference module adds the
+real dense/selected-row B=256 numeric and timing evidence.
 
 ## Verified checkpoint and source
 

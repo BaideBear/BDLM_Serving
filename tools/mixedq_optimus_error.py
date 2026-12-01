@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import random
+from statistics import median
 from dataclasses import dataclass
 from importlib.metadata import version
 from pathlib import Path
@@ -139,7 +140,7 @@ def _inputs(case, contract, logical_slots, seed):
     return q, k, v, torch.cat(ref_parts)
 
 
-def _case(case, audit, result, seed):
+def _case(case, audit, result, seed, *, return_runners=False):
     import torch
     from bdlm_serving.runtime.mixedq_backends import GroupedAttention
 
@@ -158,14 +159,18 @@ def _case(case, audit, result, seed):
         optimus_versus_peer={}, errors={},
     )
     outputs = {}
+    calls = {}
     for backend in (NATIVE, *PEERS):
         try:
             if backend == NATIVE:
                 out = torch.full_like(q, float("nan"))
                 actual = prepared.run(q, k, v, out)
+                # Match peers' returned-output ABI: allocate an output per call.
+                calls[backend] = lambda: prepared.run(q, k, v)
             else:
                 run = indexed.prepare(backend, HQ, HKV, D, q.dtype, scale=SCALE)
                 actual = run(q, k.flatten(0, 1), v.flatten(0, 1))
+                calls[backend] = lambda op=run: op(q, k.flatten(0, 1), v.flatten(0, 1))
             if actual.dtype != q.dtype or actual.device != q.device:
                 raise ValueError("Unexpected output dtype/device")
             result["versus_fp32"][backend] = metrics(actual, ref)
@@ -178,15 +183,84 @@ def _case(case, audit, result, seed):
         result["optimus_versus_peer"].update(
             (peer, metrics(outputs[NATIVE], outputs[peer])) for peer in PEERS if peer in outputs
         )
-    result["pass"] = not result["errors"] and set(outputs) == {NATIVE, *PEERS} and all(
+    result["all_supported_and_finite"] = not result["errors"] and set(outputs) == {NATIVE, *PEERS}
+    result["pass"] = result["all_supported_and_finite"] and all(
         score["max_row_rel_l2"] <= LIMITS["max_row_rel_l2"]
         and score["min_row_cosine"] >= LIMITS["min_row_cosine"]
         and score["max_abs"] <= LIMITS["max_abs"]
         for score in result["versus_fp32"].values()
     )
+    if return_runners and result["all_supported_and_finite"]:
+        return calls, slots
 
 
-def run(root, report, seed):
+def time_matched(report, audit, seed):
+    import torch
+
+    warm, samples = 50, 200
+    report.update(warmup=warm, repeats=samples, mode="matched_returned_output_operator",
+                  model_precision_reference="Transformers native inference; not evaluated by this operator test",
+                  fp32_gate_scope="diagnostic only; not a model quality criterion",
+                  timed_scope="BF16 attention wrapper including output; excludes plan and KV write",
+                  cache_regime="resident, separate equivalent buffers per arm, randomized order",
+                  pairs=[])
+    for prefix, n in ((512,4), (512,16), (512,32), (2048,4), (2048,16), (2048,32),
+                      (8192,16)):
+        case = dict(n=n, prefix=prefix, arms={}, times={})
+        report["pairs"].append(case)
+        functions, layouts = {}, {}
+        for label, counts in (("uniform", (16,)*n), ("mixed", (32,16,8,8)*(n//4))):
+            arm = case["arms"][label] = {}
+            result = _case(Case(label, counts, prefix), audit, arm, seed, return_runners=True)
+            if not result:
+                break
+            group, layouts[label] = result
+            functions.update({(label,b): fn for b,fn in group.items()})
+        if len(layouts) != 2:
+            case["status"] = "failed_correctness"
+            continue
+        u, m = case["arms"].values()
+        eq = (layouts["uniform"] == layouts["mixed"] and sum(u["group_q"]) == sum(m["group_q"])
+              and u["group_kv"] == m["group_kv"] and u["visible_qk_pairs"] == m["visible_qk_pairs"])
+        if not eq:
+            raise ValueError("Logical/physical matched work differs")
+        del layouts
+        case["matched"] = dict(S=sum(u["group_q"]), visible_qk_pairs_per_head=u["visible_qk_pairs"]//HQ,
+                               visible_qk_pairs_all_heads=u["visible_qk_pairs"],
+                               unique_kv_bytes=n*(prefix+B)*HKV*D*2*2, strict_match=True)
+        rng = random.Random(seed)
+        events = {key: [] for key in functions}
+        keys = list(functions)
+        orders = []
+        for it in range(warm+samples):
+            rng.shuffle(keys)
+            if it >= warm:
+                orders.append([f"{shape}:{b}" for shape,b in keys])
+            if it == warm:
+                torch.cuda.synchronize()
+            for key in keys:
+                if it < warm:
+                    functions[key]()
+                else:
+                    start, end = (torch.cuda.Event(enable_timing=True) for _ in range(2))
+                    start.record()
+                    functions[key]()
+                    end.record()
+                    events[key].append((start,end))
+        torch.cuda.synchronize()
+        for (shape, backend), pairs in events.items():
+            us = [a.elapsed_time(b)*1000 for a,b in pairs]
+            case["times"].setdefault(backend, {})[shape] = {"raw_us": us, "median_us": median(us)}
+        for t in case["times"].values():
+            t["median_paired_ratio"] = median(m/u for m,u in zip(t["mixed"]["raw_us"], t["uniform"]["raw_us"]))
+        case["measured_orders"] = orders
+        case["status"] = "measured"
+        print(prefix, n, {b:t["mixed"]["median_us"] for b,t in case["times"].items()}, flush=True)
+        del functions, group, result, events
+    return all(c["status"] == "measured" for c in report["pairs"])
+
+
+def run(root, report, seed, *, timing=False):
     import torch
 
     if not os.environ.get("CUDA_VISIBLE_DEVICES") or torch.cuda.device_count() != 1:
@@ -215,6 +289,9 @@ def run(root, report, seed):
         thresholds_versus_fp32=LIMITS, seed=seed, cases={},
     )
     with torch.inference_mode():
+        if timing:
+            report["status"] = "pass" if time_matched(report, audit, seed) else "failed"
+            return
         for case in cases():
             result = report["cases"][case.name] = {}
             _case(case, audit, result, seed)
@@ -224,7 +301,7 @@ def run(root, report, seed):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("backend", choices=("optimus",))
+    parser.add_argument("backend", choices=("optimus", "matched"))
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--root", type=Path, default=os.environ.get("OPTIMUS_ROOT"))
     parser.add_argument("--seed", type=int, default=SEED)
@@ -234,7 +311,7 @@ def main():
     report = {"mode": "identical_input_single_layer_attention"}
     with args.out.open("x") as out:
         try:
-            run(args.root, report, args.seed)
+            run(args.root, report, args.seed, timing=args.backend == "matched")
         except Exception as exc:
             report.update(status="failed", error=f"{type(exc).__name__}: {exc}")
             raise
