@@ -23,7 +23,7 @@ if [[ $paths == llada_debt ]]; then
     exit 65
   }
 else
-  [[ $paths =~ ^paired_(m0|head|close)$ || $paths =~ ^(native|flow_w2|uniform)(,(native|flow_w2|uniform))*$ ]] || {
+  [[ $paths =~ ^paired_(m0|head|close|switch)$ || $paths =~ ^(native|flow_w2|uniform)(,(native|flow_w2|uniform))*$ ]] || {
     printf 'refusing paths=%q\n' "$paths" >&2
     exit 65
   }
@@ -147,7 +147,7 @@ export CUDA_VISIBLE_DEVICES="$uuid"
 worker=$!
 printf '%s\n' "$worker" >"$out/worker.pid"
 for ((i=0;i<1200;i++)); do
-  if [[ $paths == llada_debt ]]; then
+  if [[ $paths == llada_debt || $paths == paired_switch ]]; then
     # llada_switch writes ready only after its CUDA context and weights are live.
     [[ -f $out/ready ]]
   else

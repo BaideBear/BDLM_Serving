@@ -1,6 +1,7 @@
 """Paired on-policy suffix test, not a mother or a counterfactual one-step trace."""
 import argparse
 import hashlib
+import json
 import os
 import time
 from pathlib import Path
@@ -12,10 +13,11 @@ from .gemma_formal import (B, CAP, CKPT, COUNTERS, GPUS, SAMPLES, Meter, bill,
                            meter_bill, non_special, observed_signal, sha, terminal_record,
                            uniform_gate)
 from .gemma_close_control import CloseControl, common_close
+from .gemma_switch_policy import ARMS as SWITCH_ARMS
 
 PHYSICAL = ("decoder_f", "encoder_f", "decoder_q", "encoder_q")
 PROFILES = {"paired_m0": ("joint", "cap_m0"), "paired_head": ("cap_m0", "head_only", "stock"),
-            "paired_close": ("verify_close", "draft_close")}
+            "paired_close": ("verify_close", "draft_close"), "paired_switch": SWITCH_ARMS}
 
 
 def offer(arm, mode, missing):
@@ -111,11 +113,18 @@ def main(args):
         raise ValueError("Invalid run identity")
     handle = load(CKPT)
     meta = dict(schema={"paired_m0": "gemma-m0-pair-v1", "paired_head": "gemma-head-triple-v1",
-                        "paired_close": "gemma-close-pair-v1"}[args.paths],
+                        "paired_close": "gemma-close-pair-v1", "paired_switch": "gemma-switch-four-v1"}[args.paths],
                 gpu=args.gpu, uuid=GPUS[args.gpu], cap=CAP,
                 tasks=indices, samples_sha256=hashlib.sha256(SAMPLES.read_bytes()).hexdigest(),
                 source_manifest_sha256=hashlib.sha256(Path("source.sha256").read_bytes()).hexdigest(),
                 checkpoint=str(CKPT), pid=os.getpid())
+    if args.paths == "paired_switch":
+        from .gemma_switch import run as switch_run
+        folds_file = Path("switch-folds.json")
+        folds = json.loads(folds_file.read_bytes())
+        if folds["schema"] != "gemma-close-loqo-v1" or set(folds["folds"]) != set(map(str, range(90))):
+            raise ValueError("incorrect learning panel")
+        meta["folds_sha256"] = hashlib.sha256(folds_file.read_bytes()).hexdigest()
     write(args.out/"manifest.json", dict(complete=False, **meta))
     args.ready.touch()
     while not args.go.exists():
@@ -128,12 +137,32 @@ def main(args):
         names = PROFILES[args.paths]
         shift = rank % len(names)
         order = names[shift:] + names[:shift]
-        arms = {arm: run_stock(handle, task, data) if arm == "stock"
+        arms = {arm: switch_run(handle, task, data, arm, folds["folds"][str(i)]) if args.paths == "paired_switch"
+                else run_stock(handle, task, data) if arm == "stock"
                 else run_arm(handle, task, data, arm, trace_tail=args.paths == "paired_head") for arm in order}
         a, b = (arms[name] for name in names[:2])
         if a["initial"] != b["initial"]:
             raise RuntimeError("Different starting canvas")
-        if args.paths == "paired_close":
+        if args.paths == "paired_switch":
+            common = {}
+            for k in names[1:]:
+                y = arms[k]
+                if a["initial"] != y["initial"]:
+                    raise RuntimeError("different starting canvas")
+                count = 0
+                for left, right in zip(a["steps"], y["steps"]):
+                    if left["q"] != right["q"]:
+                        if any(left[f] != right[f] for f in ("ordinal","M","U","D","cursor","dirty_hex","quotes")):
+                            raise RuntimeError("different prestate at first intervention")
+                        break
+                    if left != right:
+                        raise RuntimeError("diverged before intervention")
+                    count += 1
+                else:
+                    if a["output_ids"] != y["output_ids"] or len(a["steps"]) != len(y["steps"]):
+                        raise RuntimeError("unexplained suffix")
+                common[k] = count
+        elif args.paths == "paired_close":
             common = common_close(a, b)
         else:
             common = common_budget(a, b, args.paths)
