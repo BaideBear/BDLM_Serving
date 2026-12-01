@@ -67,4 +67,6 @@ Gemma 的 Q512 只覆盖 **4.15%** 的决策点，28 道题的三条路径均未
 
 图册的预算曲线使用本轮 M2T 总量，2B 将两个参与计算的块合计。候选的 M2T 按动作前头块和后块状态分组。收尾验证或纯写回的前态仍属于旧头块，完成旧块提交后的下一个决策读取新头块状态。已有 `FirstStepCurve` 的主输出和早期曲线采用本步交付 `dN/F`。
 
-在仓库根运行 `python3 -m tools.plot_response90_state_atlas docs/ablations/first-step-response/state-atlas` 可重绘 PNG 与 PDF。脚本读取图册目录内的四份数值 JSON。[全量汇总器](../../../tools/response90_state_atlas.py) · [单块运行器](../../../tools/response90_block_trace.py) · [绘图脚本](../../../tools/plot_response90_state_atlas.py)
+在仓库根运行 `python3 -m tools.plot_response90_state_atlas docs/ablations/first-step-response/state-atlas` 可重绘 PNG 与 PDF。脚本读取图册目录内的数值 JSON。[全量汇总器](../../../tools/response90_state_atlas.py) · [单块运行器](../../../tools/response90_block_trace.py) · [绘图脚本](../../../tools/plot_response90_state_atlas.py)
+
+第 12 图来自两模型已封存的随机预算母路径。限定同一个物理块从全 MASK、`U=B` 开始，取 U 单调降至 0 且下降轮数最多的片段。平局依次取最短片段、题号和块起始位置。每次转移按下一份状态回执确定实际使用的 Q，图内各档 M2T 来自转移前的实测探针。示例独立展示逐轮初始化阶段，样本计数已包含在全 90 题里。用 `python3 -m tools.response90_partial_kv_trace MODEL "$ROOT" "$ROOT/$INDEX"` 生成每个模型的 `*-partial-kv.json`。[逐轮图](state-atlas/index.html#partial-kv) · [提取脚本](../../../tools/response90_partial_kv_trace.py)

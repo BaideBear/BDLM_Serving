@@ -371,6 +371,46 @@ def block_progression(datasets):
     return fig
 
 
+def partial_kv_progression(datasets):
+    fig, axs = plt.subplots(2, 2, figsize=(15, 8.8), layout="constrained",
+                            width_ratios=(1, 1.45))
+    titled(fig, 12, "How does the budget response change as KV is initialized?",
+           "Same physical block from U=B to U=0 · measured random-budget mother paths")
+    for dataset, (left, right) in zip(datasets, axs):
+        states = dataset["states"]
+        width = dataset["width"]
+        x = np.arange(len(states))
+        name = MODELS[dataset["model"]]
+        for key, color, marker in (("M", "#365e8d", "o"), ("U", "#c17732", "s"),
+                                    ("D", "#117e70", "^")):
+            left.step(x, [s[key] for s in states], where="post", color=color, lw=1.8, label=key)
+            left.scatter(x, [s[key] for s in states], color=color, marker=marker, s=18)
+        left.set(xticks=x, xlim=(-.3, x[-1]+.3), ylabel="Rows in the head block",
+                 ylim=(-.05*width, 1.15*width), xlabel="Decisions since entering this block")
+        left.legend(frameon=False, ncol=3, loc="upper right")
+        left.grid(axis="y", alpha=.25)
+        left.set_title(f"{name}  ·  question #{dataset['question']:02d}", loc="left")
+
+        budgets = [width//8, width//4, width//2, width, 2*width]
+        values = np.full((len(budgets), len(states)), np.nan)
+        for i, state in enumerate(states):
+            for arm in state["arms"]:
+                values[budgets.index(arm["q"]), i] = arm["m2t"]
+        im = tiles(right, values, PowerNorm(.75, vmin=0, vmax=max(1, np.nanmax(values))),
+                   "YlGnBu", lambda z: str(int(z)))
+        grid(right, [str(i) for i in x], [str(q) for q in budgets])
+        right.set(xlabel="Decisions since entering this block  ·  actual next Q outlined",
+                  ylabel="Q offered to the probe")
+        for i, next_state in enumerate(states[1:]):
+            q = next_state["arrival"]["q"]
+            y = budgets.index(q)
+            right.add_patch(plt.Rectangle((i-.45, y-.45), .9, .9, fill=False,
+                                          edgecolor="#c16526", linewidth=1.9))
+        right.set_title("M2T measured from each state", loc="left")
+        fig.colorbar(im, ax=right, shrink=.86, label="M2T per decision")
+    return fig
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("data", type=Path, help="Directory with llada21.json and gemma.json")
@@ -397,6 +437,10 @@ def main():
             figures.append((f"{index:02d}-{model}-cold-block", block_trace, (data, index)))
     if len(cold_blocks) == len(MODELS):
         figures.append(("11-block-progress", block_progression, (cold_blocks,)))
+    partial_kv_paths = [args.data / f"{model}-partial-kv.json" for model in MODELS]
+    if all(path.is_file() for path in partial_kv_paths):
+        partial_kv = [json.loads(path.read_text()) for path in partial_kv_paths]
+        figures.append(("12-partial-kv", partial_kv_progression, (partial_kv,)))
     with PdfPages(args.data / "tpf-state-atlas.pdf", metadata={"Title": "Q Budget - TPF State Atlas"}) as pdf:
         for name, render, payload in figures:
             fig = render(*payload)

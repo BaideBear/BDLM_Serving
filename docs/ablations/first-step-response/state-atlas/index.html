@@ -46,9 +46,19 @@ code { font-family: ui-monospace, monospace; }
   <p><strong>M</strong> 为头块剩余 MASK，<strong>U</strong> 为尚未建立 KV 的行数，<strong>D</strong> 为 KV 已建立但需刷新的行数。<strong>B</strong> 是物理块宽，LLaDA 为 32，Gemma 为 256。</p>
   <p><strong>TPF 曲线按本轮 M2T 计数。</strong> M2T 是 MASK 变为已接受 token 的次数，写回、验证及集中提交的输出单独记账。块内图以决策前态为横向快照，提交后如果请求继续，下一个决策以新头块的状态为输入。</p>
   <nav aria-label="图册目录">
-    <a href="#block">单块逐步实测</a><a href="#density">采样分布</a><a href="#support">不同题目覆盖</a><a href="#paths">路径与开块</a><a href="#curves">状态响应曲线</a><a href="#gain">升档增益</a><a href="#joint">2B 对照</a><a href="#llada">LLaDA 请求轨迹</a><a href="#gemma">Gemma 请求轨迹</a><a href="tpf-state-atlas.pdf" download>下载 PDF 图册</a>
+    <a href="#partial-kv">U 多轮下降</a><a href="#block">单块逐步实测</a><a href="#density">采样分布</a><a href="#support">不同题目覆盖</a><a href="#paths">路径与开块</a><a href="#curves">状态响应曲线</a><a href="#gain">升档增益</a><a href="#joint">2B 对照</a><a href="#llada">LLaDA 请求轨迹</a><a href="#gemma">Gemma 请求轨迹</a><a href="tpf-state-atlas.pdf" download>下载 PDF 图册</a>
   </nav>
 </header>
+
+<section id="partial-kv">
+  <h2>同一个块内，U 分多轮降到 0 时的预算曲线</h2>
+  <p>上排是 LLaDA，下排是 Gemma。左图的橙线是块内仍未建立 KV 的行数 U，蓝线是剩余 MASK 数 M，绿线是已建立但待刷新的 KV 行数 D。横轴从该块的全 MASK、全未建 KV 状态编号，第 0 点是第一次计算该块之前。</p>
+  <figure><a href="12-partial-kv.png"><img width="2325" height="1364" src="12-partial-kv.png" alt="LLaDA 和 Gemma 同一物理块内逐步建立 KV 的真实轨迹，以及每步不同 Q 的 M2T 实测"></a>
+  <figcaption>右图的每一列是读取对应前态时的 Q–M2T 响应，格内数字为实测 M2T 次数。橙框是母路径下一轮实际选用的 Q，最后一列是 U 首次到 0 的前态。灰格表示该步不能给该档。两条母路径使用原有随机预算，图中展示从进入该块到 KV 建立完成的阶段。</figcaption></figure>
+  <p><strong>LLaDA 2.1，题 34。</strong> 选用预算依次为 4、4、16、16、8、8、8、8、4、8、16，U 从 <code>32→28→28→14→13→12→11→9→7→7→4→0</code>。例如在 U=28、D=4 时，实际 Q4 的计算全部用于处理已建 KV，U 保持 28；D 归零后，下一轮 Q16 使 U 降到 14。<a href="llada21-partial-kv.json">LLaDA 逐步账单</a></p>
+  <p><strong>DiffusionGemma，题 14。</strong> 选用预算依次为 32、64、64、64、128、128，U 从 <code>256→224→192→160→128→32→0</code>，M 只从 256 降到 250。到 U=0、仍有 250 个 MASK 的状态时，扫描 Q32、64、128、256 分别得到 0、11、10、9 次 M2T。<a href="gemma-partial-kv.json">Gemma 逐步账单</a></p>
+  <p class="method">在每个模型的冻结随机母路径中，选择从 U=B 单调到 U=0、且 U 严格下降次数最多的完整块片段。平局依次取最短片段、题号最小、块起点最早。这两个示例展示逐轮建立的机制。全 90 题的分布和不同预算的总体响应见后续各图。</p>
+</section>
 
 <section id="block">
   <h2>LLaDA：一个物理块从全 MASK 走到提交</h2>
