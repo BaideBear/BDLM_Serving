@@ -24,10 +24,8 @@ def mask_band(n, width):
 
 
 def increase(bills, low, high):
-    f0, f1 = (bills[q]["decoder_f"] + (bills[q]["encoder_f"] or 0) for q in (low, high))
-    n0, n1 = (bills[q]["dN"] for q in (low, high))
-    signed = n1 * f0 - n0 * f1
-    return signed / (f0 * f1), "more" if signed > 0 else "less" if signed < 0 else "same"
+    delta = bills[high]["m2t"] - bills[low]["m2t"]
+    return delta, "more" if delta > 0 else "less" if delta < 0 else "same"
 
 
 def averaged(cases, field):
@@ -39,7 +37,7 @@ def response_rows(responses):
     for (m, cold, q), cases in sorted(responses.items()):
         totals = sum((c["states"] for c in cases.values()))
         result.append(dict(m=m, cold=cold, q=q, anchors=totals, questions=len(cases),
-                           rate=averaged(cases, "rate"), gain=averaged(cases, "gain"),
+                           m2t_mean=averaged(cases, "m2t"), gain=averaged(cases, "gain"),
                            more=sum(c["more"] for c in cases.values()),
                            less=sum(c["less"] for c in cases.values()),
                            same=sum(c["same"] for c in cases.values())))
@@ -57,6 +55,7 @@ def summarize(model, root, index, trace_index):
     tail = defaultdict(Counter)
     responses = defaultdict(lambda: defaultdict(Counter))
     arms = defaultdict(Counter)
+    decoded = defaultdict(Counter)
     traces = defaultdict(list)
     modes = Counter()
     for i, _, path, mode, _, header, row, _, bills, frame in decisions(
@@ -73,14 +72,14 @@ def summarize(model, root, index, trace_index):
         prev = None
         values = []
         for q, bill in sorted(bills.items()):
-            f = bill["decoder_f"] + (bill["encoder_f"] or 0)
-            rate = bill["dN"] / f
-            values.append(rate)
+            m2t = bill["m2t"]
+            values.append(m2t)
             arms[path][q] += 1
+            decoded[path][q] += m2t
             if q <= width:
                 stats = responses[m_group, bool(u), q][i]
                 stats["states"] += 1
-                stats["rate"] += rate
+                stats["m2t"] += m2t
                 if prev is not None:
                     gain, sign = increase(bills, prev, q)
                     stats["gain"] += gain
@@ -96,10 +95,12 @@ def summarize(model, root, index, trace_index):
                     for k in ("decoder_q", "m2t", "dN"):
                         t[f"{label}_{k}"] += bills[q][k]
         if i == trace_index:
-            traces[path].append(dict(block=frame[0], M=m, U=u, D=d, mode=mode, rate=values))
+            traces[path].append(dict(block=frame[0], M=m, U=u, D=d, mode=mode, m2t=values))
     for path, cohorts in reference["paths"].items():
-        expected = {int(q): a["arms"] for q, a in cohorts["full90"]["by_q"].items()}
-        if arms[path] != expected:
+        reference_arms = cohorts["full90"]["by_q"]
+        expected = {int(q): a["arms"] for q, a in reference_arms.items()}
+        expected_decoded = {int(q): a["metrics"]["m2t"]["total"] for q, a in reference_arms.items()}
+        if arms[path] != expected or decoded[path] != expected_decoded:
             raise ValueError(f"budget counts differ from sealed {model}/{path} report")
     pattern = Counter(tuple(sorted(paths)) for paths in geom.values())
     new_pattern = Counter(tuple(sorted(paths)) for k, paths in geom.items()
@@ -113,7 +114,7 @@ def summarize(model, root, index, trace_index):
             raise ValueError(f"non-monotone traced physical blocks: {path}")
     if set(traces) != set(arms):
         raise ValueError("trace question missing one or more mother paths")
-    return dict(model=model, width=width, budgets=(*BASE[model], width * 2),
+    return dict(model=model, metric="m2t_per_decision", width=width, budgets=(*BASE[model], width * 2),
                 index_sha256=SEALED[model], report_sha256=REPORTS[model], trace_index=trace_index,
                 mask_labels=MASK_LABELS, traces=traces, response=response_rows(responses),
                 density=[dict(view=v, path=p, m=m, y=y, anchors=sum(c.values()), questions=len(c))

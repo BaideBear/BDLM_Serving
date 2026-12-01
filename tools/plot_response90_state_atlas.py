@@ -148,7 +148,7 @@ def route_coverage(datasets):
 def curves(datasets):
     fig, axs = plt.subplots(2, 2, figsize=(13, 10), layout="constrained")
     titled(fig, 4, "How does the Q–TPF curve change with head state?",
-           "One-step delivery per generation F · equal weight per question inside each line")
+           "MASK-to-token transitions per decision · equal weight per question inside each line")
     for d, axes in zip(datasets, axs):
         q = d["budgets"][:-1]
         for cold, ax in enumerate(axes):
@@ -157,20 +157,19 @@ def curves(datasets):
                 points = sorted((r for r in rows if r["m"] == m), key=lambda r: r["q"])
                 if not points:
                     continue
-                ax.plot(range(len(q)), [r["rate"] for r in points], color=PHASE_COLORS[m],
+                ax.plot(range(len(q)), [r["m2t_mean"] for r in points], color=PHASE_COLORS[m],
                         marker="o", ms=4.6, lw=2.4 if m == 0 else 1.35, alpha=1 if m == 0 else .82,
                         label=f"{label}  ·  {points[0]['anchors']:,}")
-                if m == 0:
+                if m != 0 and max(r["m2t_mean"] for r in points) == max(r["m2t_mean"] for r in rows):
                     for x, r in enumerate(points):
-                        if r["rate"] >= .4:
-                            ax.annotate(f"{r['rate']:.1f}", (x, r["rate"]), xytext=(0, 8),
+                        if r["m2t_mean"] >= .4:
+                            ax.annotate(f"{r['m2t_mean']:.1f}", (x, r["m2t_mean"]), xytext=(0, 8),
                                         textcoords="offset points", ha="center", fontsize=9)
-            ax.set_yscale("symlog", linthresh=.5)
-            ax.set_ylim(bottom=-.04, top=(45 if d["width"] == 32 else 225))
+            ax.set_ylim(bottom=-.03 * d["width"], top=max(r["m2t_mean"] for r in rows) * 1.2)
             ax.set_xlim(-.22, 3.23)
             ax.set_xticks(range(4), q)
             ax.grid(axis="y", alpha=.25)
-            ax.set_ylabel("Delivered tokens / F")
+            ax.set_ylabel("M2T per decision")
             ax.set_xlabel("Available Q")
             ax.set_title(f"{MODELS[d['model']]}  ·  " + ("Some KV unbuilt" if cold else "All KV initialized"),
                          loc="left")
@@ -182,7 +181,7 @@ def curves(datasets):
 def paired_gain(datasets):
     fig, axs = plt.subplots(2, 2, figsize=(12.8, 9.3), layout="constrained")
     titled(fig, 5, "What is gained by spending the next budget tier?",
-           "Matched decisions · cells show mean Δ(tokens/F) and percentage with strictly positive Δ")
+           "Matched decisions · cells show mean ΔM2T and the share with strictly positive Δ")
     for d, axes in zip(datasets, axs):
         q = d["budgets"][:-1]
         cap = max(abs(r["gain"]) for r in d["response"])
@@ -231,7 +230,7 @@ def two_blocks(datasets):
                       color=MUTED, fontsize=9, ha="left")
         left.set(yticks=y, yticklabels=labels, xlim=(0, 100), ylim=(1.55, -.58),
                  xlabel="Paired decisions (%)   ·   counts: higher / same / lower")
-        left.set_title(f"{MODELS[d['model']]}  ·  immediate delivery rate", loc="left")
+        left.set_title(f"{MODELS[d['model']]}  ·  newly decoded positions", loc="left")
         left.legend(handles=[Patch(color=c, label=l) for c, l in
                              (("#117e70", "Higher"), ("#9badba", "Same"), ("#b94334", "Lower"))],
                     frameon=False, loc="lower right", ncol=3, fontsize=8)
@@ -259,7 +258,7 @@ def trajectories(d, number):
     titled(fig, number, f"{MODELS[d['model']]} across one real request",
            f"Frozen question #{d['trace_index']:02d}  ·  dashed lines mark a new head block")
     norm = PowerNorm(.54, vmin=0, vmax=max(v for p in d["traces"].values()
-                                          for s in p for v in s["rate"]))
+                                          for s in p for v in s["m2t"]))
     cmap = matplotlib.colormaps["YlGnBu"].with_extremes(bad=MISSING)
     b = d["width"]
     for (path, label), (left, right) in zip(PATHS.items(), axs):
@@ -276,7 +275,7 @@ def trajectories(d, number):
         left.legend(frameon=False, ncol=3, fontsize=9, loc="upper right")
         data = np.full((5, len(steps)), np.nan)
         for i, s in enumerate(steps):
-            data[:len(s["rate"]), i] = s["rate"]
+            data[:len(s["m2t"]), i] = s["m2t"]
         im = right.imshow(data, aspect="auto", cmap=cmap, norm=norm, origin="lower",
                           extent=(.5, len(steps)+.5, -.5, 4.5), interpolation="none")
         right.set(yticks=range(5), yticklabels=d["budgets"], ylabel="Budget Q")
@@ -289,7 +288,7 @@ def trajectories(d, number):
                 ax.axvline(at, color="#73828b", lw=.8, ls="--", alpha=.8)
             ax.set_xlim(.5, len(steps)+.5)
             ax.set_xlabel("Decision index on this mother path")
-    fig.colorbar(im, ax=axs[:, 1], shrink=.8, label="Delivered tokens / F · shared scale within model")
+    fig.colorbar(im, ax=axs[:, 1], shrink=.8, label="M2T per decision · shared scale within model")
     return fig
 
 
@@ -305,8 +304,7 @@ def block_trace(data, number):
                             layout="constrained", sharey=True, squeeze=False)
     titled(fig, number, f"{MODELS[data['model']]}  |  from cold entry to block close",
            f"Frozen question #{panel['task']:02d}  ·  one block  ·  mother always advances at Q{width}")
-    max_rate = max(arm["dN"] / (arm["decoder_f"] + arm["encoder_f"])
-                   for state in steps for arm in state["arms"])
+    max_rate = max(arm["m2t"] for state in steps for arm in state["arms"])
     for i, ax in enumerate(axs.flat):
         if i >= count:
             ax.set_visible(False)
@@ -315,7 +313,7 @@ def block_trace(data, number):
         mother = step["mother"]
         m, u, d = (step[k] for k in ("M", "U", "D"))
         f_mother = mother["decoder_f"] + mother["encoder_f"]
-        found = {a["q"]: a["dN"]/(a["decoder_f"]+a["encoder_f"]) for a in step["arms"]}
+        found = {a["q"]: a["m2t"] for a in step["arms"]}
         y = [found.get(q, np.nan) for q in budgets]
         ax.axhline(0, color="#b2c1c8", lw=.7)
         ax.plot(range(len(budgets)), y, color="#126d73", marker="o", lw=1.9, ms=4.5)
@@ -330,9 +328,9 @@ def block_trace(data, number):
             ax.get_xticklabels()[-1].set_color("#a2aeb4")
         ax.set_ylim(-max_rate*.095, max_rate*1.28)
         ax.set_title(f"After {i} step{'s' if i != 1 else ''}  ·  M/U/D {m}/{u}/{d}", loc="left", fontsize=10)
-        ax.set_xlabel(f"Q   ·   mother: {mother['dN']} token / {f_mother} F", fontsize=9)
+        ax.set_xlabel(f"Q   ·   mother: {mother['m2t']} M2T, {f_mother} F", fontsize=9)
         if i % cols == 0:
-            ax.set_ylabel("Delivered tokens / F", fontsize=9)
+            ax.set_ylabel("M2T per decision", fontsize=9)
         ax.grid(axis="y", alpha=.22)
     return fig
 
@@ -355,17 +353,17 @@ def block_progression(datasets):
         left.set_title(f"{MODELS[data['model']]}  ·  input states", loc="left")
         left.legend(frameon=False, ncol=3, loc="upper right")
         bills = [state["mother"] for state in states]
-        n = np.array([step["dN"] for step in bills])
+        n = np.array([step["m2t"] for step in bills])
         f = np.array([step["decoder_f"] + step["encoder_f"] for step in bills])
-        instant = n/f
         cumulative = np.cumsum(n) / np.cumsum(f)
-        right.plot(x[1:], instant, color="#c17732", marker="o", lw=1.9, label="This decision: dN / F")
-        right.plot(x[1:], cumulative, color="#126d73", marker="s", lw=1.9, label="Since block entry: ΣdN / ΣF")
-        for value, color in ((instant[-1], "#c17732"), (cumulative[-1], "#126d73")):
+        right.plot(x[1:], n, color="#c17732", marker="o", lw=1.9, label="This decision: M2T")
+        right.plot(x[1:], cumulative, color="#126d73", marker="s", lw=1.9,
+                   label="Since block entry: ΣM2T / ΣF")
+        for value, color in ((n[-1], "#c17732"), (cumulative[-1], "#126d73")):
             right.annotate(f"{value:g}", (x[-1], value), textcoords="offset points",
                            xytext=(6, 0), ha="left", va="center", color=color)
         right.set(xticks=x[1:], xlim=(.7, x[-1]+.85), xlabel="Completed decisions",
-                  ylabel="Delivered tokens / F")
+                  ylabel="M2T per decision or per F")
         right.set_title(f"Measured mother at Q{width}", loc="left")
         right.legend(frameon=False, loc="upper left", fontsize=9)
         for ax in (left, right):
@@ -378,6 +376,8 @@ def main():
     parser.add_argument("data", type=Path, help="Directory with llada21.json and gemma.json")
     args = parser.parse_args()
     datasets = [json.loads((args.data / f"{model}.json").read_text()) for model in MODELS]
+    if any(d["metric"] != "m2t_per_decision" for d in datasets):
+        parser.error("expected M2T export for both models")
     figures = [
         ("01-state-density", distribution, (datasets,)),
         ("02-kv-debt-support", debt_support, (datasets,)),

@@ -44,6 +44,7 @@ code { font-family: ui-monospace, monospace; }
     <div><strong>99,620</strong>同状态预算分支</div>
   </div>
   <p><strong>M</strong> 为头块剩余 MASK，<strong>U</strong> 为尚未建立 KV 的行数，<strong>D</strong> 为 KV 已建立但需刷新的行数。<strong>B</strong> 是物理块宽，LLaDA 为 32，Gemma 为 256。</p>
+  <p><strong>TPF 曲线按本轮 M2T 计数。</strong> M2T 是 MASK 变为已接受 token 的次数，写回、验证及集中提交的输出单独记账。块内图以决策前态为横向快照，提交后如果请求继续，下一个决策以新头块的状态为输入。</p>
   <nav aria-label="图册目录">
     <a href="#block">单块逐步实测</a><a href="#density">采样分布</a><a href="#support">不同题目覆盖</a><a href="#paths">路径与开块</a><a href="#curves">状态响应曲线</a><a href="#gain">升档增益</a><a href="#joint">2B 对照</a><a href="#llada">LLaDA 请求轨迹</a><a href="#gemma">Gemma 请求轨迹</a><a href="tpf-state-atlas.pdf" download>下载 PDF 图册</a>
   </nav>
@@ -51,23 +52,23 @@ code { font-family: ui-monospace, monospace; }
 
 <section id="block">
   <h2>LLaDA：一个物理块从全 MASK 走到提交</h2>
-  <p>第 0 帧在首次块内 forward 之前。每个小图对应母路径已完成的轮数，横轴是下一步的 Q，纵轴是该档真实执行一步的即时 TPF。橙点是实际用来推进母路径的固定 Q32。Q64 的灰色刻度表示本轮开块条件尚未满足。窗口覆盖冻结题 0 的第一个完整生成块。</p>
+  <p>第 0 帧在首次块内 forward 之前。每个小图对应母路径已完成的轮数，横轴是下一步的 Q，纵轴是该档实际产生的 M2T。橙点是用来推进母路径的固定 Q32。灰色 Q64 刻度表示当时不可用。窗口覆盖冻结题 0 的第一个完整生成块，止于该块提交。</p>
   <figure><a href="09-llada21-cold-block.png"><img src="09-llada21-cold-block.png" alt="LLaDA 从全 MASK 开始的 8 个块内状态及各预算的实测响应"></a>
-  <figcaption>从 M/U/D=32/32/0 出发，完成 4 步后首次可测 Q64。完成 7 步后 M=0，只有 1 行 KV 欠账，各合法档均可在 1 次 forward 内完成写回并交付 32 个 token。此前发生的解码逐渐减少了 MASK，在这条路径上直到收尾才交付。</figcaption></figure>
+  <figcaption>Q32 母路径各轮 M2T 为 5、1、8、2、11、4、1、0。最后一轮只写回旧头块的 1 行 KV，M2T 为 0，随后换到下一个块。最后一帧的 Q64 分支多解出的 1 个 token 来自同时计算的后块。</figcaption></figure>
 </section>
 
 <section id="gemma-block">
-  <h2>Gemma：同样的收尾，预算曲线出现门槛</h2>
+  <h2>Gemma：逐轮解码，最后一轮验证</h2>
   <p>小图采用相同读法，母路径固定 Q256。每个合法档从同一个前态独立执行一次外部决策，计入该决策需要的全部生成调用。图中显示的是第一完整生成块，题号也为 0。</p>
   <figure><a href="10-gemma-cold-block.png"><img loading="lazy" src="10-gemma-cold-block.png" alt="DiffusionGemma 从全 MASK 开始的 9 个块内状态及各预算的实测响应"></a>
-  <figcaption>完成 7 步后尚有 4 个 MASK，Q512 已合法，但此时各档交付率仍为零。完成 8 步后 M=0，Q32、64、128 一步内未完成交付，Q256 和 Q512 都用 1 次 decoder 加 1 次生成 encoder 交付 254 个非特殊 token，达到 127 token/forward。该步 Q512 实算 512 个 decoder 行，Q256 实算 256 行。</figcaption></figure>
+  <figcaption>Q256 母路径各轮 M2T 为 12、14、25、15、41、58、89、4、0。完成 7 步时头块仍有 4 个 MASK，该前态的 Q256 和 Q512 分别产生 4 和 15 次 M2T，后者计入两块。第 9 轮 Q256 验证旧头块并把它编码进上下文，M2T 为 0。轮末推进头块后，下一轮读取新头块状态。单块图在边界停止，整请求图用虚线标出换块。</figcaption></figure>
 </section>
 
 <section id="block-throughput">
-  <h2>沿固定 B 实际推进时，块内 TPF 怎样变化？</h2>
-  <p>左图用完成 <i>i</i> 步后的 M、U、D 描述下一步前态。右图横轴对齐到已完成的母路径决策，橙线为当步交付量 ÷ 当步 F，青线为从块起点累计的交付量 ÷ 累计 F。第 0 步尚无 F，累计比值从第 1 步开始。</p>
+  <h2>沿固定 B 推进时，每轮实际解出多少？</h2>
+  <p>左图用完成 <i>i</i> 步后的 M、U、D 描述下一步前态。右图横轴为已完成的母路径决策，橙线是当轮 M2T 总次数，青线是块起点以来的累计 M2T 除以累计生成 forward。第 0 步尚无 F，累计比值从第 1 步开始。</p>
   <figure><a href="11-block-progress.png"><img loading="lazy" src="11-block-progress.png" alt="两模型随块内步骤变化的 M U D，及固定 B 母路径的即时和累计 TPF"></a>
-  <figcaption>LLaDA 在第 8 步收尾，当步 TPF 为 32，块内累计为 32/8=4。Gemma 在第 9 步收尾，当步为 254/2=127，计入之前的 8 次 decoder forward 后，块内累计为 254/10=25.4。这两条是题 0 各一个块的实测轨迹。<a href="llada21-cold-block.json">LLaDA 逐步账单</a> · <a href="gemma-cold-block.json">Gemma 逐步账单</a></figcaption></figure>
+  <figcaption>LLaDA 合计 32 次 M2T、8 次生成 forward，累计均值为 4。Gemma 合计 258 次 M2T、10 次生成 forward，累计均值为 25.8。M2T 是转换次数，位置若回到未接受状态后再次解码，可以再次计入。图中各取题 0 的一个完整块。<a href="llada21-cold-block.json">LLaDA 逐步账单</a> · <a href="gemma-cold-block.json">Gemma 逐步账单</a></figcaption></figure>
 </section>
 
 <section id="density">
@@ -92,29 +93,29 @@ code { font-family: ui-monospace, monospace; }
 </section>
 
 <section id="curves">
-  <h2>预算曲线在清空 MASK 后如何变化？</h2>
-  <p>按 M/B 区间画曲线，左右分别固定 U=0 与 U&gt;0。纵轴是本步交付 token / 生成 forward，零附近用线性刻度，其余用对数刻度。曲线按题内平均再按题等权，图例数字是每条曲线的决策点数。</p>
+  <h2>剩余 MASK 和 KV 就绪程度如何改变预算曲线？</h2>
+  <p>按 M/B 区间画曲线，左右分别固定 U=0 与 U&gt;0。纵轴是本轮 M2T 次数。先平均每道题命中该状态组的轮次，再对题目等权平均。图例数字是每条曲线的决策点数。</p>
   <figure><a href="04-state-curves.png"><img loading="lazy" width="2015" height="1550" src="04-state-curves.png" alt="两个模型按未解 MASK 量和 KV 初始化状态分组的 Q 响应曲线"></a>
-  <figcaption>M=0 且 U=0 时，LLaDA 的 Q16→32 为 22.26→26.20，Gemma 的 Q128→256 为 51.71→145.60。若 M=0 但 U&gt;0，这两对升档分别为 0.51→23.29 和 16.77→116.46。</figcaption></figure>
+  <figcaption>M=B、KV 尚未建立的组，LLaDA 的 Q4、8、16、32 分别解出 3.33、6.09、10.63、17.67 个，Gemma 的 Q32、64、128、256 分别解出 12.19、20.12、42.52、126.48 个，单位是 M2T/轮。</figcaption></figure>
 </section>
 
 <section id="gain">
-  <h2>在哪些状态下，升一档确实提高了当步交付率？</h2>
+  <h2>在哪些状态下，升一档能在当轮解出更多？</h2>
   <p>每格第一行是同一状态高档减低档的平均值，按题等权。第二行是所有配对决策中严格改善的比例，按决策点计。两行权重不同。</p>
   <figure><a href="05-paired-gain.png"><img loading="lazy" width="1984" height="1441" src="05-paired-gain.png" alt="按状态给出的相邻预算平均配对增益及正收益比例"></a>
-  <figcaption>在 M=0、U=0 的 Gemma 组，Q128→256 的平均增益是 93.90，共有 244/406 次提高。少量 MASK 仍可产生正收益，出现频率明显低于完全清空的同类状态。</figcaption></figure>
+  <figcaption>数值相减前，高低档都从同一个前态真实执行。色深表示增减幅度，格内百分比说明升档在多大比例的配对决策中解得更多。</figcaption></figure>
 </section>
 
 <section id="joint">
   <h2>扩大到两块，额外计算用在什么地方？</h2>
-  <p>左图比较 B 与 2B 的即时交付率升、平、降。右图比较实算 decoder Q 和 M2T 的总量比，横轴用对数刻度。M2T 是从未解变成接受的次数，最终交付另行计数。</p>
-  <figure><a href="06-two-blocks.png"><img loading="lazy" width="2015" height="1209" src="06-two-blocks.png" alt="同状态 B 与 2B 的即时交付、计算量和 M2T 对照"></a>
-  <figcaption>Gemma 的 228 次即时交付率全部持平，decoder Q 翻倍，M2T 总量为 766→9,524。LLaDA 已驻留后块时有 44/1,253 次提高，可新开后块却有 11/4,667 次降低。左图顺序为升、平、降。</figcaption></figure>
+  <p>左图比较 B 与 2B 下 M2T 总次数的升、平、降。右图比较实算 decoder Q 和 M2T 的总量比，横轴用对数刻度。2B 的 M2T 计入头块和后块。</p>
+  <figure><a href="06-two-blocks.png"><img loading="lazy" width="2015" height="1209" src="06-two-blocks.png" alt="同状态 B 与 2B 的 M2T 和实算 decoder Q 对照"></a>
+  <figcaption>Gemma 的 228 次配对中，2B 有 103 次解得更多、109 次持平、16 次更少，总 M2T 为 766→9,524。LLaDA 的 5,920 次配对中，2B 有 4,902 次解得更多、1,018 次持平。左图顺序为升、平、降。</figcaption></figure>
 </section>
 
 <section id="llada">
   <h2>LLaDA 单题中，预算响应如何随换块改变？</h2>
-  <p>固定取冻结集题号 0，完整展示三条母路径的所有正式决策点。左侧是状态计数，右侧每列是一条实测预算曲线。虚线为物理头块切换，灰色为该步预算不合法，浅黄为实测零交付率。</p>
+  <p>固定取冻结集题号 0，完整展示三条母路径的所有正式决策点。左侧是状态计数，右侧每列是一条实测预算曲线。虚线为物理头块切换，右边首列已经使用新头块状态。灰色表示该步预算不合法，浅黄表示实测 M2T 为零。</p>
   <figure><a href="07-llada-trajectory.png"><img loading="lazy" width="2170" height="1550" src="07-llada-trajectory.png" alt="LLaDA 同一道题的三条母路径状态和预算响应时间带"></a>
   <figcaption>第 5 行上的彩色标记标出两块状态。橙色表示可开，绿色表示后块已驻留可算，紫色表示后块驻留但暂停。步号只用于沿轨迹排序。</figcaption></figure>
 </section>
@@ -123,12 +124,12 @@ code { font-family: ui-monospace, monospace; }
   <h2>Gemma 单题中，升档机会集中在哪几步？</h2>
   <p>使用同一个冻结题号和相同图例。三条母路径有不同决策次数，横轴分别按各自的决策顺序编号。</p>
   <figure><a href="08-gemma-trajectory.png"><img loading="lazy" width="2170" height="1550" src="08-gemma-trajectory.png" alt="Gemma 同一道题的三条母路径状态和预算响应时间带"></a>
-  <figcaption>该题的原生母路径仍有完整输出。其 15 个已扫描非终态上，候选当步 dN 均为零。原生母路径的终止动作与从非终态启动的单步探针分开记录。</figcaption></figure>
+  <figcaption>原生母路径上也能看到换块。虚线后重新读取头块 M、U、D 并确定合法预算，各列的颜色表示在那个前态实测的 M2T。三条路径分别编号，横坐标相同的列不一定处在同一个物理块或相同解码阶段。</figcaption></figure>
 </section>
 
 <section class="method">
   <h2>计量口径与数据</h2>
-  <p>全 90 题采样单位是母路径一次决策结算后、下一次计算前的状态。开头的两模型单块补测额外覆盖块内第 0 帧，单列于全量统计之外。每个合法候选执行一次外部决策，分母包含这次决策的生成 forward，Gemma 含生成期 encoder。样本分布反映三条探索路径的联合覆盖。逐步图里的后继状态由母路径实际选用的固定 B 决定。</p>
+  <p>全 90 题采样单位是母路径一次决策结算后、下一次计算前的状态。开头的两模型单块补测额外覆盖块内第 0 帧，单列于全量统计之外。每个合法候选执行一次外部决策，按该决策的 M2T 总量画曲线。累计每 forward 均值使用生成期 F，Gemma 含生成期 encoder。旧版按 dN/F 画出的曲线描述提交节奏，在线旧查表也使用 dN/F。</p>
   <p><a href="llada21.json">LLaDA 图表数据</a> · <a href="gemma.json">Gemma 图表数据</a> · <a href="https://github.com/BaideBear/BDLM_Serving/blob/0422051/docs/ablations/first-step-response/sampling.md">封存清单与原 30 题统计</a></p>
 </section>
 </main>
