@@ -53,9 +53,23 @@ def score(text, task):
         return {"correct": bool(gold and prediction and verify(gold, prediction)),
                 "extracted": str(prediction), "reference": str(gold),
                 "metric": "math_verify_0.8.0_last_box"}
+    if dataset == "mmlu":
+        match = re.fullmatch(r"\s*(?:answer\s*:\s*)?([ABCD])\s*\.?\s*", text, re.I)
+        extracted = match[1].upper() if match else None
+        return {"correct": extracted == task["reference"], "extracted": extracted,
+                "reference": task["reference"], "metric": "mmlu_option_exact"}
     row = task["source"]
+    if dataset == "mbpp":
+        fences = re.findall(r"```(?:python|py)?\s*\n(.*?)```", text, flags=re.S | re.I)
+        code = fences[-1] if fences else text
+        test = "\n".join(row["test_imports"] + ["", code, ""] + row["test_list"]) + "\n"
+        return score_code(test, "mbpp_sanitized_assertions_pass1")
     code = code_candidate(text, row)
     test = code+"\n\n"+row["test"]+"\ncheck("+row["entry_point"]+")\n"
+    return score_code(test, "humaneval_base_pass1")
+
+
+def score_code(test, metric):
     with tempfile.TemporaryDirectory(prefix="fixed-baseline-code-") as folder:
         path = Path(folder)/"check.py"
         path.write_text(test)
@@ -78,7 +92,7 @@ def score(text, task):
                                     preexec_fn=limits, env={"PATH": "/usr/bin:/bin"})
             if "bwrap:" in result.stderr:
                 raise RuntimeError("Code evaluation sandbox unavailable: "+result.stderr)
-            return {"correct": result.returncode == 0, "metric": "humaneval_base_pass1",
+            return {"correct": result.returncode == 0, "metric": metric,
                     "exit_code": result.returncode, "stderr": result.stderr[-2000:]}
         except subprocess.TimeoutExpired:
-            return {"correct": False, "metric": "humaneval_base_pass1", "timeout": True}
+            return {"correct": False, "metric": metric, "timeout": True}

@@ -1,0 +1,896 @@
+{
+  "schema": "response-extension-v1",
+  "cohort": "mbpp30-mmlu60-v1",
+  "original90_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "samples_sha256": "316dad3b6584e48322e4ae9dd78dd1f87b00ab6cfa03f0d622880da7a73a9818",
+  "sampling": "partial Fisher-Yates with Python Random(seed).getrandbits rejection",
+  "sources": {
+    "mmlu": {
+      "url": "https://people.eecs.berkeley.edu/~hendrycks/data.tar",
+      "sha256": "bec563ba4bac1d6aaf04141cd7d1605d7a5ca833e38f994051e818489592989b",
+      "seed": 20261201,
+      "population": 14042,
+      "split": "test",
+      "subject_files_sha256": {
+        "abstract_algebra": "4be89c0fb1d2419722e88880f6da3da95750367185ecd36f6492a6f74785cf64",
+        "anatomy": "966dfd5c4579885ebdb8c05d6754ae5834f672632586d8595be3c0f9360e6f4e",
+        "astronomy": "87c9c3cb5a55395c70dd9ed521dd7d2629fd4ff236c5ab647102e007f52a9341",
+        "business_ethics": "cd3fc3a85a34cb17e6c5b2fb68ea61e7800b31120d92934019f1e17f4832fbd4",
+        "clinical_knowledge": "06a1ea973000d5ef5d2664c4ac1c68d0423f1cab6b3b682be7942633740811f1",
+        "college_biology": "e1204cb9d19887ea266145f038b5d4cc1fbc33d7efce186259c4ecca1cbe3119",
+        "college_chemistry": "4d61d7887f845b887c52ac928b6dffdcf2468d79f3d0fbb4d1731092a51d2552",
+        "college_computer_science": "d53a1d0d1c4362dacf92a4ff1d6a755beb5a87f24a7301c3c4391fcacc6530b4",
+        "college_mathematics": "8b5bef14d4209c7918eaf947e4f12a5ae9470567722d8ba9761302d733e8ac71",
+        "college_medicine": "9c533cfff89edaa317b2e79bbabcdd5e2e522e019679cb4a6475e5f2a1861b1e",
+        "college_physics": "079c3696eda22c13b0472de245c7bb4918315b59481964109a4f65d2a35b4243",
+        "computer_security": "8e40f809858db9dd8585036b53984e570b6101f72be2214b85e979c7fafa307f",
+        "conceptual_physics": "7b39a241bb20424fd2a4e0e37ce05d94865ffc44191d8be4063be0e973312256",
+        "econometrics": "10eb6b2d3a519a463872ef75902991b51ebf45865b29888e86d40228ace24029",
+        "electrical_engineering": "8b0d747a97cb2cbbd8926c8deb2cda6073da6d5d3cc099693aa7761be938f5e4",
+        "elementary_mathematics": "65a46a0e1927ea37aabd031ddcb6d81eef70a7eee1e9e0af94ec8e3fa21d728b",
+        "formal_logic": "bc2dc7373a664ae72e166dcbe3f7aaf1bb65b99f106f1831f335c53467f35248",
+        "global_facts": "a81058ee8e2385edaf42b8847ec9db01221fa4b16d262db415f3370884745ff9",
+        "high_school_biology": "cfaba2b58b9714d2a6983a90bce17f14cc44cfc8195b20f8f65fef70d21331b9",
+        "high_school_chemistry": "0e3d94da331d1eb3cafecd64a6f0f64e6fd2410b0a76676b2c0728dc5c1374f5",
+        "high_school_computer_science": "63806168fb0e5a72fe5bfb880f19816d8997e28d3f312c6b1831f4d40f432059",
+        "high_school_european_history": "09983655452c3c40ba466050ec82252f02a235e5946734f4d73b73688fc9509b",
+        "high_school_geography": "c6acdaa9d94c88cdefb9dd569e376733d9ba670c07db12cdff36ccdc18c2ab0c",
+        "high_school_government_and_politics": "fbd7a89eb2c7806097e18b40950e44e0580e6f97cd151f01a216bb575c2d7903",
+        "high_school_macroeconomics": "354b12cc74d2806c44d1fea42efba04ec12f10233e5169466080a1d1a6f8bba5",
+        "high_school_mathematics": "fe8f7a154834bba30947401ba37ea6c7afdcfba82ddc341c79b5d3016991d290",
+        "high_school_microeconomics": "a250cc4976654e479cecdb7b66046ce2412df3e5e1b9c3d145ed344eae9a2256",
+        "high_school_physics": "573e0f8d8309e4669f53a4b13248a908507b6d5d4c97c977f7bb9814658fee54",
+        "high_school_psychology": "88c33b6b0ade567d07b8b5b074effdb52f31d773541fd71e86cb0d85a8daf7bf",
+        "high_school_statistics": "d62843d2fd084d6af1c8a0a6491d0aa642c34a7a68476605b9b3db5841e63d3f",
+        "high_school_us_history": "0338dea3b11881be53c2208ae8dbb571c792c0dca6f0b36a352147c0be81625e",
+        "high_school_world_history": "7787343ae18e4e1ef833c8630c0c914c62f42c2f35d8b90f4bec2eecccfc161e",
+        "human_aging": "01299d7e0ae4a8d082daeecc140445ce7393b464040bd810b0a60a370ae5502e",
+        "human_sexuality": "43ca779587725f126d07733b33ba339ce27cca6f85056872eccf4b0377e28a90",
+        "international_law": "51b3a6d74cc84651b2355d2823c30d993015ddfe8ef39725da4e0442f29489fc",
+        "jurisprudence": "bf7a770aebfbdb181abc2c26ffd7a01ab31f93c7e2dfe6924c57c7bca4a0dff6",
+        "logical_fallacies": "3fe8b48c74832525556455d49960cc0c3cff37496783348043ff69a1863c2244",
+        "machine_learning": "05984b90f887a7da12b3dd8e41e6c34fa856b2c939ea3124975d90910ceb2af0",
+        "management": "4a535a11bb480a09a302e86d157ae2d33e054cfa00e4265fe300a9408b87ec6b",
+        "marketing": "ecf0ae0ae906194d033ca7d7746eaf201232eccb78ee24147e737473f751233d",
+        "medical_genetics": "cc30c698e94f12c00e610a39c62d1a1d9587fa53c005359317346081f722c5e6",
+        "miscellaneous": "061b283bb264072321d848b3b7f409a932a11ffa023fc94898dd31d2a4c80c7e",
+        "moral_disputes": "673f5e9054f55fc5e165a3ed01e1b13eb1ee5a3405055818b50532e05de9bfdd",
+        "moral_scenarios": "128d7bd823d793f8b7faf28f98f4b3c737b3e84d4b42c06c13458d36075a423a",
+        "nutrition": "309432be237ac2b659acd10fdd4347d32cdc60aa9daeafbac78486a8744fa0b6",
+        "philosophy": "a0f0c6fc9e4f08c04ff3a339996c4ed688a9fbe75d205fff4b9d3549fb49fa1e",
+        "prehistory": "8d44938332ea3d199cfa51a18ef69af972aa33ca4af7b5f5bc62e768a31f949a",
+        "professional_accounting": "27071efa2f8fd8502d01e80b8d7c69439586019f59e416ce039968417ef41355",
+        "professional_law": "eeb81cac576a5f537485b6befd25837b55f64b57e9b2a7e409210d7c8d608820",
+        "professional_medicine": "a034bf0dda10cb0848bdd3097eb1547d61ca2dac9e9b871563691621c38d51e9",
+        "professional_psychology": "99785591dfe18717736c0c296c9d9840c832f98749060975f7e2d976ad204bf7",
+        "public_relations": "3712f955d0c38b073b188a175a8d9a6ce64601f0ae9c98d8cfc37461c4cb5933",
+        "security_studies": "ab7634702670ee0d5e98b852f5bcfad2821ff9a2e909d223de05422c948f6638",
+        "sociology": "f6c464600032aa2bb53294ad53217fbb650601eee206af947b3ce4c587ff5bed",
+        "us_foreign_policy": "2821ee009a2b1b7d4adc5a212a0bad7fe05d377455de0fe0841beab8f00142e1",
+        "virology": "4355b9d79142da0e44a767a495a277733fd89ad67236cbbe3f42ff3a6d46b483",
+        "world_religions": "3be96b2465419289c4fe0c8a0d003003facd243c8982c6daafc6ac90a40bd507"
+      },
+      "subject_counts": {
+        "clinical_knowledge": 3,
+        "college_mathematics": 1,
+        "college_physics": 1,
+        "conceptual_physics": 2,
+        "electrical_engineering": 1,
+        "elementary_mathematics": 3,
+        "global_facts": 1,
+        "high_school_biology": 4,
+        "high_school_chemistry": 2,
+        "high_school_government_and_politics": 2,
+        "high_school_macroeconomics": 2,
+        "high_school_mathematics": 1,
+        "high_school_psychology": 5,
+        "high_school_statistics": 1,
+        "high_school_world_history": 1,
+        "international_law": 1,
+        "jurisprudence": 1,
+        "management": 1,
+        "marketing": 1,
+        "miscellaneous": 3,
+        "moral_disputes": 2,
+        "moral_scenarios": 4,
+        "nutrition": 2,
+        "philosophy": 2,
+        "prehistory": 3,
+        "professional_law": 5,
+        "professional_psychology": 1,
+        "sociology": 1,
+        "virology": 3
+      }
+    },
+    "mbpp": {
+      "url": "https://raw.githubusercontent.com/google-research/google-research/64170b92c64837f51cec8bae8ac48bf6da8e6b54/mbpp/sanitized-mbpp.json",
+      "revision": "64170b92c64837f51cec8bae8ac48bf6da8e6b54",
+      "sha256": "ca95deaa9a01ef0a6f439f88bcf0dd3db3563d22f22aad6cae04ebb9a8d8c8e9",
+      "seed": 20261202,
+      "population": 257,
+      "split": "sanitized test (task IDs 11-510)"
+    }
+  },
+  "samples": [
+    {
+      "index": 90,
+      "source_index": 85,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/161",
+      "seed": 17090,
+      "prompt_sha256": "8a73a7595f51c76463b0185fc5b946ba748756b853ce95b540bb692f9ba8376c"
+    },
+    {
+      "index": 91,
+      "source_index": 160,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/297",
+      "seed": 17091,
+      "prompt_sha256": "a781c1b8f58caeeeb624104fa321c0d041eb8d043d0b9484c66318261ad20ecb"
+    },
+    {
+      "index": 92,
+      "source_index": 4,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/17",
+      "seed": 17092,
+      "prompt_sha256": "4de8a4b212c0674ad775b4cbafd001352b2faf1695bb6a6c3d5339506070f877"
+    },
+    {
+      "index": 93,
+      "source_index": 189,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/406",
+      "seed": 17093,
+      "prompt_sha256": "f83cb9f5510e3a7ad2525e6663f4ddcee02b87530f499a79c75740596fc1b4a2"
+    },
+    {
+      "index": 94,
+      "source_index": 228,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/447",
+      "seed": 17094,
+      "prompt_sha256": "0dfaa2e6d6948b8cf2f264eb4fa01f5aacf189dd695c08a7901db9a95504d054"
+    },
+    {
+      "index": 95,
+      "source_index": 38,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/91",
+      "seed": 17095,
+      "prompt_sha256": "19e966271b026eb2d4ee411abbf4def17caa4bf9a39ce01622be40b3944a7f61"
+    },
+    {
+      "index": 96,
+      "source_index": 237,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/457",
+      "seed": 17096,
+      "prompt_sha256": "2e784b3b6ba9f8ae6a2de0265d6ba63a48522542e58af3301b998daab7e76f0f"
+    },
+    {
+      "index": 97,
+      "source_index": 136,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/270",
+      "seed": 17097,
+      "prompt_sha256": "85c7e32cbe9624d675307e7da4a056328d5f1c80150c97a74d6e83e9f3a7570a"
+    },
+    {
+      "index": 98,
+      "source_index": 68,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/127",
+      "seed": 17098,
+      "prompt_sha256": "43ab0a764e54b5617542da329fa71577c2ef3ae090c67abed35355405c8e50dc"
+    },
+    {
+      "index": 99,
+      "source_index": 148,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/283",
+      "seed": 17099,
+      "prompt_sha256": "3340095c5eb3fa7d11ecffa90ba6b9c4bc136b326b5746d4655ae2d413a8ef19"
+    },
+    {
+      "index": 100,
+      "source_index": 70,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/129",
+      "seed": 17100,
+      "prompt_sha256": "aea0959960cb9942a015765b48ca35b14e258e1462750628ebfc84bb6965146a"
+    },
+    {
+      "index": 101,
+      "source_index": 13,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/62",
+      "seed": 17101,
+      "prompt_sha256": "b7285dc9327a70075cc5f9e097e36be54e0db3f21d01f489d4f8a32b75e007d9"
+    },
+    {
+      "index": 102,
+      "source_index": 89,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/165",
+      "seed": 17102,
+      "prompt_sha256": "5e331bfc066d347d5792b6bb5e356ab0c281f2801aa8dfdef7b0f299dae89250"
+    },
+    {
+      "index": 103,
+      "source_index": 134,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/268",
+      "seed": 17103,
+      "prompt_sha256": "8ddcebeb64445588a43d0b34023d192a154042636d3caca2662251e93d12f8d5"
+    },
+    {
+      "index": 104,
+      "source_index": 156,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/293",
+      "seed": 17104,
+      "prompt_sha256": "0cacb8524721cbcb4309d2219f9409b7aba344c96a074e62dd4777e60662c83f"
+    },
+    {
+      "index": 105,
+      "source_index": 24,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/74",
+      "seed": 17105,
+      "prompt_sha256": "916a65275df347bdb68cc6eeee27130fe43119ce0b144819c1806a583fcd58e6"
+    },
+    {
+      "index": 106,
+      "source_index": 234,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/454",
+      "seed": 17106,
+      "prompt_sha256": "f1fcc37646e53bf95630bd2e3af8bc61471b3b14ff0ed5ecb627011f0f228bf2"
+    },
+    {
+      "index": 107,
+      "source_index": 102,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/229",
+      "seed": 17107,
+      "prompt_sha256": "9aa1703ee5b81e641359aa35927c404e7c06bfe0ad662aca51e01bb876558a26"
+    },
+    {
+      "index": 108,
+      "source_index": 185,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/400",
+      "seed": 17108,
+      "prompt_sha256": "d4436c3da882f8d8db2567c44fbdd6be757e6512b6acb128c7fb9858b1117eda"
+    },
+    {
+      "index": 109,
+      "source_index": 57,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/113",
+      "seed": 17109,
+      "prompt_sha256": "70dee125212216f9cf9666a23b2ad738a528bee61e12c124536fd6feec50940b"
+    },
+    {
+      "index": 110,
+      "source_index": 59,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/116",
+      "seed": 17110,
+      "prompt_sha256": "7fa72d8e4bd5fda54f01a706bc4032f5344b26955c02269ff76069ded8880b75"
+    },
+    {
+      "index": 111,
+      "source_index": 40,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/93",
+      "seed": 17111,
+      "prompt_sha256": "e6933b1746a89ad3311842db64347a32e1956e53010adf397da0093544623ca0"
+    },
+    {
+      "index": 112,
+      "source_index": 165,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/305",
+      "seed": 17112,
+      "prompt_sha256": "a034423a08be19a10d6e7b12de3409f01791f96135fa9482043c2eb6b3b8686b"
+    },
+    {
+      "index": 113,
+      "source_index": 21,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/70",
+      "seed": 17113,
+      "prompt_sha256": "0bb438652f524bfc2a5c996c735a3d05445d6836086e7bca9a2e2068b9adc7c4"
+    },
+    {
+      "index": 114,
+      "source_index": 199,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/417",
+      "seed": 17114,
+      "prompt_sha256": "00b01a3dcf93f491051733a87c9ac2b085ef4789a916042a2df534b65c72a870"
+    },
+    {
+      "index": 115,
+      "source_index": 110,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/239",
+      "seed": 17115,
+      "prompt_sha256": "d35a3b69774a6e4a7decd088cfb78e766085c61d516f91c334638324af0df855"
+    },
+    {
+      "index": 116,
+      "source_index": 105,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/233",
+      "seed": 17116,
+      "prompt_sha256": "510d703a1b11436a039f34dd69121d3ef47b2c23f0bb359b60a54db1ba9e0be5"
+    },
+    {
+      "index": 117,
+      "source_index": 197,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/414",
+      "seed": 17117,
+      "prompt_sha256": "bcea81dce350db29caa049a634c41755f851a84624184bd45f888253dd70479f"
+    },
+    {
+      "index": 118,
+      "source_index": 200,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/418",
+      "seed": 17118,
+      "prompt_sha256": "da5717ffc16f7e3e0c6b8d261175681370c1e0b2c599cb8cf7b35cc9ddb17f44"
+    },
+    {
+      "index": 119,
+      "source_index": 124,
+      "dataset": "mbpp",
+      "task_id": "mbpp/sanitized/test/256",
+      "seed": 17119,
+      "prompt_sha256": "f57ebb9fdc6452da6ba13168422485a91cec03d7dc222ca75afd8ee19c906479"
+    },
+    {
+      "index": 120,
+      "source_index": 2323,
+      "dataset": "mmlu",
+      "task_id": "mmlu/elementary_mathematics/test/258",
+      "seed": 17120,
+      "prompt_sha256": "7b48719eef1d5c88a032daa356b565ac0d9155a757bffc0ced68d48e3d6aff7f",
+      "subject": "elementary_mathematics"
+    },
+    {
+      "index": 121,
+      "source_index": 4083,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_macroeconomics/test/245",
+      "seed": 17121,
+      "prompt_sha256": "4e9533fa2485f7fbdc62f3ab4b9f6b1af353f502d32beb1aadfc6b4b7df384e7",
+      "subject": "high_school_macroeconomics"
+    },
+    {
+      "index": 122,
+      "source_index": 2441,
+      "dataset": "mmlu",
+      "task_id": "mmlu/elementary_mathematics/test/376",
+      "seed": 17122,
+      "prompt_sha256": "f5c0bdcbf7643d5f977eb547488d94b10c7feeec4bf277eef08fcbf2befac46b",
+      "subject": "elementary_mathematics"
+    },
+    {
+      "index": 123,
+      "source_index": 3830,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_government_and_politics/test/185",
+      "seed": 17123,
+      "prompt_sha256": "5b2b6eb8066fe6e081100635404707ef52a7b745c75e6b4de91151e133655365",
+      "subject": "high_school_government_and_politics"
+    },
+    {
+      "index": 124,
+      "source_index": 3168,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_chemistry/test/189",
+      "seed": 17124,
+      "prompt_sha256": "2cd08f485240953d6a70442d2cbd29079d3391d84be0d4584a03c55e1db0352e",
+      "subject": "high_school_chemistry"
+    },
+    {
+      "index": 125,
+      "source_index": 2709,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_biology/test/40",
+      "seed": 17125,
+      "prompt_sha256": "60b6eb70ac544037742a6b4ebc36b3cadcafea4a47b17fe53bea608f4dd1d7bc",
+      "subject": "high_school_biology"
+    },
+    {
+      "index": 126,
+      "source_index": 1113,
+      "dataset": "mmlu",
+      "task_id": "mmlu/college_mathematics/test/17",
+      "seed": 17126,
+      "prompt_sha256": "8095e7c2e359c75b3a59fd510d1fdc5ef3aa88502904f8ed616d6c7559eb1436",
+      "subject": "college_mathematics"
+    },
+    {
+      "index": 127,
+      "source_index": 1403,
+      "dataset": "mmlu",
+      "task_id": "mmlu/college_physics/test/34",
+      "seed": 17127,
+      "prompt_sha256": "9cea2832382fa4f6fa2d3e0c161a8ff3058b2ae0ddd0543c81f4b2bb479b980c",
+      "subject": "college_physics"
+    },
+    {
+      "index": 128,
+      "source_index": 3769,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_government_and_politics/test/124",
+      "seed": 17128,
+      "prompt_sha256": "c7fd4e12960a32ec0b6e4706f3b82520d12c9055bc77d670b126d66bbde2f2ba",
+      "subject": "high_school_government_and_politics"
+    },
+    {
+      "index": 129,
+      "source_index": 2307,
+      "dataset": "mmlu",
+      "task_id": "mmlu/elementary_mathematics/test/242",
+      "seed": 17129,
+      "prompt_sha256": "d08357538079fbba495962943a1b53a6ab0b21a6f20b33c13cd4c168bd24e676",
+      "subject": "elementary_mathematics"
+    },
+    {
+      "index": 130,
+      "source_index": 5290,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_psychology/test/403",
+      "seed": 17130,
+      "prompt_sha256": "29dee0948d2b34cf4fce7cf92f92e8c65b5176b6e69d52e425957953c60f9f90",
+      "subject": "high_school_psychology"
+    },
+    {
+      "index": 131,
+      "source_index": 637,
+      "dataset": "mmlu",
+      "task_id": "mmlu/clinical_knowledge/test/150",
+      "seed": 17131,
+      "prompt_sha256": "9a8a54234f29b59593a977cf5cefdf0627bb0f8d0caf5c5d691a28b6bba6b038",
+      "subject": "clinical_knowledge"
+    },
+    {
+      "index": 132,
+      "source_index": 13572,
+      "dataset": "mmlu",
+      "task_id": "mmlu/sociology/test/168",
+      "seed": 17132,
+      "prompt_sha256": "a56ddce2eb6af5da91797fc3372bd17f8254bcc57cd7684f01ef0dd9d69fa784",
+      "subject": "sociology"
+    },
+    {
+      "index": 133,
+      "source_index": 7453,
+      "dataset": "mmlu",
+      "task_id": "mmlu/miscellaneous/test/69",
+      "seed": 17133,
+      "prompt_sha256": "7e12cbcca786e5c4393599b89c3802afa392e7612f9a72755dc0ca50f06ae83d",
+      "subject": "miscellaneous"
+    },
+    {
+      "index": 134,
+      "source_index": 13801,
+      "dataset": "mmlu",
+      "task_id": "mmlu/virology/test/96",
+      "seed": 17134,
+      "prompt_sha256": "d1d64fe7c1bf31a1b1be059a10389876adb52df0c333970ad5cb2111c2557c6f",
+      "subject": "virology"
+    },
+    {
+      "index": 135,
+      "source_index": 2881,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_biology/test/212",
+      "seed": 17135,
+      "prompt_sha256": "61df135e05c2230c4afd0ec55364a7d8db743cc996d85a3263a56eaa3738a6c8",
+      "subject": "high_school_biology"
+    },
+    {
+      "index": 136,
+      "source_index": 10252,
+      "dataset": "mmlu",
+      "task_id": "mmlu/prehistory/test/227",
+      "seed": 17136,
+      "prompt_sha256": "89cab7ce3b3ba042683c086c6be6b47cea7bce2ba3a8f7c70826f60950ae7df3",
+      "subject": "prehistory"
+    },
+    {
+      "index": 137,
+      "source_index": 10850,
+      "dataset": "mmlu",
+      "task_id": "mmlu/professional_law/test/219",
+      "seed": 17137,
+      "prompt_sha256": "94c39e63c73adb863932767e4c417338f132e96170241c58ae2da37bc6c3ad36",
+      "subject": "professional_law"
+    },
+    {
+      "index": 138,
+      "source_index": 1602,
+      "dataset": "mmlu",
+      "task_id": "mmlu/conceptual_physics/test/31",
+      "seed": 17138,
+      "prompt_sha256": "b869f898210268eab5b39a2c51c70c86957716823b4c13b8242286a01f5912f1",
+      "subject": "conceptual_physics"
+    },
+    {
+      "index": 139,
+      "source_index": 5010,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_psychology/test/123",
+      "seed": 17139,
+      "prompt_sha256": "3887772a79579325aaa957f479974e49566b486aecdf4d305073bfd882885c13",
+      "subject": "high_school_psychology"
+    },
+    {
+      "index": 140,
+      "source_index": 12833,
+      "dataset": "mmlu",
+      "task_id": "mmlu/professional_psychology/test/396",
+      "seed": 17140,
+      "prompt_sha256": "b1867ee493ee366dc113d4a55995846b545c5821b65d165d57cc72b1617ede18",
+      "subject": "professional_psychology"
+    },
+    {
+      "index": 141,
+      "source_index": 2714,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_biology/test/45",
+      "seed": 17141,
+      "prompt_sha256": "d930c11c53286170afb56e1d076d573f60ae3a1479bc977a89b9daed1249e910",
+      "subject": "high_school_biology"
+    },
+    {
+      "index": 142,
+      "source_index": 8852,
+      "dataset": "mmlu",
+      "task_id": "mmlu/moral_scenarios/test/339",
+      "seed": 17142,
+      "prompt_sha256": "3d5209e3133041e0be74af56cfac80a982f06fdbacbc90657e0f2ea6bbd8b2eb",
+      "subject": "moral_scenarios"
+    },
+    {
+      "index": 143,
+      "source_index": 9944,
+      "dataset": "mmlu",
+      "task_id": "mmlu/philosophy/test/230",
+      "seed": 17143,
+      "prompt_sha256": "ac0ebc84d30e174b673644c343f87675e0651c32d704456d1d4849d50a767834",
+      "subject": "philosophy"
+    },
+    {
+      "index": 144,
+      "source_index": 9144,
+      "dataset": "mmlu",
+      "task_id": "mmlu/moral_scenarios/test/631",
+      "seed": 17144,
+      "prompt_sha256": "b06c7b2c02f000ac4611ec23518f2dc1d8c0fa2c195b377422fdc556d5f3e39d",
+      "subject": "moral_scenarios"
+    },
+    {
+      "index": 145,
+      "source_index": 10643,
+      "dataset": "mmlu",
+      "task_id": "mmlu/professional_law/test/12",
+      "seed": 17145,
+      "prompt_sha256": "b33cccaae0da2976c19968d5feccb3c280b9791f4ab03c80153c8b984f8b1ef3",
+      "subject": "professional_law"
+    },
+    {
+      "index": 146,
+      "source_index": 5423,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_psychology/test/536",
+      "seed": 17146,
+      "prompt_sha256": "15fd883397ebe6224898e86e94273e2aec246731d1929747ff66cee881692761",
+      "subject": "high_school_psychology"
+    },
+    {
+      "index": 147,
+      "source_index": 9819,
+      "dataset": "mmlu",
+      "task_id": "mmlu/philosophy/test/105",
+      "seed": 17147,
+      "prompt_sha256": "6de2788a518218d2e103930f718ea959ebd70a6c53ff83c7477fcd8a9d5cc728",
+      "subject": "philosophy"
+    },
+    {
+      "index": 148,
+      "source_index": 9086,
+      "dataset": "mmlu",
+      "task_id": "mmlu/moral_scenarios/test/573",
+      "seed": 17148,
+      "prompt_sha256": "f3c54f70f0f49254fb1740fda5b9344049fc0a99aad1a9d3e51949c98ff9da59",
+      "subject": "moral_scenarios"
+    },
+    {
+      "index": 149,
+      "source_index": 13810,
+      "dataset": "mmlu",
+      "task_id": "mmlu/virology/test/105",
+      "seed": 17149,
+      "prompt_sha256": "42f044c9b2560476212288d8f50724cc9e43ab9649864890c6067e873c555907",
+      "subject": "virology"
+    },
+    {
+      "index": 150,
+      "source_index": 13832,
+      "dataset": "mmlu",
+      "task_id": "mmlu/virology/test/127",
+      "seed": 17150,
+      "prompt_sha256": "548551bd8ba2e3d397497d462708740eb09ed62677423857c54b312191a1182c",
+      "subject": "virology"
+    },
+    {
+      "index": 151,
+      "source_index": 11807,
+      "dataset": "mmlu",
+      "task_id": "mmlu/professional_law/test/1176",
+      "seed": 17151,
+      "prompt_sha256": "31f851979a8fd929b71c71876a85b43941a8faa4810b031e15588fb6dd6e221d",
+      "subject": "professional_law"
+    },
+    {
+      "index": 152,
+      "source_index": 4160,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_macroeconomics/test/322",
+      "seed": 17152,
+      "prompt_sha256": "efde0975dbe7fce96135453a27323377c5a8ba8c4ffee5f887217f456890ec4c",
+      "subject": "high_school_macroeconomics"
+    },
+    {
+      "index": 153,
+      "source_index": 6509,
+      "dataset": "mmlu",
+      "task_id": "mmlu/international_law/test/66",
+      "seed": 17153,
+      "prompt_sha256": "a3a9846fd0f2495807ae9fd750e64264556ca3ea97befe1888f2de767045b2a1",
+      "subject": "international_law"
+    },
+    {
+      "index": 154,
+      "source_index": 7686,
+      "dataset": "mmlu",
+      "task_id": "mmlu/miscellaneous/test/302",
+      "seed": 17154,
+      "prompt_sha256": "4832f4f19f3064df6e6435e9940d6cb0bc86f96775a3e78d2e026c1d00e75b7c",
+      "subject": "miscellaneous"
+    },
+    {
+      "index": 155,
+      "source_index": 10082,
+      "dataset": "mmlu",
+      "task_id": "mmlu/prehistory/test/57",
+      "seed": 17155,
+      "prompt_sha256": "3b071f913bb9b7f39005743b128b0894eb4f54724ddd99904579a4f191dbb809",
+      "subject": "prehistory"
+    },
+    {
+      "index": 156,
+      "source_index": 9537,
+      "dataset": "mmlu",
+      "task_id": "mmlu/nutrition/test/129",
+      "seed": 17156,
+      "prompt_sha256": "5b37a5031849e4b0b9f77ae8dd6c22c0ebcc6cb115bdbabf6a8d8120744bb056",
+      "subject": "nutrition"
+    },
+    {
+      "index": 157,
+      "source_index": 9640,
+      "dataset": "mmlu",
+      "task_id": "mmlu/nutrition/test/232",
+      "seed": 17157,
+      "prompt_sha256": "b58f1a64f1c30ce9232ecdb25331962fc34f2562ab2bd79809655cff2a6761ef",
+      "subject": "nutrition"
+    },
+    {
+      "index": 158,
+      "source_index": 1772,
+      "dataset": "mmlu",
+      "task_id": "mmlu/conceptual_physics/test/201",
+      "seed": 17158,
+      "prompt_sha256": "b5f819494cd4d9a1560850616aad875e11d2d8e8263f693ccda19a558168a496",
+      "subject": "conceptual_physics"
+    },
+    {
+      "index": 159,
+      "source_index": 8413,
+      "dataset": "mmlu",
+      "task_id": "mmlu/moral_disputes/test/246",
+      "seed": 17159,
+      "prompt_sha256": "e8a130a8f089520e8740f954ee650352720ed497ad18e00608314869c3abdd49",
+      "subject": "moral_disputes"
+    },
+    {
+      "index": 160,
+      "source_index": 6013,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_world_history/test/161",
+      "seed": 17160,
+      "prompt_sha256": "fca9d168a4cde552d83413b5f90b6da42c1c17248e81d809540b5b279fbdc278",
+      "subject": "high_school_world_history"
+    },
+    {
+      "index": 161,
+      "source_index": 9060,
+      "dataset": "mmlu",
+      "task_id": "mmlu/moral_scenarios/test/547",
+      "seed": 17161,
+      "prompt_sha256": "fcd2d92c938d95e0d3f8e63215bedee4c3baa09fb715dadf552d48a08696c8ee",
+      "subject": "moral_scenarios"
+    },
+    {
+      "index": 162,
+      "source_index": 7252,
+      "dataset": "mmlu",
+      "task_id": "mmlu/marketing/test/202",
+      "seed": 17162,
+      "prompt_sha256": "496c92d429ca1539c22d7ca58f6f1780eb289522c1c7e581621b52a596f888c8",
+      "subject": "marketing"
+    },
+    {
+      "index": 163,
+      "source_index": 494,
+      "dataset": "mmlu",
+      "task_id": "mmlu/clinical_knowledge/test/7",
+      "seed": 17163,
+      "prompt_sha256": "1fd9b3c9dd42b9d1aaebe7ed9faf6e36ee5e165e061e9a2350e8e59d157c3c71",
+      "subject": "clinical_knowledge"
+    },
+    {
+      "index": 164,
+      "source_index": 11870,
+      "dataset": "mmlu",
+      "task_id": "mmlu/professional_law/test/1239",
+      "seed": 17164,
+      "prompt_sha256": "b73b9d5f941a9642e18afc65124880f884263afcaf9e8802a96bbaa6d8e9124f",
+      "subject": "professional_law"
+    },
+    {
+      "index": 165,
+      "source_index": 12018,
+      "dataset": "mmlu",
+      "task_id": "mmlu/professional_law/test/1387",
+      "seed": 17165,
+      "prompt_sha256": "df92f44b45e5b60b7891a5e6e664ac37088ad68ed9ec2f918576fcda9d95b3ce",
+      "subject": "professional_law"
+    },
+    {
+      "index": 166,
+      "source_index": 4400,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_mathematics/test/172",
+      "seed": 17166,
+      "prompt_sha256": "af97a3e0d6e71af3f8ec6a3b8cb79f0593abdaa855d11267f46ca38ea34505b0",
+      "subject": "high_school_mathematics"
+    },
+    {
+      "index": 167,
+      "source_index": 5151,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_psychology/test/264",
+      "seed": 17167,
+      "prompt_sha256": "495dfa6dd7c91d5c2220f19509104f809079be01fc014b0eae35dfbbc0971b60",
+      "subject": "high_school_psychology"
+    },
+    {
+      "index": 168,
+      "source_index": 3026,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_chemistry/test/47",
+      "seed": 17168,
+      "prompt_sha256": "c829fa578bfdbb10af4a165edf9a9eee82707a4f53d6d6470d6d977220c6c387",
+      "subject": "high_school_chemistry"
+    },
+    {
+      "index": 169,
+      "source_index": 6997,
+      "dataset": "mmlu",
+      "task_id": "mmlu/management/test/50",
+      "seed": 17169,
+      "prompt_sha256": "20e99a8e7e972dad8fc5bb704f37aa9ed3dddd3e772e7dd836ce0505e9b4c9fb",
+      "subject": "management"
+    },
+    {
+      "index": 170,
+      "source_index": 615,
+      "dataset": "mmlu",
+      "task_id": "mmlu/clinical_knowledge/test/128",
+      "seed": 17170,
+      "prompt_sha256": "a111f6502989a29d2760cf6c0cbb9bf1077212f3001bd7e25bf3778e9593583d",
+      "subject": "clinical_knowledge"
+    },
+    {
+      "index": 171,
+      "source_index": 6605,
+      "dataset": "mmlu",
+      "task_id": "mmlu/jurisprudence/test/41",
+      "seed": 17171,
+      "prompt_sha256": "bfd224d707b873a41b6b5a1ea1ddddd443813c8a9a7781d77f79f3bc8e2d5513",
+      "subject": "jurisprudence"
+    },
+    {
+      "index": 172,
+      "source_index": 10241,
+      "dataset": "mmlu",
+      "task_id": "mmlu/prehistory/test/216",
+      "seed": 17172,
+      "prompt_sha256": "b09f4627116865fb78728a15f3fc8afd75398b8770cbdd88cd6b72447de64010",
+      "subject": "prehistory"
+    },
+    {
+      "index": 173,
+      "source_index": 5634,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_statistics/test/202",
+      "seed": 17173,
+      "prompt_sha256": "7f2291cf89660512b606010428bf08a6c50d41cbf9f07ff606199b4f957a1e49",
+      "subject": "high_school_statistics"
+    },
+    {
+      "index": 174,
+      "source_index": 2968,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_biology/test/299",
+      "seed": 17174,
+      "prompt_sha256": "7b7df95a27b2cba4860b2f7bd59cdf6acd9cd829ff34ee85a3c5821a06c95713",
+      "subject": "high_school_biology"
+    },
+    {
+      "index": 175,
+      "source_index": 5071,
+      "dataset": "mmlu",
+      "task_id": "mmlu/high_school_psychology/test/184",
+      "seed": 17175,
+      "prompt_sha256": "e076e72eee6737c493f957a3ba4f0e8d43445f9ad92e325536d5991ebf32cc6a",
+      "subject": "high_school_psychology"
+    },
+    {
+      "index": 176,
+      "source_index": 8064,
+      "dataset": "mmlu",
+      "task_id": "mmlu/miscellaneous/test/680",
+      "seed": 17176,
+      "prompt_sha256": "e19262ed799d6661079e82ad00945c669434bcd868ad30ea1babc6499e4ba7b9",
+      "subject": "miscellaneous"
+    },
+    {
+      "index": 177,
+      "source_index": 2028,
+      "dataset": "mmlu",
+      "task_id": "mmlu/electrical_engineering/test/108",
+      "seed": 17177,
+      "prompt_sha256": "76f8953559f3692c229b24faa4018526271d79a5adff8050683bcfa846c24401",
+      "subject": "electrical_engineering"
+    },
+    {
+      "index": 178,
+      "source_index": 2612,
+      "dataset": "mmlu",
+      "task_id": "mmlu/global_facts/test/43",
+      "seed": 17178,
+      "prompt_sha256": "ae7f2208c11e6ac6876bb7d40f986452a111bfa343ac7b015701347f454c1624",
+      "subject": "global_facts"
+    },
+    {
+      "index": 179,
+      "source_index": 8326,
+      "dataset": "mmlu",
+      "task_id": "mmlu/moral_disputes/test/159",
+      "seed": 17179,
+      "prompt_sha256": "26641de06cafaf7a9d207852d77e38154a9a3e55f6e38ed7370dd1b0cda0c955",
+      "subject": "moral_disputes"
+    }
+  ]
+}

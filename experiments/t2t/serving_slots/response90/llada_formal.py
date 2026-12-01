@@ -18,7 +18,7 @@ import time
 
 import torch
 
-from bdlm_serving.evaluation import frozen90
+from bdlm_serving.evaluation import response_extension
 from bdlm_serving.evaluation.scoring import score
 from bdlm_serving.runtime.batch import ForwardBatcher, ModelFacade
 from bdlm_serving.runtime.serial import SerialKernel
@@ -52,11 +52,11 @@ def load_handle(checkpoint):
                 eos_id=tok.eos_token_id)
 
 
-def canonical_prompt(tok, task, reference):
+def canonical_prompt(tok, task, reference=None):
     text = tok.apply_chat_template([dict(role="user", content=task["prompt"])],
                                    tokenize=False, add_generation_prompt=True)
     ids = tok(text, return_tensors="pt", add_special_tokens=False).input_ids[0].tolist()
-    if ids != list(reference):
+    if reference is not None and ids != list(reference):
         raise RuntimeError("prompt token drift vs native reference")
     return ids
 
@@ -256,6 +256,8 @@ def main():
     ap.add_argument("--tasks", default="0-89")
     ap.add_argument("--checkpoint", type=Path, default=Path("/gs/models/LLaDA2.1-mini"))
     ap.add_argument("--samples", type=Path, default=Path("/gs/code/samples.json"))
+    ap.add_argument("--cohort", choices=("frozen90", "extension90"), default="frozen90")
+    ap.add_argument("--resume", action="store_true")
     ap.add_argument("--reference", type=Path, default=Path("/dev/shm/llada-refs/llada21"))
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--link-test", action="store_true")
@@ -264,24 +266,45 @@ def main():
     if (socket.gethostname().split(".")[0] != "n1" or uuid != UUID[a.lane]
             or torch.cuda.device_count() != 1 or "A800" not in torch.cuda.get_device_name(0)):
         raise SystemExit(f"refusing: host={socket.gethostname()} uuid={uuid}")
-    lo, hi = (int(x) for x in a.tasks.split("-"))
-    tasks = frozen90.load_tasks(a.samples)
+    indices = []
+    for part in a.tasks.split(","):
+        lo, sep, hi = part.partition("-")
+        indices.extend(range(int(lo), int(hi if sep else lo) + 1))
+    tasks = response_extension.load_tasks(a.samples, a.cohort)
+    if not indices or len(indices) != len(set(indices)) or not set(indices) <= tasks.keys():
+        ap.error("--tasks must select unique indices from the registered cohort")
+    sample_sha = response_extension.file_sha(a.samples)
     handle = load_handle(a.checkpoint)
     _, tape_version = load_tape(handle["mask_id"])
     tape_source = "block_tape"
     a.out.mkdir(parents=True, exist_ok=True)
-    for i in range(lo, hi + 1):
+    for i in indices:
         task = tasks[i]
-        ref = json.loads((a.reference / f"{i:02d}-native32.json").read_bytes())
-        prompt = canonical_prompt(handle["tok"], task, ref["prompt_ids"])
+        ref = (json.loads((a.reference / f"{i:02d}-native32.json").read_bytes())["prompt_ids"]
+               if a.cohort == "frozen90" else None)
+        prompt = canonical_prompt(handle["tok"], task, ref)
         f = a.out / f"{i:02d}.jsonl"
-        with f.open("w") as fh:
+        if a.resume and f.is_file():
+            with f.open() as existing:
+                header = json.loads(next(existing))
+                last = next(existing)
+                for last in existing:
+                    pass
+            terminal = json.loads(last)
+            if (header.get("samples_sha256") != sample_sha or header["index"] != i
+                    or header["path"] != a.mother or terminal["kind"] != "end"
+                    or terminal["done"] is not True):
+                raise RuntimeError(f"Refusing to resume unverified path: {f}")
+            continue
+        partial = f.with_suffix(".jsonl.partial")
+        with partial.open("w") as fh:
             emit(fh, "start", path=a.mother, index=i, task_id=task["task_id"],
                  dataset=task["dataset"], seed=task["seed"], cap=CAP,
                  prompt_rows=len(prompt), base_arms=list(BASE_ARMS),
                  mask_id=handle["mask_id"],
                  tape_source=tape_source, tape_version=tape_version,
                  link_test=bool(a.link_test),
+                 **({"samples_sha256": sample_sha} if a.cohort == "extension90" else {}),
                  **({"gate_policy": "full_pre_head_v1"} if a.mother == "uniform" else {}),
                  input_sha256=sha256(bytes(str(prompt), "utf-8")).hexdigest())
             t0 = time.perf_counter()
@@ -297,8 +320,16 @@ def main():
                 r = (run_native if a.mother == "native" else run_uniform)(
                     handle, task, prompt, fh)
             emit(fh, "end", path=a.mother, index=i, done=True, link_test=bool(a.link_test),
+                 **({"output_ids": r["output_ids"]} if a.cohort == "extension90" else {}),
                  **{k: r[k] for k in ("decisions", "N", "F", "Q", "eos", "tokens",
                                       "gen_len", "output_sha256", "score", "wall_s")})
+            fh.flush()
+            os.fsync(fh.fileno())
+        if a.cohort == "extension90":
+            os.link(partial, f)
+            partial.unlink()
+        else:
+            os.replace(partial, f)
         print(json.dumps(dict(pid=os.getpid(), path=a.mother, index=i, N=r["N"],
                               F=r["F"], Q=r["Q"], eos=r["eos"], gen_len=r["gen_len"],
                               correct=r["score"].get("correct"),

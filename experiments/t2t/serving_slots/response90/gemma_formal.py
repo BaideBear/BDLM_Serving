@@ -23,7 +23,7 @@ from unittest.mock import patch
 import torch
 
 from bdlm_serving.evaluation import scoring
-from bdlm_serving.evaluation.frozen90 import load_tasks
+from bdlm_serving.evaluation.response_extension import load_tasks
 from bdlm_serving.methods.t2t.budget_family import Law
 from bdlm_serving.runtime import diffusiongemma_wave as wave
 from experiments.t2t.serving_slots.gemma_budget_family import FamilyRows
@@ -685,6 +685,7 @@ def qualify_stock(handle, task, path, data, measured_ids, measured_work):
 
 @torch.inference_mode()
 def run_path(handle, task, path, out, identity):
+    t0 = time.perf_counter()
     data = handle.processor.apply_chat_template(
         [{"role": "user", "content": task["prompt"]}], tokenize=True, add_generation_prompt=True,
         return_dict=True, return_tensors="pt").to(handle.device)
@@ -718,9 +719,11 @@ def run_path(handle, task, path, out, identity):
                 total_bill = wave_total if path == "flow_w2" else uniform_total
             record = terminal_record(handle, task, path, ids, events, handle.special_ids, total_bill)
             record["decisions"] = writer.decisions
-            if task["index"] == 0 and path in ("native", "flow_w2"):
+            if (task["index"] == 0 or task["index"] in identity.get("stock_check_tasks", ())) and path in ("native", "flow_w2"):
                 meter.enabled = False
                 record["stock_replay"] = qualify_stock(handle, task, path, data, ids, total_bill)
+            if identity.get("cohort") == "extension90":
+                record["wall_s"] = time.perf_counter() - t0
             writer.terminal(record)
             return record
     except BaseException as exc:
@@ -729,8 +732,8 @@ def run_path(handle, task, path, out, identity):
 
 
 def run(args):
-    tasks = load_tasks(SAMPLES)
-    selected = tasks if args.task is None else [tasks[i] for i in args.task]
+    tasks = load_tasks(args.samples, args.cohort)
+    selected = list(tasks.values()) if args.task is None else [tasks[i] for i in args.task]
     props = torch.cuda.get_device_properties(0)
     if str(props.uuid).lower().removeprefix("gpu-") != GPUS[args.gpu].lower().removeprefix("gpu-"):
         raise RuntimeError("wrong physical GPU")
@@ -739,9 +742,11 @@ def run(args):
         torch=torch.__version__, cap=CAP, paths=list(args.paths), worker=args.worker,
         source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         backend_sha256=hashlib.sha256(Path(__file__).with_name("gemma_response.py").read_bytes()).hexdigest(),
-        samples_sha256=hashlib.sha256(SAMPLES.read_bytes()).hexdigest(),
+        samples_sha256=hashlib.sha256(args.samples.read_bytes()).hexdigest(),
         checkpoint_manifest_sha256=hashlib.sha256(Path("benchmarks/checkpoints/diffusiongemma.json").read_bytes()).hexdigest(),
         checkpoint=str(CKPT), model="diffusiongemma")
+    if args.cohort == "extension90":
+        identity.update(cohort=args.cohort, stock_check_tasks=[90, 120])
     handle = load(CKPT)
     manifest = dict(identity=identity, tasks=[dict(
         index=t["index"], task_id=t["task_id"], dataset=t["dataset"], seed=t["seed"]) for t in selected],
@@ -784,6 +789,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--gpu", type=int, choices=(0, 4), required=True)
     p.add_argument("--task", type=int, action="append")
+    p.add_argument("--samples", type=Path, default=SAMPLES)
+    p.add_argument("--cohort", choices=("frozen90", "extension90"), default="frozen90")
     p.add_argument("--paths", default="native,flow_w2,uniform")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--worker", default="gemma-formal")
