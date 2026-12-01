@@ -88,7 +88,7 @@ def reconcile(model, rows, report):
                         raise ValueError(f"sealed {model}/{cohort}/{mother}/Q{q} {key} mismatch")
 
 
-def decisions(model, root, manifest):
+def decisions(model, root, manifest, *, with_head_frame=False):
     """Yield fully measured sibling arms. Consume to exhaustion before publishing any result."""
     blob = manifest.read_bytes()
     if sha256(blob).hexdigest() != SEALED[model]:
@@ -126,7 +126,8 @@ def decisions(model, root, manifest):
                     menu += (2*menu[-1],)
                 if tuple(sorted(v)) != menu:
                     raise ValueError("state and measured menu disagree")
-                yield (i, task in orig, path, mode, phase, header, row, arms, v)
+                item = (i, task in orig, path, mode, phase, header, row, arms, v)
+                yield item + (replay.last["head"],) if with_head_frame else item
         if hashed.hexdigest() != digest:
             raise ValueError(f"changed receipt: {name}")
     if seen != {(i, p) for i in panel for p in summary.PATHS}:

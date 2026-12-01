@@ -6,6 +6,8 @@ import io
 import json
 from pathlib import Path
 
+from .closing_curve import action_key, exact_rate, gemma_close, llada_writeback
+
 
 TABLES = {
     "llada21": (32, "ed204c3b5f5f9074923023b00ac1fce256b2e26ad531ed65c3ac9997a482f727"),
@@ -21,6 +23,7 @@ DEBT_DIGESTS = {
     "gemma": "a1f091a750a4abad22e9860fb5bb6467ba6c4e526eb80ffefb7c446634be23b4",
 }
 DEBT_MIN_QUESTIONS = 8
+GEMMA_CLOSE_DIGEST = "6b706a56541bbca763d0085a91a23d892b0fc2c9835210112e85c109d8fabc34"
 
 
 def debt_band(d, width, target):
@@ -58,7 +61,8 @@ def _block(width, block):
 class FirstStepCurve:
     """Load a single sealed table once; each query is a pre-decision lookup."""
 
-    def __init__(self, model, csv_path, cohort="full90", *, block_work_csv=None, debt_csv=None):
+    def __init__(self, model, csv_path, cohort="full90", *, block_work_csv=None, debt_csv=None,
+                 close_csv=None):
         if model not in TABLES or cohort not in ("full90", "original30"):
             raise ValueError("unknown model or cohort")
         self.model, self.cohort = model, cohort
@@ -84,6 +88,12 @@ class FirstStepCurve:
                 raise ValueError("debt estimates are fitted on full90 only")
             self._debt = {(r["mode"], r["phase"], int(r["low_q"]), int(r["q"]), r["band"]): r
                           for r in _read_table(debt_csv, DEBT_DIGESTS[model])}
+        self._close = {}
+        if close_csv is not None:
+            if model != "gemma" or self._debt is None:
+                raise ValueError("Gemma close estimates require the full90 debt table")
+            self._close = {(r["mode"], r["phase"], int(r["low_q"]), int(r["q"]), r["action"]): r
+                           for r in _read_table(close_csv, GEMMA_CLOSE_DIGEST)}
 
     def _debt_estimate(self, mode, phase, low, high, dirty):
         group = debt_band(dirty, self.width, (low, high))
@@ -150,6 +160,60 @@ class FirstStepCurve:
                 role: {k: hi["question_mean_block_work"][role][k]-lo["question_mean_block_work"][role][k]
                        for k in BLOCK_FIELDS} for role in ("head", "tail")}
         return out
+
+    def query_closing(self, *, work_state=None, **state):
+        """Return the one-step rates and same-state paired deltas; no budget selection.
+
+        Supply CPU-side pre-action fields only. Omit work_state, or pass an
+        unknown Gemma cursor, when the controller cannot establish the plan.
+        """
+        if self._debt is None:
+            raise ValueError("closing lookup requires a full90 debt fallback")
+        base = self.query(**state)
+        mode, phase = base["successor_mode"], base["head_phase"]
+        head, tail = state["head"], state["tail"]
+        qs = [a["q"] for a in base["arms"]]
+        plans = dict.fromkeys(qs)
+        if work_state is not None and phase == "no_masks":
+            if self.model == "llada21":
+                v = work_state
+                elig = v["eligible"]
+                if (elig is not None and (bin(elig).count("1") != head["valid"]
+                        or (v["initialized"] is not None and bin(elig & ~v["initialized"]).count("1") != head["U"])
+                        or (v["dirty"] is not None and bin(elig & v["dirty"]).count("1") != head["D"])
+                        or any(t == v["mask_id"] for j, t in enumerate(v["ids"]) if elig & (1 << j)))):
+                    raise ValueError("head counts differ from physical rows")
+                plans = {q: llada_writeback(q, resident_tail=tail is not None, **v) for q in qs}
+            else:
+                warm, cold = work_state["warm_dirty"], work_state["cold_dirty"]
+                if (head["valid"] != self.width or any(type(x) is not int or
+                        not 0 <= x < (1 << self.width) for x in (warm, cold)) or warm & cold
+                        or bin(warm).count("1") != head["D"] or bin(cold).count("1") > head["U"]):
+                    raise ValueError("invalid warm/cold debt")
+                plans = {q: gemma_close(q, missing_masks=head["M"], rebuild=work_state["rebuild"],
+                                        cursor=work_state["cursor"], dirty=warm|cold, joint=q==512,
+                                        parked_tail=q<512 and tail is not None) for q in qs}
+        def prediction(lo, hi):
+            a, b = plans.get(lo), plans[hi]
+            complete = b is not None and (not lo or a is not None)
+            value = exact_rate(a, b) if complete else None
+            if value is not None:
+                return dict(low_q=lo, q=hi, value=value, source="exact", questions=None)
+            key = action_key(a, b) if complete else None
+            row = self._close.get((mode, phase, lo, hi, key))
+            if row and int(row["questions"]) >= DEBT_MIN_QUESTIONS:
+                return dict(low_q=lo, q=hi, value=float(row["question_mean"]), source="close_cell",
+                            questions=int(row["questions"]))
+            ref = self._debt_estimate(mode, phase, lo, hi, head["D"])
+            return dict(low_q=lo, q=hi, value=None if ref is None else ref["question_mean"],
+                        source="unsupported" if ref is None else "debt_fallback",
+                        questions=0 if ref is None else ref["questions"])
+        return dict(model=self.model, mode=mode, phase=phase, rate=[prediction(0, q) for q in qs],
+                    paired_delta=[prediction(lo, hi) for lo, hi in zip(qs, qs[1:])],
+                    plans={q: None if p is None else dict(kind=p.kind, decoder_q=p.decoder_q,
+                                                          decoder_f=p.decoder_f, verify=p.verify,
+                                                          exact_delivered=p.delivered)
+                           for q, p in plans.items()})
 
 
 if __name__ == "__main__":
