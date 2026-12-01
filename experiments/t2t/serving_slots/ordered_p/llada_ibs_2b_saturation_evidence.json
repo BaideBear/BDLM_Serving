@@ -1,0 +1,49 @@
+{
+ "N": 40852,
+ "Q": 268170,
+ "archived_offer": 32,
+ "audit": "pass (llada_capped.audit caps=(32,))",
+ "cases": 90,
+ "cohorts": {
+  "all90": {
+   "F": 12694,
+   "Q": 268170,
+   "correct": 71,
+   "decoder_TE": 0.15233620464630646,
+   "macro_tpf": 4.49489631253014,
+   "max_decoder_Q": 32,
+   "mean_decoder_Q": 21.125728690720024
+  },
+  "new60": {
+   "F": 7595,
+   "Q": 161900,
+   "correct": 46,
+   "decoder_TE": 0.1647621988882026,
+   "macro_tpf": 4.606979855125763,
+   "max_decoder_Q": 32,
+   "mean_decoder_Q": 21.31665569453588
+  },
+  "original30": {
+   "F": 5099,
+   "Q": 106270,
+   "correct": 25,
+   "decoder_TE": 0.13340547661616636,
+   "macro_tpf": 4.270729227338895,
+   "max_decoder_Q": 32,
+   "mean_decoder_Q": 20.841341439497942
+  }
+ },
+ "external_offer": 64,
+ "external_offer_64_equivalent": true,
+ "forwards_at_32": 3113,
+ "generation_F": 12694,
+ "max_decoder_Q": 32,
+ "mean_decoder_Q": 21.125728690720024,
+ "prefill_F": 90,
+ "prefill_rows": 9280,
+ "q_histogram": "{1: 226, 2: 229, 3: 210, 4: 241, 5: 323, 6: 256, 7: 206, 8: 301, 9: 241, 10: 295, 11: 250, 12: 285, 13: 279, 14: 307, 15: 336, 16: 292, 17: 273, 18: 302, 19: 353, 20: 303, 21: 268, 22: 370, 23: 375, 24: 298, 25: 371, 26: 354, 27: 328, 28: 362, 29: 433, 30: 402, 31: 512, 32: 3113}",
+ "reason": "The stock single-block window is 32 rows; external offer 64 is a ceiling and cannot add rows. The archived offer 32 run is the tighter equivalent saturation path; the row histogram/F/bill are already complete.",
+ "schema": "llada-ibs-2b-single-block-saturation-v1",
+ "selection_never_intervened": true,
+ "source_run": "llada21-optimus-hardcap-anchor/optcap_ibs_32"
+}

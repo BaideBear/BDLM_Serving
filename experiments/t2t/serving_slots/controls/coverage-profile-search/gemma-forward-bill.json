@@ -1,0 +1,58 @@
+{
+  "scope": "Fixed recorded outputs and trace only. Zero costs are hypothetical; no quality or deployability claim.",
+  "source": "gemma-shared-ordinary-a1a3-fixed90-v1",
+  "source_sha256": "3f265731b1b7bf74f93d02475cd7a1c39de42d12a817ef50865e8bd587c1f794",
+  "tiers": {
+    "32": {
+      "cases": 90,
+      "forwards": {
+        "sample": 4140,
+        "encoder": 80,
+        "writeback_only": 1576,
+        "verify_only": 1073,
+        "joint_verify_writeback": 5
+      },
+      "macro_TPF": {
+        "actual": 4.8787550706822325,
+        "free_verify_only": 5.854767576835553,
+        "free_all_verify": 5.860567236547436,
+        "free_writeback_only": 6.477779387185919,
+        "free_all_non_sampling_decoder": 8.377850139828665
+      }
+    },
+    "64": {
+      "cases": 90,
+      "forwards": {
+        "sample": 2726,
+        "encoder": 91,
+        "writeback_only": 741,
+        "joint_verify_writeback": 179,
+        "verify_only": 515
+      },
+      "macro_TPF": {
+        "actual": 8.209643724999665,
+        "free_verify_only": 9.383922163209585,
+        "free_all_verify": 9.909679837904605,
+        "free_writeback_only": 10.130412112413028,
+        "free_all_non_sampling_decoder": 12.892849641590738
+      }
+    },
+    "128": {
+      "cases": 90,
+      "forwards": {
+        "sample": 1573,
+        "encoder": 74,
+        "writeback_only": 344,
+        "joint_verify_writeback": 160,
+        "verify_only": 199
+      },
+      "macro_TPF": {
+        "actual": 13.41771629699148,
+        "free_verify_only": 14.650872217415158,
+        "free_all_verify": 15.944214720525022,
+        "free_writeback_only": 15.942262221648063,
+        "free_all_non_sampling_decoder": 19.716549929117097
+      }
+    }
+  }
+}

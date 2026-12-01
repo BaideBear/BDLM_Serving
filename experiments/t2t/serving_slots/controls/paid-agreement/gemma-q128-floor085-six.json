@@ -1,0 +1,65 @@
+{
+  "n": 6,
+  "q": 128,
+  "floor": 0.85,
+  "cases": [
+    7,
+    13,
+    25,
+    33,
+    55,
+    71
+  ],
+  "metrics": {
+    "stock": {
+      "N": 1444,
+      "D": 100,
+      "E": 3,
+      "F": 103,
+      "Q": 11223,
+      "encoder_Q": 768,
+      "correct": 6,
+      "macro_tpf": 15.270689655172413,
+      "decoder_te": 0.12866434999554485
+    },
+    "observer": {
+      "N": 1444,
+      "D": 100,
+      "E": 3,
+      "F": 103,
+      "Q": 11223,
+      "encoder_Q": 768,
+      "correct": 6,
+      "macro_tpf": 15.270689655172413,
+      "decoder_te": 0.12866434999554485
+    },
+    "apply": {
+      "N": 1444,
+      "D": 100,
+      "E": 3,
+      "F": 103,
+      "Q": 11223,
+      "encoder_Q": 768,
+      "correct": 6,
+      "macro_tpf": 15.270689655172413,
+      "decoder_te": 0.12866434999554485
+    }
+  },
+  "gained": [],
+  "lost": [],
+  "exposed": [],
+  "sha256": {
+    "registration.json": "0951ebfe0de518639cbfbfaef1840f677216117703eb63c92ec086ecb0d3905c",
+    "SHA256SUMS": "aa798a9a56d5ecf6b35fd5204569ffef62725a83511de6ab60b8ffe296f85420",
+    "progress.log": "f5b0fe55985390fc6aaba6925ff39c9d47f407c0908b94baf63792f08b3dd0e9",
+    "pipeline.status": "a17138988e1387532b5cb0bd7a23f18a11d537123873e67154dada3c6359e53e",
+    "receipts/launcher.exit": "0ccdb5a77ba5bf7687f2565a8ed97dfb9c1af45503c496fb646312239fab5101",
+    "receipts/summary.json": "181bf43a4042c1f22009d0832cca72bd4aac486e140357b77701b7abdf2c56cb",
+    "receipts/case-07.json": "23026bef81dbf864714500e537ec934ee501bf3911fe3cd377abadbbdc5977ed",
+    "receipts/case-13.json": "34174062d260346e0e706b33e86633e8c7a6a7cd7d77fc6adaa8b4c3a8595d14",
+    "receipts/case-25.json": "d0d1adebcde9013b005937c6b1683ba06139db5c8ada9512dfcf7ec2bacc6782",
+    "receipts/case-33.json": "a900c691a62161f55ad60369ae92372dc103d28edbcb1e79dea274bac33e341f",
+    "receipts/case-55.json": "21178ec33d430c57a16daddb4ea50361ef39c7b7c3e086eca60d9fd59600ec9d",
+    "receipts/case-71.json": "206c31465dfb899b78f439996eab9ae054fe90fd5025ae57aeb337af472ce60f"
+  }
+}

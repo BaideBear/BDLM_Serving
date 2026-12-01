@@ -1,0 +1,561 @@
+{
+  "arms": {
+    "mask08": {
+      "F": 251,
+      "N": 1404,
+      "Q": 8032,
+      "TE": 0.17480079681274902,
+      "correct": 6,
+      "macro_TPF": 6.410365359772735,
+      "prefill_Q": 448,
+      "requests": 6
+    },
+    "stock": {
+      "F": 176,
+      "N": 1304,
+      "Q": 5632,
+      "TE": 0.2315340909090909,
+      "correct": 6,
+      "macro_TPF": 7.997207227470386,
+      "prefill_Q": 448,
+      "requests": 6
+    }
+  },
+  "boards": {
+    "H0": {
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "guard_rc": 1,
+      "holder": {
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "pid": 2829058,
+        "start_ticks": 2047200245,
+        "uid": 1018
+      },
+      "holder_receipt": "H0/holder-recovery.json",
+      "receipt_sha256": "93974c3807c84e7b5a568fb303a9ce0548cc17c8dcd2357772ef8afd79878d1f",
+      "registration_sha256": "642760d8c5ff1d96abe4ccdb253018832bb9aacdaee9eb1dd543b9bcb7efbd05",
+      "worker_pid": 2792785,
+      "worker_rc": 0,
+      "worker_start_ticks": 2047156294
+    },
+    "H4": {
+      "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "guard_rc": 0,
+      "holder": {
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "pid": 2811096,
+        "start_ticks": 2047175010,
+        "uid": 1018
+      },
+      "holder_receipt": "H4/guard-complete.json",
+      "receipt_sha256": "723c1939c0147b5aff5cbafc0f208fa9024cda24ed06c5af0ba786a736846469",
+      "registration_sha256": "eb47f5bfcef554b4e15fe816425eebeb9f5b7e3fcbe545aa19ee2a357291fc3d",
+      "worker_pid": 2792797,
+      "worker_rc": 0,
+      "worker_start_ticks": 2047156299
+    }
+  },
+  "cap": 2048,
+  "no_expand": true,
+  "q": 32,
+  "rows": [
+    {
+      "arms": {
+        "mask08": {
+          "F": 51,
+          "N": 246,
+          "Q": 1632,
+          "correct": true,
+          "ids_sha256": "d250f6a4cd1bf555da6b491bda4616ae59a39b87fb9f2abe27b167a726677a62",
+          "pay": {
+            "closes": 8,
+            "dirty_close_rows": 0,
+            "dirty_closes": 0,
+            "dirty_stop_rows": 0,
+            "eos_closes": 1,
+            "paid_M2T": 252,
+            "paid_T2T": 4,
+            "step_bound": 0,
+            "terminal_closes": 1,
+            "unpaid": [],
+            "writes_M2T": 252,
+            "writes_T2T": 4
+          },
+          "prefill_Q": 64
+        },
+        "stock": {
+          "F": 39,
+          "N": 234,
+          "Q": 1248,
+          "correct": true,
+          "ids_sha256": "640f879286715b3e15aebbc2702deb73e77b0ecd0bb07b7a76d252461e958e4d",
+          "pay": {
+            "closes": 8,
+            "dirty_close_rows": 0,
+            "dirty_closes": 0,
+            "dirty_stop_rows": 0,
+            "eos_closes": 1,
+            "paid_M2T": 252,
+            "paid_T2T": 15,
+            "step_bound": 0,
+            "terminal_closes": 1,
+            "unpaid": [],
+            "writes_M2T": 252,
+            "writes_T2T": 15
+          },
+          "prefill_Q": 64
+        }
+      },
+      "board": "H0",
+      "dataset": "gsm8k",
+      "first_write": {
+        "head": 64,
+        "positions": [
+          71,
+          75,
+          76
+        ],
+        "probabilities": [
+          0.7508228421211243,
+          0.7110308408737183,
+          0.621766209602356
+        ],
+        "tick": 0
+      },
+      "historical_event_diff_fields": {
+        "cuda_interval_ms": 1,
+        "wall_ms": 1
+      },
+      "historical_stock": {
+        "N": true,
+        "calls": true,
+        "events": false,
+        "seq": true,
+        "ticks": true
+      },
+      "index": 7,
+      "raw_sha256": "ddec92977f9bd4ad4ca2e5a488796f86b0d5637989070227bb67184d44fea3cf",
+      "same_ids": false,
+      "seed": 17007,
+      "task_id": "gsm8k/1057"
+    },
+    {
+      "arms": {
+        "mask08": {
+          "F": 63,
+          "N": 301,
+          "Q": 2016,
+          "correct": true,
+          "ids_sha256": "e6ff4a0120a94219bd71e876677137e40fe03962d604f5992846ddaac680bb30",
+          "pay": {
+            "closes": 11,
+            "dirty_close_rows": 0,
+            "dirty_closes": 0,
+            "dirty_stop_rows": 0,
+            "eos_closes": 1,
+            "paid_M2T": 323,
+            "paid_T2T": 22,
+            "step_bound": 0,
+            "terminal_closes": 1,
+            "unpaid": [],
+            "writes_M2T": 323,
+            "writes_T2T": 22
+          },
+          "prefill_Q": 32
+        },
+        "stock": {
+          "F": 38,
+          "N": 295,
+          "Q": 1216,
+          "correct": true,
+          "ids_sha256": "ec6360b872bea3c7db9842b22a77b1709f96994ed7235fd481bd14ee75fba5c3",
+          "pay": {
+            "closes": 11,
+            "dirty_close_rows": 0,
+            "dirty_closes": 0,
+            "dirty_stop_rows": 0,
+            "eos_closes": 1,
+            "paid_M2T": 323,
+            "paid_T2T": 23,
+            "step_bound": 0,
+            "terminal_closes": 1,
+            "unpaid": [],
+            "writes_M2T": 323,
+            "writes_T2T": 23
+          },
+          "prefill_Q": 32
+        }
+      },
+      "board": "H4",
+      "dataset": "math500",
+      "first_write": {
+        "head": 32,
+        "positions": [
+          63
+        ],
+        "probabilities": [
+          0.7591574788093567
+        ],
+        "tick": 0
+      },
+      "historical_event_diff_fields": {
+        "cuda_interval_ms": 1,
+        "wall_ms": 1
+      },
+      "historical_stock": {
+        "N": true,
+        "calls": true,
+        "events": false,
+        "seq": true,
+        "ticks": true
+      },
+      "index": 13,
+      "raw_sha256": "7fd6b7f98f3230a955c49686205ff8af13b595eda96dfa278bfafc6aacb47c58",
+      "same_ids": false,
+      "seed": 17013,
+      "task_id": "test/geometry/456.json"
+    },
+    {
+      "arms": {
+        "mask08": {
+          "F": 23,
+          "N": 207,
+          "Q": 736,
+          "correct": true,
+          "ids_sha256": "0fd7ea2b459101e8f1d2095504feecd713d206a9b761ef891fc945a9dcfe4f49",
+          "pay": {
+            "closes": 7,
+            "dirty_close_rows": 0,
+            "dirty_closes": 0,
+            "dirty_stop_rows": 0,
+            "eos_closes": 1,
+            "paid_M2T": 220,
+            "paid_T2T": 2,
+            "step_bound": 0,
+            "terminal_closes": 1,
+            "unpaid": [],
+            "writes_M2T": 220,
+            "writes_T2T": 2
+          },
+          "prefill_Q": 160
+        },
+        "stock": {
+          "F": 27,
+          "N": 225,
+          "Q": 864,
+          "correct": true,
+          "ids_sha256": "ab503ce2a58bd867049bdfdddac89d31fad55e1cd0535bbee993e390fc0f843e",
+          "pay": {
+            "closes": 8,
+            "dirty_close_rows": 0,
+            "dirty_closes": 0,
+            "dirty_stop_rows": 0,
+            "eos_closes": 1,
+            "paid_M2T": 252,
+            "paid_T2T": 11,
+            "step_bound": 0,
+            "terminal_closes": 1,
+            "unpaid": [],
+            "writes_M2T": 252,
+            "writes_T2T": 11
+          },
+          "prefill_Q": 160
+        }
+      },
+      "board": "H0",
+      "dataset": "humaneval",
+      "first_write": {
+        "head": 288,
+        "positions": [
+          301,
+          314,
+          316
+        ],
+        "probabilities": [
+          0.7779011130332947,
+          0.794171929359436,
+          0.6765056252479553
+        ],
+        "tick": 8
+      },
+      "historical_event_diff_fields": {
+        "cuda_interval_ms": 1,
+        "wall_ms": 1
+      },
+      "historical_stock": {
+        "N": true,
+        "calls": true,
+        "events": false,
+        "seq": true,
+        "ticks": true
+      },
+      "index": 25,
+      "raw_sha256": "354019cdcff543101d1609eebe7d764479c42ac70de8026230a4bcf7f2bd303e",
+      "same_ids": false,
+      "seed": 17025,
+      "task_id": "HumanEval/90"
+    },
+    {
+      "arms": {
+        "mask08": {
+          "F": 36,
+          "N": 217,
+          "Q": 1152,
+          "correct": true,
+          "ids_sha256": "8f3b71d1b62c55499d4f8090a8fd60d24c0b654694c7574bf34b590c36b6f0eb",
+          "pay": {
+            "closes": 8,
+            "dirty_close_rows": 0,
+            "dirty_closes": 0,
+            "dirty_stop_rows": 0,
+            "eos_closes": 1,
+            "paid_M2T": 242,
+            "paid_T2T": 2,
+            "step_bound": 0,
+            "terminal_closes": 1,
+            "unpaid": [],
+            "writes_M2T": 242,
+            "writes_T2T": 2
+          },
+          "prefill_Q": 64
+        },
+        "stock": {
+          "F": 24,
+          "N": 218,
+          "Q": 768,
+          "correct": true,
+          "ids_sha256": "2d97ad403fe076ae74ee0741ce1073e7048922e8e6f0921e87cd263643b239e1",
+          "pay": {
+            "closes": 8,
+            "dirty_close_rows": 0,
+            "dirty_closes": 0,
+            "dirty_stop_rows": 0,
+            "eos_closes": 1,
+            "paid_M2T": 242,
+            "paid_T2T": 7,
+            "step_bound": 0,
+            "terminal_closes": 1,
+            "unpaid": [],
+            "writes_M2T": 242,
+            "writes_T2T": 7
+          },
+          "prefill_Q": 64
+        }
+      },
+      "board": "H4",
+      "dataset": "gsm8k",
+      "first_write": {
+        "head": 64,
+        "positions": [
+          87,
+          90,
+          91,
+          92,
+          93,
+          94
+        ],
+        "probabilities": [
+          0.6214606761932373,
+          0.7273969650268555,
+          0.6942073702812195,
+          0.5452638864517212,
+          0.7882982492446899,
+          0.674079954624176
+        ],
+        "tick": 0
+      },
+      "historical_event_diff_fields": {
+        "cuda_interval_ms": 1,
+        "wall_ms": 1
+      },
+      "historical_stock": {
+        "N": true,
+        "calls": true,
+        "events": false,
+        "seq": true,
+        "ticks": true
+      },
+      "index": 33,
+      "raw_sha256": "557dc0c2d739d48e32bdf71da9f8ed9bc1a77aad62423a6d965f05436c0efb56",
+      "same_ids": false,
+      "seed": 17033,
+      "task_id": "gsm8k/498"
+    },
+    {
+      "arms": {
+        "mask08": {
+          "F": 67,
+          "N": 336,
+          "Q": 2144,
+          "correct": true,
+          "ids_sha256": "eebb8b1f6c86f51fb8f423c4a04f1a4122cc1b937ade5082d61d8dbebc19dedd",
+          "pay": {
+            "closes": 11,
+            "dirty_close_rows": 0,
+            "dirty_closes": 0,
+            "dirty_stop_rows": 0,
+            "eos_closes": 1,
+            "paid_M2T": 342,
+            "paid_T2T": 14,
+            "step_bound": 0,
+            "terminal_closes": 1,
+            "unpaid": [],
+            "writes_M2T": 342,
+            "writes_T2T": 14
+          },
+          "prefill_Q": 32
+        },
+        "stock": {
+          "F": 39,
+          "N": 235,
+          "Q": 1248,
+          "correct": true,
+          "ids_sha256": "29b30216fb1b73312311b3ca6291587f0bfeb7fb4194cb4ec74b60672da6aa42",
+          "pay": {
+            "closes": 8,
+            "dirty_close_rows": 0,
+            "dirty_closes": 0,
+            "dirty_stop_rows": 0,
+            "eos_closes": 1,
+            "paid_M2T": 246,
+            "paid_T2T": 15,
+            "step_bound": 0,
+            "terminal_closes": 1,
+            "unpaid": [],
+            "writes_M2T": 246,
+            "writes_T2T": 15
+          },
+          "prefill_Q": 32
+        }
+      },
+      "board": "H0",
+      "dataset": "math500",
+      "first_write": {
+        "head": 32,
+        "positions": [
+          43,
+          44,
+          46,
+          47,
+          48,
+          49,
+          51,
+          53,
+          55
+        ],
+        "probabilities": [
+          0.720923662185669,
+          0.727440357208252,
+          0.6124176383018494,
+          0.5238229036331177,
+          0.5304334163665771,
+          0.6705962419509888,
+          0.6733407378196716,
+          0.7048785090446472,
+          0.5840152502059937
+        ],
+        "tick": 0
+      },
+      "historical_event_diff_fields": {
+        "cuda_interval_ms": 1,
+        "wall_ms": 1
+      },
+      "historical_stock": {
+        "N": true,
+        "calls": true,
+        "events": false,
+        "seq": true,
+        "ticks": true
+      },
+      "index": 55,
+      "raw_sha256": "9c73bcdb5de73d44647aa68ba68d2ee99d8500cbcab8d843cfe096f5abee407c",
+      "same_ids": false,
+      "seed": 17055,
+      "task_id": "test/number_theory/847.json"
+    },
+    {
+      "arms": {
+        "mask08": {
+          "F": 11,
+          "N": 97,
+          "Q": 352,
+          "correct": true,
+          "ids_sha256": "df53901705cfdc8db23b0cabc0b23f916fb1f128fd7c8cc38ecf89d3710a83c8",
+          "pay": {
+            "closes": 4,
+            "dirty_close_rows": 0,
+            "dirty_closes": 0,
+            "dirty_stop_rows": 0,
+            "eos_closes": 1,
+            "paid_M2T": 101,
+            "paid_T2T": 0,
+            "step_bound": 0,
+            "terminal_closes": 1,
+            "unpaid": [],
+            "writes_M2T": 101,
+            "writes_T2T": 0
+          },
+          "prefill_Q": 96
+        },
+        "stock": {
+          "F": 9,
+          "N": 97,
+          "Q": 288,
+          "correct": true,
+          "ids_sha256": "d38efe3660a239f2f96ef665d6d34b7c09651cbbc938c8dbe96467fd0d17e6ee",
+          "pay": {
+            "closes": 4,
+            "dirty_close_rows": 0,
+            "dirty_closes": 0,
+            "dirty_stop_rows": 0,
+            "eos_closes": 1,
+            "paid_M2T": 101,
+            "paid_T2T": 0,
+            "step_bound": 0,
+            "terminal_closes": 1,
+            "unpaid": [],
+            "writes_M2T": 101,
+            "writes_T2T": 0
+          },
+          "prefill_Q": 96
+        }
+      },
+      "board": "H4",
+      "dataset": "humaneval",
+      "first_write": {
+        "head": 96,
+        "positions": [
+          124
+        ],
+        "probabilities": [
+          0.7939735651016235
+        ],
+        "tick": 0
+      },
+      "historical_event_diff_fields": {
+        "cuda_interval_ms": 1,
+        "wall_ms": 1
+      },
+      "historical_stock": {
+        "N": true,
+        "calls": true,
+        "events": false,
+        "seq": true,
+        "ticks": true
+      },
+      "index": 71,
+      "raw_sha256": "a1aaa95bf56eb157b434973ce0c9237713e38b5757e7ab5756a2f64155af4c88",
+      "same_ids": false,
+      "seed": 17071,
+      "task_id": "HumanEval/2"
+    }
+  ],
+  "same_ids": 0,
+  "schema": "llada-flow-w1-mask-threshold-six-compact-v1",
+  "t2t_threshold": 0.5,
+  "thresholds": {
+    "mask08": 0.8,
+    "stock": 0.5
+  },
+  "width": 32
+}

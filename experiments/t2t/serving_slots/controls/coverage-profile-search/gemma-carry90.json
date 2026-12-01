@@ -1,0 +1,459 @@
+{
+  "source": "gemma-mask-carry-a1a3-fixed90-v1",
+  "source_sha256": "8bb3569e3b18f09e4db36d84f03fc57f156c9c8b91db598b6e0a805bebfeff25",
+  "registration": "04ad370af13ff5e73c1fc336504f66b7baae75f613576a434923c74050966a50",
+  "tiers": {
+    "64": {
+      "all90": {
+        "arms": {
+          "carry": {
+            "n": 90,
+            "correct": 86,
+            "N": 32200,
+            "F": 3998,
+            "decoder_Q": 234836,
+            "macro_TPF": 8.252334304675603,
+            "pooled_TE": 0.13711696673423154
+          },
+          "quarter": {
+            "n": 90,
+            "correct": 85,
+            "N": 34005,
+            "F": 4252,
+            "decoder_Q": 251435,
+            "macro_TPF": 8.209643724999665,
+            "pooled_TE": 0.13524370115536818
+          }
+        },
+        "paired": {
+          "gained": [
+            24,
+            50,
+            80
+          ],
+          "lost": [
+            16,
+            51
+          ]
+        },
+        "mechanism": {
+          "ordinary_decisions": 3262,
+          "optional_prefix_Q": 7901,
+          "bridged": 213,
+          "bridged_prefix_rows": 1357,
+          "edited": 77,
+          "revoked": 42
+        },
+        "tpf_delta_from_N": -0.25579636210206835,
+        "tpf_delta_from_F": 0.2984869417780059,
+        "paired_intervals": {
+          "seed": 1128,
+          "draws": 4000,
+          "delta": "apply_minus_stock",
+          "ci95": {
+            "accuracy_pp": [
+              -3.3333333333333335,
+              5.555555555555555
+            ],
+            "macro_tpf": [
+              -0.16018300877955546,
+              0.25301627968786816
+            ],
+            "mean_F": [
+              -9.033333333333333,
+              1.8444444444444446
+            ],
+            "pooled_te_pp": [
+              -0.3325553722099528,
+              0.7030247581466476
+            ]
+          }
+        }
+      },
+      "original30": {
+        "arms": {
+          "carry": {
+            "n": 30,
+            "correct": 29,
+            "N": 10307,
+            "F": 1276,
+            "decoder_Q": 75419,
+            "macro_TPF": 8.187685885425102,
+            "pooled_TE": 0.13666317506198702
+          },
+          "quarter": {
+            "n": 30,
+            "correct": 29,
+            "N": 10503,
+            "F": 1320,
+            "decoder_Q": 77972,
+            "macro_TPF": 8.233310940687549,
+            "pooled_TE": 0.13470220079002718
+          }
+        },
+        "paired": {
+          "gained": [
+            24
+          ],
+          "lost": [
+            16
+          ]
+        },
+        "mechanism": {
+          "ordinary_decisions": 1042,
+          "optional_prefix_Q": 2453,
+          "bridged": 72,
+          "bridged_prefix_rows": 461,
+          "edited": 27,
+          "revoked": 8
+        },
+        "tpf_delta_from_N": -0.10527691733584933,
+        "tpf_delta_from_F": 0.05965186207340386
+      },
+      "new60": {
+        "arms": {
+          "carry": {
+            "n": 60,
+            "correct": 57,
+            "N": 21893,
+            "F": 2722,
+            "decoder_Q": 159417,
+            "macro_TPF": 8.284658514300853,
+            "pooled_TE": 0.1373316522077319
+          },
+          "quarter": {
+            "n": 60,
+            "correct": 56,
+            "N": 23502,
+            "F": 2932,
+            "decoder_Q": 173463,
+            "macro_TPF": 8.197810117155724,
+            "pooled_TE": 0.13548710676051953
+          }
+        },
+        "paired": {
+          "gained": [
+            50,
+            80
+          ],
+          "lost": [
+            51
+          ]
+        },
+        "mechanism": {
+          "ordinary_decisions": 2220,
+          "optional_prefix_Q": 5448,
+          "bridged": 141,
+          "bridged_prefix_rows": 896,
+          "edited": 50,
+          "revoked": 34
+        },
+        "tpf_delta_from_N": -0.33105608448517787,
+        "tpf_delta_from_F": 0.41790448163030697
+      },
+      "six": {
+        "arms": {
+          "carry": {
+            "n": 6,
+            "correct": 6,
+            "N": 1381,
+            "F": 170,
+            "decoder_Q": 10282,
+            "macro_TPF": 8.293293009796248,
+            "pooled_TE": 0.13431239058548922
+          },
+          "quarter": {
+            "n": 6,
+            "correct": 6,
+            "N": 1404,
+            "F": 170,
+            "decoder_Q": 10423,
+            "macro_TPF": 8.41953256538783,
+            "pooled_TE": 0.13470210112251751
+          }
+        },
+        "paired": {
+          "gained": [],
+          "lost": []
+        },
+        "mechanism": {
+          "ordinary_decisions": 141,
+          "optional_prefix_Q": 299,
+          "bridged": 10,
+          "bridged_prefix_rows": 60,
+          "edited": 3,
+          "revoked": 4
+        },
+        "tpf_delta_from_N": -0.10384437932517195,
+        "tpf_delta_from_F": -0.022395176266409005
+      },
+      "rest84": {
+        "arms": {
+          "carry": {
+            "n": 84,
+            "correct": 80,
+            "N": 30819,
+            "F": 3828,
+            "decoder_Q": 224554,
+            "macro_TPF": 8.24940868288127,
+            "pooled_TE": 0.1372453841837598
+          },
+          "quarter": {
+            "n": 84,
+            "correct": 79,
+            "N": 32601,
+            "F": 4082,
+            "decoder_Q": 241012,
+            "macro_TPF": 8.19465166497194,
+            "pooled_TE": 0.135267123628699
+          }
+        },
+        "paired": {
+          "gained": [
+            24,
+            50,
+            80
+          ],
+          "lost": [
+            16,
+            51
+          ]
+        },
+        "mechanism": {
+          "ordinary_decisions": 3121,
+          "optional_prefix_Q": 7602,
+          "bridged": 203,
+          "bridged_prefix_rows": 1297,
+          "edited": 74,
+          "revoked": 38
+        },
+        "tpf_delta_from_N": -0.26665007515756095,
+        "tpf_delta_from_F": 0.3214070930668927
+      }
+    },
+    "128": {
+      "all90": {
+        "arms": {
+          "carry": {
+            "n": 90,
+            "correct": 83,
+            "N": 31608,
+            "F": 2558,
+            "decoder_Q": 266051,
+            "macro_TPF": 13.141707472577249,
+            "pooled_TE": 0.11880428940315954
+          },
+          "quarter": {
+            "n": 90,
+            "correct": 88,
+            "N": 30354,
+            "F": 2350,
+            "decoder_Q": 253578,
+            "macro_TPF": 13.41771629699148,
+            "pooled_TE": 0.11970281333554172
+          }
+        },
+        "paired": {
+          "gained": [],
+          "lost": [
+            16,
+            17,
+            26,
+            78,
+            86
+          ]
+        },
+        "mechanism": {
+          "ordinary_decisions": 2107,
+          "optional_prefix_Q": 14923,
+          "bridged": 159,
+          "bridged_prefix_rows": 1239,
+          "edited": 33,
+          "revoked": 74
+        },
+        "tpf_delta_from_N": 0.238846842400465,
+        "tpf_delta_from_F": -0.5148556668146973,
+        "paired_intervals": {
+          "seed": 1128,
+          "draws": 4000,
+          "delta": "apply_minus_stock",
+          "ci95": {
+            "accuracy_pp": [
+              -10.0,
+              -1.1111111111111112
+            ],
+            "macro_tpf": [
+              -0.623479139014813,
+              0.06116189798604847
+            ],
+            "mean_F": [
+              0.9,
+              4.2555555555555555
+            ],
+            "pooled_te_pp": [
+              -0.35857129322624526,
+              0.17952961722198513
+            ]
+          }
+        }
+      },
+      "original30": {
+        "arms": {
+          "carry": {
+            "n": 30,
+            "correct": 27,
+            "N": 10210,
+            "F": 910,
+            "decoder_Q": 91777,
+            "macro_TPF": 12.30777823390741,
+            "pooled_TE": 0.1112479161445678
+          },
+          "quarter": {
+            "n": 30,
+            "correct": 30,
+            "N": 9686,
+            "F": 787,
+            "decoder_Q": 84648,
+            "macro_TPF": 12.834688100649377,
+            "pooled_TE": 0.11442680275966355
+          }
+        },
+        "paired": {
+          "gained": [],
+          "lost": [
+            16,
+            17,
+            26
+          ]
+        },
+        "mechanism": {
+          "ordinary_decisions": 767,
+          "optional_prefix_Q": 6851,
+          "bridged": 52,
+          "bridged_prefix_rows": 366,
+          "edited": 21,
+          "revoked": 22
+        },
+        "tpf_delta_from_N": 0.30594652661010957,
+        "tpf_delta_from_F": -0.8328563933520771
+      },
+      "new60": {
+        "arms": {
+          "carry": {
+            "n": 60,
+            "correct": 56,
+            "N": 21398,
+            "F": 1648,
+            "decoder_Q": 174274,
+            "macro_TPF": 13.558672091912166,
+            "pooled_TE": 0.12278366250846369
+          },
+          "quarter": {
+            "n": 60,
+            "correct": 58,
+            "N": 20668,
+            "F": 1563,
+            "decoder_Q": 168930,
+            "macro_TPF": 13.709230395162532,
+            "pooled_TE": 0.12234653406736518
+          }
+        },
+        "paired": {
+          "gained": [],
+          "lost": [
+            78,
+            86
+          ]
+        },
+        "mechanism": {
+          "ordinary_decisions": 1340,
+          "optional_prefix_Q": 8072,
+          "bridged": 107,
+          "bridged_prefix_rows": 873,
+          "edited": 12,
+          "revoked": 52
+        },
+        "tpf_delta_from_N": 0.20529700029564274,
+        "tpf_delta_from_F": -0.3558553035460074
+      },
+      "six": {
+        "arms": {
+          "carry": {
+            "n": 6,
+            "correct": 6,
+            "N": 1410,
+            "F": 111,
+            "decoder_Q": 11988,
+            "macro_TPF": 12.947634609399316,
+            "pooled_TE": 0.11761761761761762
+          },
+          "quarter": {
+            "n": 6,
+            "correct": 6,
+            "N": 1420,
+            "F": 118,
+            "decoder_Q": 12447,
+            "macro_TPF": 12.39858951914099,
+            "pooled_TE": 0.11408371495139391
+          }
+        },
+        "paired": {
+          "gained": [],
+          "lost": []
+        },
+        "mechanism": {
+          "ordinary_decisions": 92,
+          "optional_prefix_Q": 662,
+          "bridged": 7,
+          "bridged_prefix_rows": 50,
+          "edited": 0,
+          "revoked": 2
+        },
+        "tpf_delta_from_N": -0.1436185403648639,
+        "tpf_delta_from_F": 0.6926636306231894
+      },
+      "rest84": {
+        "arms": {
+          "carry": {
+            "n": 84,
+            "correct": 77,
+            "N": 30198,
+            "F": 2447,
+            "decoder_Q": 254063,
+            "macro_TPF": 13.1555698199471,
+            "pooled_TE": 0.11886028268579053
+          },
+          "quarter": {
+            "n": 84,
+            "correct": 82,
+            "N": 28934,
+            "F": 2232,
+            "decoder_Q": 241131,
+            "macro_TPF": 13.490511066837945,
+            "pooled_TE": 0.11999286694784163
+          }
+        },
+        "paired": {
+          "gained": [],
+          "lost": [
+            16,
+            17,
+            26,
+            78,
+            86
+          ]
+        },
+        "mechanism": {
+          "ordinary_decisions": 2015,
+          "optional_prefix_Q": 14261,
+          "bridged": 152,
+          "bridged_prefix_rows": 1189,
+          "edited": 33,
+          "revoked": 72
+        },
+        "tpf_delta_from_N": 0.26616579831227416,
+        "tpf_delta_from_F": -0.6011070452031178
+      }
+    }
+  }
+}

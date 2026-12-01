@@ -1,0 +1,67 @@
+{
+  "n": 6,
+  "q": 64,
+  "floor": 0.85,
+  "cases": [
+    7,
+    13,
+    25,
+    33,
+    55,
+    71
+  ],
+  "metrics": {
+    "stock": {
+      "N": 1256,
+      "D": 101,
+      "E": 1,
+      "F": 102,
+      "Q": 5958,
+      "encoder_Q": 256,
+      "correct": 5,
+      "macro_tpf": 12.406222766884532,
+      "decoder_te": 0.21080899630748573
+    },
+    "observer": {
+      "N": 1256,
+      "D": 101,
+      "E": 1,
+      "F": 102,
+      "Q": 5958,
+      "encoder_Q": 256,
+      "correct": 5,
+      "macro_tpf": 12.406222766884532,
+      "decoder_te": 0.21080899630748573
+    },
+    "apply": {
+      "N": 1256,
+      "D": 102,
+      "E": 1,
+      "F": 103,
+      "Q": 6022,
+      "encoder_Q": 256,
+      "correct": 5,
+      "macro_tpf": 12.298379629629629,
+      "decoder_te": 0.20856858186648955
+    }
+  },
+  "gained": [],
+  "lost": [],
+  "exposed": [
+    7
+  ],
+  "sha256": {
+    "registration.json": "1b1fffb62698071c541b814e93ca78639e378a876e712c08320b5cc491afe436",
+    "SHA256SUMS": "ba0e3cf480c8c1ad7916fec0fb8f1e98aa46492e658541e02eb0777f1da552fd",
+    "progress.log": "a015766b47861f54fd57029242d8e4171dff9084ae32a17e5fb388c3fd47fe23",
+    "pipeline.status": "a17138988e1387532b5cb0bd7a23f18a11d537123873e67154dada3c6359e53e",
+    "receipts/launcher.exit": "0ccdb5a77ba5bf7687f2565a8ed97dfb9c1af45503c496fb646312239fab5101",
+    "receipts/summary.json": "fd70f0bb3e5d278e9e0adf1b017b6fb7adeb1962d682ce85f018d50810a03820",
+    "receipts/case-07.json": "955e1f66ed1615bdcc17c9bfb3b650da3a67084c14b9438f8519558ca15d0ee9",
+    "receipts/case-13.json": "ecc4f2b673e87d31028379ee0a746b7018b2173440f2c00c72358ea2b981c53f",
+    "receipts/case-25.json": "55e4957b7ae4fd0f5c61d5eb09d53d5f0681581566e824f9fcf32172259972d7",
+    "receipts/case-33.json": "87d039c7c6b3c0c0516e5edfc91daa1b92417f77f49c086cef06c5c4a32dea56",
+    "receipts/case-55.json": "1735e99857cad26d01b4ac1757d08761f4f5eafcf8f891d0132422eabd4a4840",
+    "receipts/case-71.json": "49422310d0a477745f2db79289ef09889593bb92e7267e756aef99eee2f9a8cd"
+  }
+}

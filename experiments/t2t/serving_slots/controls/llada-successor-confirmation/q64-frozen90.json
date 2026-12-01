@@ -1,0 +1,2369 @@
+{
+  "offer": 64,
+  "block_size": 32,
+  "groups": {
+    "frozen90": {
+      "actual_vote_ticks": 654,
+      "exposed_requests": 74,
+      "extra_writes": 2059,
+      "flow": {
+        "F": 5594,
+        "N": 41553,
+        "Q": 358016,
+        "TE": 0.11606464515552378,
+        "correct": 74,
+        "macro_TPF": 10.006237065081923
+      },
+      "flow_to_vote": {
+        "gains": [
+          3,
+          26,
+          77
+        ],
+        "losses": [
+          15,
+          60,
+          73,
+          74,
+          88,
+          89
+        ]
+      },
+      "n": 90,
+      "paid": 47626,
+      "strict": {
+        "F": 9629,
+        "N": 43249,
+        "Q": 431951,
+        "TE": 0.10012478267210864,
+        "correct": 68,
+        "macro_TPF": 7.6355861835139525
+      },
+      "strict_to_vote": {
+        "gains": [
+          3,
+          6,
+          19,
+          20,
+          26,
+          55
+        ],
+        "losses": [
+          15,
+          17,
+          68
+        ]
+      },
+      "vote": {
+        "F": 9736,
+        "N": 44150,
+        "Q": 440076,
+        "TE": 0.10032358047246384,
+        "correct": 71,
+        "macro_TPF": 7.7497473492523365
+      },
+      "writes": 47626
+    },
+    "holdout84": {
+      "actual_vote_ticks": 638,
+      "exposed_requests": 69,
+      "extra_writes": 2029,
+      "flow": {
+        "F": 5471,
+        "N": 40303,
+        "Q": 350144,
+        "TE": 0.11510407146773899,
+        "correct": 68,
+        "macro_TPF": 9.917482087673006
+      },
+      "flow_to_vote": {
+        "gains": [
+          3,
+          26,
+          77
+        ],
+        "losses": [
+          15,
+          60,
+          73,
+          74,
+          88,
+          89
+        ]
+      },
+      "n": 84,
+      "paid": 45898,
+      "strict": {
+        "F": 9361,
+        "N": 41657,
+        "Q": 419998,
+        "TE": 0.0991838056371697,
+        "correct": 63,
+        "macro_TPF": 7.644127988875761
+      },
+      "strict_to_vote": {
+        "gains": [
+          3,
+          6,
+          19,
+          20,
+          26
+        ],
+        "losses": [
+          15,
+          17,
+          68
+        ]
+      },
+      "vote": {
+        "F": 9508,
+        "N": 42554,
+        "Q": 429875,
+        "TE": 0.09899156731608026,
+        "correct": 65,
+        "macro_TPF": 7.657954116264782
+      },
+      "writes": 45898
+    },
+    "new60": {
+      "actual_vote_ticks": 422,
+      "exposed_requests": 49,
+      "extra_writes": 1414,
+      "flow": {
+        "F": 3826,
+        "N": 28194,
+        "Q": 244864,
+        "TE": 0.11514146628332463,
+        "correct": 51,
+        "macro_TPF": 10.148954884141606
+      },
+      "flow_to_vote": {
+        "gains": [
+          77
+        ],
+        "losses": [
+          60,
+          73,
+          74,
+          88,
+          89
+        ]
+      },
+      "n": 60,
+      "paid": 31024,
+      "strict": {
+        "F": 6591,
+        "N": 29597,
+        "Q": 296682,
+        "TE": 0.09976001240385328,
+        "correct": 47,
+        "macro_TPF": 8.053139776972793
+      },
+      "strict_to_vote": {
+        "gains": [
+          55
+        ],
+        "losses": [
+          68
+        ]
+      },
+      "vote": {
+        "F": 5663,
+        "N": 28814,
+        "Q": 259071,
+        "TE": 0.11122047624010406,
+        "correct": 47,
+        "macro_TPF": 8.10240426421382
+      },
+      "writes": 31024
+    },
+    "original30": {
+      "actual_vote_ticks": 232,
+      "exposed_requests": 25,
+      "extra_writes": 645,
+      "flow": {
+        "F": 1768,
+        "N": 13359,
+        "Q": 113152,
+        "TE": 0.11806242929864254,
+        "correct": 23,
+        "macro_TPF": 9.720801426962556
+      },
+      "flow_to_vote": {
+        "gains": [
+          3,
+          26
+        ],
+        "losses": [
+          15
+        ]
+      },
+      "n": 30,
+      "paid": 16602,
+      "strict": {
+        "F": 3038,
+        "N": 13652,
+        "Q": 135269,
+        "TE": 0.10092482386947489,
+        "correct": 21,
+        "macro_TPF": 6.800478996596268
+      },
+      "strict_to_vote": {
+        "gains": [
+          3,
+          6,
+          19,
+          20,
+          26
+        ],
+        "losses": [
+          15,
+          17
+        ]
+      },
+      "vote": {
+        "F": 4073,
+        "N": 15336,
+        "Q": 181005,
+        "TE": 0.084726941244717,
+        "correct": 24,
+        "macro_TPF": 7.04443351932937
+      },
+      "writes": 16602
+    },
+    "reused6": {
+      "actual_vote_ticks": 16,
+      "exposed_requests": 5,
+      "extra_writes": 30,
+      "flow": {
+        "F": 123,
+        "N": 1250,
+        "Q": 7872,
+        "TE": 0.15879065040650406,
+        "correct": 6,
+        "macro_TPF": 11.248806748806748
+      },
+      "flow_to_vote": {
+        "gains": [],
+        "losses": []
+      },
+      "n": 6,
+      "paid": 1728,
+      "strict": {
+        "F": 268,
+        "N": 1592,
+        "Q": 11953,
+        "TE": 0.13318832092361751,
+        "correct": 5,
+        "macro_TPF": 7.5160009084486346
+      },
+      "strict_to_vote": {
+        "gains": [
+          55
+        ],
+        "losses": []
+      },
+      "vote": {
+        "F": 228,
+        "N": 1596,
+        "Q": 10201,
+        "TE": 0.15645524948534456,
+        "correct": 6,
+        "macro_TPF": 9.034852611078101
+      },
+      "writes": 1728
+    }
+  },
+  "physical": {
+    "frozen90": {
+      "flow": {
+        "F": 5594,
+        "Q": 358016,
+        "counts": {},
+        "mean_Q": 64.0,
+        "n": 90,
+        "peak_Q": 64
+      },
+      "strict": {
+        "F": 9629,
+        "Q": 431951,
+        "counts": {
+          "all_paid": 46691,
+          "all_writes": 46691
+        },
+        "mean_Q": 44.85938311351127,
+        "n": 90,
+        "peak_Q": 64
+      },
+      "vote": {
+        "F": 9736,
+        "Q": 440076,
+        "counts": {
+          "all_paid": 47626,
+          "all_writes": 47626,
+          "extra": 2059,
+          "hit_calls": 654,
+          "paid_next_F": 2059,
+          "payment_native_edit": 78,
+          "payment_native_revoke": 0,
+          "payment_native_sampled": 1796,
+          "vote_paid": 2059
+        },
+        "mean_Q": 45.20090386195563,
+        "n": 90,
+        "peak_Q": 64
+      }
+    },
+    "holdout84": {
+      "flow": {
+        "F": 5471,
+        "Q": 350144,
+        "counts": {},
+        "mean_Q": 64.0,
+        "n": 84,
+        "peak_Q": 64
+      },
+      "strict": {
+        "F": 9361,
+        "Q": 419998,
+        "counts": {
+          "all_paid": 44948,
+          "all_writes": 44948
+        },
+        "mean_Q": 44.866787736352954,
+        "n": 84,
+        "peak_Q": 64
+      },
+      "vote": {
+        "F": 9508,
+        "Q": 429875,
+        "counts": {
+          "all_paid": 45898,
+          "all_writes": 45898,
+          "extra": 2029,
+          "hit_calls": 638,
+          "paid_next_F": 2029,
+          "payment_native_edit": 78,
+          "payment_native_revoke": 0,
+          "payment_native_sampled": 1769,
+          "vote_paid": 2029
+        },
+        "mean_Q": 45.211926798485486,
+        "n": 84,
+        "peak_Q": 64
+      }
+    },
+    "new60": {
+      "flow": {
+        "F": 3826,
+        "Q": 244864,
+        "counts": {},
+        "mean_Q": 64.0,
+        "n": 60,
+        "peak_Q": 64
+      },
+      "strict": {
+        "F": 6591,
+        "Q": 296682,
+        "counts": {
+          "all_paid": 31742,
+          "all_writes": 31742
+        },
+        "mean_Q": 45.01319981793355,
+        "n": 60,
+        "peak_Q": 64
+      },
+      "vote": {
+        "F": 5663,
+        "Q": 259071,
+        "counts": {
+          "all_paid": 31024,
+          "all_writes": 31024,
+          "extra": 1414,
+          "hit_calls": 422,
+          "paid_next_F": 1414,
+          "payment_native_edit": 60,
+          "payment_native_revoke": 0,
+          "payment_native_sampled": 1204,
+          "vote_paid": 1414
+        },
+        "mean_Q": 45.74801342044852,
+        "n": 60,
+        "peak_Q": 64
+      }
+    },
+    "original30": {
+      "flow": {
+        "F": 1768,
+        "Q": 113152,
+        "counts": {},
+        "mean_Q": 64.0,
+        "n": 30,
+        "peak_Q": 64
+      },
+      "strict": {
+        "F": 3038,
+        "Q": 135269,
+        "counts": {
+          "all_paid": 14949,
+          "all_writes": 14949
+        },
+        "mean_Q": 44.52567478604345,
+        "n": 30,
+        "peak_Q": 64
+      },
+      "vote": {
+        "F": 4073,
+        "Q": 181005,
+        "counts": {
+          "all_paid": 16602,
+          "all_writes": 16602,
+          "extra": 645,
+          "hit_calls": 232,
+          "paid_next_F": 645,
+          "payment_native_edit": 18,
+          "payment_native_revoke": 0,
+          "payment_native_sampled": 592,
+          "vote_paid": 645
+        },
+        "mean_Q": 44.44021605696047,
+        "n": 30,
+        "peak_Q": 64
+      }
+    },
+    "reused6": {
+      "flow": {
+        "F": 123,
+        "Q": 7872,
+        "counts": {},
+        "mean_Q": 64.0,
+        "n": 6,
+        "peak_Q": 64
+      },
+      "strict": {
+        "F": 268,
+        "Q": 11953,
+        "counts": {
+          "all_paid": 1743,
+          "all_writes": 1743
+        },
+        "mean_Q": 44.600746268656714,
+        "n": 6,
+        "peak_Q": 64
+      },
+      "vote": {
+        "F": 228,
+        "Q": 10201,
+        "counts": {
+          "all_paid": 1728,
+          "all_writes": 1728,
+          "extra": 30,
+          "hit_calls": 16,
+          "paid_next_F": 30,
+          "payment_native_edit": 0,
+          "payment_native_revoke": 0,
+          "payment_native_sampled": 27,
+          "vote_paid": 30
+        },
+        "mean_Q": 44.74122807017544,
+        "n": 6,
+        "peak_Q": 64
+      }
+    }
+  },
+  "registration_sha": "426f8b9a4fe8e8f37a9907c30d2907452f5a2c8940ba699274766a133cff954e",
+  "pairs_sha": "b20658b51d224ca9899a184196938245f106546e818817b5ba9466a5630750cb",
+  "payment_sha": "562037e316c2b5feb8074e34d59c30479cfefdf83355af4b271c0c5f4f72b6f2",
+  "cases": [
+    {
+      "index": 0,
+      "strict": {
+        "correct": true,
+        "N": 291,
+        "F": 30,
+        "Q": 1335
+      },
+      "vote": {
+        "correct": true,
+        "N": 293,
+        "F": 37,
+        "Q": 1671
+      },
+      "flow": {
+        "correct": true,
+        "N": 320,
+        "F": 35,
+        "Q": 2240
+      }
+    },
+    {
+      "index": 1,
+      "strict": {
+        "correct": true,
+        "N": 93,
+        "F": 32,
+        "Q": 1141
+      },
+      "vote": {
+        "correct": true,
+        "N": 93,
+        "F": 32,
+        "Q": 1141
+      },
+      "flow": {
+        "correct": true,
+        "N": 93,
+        "F": 27,
+        "Q": 1728
+      }
+    },
+    {
+      "index": 2,
+      "strict": {
+        "correct": true,
+        "N": 264,
+        "F": 49,
+        "Q": 2242
+      },
+      "vote": {
+        "correct": true,
+        "N": 270,
+        "F": 60,
+        "Q": 2652
+      },
+      "flow": {
+        "correct": true,
+        "N": 239,
+        "F": 45,
+        "Q": 2880
+      }
+    },
+    {
+      "index": 3,
+      "strict": {
+        "correct": false,
+        "N": 478,
+        "F": 148,
+        "Q": 6783
+      },
+      "vote": {
+        "correct": true,
+        "N": 562,
+        "F": 187,
+        "Q": 8203
+      },
+      "flow": {
+        "correct": false,
+        "N": 489,
+        "F": 87,
+        "Q": 5568
+      }
+    },
+    {
+      "index": 4,
+      "strict": {
+        "correct": true,
+        "N": 200,
+        "F": 41,
+        "Q": 1816
+      },
+      "vote": {
+        "correct": true,
+        "N": 186,
+        "F": 28,
+        "Q": 1211
+      },
+      "flow": {
+        "correct": true,
+        "N": 179,
+        "F": 30,
+        "Q": 1920
+      }
+    },
+    {
+      "index": 5,
+      "strict": {
+        "correct": true,
+        "N": 176,
+        "F": 31,
+        "Q": 1346
+      },
+      "vote": {
+        "correct": true,
+        "N": 176,
+        "F": 31,
+        "Q": 1344
+      },
+      "flow": {
+        "correct": true,
+        "N": 231,
+        "F": 25,
+        "Q": 1600
+      }
+    },
+    {
+      "index": 6,
+      "strict": {
+        "correct": false,
+        "N": 464,
+        "F": 82,
+        "Q": 3816
+      },
+      "vote": {
+        "correct": true,
+        "N": 464,
+        "F": 92,
+        "Q": 4173
+      },
+      "flow": {
+        "correct": true,
+        "N": 488,
+        "F": 83,
+        "Q": 5312
+      }
+    },
+    {
+      "index": 7,
+      "strict": {
+        "correct": true,
+        "N": 231,
+        "F": 58,
+        "Q": 2403
+      },
+      "vote": {
+        "correct": true,
+        "N": 229,
+        "F": 55,
+        "Q": 2226
+      },
+      "flow": {
+        "correct": true,
+        "N": 181,
+        "F": 22,
+        "Q": 1408
+      }
+    },
+    {
+      "index": 8,
+      "strict": {
+        "correct": true,
+        "N": 319,
+        "F": 97,
+        "Q": 4052
+      },
+      "vote": {
+        "correct": true,
+        "N": 2048,
+        "F": 1327,
+        "Q": 56725
+      },
+      "flow": {
+        "correct": true,
+        "N": 337,
+        "F": 51,
+        "Q": 3264
+      }
+    },
+    {
+      "index": 9,
+      "strict": {
+        "correct": true,
+        "N": 110,
+        "F": 16,
+        "Q": 815
+      },
+      "vote": {
+        "correct": true,
+        "N": 108,
+        "F": 16,
+        "Q": 747
+      },
+      "flow": {
+        "correct": true,
+        "N": 120,
+        "F": 13,
+        "Q": 832
+      }
+    },
+    {
+      "index": 10,
+      "strict": {
+        "correct": true,
+        "N": 351,
+        "F": 83,
+        "Q": 3378
+      },
+      "vote": {
+        "correct": true,
+        "N": 326,
+        "F": 70,
+        "Q": 3151
+      },
+      "flow": {
+        "correct": true,
+        "N": 308,
+        "F": 41,
+        "Q": 2624
+      }
+    },
+    {
+      "index": 11,
+      "strict": {
+        "correct": true,
+        "N": 299,
+        "F": 67,
+        "Q": 3000
+      },
+      "vote": {
+        "correct": true,
+        "N": 296,
+        "F": 68,
+        "Q": 3094
+      },
+      "flow": {
+        "correct": true,
+        "N": 394,
+        "F": 46,
+        "Q": 2944
+      }
+    },
+    {
+      "index": 12,
+      "strict": {
+        "correct": true,
+        "N": 167,
+        "F": 26,
+        "Q": 1038
+      },
+      "vote": {
+        "correct": true,
+        "N": 167,
+        "F": 26,
+        "Q": 1038
+      },
+      "flow": {
+        "correct": true,
+        "N": 170,
+        "F": 20,
+        "Q": 1280
+      }
+    },
+    {
+      "index": 13,
+      "strict": {
+        "correct": true,
+        "N": 325,
+        "F": 47,
+        "Q": 2166
+      },
+      "vote": {
+        "correct": true,
+        "N": 297,
+        "F": 40,
+        "Q": 1808
+      },
+      "flow": {
+        "correct": true,
+        "N": 291,
+        "F": 26,
+        "Q": 1664
+      }
+    },
+    {
+      "index": 14,
+      "strict": {
+        "correct": true,
+        "N": 1555,
+        "F": 492,
+        "Q": 21683
+      },
+      "vote": {
+        "correct": true,
+        "N": 1242,
+        "F": 283,
+        "Q": 12797
+      },
+      "flow": {
+        "correct": true,
+        "N": 874,
+        "F": 135,
+        "Q": 8640
+      }
+    },
+    {
+      "index": 15,
+      "strict": {
+        "correct": true,
+        "N": 721,
+        "F": 62,
+        "Q": 3033
+      },
+      "vote": {
+        "correct": false,
+        "N": 720,
+        "F": 60,
+        "Q": 3023
+      },
+      "flow": {
+        "correct": true,
+        "N": 725,
+        "F": 51,
+        "Q": 3264
+      }
+    },
+    {
+      "index": 16,
+      "strict": {
+        "correct": false,
+        "N": 2048,
+        "F": 597,
+        "Q": 26527
+      },
+      "vote": {
+        "correct": false,
+        "N": 2048,
+        "F": 551,
+        "Q": 24744
+      },
+      "flow": {
+        "correct": false,
+        "N": 2048,
+        "F": 362,
+        "Q": 23168
+      }
+    },
+    {
+      "index": 17,
+      "strict": {
+        "correct": true,
+        "N": 1794,
+        "F": 446,
+        "Q": 19813
+      },
+      "vote": {
+        "correct": false,
+        "N": 2048,
+        "F": 496,
+        "Q": 23190
+      },
+      "flow": {
+        "correct": false,
+        "N": 2048,
+        "F": 274,
+        "Q": 17536
+      }
+    },
+    {
+      "index": 18,
+      "strict": {
+        "correct": true,
+        "N": 280,
+        "F": 83,
+        "Q": 3657
+      },
+      "vote": {
+        "correct": true,
+        "N": 363,
+        "F": 128,
+        "Q": 5528
+      },
+      "flow": {
+        "correct": true,
+        "N": 329,
+        "F": 42,
+        "Q": 2688
+      }
+    },
+    {
+      "index": 19,
+      "strict": {
+        "correct": false,
+        "N": 980,
+        "F": 229,
+        "Q": 10335
+      },
+      "vote": {
+        "correct": true,
+        "N": 888,
+        "F": 180,
+        "Q": 8231
+      },
+      "flow": {
+        "correct": true,
+        "N": 1062,
+        "F": 144,
+        "Q": 9216
+      }
+    },
+    {
+      "index": 20,
+      "strict": {
+        "correct": false,
+        "N": 227,
+        "F": 23,
+        "Q": 1168
+      },
+      "vote": {
+        "correct": true,
+        "N": 227,
+        "F": 17,
+        "Q": 935
+      },
+      "flow": {
+        "correct": true,
+        "N": 222,
+        "F": 11,
+        "Q": 704
+      }
+    },
+    {
+      "index": 21,
+      "strict": {
+        "correct": true,
+        "N": 180,
+        "F": 15,
+        "Q": 738
+      },
+      "vote": {
+        "correct": true,
+        "N": 180,
+        "F": 15,
+        "Q": 738
+      },
+      "flow": {
+        "correct": true,
+        "N": 180,
+        "F": 11,
+        "Q": 704
+      }
+    },
+    {
+      "index": 22,
+      "strict": {
+        "correct": false,
+        "N": 335,
+        "F": 77,
+        "Q": 3361
+      },
+      "vote": {
+        "correct": false,
+        "N": 335,
+        "F": 73,
+        "Q": 3223
+      },
+      "flow": {
+        "correct": false,
+        "N": 288,
+        "F": 33,
+        "Q": 2112
+      }
+    },
+    {
+      "index": 23,
+      "strict": {
+        "correct": false,
+        "N": 211,
+        "F": 46,
+        "Q": 1907
+      },
+      "vote": {
+        "correct": false,
+        "N": 211,
+        "F": 45,
+        "Q": 1872
+      },
+      "flow": {
+        "correct": false,
+        "N": 220,
+        "F": 39,
+        "Q": 2496
+      }
+    },
+    {
+      "index": 24,
+      "strict": {
+        "correct": true,
+        "N": 266,
+        "F": 13,
+        "Q": 696
+      },
+      "vote": {
+        "correct": true,
+        "N": 266,
+        "F": 13,
+        "Q": 696
+      },
+      "flow": {
+        "correct": true,
+        "N": 266,
+        "F": 15,
+        "Q": 960
+      }
+    },
+    {
+      "index": 25,
+      "strict": {
+        "correct": true,
+        "N": 207,
+        "F": 16,
+        "Q": 782
+      },
+      "vote": {
+        "correct": true,
+        "N": 208,
+        "F": 12,
+        "Q": 694
+      },
+      "flow": {
+        "correct": true,
+        "N": 225,
+        "F": 15,
+        "Q": 960
+      }
+    },
+    {
+      "index": 26,
+      "strict": {
+        "correct": false,
+        "N": 454,
+        "F": 45,
+        "Q": 2336
+      },
+      "vote": {
+        "correct": true,
+        "N": 459,
+        "F": 44,
+        "Q": 2216
+      },
+      "flow": {
+        "correct": false,
+        "N": 437,
+        "F": 27,
+        "Q": 1728
+      }
+    },
+    {
+      "index": 27,
+      "strict": {
+        "correct": true,
+        "N": 256,
+        "F": 50,
+        "Q": 2188
+      },
+      "vote": {
+        "correct": true,
+        "N": 256,
+        "F": 49,
+        "Q": 2156
+      },
+      "flow": {
+        "correct": true,
+        "N": 219,
+        "F": 32,
+        "Q": 2048
+      }
+    },
+    {
+      "index": 28,
+      "strict": {
+        "correct": true,
+        "N": 179,
+        "F": 14,
+        "Q": 760
+      },
+      "vote": {
+        "correct": true,
+        "N": 179,
+        "F": 15,
+        "Q": 824
+      },
+      "flow": {
+        "correct": true,
+        "N": 179,
+        "F": 9,
+        "Q": 576
+      }
+    },
+    {
+      "index": 29,
+      "strict": {
+        "correct": false,
+        "N": 191,
+        "F": 23,
+        "Q": 954
+      },
+      "vote": {
+        "correct": false,
+        "N": 191,
+        "F": 23,
+        "Q": 954
+      },
+      "flow": {
+        "correct": false,
+        "N": 197,
+        "F": 17,
+        "Q": 1088
+      }
+    },
+    {
+      "index": 30,
+      "strict": {
+        "correct": true,
+        "N": 270,
+        "F": 33,
+        "Q": 1509
+      },
+      "vote": {
+        "correct": true,
+        "N": 232,
+        "F": 46,
+        "Q": 2154
+      },
+      "flow": {
+        "correct": true,
+        "N": 281,
+        "F": 55,
+        "Q": 3520
+      }
+    },
+    {
+      "index": 31,
+      "strict": {
+        "correct": true,
+        "N": 212,
+        "F": 37,
+        "Q": 1661
+      },
+      "vote": {
+        "correct": true,
+        "N": 227,
+        "F": 50,
+        "Q": 2118
+      },
+      "flow": {
+        "correct": true,
+        "N": 223,
+        "F": 40,
+        "Q": 2560
+      }
+    },
+    {
+      "index": 32,
+      "strict": {
+        "correct": true,
+        "N": 197,
+        "F": 35,
+        "Q": 1491
+      },
+      "vote": {
+        "correct": true,
+        "N": 175,
+        "F": 29,
+        "Q": 1288
+      },
+      "flow": {
+        "correct": true,
+        "N": 181,
+        "F": 28,
+        "Q": 1792
+      }
+    },
+    {
+      "index": 33,
+      "strict": {
+        "correct": true,
+        "N": 223,
+        "F": 44,
+        "Q": 1988
+      },
+      "vote": {
+        "correct": true,
+        "N": 218,
+        "F": 27,
+        "Q": 1169
+      },
+      "flow": {
+        "correct": true,
+        "N": 226,
+        "F": 26,
+        "Q": 1664
+      }
+    },
+    {
+      "index": 34,
+      "strict": {
+        "correct": false,
+        "N": 249,
+        "F": 48,
+        "Q": 2029
+      },
+      "vote": {
+        "correct": false,
+        "N": 260,
+        "F": 45,
+        "Q": 1932
+      },
+      "flow": {
+        "correct": false,
+        "N": 281,
+        "F": 33,
+        "Q": 2112
+      }
+    },
+    {
+      "index": 35,
+      "strict": {
+        "correct": true,
+        "N": 453,
+        "F": 114,
+        "Q": 5066
+      },
+      "vote": {
+        "correct": true,
+        "N": 452,
+        "F": 123,
+        "Q": 5356
+      },
+      "flow": {
+        "correct": true,
+        "N": 287,
+        "F": 65,
+        "Q": 4160
+      }
+    },
+    {
+      "index": 36,
+      "strict": {
+        "correct": true,
+        "N": 195,
+        "F": 62,
+        "Q": 2665
+      },
+      "vote": {
+        "correct": true,
+        "N": 195,
+        "F": 64,
+        "Q": 2730
+      },
+      "flow": {
+        "correct": true,
+        "N": 166,
+        "F": 47,
+        "Q": 3008
+      }
+    },
+    {
+      "index": 37,
+      "strict": {
+        "correct": true,
+        "N": 383,
+        "F": 55,
+        "Q": 2391
+      },
+      "vote": {
+        "correct": true,
+        "N": 390,
+        "F": 76,
+        "Q": 3584
+      },
+      "flow": {
+        "correct": true,
+        "N": 375,
+        "F": 39,
+        "Q": 2496
+      }
+    },
+    {
+      "index": 38,
+      "strict": {
+        "correct": true,
+        "N": 171,
+        "F": 43,
+        "Q": 1853
+      },
+      "vote": {
+        "correct": true,
+        "N": 180,
+        "F": 27,
+        "Q": 1191
+      },
+      "flow": {
+        "correct": true,
+        "N": 199,
+        "F": 25,
+        "Q": 1600
+      }
+    },
+    {
+      "index": 39,
+      "strict": {
+        "correct": true,
+        "N": 155,
+        "F": 22,
+        "Q": 912
+      },
+      "vote": {
+        "correct": true,
+        "N": 155,
+        "F": 22,
+        "Q": 912
+      },
+      "flow": {
+        "correct": true,
+        "N": 135,
+        "F": 13,
+        "Q": 832
+      }
+    },
+    {
+      "index": 40,
+      "strict": {
+        "correct": true,
+        "N": 209,
+        "F": 32,
+        "Q": 1306
+      },
+      "vote": {
+        "correct": true,
+        "N": 209,
+        "F": 32,
+        "Q": 1334
+      },
+      "flow": {
+        "correct": true,
+        "N": 217,
+        "F": 32,
+        "Q": 2048
+      }
+    },
+    {
+      "index": 41,
+      "strict": {
+        "correct": false,
+        "N": 2048,
+        "F": 1471,
+        "Q": 63161
+      },
+      "vote": {
+        "correct": false,
+        "N": 1290,
+        "F": 628,
+        "Q": 26822
+      },
+      "flow": {
+        "correct": false,
+        "N": 489,
+        "F": 117,
+        "Q": 7488
+      }
+    },
+    {
+      "index": 42,
+      "strict": {
+        "correct": true,
+        "N": 433,
+        "F": 85,
+        "Q": 3833
+      },
+      "vote": {
+        "correct": true,
+        "N": 481,
+        "F": 114,
+        "Q": 5340
+      },
+      "flow": {
+        "correct": true,
+        "N": 477,
+        "F": 72,
+        "Q": 4608
+      }
+    },
+    {
+      "index": 43,
+      "strict": {
+        "correct": true,
+        "N": 205,
+        "F": 44,
+        "Q": 1869
+      },
+      "vote": {
+        "correct": true,
+        "N": 205,
+        "F": 44,
+        "Q": 1869
+      },
+      "flow": {
+        "correct": true,
+        "N": 260,
+        "F": 45,
+        "Q": 2880
+      }
+    },
+    {
+      "index": 44,
+      "strict": {
+        "correct": true,
+        "N": 188,
+        "F": 47,
+        "Q": 1967
+      },
+      "vote": {
+        "correct": true,
+        "N": 199,
+        "F": 45,
+        "Q": 1909
+      },
+      "flow": {
+        "correct": true,
+        "N": 197,
+        "F": 33,
+        "Q": 2112
+      }
+    },
+    {
+      "index": 45,
+      "strict": {
+        "correct": true,
+        "N": 173,
+        "F": 50,
+        "Q": 2124
+      },
+      "vote": {
+        "correct": true,
+        "N": 173,
+        "F": 50,
+        "Q": 2180
+      },
+      "flow": {
+        "correct": true,
+        "N": 125,
+        "F": 25,
+        "Q": 1600
+      }
+    },
+    {
+      "index": 46,
+      "strict": {
+        "correct": true,
+        "N": 289,
+        "F": 54,
+        "Q": 2405
+      },
+      "vote": {
+        "correct": true,
+        "N": 287,
+        "F": 45,
+        "Q": 1998
+      },
+      "flow": {
+        "correct": true,
+        "N": 306,
+        "F": 38,
+        "Q": 2432
+      }
+    },
+    {
+      "index": 47,
+      "strict": {
+        "correct": true,
+        "N": 340,
+        "F": 66,
+        "Q": 2957
+      },
+      "vote": {
+        "correct": true,
+        "N": 339,
+        "F": 61,
+        "Q": 2659
+      },
+      "flow": {
+        "correct": true,
+        "N": 356,
+        "F": 63,
+        "Q": 4032
+      }
+    },
+    {
+      "index": 48,
+      "strict": {
+        "correct": true,
+        "N": 188,
+        "F": 35,
+        "Q": 1712
+      },
+      "vote": {
+        "correct": true,
+        "N": 195,
+        "F": 37,
+        "Q": 1760
+      },
+      "flow": {
+        "correct": true,
+        "N": 393,
+        "F": 40,
+        "Q": 2560
+      }
+    },
+    {
+      "index": 49,
+      "strict": {
+        "correct": true,
+        "N": 160,
+        "F": 27,
+        "Q": 1164
+      },
+      "vote": {
+        "correct": true,
+        "N": 160,
+        "F": 26,
+        "Q": 1095
+      },
+      "flow": {
+        "correct": true,
+        "N": 165,
+        "F": 22,
+        "Q": 1408
+      }
+    },
+    {
+      "index": 50,
+      "strict": {
+        "correct": true,
+        "N": 1083,
+        "F": 339,
+        "Q": 14920
+      },
+      "vote": {
+        "correct": true,
+        "N": 1365,
+        "F": 389,
+        "Q": 17732
+      },
+      "flow": {
+        "correct": true,
+        "N": 698,
+        "F": 103,
+        "Q": 6592
+      }
+    },
+    {
+      "index": 51,
+      "strict": {
+        "correct": false,
+        "N": 2048,
+        "F": 461,
+        "Q": 21460
+      },
+      "vote": {
+        "correct": false,
+        "N": 2048,
+        "F": 284,
+        "Q": 14275
+      },
+      "flow": {
+        "correct": false,
+        "N": 2048,
+        "F": 185,
+        "Q": 11840
+      }
+    },
+    {
+      "index": 52,
+      "strict": {
+        "correct": true,
+        "N": 281,
+        "F": 31,
+        "Q": 1438
+      },
+      "vote": {
+        "correct": true,
+        "N": 281,
+        "F": 30,
+        "Q": 1363
+      },
+      "flow": {
+        "correct": true,
+        "N": 267,
+        "F": 17,
+        "Q": 1088
+      }
+    },
+    {
+      "index": 53,
+      "strict": {
+        "correct": true,
+        "N": 230,
+        "F": 19,
+        "Q": 1033
+      },
+      "vote": {
+        "correct": true,
+        "N": 230,
+        "F": 18,
+        "Q": 984
+      },
+      "flow": {
+        "correct": true,
+        "N": 210,
+        "F": 22,
+        "Q": 1408
+      }
+    },
+    {
+      "index": 54,
+      "strict": {
+        "correct": true,
+        "N": 293,
+        "F": 31,
+        "Q": 1414
+      },
+      "vote": {
+        "correct": true,
+        "N": 287,
+        "F": 31,
+        "Q": 1497
+      },
+      "flow": {
+        "correct": true,
+        "N": 282,
+        "F": 23,
+        "Q": 1472
+      }
+    },
+    {
+      "index": 55,
+      "strict": {
+        "correct": false,
+        "N": 509,
+        "F": 94,
+        "Q": 4274
+      },
+      "vote": {
+        "correct": true,
+        "N": 547,
+        "F": 85,
+        "Q": 3964
+      },
+      "flow": {
+        "correct": true,
+        "N": 230,
+        "F": 28,
+        "Q": 1792
+      }
+    },
+    {
+      "index": 56,
+      "strict": {
+        "correct": true,
+        "N": 573,
+        "F": 88,
+        "Q": 4228
+      },
+      "vote": {
+        "correct": true,
+        "N": 589,
+        "F": 111,
+        "Q": 5000
+      },
+      "flow": {
+        "correct": true,
+        "N": 543,
+        "F": 68,
+        "Q": 4352
+      }
+    },
+    {
+      "index": 57,
+      "strict": {
+        "correct": true,
+        "N": 508,
+        "F": 48,
+        "Q": 2393
+      },
+      "vote": {
+        "correct": true,
+        "N": 510,
+        "F": 60,
+        "Q": 2804
+      },
+      "flow": {
+        "correct": true,
+        "N": 568,
+        "F": 56,
+        "Q": 3584
+      }
+    },
+    {
+      "index": 58,
+      "strict": {
+        "correct": true,
+        "N": 601,
+        "F": 109,
+        "Q": 4887
+      },
+      "vote": {
+        "correct": true,
+        "N": 511,
+        "F": 117,
+        "Q": 5263
+      },
+      "flow": {
+        "correct": true,
+        "N": 567,
+        "F": 77,
+        "Q": 4928
+      }
+    },
+    {
+      "index": 59,
+      "strict": {
+        "correct": false,
+        "N": 2048,
+        "F": 465,
+        "Q": 20868
+      },
+      "vote": {
+        "correct": false,
+        "N": 2048,
+        "F": 419,
+        "Q": 19750
+      },
+      "flow": {
+        "correct": false,
+        "N": 2048,
+        "F": 286,
+        "Q": 18304
+      }
+    },
+    {
+      "index": 60,
+      "strict": {
+        "correct": false,
+        "N": 2048,
+        "F": 447,
+        "Q": 20522
+      },
+      "vote": {
+        "correct": false,
+        "N": 2048,
+        "F": 531,
+        "Q": 23798
+      },
+      "flow": {
+        "correct": true,
+        "N": 2048,
+        "F": 338,
+        "Q": 21632
+      }
+    },
+    {
+      "index": 61,
+      "strict": {
+        "correct": true,
+        "N": 817,
+        "F": 97,
+        "Q": 4736
+      },
+      "vote": {
+        "correct": true,
+        "N": 800,
+        "F": 88,
+        "Q": 4422
+      },
+      "flow": {
+        "correct": true,
+        "N": 913,
+        "F": 84,
+        "Q": 5376
+      }
+    },
+    {
+      "index": 62,
+      "strict": {
+        "correct": true,
+        "N": 414,
+        "F": 123,
+        "Q": 5426
+      },
+      "vote": {
+        "correct": true,
+        "N": 422,
+        "F": 100,
+        "Q": 4353
+      },
+      "flow": {
+        "correct": true,
+        "N": 443,
+        "F": 89,
+        "Q": 5696
+      }
+    },
+    {
+      "index": 63,
+      "strict": {
+        "correct": false,
+        "N": 966,
+        "F": 124,
+        "Q": 5738
+      },
+      "vote": {
+        "correct": false,
+        "N": 1076,
+        "F": 171,
+        "Q": 7823
+      },
+      "flow": {
+        "correct": false,
+        "N": 883,
+        "F": 78,
+        "Q": 4992
+      }
+    },
+    {
+      "index": 64,
+      "strict": {
+        "correct": true,
+        "N": 399,
+        "F": 66,
+        "Q": 3011
+      },
+      "vote": {
+        "correct": true,
+        "N": 301,
+        "F": 49,
+        "Q": 2145
+      },
+      "flow": {
+        "correct": true,
+        "N": 329,
+        "F": 37,
+        "Q": 2368
+      }
+    },
+    {
+      "index": 65,
+      "strict": {
+        "correct": true,
+        "N": 256,
+        "F": 33,
+        "Q": 1519
+      },
+      "vote": {
+        "correct": true,
+        "N": 259,
+        "F": 32,
+        "Q": 1641
+      },
+      "flow": {
+        "correct": true,
+        "N": 259,
+        "F": 37,
+        "Q": 2368
+      }
+    },
+    {
+      "index": 66,
+      "strict": {
+        "correct": true,
+        "N": 615,
+        "F": 117,
+        "Q": 5588
+      },
+      "vote": {
+        "correct": true,
+        "N": 572,
+        "F": 104,
+        "Q": 5121
+      },
+      "flow": {
+        "correct": true,
+        "N": 1436,
+        "F": 315,
+        "Q": 20160
+      }
+    },
+    {
+      "index": 67,
+      "strict": {
+        "correct": true,
+        "N": 1168,
+        "F": 105,
+        "Q": 5421
+      },
+      "vote": {
+        "correct": true,
+        "N": 1151,
+        "F": 114,
+        "Q": 5780
+      },
+      "flow": {
+        "correct": true,
+        "N": 1248,
+        "F": 136,
+        "Q": 8704
+      }
+    },
+    {
+      "index": 68,
+      "strict": {
+        "correct": true,
+        "N": 1999,
+        "F": 600,
+        "Q": 26894
+      },
+      "vote": {
+        "correct": false,
+        "N": 2048,
+        "F": 643,
+        "Q": 28690
+      },
+      "flow": {
+        "correct": false,
+        "N": 2048,
+        "F": 452,
+        "Q": 28928
+      }
+    },
+    {
+      "index": 69,
+      "strict": {
+        "correct": true,
+        "N": 933,
+        "F": 308,
+        "Q": 13581
+      },
+      "vote": {
+        "correct": true,
+        "N": 533,
+        "F": 169,
+        "Q": 7667
+      },
+      "flow": {
+        "correct": true,
+        "N": 595,
+        "F": 129,
+        "Q": 8256
+      }
+    },
+    {
+      "index": 70,
+      "strict": {
+        "correct": true,
+        "N": 223,
+        "F": 18,
+        "Q": 926
+      },
+      "vote": {
+        "correct": true,
+        "N": 223,
+        "F": 16,
+        "Q": 885
+      },
+      "flow": {
+        "correct": true,
+        "N": 222,
+        "F": 22,
+        "Q": 1408
+      }
+    },
+    {
+      "index": 71,
+      "strict": {
+        "correct": true,
+        "N": 97,
+        "F": 9,
+        "Q": 340
+      },
+      "vote": {
+        "correct": true,
+        "N": 97,
+        "F": 9,
+        "Q": 340
+      },
+      "flow": {
+        "correct": true,
+        "N": 97,
+        "F": 6,
+        "Q": 384
+      }
+    },
+    {
+      "index": 72,
+      "strict": {
+        "correct": true,
+        "N": 169,
+        "F": 8,
+        "Q": 415
+      },
+      "vote": {
+        "correct": true,
+        "N": 169,
+        "F": 8,
+        "Q": 415
+      },
+      "flow": {
+        "correct": true,
+        "N": 169,
+        "F": 10,
+        "Q": 640
+      }
+    },
+    {
+      "index": 73,
+      "strict": {
+        "correct": false,
+        "N": 259,
+        "F": 26,
+        "Q": 1263
+      },
+      "vote": {
+        "correct": false,
+        "N": 261,
+        "F": 29,
+        "Q": 1450
+      },
+      "flow": {
+        "correct": true,
+        "N": 259,
+        "F": 20,
+        "Q": 1280
+      }
+    },
+    {
+      "index": 74,
+      "strict": {
+        "correct": false,
+        "N": 260,
+        "F": 36,
+        "Q": 1773
+      },
+      "vote": {
+        "correct": false,
+        "N": 260,
+        "F": 36,
+        "Q": 1773
+      },
+      "flow": {
+        "correct": true,
+        "N": 265,
+        "F": 17,
+        "Q": 1088
+      }
+    },
+    {
+      "index": 75,
+      "strict": {
+        "correct": true,
+        "N": 133,
+        "F": 6,
+        "Q": 268
+      },
+      "vote": {
+        "correct": true,
+        "N": 133,
+        "F": 6,
+        "Q": 268
+      },
+      "flow": {
+        "correct": true,
+        "N": 133,
+        "F": 6,
+        "Q": 384
+      }
+    },
+    {
+      "index": 76,
+      "strict": {
+        "correct": true,
+        "N": 63,
+        "F": 4,
+        "Q": 138
+      },
+      "vote": {
+        "correct": true,
+        "N": 63,
+        "F": 4,
+        "Q": 138
+      },
+      "flow": {
+        "correct": true,
+        "N": 63,
+        "F": 4,
+        "Q": 256
+      }
+    },
+    {
+      "index": 77,
+      "strict": {
+        "correct": true,
+        "N": 176,
+        "F": 31,
+        "Q": 1377
+      },
+      "vote": {
+        "correct": true,
+        "N": 176,
+        "F": 30,
+        "Q": 1313
+      },
+      "flow": {
+        "correct": false,
+        "N": 204,
+        "F": 33,
+        "Q": 2112
+      }
+    },
+    {
+      "index": 78,
+      "strict": {
+        "correct": true,
+        "N": 340,
+        "F": 32,
+        "Q": 1563
+      },
+      "vote": {
+        "correct": true,
+        "N": 340,
+        "F": 32,
+        "Q": 1563
+      },
+      "flow": {
+        "correct": true,
+        "N": 321,
+        "F": 40,
+        "Q": 2560
+      }
+    },
+    {
+      "index": 79,
+      "strict": {
+        "correct": true,
+        "N": 223,
+        "F": 13,
+        "Q": 676
+      },
+      "vote": {
+        "correct": true,
+        "N": 223,
+        "F": 13,
+        "Q": 676
+      },
+      "flow": {
+        "correct": true,
+        "N": 223,
+        "F": 12,
+        "Q": 768
+      }
+    },
+    {
+      "index": 80,
+      "strict": {
+        "correct": true,
+        "N": 573,
+        "F": 38,
+        "Q": 2025
+      },
+      "vote": {
+        "correct": true,
+        "N": 573,
+        "F": 38,
+        "Q": 2025
+      },
+      "flow": {
+        "correct": true,
+        "N": 577,
+        "F": 29,
+        "Q": 1856
+      }
+    },
+    {
+      "index": 81,
+      "strict": {
+        "correct": false,
+        "N": 279,
+        "F": 32,
+        "Q": 1567
+      },
+      "vote": {
+        "correct": false,
+        "N": 267,
+        "F": 31,
+        "Q": 1542
+      },
+      "flow": {
+        "correct": false,
+        "N": 271,
+        "F": 19,
+        "Q": 1216
+      }
+    },
+    {
+      "index": 82,
+      "strict": {
+        "correct": true,
+        "N": 316,
+        "F": 20,
+        "Q": 1065
+      },
+      "vote": {
+        "correct": true,
+        "N": 316,
+        "F": 20,
+        "Q": 1065
+      },
+      "flow": {
+        "correct": true,
+        "N": 341,
+        "F": 20,
+        "Q": 1280
+      }
+    },
+    {
+      "index": 83,
+      "strict": {
+        "correct": true,
+        "N": 349,
+        "F": 34,
+        "Q": 1727
+      },
+      "vote": {
+        "correct": true,
+        "N": 343,
+        "F": 33,
+        "Q": 1662
+      },
+      "flow": {
+        "correct": true,
+        "N": 355,
+        "F": 24,
+        "Q": 1536
+      }
+    },
+    {
+      "index": 84,
+      "strict": {
+        "correct": true,
+        "N": 250,
+        "F": 19,
+        "Q": 929
+      },
+      "vote": {
+        "correct": true,
+        "N": 250,
+        "F": 19,
+        "Q": 929
+      },
+      "flow": {
+        "correct": true,
+        "N": 250,
+        "F": 12,
+        "Q": 768
+      }
+    },
+    {
+      "index": 85,
+      "strict": {
+        "correct": true,
+        "N": 194,
+        "F": 11,
+        "Q": 520
+      },
+      "vote": {
+        "correct": true,
+        "N": 194,
+        "F": 11,
+        "Q": 520
+      },
+      "flow": {
+        "correct": true,
+        "N": 194,
+        "F": 8,
+        "Q": 512
+      }
+    },
+    {
+      "index": 86,
+      "strict": {
+        "correct": false,
+        "N": 316,
+        "F": 62,
+        "Q": 2692
+      },
+      "vote": {
+        "correct": false,
+        "N": 422,
+        "F": 111,
+        "Q": 5099
+      },
+      "flow": {
+        "correct": false,
+        "N": 372,
+        "F": 67,
+        "Q": 4288
+      }
+    },
+    {
+      "index": 87,
+      "strict": {
+        "correct": true,
+        "N": 247,
+        "F": 25,
+        "Q": 1202
+      },
+      "vote": {
+        "correct": true,
+        "N": 255,
+        "F": 23,
+        "Q": 1170
+      },
+      "flow": {
+        "correct": true,
+        "N": 276,
+        "F": 19,
+        "Q": 1216
+      }
+    },
+    {
+      "index": 88,
+      "strict": {
+        "correct": false,
+        "N": 212,
+        "F": 18,
+        "Q": 885
+      },
+      "vote": {
+        "correct": false,
+        "N": 212,
+        "F": 17,
+        "Q": 882
+      },
+      "flow": {
+        "correct": true,
+        "N": 212,
+        "F": 12,
+        "Q": 768
+      }
+    },
+    {
+      "index": 89,
+      "strict": {
+        "correct": false,
+        "N": 388,
+        "F": 40,
+        "Q": 1917
+      },
+      "vote": {
+        "correct": false,
+        "N": 389,
+        "F": 41,
+        "Q": 1884
+      },
+      "flow": {
+        "correct": true,
+        "N": 388,
+        "F": 28,
+        "Q": 1792
+      }
+    }
+  ]
+}

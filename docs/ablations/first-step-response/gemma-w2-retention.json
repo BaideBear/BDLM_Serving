@@ -1,0 +1,104 @@
+{
+  "full90": {
+    "coverage": {
+      "joint_ticks": 159,
+      "joint_ticks_without_post_frame": 63,
+      "possible_unwitnessed_before_stop": 46,
+      "possible_unwitnessed_positions": 10645
+    },
+    "mean_question_same_per_witness": 0.1073219784891671,
+    "outcomes": {
+      "all": {
+        "beyond_eos": 8995,
+        "changed": 1,
+        "final_eos_same": 1,
+        "positions": 9245,
+        "same": 248
+      },
+      "promotion_frame": {
+        "beyond_eos": 3134,
+        "changed": 1,
+        "positions": 3341,
+        "same": 206
+      },
+      "resident_frame": {
+        "beyond_eos": 5861,
+        "final_eos_same": 1,
+        "positions": 5904,
+        "same": 42
+      }
+    },
+    "pooled_same_fraction_bounds": {
+      "lower": 0.012468577174459528,
+      "upper": 0.031643525992896354
+    },
+    "questions": 90,
+    "questions_with_witness": 51,
+    "request": {
+      "native_F": 1385,
+      "native_N": 31167,
+      "native_correct": 83,
+      "native_sum_tpf": 2295.873797637958,
+      "w2_F": 1387,
+      "w2_F_equal": 11,
+      "w2_F_less": 45,
+      "w2_F_more": 34,
+      "w2_N": 31153,
+      "w2_correct": 83,
+      "w2_correct_equal": 86,
+      "w2_correct_less": 2,
+      "w2_correct_more": 2,
+      "w2_sum_tpf": 2289.7022336058935
+    }
+  },
+  "model": "gemma",
+  "original30": {
+    "coverage": {
+      "joint_ticks": 49,
+      "joint_ticks_without_post_frame": 24,
+      "possible_unwitnessed_before_stop": 16,
+      "possible_unwitnessed_positions": 4054
+    },
+    "mean_question_same_per_witness": 0.0647911779943298,
+    "outcomes": {
+      "all": {
+        "beyond_eos": 3017,
+        "final_eos_same": 1,
+        "positions": 3040,
+        "same": 22
+      },
+      "promotion_frame": {
+        "beyond_eos": 698,
+        "positions": 720,
+        "same": 22
+      },
+      "resident_frame": {
+        "beyond_eos": 2319,
+        "final_eos_same": 1,
+        "positions": 2320
+      }
+    },
+    "pooled_same_fraction_bounds": {
+      "lower": 0.0031012122920778123,
+      "upper": 0.012434554973821989
+    },
+    "questions": 30,
+    "questions_with_witness": 16,
+    "request": {
+      "native_F": 454,
+      "native_N": 9789,
+      "native_correct": 28,
+      "native_sum_tpf": 728.5104208642521,
+      "w2_F": 467,
+      "w2_F_equal": 2,
+      "w2_F_less": 15,
+      "w2_F_more": 13,
+      "w2_N": 9981,
+      "w2_correct": 29,
+      "w2_correct_equal": 29,
+      "w2_correct_more": 1,
+      "w2_sum_tpf": 717.5120705340787
+    }
+  },
+  "schema": "response90-w2-mother-retention-v1"
+}

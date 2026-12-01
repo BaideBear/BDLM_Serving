@@ -1,0 +1,3825 @@
+{
+  "all90": {
+    "cases": 90,
+    "cold": {
+      "delivered": {
+        "changed_back": 8,
+        "changed_final": 86,
+        "total": 3670,
+        "unchanged": 3576
+      },
+      "first_writes": 4823,
+      "not_delivered": {
+        "changed_back": 0,
+        "changed_final": 4,
+        "total": 1153,
+        "unchanged": 1149
+      }
+    },
+    "first_writes": 13770,
+    "resident": {
+      "delivered": {
+        "changed_back": 33,
+        "changed_final": 575,
+        "total": 8668,
+        "unchanged": 8060
+      },
+      "first_writes": 8947,
+      "not_delivered": {
+        "changed_back": 0,
+        "changed_final": 2,
+        "total": 279,
+        "unchanged": 277
+      }
+    }
+  },
+  "analysis_script_sha256": "f7d4462e4b84d8fce80030376e5f8a0aef683ae768b37c4ae916eaf6baf590a6",
+  "cases": [
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 2,
+          "total": 14,
+          "unchanged": 12
+        },
+        "first_writes": 45,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 31,
+          "unchanged": 31
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 67
+      },
+      "first_writes": 108,
+      "index": 0,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 7,
+          "total": 63,
+          "unchanged": 56
+        },
+        "first_writes": 63,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 32,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 32,
+          "unchanged": 32
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 107
+      },
+      "first_writes": 45,
+      "index": 1,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 13,
+          "unchanged": 13
+        },
+        "first_writes": 13,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 18,
+          "unchanged": 18
+        },
+        "first_writes": 30,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 12,
+          "unchanged": 12
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 129
+      },
+      "first_writes": 71,
+      "index": 2,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 41,
+          "unchanged": 41
+        },
+        "first_writes": 41,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 18,
+          "unchanged": 18
+        },
+        "first_writes": 41,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 23,
+          "unchanged": 23
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 154
+      },
+      "first_writes": 162,
+      "index": 3,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 3,
+          "total": 121,
+          "unchanged": 118
+        },
+        "first_writes": 121,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 9,
+          "unchanged": 9
+        },
+        "first_writes": 33,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 24,
+          "unchanged": 24
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 84
+      },
+      "first_writes": 85,
+      "index": 4,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 52,
+          "unchanged": 52
+        },
+        "first_writes": 52,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 20,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 20,
+          "unchanged": 20
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 96
+      },
+      "first_writes": 61,
+      "index": 5,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 3,
+          "total": 32,
+          "unchanged": 29
+        },
+        "first_writes": 41,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 1,
+          "total": 9,
+          "unchanged": 8
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 0,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 160
+      },
+      "first_writes": 74,
+      "index": 6,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 18,
+          "total": 71,
+          "unchanged": 53
+        },
+        "first_writes": 74,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 3,
+          "unchanged": 3
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 32,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 32,
+          "unchanged": 32
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 107
+      },
+      "first_writes": 117,
+      "index": 7,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 85,
+          "unchanged": 85
+        },
+        "first_writes": 85,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 2,
+          "total": 4,
+          "unchanged": 2
+        },
+        "first_writes": 29,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 25,
+          "unchanged": 25
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 122
+      },
+      "first_writes": 90,
+      "index": 8,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 7,
+          "total": 61,
+          "unchanged": 54
+        },
+        "first_writes": 61,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 3,
+          "changed_final": 0,
+          "total": 18,
+          "unchanged": 15
+        },
+        "first_writes": 24,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 6,
+          "unchanged": 6
+        }
+      },
+      "first_fork": {
+        "f": 3,
+        "row": 88
+      },
+      "first_writes": 59,
+      "index": 9,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 26,
+          "unchanged": 26
+        },
+        "first_writes": 35,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 9,
+          "unchanged": 9
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 5,
+          "unchanged": 5
+        },
+        "first_writes": 5,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 111
+      },
+      "first_writes": 129,
+      "index": 10,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 3,
+          "total": 124,
+          "unchanged": 121
+        },
+        "first_writes": 124,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 3,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 3,
+          "unchanged": 3
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 129
+      },
+      "first_writes": 97,
+      "index": 11,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 2,
+          "changed_final": 21,
+          "total": 83,
+          "unchanged": 60
+        },
+        "first_writes": 94,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 1,
+          "total": 11,
+          "unchanged": 10
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 21,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 21,
+          "unchanged": 21
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 104
+      },
+      "first_writes": 76,
+      "index": 12,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 53,
+          "unchanged": 53
+        },
+        "first_writes": 55,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 2,
+          "unchanged": 2
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 1,
+          "total": 33,
+          "unchanged": 32
+        },
+        "first_writes": 54,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 21,
+          "unchanged": 21
+        }
+      },
+      "first_fork": {
+        "f": 6,
+        "row": 109
+      },
+      "first_writes": 167,
+      "index": 13,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 13,
+          "total": 107,
+          "unchanged": 94
+        },
+        "first_writes": 113,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 6,
+          "unchanged": 6
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 2,
+          "total": 76,
+          "unchanged": 74
+        },
+        "first_writes": 97,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 21,
+          "unchanged": 21
+        }
+      },
+      "first_fork": {
+        "f": 5,
+        "row": 171
+      },
+      "first_writes": 416,
+      "index": 14,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 20,
+          "total": 317,
+          "unchanged": 297
+        },
+        "first_writes": 319,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 2,
+          "unchanged": 2
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 5,
+          "total": 95,
+          "unchanged": 90
+        },
+        "first_writes": 95,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 2,
+        "row": 202
+      },
+      "first_writes": 286,
+      "index": 15,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 4,
+          "changed_final": 54,
+          "total": 191,
+          "unchanged": 133
+        },
+        "first_writes": 191,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 85,
+          "unchanged": 85
+        },
+        "first_writes": 85,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 104
+      },
+      "first_writes": 592,
+      "index": 16,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 1,
+          "changed_final": 17,
+          "total": 507,
+          "unchanged": 489
+        },
+        "first_writes": 507,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 104,
+          "unchanged": 104
+        },
+        "first_writes": 109,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 5,
+          "unchanged": 5
+        }
+      },
+      "first_fork": {
+        "f": 6,
+        "row": 160
+      },
+      "first_writes": 361,
+      "index": 17,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 1,
+          "changed_final": 5,
+          "total": 252,
+          "unchanged": 246
+        },
+        "first_writes": 252,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 5,
+          "unchanged": 5
+        },
+        "first_writes": 19,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 14,
+          "unchanged": 14
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 99
+      },
+      "first_writes": 82,
+      "index": 18,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 63,
+          "unchanged": 63
+        },
+        "first_writes": 63,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 1,
+          "changed_final": 0,
+          "total": 67,
+          "unchanged": 66
+        },
+        "first_writes": 71,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 4,
+          "unchanged": 4
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 112
+      },
+      "first_writes": 286,
+      "index": 19,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 1,
+          "changed_final": 5,
+          "total": 215,
+          "unchanged": 209
+        },
+        "first_writes": 215,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 7,
+          "total": 54,
+          "unchanged": 47
+        },
+        "first_writes": 86,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 32,
+          "unchanged": 32
+        }
+      },
+      "first_fork": {
+        "f": 8,
+        "row": 291
+      },
+      "first_writes": 140,
+      "index": 20,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 1,
+          "total": 54,
+          "unchanged": 53
+        },
+        "first_writes": 54,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 78,
+          "unchanged": 78
+        },
+        "first_writes": 78,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_writes": 78,
+      "index": 21,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 0,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": false
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 18,
+          "unchanged": 18
+        },
+        "first_writes": 30,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 12,
+          "unchanged": 12
+        }
+      },
+      "first_fork": {
+        "f": 4,
+        "row": 233
+      },
+      "first_writes": 146,
+      "index": 22,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 10,
+          "total": 116,
+          "unchanged": 106
+        },
+        "first_writes": 116,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 50,
+          "unchanged": 50
+        },
+        "first_writes": 60,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 10,
+          "unchanged": 10
+        }
+      },
+      "first_fork": {
+        "f": 6,
+        "row": 328
+      },
+      "first_writes": 97,
+      "index": 23,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 30,
+          "unchanged": 30
+        },
+        "first_writes": 37,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 7,
+          "unchanged": 7
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 69,
+          "unchanged": 69
+        },
+        "first_writes": 69,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_writes": 69,
+      "index": 24,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 0,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": false
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 2,
+          "total": 44,
+          "unchanged": 42
+        },
+        "first_writes": 44,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 12,
+        "row": 383
+      },
+      "first_writes": 110,
+      "index": 25,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 55,
+          "unchanged": 55
+        },
+        "first_writes": 66,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 11,
+          "unchanged": 11
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 76,
+          "unchanged": 76
+        },
+        "first_writes": 89,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 13,
+          "unchanged": 13
+        }
+      },
+      "first_fork": {
+        "f": 15,
+        "row": 738
+      },
+      "first_writes": 135,
+      "index": 26,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 43,
+          "unchanged": 43
+        },
+        "first_writes": 46,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 3,
+          "unchanged": 3
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 19,
+          "unchanged": 19
+        },
+        "first_writes": 19,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 5,
+        "row": 235
+      },
+      "first_writes": 58,
+      "index": 27,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 17,
+          "unchanged": 17
+        },
+        "first_writes": 39,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 22,
+          "unchanged": 22
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 2,
+          "total": 63,
+          "unchanged": 61
+        },
+        "first_writes": 63,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 161
+      },
+      "first_writes": 92,
+      "index": 28,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 29,
+          "unchanged": 29
+        },
+        "first_writes": 29,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 28,
+          "unchanged": 28
+        },
+        "first_writes": 28,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 6,
+        "row": 288
+      },
+      "first_writes": 51,
+      "index": 29,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 16,
+          "unchanged": 16
+        },
+        "first_writes": 23,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 7,
+          "unchanged": 7
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 12,
+          "unchanged": 12
+        },
+        "first_writes": 24,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 12,
+          "unchanged": 12
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 97
+      },
+      "first_writes": 100,
+      "index": 30,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 12,
+          "total": 65,
+          "unchanged": 53
+        },
+        "first_writes": 76,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 11,
+          "unchanged": 11
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 5,
+          "unchanged": 5
+        },
+        "first_writes": 21,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 16,
+          "unchanged": 16
+        }
+      },
+      "first_fork": {
+        "f": 4,
+        "row": 135
+      },
+      "first_writes": 46,
+      "index": 31,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 22,
+          "unchanged": 22
+        },
+        "first_writes": 25,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 3,
+          "unchanged": 3
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 6,
+          "unchanged": 6
+        },
+        "first_writes": 6,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 96
+      },
+      "first_writes": 75,
+      "index": 32,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 69,
+          "unchanged": 69
+        },
+        "first_writes": 69,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 1,
+          "total": 47,
+          "unchanged": 46
+        },
+        "first_writes": 60,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 13,
+          "unchanged": 13
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 100
+      },
+      "first_writes": 126,
+      "index": 33,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 12,
+          "total": 66,
+          "unchanged": 54
+        },
+        "first_writes": 66,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 15,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 15,
+          "unchanged": 15
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 128
+      },
+      "first_writes": 135,
+      "index": 34,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 118,
+          "unchanged": 118
+        },
+        "first_writes": 120,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 2,
+          "unchanged": 2
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 1,
+          "unchanged": 1
+        },
+        "first_writes": 28,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 27,
+          "unchanged": 27
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 96
+      },
+      "first_writes": 74,
+      "index": 35,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 3,
+          "total": 46,
+          "unchanged": 43
+        },
+        "first_writes": 46,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 2,
+          "unchanged": 2
+        },
+        "first_writes": 16,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 14,
+          "unchanged": 14
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 100
+      },
+      "first_writes": 77,
+      "index": 36,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 61,
+          "unchanged": 61
+        },
+        "first_writes": 61,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 6,
+          "total": 79,
+          "unchanged": 73
+        },
+        "first_writes": 111,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 32,
+          "unchanged": 32
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 101
+      },
+      "first_writes": 169,
+      "index": 37,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 22,
+          "total": 58,
+          "unchanged": 36
+        },
+        "first_writes": 58,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 18,
+          "unchanged": 18
+        },
+        "first_writes": 50,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 32,
+          "unchanged": 32
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 99
+      },
+      "first_writes": 57,
+      "index": 38,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 7,
+          "unchanged": 7
+        },
+        "first_writes": 7,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 3,
+          "unchanged": 3
+        },
+        "first_writes": 28,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 25,
+          "unchanged": 25
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 70
+      },
+      "first_writes": 62,
+      "index": 39,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 30,
+          "unchanged": 30
+        },
+        "first_writes": 34,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 4,
+          "unchanged": 4
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 14,
+          "unchanged": 14
+        },
+        "first_writes": 21,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 7,
+          "unchanged": 7
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 99
+      },
+      "first_writes": 87,
+      "index": 40,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 2,
+          "total": 66,
+          "unchanged": 64
+        },
+        "first_writes": 66,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 17,
+          "unchanged": 17
+        },
+        "first_writes": 17,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 5,
+        "row": 158
+      },
+      "first_writes": 89,
+      "index": 41,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 1,
+          "changed_final": 12,
+          "total": 67,
+          "unchanged": 54
+        },
+        "first_writes": 72,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 5,
+          "unchanged": 5
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 13,
+          "unchanged": 13
+        },
+        "first_writes": 45,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 32,
+          "unchanged": 32
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 101
+      },
+      "first_writes": 166,
+      "index": 42,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 12,
+          "total": 121,
+          "unchanged": 109
+        },
+        "first_writes": 121,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 7,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 7,
+          "unchanged": 7
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 100
+      },
+      "first_writes": 36,
+      "index": 43,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 1,
+          "total": 19,
+          "unchanged": 18
+        },
+        "first_writes": 29,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 10,
+          "unchanged": 10
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 5,
+          "unchanged": 5
+        },
+        "first_writes": 22,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 17,
+          "unchanged": 17
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 96
+      },
+      "first_writes": 80,
+      "index": 44,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 58,
+          "unchanged": 58
+        },
+        "first_writes": 58,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 19,
+          "unchanged": 19
+        },
+        "first_writes": 31,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 12,
+          "unchanged": 12
+        }
+      },
+      "first_fork": {
+        "f": 3,
+        "row": 105
+      },
+      "first_writes": 89,
+      "index": 45,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 58,
+          "unchanged": 58
+        },
+        "first_writes": 58,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 1,
+          "unchanged": 1
+        },
+        "first_writes": 1,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 96
+      },
+      "first_writes": 93,
+      "index": 46,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 1,
+          "changed_final": 4,
+          "total": 91,
+          "unchanged": 86
+        },
+        "first_writes": 92,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 1,
+          "unchanged": 1
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 2,
+          "total": 34,
+          "unchanged": 32
+        },
+        "first_writes": 34,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 133
+      },
+      "first_writes": 80,
+      "index": 47,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 8,
+          "total": 45,
+          "unchanged": 37
+        },
+        "first_writes": 46,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 1,
+          "unchanged": 1
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 11,
+          "unchanged": 11
+        },
+        "first_writes": 25,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 14,
+          "unchanged": 14
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 102
+      },
+      "first_writes": 182,
+      "index": 48,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 6,
+          "total": 157,
+          "unchanged": 151
+        },
+        "first_writes": 157,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 2,
+          "unchanged": 2
+        },
+        "first_writes": 31,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 29,
+          "unchanged": 29
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 96
+      },
+      "first_writes": 84,
+      "index": 49,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 9,
+          "total": 50,
+          "unchanged": 41
+        },
+        "first_writes": 53,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 3,
+          "unchanged": 3
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 1,
+          "total": 69,
+          "unchanged": 68
+        },
+        "first_writes": 69,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 3,
+        "row": 172
+      },
+      "first_writes": 591,
+      "index": 50,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 5,
+          "changed_final": 19,
+          "total": 522,
+          "unchanged": 498
+        },
+        "first_writes": 522,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 13,
+          "total": 129,
+          "unchanged": 116
+        },
+        "first_writes": 129,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 5,
+        "row": 210
+      },
+      "first_writes": 636,
+      "index": 51,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 33,
+          "total": 507,
+          "unchanged": 474
+        },
+        "first_writes": 507,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 63,
+          "unchanged": 63
+        },
+        "first_writes": 95,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 32,
+          "unchanged": 32
+        }
+      },
+      "first_fork": {
+        "f": 5,
+        "row": 129
+      },
+      "first_writes": 152,
+      "index": 52,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 57,
+          "unchanged": 57
+        },
+        "first_writes": 57,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 2,
+          "changed_final": 0,
+          "total": 16,
+          "unchanged": 14
+        },
+        "first_writes": 25,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 9,
+          "unchanged": 9
+        }
+      },
+      "first_fork": {
+        "f": 3,
+        "row": 97
+      },
+      "first_writes": 122,
+      "index": 53,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 1,
+          "total": 89,
+          "unchanged": 88
+        },
+        "first_writes": 97,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 8,
+          "unchanged": 8
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 6,
+          "total": 27,
+          "unchanged": 21
+        },
+        "first_writes": 38,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 11,
+          "unchanged": 11
+        }
+      },
+      "first_fork": {
+        "f": 3,
+        "row": 89
+      },
+      "first_writes": 141,
+      "index": 54,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 17,
+          "total": 103,
+          "unchanged": 86
+        },
+        "first_writes": 103,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 2,
+          "total": 25,
+          "unchanged": 23
+        },
+        "first_writes": 25,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 68
+      },
+      "first_writes": 94,
+      "index": 55,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 2,
+          "total": 49,
+          "unchanged": 47
+        },
+        "first_writes": 69,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 20,
+          "unchanged": 20
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 8,
+          "total": 96,
+          "unchanged": 88
+        },
+        "first_writes": 96,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 9,
+        "row": 186
+      },
+      "first_writes": 204,
+      "index": 56,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 1,
+          "changed_final": 0,
+          "total": 92,
+          "unchanged": 91
+        },
+        "first_writes": 108,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 16,
+          "unchanged": 16
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 3,
+          "total": 94,
+          "unchanged": 91
+        },
+        "first_writes": 118,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 24,
+          "unchanged": 24
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 105
+      },
+      "first_writes": 217,
+      "index": 57,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 1,
+          "changed_final": 13,
+          "total": 99,
+          "unchanged": 85
+        },
+        "first_writes": 99,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 0,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 65
+      },
+      "first_writes": 144,
+      "index": 58,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 1,
+          "changed_final": 33,
+          "total": 133,
+          "unchanged": 99
+        },
+        "first_writes": 144,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 11,
+          "unchanged": 11
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 90,
+          "unchanged": 90
+        },
+        "first_writes": 90,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 3,
+        "row": 166
+      },
+      "first_writes": 534,
+      "index": 59,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 5,
+          "changed_final": 1,
+          "total": 444,
+          "unchanged": 438
+        },
+        "first_writes": 444,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 8,
+          "total": 106,
+          "unchanged": 98
+        },
+        "first_writes": 106,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 3,
+        "row": 158
+      },
+      "first_writes": 396,
+      "index": 60,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 1,
+          "changed_final": 29,
+          "total": 276,
+          "unchanged": 246
+        },
+        "first_writes": 290,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 14,
+          "unchanged": 14
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 120,
+          "unchanged": 120
+        },
+        "first_writes": 152,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 32,
+          "unchanged": 32
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 115
+      },
+      "first_writes": 371,
+      "index": 61,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 8,
+          "total": 219,
+          "unchanged": 211
+        },
+        "first_writes": 219,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 1,
+          "total": 12,
+          "unchanged": 11
+        },
+        "first_writes": 40,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 28,
+          "unchanged": 28
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 123
+      },
+      "first_writes": 184,
+      "index": 62,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 21,
+          "total": 144,
+          "unchanged": 123
+        },
+        "first_writes": 144,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 2,
+          "changed_final": 2,
+          "total": 81,
+          "unchanged": 77
+        },
+        "first_writes": 81,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 3,
+        "row": 286
+      },
+      "first_writes": 302,
+      "index": 63,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 6,
+          "changed_final": 22,
+          "total": 221,
+          "unchanged": 193
+        },
+        "first_writes": 221,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 24,
+          "unchanged": 24
+        },
+        "first_writes": 40,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 16,
+          "unchanged": 16
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 129
+      },
+      "first_writes": 103,
+      "index": 64,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 63,
+          "unchanged": 63
+        },
+        "first_writes": 63,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 11,
+          "unchanged": 11
+        },
+        "first_writes": 25,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 14,
+          "unchanged": 14
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 116
+      },
+      "first_writes": 137,
+      "index": 65,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 20,
+          "total": 98,
+          "unchanged": 78
+        },
+        "first_writes": 112,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 14,
+          "unchanged": 14
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 44,
+          "unchanged": 44
+        },
+        "first_writes": 76,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 32,
+          "unchanged": 32
+        }
+      },
+      "first_fork": {
+        "f": 3,
+        "row": 96
+      },
+      "first_writes": 232,
+      "index": 66,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 1,
+          "changed_final": 7,
+          "total": 156,
+          "unchanged": 148
+        },
+        "first_writes": 156,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 9,
+          "total": 175,
+          "unchanged": 166
+        },
+        "first_writes": 196,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 4,
+          "total": 21,
+          "unchanged": 17
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 188
+      },
+      "first_writes": 413,
+      "index": 67,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 6,
+          "total": 208,
+          "unchanged": 202
+        },
+        "first_writes": 217,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 9,
+          "unchanged": 9
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 86,
+          "unchanged": 86
+        },
+        "first_writes": 86,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 256
+      },
+      "first_writes": 474,
+      "index": 68,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 23,
+          "total": 388,
+          "unchanged": 365
+        },
+        "first_writes": 388,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 51,
+          "unchanged": 51
+        },
+        "first_writes": 78,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 27,
+          "unchanged": 27
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 199
+      },
+      "first_writes": 179,
+      "index": 69,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 1,
+          "changed_final": 8,
+          "total": 101,
+          "unchanged": 92
+        },
+        "first_writes": 101,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 32,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 32,
+          "unchanged": 32
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 194
+      },
+      "first_writes": 91,
+      "index": 70,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 59,
+          "unchanged": 59
+        },
+        "first_writes": 59,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 53,
+          "unchanged": 53
+        },
+        "first_writes": 53,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_writes": 53,
+      "index": 71,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 0,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": false
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 42,
+          "unchanged": 42
+        },
+        "first_writes": 53,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 11,
+          "unchanged": 11
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 160
+      },
+      "first_writes": 85,
+      "index": 72,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 32,
+          "unchanged": 32
+        },
+        "first_writes": 32,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 2,
+          "unchanged": 2
+        },
+        "first_writes": 2,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 9,
+        "row": 356
+      },
+      "first_writes": 97,
+      "index": 73,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 2,
+          "total": 95,
+          "unchanged": 93
+        },
+        "first_writes": 95,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 87,
+          "unchanged": 87
+        },
+        "first_writes": 119,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 32,
+          "unchanged": 32
+        }
+      },
+      "first_fork": {
+        "f": 10,
+        "row": 352
+      },
+      "first_writes": 145,
+      "index": 74,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 26,
+          "unchanged": 26
+        },
+        "first_writes": 26,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 31,
+          "unchanged": 31
+        },
+        "first_writes": 31,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_writes": 31,
+      "index": 75,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 0,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": false
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 31,
+          "unchanged": 31
+        },
+        "first_writes": 31,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_writes": 31,
+      "index": 76,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 0,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": false
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 30,
+          "unchanged": 30
+        },
+        "first_writes": 37,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 7,
+          "unchanged": 7
+        }
+      },
+      "first_fork": {
+        "f": 5,
+        "row": 225
+      },
+      "first_writes": 66,
+      "index": 77,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 20,
+          "unchanged": 20
+        },
+        "first_writes": 29,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 9,
+          "unchanged": 9
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 74,
+          "unchanged": 74
+        },
+        "first_writes": 106,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 32,
+          "unchanged": 32
+        }
+      },
+      "first_fork": {
+        "f": 13,
+        "row": 546
+      },
+      "first_writes": 108,
+      "index": 78,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 2,
+          "unchanged": 2
+        },
+        "first_writes": 2,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 27,
+          "unchanged": 27
+        },
+        "first_writes": 27,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 8,
+        "row": 384
+      },
+      "first_writes": 41,
+      "index": 79,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 1,
+          "total": 12,
+          "unchanged": 11
+        },
+        "first_writes": 14,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 2,
+          "unchanged": 2
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 114,
+          "unchanged": 114
+        },
+        "first_writes": 114,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 13,
+        "row": 576
+      },
+      "first_writes": 172,
+      "index": 80,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 50,
+          "unchanged": 50
+        },
+        "first_writes": 58,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 8,
+          "unchanged": 8
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 78,
+          "unchanged": 78
+        },
+        "first_writes": 93,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 15,
+          "unchanged": 15
+        }
+      },
+      "first_fork": {
+        "f": 9,
+        "row": 320
+      },
+      "first_writes": 136,
+      "index": 81,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 43,
+          "unchanged": 43
+        },
+        "first_writes": 43,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 13,
+          "unchanged": 13
+        },
+        "first_writes": 43,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 30,
+          "unchanged": 30
+        }
+      },
+      "first_writes": 104,
+      "index": 82,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 61,
+          "unchanged": 61
+        },
+        "first_writes": 61,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": false
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 54,
+          "unchanged": 54
+        },
+        "first_writes": 72,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 18,
+          "unchanged": 18
+        }
+      },
+      "first_fork": {
+        "f": 11,
+        "row": 480
+      },
+      "first_writes": 110,
+      "index": 83,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 1,
+          "total": 38,
+          "unchanged": 37
+        },
+        "first_writes": 38,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 43,
+          "unchanged": 43
+        },
+        "first_writes": 65,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 22,
+          "unchanged": 22
+        }
+      },
+      "first_fork": {
+        "f": 1,
+        "row": 231
+      },
+      "first_writes": 113,
+      "index": 84,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 3,
+          "total": 48,
+          "unchanged": 45
+        },
+        "first_writes": 48,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 45,
+          "unchanged": 45
+        },
+        "first_writes": 45,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_writes": 45,
+      "index": 85,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        },
+        "first_writes": 0,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "treated": false
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 71,
+          "unchanged": 71
+        },
+        "first_writes": 81,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 10,
+          "unchanged": 10
+        }
+      },
+      "first_fork": {
+        "f": 8,
+        "row": 354
+      },
+      "first_writes": 126,
+      "index": 86,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 25,
+          "unchanged": 25
+        },
+        "first_writes": 45,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 20,
+          "unchanged": 20
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 71,
+          "unchanged": 71
+        },
+        "first_writes": 71,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 0,
+          "unchanged": 0
+        }
+      },
+      "first_fork": {
+        "f": 3,
+        "row": 256
+      },
+      "first_writes": 109,
+      "index": 87,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 3,
+          "total": 29,
+          "unchanged": 26
+        },
+        "first_writes": 38,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 9,
+          "unchanged": 9
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 1,
+          "total": 27,
+          "unchanged": 26
+        },
+        "first_writes": 35,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 8,
+          "unchanged": 8
+        }
+      },
+      "first_fork": {
+        "f": 5,
+        "row": 292
+      },
+      "first_writes": 65,
+      "index": 88,
+      "lane": "H0",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 2,
+          "total": 28,
+          "unchanged": 26
+        },
+        "first_writes": 30,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 2,
+          "unchanged": 2
+        }
+      },
+      "treated": true
+    },
+    {
+      "cold": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 119,
+          "unchanged": 119
+        },
+        "first_writes": 144,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 25,
+          "unchanged": 25
+        }
+      },
+      "first_fork": {
+        "f": 16,
+        "row": 679
+      },
+      "first_writes": 169,
+      "index": 89,
+      "lane": "H4",
+      "resident": {
+        "delivered": {
+          "changed_back": 0,
+          "changed_final": 10,
+          "total": 20,
+          "unchanged": 10
+        },
+        "first_writes": 25,
+        "not_delivered": {
+          "changed_back": 0,
+          "changed_final": 0,
+          "total": 5,
+          "unchanged": 5
+        }
+      },
+      "treated": true
+    }
+  ],
+  "new60": {
+    "cases": 60,
+    "cold": {
+      "delivered": {
+        "changed_back": 4,
+        "changed_final": 63,
+        "total": 2620,
+        "unchanged": 2553
+      },
+      "first_writes": 3412,
+      "not_delivered": {
+        "changed_back": 0,
+        "changed_final": 4,
+        "total": 792,
+        "unchanged": 788
+      }
+    },
+    "first_writes": 9430,
+    "resident": {
+      "delivered": {
+        "changed_back": 24,
+        "changed_final": 388,
+        "total": 5831,
+        "unchanged": 5419
+      },
+      "first_writes": 6018,
+      "not_delivered": {
+        "changed_back": 0,
+        "changed_final": 0,
+        "total": 187,
+        "unchanged": 187
+      }
+    }
+  },
+  "original30": {
+    "cases": 30,
+    "cold": {
+      "delivered": {
+        "changed_back": 4,
+        "changed_final": 23,
+        "total": 1050,
+        "unchanged": 1023
+      },
+      "first_writes": 1411,
+      "not_delivered": {
+        "changed_back": 0,
+        "changed_final": 0,
+        "total": 361,
+        "unchanged": 361
+      }
+    },
+    "first_writes": 4340,
+    "resident": {
+      "delivered": {
+        "changed_back": 9,
+        "changed_final": 187,
+        "total": 2837,
+        "unchanged": 2641
+      },
+      "first_writes": 2929,
+      "not_delivered": {
+        "changed_back": 0,
+        "changed_final": 2,
+        "total": 92,
+        "unchanged": 90
+      }
+    }
+  },
+  "parent_run": "llada-q64-secondary-fallback-h-v1",
+  "parent_sha256": "ff2d84c6a1cb807a865fe4b21a49a1f396837df612dfa92da455122bf73b7dc3",
+  "protocol": "q64-first-successor-write-inventory-v2",
+  "scope": "first natural successor M2T per position while the head has a sampled MASK; cold/resident and delivered/changed/returned are descriptive counts, not an acceptance or vote result",
+  "sealed_sha256": "ff2d84c6a1cb807a865fe4b21a49a1f396837df612dfa92da455122bf73b7dc3",
+  "validation": {
+    "arm": "single",
+    "first_fork_cases": 83,
+    "lanes": {
+      "H0": {
+        "cases": 45,
+        "complete_files_sha256": "775837c8a828a989620f7be6a37123cca1811e1ae4eddc07c2517891f7b75df8",
+        "complete_sha256": "290c5320e8d005da38818575ac57f3d3e4587f5cd6faa518a42d46e753815f0c",
+        "indices": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62,
+          64,
+          66,
+          68,
+          70,
+          72,
+          74,
+          76,
+          78,
+          80,
+          82,
+          84,
+          86,
+          88
+        ],
+        "registration_sha256": "d0d89aa49ba3b37d618cd4ce4bc325e255cbdb224b9b7b5cf99e8eb6bc4ac52e"
+      },
+      "H4": {
+        "cases": 45,
+        "complete_files_sha256": "9178b3aad0423e599a4697a2f522f93ed8b183b0123b33aa60cc5ae6c0a78fc5",
+        "complete_sha256": "cba8737035a6e7ab30211843ae1349f3b225d38cdda29516e5ba9644a1068a93",
+        "indices": [
+          1,
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19,
+          21,
+          23,
+          25,
+          27,
+          29,
+          31,
+          33,
+          35,
+          37,
+          39,
+          41,
+          43,
+          45,
+          47,
+          49,
+          51,
+          53,
+          55,
+          57,
+          59,
+          61,
+          63,
+          65,
+          67,
+          69,
+          71,
+          73,
+          75,
+          77,
+          79,
+          81,
+          83,
+          85,
+          87,
+          89
+        ],
+        "registration_sha256": "733ac7fd5d595adfb96782a862245a3e351355288dd20076e914890265d397cb"
+      }
+    },
+    "observations": {
+      "eligible_calls": 6785,
+      "observe_calls": 7824,
+      "proposal_calls": 5122,
+      "suppressed_proposals": 5122,
+      "tail_m2t": 13770
+    },
+    "p": [
+      1,
+      8
+    ],
+    "protocol": "q64-secondary-fallback-v1",
+    "q": 64,
+    "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+    "sealed_cases": 90,
+    "shards": {
+      "even": "H0",
+      "odd": "H4"
+    },
+    "source_sha256": {
+      "llada_joint_fallback.py": "08e495091fc5d70555a2abf381c2fcf634969d718effc3383e365785084d1efa",
+      "llada_v5_2b.py": "6d1d763cdeddad993b5d0902ad496008e9ae47283648bf363c2133a1b22eaf37",
+      "llada_v5_2b_run.py": "9fd503339af4cdcba3ffaaf8a06c744077b4932ed8fe4200d321f5037cbce0e5"
+    },
+    "stack_protocol": "llada21-tail-open32-v5-no-E",
+    "thresholds": [
+      0.85,
+      0.5
+    ]
+  }
+}

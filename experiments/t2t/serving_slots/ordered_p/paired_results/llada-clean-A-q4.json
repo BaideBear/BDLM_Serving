@@ -1,0 +1,2678 @@
+{
+  "schema": "llada-clean-open-A-q4-pairs-v1",
+  "model": "llada21",
+  "q": 4,
+  "p": [
+    1,
+    8
+  ],
+  "frozen_samples": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "same_card_S": false,
+  "source_sha256": "5df4f071e15a581a3182419483892279063bca6d1ae3f697d1cb067fed345586",
+  "final_sha256": "2c2d1ddb81dea4ce42137a97766ebc8fbb6f2f93e5fdd532de139ae9d64249d2",
+  "lanes": {
+    "A2": {
+      "cases": 45,
+      "compact_sha256": "899b9795798bb61a5d73049b7eb1c299b5308b22a809868bd33f9261803451d4",
+      "gpu": "GPU-1d5b27ea-c99d-15a4-af2b-fd82c414a0c5",
+      "gpu_name": "NVIDIA A800-SXM4-80GB",
+      "physical_index": 2,
+      "torch_uuid": "1d5b27ea-c99d-15a4-af2b-fd82c414a0c5"
+    },
+    "A3": {
+      "cases": 45,
+      "compact_sha256": "4be415614a18854345cb53ef313253c375a43ff91f07026653ab2e6d54690a22",
+      "gpu": "GPU-94c61e79-d80b-cae2-d85f-6bd2a2c99a1c",
+      "gpu_name": "NVIDIA A800-SXM4-80GB",
+      "physical_index": 3,
+      "torch_uuid": "94c61e79-d80b-cae2-d85f-6bd2a2c99a1c"
+    }
+  },
+  "rows": [
+    {
+      "index": 0,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/167",
+      "seed": 17000,
+      "input_sha256": "8a1ff22dc65d0aa395f269536728e82b7b9a13b357a714f0b5ba87fe777cdcbb",
+      "S": {
+        "correct": true,
+        "N": 351,
+        "F": 215,
+        "decoder_Q": 810
+      },
+      "L": {
+        "correct": true,
+        "N": 278,
+        "F": 219,
+        "decoder_Q": 1121
+      },
+      "C": {
+        "correct": true,
+        "N": 296,
+        "F": 175,
+        "decoder_Q": 961
+      },
+      "prepay_F": 14,
+      "prepay_Q": 39
+    },
+    {
+      "index": 1,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/251",
+      "seed": 17001,
+      "input_sha256": "389915e273844bc2e2d0b7ce752f8809566838118fd3735a45d0cfbc535617db",
+      "S": {
+        "correct": true,
+        "N": 86,
+        "F": 65,
+        "decoder_Q": 249
+      },
+      "L": {
+        "correct": true,
+        "N": 88,
+        "F": 61,
+        "decoder_Q": 325
+      },
+      "C": {
+        "correct": true,
+        "N": 86,
+        "F": 57,
+        "decoder_Q": 276
+      },
+      "prepay_F": 2,
+      "prepay_Q": 3
+    },
+    {
+      "index": 2,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/442",
+      "seed": 17002,
+      "input_sha256": "cf1bba4f57b6dfe77f1857b5caddd4fcbc2c9b81eac67346f83a5b2c31d1a0fe",
+      "S": {
+        "correct": true,
+        "N": 275,
+        "F": 186,
+        "decoder_Q": 697
+      },
+      "L": {
+        "correct": true,
+        "N": 302,
+        "F": 205,
+        "decoder_Q": 1069
+      },
+      "C": {
+        "correct": true,
+        "N": 312,
+        "F": 275,
+        "decoder_Q": 1354
+      },
+      "prepay_F": 10,
+      "prepay_Q": 16
+    },
+    {
+      "index": 3,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/493",
+      "seed": 17003,
+      "input_sha256": "c890e3bcb99359f9e1621df4e375d6fd3e6cae71c1eb414190909432dbce172b",
+      "S": {
+        "correct": true,
+        "N": 965,
+        "F": 737,
+        "decoder_Q": 2803
+      },
+      "L": {
+        "correct": false,
+        "N": 694,
+        "F": 537,
+        "decoder_Q": 2733
+      },
+      "C": {
+        "correct": false,
+        "N": 472,
+        "F": 386,
+        "decoder_Q": 1923
+      },
+      "prepay_F": 15,
+      "prepay_Q": 22
+    },
+    {
+      "index": 4,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/514",
+      "seed": 17004,
+      "input_sha256": "4947f3f8d04bb1a0055296389a6bd8339a5ab937ca9dcf2a933a98054a866efe",
+      "S": {
+        "correct": true,
+        "N": 197,
+        "F": 133,
+        "decoder_Q": 509
+      },
+      "L": {
+        "correct": false,
+        "N": 239,
+        "F": 200,
+        "decoder_Q": 1012
+      },
+      "C": {
+        "correct": true,
+        "N": 232,
+        "F": 162,
+        "decoder_Q": 849
+      },
+      "prepay_F": 7,
+      "prepay_Q": 14
+    },
+    {
+      "index": 5,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/664",
+      "seed": 17005,
+      "input_sha256": "debae85846d031cc7e6ae1d3ddfef75d0a82252ea633c61f2c785f00b1c8431d",
+      "S": {
+        "correct": true,
+        "N": 222,
+        "F": 186,
+        "decoder_Q": 712
+      },
+      "L": {
+        "correct": true,
+        "N": 227,
+        "F": 206,
+        "decoder_Q": 1014
+      },
+      "C": {
+        "correct": true,
+        "N": 252,
+        "F": 169,
+        "decoder_Q": 884
+      },
+      "prepay_F": 8,
+      "prepay_Q": 19
+    },
+    {
+      "index": 6,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1029",
+      "seed": 17006,
+      "input_sha256": "3fcad66112a60572f5cdc1640bd98edf1b1ed470ce8ed5cfb8c086d2213b7a9c",
+      "S": {
+        "correct": true,
+        "N": 444,
+        "F": 285,
+        "decoder_Q": 1094
+      },
+      "L": {
+        "correct": true,
+        "N": 452,
+        "F": 316,
+        "decoder_Q": 1680
+      },
+      "C": {
+        "correct": true,
+        "N": 446,
+        "F": 293,
+        "decoder_Q": 1534
+      },
+      "prepay_F": 13,
+      "prepay_Q": 25
+    },
+    {
+      "index": 7,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1057",
+      "seed": 17007,
+      "input_sha256": "eb98a06f491ba781ef7aeaa1caf2fb658f27d4674a2e67c9e12fbc333bd2563d",
+      "S": {
+        "correct": true,
+        "N": 225,
+        "F": 158,
+        "decoder_Q": 599
+      },
+      "L": {
+        "correct": false,
+        "N": 209,
+        "F": 190,
+        "decoder_Q": 924
+      },
+      "C": {
+        "correct": true,
+        "N": 200,
+        "F": 152,
+        "decoder_Q": 764
+      },
+      "prepay_F": 6,
+      "prepay_Q": 13
+    },
+    {
+      "index": 8,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1112",
+      "seed": 17008,
+      "input_sha256": "6fe5d7fdd42c95a8b3e855536ce67120e9a16fa89afe87dd2ac235c1ae65632e",
+      "S": {
+        "correct": true,
+        "N": 291,
+        "F": 241,
+        "decoder_Q": 913
+      },
+      "L": {
+        "correct": true,
+        "N": 472,
+        "F": 383,
+        "decoder_Q": 1920
+      },
+      "C": {
+        "correct": true,
+        "N": 250,
+        "F": 194,
+        "decoder_Q": 950
+      },
+      "prepay_F": 7,
+      "prepay_Q": 12
+    },
+    {
+      "index": 9,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1162",
+      "seed": 17009,
+      "input_sha256": "1fca886c29ca78301ae28dbc062c433726db497d371a23d010b1bd5bbc2c4365",
+      "S": {
+        "correct": true,
+        "N": 116,
+        "F": 77,
+        "decoder_Q": 292
+      },
+      "L": {
+        "correct": true,
+        "N": 115,
+        "F": 101,
+        "decoder_Q": 510
+      },
+      "C": {
+        "correct": true,
+        "N": 124,
+        "F": 84,
+        "decoder_Q": 437
+      },
+      "prepay_F": 4,
+      "prepay_Q": 8
+    },
+    {
+      "index": 10,
+      "dataset": "math500",
+      "task_id": "test/precalculus/807.json",
+      "seed": 17010,
+      "input_sha256": "33be6fad93dc0446d5af00f23c950760662ecfea9c571feb8eb480507f305e32",
+      "S": {
+        "correct": true,
+        "N": 299,
+        "F": 179,
+        "decoder_Q": 682
+      },
+      "L": {
+        "correct": false,
+        "N": 330,
+        "F": 316,
+        "decoder_Q": 1538
+      },
+      "C": {
+        "correct": true,
+        "N": 320,
+        "F": 278,
+        "decoder_Q": 1362
+      },
+      "prepay_F": 10,
+      "prepay_Q": 16
+    },
+    {
+      "index": 11,
+      "dataset": "math500",
+      "task_id": "test/counting_and_probability/666.json",
+      "seed": 17011,
+      "input_sha256": "8b1ce4c4774c06aef258e78514799e2643e23d72f83d4da2d7a56129ac1293a5",
+      "S": {
+        "correct": true,
+        "N": 367,
+        "F": 234,
+        "decoder_Q": 896
+      },
+      "L": {
+        "correct": true,
+        "N": 343,
+        "F": 236,
+        "decoder_Q": 1247
+      },
+      "C": {
+        "correct": true,
+        "N": 365,
+        "F": 259,
+        "decoder_Q": 1314
+      },
+      "prepay_F": 11,
+      "prepay_Q": 18
+    },
+    {
+      "index": 12,
+      "dataset": "math500",
+      "task_id": "test/algebra/24.json",
+      "seed": 17012,
+      "input_sha256": "0cc14085ed82eb589db8e18413ce2473a922a5732cf44ba1a0bcc5de569a3f50",
+      "S": {
+        "correct": true,
+        "N": 169,
+        "F": 110,
+        "decoder_Q": 423
+      },
+      "L": {
+        "correct": true,
+        "N": 192,
+        "F": 120,
+        "decoder_Q": 646
+      },
+      "C": {
+        "correct": true,
+        "N": 218,
+        "F": 144,
+        "decoder_Q": 759
+      },
+      "prepay_F": 7,
+      "prepay_Q": 16
+    },
+    {
+      "index": 13,
+      "dataset": "math500",
+      "task_id": "test/geometry/456.json",
+      "seed": 17013,
+      "input_sha256": "efdc8993e3da1d924164ba9779e673e0404efa21e898563f452cacf9a7cc07b5",
+      "S": {
+        "correct": true,
+        "N": 307,
+        "F": 187,
+        "decoder_Q": 713
+      },
+      "L": {
+        "correct": true,
+        "N": 315,
+        "F": 195,
+        "decoder_Q": 1049
+      },
+      "C": {
+        "correct": true,
+        "N": 308,
+        "F": 227,
+        "decoder_Q": 1161
+      },
+      "prepay_F": 9,
+      "prepay_Q": 16
+    },
+    {
+      "index": 14,
+      "dataset": "math500",
+      "task_id": "test/number_theory/631.json",
+      "seed": 17014,
+      "input_sha256": "921abbe683077a350c1ec677e784d0f214fc17c14f6da169c0a5ab805d844054",
+      "S": {
+        "correct": false,
+        "N": 2048,
+        "F": 1291,
+        "decoder_Q": 4925
+      },
+      "L": {
+        "correct": false,
+        "N": 2048,
+        "F": 1873,
+        "decoder_Q": 9244
+      },
+      "C": {
+        "correct": false,
+        "N": 2048,
+        "F": 1580,
+        "decoder_Q": 7922
+      },
+      "prepay_F": 63,
+      "prepay_Q": 102
+    },
+    {
+      "index": 15,
+      "dataset": "math500",
+      "task_id": "test/precalculus/881.json",
+      "seed": 17015,
+      "input_sha256": "c461d5a7feb19bd7cc67d464714d834cab659277f0a958f5b6d49e5b55244464",
+      "S": {
+        "correct": true,
+        "N": 714,
+        "F": 409,
+        "decoder_Q": 1573
+      },
+      "L": {
+        "correct": false,
+        "N": 1167,
+        "F": 969,
+        "decoder_Q": 4882
+      },
+      "C": {
+        "correct": false,
+        "N": 1870,
+        "F": 1646,
+        "decoder_Q": 8043
+      },
+      "prepay_F": 58,
+      "prepay_Q": 73
+    },
+    {
+      "index": 16,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/955.json",
+      "seed": 17016,
+      "input_sha256": "ce9448f6700c77abf0f2cf4b762a5b0ea1cf37d6f382cb4b62c3b8b48278221e",
+      "S": {
+        "correct": false,
+        "N": 2048,
+        "F": 1334,
+        "decoder_Q": 5089
+      },
+      "L": {
+        "correct": false,
+        "N": 2048,
+        "F": 1871,
+        "decoder_Q": 9235
+      },
+      "C": {
+        "correct": false,
+        "N": 2048,
+        "F": 1772,
+        "decoder_Q": 8669
+      },
+      "prepay_F": 67,
+      "prepay_Q": 99
+    },
+    {
+      "index": 17,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/1797.json",
+      "seed": 17017,
+      "input_sha256": "d326df32667b9d326830f6f2a8c90501858fa2cb13a63fbf41f6844497822608",
+      "S": {
+        "correct": false,
+        "N": 2048,
+        "F": 1319,
+        "decoder_Q": 5043
+      },
+      "L": {
+        "correct": false,
+        "N": 2048,
+        "F": 1461,
+        "decoder_Q": 7598
+      },
+      "C": {
+        "correct": false,
+        "N": 2048,
+        "F": 1784,
+        "decoder_Q": 8717
+      },
+      "prepay_F": 66,
+      "prepay_Q": 93
+    },
+    {
+      "index": 18,
+      "dataset": "math500",
+      "task_id": "test/algebra/2476.json",
+      "seed": 17018,
+      "input_sha256": "ca441646cd829fa17f07b29a04d7b40cecfea2f69529ef59e836d8efd18dbdc5",
+      "S": {
+        "correct": true,
+        "N": 370,
+        "F": 249,
+        "decoder_Q": 944
+      },
+      "L": {
+        "correct": true,
+        "N": 459,
+        "F": 356,
+        "decoder_Q": 1843
+      },
+      "C": {
+        "correct": true,
+        "N": 341,
+        "F": 254,
+        "decoder_Q": 1293
+      },
+      "prepay_F": 11,
+      "prepay_Q": 18
+    },
+    {
+      "index": 19,
+      "dataset": "math500",
+      "task_id": "test/number_theory/1090.json",
+      "seed": 17019,
+      "input_sha256": "7dd9c4860e740c53c00a92ad9055fe44c117a1e6ac076b3ee506f20ef2dc2a81",
+      "S": {
+        "correct": true,
+        "N": 1652,
+        "F": 1073,
+        "decoder_Q": 4112
+      },
+      "L": {
+        "correct": true,
+        "N": 1581,
+        "F": 1382,
+        "decoder_Q": 6922
+      },
+      "C": {
+        "correct": true,
+        "N": 1680,
+        "F": 1426,
+        "decoder_Q": 7041
+      },
+      "prepay_F": 53,
+      "prepay_Q": 69
+    },
+    {
+      "index": 20,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/6",
+      "seed": 17020,
+      "input_sha256": "9e2d904afa5f6b5e4a115c2cd1e87e5f933f54ad8d267f6b4c2fa7c458785a82",
+      "S": {
+        "correct": true,
+        "N": 227,
+        "F": 141,
+        "decoder_Q": 551
+      },
+      "L": {
+        "correct": false,
+        "N": 236,
+        "F": 198,
+        "decoder_Q": 1006
+      },
+      "C": {
+        "correct": false,
+        "N": 220,
+        "F": 147,
+        "decoder_Q": 763
+      },
+      "prepay_F": 20,
+      "prepay_Q": 69
+    },
+    {
+      "index": 21,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/18",
+      "seed": 17021,
+      "input_sha256": "cd105bbd28ee7a23e14a90d4f68bd59df1e30e94076a461514815e171388f87a",
+      "S": {
+        "correct": true,
+        "N": 180,
+        "F": 103,
+        "decoder_Q": 395
+      },
+      "L": {
+        "correct": false,
+        "N": 167,
+        "F": 130,
+        "decoder_Q": 676
+      },
+      "C": {
+        "correct": false,
+        "N": 180,
+        "F": 92,
+        "decoder_Q": 517
+      },
+      "prepay_F": 20,
+      "prepay_Q": 73
+    },
+    {
+      "index": 22,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/19",
+      "seed": 17022,
+      "input_sha256": "6e35c96cb0122fb6cc971199781c0483bf4ddbdf8c335d666c66be17e377343d",
+      "S": {
+        "correct": false,
+        "N": 293,
+        "F": 173,
+        "decoder_Q": 676
+      },
+      "L": {
+        "correct": false,
+        "N": 287,
+        "F": 197,
+        "decoder_Q": 1035
+      },
+      "C": {
+        "correct": false,
+        "N": 325,
+        "F": 316,
+        "decoder_Q": 1511
+      },
+      "prepay_F": 10,
+      "prepay_Q": 13
+    },
+    {
+      "index": 23,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/64",
+      "seed": 17023,
+      "input_sha256": "8b4c26fbc8fdfbe5b94281127a207ed21fd8b8e5265501060100f4142cdbb8fb",
+      "S": {
+        "correct": true,
+        "N": 233,
+        "F": 136,
+        "decoder_Q": 526
+      },
+      "L": {
+        "correct": false,
+        "N": 207,
+        "F": 148,
+        "decoder_Q": 782
+      },
+      "C": {
+        "correct": false,
+        "N": 229,
+        "F": 135,
+        "decoder_Q": 719
+      },
+      "prepay_F": 11,
+      "prepay_Q": 35
+    },
+    {
+      "index": 24,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/74",
+      "seed": 17024,
+      "input_sha256": "0ea34d0b37485fca2a198a72d57b6bc0d29035e487c4841d537e25ca62fbbc90",
+      "S": {
+        "correct": true,
+        "N": 274,
+        "F": 152,
+        "decoder_Q": 607
+      },
+      "L": {
+        "correct": false,
+        "N": 267,
+        "F": 115,
+        "decoder_Q": 709
+      },
+      "C": {
+        "correct": false,
+        "N": 267,
+        "F": 122,
+        "decoder_Q": 733
+      },
+      "prepay_F": 9,
+      "prepay_Q": 31
+    },
+    {
+      "index": 25,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/90",
+      "seed": 17025,
+      "input_sha256": "bfe67b7365a918b6ee124762e42f40e41a86eed49ee9621057b6bf9da0c83b44",
+      "S": {
+        "correct": true,
+        "N": 205,
+        "F": 118,
+        "decoder_Q": 461
+      },
+      "L": {
+        "correct": false,
+        "N": 211,
+        "F": 177,
+        "decoder_Q": 898
+      },
+      "C": {
+        "correct": false,
+        "N": 209,
+        "F": 120,
+        "decoder_Q": 641
+      },
+      "prepay_F": 11,
+      "prepay_Q": 39
+    },
+    {
+      "index": 26,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/115",
+      "seed": 17026,
+      "input_sha256": "f8f112c231dec0b88876fc2758a63413d199e124f55da4b135d1052f4a298c41",
+      "S": {
+        "correct": false,
+        "N": 460,
+        "F": 271,
+        "decoder_Q": 1057
+      },
+      "L": {
+        "correct": false,
+        "N": 427,
+        "F": 268,
+        "decoder_Q": 1459
+      },
+      "C": {
+        "correct": false,
+        "N": 460,
+        "F": 254,
+        "decoder_Q": 1404
+      },
+      "prepay_F": 26,
+      "prepay_Q": 80
+    },
+    {
+      "index": 27,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/138",
+      "seed": 17027,
+      "input_sha256": "7abaa9f7900685669266de2ccd7929a6c8188a09f3bc73c8909bc68f58f15249",
+      "S": {
+        "correct": true,
+        "N": 297,
+        "F": 188,
+        "decoder_Q": 726
+      },
+      "L": {
+        "correct": false,
+        "N": 234,
+        "F": 176,
+        "decoder_Q": 894
+      },
+      "C": {
+        "correct": true,
+        "N": 234,
+        "F": 136,
+        "decoder_Q": 725
+      },
+      "prepay_F": 14,
+      "prepay_Q": 46
+    },
+    {
+      "index": 28,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/150",
+      "seed": 17028,
+      "input_sha256": "439c01f99989b016dff8a83f33ef940b303338b943cb7ed6be7f47edfd8a29f9",
+      "S": {
+        "correct": true,
+        "N": 183,
+        "F": 102,
+        "decoder_Q": 391
+      },
+      "L": {
+        "correct": false,
+        "N": 181,
+        "F": 137,
+        "decoder_Q": 682
+      },
+      "C": {
+        "correct": true,
+        "N": 178,
+        "F": 103,
+        "decoder_Q": 544
+      },
+      "prepay_F": 5,
+      "prepay_Q": 16
+    },
+    {
+      "index": 29,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/163",
+      "seed": 17029,
+      "input_sha256": "e1dd9b3ad42af6091af6b197776f8328073829a3d8a09316b3de263a40dfd445",
+      "S": {
+        "correct": false,
+        "N": 233,
+        "F": 142,
+        "decoder_Q": 540
+      },
+      "L": {
+        "correct": false,
+        "N": 210,
+        "F": 174,
+        "decoder_Q": 887
+      },
+      "C": {
+        "correct": false,
+        "N": 245,
+        "F": 142,
+        "decoder_Q": 781
+      },
+      "prepay_F": 16,
+      "prepay_Q": 56
+    },
+    {
+      "index": 30,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/291",
+      "seed": 17030,
+      "input_sha256": "4d4e2f936cdcaeea1cb1c598554ebcf6a133fddbaff1352af278445128bcf397",
+      "S": {
+        "correct": true,
+        "N": 311,
+        "F": 209,
+        "decoder_Q": 788
+      },
+      "L": {
+        "correct": true,
+        "N": 387,
+        "F": 326,
+        "decoder_Q": 1634
+      },
+      "C": {
+        "correct": true,
+        "N": 361,
+        "F": 295,
+        "decoder_Q": 1452
+      },
+      "prepay_F": 11,
+      "prepay_Q": 13
+    },
+    {
+      "index": 31,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/472",
+      "seed": 17031,
+      "input_sha256": "54e0a7274ff843cf28b1aad5b2d13a28d75dc88f3aba6acb546356aa55e25ae9",
+      "S": {
+        "correct": true,
+        "N": 255,
+        "F": 158,
+        "decoder_Q": 604
+      },
+      "L": {
+        "correct": true,
+        "N": 266,
+        "F": 174,
+        "decoder_Q": 945
+      },
+      "C": {
+        "correct": true,
+        "N": 251,
+        "F": 169,
+        "decoder_Q": 880
+      },
+      "prepay_F": 8,
+      "prepay_Q": 18
+    },
+    {
+      "index": 32,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/484",
+      "seed": 17032,
+      "input_sha256": "13c4b220c7ca9a67ae729cbeef52a1b834c2f306ab4d82bbf46cb39578c9dbfc",
+      "S": {
+        "correct": true,
+        "N": 214,
+        "F": 140,
+        "decoder_Q": 532
+      },
+      "L": {
+        "correct": true,
+        "N": 192,
+        "F": 117,
+        "decoder_Q": 632
+      },
+      "C": {
+        "correct": true,
+        "N": 221,
+        "F": 180,
+        "decoder_Q": 896
+      },
+      "prepay_F": 6,
+      "prepay_Q": 9
+    },
+    {
+      "index": 33,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/498",
+      "seed": 17033,
+      "input_sha256": "4e62b61e8f13140f4e9052ecaec24de01fea2539ca7e8fbb5b39e9f3aeab5b01",
+      "S": {
+        "correct": true,
+        "N": 253,
+        "F": 157,
+        "decoder_Q": 595
+      },
+      "L": {
+        "correct": true,
+        "N": 252,
+        "F": 175,
+        "decoder_Q": 918
+      },
+      "C": {
+        "correct": true,
+        "N": 227,
+        "F": 187,
+        "decoder_Q": 921
+      },
+      "prepay_F": 7,
+      "prepay_Q": 11
+    },
+    {
+      "index": 34,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/577",
+      "seed": 17034,
+      "input_sha256": "a71a60f9ceb869320cc1e512d563a1fa5192888b8d214f2ead0e16e76d6cd99e",
+      "S": {
+        "correct": false,
+        "N": 462,
+        "F": 302,
+        "decoder_Q": 1161
+      },
+      "L": {
+        "correct": false,
+        "N": 302,
+        "F": 295,
+        "decoder_Q": 1455
+      },
+      "C": {
+        "correct": false,
+        "N": 277,
+        "F": 231,
+        "decoder_Q": 1149
+      },
+      "prepay_F": 9,
+      "prepay_Q": 15
+    },
+    {
+      "index": 35,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/593",
+      "seed": 17035,
+      "input_sha256": "a6112132afdc633d6a0ebdac568f0c2376c6c82897e5a8029dfa9266b49b1242",
+      "S": {
+        "correct": true,
+        "N": 354,
+        "F": 238,
+        "decoder_Q": 912
+      },
+      "L": {
+        "correct": true,
+        "N": 347,
+        "F": 264,
+        "decoder_Q": 1359
+      },
+      "C": {
+        "correct": true,
+        "N": 364,
+        "F": 230,
+        "decoder_Q": 1209
+      },
+      "prepay_F": 11,
+      "prepay_Q": 26
+    },
+    {
+      "index": 36,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/663",
+      "seed": 17036,
+      "input_sha256": "94c92734bfdd7ac51464f56977c2bdd86c75f8a644d8806a873449640b201953",
+      "S": {
+        "correct": true,
+        "N": 198,
+        "F": 142,
+        "decoder_Q": 544
+      },
+      "L": {
+        "correct": true,
+        "N": 221,
+        "F": 174,
+        "decoder_Q": 887
+      },
+      "C": {
+        "correct": true,
+        "N": 190,
+        "F": 139,
+        "decoder_Q": 714
+      },
+      "prepay_F": 6,
+      "prepay_Q": 15
+    },
+    {
+      "index": 37,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/666",
+      "seed": 17037,
+      "input_sha256": "080fc3dcfee566ac3a55ec9550b37d7a482cbe16eb4a5565e6cb9c98322ef095",
+      "S": {
+        "correct": true,
+        "N": 435,
+        "F": 276,
+        "decoder_Q": 1051
+      },
+      "L": {
+        "correct": true,
+        "N": 419,
+        "F": 275,
+        "decoder_Q": 1459
+      },
+      "C": {
+        "correct": false,
+        "N": 536,
+        "F": 400,
+        "decoder_Q": 2033
+      },
+      "prepay_F": 17,
+      "prepay_Q": 30
+    },
+    {
+      "index": 38,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/730",
+      "seed": 17038,
+      "input_sha256": "0115dd038541995502fa00e34d6409c530840f225dcba9e8beaa07c8e432ef51",
+      "S": {
+        "correct": true,
+        "N": 162,
+        "F": 128,
+        "decoder_Q": 479
+      },
+      "L": {
+        "correct": true,
+        "N": 193,
+        "F": 133,
+        "decoder_Q": 699
+      },
+      "C": {
+        "correct": true,
+        "N": 152,
+        "F": 102,
+        "decoder_Q": 535
+      },
+      "prepay_F": 5,
+      "prepay_Q": 12
+    },
+    {
+      "index": 39,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/776",
+      "seed": 17039,
+      "input_sha256": "cdf59a963babb182b7e3e7f2f3049e4e67971b7e270754bd964f0a3adda52e00",
+      "S": {
+        "correct": true,
+        "N": 147,
+        "F": 95,
+        "decoder_Q": 360
+      },
+      "L": {
+        "correct": true,
+        "N": 148,
+        "F": 92,
+        "decoder_Q": 506
+      },
+      "C": {
+        "correct": true,
+        "N": 147,
+        "F": 95,
+        "decoder_Q": 508
+      },
+      "prepay_F": 5,
+      "prepay_Q": 11
+    },
+    {
+      "index": 40,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/896",
+      "seed": 17040,
+      "input_sha256": "eeb50ca1056e7d725816c0c8979c7c9f2469be39498b1959114351022dae04bb",
+      "S": {
+        "correct": true,
+        "N": 280,
+        "F": 192,
+        "decoder_Q": 732
+      },
+      "L": {
+        "correct": true,
+        "N": 247,
+        "F": 174,
+        "decoder_Q": 914
+      },
+      "C": {
+        "correct": true,
+        "N": 234,
+        "F": 170,
+        "decoder_Q": 856
+      },
+      "prepay_F": 7,
+      "prepay_Q": 14
+    },
+    {
+      "index": 41,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/951",
+      "seed": 17041,
+      "input_sha256": "d520c3fb278a1889122bd9926329ebefd1adb939db8bf442cb455ac5524b91d1",
+      "S": {
+        "correct": false,
+        "N": 354,
+        "F": 249,
+        "decoder_Q": 945
+      },
+      "L": {
+        "correct": false,
+        "N": 347,
+        "F": 264,
+        "decoder_Q": 1361
+      },
+      "C": {
+        "correct": false,
+        "N": 1705,
+        "F": 1468,
+        "decoder_Q": 7216
+      },
+      "prepay_F": 53,
+      "prepay_Q": 78
+    },
+    {
+      "index": 42,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1021",
+      "seed": 17042,
+      "input_sha256": "56ce51c1320af43c02b41440dd76ca49e82747fcb231f9b011a913888002f6ac",
+      "S": {
+        "correct": true,
+        "N": 513,
+        "F": 329,
+        "decoder_Q": 1251
+      },
+      "L": {
+        "correct": true,
+        "N": 471,
+        "F": 374,
+        "decoder_Q": 1913
+      },
+      "C": {
+        "correct": true,
+        "N": 423,
+        "F": 291,
+        "decoder_Q": 1523
+      },
+      "prepay_F": 14,
+      "prepay_Q": 26
+    },
+    {
+      "index": 43,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1025",
+      "seed": 17043,
+      "input_sha256": "1e760a635f7b2cf093f96eb9641074adbfda63ff0e6d212ea582e969f3f06ad3",
+      "S": {
+        "correct": false,
+        "N": 2048,
+        "F": 1530,
+        "decoder_Q": 5835
+      },
+      "L": {
+        "correct": false,
+        "N": 149,
+        "F": 109,
+        "decoder_Q": 546
+      },
+      "C": {
+        "correct": true,
+        "N": 271,
+        "F": 203,
+        "decoder_Q": 1018
+      },
+      "prepay_F": 8,
+      "prepay_Q": 17
+    },
+    {
+      "index": 44,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1041",
+      "seed": 17044,
+      "input_sha256": "18a3a18bdd835145bb22d74389a4ea33f3a140ce943120f8ceb0d87c8d7cd9ee",
+      "S": {
+        "correct": true,
+        "N": 203,
+        "F": 143,
+        "decoder_Q": 552
+      },
+      "L": {
+        "correct": true,
+        "N": 184,
+        "F": 120,
+        "decoder_Q": 645
+      },
+      "C": {
+        "correct": true,
+        "N": 207,
+        "F": 152,
+        "decoder_Q": 781
+      },
+      "prepay_F": 7,
+      "prepay_Q": 10
+    },
+    {
+      "index": 45,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1085",
+      "seed": 17045,
+      "input_sha256": "8a43ac5d13580ad83d966c6ef63fb6dc1b9c4e64c8788a24dec7d9eaddf304ce",
+      "S": {
+        "correct": true,
+        "N": 181,
+        "F": 114,
+        "decoder_Q": 436
+      },
+      "L": {
+        "correct": true,
+        "N": 142,
+        "F": 98,
+        "decoder_Q": 528
+      },
+      "C": {
+        "correct": true,
+        "N": 142,
+        "F": 92,
+        "decoder_Q": 499
+      },
+      "prepay_F": 4,
+      "prepay_Q": 10
+    },
+    {
+      "index": 46,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1093",
+      "seed": 17046,
+      "input_sha256": "d5f86249229517747a2b9d119aea483b48efb0f23c5f594eadfa706a56d8e5b6",
+      "S": {
+        "correct": true,
+        "N": 299,
+        "F": 212,
+        "decoder_Q": 809
+      },
+      "L": {
+        "correct": true,
+        "N": 341,
+        "F": 248,
+        "decoder_Q": 1291
+      },
+      "C": {
+        "correct": true,
+        "N": 319,
+        "F": 255,
+        "decoder_Q": 1271
+      },
+      "prepay_F": 9,
+      "prepay_Q": 16
+    },
+    {
+      "index": 47,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1198",
+      "seed": 17047,
+      "input_sha256": "96fa71d90930d0c196a797530c3dafa3488bb2f90e7a3c2b1a5f812524b7453f",
+      "S": {
+        "correct": true,
+        "N": 422,
+        "F": 250,
+        "decoder_Q": 958
+      },
+      "L": {
+        "correct": false,
+        "N": 952,
+        "F": 838,
+        "decoder_Q": 4186
+      },
+      "C": {
+        "correct": false,
+        "N": 415,
+        "F": 306,
+        "decoder_Q": 1558
+      },
+      "prepay_F": 13,
+      "prepay_Q": 28
+    },
+    {
+      "index": 48,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1228",
+      "seed": 17048,
+      "input_sha256": "8cde2b0eb8a3ee732be411479a4490f83059b3770bc99dc488643a8f9ff5fe4c",
+      "S": {
+        "correct": true,
+        "N": 299,
+        "F": 201,
+        "decoder_Q": 769
+      },
+      "L": {
+        "correct": true,
+        "N": 202,
+        "F": 149,
+        "decoder_Q": 758
+      },
+      "C": {
+        "correct": true,
+        "N": 308,
+        "F": 226,
+        "decoder_Q": 1128
+      },
+      "prepay_F": 9,
+      "prepay_Q": 13
+    },
+    {
+      "index": 49,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1276",
+      "seed": 17049,
+      "input_sha256": "9d55e78d10a168682a699583238e49be3cff862b2410b352d38b9e9155287c62",
+      "S": {
+        "correct": true,
+        "N": 167,
+        "F": 105,
+        "decoder_Q": 395
+      },
+      "L": {
+        "correct": true,
+        "N": 179,
+        "F": 120,
+        "decoder_Q": 645
+      },
+      "C": {
+        "correct": true,
+        "N": 188,
+        "F": 123,
+        "decoder_Q": 648
+      },
+      "prepay_F": 6,
+      "prepay_Q": 13
+    },
+    {
+      "index": 50,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/1247.json",
+      "seed": 17050,
+      "input_sha256": "3e24094ad313305dab3065b57f1255bf2c072908c9bc0953ea41e46739d1fd9d",
+      "S": {
+        "correct": true,
+        "N": 2048,
+        "F": 1408,
+        "decoder_Q": 5355
+      },
+      "L": {
+        "correct": true,
+        "N": 839,
+        "F": 683,
+        "decoder_Q": 3477
+      },
+      "C": {
+        "correct": true,
+        "N": 1016,
+        "F": 826,
+        "decoder_Q": 4135
+      },
+      "prepay_F": 31,
+      "prepay_Q": 43
+    },
+    {
+      "index": 51,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/362.json",
+      "seed": 17051,
+      "input_sha256": "e06aba6221a70294f42b69144ec5160477df770a028bbb2d0767a9a406e20dfd",
+      "S": {
+        "correct": false,
+        "N": 2048,
+        "F": 1275,
+        "decoder_Q": 4883
+      },
+      "L": {
+        "correct": false,
+        "N": 2048,
+        "F": 1756,
+        "decoder_Q": 8776
+      },
+      "C": {
+        "correct": false,
+        "N": 2048,
+        "F": 1759,
+        "decoder_Q": 8616
+      },
+      "prepay_F": 62,
+      "prepay_Q": 76
+    },
+    {
+      "index": 52,
+      "dataset": "math500",
+      "task_id": "test/algebra/2593.json",
+      "seed": 17052,
+      "input_sha256": "4761279274546c5fb425b1a443cc9ab34d0e23ae419288814ec947d8ebfe59c8",
+      "S": {
+        "correct": true,
+        "N": 264,
+        "F": 171,
+        "decoder_Q": 658
+      },
+      "L": {
+        "correct": true,
+        "N": 310,
+        "F": 174,
+        "decoder_Q": 973
+      },
+      "C": {
+        "correct": true,
+        "N": 306,
+        "F": 178,
+        "decoder_Q": 969
+      },
+      "prepay_F": 9,
+      "prepay_Q": 18
+    },
+    {
+      "index": 53,
+      "dataset": "math500",
+      "task_id": "test/algebra/2251.json",
+      "seed": 17053,
+      "input_sha256": "94a6de9555c9f9fc0483086bde4e70e9d2e162c359fa8465385e3456c410616d",
+      "S": {
+        "correct": true,
+        "N": 217,
+        "F": 130,
+        "decoder_Q": 501
+      },
+      "L": {
+        "correct": true,
+        "N": 227,
+        "F": 191,
+        "decoder_Q": 954
+      },
+      "C": {
+        "correct": true,
+        "N": 240,
+        "F": 145,
+        "decoder_Q": 785
+      },
+      "prepay_F": 8,
+      "prepay_Q": 16
+    },
+    {
+      "index": 54,
+      "dataset": "math500",
+      "task_id": "test/algebra/2232.json",
+      "seed": 17054,
+      "input_sha256": "2b4898bfa4b2f68450501e81aa575212d643591646ac60c4274c89f736c412ce",
+      "S": {
+        "correct": true,
+        "N": 276,
+        "F": 174,
+        "decoder_Q": 660
+      },
+      "L": {
+        "correct": true,
+        "N": 266,
+        "F": 184,
+        "decoder_Q": 980
+      },
+      "C": {
+        "correct": false,
+        "N": 274,
+        "F": 239,
+        "decoder_Q": 1174
+      },
+      "prepay_F": 9,
+      "prepay_Q": 10
+    },
+    {
+      "index": 55,
+      "dataset": "math500",
+      "task_id": "test/number_theory/847.json",
+      "seed": 17055,
+      "input_sha256": "b41756209576381bd5085ef91dfea0b951c4520bfb3220827612ea538b66b410",
+      "S": {
+        "correct": false,
+        "N": 306,
+        "F": 190,
+        "decoder_Q": 724
+      },
+      "L": {
+        "correct": true,
+        "N": 295,
+        "F": 191,
+        "decoder_Q": 1013
+      },
+      "C": {
+        "correct": false,
+        "N": 274,
+        "F": 206,
+        "decoder_Q": 1049
+      },
+      "prepay_F": 9,
+      "prepay_Q": 15
+    },
+    {
+      "index": 56,
+      "dataset": "math500",
+      "task_id": "test/number_theory/156.json",
+      "seed": 17056,
+      "input_sha256": "8fd7f6293ee7fe2ed8c8287c4ac8827f8240784463893d3b86a3523b4ae97758",
+      "S": {
+        "correct": true,
+        "N": 743,
+        "F": 455,
+        "decoder_Q": 1738
+      },
+      "L": {
+        "correct": true,
+        "N": 1199,
+        "F": 953,
+        "decoder_Q": 4873
+      },
+      "C": {
+        "correct": true,
+        "N": 762,
+        "F": 655,
+        "decoder_Q": 3227
+      },
+      "prepay_F": 23,
+      "prepay_Q": 33
+    },
+    {
+      "index": 57,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/1123.json",
+      "seed": 17057,
+      "input_sha256": "06c58afad752839b2a0c3b3dc33e93b4da04c5bffdd577b081ff944f7667f2ec",
+      "S": {
+        "correct": true,
+        "N": 495,
+        "F": 304,
+        "decoder_Q": 1164
+      },
+      "L": {
+        "correct": false,
+        "N": 577,
+        "F": 389,
+        "decoder_Q": 2054
+      },
+      "C": {
+        "correct": false,
+        "N": 665,
+        "F": 593,
+        "decoder_Q": 2902
+      },
+      "prepay_F": 21,
+      "prepay_Q": 28
+    },
+    {
+      "index": 58,
+      "dataset": "math500",
+      "task_id": "test/algebra/1282.json",
+      "seed": 17058,
+      "input_sha256": "4b4102fac379deecd70ad85404ff88a6eae200e1b6b7ff10331340f14e2b3657",
+      "S": {
+        "correct": true,
+        "N": 749,
+        "F": 489,
+        "decoder_Q": 1880
+      },
+      "L": {
+        "correct": true,
+        "N": 1273,
+        "F": 982,
+        "decoder_Q": 5047
+      },
+      "C": {
+        "correct": false,
+        "N": 746,
+        "F": 518,
+        "decoder_Q": 2686
+      },
+      "prepay_F": 24,
+      "prepay_Q": 44
+    },
+    {
+      "index": 59,
+      "dataset": "math500",
+      "task_id": "test/precalculus/768.json",
+      "seed": 17059,
+      "input_sha256": "fc41caa4a6f78d30c5081f1b1f7daef35190e3a85d9db0b4c5553c60e5396a8f",
+      "S": {
+        "correct": false,
+        "N": 2048,
+        "F": 1286,
+        "decoder_Q": 4917
+      },
+      "L": {
+        "correct": false,
+        "N": 2048,
+        "F": 1658,
+        "decoder_Q": 8384
+      },
+      "C": {
+        "correct": false,
+        "N": 2048,
+        "F": 1860,
+        "decoder_Q": 9022
+      },
+      "prepay_F": 62,
+      "prepay_Q": 78
+    },
+    {
+      "index": 60,
+      "dataset": "math500",
+      "task_id": "test/number_theory/488.json",
+      "seed": 17060,
+      "input_sha256": "991e030ba6779c1504d55c638bf8cda7f9f67121fc03ccd2c299e8c1f89576d1",
+      "S": {
+        "correct": true,
+        "N": 1303,
+        "F": 813,
+        "decoder_Q": 3113
+      },
+      "L": {
+        "correct": true,
+        "N": 1469,
+        "F": 1153,
+        "decoder_Q": 5891
+      },
+      "C": {
+        "correct": false,
+        "N": 2048,
+        "F": 2004,
+        "decoder_Q": 9582
+      },
+      "prepay_F": 62,
+      "prepay_Q": 66
+    },
+    {
+      "index": 61,
+      "dataset": "math500",
+      "task_id": "test/algebra/509.json",
+      "seed": 17061,
+      "input_sha256": "db42c5b30771ddf57785f10f1ad9dba3d9ba81da39c3656f6844a9f75db8c632",
+      "S": {
+        "correct": true,
+        "N": 860,
+        "F": 523,
+        "decoder_Q": 2020
+      },
+      "L": {
+        "correct": false,
+        "N": 2020,
+        "F": 1796,
+        "decoder_Q": 8944
+      },
+      "C": {
+        "correct": true,
+        "N": 1384,
+        "F": 932,
+        "decoder_Q": 4833
+      },
+      "prepay_F": 43,
+      "prepay_Q": 79
+    },
+    {
+      "index": 62,
+      "dataset": "math500",
+      "task_id": "test/counting_and_probability/1014.json",
+      "seed": 17062,
+      "input_sha256": "462bc9bdfeb1121c67a587879ba8121514f2062c9446384f44aae116cde6b8ac",
+      "S": {
+        "correct": true,
+        "N": 450,
+        "F": 298,
+        "decoder_Q": 1138
+      },
+      "L": {
+        "correct": true,
+        "N": 466,
+        "F": 370,
+        "decoder_Q": 1871
+      },
+      "C": {
+        "correct": true,
+        "N": 403,
+        "F": 361,
+        "decoder_Q": 1771
+      },
+      "prepay_F": 13,
+      "prepay_Q": 20
+    },
+    {
+      "index": 63,
+      "dataset": "math500",
+      "task_id": "test/prealgebra/1865.json",
+      "seed": 17063,
+      "input_sha256": "13b9617757a8fcc575a3fcbe1a5d44e662104220460cb38a3d2cc79230c28233",
+      "S": {
+        "correct": false,
+        "N": 972,
+        "F": 598,
+        "decoder_Q": 2304
+      },
+      "L": {
+        "correct": false,
+        "N": 2048,
+        "F": 1573,
+        "decoder_Q": 8042
+      },
+      "C": {
+        "correct": false,
+        "N": 1732,
+        "F": 1384,
+        "decoder_Q": 6932
+      },
+      "prepay_F": 54,
+      "prepay_Q": 78
+    },
+    {
+      "index": 64,
+      "dataset": "math500",
+      "task_id": "test/algebra/518.json",
+      "seed": 17064,
+      "input_sha256": "103b2e1869f2fd20fc6433c570e5b2e0665a541aae571fb0cc925cbff52e3cc4",
+      "S": {
+        "correct": true,
+        "N": 334,
+        "F": 222,
+        "decoder_Q": 840
+      },
+      "L": {
+        "correct": false,
+        "N": 349,
+        "F": 289,
+        "decoder_Q": 1458
+      },
+      "C": {
+        "correct": true,
+        "N": 356,
+        "F": 245,
+        "decoder_Q": 1252
+      },
+      "prepay_F": 11,
+      "prepay_Q": 14
+    },
+    {
+      "index": 65,
+      "dataset": "math500",
+      "task_id": "test/counting_and_probability/761.json",
+      "seed": 17065,
+      "input_sha256": "a58a12fc6a2ecbbce0fe1eec99dc6f25380181c3939d12ef548283642d52d7f3",
+      "S": {
+        "correct": true,
+        "N": 254,
+        "F": 158,
+        "decoder_Q": 618
+      },
+      "L": {
+        "correct": true,
+        "N": 292,
+        "F": 273,
+        "decoder_Q": 1340
+      },
+      "C": {
+        "correct": false,
+        "N": 283,
+        "F": 183,
+        "decoder_Q": 937
+      },
+      "prepay_F": 8,
+      "prepay_Q": 14
+    },
+    {
+      "index": 66,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/199.json",
+      "seed": 17066,
+      "input_sha256": "84b19786fdf504609793539265c114626f77f5a173232790d6d002b407c41b98",
+      "S": {
+        "correct": true,
+        "N": 1677,
+        "F": 1103,
+        "decoder_Q": 4215
+      },
+      "L": {
+        "correct": false,
+        "N": 393,
+        "F": 304,
+        "decoder_Q": 1575
+      },
+      "C": {
+        "correct": true,
+        "N": 599,
+        "F": 375,
+        "decoder_Q": 1999
+      },
+      "prepay_F": 19,
+      "prepay_Q": 45
+    },
+    {
+      "index": 67,
+      "dataset": "math500",
+      "task_id": "test/precalculus/323.json",
+      "seed": 17067,
+      "input_sha256": "781d3704ff521c135ac093aa9d0a92142edab90f52ea1ce38e3dd5d3c96b1e78",
+      "S": {
+        "correct": true,
+        "N": 1383,
+        "F": 803,
+        "decoder_Q": 3098
+      },
+      "L": {
+        "correct": false,
+        "N": 2048,
+        "F": 1923,
+        "decoder_Q": 9450
+      },
+      "C": {
+        "correct": false,
+        "N": 2048,
+        "F": 2002,
+        "decoder_Q": 9578
+      },
+      "prepay_F": 63,
+      "prepay_Q": 64
+    },
+    {
+      "index": 68,
+      "dataset": "math500",
+      "task_id": "test/counting_and_probability/199.json",
+      "seed": 17068,
+      "input_sha256": "65cd6e3493af255b1aa43ec4406d46c0d8c55e11453824ea5308e7d92738c7cd",
+      "S": {
+        "correct": false,
+        "N": 2048,
+        "F": 1535,
+        "decoder_Q": 5846
+      },
+      "L": {
+        "correct": false,
+        "N": 2048,
+        "F": 1808,
+        "decoder_Q": 8984
+      },
+      "C": {
+        "correct": false,
+        "N": 2048,
+        "F": 1969,
+        "decoder_Q": 9444
+      },
+      "prepay_F": 63,
+      "prepay_Q": 68
+    },
+    {
+      "index": 69,
+      "dataset": "math500",
+      "task_id": "test/prealgebra/1128.json",
+      "seed": 17069,
+      "input_sha256": "9dd6e27e00903873c4c15c7fb969ac837b2960389981191e9fa47165fc740bd3",
+      "S": {
+        "correct": true,
+        "N": 1207,
+        "F": 928,
+        "decoder_Q": 3548
+      },
+      "L": {
+        "correct": false,
+        "N": 2048,
+        "F": 1638,
+        "decoder_Q": 8304
+      },
+      "C": {
+        "correct": false,
+        "N": 1499,
+        "F": 1304,
+        "decoder_Q": 6403
+      },
+      "prepay_F": 47,
+      "prepay_Q": 64
+    },
+    {
+      "index": 70,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/0",
+      "seed": 17070,
+      "input_sha256": "c9f4c7ba3ab3ea1a1499e649c069b6ca0e06ddcd502381ddcce0e3cd93f1bef2",
+      "S": {
+        "correct": true,
+        "N": 198,
+        "F": 115,
+        "decoder_Q": 450
+      },
+      "L": {
+        "correct": false,
+        "N": 202,
+        "F": 149,
+        "decoder_Q": 758
+      },
+      "C": {
+        "correct": false,
+        "N": 202,
+        "F": 132,
+        "decoder_Q": 680
+      },
+      "prepay_F": 6,
+      "prepay_Q": 9
+    },
+    {
+      "index": 71,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/2",
+      "seed": 17071,
+      "input_sha256": "6883e3597f5d9c518f7c4a247df7ef70c6f89f1464125fc04406c3bfffe42799",
+      "S": {
+        "correct": true,
+        "N": 97,
+        "F": 54,
+        "decoder_Q": 204
+      },
+      "L": {
+        "correct": false,
+        "N": 103,
+        "F": 61,
+        "decoder_Q": 355
+      },
+      "C": {
+        "correct": true,
+        "N": 100,
+        "F": 49,
+        "decoder_Q": 302
+      },
+      "prepay_F": 4,
+      "prepay_Q": 12
+    },
+    {
+      "index": 72,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/9",
+      "seed": 17072,
+      "input_sha256": "56568d6d22e6b235aa253d13e6c4cd52f8ff905228dd10913a51b3705675ebb6",
+      "S": {
+        "correct": true,
+        "N": 169,
+        "F": 93,
+        "decoder_Q": 366
+      },
+      "L": {
+        "correct": false,
+        "N": 163,
+        "F": 92,
+        "decoder_Q": 505
+      },
+      "C": {
+        "correct": false,
+        "N": 172,
+        "F": 68,
+        "decoder_Q": 400
+      },
+      "prepay_F": 13,
+      "prepay_Q": 47
+    },
+    {
+      "index": 73,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/17",
+      "seed": 17073,
+      "input_sha256": "c4609272409b52bd31dfdaf094741e6342903bfdf5738207dddc08b06286ce00",
+      "S": {
+        "correct": true,
+        "N": 253,
+        "F": 145,
+        "decoder_Q": 572
+      },
+      "L": {
+        "correct": false,
+        "N": 261,
+        "F": 136,
+        "decoder_Q": 791
+      },
+      "C": {
+        "correct": false,
+        "N": 259,
+        "F": 138,
+        "decoder_Q": 763
+      },
+      "prepay_F": 10,
+      "prepay_Q": 31
+    },
+    {
+      "index": 74,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/37",
+      "seed": 17074,
+      "input_sha256": "a30a4d39f462e7d7916943fd1f5de3791464d821ccfc9d8dfe22d11172a1b34c",
+      "S": {
+        "correct": true,
+        "N": 266,
+        "F": 157,
+        "decoder_Q": 607
+      },
+      "L": {
+        "correct": false,
+        "N": 302,
+        "F": 230,
+        "decoder_Q": 1169
+      },
+      "C": {
+        "correct": false,
+        "N": 255,
+        "F": 193,
+        "decoder_Q": 975
+      },
+      "prepay_F": 8,
+      "prepay_Q": 17
+    },
+    {
+      "index": 75,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/42",
+      "seed": 17075,
+      "input_sha256": "21f16a84a8a0d2ca11e52f73edc0ad0c3a11f497797756f39a3319103353b5d8",
+      "S": {
+        "correct": true,
+        "N": 133,
+        "F": 68,
+        "decoder_Q": 268
+      },
+      "L": {
+        "correct": true,
+        "N": 133,
+        "F": 40,
+        "decoder_Q": 268
+      },
+      "C": {
+        "correct": true,
+        "N": 133,
+        "F": 40,
+        "decoder_Q": 268
+      },
+      "prepay_F": 0,
+      "prepay_Q": 0
+    },
+    {
+      "index": 76,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/53",
+      "seed": 17076,
+      "input_sha256": "5866f2620024ea0a0ebc44c39358eff371a9aa4d094350c3a9b33c9a272433f9",
+      "S": {
+        "correct": true,
+        "N": 63,
+        "F": 36,
+        "decoder_Q": 138
+      },
+      "L": {
+        "correct": false,
+        "N": 65,
+        "F": 36,
+        "decoder_Q": 224
+      },
+      "C": {
+        "correct": true,
+        "N": 63,
+        "F": 21,
+        "decoder_Q": 138
+      },
+      "prepay_F": 1,
+      "prepay_Q": 4
+    },
+    {
+      "index": 77,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/65",
+      "seed": 17077,
+      "input_sha256": "eb29374ac38469e4e5efd629af292e98f73c7a161769f07a41714b9feb6121d4",
+      "S": {
+        "correct": true,
+        "N": 176,
+        "F": 112,
+        "decoder_Q": 432
+      },
+      "L": {
+        "correct": false,
+        "N": 202,
+        "F": 156,
+        "decoder_Q": 808
+      },
+      "C": {
+        "correct": false,
+        "N": 195,
+        "F": 127,
+        "decoder_Q": 687
+      },
+      "prepay_F": 9,
+      "prepay_Q": 28
+    },
+    {
+      "index": 78,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/72",
+      "seed": 17078,
+      "input_sha256": "7694050050289a779d5d3635fd47cd5cf56c56fbd9e59832ce4a8fcf50d0cc96",
+      "S": {
+        "correct": true,
+        "N": 319,
+        "F": 174,
+        "decoder_Q": 680
+      },
+      "L": {
+        "correct": false,
+        "N": 331,
+        "F": 269,
+        "decoder_Q": 1378
+      },
+      "C": {
+        "correct": true,
+        "N": 315,
+        "F": 130,
+        "decoder_Q": 785
+      },
+      "prepay_F": 28,
+      "prepay_Q": 102
+    },
+    {
+      "index": 79,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/79",
+      "seed": 17079,
+      "input_sha256": "5bb4fa866b24e7f28b7e8da68466e80b580c844c38a3c0e00cdab8521a6f85f3",
+      "S": {
+        "correct": true,
+        "N": 223,
+        "F": 117,
+        "decoder_Q": 459
+      },
+      "L": {
+        "correct": false,
+        "N": 231,
+        "F": 100,
+        "decoder_Q": 614
+      },
+      "C": {
+        "correct": false,
+        "N": 230,
+        "F": 97,
+        "decoder_Q": 599
+      },
+      "prepay_F": 2,
+      "prepay_Q": 5
+    },
+    {
+      "index": 80,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/81",
+      "seed": 17080,
+      "input_sha256": "c73542b0c9d8e1dcf8baddfaf083f0ba6bfc6a5d7045a51266574118cc41ae05",
+      "S": {
+        "correct": true,
+        "N": 573,
+        "F": 310,
+        "decoder_Q": 1224
+      },
+      "L": {
+        "correct": false,
+        "N": 571,
+        "F": 570,
+        "decoder_Q": 2778
+      },
+      "C": {
+        "correct": false,
+        "N": 541,
+        "F": 496,
+        "decoder_Q": 2411
+      },
+      "prepay_F": 17,
+      "prepay_Q": 25
+    },
+    {
+      "index": 81,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/89",
+      "seed": 17081,
+      "input_sha256": "e4473c52fe1944f8cd716dd7d98ad66f914bac3529c72f6b9602f0fe3cdd39fe",
+      "S": {
+        "correct": false,
+        "N": 279,
+        "F": 159,
+        "decoder_Q": 619
+      },
+      "L": {
+        "correct": false,
+        "N": 276,
+        "F": 194,
+        "decoder_Q": 1024
+      },
+      "C": {
+        "correct": false,
+        "N": 285,
+        "F": 192,
+        "decoder_Q": 999
+      },
+      "prepay_F": 7,
+      "prepay_Q": 11
+    },
+    {
+      "index": 82,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/96",
+      "seed": 17082,
+      "input_sha256": "4b810b0a8ff33dd7b4f38a47790a5b627f1f20687d3def3d3d3a4845ea6cb243",
+      "S": {
+        "correct": true,
+        "N": 316,
+        "F": 186,
+        "decoder_Q": 728
+      },
+      "L": {
+        "correct": false,
+        "N": 310,
+        "F": 226,
+        "decoder_Q": 1178
+      },
+      "C": {
+        "correct": false,
+        "N": 303,
+        "F": 213,
+        "decoder_Q": 1082
+      },
+      "prepay_F": 9,
+      "prepay_Q": 18
+    },
+    {
+      "index": 83,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/110",
+      "seed": 17083,
+      "input_sha256": "da77dba34a88d62192921727dd78b29d0f467dff57da10ca023e60979d57627f",
+      "S": {
+        "correct": false,
+        "N": 354,
+        "F": 211,
+        "decoder_Q": 823
+      },
+      "L": {
+        "correct": false,
+        "N": 453,
+        "F": 362,
+        "decoder_Q": 1834
+      },
+      "C": {
+        "correct": false,
+        "N": 404,
+        "F": 279,
+        "decoder_Q": 1452
+      },
+      "prepay_F": 17,
+      "prepay_Q": 43
+    },
+    {
+      "index": 84,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/112",
+      "seed": 17084,
+      "input_sha256": "761ef54851c3d245cfb8be4a08b664c82149e83a5ebe9b840bab16908ec817ab",
+      "S": {
+        "correct": true,
+        "N": 250,
+        "F": 144,
+        "decoder_Q": 563
+      },
+      "L": {
+        "correct": false,
+        "N": 255,
+        "F": 233,
+        "decoder_Q": 1153
+      },
+      "C": {
+        "correct": false,
+        "N": 250,
+        "F": 213,
+        "decoder_Q": 1054
+      },
+      "prepay_F": 8,
+      "prepay_Q": 15
+    },
+    {
+      "index": 85,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/114",
+      "seed": 17085,
+      "input_sha256": "05e732932658b1863bbc64ac5563ea6a96f6fd1ba8f31aa22500c07eacb632b3",
+      "S": {
+        "correct": true,
+        "N": 194,
+        "F": 102,
+        "decoder_Q": 402
+      },
+      "L": {
+        "correct": true,
+        "N": 193,
+        "F": 76,
+        "decoder_Q": 499
+      },
+      "C": {
+        "correct": true,
+        "N": 194,
+        "F": 58,
+        "decoder_Q": 394
+      },
+      "prepay_F": 7,
+      "prepay_Q": 27
+    },
+    {
+      "index": 86,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/134",
+      "seed": 17086,
+      "input_sha256": "748544240ba761a943e2f7ffe03977274bb1772f69754efd989abdc7fe63e50f",
+      "S": {
+        "correct": false,
+        "N": 310,
+        "F": 210,
+        "decoder_Q": 805
+      },
+      "L": {
+        "correct": false,
+        "N": 388,
+        "F": 351,
+        "decoder_Q": 1734
+      },
+      "C": {
+        "correct": false,
+        "N": 320,
+        "F": 220,
+        "decoder_Q": 1130
+      },
+      "prepay_F": 24,
+      "prepay_Q": 72
+    },
+    {
+      "index": 87,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/142",
+      "seed": 17087,
+      "input_sha256": "2409862be1d58b143b50dde4710f2c85e826fac65afe1811452e58e9020f1d88",
+      "S": {
+        "correct": true,
+        "N": 305,
+        "F": 182,
+        "decoder_Q": 703
+      },
+      "L": {
+        "correct": false,
+        "N": 384,
+        "F": 329,
+        "decoder_Q": 1646
+      },
+      "C": {
+        "correct": true,
+        "N": 281,
+        "F": 219,
+        "decoder_Q": 1107
+      },
+      "prepay_F": 13,
+      "prepay_Q": 32
+    },
+    {
+      "index": 88,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/158",
+      "seed": 17088,
+      "input_sha256": "d82ddb580f514069040ab342078ffe481e9cc87180723cab52b94b49b456431c",
+      "S": {
+        "correct": true,
+        "N": 212,
+        "F": 128,
+        "decoder_Q": 497
+      },
+      "L": {
+        "correct": false,
+        "N": 222,
+        "F": 140,
+        "decoder_Q": 750
+      },
+      "C": {
+        "correct": false,
+        "N": 220,
+        "F": 136,
+        "decoder_Q": 725
+      },
+      "prepay_F": 7,
+      "prepay_Q": 14
+    },
+    {
+      "index": 89,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/159",
+      "seed": 17089,
+      "input_sha256": "19ac4d1601a85d2538216137bb9f7486faaea8c60957c21c65412065a168bf75",
+      "S": {
+        "correct": true,
+        "N": 396,
+        "F": 235,
+        "decoder_Q": 922
+      },
+      "L": {
+        "correct": false,
+        "N": 408,
+        "F": 350,
+        "decoder_Q": 1756
+      },
+      "C": {
+        "correct": false,
+        "N": 348,
+        "F": 283,
+        "decoder_Q": 1407
+      },
+      "prepay_F": 15,
+      "prepay_Q": 35
+    }
+  ],
+  "cohorts": {
+    "all90": {
+      "paired": {
+        "C-L": {
+          "candidate": {
+            "cases": 90,
+            "correct": 47,
+            "N": 49250,
+            "F": 39240,
+            "decoder_Q": 196000,
+            "macro_TPF": 1.4947712666386135,
+            "pooled_TE": 0.2512755102040816
+          },
+          "comparator": {
+            "cases": 90,
+            "correct": 40,
+            "N": 49691,
+            "F": 39824,
+            "decoder_Q": 202433,
+            "macro_TPF": 1.3880928011381977,
+            "pooled_TE": 0.24546887118207011
+          },
+          "correct_wins": 13,
+          "correct_losses": 6,
+          "correct_both": 34,
+          "correct_neither": 37,
+          "TPF_wins": 56,
+          "TPF_losses": 33,
+          "TPF_ties": 1,
+          "delta_TPF": 0.10667846550041582,
+          "median_delta_F": -16.0,
+          "median_delta_N": -1.5,
+          "more_F": 31,
+          "more_F_no_more_N": 13
+        },
+        "C-S": {
+          "candidate": {
+            "cases": 90,
+            "correct": 47,
+            "N": 49250,
+            "F": 39240,
+            "decoder_Q": 196000,
+            "macro_TPF": 1.4947712666386135,
+            "pooled_TE": 0.2512755102040816
+          },
+          "comparator": {
+            "cases": 90,
+            "correct": 73,
+            "N": 48104,
+            "F": 31165,
+            "decoder_Q": 119398,
+            "macro_TPF": 1.590307923328133,
+            "pooled_TE": 0.4028878205665086
+          },
+          "correct_wins": 1,
+          "correct_losses": 27,
+          "correct_both": 46,
+          "correct_neither": 16,
+          "TPF_wins": 22,
+          "TPF_losses": 67,
+          "TPF_ties": 1,
+          "delta_TPF": -0.0955366566895195,
+          "median_delta_F": 16.5,
+          "median_delta_N": 0.0,
+          "more_F": 59,
+          "more_F_no_more_N": 23
+        }
+      },
+      "prepay_F": 1644,
+      "prepay_Q": 2954,
+      "exposed": 89
+    },
+    "original30": {
+      "paired": {
+        "C-L": {
+          "candidate": {
+            "cases": 30,
+            "correct": 17,
+            "N": 16463,
+            "F": 12884,
+            "decoder_Q": 64551,
+            "macro_TPF": 1.4621510141671008,
+            "pooled_TE": 0.25503865160880546
+          },
+          "comparator": {
+            "cases": 30,
+            "correct": 12,
+            "N": 16034,
+            "F": 12917,
+            "decoder_Q": 65540,
+            "macro_TPF": 1.3304394164483888,
+            "pooled_TE": 0.24464449191333537
+          },
+          "correct_wins": 5,
+          "correct_losses": 0,
+          "correct_both": 12,
+          "correct_neither": 13,
+          "TPF_wins": 21,
+          "TPF_losses": 9,
+          "TPF_ties": 0,
+          "delta_TPF": 0.131711597718712,
+          "median_delta_F": -33.0,
+          "median_delta_N": 0.0,
+          "more_F": 9,
+          "more_F_no_more_N": 3
+        },
+        "C-S": {
+          "candidate": {
+            "cases": 30,
+            "correct": 17,
+            "N": 16463,
+            "F": 12884,
+            "decoder_Q": 64551,
+            "macro_TPF": 1.4621510141671008,
+            "pooled_TE": 0.25503865160880546
+          },
+          "comparator": {
+            "cases": 30,
+            "correct": 24,
+            "N": 15779,
+            "F": 10194,
+            "decoder_Q": 39008,
+            "macro_TPF": 1.5664341051128474,
+            "pooled_TE": 0.40450676784249384
+          },
+          "correct_wins": 0,
+          "correct_losses": 7,
+          "correct_both": 17,
+          "correct_neither": 6,
+          "TPF_wins": 10,
+          "TPF_losses": 20,
+          "TPF_ties": 0,
+          "delta_TPF": -0.10428309094574661,
+          "median_delta_F": 5.5,
+          "median_delta_N": 0.0,
+          "more_F": 18,
+          "more_F_no_more_N": 7
+        }
+      },
+      "prepay_F": 583,
+      "prepay_Q": 1149,
+      "exposed": 30
+    },
+    "new60": {
+      "paired": {
+        "C-L": {
+          "candidate": {
+            "cases": 60,
+            "correct": 30,
+            "N": 32787,
+            "F": 26356,
+            "decoder_Q": 131449,
+            "macro_TPF": 1.51108139287437,
+            "pooled_TE": 0.24942753463320375
+          },
+          "comparator": {
+            "cases": 60,
+            "correct": 28,
+            "N": 33657,
+            "F": 26907,
+            "decoder_Q": 136893,
+            "macro_TPF": 1.4169194934831024,
+            "pooled_TE": 0.24586355766912843
+          },
+          "correct_wins": 8,
+          "correct_losses": 6,
+          "correct_both": 22,
+          "correct_neither": 24,
+          "TPF_wins": 35,
+          "TPF_losses": 24,
+          "TPF_ties": 1,
+          "delta_TPF": 0.09416189939126762,
+          "median_delta_F": -10.5,
+          "median_delta_N": -2.5,
+          "more_F": 22,
+          "more_F_no_more_N": 10
+        },
+        "C-S": {
+          "candidate": {
+            "cases": 60,
+            "correct": 30,
+            "N": 32787,
+            "F": 26356,
+            "decoder_Q": 131449,
+            "macro_TPF": 1.51108139287437,
+            "pooled_TE": 0.24942753463320375
+          },
+          "comparator": {
+            "cases": 60,
+            "correct": 49,
+            "N": 32325,
+            "F": 20971,
+            "decoder_Q": 80390,
+            "macro_TPF": 1.6022448324357759,
+            "pooled_TE": 0.4021022515238214
+          },
+          "correct_wins": 1,
+          "correct_losses": 20,
+          "correct_both": 29,
+          "correct_neither": 10,
+          "TPF_wins": 12,
+          "TPF_losses": 47,
+          "TPF_ties": 1,
+          "delta_TPF": -0.09116343956140582,
+          "median_delta_F": 24.0,
+          "median_delta_N": 1.5,
+          "more_F": 41,
+          "more_F_no_more_N": 16
+        }
+      },
+      "prepay_F": 1061,
+      "prepay_Q": 1805,
+      "exposed": 59
+    }
+  }
+}

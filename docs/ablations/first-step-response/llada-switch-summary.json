@@ -1,0 +1,738 @@
+{
+  "provenance": {
+    "checkpoint": "/data0/ysy/models/LLaDA2.1-mini",
+    "samples": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+    "source": "11d7e16ac3bb708c5af4ea8e23c338f5c00eaa5e63383875f67d89cfe537bb06"
+  },
+  "schema": "llada-switch-summary-v1",
+  "sections": {
+    "full90": {
+      "arms": {
+        "blind": {
+          "F": 6964,
+          "N": 27888,
+          "Q": 192511,
+          "Q_per_N": 6.903004876649455,
+          "TE": 0.1448644493041956,
+          "accuracy": 0.6888888888888889,
+          "correct": 62,
+          "eligible_nominal_mix": {
+            "q16": 489,
+            "q32": 487,
+            "share16": 0.5010245901639344
+          },
+          "macro_TPF": 5.119336325105949,
+          "nominal_Q": 215024,
+          "nominal_mix": {
+            "q16": 489,
+            "q32": 6475,
+            "share16": 0.07021826536473291
+          },
+          "questions": 90,
+          "terminal": {
+            "cap": 19,
+            "eos": 71
+          }
+        },
+        "debt": {
+          "F": 6884,
+          "N": 27940,
+          "Q": 191754,
+          "Q_per_N": 6.863063707945598,
+          "TE": 0.14570752109473598,
+          "accuracy": 0.7222222222222222,
+          "correct": 65,
+          "eligible_nominal_mix": {
+            "q16": 483,
+            "q32": 442,
+            "share16": 0.5221621621621622
+          },
+          "macro_TPF": 5.240758125670784,
+          "nominal_Q": 212560,
+          "nominal_mix": {
+            "q16": 483,
+            "q32": 6401,
+            "share16": 0.07016269610691458
+          },
+          "questions": 90,
+          "terminal": {
+            "cap": 19,
+            "eos": 71
+          }
+        },
+        "fixed16": {
+          "F": 9073,
+          "N": 29081,
+          "Q": 112241,
+          "Q_per_N": 3.8595990509267217,
+          "TE": 0.25909427036466176,
+          "accuracy": 0.7333333333333333,
+          "correct": 66,
+          "eligible_nominal_mix": {
+            "q16": 933,
+            "q32": 0,
+            "share16": 1.0
+          },
+          "macro_TPF": 3.779003950965248,
+          "nominal_Q": 145168,
+          "nominal_mix": {
+            "q16": 9073,
+            "q32": 0,
+            "share16": 1.0
+          },
+          "questions": 90,
+          "terminal": {
+            "cap": 20,
+            "eos": 70
+          }
+        },
+        "fixed32": {
+          "F": 6894,
+          "N": 27974,
+          "Q": 193010,
+          "Q_per_N": 6.899621076714092,
+          "TE": 0.1449354955701777,
+          "accuracy": 0.7222222222222222,
+          "correct": 65,
+          "eligible_nominal_mix": {
+            "q16": 0,
+            "q32": 894,
+            "share16": 0.0
+          },
+          "macro_TPF": 5.3084574144284336,
+          "nominal_Q": 220608,
+          "nominal_mix": {
+            "q16": 0,
+            "q32": 6894,
+            "share16": 0.0
+          },
+          "questions": 90,
+          "terminal": {
+            "cap": 19,
+            "eos": 71
+          }
+        }
+      },
+      "comparisons": {
+        "blind_vs_fixed16": {
+          "baseline": "fixed16",
+          "candidate": "blind",
+          "identical_output_ids": 9,
+          "paired_TPF": {
+            "equal": 0,
+            "higher": 78,
+            "lower": 12
+          },
+          "score_flips": {
+            "gain_indices": [
+              8
+            ],
+            "gains": 1,
+            "loss_indices": [
+              34,
+              43,
+              52,
+              56,
+              74
+            ],
+            "losses": 5
+          }
+        },
+        "blind_vs_fixed32": {
+          "baseline": "fixed32",
+          "candidate": "blind",
+          "identical_output_ids": 63,
+          "paired_TPF": {
+            "equal": 45,
+            "higher": 13,
+            "lower": 32
+          },
+          "score_flips": {
+            "gain_indices": [
+              86
+            ],
+            "gains": 1,
+            "loss_indices": [
+              28,
+              52,
+              56,
+              74
+            ],
+            "losses": 4
+          }
+        },
+        "debt_vs_blind": {
+          "baseline": "blind",
+          "candidate": "debt",
+          "identical_output_ids": 66,
+          "paired_TPF": {
+            "equal": 49,
+            "higher": 28,
+            "lower": 13
+          },
+          "same_price": {
+            "baseline": "blind",
+            "pooled_Q": true,
+            "pooled_Q_per_N": true,
+            "pooled_Q_per_N_relative_delta": -0.005786055408850253,
+            "pooled_Q_relative_delta": -0.003932242832877082,
+            "relative_tolerance": 0.05
+          },
+          "score_flips": {
+            "gain_indices": [
+              26,
+              28,
+              52,
+              56
+            ],
+            "gains": 4,
+            "loss_indices": [
+              86
+            ],
+            "losses": 1
+          }
+        },
+        "debt_vs_fixed16": {
+          "baseline": "fixed16",
+          "candidate": "debt",
+          "identical_output_ids": 9,
+          "paired_TPF": {
+            "equal": 0,
+            "higher": 80,
+            "lower": 10
+          },
+          "score_flips": {
+            "gain_indices": [
+              8,
+              26,
+              28
+            ],
+            "gains": 3,
+            "loss_indices": [
+              34,
+              43,
+              74,
+              86
+            ],
+            "losses": 4
+          }
+        },
+        "debt_vs_fixed32": {
+          "baseline": "fixed32",
+          "candidate": "debt",
+          "identical_output_ids": 83,
+          "paired_TPF": {
+            "equal": 74,
+            "higher": 5,
+            "lower": 11
+          },
+          "score_flips": {
+            "gain_indices": [
+              26
+            ],
+            "gains": 1,
+            "loss_indices": [
+              74
+            ],
+            "losses": 1
+          }
+        },
+        "fixed32_vs_fixed16": {
+          "baseline": "fixed16",
+          "candidate": "fixed32",
+          "identical_output_ids": 10,
+          "paired_TPF": {
+            "equal": 0,
+            "higher": 80,
+            "lower": 10
+          },
+          "score_flips": {
+            "gain_indices": [
+              8,
+              28
+            ],
+            "gains": 2,
+            "loss_indices": [
+              34,
+              43,
+              86
+            ],
+            "losses": 3
+          }
+        }
+      }
+    },
+    "new60": {
+      "arms": {
+        "blind": {
+          "F": 4594,
+          "N": 18861,
+          "Q": 126655,
+          "Q_per_N": 6.715179470865808,
+          "TE": 0.14891634755832775,
+          "accuracy": 0.6833333333333333,
+          "correct": 41,
+          "eligible_nominal_mix": {
+            "q16": 329,
+            "q32": 329,
+            "share16": 0.5
+          },
+          "macro_TPF": 5.26197878287942,
+          "nominal_Q": 141744,
+          "nominal_mix": {
+            "q16": 329,
+            "q32": 4265,
+            "share16": 0.07161515019590771
+          },
+          "questions": 60,
+          "terminal": {
+            "cap": 13,
+            "eos": 47
+          }
+        },
+        "debt": {
+          "F": 4512,
+          "N": 18799,
+          "Q": 125191,
+          "Q_per_N": 6.6594499707431245,
+          "TE": 0.15016255162112294,
+          "accuracy": 0.7,
+          "correct": 42,
+          "eligible_nominal_mix": {
+            "q16": 324,
+            "q32": 297,
+            "share16": 0.5217391304347826
+          },
+          "macro_TPF": 5.360935431610843,
+          "nominal_Q": 139200,
+          "nominal_mix": {
+            "q16": 324,
+            "q32": 4188,
+            "share16": 0.07180851063829788
+          },
+          "questions": 60,
+          "terminal": {
+            "cap": 13,
+            "eos": 47
+          }
+        },
+        "fixed16": {
+          "F": 5716,
+          "N": 19308,
+          "Q": 70697,
+          "Q_per_N": 3.6615392583385127,
+          "TE": 0.2731091842652446,
+          "accuracy": 0.7666666666666667,
+          "correct": 46,
+          "eligible_nominal_mix": {
+            "q16": 619,
+            "q32": 0,
+            "share16": 1.0
+          },
+          "macro_TPF": 3.8540784575899014,
+          "nominal_Q": 91456,
+          "nominal_mix": {
+            "q16": 5716,
+            "q32": 0,
+            "share16": 1.0
+          },
+          "questions": 60,
+          "terminal": {
+            "cap": 13,
+            "eos": 47
+          }
+        },
+        "fixed32": {
+          "F": 4509,
+          "N": 18804,
+          "Q": 125682,
+          "Q_per_N": 6.68379068283344,
+          "TE": 0.1496156967584857,
+          "accuracy": 0.7166666666666667,
+          "correct": 43,
+          "eligible_nominal_mix": {
+            "q16": 0,
+            "q32": 602,
+            "share16": 0.0
+          },
+          "macro_TPF": 5.4481503993139135,
+          "nominal_Q": 144288,
+          "nominal_mix": {
+            "q16": 0,
+            "q32": 4509,
+            "share16": 0.0
+          },
+          "questions": 60,
+          "terminal": {
+            "cap": 13,
+            "eos": 47
+          }
+        }
+      },
+      "comparisons": {
+        "blind_vs_fixed16": {
+          "baseline": "fixed16",
+          "candidate": "blind",
+          "identical_output_ids": 8,
+          "paired_TPF": {
+            "equal": 0,
+            "higher": 51,
+            "lower": 9
+          },
+          "score_flips": {
+            "gain_indices": [],
+            "gains": 0,
+            "loss_indices": [
+              34,
+              43,
+              52,
+              56,
+              74
+            ],
+            "losses": 5
+          }
+        },
+        "blind_vs_fixed32": {
+          "baseline": "fixed32",
+          "candidate": "blind",
+          "identical_output_ids": 44,
+          "paired_TPF": {
+            "equal": 32,
+            "higher": 9,
+            "lower": 19
+          },
+          "score_flips": {
+            "gain_indices": [
+              86
+            ],
+            "gains": 1,
+            "loss_indices": [
+              52,
+              56,
+              74
+            ],
+            "losses": 3
+          }
+        },
+        "debt_vs_blind": {
+          "baseline": "blind",
+          "candidate": "debt",
+          "identical_output_ids": 45,
+          "paired_TPF": {
+            "equal": 34,
+            "higher": 16,
+            "lower": 10
+          },
+          "same_price": {
+            "baseline": "blind",
+            "pooled_Q": true,
+            "pooled_Q_per_N": true,
+            "pooled_Q_per_N_relative_delta": -0.008299033609521347,
+            "pooled_Q_relative_delta": -0.011558959377837432,
+            "relative_tolerance": 0.05
+          },
+          "score_flips": {
+            "gain_indices": [
+              52,
+              56
+            ],
+            "gains": 2,
+            "loss_indices": [
+              86
+            ],
+            "losses": 1
+          }
+        },
+        "debt_vs_fixed16": {
+          "baseline": "fixed16",
+          "candidate": "debt",
+          "identical_output_ids": 9,
+          "paired_TPF": {
+            "equal": 0,
+            "higher": 53,
+            "lower": 7
+          },
+          "score_flips": {
+            "gain_indices": [],
+            "gains": 0,
+            "loss_indices": [
+              34,
+              43,
+              74,
+              86
+            ],
+            "losses": 4
+          }
+        },
+        "debt_vs_fixed32": {
+          "baseline": "fixed32",
+          "candidate": "debt",
+          "identical_output_ids": 57,
+          "paired_TPF": {
+            "equal": 50,
+            "higher": 2,
+            "lower": 8
+          },
+          "score_flips": {
+            "gain_indices": [],
+            "gains": 0,
+            "loss_indices": [
+              74
+            ],
+            "losses": 1
+          }
+        },
+        "fixed32_vs_fixed16": {
+          "baseline": "fixed16",
+          "candidate": "fixed32",
+          "identical_output_ids": 10,
+          "paired_TPF": {
+            "equal": 0,
+            "higher": 53,
+            "lower": 7
+          },
+          "score_flips": {
+            "gain_indices": [],
+            "gains": 0,
+            "loss_indices": [
+              34,
+              43,
+              86
+            ],
+            "losses": 3
+          }
+        }
+      }
+    },
+    "original30": {
+      "arms": {
+        "blind": {
+          "F": 2370,
+          "N": 9027,
+          "Q": 65856,
+          "Q_per_N": 7.295446992356265,
+          "TE": 0.13707179300291544,
+          "accuracy": 0.7,
+          "correct": 21,
+          "eligible_nominal_mix": {
+            "q16": 160,
+            "q32": 158,
+            "share16": 0.5031446540880503
+          },
+          "macro_TPF": 4.834051409559006,
+          "nominal_Q": 73280,
+          "nominal_mix": {
+            "q16": 160,
+            "q32": 2210,
+            "share16": 0.06751054852320675
+          },
+          "questions": 30,
+          "terminal": {
+            "cap": 6,
+            "eos": 24
+          }
+        },
+        "debt": {
+          "F": 2372,
+          "N": 9141,
+          "Q": 66563,
+          "Q_per_N": 7.2818072420960505,
+          "TE": 0.13732854588885718,
+          "accuracy": 0.7666666666666667,
+          "correct": 23,
+          "eligible_nominal_mix": {
+            "q16": 159,
+            "q32": 145,
+            "share16": 0.5230263157894737
+          },
+          "macro_TPF": 5.000403513790664,
+          "nominal_Q": 73360,
+          "nominal_mix": {
+            "q16": 159,
+            "q32": 2213,
+            "share16": 0.06703204047217538
+          },
+          "questions": 30,
+          "terminal": {
+            "cap": 6,
+            "eos": 24
+          }
+        },
+        "fixed16": {
+          "F": 3357,
+          "N": 9773,
+          "Q": 41544,
+          "Q_per_N": 4.250895323851427,
+          "TE": 0.23524455998459465,
+          "accuracy": 0.6666666666666666,
+          "correct": 20,
+          "eligible_nominal_mix": {
+            "q16": 314,
+            "q32": 0,
+            "share16": 1.0
+          },
+          "macro_TPF": 3.6288549377159423,
+          "nominal_Q": 53712,
+          "nominal_mix": {
+            "q16": 3357,
+            "q32": 0,
+            "share16": 1.0
+          },
+          "questions": 30,
+          "terminal": {
+            "cap": 7,
+            "eos": 23
+          }
+        },
+        "fixed32": {
+          "F": 2385,
+          "N": 9170,
+          "Q": 67328,
+          "Q_per_N": 7.342202835332606,
+          "TE": 0.13619890684410646,
+          "accuracy": 0.7333333333333333,
+          "correct": 22,
+          "eligible_nominal_mix": {
+            "q16": 0,
+            "q32": 292,
+            "share16": 0.0
+          },
+          "macro_TPF": 5.0290714446574745,
+          "nominal_Q": 76320,
+          "nominal_mix": {
+            "q16": 0,
+            "q32": 2385,
+            "share16": 0.0
+          },
+          "questions": 30,
+          "terminal": {
+            "cap": 6,
+            "eos": 24
+          }
+        }
+      },
+      "comparisons": {
+        "blind_vs_fixed16": {
+          "baseline": "fixed16",
+          "candidate": "blind",
+          "identical_output_ids": 1,
+          "paired_TPF": {
+            "equal": 0,
+            "higher": 27,
+            "lower": 3
+          },
+          "score_flips": {
+            "gain_indices": [
+              8
+            ],
+            "gains": 1,
+            "loss_indices": [],
+            "losses": 0
+          }
+        },
+        "blind_vs_fixed32": {
+          "baseline": "fixed32",
+          "candidate": "blind",
+          "identical_output_ids": 19,
+          "paired_TPF": {
+            "equal": 13,
+            "higher": 4,
+            "lower": 13
+          },
+          "score_flips": {
+            "gain_indices": [],
+            "gains": 0,
+            "loss_indices": [
+              28
+            ],
+            "losses": 1
+          }
+        },
+        "debt_vs_blind": {
+          "baseline": "blind",
+          "candidate": "debt",
+          "identical_output_ids": 21,
+          "paired_TPF": {
+            "equal": 15,
+            "higher": 12,
+            "lower": 3
+          },
+          "same_price": {
+            "baseline": "blind",
+            "pooled_Q": true,
+            "pooled_Q_per_N": true,
+            "pooled_Q_per_N_relative_delta": -0.0018696250242794853,
+            "pooled_Q_relative_delta": 0.010735544217687075,
+            "relative_tolerance": 0.05
+          },
+          "score_flips": {
+            "gain_indices": [
+              26,
+              28
+            ],
+            "gains": 2,
+            "loss_indices": [],
+            "losses": 0
+          }
+        },
+        "debt_vs_fixed16": {
+          "baseline": "fixed16",
+          "candidate": "debt",
+          "identical_output_ids": 0,
+          "paired_TPF": {
+            "equal": 0,
+            "higher": 27,
+            "lower": 3
+          },
+          "score_flips": {
+            "gain_indices": [
+              8,
+              26,
+              28
+            ],
+            "gains": 3,
+            "loss_indices": [],
+            "losses": 0
+          }
+        },
+        "debt_vs_fixed32": {
+          "baseline": "fixed32",
+          "candidate": "debt",
+          "identical_output_ids": 26,
+          "paired_TPF": {
+            "equal": 24,
+            "higher": 3,
+            "lower": 3
+          },
+          "score_flips": {
+            "gain_indices": [
+              26
+            ],
+            "gains": 1,
+            "loss_indices": [],
+            "losses": 0
+          }
+        },
+        "fixed32_vs_fixed16": {
+          "baseline": "fixed16",
+          "candidate": "fixed32",
+          "identical_output_ids": 0,
+          "paired_TPF": {
+            "equal": 0,
+            "higher": 27,
+            "lower": 3
+          },
+          "score_flips": {
+            "gain_indices": [
+              8,
+              28
+            ],
+            "gains": 2,
+            "loss_indices": [],
+            "losses": 0
+          }
+        }
+      }
+    }
+  }
+}

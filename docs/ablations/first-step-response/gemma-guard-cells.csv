@@ -1,0 +1,15 @@
+model,cohort,cap,mode,phase,selected,questions,states,cap_q,selected_q,cap_tail_q,selected_tail_q,cap_tail_sample,selected_tail_sample,same_rate,fewer_q,violations,same_dN,same_f,same_encoder_q,known_status,both_done,both_ready,status_differs
+gemma,full90,64,can_open,no_masks,32,55,85,5440,2720,0,0,0,0,85,85,0,85,85,85,85,0,85,0
+gemma,full90,64,parked,no_masks,32,1,1,64,32,0,0,0,0,0,1,1,0,1,1,1,0,0,1
+gemma,full90,64,resident,no_masks,32,16,17,1088,544,0,0,0,0,17,17,0,17,17,17,17,0,17,0
+gemma,full90,128,can_open,no_masks,32,55,85,10880,2720,0,0,0,0,85,85,0,85,85,85,85,0,85,0
+gemma,full90,128,resident,no_masks,32,16,17,2176,544,0,0,0,0,17,17,0,17,17,17,17,0,17,0
+gemma,full90,512,can_open,no_masks,256,55,85,43520,21760,21760,0,0,0,85,85,0,85,85,85,85,0,85,0
+gemma,full90,512,resident,no_masks,256,16,17,8704,4352,4352,0,0,0,17,17,0,17,17,17,17,0,17,0
+gemma,original30,64,can_open,no_masks,32,16,23,1472,736,0,0,0,0,23,23,0,23,23,23,23,0,23,0
+gemma,original30,64,parked,no_masks,32,1,1,64,32,0,0,0,0,0,1,1,0,1,1,1,0,0,1
+gemma,original30,64,resident,no_masks,32,6,6,384,192,0,0,0,0,6,6,0,6,6,6,6,0,6,0
+gemma,original30,128,can_open,no_masks,32,16,23,2944,736,0,0,0,0,23,23,0,23,23,23,23,0,23,0
+gemma,original30,128,resident,no_masks,32,6,6,768,192,0,0,0,0,6,6,0,6,6,6,6,0,6,0
+gemma,original30,512,can_open,no_masks,256,16,23,11776,5888,5888,0,0,0,23,23,0,23,23,23,23,0,23,0
+gemma,original30,512,resident,no_masks,256,6,6,3072,1536,1536,0,0,0,6,6,0,6,6,6,6,0,6,0

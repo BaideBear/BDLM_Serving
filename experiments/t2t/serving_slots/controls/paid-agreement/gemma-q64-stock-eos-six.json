@@ -1,0 +1,76 @@
+{
+  "n": 6,
+  "q": 64,
+  "worker": {
+    "worker_pid": 1470448,
+    "cuda_visible_devices": "GPU-d3c3fc9c-b15d-9776-9094-7d3b85b705c1",
+    "lane": "gemma-q64-stock-ibs-agreement-a0-six-v1",
+    "q": 64
+  },
+  "cases": [
+    7,
+    13,
+    25,
+    33,
+    55,
+    71
+  ],
+  "metrics": {
+    "stock": {
+      "N": 1256,
+      "D": 101,
+      "E": 1,
+      "F": 102,
+      "Q": 5958,
+      "encoder_Q": 256,
+      "correct": 5,
+      "macro_tpf": 12.406222766884532,
+      "decoder_te": 0.21080899630748573
+    },
+    "observer": {
+      "N": 1256,
+      "D": 101,
+      "E": 1,
+      "F": 102,
+      "Q": 5958,
+      "encoder_Q": 256,
+      "correct": 5,
+      "macro_tpf": 12.406222766884532,
+      "decoder_te": 0.21080899630748573
+    },
+    "apply": {
+      "N": 1337,
+      "D": 102,
+      "E": 1,
+      "F": 103,
+      "Q": 5938,
+      "encoder_Q": 256,
+      "correct": 5,
+      "macro_tpf": 13.286035247432306,
+      "decoder_te": 0.2251599865274503
+    }
+  },
+  "gained": [],
+  "lost": [],
+  "exposed": [
+    7,
+    13,
+    25,
+    33,
+    55
+  ],
+  "sha256": {
+    "registration.json": "fa35a140f267cd2d49d8e84e5cc7e59ae421a377eb48c3b32fd087caf9378954",
+    "SHA256SUMS": "67a14b22c5ae0571a2b4d43cc1e9e558e486af49f2dcef414d930067ff567b3d",
+    "progress.log": "d6af1598a6763b7776e12d5e70b8f32e5afc44d0cd33a61e4090deefddc9ddee",
+    "pipeline.status": "a17138988e1387532b5cb0bd7a23f18a11d537123873e67154dada3c6359e53e",
+    "receipts/launcher.exit": "0ccdb5a77ba5bf7687f2565a8ed97dfb9c1af45503c496fb646312239fab5101",
+    "receipts/summary.json": "26479540bb5db1ac5e02f360e88b8fb38f7ea93883826b8fd84fc56726189dd0",
+    "receipts/case-07.json": "59b727fc20fa9d99ebe98bb6d935f8bf3cc7374d4ed57a4d9aea4912e816a0dc",
+    "receipts/case-13.json": "9af4807e3d76b235ec2c3029d885827b55ffdc205ccd9709cb0cbf9c94dd7040",
+    "receipts/case-25.json": "52695ae0afe8f7563f34fa9f271071dc6fbebc697e12d84fd07b0f02d4eb24d3",
+    "receipts/case-33.json": "510689bec675b5d81b58769e0e5d58477d8e826bd5ec088170aa40bb120a309a",
+    "receipts/case-55.json": "a89ffa4d22f1ee1811d815d9827fcfd5f922f9e97f5250612a2383e7822db45b",
+    "receipts/case-71.json": "01bd784d29ca349feea40a3d3a3bd93350321288f0189e4f9b7b185b77c87900"
+  }
+}

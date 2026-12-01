@@ -1,0 +1,99 @@
+{
+  "panel": [
+    7,
+    13,
+    25,
+    33,
+    55,
+    71
+  ],
+  "screens": [
+    {
+      "arms": {
+        "strict": {
+          "F": 313,
+          "N": 1435,
+          "correct": 5,
+          "decoder_Q": 9504,
+          "encoder_F": 3,
+          "macro_TPF": 4.719398656898657,
+          "peak_Q": 32,
+          "pooled_TE": 0.15098905723905723
+        },
+        "treatment": {
+          "F": 316,
+          "N": 1435,
+          "correct": 6,
+          "decoder_Q": 9780,
+          "encoder_F": 3,
+          "macro_TPF": 4.608313255712903,
+          "peak_Q": 32,
+          "pooled_TE": 0.1467280163599182
+        }
+      },
+      "factor_sha256": "da52f2713c3cca2dca813bd4b70615913474072b4e150cd408c8c51319328644",
+      "offer": 32,
+      "relative_receipt": "gemma-cold-debt-one-q32-a0-six-v1/attempt-xZZu1XrN",
+      "seal_sha256": "b806e034f6aa4d5a331c35c01d4cb1d7ba8ba4fcfea499bad0ffd185726f6804",
+      "uuid": "GPU-d3c3fc9c-b15d-9776-9094-7d3b85b705c1"
+    },
+    {
+      "arms": {
+        "strict": {
+          "F": 178,
+          "N": 1433,
+          "correct": 6,
+          "decoder_Q": 10457,
+          "encoder_F": 2,
+          "macro_TPF": 8.079105616605617,
+          "peak_Q": 64,
+          "pooled_TE": 0.13703739122119155
+        },
+        "treatment": {
+          "F": 205,
+          "N": 1423,
+          "correct": 6,
+          "decoder_Q": 12021,
+          "encoder_F": 2,
+          "macro_TPF": 6.989476851807563,
+          "peak_Q": 64,
+          "pooled_TE": 0.11837617502703603
+        }
+      },
+      "factor_sha256": "da52f2713c3cca2dca813bd4b70615913474072b4e150cd408c8c51319328644",
+      "offer": 64,
+      "relative_receipt": "gemma-cold-id-retained-verified-six/A1-q64.a0DC2361",
+      "seal_sha256": "56e95dfefd9b9c2f2ac9b2dbba06620d9c2b7d610ad1db6d982aada5b10a1602",
+      "uuid": "GPU-861c9b5d-1e73-2550-f832-b73988bc64ff"
+    },
+    {
+      "arms": {
+        "strict": {
+          "F": 120,
+          "N": 1420,
+          "correct": 6,
+          "decoder_Q": 12451,
+          "encoder_F": 3,
+          "macro_TPF": 12.159687013694366,
+          "peak_Q": 128,
+          "pooled_TE": 0.11404706449281182
+        },
+        "treatment": {
+          "F": 117,
+          "N": 1488,
+          "correct": 6,
+          "decoder_Q": 12960,
+          "encoder_F": 3,
+          "macro_TPF": 13.22265766095167,
+          "peak_Q": 128,
+          "pooled_TE": 0.11481481481481481
+        }
+      },
+      "factor_sha256": "da52f2713c3cca2dca813bd4b70615913474072b4e150cd408c8c51319328644",
+      "offer": 128,
+      "relative_receipt": "gemma-cold-id-retained-verified-six/A2-q128.j6UTvdzI",
+      "seal_sha256": "5af38f20f32b268f13e7f8ec76d67b30f197b5bd27aacec58f8ae00ac094216f",
+      "uuid": "GPU-1d5b27ea-c99d-15a4-af2b-fd82c414a0c5"
+    }
+  ]
+}

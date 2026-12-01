@@ -1,0 +1,131 @@
+{
+  "model": "gemma",
+  "q": 512,
+  "anchor": "80",
+  "order": [
+    "80",
+    "85",
+    "75"
+  ],
+  "winner": "80",
+  "selection_is_in_sample": true,
+  "cohorts": {
+    "all90": {
+      "75": {
+        "n": 90,
+        "correct": 84,
+        "macro_TPF": 26.42993227348496,
+        "pooled_TE": 0.09293988027903469,
+        "N": 31549,
+        "F": 1333,
+        "decoder_Q": 339456,
+        "rescues": [],
+        "losses": [
+          15
+        ]
+      },
+      "80": {
+        "n": 90,
+        "correct": 85,
+        "macro_TPF": 26.338549628719665,
+        "pooled_TE": 0.09392769143290372,
+        "N": 31716,
+        "F": 1348,
+        "decoder_Q": 337664,
+        "rescues": [],
+        "losses": []
+      },
+      "85": {
+        "n": 90,
+        "correct": 85,
+        "macro_TPF": 26.064915857837484,
+        "pooled_TE": 0.09369334446564885,
+        "N": 31421,
+        "F": 1355,
+        "decoder_Q": 335360,
+        "rescues": [],
+        "losses": []
+      }
+    },
+    "original30": {
+      "75": {
+        "n": 30,
+        "correct": 27,
+        "macro_TPF": 24.776357451193537,
+        "pooled_TE": 0.0869857368119266,
+        "N": 9709,
+        "F": 444,
+        "decoder_Q": 111616,
+        "rescues": [],
+        "losses": [
+          15
+        ]
+      },
+      "80": {
+        "n": 30,
+        "correct": 28,
+        "macro_TPF": 24.58090323873932,
+        "pooled_TE": 0.08679366438356165,
+        "N": 9732,
+        "F": 450,
+        "decoder_Q": 112128,
+        "rescues": [],
+        "losses": []
+      },
+      "85": {
+        "n": 30,
+        "correct": 28,
+        "macro_TPF": 24.689175569894008,
+        "pooled_TE": 0.08842988689095127,
+        "N": 9757,
+        "F": 446,
+        "decoder_Q": 110336,
+        "rescues": [],
+        "losses": []
+      }
+    },
+    "new60": {
+      "75": {
+        "n": 60,
+        "correct": 57,
+        "macro_TPF": 27.256719684630678,
+        "pooled_TE": 0.09585674157303371,
+        "N": 21840,
+        "F": 889,
+        "decoder_Q": 227840,
+        "rescues": [],
+        "losses": []
+      },
+      "80": {
+        "n": 60,
+        "correct": 57,
+        "macro_TPF": 27.217372823709834,
+        "pooled_TE": 0.09747446083995459,
+        "N": 21984,
+        "F": 898,
+        "decoder_Q": 225536,
+        "rescues": [],
+        "losses": []
+      },
+      "85": {
+        "n": 60,
+        "correct": 57,
+        "macro_TPF": 26.752786001809223,
+        "pooled_TE": 0.09627417519908987,
+        "N": 21664,
+        "F": 909,
+        "decoder_Q": 225024,
+        "rescues": [],
+        "losses": []
+      }
+    }
+  },
+  "source": "gemma-q512-fit-open-grid-h0h4-frozen90-v1",
+  "verified_sha256": "31a268c55d77891c09c61771ad74e9449e1eea81557fbc61f37f63013ca73cb9",
+  "registrations": {
+    "H0": "25bc1820908fd1a0a5226f080d70e887edcd6379c1f9e86ec1aed3d0d0f7a858",
+    "H4": "6e8dd4655ce141e9f9f99b32745773dda5d9334850f06719e8cda7053f5dc42a"
+  },
+  "runner": "8f9927574287d0a1154c69230eafbb5c8dafd9f114894f4f36cace59556523f9",
+  "adapter": "2789a0cf9317419ae16c5410362a0cf9831f1584f3720278c3f61caa1e4df067"
+}

@@ -1,0 +1,1160 @@
+{
+  "model": "gemma",
+  "source": "gemma-fixed-zero-a1a3-frozen90-v1",
+  "source_sha256": "a989107462935636ca6cc114aa7631ddfa6b64ed77dc31d6c0579a692bb16f4b",
+  "registration": "afc6434bbb83d35a98e30941ffb4460b131882ee052730004fa73ce696b85dab",
+  "tiers": {
+    "32": {
+      "cohorts": {
+        "all90": {
+          "arms": {
+            "0": {
+              "n": 90,
+              "correct": 78,
+              "N": 32260,
+              "F": 8055,
+              "decoder_Q": 241572,
+              "macro_TPF": 4.277514280316302,
+              "pooled_TE": 0.13354196678422997
+            },
+            "1/8": {
+              "n": 90,
+              "correct": 85,
+              "N": 32774,
+              "F": 6874,
+              "decoder_Q": 209689,
+              "macro_TPF": 4.8787550706822325,
+              "pooled_TE": 0.1562981367644464
+            },
+            "3/16": {
+              "n": 90,
+              "correct": 82,
+              "N": 32092,
+              "F": 6714,
+              "decoder_Q": 205477,
+              "macro_TPF": 4.866712961245563,
+              "pooled_TE": 0.1561829304496367
+            },
+            "1/4": {
+              "n": 90,
+              "correct": 83,
+              "N": 32269,
+              "F": 6792,
+              "decoder_Q": 207728,
+              "macro_TPF": 4.845905733705877,
+              "pooled_TE": 0.1553425633520758
+            }
+          },
+          "vs_zero": {
+            "1/8": {
+              "gained": [
+                16,
+                23,
+                51,
+                65,
+                74,
+                80,
+                81
+              ],
+              "lost": []
+            },
+            "3/16": {
+              "gained": [
+                13,
+                23,
+                51,
+                65,
+                74,
+                81
+              ],
+              "lost": [
+                79,
+                88
+              ]
+            },
+            "1/4": {
+              "gained": [
+                13,
+                23,
+                65,
+                74,
+                80,
+                81
+              ],
+              "lost": [
+                18
+              ]
+            }
+          },
+          "tpf_accounting_vs_zero": {
+            "1/8": {
+              "from_delivered_length": 0.10998817460766296,
+              "from_forward_count": 0.491252615758268,
+              "total": 0.6012407903659311,
+              "fewer_F": 73,
+              "same_F": 9,
+              "more_F": 8
+            },
+            "3/16": {
+              "from_delivered_length": 0.014298993106432765,
+              "from_forward_count": 0.5748996878228285,
+              "total": 0.5891986809292612,
+              "fewer_F": 73,
+              "same_F": 9,
+              "more_F": 8
+            },
+            "1/4": {
+              "from_delivered_length": 0.028019825795739955,
+              "from_forward_count": 0.5403716275938351,
+              "total": 0.5683914533895751,
+              "fewer_F": 68,
+              "same_F": 9,
+              "more_F": 13
+            }
+          }
+        },
+        "original30": {
+          "arms": {
+            "0": {
+              "n": 30,
+              "correct": 27,
+              "N": 10418,
+              "F": 2631,
+              "decoder_Q": 78560,
+              "macro_TPF": 4.243369354023793,
+              "pooled_TE": 0.132612016293279
+            },
+            "1/8": {
+              "n": 30,
+              "correct": 29,
+              "N": 10495,
+              "F": 2247,
+              "decoder_Q": 68412,
+              "macro_TPF": 4.832301794857417,
+              "pooled_TE": 0.15340875869730455
+            },
+            "3/16": {
+              "n": 30,
+              "correct": 29,
+              "N": 10328,
+              "F": 2243,
+              "decoder_Q": 68432,
+              "macro_TPF": 4.764360550798896,
+              "pooled_TE": 0.1509235445405658
+            },
+            "1/4": {
+              "n": 30,
+              "correct": 28,
+              "N": 10656,
+              "F": 2322,
+              "decoder_Q": 71106,
+              "macro_TPF": 4.707953874735236,
+              "pooled_TE": 0.1498607712429331
+            }
+          },
+          "vs_zero": {
+            "1/8": {
+              "gained": [
+                16,
+                23
+              ],
+              "lost": []
+            },
+            "3/16": {
+              "gained": [
+                13,
+                23
+              ],
+              "lost": []
+            },
+            "1/4": {
+              "gained": [
+                13,
+                23
+              ],
+              "lost": [
+                18
+              ]
+            }
+          },
+          "tpf_accounting_vs_zero": {
+            "1/8": {
+              "from_delivered_length": 0.02853246138415989,
+              "from_forward_count": 0.5603999794494646,
+              "total": 0.5889324408336246,
+              "fewer_F": 26,
+              "same_F": 3,
+              "more_F": 1
+            },
+            "3/16": {
+              "from_delivered_length": -0.034427114023139346,
+              "from_forward_count": 0.5554183107982428,
+              "total": 0.5209911967751033,
+              "fewer_F": 24,
+              "same_F": 4,
+              "more_F": 2
+            },
+            "1/4": {
+              "from_delivered_length": 0.0386378594815451,
+              "from_forward_count": 0.42594666122989777,
+              "total": 0.4645845207114429,
+              "fewer_F": 22,
+              "same_F": 3,
+              "more_F": 5
+            }
+          }
+        },
+        "new60": {
+          "arms": {
+            "0": {
+              "n": 60,
+              "correct": 51,
+              "N": 21842,
+              "F": 5424,
+              "decoder_Q": 163012,
+              "macro_TPF": 4.294586743462555,
+              "pooled_TE": 0.13399013569553161
+            },
+            "1/8": {
+              "n": 60,
+              "correct": 56,
+              "N": 22279,
+              "F": 4627,
+              "decoder_Q": 141277,
+              "macro_TPF": 4.90198170859464,
+              "pooled_TE": 0.15769728972161073
+            },
+            "3/16": {
+              "n": 60,
+              "correct": 53,
+              "N": 21764,
+              "F": 4471,
+              "decoder_Q": 137045,
+              "macro_TPF": 4.917889166468896,
+              "pooled_TE": 0.15880915027910542
+            },
+            "1/4": {
+              "n": 60,
+              "correct": 55,
+              "N": 21613,
+              "F": 4470,
+              "decoder_Q": 136622,
+              "macro_TPF": 4.9148816631911965,
+              "pooled_TE": 0.1581956053929821
+            }
+          },
+          "vs_zero": {
+            "1/8": {
+              "gained": [
+                51,
+                65,
+                74,
+                80,
+                81
+              ],
+              "lost": []
+            },
+            "3/16": {
+              "gained": [
+                51,
+                65,
+                74,
+                81
+              ],
+              "lost": [
+                79,
+                88
+              ]
+            },
+            "1/4": {
+              "gained": [
+                65,
+                74,
+                80,
+                81
+              ],
+              "lost": []
+            }
+          },
+          "tpf_accounting_vs_zero": {
+            "1/8": {
+              "from_delivered_length": 0.15071603121941451,
+              "from_forward_count": 0.4566789339126698,
+              "total": 0.6073949651320842,
+              "fewer_F": 47,
+              "same_F": 6,
+              "more_F": 7
+            },
+            "3/16": {
+              "from_delivered_length": 0.03866204667121882,
+              "from_forward_count": 0.5846403763351214,
+              "total": 0.6233024230063402,
+              "fewer_F": 49,
+              "same_F": 5,
+              "more_F": 6
+            },
+            "1/4": {
+              "from_delivered_length": 0.022710808952837384,
+              "from_forward_count": 0.5975841107758038,
+              "total": 0.6202949197286411,
+              "fewer_F": 46,
+              "same_F": 6,
+              "more_F": 8
+            }
+          }
+        }
+      },
+      "positive_grid": "gemma-live-q32-close-off-prefix-dose-grid90-v1",
+      "positive_sha256": "fd62a2421093ff8aca3a7d95e3b0ccf2153c1457262d9c5346eb1bdcb2c72f5e",
+      "same_board_zero_vs": "1/8",
+      "anchor_equal_output_and_bill": 90,
+      "anchor_equal_tape": 90
+    },
+    "64": {
+      "cohorts": {
+        "all90": {
+          "arms": {
+            "0": {
+              "n": 90,
+              "correct": 84,
+              "N": 31736,
+              "F": 4743,
+              "decoder_Q": 270673,
+              "macro_TPF": 7.156117927616486,
+              "pooled_TE": 0.1172484880279895
+            },
+            "1/8": {
+              "n": 90,
+              "correct": 83,
+              "N": 31918,
+              "F": 3900,
+              "decoder_Q": 228562,
+              "macro_TPF": 8.314144413088762,
+              "pooled_TE": 0.13964701043918062
+            },
+            "3/16": {
+              "n": 90,
+              "correct": 80,
+              "N": 31822,
+              "F": 3989,
+              "decoder_Q": 233970,
+              "macro_TPF": 8.219227592584435,
+              "pooled_TE": 0.13600889002863614
+            },
+            "1/4": {
+              "n": 90,
+              "correct": 85,
+              "N": 34005,
+              "F": 4252,
+              "decoder_Q": 251435,
+              "macro_TPF": 8.209643724999665,
+              "pooled_TE": 0.13524370115536818
+            },
+            "5/16": {
+              "n": 90,
+              "correct": 86,
+              "N": 31746,
+              "F": 3932,
+              "decoder_Q": 232899,
+              "macro_TPF": 8.225711704909958,
+              "pooled_TE": 0.13630801334484047
+            }
+          },
+          "vs_zero": {
+            "1/8": {
+              "gained": [
+                24,
+                61,
+                68
+              ],
+              "lost": [
+                16,
+                67,
+                78,
+                86
+              ]
+            },
+            "3/16": {
+              "gained": [
+                24,
+                61,
+                68
+              ],
+              "lost": [
+                12,
+                16,
+                51,
+                57,
+                67,
+                78,
+                88
+              ]
+            },
+            "1/4": {
+              "gained": [
+                61,
+                68
+              ],
+              "lost": [
+                80
+              ]
+            },
+            "5/16": {
+              "gained": [
+                24,
+                61,
+                68
+              ],
+              "lost": [
+                16
+              ]
+            }
+          },
+          "tpf_accounting_vs_zero": {
+            "1/8": {
+              "from_delivered_length": -0.033413726768283705,
+              "from_forward_count": 1.1914402122405612,
+              "total": 1.1580264854722775,
+              "fewer_F": 75,
+              "same_F": 8,
+              "more_F": 7
+            },
+            "3/16": {
+              "from_delivered_length": -0.06788214706493229,
+              "from_forward_count": 1.130991812032882,
+              "total": 1.0631096649679495,
+              "fewer_F": 74,
+              "same_F": 7,
+              "more_F": 9
+            },
+            "1/4": {
+              "from_delivered_length": 0.24921845774295723,
+              "from_forward_count": 0.8043073396402224,
+              "total": 1.0535257973831798,
+              "fewer_F": 72,
+              "same_F": 5,
+              "more_F": 13
+            },
+            "5/16": {
+              "from_delivered_length": -0.013568356591832751,
+              "from_forward_count": 1.0831621338853057,
+              "total": 1.0695937772934732,
+              "fewer_F": 70,
+              "same_F": 9,
+              "more_F": 11
+            }
+          },
+          "neighbor_vs_quarter": {
+            "gained": [
+              24,
+              80
+            ],
+            "lost": [
+              16
+            ]
+          },
+          "neighbor_roles": {
+            "optional_Q": 14041,
+            "optional_T2T": 123,
+            "optional_revoked": 65
+          }
+        },
+        "original30": {
+          "arms": {
+            "0": {
+              "n": 30,
+              "correct": 29,
+              "N": 10553,
+              "F": 1642,
+              "decoder_Q": 93329,
+              "macro_TPF": 7.018708736402827,
+              "pooled_TE": 0.11307310696568056
+            },
+            "1/8": {
+              "n": 30,
+              "correct": 29,
+              "N": 10341,
+              "F": 1293,
+              "decoder_Q": 75841,
+              "macro_TPF": 8.202054430279574,
+              "pooled_TE": 0.1363510502234939
+            },
+            "3/16": {
+              "n": 30,
+              "correct": 28,
+              "N": 10594,
+              "F": 1369,
+              "decoder_Q": 80076,
+              "macro_TPF": 8.059585910755027,
+              "pooled_TE": 0.13229931565013237
+            },
+            "1/4": {
+              "n": 30,
+              "correct": 29,
+              "N": 10503,
+              "F": 1320,
+              "decoder_Q": 77972,
+              "macro_TPF": 8.233310940687549,
+              "pooled_TE": 0.13470220079002718
+            },
+            "5/16": {
+              "n": 30,
+              "correct": 29,
+              "N": 10140,
+              "F": 1308,
+              "decoder_Q": 77503,
+              "macro_TPF": 7.947923007133788,
+              "pooled_TE": 0.13083364514922002
+            }
+          },
+          "vs_zero": {
+            "1/8": {
+              "gained": [
+                24
+              ],
+              "lost": [
+                16
+              ]
+            },
+            "3/16": {
+              "gained": [
+                24
+              ],
+              "lost": [
+                12,
+                16
+              ]
+            },
+            "1/4": {
+              "gained": [],
+              "lost": []
+            },
+            "5/16": {
+              "gained": [
+                24
+              ],
+              "lost": [
+                16
+              ]
+            }
+          },
+          "tpf_accounting_vs_zero": {
+            "1/8": {
+              "from_delivered_length": -0.13572413208777964,
+              "from_forward_count": 1.3190698259645268,
+              "total": 1.183345693876747,
+              "fewer_F": 26,
+              "same_F": 3,
+              "more_F": 1
+            },
+            "3/16": {
+              "from_delivered_length": -0.1531217746565816,
+              "from_forward_count": 1.1939989490087817,
+              "total": 1.0408771743522,
+              "fewer_F": 23,
+              "same_F": 3,
+              "more_F": 4
+            },
+            "1/4": {
+              "from_delivered_length": -0.07857949382725234,
+              "from_forward_count": 1.293181698111973,
+              "total": 1.2146022042847209,
+              "fewer_F": 26,
+              "same_F": 1,
+              "more_F": 3
+            },
+            "5/16": {
+              "from_delivered_length": -0.22350742878298555,
+              "from_forward_count": 1.152721699513946,
+              "total": 0.9292142707309606,
+              "fewer_F": 22,
+              "same_F": 4,
+              "more_F": 4
+            }
+          },
+          "neighbor_vs_quarter": {
+            "gained": [
+              24
+            ],
+            "lost": [
+              16
+            ]
+          },
+          "neighbor_roles": {
+            "optional_Q": 4591,
+            "optional_T2T": 38,
+            "optional_revoked": 16
+          }
+        },
+        "new60": {
+          "arms": {
+            "0": {
+              "n": 60,
+              "correct": 55,
+              "N": 21183,
+              "F": 3101,
+              "decoder_Q": 177344,
+              "macro_TPF": 7.224822523223315,
+              "pooled_TE": 0.11944582280765066
+            },
+            "1/8": {
+              "n": 60,
+              "correct": 54,
+              "N": 21577,
+              "F": 2607,
+              "decoder_Q": 152721,
+              "macro_TPF": 8.370189404493358,
+              "pooled_TE": 0.14128377891711028
+            },
+            "3/16": {
+              "n": 60,
+              "correct": 52,
+              "N": 21228,
+              "F": 2620,
+              "decoder_Q": 153894,
+              "macro_TPF": 8.29904843349914,
+              "pooled_TE": 0.1379391009396078
+            },
+            "1/4": {
+              "n": 60,
+              "correct": 56,
+              "N": 23502,
+              "F": 2932,
+              "decoder_Q": 173463,
+              "macro_TPF": 8.197810117155724,
+              "pooled_TE": 0.13548710676051953
+            },
+            "5/16": {
+              "n": 60,
+              "correct": 57,
+              "N": 21606,
+              "F": 2624,
+              "decoder_Q": 155396,
+              "macro_TPF": 8.364606053798044,
+              "pooled_TE": 0.13903832788488765
+            }
+          },
+          "vs_zero": {
+            "1/8": {
+              "gained": [
+                61,
+                68
+              ],
+              "lost": [
+                67,
+                78,
+                86
+              ]
+            },
+            "3/16": {
+              "gained": [
+                61,
+                68
+              ],
+              "lost": [
+                51,
+                57,
+                67,
+                78,
+                88
+              ]
+            },
+            "1/4": {
+              "gained": [
+                61,
+                68
+              ],
+              "lost": [
+                80
+              ]
+            },
+            "5/16": {
+              "gained": [
+                61,
+                68
+              ],
+              "lost": []
+            }
+          },
+          "tpf_accounting_vs_zero": {
+            "1/8": {
+              "from_delivered_length": 0.01774147589146426,
+              "from_forward_count": 1.1276254053785781,
+              "total": 1.1453668812700426,
+              "fewer_F": 49,
+              "same_F": 5,
+              "more_F": 6
+            },
+            "3/16": {
+              "from_delivered_length": -0.025262333269107616,
+              "from_forward_count": 1.099488243544932,
+              "total": 1.0742259102758243,
+              "fewer_F": 51,
+              "same_F": 4,
+              "more_F": 5
+            },
+            "1/4": {
+              "from_delivered_length": 0.413117433528062,
+              "from_forward_count": 0.5598701604043472,
+              "total": 0.9729875939324093,
+              "fewer_F": 46,
+              "same_F": 4,
+              "more_F": 10
+            },
+            "5/16": {
+              "from_delivered_length": 0.09140117950374366,
+              "from_forward_count": 1.0483823510709855,
+              "total": 1.1397835305747293,
+              "fewer_F": 48,
+              "same_F": 5,
+              "more_F": 7
+            }
+          },
+          "neighbor_vs_quarter": {
+            "gained": [
+              80
+            ],
+            "lost": []
+          },
+          "neighbor_roles": {
+            "optional_Q": 9450,
+            "optional_T2T": 85,
+            "optional_revoked": 49
+          }
+        }
+      },
+      "positive_grid": "gemma-live-q64-close-prefix-dose-grid90-v1",
+      "positive_sha256": "91b474ec100b221ac5c5ab2c09319479170cb6393eb2736183faaf00ea707f48",
+      "same_board_zero_vs": "1/4",
+      "anchor_equal_output_and_bill": 90,
+      "anchor_equal_tape": 90
+    },
+    "128": {
+      "cohorts": {
+        "all90": {
+          "arms": {
+            "0": {
+              "n": 90,
+              "correct": 81,
+              "N": 31606,
+              "F": 3065,
+              "decoder_Q": 315507,
+              "macro_TPF": 11.257672205039604,
+              "pooled_TE": 0.10017527344876659
+            },
+            "1/8": {
+              "n": 90,
+              "correct": 85,
+              "N": 31137,
+              "F": 2505,
+              "decoder_Q": 260308,
+              "macro_TPF": 13.007052588635217,
+              "pooled_TE": 0.11961599336170997
+            },
+            "3/16": {
+              "n": 90,
+              "correct": 85,
+              "N": 30943,
+              "F": 2487,
+              "decoder_Q": 260844,
+              "macro_TPF": 13.200486346571072,
+              "pooled_TE": 0.1186264587262885
+            },
+            "1/4": {
+              "n": 90,
+              "correct": 88,
+              "N": 30354,
+              "F": 2350,
+              "decoder_Q": 253578,
+              "macro_TPF": 13.41771629699148,
+              "pooled_TE": 0.11970281333554172
+            },
+            "5/16": {
+              "n": 90,
+              "correct": 85,
+              "N": 31882,
+              "F": 2502,
+              "decoder_Q": 271825,
+              "macro_TPF": 13.376786524082448,
+              "pooled_TE": 0.1172886967718201
+            }
+          },
+          "vs_zero": {
+            "1/8": {
+              "gained": [
+                23,
+                24,
+                41,
+                50,
+                74
+              ],
+              "lost": [
+                69
+              ]
+            },
+            "3/16": {
+              "gained": [
+                23,
+                24,
+                41,
+                51,
+                59,
+                86
+              ],
+              "lost": [
+                25,
+                61
+              ]
+            },
+            "1/4": {
+              "gained": [
+                23,
+                24,
+                41,
+                50,
+                51,
+                74,
+                86
+              ],
+              "lost": []
+            },
+            "5/16": {
+              "gained": [
+                23,
+                24,
+                41,
+                50,
+                51,
+                86
+              ],
+              "lost": [
+                16,
+                25
+              ]
+            }
+          },
+          "tpf_accounting_vs_zero": {
+            "1/8": {
+              "from_delivered_length": -0.02944047063967532,
+              "from_forward_count": 1.778820854235288,
+              "total": 1.7493803835956123,
+              "fewer_F": 70,
+              "same_F": 7,
+              "more_F": 13
+            },
+            "3/16": {
+              "from_delivered_length": -0.0693905583717232,
+              "from_forward_count": 2.0122046999031924,
+              "total": 1.942814141531469,
+              "fewer_F": 75,
+              "same_F": 8,
+              "more_F": 7
+            },
+            "1/4": {
+              "from_delivered_length": -0.1738769334058781,
+              "from_forward_count": 2.3339210253577547,
+              "total": 2.1600440919518764,
+              "fewer_F": 75,
+              "same_F": 9,
+              "more_F": 6
+            },
+            "5/16": {
+              "from_delivered_length": 0.01937696527941023,
+              "from_forward_count": 2.0997373537634343,
+              "total": 2.1191143190428443,
+              "fewer_F": 79,
+              "same_F": 5,
+              "more_F": 6
+            }
+          },
+          "neighbor_vs_quarter": {
+            "gained": [],
+            "lost": [
+              16,
+              25,
+              74
+            ]
+          },
+          "neighbor_roles": {
+            "optional_Q": 17722,
+            "optional_T2T": 32,
+            "optional_revoked": 55
+          }
+        },
+        "original30": {
+          "arms": {
+            "0": {
+              "n": 30,
+              "correct": 28,
+              "N": 9623,
+              "F": 941,
+              "decoder_Q": 96589,
+              "macro_TPF": 10.905271498335981,
+              "pooled_TE": 0.09962832206565965
+            },
+            "1/8": {
+              "n": 30,
+              "correct": 30,
+              "N": 10061,
+              "F": 845,
+              "decoder_Q": 87850,
+              "macro_TPF": 12.82052753045421,
+              "pooled_TE": 0.11452475811041549
+            },
+            "3/16": {
+              "n": 30,
+              "correct": 29,
+              "N": 10179,
+              "F": 870,
+              "decoder_Q": 91260,
+              "macro_TPF": 12.735631331695478,
+              "pooled_TE": 0.11153846153846154
+            },
+            "1/4": {
+              "n": 30,
+              "correct": 30,
+              "N": 9686,
+              "F": 787,
+              "decoder_Q": 84648,
+              "macro_TPF": 12.834688100649377,
+              "pooled_TE": 0.11442680275966355
+            },
+            "5/16": {
+              "n": 30,
+              "correct": 28,
+              "N": 10095,
+              "F": 856,
+              "decoder_Q": 91780,
+              "macro_TPF": 12.756322216793171,
+              "pooled_TE": 0.10999128350403138
+            }
+          },
+          "vs_zero": {
+            "1/8": {
+              "gained": [
+                23,
+                24
+              ],
+              "lost": []
+            },
+            "3/16": {
+              "gained": [
+                23,
+                24
+              ],
+              "lost": [
+                25
+              ]
+            },
+            "1/4": {
+              "gained": [
+                23,
+                24
+              ],
+              "lost": []
+            },
+            "5/16": {
+              "gained": [
+                23,
+                24
+              ],
+              "lost": [
+                16,
+                25
+              ]
+            }
+          },
+          "tpf_accounting_vs_zero": {
+            "1/8": {
+              "from_delivered_length": 0.20473227637197594,
+              "from_forward_count": 1.7105237557462518,
+              "total": 1.915256032118228,
+              "fewer_F": 23,
+              "same_F": 2,
+              "more_F": 5
+            },
+            "3/16": {
+              "from_delivered_length": 0.24930154312905028,
+              "from_forward_count": 1.581058290230446,
+              "total": 1.8303598333594961,
+              "fewer_F": 26,
+              "same_F": 2,
+              "more_F": 2
+            },
+            "1/4": {
+              "from_delivered_length": 0.03536909241313273,
+              "from_forward_count": 1.894047509900262,
+              "total": 1.929416602313395,
+              "fewer_F": 25,
+              "same_F": 2,
+              "more_F": 3
+            },
+            "5/16": {
+              "from_delivered_length": 0.09290352531452342,
+              "from_forward_count": 1.758147193142665,
+              "total": 1.8510507184571887,
+              "fewer_F": 28,
+              "same_F": 0,
+              "more_F": 2
+            }
+          },
+          "neighbor_vs_quarter": {
+            "gained": [],
+            "lost": [
+              16,
+              25
+            ]
+          },
+          "neighbor_roles": {
+            "optional_Q": 6692,
+            "optional_T2T": 10,
+            "optional_revoked": 25
+          }
+        },
+        "new60": {
+          "arms": {
+            "0": {
+              "n": 60,
+              "correct": 53,
+              "N": 21983,
+              "F": 2124,
+              "decoder_Q": 218918,
+              "macro_TPF": 11.433872558391414,
+              "pooled_TE": 0.1004165943412602
+            },
+            "1/8": {
+              "n": 60,
+              "correct": 55,
+              "N": 21076,
+              "F": 1660,
+              "decoder_Q": 172458,
+              "macro_TPF": 13.100315117725719,
+              "pooled_TE": 0.12220946549304758
+            },
+            "3/16": {
+              "n": 60,
+              "correct": 56,
+              "N": 20764,
+              "F": 1617,
+              "decoder_Q": 169584,
+              "macro_TPF": 13.43291385400887,
+              "pooled_TE": 0.12244079630153788
+            },
+            "1/4": {
+              "n": 60,
+              "correct": 58,
+              "N": 20668,
+              "F": 1563,
+              "decoder_Q": 168930,
+              "macro_TPF": 13.709230395162532,
+              "pooled_TE": 0.12234653406736518
+            },
+            "5/16": {
+              "n": 60,
+              "correct": 57,
+              "N": 21787,
+              "F": 1646,
+              "decoder_Q": 180045,
+              "macro_TPF": 13.687018677727087,
+              "pooled_TE": 0.12100863672970646
+            }
+          },
+          "vs_zero": {
+            "1/8": {
+              "gained": [
+                41,
+                50,
+                74
+              ],
+              "lost": [
+                69
+              ]
+            },
+            "3/16": {
+              "gained": [
+                41,
+                51,
+                59,
+                86
+              ],
+              "lost": [
+                61
+              ]
+            },
+            "1/4": {
+              "gained": [
+                41,
+                50,
+                51,
+                74,
+                86
+              ],
+              "lost": []
+            },
+            "5/16": {
+              "gained": [
+                41,
+                50,
+                51,
+                86
+              ],
+              "lost": []
+            }
+          },
+          "tpf_accounting_vs_zero": {
+            "1/8": {
+              "from_delivered_length": -0.14652684414550093,
+              "from_forward_count": 1.8129694034798056,
+              "total": 1.6664425593343044,
+              "fewer_F": 47,
+              "same_F": 5,
+              "more_F": 8
+            },
+            "3/16": {
+              "from_delivered_length": -0.22873660912210994,
+              "from_forward_count": 2.2277779047395656,
+              "total": 1.9990412956174557,
+              "fewer_F": 49,
+              "same_F": 6,
+              "more_F": 5
+            },
+            "1/4": {
+              "from_delivered_length": -0.2784999463153835,
+              "from_forward_count": 2.553857783086501,
+              "total": 2.275357836771117,
+              "fewer_F": 50,
+              "same_F": 7,
+              "more_F": 3
+            },
+            "5/16": {
+              "from_delivered_length": -0.017386314738146367,
+              "from_forward_count": 2.2705324340738193,
+              "total": 2.2531461193356725,
+              "fewer_F": 51,
+              "same_F": 5,
+              "more_F": 4
+            }
+          },
+          "neighbor_vs_quarter": {
+            "gained": [],
+            "lost": [
+              74
+            ]
+          },
+          "neighbor_roles": {
+            "optional_Q": 11030,
+            "optional_T2T": 22,
+            "optional_revoked": 30
+          }
+        }
+      },
+      "positive_grid": "gemma-live-q128-close-on-prefix-dose-grid90-v1",
+      "positive_sha256": "b71a493039d0609e1a0c1b4edf9885aefce3ab9c40c5c83e2d8240bfa4be53ad",
+      "same_board_zero_vs": "1/4",
+      "anchor_equal_output_and_bill": 90,
+      "anchor_equal_tape": 90
+    }
+  },
+  "neighbor": "gemma-fixed-five16-a1a3-frozen90-v1",
+  "neighbor_sha256": "16dc5e2ec2ef01f15bd28a3db1135e9eaa2a04d2f153941c91d00b7b03c20b76"
+}

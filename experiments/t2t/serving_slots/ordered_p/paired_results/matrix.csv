@@ -1,0 +1,259 @@
+model,q_offer,method,cohort,n,correct,macro_TPF,pooled_decoder_TE,source
+gemma,32,S p=0,all90,90,78,4.277514280316302,0.13354196678422997,gemma-s-grid.csv
+gemma,32,S p=1/8,all90,90,85,4.878755070682233,0.1562981367644464,gemma-s-grid.csv
+gemma,32,S p=1/4,all90,90,83,4.8459057337058775,0.1553425633520758,gemma-s-grid.csv
+gemma,32,S p=3/8,all90,90,84,4.719772369091726,0.15207444958913635,gemma-s-grid.csv
+gemma,32,L (tail OPEN),all90,90,83,4.690466636052391,0.14597470941140833,gemma-q32.json
+gemma,32,IBS capped,all90,90,79,6.839990867567846,0.19332116534371002,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,32,S (EOS control),all90,90,79,4.803962246423047,0.15499621856683682,gemma-closing-small.json
+gemma,32,Fused verify,all90,90,82,4.846083325331327,0.15420479241209276,gemma-closing-small.json
+gemma,64,S p=0,all90,90,82,7.012216435948588,0.11579630818561361,gemma-s-grid.csv
+gemma,64,S p=1/8,all90,90,83,8.176140694316357,0.13962571124921822,gemma-s-grid.csv
+gemma,64,S p=1/4,all90,90,85,8.068424571627737,0.1348245550191255,gemma-s-grid.csv
+gemma,64,S p=3/8,all90,90,81,7.9711117884517355,0.13417643693374434,gemma-s-grid.csv
+gemma,64,L (tail OPEN),all90,90,84,7.6859378079504825,0.12481896086448371,gemma-q64.json
+gemma,64,D (boundary OPEN),all90,90,83,8.09430826113606,0.1352905886449545,gemma-boundary64-d.json
+gemma,64,IBS capped,all90,90,81,11.0503476415242,0.17651019377610927,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,64,L sparse steps only,all90,90,84,7.752804970383388,0.1289182334232457,gemma-q64-sparse-only.json
+gemma,64,S (EOS control),all90,90,85,8.068424571627737,0.1348245550191255,gemma-closing-small.json
+gemma,64,Fused verify,all90,90,85,8.209643724999665,0.13524370115536818,gemma-closing-small.json
+gemma,128,S p=0,all90,90,81,10.97139507829401,0.1000715543116222,gemma-s-grid.csv
+gemma,128,S p=1/8,all90,90,85,12.650112698674517,0.11975186619542268,gemma-s-grid.csv
+gemma,128,S p=1/4,all90,90,88,13.047157730912748,0.11966455601378365,gemma-s-grid.csv
+gemma,128,S p=3/8,all90,90,83,12.767127768388569,0.11575190616714352,gemma-s-grid.csv
+gemma,128,L (tail OPEN),all90,90,86,12.400218773969845,0.1117735444855211,gemma-q128.json
+gemma,128,D (boundary OPEN),all90,90,86,12.726557303827294,0.11572552871966849,gemma-boundary128-d.json
+gemma,128,IBS capped,all90,90,79,16.408232486993242,0.14689911948246354,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,128,S (EOS control),all90,90,88,13.047157730912744,0.11966455601378365,gemma-closing-small.json
+gemma,128,Fused verify,all90,90,88,13.41771629699148,0.11970281333554172,gemma-closing-small.json
+gemma,256,S p=1/4,all90,90,83,24.251962050110535,0.08688216643502432,gemma-v5-b256.json
+gemma,256,L (tail OPEN),all90,90,83,22.67598699659327,0.08968385741393331,gemma-v5-b256-l.json
+gemma,256,D (boundary OPEN),all90,90,83,23.519637231568094,0.09015251087744743,gemma-boundary256-d.json
+gemma,256,IBS capped,all90,90,79,23.655898667497123,0.11095792677252471,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,256,Native,all90,90,85,25.51000587920045,0.09306136018237082,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+gemma,256,Flow W1/W2,all90,90,85,25.51000587920045,0.09306136018237082,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
+gemma,256,S at B,all90,90,84,25.828547033010942,0.0924905761355175,gemma-bridge-b.json
+gemma,256,L at B,all90,90,84,23.58159104782913,0.09082758941877794,gemma-bridge-b.json
+gemma,512,S p=1/4,all90,90,84,25.343824243267303,0.04983618951612903,gemma-q512-s-A2.json
+gemma,512,Direct 2B,all90,90,84,21.77558785585318,0.056312318374023354,gemma_full2b_report/cohorts.csv
+gemma,512,IBS nominal,all90,90,79,23.655898667497123,0.11095792677252471,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+gemma,512,Flow W1/W2,all90,90,84,25.39007299524574,0.045088334517045456,experiments/t2t/serving_slots/controls/llada-flow-active-w2/gemma-decoder-bills.json
+gemma,32,S p=0,original30,30,27,4.243369354023795,0.132612016293279,gemma-s-grid.csv
+gemma,32,S p=1/8,original30,30,29,4.8323017948574165,0.15340875869730455,gemma-s-grid.csv
+gemma,32,S p=1/4,original30,30,28,4.707953874735236,0.1498607712429331,gemma-s-grid.csv
+gemma,32,S p=3/8,original30,30,30,4.682741854582488,0.14940895736492918,gemma-s-grid.csv
+gemma,32,L (tail OPEN),original30,30,28,4.536580256186542,0.14028402736234297,gemma-q32.json
+gemma,32,IBS capped,original30,30,28,6.744657791964522,0.20200222469410456,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,32,S (EOS control),original30,30,28,4.708387539008944,0.15104197946069306,gemma-closing-small.json
+gemma,32,Fused verify,original30,30,28,4.773750151980392,0.15101893922353682,gemma-closing-small.json
+gemma,64,S p=0,original30,30,27,6.808856157225395,0.10921703045220611,gemma-s-grid.csv
+gemma,64,S p=1/8,original30,30,29,8.030146992442736,0.13620269825600526,gemma-s-grid.csv
+gemma,64,S p=1/4,original30,30,29,8.055563578429211,0.13477133911615255,gemma-s-grid.csv
+gemma,64,S p=3/8,original30,30,27,7.957110626909135,0.13421695881207274,gemma-s-grid.csv
+gemma,64,L (tail OPEN),original30,30,27,7.577918175021505,0.11982231969029024,gemma-q64.json
+gemma,64,D (boundary OPEN),original30,30,27,8.001863118020724,0.13301444090119519,gemma-boundary64-d.json
+gemma,64,IBS capped,original30,30,28,10.918134607467806,0.15553615044863764,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,64,L sparse steps only,original30,30,28,7.638168536031885,0.12462316504448191,gemma-q64-sparse-only.json
+gemma,64,S (EOS control),original30,30,29,8.055563578429211,0.13477133911615255,gemma-closing-small.json
+gemma,64,Fused verify,original30,30,29,8.233310940687549,0.13470220079002718,gemma-closing-small.json
+gemma,128,S p=0,original30,30,28,10.631099459052646,0.10002286236854138,gemma-s-grid.csv
+gemma,128,S p=1/8,original30,30,30,12.417142378811276,0.11495618594979949,gemma-s-grid.csv
+gemma,128,S p=1/4,original30,30,30,12.424388459821783,0.11438055188055188,gemma-s-grid.csv
+gemma,128,S p=3/8,original30,30,28,12.23290750632929,0.11065981716874707,gemma-s-grid.csv
+gemma,128,L (tail OPEN),original30,30,28,11.966612265543192,0.10841425764804939,gemma-q128.json
+gemma,128,D (boundary OPEN),original30,30,29,12.13831687191952,0.1125662790433061,gemma-boundary128-d.json
+gemma,128,IBS capped,original30,30,25,16.470320891587697,0.14330758533327825,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,128,S (EOS control),original30,30,30,12.424388459821785,0.11438055188055188,gemma-closing-small.json
+gemma,128,Fused verify,original30,30,30,12.834688100649377,0.11442680275966355,gemma-closing-small.json
+gemma,256,S p=1/4,original30,30,28,23.258489230879583,0.08064977134146341,gemma-v5-b256.json
+gemma,256,L (tail OPEN),original30,30,28,22.41226479932749,0.08535549211528004,gemma-v5-b256-l.json
+gemma,256,D (boundary OPEN),original30,30,28,23.04241276873887,0.0872762148337596,gemma-boundary256-d.json
+gemma,256,IBS capped,original30,30,27,23.04530992747327,0.09742632915288144,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,256,Native,original30,30,28,24.283680695475073,0.08871991009280743,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+gemma,256,Flow W1/W2,original30,30,28,24.283680695475073,0.08871991009280743,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
+gemma,256,S at B,original30,30,29,26.77034571264284,0.09739912974683544,gemma-bridge-b.json
+gemma,256,L at B,original30,30,28,24.360554748841192,0.0850732104121475,gemma-bridge-b.json
+gemma,512,S p=1/4,original30,30,28,24.41702442453441,0.04774767287234043,gemma-q512-s-A2.json
+gemma,512,Direct 2B,original30,30,29,21.508877477374742,0.051470257351286755,gemma_full2b_report/cohorts.csv
+gemma,512,IBS nominal,original30,30,27,23.04530992747327,0.09742632915288144,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+gemma,512,Flow W1/W2,original30,30,29,23.892728228568217,0.043259368161925604,experiments/t2t/serving_slots/controls/llada-flow-active-w2/gemma-decoder-bills.json
+gemma,32,S p=0,new60,60,51,4.294586743462556,0.13399013569553161,gemma-s-grid.csv
+gemma,32,S p=1/8,new60,60,56,4.901981708594641,0.15769728972161073,gemma-s-grid.csv
+gemma,32,S p=1/4,new60,60,55,4.914881663191197,0.1581956053929821,gemma-s-grid.csv
+gemma,32,S p=3/8,new60,60,54,4.7382876263463425,0.15339746003491597,gemma-s-grid.csv
+gemma,32,L (tail OPEN),new60,60,55,4.7674098259853155,0.14900724210818117,gemma-q32.json
+gemma,32,IBS capped,new60,60,51,6.8876574053695085,0.19019682059046178,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,32,S (EOS control),new60,60,51,4.851749600130098,0.15681310190678552,gemma-closing-small.json
+gemma,32,Fused verify,new60,60,54,4.882249912006794,0.15566556655665567,gemma-closing-small.json
+gemma,64,S p=0,new60,60,55,7.113896575310183,0.11944320725251306,gemma-s-grid.csv
+gemma,64,S p=1/8,new60,60,54,8.249137545253168,0.1413291238734018,gemma-s-grid.csv
+gemma,64,S p=1/4,new60,60,56,8.074855068226999,0.13484903944929214,gemma-s-grid.csv
+gemma,64,S p=3/8,new60,60,54,7.978112369223038,0.1341567804401722,gemma-s-grid.csv
+gemma,64,L (tail OPEN),new60,60,57,7.739947624414971,0.12747447477804802,gemma-q64.json
+gemma,64,D (boundary OPEN),new60,60,56,8.140530832693727,0.13637970710648248,gemma-boundary64-d.json
+gemma,64,IBS capped,new60,60,53,11.116454158552395,0.19067108703453697,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,64,L sparse steps only,new60,60,56,7.81012318755914,0.13100687525804655,gemma-q64-sparse-only.json
+gemma,64,S (EOS control),new60,60,56,8.074855068226999,0.13484903944929214,gemma-closing-small.json
+gemma,64,Fused verify,new60,60,56,8.197810117155724,0.13548710676051953,gemma-closing-small.json
+gemma,128,S p=0,new60,60,53,11.141542887914692,0.10009288940696488,gemma-s-grid.csv
+gemma,128,S p=1/8,new60,60,55,12.766597858606131,0.12218537671312293,gemma-s-grid.csv
+gemma,128,S p=1/4,new60,60,58,13.358542366458225,0.12231178023174614,gemma-s-grid.csv
+gemma,128,S p=3/8,new60,60,55,13.034237899418205,0.11822964509394572,gemma-s-grid.csv
+gemma,128,L (tail OPEN),new60,60,58,12.617022028183172,0.11343778330246553,gemma-q128.json
+gemma,128,D (boundary OPEN),new60,60,57,13.020677519781179,0.11728710989128417,gemma-boundary128-d.json
+gemma,128,IBS capped,new60,60,54,16.37718828469601,0.14880119005950299,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,128,S (EOS control),new60,60,58,13.358542366458225,0.12231178023174614,gemma-closing-small.json
+gemma,128,Fused verify,new60,60,58,13.709230395162532,0.12234653406736518,gemma-closing-small.json
+gemma,256,S p=1/4,new60,60,55,24.748698459726015,0.090120116156283,gemma-v5-b256.json
+gemma,256,L (tail OPEN),new60,60,55,22.807848095226156,0.0918383746109081,gemma-v5-b256-l.json
+gemma,256,D (boundary OPEN),new60,60,55,23.758249462982707,0.09149973379475576,gemma-boundary256-d.json
+gemma,256,IBS capped,new60,60,52,23.96119303750905,0.11851569340517079,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+gemma,256,Native,new60,60,57,26.123168471063142,0.0951756709039548,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+gemma,256,Flow W1/W2,new60,60,57,26.123168471063142,0.0951756709039548,experiments/t2t/serving_slots/controls/fixed-request-comparison/gemma-flow-w1-events90.json
+gemma,256,S at B,new60,60,55,25.35764769319499,0.09044534546413502,gemma-bridge-b.json
+gemma,256,L at B,new60,60,56,23.1921091973231,0.09383867763904653,gemma-bridge-b.json
+gemma,512,S p=1/4,new60,60,56,25.807224152633747,0.05087798496462264,gemma-q512-s-A2.json
+gemma,512,Direct 2B,new60,60,55,21.908943045092393,0.05889700563961449,gemma_full2b_report/cohorts.csv
+gemma,512,IBS nominal,new60,60,52,23.96119303750905,0.11851569340517079,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+gemma,512,Flow W1/W2,new60,60,55,26.138745378584495,0.04596723843322818,experiments/t2t/serving_slots/controls/llada-flow-active-w2/gemma-decoder-bills.json
+llada21,4,S p=0,all90,90,73,1.5903079233281328,0.4028878205665086,llada21-s-grid.csv
+llada21,4,S p=1/8,all90,90,73,1.5903079233281328,0.4028878205665086,llada21-s-grid.csv
+llada21,4,S p=1/4,all90,90,72,1.568838812979679,0.40383675464320623,llada21-s-grid.csv
+llada21,4,S p=3/8,all90,90,74,1.4791841350698807,0.3748886772142586,llada21-s-grid.csv
+llada21,4,L (tail OPEN),all90,90,38,1.3990481732738071,0.24568295611590657,llada21-q4.json
+llada21,4,D (boundary OPEN),all90,90,70,2.028110419232694,0.3454719382584939,llada21-q4.json
+llada21,4,IBS capped,all90,90,69,1.3951084478751463,0.35655664163951456,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,4,C (refresh then OPEN),all90,90,47,1.4947712666386135,0.2512755102040816,llada-clean-A-q4.json
+llada21,4,S (EOS control),all90,90,75,1.5956013783069432,0.40885705907964065,llada-paid-eos-q4.json
+llada21,4,Paid EOS,all90,90,75,1.6604383426589584,0.41800508720930235,llada-paid-eos-q4.json
+llada21,8,S p=0,all90,90,75,2.657345530964118,0.33244269966489287,llada21-s-grid.csv
+llada21,8,S p=1/8,all90,90,76,2.5777443227519807,0.3338404245799288,llada21-s-grid.csv
+llada21,8,S p=1/4,all90,90,75,2.3919300504105325,0.3131664616451111,llada21-s-grid.csv
+llada21,8,S p=3/8,all90,90,75,2.302452056323796,0.2969605102563093,llada21-s-grid.csv
+llada21,8,L (tail OPEN),all90,90,42,2.31021046752872,0.21017948564712444,llada21-q8.json
+llada21,8,D (boundary OPEN),all90,90,72,3.127047425581678,0.2912652429877256,llada21-q8.json
+llada21,8,IBS capped,all90,90,72,2.364478500486853,0.2935991302193719,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,8,C (refresh then OPEN),all90,90,50,2.421161352859072,0.21417700795911962,llada-clean-q8-pairs.json
+llada21,8,S (EOS control),all90,90,75,2.556313254605875,0.3336668509176398,llada-paid-eos-q8.json
+llada21,8,Paid EOS,all90,90,75,2.630876500660469,0.3382295574957622,llada-paid-eos-q8.json
+llada21,16,S p=0,all90,90,75,3.980589559774032,0.266778410995642,llada21-s-grid.csv
+llada21,16,S p=1/8,all90,90,77,3.704840211544969,0.2480694262374849,llada21-s-grid.csv
+llada21,16,S p=1/4,all90,90,74,3.4518308032581597,0.23358773840680783,llada21-s-grid.csv
+llada21,16,S p=3/8,all90,90,73,3.405128486570802,0.225805778767384,llada21-s-grid.csv
+llada21,16,L (tail OPEN),all90,90,50,3.661937996669823,0.17261834759569156,llada21-q16.json
+llada21,16,D (boundary OPEN),all90,90,72,4.27990108264817,0.23608864534160806,llada21-q16.json
+llada21,16,IBS capped,all90,90,72,3.3749400574064903,0.2053864406288208,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,16,C (refresh then OPEN),all90,90,61,3.7718512325188733,0.17431985080257076,llada-clean-q16-pairs.json
+llada21,16,S (EOS control),all90,90,75,3.735014930214135,0.24649254613293714,llada-paid-eos-q16.json
+llada21,16,Paid EOS,all90,90,75,3.8093521933931243,0.24817129485356193,llada-paid-eos-q16.json
+llada21,32,S p=1/8,all90,90,76,5.106107963786951,0.130283741180003,llada21-v5-b32.json
+llada21,32,L (tail OPEN),all90,90,67,4.671066812489443,0.1064357439902627,llada21-v5-b32.json
+llada21,32,IBS capped,all90,90,71,4.49489631253014,0.15233620464630646,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,32,Native,all90,90,75,5.677016808731616,0.15557779271571742,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+llada21,32,Flow W1/W2,all90,90,75,7.111364906001894,0.17301765200336228,experiments/t2t/serving_slots/controls/fixed-request-comparison/llada-flow-w1-calls90.json
+llada21,32,S at B,all90,90,79,7.175621184177886,0.17699951442841289,llada21-bridge-b.json
+llada21,32,L at B,all90,90,72,6.202064187317739,0.14735481244723195,llada21-bridge-b.json
+llada21,32,D at B,all90,90,79,7.175621184177886,0.17699951442841289,llada21-bridge-b.json
+llada21,32,Single writeback (H4),all90,90,77,5.3315525204963645,0.14224716484961375,llada-q32-post-edit-h4-completion.json
+llada21,32,Single post-edit (H4),all90,90,76,5.331204796208507,0.14177539804603234,llada-q32-post-edit-h4-completion.json
+llada21,64,S p=1/8,all90,90,65,7.119708900492495,0.06682319800552391,llada21-v5-2b.json
+llada21,64,Direct 2B,all90,90,68,6.46973575988661,0.06478951315746569,direct64-isolated-pairs-verified.json
+llada21,64,IBS nominal,all90,90,72,4.396527554223952,0.1456058295551075,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+llada21,64,Flow W1/W2,all90,90,74,10.006237065081923,0.11606464515552378,experiments/t2t/serving_slots/controls/llada-flow-active-w2/summary.json
+llada21,64,No second fallback,all90,90,71,7.618964698977428,0.07824812167857798,llada-joint-fallback-q64.json
+llada21,64,Stock fallback (H),all90,90,62,7.098511187902057,0.06575776862538256,llada-joint-fallback-q64.json
+llada21,64,Writeback T2T,all90,90,73,7.726388604971464,0.08155223704004191,llada_joint_factor_q64_compact.json
+llada21,4,S p=0,original30,30,24,1.5664341051128474,0.40450676784249384,llada21-s-grid.csv
+llada21,4,S p=1/8,original30,30,24,1.5664341051128474,0.40450676784249384,llada21-s-grid.csv
+llada21,4,S p=1/4,original30,30,22,1.5404097536148247,0.40446232998828385,llada21-s-grid.csv
+llada21,4,S p=3/8,original30,30,23,1.4620659474239452,0.37427136154684615,llada21-s-grid.csv
+llada21,4,L (tail OPEN),original30,30,12,1.367824667014236,0.2412837475415698,llada21-q4.json
+llada21,4,D (boundary OPEN),original30,30,25,1.9575426519151153,0.3353945146716561,llada21-q4.json
+llada21,4,IBS capped,original30,30,23,1.382170616090818,0.33423493044822256,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,4,C (refresh then OPEN),original30,30,17,1.4621510141671008,0.25503865160880546,llada-clean-A-q4.json
+llada21,4,S (EOS control),original30,30,25,1.562660304601597,0.40649017933390263,llada-paid-eos-q4.json
+llada21,4,Paid EOS,original30,30,25,1.637697456039265,0.41713074204947,llada-paid-eos-q4.json
+llada21,8,S p=0,original30,30,25,2.548278998821233,0.3231422877291343,llada21-s-grid.csv
+llada21,8,S p=1/8,original30,30,25,2.503205254520843,0.3177512006780299,llada21-s-grid.csv
+llada21,8,S p=1/4,original30,30,27,2.353507146773589,0.309765625,llada21-s-grid.csv
+llada21,8,S p=3/8,original30,30,26,2.2547629387681964,0.29684094751206797,llada21-s-grid.csv
+llada21,8,L (tail OPEN),original30,30,15,2.3061737399668245,0.2132519420086812,llada21-q8.json
+llada21,8,D (boundary OPEN),original30,30,24,2.9426959308468765,0.28087572688412216,llada21-q8.json
+llada21,8,IBS capped,original30,30,25,2.26508013979001,0.28364845295641355,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,8,C (refresh then OPEN),original30,30,18,2.4740464305410614,0.2329290144727774,llada-clean-q8-pairs.json
+llada21,8,S (EOS control),original30,30,23,2.500909714720467,0.31734014582206727,llada-paid-eos-q8.json
+llada21,8,Paid EOS,original30,30,23,2.5820682194778017,0.32104587986718985,llada-paid-eos-q8.json
+llada21,16,S p=0,original30,30,25,3.8681344495099195,0.2564605364521325,llada21-s-grid.csv
+llada21,16,S p=1/8,original30,30,24,3.5918368465925976,0.2270136749847477,llada21-s-grid.csv
+llada21,16,S p=1/4,original30,30,24,3.3905112138789093,0.22214914575267933,llada21-s-grid.csv
+llada21,16,S p=3/8,original30,30,25,3.276743824945234,0.2190189961289058,llada21-s-grid.csv
+llada21,16,L (tail OPEN),original30,30,14,3.4971996222853354,0.17468306572620187,llada21-q16.json
+llada21,16,D (boundary OPEN),original30,30,24,4.106437419444139,0.2384834323061246,llada21-q16.json
+llada21,16,IBS capped,original30,30,23,3.188676501344037,0.19323534419158958,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,16,C (refresh then OPEN),original30,30,20,3.6787712484379287,0.1660680160485057,llada-clean-q16-pairs.json
+llada21,16,S (EOS control),original30,30,24,3.6235978758763157,0.23259896166490635,llada-paid-eos-q16.json
+llada21,16,Paid EOS,original30,30,24,3.687487845440421,0.23405083375744692,llada-paid-eos-q16.json
+llada21,32,S p=1/8,original30,30,26,4.751227715928215,0.11702469797550819,llada21-v5-b32.json
+llada21,32,L (tail OPEN),original30,30,23,4.5918433006172465,0.10756078761123958,llada21-v5-b32.json
+llada21,32,IBS capped,original30,30,25,4.270729227338895,0.13340547661616636,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,32,Native,original30,30,26,5.72768303612695,0.15550970873786407,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+llada21,32,Flow W1/W2,original30,30,26,7.042368260206579,0.1786511835640911,experiments/t2t/serving_slots/controls/fixed-request-comparison/llada-flow-w1-calls90.json
+llada21,32,S at B,original30,30,26,6.983139907220094,0.1694391155088853,llada21-bridge-b.json
+llada21,32,L at B,original30,30,24,5.732089849143964,0.14048145627764547,llada21-bridge-b.json
+llada21,32,D at B,original30,30,26,6.983139907220094,0.1694391155088853,llada21-bridge-b.json
+llada21,32,Single writeback (H4),original30,30,26,5.09811615026445,0.1349605527613067,llada-q32-post-edit-h4-completion.json
+llada21,32,Single post-edit (H4),original30,30,25,5.111545826755704,0.13614321546254857,llada-q32-post-edit-h4-completion.json
+llada21,64,S p=1/8,original30,30,21,6.6116473513491325,0.05828209625111393,llada21-v5-2b.json
+llada21,64,Direct 2B,original30,30,24,6.196040608591789,0.06414091386091034,direct64-isolated-pairs-verified.json
+llada21,64,IBS nominal,original30,30,24,4.22794833788424,0.13742959452143272,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+llada21,64,Flow W1/W2,original30,30,23,9.720801426962556,0.11806242929864254,experiments/t2t/serving_slots/controls/llada-flow-active-w2/summary.json
+llada21,64,No second fallback,original30,30,25,6.812757227204548,0.07464828480674429,llada-joint-fallback-q64.json
+llada21,64,Stock fallback (H),original30,30,18,6.4248566797451865,0.0638544013131472,llada-joint-fallback-q64.json
+llada21,64,Writeback T2T,original30,30,25,6.933837838415675,0.0772124331815482,llada_joint_factor_q64_compact.json
+llada21,4,S p=0,new60,60,49,1.6022448324357756,0.4021022515238214,llada21-s-grid.csv
+llada21,4,S p=1/8,new60,60,49,1.6022448324357756,0.4021022515238214,llada21-s-grid.csv
+llada21,4,S p=1/4,new60,60,50,1.5830533426621058,0.40354259982275026,llada21-s-grid.csv
+llada21,4,S p=3/8,new60,60,51,1.4877432288928492,0.3751883764538061,llada21-s-grid.csv
+llada21,4,L (tail OPEN),new60,60,26,1.4146599264035926,0.24810208366984332,llada21-q4.json
+llada21,4,D (boundary OPEN),new60,60,45,2.063394302891484,0.3510254379015932,llada21-q4.json
+llada21,4,IBS capped,new60,60,46,1.4015773637673106,0.36695228471366675,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,4,C (refresh then OPEN),new60,60,30,1.51108139287437,0.24942753463320375,llada-clean-A-q4.json
+llada21,4,S (EOS control),new60,60,50,1.6120719151596163,0.40998399832113536,llada-paid-eos-q4.json
+llada21,4,Paid EOS,new60,60,50,1.6718087859688051,0.41841911518639985,llada-paid-eos-q4.json
+llada21,8,S p=0,new60,60,50,2.7118787970355593,0.33725063967574664,llada21-s-grid.csv
+llada21,8,S p=1/8,new60,60,51,2.615013856867549,0.3431078999327388,llada21-s-grid.csv
+llada21,8,S p=1/4,new60,60,48,2.4111415022290035,0.314845835998335,llada21-s-grid.csv
+llada21,8,S p=3/8,new60,60,49,2.326296615101598,0.29701733835445365,llada21-s-grid.csv
+llada21,8,L (tail OPEN),new60,60,27,2.312228831309668,0.2087435399761476,llada21-q8.json
+llada21,8,D (boundary OPEN),new60,60,48,3.219223172949079,0.29676807440873815,llada21-q8.json
+llada21,8,IBS capped,new60,60,47,2.414177680835274,0.2986655589594475,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,8,C (refresh then OPEN),new60,60,32,2.394718814018077,0.2065813936609142,llada-clean-q8-pairs.json
+llada21,8,S (EOS control),new60,60,52,2.584015024548579,0.343472125786727,llada-paid-eos-q8.json
+llada21,8,Paid EOS,new60,60,52,2.655280641251802,0.3485821446837529,llada-paid-eos-q8.json
+llada21,16,S p=0,new60,60,50,4.036817114906087,0.27228866095054655,llada21-s-grid.csv
+llada21,16,S p=1/8,new60,60,53,3.761341894021155,0.2612340211748507,llada21-s-grid.csv
+llada21,16,S p=1/4,new60,60,50,3.482490597947786,0.23973306779307132,llada21-s-grid.csv
+llada21,16,S p=3/8,new60,60,48,3.469320817383587,0.22898857125348532,llada21-s-grid.csv
+llada21,16,L (tail OPEN),new60,60,36,3.7443071838620665,0.1717636586833083,llada21-q16.json
+llada21,16,D (boundary OPEN),new60,60,48,4.366632914250186,0.2349967958987504,llada21-q16.json
+llada21,16,IBS capped,new60,60,49,3.468071835437717,0.21166347852216677,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,16,C (refresh then OPEN),new60,60,41,3.818391224559346,0.1788093890171145,llada-clean-q16-pairs.json
+llada21,16,S (EOS control),new60,60,51,3.7907234573830446,0.25494704444645605,llada-paid-eos-q16.json
+llada21,16,Paid EOS,new60,60,51,3.870284367369476,0.2567716643114373,llada-paid-eos-q16.json
+llada21,32,S p=1/8,new60,60,50,5.28354808771632,0.13787567580329108,llada21-v5-b32.json
+llada21,32,L (tail OPEN),new60,60,44,4.710678568425541,0.1058923514878479,llada21-v5-b32.json
+llada21,32,IBS capped,new60,60,46,4.606979855125763,0.1647621988882026,experiments/t2t/serving_slots/controls/fixed-family-references.csv
+llada21,32,Native,new60,60,49,5.65168369503395,0.15560906010344214,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+llada21,32,Flow W1/W2,new60,60,49,7.145863228899552,0.17044294754031436,experiments/t2t/serving_slots/controls/fixed-request-comparison/llada-flow-w1-calls90.json
+llada21,32,S at B,new60,60,53,7.271861822656781,0.18095546280642436,llada21-bridge-b.json
+llada21,32,L at B,new60,60,48,6.437051356404627,0.15112925074738415,llada21-bridge-b.json
+llada21,32,D at B,new60,60,53,7.271861822656781,0.18095546280642436,llada21-bridge-b.json
+llada21,32,Single writeback (H4),new60,60,51,5.448270705612321,0.14604173067209605,llada-q32-post-edit-h4-completion.json
+llada21,32,Single post-edit (H4),new60,60,51,5.441034280934908,0.14470466660527742,llada-q32-post-edit-h4-completion.json
+llada21,64,S p=1/8,new60,60,44,7.373739675064176,0.07195705078817674,llada21-v5-2b.json
+llada21,64,Direct 2B,new60,60,44,6.60658333553402,0.06511257553478875,direct64-isolated-pairs-verified.json
+llada21,64,IBS nominal,new60,60,48,4.480817162393808,0.15018845424927066,experiments/t2t/serving_slots/controls/block-history90-matrix.csv
+llada21,64,Flow W1/W2,new60,60,51,10.148954884141606,0.11514146628332463,experiments/t2t/serving_slots/controls/llada-flow-active-w2/summary.json
+llada21,64,No second fallback,new60,60,46,8.022068434863868,0.08000645236977945,llada-joint-fallback-q64.json
+llada21,64,Stock fallback (H),new60,60,44,7.435338441980491,0.0668624316237259,llada-joint-fallback-q64.json
+llada21,64,Writeback T2T,new60,60,48,8.12266398824936,0.08380284401550347,llada_joint_factor_q64_compact.json

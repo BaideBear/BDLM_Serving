@@ -1,0 +1,238 @@
+{
+  "audited_projection_hooks": 85,
+  "cohorts": {
+    "added-30-89": {
+      "IBS": {
+        "F": 1341,
+        "N": 20406,
+        "TE": 0.14880119005950299,
+        "TPF": 16.37718828469601,
+        "correct": 54,
+        "decoder_Q": 137136,
+        "encoder_Q": 13568,
+        "n": 60
+      },
+      "exposed": 60,
+      "hits": 112,
+      "lost": 2,
+      "rescued": 0,
+      "strict": {
+        "F": 1583,
+        "N": 20668,
+        "TE": 0.12231178023174614,
+        "TPF": 13.358542366458225,
+        "correct": 58,
+        "decoder_F": 1531,
+        "decoder_Q": 168978,
+        "encoder_F": 52,
+        "encoder_Q": 13312,
+        "n": 60,
+        "peak_Q": 128,
+        "terminal": {
+          "eos": 60
+        }
+      },
+      "treatment": {
+        "F": 1811,
+        "N": 21239,
+        "TE": 0.10887886399753935,
+        "TPF": 12.499136995288008,
+        "correct": 56,
+        "decoder_F": 1755,
+        "decoder_Q": 195070,
+        "encoder_F": 56,
+        "encoder_Q": 14336,
+        "n": 60,
+        "peak_Q": 128,
+        "terminal": {
+          "eos": 60
+        }
+      }
+    },
+    "added-minus-pilot": {
+      "exposed": 57,
+      "hits": 107,
+      "lost": 2,
+      "rescued": 0,
+      "strict": {
+        "F": 1523,
+        "N": 19937,
+        "TE": 0.12255423256843231,
+        "TPF": 13.389813810975241,
+        "correct": 55,
+        "decoder_F": 1473,
+        "decoder_Q": 162679,
+        "encoder_F": 50,
+        "encoder_Q": 12800,
+        "n": 57,
+        "peak_Q": 128,
+        "terminal": {
+          "eos": 57
+        }
+      },
+      "treatment": {
+        "F": 1755,
+        "N": 20529,
+        "TE": 0.10877847427181636,
+        "TPF": 12.46943409696148,
+        "correct": 53,
+        "decoder_F": 1701,
+        "decoder_Q": 188723,
+        "encoder_F": 54,
+        "encoder_Q": 13824,
+        "n": 57,
+        "peak_Q": 128,
+        "terminal": {
+          "eos": 57
+        }
+      }
+    },
+    "all-0-89": {
+      "IBS": {
+        "F": 2055,
+        "N": 30814,
+        "TE": 0.14689911948246354,
+        "TPF": 16.408232486993242,
+        "correct": 79,
+        "decoder_Q": 209763,
+        "encoder_Q": 19968,
+        "n": 90
+      },
+      "exposed": 90,
+      "hits": 166,
+      "lost": 5,
+      "rescued": 0,
+      "strict": {
+        "F": 2384,
+        "N": 30351,
+        "TE": 0.11966455601378365,
+        "TPF": 13.047157730912748,
+        "correct": 88,
+        "decoder_F": 2310,
+        "decoder_Q": 253634,
+        "encoder_F": 74,
+        "encoder_Q": 18944,
+        "n": 90,
+        "peak_Q": 128,
+        "terminal": {
+          "eos": 90
+        }
+      },
+      "treatment": {
+        "F": 2710,
+        "N": 31635,
+        "TE": 0.10953871510585107,
+        "TPF": 12.34427819789067,
+        "correct": 83,
+        "decoder_F": 2630,
+        "decoder_Q": 288802,
+        "encoder_F": 80,
+        "encoder_Q": 20480,
+        "n": 90,
+        "peak_Q": 128,
+        "terminal": {
+          "eos": 90
+        }
+      }
+    },
+    "fresh84": {
+      "exposed": 84,
+      "hits": 157,
+      "lost": 5,
+      "rescued": 0,
+      "strict": {
+        "F": 2264,
+        "N": 28931,
+        "TE": 0.1199545573278382,
+        "TPF": 13.110548496428347,
+        "correct": 82,
+        "decoder_F": 2193,
+        "decoder_Q": 241183,
+        "encoder_F": 71,
+        "encoder_Q": 18176,
+        "n": 84,
+        "peak_Q": 128,
+        "terminal": {
+          "eos": 84
+        }
+      },
+      "treatment": {
+        "F": 2593,
+        "N": 30147,
+        "TE": 0.10929082590758478,
+        "TPF": 12.281536807672023,
+        "correct": 77,
+        "decoder_F": 2516,
+        "decoder_Q": 275842,
+        "encoder_F": 77,
+        "encoder_Q": 19712,
+        "n": 84,
+        "peak_Q": 128,
+        "terminal": {
+          "eos": 84
+        }
+      }
+    },
+    "original-0-29": {
+      "IBS": {
+        "F": 714,
+        "N": 10408,
+        "TE": 0.14330758533327825,
+        "TPF": 16.470320891587697,
+        "correct": 25,
+        "decoder_Q": 72627,
+        "encoder_Q": 6400,
+        "n": 30
+      },
+      "exposed": 30,
+      "hits": 54,
+      "lost": 3,
+      "rescued": 0,
+      "strict": {
+        "F": 801,
+        "N": 9683,
+        "TE": 0.11438055188055188,
+        "TPF": 12.424388459821783,
+        "correct": 30,
+        "decoder_F": 779,
+        "decoder_Q": 84656,
+        "encoder_F": 22,
+        "encoder_Q": 5632,
+        "n": 30,
+        "peak_Q": 128,
+        "terminal": {
+          "eos": 30
+        }
+      },
+      "treatment": {
+        "F": 899,
+        "N": 10396,
+        "TE": 0.11091196176332523,
+        "TPF": 12.03456060309598,
+        "correct": 27,
+        "decoder_F": 875,
+        "decoder_Q": 93732,
+        "encoder_F": 24,
+        "encoder_Q": 6144,
+        "n": 30,
+        "peak_Q": 128,
+        "terminal": {
+          "eos": 30
+        }
+      }
+    }
+  },
+  "ibs_match": {
+    "n": 90,
+    "path": "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/private-optimus-cap90-v1/gemma-optimus-cap90-v1",
+    "raw_set_sha256": "0fb07001f82e05e8f433d2e6221c0e2e9bf2dad8a7db01059519845d791fa8fd",
+    "score_source": "frozen fixed-family-references.csv aggregates, not rescored or same-device"
+  },
+  "independent_pairs": {
+    "A0": 28,
+    "A2": 28,
+    "A3": 28,
+    "reused_A2": 6
+  },
+  "registration_sha": "bf10107d000262a03dd2fdb9e239547dd4219bdffc164915195001282ced34a7"
+}

@@ -1,0 +1,218 @@
+{
+  "schema": "llada-paid-eos-a-q4-gate-result-v1",
+  "host": "n1",
+  "lane_host": "A800-80g-2",
+  "archive": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/llada-paid-eos-a.eqfrmYrE",
+  "outcome": "pass",
+  "concurrent": true,
+  "pairs": 4,
+  "split": {
+    "A0": 0,
+    "A1": 1,
+    "A2": 30,
+    "A3": 31
+  },
+  "model_ready": {
+    "llada_fixed_eos.py": "ba7565fc03eeb96090ddd5ebc61d87ea40d2adee5dca65cdf54cc893191ff08e",
+    "llada_eos_frontier.py": "3b6ca8f67db6c4cefd6b7b34014d30063b47e27770c04d8b1086fc2151d6c966"
+  },
+  "note": "Same-card A800 S vs paid_eos only. Replay is the same-card A800 S trace; H800 sealed S is a different execution and is not the comparator.",
+  "lanes": {
+    "A0": {
+      "index": 0,
+      "gate_passed": true,
+      "cases": 1,
+      "source": "e8720c5d6586b9056c10a0a1954aa47f4700cbcea004d63c69968e48e1eaab2d",
+      "files": {
+        "experiments/t2t/serving_slots/ordered_p/llada_paid_eos_probe.py": "cbfab67c74fce2acf70e58e47c7acbc4e008f68cb4c9ab25873de1357c0b210c",
+        "experiments/t2t/serving_slots/ordered_p/llada_fixed_request.py": "24fce5cc88ab83268f91d3b441762b735cbd15863141ca0953953f9d7837a36d",
+        "experiments/t2t/serving_slots/ordered_p/llada_fixed_eos.py": "ba7565fc03eeb96090ddd5ebc61d87ea40d2adee5dca65cdf54cc893191ff08e",
+        "experiments/t2t/serving_slots/ordered_p/llada_eos_frontier.py": "3b6ca8f67db6c4cefd6b7b34014d30063b47e27770c04d8b1086fc2151d6c966",
+        "experiments/t2t/serving_slots/ordered_p/llada_v5_2b.py": "6d1d763cdeddad993b5d0902ad496008e9ae47283648bf363c2133a1b22eaf37"
+      },
+      "S": {
+        "F": 215,
+        "Q": 812,
+        "output_sha256": "6920f94edb5705e75aeaad9cfb985eca40f51e542f983893eefa588139b01440"
+      },
+      "paid_eos": {
+        "F": 213,
+        "Q": 806,
+        "eos_signal_F": 212,
+        "eos_settle_F": 1,
+        "eos_settle_Q": 3,
+        "eos_stop": 413
+      },
+      "saves": {
+        "F": 2,
+        "Q": 6
+      },
+      "N": 354,
+      "correct": true,
+      "checks": {
+        "replay": {
+          "F": 213,
+          "Q": 806,
+          "signal_F": 212,
+          "pay_F": 1,
+          "pay_Q": 3,
+          "stop": 413
+        },
+        "settle_F": 1,
+        "settle_Q": 3,
+        "signal_F": 212,
+        "paid_phase_fields": {
+          "phase": 1
+        },
+        "eos_stop_convention": "absolute"
+      }
+    },
+    "A1": {
+      "index": 1,
+      "gate_passed": true,
+      "cases": 1,
+      "source": "e8720c5d6586b9056c10a0a1954aa47f4700cbcea004d63c69968e48e1eaab2d",
+      "files": {
+        "experiments/t2t/serving_slots/ordered_p/llada_paid_eos_probe.py": "cbfab67c74fce2acf70e58e47c7acbc4e008f68cb4c9ab25873de1357c0b210c",
+        "experiments/t2t/serving_slots/ordered_p/llada_fixed_request.py": "24fce5cc88ab83268f91d3b441762b735cbd15863141ca0953953f9d7837a36d",
+        "experiments/t2t/serving_slots/ordered_p/llada_fixed_eos.py": "ba7565fc03eeb96090ddd5ebc61d87ea40d2adee5dca65cdf54cc893191ff08e",
+        "experiments/t2t/serving_slots/ordered_p/llada_eos_frontier.py": "3b6ca8f67db6c4cefd6b7b34014d30063b47e27770c04d8b1086fc2151d6c966",
+        "experiments/t2t/serving_slots/ordered_p/llada_v5_2b.py": "6d1d763cdeddad993b5d0902ad496008e9ae47283648bf363c2133a1b22eaf37"
+      },
+      "S": {
+        "F": 57,
+        "Q": 221,
+        "output_sha256": "89b780566a720d43c9d831cbd2bbdb494c2f638dc3b1627aa30510f2693db9fa"
+      },
+      "paid_eos": {
+        "F": 53,
+        "Q": 205,
+        "eos_signal_F": 52,
+        "eos_settle_F": 1,
+        "eos_settle_Q": 3,
+        "eos_stop": 150
+      },
+      "saves": {
+        "F": 4,
+        "Q": 16
+      },
+      "N": 84,
+      "correct": true,
+      "checks": {
+        "replay": {
+          "F": 53,
+          "Q": 205,
+          "signal_F": 52,
+          "pay_F": 1,
+          "pay_Q": 3,
+          "stop": 150
+        },
+        "settle_F": 1,
+        "settle_Q": 3,
+        "signal_F": 52,
+        "paid_phase_fields": {
+          "phase": 1
+        },
+        "eos_stop_convention": "absolute"
+      }
+    },
+    "A2": {
+      "index": 30,
+      "gate_passed": true,
+      "cases": 1,
+      "source": "e8720c5d6586b9056c10a0a1954aa47f4700cbcea004d63c69968e48e1eaab2d",
+      "files": {
+        "experiments/t2t/serving_slots/ordered_p/llada_paid_eos_probe.py": "cbfab67c74fce2acf70e58e47c7acbc4e008f68cb4c9ab25873de1357c0b210c",
+        "experiments/t2t/serving_slots/ordered_p/llada_fixed_request.py": "24fce5cc88ab83268f91d3b441762b735cbd15863141ca0953953f9d7837a36d",
+        "experiments/t2t/serving_slots/ordered_p/llada_fixed_eos.py": "ba7565fc03eeb96090ddd5ebc61d87ea40d2adee5dca65cdf54cc893191ff08e",
+        "experiments/t2t/serving_slots/ordered_p/llada_eos_frontier.py": "3b6ca8f67db6c4cefd6b7b34014d30063b47e27770c04d8b1086fc2151d6c966",
+        "experiments/t2t/serving_slots/ordered_p/llada_v5_2b.py": "6d1d763cdeddad993b5d0902ad496008e9ae47283648bf363c2133a1b22eaf37"
+      },
+      "S": {
+        "F": 199,
+        "Q": 763,
+        "output_sha256": "4e49064daf39636f06e266ecd59cea11594da53f52c3f623a5ac9d8a38cc9489"
+      },
+      "paid_eos": {
+        "F": 194,
+        "Q": 745,
+        "eos_signal_F": 193,
+        "eos_settle_F": 1,
+        "eos_settle_Q": 1,
+        "eos_stop": 407
+      },
+      "saves": {
+        "F": 5,
+        "Q": 18
+      },
+      "N": 327,
+      "correct": true,
+      "checks": {
+        "replay": {
+          "F": 194,
+          "Q": 745,
+          "signal_F": 193,
+          "pay_F": 1,
+          "pay_Q": 1,
+          "stop": 407
+        },
+        "settle_F": 1,
+        "settle_Q": 1,
+        "signal_F": 193,
+        "paid_phase_fields": {
+          "phase": 1
+        },
+        "eos_stop_convention": "absolute"
+      }
+    },
+    "A3": {
+      "index": 31,
+      "gate_passed": true,
+      "cases": 1,
+      "source": "e8720c5d6586b9056c10a0a1954aa47f4700cbcea004d63c69968e48e1eaab2d",
+      "files": {
+        "experiments/t2t/serving_slots/ordered_p/llada_paid_eos_probe.py": "cbfab67c74fce2acf70e58e47c7acbc4e008f68cb4c9ab25873de1357c0b210c",
+        "experiments/t2t/serving_slots/ordered_p/llada_fixed_request.py": "24fce5cc88ab83268f91d3b441762b735cbd15863141ca0953953f9d7837a36d",
+        "experiments/t2t/serving_slots/ordered_p/llada_fixed_eos.py": "ba7565fc03eeb96090ddd5ebc61d87ea40d2adee5dca65cdf54cc893191ff08e",
+        "experiments/t2t/serving_slots/ordered_p/llada_eos_frontier.py": "3b6ca8f67db6c4cefd6b7b34014d30063b47e27770c04d8b1086fc2151d6c966",
+        "experiments/t2t/serving_slots/ordered_p/llada_v5_2b.py": "6d1d763cdeddad993b5d0902ad496008e9ae47283648bf363c2133a1b22eaf37"
+      },
+      "S": {
+        "F": 172,
+        "Q": 657,
+        "output_sha256": "15956b9877c6ef6296641b012f500613b20e64edd803a5af94597b6043139374"
+      },
+      "paid_eos": {
+        "F": 172,
+        "Q": 657,
+        "eos_signal_F": 171,
+        "eos_settle_F": 1,
+        "eos_settle_Q": 2,
+        "eos_stop": 352
+      },
+      "saves": {
+        "F": 0,
+        "Q": 0
+      },
+      "N": 259,
+      "correct": true,
+      "checks": {
+        "replay": {
+          "F": 172,
+          "Q": 657,
+          "signal_F": 171,
+          "pay_F": 1,
+          "pay_Q": 2,
+          "stop": 352
+        },
+        "settle_F": 1,
+        "settle_Q": 2,
+        "signal_F": 171,
+        "paid_phase_fields": {
+          "phase": 1
+        },
+        "eos_stop_convention": "absolute"
+      }
+    }
+  }
+}

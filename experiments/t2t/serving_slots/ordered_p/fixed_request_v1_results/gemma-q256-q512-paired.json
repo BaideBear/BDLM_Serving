@@ -1,0 +1,107 @@
+{
+  "schema": "paired-fixed-h4-v1",
+  "q": [
+    256,
+    512
+  ],
+  "receipts": [
+    "95ee9e670b6fed803e6b0024a7550cdc0b6bd5746182364dd755490f2b769129",
+    "b2a65254541fb83bf7e27277a40c27298d809c49a0f61d29efdb6493640020f7"
+  ],
+  "cohorts": {
+    "all90": {
+      "n": 90,
+      "gained": [
+        24,
+        59,
+        78
+      ],
+      "lost": [
+        16,
+        41,
+        51,
+        81,
+        83
+      ],
+      "identical_output_count": 5,
+      "TPF_up": 50,
+      "TPF_equal": 5,
+      "TPF_down": 35,
+      "macro_TPF_change": 0.9856198323849595,
+      "lower_totals": {
+        "N": 31305,
+        "F": 1454,
+        "decoder_Q": 351744,
+        "encoder_F": 80,
+        "correct": 85
+      },
+      "upper_totals": {
+        "N": 32144,
+        "F": 1400,
+        "decoder_Q": 673792,
+        "encoder_F": 84,
+        "correct": 83
+      }
+    },
+    "original30": {
+      "n": 30,
+      "gained": [
+        24
+      ],
+      "lost": [
+        16
+      ],
+      "identical_output_count": 1,
+      "TPF_up": 17,
+      "TPF_equal": 2,
+      "TPF_down": 11,
+      "macro_TPF_change": 2.009414595121039,
+      "lower_totals": {
+        "N": 9993,
+        "F": 502,
+        "decoder_Q": 122112,
+        "encoder_F": 25,
+        "correct": 29
+      },
+      "upper_totals": {
+        "N": 10231,
+        "F": 445,
+        "decoder_Q": 215040,
+        "encoder_F": 25,
+        "correct": 29
+      }
+    },
+    "new60": {
+      "n": 60,
+      "gained": [
+        59,
+        78
+      ],
+      "lost": [
+        41,
+        51,
+        81,
+        83
+      ],
+      "identical_output_count": 4,
+      "TPF_up": 33,
+      "TPF_equal": 3,
+      "TPF_down": 24,
+      "macro_TPF_change": 0.47372245101691973,
+      "lower_totals": {
+        "N": 21312,
+        "F": 952,
+        "decoder_Q": 229632,
+        "encoder_F": 55,
+        "correct": 56
+      },
+      "upper_totals": {
+        "N": 21913,
+        "F": 955,
+        "decoder_Q": 458752,
+        "encoder_F": 59,
+        "correct": 54
+      }
+    }
+  }
+}

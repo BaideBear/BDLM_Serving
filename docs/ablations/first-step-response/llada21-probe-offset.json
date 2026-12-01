@@ -1,0 +1,376 @@
+{
+  "groups": [
+    {
+      "anchors": 4667,
+      "bands": [
+        {
+          "m2t": 22735,
+          "q": 37336,
+          "revoked": 0,
+          "sample": 37336,
+          "t2t": 0
+        },
+        {
+          "m2t": 16211,
+          "q": 37336,
+          "revoked": 0,
+          "sample": 37336,
+          "t2t": 0
+        },
+        {
+          "m2t": 12235,
+          "q": 37336,
+          "revoked": 0,
+          "sample": 37336,
+          "t2t": 0
+        },
+        {
+          "m2t": 9066,
+          "q": 37336,
+          "revoked": 0,
+          "sample": 37336,
+          "t2t": 0
+        }
+      ],
+      "cohort": "full90",
+      "mode": "can_open",
+      "path": "all",
+      "questions": 90
+    },
+    {
+      "anchors": 1253,
+      "bands": [
+        {
+          "m2t": 4960,
+          "q": 10000,
+          "revoked": 0,
+          "sample": 9880,
+          "t2t": 198
+        },
+        {
+          "m2t": 3905,
+          "q": 9970,
+          "revoked": 0,
+          "sample": 9850,
+          "t2t": 133
+        },
+        {
+          "m2t": 3153,
+          "q": 9928,
+          "revoked": 0,
+          "sample": 9808,
+          "t2t": 88
+        },
+        {
+          "m2t": 2520,
+          "q": 9860,
+          "revoked": 0,
+          "sample": 9740,
+          "t2t": 55
+        }
+      ],
+      "cohort": "full90",
+      "mode": "resident",
+      "path": "all",
+      "questions": 90
+    },
+    {
+      "anchors": 1253,
+      "bands": [
+        {
+          "m2t": 4960,
+          "q": 10000,
+          "revoked": 0,
+          "sample": 9880,
+          "t2t": 198
+        },
+        {
+          "m2t": 3905,
+          "q": 9970,
+          "revoked": 0,
+          "sample": 9850,
+          "t2t": 133
+        },
+        {
+          "m2t": 3153,
+          "q": 9928,
+          "revoked": 0,
+          "sample": 9808,
+          "t2t": 88
+        },
+        {
+          "m2t": 2520,
+          "q": 9860,
+          "revoked": 0,
+          "sample": 9740,
+          "t2t": 55
+        }
+      ],
+      "cohort": "full90",
+      "mode": "resident",
+      "path": "flow_w2",
+      "questions": 90
+    },
+    {
+      "anchors": 1033,
+      "bands": [
+        {
+          "m2t": 5831,
+          "q": 8264,
+          "revoked": 0,
+          "sample": 8264,
+          "t2t": 0
+        },
+        {
+          "m2t": 4204,
+          "q": 8264,
+          "revoked": 0,
+          "sample": 8264,
+          "t2t": 0
+        },
+        {
+          "m2t": 3163,
+          "q": 8264,
+          "revoked": 0,
+          "sample": 8264,
+          "t2t": 0
+        },
+        {
+          "m2t": 2279,
+          "q": 8264,
+          "revoked": 0,
+          "sample": 8264,
+          "t2t": 0
+        }
+      ],
+      "cohort": "full90",
+      "mode": "can_open",
+      "path": "native",
+      "questions": 90
+    },
+    {
+      "anchors": 3634,
+      "bands": [
+        {
+          "m2t": 16904,
+          "q": 29072,
+          "revoked": 0,
+          "sample": 29072,
+          "t2t": 0
+        },
+        {
+          "m2t": 12007,
+          "q": 29072,
+          "revoked": 0,
+          "sample": 29072,
+          "t2t": 0
+        },
+        {
+          "m2t": 9072,
+          "q": 29072,
+          "revoked": 0,
+          "sample": 29072,
+          "t2t": 0
+        },
+        {
+          "m2t": 6787,
+          "q": 29072,
+          "revoked": 0,
+          "sample": 29072,
+          "t2t": 0
+        }
+      ],
+      "cohort": "full90",
+      "mode": "can_open",
+      "path": "uniform",
+      "questions": 90
+    },
+    {
+      "anchors": 1574,
+      "bands": [
+        {
+          "m2t": 7241,
+          "q": 12592,
+          "revoked": 0,
+          "sample": 12592,
+          "t2t": 0
+        },
+        {
+          "m2t": 5028,
+          "q": 12592,
+          "revoked": 0,
+          "sample": 12592,
+          "t2t": 0
+        },
+        {
+          "m2t": 3862,
+          "q": 12592,
+          "revoked": 0,
+          "sample": 12592,
+          "t2t": 0
+        },
+        {
+          "m2t": 2918,
+          "q": 12592,
+          "revoked": 0,
+          "sample": 12592,
+          "t2t": 0
+        }
+      ],
+      "cohort": "original30",
+      "mode": "can_open",
+      "path": "all",
+      "questions": 30
+    },
+    {
+      "anchors": 422,
+      "bands": [
+        {
+          "m2t": 1629,
+          "q": 3364,
+          "revoked": 0,
+          "sample": 3332,
+          "t2t": 47
+        },
+        {
+          "m2t": 1251,
+          "q": 3360,
+          "revoked": 0,
+          "sample": 3328,
+          "t2t": 28
+        },
+        {
+          "m2t": 988,
+          "q": 3335,
+          "revoked": 0,
+          "sample": 3303,
+          "t2t": 34
+        },
+        {
+          "m2t": 793,
+          "q": 3305,
+          "revoked": 0,
+          "sample": 3273,
+          "t2t": 14
+        }
+      ],
+      "cohort": "original30",
+      "mode": "resident",
+      "path": "all",
+      "questions": 30
+    },
+    {
+      "anchors": 422,
+      "bands": [
+        {
+          "m2t": 1629,
+          "q": 3364,
+          "revoked": 0,
+          "sample": 3332,
+          "t2t": 47
+        },
+        {
+          "m2t": 1251,
+          "q": 3360,
+          "revoked": 0,
+          "sample": 3328,
+          "t2t": 28
+        },
+        {
+          "m2t": 988,
+          "q": 3335,
+          "revoked": 0,
+          "sample": 3303,
+          "t2t": 34
+        },
+        {
+          "m2t": 793,
+          "q": 3305,
+          "revoked": 0,
+          "sample": 3273,
+          "t2t": 14
+        }
+      ],
+      "cohort": "original30",
+      "mode": "resident",
+      "path": "flow_w2",
+      "questions": 30
+    },
+    {
+      "anchors": 332,
+      "bands": [
+        {
+          "m2t": 1841,
+          "q": 2656,
+          "revoked": 0,
+          "sample": 2656,
+          "t2t": 0
+        },
+        {
+          "m2t": 1277,
+          "q": 2656,
+          "revoked": 0,
+          "sample": 2656,
+          "t2t": 0
+        },
+        {
+          "m2t": 975,
+          "q": 2656,
+          "revoked": 0,
+          "sample": 2656,
+          "t2t": 0
+        },
+        {
+          "m2t": 700,
+          "q": 2656,
+          "revoked": 0,
+          "sample": 2656,
+          "t2t": 0
+        }
+      ],
+      "cohort": "original30",
+      "mode": "can_open",
+      "path": "native",
+      "questions": 30
+    },
+    {
+      "anchors": 1242,
+      "bands": [
+        {
+          "m2t": 5400,
+          "q": 9936,
+          "revoked": 0,
+          "sample": 9936,
+          "t2t": 0
+        },
+        {
+          "m2t": 3751,
+          "q": 9936,
+          "revoked": 0,
+          "sample": 9936,
+          "t2t": 0
+        },
+        {
+          "m2t": 2887,
+          "q": 9936,
+          "revoked": 0,
+          "sample": 9936,
+          "t2t": 0
+        },
+        {
+          "m2t": 2218,
+          "q": 9936,
+          "revoked": 0,
+          "sample": 9936,
+          "t2t": 0
+        }
+      ],
+      "cohort": "original30",
+      "mode": "can_open",
+      "path": "uniform",
+      "questions": 30
+    }
+  ],
+  "model": "llada21",
+  "schema": "response90-2b-probe-tail-offset-v1"
+}

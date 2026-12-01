@@ -1,0 +1,220 @@
+{
+  "comparisons": {
+    "flow_W2": {
+      "all90": {
+        "TPF_down": 71,
+        "TPF_tied": 3,
+        "TPF_up": 16,
+        "both_correct": 71,
+        "both_wrong": 12,
+        "fixed": {
+          "F": 7878,
+          "N": 39784,
+          "Q": 491133,
+          "correct": 75,
+          "macro_TPF": 7.63836746543058,
+          "mean_Q_per_F": 62.34234577303884,
+          "pooled_TE": 0.0810045344132852
+        },
+        "n": 90,
+        "only_reference": 3,
+        "only_v1": 4,
+        "reference": {
+          "F": 5594,
+          "N": 41553,
+          "Q": 358016,
+          "correct": 74,
+          "macro_TPF": 10.006237065081923,
+          "mean_Q_per_F": 64.0,
+          "pooled_TE": 0.11606464515552378
+        }
+      },
+      "new60": {
+        "TPF_down": 46,
+        "TPF_tied": 2,
+        "TPF_up": 12,
+        "both_correct": 48,
+        "both_wrong": 8,
+        "fixed": {
+          "F": 5134,
+          "N": 26897,
+          "Q": 319388,
+          "correct": 49,
+          "macro_TPF": 8.042819097731918,
+          "mean_Q_per_F": 62.210362290611606,
+          "pooled_TE": 0.08421418462810125
+        },
+        "n": 60,
+        "only_reference": 3,
+        "only_v1": 1,
+        "reference": {
+          "F": 3826,
+          "N": 28194,
+          "Q": 244864,
+          "correct": 51,
+          "macro_TPF": 10.148954884141606,
+          "mean_Q_per_F": 64.0,
+          "pooled_TE": 0.11514146628332463
+        }
+      },
+      "original30": {
+        "TPF_down": 25,
+        "TPF_tied": 1,
+        "TPF_up": 4,
+        "both_correct": 23,
+        "both_wrong": 4,
+        "fixed": {
+          "F": 2744,
+          "N": 12887,
+          "Q": 171745,
+          "correct": 26,
+          "macro_TPF": 6.8294642008279025,
+          "mean_Q_per_F": 62.589285714285715,
+          "pooled_TE": 0.07503566333808845
+        },
+        "n": 30,
+        "only_reference": 0,
+        "only_v1": 3,
+        "reference": {
+          "F": 1768,
+          "N": 13359,
+          "Q": 113152,
+          "correct": 23,
+          "macro_TPF": 9.720801426962556,
+          "mean_Q_per_F": 64.0,
+          "pooled_TE": 0.11806242929864254
+        }
+      },
+      "same_H4": {
+        "TPF_down": 4,
+        "TPF_tied": 1,
+        "TPF_up": 1,
+        "both_correct": 5,
+        "both_wrong": 1,
+        "fixed": {
+          "F": 902,
+          "N": 3333,
+          "Q": 57339,
+          "correct": 5,
+          "macro_TPF": 13.406489665940885,
+          "mean_Q_per_F": 63.568736141906875,
+          "pooled_TE": 0.05812797572332967
+        },
+        "n": 6,
+        "only_reference": 0,
+        "only_v1": 0,
+        "reference": {
+          "F": 519,
+          "N": 3319,
+          "Q": 33216,
+          "correct": 5,
+          "macro_TPF": 15.929587529244227,
+          "mean_Q_per_F": 64.0,
+          "pooled_TE": 0.09992172447013488
+        }
+      }
+    },
+    "ibs_C64": {
+      "all90": {
+        "TPF_down": 3,
+        "TPF_tied": 0,
+        "TPF_up": 87,
+        "both_correct": 69,
+        "both_wrong": 12,
+        "fixed": {
+          "F": 7878,
+          "N": 39784,
+          "Q": 491133,
+          "correct": 75,
+          "macro_TPF": 7.63836746543058,
+          "mean_Q_per_F": 62.34234577303884,
+          "pooled_TE": 0.0810045344132852
+        },
+        "n": 90,
+        "only_reference": 3,
+        "only_v1": 6,
+        "reference": {
+          "F": 14004,
+          "N": 42681,
+          "Q": 293127,
+          "correct": 72,
+          "macro_TPF": 4.396527554223952,
+          "mean_Q_per_F": 20.931662382176523,
+          "pooled_TE": 0.1456058295551075
+        }
+      },
+      "new60": {
+        "TPF_down": 2,
+        "TPF_tied": 0,
+        "TPF_up": 58,
+        "both_correct": 46,
+        "both_wrong": 9,
+        "fixed": {
+          "F": 5134,
+          "N": 26897,
+          "Q": 319388,
+          "correct": 49,
+          "macro_TPF": 8.042819097731918,
+          "mean_Q_per_F": 62.210362290611606,
+          "pooled_TE": 0.08421418462810125
+        },
+        "n": 60,
+        "only_reference": 2,
+        "only_v1": 3,
+        "reference": {
+          "F": 8926,
+          "N": 28212,
+          "Q": 187844,
+          "correct": 48,
+          "macro_TPF": 4.480817162393808,
+          "mean_Q_per_F": 21.04458884158638,
+          "pooled_TE": 0.15018845424927066
+        }
+      },
+      "original30": {
+        "TPF_down": 1,
+        "TPF_tied": 0,
+        "TPF_up": 29,
+        "both_correct": 23,
+        "both_wrong": 3,
+        "fixed": {
+          "F": 2744,
+          "N": 12887,
+          "Q": 171745,
+          "correct": 26,
+          "macro_TPF": 6.8294642008279025,
+          "mean_Q_per_F": 62.589285714285715,
+          "pooled_TE": 0.07503566333808845
+        },
+        "n": 30,
+        "only_reference": 1,
+        "only_v1": 3,
+        "reference": {
+          "F": 5078,
+          "N": 14469,
+          "Q": 105283,
+          "correct": 24,
+          "macro_TPF": 4.22794833788424,
+          "mean_Q_per_F": 20.73316266246554,
+          "pooled_TE": 0.13742959452143272
+        }
+      }
+    }
+  },
+  "failed_ibs_indices": [
+    75
+  ],
+  "fixed_receipt": "5f9179ed23a62a1e68c742cd7a06cb8b9a9a735ca30db8ce362ad58a6f89d6ed",
+  "flow_pairs": "fd21e1c54b3f754eb245721f3bca18c486e53d9cf9f248165100c64233c54c3c",
+  "hardware": "Input matched. Only the same_H4 Flow subset asserts same-card execution.",
+  "raw_ibs64_digest": "ac705019a5a159f9682c353599e1272b4efcbd03b40ca6453d1d13c37121a675",
+  "same_H4_flow_indices": [
+    68,
+    72,
+    76,
+    80,
+    84,
+    88
+  ],
+  "schema": "llada-fixed-q64-vs-original-ibs-flow-v1"
+}

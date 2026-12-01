@@ -1,0 +1,267 @@
+{
+  "by_q": {
+    "32": {
+      "all": {
+        "decoder_F": 6713,
+        "offered": 214816,
+        "selected": 207728,
+        "underfilled_F": 428,
+        "unused": 7088
+      },
+      "bills": {
+        "F": 6792,
+        "N": 32269,
+        "cases": 90,
+        "correct": 83
+      },
+      "continued_blocks": {
+        "decoder_F": 3674,
+        "offered": 117568,
+        "selected": 113517,
+        "underfilled_F": 236,
+        "unused": 4051
+      },
+      "final_block": {
+        "decoder_F": 3039,
+        "offered": 97248,
+        "selected": 94211,
+        "underfilled_F": 192,
+        "unused": 3037
+      },
+      "mask_gate": {
+        "blocks": 169,
+        "cases": 90,
+        "continued_blocks": 79
+      },
+      "post_signal_continued_drain": {
+        "decoder_F": 80,
+        "offered": 2560,
+        "selected": 494,
+        "underfilled_F": 79,
+        "unused": 2066
+      },
+      "post_signal_continued_sparse": {
+        "decoder_F": 521,
+        "offered": 16672,
+        "selected": 14687,
+        "underfilled_F": 157,
+        "unused": 1985
+      },
+      "post_signal_continued_verify": {
+        "decoder_F": 632,
+        "offered": 20224,
+        "selected": 20224,
+        "underfilled_F": 0,
+        "unused": 0
+      },
+      "post_signal_drain": {
+        "decoder_F": 202,
+        "offered": 6464,
+        "selected": 2362,
+        "underfilled_F": 163,
+        "unused": 4102
+      },
+      "post_signal_sparse": {
+        "decoder_F": 970,
+        "offered": 31040,
+        "selected": 28054,
+        "underfilled_F": 265,
+        "unused": 2986
+      },
+      "post_signal_verify": {
+        "decoder_F": 1053,
+        "offered": 33696,
+        "selected": 33696,
+        "underfilled_F": 0,
+        "unused": 0
+      },
+      "post_signal_verify_paid": {
+        "decoder_F": 6,
+        "offered": 192,
+        "selected": 192,
+        "underfilled_F": 0,
+        "unused": 0
+      },
+      "route_drain": {
+        "decoder_F": 1540,
+        "offered": 49280,
+        "selected": 45178,
+        "underfilled_F": 163,
+        "unused": 4102
+      },
+      "route_sparse": {
+        "decoder_F": 4114,
+        "offered": 131648,
+        "selected": 128662,
+        "underfilled_F": 265,
+        "unused": 2986
+      },
+      "route_verify": {
+        "decoder_F": 1053,
+        "offered": 33696,
+        "selected": 33696,
+        "underfilled_F": 0,
+        "unused": 0
+      },
+      "route_verify_paid": {
+        "decoder_F": 6,
+        "offered": 192,
+        "selected": 192,
+        "underfilled_F": 0,
+        "unused": 0
+      }
+    },
+    "64": {
+      "all": {
+        "decoder_F": 4139,
+        "offered": 264896,
+        "selected": 247314,
+        "underfilled_F": 551,
+        "unused": 17582
+      },
+      "bills": {
+        "F": 4228,
+        "N": 33344,
+        "cases": 90,
+        "correct": 85
+      },
+      "continued_blocks": {
+        "decoder_F": 2424,
+        "offered": 155136,
+        "selected": 144764,
+        "underfilled_F": 321,
+        "unused": 10372
+      },
+      "final_block": {
+        "decoder_F": 1715,
+        "offered": 109760,
+        "selected": 102550,
+        "underfilled_F": 230,
+        "unused": 7210
+      }
+    },
+    "128": {
+      "all": {
+        "decoder_F": 2310,
+        "offered": 295680,
+        "selected": 253634,
+        "underfilled_F": 692,
+        "unused": 42046
+      },
+      "bills": {
+        "F": 2384,
+        "N": 30351,
+        "cases": 90,
+        "correct": 88
+      },
+      "continued_blocks": {
+        "decoder_F": 1258,
+        "offered": 161024,
+        "selected": 139766,
+        "underfilled_F": 358,
+        "unused": 21258
+      },
+      "final_block": {
+        "decoder_F": 1052,
+        "offered": 134656,
+        "selected": 113868,
+        "underfilled_F": 334,
+        "unused": 20788
+      },
+      "mask_gate": {
+        "blocks": 153,
+        "cases": 90,
+        "continued_blocks": 71
+      },
+      "post_signal_continued_drain": {
+        "decoder_F": 67,
+        "offered": 8576,
+        "selected": 745,
+        "underfilled_F": 67,
+        "unused": 7831
+      },
+      "post_signal_continued_sparse": {
+        "decoder_F": 207,
+        "offered": 26496,
+        "selected": 14890,
+        "underfilled_F": 202,
+        "unused": 11606
+      },
+      "post_signal_continued_verify": {
+        "decoder_F": 138,
+        "offered": 17664,
+        "selected": 17664,
+        "underfilled_F": 0,
+        "unused": 0
+      },
+      "post_signal_continued_verify_paid": {
+        "decoder_F": 4,
+        "offered": 512,
+        "selected": 512,
+        "underfilled_F": 0,
+        "unused": 0
+      },
+      "post_signal_drain": {
+        "decoder_F": 122,
+        "offered": 15616,
+        "selected": 2723,
+        "underfilled_F": 110,
+        "unused": 12893
+      },
+      "post_signal_sparse": {
+        "decoder_F": 422,
+        "offered": 54016,
+        "selected": 28492,
+        "underfilled_F": 413,
+        "unused": 25524
+      },
+      "post_signal_verify": {
+        "decoder_F": 223,
+        "offered": 28544,
+        "selected": 28544,
+        "underfilled_F": 0,
+        "unused": 0
+      },
+      "post_signal_verify_paid": {
+        "decoder_F": 43,
+        "offered": 5504,
+        "selected": 5504,
+        "underfilled_F": 0,
+        "unused": 0
+      },
+      "route_drain": {
+        "decoder_F": 461,
+        "offered": 59008,
+        "selected": 45792,
+        "underfilled_F": 117,
+        "unused": 13216
+      },
+      "route_sparse": {
+        "decoder_F": 1567,
+        "offered": 200576,
+        "selected": 171746,
+        "underfilled_F": 575,
+        "unused": 28830
+      },
+      "route_verify": {
+        "decoder_F": 239,
+        "offered": 30592,
+        "selected": 30592,
+        "underfilled_F": 0,
+        "unused": 0
+      },
+      "route_verify_paid": {
+        "decoder_F": 43,
+        "offered": 5504,
+        "selected": 5504,
+        "underfilled_F": 0,
+        "unused": 0
+      }
+    }
+  },
+  "frozen_sha": "bb7afbbc0d4ebcf22a17434704428d0cbf5b7a3cbe15feedd451a4b428f54ed9",
+  "q128_source_manifest": "4ade4ef8e01c4942ef4c27488589d6618a012742750cb7fba1437e7771990ef2",
+  "q32_sources": "7782667dface16503e83347182c539d3b008bea0031fa2f3ad2e5cc928228827",
+  "schema": "gemma-S-headroom-v1",
+  "scope": "unchanged control path; not an OPEN effect"
+}

@@ -1,0 +1,46 @@
+{
+  "cases": 90,
+  "matches": {
+    "F": 11,
+    "ids": 10,
+    "input": 90,
+    "seed": 90,
+    "task": 90
+  },
+  "receipts": {
+    "A1": "d37d782a566db4652d052da74b808992e7f3bed15ca6225f6a4a7efe59cae022",
+    "H0": "b95a7a3aec58ac20e2abe98b7ef5f4932e0a643674c6ac9469bc26096a1bdb02"
+  },
+  "score_changes": [
+    {
+      "A1": true,
+      "H0": false,
+      "dataset": "math500",
+      "index": 16
+    },
+    {
+      "A1": true,
+      "H0": false,
+      "dataset": "humaneval",
+      "index": 23
+    },
+    {
+      "A1": false,
+      "H0": true,
+      "dataset": "humaneval",
+      "index": 24
+    },
+    {
+      "A1": false,
+      "H0": true,
+      "dataset": "math500",
+      "index": 51
+    },
+    {
+      "A1": false,
+      "H0": true,
+      "dataset": "humaneval",
+      "index": 78
+    }
+  ]
+}

@@ -1,0 +1,561 @@
+{
+  "start": {
+    "kind": "start",
+    "board": 3,
+    "uuid": "GPU-94c61e79-d80b-cae2-d85f-6bd2a2c99a1c",
+    "pid": 1140234,
+    "q": 128,
+    "cases": [
+      7,
+      13,
+      25,
+      33,
+      55,
+      71
+    ],
+    "profile": "dense_stop_joint_verified_eos",
+    "reference_sha": "25dcb40dbb7b08c1e474523bf876756a67d5e1f68d58b6befd74706c9c68ba48"
+  },
+  "gate": {
+    "kind": "gate",
+    "passed": true,
+    "exposed": 4,
+    "n": 6
+  },
+  "summary": {
+    "stock": {
+      "correct": 6,
+      "N": 1420,
+      "D": 117,
+      "E": 3,
+      "F": 120,
+      "Q": 12451,
+      "macro_TPF": 12.159687013694366,
+      "TE": 0.11404706449281182,
+      "peak": 128,
+      "measured_masks": 6033,
+      "exposed": 4,
+      "hit_ticks": 12,
+      "hit_rows": 17,
+      "paid": 0,
+      "paid_next": 0
+    },
+    "triple": {
+      "correct": 6,
+      "N": 1419,
+      "D": 117,
+      "E": 3,
+      "F": 120,
+      "Q": 12559,
+      "macro_TPF": 12.277513227513227,
+      "TE": 0.11298670276295883,
+      "peak": 128,
+      "measured_masks": 6188,
+      "exposed": 4,
+      "hit_ticks": 10,
+      "hit_rows": 54,
+      "paid": 54,
+      "paid_next": 54
+    }
+  },
+  "rows": [
+    {
+      "index": 7,
+      "stock": {
+        "metrics": {
+          "N": 213,
+          "F": 17,
+          "Q": 1826,
+          "D": 17,
+          "E": 0,
+          "max_q": 128,
+          "ids_sha256": "07e787353b027c79b1790b93862fa755a23d59fb483f771211f7fa544f89eca8",
+          "correct": true,
+          "TPF": 12.529411764705882,
+          "TE": 0.11664841182913473
+        },
+        "hits": [
+          [
+            8,
+            [
+              62
+            ]
+          ],
+          [
+            9,
+            [
+              56,
+              58,
+              59
+            ]
+          ],
+          [
+            10,
+            [
+              56,
+              58
+            ]
+          ],
+          [
+            11,
+            [
+              58
+            ]
+          ]
+        ],
+        "paid": 0,
+        "paid_next": 0,
+        "den": 955
+      },
+      "triple": {
+        "metrics": {
+          "N": 212,
+          "F": 15,
+          "Q": 1759,
+          "D": 15,
+          "E": 0,
+          "max_q": 128,
+          "ids_sha256": "1aec541738d014a4d8bc00cbad227ae97e22b861ac907ff8122b66ad23148364",
+          "correct": true,
+          "TPF": 14.133333333333333,
+          "TE": 0.12052302444570778
+        },
+        "hits": [
+          [
+            8,
+            [
+              62
+            ]
+          ],
+          [
+            9,
+            [
+              56,
+              58,
+              59
+            ]
+          ],
+          [
+            10,
+            [
+              57
+            ]
+          ]
+        ],
+        "paid": 5,
+        "paid_next": 5,
+        "den": 942
+      },
+      "same_ids": false,
+      "fork": {
+        "tick": 8,
+        "block": 0,
+        "route": "sparse",
+        "physical_width": 128,
+        "rows": [
+          62
+        ],
+        "changed_ids": [
+          62
+        ],
+        "native_rng_and_plan_equal": true,
+        "kv_layers": 30
+      }
+    },
+    {
+      "index": 13,
+      "stock": {
+        "metrics": {
+          "N": 277,
+          "F": 25,
+          "Q": 2707,
+          "D": 24,
+          "E": 1,
+          "max_q": 128,
+          "ids_sha256": "6c09beeded12a1ef2f97a7fe8b1021ec4eca2762523085b2c77babe5758459fa",
+          "correct": true,
+          "TPF": 11.08,
+          "TE": 0.1023272995936461
+        },
+        "hits": [
+          [
+            6,
+            [
+              22,
+              24
+            ]
+          ],
+          [
+            7,
+            [
+              22
+            ]
+          ],
+          [
+            8,
+            [
+              9
+            ]
+          ]
+        ],
+        "paid": 0,
+        "paid_next": 0,
+        "den": 1410
+      },
+      "triple": {
+        "metrics": {
+          "N": 260,
+          "F": 26,
+          "Q": 2810,
+          "D": 25,
+          "E": 1,
+          "max_q": 128,
+          "ids_sha256": "88cbc9a03ec229ac58522d8c99c73b1d4e1e3d38bc399a56d013bc120c8ea516",
+          "correct": true,
+          "TPF": 10.0,
+          "TE": 0.09252669039145907
+        },
+        "hits": [
+          [
+            6,
+            [
+              22,
+              24
+            ]
+          ],
+          [
+            11,
+            [
+              190,
+              195,
+              196,
+              198,
+              200
+            ]
+          ],
+          [
+            12,
+            [
+              205,
+              224
+            ]
+          ],
+          [
+            13,
+            [
+              172,
+              173,
+              175,
+              176,
+              178,
+              179,
+              180,
+              181,
+              184,
+              188,
+              189,
+              191,
+              203,
+              204,
+              206,
+              207,
+              229,
+              230,
+              231,
+              232,
+              233,
+              234,
+              235,
+              236,
+              237,
+              239,
+              240,
+              241,
+              244,
+              247,
+              248,
+              249,
+              251,
+              252,
+              253,
+              254
+            ]
+          ]
+        ],
+        "paid": 45,
+        "paid_next": 45,
+        "den": 1566
+      },
+      "same_ids": false,
+      "fork": {
+        "tick": 6,
+        "block": 0,
+        "route": "sparse",
+        "physical_width": 128,
+        "rows": [
+          22,
+          24
+        ],
+        "changed_ids": [
+          22,
+          24
+        ],
+        "native_rng_and_plan_equal": true,
+        "kv_layers": 30
+      }
+    },
+    {
+      "index": 25,
+      "stock": {
+        "metrics": {
+          "N": 199,
+          "F": 18,
+          "Q": 1619,
+          "D": 18,
+          "E": 0,
+          "max_q": 128,
+          "ids_sha256": "adf1f649d797c82f9a6f01aa4f64e14fb1a4ed05cdf36309c5bd05d747681662",
+          "correct": true,
+          "TPF": 11.055555555555555,
+          "TE": 0.12291537986411365
+        },
+        "hits": [],
+        "paid": 0,
+        "paid_next": 0,
+        "den": 698
+      },
+      "triple": {
+        "metrics": {
+          "N": 199,
+          "F": 18,
+          "Q": 1619,
+          "D": 18,
+          "E": 0,
+          "max_q": 128,
+          "ids_sha256": "adf1f649d797c82f9a6f01aa4f64e14fb1a4ed05cdf36309c5bd05d747681662",
+          "correct": true,
+          "TPF": 11.055555555555555,
+          "TE": 0.12291537986411365
+        },
+        "hits": [],
+        "paid": 0,
+        "paid_next": 0,
+        "den": 698
+      },
+      "same_ids": true,
+      "fork": null
+    },
+    {
+      "index": 33,
+      "stock": {
+        "metrics": {
+          "N": 262,
+          "F": 21,
+          "Q": 2215,
+          "D": 20,
+          "E": 1,
+          "max_q": 128,
+          "ids_sha256": "d39de1c41bfe70afa4927f73d38216b4658991c41c58df116aa85b1159ad1ab8",
+          "correct": true,
+          "TPF": 12.476190476190476,
+          "TE": 0.1182844243792325
+        },
+        "hits": [
+          [
+            6,
+            [
+              9
+            ]
+          ]
+        ],
+        "paid": 0,
+        "paid_next": 0,
+        "den": 1021
+      },
+      "triple": {
+        "metrics": {
+          "N": 263,
+          "F": 21,
+          "Q": 2228,
+          "D": 20,
+          "E": 1,
+          "max_q": 128,
+          "ids_sha256": "21a92a2b4d1c88825b51bc83f85bbc16af2dedd1b5acc6d27c9bf5777c6551d3",
+          "correct": true,
+          "TPF": 12.523809523809524,
+          "TE": 0.11804308797127469
+        },
+        "hits": [
+          [
+            6,
+            [
+              9
+            ]
+          ]
+        ],
+        "paid": 1,
+        "paid_next": 1,
+        "den": 1005
+      },
+      "same_ids": false,
+      "fork": {
+        "tick": 6,
+        "block": 0,
+        "route": "sparse",
+        "physical_width": 128,
+        "rows": [
+          9
+        ],
+        "changed_ids": [
+          9
+        ],
+        "native_rng_and_plan_equal": true,
+        "kv_layers": 30
+      }
+    },
+    {
+      "index": 55,
+      "stock": {
+        "metrics": {
+          "N": 369,
+          "F": 32,
+          "Q": 3227,
+          "D": 31,
+          "E": 1,
+          "max_q": 128,
+          "ids_sha256": "50b80d3feddcb1bc2880472e7c7c86aed7f84bcb8e020887912d2577d90a4fce",
+          "correct": true,
+          "TPF": 11.53125,
+          "TE": 0.11434769135419895
+        },
+        "hits": [
+          [
+            7,
+            [
+              5,
+              129
+            ]
+          ],
+          [
+            8,
+            [
+              129
+            ]
+          ],
+          [
+            12,
+            [
+              222
+            ]
+          ],
+          [
+            13,
+            [
+              228
+            ]
+          ]
+        ],
+        "paid": 0,
+        "paid_next": 0,
+        "den": 1538
+      },
+      "triple": {
+        "metrics": {
+          "N": 385,
+          "F": 33,
+          "Q": 3286,
+          "D": 32,
+          "E": 1,
+          "max_q": 128,
+          "ids_sha256": "f5e4ab16922cda7aa3e3f59941f17d22a00ee18bf20ce4774753daa8de1befeb",
+          "correct": true,
+          "TPF": 11.666666666666666,
+          "TE": 0.11716372489348752
+        },
+        "hits": [
+          [
+            7,
+            [
+              5,
+              129
+            ]
+          ],
+          [
+            16,
+            [
+              255
+            ]
+          ]
+        ],
+        "paid": 3,
+        "paid_next": 3,
+        "den": 1566
+      },
+      "same_ids": false,
+      "fork": {
+        "tick": 7,
+        "block": 0,
+        "route": "sparse",
+        "physical_width": 128,
+        "rows": [
+          5,
+          129
+        ],
+        "changed_ids": [
+          5,
+          129
+        ],
+        "native_rng_and_plan_equal": true,
+        "kv_layers": 30
+      }
+    },
+    {
+      "index": 71,
+      "stock": {
+        "metrics": {
+          "N": 100,
+          "F": 7,
+          "Q": 857,
+          "D": 7,
+          "E": 0,
+          "max_q": 128,
+          "ids_sha256": "ba357bf6c3556ed05dcddd262fef4229c9c95a2aecd75a93b7d4c2b23c5134d0",
+          "correct": true,
+          "TPF": 14.285714285714286,
+          "TE": 0.11668611435239207
+        },
+        "hits": [],
+        "paid": 0,
+        "paid_next": 0,
+        "den": 411
+      },
+      "triple": {
+        "metrics": {
+          "N": 100,
+          "F": 7,
+          "Q": 857,
+          "D": 7,
+          "E": 0,
+          "max_q": 128,
+          "ids_sha256": "ba357bf6c3556ed05dcddd262fef4229c9c95a2aecd75a93b7d4c2b23c5134d0",
+          "correct": true,
+          "TPF": 14.285714285714286,
+          "TE": 0.11668611435239207
+        },
+        "hits": [],
+        "paid": 0,
+        "paid_next": 0,
+        "den": 411
+      },
+      "same_ids": true,
+      "fork": null
+    }
+  ],
+  "raw_sha256": "2b067fc32e2440a47e43170114a9897e7d2faa7aec751f8a37ea46cce0e22c99",
+  "identically_delivered": [
+    25,
+    71
+  ],
+  "relay_rc": 0,
+  "release_confirmed": true
+}

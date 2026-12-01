@@ -1,0 +1,316 @@
+{
+  "groups": {
+    "all90": {
+      "macro_TPF_terms": {
+        "encoder": -0.024906198538086226,
+        "length": 0.5927853159512481,
+        "other_no_sample": 0.8075101312824005,
+        "payment_only": -2.0889853003861765,
+        "sample": -0.16441996477750412,
+        "total": -3.5366423264622555,
+        "verify_no_payment": -1.4510044752772342,
+        "verify_with_payment": -1.2076218347169028
+      },
+      "n": 90,
+      "work": {
+        "fixed": {
+          "other_no_sample": {},
+          "payment_only": {
+            "F": 359,
+            "Q": 45952,
+            "paid": 45952,
+            "sampled": 0,
+            "verified": 0
+          },
+          "sample": {
+            "F": 1790,
+            "Q": 189349,
+            "paid": 93179,
+            "sampled": 189349,
+            "verified": 0
+          },
+          "verify_no_payment": {
+            "F": 216,
+            "Q": 18045,
+            "paid": 0,
+            "sampled": 0,
+            "verified": 18045
+          },
+          "verify_with_payment": {
+            "F": 168,
+            "Q": 21504,
+            "paid": 1922,
+            "sampled": 0,
+            "verified": 20031
+          }
+        },
+        "ibs": {
+          "other_no_sample": {
+            "F": 100,
+            "Q": 4622,
+            "paid": 1179,
+            "sampled": 0,
+            "verified": 0
+          },
+          "payment_only": {
+            "F": 73,
+            "Q": 4644,
+            "paid": 4644,
+            "sampled": 0,
+            "verified": 0
+          },
+          "sample": {
+            "F": 1804,
+            "Q": 200497,
+            "paid": 37185,
+            "sampled": 110092,
+            "verified": 0
+          },
+          "verify_no_payment": {},
+          "verify_with_payment": {}
+        }
+      }
+    },
+    "identical_ids": {
+      "macro_TPF_terms": {
+        "encoder": 0.0,
+        "length": 0.0,
+        "other_no_sample": 1.879320987654321,
+        "payment_only": -3.758641975308642,
+        "sample": -0.9830246913580247,
+        "total": -6.9907407407407405,
+        "verify_no_payment": -2.2490740740740742,
+        "verify_with_payment": -1.879320987654321
+      },
+      "n": 3,
+      "work": {
+        "fixed": {
+          "other_no_sample": {},
+          "payment_only": {
+            "F": 8,
+            "Q": 1024,
+            "paid": 1024,
+            "sampled": 0,
+            "verified": 0
+          },
+          "sample": {
+            "F": 21,
+            "Q": 2351,
+            "paid": 702,
+            "sampled": 2351,
+            "verified": 0
+          },
+          "verify_no_payment": {
+            "F": 4,
+            "Q": 408,
+            "paid": 0,
+            "sampled": 0,
+            "verified": 408
+          },
+          "verify_with_payment": {
+            "F": 3,
+            "Q": 384,
+            "paid": 28,
+            "sampled": 0,
+            "verified": 359
+          }
+        },
+        "ibs": {
+          "other_no_sample": {
+            "F": 3,
+            "Q": 241,
+            "paid": 129,
+            "sampled": 0,
+            "verified": 0
+          },
+          "payment_only": {
+            "F": 2,
+            "Q": 256,
+            "paid": 256,
+            "sampled": 0,
+            "verified": 0
+          },
+          "sample": {
+            "F": 20,
+            "Q": 2354,
+            "paid": 639,
+            "sampled": 1467,
+            "verified": 0
+          },
+          "verify_no_payment": {},
+          "verify_with_payment": {}
+        }
+      }
+    },
+    "new60": {
+      "macro_TPF_terms": {
+        "encoder": -0.021276004809068078,
+        "length": 0.6225070438211767,
+        "other_no_sample": 0.8126829239966877,
+        "payment_only": -2.0940564395834746,
+        "sample": -0.25754529939077536,
+        "total": -3.606929173541779,
+        "verify_no_payment": -1.482564590571787,
+        "verify_with_payment": -1.1866768070045381
+      },
+      "n": 60,
+      "work": {
+        "fixed": {
+          "other_no_sample": {},
+          "payment_only": {
+            "F": 247,
+            "Q": 31616,
+            "paid": 31616,
+            "sampled": 0,
+            "verified": 0
+          },
+          "sample": {
+            "F": 1205,
+            "Q": 125904,
+            "paid": 60095,
+            "sampled": 125904,
+            "verified": 0
+          },
+          "verify_no_payment": {
+            "F": 146,
+            "Q": 12146,
+            "paid": 0,
+            "sampled": 0,
+            "verified": 12146
+          },
+          "verify_with_payment": {
+            "F": 112,
+            "Q": 14336,
+            "paid": 1319,
+            "sampled": 0,
+            "verified": 13403
+          }
+        },
+        "ibs": {
+          "other_no_sample": {
+            "F": 69,
+            "Q": 3257,
+            "paid": 913,
+            "sampled": 0,
+            "verified": 0
+          },
+          "payment_only": {
+            "F": 49,
+            "Q": 3506,
+            "paid": 3506,
+            "sampled": 0,
+            "verified": 0
+          },
+          "sample": {
+            "F": 1170,
+            "Q": 130373,
+            "paid": 24509,
+            "sampled": 72217,
+            "verified": 0
+          },
+          "verify_no_payment": {},
+          "verify_with_payment": {}
+        }
+      }
+    },
+    "original30": {
+      "macro_TPF_terms": {
+        "encoder": -0.03216658599612252,
+        "length": 0.533341860211391,
+        "other_no_sample": 0.7971645458538259,
+        "payment_only": -2.07884302199158,
+        "sample": 0.021830704449038354,
+        "total": -3.3960686323032085,
+        "verify_no_payment": -1.387884244688129,
+        "verify_with_payment": -1.2495118901416318
+      },
+      "n": 30,
+      "work": {
+        "fixed": {
+          "other_no_sample": {},
+          "payment_only": {
+            "F": 112,
+            "Q": 14336,
+            "paid": 14336,
+            "sampled": 0,
+            "verified": 0
+          },
+          "sample": {
+            "F": 585,
+            "Q": 63445,
+            "paid": 33084,
+            "sampled": 63445,
+            "verified": 0
+          },
+          "verify_no_payment": {
+            "F": 70,
+            "Q": 5899,
+            "paid": 0,
+            "sampled": 0,
+            "verified": 5899
+          },
+          "verify_with_payment": {
+            "F": 56,
+            "Q": 7168,
+            "paid": 603,
+            "sampled": 0,
+            "verified": 6628
+          }
+        },
+        "ibs": {
+          "other_no_sample": {
+            "F": 31,
+            "Q": 1365,
+            "paid": 266,
+            "sampled": 0,
+            "verified": 0
+          },
+          "payment_only": {
+            "F": 24,
+            "Q": 1138,
+            "paid": 1138,
+            "sampled": 0,
+            "verified": 0
+          },
+          "sample": {
+            "F": 634,
+            "Q": 70124,
+            "paid": 12676,
+            "sampled": 37875,
+            "verified": 0
+          },
+          "verify_no_payment": {},
+          "verify_with_payment": {}
+        }
+      }
+    }
+  },
+  "pairs_sha256": "eb97dee24b774788417b091059e1c8f3a5f988dccd7e773c2cbac6487137e4c1",
+  "phase_seal_sha256": "4506738eca18f80e2851a75a750ab61126986752d8082a70ebb859c7e10a0c54",
+  "protocol": "gemma-q128-physical-phase-accounting-v1",
+  "short_verified_prefix": {
+    "avoidable_terminal_F_at_most": 4,
+    "cases": [
+      {
+        "index": 50,
+        "rows": 128
+      },
+      {
+        "index": 73,
+        "rows": 128
+      },
+      {
+        "index": 74,
+        "rows": 128
+      },
+      {
+        "index": 88,
+        "rows": 128
+      }
+    ],
+    "decoder_Q_at_most": 512,
+    "macro_TPF_gain_at_most": 0.01405540418483926,
+    "type": "fixed-path bound, not a new policy run"
+  },
+  "source_sha256": "38e941b9fe884b61c6fd0289459d2679b7e2af0e04f8aea1df4f258d10365cfa"
+}

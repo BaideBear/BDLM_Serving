@@ -1,0 +1,2191 @@
+{
+  "schema": "gemma-next-boundary-result-v1",
+  "protocol": "gemma-q64-p1of4-boundary-d-v1",
+  "deployment_protocol": "gemma-q64-p1of4-boundary-d-v6",
+  "q": 64,
+  "p": [
+    1,
+    4
+  ],
+  "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "scorer_sha256": "a72cec90206f69616b9de436d052f6df54cf075ba9abeac4a75a11e46587d692",
+  "lane": "A0",
+  "gpu": "GPU-d3c3fc9c-b15d-9776-9094-7d3b85b705c1",
+  "controls_sha256": "d021a02ced1262af73df84f0a294862cc71ce8f4346942478f589442ae6f26c0",
+  "registration_sha256": "661cabe337b5b8ecd45ac97f7d1a63b6d82b4ced1d9e0fb7971f2ea5f29152e7",
+  "sources": {
+    "_b256_audit/q128stage/factor.py": "c508aeedb567957ebfdcaa4a68b2fe54ebf16f0eaaf1418b9e4d3686d8d8a1cd",
+    "_b256_audit/q128stage/run.py": "2d391cd05375ffc54d98e59bf6b1eee0d88ffa025457305f1e8545bfb1a0f6d8",
+    "_b256_audit/q128stage/strong128.py": "711f6556edf01dc55552a1233c394f6dbfb8d5d8851cb3caef606e317c2a3a55",
+    "_b256_audit/q128stage/zero_factor.py": "e893280f351364a559639d59ed30e5cfb4605438c85ef6bfab5a28dcb8898224",
+    "_b256_audit/q128stage/zero_factor128.py": "1b866e94f4e4dc304b7b18708694b25ca0fe01de25fac25e4278d305c744bd09",
+    "experiments/t2t/serving_slots/ordered_p/gemma_next_boundary.py": "fba0d8ff7dd82cafac51abd9d7ad1254eb27828737e883efaaa0be738d51a23c",
+    "experiments/t2t/serving_slots/ordered_p/gemma_next_boundary_common.py": "d15276e57e73574bcc1a6ff1870a2d3436a6d679b059d9f5b9a09888e94cc9be"
+  },
+  "stream_sha256": "8a69d19d0c1469f32f1cf3ee7da1c586b2ca84266b500f6269315b5780860e8f",
+  "exits": [
+    "0",
+    "0"
+  ],
+  "cohorts": {
+    "all90": {
+      "cases": 90,
+      "boundary_calls": 83,
+      "exposed": 58,
+      "S": {
+        "correct": 85,
+        "N": 33344,
+        "F": 4228,
+        "decoder_F": 4139,
+        "encoder_F": 89,
+        "decoder_Q": 247314,
+        "cases": 90,
+        "macro_TPF": 8.068424571627737,
+        "pooled_TE": 0.1348245550191255
+      },
+      "D": {
+        "correct": 83,
+        "N": 32248,
+        "F": 4118,
+        "decoder_F": 4035,
+        "encoder_F": 83,
+        "decoder_Q": 238361,
+        "cases": 90,
+        "macro_TPF": 8.09430826113606,
+        "pooled_TE": 0.1352905886449545
+      },
+      "S_only": 4,
+      "D_only": 2
+    },
+    "original30": {
+      "cases": 30,
+      "boundary_calls": 25,
+      "exposed": 18,
+      "S": {
+        "correct": 29,
+        "N": 10503,
+        "F": 1338,
+        "decoder_F": 1312,
+        "encoder_F": 26,
+        "decoder_Q": 77932,
+        "cases": 30,
+        "macro_TPF": 8.055563578429211,
+        "pooled_TE": 0.13477133911615255
+      },
+      "D": {
+        "correct": 27,
+        "N": 10261,
+        "F": 1327,
+        "decoder_F": 1302,
+        "encoder_F": 25,
+        "decoder_Q": 77142,
+        "cases": 30,
+        "macro_TPF": 8.001863118020724,
+        "pooled_TE": 0.13301444090119519
+      },
+      "S_only": 2,
+      "D_only": 0
+    },
+    "new60": {
+      "cases": 60,
+      "boundary_calls": 58,
+      "exposed": 40,
+      "S": {
+        "correct": 56,
+        "N": 22841,
+        "F": 2890,
+        "decoder_F": 2827,
+        "encoder_F": 63,
+        "decoder_Q": 169382,
+        "cases": 60,
+        "macro_TPF": 8.074855068226999,
+        "pooled_TE": 0.13484903944929214
+      },
+      "D": {
+        "correct": 56,
+        "N": 21987,
+        "F": 2791,
+        "decoder_F": 2733,
+        "encoder_F": 58,
+        "decoder_Q": 161219,
+        "cases": 60,
+        "macro_TPF": 8.140530832693727,
+        "pooled_TE": 0.13637970710648248
+      },
+      "S_only": 2,
+      "D_only": 2
+    }
+  },
+  "rows": [
+    {
+      "index": 0,
+      "seed": 17000,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/167",
+      "S": {
+        "correct": true,
+        "N": 377,
+        "F": 45,
+        "decoder_F": 44,
+        "encoder_F": 1,
+        "decoder_Q": 2630
+      },
+      "D": {
+        "correct": true,
+        "N": 373,
+        "F": 45,
+        "decoder_F": 44,
+        "encoder_F": 1,
+        "decoder_Q": 2563
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 1,
+      "seed": 17001,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/251",
+      "S": {
+        "correct": true,
+        "N": 120,
+        "F": 16,
+        "decoder_F": 16,
+        "encoder_F": 0,
+        "decoder_Q": 967
+      },
+      "D": {
+        "correct": true,
+        "N": 120,
+        "F": 16,
+        "decoder_F": 16,
+        "encoder_F": 0,
+        "decoder_Q": 967
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 2,
+      "seed": 17002,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/442",
+      "S": {
+        "correct": true,
+        "N": 307,
+        "F": 41,
+        "decoder_F": 40,
+        "encoder_F": 1,
+        "decoder_Q": 2371
+      },
+      "D": {
+        "correct": true,
+        "N": 295,
+        "F": 40,
+        "decoder_F": 39,
+        "encoder_F": 1,
+        "decoder_Q": 2312
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 3,
+      "seed": 17003,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/493",
+      "S": {
+        "correct": true,
+        "N": 332,
+        "F": 42,
+        "decoder_F": 41,
+        "encoder_F": 1,
+        "decoder_Q": 2441
+      },
+      "D": {
+        "correct": true,
+        "N": 333,
+        "F": 41,
+        "decoder_F": 40,
+        "encoder_F": 1,
+        "decoder_Q": 2383
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 4,
+      "seed": 17004,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/514",
+      "S": {
+        "correct": true,
+        "N": 331,
+        "F": 41,
+        "decoder_F": 40,
+        "encoder_F": 1,
+        "decoder_Q": 2478
+      },
+      "D": {
+        "correct": true,
+        "N": 338,
+        "F": 42,
+        "decoder_F": 41,
+        "encoder_F": 1,
+        "decoder_Q": 2455
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 5,
+      "seed": 17005,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/664",
+      "S": {
+        "correct": true,
+        "N": 349,
+        "F": 46,
+        "decoder_F": 45,
+        "encoder_F": 1,
+        "decoder_Q": 2691
+      },
+      "D": {
+        "correct": true,
+        "N": 349,
+        "F": 46,
+        "decoder_F": 45,
+        "encoder_F": 1,
+        "decoder_Q": 2630
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 6,
+      "seed": 17006,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1029",
+      "S": {
+        "correct": true,
+        "N": 397,
+        "F": 44,
+        "decoder_F": 43,
+        "encoder_F": 1,
+        "decoder_Q": 2655
+      },
+      "D": {
+        "correct": true,
+        "N": 353,
+        "F": 43,
+        "decoder_F": 42,
+        "encoder_F": 1,
+        "decoder_Q": 2561
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 7,
+      "seed": 17007,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1057",
+      "S": {
+        "correct": true,
+        "N": 202,
+        "F": 26,
+        "decoder_F": 26,
+        "encoder_F": 0,
+        "decoder_Q": 1627
+      },
+      "D": {
+        "correct": true,
+        "N": 202,
+        "F": 26,
+        "decoder_F": 26,
+        "encoder_F": 0,
+        "decoder_Q": 1627
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 8,
+      "seed": 17008,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1112",
+      "S": {
+        "correct": true,
+        "N": 288,
+        "F": 44,
+        "decoder_F": 43,
+        "encoder_F": 1,
+        "decoder_Q": 2528
+      },
+      "D": {
+        "correct": true,
+        "N": 290,
+        "F": 43,
+        "decoder_F": 42,
+        "encoder_F": 1,
+        "decoder_Q": 2432
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 9,
+      "seed": 17009,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1162",
+      "S": {
+        "correct": true,
+        "N": 129,
+        "F": 19,
+        "decoder_F": 19,
+        "encoder_F": 0,
+        "decoder_Q": 1146
+      },
+      "D": {
+        "correct": true,
+        "N": 129,
+        "F": 19,
+        "decoder_F": 19,
+        "encoder_F": 0,
+        "decoder_Q": 1146
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 10,
+      "seed": 17010,
+      "dataset": "math500",
+      "task_id": "test/precalculus/807.json",
+      "S": {
+        "correct": true,
+        "N": 379,
+        "F": 55,
+        "decoder_F": 54,
+        "encoder_F": 1,
+        "decoder_Q": 3179
+      },
+      "D": {
+        "correct": true,
+        "N": 339,
+        "F": 51,
+        "decoder_F": 50,
+        "encoder_F": 1,
+        "decoder_Q": 2846
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 11,
+      "seed": 17011,
+      "dataset": "math500",
+      "task_id": "test/counting_and_probability/666.json",
+      "S": {
+        "correct": true,
+        "N": 436,
+        "F": 49,
+        "decoder_F": 48,
+        "encoder_F": 1,
+        "decoder_Q": 2904
+      },
+      "D": {
+        "correct": true,
+        "N": 397,
+        "F": 46,
+        "decoder_F": 45,
+        "encoder_F": 1,
+        "decoder_Q": 2627
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 12,
+      "seed": 17012,
+      "dataset": "math500",
+      "task_id": "test/algebra/24.json",
+      "S": {
+        "correct": true,
+        "N": 235,
+        "F": 31,
+        "decoder_F": 31,
+        "encoder_F": 0,
+        "decoder_Q": 1841
+      },
+      "D": {
+        "correct": true,
+        "N": 235,
+        "F": 31,
+        "decoder_F": 31,
+        "encoder_F": 0,
+        "decoder_Q": 1841
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 13,
+      "seed": 17013,
+      "dataset": "math500",
+      "task_id": "test/geometry/456.json",
+      "S": {
+        "correct": true,
+        "N": 270,
+        "F": 38,
+        "decoder_F": 37,
+        "encoder_F": 1,
+        "decoder_Q": 2199
+      },
+      "D": {
+        "correct": true,
+        "N": 270,
+        "F": 38,
+        "decoder_F": 37,
+        "encoder_F": 1,
+        "decoder_Q": 2187
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 14,
+      "seed": 17014,
+      "dataset": "math500",
+      "task_id": "test/number_theory/631.json",
+      "S": {
+        "correct": true,
+        "N": 560,
+        "F": 75,
+        "decoder_F": 73,
+        "encoder_F": 2,
+        "decoder_Q": 4276
+      },
+      "D": {
+        "correct": false,
+        "N": 637,
+        "F": 77,
+        "decoder_F": 75,
+        "encoder_F": 2,
+        "decoder_Q": 4360
+      },
+      "boundary_calls": 2
+    },
+    {
+      "index": 15,
+      "seed": 17015,
+      "dataset": "math500",
+      "task_id": "test/precalculus/881.json",
+      "S": {
+        "correct": true,
+        "N": 774,
+        "F": 108,
+        "decoder_F": 105,
+        "encoder_F": 3,
+        "decoder_Q": 5795
+      },
+      "D": {
+        "correct": true,
+        "N": 835,
+        "F": 108,
+        "decoder_F": 105,
+        "encoder_F": 3,
+        "decoder_Q": 6160
+      },
+      "boundary_calls": 3
+    },
+    {
+      "index": 16,
+      "seed": 17016,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/955.json",
+      "S": {
+        "correct": true,
+        "N": 1115,
+        "F": 151,
+        "decoder_F": 147,
+        "encoder_F": 4,
+        "decoder_Q": 8821
+      },
+      "D": {
+        "correct": false,
+        "N": 965,
+        "F": 150,
+        "decoder_F": 147,
+        "encoder_F": 3,
+        "decoder_Q": 8751
+      },
+      "boundary_calls": 3
+    },
+    {
+      "index": 17,
+      "seed": 17017,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/1797.json",
+      "S": {
+        "correct": true,
+        "N": 589,
+        "F": 77,
+        "decoder_F": 75,
+        "encoder_F": 2,
+        "decoder_Q": 4495
+      },
+      "D": {
+        "correct": true,
+        "N": 643,
+        "F": 86,
+        "decoder_F": 84,
+        "encoder_F": 2,
+        "decoder_Q": 5038
+      },
+      "boundary_calls": 2
+    },
+    {
+      "index": 18,
+      "seed": 17018,
+      "dataset": "math500",
+      "task_id": "test/algebra/2476.json",
+      "S": {
+        "correct": true,
+        "N": 358,
+        "F": 53,
+        "decoder_F": 52,
+        "encoder_F": 1,
+        "decoder_Q": 3081
+      },
+      "D": {
+        "correct": true,
+        "N": 358,
+        "F": 50,
+        "decoder_F": 49,
+        "encoder_F": 1,
+        "decoder_Q": 2883
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 19,
+      "seed": 17019,
+      "dataset": "math500",
+      "task_id": "test/number_theory/1090.json",
+      "S": {
+        "correct": true,
+        "N": 686,
+        "F": 82,
+        "decoder_F": 80,
+        "encoder_F": 2,
+        "decoder_Q": 4739
+      },
+      "D": {
+        "correct": true,
+        "N": 547,
+        "F": 76,
+        "decoder_F": 74,
+        "encoder_F": 2,
+        "decoder_Q": 4417
+      },
+      "boundary_calls": 2
+    },
+    {
+      "index": 20,
+      "seed": 17020,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/6",
+      "S": {
+        "correct": true,
+        "N": 238,
+        "F": 21,
+        "decoder_F": 21,
+        "encoder_F": 0,
+        "decoder_Q": 1271
+      },
+      "D": {
+        "correct": true,
+        "N": 238,
+        "F": 21,
+        "decoder_F": 21,
+        "encoder_F": 0,
+        "decoder_Q": 1271
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 21,
+      "seed": 17021,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/18",
+      "S": {
+        "correct": true,
+        "N": 165,
+        "F": 19,
+        "decoder_F": 19,
+        "encoder_F": 0,
+        "decoder_Q": 1081
+      },
+      "D": {
+        "correct": true,
+        "N": 165,
+        "F": 19,
+        "decoder_F": 19,
+        "encoder_F": 0,
+        "decoder_Q": 1081
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 22,
+      "seed": 17022,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/19",
+      "S": {
+        "correct": true,
+        "N": 286,
+        "F": 36,
+        "decoder_F": 35,
+        "encoder_F": 1,
+        "decoder_Q": 2103
+      },
+      "D": {
+        "correct": true,
+        "N": 286,
+        "F": 36,
+        "decoder_F": 35,
+        "encoder_F": 1,
+        "decoder_Q": 2100
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 23,
+      "seed": 17023,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/64",
+      "S": {
+        "correct": true,
+        "N": 220,
+        "F": 22,
+        "decoder_F": 22,
+        "encoder_F": 0,
+        "decoder_Q": 1332
+      },
+      "D": {
+        "correct": true,
+        "N": 220,
+        "F": 22,
+        "decoder_F": 22,
+        "encoder_F": 0,
+        "decoder_Q": 1332
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 24,
+      "seed": 17024,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/74",
+      "S": {
+        "correct": false,
+        "N": 138,
+        "F": 21,
+        "decoder_F": 21,
+        "encoder_F": 0,
+        "decoder_Q": 1107
+      },
+      "D": {
+        "correct": false,
+        "N": 138,
+        "F": 21,
+        "decoder_F": 21,
+        "encoder_F": 0,
+        "decoder_Q": 1107
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 25,
+      "seed": 17025,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/90",
+      "S": {
+        "correct": true,
+        "N": 223,
+        "F": 22,
+        "decoder_F": 22,
+        "encoder_F": 0,
+        "decoder_Q": 1333
+      },
+      "D": {
+        "correct": true,
+        "N": 223,
+        "F": 22,
+        "decoder_F": 22,
+        "encoder_F": 0,
+        "decoder_Q": 1333
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 26,
+      "seed": 17026,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/115",
+      "S": {
+        "correct": true,
+        "N": 459,
+        "F": 51,
+        "decoder_F": 50,
+        "encoder_F": 1,
+        "decoder_Q": 2963
+      },
+      "D": {
+        "correct": true,
+        "N": 443,
+        "F": 49,
+        "decoder_F": 48,
+        "encoder_F": 1,
+        "decoder_Q": 2854
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 27,
+      "seed": 17027,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/138",
+      "S": {
+        "correct": true,
+        "N": 180,
+        "F": 20,
+        "decoder_F": 20,
+        "encoder_F": 0,
+        "decoder_Q": 1249
+      },
+      "D": {
+        "correct": true,
+        "N": 180,
+        "F": 20,
+        "decoder_F": 20,
+        "encoder_F": 0,
+        "decoder_Q": 1249
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 28,
+      "seed": 17028,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/150",
+      "S": {
+        "correct": true,
+        "N": 153,
+        "F": 19,
+        "decoder_F": 19,
+        "encoder_F": 0,
+        "decoder_Q": 1171
+      },
+      "D": {
+        "correct": true,
+        "N": 153,
+        "F": 19,
+        "decoder_F": 19,
+        "encoder_F": 0,
+        "decoder_Q": 1171
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 29,
+      "seed": 17029,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/163",
+      "S": {
+        "correct": true,
+        "N": 207,
+        "F": 24,
+        "decoder_F": 24,
+        "encoder_F": 0,
+        "decoder_Q": 1458
+      },
+      "D": {
+        "correct": true,
+        "N": 207,
+        "F": 24,
+        "decoder_F": 24,
+        "encoder_F": 0,
+        "decoder_Q": 1458
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 30,
+      "seed": 17030,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/291",
+      "S": {
+        "correct": true,
+        "N": 247,
+        "F": 30,
+        "decoder_F": 30,
+        "encoder_F": 0,
+        "decoder_Q": 1607
+      },
+      "D": {
+        "correct": true,
+        "N": 247,
+        "F": 30,
+        "decoder_F": 30,
+        "encoder_F": 0,
+        "decoder_Q": 1607
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 31,
+      "seed": 17031,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/472",
+      "S": {
+        "correct": true,
+        "N": 231,
+        "F": 28,
+        "decoder_F": 28,
+        "encoder_F": 0,
+        "decoder_Q": 1694
+      },
+      "D": {
+        "correct": true,
+        "N": 231,
+        "F": 28,
+        "decoder_F": 28,
+        "encoder_F": 0,
+        "decoder_Q": 1694
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 32,
+      "seed": 17032,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/484",
+      "S": {
+        "correct": true,
+        "N": 261,
+        "F": 38,
+        "decoder_F": 37,
+        "encoder_F": 1,
+        "decoder_Q": 2200
+      },
+      "D": {
+        "correct": true,
+        "N": 261,
+        "F": 38,
+        "decoder_F": 37,
+        "encoder_F": 1,
+        "decoder_Q": 2200
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 33,
+      "seed": 17033,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/498",
+      "S": {
+        "correct": true,
+        "N": 229,
+        "F": 26,
+        "decoder_F": 26,
+        "encoder_F": 0,
+        "decoder_Q": 1574
+      },
+      "D": {
+        "correct": true,
+        "N": 229,
+        "F": 26,
+        "decoder_F": 26,
+        "encoder_F": 0,
+        "decoder_Q": 1574
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 34,
+      "seed": 17034,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/577",
+      "S": {
+        "correct": true,
+        "N": 293,
+        "F": 42,
+        "decoder_F": 41,
+        "encoder_F": 1,
+        "decoder_Q": 2464
+      },
+      "D": {
+        "correct": true,
+        "N": 304,
+        "F": 42,
+        "decoder_F": 41,
+        "encoder_F": 1,
+        "decoder_Q": 2420
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 35,
+      "seed": 17035,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/593",
+      "S": {
+        "correct": true,
+        "N": 315,
+        "F": 45,
+        "decoder_F": 44,
+        "encoder_F": 1,
+        "decoder_Q": 2626
+      },
+      "D": {
+        "correct": true,
+        "N": 315,
+        "F": 44,
+        "decoder_F": 43,
+        "encoder_F": 1,
+        "decoder_Q": 2531
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 36,
+      "seed": 17036,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/663",
+      "S": {
+        "correct": true,
+        "N": 250,
+        "F": 26,
+        "decoder_F": 26,
+        "encoder_F": 0,
+        "decoder_Q": 1564
+      },
+      "D": {
+        "correct": true,
+        "N": 250,
+        "F": 26,
+        "decoder_F": 26,
+        "encoder_F": 0,
+        "decoder_Q": 1564
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 37,
+      "seed": 17037,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/666",
+      "S": {
+        "correct": true,
+        "N": 308,
+        "F": 40,
+        "decoder_F": 39,
+        "encoder_F": 1,
+        "decoder_Q": 2287
+      },
+      "D": {
+        "correct": true,
+        "N": 308,
+        "F": 42,
+        "decoder_F": 41,
+        "encoder_F": 1,
+        "decoder_Q": 2315
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 38,
+      "seed": 17038,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/730",
+      "S": {
+        "correct": true,
+        "N": 256,
+        "F": 42,
+        "decoder_F": 41,
+        "encoder_F": 1,
+        "decoder_Q": 2403
+      },
+      "D": {
+        "correct": true,
+        "N": 256,
+        "F": 43,
+        "decoder_F": 42,
+        "encoder_F": 1,
+        "decoder_Q": 2403
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 39,
+      "seed": 17039,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/776",
+      "S": {
+        "correct": true,
+        "N": 227,
+        "F": 38,
+        "decoder_F": 38,
+        "encoder_F": 0,
+        "decoder_Q": 2097
+      },
+      "D": {
+        "correct": true,
+        "N": 227,
+        "F": 38,
+        "decoder_F": 38,
+        "encoder_F": 0,
+        "decoder_Q": 2097
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 40,
+      "seed": 17040,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/896",
+      "S": {
+        "correct": true,
+        "N": 217,
+        "F": 26,
+        "decoder_F": 26,
+        "encoder_F": 0,
+        "decoder_Q": 1596
+      },
+      "D": {
+        "correct": true,
+        "N": 217,
+        "F": 26,
+        "decoder_F": 26,
+        "encoder_F": 0,
+        "decoder_Q": 1596
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 41,
+      "seed": 17041,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/951",
+      "S": {
+        "correct": true,
+        "N": 224,
+        "F": 28,
+        "decoder_F": 28,
+        "encoder_F": 0,
+        "decoder_Q": 1643
+      },
+      "D": {
+        "correct": true,
+        "N": 224,
+        "F": 28,
+        "decoder_F": 28,
+        "encoder_F": 0,
+        "decoder_Q": 1643
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 42,
+      "seed": 17042,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1021",
+      "S": {
+        "correct": true,
+        "N": 349,
+        "F": 44,
+        "decoder_F": 43,
+        "encoder_F": 1,
+        "decoder_Q": 2645
+      },
+      "D": {
+        "correct": true,
+        "N": 349,
+        "F": 42,
+        "decoder_F": 41,
+        "encoder_F": 1,
+        "decoder_Q": 2490
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 43,
+      "seed": 17043,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1025",
+      "S": {
+        "correct": true,
+        "N": 210,
+        "F": 26,
+        "decoder_F": 26,
+        "encoder_F": 0,
+        "decoder_Q": 1585
+      },
+      "D": {
+        "correct": true,
+        "N": 210,
+        "F": 26,
+        "decoder_F": 26,
+        "encoder_F": 0,
+        "decoder_Q": 1585
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 44,
+      "seed": 17044,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1041",
+      "S": {
+        "correct": true,
+        "N": 210,
+        "F": 24,
+        "decoder_F": 24,
+        "encoder_F": 0,
+        "decoder_Q": 1433
+      },
+      "D": {
+        "correct": true,
+        "N": 210,
+        "F": 24,
+        "decoder_F": 24,
+        "encoder_F": 0,
+        "decoder_Q": 1433
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 45,
+      "seed": 17045,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1085",
+      "S": {
+        "correct": true,
+        "N": 188,
+        "F": 21,
+        "decoder_F": 21,
+        "encoder_F": 0,
+        "decoder_Q": 1296
+      },
+      "D": {
+        "correct": true,
+        "N": 188,
+        "F": 21,
+        "decoder_F": 21,
+        "encoder_F": 0,
+        "decoder_Q": 1296
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 46,
+      "seed": 17046,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1093",
+      "S": {
+        "correct": true,
+        "N": 398,
+        "F": 48,
+        "decoder_F": 47,
+        "encoder_F": 1,
+        "decoder_Q": 2764
+      },
+      "D": {
+        "correct": true,
+        "N": 398,
+        "F": 46,
+        "decoder_F": 45,
+        "encoder_F": 1,
+        "decoder_Q": 2707
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 47,
+      "seed": 17047,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1198",
+      "S": {
+        "correct": true,
+        "N": 330,
+        "F": 42,
+        "decoder_F": 41,
+        "encoder_F": 1,
+        "decoder_Q": 2495
+      },
+      "D": {
+        "correct": true,
+        "N": 333,
+        "F": 42,
+        "decoder_F": 41,
+        "encoder_F": 1,
+        "decoder_Q": 2414
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 48,
+      "seed": 17048,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1228",
+      "S": {
+        "correct": true,
+        "N": 282,
+        "F": 37,
+        "decoder_F": 36,
+        "encoder_F": 1,
+        "decoder_Q": 2182
+      },
+      "D": {
+        "correct": true,
+        "N": 285,
+        "F": 37,
+        "decoder_F": 36,
+        "encoder_F": 1,
+        "decoder_Q": 2165
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 49,
+      "seed": 17049,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/1276",
+      "S": {
+        "correct": true,
+        "N": 181,
+        "F": 22,
+        "decoder_F": 22,
+        "encoder_F": 0,
+        "decoder_Q": 1282
+      },
+      "D": {
+        "correct": true,
+        "N": 181,
+        "F": 22,
+        "decoder_F": 22,
+        "encoder_F": 0,
+        "decoder_Q": 1282
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 50,
+      "seed": 17050,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/1247.json",
+      "S": {
+        "correct": false,
+        "N": 533,
+        "F": 75,
+        "decoder_F": 73,
+        "encoder_F": 2,
+        "decoder_Q": 4313
+      },
+      "D": {
+        "correct": true,
+        "N": 526,
+        "F": 76,
+        "decoder_F": 74,
+        "encoder_F": 2,
+        "decoder_Q": 4393
+      },
+      "boundary_calls": 2
+    },
+    {
+      "index": 51,
+      "seed": 17051,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/362.json",
+      "S": {
+        "correct": true,
+        "N": 1262,
+        "F": 134,
+        "decoder_F": 130,
+        "encoder_F": 4,
+        "decoder_Q": 7853
+      },
+      "D": {
+        "correct": false,
+        "N": 1932,
+        "F": 311,
+        "decoder_F": 304,
+        "encoder_F": 7,
+        "decoder_Q": 17722
+      },
+      "boundary_calls": 7
+    },
+    {
+      "index": 52,
+      "seed": 17052,
+      "dataset": "math500",
+      "task_id": "test/algebra/2593.json",
+      "S": {
+        "correct": true,
+        "N": 408,
+        "F": 51,
+        "decoder_F": 50,
+        "encoder_F": 1,
+        "decoder_Q": 3034
+      },
+      "D": {
+        "correct": true,
+        "N": 372,
+        "F": 47,
+        "decoder_F": 46,
+        "encoder_F": 1,
+        "decoder_Q": 2687
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 53,
+      "seed": 17053,
+      "dataset": "math500",
+      "task_id": "test/algebra/2251.json",
+      "S": {
+        "correct": true,
+        "N": 281,
+        "F": 38,
+        "decoder_F": 37,
+        "encoder_F": 1,
+        "decoder_Q": 2233
+      },
+      "D": {
+        "correct": true,
+        "N": 285,
+        "F": 40,
+        "decoder_F": 39,
+        "encoder_F": 1,
+        "decoder_Q": 2273
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 54,
+      "seed": 17054,
+      "dataset": "math500",
+      "task_id": "test/algebra/2232.json",
+      "S": {
+        "correct": true,
+        "N": 265,
+        "F": 39,
+        "decoder_F": 38,
+        "encoder_F": 1,
+        "decoder_Q": 2208
+      },
+      "D": {
+        "correct": true,
+        "N": 265,
+        "F": 40,
+        "decoder_F": 39,
+        "encoder_F": 1,
+        "decoder_Q": 2198
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 55,
+      "seed": 17055,
+      "dataset": "math500",
+      "task_id": "test/number_theory/847.json",
+      "S": {
+        "correct": true,
+        "N": 381,
+        "F": 48,
+        "decoder_F": 47,
+        "encoder_F": 1,
+        "decoder_Q": 2868
+      },
+      "D": {
+        "correct": true,
+        "N": 381,
+        "F": 44,
+        "decoder_F": 43,
+        "encoder_F": 1,
+        "decoder_Q": 2558
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 56,
+      "seed": 17056,
+      "dataset": "math500",
+      "task_id": "test/number_theory/156.json",
+      "S": {
+        "correct": true,
+        "N": 381,
+        "F": 57,
+        "decoder_F": 56,
+        "encoder_F": 1,
+        "decoder_Q": 3370
+      },
+      "D": {
+        "correct": true,
+        "N": 409,
+        "F": 64,
+        "decoder_F": 63,
+        "encoder_F": 1,
+        "decoder_Q": 3772
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 57,
+      "seed": 17057,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/1123.json",
+      "S": {
+        "correct": true,
+        "N": 526,
+        "F": 72,
+        "decoder_F": 70,
+        "encoder_F": 2,
+        "decoder_Q": 4198
+      },
+      "D": {
+        "correct": false,
+        "N": 490,
+        "F": 65,
+        "decoder_F": 64,
+        "encoder_F": 1,
+        "decoder_Q": 3766
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 58,
+      "seed": 17058,
+      "dataset": "math500",
+      "task_id": "test/algebra/1282.json",
+      "S": {
+        "correct": true,
+        "N": 766,
+        "F": 86,
+        "decoder_F": 83,
+        "encoder_F": 3,
+        "decoder_Q": 4972
+      },
+      "D": {
+        "correct": true,
+        "N": 501,
+        "F": 68,
+        "decoder_F": 67,
+        "encoder_F": 1,
+        "decoder_Q": 3951
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 59,
+      "seed": 17059,
+      "dataset": "math500",
+      "task_id": "test/precalculus/768.json",
+      "S": {
+        "correct": false,
+        "N": 879,
+        "F": 97,
+        "decoder_F": 94,
+        "encoder_F": 3,
+        "decoder_Q": 5675
+      },
+      "D": {
+        "correct": false,
+        "N": 808,
+        "F": 94,
+        "decoder_F": 91,
+        "encoder_F": 3,
+        "decoder_Q": 5526
+      },
+      "boundary_calls": 3
+    },
+    {
+      "index": 60,
+      "seed": 17060,
+      "dataset": "math500",
+      "task_id": "test/number_theory/488.json",
+      "S": {
+        "correct": true,
+        "N": 616,
+        "F": 90,
+        "decoder_F": 88,
+        "encoder_F": 2,
+        "decoder_Q": 5024
+      },
+      "D": {
+        "correct": true,
+        "N": 628,
+        "F": 85,
+        "decoder_F": 83,
+        "encoder_F": 2,
+        "decoder_Q": 4822
+      },
+      "boundary_calls": 2
+    },
+    {
+      "index": 61,
+      "seed": 17061,
+      "dataset": "math500",
+      "task_id": "test/algebra/509.json",
+      "S": {
+        "correct": true,
+        "N": 596,
+        "F": 72,
+        "decoder_F": 70,
+        "encoder_F": 2,
+        "decoder_Q": 4105
+      },
+      "D": {
+        "correct": true,
+        "N": 636,
+        "F": 75,
+        "decoder_F": 73,
+        "encoder_F": 2,
+        "decoder_Q": 4247
+      },
+      "boundary_calls": 2
+    },
+    {
+      "index": 62,
+      "seed": 17062,
+      "dataset": "math500",
+      "task_id": "test/counting_and_probability/1014.json",
+      "S": {
+        "correct": true,
+        "N": 516,
+        "F": 108,
+        "decoder_F": 106,
+        "encoder_F": 2,
+        "decoder_Q": 6290
+      },
+      "D": {
+        "correct": true,
+        "N": 372,
+        "F": 44,
+        "decoder_F": 43,
+        "encoder_F": 1,
+        "decoder_Q": 2617
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 63,
+      "seed": 17063,
+      "dataset": "math500",
+      "task_id": "test/prealgebra/1865.json",
+      "S": {
+        "correct": false,
+        "N": 662,
+        "F": 75,
+        "decoder_F": 73,
+        "encoder_F": 2,
+        "decoder_Q": 4404
+      },
+      "D": {
+        "correct": false,
+        "N": 592,
+        "F": 72,
+        "decoder_F": 70,
+        "encoder_F": 2,
+        "decoder_Q": 4190
+      },
+      "boundary_calls": 2
+    },
+    {
+      "index": 64,
+      "seed": 17064,
+      "dataset": "math500",
+      "task_id": "test/algebra/518.json",
+      "S": {
+        "correct": true,
+        "N": 403,
+        "F": 50,
+        "decoder_F": 49,
+        "encoder_F": 1,
+        "decoder_Q": 2951
+      },
+      "D": {
+        "correct": true,
+        "N": 412,
+        "F": 48,
+        "decoder_F": 47,
+        "encoder_F": 1,
+        "decoder_Q": 2761
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 65,
+      "seed": 17065,
+      "dataset": "math500",
+      "task_id": "test/counting_and_probability/761.json",
+      "S": {
+        "correct": true,
+        "N": 346,
+        "F": 45,
+        "decoder_F": 44,
+        "encoder_F": 1,
+        "decoder_Q": 2557
+      },
+      "D": {
+        "correct": true,
+        "N": 347,
+        "F": 44,
+        "decoder_F": 43,
+        "encoder_F": 1,
+        "decoder_Q": 2504
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 66,
+      "seed": 17066,
+      "dataset": "math500",
+      "task_id": "test/intermediate_algebra/199.json",
+      "S": {
+        "correct": true,
+        "N": 860,
+        "F": 97,
+        "decoder_F": 94,
+        "encoder_F": 3,
+        "decoder_Q": 5724
+      },
+      "D": {
+        "correct": true,
+        "N": 804,
+        "F": 93,
+        "decoder_F": 90,
+        "encoder_F": 3,
+        "decoder_Q": 5305
+      },
+      "boundary_calls": 3
+    },
+    {
+      "index": 67,
+      "seed": 17067,
+      "dataset": "math500",
+      "task_id": "test/precalculus/323.json",
+      "S": {
+        "correct": true,
+        "N": 787,
+        "F": 92,
+        "decoder_F": 89,
+        "encoder_F": 3,
+        "decoder_Q": 5324
+      },
+      "D": {
+        "correct": true,
+        "N": 695,
+        "F": 83,
+        "decoder_F": 81,
+        "encoder_F": 2,
+        "decoder_Q": 4702
+      },
+      "boundary_calls": 2
+    },
+    {
+      "index": 68,
+      "seed": 17068,
+      "dataset": "math500",
+      "task_id": "test/counting_and_probability/199.json",
+      "S": {
+        "correct": true,
+        "N": 848,
+        "F": 93,
+        "decoder_F": 90,
+        "encoder_F": 3,
+        "decoder_Q": 5445
+      },
+      "D": {
+        "correct": true,
+        "N": 839,
+        "F": 89,
+        "decoder_F": 86,
+        "encoder_F": 3,
+        "decoder_Q": 4988
+      },
+      "boundary_calls": 3
+    },
+    {
+      "index": 69,
+      "seed": 17069,
+      "dataset": "math500",
+      "task_id": "test/prealgebra/1128.json",
+      "S": {
+        "correct": true,
+        "N": 354,
+        "F": 45,
+        "decoder_F": 44,
+        "encoder_F": 1,
+        "decoder_Q": 2634
+      },
+      "D": {
+        "correct": true,
+        "N": 353,
+        "F": 46,
+        "decoder_F": 45,
+        "encoder_F": 1,
+        "decoder_Q": 2613
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 70,
+      "seed": 17070,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/0",
+      "S": {
+        "correct": true,
+        "N": 189,
+        "F": 17,
+        "decoder_F": 17,
+        "encoder_F": 0,
+        "decoder_Q": 996
+      },
+      "D": {
+        "correct": true,
+        "N": 189,
+        "F": 17,
+        "decoder_F": 17,
+        "encoder_F": 0,
+        "decoder_Q": 996
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 71,
+      "seed": 17071,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/2",
+      "S": {
+        "correct": true,
+        "N": 99,
+        "F": 14,
+        "decoder_F": 14,
+        "encoder_F": 0,
+        "decoder_Q": 811
+      },
+      "D": {
+        "correct": true,
+        "N": 99,
+        "F": 14,
+        "decoder_F": 14,
+        "encoder_F": 0,
+        "decoder_Q": 811
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 72,
+      "seed": 17072,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/9",
+      "S": {
+        "correct": true,
+        "N": 174,
+        "F": 17,
+        "decoder_F": 17,
+        "encoder_F": 0,
+        "decoder_Q": 1044
+      },
+      "D": {
+        "correct": true,
+        "N": 174,
+        "F": 17,
+        "decoder_F": 17,
+        "encoder_F": 0,
+        "decoder_Q": 1044
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 73,
+      "seed": 17073,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/17",
+      "S": {
+        "correct": true,
+        "N": 259,
+        "F": 36,
+        "decoder_F": 35,
+        "encoder_F": 1,
+        "decoder_Q": 2159
+      },
+      "D": {
+        "correct": true,
+        "N": 259,
+        "F": 36,
+        "decoder_F": 35,
+        "encoder_F": 1,
+        "decoder_Q": 2104
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 74,
+      "seed": 17074,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/37",
+      "S": {
+        "correct": true,
+        "N": 267,
+        "F": 35,
+        "decoder_F": 34,
+        "encoder_F": 1,
+        "decoder_Q": 2052
+      },
+      "D": {
+        "correct": true,
+        "N": 267,
+        "F": 42,
+        "decoder_F": 41,
+        "encoder_F": 1,
+        "decoder_Q": 2439
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 75,
+      "seed": 17075,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/42",
+      "S": {
+        "correct": true,
+        "N": 138,
+        "F": 15,
+        "decoder_F": 15,
+        "encoder_F": 0,
+        "decoder_Q": 860
+      },
+      "D": {
+        "correct": true,
+        "N": 138,
+        "F": 15,
+        "decoder_F": 15,
+        "encoder_F": 0,
+        "decoder_Q": 860
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 76,
+      "seed": 17076,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/53",
+      "S": {
+        "correct": true,
+        "N": 63,
+        "F": 11,
+        "decoder_F": 11,
+        "encoder_F": 0,
+        "decoder_Q": 701
+      },
+      "D": {
+        "correct": true,
+        "N": 63,
+        "F": 11,
+        "decoder_F": 11,
+        "encoder_F": 0,
+        "decoder_Q": 701
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 77,
+      "seed": 17077,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/65",
+      "S": {
+        "correct": true,
+        "N": 196,
+        "F": 22,
+        "decoder_F": 22,
+        "encoder_F": 0,
+        "decoder_Q": 1355
+      },
+      "D": {
+        "correct": true,
+        "N": 196,
+        "F": 22,
+        "decoder_F": 22,
+        "encoder_F": 0,
+        "decoder_Q": 1355
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 78,
+      "seed": 17078,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/72",
+      "S": {
+        "correct": true,
+        "N": 322,
+        "F": 38,
+        "decoder_F": 37,
+        "encoder_F": 1,
+        "decoder_Q": 2153
+      },
+      "D": {
+        "correct": true,
+        "N": 322,
+        "F": 37,
+        "decoder_F": 36,
+        "encoder_F": 1,
+        "decoder_Q": 2087
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 79,
+      "seed": 17079,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/79",
+      "S": {
+        "correct": true,
+        "N": 227,
+        "F": 24,
+        "decoder_F": 24,
+        "encoder_F": 0,
+        "decoder_Q": 1439
+      },
+      "D": {
+        "correct": true,
+        "N": 227,
+        "F": 24,
+        "decoder_F": 24,
+        "encoder_F": 0,
+        "decoder_Q": 1439
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 80,
+      "seed": 17080,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/81",
+      "S": {
+        "correct": false,
+        "N": 1419,
+        "F": 216,
+        "decoder_F": 211,
+        "encoder_F": 5,
+        "decoder_Q": 13104
+      },
+      "D": {
+        "correct": true,
+        "N": 552,
+        "F": 51,
+        "decoder_F": 49,
+        "encoder_F": 2,
+        "decoder_Q": 2885
+      },
+      "boundary_calls": 2
+    },
+    {
+      "index": 81,
+      "seed": 17081,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/89",
+      "S": {
+        "correct": true,
+        "N": 264,
+        "F": 38,
+        "decoder_F": 37,
+        "encoder_F": 1,
+        "decoder_Q": 2153
+      },
+      "D": {
+        "correct": true,
+        "N": 264,
+        "F": 38,
+        "decoder_F": 37,
+        "encoder_F": 1,
+        "decoder_Q": 2153
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 82,
+      "seed": 17082,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/96",
+      "S": {
+        "correct": true,
+        "N": 279,
+        "F": 30,
+        "decoder_F": 29,
+        "encoder_F": 1,
+        "decoder_Q": 1760
+      },
+      "D": {
+        "correct": true,
+        "N": 279,
+        "F": 30,
+        "decoder_F": 29,
+        "encoder_F": 1,
+        "decoder_Q": 1763
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 83,
+      "seed": 17083,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/110",
+      "S": {
+        "correct": true,
+        "N": 357,
+        "F": 39,
+        "decoder_F": 38,
+        "encoder_F": 1,
+        "decoder_Q": 2283
+      },
+      "D": {
+        "correct": true,
+        "N": 369,
+        "F": 41,
+        "decoder_F": 40,
+        "encoder_F": 1,
+        "decoder_Q": 2357
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 84,
+      "seed": 17084,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/112",
+      "S": {
+        "correct": true,
+        "N": 204,
+        "F": 24,
+        "decoder_F": 24,
+        "encoder_F": 0,
+        "decoder_Q": 1480
+      },
+      "D": {
+        "correct": true,
+        "N": 204,
+        "F": 24,
+        "decoder_F": 24,
+        "encoder_F": 0,
+        "decoder_Q": 1480
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 85,
+      "seed": 17085,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/114",
+      "S": {
+        "correct": true,
+        "N": 258,
+        "F": 36,
+        "decoder_F": 35,
+        "encoder_F": 1,
+        "decoder_Q": 2081
+      },
+      "D": {
+        "correct": true,
+        "N": 258,
+        "F": 36,
+        "decoder_F": 35,
+        "encoder_F": 1,
+        "decoder_Q": 2081
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 86,
+      "seed": 17086,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/134",
+      "S": {
+        "correct": true,
+        "N": 303,
+        "F": 41,
+        "decoder_F": 40,
+        "encoder_F": 1,
+        "decoder_Q": 2363
+      },
+      "D": {
+        "correct": true,
+        "N": 303,
+        "F": 40,
+        "decoder_F": 39,
+        "encoder_F": 1,
+        "decoder_Q": 2316
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 87,
+      "seed": 17087,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/142",
+      "S": {
+        "correct": true,
+        "N": 247,
+        "F": 21,
+        "decoder_F": 21,
+        "encoder_F": 0,
+        "decoder_Q": 1304
+      },
+      "D": {
+        "correct": true,
+        "N": 247,
+        "F": 21,
+        "decoder_F": 21,
+        "encoder_F": 0,
+        "decoder_Q": 1304
+      },
+      "boundary_calls": 0
+    },
+    {
+      "index": 88,
+      "seed": 17088,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/158",
+      "S": {
+        "correct": true,
+        "N": 284,
+        "F": 38,
+        "decoder_F": 37,
+        "encoder_F": 1,
+        "decoder_Q": 2234
+      },
+      "D": {
+        "correct": true,
+        "N": 284,
+        "F": 37,
+        "decoder_F": 36,
+        "encoder_F": 1,
+        "decoder_Q": 2160
+      },
+      "boundary_calls": 1
+    },
+    {
+      "index": 89,
+      "seed": 17089,
+      "dataset": "humaneval",
+      "task_id": "HumanEval/159",
+      "S": {
+        "correct": true,
+        "N": 416,
+        "F": 41,
+        "decoder_F": 40,
+        "encoder_F": 1,
+        "decoder_Q": 2431
+      },
+      "D": {
+        "correct": true,
+        "N": 423,
+        "F": 39,
+        "decoder_F": 38,
+        "encoder_F": 1,
+        "decoder_Q": 2273
+      },
+      "boundary_calls": 1
+    }
+  ]
+}

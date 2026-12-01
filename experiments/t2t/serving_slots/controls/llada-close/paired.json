@@ -1,0 +1,348 @@
+{
+  "cohorts": {
+    "frozen90": {
+      "arms": {
+        "edit_once": {
+          "F": 11576,
+          "N": 41029,
+          "Q": 252493,
+          "blocks": 1377,
+          "correct": 74,
+          "drain_F": 95,
+          "failures": 0,
+          "macro_TPF": 4.936736713656729,
+          "terminal_Q": 42422,
+          "terminal_edits": 196,
+          "terminal_revokes": 0,
+          "token_efficiency": 0.16249559393725765
+        },
+        "full_write": {
+          "F": 13011,
+          "N": 41772,
+          "Q": 280341,
+          "blocks": 1399,
+          "correct": 73,
+          "drain_F": 1399,
+          "failures": 0,
+          "macro_TPF": 4.8116437635980756,
+          "terminal_Q": 43135,
+          "terminal_edits": 0,
+          "terminal_revokes": 0,
+          "token_efficiency": 0.14900424839748735
+        },
+        "unchanged": {
+          "F": 13870,
+          "N": 44068,
+          "Q": 265204,
+          "blocks": 0,
+          "correct": 72,
+          "drain_F": 1465,
+          "failures": 0,
+          "macro_TPF": 4.5129605089247935,
+          "terminal_Q": 0,
+          "terminal_edits": 0,
+          "terminal_revokes": 0,
+          "token_efficiency": 0.16616642282921826
+        }
+      },
+      "expected": 90,
+      "full_write_to_edit_once": {
+        "changed_ids": 44,
+        "losses": 3,
+        "rescues": 4
+      },
+      "paired": 90,
+      "unchanged_to_full_write": {
+        "changed_ids": 80,
+        "losses": 6,
+        "rescues": 7
+      }
+    },
+    "new60": {
+      "arms": {
+        "edit_once": {
+          "F": 7406,
+          "N": 27212,
+          "Q": 162268,
+          "blocks": 914,
+          "correct": 48,
+          "drain_F": 64,
+          "failures": 0,
+          "macro_TPF": 4.9994948639552685,
+          "terminal_Q": 28117,
+          "terminal_edits": 135,
+          "terminal_revokes": 0,
+          "token_efficiency": 0.16769788251534498
+        },
+        "full_write": {
+          "F": 9017,
+          "N": 28513,
+          "Q": 193888,
+          "blocks": 954,
+          "correct": 47,
+          "drain_F": 954,
+          "failures": 0,
+          "macro_TPF": 4.847104797647703,
+          "terminal_Q": 29397,
+          "terminal_edits": 0,
+          "terminal_revokes": 0,
+          "token_efficiency": 0.14705912691863343
+        },
+        "unchanged": {
+          "F": 8696,
+          "N": 29236,
+          "Q": 165909,
+          "blocks": 0,
+          "correct": 49,
+          "drain_F": 972,
+          "failures": 0,
+          "macro_TPF": 4.797035095606922,
+          "terminal_Q": 0,
+          "terminal_edits": 0,
+          "terminal_revokes": 0,
+          "token_efficiency": 0.17621708285867554
+        }
+      },
+      "expected": 60,
+      "full_write_to_edit_once": {
+        "changed_ids": 30,
+        "losses": 2,
+        "rescues": 3
+      },
+      "paired": 60,
+      "unchanged_to_full_write": {
+        "changed_ids": 51,
+        "losses": 5,
+        "rescues": 3
+      }
+    },
+    "original30": {
+      "arms": {
+        "edit_once": {
+          "F": 4170,
+          "N": 13817,
+          "Q": 90225,
+          "blocks": 463,
+          "correct": 26,
+          "drain_F": 31,
+          "failures": 0,
+          "macro_TPF": 4.81122041305965,
+          "terminal_Q": 14305,
+          "terminal_edits": 61,
+          "terminal_revokes": 0,
+          "token_efficiency": 0.15313937378775283
+        },
+        "full_write": {
+          "F": 3994,
+          "N": 13259,
+          "Q": 86453,
+          "blocks": 445,
+          "correct": 26,
+          "drain_F": 445,
+          "failures": 0,
+          "macro_TPF": 4.74072169549882,
+          "terminal_Q": 13738,
+          "terminal_edits": 0,
+          "terminal_revokes": 0,
+          "token_efficiency": 0.15336656911848057
+        },
+        "unchanged": {
+          "F": 5174,
+          "N": 14832,
+          "Q": 99295,
+          "blocks": 0,
+          "correct": 23,
+          "drain_F": 493,
+          "failures": 0,
+          "macro_TPF": 3.9448113355605385,
+          "terminal_Q": 0,
+          "terminal_edits": 0,
+          "terminal_revokes": 0,
+          "token_efficiency": 0.1493730802155194
+        }
+      },
+      "expected": 30,
+      "full_write_to_edit_once": {
+        "changed_ids": 14,
+        "losses": 1,
+        "rescues": 1
+      },
+      "paired": 30,
+      "unchanged_to_full_write": {
+        "changed_ids": 29,
+        "losses": 1,
+        "rescues": 4
+      }
+    },
+    "qualification": {
+      "arms": {
+        "edit_once": {
+          "F": 215,
+          "N": 889,
+          "Q": 4896,
+          "blocks": 32,
+          "correct": 3,
+          "drain_F": 3,
+          "failures": 0,
+          "macro_TPF": 5.237398114537211,
+          "terminal_Q": 957,
+          "terminal_edits": 5,
+          "terminal_revokes": 0,
+          "token_efficiency": 0.1815767973856209
+        },
+        "full_write": {
+          "F": 175,
+          "N": 868,
+          "Q": 4060,
+          "blocks": 32,
+          "correct": 3,
+          "drain_F": 32,
+          "failures": 0,
+          "macro_TPF": 5.540826968005259,
+          "terminal_Q": 957,
+          "terminal_edits": 0,
+          "terminal_revokes": 0,
+          "token_efficiency": 0.21379310344827587
+        },
+        "unchanged": {
+          "F": 237,
+          "N": 812,
+          "Q": 4404,
+          "blocks": 0,
+          "correct": 3,
+          "drain_F": 29,
+          "failures": 0,
+          "macro_TPF": 4.279465066866642,
+          "terminal_Q": 0,
+          "terminal_edits": 0,
+          "terminal_revokes": 0,
+          "token_efficiency": 0.184377838328792
+        }
+      },
+      "expected": 3,
+      "full_write_to_edit_once": {
+        "changed_ids": 1,
+        "losses": 0,
+        "rescues": 0
+      },
+      "paired": 3,
+      "unchanged_to_full_write": {
+        "changed_ids": 3,
+        "losses": 0,
+        "rescues": 0
+      }
+    }
+  },
+  "registration": {
+    "arms": [
+      "unchanged",
+      "full_write",
+      "edit_once"
+    ],
+    "checkpoint": "/gs/models/LLaDA2.1-mini",
+    "device": "GPU-deacbfb9-4b41-7164-082e-5cf5961071d8",
+    "indices": [
+      0,
+      10,
+      20,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89
+    ],
+    "offer": 32,
+    "protocol": "llada-fixed-B-close-v1",
+    "samples": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+    "scorer": "a72cec90206f69616b9de436d052f6df54cf075ba9abeac4a75a11e46587d692",
+    "sources": {
+      "llada_budget_request.py": "4f5234f43b4e56db05065a520e9e799e4f1b56860f738c3816f14182984ce243",
+      "llada_close_factor.py": "59818ffcb9c1bb4c403c3646542d59e83543a47a6eb7f5a78f9e3d087bf206a9",
+      "llada_fixed_family_eval.py": "230f869d60fb44cd0fef3698b9593d769dc0140e3592a2c83f73d15e75f23c1f"
+    },
+    "torch": "2.6.0+cu124",
+    "transformers": "4.57.1"
+  }
+}

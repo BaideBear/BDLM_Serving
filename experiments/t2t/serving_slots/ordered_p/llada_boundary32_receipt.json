@@ -1,0 +1,33 @@
+{
+  "A1_S_L_before_any_tail": {
+    "common_boundary_F": 128,
+    "requests_with_common_boundary": 43,
+    "whole_requests_with_boundary": 3
+  },
+  "added_F": 0,
+  "added_decoder_Q": 0,
+  "archive_sha256": "ceef1cc90fbad83b99a3f7622207e5f601b97665c79fd999e838001edcb885cb",
+  "arm": "D (boundary only)",
+  "case_proof_sha256": "c6f33ab085ea4ba1a23a86642155209a936b2d12ac5ddd55016ae76b24e0542d",
+  "evidence": "CPU replay of sealed S",
+  "macro_TPF_reused": 5.106107963786951,
+  "new_gpu_requests": 0,
+  "pooled_TE_reused": 0.130283741180003,
+  "protocol": "llada21-tail-open32-v5-b32-p1of8",
+  "source_seal_sha256": "bfa2bd0138b404d17ba4d9be8400c7ba26c97c166ac772a36adda6c745ebc657",
+  "stock_replay": {
+    "F": 11651,
+    "N": 43391,
+    "Q": 333050,
+    "boundary_F": 1357,
+    "boundary_Q": 43424,
+    "cap_without_eos": 5,
+    "correct": 76,
+    "eos": 85,
+    "exposed": 90,
+    "prefill_F": 90,
+    "prefill_Q": 10853,
+    "ragged_post_retirement": 5,
+    "requests": 90
+  }
+}

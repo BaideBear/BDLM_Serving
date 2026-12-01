@@ -1,0 +1,189 @@
+{
+  "source": "gemma-mask-carry-a1a3-six-v1",
+  "source_sha256": "9320ed8acf31d9b5d52582c7329fffbc0c26f5c458ba7ece9d4f314d327d697f",
+  "registration": "4e12c46df360205533ca2ecab9ea236ba4150c48251f2f0f3d41334e1a0a8cd1",
+  "parent": "55b51c91b9bc80472c7ef8fc62b7456f40ef2080908991ee5807103468f8bfbd",
+  "scope": "qualification panel only; reference controls from same board per case",
+  "tiers": {
+    "64": {
+      "carry": {
+        "D": 168,
+        "D_Q": 10282,
+        "E": 2,
+        "E_Q": 512,
+        "F": 170,
+        "N": 1381,
+        "cases": 6,
+        "correct": 6,
+        "macro_TPF": 8.293293009796248,
+        "optional_prefix_Q": 299,
+        "pooled_decoder_TE": 0.13431239058548922,
+        "prefill_Q": 474
+      },
+      "lifecycle": {
+        "bridged": 10,
+        "bridged_prefix_rows": 60,
+        "consume": 75,
+        "later_rejected": 2821,
+        "observed_rows": 4883,
+        "replace": 24,
+        "verify": 8
+      },
+      "matched_first_forks": 5,
+      "quarter": {
+        "D": 168,
+        "D_Q": 10423,
+        "E": 2,
+        "E_Q": 512,
+        "F": 170,
+        "N": 1404,
+        "cases": 6,
+        "correct": 6,
+        "macro_TPF": 8.41953256538783,
+        "optional_prefix_Q": 430,
+        "pooled_decoder_TE": 0.13470210112251751,
+        "prefill_Q": 474
+      },
+      "strict": {
+        "D": 203,
+        "D_Q": 11987,
+        "E": 2,
+        "E_Q": 512,
+        "F": 205,
+        "N": 1372,
+        "cases": 6,
+        "correct": 6,
+        "macro_TPF": 6.965690591454557,
+        "optional_prefix_Q": 111,
+        "pooled_decoder_TE": 0.11445732877283724,
+        "prefill_Q": 474
+      },
+      "replay": {
+        "ordinary_decisions": 141,
+        "optional_prefix_Q": 299,
+        "bridged": 10,
+        "bridged_prefix_rows": 60
+      },
+      "prefix_outcomes": {
+        "carry": {
+          "sampled": 299,
+          "edited": 3,
+          "revoked": 4,
+          "input_changed": 7
+        },
+        "strict": {
+          "sampled": 111,
+          "edited": 3,
+          "revoked": 1,
+          "input_changed": 4
+        },
+        "quarter": {
+          "sampled": 430,
+          "edited": 8,
+          "revoked": 10,
+          "input_changed": 18
+        }
+      },
+      "vs": {
+        "strict": {
+          "gained": [],
+          "lost": []
+        },
+        "quarter": {
+          "gained": [],
+          "lost": []
+        }
+      }
+    },
+    "128": {
+      "carry": {
+        "D": 109,
+        "D_Q": 11988,
+        "E": 2,
+        "E_Q": 512,
+        "F": 111,
+        "N": 1410,
+        "cases": 6,
+        "correct": 6,
+        "macro_TPF": 12.947634609399316,
+        "optional_prefix_Q": 662,
+        "pooled_decoder_TE": 0.11761761761761762,
+        "prefill_Q": 474
+      },
+      "lifecycle": {
+        "bridged": 7,
+        "bridged_prefix_rows": 50,
+        "consume": 57,
+        "later_rejected": 3983,
+        "observed_rows": 6073,
+        "replace": 11,
+        "verify": 8
+      },
+      "matched_first_forks": 5,
+      "quarter": {
+        "D": 115,
+        "D_Q": 12447,
+        "E": 3,
+        "E_Q": 768,
+        "F": 118,
+        "N": 1420,
+        "cases": 6,
+        "correct": 6,
+        "macro_TPF": 12.39858951914099,
+        "optional_prefix_Q": 690,
+        "pooled_decoder_TE": 0.11408371495139391,
+        "prefill_Q": 474
+      },
+      "strict": {
+        "D": 128,
+        "D_Q": 13857,
+        "E": 3,
+        "E_Q": 768,
+        "F": 131,
+        "N": 1380,
+        "cases": 6,
+        "correct": 6,
+        "macro_TPF": 10.970257428481112,
+        "optional_prefix_Q": 372,
+        "pooled_decoder_TE": 0.09958865555315004,
+        "prefill_Q": 474
+      },
+      "replay": {
+        "ordinary_decisions": 92,
+        "optional_prefix_Q": 662,
+        "bridged": 7,
+        "bridged_prefix_rows": 50
+      },
+      "prefix_outcomes": {
+        "carry": {
+          "sampled": 662,
+          "edited": 0,
+          "revoked": 2,
+          "input_changed": 2
+        },
+        "strict": {
+          "sampled": 372,
+          "edited": 1,
+          "revoked": 1,
+          "input_changed": 2
+        },
+        "quarter": {
+          "sampled": 690,
+          "edited": 0,
+          "revoked": 2,
+          "input_changed": 2
+        }
+      },
+      "vs": {
+        "strict": {
+          "gained": [],
+          "lost": []
+        },
+        "quarter": {
+          "gained": [],
+          "lost": []
+        }
+      }
+    }
+  }
+}

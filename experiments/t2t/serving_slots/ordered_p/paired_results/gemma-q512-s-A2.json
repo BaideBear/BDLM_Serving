@@ -1,0 +1,3585 @@
+{
+  "archive": "n164:/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-q512-s-A2.tJN8dxwR",
+  "archive_seal_sha256": "18ba68be92ca6d3242d268621b893d61e0a63fea110d97025adb2e2c883f31c9",
+  "baselines": {
+    "native_complete_sha256": "146a0c7b2ceb5b998786c99e9f5ad32168234da6c0258c3657eefe8e8659f72c",
+    "native_csv_sha256": "024190ba9c9827f0f83c1adea30bfee865c2368cac2e3a19164056a20a14b177",
+    "packed_w2_csv_sha256": "f5d668dad0af258193d26356dda47366c0e90db06483868cd013eb8f165173de",
+    "packed_w2_ordered_sha256": "cbf117abab137ca09135078298dcb0d5516954ef13b92e6aac5192243d330ab7"
+  },
+  "cohorts": {
+    "all90": {
+      "metrics": {
+        "S_Q512": {
+          "F": 1349,
+          "N": 32431,
+          "Q": 670720,
+          "cases": 90,
+          "correct": 84,
+          "decoder_F": 1271,
+          "decoder_Q": 650752,
+          "encoder_F": 78,
+          "encoder_Q": 19968,
+          "macro_TPF": 25.343824243267303,
+          "pooled_decoder_TE": 0.04983618951612903
+        },
+        "native_Q256": {
+          "F": 1397,
+          "N": 31352,
+          "Q": 357632,
+          "cases": 90,
+          "correct": 85,
+          "decoder_F": 1316,
+          "decoder_Q": 336896,
+          "encoder_F": 81,
+          "encoder_Q": 20736,
+          "macro_TPF": 25.51000587920045,
+          "pooled_decoder_TE": 0.09306136018237082
+        },
+        "packed_Flow_W2_Q512": {
+          "F": 1494,
+          "N": 32504,
+          "Q": 742912,
+          "cases": 90,
+          "correct": 84,
+          "decoder_F": 1408,
+          "decoder_Q": 720896,
+          "encoder_F": 86,
+          "encoder_Q": 22016,
+          "macro_TPF": 25.39007299524574,
+          "pooled_decoder_TE": 0.045088334517045456
+        }
+      },
+      "paired_S_minus_reference": {
+        "native_Q256": {
+          "correct_delta": -1,
+          "improved_indices": [
+            23,
+            86
+          ],
+          "macro_TPF_delta": -0.16618163593314605,
+          "pooled_decoder_TE_delta_pp": -4.3225170666241794,
+          "regressed_indices": [
+            24,
+            41,
+            78
+          ]
+        },
+        "packed_Flow_W2_Q512": {
+          "correct_delta": 0,
+          "improved_indices": [
+            51,
+            81,
+            86
+          ],
+          "macro_TPF_delta": -0.046248751978435365,
+          "pooled_decoder_TE_delta_pp": 0.47478549990835756,
+          "regressed_indices": [
+            24,
+            59,
+            78
+          ]
+        }
+      }
+    },
+    "new60": {
+      "metrics": {
+        "S_Q512": {
+          "F": 903,
+          "N": 22090,
+          "Q": 448256,
+          "cases": 60,
+          "correct": 56,
+          "decoder_F": 848,
+          "decoder_Q": 434176,
+          "encoder_F": 55,
+          "encoder_Q": 14080,
+          "macro_TPF": 25.807224152633747,
+          "pooled_decoder_TE": 0.05087798496462264
+        },
+        "native_Q256": {
+          "F": 943,
+          "N": 21563,
+          "Q": 241408,
+          "cases": 60,
+          "correct": 57,
+          "decoder_F": 885,
+          "decoder_Q": 226560,
+          "encoder_F": 58,
+          "encoder_Q": 14848,
+          "macro_TPF": 26.123168471063142,
+          "pooled_decoder_TE": 0.0951756709039548
+        },
+        "packed_Flow_W2_Q512": {
+          "F": 1011,
+          "N": 22382,
+          "Q": 502272,
+          "cases": 60,
+          "correct": 55,
+          "decoder_F": 951,
+          "decoder_Q": 486912,
+          "encoder_F": 60,
+          "encoder_Q": 15360,
+          "macro_TPF": 26.138745378584495,
+          "pooled_decoder_TE": 0.04596723843322818
+        }
+      },
+      "paired_S_minus_reference": {
+        "native_Q256": {
+          "correct_delta": -1,
+          "improved_indices": [
+            86
+          ],
+          "macro_TPF_delta": -0.31594431842939485,
+          "pooled_decoder_TE_delta_pp": -4.4297685939332165,
+          "regressed_indices": [
+            41,
+            78
+          ]
+        },
+        "packed_Flow_W2_Q512": {
+          "correct_delta": 1,
+          "improved_indices": [
+            51,
+            81,
+            86
+          ],
+          "macro_TPF_delta": -0.3315212259507483,
+          "pooled_decoder_TE_delta_pp": 0.49107465313944565,
+          "regressed_indices": [
+            59,
+            78
+          ]
+        }
+      }
+    },
+    "original30": {
+      "metrics": {
+        "S_Q512": {
+          "F": 446,
+          "N": 10341,
+          "Q": 222464,
+          "cases": 30,
+          "correct": 28,
+          "decoder_F": 423,
+          "decoder_Q": 216576,
+          "encoder_F": 23,
+          "encoder_Q": 5888,
+          "macro_TPF": 24.41702442453441,
+          "pooled_decoder_TE": 0.04774767287234043
+        },
+        "native_Q256": {
+          "F": 454,
+          "N": 9789,
+          "Q": 116224,
+          "cases": 30,
+          "correct": 28,
+          "decoder_F": 431,
+          "decoder_Q": 110336,
+          "encoder_F": 23,
+          "encoder_Q": 5888,
+          "macro_TPF": 24.283680695475073,
+          "pooled_decoder_TE": 0.08871991009280743
+        },
+        "packed_Flow_W2_Q512": {
+          "F": 483,
+          "N": 10122,
+          "Q": 240640,
+          "cases": 30,
+          "correct": 29,
+          "decoder_F": 457,
+          "decoder_Q": 233984,
+          "encoder_F": 26,
+          "encoder_Q": 6656,
+          "macro_TPF": 23.892728228568217,
+          "pooled_decoder_TE": 0.043259368161925604
+        }
+      },
+      "paired_S_minus_reference": {
+        "native_Q256": {
+          "correct_delta": 0,
+          "improved_indices": [
+            23
+          ],
+          "macro_TPF_delta": 0.13334372905933733,
+          "pooled_decoder_TE_delta_pp": -4.0972237220467,
+          "regressed_indices": [
+            24
+          ]
+        },
+        "packed_Flow_W2_Q512": {
+          "correct_delta": -1,
+          "improved_indices": [],
+          "macro_TPF_delta": 0.524296195966194,
+          "pooled_decoder_TE_delta_pp": 0.44883047104148227,
+          "regressed_indices": [
+            24
+          ]
+        }
+      }
+    }
+  },
+  "comparison_scope": "matched frozen requests, archived baselines; not a same-device latency experiment",
+  "exit": [
+    0,
+    0
+  ],
+  "ordered_receipts_sha256": "e3673dc502469bf2aea173595b584ddbcc7c93c23abff03255bfcd92df209f31",
+  "qualification_sha256": "1227fb24e043b48d412c4db76f28d1042f22ebe530ce9f0f9777f3d79a28b1cd",
+  "rows": [
+    {
+      "S_Q512": {
+        "F": 22,
+        "N": 404,
+        "Q": 11008,
+        "correct": true,
+        "decoder_F": 21,
+        "decoder_Q": 10752,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 0,
+      "native_Q256": {
+        "F": 17,
+        "N": 385,
+        "Q": 4352,
+        "correct": 1,
+        "decoder_F": 16,
+        "decoder_Q": 4096,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 15,
+        "N": 371,
+        "Q": 7424,
+        "correct": 1,
+        "decoder_F": 14,
+        "decoder_Q": 7168,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "5c01b8f66c86ae9ebf6cb8a9ffe592fb5ec0bff91b45fd6f542e6feff191028e",
+      "seed": 17000,
+      "task_id": "gsm8k/167"
+    },
+    {
+      "S_Q512": {
+        "F": 5,
+        "N": 121,
+        "Q": 2560,
+        "correct": true,
+        "decoder_F": 5,
+        "decoder_Q": 2560,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "gsm8k",
+      "index": 1,
+      "native_Q256": {
+        "F": 10,
+        "N": 120,
+        "Q": 2560,
+        "correct": 1,
+        "decoder_F": 10,
+        "decoder_Q": 2560,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 5,
+        "N": 120,
+        "Q": 2560,
+        "correct": 1,
+        "decoder_F": 5,
+        "decoder_Q": 2560,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "f11367fcf3d837db053ae41369ad05e1651b494706b6057bf6aa7b6693511a88",
+      "seed": 17001,
+      "task_id": "gsm8k/251"
+    },
+    {
+      "S_Q512": {
+        "F": 10,
+        "N": 308,
+        "Q": 4864,
+        "correct": true,
+        "decoder_F": 9,
+        "decoder_Q": 4608,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 2,
+      "native_Q256": {
+        "F": 15,
+        "N": 318,
+        "Q": 3840,
+        "correct": 1,
+        "decoder_F": 14,
+        "decoder_Q": 3584,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 17,
+        "N": 309,
+        "Q": 8448,
+        "correct": 1,
+        "decoder_F": 16,
+        "decoder_Q": 8192,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "3f8560fc568484c3847969889f77c136e0d1b9e3df4dd59c132590d942623254",
+      "seed": 17002,
+      "task_id": "gsm8k/442"
+    },
+    {
+      "S_Q512": {
+        "F": 17,
+        "N": 319,
+        "Q": 8448,
+        "correct": true,
+        "decoder_F": 16,
+        "decoder_Q": 8192,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 3,
+      "native_Q256": {
+        "F": 19,
+        "N": 322,
+        "Q": 4864,
+        "correct": 1,
+        "decoder_F": 18,
+        "decoder_Q": 4608,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 13,
+        "N": 319,
+        "Q": 6400,
+        "correct": 1,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "101264387c5ab1c5814f77e018c9fd144cd53312d6f6d9585ad86b9a606d1e5c",
+      "seed": 17003,
+      "task_id": "gsm8k/493"
+    },
+    {
+      "S_Q512": {
+        "F": 13,
+        "N": 324,
+        "Q": 6400,
+        "correct": true,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 4,
+      "native_Q256": {
+        "F": 17,
+        "N": 393,
+        "Q": 4352,
+        "correct": 1,
+        "decoder_F": 16,
+        "decoder_Q": 4096,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 14,
+        "N": 332,
+        "Q": 6912,
+        "correct": 1,
+        "decoder_F": 13,
+        "decoder_Q": 6656,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "790e69f6df6286272c6c966c7fbee85019f6109209468159f651a4dd9066025e",
+      "seed": 17004,
+      "task_id": "gsm8k/514"
+    },
+    {
+      "S_Q512": {
+        "F": 16,
+        "N": 358,
+        "Q": 7936,
+        "correct": true,
+        "decoder_F": 15,
+        "decoder_Q": 7680,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 5,
+      "native_Q256": {
+        "F": 14,
+        "N": 295,
+        "Q": 3584,
+        "correct": 1,
+        "decoder_F": 13,
+        "decoder_Q": 3328,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 14,
+        "N": 333,
+        "Q": 6912,
+        "correct": 1,
+        "decoder_F": 13,
+        "decoder_Q": 6656,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "bdad3599ab641d2f77dedf9529faf91aad4b348e43fadb07ef05132a1dcaa5fb",
+      "seed": 17005,
+      "task_id": "gsm8k/664"
+    },
+    {
+      "S_Q512": {
+        "F": 14,
+        "N": 401,
+        "Q": 6912,
+        "correct": true,
+        "decoder_F": 13,
+        "decoder_Q": 6656,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 6,
+      "native_Q256": {
+        "F": 15,
+        "N": 348,
+        "Q": 3840,
+        "correct": 1,
+        "decoder_F": 14,
+        "decoder_Q": 3584,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 14,
+        "N": 398,
+        "Q": 6912,
+        "correct": 1,
+        "decoder_F": 13,
+        "decoder_Q": 6656,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "a73d16c44645262c3174fc21718bd2233b07d502ee84a4b56bc1a47362c7a1c6",
+      "seed": 17006,
+      "task_id": "gsm8k/1029"
+    },
+    {
+      "S_Q512": {
+        "F": 9,
+        "N": 196,
+        "Q": 4608,
+        "correct": true,
+        "decoder_F": 9,
+        "decoder_Q": 4608,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "gsm8k",
+      "index": 7,
+      "native_Q256": {
+        "F": 6,
+        "N": 210,
+        "Q": 1536,
+        "correct": 1,
+        "decoder_F": 6,
+        "decoder_Q": 1536,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 10,
+        "N": 206,
+        "Q": 5120,
+        "correct": 1,
+        "decoder_F": 10,
+        "decoder_Q": 5120,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "368a4510211b532cb31ba875ec65e9b4081d52d23e7bb7d105f87bf545d8a66a",
+      "seed": 17007,
+      "task_id": "gsm8k/1057"
+    },
+    {
+      "S_Q512": {
+        "F": 16,
+        "N": 276,
+        "Q": 7936,
+        "correct": true,
+        "decoder_F": 15,
+        "decoder_Q": 7680,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 8,
+      "native_Q256": {
+        "F": 18,
+        "N": 280,
+        "Q": 4608,
+        "correct": 1,
+        "decoder_F": 17,
+        "decoder_Q": 4352,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 13,
+        "N": 273,
+        "Q": 6400,
+        "correct": 1,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "4462f9dea80bbb433748ee5bed9effa389d5ea59ab06e8566efbbcaa86bf794d",
+      "seed": 17008,
+      "task_id": "gsm8k/1112"
+    },
+    {
+      "S_Q512": {
+        "F": 8,
+        "N": 140,
+        "Q": 4096,
+        "correct": true,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "gsm8k",
+      "index": 9,
+      "native_Q256": {
+        "F": 10,
+        "N": 118,
+        "Q": 2560,
+        "correct": 1,
+        "decoder_F": 10,
+        "decoder_Q": 2560,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 7,
+        "N": 132,
+        "Q": 3584,
+        "correct": 1,
+        "decoder_F": 7,
+        "decoder_Q": 3584,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "c7af242b505d055f34d6a8bbd22d22e416592c57b6b83c926356dd7b1d566d93",
+      "seed": 17009,
+      "task_id": "gsm8k/1162"
+    },
+    {
+      "S_Q512": {
+        "F": 17,
+        "N": 389,
+        "Q": 8448,
+        "correct": true,
+        "decoder_F": 16,
+        "decoder_Q": 8192,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "math500",
+      "index": 10,
+      "native_Q256": {
+        "F": 16,
+        "N": 308,
+        "Q": 4096,
+        "correct": 1,
+        "decoder_F": 15,
+        "decoder_Q": 3840,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 14,
+        "N": 302,
+        "Q": 6912,
+        "correct": 1,
+        "decoder_F": 13,
+        "decoder_Q": 6656,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "58b38bd29d5e7e96b9d11da618376b4cd1d42d5b21fa72ef206326e8c1665688",
+      "seed": 17010,
+      "task_id": "test/precalculus/807.json"
+    },
+    {
+      "S_Q512": {
+        "F": 14,
+        "N": 386,
+        "Q": 6912,
+        "correct": true,
+        "decoder_F": 13,
+        "decoder_Q": 6656,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "math500",
+      "index": 11,
+      "native_Q256": {
+        "F": 18,
+        "N": 383,
+        "Q": 4608,
+        "correct": 1,
+        "decoder_F": 17,
+        "decoder_Q": 4352,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 17,
+        "N": 392,
+        "Q": 8448,
+        "correct": 1,
+        "decoder_F": 16,
+        "decoder_Q": 8192,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "2d4a924b760225981139212b14a63bf2f438b0f18e56fa11ed6e37c78623af89",
+      "seed": 17011,
+      "task_id": "test/counting_and_probability/666.json"
+    },
+    {
+      "S_Q512": {
+        "F": 17,
+        "N": 245,
+        "Q": 8704,
+        "correct": true,
+        "decoder_F": 17,
+        "decoder_Q": 8704,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "math500",
+      "index": 12,
+      "native_Q256": {
+        "F": 10,
+        "N": 231,
+        "Q": 2560,
+        "correct": 1,
+        "decoder_F": 10,
+        "decoder_Q": 2560,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 8,
+        "N": 250,
+        "Q": 4096,
+        "correct": 1,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "dd3e7d6ab3524ab6786e05ff0bca966f30b97c25d22f531411d03e724d28b39e",
+      "seed": 17012,
+      "task_id": "test/algebra/24.json"
+    },
+    {
+      "S_Q512": {
+        "F": 12,
+        "N": 244,
+        "Q": 6144,
+        "correct": true,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "math500",
+      "index": 13,
+      "native_Q256": {
+        "F": 15,
+        "N": 258,
+        "Q": 3840,
+        "correct": 1,
+        "decoder_F": 14,
+        "decoder_Q": 3584,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 12,
+        "N": 267,
+        "Q": 5888,
+        "correct": 1,
+        "decoder_F": 11,
+        "decoder_Q": 5632,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "c5bb72c2f84d1d292616b884186b064def9e2a6484ce8d63d97e1609ddf911a7",
+      "seed": 17013,
+      "task_id": "test/geometry/456.json"
+    },
+    {
+      "S_Q512": {
+        "F": 24,
+        "N": 566,
+        "Q": 11776,
+        "correct": true,
+        "decoder_F": 22,
+        "decoder_Q": 11264,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "dataset": "math500",
+      "index": 14,
+      "native_Q256": {
+        "F": 27,
+        "N": 586,
+        "Q": 6912,
+        "correct": 1,
+        "decoder_F": 25,
+        "decoder_Q": 6400,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 29,
+        "N": 592,
+        "Q": 14336,
+        "correct": 1,
+        "decoder_F": 27,
+        "decoder_Q": 13824,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "receipt_sha256": "cfe9083ab405cea4ce0f3e67748a256edd922a7f52bca88af0499aed66a4243e",
+      "seed": 17014,
+      "task_id": "test/number_theory/631.json"
+    },
+    {
+      "S_Q512": {
+        "F": 19,
+        "N": 755,
+        "Q": 9216,
+        "correct": true,
+        "decoder_F": 17,
+        "decoder_Q": 8704,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "dataset": "math500",
+      "index": 15,
+      "native_Q256": {
+        "F": 22,
+        "N": 748,
+        "Q": 5632,
+        "correct": 1,
+        "decoder_F": 20,
+        "decoder_Q": 5120,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 24,
+        "N": 766,
+        "Q": 11520,
+        "correct": 1,
+        "decoder_F": 21,
+        "decoder_Q": 10752,
+        "encoder_F": 3,
+        "encoder_Q": 768
+      },
+      "receipt_sha256": "0ebe0965f7b28509d212ed10f3846fd0348d3bf16561904ab29b111e3b7b1e5c",
+      "seed": 17015,
+      "task_id": "test/precalculus/881.json"
+    },
+    {
+      "S_Q512": {
+        "F": 57,
+        "N": 1212,
+        "Q": 28160,
+        "correct": false,
+        "decoder_F": 53,
+        "decoder_Q": 27136,
+        "encoder_F": 4,
+        "encoder_Q": 1024
+      },
+      "dataset": "math500",
+      "index": 16,
+      "native_Q256": {
+        "F": 60,
+        "N": 969,
+        "Q": 15360,
+        "correct": 0,
+        "decoder_F": 57,
+        "decoder_Q": 14592,
+        "encoder_F": 3,
+        "encoder_Q": 768
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 94,
+        "N": 1163,
+        "Q": 47104,
+        "correct": 0,
+        "decoder_F": 90,
+        "decoder_Q": 46080,
+        "encoder_F": 4,
+        "encoder_Q": 1024
+      },
+      "receipt_sha256": "a720c1d2163dd0c14db59897d2d998e06854d8cc8a92bc2c35c5871255e2d457",
+      "seed": 17016,
+      "task_id": "test/intermediate_algebra/955.json"
+    },
+    {
+      "S_Q512": {
+        "F": 31,
+        "N": 687,
+        "Q": 15360,
+        "correct": true,
+        "decoder_F": 29,
+        "decoder_Q": 14848,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "dataset": "math500",
+      "index": 17,
+      "native_Q256": {
+        "F": 30,
+        "N": 630,
+        "Q": 7680,
+        "correct": 1,
+        "decoder_F": 28,
+        "decoder_Q": 7168,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 27,
+        "N": 550,
+        "Q": 13312,
+        "correct": 1,
+        "decoder_F": 25,
+        "decoder_Q": 12800,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "receipt_sha256": "9e78fda466d0f90f48e310cf82693b95560d04541768723a8e1d455b1dd7f451",
+      "seed": 17017,
+      "task_id": "test/intermediate_algebra/1797.json"
+    },
+    {
+      "S_Q512": {
+        "F": 19,
+        "N": 356,
+        "Q": 9472,
+        "correct": true,
+        "decoder_F": 18,
+        "decoder_Q": 9216,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "math500",
+      "index": 18,
+      "native_Q256": {
+        "F": 14,
+        "N": 350,
+        "Q": 3584,
+        "correct": 1,
+        "decoder_F": 13,
+        "decoder_Q": 3328,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 28,
+        "N": 343,
+        "Q": 14080,
+        "correct": 1,
+        "decoder_F": 27,
+        "decoder_Q": 13824,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "37a18099e23c24848683f2a2e88a00506141f3b43880ce5587e115f76ea29f47",
+      "seed": 17018,
+      "task_id": "test/algebra/2476.json"
+    },
+    {
+      "S_Q512": {
+        "F": 28,
+        "N": 612,
+        "Q": 13824,
+        "correct": true,
+        "decoder_F": 26,
+        "decoder_Q": 13312,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "dataset": "math500",
+      "index": 19,
+      "native_Q256": {
+        "F": 21,
+        "N": 510,
+        "Q": 5376,
+        "correct": 1,
+        "decoder_F": 19,
+        "decoder_Q": 4864,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 27,
+        "N": 552,
+        "Q": 13312,
+        "correct": 1,
+        "decoder_F": 25,
+        "decoder_Q": 12800,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "receipt_sha256": "6fc6eff1b3bade61d2b7e0c9e4f048c7fea431f5ce72018c2926d76eebe45daf",
+      "seed": 17019,
+      "task_id": "test/number_theory/1090.json"
+    },
+    {
+      "S_Q512": {
+        "F": 6,
+        "N": 238,
+        "Q": 3072,
+        "correct": true,
+        "decoder_F": 6,
+        "decoder_Q": 3072,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 20,
+      "native_Q256": {
+        "F": 4,
+        "N": 238,
+        "Q": 1024,
+        "correct": 1,
+        "decoder_F": 4,
+        "decoder_Q": 1024,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 10,
+        "N": 238,
+        "Q": 5120,
+        "correct": 1,
+        "decoder_F": 10,
+        "decoder_Q": 5120,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "f47bef2ff83ee63b095167d25b1f91af83636eea872e631c633fafd4a63b3900",
+      "seed": 17020,
+      "task_id": "HumanEval/6"
+    },
+    {
+      "S_Q512": {
+        "F": 5,
+        "N": 165,
+        "Q": 2560,
+        "correct": true,
+        "decoder_F": 5,
+        "decoder_Q": 2560,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 21,
+      "native_Q256": {
+        "F": 6,
+        "N": 165,
+        "Q": 1536,
+        "correct": 1,
+        "decoder_F": 6,
+        "decoder_Q": 1536,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 5,
+        "N": 165,
+        "Q": 2560,
+        "correct": 1,
+        "decoder_F": 5,
+        "decoder_Q": 2560,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "cf912aa102946c3e9733f1bc6694fbde3faf6e01955846513359564dadaca2df",
+      "seed": 17021,
+      "task_id": "HumanEval/18"
+    },
+    {
+      "S_Q512": {
+        "F": 10,
+        "N": 286,
+        "Q": 4864,
+        "correct": true,
+        "decoder_F": 9,
+        "decoder_Q": 4608,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "humaneval",
+      "index": 22,
+      "native_Q256": {
+        "F": 9,
+        "N": 270,
+        "Q": 2304,
+        "correct": 1,
+        "decoder_F": 8,
+        "decoder_Q": 2048,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 12,
+        "N": 275,
+        "Q": 5888,
+        "correct": 1,
+        "decoder_F": 11,
+        "decoder_Q": 5632,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "b9f9a3bb83be78fb9beb2bf22a40d87b6a6e3490dcab5a683c0bfead4f9db55b",
+      "seed": 17022,
+      "task_id": "HumanEval/19"
+    },
+    {
+      "S_Q512": {
+        "F": 7,
+        "N": 220,
+        "Q": 3584,
+        "correct": true,
+        "decoder_F": 7,
+        "decoder_Q": 3584,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 23,
+      "native_Q256": {
+        "F": 16,
+        "N": 223,
+        "Q": 4096,
+        "correct": 0,
+        "decoder_F": 16,
+        "decoder_Q": 4096,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 7,
+        "N": 220,
+        "Q": 3584,
+        "correct": 1,
+        "decoder_F": 7,
+        "decoder_Q": 3584,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "7d76c320ca039a3077b26bfd5d52133ba1136bc3c41c982aa61233470b10fcaf",
+      "seed": 17023,
+      "task_id": "HumanEval/64"
+    },
+    {
+      "S_Q512": {
+        "F": 7,
+        "N": 138,
+        "Q": 3584,
+        "correct": false,
+        "decoder_F": 7,
+        "decoder_Q": 3584,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 24,
+      "native_Q256": {
+        "F": 4,
+        "N": 138,
+        "Q": 1024,
+        "correct": 1,
+        "decoder_F": 4,
+        "decoder_Q": 1024,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 7,
+        "N": 270,
+        "Q": 3328,
+        "correct": 1,
+        "decoder_F": 6,
+        "decoder_Q": 3072,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "12080841e82643aa7ff598ec6393a2b0f810bd63c995af6a0718f494ff14564d",
+      "seed": 17024,
+      "task_id": "HumanEval/74"
+    },
+    {
+      "S_Q512": {
+        "F": 10,
+        "N": 222,
+        "Q": 5120,
+        "correct": true,
+        "decoder_F": 10,
+        "decoder_Q": 5120,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 25,
+      "native_Q256": {
+        "F": 15,
+        "N": 211,
+        "Q": 3840,
+        "correct": 1,
+        "decoder_F": 15,
+        "decoder_Q": 3840,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 8,
+        "N": 209,
+        "Q": 4096,
+        "correct": 1,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "9214a02d6a768938bb1e8999be2424859b3746c9d09663e3ca63d4a78e95cfcf",
+      "seed": 17025,
+      "task_id": "HumanEval/90"
+    },
+    {
+      "S_Q512": {
+        "F": 8,
+        "N": 216,
+        "Q": 4096,
+        "correct": true,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 26,
+      "native_Q256": {
+        "F": 9,
+        "N": 216,
+        "Q": 2304,
+        "correct": 1,
+        "decoder_F": 9,
+        "decoder_Q": 2304,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 9,
+        "N": 216,
+        "Q": 4608,
+        "correct": 1,
+        "decoder_F": 9,
+        "decoder_Q": 4608,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "f34e318f93f803e7c2af6340e89cb1a1620d00ca17003485012c7bebce4c66c1",
+      "seed": 17026,
+      "task_id": "HumanEval/115"
+    },
+    {
+      "S_Q512": {
+        "F": 12,
+        "N": 176,
+        "Q": 6144,
+        "correct": true,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 27,
+      "native_Q256": {
+        "F": 6,
+        "N": 179,
+        "Q": 1536,
+        "correct": 1,
+        "decoder_F": 6,
+        "decoder_Q": 1536,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 8,
+        "N": 179,
+        "Q": 4096,
+        "correct": 1,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "122c28347ae4805db81946e8bff7719df1fdfd320b75216de452015293ad3817",
+      "seed": 17027,
+      "task_id": "HumanEval/138"
+    },
+    {
+      "S_Q512": {
+        "F": 5,
+        "N": 153,
+        "Q": 2560,
+        "correct": true,
+        "decoder_F": 5,
+        "decoder_Q": 2560,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 28,
+      "native_Q256": {
+        "F": 5,
+        "N": 155,
+        "Q": 1280,
+        "correct": 1,
+        "decoder_F": 5,
+        "decoder_Q": 1280,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 6,
+        "N": 155,
+        "Q": 3072,
+        "correct": 1,
+        "decoder_F": 6,
+        "decoder_Q": 3072,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "1eddcedc24812d6927d7d51b5408526a91f1bcc98f56100c770722e9faec43aa",
+      "seed": 17028,
+      "task_id": "HumanEval/150"
+    },
+    {
+      "S_Q512": {
+        "F": 8,
+        "N": 228,
+        "Q": 4096,
+        "correct": true,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 29,
+      "native_Q256": {
+        "F": 6,
+        "N": 232,
+        "Q": 1536,
+        "correct": 1,
+        "decoder_F": 6,
+        "decoder_Q": 1536,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 9,
+        "N": 225,
+        "Q": 4608,
+        "correct": 1,
+        "decoder_F": 9,
+        "decoder_Q": 4608,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "2b61b6f510763573d92107bbcac94674adab647607d8cb77ad4b69280dd0e78d",
+      "seed": 17029,
+      "task_id": "HumanEval/163"
+    },
+    {
+      "S_Q512": {
+        "F": 6,
+        "N": 242,
+        "Q": 3072,
+        "correct": true,
+        "decoder_F": 6,
+        "decoder_Q": 3072,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "gsm8k",
+      "index": 30,
+      "native_Q256": {
+        "F": 9,
+        "N": 242,
+        "Q": 2304,
+        "correct": 1,
+        "decoder_F": 9,
+        "decoder_Q": 2304,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 8,
+        "N": 241,
+        "Q": 4096,
+        "correct": 1,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "f9ee21b3c6c9190f82bd5cd594194000c35c064c5a91967180934cbbb3781fd6",
+      "seed": 17030,
+      "task_id": "gsm8k/291"
+    },
+    {
+      "S_Q512": {
+        "F": 9,
+        "N": 249,
+        "Q": 4608,
+        "correct": true,
+        "decoder_F": 9,
+        "decoder_Q": 4608,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "gsm8k",
+      "index": 31,
+      "native_Q256": {
+        "F": 6,
+        "N": 245,
+        "Q": 1536,
+        "correct": 1,
+        "decoder_F": 6,
+        "decoder_Q": 1536,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 9,
+        "N": 252,
+        "Q": 4608,
+        "correct": 1,
+        "decoder_F": 9,
+        "decoder_Q": 4608,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "6d535a760e1562546a71a9a5a1143500c3c422e92e28252ec76073a89f690957",
+      "seed": 17031,
+      "task_id": "gsm8k/472"
+    },
+    {
+      "S_Q512": {
+        "F": 8,
+        "N": 238,
+        "Q": 4096,
+        "correct": true,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "gsm8k",
+      "index": 32,
+      "native_Q256": {
+        "F": 12,
+        "N": 248,
+        "Q": 3072,
+        "correct": 1,
+        "decoder_F": 12,
+        "decoder_Q": 3072,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 15,
+        "N": 235,
+        "Q": 7680,
+        "correct": 1,
+        "decoder_F": 15,
+        "decoder_Q": 7680,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "81410f29a4975f3b96fd29f09a00d64b51f461c4a3d07656d075efb7863d73cd",
+      "seed": 17032,
+      "task_id": "gsm8k/484"
+    },
+    {
+      "S_Q512": {
+        "F": 11,
+        "N": 261,
+        "Q": 5376,
+        "correct": true,
+        "decoder_F": 10,
+        "decoder_Q": 5120,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 33,
+      "native_Q256": {
+        "F": 13,
+        "N": 259,
+        "Q": 3328,
+        "correct": 1,
+        "decoder_F": 12,
+        "decoder_Q": 3072,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 8,
+        "N": 256,
+        "Q": 3840,
+        "correct": 1,
+        "decoder_F": 7,
+        "decoder_Q": 3584,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "3dea8f6bce25db9fb9b3aac4ee378f345295399971039552da98849c0eeb704f",
+      "seed": 17033,
+      "task_id": "gsm8k/498"
+    },
+    {
+      "S_Q512": {
+        "F": 14,
+        "N": 310,
+        "Q": 6912,
+        "correct": true,
+        "decoder_F": 13,
+        "decoder_Q": 6656,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 34,
+      "native_Q256": {
+        "F": 14,
+        "N": 344,
+        "Q": 3584,
+        "correct": 1,
+        "decoder_F": 13,
+        "decoder_Q": 3328,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 16,
+        "N": 347,
+        "Q": 7936,
+        "correct": 1,
+        "decoder_F": 15,
+        "decoder_Q": 7680,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "e16887db6162b515d150c15f8ea147e9f063132f85a9b526ab5b6f41896410bb",
+      "seed": 17034,
+      "task_id": "gsm8k/577"
+    },
+    {
+      "S_Q512": {
+        "F": 12,
+        "N": 285,
+        "Q": 5888,
+        "correct": true,
+        "decoder_F": 11,
+        "decoder_Q": 5632,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 35,
+      "native_Q256": {
+        "F": 18,
+        "N": 290,
+        "Q": 4608,
+        "correct": 1,
+        "decoder_F": 17,
+        "decoder_Q": 4352,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 9,
+        "N": 291,
+        "Q": 4352,
+        "correct": 1,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "f3e83f042cb3c14287b09c40a8e8ad2f1c80ed8ea6dd05f4fcba2205da199cb6",
+      "seed": 17035,
+      "task_id": "gsm8k/593"
+    },
+    {
+      "S_Q512": {
+        "F": 10,
+        "N": 247,
+        "Q": 5120,
+        "correct": true,
+        "decoder_F": 10,
+        "decoder_Q": 5120,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "gsm8k",
+      "index": 36,
+      "native_Q256": {
+        "F": 10,
+        "N": 264,
+        "Q": 2560,
+        "correct": 1,
+        "decoder_F": 9,
+        "decoder_Q": 2304,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 7,
+        "N": 171,
+        "Q": 3584,
+        "correct": 1,
+        "decoder_F": 7,
+        "decoder_Q": 3584,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "45d3a5418ba01b272c3710dc3d485ed1489ee1c9c54967f1df9d4ac98282081c",
+      "seed": 17036,
+      "task_id": "gsm8k/663"
+    },
+    {
+      "S_Q512": {
+        "F": 20,
+        "N": 337,
+        "Q": 9984,
+        "correct": true,
+        "decoder_F": 19,
+        "decoder_Q": 9728,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 37,
+      "native_Q256": {
+        "F": 14,
+        "N": 356,
+        "Q": 3584,
+        "correct": 1,
+        "decoder_F": 13,
+        "decoder_Q": 3328,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 15,
+        "N": 343,
+        "Q": 7424,
+        "correct": 1,
+        "decoder_F": 14,
+        "decoder_Q": 7168,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "ff70878f0d3cb92d06a0eb8b3b23a79e492fbd9ede2d43d43d4e180348aab68d",
+      "seed": 17037,
+      "task_id": "gsm8k/666"
+    },
+    {
+      "S_Q512": {
+        "F": 10,
+        "N": 242,
+        "Q": 5120,
+        "correct": true,
+        "decoder_F": 10,
+        "decoder_Q": 5120,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "gsm8k",
+      "index": 38,
+      "native_Q256": {
+        "F": 12,
+        "N": 243,
+        "Q": 3072,
+        "correct": 1,
+        "decoder_F": 12,
+        "decoder_Q": 3072,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 7,
+        "N": 242,
+        "Q": 3584,
+        "correct": 1,
+        "decoder_F": 7,
+        "decoder_Q": 3584,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "c448359681903b2b11ae046df619f670beb4d950ca486876e40a8942f85be31c",
+      "seed": 17038,
+      "task_id": "gsm8k/730"
+    },
+    {
+      "S_Q512": {
+        "F": 9,
+        "N": 220,
+        "Q": 4608,
+        "correct": true,
+        "decoder_F": 9,
+        "decoder_Q": 4608,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "gsm8k",
+      "index": 39,
+      "native_Q256": {
+        "F": 12,
+        "N": 216,
+        "Q": 3072,
+        "correct": 1,
+        "decoder_F": 12,
+        "decoder_Q": 3072,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 10,
+        "N": 202,
+        "Q": 5120,
+        "correct": 1,
+        "decoder_F": 10,
+        "decoder_Q": 5120,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "682437d13f30fb19aebcff2bd7e8e0885779cfa551c1e47e3ef71d9488c6d139",
+      "seed": 17039,
+      "task_id": "gsm8k/776"
+    },
+    {
+      "S_Q512": {
+        "F": 13,
+        "N": 239,
+        "Q": 6656,
+        "correct": true,
+        "decoder_F": 13,
+        "decoder_Q": 6656,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "gsm8k",
+      "index": 40,
+      "native_Q256": {
+        "F": 14,
+        "N": 215,
+        "Q": 3584,
+        "correct": 1,
+        "decoder_F": 14,
+        "decoder_Q": 3584,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 10,
+        "N": 244,
+        "Q": 5120,
+        "correct": 1,
+        "decoder_F": 10,
+        "decoder_Q": 5120,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "68ac2f5de735011769e5a9af0f69fb9ad924512229d1a33ba269d3bd18952e39",
+      "seed": 17040,
+      "task_id": "gsm8k/896"
+    },
+    {
+      "S_Q512": {
+        "F": 21,
+        "N": 323,
+        "Q": 10496,
+        "correct": false,
+        "decoder_F": 20,
+        "decoder_Q": 10240,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 41,
+      "native_Q256": {
+        "F": 14,
+        "N": 275,
+        "Q": 3584,
+        "correct": 1,
+        "decoder_F": 13,
+        "decoder_Q": 3328,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 20,
+        "N": 345,
+        "Q": 9984,
+        "correct": 0,
+        "decoder_F": 19,
+        "decoder_Q": 9728,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "a3d52b84a67c9eac2ba593383fb4d6f9404a5b69665f9e44a53be1c7e77743b3",
+      "seed": 17041,
+      "task_id": "gsm8k/951"
+    },
+    {
+      "S_Q512": {
+        "F": 25,
+        "N": 359,
+        "Q": 12544,
+        "correct": true,
+        "decoder_F": 24,
+        "decoder_Q": 12288,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 42,
+      "native_Q256": {
+        "F": 13,
+        "N": 351,
+        "Q": 3328,
+        "correct": 1,
+        "decoder_F": 12,
+        "decoder_Q": 3072,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 15,
+        "N": 352,
+        "Q": 7424,
+        "correct": 1,
+        "decoder_F": 14,
+        "decoder_Q": 7168,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "8534c6d731d5c08fddaef3593fb5b2e00f1c636624db170c40d89efc1dedaca5",
+      "seed": 17042,
+      "task_id": "gsm8k/1021"
+    },
+    {
+      "S_Q512": {
+        "F": 8,
+        "N": 218,
+        "Q": 4096,
+        "correct": true,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "gsm8k",
+      "index": 43,
+      "native_Q256": {
+        "F": 9,
+        "N": 247,
+        "Q": 2304,
+        "correct": 1,
+        "decoder_F": 9,
+        "decoder_Q": 2304,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 7,
+        "N": 215,
+        "Q": 3584,
+        "correct": 1,
+        "decoder_F": 7,
+        "decoder_Q": 3584,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "894449fd57a0cf2fdd82f25f6362758e85062ae461f99a748d92a92a34f53608",
+      "seed": 17043,
+      "task_id": "gsm8k/1025"
+    },
+    {
+      "S_Q512": {
+        "F": 7,
+        "N": 230,
+        "Q": 3584,
+        "correct": true,
+        "decoder_F": 7,
+        "decoder_Q": 3584,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "gsm8k",
+      "index": 44,
+      "native_Q256": {
+        "F": 5,
+        "N": 230,
+        "Q": 1280,
+        "correct": 1,
+        "decoder_F": 5,
+        "decoder_Q": 1280,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 12,
+        "N": 222,
+        "Q": 6144,
+        "correct": 1,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "cc255acf8a5a98efef6fe4cdd992b8d267579a189144b6b47eb749994ed2413c",
+      "seed": 17044,
+      "task_id": "gsm8k/1041"
+    },
+    {
+      "S_Q512": {
+        "F": 10,
+        "N": 191,
+        "Q": 5120,
+        "correct": true,
+        "decoder_F": 10,
+        "decoder_Q": 5120,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "gsm8k",
+      "index": 45,
+      "native_Q256": {
+        "F": 6,
+        "N": 195,
+        "Q": 1536,
+        "correct": 1,
+        "decoder_F": 6,
+        "decoder_Q": 1536,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 6,
+        "N": 197,
+        "Q": 3072,
+        "correct": 1,
+        "decoder_F": 6,
+        "decoder_Q": 3072,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "19d06d678a73d12b90989fa6cd6f47adaa4a39ebb08c002030b832b3a3c78b3e",
+      "seed": 17045,
+      "task_id": "gsm8k/1085"
+    },
+    {
+      "S_Q512": {
+        "F": 13,
+        "N": 368,
+        "Q": 6400,
+        "correct": true,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 46,
+      "native_Q256": {
+        "F": 13,
+        "N": 352,
+        "Q": 3328,
+        "correct": 1,
+        "decoder_F": 12,
+        "decoder_Q": 3072,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 37,
+        "N": 345,
+        "Q": 18688,
+        "correct": 1,
+        "decoder_F": 36,
+        "decoder_Q": 18432,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "19a880069fe90dff3137a7da8d5ece506a55aeb7c0949dd50760cea378d18c50",
+      "seed": 17046,
+      "task_id": "gsm8k/1093"
+    },
+    {
+      "S_Q512": {
+        "F": 13,
+        "N": 314,
+        "Q": 6400,
+        "correct": true,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 47,
+      "native_Q256": {
+        "F": 13,
+        "N": 306,
+        "Q": 3328,
+        "correct": 1,
+        "decoder_F": 12,
+        "decoder_Q": 3072,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 14,
+        "N": 324,
+        "Q": 6912,
+        "correct": 1,
+        "decoder_F": 13,
+        "decoder_Q": 6656,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "8c60a7ece59467eb2b6f6ed548d41d685936f7102d92a786c91ef4abfd317ee2",
+      "seed": 17047,
+      "task_id": "gsm8k/1198"
+    },
+    {
+      "S_Q512": {
+        "F": 9,
+        "N": 282,
+        "Q": 4352,
+        "correct": true,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "gsm8k",
+      "index": 48,
+      "native_Q256": {
+        "F": 11,
+        "N": 270,
+        "Q": 2816,
+        "correct": 1,
+        "decoder_F": 10,
+        "decoder_Q": 2560,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 10,
+        "N": 266,
+        "Q": 4864,
+        "correct": 1,
+        "decoder_F": 9,
+        "decoder_Q": 4608,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "528ade8ef78558e87f385890661dacd3f6e0d589d35a29dad1dcc60fde53b383",
+      "seed": 17048,
+      "task_id": "gsm8k/1228"
+    },
+    {
+      "S_Q512": {
+        "F": 8,
+        "N": 178,
+        "Q": 4096,
+        "correct": true,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "gsm8k",
+      "index": 49,
+      "native_Q256": {
+        "F": 6,
+        "N": 175,
+        "Q": 1536,
+        "correct": 1,
+        "decoder_F": 6,
+        "decoder_Q": 1536,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 8,
+        "N": 182,
+        "Q": 4096,
+        "correct": 1,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "c5dbceef15d774fd49bfae52a836de8615524c4a183de0cf24bf2144124c7810",
+      "seed": 17049,
+      "task_id": "gsm8k/1276"
+    },
+    {
+      "S_Q512": {
+        "F": 36,
+        "N": 704,
+        "Q": 17920,
+        "correct": true,
+        "decoder_F": 34,
+        "decoder_Q": 17408,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "dataset": "math500",
+      "index": 50,
+      "native_Q256": {
+        "F": 21,
+        "N": 474,
+        "Q": 5376,
+        "correct": 1,
+        "decoder_F": 20,
+        "decoder_Q": 5120,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 35,
+        "N": 527,
+        "Q": 17408,
+        "correct": 1,
+        "decoder_F": 33,
+        "decoder_Q": 16896,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "receipt_sha256": "2bbcf9bcf0f7a86f50c72e57cd35f4b49ec3e86c9245ab8b6128488ee8bc9b3f",
+      "seed": 17050,
+      "task_id": "test/intermediate_algebra/1247.json"
+    },
+    {
+      "S_Q512": {
+        "F": 43,
+        "N": 1224,
+        "Q": 20992,
+        "correct": true,
+        "decoder_F": 39,
+        "decoder_Q": 19968,
+        "encoder_F": 4,
+        "encoder_Q": 1024
+      },
+      "dataset": "math500",
+      "index": 51,
+      "native_Q256": {
+        "F": 64,
+        "N": 1120,
+        "Q": 16384,
+        "correct": 1,
+        "decoder_F": 60,
+        "decoder_Q": 15360,
+        "encoder_F": 4,
+        "encoder_Q": 1024
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 132,
+        "N": 2046,
+        "Q": 65792,
+        "correct": 0,
+        "decoder_F": 125,
+        "decoder_Q": 64000,
+        "encoder_F": 7,
+        "encoder_Q": 1792
+      },
+      "receipt_sha256": "6dacd7d086fe70a21b31bc029ebfe39a8a7816ad78b5b6a5e6b07b76b2247868",
+      "seed": 17051,
+      "task_id": "test/intermediate_algebra/362.json"
+    },
+    {
+      "S_Q512": {
+        "F": 16,
+        "N": 333,
+        "Q": 7936,
+        "correct": true,
+        "decoder_F": 15,
+        "decoder_Q": 7680,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "math500",
+      "index": 52,
+      "native_Q256": {
+        "F": 14,
+        "N": 345,
+        "Q": 3584,
+        "correct": 1,
+        "decoder_F": 13,
+        "decoder_Q": 3328,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 13,
+        "N": 337,
+        "Q": 6400,
+        "correct": 1,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "3597fe7f1fd6192548c1ade8f71bf919a59a2ff931a039ff62570f72d5c1fe93",
+      "seed": 17052,
+      "task_id": "test/algebra/2593.json"
+    },
+    {
+      "S_Q512": {
+        "F": 11,
+        "N": 266,
+        "Q": 5376,
+        "correct": true,
+        "decoder_F": 10,
+        "decoder_Q": 5120,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "math500",
+      "index": 53,
+      "native_Q256": {
+        "F": 21,
+        "N": 262,
+        "Q": 5376,
+        "correct": 1,
+        "decoder_F": 20,
+        "decoder_Q": 5120,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 9,
+        "N": 257,
+        "Q": 4352,
+        "correct": 1,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "15b299b85bb723805b97ffa39ea9c9989efe4344aae81dfe0120e880ea93d825",
+      "seed": 17053,
+      "task_id": "test/algebra/2251.json"
+    },
+    {
+      "S_Q512": {
+        "F": 13,
+        "N": 276,
+        "Q": 6400,
+        "correct": true,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "math500",
+      "index": 54,
+      "native_Q256": {
+        "F": 12,
+        "N": 280,
+        "Q": 3072,
+        "correct": 1,
+        "decoder_F": 11,
+        "decoder_Q": 2816,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 11,
+        "N": 285,
+        "Q": 5376,
+        "correct": 1,
+        "decoder_F": 10,
+        "decoder_Q": 5120,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "dc9e32d76f753bca2e5c6935746240b9a32e1216519102019189784360557f79",
+      "seed": 17054,
+      "task_id": "test/algebra/2232.json"
+    },
+    {
+      "S_Q512": {
+        "F": 16,
+        "N": 360,
+        "Q": 7936,
+        "correct": true,
+        "decoder_F": 15,
+        "decoder_Q": 7680,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "math500",
+      "index": 55,
+      "native_Q256": {
+        "F": 15,
+        "N": 370,
+        "Q": 3840,
+        "correct": 1,
+        "decoder_F": 14,
+        "decoder_Q": 3584,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 18,
+        "N": 382,
+        "Q": 8960,
+        "correct": 1,
+        "decoder_F": 17,
+        "decoder_Q": 8704,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "bf557e56ee6b93f9c6711435cb25d570df84bb6f70b444c53c91d5b598551dd7",
+      "seed": 17055,
+      "task_id": "test/number_theory/847.json"
+    },
+    {
+      "S_Q512": {
+        "F": 17,
+        "N": 398,
+        "Q": 8448,
+        "correct": true,
+        "decoder_F": 16,
+        "decoder_Q": 8192,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "math500",
+      "index": 56,
+      "native_Q256": {
+        "F": 19,
+        "N": 374,
+        "Q": 4864,
+        "correct": 1,
+        "decoder_F": 18,
+        "decoder_Q": 4608,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 24,
+        "N": 352,
+        "Q": 12032,
+        "correct": 1,
+        "decoder_F": 23,
+        "decoder_Q": 11776,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "0444af6b24c5bef34e418eae13c5b4722a9605897ca38579eaa5f2a6a002d87b",
+      "seed": 17056,
+      "task_id": "test/number_theory/156.json"
+    },
+    {
+      "S_Q512": {
+        "F": 21,
+        "N": 482,
+        "Q": 10496,
+        "correct": true,
+        "decoder_F": 20,
+        "decoder_Q": 10240,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "math500",
+      "index": 57,
+      "native_Q256": {
+        "F": 18,
+        "N": 428,
+        "Q": 4608,
+        "correct": 1,
+        "decoder_F": 17,
+        "decoder_Q": 4352,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 23,
+        "N": 517,
+        "Q": 11264,
+        "correct": 1,
+        "decoder_F": 21,
+        "decoder_Q": 10752,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "receipt_sha256": "f298d6953033f8b3a0ee712c8339436f6f9e572cfaf66139c0dae76b7a0807fe",
+      "seed": 17057,
+      "task_id": "test/intermediate_algebra/1123.json"
+    },
+    {
+      "S_Q512": {
+        "F": 30,
+        "N": 835,
+        "Q": 14592,
+        "correct": true,
+        "decoder_F": 27,
+        "decoder_Q": 13824,
+        "encoder_F": 3,
+        "encoder_Q": 768
+      },
+      "dataset": "math500",
+      "index": 58,
+      "native_Q256": {
+        "F": 34,
+        "N": 639,
+        "Q": 8704,
+        "correct": 1,
+        "decoder_F": 32,
+        "decoder_Q": 8192,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 22,
+        "N": 684,
+        "Q": 10752,
+        "correct": 1,
+        "decoder_F": 20,
+        "decoder_Q": 10240,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "receipt_sha256": "48df1d7a5224f258833bc7394254ed113b0b1c12edcee4dfc1673675bb4a7144",
+      "seed": 17058,
+      "task_id": "test/algebra/1282.json"
+    },
+    {
+      "S_Q512": {
+        "F": 31,
+        "N": 932,
+        "Q": 15104,
+        "correct": false,
+        "decoder_F": 28,
+        "decoder_Q": 14336,
+        "encoder_F": 3,
+        "encoder_Q": 768
+      },
+      "dataset": "math500",
+      "index": 59,
+      "native_Q256": {
+        "F": 32,
+        "N": 784,
+        "Q": 8192,
+        "correct": 0,
+        "decoder_F": 29,
+        "decoder_Q": 7424,
+        "encoder_F": 3,
+        "encoder_Q": 768
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 22,
+        "N": 588,
+        "Q": 10752,
+        "correct": 1,
+        "decoder_F": 20,
+        "decoder_Q": 10240,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "receipt_sha256": "f5a2e8e0e8eff18eb3a155d75e6fc7a336e5ee17bba94dfead04296e018d9173",
+      "seed": 17059,
+      "task_id": "test/precalculus/768.json"
+    },
+    {
+      "S_Q512": {
+        "F": 23,
+        "N": 646,
+        "Q": 11264,
+        "correct": true,
+        "decoder_F": 21,
+        "decoder_Q": 10752,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "dataset": "math500",
+      "index": 60,
+      "native_Q256": {
+        "F": 24,
+        "N": 680,
+        "Q": 6144,
+        "correct": 1,
+        "decoder_F": 22,
+        "decoder_Q": 5632,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 20,
+        "N": 458,
+        "Q": 9984,
+        "correct": 1,
+        "decoder_F": 19,
+        "decoder_Q": 9728,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "6b38672b4c57c47612e9dbdd4874fa9e4c5636bc7220f82e5d313aece915b611",
+      "seed": 17060,
+      "task_id": "test/number_theory/488.json"
+    },
+    {
+      "S_Q512": {
+        "F": 24,
+        "N": 612,
+        "Q": 11776,
+        "correct": true,
+        "decoder_F": 22,
+        "decoder_Q": 11264,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "dataset": "math500",
+      "index": 61,
+      "native_Q256": {
+        "F": 19,
+        "N": 547,
+        "Q": 4864,
+        "correct": 1,
+        "decoder_F": 17,
+        "decoder_Q": 4352,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 18,
+        "N": 558,
+        "Q": 8704,
+        "correct": 1,
+        "decoder_F": 16,
+        "decoder_Q": 8192,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "receipt_sha256": "4ddc9ff3c7e5d7cf7efa274cc905a81a2a1c2a831f1d9b6c170536630536ee8a",
+      "seed": 17061,
+      "task_id": "test/algebra/509.json"
+    },
+    {
+      "S_Q512": {
+        "F": 17,
+        "N": 501,
+        "Q": 8448,
+        "correct": true,
+        "decoder_F": 16,
+        "decoder_Q": 8192,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "math500",
+      "index": 62,
+      "native_Q256": {
+        "F": 19,
+        "N": 451,
+        "Q": 4864,
+        "correct": 1,
+        "decoder_F": 18,
+        "decoder_Q": 4608,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 18,
+        "N": 369,
+        "Q": 8960,
+        "correct": 1,
+        "decoder_F": 17,
+        "decoder_Q": 8704,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "c34625f84928b1e5b3ad2bf189e2a8a32a26d01bb97b8d4fef840f76911a8907",
+      "seed": 17062,
+      "task_id": "test/counting_and_probability/1014.json"
+    },
+    {
+      "S_Q512": {
+        "F": 35,
+        "N": 691,
+        "Q": 17408,
+        "correct": false,
+        "decoder_F": 33,
+        "decoder_Q": 16896,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "dataset": "math500",
+      "index": 63,
+      "native_Q256": {
+        "F": 22,
+        "N": 597,
+        "Q": 5632,
+        "correct": 0,
+        "decoder_F": 20,
+        "decoder_Q": 5120,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 25,
+        "N": 571,
+        "Q": 12288,
+        "correct": 0,
+        "decoder_F": 23,
+        "decoder_Q": 11776,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "receipt_sha256": "9665a19bfecd1d297ce956c9ad18807c2b1ffb1c8be886ae134f35add38e5123",
+      "seed": 17063,
+      "task_id": "test/prealgebra/1865.json"
+    },
+    {
+      "S_Q512": {
+        "F": 18,
+        "N": 469,
+        "Q": 8960,
+        "correct": true,
+        "decoder_F": 17,
+        "decoder_Q": 8704,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "math500",
+      "index": 64,
+      "native_Q256": {
+        "F": 19,
+        "N": 453,
+        "Q": 4864,
+        "correct": 1,
+        "decoder_F": 18,
+        "decoder_Q": 4608,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 19,
+        "N": 410,
+        "Q": 9472,
+        "correct": 1,
+        "decoder_F": 18,
+        "decoder_Q": 9216,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "c60daa0ce7ba2cd2cc15f1edf7f8368ee7703117e62f1ea7e1575cce27ae9429",
+      "seed": 17064,
+      "task_id": "test/algebra/518.json"
+    },
+    {
+      "S_Q512": {
+        "F": 12,
+        "N": 333,
+        "Q": 5888,
+        "correct": true,
+        "decoder_F": 11,
+        "decoder_Q": 5632,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "math500",
+      "index": 65,
+      "native_Q256": {
+        "F": 14,
+        "N": 313,
+        "Q": 3584,
+        "correct": 1,
+        "decoder_F": 13,
+        "decoder_Q": 3328,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 13,
+        "N": 330,
+        "Q": 6400,
+        "correct": 1,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "be1b041f09161b8b8e42f7d2d489cd6fb32d30a7e794f834fcb8b3e2723af026",
+      "seed": 17065,
+      "task_id": "test/counting_and_probability/761.json"
+    },
+    {
+      "S_Q512": {
+        "F": 37,
+        "N": 655,
+        "Q": 18432,
+        "correct": true,
+        "decoder_F": 35,
+        "decoder_Q": 17920,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "dataset": "math500",
+      "index": 66,
+      "native_Q256": {
+        "F": 89,
+        "N": 1109,
+        "Q": 22784,
+        "correct": 1,
+        "decoder_F": 85,
+        "decoder_Q": 21760,
+        "encoder_F": 4,
+        "encoder_Q": 1024
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 80,
+        "N": 1208,
+        "Q": 39936,
+        "correct": 1,
+        "decoder_F": 76,
+        "decoder_Q": 38912,
+        "encoder_F": 4,
+        "encoder_Q": 1024
+      },
+      "receipt_sha256": "d3329981387c9f9849df2c454a22e2ad5a0d6d8eef688edca8cae4b5cd634d54",
+      "seed": 17066,
+      "task_id": "test/intermediate_algebra/199.json"
+    },
+    {
+      "S_Q512": {
+        "F": 36,
+        "N": 817,
+        "Q": 17664,
+        "correct": true,
+        "decoder_F": 33,
+        "decoder_Q": 16896,
+        "encoder_F": 3,
+        "encoder_Q": 768
+      },
+      "dataset": "math500",
+      "index": 67,
+      "native_Q256": {
+        "F": 30,
+        "N": 760,
+        "Q": 7680,
+        "correct": 1,
+        "decoder_F": 28,
+        "decoder_Q": 7168,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 26,
+        "N": 741,
+        "Q": 12800,
+        "correct": 1,
+        "decoder_F": 24,
+        "decoder_Q": 12288,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "receipt_sha256": "0f5e1d99d8777efc3eccd23e5d25a34b640a859c3fe3250cb07265a5914840bc",
+      "seed": 17067,
+      "task_id": "test/precalculus/323.json"
+    },
+    {
+      "S_Q512": {
+        "F": 24,
+        "N": 632,
+        "Q": 11776,
+        "correct": true,
+        "decoder_F": 22,
+        "decoder_Q": 11264,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "dataset": "math500",
+      "index": 68,
+      "native_Q256": {
+        "F": 30,
+        "N": 783,
+        "Q": 7680,
+        "correct": 1,
+        "decoder_F": 27,
+        "decoder_Q": 6912,
+        "encoder_F": 3,
+        "encoder_Q": 768
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 29,
+        "N": 856,
+        "Q": 14080,
+        "correct": 1,
+        "decoder_F": 26,
+        "decoder_Q": 13312,
+        "encoder_F": 3,
+        "encoder_Q": 768
+      },
+      "receipt_sha256": "c42a5a3a21afdd6553f3e039a922ef51b8b6a308eaca2efe3be2e31b7f45d621",
+      "seed": 17068,
+      "task_id": "test/counting_and_probability/199.json"
+    },
+    {
+      "S_Q512": {
+        "F": 15,
+        "N": 362,
+        "Q": 7424,
+        "correct": true,
+        "decoder_F": 14,
+        "decoder_Q": 7168,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "math500",
+      "index": 69,
+      "native_Q256": {
+        "F": 15,
+        "N": 348,
+        "Q": 3840,
+        "correct": 1,
+        "decoder_F": 14,
+        "decoder_Q": 3584,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 15,
+        "N": 354,
+        "Q": 7424,
+        "correct": 1,
+        "decoder_F": 14,
+        "decoder_Q": 7168,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "e0f73f424ce3fafbb5c1e881dd1751460317abc7284ea242aaabf14b919cce55",
+      "seed": 17069,
+      "task_id": "test/prealgebra/1128.json"
+    },
+    {
+      "S_Q512": {
+        "F": 4,
+        "N": 189,
+        "Q": 2048,
+        "correct": true,
+        "decoder_F": 4,
+        "decoder_Q": 2048,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 70,
+      "native_Q256": {
+        "F": 3,
+        "N": 189,
+        "Q": 768,
+        "correct": 1,
+        "decoder_F": 3,
+        "decoder_Q": 768,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 3,
+        "N": 189,
+        "Q": 1536,
+        "correct": 1,
+        "decoder_F": 3,
+        "decoder_Q": 1536,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "01c76e0add837099a2f6ad6535fb7faa8e9e865648eccd70ba69bef0191f8f2b",
+      "seed": 17070,
+      "task_id": "HumanEval/0"
+    },
+    {
+      "S_Q512": {
+        "F": 4,
+        "N": 99,
+        "Q": 2048,
+        "correct": true,
+        "decoder_F": 4,
+        "decoder_Q": 2048,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 71,
+      "native_Q256": {
+        "F": 5,
+        "N": 99,
+        "Q": 1280,
+        "correct": 1,
+        "decoder_F": 5,
+        "decoder_Q": 1280,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 4,
+        "N": 99,
+        "Q": 2048,
+        "correct": 1,
+        "decoder_F": 4,
+        "decoder_Q": 2048,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "849e1e1bc58ec37ddfa157125ba2d2e0a21fa81d7700c9f21eb53c7d9645828b",
+      "seed": 17071,
+      "task_id": "HumanEval/2"
+    },
+    {
+      "S_Q512": {
+        "F": 5,
+        "N": 174,
+        "Q": 2560,
+        "correct": true,
+        "decoder_F": 5,
+        "decoder_Q": 2560,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 72,
+      "native_Q256": {
+        "F": 4,
+        "N": 174,
+        "Q": 1024,
+        "correct": 1,
+        "decoder_F": 4,
+        "decoder_Q": 1024,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 4,
+        "N": 178,
+        "Q": 2048,
+        "correct": 1,
+        "decoder_F": 4,
+        "decoder_Q": 2048,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "ee71895fd135f615fb192a6f5cf485d9ffce969deaca1348bc791fcd92f558d9",
+      "seed": 17072,
+      "task_id": "HumanEval/9"
+    },
+    {
+      "S_Q512": {
+        "F": 21,
+        "N": 409,
+        "Q": 10496,
+        "correct": true,
+        "decoder_F": 20,
+        "decoder_Q": 10240,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "humaneval",
+      "index": 73,
+      "native_Q256": {
+        "F": 12,
+        "N": 257,
+        "Q": 3072,
+        "correct": 1,
+        "decoder_F": 11,
+        "decoder_Q": 2816,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 15,
+        "N": 411,
+        "Q": 7424,
+        "correct": 1,
+        "decoder_F": 14,
+        "decoder_Q": 7168,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "2f276bc61c1a2083f61abaf6f8c5171d5bd1deb330c278dfc1bd3b50e84824cb",
+      "seed": 17073,
+      "task_id": "HumanEval/17"
+    },
+    {
+      "S_Q512": {
+        "F": 12,
+        "N": 240,
+        "Q": 6144,
+        "correct": true,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 74,
+      "native_Q256": {
+        "F": 9,
+        "N": 215,
+        "Q": 2304,
+        "correct": 1,
+        "decoder_F": 9,
+        "decoder_Q": 2304,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 11,
+        "N": 242,
+        "Q": 5632,
+        "correct": 1,
+        "decoder_F": 11,
+        "decoder_Q": 5632,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "cb7a43d0aed94ad7c2e7f3d63cac40e7fc4f47df2cd702834d958402c4e490d9",
+      "seed": 17074,
+      "task_id": "HumanEval/37"
+    },
+    {
+      "S_Q512": {
+        "F": 4,
+        "N": 138,
+        "Q": 2048,
+        "correct": true,
+        "decoder_F": 4,
+        "decoder_Q": 2048,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 75,
+      "native_Q256": {
+        "F": 3,
+        "N": 138,
+        "Q": 768,
+        "correct": 1,
+        "decoder_F": 3,
+        "decoder_Q": 768,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 3,
+        "N": 138,
+        "Q": 1536,
+        "correct": 1,
+        "decoder_F": 3,
+        "decoder_Q": 1536,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "67d54f49cee19bd98efdc18ae96c0dabdc444b9e2b2450ccb4a673b92aac2d49",
+      "seed": 17075,
+      "task_id": "HumanEval/42"
+    },
+    {
+      "S_Q512": {
+        "F": 3,
+        "N": 63,
+        "Q": 1536,
+        "correct": true,
+        "decoder_F": 3,
+        "decoder_Q": 1536,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 76,
+      "native_Q256": {
+        "F": 2,
+        "N": 63,
+        "Q": 512,
+        "correct": 1,
+        "decoder_F": 2,
+        "decoder_Q": 512,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 3,
+        "N": 63,
+        "Q": 1536,
+        "correct": 1,
+        "decoder_F": 3,
+        "decoder_Q": 1536,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "a986c4f22ec35316703be63880ae181ad177b2c621d38911be28d84cab4af227",
+      "seed": 17076,
+      "task_id": "HumanEval/53"
+    },
+    {
+      "S_Q512": {
+        "F": 8,
+        "N": 193,
+        "Q": 4096,
+        "correct": true,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 77,
+      "native_Q256": {
+        "F": 7,
+        "N": 196,
+        "Q": 1792,
+        "correct": 1,
+        "decoder_F": 7,
+        "decoder_Q": 1792,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 11,
+        "N": 196,
+        "Q": 5632,
+        "correct": 1,
+        "decoder_F": 11,
+        "decoder_Q": 5632,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "a592b8a4a519cdf955cc7832764b29b7f3a8dee449a2adcaa3d9e8a4264a2e45",
+      "seed": 17077,
+      "task_id": "HumanEval/65"
+    },
+    {
+      "S_Q512": {
+        "F": 12,
+        "N": 319,
+        "Q": 5888,
+        "correct": false,
+        "decoder_F": 11,
+        "decoder_Q": 5632,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "humaneval",
+      "index": 78,
+      "native_Q256": {
+        "F": 11,
+        "N": 322,
+        "Q": 2816,
+        "correct": 1,
+        "decoder_F": 10,
+        "decoder_Q": 2560,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 11,
+        "N": 322,
+        "Q": 5376,
+        "correct": 1,
+        "decoder_F": 10,
+        "decoder_Q": 5120,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "ecf882a82bdb4e1bdfb3bf76d79d763150e8046a79f1045362ecd30db7aedd2a",
+      "seed": 17078,
+      "task_id": "HumanEval/72"
+    },
+    {
+      "S_Q512": {
+        "F": 7,
+        "N": 222,
+        "Q": 3584,
+        "correct": true,
+        "decoder_F": 7,
+        "decoder_Q": 3584,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 79,
+      "native_Q256": {
+        "F": 7,
+        "N": 223,
+        "Q": 1792,
+        "correct": 1,
+        "decoder_F": 7,
+        "decoder_Q": 1792,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 16,
+        "N": 224,
+        "Q": 8192,
+        "correct": 1,
+        "decoder_F": 16,
+        "decoder_Q": 8192,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "receipt_sha256": "8dfc68d14b6a136b87c4c204d9bfda80efa5823ab46acb0118f6a6414de82cb1",
+      "seed": 17079,
+      "task_id": "HumanEval/79"
+    },
+    {
+      "S_Q512": {
+        "F": 16,
+        "N": 552,
+        "Q": 7680,
+        "correct": true,
+        "decoder_F": 14,
+        "decoder_Q": 7168,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "dataset": "humaneval",
+      "index": 80,
+      "native_Q256": {
+        "F": 16,
+        "N": 552,
+        "Q": 4096,
+        "correct": 1,
+        "decoder_F": 14,
+        "decoder_Q": 3584,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 15,
+        "N": 552,
+        "Q": 7168,
+        "correct": 1,
+        "decoder_F": 13,
+        "decoder_Q": 6656,
+        "encoder_F": 2,
+        "encoder_Q": 512
+      },
+      "receipt_sha256": "c490bb4452a6dc21be661dfc7b7a45692b5cec72a7270d3facb58d2029787ce4",
+      "seed": 17080,
+      "task_id": "HumanEval/81"
+    },
+    {
+      "S_Q512": {
+        "F": 8,
+        "N": 250,
+        "Q": 4096,
+        "correct": true,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 81,
+      "native_Q256": {
+        "F": 14,
+        "N": 265,
+        "Q": 3584,
+        "correct": 1,
+        "decoder_F": 13,
+        "decoder_Q": 3328,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 21,
+        "N": 258,
+        "Q": 10496,
+        "correct": 0,
+        "decoder_F": 20,
+        "decoder_Q": 10240,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "a9f49208fbc16e3fd9509f0cea89a5cbf81d27fb5737ed3eb802cddb70f7dd00",
+      "seed": 17081,
+      "task_id": "HumanEval/89"
+    },
+    {
+      "S_Q512": {
+        "F": 10,
+        "N": 265,
+        "Q": 4864,
+        "correct": true,
+        "decoder_F": 9,
+        "decoder_Q": 4608,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "humaneval",
+      "index": 82,
+      "native_Q256": {
+        "F": 8,
+        "N": 265,
+        "Q": 2048,
+        "correct": 1,
+        "decoder_F": 7,
+        "decoder_Q": 1792,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 7,
+        "N": 265,
+        "Q": 3328,
+        "correct": 1,
+        "decoder_F": 6,
+        "decoder_Q": 3072,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "ece767d7fe30c09b3ee1199435853b7aec7cda1e87ee1f93b74b16e52590c908",
+      "seed": 17082,
+      "task_id": "HumanEval/96"
+    },
+    {
+      "S_Q512": {
+        "F": 13,
+        "N": 365,
+        "Q": 6400,
+        "correct": true,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "humaneval",
+      "index": 83,
+      "native_Q256": {
+        "F": 16,
+        "N": 357,
+        "Q": 4096,
+        "correct": 1,
+        "decoder_F": 15,
+        "decoder_Q": 3840,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 11,
+        "N": 366,
+        "Q": 5376,
+        "correct": 1,
+        "decoder_F": 10,
+        "decoder_Q": 5120,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "f5686cb3af7aa27e0d56a7613b67a199e86e661da90855f05c1f9094373e8e93",
+      "seed": 17083,
+      "task_id": "HumanEval/110"
+    },
+    {
+      "S_Q512": {
+        "F": 9,
+        "N": 277,
+        "Q": 4352,
+        "correct": true,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "humaneval",
+      "index": 84,
+      "native_Q256": {
+        "F": 10,
+        "N": 278,
+        "Q": 2560,
+        "correct": 1,
+        "decoder_F": 9,
+        "decoder_Q": 2304,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 8,
+        "N": 286,
+        "Q": 3840,
+        "correct": 1,
+        "decoder_F": 7,
+        "decoder_Q": 3584,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "03d1a97411850439daf7575c71763ed630aed69c28023c22537ef9a1f31f815e",
+      "seed": 17084,
+      "task_id": "HumanEval/112"
+    },
+    {
+      "S_Q512": {
+        "F": 10,
+        "N": 247,
+        "Q": 5120,
+        "correct": true,
+        "decoder_F": 10,
+        "decoder_Q": 5120,
+        "encoder_F": 0,
+        "encoder_Q": 0
+      },
+      "dataset": "humaneval",
+      "index": 85,
+      "native_Q256": {
+        "F": 10,
+        "N": 260,
+        "Q": 2560,
+        "correct": 1,
+        "decoder_F": 9,
+        "decoder_Q": 2304,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 10,
+        "N": 254,
+        "Q": 4864,
+        "correct": 1,
+        "decoder_F": 9,
+        "decoder_Q": 4608,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "b5c43e3bc8ab6daca9aafd84e462af0adb226b29c78fed96517f49efd080b21c",
+      "seed": 17085,
+      "task_id": "HumanEval/114"
+    },
+    {
+      "S_Q512": {
+        "F": 15,
+        "N": 294,
+        "Q": 7424,
+        "correct": true,
+        "decoder_F": 14,
+        "decoder_Q": 7168,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "humaneval",
+      "index": 86,
+      "native_Q256": {
+        "F": 17,
+        "N": 315,
+        "Q": 4352,
+        "correct": 0,
+        "decoder_F": 16,
+        "decoder_Q": 4096,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 13,
+        "N": 301,
+        "Q": 6400,
+        "correct": 0,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "237f846c7a696de9b599465f446e3d390ab23417adcaa17b65df309b35f74052",
+      "seed": 17086,
+      "task_id": "HumanEval/134"
+    },
+    {
+      "S_Q512": {
+        "F": 9,
+        "N": 257,
+        "Q": 4352,
+        "correct": true,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "humaneval",
+      "index": 87,
+      "native_Q256": {
+        "F": 10,
+        "N": 257,
+        "Q": 2560,
+        "correct": 1,
+        "decoder_F": 9,
+        "decoder_Q": 2304,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 7,
+        "N": 257,
+        "Q": 3328,
+        "correct": 1,
+        "decoder_F": 6,
+        "decoder_Q": 3072,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "5a630642fb0dcbfc44064bccdbffe13fd480772f5f943700c7df1b1721c2bc45",
+      "seed": 17087,
+      "task_id": "HumanEval/142"
+    },
+    {
+      "S_Q512": {
+        "F": 9,
+        "N": 259,
+        "Q": 4352,
+        "correct": true,
+        "decoder_F": 8,
+        "decoder_Q": 4096,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "humaneval",
+      "index": 88,
+      "native_Q256": {
+        "F": 11,
+        "N": 285,
+        "Q": 2816,
+        "correct": 1,
+        "decoder_F": 10,
+        "decoder_Q": 2560,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 10,
+        "N": 269,
+        "Q": 4864,
+        "correct": 1,
+        "decoder_F": 9,
+        "decoder_Q": 4608,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "c2b66ea46f27036c6e1023a7ea9f7dd8a16e669e2cac0368dcfd476120798b46",
+      "seed": 17088,
+      "task_id": "HumanEval/158"
+    },
+    {
+      "S_Q512": {
+        "F": 13,
+        "N": 417,
+        "Q": 6400,
+        "correct": true,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "dataset": "humaneval",
+      "index": 89,
+      "native_Q256": {
+        "F": 13,
+        "N": 413,
+        "Q": 3328,
+        "correct": 1,
+        "decoder_F": 12,
+        "decoder_Q": 3072,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "packed_Flow_W2_Q512": {
+        "F": 13,
+        "N": 410,
+        "Q": 6400,
+        "correct": 1,
+        "decoder_F": 12,
+        "decoder_Q": 6144,
+        "encoder_F": 1,
+        "encoder_Q": 256
+      },
+      "receipt_sha256": "95cc12245b9ecda17e5920f3049f090f21ae972dc18eb383dd47267739f974fb",
+      "seed": 17089,
+      "task_id": "HumanEval/159"
+    }
+  ],
+  "sample_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "schema": "gemma-q512-fixed-s-compact-v1",
+  "scorer": {
+    "math": {
+      "correct": true,
+      "metric": "math_verify_0.8.0_last_box"
+    },
+    "math_verify": "0.8.0",
+    "sbox": {
+      "sbox_fail": {
+        "correct": false,
+        "exit_code": 1,
+        "metric": "humaneval_base_pass1"
+      },
+      "sbox_pass": {
+        "correct": true,
+        "exit_code": 0,
+        "metric": "humaneval_base_pass1"
+      }
+    },
+    "scorer_sha256": "a72cec90206f69616b9de436d052f6df54cf075ba9abeac4a75a11e46587d692"
+  },
+  "status": "sealed",
+  "worker_pid": 2375906
+}

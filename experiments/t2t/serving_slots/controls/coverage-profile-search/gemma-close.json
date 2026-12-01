@@ -1,0 +1,238 @@
+{
+  "source": "gemma-live-q32q64-close-prefix-confirm84-v1",
+  "verified_sha256": "0926efdde6945a8556494f5d1aaf9a841350a53ebc1cb88c1e235dc82f0f03b9",
+  "cohorts": {
+    "32": {
+      "all90": {
+        "pairs": 90,
+        "losses": [
+          68,
+          69
+        ],
+        "rescues": [],
+        "historical_mismatches": [],
+        "triggered": 90,
+        "control": {
+          "correct": 85,
+          "N": 32774,
+          "F": 6874,
+          "decoder_F": 6794,
+          "encoder_F": 80,
+          "decoder_Q": 209689,
+          "macro_TPF": 4.8787550706822325,
+          "pooled_TE": 0.1562981367644464
+        },
+        "treatment": {
+          "correct": 83,
+          "N": 32689,
+          "F": 6810,
+          "decoder_F": 6729,
+          "encoder_F": 81,
+          "decoder_Q": 209673,
+          "macro_TPF": 4.928359289387313,
+          "pooled_TE": 0.1559046706061343
+        },
+        "native_q256": {
+          "correct": 85,
+          "N": 31352,
+          "F": 1397,
+          "decoder_F": 1316,
+          "encoder_F": 81,
+          "decoder_Q": 336896,
+          "macro_TPF": 25.510005879200452,
+          "pooled_TE": 0.09306136018237082
+        }
+      },
+      "original30": {
+        "pairs": 30,
+        "losses": [],
+        "rescues": [],
+        "historical_mismatches": [],
+        "triggered": 30,
+        "control": {
+          "correct": 29,
+          "N": 10495,
+          "F": 2247,
+          "decoder_F": 2221,
+          "encoder_F": 26,
+          "decoder_Q": 68412,
+          "macro_TPF": 4.832301794857417,
+          "pooled_TE": 0.15340875869730455
+        },
+        "treatment": {
+          "correct": 29,
+          "N": 10471,
+          "F": 2242,
+          "decoder_F": 2215,
+          "encoder_F": 27,
+          "decoder_Q": 69009,
+          "macro_TPF": 4.869847739392951,
+          "pooled_TE": 0.1517338318190381
+        },
+        "native_q256": {
+          "correct": 28,
+          "N": 9789,
+          "F": 454,
+          "decoder_F": 431,
+          "encoder_F": 23,
+          "decoder_Q": 110336,
+          "macro_TPF": 24.28368069547507,
+          "pooled_TE": 0.08871991009280743
+        }
+      },
+      "new60": {
+        "pairs": 60,
+        "losses": [
+          68,
+          69
+        ],
+        "rescues": [],
+        "historical_mismatches": [],
+        "triggered": 60,
+        "control": {
+          "correct": 56,
+          "N": 22279,
+          "F": 4627,
+          "decoder_F": 4573,
+          "encoder_F": 54,
+          "decoder_Q": 141277,
+          "macro_TPF": 4.90198170859464,
+          "pooled_TE": 0.15769728972161073
+        },
+        "treatment": {
+          "correct": 54,
+          "N": 22218,
+          "F": 4568,
+          "decoder_F": 4514,
+          "encoder_F": 54,
+          "decoder_Q": 140664,
+          "macro_TPF": 4.957615064384494,
+          "pooled_TE": 0.15795086162770858
+        },
+        "native_q256": {
+          "correct": 57,
+          "N": 21563,
+          "F": 943,
+          "decoder_F": 885,
+          "encoder_F": 58,
+          "decoder_Q": 226560,
+          "macro_TPF": 26.123168471063142,
+          "pooled_TE": 0.0951756709039548
+        }
+      }
+    },
+    "64": {
+      "all90": {
+        "pairs": 90,
+        "losses": [],
+        "rescues": [],
+        "historical_mismatches": [],
+        "triggered": 88,
+        "control": {
+          "correct": 85,
+          "N": 33344,
+          "F": 4228,
+          "decoder_F": 4139,
+          "encoder_F": 89,
+          "decoder_Q": 247314,
+          "macro_TPF": 8.068424571627737,
+          "pooled_TE": 0.1348245550191255
+        },
+        "treatment": {
+          "correct": 85,
+          "N": 34005,
+          "F": 4252,
+          "decoder_F": 4161,
+          "encoder_F": 91,
+          "decoder_Q": 251435,
+          "macro_TPF": 8.209643724999665,
+          "pooled_TE": 0.13524370115536818
+        },
+        "native_q256": {
+          "correct": 85,
+          "N": 31352,
+          "F": 1397,
+          "decoder_F": 1316,
+          "encoder_F": 81,
+          "decoder_Q": 336896,
+          "macro_TPF": 25.510005879200452,
+          "pooled_TE": 0.09306136018237082
+        }
+      },
+      "original30": {
+        "pairs": 30,
+        "losses": [],
+        "rescues": [],
+        "historical_mismatches": [],
+        "triggered": 30,
+        "control": {
+          "correct": 29,
+          "N": 10503,
+          "F": 1338,
+          "decoder_F": 1312,
+          "encoder_F": 26,
+          "decoder_Q": 77932,
+          "macro_TPF": 8.055563578429211,
+          "pooled_TE": 0.13477133911615255
+        },
+        "treatment": {
+          "correct": 29,
+          "N": 10503,
+          "F": 1320,
+          "decoder_F": 1294,
+          "encoder_F": 26,
+          "decoder_Q": 77972,
+          "macro_TPF": 8.233310940687549,
+          "pooled_TE": 0.13470220079002718
+        },
+        "native_q256": {
+          "correct": 28,
+          "N": 9789,
+          "F": 454,
+          "decoder_F": 431,
+          "encoder_F": 23,
+          "decoder_Q": 110336,
+          "macro_TPF": 24.28368069547507,
+          "pooled_TE": 0.08871991009280743
+        }
+      },
+      "new60": {
+        "pairs": 60,
+        "losses": [],
+        "rescues": [],
+        "historical_mismatches": [],
+        "triggered": 58,
+        "control": {
+          "correct": 56,
+          "N": 22841,
+          "F": 2890,
+          "decoder_F": 2827,
+          "encoder_F": 63,
+          "decoder_Q": 169382,
+          "macro_TPF": 8.074855068226999,
+          "pooled_TE": 0.13484903944929214
+        },
+        "treatment": {
+          "correct": 56,
+          "N": 23502,
+          "F": 2932,
+          "decoder_F": 2867,
+          "encoder_F": 65,
+          "decoder_Q": 173463,
+          "macro_TPF": 8.197810117155724,
+          "pooled_TE": 0.13548710676051953
+        },
+        "native_q256": {
+          "correct": 57,
+          "N": 21563,
+          "F": 943,
+          "decoder_F": 885,
+          "encoder_F": 58,
+          "decoder_Q": 226560,
+          "macro_TPF": 26.123168471063142,
+          "pooled_TE": 0.0951756709039548
+        }
+      }
+    }
+  }
+}

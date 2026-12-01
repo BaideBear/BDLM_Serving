@@ -1,0 +1,2063 @@
+{
+  "schema": "llada-paid-eos-replay-v1",
+  "q": 64,
+  "parent": "ff2d84c6a1cb807a865fe4b21a49a1f396837df612dfa92da455122bf73b7dc3",
+  "method": "GPU parent trace prefixes; final writeback cost replayed, not executed",
+  "all90": {
+    "cases": 90,
+    "original": {
+      "correct": 71,
+      "N": 39711,
+      "F": 8136,
+      "Q": 507501,
+      "macro_TPF": 7.618964698977428,
+      "decoder_TE": 0.07824812167857798
+    },
+    "proposed": {
+      "correct": 71,
+      "N": 39711,
+      "F": 8135,
+      "Q": 507873,
+      "macro_TPF": 7.6194439453470855,
+      "decoder_TE": 0.07819080754440579
+    },
+    "triggered": 55,
+    "same_ids": 90,
+    "pay_F": 55,
+    "pay_Q": 965,
+    "original_only": 0,
+    "proposed_only": 0
+  },
+  "original30": {
+    "cases": 30,
+    "original": {
+      "correct": 25,
+      "N": 12432,
+      "F": 2667,
+      "Q": 166541,
+      "macro_TPF": 6.812757227204548,
+      "decoder_TE": 0.07464828480674429
+    },
+    "proposed": {
+      "correct": 25,
+      "N": 12432,
+      "F": 2667,
+      "Q": 166637,
+      "macro_TPF": 6.812757227204548,
+      "decoder_TE": 0.07460527973979368
+    },
+    "triggered": 19,
+    "same_ids": 30,
+    "pay_F": 19,
+    "pay_Q": 252,
+    "original_only": 0,
+    "proposed_only": 0
+  },
+  "new60": {
+    "cases": 60,
+    "original": {
+      "correct": 46,
+      "N": 27279,
+      "F": 5469,
+      "Q": 340960,
+      "macro_TPF": 8.022068434863868,
+      "decoder_TE": 0.08000645236977945
+    },
+    "proposed": {
+      "correct": 46,
+      "N": 27279,
+      "F": 5468,
+      "Q": 341236,
+      "macro_TPF": 8.022787304418355,
+      "decoder_TE": 0.07994174119963895
+    },
+    "triggered": 36,
+    "same_ids": 60,
+    "pay_F": 36,
+    "pay_Q": 713,
+    "original_only": 0,
+    "proposed_only": 0
+  },
+  "cases": [
+    {
+      "index": 0,
+      "task_id": "gsm8k/167",
+      "seed": 17000,
+      "original": {
+        "correct": true,
+        "F": 40,
+        "Q": 2456,
+        "N": 294
+      },
+      "proposed": {
+        "correct": true,
+        "N": 294,
+        "F": 40,
+        "Q": 2456
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 40,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 1,
+      "task_id": "gsm8k/251",
+      "seed": 17001,
+      "original": {
+        "correct": true,
+        "F": 37,
+        "Q": 1403,
+        "N": 78
+      },
+      "proposed": {
+        "correct": true,
+        "N": 78,
+        "F": 37,
+        "Q": 1435
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 36,
+      "pay_F": 1,
+      "pay_Q": 33
+    },
+    {
+      "index": 2,
+      "task_id": "gsm8k/442",
+      "seed": 17002,
+      "original": {
+        "correct": true,
+        "F": 50,
+        "Q": 3087,
+        "N": 263
+      },
+      "proposed": {
+        "correct": true,
+        "N": 263,
+        "F": 50,
+        "Q": 3087
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 49,
+      "pay_F": 1,
+      "pay_Q": 7
+    },
+    {
+      "index": 3,
+      "task_id": "gsm8k/493",
+      "seed": 17003,
+      "original": {
+        "correct": true,
+        "F": 277,
+        "Q": 17549,
+        "N": 614
+      },
+      "proposed": {
+        "correct": true,
+        "N": 614,
+        "F": 277,
+        "Q": 17549
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 276,
+      "pay_F": 1,
+      "pay_Q": 1
+    },
+    {
+      "index": 4,
+      "task_id": "gsm8k/514",
+      "seed": 17004,
+      "original": {
+        "correct": true,
+        "F": 35,
+        "Q": 2150,
+        "N": 201
+      },
+      "proposed": {
+        "correct": true,
+        "N": 201,
+        "F": 35,
+        "Q": 2150
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 35,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 5,
+      "task_id": "gsm8k/664",
+      "seed": 17005,
+      "original": {
+        "correct": true,
+        "F": 43,
+        "Q": 2684,
+        "N": 177
+      },
+      "proposed": {
+        "correct": true,
+        "N": 177,
+        "F": 43,
+        "Q": 2684
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 43,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 6,
+      "task_id": "gsm8k/1029",
+      "seed": 17006,
+      "original": {
+        "correct": true,
+        "F": 236,
+        "Q": 14905,
+        "N": 449
+      },
+      "proposed": {
+        "correct": true,
+        "N": 449,
+        "F": 236,
+        "Q": 14905
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 235,
+      "pay_F": 1,
+      "pay_Q": 1
+    },
+    {
+      "index": 7,
+      "task_id": "gsm8k/1057",
+      "seed": 17007,
+      "original": {
+        "correct": true,
+        "F": 44,
+        "Q": 2691,
+        "N": 246
+      },
+      "proposed": {
+        "correct": true,
+        "N": 246,
+        "F": 44,
+        "Q": 2723
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 43,
+      "pay_F": 1,
+      "pay_Q": 39
+    },
+    {
+      "index": 8,
+      "task_id": "gsm8k/1112",
+      "seed": 17008,
+      "original": {
+        "correct": true,
+        "F": 113,
+        "Q": 7133,
+        "N": 291
+      },
+      "proposed": {
+        "correct": true,
+        "N": 291,
+        "F": 113,
+        "Q": 7133
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 112,
+      "pay_F": 1,
+      "pay_Q": 4
+    },
+    {
+      "index": 9,
+      "task_id": "gsm8k/1162",
+      "seed": 17009,
+      "original": {
+        "correct": true,
+        "F": 21,
+        "Q": 1248,
+        "N": 120
+      },
+      "proposed": {
+        "correct": true,
+        "N": 120,
+        "F": 21,
+        "Q": 1248
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 21,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 10,
+      "task_id": "test/precalculus/807.json",
+      "seed": 17010,
+      "original": {
+        "correct": false,
+        "F": 51,
+        "Q": 3138,
+        "N": 300
+      },
+      "proposed": {
+        "correct": false,
+        "N": 300,
+        "F": 51,
+        "Q": 3138
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 50,
+      "pay_F": 1,
+      "pay_Q": 10
+    },
+    {
+      "index": 11,
+      "task_id": "test/counting_and_probability/666.json",
+      "seed": 17011,
+      "original": {
+        "correct": true,
+        "F": 81,
+        "Q": 5059,
+        "N": 319
+      },
+      "proposed": {
+        "correct": true,
+        "N": 319,
+        "F": 81,
+        "Q": 5059
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 80,
+      "pay_F": 1,
+      "pay_Q": 9
+    },
+    {
+      "index": 12,
+      "task_id": "test/algebra/24.json",
+      "seed": 17012,
+      "original": {
+        "correct": true,
+        "F": 26,
+        "Q": 1649,
+        "N": 165
+      },
+      "proposed": {
+        "correct": true,
+        "N": 165,
+        "F": 26,
+        "Q": 1649
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 26,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 13,
+      "task_id": "test/geometry/456.json",
+      "seed": 17013,
+      "original": {
+        "correct": true,
+        "F": 56,
+        "Q": 3497,
+        "N": 327
+      },
+      "proposed": {
+        "correct": true,
+        "N": 327,
+        "F": 56,
+        "Q": 3497
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 56,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 14,
+      "task_id": "test/number_theory/631.json",
+      "seed": 17014,
+      "original": {
+        "correct": true,
+        "F": 244,
+        "Q": 15471,
+        "N": 1133
+      },
+      "proposed": {
+        "correct": true,
+        "N": 1133,
+        "F": 244,
+        "Q": 15471
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 243,
+      "pay_F": 1,
+      "pay_Q": 5
+    },
+    {
+      "index": 15,
+      "task_id": "test/precalculus/881.json",
+      "seed": 17015,
+      "original": {
+        "correct": true,
+        "F": 102,
+        "Q": 6484,
+        "N": 751
+      },
+      "proposed": {
+        "correct": true,
+        "N": 751,
+        "F": 102,
+        "Q": 6484
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 101,
+      "pay_F": 1,
+      "pay_Q": 32
+    },
+    {
+      "index": 16,
+      "task_id": "test/intermediate_algebra/955.json",
+      "seed": 17016,
+      "original": {
+        "correct": true,
+        "F": 435,
+        "Q": 27660,
+        "N": 2048
+      },
+      "proposed": {
+        "correct": true,
+        "N": 2048,
+        "F": 435,
+        "Q": 27660
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 435,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 17,
+      "task_id": "test/intermediate_algebra/1797.json",
+      "seed": 17017,
+      "original": {
+        "correct": true,
+        "F": 256,
+        "Q": 16338,
+        "N": 963
+      },
+      "proposed": {
+        "correct": true,
+        "N": 963,
+        "F": 256,
+        "Q": 16338
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 256,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 18,
+      "task_id": "test/algebra/2476.json",
+      "seed": 17018,
+      "original": {
+        "correct": true,
+        "F": 71,
+        "Q": 4264,
+        "N": 278
+      },
+      "proposed": {
+        "correct": true,
+        "N": 278,
+        "F": 71,
+        "Q": 4264
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 70,
+      "pay_F": 1,
+      "pay_Q": 4
+    },
+    {
+      "index": 19,
+      "task_id": "test/number_theory/1090.json",
+      "seed": 17019,
+      "original": {
+        "correct": true,
+        "F": 173,
+        "Q": 10992,
+        "N": 939
+      },
+      "proposed": {
+        "correct": true,
+        "N": 939,
+        "F": 173,
+        "Q": 10992
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 173,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 20,
+      "task_id": "HumanEval/6",
+      "seed": 17020,
+      "original": {
+        "correct": false,
+        "F": 18,
+        "Q": 970,
+        "N": 225
+      },
+      "proposed": {
+        "correct": false,
+        "N": 225,
+        "F": 18,
+        "Q": 1002
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 17,
+      "pay_F": 1,
+      "pay_Q": 33
+    },
+    {
+      "index": 21,
+      "task_id": "HumanEval/18",
+      "seed": 17021,
+      "original": {
+        "correct": true,
+        "F": 13,
+        "Q": 611,
+        "N": 180
+      },
+      "proposed": {
+        "correct": true,
+        "N": 180,
+        "F": 13,
+        "Q": 611
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 12,
+      "pay_F": 1,
+      "pay_Q": 1
+    },
+    {
+      "index": 22,
+      "task_id": "HumanEval/19",
+      "seed": 17022,
+      "original": {
+        "correct": false,
+        "F": 33,
+        "Q": 2001,
+        "N": 288
+      },
+      "proposed": {
+        "correct": false,
+        "N": 288,
+        "F": 33,
+        "Q": 2001
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 32,
+      "pay_F": 1,
+      "pay_Q": 10
+    },
+    {
+      "index": 23,
+      "task_id": "HumanEval/64",
+      "seed": 17023,
+      "original": {
+        "correct": true,
+        "F": 27,
+        "Q": 1708,
+        "N": 228
+      },
+      "proposed": {
+        "correct": true,
+        "N": 228,
+        "F": 27,
+        "Q": 1708
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 27,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 24,
+      "task_id": "HumanEval/74",
+      "seed": 17024,
+      "original": {
+        "correct": true,
+        "F": 12,
+        "Q": 676,
+        "N": 266
+      },
+      "proposed": {
+        "correct": true,
+        "N": 266,
+        "F": 12,
+        "Q": 676
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 11,
+      "pay_F": 1,
+      "pay_Q": 12
+    },
+    {
+      "index": 25,
+      "task_id": "HumanEval/90",
+      "seed": 17025,
+      "original": {
+        "correct": true,
+        "F": 33,
+        "Q": 2041,
+        "N": 208
+      },
+      "proposed": {
+        "correct": true,
+        "N": 208,
+        "F": 33,
+        "Q": 2041
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 32,
+      "pay_F": 1,
+      "pay_Q": 1
+    },
+    {
+      "index": 26,
+      "task_id": "HumanEval/115",
+      "seed": 17026,
+      "original": {
+        "correct": true,
+        "F": 48,
+        "Q": 3012,
+        "N": 465
+      },
+      "proposed": {
+        "correct": true,
+        "N": 465,
+        "F": 48,
+        "Q": 3012
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 48,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 27,
+      "task_id": "HumanEval/138",
+      "seed": 17027,
+      "original": {
+        "correct": true,
+        "F": 56,
+        "Q": 3491,
+        "N": 246
+      },
+      "proposed": {
+        "correct": true,
+        "N": 246,
+        "F": 56,
+        "Q": 3491
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 55,
+      "pay_F": 1,
+      "pay_Q": 9
+    },
+    {
+      "index": 28,
+      "task_id": "HumanEval/150",
+      "seed": 17028,
+      "original": {
+        "correct": false,
+        "F": 11,
+        "Q": 666,
+        "N": 179
+      },
+      "proposed": {
+        "correct": false,
+        "N": 179,
+        "F": 11,
+        "Q": 666
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 10,
+      "pay_F": 1,
+      "pay_Q": 32
+    },
+    {
+      "index": 29,
+      "task_id": "HumanEval/163",
+      "seed": 17029,
+      "original": {
+        "correct": false,
+        "F": 25,
+        "Q": 1507,
+        "N": 191
+      },
+      "proposed": {
+        "correct": false,
+        "N": 191,
+        "F": 25,
+        "Q": 1507
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 24,
+      "pay_F": 1,
+      "pay_Q": 9
+    },
+    {
+      "index": 30,
+      "task_id": "gsm8k/291",
+      "seed": 17030,
+      "original": {
+        "correct": true,
+        "F": 44,
+        "Q": 2741,
+        "N": 281
+      },
+      "proposed": {
+        "correct": true,
+        "N": 281,
+        "F": 44,
+        "Q": 2741
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 44,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 31,
+      "task_id": "gsm8k/472",
+      "seed": 17031,
+      "original": {
+        "correct": true,
+        "F": 47,
+        "Q": 2765,
+        "N": 199
+      },
+      "proposed": {
+        "correct": true,
+        "N": 199,
+        "F": 47,
+        "Q": 2765
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 46,
+      "pay_F": 1,
+      "pay_Q": 1
+    },
+    {
+      "index": 32,
+      "task_id": "gsm8k/484",
+      "seed": 17032,
+      "original": {
+        "correct": true,
+        "F": 46,
+        "Q": 2812,
+        "N": 200
+      },
+      "proposed": {
+        "correct": true,
+        "N": 200,
+        "F": 46,
+        "Q": 2812
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 45,
+      "pay_F": 1,
+      "pay_Q": 32
+    },
+    {
+      "index": 33,
+      "task_id": "gsm8k/498",
+      "seed": 17033,
+      "original": {
+        "correct": true,
+        "F": 33,
+        "Q": 1921,
+        "N": 228
+      },
+      "proposed": {
+        "correct": true,
+        "N": 228,
+        "F": 33,
+        "Q": 1921
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 32,
+      "pay_F": 1,
+      "pay_Q": 3
+    },
+    {
+      "index": 34,
+      "task_id": "gsm8k/577",
+      "seed": 17034,
+      "original": {
+        "correct": false,
+        "F": 80,
+        "Q": 4991,
+        "N": 375
+      },
+      "proposed": {
+        "correct": false,
+        "N": 375,
+        "F": 80,
+        "Q": 4991
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 79,
+      "pay_F": 1,
+      "pay_Q": 4
+    },
+    {
+      "index": 35,
+      "task_id": "gsm8k/593",
+      "seed": 17035,
+      "original": {
+        "correct": true,
+        "F": 62,
+        "Q": 3873,
+        "N": 241
+      },
+      "proposed": {
+        "correct": true,
+        "N": 241,
+        "F": 62,
+        "Q": 3873
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 62,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 36,
+      "task_id": "gsm8k/663",
+      "seed": 17036,
+      "original": {
+        "correct": true,
+        "F": 57,
+        "Q": 3352,
+        "N": 191
+      },
+      "proposed": {
+        "correct": true,
+        "N": 191,
+        "F": 57,
+        "Q": 3352
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 56,
+      "pay_F": 1,
+      "pay_Q": 10
+    },
+    {
+      "index": 37,
+      "task_id": "gsm8k/666",
+      "seed": 17037,
+      "original": {
+        "correct": true,
+        "F": 58,
+        "Q": 3347,
+        "N": 377
+      },
+      "proposed": {
+        "correct": true,
+        "N": 377,
+        "F": 58,
+        "Q": 3379
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 57,
+      "pay_F": 1,
+      "pay_Q": 33
+    },
+    {
+      "index": 38,
+      "task_id": "gsm8k/730",
+      "seed": 17038,
+      "original": {
+        "correct": true,
+        "F": 37,
+        "Q": 2079,
+        "N": 164
+      },
+      "proposed": {
+        "correct": true,
+        "N": 164,
+        "F": 37,
+        "Q": 2111
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 36,
+      "pay_F": 1,
+      "pay_Q": 34
+    },
+    {
+      "index": 39,
+      "task_id": "gsm8k/776",
+      "seed": 17039,
+      "original": {
+        "correct": true,
+        "F": 26,
+        "Q": 1502,
+        "N": 122
+      },
+      "proposed": {
+        "correct": true,
+        "N": 122,
+        "F": 26,
+        "Q": 1506
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 25,
+      "pay_F": 1,
+      "pay_Q": 16
+    },
+    {
+      "index": 40,
+      "task_id": "gsm8k/896",
+      "seed": 17040,
+      "original": {
+        "correct": true,
+        "F": 74,
+        "Q": 4493,
+        "N": 233
+      },
+      "proposed": {
+        "correct": true,
+        "N": 233,
+        "F": 73,
+        "Q": 4461
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 72,
+      "pay_F": 1,
+      "pay_Q": 2
+    },
+    {
+      "index": 41,
+      "task_id": "gsm8k/951",
+      "seed": 17041,
+      "original": {
+        "correct": false,
+        "F": 99,
+        "Q": 6124,
+        "N": 291
+      },
+      "proposed": {
+        "correct": false,
+        "N": 291,
+        "F": 99,
+        "Q": 6124
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 98,
+      "pay_F": 1,
+      "pay_Q": 4
+    },
+    {
+      "index": 42,
+      "task_id": "gsm8k/1021",
+      "seed": 17042,
+      "original": {
+        "correct": true,
+        "F": 75,
+        "Q": 4623,
+        "N": 437
+      },
+      "proposed": {
+        "correct": true,
+        "N": 437,
+        "F": 75,
+        "Q": 4655
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 74,
+      "pay_F": 1,
+      "pay_Q": 35
+    },
+    {
+      "index": 43,
+      "task_id": "gsm8k/1025",
+      "seed": 17043,
+      "original": {
+        "correct": true,
+        "F": 77,
+        "Q": 4803,
+        "N": 198
+      },
+      "proposed": {
+        "correct": true,
+        "N": 198,
+        "F": 77,
+        "Q": 4803
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 76,
+      "pay_F": 1,
+      "pay_Q": 3
+    },
+    {
+      "index": 44,
+      "task_id": "gsm8k/1041",
+      "seed": 17044,
+      "original": {
+        "correct": true,
+        "F": 34,
+        "Q": 2080,
+        "N": 182
+      },
+      "proposed": {
+        "correct": true,
+        "N": 182,
+        "F": 34,
+        "Q": 2080
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 34,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 45,
+      "task_id": "gsm8k/1085",
+      "seed": 17045,
+      "original": {
+        "correct": true,
+        "F": 24,
+        "Q": 1427,
+        "N": 183
+      },
+      "proposed": {
+        "correct": true,
+        "N": 183,
+        "F": 24,
+        "Q": 1427
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 23,
+      "pay_F": 1,
+      "pay_Q": 5
+    },
+    {
+      "index": 46,
+      "task_id": "gsm8k/1093",
+      "seed": 17046,
+      "original": {
+        "correct": true,
+        "F": 62,
+        "Q": 3833,
+        "N": 291
+      },
+      "proposed": {
+        "correct": true,
+        "N": 291,
+        "F": 62,
+        "Q": 3833
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 62,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 47,
+      "task_id": "gsm8k/1198",
+      "seed": 17047,
+      "original": {
+        "correct": true,
+        "F": 76,
+        "Q": 4706,
+        "N": 333
+      },
+      "proposed": {
+        "correct": true,
+        "N": 333,
+        "F": 76,
+        "Q": 4706
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 75,
+      "pay_F": 1,
+      "pay_Q": 2
+    },
+    {
+      "index": 48,
+      "task_id": "gsm8k/1228",
+      "seed": 17048,
+      "original": {
+        "correct": true,
+        "F": 69,
+        "Q": 4321,
+        "N": 337
+      },
+      "proposed": {
+        "correct": true,
+        "N": 337,
+        "F": 69,
+        "Q": 4321
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 68,
+      "pay_F": 1,
+      "pay_Q": 1
+    },
+    {
+      "index": 49,
+      "task_id": "gsm8k/1276",
+      "seed": 17049,
+      "original": {
+        "correct": true,
+        "F": 28,
+        "Q": 1619,
+        "N": 164
+      },
+      "proposed": {
+        "correct": true,
+        "N": 164,
+        "F": 28,
+        "Q": 1622
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 27,
+      "pay_F": 1,
+      "pay_Q": 14
+    },
+    {
+      "index": 50,
+      "task_id": "test/intermediate_algebra/1247.json",
+      "seed": 17050,
+      "original": {
+        "correct": true,
+        "F": 553,
+        "Q": 34780,
+        "N": 2048
+      },
+      "proposed": {
+        "correct": true,
+        "N": 2048,
+        "F": 553,
+        "Q": 34780
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 553,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 51,
+      "task_id": "test/intermediate_algebra/362.json",
+      "seed": 17051,
+      "original": {
+        "correct": false,
+        "F": 324,
+        "Q": 20378,
+        "N": 2048
+      },
+      "proposed": {
+        "correct": false,
+        "N": 2048,
+        "F": 324,
+        "Q": 20378
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 324,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 52,
+      "task_id": "test/algebra/2593.json",
+      "seed": 17052,
+      "original": {
+        "correct": true,
+        "F": 22,
+        "Q": 1276,
+        "N": 268
+      },
+      "proposed": {
+        "correct": true,
+        "N": 268,
+        "F": 22,
+        "Q": 1308
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 21,
+      "pay_F": 1,
+      "pay_Q": 64
+    },
+    {
+      "index": 53,
+      "task_id": "test/algebra/2251.json",
+      "seed": 17053,
+      "original": {
+        "correct": true,
+        "F": 20,
+        "Q": 1250,
+        "N": 223
+      },
+      "proposed": {
+        "correct": true,
+        "N": 223,
+        "F": 20,
+        "Q": 1250
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 20,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 54,
+      "task_id": "test/algebra/2232.json",
+      "seed": 17054,
+      "original": {
+        "correct": true,
+        "F": 31,
+        "Q": 1829,
+        "N": 283
+      },
+      "proposed": {
+        "correct": true,
+        "N": 283,
+        "F": 31,
+        "Q": 1829
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 30,
+      "pay_F": 1,
+      "pay_Q": 9
+    },
+    {
+      "index": 55,
+      "task_id": "test/number_theory/847.json",
+      "seed": 17055,
+      "original": {
+        "correct": false,
+        "F": 105,
+        "Q": 6640,
+        "N": 289
+      },
+      "proposed": {
+        "correct": false,
+        "N": 289,
+        "F": 105,
+        "Q": 6640
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 105,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 56,
+      "task_id": "test/number_theory/156.json",
+      "seed": 17056,
+      "original": {
+        "correct": true,
+        "F": 85,
+        "Q": 5323,
+        "N": 531
+      },
+      "proposed": {
+        "correct": true,
+        "N": 531,
+        "F": 85,
+        "Q": 5323
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 84,
+      "pay_F": 1,
+      "pay_Q": 3
+    },
+    {
+      "index": 57,
+      "task_id": "test/intermediate_algebra/1123.json",
+      "seed": 17057,
+      "original": {
+        "correct": true,
+        "F": 54,
+        "Q": 3379,
+        "N": 517
+      },
+      "proposed": {
+        "correct": true,
+        "N": 517,
+        "F": 54,
+        "Q": 3379
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 53,
+      "pay_F": 1,
+      "pay_Q": 1
+    },
+    {
+      "index": 58,
+      "task_id": "test/algebra/1282.json",
+      "seed": 17058,
+      "original": {
+        "correct": true,
+        "F": 189,
+        "Q": 11797,
+        "N": 448
+      },
+      "proposed": {
+        "correct": true,
+        "N": 448,
+        "F": 189,
+        "Q": 11797
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 188,
+      "pay_F": 1,
+      "pay_Q": 1
+    },
+    {
+      "index": 59,
+      "task_id": "test/precalculus/768.json",
+      "seed": 17059,
+      "original": {
+        "correct": false,
+        "F": 488,
+        "Q": 30206,
+        "N": 2048
+      },
+      "proposed": {
+        "correct": false,
+        "N": 2048,
+        "F": 488,
+        "Q": 30206
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 488,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 60,
+      "task_id": "test/number_theory/488.json",
+      "seed": 17060,
+      "original": {
+        "correct": true,
+        "F": 210,
+        "Q": 13388,
+        "N": 1207
+      },
+      "proposed": {
+        "correct": true,
+        "N": 1207,
+        "F": 210,
+        "Q": 13388
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 210,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 61,
+      "task_id": "test/algebra/509.json",
+      "seed": 17061,
+      "original": {
+        "correct": true,
+        "F": 132,
+        "Q": 8398,
+        "N": 790
+      },
+      "proposed": {
+        "correct": true,
+        "N": 790,
+        "F": 132,
+        "Q": 8430
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 131,
+      "pay_F": 1,
+      "pay_Q": 64
+    },
+    {
+      "index": 62,
+      "task_id": "test/counting_and_probability/1014.json",
+      "seed": 17062,
+      "original": {
+        "correct": true,
+        "F": 102,
+        "Q": 6463,
+        "N": 438
+      },
+      "proposed": {
+        "correct": true,
+        "N": 438,
+        "F": 102,
+        "Q": 6463
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 102,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 63,
+      "task_id": "test/prealgebra/1865.json",
+      "seed": 17063,
+      "original": {
+        "correct": false,
+        "F": 168,
+        "Q": 10601,
+        "N": 898
+      },
+      "proposed": {
+        "correct": false,
+        "N": 898,
+        "F": 168,
+        "Q": 10601
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 167,
+      "pay_F": 1,
+      "pay_Q": 3
+    },
+    {
+      "index": 64,
+      "task_id": "test/algebra/518.json",
+      "seed": 17064,
+      "original": {
+        "correct": true,
+        "F": 77,
+        "Q": 4727,
+        "N": 353
+      },
+      "proposed": {
+        "correct": true,
+        "N": 353,
+        "F": 77,
+        "Q": 4727
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 76,
+      "pay_F": 1,
+      "pay_Q": 3
+    },
+    {
+      "index": 65,
+      "task_id": "test/counting_and_probability/761.json",
+      "seed": 17065,
+      "original": {
+        "correct": true,
+        "F": 38,
+        "Q": 2408,
+        "N": 255
+      },
+      "proposed": {
+        "correct": true,
+        "N": 255,
+        "F": 38,
+        "Q": 2408
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 38,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 66,
+      "task_id": "test/intermediate_algebra/199.json",
+      "seed": 17066,
+      "original": {
+        "correct": true,
+        "F": 124,
+        "Q": 7870,
+        "N": 665
+      },
+      "proposed": {
+        "correct": true,
+        "N": 665,
+        "F": 124,
+        "Q": 7902
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 123,
+      "pay_F": 1,
+      "pay_Q": 64
+    },
+    {
+      "index": 67,
+      "task_id": "test/precalculus/323.json",
+      "seed": 17067,
+      "original": {
+        "correct": true,
+        "F": 151,
+        "Q": 9609,
+        "N": 1239
+      },
+      "proposed": {
+        "correct": true,
+        "N": 1239,
+        "F": 151,
+        "Q": 9622
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 150,
+      "pay_F": 1,
+      "pay_Q": 22
+    },
+    {
+      "index": 68,
+      "task_id": "test/counting_and_probability/199.json",
+      "seed": 17068,
+      "original": {
+        "correct": false,
+        "F": 814,
+        "Q": 51908,
+        "N": 2048
+      },
+      "proposed": {
+        "correct": false,
+        "N": 2048,
+        "F": 814,
+        "Q": 51908
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 814,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 69,
+      "task_id": "test/prealgebra/1128.json",
+      "seed": 17069,
+      "original": {
+        "correct": true,
+        "F": 188,
+        "Q": 11902,
+        "N": 576
+      },
+      "proposed": {
+        "correct": true,
+        "N": 576,
+        "F": 188,
+        "Q": 11902
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 187,
+      "pay_F": 1,
+      "pay_Q": 2
+    },
+    {
+      "index": 70,
+      "task_id": "HumanEval/0",
+      "seed": 17070,
+      "original": {
+        "correct": true,
+        "F": 20,
+        "Q": 1236,
+        "N": 224
+      },
+      "proposed": {
+        "correct": true,
+        "N": 224,
+        "F": 20,
+        "Q": 1268
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 19,
+      "pay_F": 1,
+      "pay_Q": 64
+    },
+    {
+      "index": 71,
+      "task_id": "HumanEval/2",
+      "seed": 17071,
+      "original": {
+        "correct": true,
+        "F": 7,
+        "Q": 299,
+        "N": 97
+      },
+      "proposed": {
+        "correct": true,
+        "N": 97,
+        "F": 7,
+        "Q": 299
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 6,
+      "pay_F": 1,
+      "pay_Q": 1
+    },
+    {
+      "index": 72,
+      "task_id": "HumanEval/9",
+      "seed": 17072,
+      "original": {
+        "correct": true,
+        "F": 8,
+        "Q": 479,
+        "N": 169
+      },
+      "proposed": {
+        "correct": true,
+        "N": 169,
+        "F": 8,
+        "Q": 479
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 8,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 73,
+      "task_id": "HumanEval/17",
+      "seed": 17073,
+      "original": {
+        "correct": false,
+        "F": 22,
+        "Q": 1304,
+        "N": 259
+      },
+      "proposed": {
+        "correct": false,
+        "N": 259,
+        "F": 22,
+        "Q": 1304
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 21,
+      "pay_F": 1,
+      "pay_Q": 32
+    },
+    {
+      "index": 74,
+      "task_id": "HumanEval/37",
+      "seed": 17074,
+      "original": {
+        "correct": true,
+        "F": 18,
+        "Q": 1108,
+        "N": 252
+      },
+      "proposed": {
+        "correct": true,
+        "N": 252,
+        "F": 18,
+        "Q": 1140
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 17,
+      "pay_F": 1,
+      "pay_Q": 64
+    },
+    {
+      "index": 75,
+      "task_id": "HumanEval/42",
+      "seed": 17075,
+      "original": {
+        "correct": true,
+        "F": 6,
+        "Q": 300,
+        "N": 133
+      },
+      "proposed": {
+        "correct": true,
+        "N": 133,
+        "F": 6,
+        "Q": 300
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 5,
+      "pay_F": 1,
+      "pay_Q": 32
+    },
+    {
+      "index": 76,
+      "task_id": "HumanEval/53",
+      "seed": 17076,
+      "original": {
+        "correct": true,
+        "F": 4,
+        "Q": 170,
+        "N": 63
+      },
+      "proposed": {
+        "correct": true,
+        "N": 63,
+        "F": 4,
+        "Q": 170
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 3,
+      "pay_F": 1,
+      "pay_Q": 32
+    },
+    {
+      "index": 77,
+      "task_id": "HumanEval/65",
+      "seed": 17077,
+      "original": {
+        "correct": true,
+        "F": 33,
+        "Q": 2050,
+        "N": 176
+      },
+      "proposed": {
+        "correct": true,
+        "N": 176,
+        "F": 33,
+        "Q": 2050
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 33,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 78,
+      "task_id": "HumanEval/72",
+      "seed": 17078,
+      "original": {
+        "correct": true,
+        "F": 38,
+        "Q": 1937,
+        "N": 322
+      },
+      "proposed": {
+        "correct": true,
+        "N": 322,
+        "F": 38,
+        "Q": 1969
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 37,
+      "pay_F": 1,
+      "pay_Q": 33
+    },
+    {
+      "index": 79,
+      "task_id": "HumanEval/79",
+      "seed": 17079,
+      "original": {
+        "correct": true,
+        "F": 11,
+        "Q": 599,
+        "N": 223
+      },
+      "proposed": {
+        "correct": true,
+        "N": 223,
+        "F": 11,
+        "Q": 599
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 10,
+      "pay_F": 1,
+      "pay_Q": 19
+    },
+    {
+      "index": 80,
+      "task_id": "HumanEval/81",
+      "seed": 17080,
+      "original": {
+        "correct": true,
+        "F": 41,
+        "Q": 2608,
+        "N": 591
+      },
+      "proposed": {
+        "correct": true,
+        "N": 591,
+        "F": 41,
+        "Q": 2608
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 41,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 81,
+      "task_id": "HumanEval/89",
+      "seed": 17081,
+      "original": {
+        "correct": false,
+        "F": 35,
+        "Q": 2190,
+        "N": 279
+      },
+      "proposed": {
+        "correct": false,
+        "N": 279,
+        "F": 35,
+        "Q": 2190
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 35,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 82,
+      "task_id": "HumanEval/96",
+      "seed": 17082,
+      "original": {
+        "correct": true,
+        "F": 16,
+        "Q": 1009,
+        "N": 316
+      },
+      "proposed": {
+        "correct": true,
+        "N": 316,
+        "F": 16,
+        "Q": 1009
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 16,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 83,
+      "task_id": "HumanEval/110",
+      "seed": 17083,
+      "original": {
+        "correct": true,
+        "F": 44,
+        "Q": 2782,
+        "N": 348
+      },
+      "proposed": {
+        "correct": true,
+        "N": 348,
+        "F": 44,
+        "Q": 2782
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 44,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 84,
+      "task_id": "HumanEval/112",
+      "seed": 17084,
+      "original": {
+        "correct": false,
+        "F": 20,
+        "Q": 1216,
+        "N": 249
+      },
+      "proposed": {
+        "correct": false,
+        "N": 249,
+        "F": 20,
+        "Q": 1216
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 20,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 85,
+      "task_id": "HumanEval/114",
+      "seed": 17085,
+      "original": {
+        "correct": true,
+        "F": 9,
+        "Q": 425,
+        "N": 194
+      },
+      "proposed": {
+        "correct": true,
+        "N": 194,
+        "F": 9,
+        "Q": 425
+      },
+      "triggered": true,
+      "same_ids": true,
+      "signal_F": 8,
+      "pay_F": 1,
+      "pay_Q": 1
+    },
+    {
+      "index": 86,
+      "task_id": "HumanEval/134",
+      "seed": 17086,
+      "original": {
+        "correct": false,
+        "F": 64,
+        "Q": 4042,
+        "N": 326
+      },
+      "proposed": {
+        "correct": false,
+        "N": 326,
+        "F": 64,
+        "Q": 4042
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 64,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 87,
+      "task_id": "HumanEval/142",
+      "seed": 17087,
+      "original": {
+        "correct": false,
+        "F": 31,
+        "Q": 1938,
+        "N": 255
+      },
+      "proposed": {
+        "correct": false,
+        "N": 255,
+        "F": 31,
+        "Q": 1938
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 31,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 88,
+      "task_id": "HumanEval/158",
+      "seed": 17088,
+      "original": {
+        "correct": false,
+        "F": 14,
+        "Q": 894,
+        "N": 212
+      },
+      "proposed": {
+        "correct": false,
+        "N": 212,
+        "F": 14,
+        "Q": 894
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 14,
+      "pay_F": 0,
+      "pay_Q": 0
+    },
+    {
+      "index": 89,
+      "task_id": "HumanEval/159",
+      "seed": 17089,
+      "original": {
+        "correct": false,
+        "F": 45,
+        "Q": 2830,
+        "N": 392
+      },
+      "proposed": {
+        "correct": false,
+        "N": 392,
+        "F": 45,
+        "Q": 2830
+      },
+      "triggered": false,
+      "same_ids": true,
+      "signal_F": 45,
+      "pay_F": 0,
+      "pay_Q": 0
+    }
+  ]
+}

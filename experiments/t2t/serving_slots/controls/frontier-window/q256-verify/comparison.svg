@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="563" viewBox="0 0 1140 563" role="img" aria-labelledby="title desc">
+<title id="title">DiffusionGemma Q256: retain verification, fuse the paid drain</title>
+<desc id="desc">Accuracy, tokens per forward and decoder token efficiency. Solid bars are same-card arms; dashed bars are historical references.</desc>
+<rect width="1140" height="563" fill="#fff"/>
+<g font-family="system-ui, sans-serif" fill="#18252b">
+<text x="24" y="37" font-size="25" font-weight="700">DiffusionGemma Q256: retain verification, fuse the paid drain</text>
+<text x="24" y="64" font-size="14">Same frozen tasks and seeds; 77 v1 certificates + 13 v2 layerwise certificates.</text>
+<line x1="24" y1="91" x2="49" y2="91" stroke="#59717e" stroke-width="3"/>
+<text x="58" y="95" font-size="13">Fill head (paired)</text>
+<line x1="294" y1="91" x2="319" y2="91" stroke="#00775d" stroke-width="3"/>
+<text x="328" y="95" font-size="13">Verify paid (paired)</text>
+<line x1="564" y1="91" x2="589" y2="91" stroke="#4355a1" stroke-width="3" stroke-dasharray="4 3"/>
+<text x="598" y="95" font-size="13">Native Q256 (historical)</text>
+<line x1="834" y1="91" x2="859" y2="91" stroke="#a45125" stroke-width="3" stroke-dasharray="4 3"/>
+<text x="868" y="95" font-size="13">Capped IBS (historical)</text>
+<text x="176" y="135" font-size="15" font-weight="650">Correct answers</text>
+<line x1="176.0" y1="162" x2="176.0" y2="493" stroke="#e0e6e8" stroke-width="1"/>
+<text x="176.0" y="153" font-size="10" text-anchor="middle" fill="#516168">0%</text>
+<line x1="239.75" y1="162" x2="239.75" y2="493" stroke="#e0e6e8" stroke-width="1"/>
+<text x="239.75" y="153" font-size="10" text-anchor="middle" fill="#516168">25%</text>
+<line x1="303.5" y1="162" x2="303.5" y2="493" stroke="#e0e6e8" stroke-width="1"/>
+<text x="303.5" y="153" font-size="10" text-anchor="middle" fill="#516168">50%</text>
+<line x1="367.25" y1="162" x2="367.25" y2="493" stroke="#e0e6e8" stroke-width="1"/>
+<text x="367.25" y="153" font-size="10" text-anchor="middle" fill="#516168">75%</text>
+<line x1="431.0" y1="162" x2="431.0" y2="493" stroke="#e0e6e8" stroke-width="1"/>
+<text x="431.0" y="153" font-size="10" text-anchor="middle" fill="#516168">100%</text>
+<text x="24" y="192" font-size="14" font-weight="650">All 90</text>
+<text x="24" y="211" font-size="11" fill="#516168">77 v1 / 13 v2</text>
+<line x1="176" y1="177" x2="414.0" y2="177" stroke="#59717e" stroke-width="2"/>
+<circle cx="414.0" cy="177" r="2.6" fill="#59717e"/>
+<text x="420.0" y="180.5" font-size="10" fill="#59717e">84/90</text>
+<line x1="176" y1="190" x2="414.0" y2="190" stroke="#00775d" stroke-width="2"/>
+<circle cx="414.0" cy="190" r="2.6" fill="#00775d"/>
+<text x="420.0" y="193.5" font-size="10" fill="#00775d">84/90</text>
+<line x1="176" y1="203" x2="416.83" y2="203" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="416.83" cy="203" r="2.6" fill="#4355a1"/>
+<text x="422.83" y="206.5" font-size="10" fill="#4355a1">85/90</text>
+<line x1="176" y1="216" x2="399.83" y2="216" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="399.83" cy="216" r="2.6" fill="#a45125"/>
+<text x="405.83" y="219.5" font-size="10" fill="#a45125">79/90</text>
+<text x="24" y="257" font-size="14" font-weight="650">Original 30</text>
+<text x="24" y="276" font-size="11" fill="#516168">30 v1 / 0 v2</text>
+<line x1="176" y1="242" x2="414.0" y2="242" stroke="#59717e" stroke-width="2"/>
+<circle cx="414.0" cy="242" r="2.6" fill="#59717e"/>
+<text x="420.0" y="245.5" font-size="10" fill="#59717e">28/30</text>
+<line x1="176" y1="255" x2="414.0" y2="255" stroke="#00775d" stroke-width="2"/>
+<circle cx="414.0" cy="255" r="2.6" fill="#00775d"/>
+<text x="420.0" y="258.5" font-size="10" fill="#00775d">28/30</text>
+<line x1="176" y1="268" x2="414.0" y2="268" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="414.0" cy="268" r="2.6" fill="#4355a1"/>
+<text x="420.0" y="271.5" font-size="10" fill="#4355a1">28/30</text>
+<line x1="176" y1="281" x2="405.5" y2="281" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="405.5" cy="281" r="2.6" fill="#a45125"/>
+<text x="411.5" y="284.5" font-size="10" fill="#a45125">27/30</text>
+<text x="24" y="322" font-size="14" font-weight="650">Added 60</text>
+<text x="24" y="341" font-size="11" fill="#516168">47 v1 / 13 v2</text>
+<line x1="176" y1="307" x2="414.0" y2="307" stroke="#59717e" stroke-width="2"/>
+<circle cx="414.0" cy="307" r="2.6" fill="#59717e"/>
+<text x="420.0" y="310.5" font-size="10" fill="#59717e">56/60</text>
+<line x1="176" y1="320" x2="414.0" y2="320" stroke="#00775d" stroke-width="2"/>
+<circle cx="414.0" cy="320" r="2.6" fill="#00775d"/>
+<text x="420.0" y="323.5" font-size="10" fill="#00775d">56/60</text>
+<line x1="176" y1="333" x2="418.25" y2="333" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="418.25" cy="333" r="2.6" fill="#4355a1"/>
+<text x="424.25" y="336.5" font-size="10" fill="#4355a1">57/60</text>
+<line x1="176" y1="346" x2="397.0" y2="346" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="397.0" cy="346" r="2.6" fill="#a45125"/>
+<text x="403.0" y="349.5" font-size="10" fill="#a45125">52/60</text>
+<text x="24" y="387" font-size="14" font-weight="650">Outside screen (84)</text>
+<text x="24" y="406" font-size="11" fill="#516168">71 v1 / 13 v2</text>
+<line x1="176" y1="372" x2="412.79" y2="372" stroke="#59717e" stroke-width="2"/>
+<circle cx="412.79" cy="372" r="2.6" fill="#59717e"/>
+<text x="418.79" y="375.5" font-size="10" fill="#59717e">78/84</text>
+<line x1="176" y1="385" x2="412.79" y2="385" stroke="#00775d" stroke-width="2"/>
+<circle cx="412.79" cy="385" r="2.6" fill="#00775d"/>
+<text x="418.79" y="388.5" font-size="10" fill="#00775d">78/84</text>
+<line x1="176" y1="398" x2="415.82" y2="398" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="415.82" cy="398" r="2.6" fill="#4355a1"/>
+<text x="421.82" y="401.5" font-size="10" fill="#4355a1">79/84</text>
+<line x1="176" y1="411" x2="397.61" y2="411" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="397.61" cy="411" r="2.6" fill="#a45125"/>
+<text x="403.61" y="414.5" font-size="10" fill="#a45125">73/84</text>
+<text x="24" y="452" font-size="14" font-weight="650">Screen (6)</text>
+<text x="24" y="471" font-size="11" fill="#516168">6 v1 / 0 v2</text>
+<line x1="176" y1="437" x2="431.0" y2="437" stroke="#59717e" stroke-width="2"/>
+<circle cx="431.0" cy="437" r="2.6" fill="#59717e"/>
+<text x="437.0" y="440.5" font-size="10" fill="#59717e">6/6</text>
+<line x1="176" y1="450" x2="431.0" y2="450" stroke="#00775d" stroke-width="2"/>
+<circle cx="431.0" cy="450" r="2.6" fill="#00775d"/>
+<text x="437.0" y="453.5" font-size="10" fill="#00775d">6/6</text>
+<line x1="176" y1="463" x2="431.0" y2="463" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="431.0" cy="463" r="2.6" fill="#4355a1"/>
+<text x="437.0" y="466.5" font-size="10" fill="#4355a1">6/6</text>
+<line x1="176" y1="476" x2="431.0" y2="476" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="431.0" cy="476" r="2.6" fill="#a45125"/>
+<text x="437.0" y="479.5" font-size="10" fill="#a45125">6/6</text>
+<text x="491" y="135" font-size="15" font-weight="650">Macro tokens per forward</text>
+<line x1="491.0" y1="162" x2="491.0" y2="493" stroke="#e0e6e8" stroke-width="1"/>
+<text x="491.0" y="153" font-size="10" text-anchor="middle" fill="#516168">0</text>
+<line x1="576.0" y1="162" x2="576.0" y2="493" stroke="#e0e6e8" stroke-width="1"/>
+<text x="576.0" y="153" font-size="10" text-anchor="middle" fill="#516168">10</text>
+<line x1="661.0" y1="162" x2="661.0" y2="493" stroke="#e0e6e8" stroke-width="1"/>
+<text x="661.0" y="153" font-size="10" text-anchor="middle" fill="#516168">20</text>
+<line x1="746.0" y1="162" x2="746.0" y2="493" stroke="#e0e6e8" stroke-width="1"/>
+<text x="746.0" y="153" font-size="10" text-anchor="middle" fill="#516168">30</text>
+<line x1="491" y1="177" x2="657.98" y2="177" stroke="#59717e" stroke-width="2"/>
+<circle cx="657.98" cy="177" r="2.6" fill="#59717e"/>
+<text x="663.98" y="180.5" font-size="10" fill="#59717e">19.64</text>
+<line x1="491" y1="190" x2="680.4" y2="190" stroke="#00775d" stroke-width="2"/>
+<circle cx="680.4" cy="190" r="2.6" fill="#00775d"/>
+<text x="686.4" y="193.5" font-size="10" fill="#00775d">22.28</text>
+<line x1="491" y1="203" x2="707.84" y2="203" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="707.84" cy="203" r="2.6" fill="#4355a1"/>
+<text x="713.84" y="206.5" font-size="10" fill="#4355a1">25.51</text>
+<line x1="491" y1="216" x2="692.08" y2="216" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="692.08" cy="216" r="2.6" fill="#a45125"/>
+<text x="698.08" y="219.5" font-size="10" fill="#a45125">23.66</text>
+<line x1="491" y1="242" x2="654.01" y2="242" stroke="#59717e" stroke-width="2"/>
+<circle cx="654.01" cy="242" r="2.6" fill="#59717e"/>
+<text x="660.01" y="245.5" font-size="10" fill="#59717e">19.18</text>
+<line x1="491" y1="255" x2="674.72" y2="255" stroke="#00775d" stroke-width="2"/>
+<circle cx="674.72" cy="255" r="2.6" fill="#00775d"/>
+<text x="680.72" y="258.5" font-size="10" fill="#00775d">21.61</text>
+<line x1="491" y1="268" x2="697.41" y2="268" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="697.41" cy="268" r="2.6" fill="#4355a1"/>
+<text x="703.41" y="271.5" font-size="10" fill="#4355a1">24.28</text>
+<line x1="491" y1="281" x2="686.89" y2="281" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="686.89" cy="281" r="2.6" fill="#a45125"/>
+<text x="692.89" y="284.5" font-size="10" fill="#a45125">23.05</text>
+<line x1="491" y1="307" x2="659.97" y2="307" stroke="#59717e" stroke-width="2"/>
+<circle cx="659.97" cy="307" r="2.6" fill="#59717e"/>
+<text x="665.97" y="310.5" font-size="10" fill="#59717e">19.88</text>
+<line x1="491" y1="320" x2="683.24" y2="320" stroke="#00775d" stroke-width="2"/>
+<circle cx="683.24" cy="320" r="2.6" fill="#00775d"/>
+<text x="689.24" y="323.5" font-size="10" fill="#00775d">22.62</text>
+<line x1="491" y1="333" x2="713.05" y2="333" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="713.05" cy="333" r="2.6" fill="#4355a1"/>
+<text x="719.05" y="336.5" font-size="10" fill="#4355a1">26.12</text>
+<line x1="491" y1="346" x2="694.67" y2="346" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="694.67" cy="346" r="2.6" fill="#a45125"/>
+<text x="700.67" y="349.5" font-size="10" fill="#a45125">23.96</text>
+<line x1="491" y1="372" x2="658.95" y2="372" stroke="#59717e" stroke-width="2"/>
+<circle cx="658.95" cy="372" r="2.6" fill="#59717e"/>
+<text x="664.95" y="375.5" font-size="10" fill="#59717e">19.76</text>
+<line x1="491" y1="385" x2="681.44" y2="385" stroke="#00775d" stroke-width="2"/>
+<circle cx="681.44" cy="385" r="2.6" fill="#00775d"/>
+<text x="687.44" y="388.5" font-size="10" fill="#00775d">22.41</text>
+<line x1="491" y1="398" x2="710.1" y2="398" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="710.1" cy="398" r="2.6" fill="#4355a1"/>
+<text x="716.1" y="401.5" font-size="10" fill="#4355a1">25.78</text>
+<line x1="491" y1="411" x2="691.98" y2="411" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="691.98" cy="411" r="2.6" fill="#a45125"/>
+<text x="697.98" y="414.5" font-size="10" fill="#a45125">23.64</text>
+<line x1="491" y1="437" x2="644.42" y2="437" stroke="#59717e" stroke-width="2"/>
+<circle cx="644.42" cy="437" r="2.6" fill="#59717e"/>
+<text x="650.42" y="440.5" font-size="10" fill="#59717e">18.05</text>
+<line x1="491" y1="450" x2="665.85" y2="450" stroke="#00775d" stroke-width="2"/>
+<circle cx="665.85" cy="450" r="2.6" fill="#00775d"/>
+<text x="671.85" y="453.5" font-size="10" fill="#00775d">20.57</text>
+<line x1="491" y1="463" x2="676.1" y2="463" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="676.1" cy="463" r="2.6" fill="#4355a1"/>
+<text x="682.1" y="466.5" font-size="10" fill="#4355a1">21.78</text>
+<line x1="491" y1="476" x2="693.45" y2="476" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="693.45" cy="476" r="2.6" fill="#a45125"/>
+<text x="699.45" y="479.5" font-size="10" fill="#a45125">23.82</text>
+<text x="806" y="135" font-size="15" font-weight="650">Pooled decoder efficiency</text>
+<line x1="806.0" y1="162" x2="806.0" y2="493" stroke="#e0e6e8" stroke-width="1"/>
+<text x="806.0" y="153" font-size="10" text-anchor="middle" fill="#516168">0%</text>
+<line x1="878.86" y1="162" x2="878.86" y2="493" stroke="#e0e6e8" stroke-width="1"/>
+<text x="878.86" y="153" font-size="10" text-anchor="middle" fill="#516168">4%</text>
+<line x1="951.71" y1="162" x2="951.71" y2="493" stroke="#e0e6e8" stroke-width="1"/>
+<text x="951.71" y="153" font-size="10" text-anchor="middle" fill="#516168">8%</text>
+<line x1="1024.57" y1="162" x2="1024.57" y2="493" stroke="#e0e6e8" stroke-width="1"/>
+<text x="1024.57" y="153" font-size="10" text-anchor="middle" fill="#516168">12%</text>
+<line x1="806" y1="177" x2="957.46" y2="177" stroke="#59717e" stroke-width="2"/>
+<circle cx="957.46" cy="177" r="2.6" fill="#59717e"/>
+<text x="963.46" y="180.5" font-size="10" fill="#59717e">8.32%</text>
+<line x1="806" y1="190" x2="958.84" y2="190" stroke="#00775d" stroke-width="2"/>
+<circle cx="958.84" cy="190" r="2.6" fill="#00775d"/>
+<text x="964.84" y="193.5" font-size="10" fill="#00775d">8.39%</text>
+<line x1="806" y1="203" x2="975.5" y2="203" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="975.5" cy="203" r="2.6" fill="#4355a1"/>
+<text x="981.5" y="206.5" font-size="10" fill="#4355a1">9.31%</text>
+<line x1="806" y1="216" x2="1008.1" y2="216" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="1008.1" cy="216" r="2.6" fill="#a45125"/>
+<text x="1014.1" y="219.5" font-size="10" fill="#a45125">11.10%</text>
+<line x1="806" y1="242" x2="951.3" y2="242" stroke="#59717e" stroke-width="2"/>
+<circle cx="951.3" cy="242" r="2.6" fill="#59717e"/>
+<text x="957.3" y="245.5" font-size="10" fill="#59717e">7.98%</text>
+<line x1="806" y1="255" x2="951.92" y2="255" stroke="#00775d" stroke-width="2"/>
+<circle cx="951.92" cy="255" r="2.6" fill="#00775d"/>
+<text x="957.92" y="258.5" font-size="10" fill="#00775d">8.01%</text>
+<line x1="806" y1="268" x2="967.6" y2="268" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="967.6" cy="268" r="2.6" fill="#4355a1"/>
+<text x="973.6" y="271.5" font-size="10" fill="#4355a1">8.87%</text>
+<line x1="806" y1="281" x2="983.46" y2="281" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="983.46" cy="281" r="2.6" fill="#a45125"/>
+<text x="989.46" y="284.5" font-size="10" fill="#a45125">9.74%</text>
+<line x1="806" y1="307" x2="960.49" y2="307" stroke="#59717e" stroke-width="2"/>
+<circle cx="960.49" cy="307" r="2.6" fill="#59717e"/>
+<text x="966.49" y="310.5" font-size="10" fill="#59717e">8.48%</text>
+<line x1="806" y1="320" x2="962.26" y2="320" stroke="#00775d" stroke-width="2"/>
+<circle cx="962.26" cy="320" r="2.6" fill="#00775d"/>
+<text x="968.26" y="323.5" font-size="10" fill="#00775d">8.58%</text>
+<line x1="806" y1="333" x2="979.36" y2="333" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="979.36" cy="333" r="2.6" fill="#4355a1"/>
+<text x="985.36" y="336.5" font-size="10" fill="#4355a1">9.52%</text>
+<line x1="806" y1="346" x2="1021.87" y2="346" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="1021.87" cy="346" r="2.6" fill="#a45125"/>
+<text x="1027.87" y="349.5" font-size="10" fill="#a45125">11.85%</text>
+<line x1="806" y1="372" x2="958.57" y2="372" stroke="#59717e" stroke-width="2"/>
+<circle cx="958.57" cy="372" r="2.6" fill="#59717e"/>
+<text x="964.57" y="375.5" font-size="10" fill="#59717e">8.38%</text>
+<line x1="806" y1="385" x2="959.91" y2="385" stroke="#00775d" stroke-width="2"/>
+<circle cx="959.91" cy="385" r="2.6" fill="#00775d"/>
+<text x="965.91" y="388.5" font-size="10" fill="#00775d">8.45%</text>
+<line x1="806" y1="398" x2="976.45" y2="398" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="976.45" cy="398" r="2.6" fill="#4355a1"/>
+<text x="982.45" y="401.5" font-size="10" fill="#4355a1">9.36%</text>
+<line x1="806" y1="411" x2="1007.4" y2="411" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="1007.4" cy="411" r="2.6" fill="#a45125"/>
+<text x="1013.4" y="414.5" font-size="10" fill="#a45125">11.06%</text>
+<line x1="806" y1="437" x2="937.6" y2="437" stroke="#59717e" stroke-width="2"/>
+<circle cx="937.6" cy="437" r="2.6" fill="#59717e"/>
+<text x="943.6" y="440.5" font-size="10" fill="#59717e">7.22%</text>
+<line x1="806" y1="450" x2="939.57" y2="450" stroke="#00775d" stroke-width="2"/>
+<circle cx="939.57" cy="450" r="2.6" fill="#00775d"/>
+<text x="945.57" y="453.5" font-size="10" fill="#00775d">7.33%</text>
+<line x1="806" y1="463" x2="957.68" y2="463" stroke="#4355a1" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="957.68" cy="463" r="2.6" fill="#4355a1"/>
+<text x="963.68" y="466.5" font-size="10" fill="#4355a1">8.33%</text>
+<line x1="806" y1="476" x2="1025.22" y2="476" stroke="#a45125" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="1025.22" cy="476" r="2.6" fill="#a45125"/>
+<text x="1031.22" y="479.5" font-size="10" fill="#a45125">12.04%</text>
+<text x="24" y="538" font-size="13">167 fewer generation forwards; all 167 verifications retained; 3,328 fewer decoder projection rows.</text>
+</g>
+</svg>

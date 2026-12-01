@@ -1,0 +1,287 @@
+{
+  "boards": {
+    "A0-q64": {
+      "carried": 0,
+      "complete_sha256": "55901da3d4695d651c81220f551617f0b16173ebd787caca714d94743908afeb",
+      "fresh": 42,
+      "raw_sha256": "10423d444a5b6ab812b59acddd61169c142b6053545a0919abf2edcf74c7bc80"
+    },
+    "A2-main-v4": {
+      "carried": 0,
+      "complete_sha256": "f4a2f1fc0857001dd7456a11e058f0ba95eda8f384d4a9ace162163e03ab2103",
+      "fresh": 6,
+      "raw_sha256": "7797b5e3e0d15fa8b2ea2c517d7b4a4b65183226f2268326b83aa3e97f47dd08"
+    },
+    "A2-q64": {
+      "carried": 0,
+      "complete_sha256": "bf40b6b86562df49db2fca70197ee6ccce88b9491ae2539780f02fa7e4f8932d",
+      "fresh": 42,
+      "raw_sha256": "ba687a8427d7437d7aff34a15da327052e00b20002396c81b6953f1ecbfd5c8a"
+    }
+  },
+  "cohorts": {
+    "external84": {
+      "control": {
+        "F": 4675,
+        "N": 30710,
+        "correct": 79,
+        "decoder_F": 4598,
+        "decoder_Q": 254802,
+        "encoder_F": 77,
+        "macro_TPF": 7.167338532100367,
+        "pooled_TE": 0.12052495663299347,
+        "requests": 84,
+        "valid_algorithm_failures": 0
+      },
+      "evidence": {
+        "admitted": 2538,
+        "changed": 6842,
+        "extra_Q": 0,
+        "ids_equal": 43,
+        "sampled": 6842,
+        "triggered_cases": 76,
+        "triggers": 319
+      },
+      "ibs": {
+        "F": 3374,
+        "N": 33147,
+        "Q": 189116,
+        "accuracy": 0.8928571428571429,
+        "correct": 75,
+        "failures": 0,
+        "macro_TPF": 10.975360940435008,
+        "peak_Q": 64,
+        "pooled_TE": 0.17527337718648872,
+        "requests": 84
+      },
+      "improved": [],
+      "regressed": [
+        80
+      ],
+      "treatment": {
+        "F": 4221,
+        "N": 29879,
+        "correct": 78,
+        "decoder_F": 4144,
+        "decoder_Q": 240396,
+        "encoder_F": 77,
+        "macro_TPF": 7.485058016182249,
+        "pooled_TE": 0.12429075358990999,
+        "requests": 84,
+        "valid_algorithm_failures": 0
+      }
+    },
+    "full": {
+      "control": {
+        "F": 4865,
+        "N": 32126,
+        "correct": 85,
+        "decoder_F": 4786,
+        "decoder_Q": 265522,
+        "encoder_F": 79,
+        "macro_TPF": 7.192001476017284,
+        "pooled_TE": 0.12099185754852705,
+        "requests": 90,
+        "valid_algorithm_failures": 0
+      },
+      "evidence": {
+        "admitted": 2669,
+        "changed": 7091,
+        "extra_Q": 0,
+        "ids_equal": 47,
+        "sampled": 7091,
+        "triggered_cases": 81,
+        "triggers": 330
+      },
+      "ibs": {
+        "F": 3498,
+        "N": 34605,
+        "Q": 196051,
+        "accuracy": 0.9,
+        "correct": 81,
+        "failures": 0,
+        "macro_TPF": 11.0503476415242,
+        "peak_Q": 64,
+        "pooled_TE": 0.17651019377610927,
+        "requests": 90
+      },
+      "improved": [],
+      "regressed": [
+        80
+      ],
+      "treatment": {
+        "F": 4399,
+        "N": 31296,
+        "correct": 84,
+        "decoder_F": 4320,
+        "decoder_Q": 250875,
+        "encoder_F": 79,
+        "macro_TPF": 7.524572469443009,
+        "pooled_TE": 0.1247473841554559,
+        "requests": 90,
+        "valid_algorithm_failures": 0
+      }
+    },
+    "new60": {
+      "control": {
+        "F": 3386,
+        "N": 22385,
+        "correct": 56,
+        "decoder_F": 3330,
+        "decoder_Q": 184108,
+        "encoder_F": 56,
+        "macro_TPF": 7.313184113581488,
+        "pooled_TE": 0.12158624285745323,
+        "requests": 60,
+        "valid_algorithm_failures": 0
+      },
+      "evidence": {
+        "admitted": 1776,
+        "changed": 4147,
+        "extra_Q": 0,
+        "ids_equal": 33,
+        "sampled": 4147,
+        "triggered_cases": 53,
+        "triggers": 205
+      },
+      "ibs": {
+        "F": 2078,
+        "N": 22315,
+        "Q": 117034,
+        "accuracy": 0.8833333333333333,
+        "correct": 53,
+        "failures": 0,
+        "macro_TPF": 11.116454158552395,
+        "peak_Q": 64,
+        "pooled_TE": 0.19067108703453697,
+        "requests": 60
+      },
+      "improved": [],
+      "regressed": [
+        80
+      ],
+      "treatment": {
+        "F": 2936,
+        "N": 21463,
+        "correct": 55,
+        "decoder_F": 2882,
+        "decoder_Q": 168119,
+        "encoder_F": 54,
+        "macro_TPF": 7.69752181849803,
+        "pooled_TE": 0.12766552263575207,
+        "requests": 60,
+        "valid_algorithm_failures": 0
+      }
+    },
+    "original30": {
+      "control": {
+        "F": 1479,
+        "N": 9741,
+        "correct": 29,
+        "decoder_F": 1456,
+        "decoder_Q": 81414,
+        "encoder_F": 23,
+        "macro_TPF": 6.949636200888875,
+        "pooled_TE": 0.11964772643525684,
+        "requests": 30,
+        "valid_algorithm_failures": 0
+      },
+      "evidence": {
+        "admitted": 893,
+        "changed": 2944,
+        "extra_Q": 0,
+        "ids_equal": 14,
+        "sampled": 2944,
+        "triggered_cases": 28,
+        "triggers": 125
+      },
+      "ibs": {
+        "F": 1420,
+        "N": 12290,
+        "Q": 79017,
+        "accuracy": 0.9333333333333333,
+        "correct": 28,
+        "failures": 0,
+        "macro_TPF": 10.918134607467806,
+        "peak_Q": 64,
+        "pooled_TE": 0.15553615044863764,
+        "requests": 30
+      },
+      "improved": [],
+      "regressed": [],
+      "treatment": {
+        "F": 1463,
+        "N": 9833,
+        "correct": 29,
+        "decoder_F": 1438,
+        "decoder_Q": 82756,
+        "encoder_F": 25,
+        "macro_TPF": 7.178673771332967,
+        "pooled_TE": 0.11881917927401034,
+        "requests": 30,
+        "valid_algorithm_failures": 0
+      }
+    },
+    "screen6": {
+      "control": {
+        "F": 190,
+        "N": 1416,
+        "correct": 6,
+        "decoder_F": 188,
+        "decoder_Q": 10720,
+        "encoder_F": 2,
+        "macro_TPF": 7.537282690854119,
+        "pooled_TE": 0.13208955223880597,
+        "requests": 6,
+        "valid_algorithm_failures": 0
+      },
+      "evidence": {
+        "admitted": 131,
+        "changed": 249,
+        "extra_Q": 0,
+        "ids_equal": 4,
+        "sampled": 249,
+        "triggered_cases": 5,
+        "triggers": 11
+      },
+      "ibs": {
+        "F": 124,
+        "N": 1458,
+        "Q": 6935,
+        "accuracy": 1.0,
+        "correct": 6,
+        "failures": 0,
+        "macro_TPF": 12.100161456772861,
+        "peak_Q": 64,
+        "pooled_TE": 0.21023792357606344,
+        "requests": 6
+      },
+      "improved": [],
+      "regressed": [],
+      "treatment": {
+        "F": 178,
+        "N": 1417,
+        "correct": 6,
+        "decoder_F": 176,
+        "decoder_Q": 10479,
+        "encoder_F": 2,
+        "macro_TPF": 8.077774815093655,
+        "pooled_TE": 0.13522282660559215,
+        "requests": 6,
+        "valid_algorithm_failures": 0
+      }
+    }
+  },
+  "history_sha256": "7e574095ab662a424f8f1461145c42eb23b5720bcb15469c8654e5a6eecd8c16",
+  "merge_sha256": "fb6fae792eb21390e221d034261bfa60fc82ede080829072071e26f8f80c8d11",
+  "offer": 64,
+  "registration_sha256": "27d256d5a8cb0a927a693e4b27e3a531164cb9a933b11cf0528ff33f9a63af44",
+  "transport": {
+    "lanes_without_original_exit": [
+      "A0-q64"
+    ],
+    "original_pipeline_exit": null,
+    "receiver_replay_sha256": "4db15c03c70ed8cd357ffb75f3a065b2c80a427e26b4868e27b91e6368ae5de8",
+    "status": "data_verified_original_transport_unconfirmed"
+  }
+}

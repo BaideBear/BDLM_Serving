@@ -1,0 +1,99 @@
+{
+  "schema": "gemma-stock-native-span-six-v1",
+  "q": 64,
+  "n": 6,
+  "metrics": {
+    "stock": {
+      "correct": 5,
+      "N": 1256,
+      "D": 101,
+      "E": 1,
+      "F": 102,
+      "Q": 5958,
+      "macro_tpf": 12.406222766884532,
+      "decoder_te": 0.21080899630748573
+    },
+    "unrestricted": {
+      "correct": 5,
+      "N": 1337,
+      "D": 102,
+      "E": 1,
+      "F": 103,
+      "Q": 5938,
+      "macro_tpf": 13.286035247432306,
+      "decoder_te": 0.2251599865274503
+    },
+    "restricted": {
+      "correct": 5,
+      "N": 1337,
+      "D": 102,
+      "E": 1,
+      "F": 103,
+      "Q": 5935,
+      "macro_tpf": 13.286035247432306,
+      "decoder_te": 0.225273799494524
+    }
+  },
+  "cases": [
+    {
+      "index": 7,
+      "first_cut": null,
+      "correct": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "index": 13,
+      "first_cut": 20,
+      "correct": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "index": 25,
+      "first_cut": 7,
+      "correct": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "index": 33,
+      "first_cut": null,
+      "correct": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "index": 55,
+      "first_cut": null,
+      "correct": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "index": 71,
+      "first_cut": null,
+      "correct": [
+        false,
+        false,
+        false
+      ]
+    }
+  ],
+  "fork_cases": [
+    13,
+    25
+  ],
+  "registration_sha256": "eaeedf825c1bdd4dcb4a7d74ffe4b166261c70fe3b54d2b989ccca5f49a2ed80",
+  "source_summary_sha256": "6ee4b948598363202b978e151d6e7f0a58ac60a23416ebba5b01a2601d28384c"
+}

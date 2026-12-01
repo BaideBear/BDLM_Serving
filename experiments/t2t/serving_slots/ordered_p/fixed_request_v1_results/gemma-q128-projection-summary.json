@@ -1,0 +1,44 @@
+{
+  "shape": {
+    "input": [
+      1,
+      231,
+      2816
+    ],
+    "weight": [
+      4096,
+      2816
+    ]
+  },
+  "n": 946176,
+  "unequal_native": 250,
+  "same_fp64": false,
+  "max_native_abs_diff": 1.0,
+  "one_bf16_step": 230,
+  "pair_top1_diff": {
+    "default": 68,
+    "fixed_q": 62
+  },
+  "lanes": {
+    "A800": {
+      "native_diff_from_reference": 1324,
+      "reduced_allowed": true,
+      "no_reduced_changed": 0,
+      "profile_cuda": [
+        "ampere_bf16_s16816gemm_bf16_128x128_ldg8_f2f_stages_64x3_tn"
+      ],
+      "profiler_error": null,
+      "within_lane_changed_top1": 43
+    },
+    "H800": {
+      "native_diff_from_reference": 1148,
+      "reduced_allowed": true,
+      "no_reduced_changed": 0,
+      "profile_cuda": [
+        "nvjet_tst_128x80_64x8_4x1_v_bz_TNT"
+      ],
+      "profiler_error": null,
+      "within_lane_changed_top1": 40
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "scope": "same-prompt first-call row selection; frozen compact W2 GPU reference vs planner replay, no candidate inference",
+  "reference_receipt_set_sha256": "56bdb29cacd595c4ef0ee0fcaa7743c16860b29fffcf86874dbd32ebbe5fa9f5",
+  "manifest_sha256": "2e67d12f5045d486d1676a4b9cd35718b0791ad1b2a3c81fdec86a27bd773e62",
+  "cohorts": {
+    "all90": {
+      "n": 90,
+      "partial_prompt": 88,
+      "reference_first_Q": 2880,
+      "reference_prefill_Q": 9280,
+      "sparse_prefill_Q": 10853,
+      "sparse_first_Q": 4187,
+      "reference_prompt_rows_on_first_F": 1573,
+      "sparse_prompt_rows_on_first_F": 0,
+      "sparse_successor_rows_on_first_F": 2880,
+      "active_set_mismatch": 90,
+      "mismatch_after_forcing_head_only": 88
+    },
+    "original30": {
+      "n": 30,
+      "partial_prompt": 30,
+      "reference_first_Q": 960,
+      "reference_prefill_Q": 3008,
+      "sparse_prefill_Q": 3504,
+      "sparse_first_Q": 1424,
+      "reference_prompt_rows_on_first_F": 496,
+      "sparse_prompt_rows_on_first_F": 0,
+      "sparse_successor_rows_on_first_F": 960,
+      "active_set_mismatch": 30,
+      "mismatch_after_forcing_head_only": 30
+    },
+    "new60": {
+      "n": 60,
+      "partial_prompt": 58,
+      "reference_first_Q": 1920,
+      "reference_prefill_Q": 6272,
+      "sparse_prefill_Q": 7349,
+      "sparse_first_Q": 2763,
+      "reference_prompt_rows_on_first_F": 1077,
+      "sparse_prompt_rows_on_first_F": 0,
+      "sparse_successor_rows_on_first_F": 1920,
+      "active_set_mismatch": 60,
+      "mismatch_after_forcing_head_only": 58
+    }
+  }
+}

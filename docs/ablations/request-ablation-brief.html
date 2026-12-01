@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>单请求推理：我们试了什么，最后保留了什么</title>
+<style>
+:root{--fg:#202827;--sub:#4b5957;--accent:#006e62;--border:#d4dfdb;--wash:#f3f7f5;--paper:#fff;--spot:#a44820}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--fg);font:15px/1.65 system-ui,-apple-system,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--wash);border-bottom:1px solid var(--border)}
+.wrap,main{width:min(1140px,calc(100% - 44px));margin:auto}
+.wrap{padding:24px 0 20px}main{padding-bottom:36px}
+h1,h2,h3,h4{line-height:1.28}h1{font-size:32px;margin:4px 0 8px}h2{font-size:24px;margin:0 0 9px}h3{font-size:17px;margin:0 0 7px}h4{font-size:15px;margin:0 0 5px}
+p{margin:5px 0 12px}.lead{max-width:84ch;color:var(--sub)}.small,figcaption,.ref{font-size:13px;color:var(--sub)}
+.eyebrow{color:var(--accent);font-size:12px;font-weight:700}
+nav{display:flex;flex-wrap:wrap;gap:5px 20px;margin-top:13px}a,summary{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--spot);outline-offset:3px}
+section{padding:25px 0;border-bottom:1px solid var(--border);scroll-margin-top:12px}
+.idx{color:var(--accent);font-size:15px;margin-right:.5em}.setup{max-width:90ch}
+.decision{background:var(--wash);border-left:3px solid var(--accent);padding:8px 13px;margin:11px 0 14px}
+.caution{border-color:#a86136;background:#faf5ee}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 20px;margin:12px 0 0}
+.facts div{border-left:2px solid #85ada3;padding-left:9px}.facts strong{display:block}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 21px;margin:12px 0}
+figure{margin:0;min-width:0}figcaption{margin-top:6px}
+.chart{width:100%;height:auto;display:block}.chart text{font:11px system-ui;fill:var(--sub)}.grid{stroke:#dbe5e0;stroke-width:1}
+.legend{display:flex;gap:3px 13px;flex-wrap:wrap;font-size:12px;margin:5px 0}.legend span{display:inline-flex;align-items:center;gap:5px}.sw{width:16px;border-top:2px solid var(--sw);display:inline-block}.dash{border-top-style:dashed}
+.controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0 8px}
+button{font:inherit;font-size:13px;padding:4px 9px;border:1px solid #a5b6b0;border-radius:5px;background:white;color:var(--fg);cursor:pointer}
+button[aria-pressed="true"]{background:#e1eee9;border-color:var(--accent);color:#004f45;font-weight:650}
+.scroll{overflow-x:auto;margin:9px 0 13px}.scroll:focus-visible{outline:2px solid var(--spot)}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}td,th{padding:6px 8px;border-bottom:1px solid var(--border);text-align:right}
+th:first-child,td:first-child{text-align:left}thead th{background:#ebf2ef;color:#243d36}tbody th{font-weight:550}
+.triples tr td:nth-child(2),.triples tr th:nth-child(2){text-align:left}.triples mark{background:#e4f2ec;color:inherit;padding:1px 2px}
+details{margin-top:9px}summary{cursor:pointer;font-weight:650}
+.diagram{margin:13px 0 9px;border-block:1px solid var(--border);padding:9px 0;max-width:620px}
+.lane{display:grid;grid-template-columns:100px repeat(8,minmax(0,1fr));gap:3px;margin-bottom:3px;align-items:center;text-align:center}
+.lane b{text-align:left;font-size:13px}.slot{background:#edf2ef;border:1px solid #d4dfdb;border-radius:3px;font-size:12px;min-height:26px}.mask{background:#eef2f9;color:#344d78}.pick{background:#0c6b60;border-color:#0c6b60;color:#fff}
+.algorithm{margin:16px 0}.algorithm-step{border-top:2px solid #92b3a9;padding:10px 0 4px}.algorithm-step ol{margin:7px 0 12px;padding-left:1.5em}.algorithm-step li+li{margin-top:5px}
+.gate-rules>div{border-left:2px solid #92b3a9;padding-left:10px}.gate-rules p{margin-bottom:0}
+@media(max-width:700px){.wrap,main{width:calc(100% - 26px)}.split,.facts{grid-template-columns:1fr}h1{font-size:27px}h2{font-size:21px}.lane{grid-template-columns:64px repeat(8,minmax(0,1fr))}.lane b{font-size:12px}.lane .slot{font-size:11px}}
+@media print{nav,.controls{display:none}.scroll{overflow:visible}figure,.decision{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<p class="eyebrow">单请求推理 · 实验汇报 · LLaDA 2.1 与 DiffusionGemma</p>
+<h1>单请求推理：我们试了什么，最后保留了什么</h1>
+<p class="lead">我们想在给定 Q 预算下，让每次 forward 推进得更多，同时尽量不掉分。下面按五个问题讲：刷新哪些位置、刷新多少、何时接受新 token、何时值得算下一块，以及最终成绩。</p>
+<div class="facts">
+<div><strong>块内刷新</strong>必刷优先，可选刷新取前缀右缘</div>
+<div><strong>刷新比例</strong>LLaDA 取 1/8；Gemma 取 1/4</div>
+<div><strong>跨块规则</strong>Q≤B 不提前开；2B 暂用 FlowBlock 开块信号</div>
+</div>
+<nav aria-label="报告目录"><a href="#positions">01 刷哪些位置</a><a href="#share">02 刷新多少</a><a href="#threshold">03 阈值</a><a href="#cross">04 跨块</a><a href="#final">05 最终方案与成绩</a></nav>
+</div></header>
+<main>
+<p class="small">读数：正确数越高越好。本报告的 <strong>TPF</strong> 是每道题「最终交付 token ÷ 生成 forward」再按题平均，包含生成期写回、验证和 encoder 调用，不算 prompt prefill；不是墙钟吞吐。<strong>TE</strong> 是 token efficiency，按各实验存档的实付 decoder Q 口径读，不用名义预算作分母；早期与后来不同执行器的 TE 不作跨版本归因。这里的整请求 TPF 也不同于<a href="first-step-response/tpf-response-180.html#sampling">响应曲线的单轮 M2T</a>。</p>
+
+<section id="positions">
+<h2><span class="idx">01</span>刷新前缀时，选随机位置还是右边缘？</h2>
+<p class="setup">这里的前缀只指<strong>当前物理块里，最左一个未解位置之前的连续已解区</strong>。必刷位置不参加竞争。固定可选席位数 <em>K</em>，比较两种挑法：从合格前缀中随机抽，或从离未解区最近的右边缘向左取。没被选中重算的位置仍可用合法的缓存 KV，不等于删掉它们。</p>
+<figure class="diagram" aria-label="当前块八个位置，前六个已解，后两个未解；两种策略都从已解部分重算两个位置">
+<div class="lane"><b>块内位置</b><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+<div class="lane"><b>随机示例</b><span class="slot">已解</span><span class="slot pick">刷新</span><span class="slot">已解</span><span class="slot pick">刷新</span><span class="slot">已解</span><span class="slot">已解</span><span class="slot mask">未解</span><span class="slot mask">未解</span></div>
+<div class="lane"><b>右缘</b><span class="slot">已解</span><span class="slot">已解</span><span class="slot">已解</span><span class="slot">已解</span><span class="slot pick">刷新</span><span class="slot pick">刷新</span><span class="slot mask">未解</span><span class="slot mask">未解</span></div>
+<figcaption>同样刷新两行。图只画可选前缀的选位，MASK 的计算与必刷另行分配。</figcaption>
+</figure>
+<h3>同样的席位数，换一种选法</h3>
+<p class="small">下表各配对都是同 90 题。「补空位」不替换原有 Q；「等宽换位」用前缀行替换原有普通行或 MASK。「不额外刷新」依然处理必须写回的 KV。每格依次为正确数 / 90 · TPF · TE。</p>
+<div id="positions-data"></div>
+<p class="decision"><strong>最后选右缘，但不说右缘总是更好。</strong>例如 LLaDA Q16 补空位时右缘多对 2 题，Q32 则是随机多对 5 题；Gemma Q32/K8 右缘多对 1 题，Q128/K32 反过来。右缘的好处是规则简单、无需额外随机过程，且目标明确：刷新最靠近解码边界的位置。后面的比例实验统一固定右缘，避免同时改两件事。</p>
+<p class="ref"><a href="https://github.com/BaideBear/BDLM_Serving/blob/3860f6c348501e56000ee38dc33389d46b2c91db/experiments/t2t/prefix_window/README.md">选位原始记录</a> · <a href="https://github.com/BaideBear/BDLM_Serving/blob/3860f6c348501e56000ee38dc33389d46b2c91db/experiments/t2t/prefix_window/gemma-ratio-online.csv">Gemma 全量选位与数量表</a></p>
+</section>
+
+<section id="share">
+<h2><span class="idx">02</span>预算里，给已解前缀留多少行？</h2>
+<p class="setup">先把上轮解码或编辑过、还没写回的 KV 处理掉。若普通解码轮还有 <em>r</em> 行余量，就从块内前缀右缘最多选 <strong>⌊p × r⌋</strong> 行，并给还可推进的 MASK 至少留一席。<strong>p=0 只关掉可选刷新，不关必刷。</strong>p 是剩余预算的上限比例，不是整块或全程的重算比例。</p>
+<p>只在<strong>不提前开下一块</strong>的版本上做消融，MASK 顺序、右缘选位和阈值不动。每模型三个稀疏预算都测 <strong>0、1/8、1/4、3/8</strong>，每个配置 90 题。B 档正常轮算整块，不用 p。</p>
+<div id="share-chart"></div>
+<p class="decision"><strong>LLaDA 取 1/8，Gemma 取 1/4。</strong>每个模型三个小预算共用一个 p。先看表现最弱的预算答对多少题，再看三档合计，最后才看 TPF。LLaDA 的 1/8 对比 0，最低档同为 73 题，三档合计从 223 提到 226，TPF 几何均值低约 3.3%；Q4 因取整没有可选刷新。Gemma 的 1/4 对比 1/8，最低档都是 83 题，合计从 253 到 256，Q128 从 85 到 88。这是同一批题上的选参，不是独立留出验证。</p>
+<p class="small">实付 Q 里，可选刷新只占 LLaDA 三档的 0.00%、0.47%、5.16%，Gemma 为 4.28%、4.58%、5.16%。因此「p=1/4」不等于每轮都刷新四分之一。选前缀也可能占用 MASK 的计算席位或带来编辑机会，不能把差异全部归给缓存更准。</p>
+<p class="ref"><a href="https://github.com/BaideBear/BDLM_Serving/blob/3860f6c348501e56000ee38dc33389d46b2c91db/experiments/t2t/serving_slots/ordered_p/share-stability.json">选参汇总</a> · <a href="https://github.com/BaideBear/BDLM_Serving/blob/3860f6c348501e56000ee38dc33389d46b2c91db/experiments/t2t/serving_slots/ordered_p/selected-prefix-use.json">实际选中行数</a></p>
+</section>
+
+<section id="threshold">
+<h2><span class="idx">03</span>模型多有把握，才接受一个新 token？</h2>
+<p class="setup">接受阈值越低，模型越容易在这一轮填掉 MASK。我们先在 LLaDA 的单块版本上只改这个阈值：固定选行，不做可选前缀刷新，不开下一块，编辑阈值保持 0.50。三个小档分别比较 0.80、0.85、0.90，每档每组同卡 90 题。</p>
+<div id="threshold-chart"></div>
+<p class="decision"><strong>统一用 0.85，不逐预算挑最好的点。</strong>0.85 在 Q4、Q16 都是 77/90，高于 0.80；Q8 则是 0.90 的 75/90 更好。0.85 是冻结版选用的折中，不是每档最优，也不是在最终完整执行器上对五档重新扫出来的。</p>
+<h3>大幅降阈值：TPF 上去了，正确数却掉了</h3>
+<p class="small">另一个历史版本只把全局 MASK 接受阈值从 0.90 降到 0.50；同一 Q 内比较，每组 90 题。不是上面三臂的续跑。</p>
+<div id="threshold-drop"></div>
+<p><strong>三个不同的门槛不要混在一起：</strong>LLaDA 固定版的 MASK 接受是 <b>0.85</b>，T2T 编辑保持 <b>0.50</b>（没有独立扫它的数值）；下方的 FlowBlock <b>0.80</b> 是开后块的比例，不是 token 接受阈值。Gemma 保留自己的采样和有序验证，不套 LLaDA 的置信度。</p>
+<details><summary>补充：2B 的开块比例也曾对照过 0.75、0.80、0.85</summary>
+<p class="small">每臂 90 题。在历史紧凑 W2 执行器内只改开块比例；不是下方正式版成绩，也不等于现在用 FlowBlock 信号做的端到端测量。</p>
+<div id="gate-threshold"></div>
+<p>0.80 在 LLaDA 保持了 0.75 的正确数且 TPF 更高；在 Gemma 与 0.85 同为 85/90，TPF 更高。这个结果与沿用 FlowBlock 的 0.80 相容，不代表对新执行器证明了全局最优。</p>
+</details>
+<p class="ref"><a href="https://github.com/BaideBear/BDLM_Serving/blob/3860f6c348501e56000ee38dc33389d46b2c91db/docs/ablations/thresholds-and-selection.md">阈值与选位的完整实验记录</a></p>
+</section>
+
+<section id="cross">
+<h2><span class="idx">04</span>为什么 Q≤B 不提前算下一块？</h2>
+<h3>第一轮：跨块选行，与先整块建 KV</h3>
+<p>在头块接近尾部时，把本轮 Q 分给两块；另测「先把后块 KV 整块建好，再跨块选」。对照组始终只算头块。三组都保留块间自回归，区别不是掩码。下面是早期配置的完整共同样本表，LLaDA 66 题、Gemma 90 题。</p>
+<details><summary>展开早期 00 / 10 / 11 数据</summary><div id="early-data"></div></details>
+<p class="small">例：LLaDA Q16 只开跨块时正确数 42→22（共 66 题），TPF 2.266→2.292；Gemma Q32 为 86→79（共 90 题），TPF 4.605→4.387。先整建能追回部分质量，但可能超出名义小档，不能当作等预算收益。早期实现还同时改变了两块选行顺序，所以这不是对一切跨块策略的否定。Q=2B 时三组走同一条双块路径，不是三份独立证据。</p>
+<h3>第二轮：小预算额外拿 32 行，提前算后块到底值不值？</h3>
+<p>先把 p 定下来，再比较三种执行：<strong>不开</strong>，<strong>尾部提前开</strong>，<strong>等块边界再做同类首访</strong>。提前组在头块剩余未解进入尾部区间时，从独立额度付一次 32 行 decoder forward：对 LLaDA 是一整块，对 Gemma 只是块首 32 行。费用算进 TPF；边界组用于区分「提前」和「改变首访方式」。</p>
+<div id="open-chart"></div>
+<p class="decision"><strong>提前开的方案没通过保质和推进速度两关。</strong>LLaDA 三个小档比不开少对 35、34、27 题，TPF 也都低。Gemma 三个小档少对 0、1、2 题，TPF 也都低。边界组有时更快，例如 LLaDA Q8 的 3.127 对 2.578，但少对 4 题，不能当成提前开的收益。</p>
+<h3>Q=B 全块也测过：还是不提前开</h3>
+<p class="small">各模型同卡 90 题，分别用 LLaDA 单块 Flow、Gemma 原生 argmax 的强对照，不与上方小预算曲线连线。</p>
+<div id="full-open"></div>
+<p>Gemma 在另一组 Q256 定价对照里，提前开减少了部分全宽调用，却新增 <strong>78 次 OPEN、77 次重建</strong>，总生成调用仍从 1,520 增到 1,598。重建是因为后块晋升后 encoder 上下文变了。这个账单说明「实算 Q 少」不等于「forward 少」，但不能把所有掉分都归给 OPEN 的成本。</p>
+<p class="decision"><strong>因此把 Q≤B 固定为只算当前块。</strong>不给小预算额外的开块调用，也不把头块尾部的余量提前分给后块。这个结论针对测过的方案，不排除未来做出不伤质量、又省调用的跨块方法。真正有两整块预算时，仍允许一次算两块。</p>
+<p class="ref"><a href="https://github.com/BaideBear/BDLM_Serving/blob/3860f6c348501e56000ee38dc33389d46b2c91db/docs/ablations/block-and-mask.md">早期矩阵、掩码实验、后期 OPEN32 与成本账单</a></p>
+</section>
+
+<section id="final">
+<h2><span class="idx">05</span>最终算法：给定预算，这一轮到底怎么算？</h2>
+<p>请求先处理提示词，再按物理块推进。<strong>B 是一个物理块的宽度</strong>，<strong>Q 是这轮给它的计算行数预算</strong>。LLaDA 的 B=32，小预算是 4、8、16；Gemma 的 B=256，小预算是 32、64、128。当前处在最前面的未完成块称为<strong>头块</strong>。</p>
+<div class="algorithm">
+<div class="algorithm-step" id="sparse-step">
+<h3>1. Q&lt;B：只在头块内分配有限的行</h3>
+<ol>
+<li><strong>先补必须写回的 KV。</strong>上轮新解或改写过的 token，不能继续用旧 token 的 KV。按位置从左到右优先给这些行；如果必刷行已经占满 Q，这轮只写回，不采样，剩下的下轮接着刷。</li>
+<li><strong>再处理尚未建立 KV 的位置。</strong>Gemma 有首次访问位置时，把剩余额度优先给这批位置，本轮不再混合暖态采样。LLaDA 不单独要求先扫完所有未建 KV 的行，而是让这类 MASK 随从左到右的顺序被选中。</li>
+<li><strong>普通解码轮，把余量分给 MASK 和可选刷新。</strong>设写回后还剩 <var>r</var> 行。只从「最左未解位置之前、已经解出且 KV 不欠写回」的前缀里，从右往左取最多 ⌊<var>p</var> × <var>r</var>⌋ 行，其中 <var>p</var> 为 LLaDA 的 1/8、Gemma 的 1/4。只要还有可选 MASK，至少留一席给它。其余行从左到右选未解位置；没有可算的位置就不凑数，不把余额借给后块。</li>
+</ol>
+<p class="decision"><strong>例：LLaDA，Q=16。</strong>假设有 3 行必刷、至少 1 行合格前缀和 12 个可选 MASK。这轮先保留 3 行写回，剩 13 行；⌊13 × 1/8⌋ = 1，所以再算右缘 1 行和最左侧的 12 个 MASK。<strong>算了 12 个 MASK 不等于解出 12 个 token</strong>，是否接受仍由采样器决策。</p>
+<p class="small">计算位置与采样位置分开：纯写回不采样；LLaDA 普通解码沿用 MASK/T2T 阈值 0.85/0.50，Gemma 保留原有的采样和验证，在暖态混合轮可使用同轮实算的写回结果。未选中的合法缓存 KV 仍可读。</p>
+</div>
+<div class="algorithm-step" id="full-step">
+<h3>2. Q=B：算完整的当前块</h3>
+<p>正常解码轮计算头块<strong>所有有效位置</strong>，已解和未解都算，不再按 <var>p</var> 截取。不开后块；后块若已存在，这轮也不算它。纯写回、收尾和实际边界按真实调用与行数记账，不人为补满 B。</p>
+</div>
+<div class="algorithm-step" id="joint-step">
+<h3>3. Q=2B：准备采用 FlowBlock W2 的开块方式</h3>
+<p><strong>上一轮发信号，下一轮才有资格用 2B。</strong>若后块尚未开启，就用上一轮头块的进展判断是否值得打开它。统计对象是<strong>那一轮更新前还没解出的位置</strong>，不是整个块，也不是轮后剩下的 MASK。两个模型的分子不同：</p>
+<div class="split gate-rules">
+<div><h4>LLaDA 2.1：看高置信候选占比</h4><p>上一轮头块 MASK 中，top-1 置信度 ≥ 0.50 的位置数 ÷ 该轮更新前的头块 MASK 数。这个 0.50 是 FlowBlock 信号的统计口径，与我们实际填 MASK 时用的 0.85 不同。</p></div>
+<div><h4>DiffusionGemma：看实际新接受占比</h4><p>上一轮头块实际新接受的位置数 ÷ 该轮更新前头块尚未接受的位置数。不算以前已经接受的 token。</p></div>
+</div>
+<p><strong>占比达到 80%</strong>，且有合法的后继块和可用槽位、不受 EOS 等条件阻止，才发「可开后块」信号。比如上一轮有 10 个未解位置，按各自规则数到 8 个就达到门槛，7 个不够。没有可统计的位置时，不据此发新开信号。信号只属于产生它的物理块，头块晋升后不沿用。</p>
+<ol>
+<li><strong>后块没开但可以开：</strong>本轮选到 2B 时才新开，并在同一次 decoder forward 计算头块与后块，不额外跑一次建 KV。</li>
+<li><strong>后块已经打开且本轮可算：</strong>直接继续两块，不重新过 80% 门槛。以上两种都是 <var>k</var>=1；如果没有可算后块（包括已开但暂停），就是 <var>k</var>=0，不提供 2B，仍可选单块档。</li>
+</ol>
+<p>联合计算时，每块都取全部有效行。两块都满时，LLaDA 是 <strong>32+32</strong>，Gemma 是 <strong>256+256</strong>。块内双向；头块不能读后块 KV，后块可以读合法的头块 KV。<strong>暂借的是 FlowBlock 的开块判断，不是把整个 Request 换成 FlowBlock。</strong></p>
+<p class="small">采样时，LLaDA 的上一轮如果只计算了部分 MASK，不能把这些位置的置信度当成整块统计。图册使用同一更新前状态的独立整块参考补齐证据，参考调用单独计账；这不等于运行时能免费获得全块信号。见<a href="first-step-response/tpf-response-180.html#protocol">采样实现与口径</a>。</p>
+</div>
+<div class="algorithm-step">
+<h3>4. 轮后结算：写回，再决定停还是晋升</h3>
+<p>只在本轮实算且符合模型规则的位置接受或改写 token；改动位置记为待刷新。只认头块确认的 EOS，按模型规则完成必要写回或验证；请求未结束且头块结算完才晋升。Gemma 晋升时保留必要的 encoder 更新，不复用已失效的后块 KV。</p>
+</div>
+</div>
+<details><summary>为什么先选 FlowBlock 的信号？看直接开双块的历史对照</summary>
+<p>我们测过「后继一存在就开」，不等头块进度。完整 90 题对照里，这个早期双块执行器的 TPF 在两模型上都低于 FlowBlock W2。这个对照包含其它执行差异，不能把差距全归因于何时开块；它支持先用已有的 FlowBlock 信号作为起点。</p>
+<div id="direct-2b"></div>
+</details>
+<h3 style="margin-top:16px">固定预算 90 题：正式验证结果</h3>
+<p class="small"><strong>成绩边界：</strong>下图是已封存的 Fixed Request v1，各题从头到尾固定同一档、每模型每档 90 题。历史 v1 的双块准入有自己的规则；<strong>下面不是把开块逻辑换成 FlowBlock 后的端到端新成绩</strong>。FlowBlock 信号已用于<a href="first-step-response/tpf-response-180.html#request">后续的单步响应采样</a>，不能据此声称固定版已达到 W2 成绩。</p>
+<div id="final-chart"></div>
+<p class="decision"><strong>读数：</strong>LLaDA 在三个小档比同档 Optimus IBS 答对更多，宏 TPF 也更高。Gemma 在 Q32、Q128 多答对 3、2 题，但三个小档的 TPF 都低于 IBS。Q=B 时两模型都没超过原生 TPF；Q=2B 时 LLaDA 比 FlowBlock W2 多对 1 题但 TPF 低（7.638 对 10.006），Gemma 少对 1 题且 TPF 小幅低（24.777 对 25.390）。<strong>这是一版可固定下来的单请求算法，不是所有预算都领先。</strong></p>
+<p class="small">原生仅有 B 档；FlowBlock 在 B/2B 分别为 W1/W2。IBS 的名义 2B 实际仍只算一个物理块，所以那一点用于参考，不作同双块工作量对照。两模型最终预算分别为 4–64 和 32–512；阈值表、选参表和跨块实验中的临时版本均未拼入正式曲线。</p>
+<p class="ref"><a href="https://github.com/BaideBear/BDLM_Serving/blob/3860f6c348501e56000ee38dc33389d46b2c91db/experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/README.md">正式 90 题、原 30 子集及基线</a> · <a href="https://github.com/BaideBear/BDLM_Serving/blob/3860f6c348501e56000ee38dc33389d46b2c91db/experiments/t2t/serving_slots/ordered_p/fixed-request-v1.md">冻结版执行规则</a></p>
+</section>
+</main>
+<script>
+const metrics=["正确数","宏 TPF","TE (%)"];
+const colors=["#006e62","#a44820","#34558f","#85742b"];
+const triples=s=>s.split(";").map(x=>x==="-"?null:x.trim().split(/\s+/).map(Number));
+const series=(label,s,opt={})=>({label,values:triples(s),...opt});
+const fixed=(v,i)=>i===0?String(v):i===1?v.toFixed(3):v.toFixed(2)+"%";
+const cell=(a,n)=>a?`${a[0]}/${n} · ${fixed(a[1],1)} · ${fixed(a[2],2)}`:"—";
+const el=id=>document.getElementById(id);
+function table(head,rows,cls=""){
+  return `<div class="scroll ${cls}" tabindex="0"><table><thead><tr>${head.map(h=>`<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map(([h,...cells])=>`<tr><th scope="row">${h}</th>${cells.map(v=>`<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+function pairTable(cols,rows,n=90){
+  return table(cols,rows.map(([label,desc,...r])=>[label,desc,...r.map(a=>cell(a,n))]),"triples");
+}
+const panels={
+  share:[
+    {name:"LLaDA 2.1",x:[4,8,16],s:[
+      series("p=0","73 1.590 40.29;75 2.657 33.24;75 3.981 26.68"),
+      series("p=1/8（选定）","73 1.590 40.29;76 2.578 33.38;77 3.705 24.81"),
+      series("p=1/4","72 1.569 40.38;75 2.392 31.32;74 3.452 23.36"),
+      series("p=3/8","74 1.479 37.49;75 2.302 29.70;73 3.405 22.58")
+    ]},
+    {name:"DiffusionGemma",x:[32,64,128],s:[
+      series("p=0","78 4.278 13.35;82 7.012 11.58;81 10.971 10.01"),
+      series("p=1/8","85 4.879 15.63;83 8.176 13.96;85 12.650 11.98"),
+      series("p=1/4（选定）","83 4.846 15.53;85 8.068 13.48;88 13.047 11.97"),
+      series("p=3/8","84 4.720 15.21;81 7.971 13.42;83 12.767 11.58")
+    ]}
+  ],
+  threshold:[
+    {name:"LLaDA 2.1 · 小预算",x:[4,8,16],s:[
+      series("接受 0.80","73 1.640 42.196;74 2.774 35.218;72 4.231 28.134"),
+      series("接受 0.85（选定）","77 1.604 41.023;73 2.655 32.345;77 3.960 24.771"),
+      series("接受 0.90","73 1.560 39.334;75 2.518 31.699;76 3.620 23.986")
+    ]}
+  ],
+  open:[
+    {name:"LLaDA 2.1 · p=1/8",x:[4,8,16],s:[
+      series("不开","73 1.590 40.29;76 2.578 33.38;77 3.705 24.81"),
+      series("尾部提前开","38 1.399 24.57;42 2.310 21.02;50 3.662 17.26"),
+      series("块边界首访","70 2.028 34.55;72 3.127 29.13;72 4.280 23.61")
+    ]},
+    {name:"DiffusionGemma · p=1/4",x:[32,64,128],s:[
+      series("不开","83 4.846 15.53;85 8.068 13.48;88 13.047 11.97"),
+      series("尾部提前开","83 4.690 14.60;84 7.686 12.48;86 12.400 11.18"),
+      series("块边界首访","83 4.846 15.53;83 8.094 13.53;86 12.727 11.57")
+    ]}
+  ],
+  final:[
+    {name:"LLaDA 2.1",x:[4,8,16,32,64],s:[
+      series("固定版 v1","75 1.664 41.82;75 2.631 33.82;75 3.809 24.82;76 5.124 13.24;75 7.638 8.10"),
+      series("Optimus IBS","69 1.395 35.66;72 2.364 29.36;72 3.375 20.54;71 4.495 15.23;72 4.397 14.56",{dashed:true}),
+      series("原生","-;-;-;75 5.677 15.56;-",{dashed:true}),
+      series("FlowBlock W1/W2","-;-;-;75 7.111 17.30;74 10.006 11.61",{dashed:true})
+    ]},
+    {name:"DiffusionGemma",x:[32,64,128,256,512],s:[
+      series("固定版 v1","82 4.846 15.42;81 8.121 13.50;82 12.872 11.60;85 23.792 8.90;83 24.777 4.77"),
+      series("Optimus IBS","79 6.840 19.33;81 11.050 17.65;79 16.408 14.69;79 23.656 11.10;79 23.656 11.10",{dashed:true}),
+      series("原生","-;-;-;85 25.510 9.31;-",{dashed:true}),
+      series("FlowBlock W1/W2","-;-;-;85 25.510 9.31;84 25.390 4.51",{dashed:true})
+    ]}
+  ]
+};
+function axes(arr,m){
+  const min=Math.min(...arr),max=Math.max(...arr);
+  const bare=Math.max((max-min)*1.2/4,[1,.1,1][m]);
+  const base=10**Math.floor(Math.log10(bare));
+  const step=([1,2,2.5,5,10].find(x=>x*base>=bare)||10)*base;
+  const lo=Math.max(0,Math.floor((min-step*.25)/step)*step);
+  const hi=m===0?Math.min(90,Math.ceil((max+step*.25)/step)*step):Math.ceil((max+step*.25)/step)*step;
+  return [lo,hi,step];
+}
+function plot(p,m){
+  const x=i=>46+i*421/(p.x.length-1);
+  const data=p.s.flatMap(s=>s.values.filter(Boolean).map(a=>a[m]));
+  const [lo,hi,step]=axes(data,m);
+  const y=v=>15+124*(hi-v)/(hi-lo);
+  const labels=[];for(let v=lo;v<=hi+1e-7;v+=step)labels.push(+v.toFixed(4));
+  let body=labels.map(v=>`<path class="grid" d="M46 ${y(v)}H467"/><text x="40" y="${y(v)+4}" text-anchor="end">${v}</text>`).join("");
+  body+=p.x.map((v,i)=>`<text x="${x(i)}" y="157" text-anchor="middle">${v}</text>`).join("");
+  body+=`<text x="256" y="175" text-anchor="middle">预算 Q</text>`;
+  p.s.forEach((s,j)=>{
+    let d="",cont=false;
+    s.values.forEach((a,i)=>{if(a){d+=`${cont?"L":"M"}${x(i)} ${y(a[m])} `;cont=true;}else cont=false;});
+    body+=`<path d="${d}" fill="none" stroke="${colors[j]}" stroke-width="${j===0?2.6:2}" ${s.dashed?'stroke-dasharray="6 4"':""}/>`;
+  });
+  const marks=[
+    (a,b,c)=>`<circle cx="${a}" cy="${b}" r="4.3" fill="${c}" stroke="white"/>`,
+    (a,b,c)=>`<rect x="${a-3.7}" y="${b-3.7}" width="7.4" height="7.4" fill="${c}" stroke="white"/>`,
+    (a,b,c)=>`<circle cx="${a}" cy="${b}" r="6.1" fill="none" stroke="${c}" stroke-width="2"/>`,
+    (a,b,c)=>`<path d="M${a} ${b-4}l4 4-4 4-4-4z" fill="${c}" stroke="white"/>`
+  ];
+  p.s.forEach((s,j)=>s.values.forEach((a,i)=>{
+    if(a)body+=`<g><title>${s.label} · Q${p.x[i]}：${fixed(a[m],m)}</title>${marks[j](x(i),y(a[m]),colors[j])}</g>`;
+  }));
+  return `<h3>${p.name} · ${metrics[m]}</h3><div class="legend">${p.s.map((s,i)=>`<span><i class="sw ${s.dashed?"dash":""}" style="--sw:${colors[i]}"></i>${s.label}</span>`).join("")}</div><svg class="chart" viewBox="0 0 492 178" role="img" aria-label="${p.name}，${metrics[m]}随预算变化。精确值见数据表。">${body}</svg>`;
+}
+function mount(id,ps,initial=0,show=false){
+  const dest=el(id);
+  dest.innerHTML=`<div class="controls" role="group" aria-label="切换图表指标">${metrics.map((s,i)=>`<button type="button" data-m="${i}" aria-pressed="false">${s}</button>`).join("")}</div><div class="${ps.length>1?"split":""}" data-plots></div><details ${show?"open":""}><summary>精确数值（正确数 · TPF · TE）</summary>${ps.map(p=>`<h4>${p.name} · 每组 90 题</h4>`+table(["预算 Q",...p.s.map(s=>s.label)],p.x.map((x,i)=>[x,...p.s.map(s=>cell(s.values[i],90))]))).join("")}</details>`;
+  function render(m){
+    dest.querySelector("[data-plots]").innerHTML=ps.map(p=>`<figure>${plot(p,m)}</figure>`).join("");
+    dest.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",Number(b.dataset.m)===m));
+  }
+  dest.addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(b)render(Number(b.dataset.m));});
+  render(initial);
+}
+mount("share-chart",panels.share);
+mount("threshold-chart",panels.threshold);
+mount("open-chart",panels.open);
+mount("final-chart",panels.final,1,true);
+el("positions-data").innerHTML=pairTable(["模型／预算","实验条件","不额外刷新","右缘","随机"],[
+  ["LLaDA Q4","等宽换位 · K1",...triples("74 3.600 20.17;76 3.410 19.86;74 3.381 20.02")],
+  ["LLaDA Q8","补空位 · K1",...triples("74 4.405 19.61;74 4.430 19.68;72 4.367 19.49")],
+  ["LLaDA Q16","等宽换位 · K1",...triples("76 4.888 18.02;75 4.704 17.74;76 4.675 17.81")],
+  ["LLaDA Q16","补空位 · K1",...triples("76 4.888 18.02;76 5.008 18.51;74 4.943 18.57")],
+  ["LLaDA Q32","等宽换位 · K1",...triples("74 5.261 17.05;71 5.138 16.89;70 5.206 17.07")],
+  ["LLaDA Q32","补空位 · K1",...triples("74 5.261 17.05;69 5.323 16.12;74 5.374 16.69")],
+  ["Gemma Q32","补空位 · K2",...triples("83 8.463 13.73;83 8.467 13.72;84 8.465 13.78")],
+  ["Gemma Q32","补空位 · K8",...triples("83 8.463 13.73;85 8.522 13.71;84 8.491 13.68")],
+  ["Gemma Q128","补空位 · K32",...triples("84 17.437 11.18;85 17.873 10.93;86 17.819 10.93")]
+]);
+el("threshold-drop").innerHTML=table(["LLaDA 预算","0.90：正确数 · TPF · TE","0.50：正确数 · TPF · TE","正确数变化"],[
+  [16,...triples("55 2.723 13.45;42 3.181 14.92").map(a=>cell(a,90)),"−13"],
+  [32,...triples("72 4.513 16.62;51 5.968 19.15").map(a=>cell(a,90)),"−21"],
+  [64,...triples("70 6.279 9.14;59 9.317 12.36").map(a=>cell(a,90)),"−11"]
+]);
+el("gate-threshold").innerHTML=table(["模型／预算","开块 0.75","开块 0.80","开块 0.85"],[
+  ["LLaDA Q64",...triples("77 9.514 15.378;77 9.723 16.953;74 9.797 17.196").map(a=>cell(a,90))],
+  ["Gemma Q512",...triples("84 26.430 9.294;85 26.339 9.393;85 26.065 9.369").map(a=>cell(a,90))]
+]);
+const earlyHeads=["预算","00 · 不跨块","10 · 跨块选行","11 · 跨块＋整建后块"];
+const early=(rows,n)=>table(earlyHeads,rows.map(([q,s])=>[q,...triples(s).map(a=>cell(a,n))]));
+el("early-data").innerHTML="<h4>LLaDA 2.1 · 66 题</h4>"+early([
+  [4,"13 1.095 26.67;12 1.379 34.42;30 1.495 28.31"],
+  [8,"21 1.411 15.57;15 1.640 17.88;39 2.179 21.75"],
+  [16,"42 2.266 13.51;22 2.292 10.55;46 3.107 16.78"],
+  [32,"55 3.856 16.51;44 4.316 13.56;49 3.804 12.57"],
+  [64,"54 5.091 6.15;54 5.091 6.15;54 5.091 6.15"]
+],66)+"<h4>DiffusionGemma · 90 题</h4>"+early([
+  [32,"86 4.6048 13.46;79 4.3869 12.20;83 4.1005 10.68"],
+  [64,"80 7.8725 12.33;80 7.6226 11.58;84 7.2123 10.27"],
+  [128,"83 12.6210 10.97;83 12.6260 10.62;82 12.2737 9.76"],
+  [256,"81 17.9660 9.50;81 18.2143 9.07;79 17.5662 8.64"],
+  [512,"82 21.6673 5.48;82 21.6673 5.48;82 21.6673 5.48"]
+],90);
+el("full-open").innerHTML=table(["模型／预算","不开","尾部 OPEN32","TPF 变化"],[
+  ["LLaDA Q32",...triples("79 7.176 17.70;72 6.202 14.74").map(a=>cell(a,90)),"−0.974"],
+  ["Gemma Q256",...triples("84 25.829 9.25;84 23.582 9.08").map(a=>cell(a,90)),"−2.247"]
+]);
+el("direct-2b").innerHTML=table(["模型／预算","早期直接开双块","FlowBlock W2"],[
+  ["LLaDA Q64",...triples("68 6.470 6.48;74 10.006 11.61").map(a=>cell(a,90))],
+  ["Gemma Q512",...triples("84 21.776 5.63;84 25.390 4.51").map(a=>cell(a,90))]
+]);
+</script>
+</body>
+</html>

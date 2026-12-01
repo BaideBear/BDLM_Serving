@@ -1,0 +1,142 @@
+{
+  "schema": "gemma-q64-parent-open32-verified-v1",
+  "status": "verified",
+  "model": "gemma",
+  "q": 64,
+  "p": [
+    1,
+    4
+  ],
+  "cases": 90,
+  "sha256": "77e66ad272fed04bfeb0d3819128a5909fdc91b3aea40d47d32309228ad8b8db",
+  "opening_policy": "sparse-only",
+  "drain_actual": {
+    "mixed_calls": 0,
+    "borrowed_Q": 0,
+    "sampled_Q": 0,
+    "refresh_Q": 0
+  },
+  "primary_metrics": {
+    "macro_TPF": "mean_i(N_i/F_i)",
+    "pooled_TE": "sum_i(N_i)/sum_i(decoder_Q_i)",
+    "quality": "wins: L correct and S incorrect; losses: S correct and L incorrect"
+  },
+  "cohorts": {
+    "all90": {
+      "S": {
+        "cases": 90,
+        "correct": 85,
+        "N": 33344,
+        "F": 4228,
+        "decoder_Q": 247314,
+        "macro_TPF": 8.068424571627737,
+        "pooled_TE": 0.1348245550191255
+      },
+      "L": {
+        "cases": 90,
+        "correct": 84,
+        "N": 32022,
+        "F": 4276,
+        "decoder_Q": 248390,
+        "macro_TPF": 7.752804970383388,
+        "pooled_TE": 0.1289182334232457
+      },
+      "quality": {
+        "wins": 1,
+        "losses": 2
+      }
+    },
+    "original30": {
+      "S": {
+        "cases": 30,
+        "correct": 29,
+        "N": 10503,
+        "F": 1338,
+        "decoder_Q": 77932,
+        "macro_TPF": 8.055563578429211,
+        "pooled_TE": 0.13477133911615255
+      },
+      "L": {
+        "cases": 30,
+        "correct": 28,
+        "N": 10128,
+        "F": 1394,
+        "decoder_Q": 81269,
+        "macro_TPF": 7.638168536031885,
+        "pooled_TE": 0.12462316504448191
+      },
+      "quality": {
+        "wins": 0,
+        "losses": 1
+      }
+    },
+    "new60": {
+      "S": {
+        "cases": 60,
+        "correct": 56,
+        "N": 22841,
+        "F": 2890,
+        "decoder_Q": 169382,
+        "macro_TPF": 8.074855068226999,
+        "pooled_TE": 0.13484903944929214
+      },
+      "L": {
+        "cases": 60,
+        "correct": 56,
+        "N": 21894,
+        "F": 2882,
+        "decoder_Q": 167121,
+        "macro_TPF": 7.81012318755914,
+        "pooled_TE": 0.13100687525804655
+      },
+      "quality": {
+        "wins": 1,
+        "losses": 1
+      }
+    }
+  },
+  "paired": {
+    "open_F": 83,
+    "OPEN_Q": 2656,
+    "promoted": 79,
+    "discarded": 4,
+    "post_open_sampled_Q": 1797,
+    "isolated_expert_calls": 12540,
+    "rebuild_priority_reorders": 22,
+    "rescued": 1,
+    "regressed": 2,
+    "changed_ids": 47,
+    "exposed_tasks": 59,
+    "sampled_after_open_tasks": 45
+  },
+  "legacy_ledger": {
+    "definitions": {
+      "TPF": "sum_i(N_i)/sum_i(F_i)",
+      "TE": "sum_i(N_i)/sum_i(decoder_Q_i+encoder_Q_i)"
+    },
+    "S": {
+      "correct": 85,
+      "N": 33344,
+      "F": 4228,
+      "decoder_F": 4139,
+      "decoder_Q": 247314,
+      "encoder_F": 89,
+      "encoder_Q": 22784,
+      "Q": 270098,
+      "TPF": 7.88647114474929,
+      "TE": 0.12345148797843745
+    },
+    "L": {
+      "correct": 84,
+      "N": 32022,
+      "F": 4276,
+      "decoder_F": 4195,
+      "decoder_Q": 248390,
+      "encoder_F": 81,
+      "encoder_Q": 20736,
+      "Q": 269126,
+      "TPF": 7.488774555659495,
+      "TE": 0.1189851593677311
+    }
+  }
+}

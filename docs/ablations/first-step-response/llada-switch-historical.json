@@ -1,0 +1,18 @@
+{
+  "native": {
+    "completed": 90,
+    "correct": 65,
+    "request_mean_tpf": 5.684589774763006,
+    "N": 27870,
+    "F": 5514,
+    "Q": 176448
+  },
+  "flow_w2": {
+    "completed": 90,
+    "correct": 67,
+    "request_mean_tpf": 9.651434355212393,
+    "N": 27799,
+    "F": 3681,
+    "Q": 235584
+  }
+}

@@ -1,0 +1,228 @@
+{
+  "scope": "One physical decoder step after prefill. No new quality scores.",
+  "panel": [
+    16,
+    24,
+    25,
+    29,
+    41,
+    86
+  ],
+  "matched_default_rows_per_lane": 768,
+  "disagreement_by_case": {
+    "default": [
+      14,
+      68,
+      44,
+      51,
+      40,
+      38
+    ],
+    "math": [
+      35,
+      47,
+      81,
+      16,
+      63,
+      28
+    ],
+    "fallback": [
+      20,
+      51,
+      55,
+      23,
+      38,
+      33
+    ],
+    "both": [
+      18,
+      58,
+      18,
+      22,
+      36,
+      30
+    ]
+  },
+  "disagreement_total": {
+    "default": 255,
+    "math": 270,
+    "fallback": 220,
+    "both": 182
+  },
+  "same_lane_difference_from_default": {
+    "A2": {
+      "default": 0,
+      "math": 189,
+      "fallback": 0,
+      "both": 189
+    },
+    "H0": {
+      "default": 0,
+      "math": 278,
+      "fallback": 220,
+      "both": 211
+    }
+  },
+  "dispatch_24": {
+    "A2": {
+      "default": {
+        "moe": {
+          "fallback": 120
+        },
+        "ops": {
+          "aten::scaled_dot_product_attention": 60,
+          "aten::_scaled_dot_product_efficient_attention": 60,
+          "aten::_efficient_attention_forward": 60,
+          "transformers::grouped_mm_fallback": 120
+        }
+      },
+      "math": {
+        "moe": {
+          "fallback": 120
+        },
+        "ops": {}
+      },
+      "fallback": {
+        "moe": {
+          "fallback": 120
+        },
+        "ops": {}
+      },
+      "both": {
+        "moe": {
+          "fallback": 120
+        },
+        "ops": {
+          "aten::scaled_dot_product_attention": 60,
+          "aten::_scaled_dot_product_attention_math": 60,
+          "transformers::grouped_mm_fallback": 120
+        }
+      }
+    },
+    "H0": {
+      "default": {
+        "moe": {
+          "native": 120
+        },
+        "ops": {
+          "aten::scaled_dot_product_attention": 60,
+          "aten::_scaled_dot_product_efficient_attention": 60,
+          "aten::_efficient_attention_forward": 60,
+          "aten::_grouped_mm": 120
+        }
+      },
+      "math": {
+        "moe": {
+          "native": 120
+        },
+        "ops": {}
+      },
+      "fallback": {
+        "moe": {
+          "fallback": 120
+        },
+        "ops": {}
+      },
+      "both": {
+        "moe": {
+          "fallback": 120
+        },
+        "ops": {
+          "aten::scaled_dot_product_attention": 60,
+          "aten::_scaled_dot_product_attention_math": 60,
+          "transformers::grouped_mm_fallback": 120
+        }
+      }
+    }
+  },
+  "bitwise_equal_24": {
+    "default": {
+      "model.encoder.language_model.embed_tokens": true,
+      "model.encoder.language_model.layers.0.input_layernorm": true,
+      "model.encoder.language_model.layers.0.self_attn.q_proj": false,
+      "model.encoder.language_model.layers.0.self_attn.k_proj": false,
+      "model.encoder.language_model.layers.0.self_attn.v_proj": false,
+      "model.encoder.language_model.layers.0.self_attn": false,
+      "model.encoder.language_model.layers.0.mlp": false,
+      "model.encoder.language_model.layers.0.experts": false,
+      "model.encoder.language_model.layers.0": false,
+      "model.encoder.language_model.layers.29": false,
+      "model.decoder.embed_tokens": true,
+      "model.decoder.layers.0.input_layernorm": true,
+      "model.decoder.layers.0.self_attn.q_proj": false,
+      "model.decoder.layers.0.self_attn.k_proj": false,
+      "model.decoder.layers.0.self_attn.v_proj": false,
+      "model.decoder.layers.0.self_attn": false,
+      "model.decoder.layers.0.mlp": false,
+      "model.decoder.layers.0.experts": false,
+      "model.decoder.layers.0": false,
+      "model.decoder.layers.29": false
+    },
+    "math": {
+      "model.encoder.language_model.embed_tokens": true,
+      "model.encoder.language_model.layers.0.input_layernorm": true,
+      "model.encoder.language_model.layers.0.self_attn.q_proj": false,
+      "model.encoder.language_model.layers.0.self_attn.k_proj": false,
+      "model.encoder.language_model.layers.0.self_attn.v_proj": false,
+      "model.encoder.language_model.layers.0.self_attn": false,
+      "model.encoder.language_model.layers.0.mlp": false,
+      "model.encoder.language_model.layers.0.experts": false,
+      "model.encoder.language_model.layers.0": false,
+      "model.encoder.language_model.layers.29": false,
+      "model.decoder.embed_tokens": true,
+      "model.decoder.layers.0.input_layernorm": true,
+      "model.decoder.layers.0.self_attn.q_proj": false,
+      "model.decoder.layers.0.self_attn.k_proj": false,
+      "model.decoder.layers.0.self_attn.v_proj": false,
+      "model.decoder.layers.0.self_attn": false,
+      "model.decoder.layers.0.mlp": false,
+      "model.decoder.layers.0.experts": false,
+      "model.decoder.layers.0": false,
+      "model.decoder.layers.29": false
+    },
+    "fallback": {
+      "model.encoder.language_model.embed_tokens": true,
+      "model.encoder.language_model.layers.0.input_layernorm": true,
+      "model.encoder.language_model.layers.0.self_attn.q_proj": false,
+      "model.encoder.language_model.layers.0.self_attn.k_proj": false,
+      "model.encoder.language_model.layers.0.self_attn.v_proj": false,
+      "model.encoder.language_model.layers.0.self_attn": false,
+      "model.encoder.language_model.layers.0.mlp": false,
+      "model.encoder.language_model.layers.0.experts": false,
+      "model.encoder.language_model.layers.0": false,
+      "model.encoder.language_model.layers.29": false,
+      "model.decoder.embed_tokens": true,
+      "model.decoder.layers.0.input_layernorm": true,
+      "model.decoder.layers.0.self_attn.q_proj": false,
+      "model.decoder.layers.0.self_attn.k_proj": false,
+      "model.decoder.layers.0.self_attn.v_proj": false,
+      "model.decoder.layers.0.self_attn": false,
+      "model.decoder.layers.0.mlp": false,
+      "model.decoder.layers.0.experts": false,
+      "model.decoder.layers.0": false,
+      "model.decoder.layers.29": false
+    },
+    "both": {
+      "model.encoder.language_model.embed_tokens": true,
+      "model.encoder.language_model.layers.0.input_layernorm": true,
+      "model.encoder.language_model.layers.0.self_attn.q_proj": false,
+      "model.encoder.language_model.layers.0.self_attn.k_proj": false,
+      "model.encoder.language_model.layers.0.self_attn.v_proj": false,
+      "model.encoder.language_model.layers.0.self_attn": false,
+      "model.encoder.language_model.layers.0.mlp": false,
+      "model.encoder.language_model.layers.0.experts": false,
+      "model.encoder.language_model.layers.0": false,
+      "model.encoder.language_model.layers.29": false,
+      "model.decoder.embed_tokens": true,
+      "model.decoder.layers.0.input_layernorm": true,
+      "model.decoder.layers.0.self_attn.q_proj": false,
+      "model.decoder.layers.0.self_attn.k_proj": false,
+      "model.decoder.layers.0.self_attn.v_proj": false,
+      "model.decoder.layers.0.self_attn": false,
+      "model.decoder.layers.0.mlp": false,
+      "model.decoder.layers.0.experts": false,
+      "model.decoder.layers.0": false,
+      "model.decoder.layers.29": false
+    }
+  }
+}

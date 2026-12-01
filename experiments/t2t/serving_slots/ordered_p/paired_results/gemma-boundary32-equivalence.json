@@ -1,0 +1,42 @@
+{
+  "protocol": "gemma-q32-p1of4-boundary-only-v1",
+  "valid": true,
+  "worker": {
+    "kind": "worker",
+    "protocol": "gemma-q32-p1of4-boundary-only-v1",
+    "gpu": "GPU-1d5b27ea-c99d-15a4-af2b-fd82c414a0c5",
+    "pid": 2464466,
+    "device_name": "NVIDIA A800-SXM4-80GB",
+    "sources": "8cfeae7ea552ebfa6e84b88b11ca2ca51abc844d097cf11b985b9543999c2e8b"
+  },
+  "gate_cases": [
+    0,
+    13,
+    14,
+    20,
+    76
+  ],
+  "gate_boundary_calls": 4,
+  "gate_boundary_requests": 3,
+  "gate_scope": "S and D full tape/output/bills; bitwise logits and state at boundaries",
+  "gate_raw_sha256": "e8497219459d0d2be6678451cda08e5637e4d392eb89e3465e12dd1a8a0e9c7c",
+  "archive": {
+    "reused_S_cases": 90,
+    "exposed_requests": 55,
+    "boundary_calls": 79,
+    "boundary_Q": 2528,
+    "new_D90_cases": 0,
+    "source_raw_sha256": "ac75716b1c0e44ac2bebb85be043bc6f9d24d4a75f5089c75bb6bf75adf14a87",
+    "reused_S_totals": {
+      "correct": 83,
+      "N": 32269,
+      "F": 6792,
+      "decoder_F": 6713,
+      "decoder_Q": 207728,
+      "encoder_F": 79,
+      "encoder_Q": 20224
+    }
+  },
+  "added_F": 0,
+  "added_decoder_Q": 0
+}

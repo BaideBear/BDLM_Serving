@@ -1,0 +1,663 @@
+{
+  "cohorts": {
+    "screen6": {
+      "Flow W1": {
+        "correct": 6,
+        "N": 1304,
+        "F": 176,
+        "Q": 5632,
+        "n": 6,
+        "macro_TPF": 7.997207227470386,
+        "pooled_TE": 0.2315340909090909,
+        "against_treatment": {
+          "rescued": [],
+          "lost": [],
+          "delta_macro_TPF": -2.2835309267294606
+        }
+      },
+      "IBS capped": {
+        "correct": 6,
+        "N": 1440,
+        "F": 364,
+        "Q": 7802,
+        "n": 6,
+        "macro_TPF": 4.92898202946871,
+        "pooled_TE": 0.18456805947193028,
+        "against_treatment": {
+          "rescued": [],
+          "lost": [],
+          "delta_macro_TPF": 0.7846942712722155
+        }
+      },
+      "Native": {
+        "correct": 6,
+        "N": 1299,
+        "F": 225,
+        "Q": 7200,
+        "n": 6,
+        "macro_TPF": 6.058532349500241,
+        "pooled_TE": 0.18041666666666667,
+        "against_treatment": {
+          "rescued": [],
+          "lost": [],
+          "delta_macro_TPF": -0.34485604875931547
+        }
+      },
+      "Live profile": {
+        "correct": 6,
+        "N": 1348,
+        "F": 240,
+        "Q": 5881,
+        "n": 6,
+        "macro_TPF": 6.073446089099447,
+        "pooled_TE": 0.22921271892535283,
+        "against_treatment": {
+          "rescued": [],
+          "lost": [],
+          "delta_macro_TPF": -0.3597697883585216
+        }
+      },
+      "Frontier .9": {
+        "correct": 6,
+        "N": 1349,
+        "F": 325,
+        "Q": 5835,
+        "n": 6,
+        "macro_TPF": 4.701572814714622,
+        "pooled_TE": 0.231191088260497,
+        "against_treatment": {
+          "rescued": [],
+          "lost": [],
+          "delta_macro_TPF": 1.0121034860263032
+        }
+      },
+      "Frontier .8": {
+        "correct": 6,
+        "N": 1409,
+        "F": 281,
+        "Q": 5119,
+        "n": 6,
+        "macro_TPF": 5.713676300740925,
+        "pooled_TE": 0.2752490720843915
+      },
+      "first_write_exposure": 6
+    },
+    "confirm84": {
+      "Flow W1": {
+        "correct": 69,
+        "N": 38216,
+        "F": 6962,
+        "Q": 222784,
+        "n": 84,
+        "macro_TPF": 7.04809045446843,
+        "pooled_TE": 0.17153835104854928,
+        "against_treatment": {
+          "rescued": [
+            3,
+            47,
+            63,
+            73,
+            78,
+            81
+          ],
+          "lost": [
+            12,
+            15,
+            24,
+            28,
+            66,
+            79,
+            84,
+            86
+          ],
+          "delta_macro_TPF": -1.4826354154222008
+        }
+      },
+      "IBS capped": {
+        "correct": 65,
+        "N": 39412,
+        "F": 12330,
+        "Q": 260368,
+        "n": 84,
+        "macro_TPF": 4.463890189891671,
+        "pooled_TE": 0.15137036809438947,
+        "against_treatment": {
+          "rescued": [
+            27,
+            43,
+            44,
+            63,
+            75,
+            77,
+            81,
+            89
+          ],
+          "lost": [
+            12,
+            24,
+            28,
+            60,
+            79,
+            84
+          ],
+          "delta_macro_TPF": 1.1015648491545582
+        }
+      },
+      "Native": {
+        "correct": 69,
+        "N": 39435,
+        "F": 7957,
+        "Q": 254624,
+        "n": 84,
+        "macro_TPF": 5.649765698676714,
+        "pooled_TE": 0.15487542415483221,
+        "against_treatment": {
+          "rescued": [
+            50,
+            63,
+            70,
+            73,
+            78,
+            81
+          ],
+          "lost": [
+            12,
+            15,
+            28,
+            60,
+            66,
+            79,
+            84,
+            86
+          ],
+          "delta_macro_TPF": -0.08431065963048498
+        }
+      },
+      "Live profile": {
+        "correct": 69,
+        "N": 40485,
+        "F": 9868,
+        "Q": 225786,
+        "n": 84,
+        "macro_TPF": 5.772795942748876,
+        "pooled_TE": 0.17930695437272462,
+        "against_treatment": {
+          "rescued": [
+            14,
+            67,
+            81,
+            89
+          ],
+          "lost": [
+            12,
+            16,
+            24,
+            28,
+            66,
+            84
+          ],
+          "delta_macro_TPF": -0.20734090370264635
+        }
+      },
+      "Frontier .9": {
+        "correct": 66,
+        "N": 44695,
+        "F": 14209,
+        "Q": 250345,
+        "n": 84,
+        "macro_TPF": 4.702103107119521,
+        "pooled_TE": 0.17853362359943278,
+        "against_treatment": {
+          "rescued": [
+            3,
+            17,
+            27,
+            43,
+            63,
+            67,
+            81
+          ],
+          "lost": [
+            12,
+            28,
+            34,
+            66,
+            79,
+            84
+          ],
+          "delta_macro_TPF": 0.863351931926708
+        }
+      },
+      "Frontier .8": {
+        "correct": 67,
+        "N": 41428,
+        "F": 10497,
+        "Q": 191118,
+        "n": 84,
+        "macro_TPF": 5.565455039046229,
+        "pooled_TE": 0.2167666049247062
+      },
+      "first_write_exposure": 82
+    },
+    "frozen90": {
+      "Flow W1": {
+        "correct": 75,
+        "N": 39520,
+        "F": 7138,
+        "Q": 228416,
+        "n": 90,
+        "macro_TPF": 7.111364906001894,
+        "pooled_TE": 0.17301765200336228,
+        "against_treatment": {
+          "rescued": [
+            3,
+            47,
+            63,
+            73,
+            78,
+            81
+          ],
+          "lost": [
+            12,
+            15,
+            24,
+            28,
+            66,
+            79,
+            84,
+            86
+          ],
+          "delta_macro_TPF": -1.5360284495093515
+        }
+      },
+      "IBS capped": {
+        "correct": 71,
+        "N": 40852,
+        "F": 12694,
+        "Q": 268170,
+        "n": 90,
+        "macro_TPF": 4.49489631253014,
+        "pooled_TE": 0.15233620464630646,
+        "against_treatment": {
+          "rescued": [
+            27,
+            43,
+            44,
+            63,
+            75,
+            77,
+            81,
+            89
+          ],
+          "lost": [
+            12,
+            24,
+            28,
+            60,
+            79,
+            84
+          ],
+          "delta_macro_TPF": 1.0804401439624018
+        }
+      },
+      "Native": {
+        "correct": 75,
+        "N": 40734,
+        "F": 8182,
+        "Q": 261824,
+        "n": 90,
+        "macro_TPF": 5.677016808731616,
+        "pooled_TE": 0.15557779271571742,
+        "against_treatment": {
+          "rescued": [
+            50,
+            63,
+            70,
+            73,
+            78,
+            81
+          ],
+          "lost": [
+            12,
+            15,
+            28,
+            60,
+            66,
+            79,
+            84,
+            86
+          ],
+          "delta_macro_TPF": -0.10168035223907368
+        }
+      },
+      "Live profile": {
+        "correct": 75,
+        "N": 41833,
+        "F": 10108,
+        "Q": 231667,
+        "n": 90,
+        "macro_TPF": 5.792839285838914,
+        "pooled_TE": 0.18057384090094836,
+        "against_treatment": {
+          "rescued": [
+            14,
+            67,
+            81,
+            89
+          ],
+          "lost": [
+            12,
+            16,
+            24,
+            28,
+            66,
+            84
+          ],
+          "delta_macro_TPF": -0.21750282934637138
+        }
+      },
+      "Frontier .9": {
+        "correct": 72,
+        "N": 46044,
+        "F": 14534,
+        "Q": 256180,
+        "n": 90,
+        "macro_TPF": 4.702067754292528,
+        "pooled_TE": 0.17973300023421032,
+        "against_treatment": {
+          "rescued": [
+            3,
+            17,
+            27,
+            43,
+            63,
+            67,
+            81
+          ],
+          "lost": [
+            12,
+            28,
+            34,
+            66,
+            79,
+            84
+          ],
+          "delta_macro_TPF": 0.8732687022000144
+        }
+      },
+      "Frontier .8": {
+        "correct": 73,
+        "N": 42837,
+        "F": 10778,
+        "Q": 196237,
+        "n": 90,
+        "macro_TPF": 5.5753364564925425,
+        "pooled_TE": 0.21829216712444646
+      },
+      "first_write_exposure": 88
+    },
+    "original30": {
+      "Flow W1": {
+        "correct": 26,
+        "N": 12800,
+        "F": 2239,
+        "Q": 71648,
+        "n": 30,
+        "macro_TPF": 7.042368260206579,
+        "pooled_TE": 0.1786511835640911,
+        "against_treatment": {
+          "rescued": [
+            3
+          ],
+          "lost": [
+            12,
+            15,
+            24,
+            28
+          ],
+          "delta_macro_TPF": -1.8624148305771353
+        }
+      },
+      "IBS capped": {
+        "correct": 25,
+        "N": 14177,
+        "F": 5099,
+        "Q": 106270,
+        "n": 30,
+        "macro_TPF": 4.2707292273388955,
+        "pooled_TE": 0.13340547661616636,
+        "against_treatment": {
+          "rescued": [
+            27
+          ],
+          "lost": [
+            12,
+            24,
+            28
+          ],
+          "delta_macro_TPF": 0.9092242022905483
+        }
+      },
+      "Native": {
+        "correct": 26,
+        "N": 12814,
+        "F": 2575,
+        "Q": 82400,
+        "n": 30,
+        "macro_TPF": 5.72768303612695,
+        "pooled_TE": 0.15550970873786407,
+        "against_treatment": {
+          "rescued": [],
+          "lost": [
+            12,
+            15,
+            28
+          ],
+          "delta_macro_TPF": -0.5477296064975066
+        }
+      },
+      "Live profile": {
+        "correct": 26,
+        "N": 14070,
+        "F": 3467,
+        "Q": 79700,
+        "n": 30,
+        "macro_TPF": 5.636738730313281,
+        "pooled_TE": 0.1765370138017566,
+        "against_treatment": {
+          "rescued": [
+            14
+          ],
+          "lost": [
+            12,
+            16,
+            24,
+            28
+          ],
+          "delta_macro_TPF": -0.4567853006838377
+        }
+      },
+      "Frontier .9": {
+        "correct": 22,
+        "N": 16302,
+        "F": 5976,
+        "Q": 105044,
+        "n": 30,
+        "macro_TPF": 4.3552815685708435,
+        "pooled_TE": 0.1551921099729637,
+        "against_treatment": {
+          "rescued": [
+            3,
+            17,
+            27
+          ],
+          "lost": [
+            12,
+            28
+          ],
+          "delta_macro_TPF": 0.8246718610586
+        }
+      },
+      "Frontier .8": {
+        "correct": 23,
+        "N": 13141,
+        "F": 3488,
+        "Q": 63022,
+        "n": 30,
+        "macro_TPF": 5.179953429629443,
+        "pooled_TE": 0.2085144870045381
+      },
+      "first_write_exposure": 30
+    },
+    "new60": {
+      "Flow W1": {
+        "correct": 49,
+        "N": 26720,
+        "F": 4899,
+        "Q": 156768,
+        "n": 60,
+        "macro_TPF": 7.145863228899551,
+        "pooled_TE": 0.17044294754031436,
+        "against_treatment": {
+          "rescued": [
+            47,
+            63,
+            73,
+            78,
+            81
+          ],
+          "lost": [
+            66,
+            79,
+            84,
+            86
+          ],
+          "delta_macro_TPF": -1.3728352589754595
+        }
+      },
+      "IBS capped": {
+        "correct": 46,
+        "N": 26675,
+        "F": 7595,
+        "Q": 161900,
+        "n": 60,
+        "macro_TPF": 4.606979855125763,
+        "pooled_TE": 0.1647621988882026,
+        "against_treatment": {
+          "rescued": [
+            43,
+            44,
+            63,
+            75,
+            77,
+            81,
+            89
+          ],
+          "lost": [
+            60,
+            79,
+            84
+          ],
+          "delta_macro_TPF": 1.1660481147983288
+        }
+      },
+      "Native": {
+        "correct": 49,
+        "N": 27920,
+        "F": 5607,
+        "Q": 179424,
+        "n": 60,
+        "macro_TPF": 5.651683695033949,
+        "pooled_TE": 0.15560906010344214,
+        "against_treatment": {
+          "rescued": [
+            50,
+            63,
+            70,
+            73,
+            78,
+            81
+          ],
+          "lost": [
+            60,
+            66,
+            79,
+            84,
+            86
+          ],
+          "delta_macro_TPF": 0.12134427489014275
+        }
+      },
+      "Live profile": {
+        "correct": 49,
+        "N": 27763,
+        "F": 6641,
+        "Q": 151967,
+        "n": 60,
+        "macro_TPF": 5.87088956360173,
+        "pooled_TE": 0.18269097896253791,
+        "against_treatment": {
+          "rescued": [
+            67,
+            81,
+            89
+          ],
+          "lost": [
+            66,
+            84
+          ],
+          "delta_macro_TPF": -0.0978615936776382
+        }
+      },
+      "Frontier .9": {
+        "correct": 50,
+        "N": 29742,
+        "F": 8558,
+        "Q": 151136,
+        "n": 60,
+        "macro_TPF": 4.87546084715337,
+        "pooled_TE": 0.19678964641117933,
+        "against_treatment": {
+          "rescued": [
+            43,
+            63,
+            67,
+            81
+          ],
+          "lost": [
+            34,
+            66,
+            79,
+            84
+          ],
+          "delta_macro_TPF": 0.8975671227707215
+        }
+      },
+      "Frontier .8": {
+        "correct": 50,
+        "N": 29696,
+        "F": 7290,
+        "Q": 133215,
+        "n": 60,
+        "macro_TPF": 5.773027969924092,
+        "pooled_TE": 0.2229178395826296
+      },
+      "first_write_exposure": 58
+    }
+  },
+  "sources_sha256": {
+    "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/fixed-family-reference-case-ledger-v1.json": "ff9caccbf776416f0237ddcc73af774fbe567c57929b359583f70fba128d64ce",
+    "historical-metrics.csv": "411f9e3808d9663097b8ec73880a4abafd95e9e8b4d0a1a8e16f96d4d7e706d7",
+    "historical-flow-w1.json": "a54a0c7423c30576eef2b3dff2a59a55e2f337d12359c0e7610ac9bb3f2a5f61",
+    "historical-paid-frontier.json": "91939da1ddc4f03b2a6ff2c092830ed7d1729a4ba067f6bbd3234d604969869b",
+    "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/native-llada21-paired.csv": "c634c01181489bd37a12c2b20bd33d0b648f560b2c4008504a78042270eb8888",
+    "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/prefix90/native-llada21-audit.json": "5c7f8e001557b28bbfcd61e2f2f0331a53f1686ab31df268a7fa0aeefe827e6c",
+    "/data1/project_data/gx-erqw-20261123/runtime/t2t-native-1125/frozen90-native/verified.json": "c25be5a470dff608cc7d3e030502f47dea80cf8301a78f2627bd04d08c8aec4f",
+    "/data1/project_data/gx-erqw-20261123/archive/a800-gs-20261128/snapshot/results/llada-frontier-accept-q32-1128/run.json": "cc4383cc3b8add8a52599268726c5d2b38e947c58fb060993259890170a47e3e",
+    "/data1/project_data/gx-erqw-20261123/results/llada-q32-frontier-admission-a2-six-v1/attempt-Eaz4g3tx/progress.ndjson": "9dc511ddbe1864591005f9c12ff0f3178e52385c42a903e3203dbe4d48ac0752",
+    "/data1/project_data/gx-erqw-20261123/results/llada-q32-frontier-admission-confirm84-a2-v1/attempt-HPtUrP0W/progress.ndjson": "fd5bf78a85a25aad972ca47848f33aab5c4852728a84088b1359b9d92ed3ed9f"
+  },
+  "sample_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "scorer_sha256": "a72cec90206f69616b9de436d052f6df54cf075ba9abeac4a75a11e46587d692",
+  "note": "Fresh threshold pair is same-card on A2. Historical pairs are by frozen case only."
+}

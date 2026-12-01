@@ -1,0 +1,94 @@
+{
+  "full90": {
+    "coverage": {
+      "joint_ticks": 1253
+    },
+    "mean_question_same_per_witness": 0.784133004750863,
+    "outcomes": {
+      "all": {
+        "beyond_eos": 2528,
+        "changed": 994,
+        "final_eos_changed": 7,
+        "final_eos_same": 45,
+        "positions": 19128,
+        "same": 15554
+      },
+      "tail_write": {
+        "beyond_eos": 2528,
+        "changed": 994,
+        "final_eos_changed": 7,
+        "final_eos_same": 45,
+        "positions": 19128,
+        "same": 15554
+      }
+    },
+    "pooled_same_fraction_bounds": {
+      "lower": 0.8131534922626517,
+      "upper": 0.8131534922626517
+    },
+    "questions": 90,
+    "questions_with_witness": 90,
+    "request": {
+      "native_F": 5514,
+      "native_N": 27870,
+      "native_correct": 65,
+      "native_sum_tpf": 511.6130797286705,
+      "w2_F": 3681,
+      "w2_F_equal": 2,
+      "w2_F_less": 86,
+      "w2_F_more": 2,
+      "w2_N": 27799,
+      "w2_correct": 67,
+      "w2_correct_equal": 84,
+      "w2_correct_less": 2,
+      "w2_correct_more": 4,
+      "w2_sum_tpf": 868.6290919691152
+    }
+  },
+  "model": "llada21",
+  "original30": {
+    "coverage": {
+      "joint_ticks": 422
+    },
+    "mean_question_same_per_witness": 0.7735859238377276,
+    "outcomes": {
+      "all": {
+        "beyond_eos": 893,
+        "changed": 305,
+        "final_eos_changed": 1,
+        "final_eos_same": 15,
+        "positions": 6276,
+        "same": 5062
+      },
+      "tail_write": {
+        "beyond_eos": 893,
+        "changed": 305,
+        "final_eos_changed": 1,
+        "final_eos_same": 15,
+        "positions": 6276,
+        "same": 5062
+      }
+    },
+    "pooled_same_fraction_bounds": {
+      "lower": 0.8065646908859146,
+      "upper": 0.8065646908859146
+    },
+    "questions": 30,
+    "questions_with_witness": 30,
+    "request": {
+      "native_F": 1915,
+      "native_N": 9079,
+      "native_correct": 22,
+      "native_sum_tpf": 164.08354539864484,
+      "w2_F": 1332,
+      "w2_F_equal": 2,
+      "w2_F_less": 27,
+      "w2_F_more": 1,
+      "w2_N": 9238,
+      "w2_correct": 22,
+      "w2_correct_equal": 30,
+      "w2_sum_tpf": 272.3627839109853
+    }
+  },
+  "schema": "response90-w2-mother-retention-v1"
+}

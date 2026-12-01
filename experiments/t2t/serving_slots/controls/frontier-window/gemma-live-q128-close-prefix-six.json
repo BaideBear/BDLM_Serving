@@ -1,0 +1,194 @@
+{
+  "scope": "frozen six only",
+  "aggregate": {
+    "control": {
+      "N": 1420,
+      "D": 117,
+      "E": 3,
+      "F": 120,
+      "Q": 12451,
+      "correct": 6,
+      "macro_TPF": 12.159687013694366,
+      "TE": 0.11404706449281182
+    },
+    "treatment": {
+      "N": 1420,
+      "D": 115,
+      "E": 3,
+      "F": 118,
+      "Q": 12447,
+      "correct": 6,
+      "macro_TPF": 12.39858951914099,
+      "TE": 0.11408371495139391
+    }
+  },
+  "registration_sha256": "4aebdc2e438e9efccd39ceb0d8d5f3f1048a49eebacc755f7e285f7dc071cc01",
+  "screening_gate_pass": true,
+  "physical_verified": true,
+  "losses": [],
+  "source_sha256": "6fb13a5f89d99511960c371138190a7c840c688ce72d6709064560d0d621c18d",
+  "cases": [
+    {
+      "index": 7,
+      "control": {
+        "correct": true,
+        "N": 213,
+        "D": 17,
+        "E": 0,
+        "F": 17,
+        "Q": 1826
+      },
+      "treatment": {
+        "correct": true,
+        "N": 213,
+        "D": 16,
+        "E": 0,
+        "F": 16,
+        "Q": 1824
+      },
+      "ids_equal": true,
+      "sampled_equal": true,
+      "encoder_equal": true,
+      "historical_exact": true,
+      "terminal_verified_at": [
+        [
+          0,
+          255,
+          216
+        ]
+      ],
+      "treatment_fused_calls": 1
+    },
+    {
+      "index": 13,
+      "control": {
+        "correct": true,
+        "N": 277,
+        "D": 24,
+        "E": 1,
+        "F": 25,
+        "Q": 2707
+      },
+      "treatment": {
+        "correct": true,
+        "N": 277,
+        "D": 24,
+        "E": 1,
+        "F": 25,
+        "Q": 2707
+      },
+      "ids_equal": true,
+      "sampled_equal": true,
+      "encoder_equal": true,
+      "historical_exact": true,
+      "terminal_verified_at": [],
+      "treatment_fused_calls": 1
+    },
+    {
+      "index": 25,
+      "control": {
+        "correct": true,
+        "N": 199,
+        "D": 18,
+        "E": 0,
+        "F": 18,
+        "Q": 1619
+      },
+      "treatment": {
+        "correct": true,
+        "N": 199,
+        "D": 17,
+        "E": 0,
+        "F": 17,
+        "Q": 1618
+      },
+      "ids_equal": true,
+      "sampled_equal": true,
+      "encoder_equal": true,
+      "historical_exact": true,
+      "terminal_verified_at": [
+        [
+          0,
+          255,
+          202
+        ]
+      ],
+      "treatment_fused_calls": 1
+    },
+    {
+      "index": 33,
+      "control": {
+        "correct": true,
+        "N": 262,
+        "D": 20,
+        "E": 1,
+        "F": 21,
+        "Q": 2215
+      },
+      "treatment": {
+        "correct": true,
+        "N": 262,
+        "D": 20,
+        "E": 1,
+        "F": 21,
+        "Q": 2214
+      },
+      "ids_equal": true,
+      "sampled_equal": true,
+      "encoder_equal": true,
+      "historical_exact": true,
+      "terminal_verified_at": [],
+      "treatment_fused_calls": 1
+    },
+    {
+      "index": 55,
+      "control": {
+        "correct": true,
+        "N": 369,
+        "D": 31,
+        "E": 1,
+        "F": 32,
+        "Q": 3227
+      },
+      "treatment": {
+        "correct": true,
+        "N": 369,
+        "D": 31,
+        "E": 1,
+        "F": 32,
+        "Q": 3227
+      },
+      "ids_equal": true,
+      "sampled_equal": true,
+      "encoder_equal": true,
+      "historical_exact": true,
+      "terminal_verified_at": [],
+      "treatment_fused_calls": 1
+    },
+    {
+      "index": 71,
+      "control": {
+        "correct": true,
+        "N": 100,
+        "D": 7,
+        "E": 0,
+        "F": 7,
+        "Q": 857
+      },
+      "treatment": {
+        "correct": true,
+        "N": 100,
+        "D": 7,
+        "E": 0,
+        "F": 7,
+        "Q": 857
+      },
+      "ids_equal": true,
+      "sampled_equal": true,
+      "encoder_equal": true,
+      "historical_exact": true,
+      "terminal_verified_at": [],
+      "treatment_fused_calls": 0
+    }
+  ]
+}

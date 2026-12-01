@@ -1,0 +1,562 @@
+{
+  "cohorts": {
+    "all90": {
+      "arms": {
+        "fill_head": {
+          "D": 1602,
+          "D_Q": 369055,
+          "E": 77,
+          "E_Q": 19712,
+          "F": 1679,
+          "N": 30689,
+          "Q": 388767,
+          "correct": 84,
+          "macro_TPF": 19.6449393080947,
+          "pooled_TE_decoder_Q": 0.08315562721003644,
+          "pooled_TE_total_Q": 0.07893931326475756,
+          "requests": 90
+        },
+        "ibs_cap_256_historical": {
+          "D": 1481,
+          "D_Q": 290137,
+          "E": 82,
+          "E_Q": 20992,
+          "F": 1563,
+          "N": 32193,
+          "Q": 311129,
+          "correct": 79,
+          "macro_TPF": 23.655898667497123,
+          "pooled_TE_decoder_Q": 0.11095792677252471,
+          "pooled_TE_total_Q": 0.10347155038585282,
+          "requests": 90
+        },
+        "native_historical": {
+          "D": 1316,
+          "D_Q": 336896,
+          "E": 81,
+          "E_Q": 20736,
+          "F": 1397,
+          "N": 31352,
+          "Q": 357632,
+          "correct": 85,
+          "macro_TPF": 25.510005879200452,
+          "pooled_TE_decoder_Q": 0.09306136018237082,
+          "pooled_TE_total_Q": 0.08766553328561202,
+          "requests": 90
+        },
+        "verify_paid": {
+          "D": 1435,
+          "D_Q": 365727,
+          "E": 77,
+          "E_Q": 19712,
+          "F": 1512,
+          "N": 30689,
+          "Q": 385439,
+          "correct": 84,
+          "macro_TPF": 22.28278054172674,
+          "pooled_TE_decoder_Q": 0.08391231711085044,
+          "pooled_TE_total_Q": 0.07962089980515724,
+          "requests": 90
+        }
+      },
+      "certificate_counts": {
+        "v1": 77,
+        "v2": 13
+      },
+      "coverage": 90,
+      "fused_F": 167,
+      "quality_flips": {
+        "fill_head": [],
+        "ibs_cap_256_historical": [
+          14,
+          16,
+          23,
+          40,
+          50,
+          51,
+          69,
+          78,
+          89
+        ],
+        "native_historical": [
+          16,
+          24,
+          50
+        ],
+        "verify_paid": []
+      },
+      "retained_verify_F": 167,
+      "saved_decoder_Q": 3328,
+      "verify_paid_vs_reference": {
+        "fill_head": {
+          "gains": [],
+          "losses": []
+        },
+        "ibs_cap_256_historical": {
+          "gains": [
+            14,
+            16,
+            40,
+            51,
+            69,
+            78,
+            89
+          ],
+          "losses": [
+            23,
+            50
+          ]
+        },
+        "native_historical": {
+          "gains": [
+            16
+          ],
+          "losses": [
+            24,
+            50
+          ]
+        },
+        "verify_paid": {
+          "gains": [],
+          "losses": []
+        }
+      }
+    },
+    "new60": {
+      "arms": {
+        "fill_head": {
+          "D": 1075,
+          "D_Q": 247419,
+          "E": 54,
+          "E_Q": 13824,
+          "F": 1129,
+          "N": 20986,
+          "Q": 261243,
+          "correct": 56,
+          "macro_TPF": 19.87880789389012,
+          "pooled_TE_decoder_Q": 0.08481967835938226,
+          "pooled_TE_total_Q": 0.08033133902152402,
+          "requests": 60
+        },
+        "ibs_cap_256_historical": {
+          "D": 951,
+          "D_Q": 186161,
+          "E": 58,
+          "E_Q": 14848,
+          "F": 1009,
+          "N": 22063,
+          "Q": 201009,
+          "correct": 52,
+          "macro_TPF": 23.96119303750905,
+          "pooled_TE_decoder_Q": 0.11851569340517079,
+          "pooled_TE_total_Q": 0.10976125447119284,
+          "requests": 60
+        },
+        "native_historical": {
+          "D": 885,
+          "D_Q": 226560,
+          "E": 58,
+          "E_Q": 14848,
+          "F": 943,
+          "N": 21563,
+          "Q": 241408,
+          "correct": 57,
+          "macro_TPF": 26.123168471063142,
+          "pooled_TE_decoder_Q": 0.0951756709039548,
+          "pooled_TE_total_Q": 0.08932181203605515,
+          "requests": 60
+        },
+        "verify_paid": {
+          "D": 961,
+          "D_Q": 244614,
+          "E": 54,
+          "E_Q": 13824,
+          "F": 1015,
+          "N": 20986,
+          "Q": 258438,
+          "correct": 56,
+          "macro_TPF": 22.6169119305493,
+          "pooled_TE_decoder_Q": 0.08579230951621739,
+          "pooled_TE_total_Q": 0.08120322862736903,
+          "requests": 60
+        }
+      },
+      "certificate_counts": {
+        "v1": 47,
+        "v2": 13
+      },
+      "coverage": 60,
+      "fused_F": 114,
+      "quality_flips": {
+        "fill_head": [],
+        "ibs_cap_256_historical": [
+          40,
+          50,
+          51,
+          69,
+          78,
+          89
+        ],
+        "native_historical": [
+          50
+        ],
+        "verify_paid": []
+      },
+      "retained_verify_F": 114,
+      "saved_decoder_Q": 2805,
+      "verify_paid_vs_reference": {
+        "fill_head": {
+          "gains": [],
+          "losses": []
+        },
+        "ibs_cap_256_historical": {
+          "gains": [
+            40,
+            51,
+            69,
+            78,
+            89
+          ],
+          "losses": [
+            50
+          ]
+        },
+        "native_historical": {
+          "gains": [],
+          "losses": [
+            50
+          ]
+        },
+        "verify_paid": {
+          "gains": [],
+          "losses": []
+        }
+      }
+    },
+    "original30": {
+      "arms": {
+        "fill_head": {
+          "D": 527,
+          "D_Q": 121636,
+          "E": 23,
+          "E_Q": 5888,
+          "F": 550,
+          "N": 9703,
+          "Q": 127524,
+          "correct": 28,
+          "macro_TPF": 19.17720213650386,
+          "pooled_TE_decoder_Q": 0.0797707915419777,
+          "pooled_TE_total_Q": 0.07608763840531978,
+          "requests": 30
+        },
+        "ibs_cap_256_historical": {
+          "D": 530,
+          "D_Q": 103976,
+          "E": 24,
+          "E_Q": 6144,
+          "F": 554,
+          "N": 10130,
+          "Q": 110120,
+          "correct": 27,
+          "macro_TPF": 23.04530992747327,
+          "pooled_TE_decoder_Q": 0.09742632915288144,
+          "pooled_TE_total_Q": 0.09199055575735561,
+          "requests": 30
+        },
+        "native_historical": {
+          "D": 431,
+          "D_Q": 110336,
+          "E": 23,
+          "E_Q": 5888,
+          "F": 454,
+          "N": 9789,
+          "Q": 116224,
+          "correct": 28,
+          "macro_TPF": 24.28368069547507,
+          "pooled_TE_decoder_Q": 0.08871991009280743,
+          "pooled_TE_total_Q": 0.0842252890969163,
+          "requests": 30
+        },
+        "verify_paid": {
+          "D": 474,
+          "D_Q": 121113,
+          "E": 23,
+          "E_Q": 5888,
+          "F": 497,
+          "N": 9703,
+          "Q": 127001,
+          "correct": 28,
+          "macro_TPF": 21.61451776408162,
+          "pooled_TE_decoder_Q": 0.08011526425734644,
+          "pooled_TE_total_Q": 0.0764009732206833,
+          "requests": 30
+        }
+      },
+      "certificate_counts": {
+        "v1": 30,
+        "v2": 0
+      },
+      "coverage": 30,
+      "fused_F": 53,
+      "quality_flips": {
+        "fill_head": [],
+        "ibs_cap_256_historical": [
+          14,
+          16,
+          23
+        ],
+        "native_historical": [
+          16,
+          24
+        ],
+        "verify_paid": []
+      },
+      "retained_verify_F": 53,
+      "saved_decoder_Q": 523,
+      "verify_paid_vs_reference": {
+        "fill_head": {
+          "gains": [],
+          "losses": []
+        },
+        "ibs_cap_256_historical": {
+          "gains": [
+            14,
+            16
+          ],
+          "losses": [
+            23
+          ]
+        },
+        "native_historical": {
+          "gains": [
+            16
+          ],
+          "losses": [
+            24
+          ]
+        },
+        "verify_paid": {
+          "gains": [],
+          "losses": []
+        }
+      }
+    },
+    "outside84": {
+      "arms": {
+        "fill_head": {
+          "D": 1518,
+          "D_Q": 349567,
+          "E": 74,
+          "E_Q": 18944,
+          "F": 1592,
+          "N": 29281,
+          "Q": 368511,
+          "correct": 78,
+          "macro_TPF": 19.758906490858696,
+          "pooled_TE_decoder_Q": 0.08376362757354099,
+          "pooled_TE_total_Q": 0.07945760099427154,
+          "requests": 84
+        },
+        "ibs_cap_256_historical": {
+          "D": 1420,
+          "D_Q": 278696,
+          "E": 80,
+          "E_Q": 20480,
+          "F": 1500,
+          "N": 30816,
+          "Q": 299176,
+          "correct": 73,
+          "macro_TPF": 23.644382170201943,
+          "pooled_TE_decoder_Q": 0.11057209288974366,
+          "pooled_TE_total_Q": 0.10300291467229991,
+          "requests": 84
+        },
+        "native_historical": {
+          "D": 1250,
+          "D_Q": 320000,
+          "E": 78,
+          "E_Q": 19968,
+          "F": 1328,
+          "N": 29945,
+          "Q": 339968,
+          "correct": 79,
+          "macro_TPF": 25.776715700852744,
+          "pooled_TE_decoder_Q": 0.093578125,
+          "pooled_TE_total_Q": 0.08808181946536145,
+          "requests": 84
+        },
+        "verify_paid": {
+          "D": 1360,
+          "D_Q": 346527,
+          "E": 74,
+          "E_Q": 18944,
+          "F": 1434,
+          "N": 29281,
+          "Q": 365471,
+          "correct": 78,
+          "macro_TPF": 22.405093813504212,
+          "pooled_TE_decoder_Q": 0.08449846620898227,
+          "pooled_TE_total_Q": 0.08011853197654534,
+          "requests": 84
+        }
+      },
+      "certificate_counts": {
+        "v1": 71,
+        "v2": 13
+      },
+      "coverage": 84,
+      "fused_F": 158,
+      "quality_flips": {
+        "fill_head": [],
+        "ibs_cap_256_historical": [
+          14,
+          16,
+          23,
+          40,
+          50,
+          51,
+          69,
+          78,
+          89
+        ],
+        "native_historical": [
+          16,
+          24,
+          50
+        ],
+        "verify_paid": []
+      },
+      "retained_verify_F": 158,
+      "saved_decoder_Q": 3040,
+      "verify_paid_vs_reference": {
+        "fill_head": {
+          "gains": [],
+          "losses": []
+        },
+        "ibs_cap_256_historical": {
+          "gains": [
+            14,
+            16,
+            40,
+            51,
+            69,
+            78,
+            89
+          ],
+          "losses": [
+            23,
+            50
+          ]
+        },
+        "native_historical": {
+          "gains": [
+            16
+          ],
+          "losses": [
+            24,
+            50
+          ]
+        },
+        "verify_paid": {
+          "gains": [],
+          "losses": []
+        }
+      }
+    },
+    "screening6": {
+      "arms": {
+        "fill_head": {
+          "D": 84,
+          "D_Q": 19488,
+          "E": 3,
+          "E_Q": 768,
+          "F": 87,
+          "N": 1408,
+          "Q": 20256,
+          "correct": 6,
+          "macro_TPF": 18.049398749398748,
+          "pooled_TE_decoder_Q": 0.0722495894909688,
+          "pooled_TE_total_Q": 0.06951026856240126,
+          "requests": 6
+        },
+        "ibs_cap_256_historical": {
+          "D": 61,
+          "D_Q": 11441,
+          "E": 2,
+          "E_Q": 512,
+          "F": 63,
+          "N": 1377,
+          "Q": 11953,
+          "correct": 6,
+          "macro_TPF": 23.81712962962963,
+          "pooled_TE_decoder_Q": 0.12035661218424963,
+          "pooled_TE_total_Q": 0.11520120471848072,
+          "requests": 6
+        },
+        "native_historical": {
+          "D": 66,
+          "D_Q": 16896,
+          "E": 3,
+          "E_Q": 768,
+          "F": 69,
+          "N": 1407,
+          "Q": 17664,
+          "correct": 6,
+          "macro_TPF": 21.776068376068377,
+          "pooled_TE_decoder_Q": 0.08327414772727272,
+          "pooled_TE_total_Q": 0.07965353260869565,
+          "requests": 6
+        },
+        "verify_paid": {
+          "D": 75,
+          "D_Q": 19200,
+          "E": 3,
+          "E_Q": 768,
+          "F": 78,
+          "N": 1408,
+          "Q": 19968,
+          "correct": 6,
+          "macro_TPF": 20.570394736842104,
+          "pooled_TE_decoder_Q": 0.07333333333333333,
+          "pooled_TE_total_Q": 0.07051282051282051,
+          "requests": 6
+        }
+      },
+      "certificate_counts": {
+        "v1": 6,
+        "v2": 0
+      },
+      "coverage": 6,
+      "fused_F": 9,
+      "quality_flips": {
+        "fill_head": [],
+        "ibs_cap_256_historical": [],
+        "native_historical": [],
+        "verify_paid": []
+      },
+      "retained_verify_F": 9,
+      "saved_decoder_Q": 288,
+      "verify_paid_vs_reference": {
+        "fill_head": {
+          "gains": [],
+          "losses": []
+        },
+        "ibs_cap_256_historical": {
+          "gains": [],
+          "losses": []
+        },
+        "native_historical": {
+          "gains": [],
+          "losses": []
+        },
+        "verify_paid": {
+          "gains": [],
+          "losses": []
+        }
+      }
+    }
+  },
+  "decoder_offer": 256,
+  "schema": "gemma-q256-verify-comparison-v1",
+  "source_merge_sha256": "0815c6da0832fa6deb52d54f3d9f3eca86f2fc8209b1d3af5380a243f925df6b"
+}

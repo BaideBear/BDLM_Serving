@@ -1,0 +1,1115 @@
+{
+  "protocol": "llada-fixed-parity-h-v1",
+  "status": "pass",
+  "counts": {
+    "match": 20,
+    "matched_nonconvergence": 0,
+    "mismatch": 0
+  },
+  "offers": [
+    4,
+    8,
+    16,
+    32,
+    64
+  ],
+  "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "sources": {
+    "llada_fixed_request.py": "24fce5cc88ab83268f91d3b441762b735cbd15863141ca0953953f9d7837a36d",
+    "llada_fixed_parity.py": "b5ea330d886e57b7871fb99e662823e0994a41884614656ac690665a5cfbd1ca",
+    "llada_v5_2b.py": "6d1d763cdeddad993b5d0902ad496008e9ae47283648bf363c2133a1b22eaf37",
+    "llada_v5_b32.py": "90f8cfe6191ae519bb51badc6c985c2868bc7a07e8578f97e9819a727a4c9e28",
+    "llada_open32.py": "349ec64b284666e401a6bcd3d5f128b3bac68ed76ac558c88a943c10fc7c4e95",
+    "llada_open32_cuda.py": "2ee9ba35c598085c7435f10154635bb1a932986c7c32924c19a4a4c89e981593"
+  },
+  "verifier_sha256": "adb34b220d0b6b460a005f23f283a4a366c1e9129761c9995e1650358ed20911",
+  "run": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/llada-fixed-parity-h-v1.HxFK4K9h",
+  "lanes": {
+    "H0": {
+      "gpu": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "holder": {
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "before_pid": 1497895,
+        "after_pid": 1625631,
+        "sole_compute_pid": 1625631
+      },
+      "holder_receipt_sha256": "aff2949d27dd98ce2d280df72f6ad96055807406d31620c793b138eff9fa562b",
+      "registration_sha256": "12e7356291659ed05c5c78bc146efb6b44d9a67bf5b5d6d09d3abdf4dfb2aec7",
+      "completion_sha256": "94308d92e5ac798976f03366fb7e75c4264ed0a1a50831fe4825cf111f313793"
+    },
+    "H4": {
+      "gpu": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "holder": {
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "before_pid": 1496476,
+        "after_pid": 1622320,
+        "sole_compute_pid": 1622320
+      },
+      "holder_receipt_sha256": "16c135bbcc4713ca9502e6056ba33a00901ab2630f9542c9aaa4012447639729",
+      "registration_sha256": "c489a9581ccd590f0decb4b2f50f2c6ce2ff8f1003abb9e5125b561d355684c3",
+      "completion_sha256": "b47a8989e70abbeb6f8a7f0be508ea6a9def5adbe7d4b55cfd5e391bc05463f4"
+    }
+  },
+  "cases": [
+    {
+      "index": 0,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/167",
+      "seed": 17000,
+      "lane": "H0",
+      "q": 4,
+      "input_sha256": "8a1ff22dc65d0aa395f269536728e82b7b9a13b357a714f0b5ba87fe777cdcbb",
+      "registration_sha256": "12e7356291659ed05c5c78bc146efb6b44d9a67bf5b5d6d09d3abdf4dfb2aec7",
+      "reference": {
+        "kind": "archived_S",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-open32-paired-h-v1/H0/q4/00-S.json",
+        "sha256": "757af117dd0ee1dd2028138fbaa241e22e49fb3377055a8a6a9b313978d395ec",
+        "manifest_sha256": "9d7303f16d0632094a34f334b4f0a1e3c6a94ad0e78abe02ed39fcf60a1ef91e",
+        "registration_sha256": "14fc9e734ea1c425441a6b99f96b8d20d34f9daac3797a954fcab1efb73fa679"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "2dc6b5584e8d58390b69f026b139f171f133236b2700e52500e2284b89d4b3f2",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "0e2a54a0930d66217aa11da800713fc6df8b9a9723535290ee28c2cece6539c1",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 215,
+        "Q": 810,
+        "failure": null,
+        "output_sha256": "bc0c4c3b653825442d2f26baa0a99d7e1eec4cb50e470f54f57948a498291d5d",
+        "trace_sha256": "956fe2fb39be603d87bcfc95ffc5f78145fd7de32965445b5f9db2ebfccb8ba9",
+        "output_length": 352,
+        "peak_q": 4
+      },
+      "control": {
+        "F": 215,
+        "Q": 810,
+        "failure": null,
+        "output_sha256": "bc0c4c3b653825442d2f26baa0a99d7e1eec4cb50e470f54f57948a498291d5d",
+        "trace_sha256": "956fe2fb39be603d87bcfc95ffc5f78145fd7de32965445b5f9db2ebfccb8ba9",
+        "output_length": 352,
+        "peak_q": 4
+      },
+      "receipt_sha256": "0e46d38c4beb0ee012d6ed76ef8ec18a6c7f11228d87626e1cea661ee17b8410"
+    },
+    {
+      "index": 30,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/291",
+      "seed": 17030,
+      "lane": "H0",
+      "q": 4,
+      "input_sha256": "4d4e2f936cdcaeea1cb1c598554ebcf6a133fddbaff1352af278445128bcf397",
+      "registration_sha256": "12e7356291659ed05c5c78bc146efb6b44d9a67bf5b5d6d09d3abdf4dfb2aec7",
+      "reference": {
+        "kind": "archived_S",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-open32-paired-h-v1/H0/q4/30-S.json",
+        "sha256": "1ad4c0e3771b2ed25b467b35f9679eefcdbd138ce856801f5a3022c0dc635978",
+        "manifest_sha256": "9d7303f16d0632094a34f334b4f0a1e3c6a94ad0e78abe02ed39fcf60a1ef91e",
+        "registration_sha256": "14fc9e734ea1c425441a6b99f96b8d20d34f9daac3797a954fcab1efb73fa679"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "639569727e579ab5b27f265b0e4d4c053cb87c6841d0d01a0ad35405ba0e73b7",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "1ec71eba61c0a5a53adf59d7eb122ce8c6e5bd8248fbbf16289ce57b25a61d2c",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 209,
+        "Q": 788,
+        "failure": null,
+        "output_sha256": "59986e7082e9dc09dc77dfb669dbef0c6aade7c618ff39d2d1857f15fa7c5db9",
+        "trace_sha256": "0a1647b61346a65401da3b94bdc6b3c1ad62a59c6ff5c1f7007adde806df5243",
+        "output_length": 312,
+        "peak_q": 4
+      },
+      "control": {
+        "F": 209,
+        "Q": 788,
+        "failure": null,
+        "output_sha256": "59986e7082e9dc09dc77dfb669dbef0c6aade7c618ff39d2d1857f15fa7c5db9",
+        "trace_sha256": "0a1647b61346a65401da3b94bdc6b3c1ad62a59c6ff5c1f7007adde806df5243",
+        "output_length": 312,
+        "peak_q": 4
+      },
+      "receipt_sha256": "9b4f8d9a8b0a659b6ce2bda44ef2df3863bf44f9f2988350e12f8830c5106e91"
+    },
+    {
+      "index": 0,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/167",
+      "seed": 17000,
+      "lane": "H0",
+      "q": 8,
+      "input_sha256": "8a1ff22dc65d0aa395f269536728e82b7b9a13b357a714f0b5ba87fe777cdcbb",
+      "registration_sha256": "12e7356291659ed05c5c78bc146efb6b44d9a67bf5b5d6d09d3abdf4dfb2aec7",
+      "reference": {
+        "kind": "archived_S",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-open32-paired-h-v1/H0/q8/00-S.json",
+        "sha256": "a2d93ae59e78c7a16e1ea54bbce996f5ca4786b577620c111d5daea3723f6936",
+        "manifest_sha256": "5bbe9e652a04a9970e0e846271e51aeda3e42d960ab5e1ed102d984e7c291408",
+        "registration_sha256": "078909da67c9f748e88ace501d33f271dd8a0ccf725dbf7360f52c7e502238f0"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "e57dc968f6db2cd65d383ad9851d9e425706556f3ff12643627f56536079f4e4",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "0e2a54a0930d66217aa11da800713fc6df8b9a9723535290ee28c2cece6539c1",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 123,
+        "Q": 865,
+        "failure": null,
+        "output_sha256": "6367bdabd508004913a03a617612dfa1c2c7a45e02981ff06dc4d0417a9466f7",
+        "trace_sha256": "ff5601c81eedada7abf2113808f2d59a999f4744f496e7b411d1ec7e4399af5b",
+        "output_length": 329,
+        "peak_q": 8
+      },
+      "control": {
+        "F": 123,
+        "Q": 865,
+        "failure": null,
+        "output_sha256": "6367bdabd508004913a03a617612dfa1c2c7a45e02981ff06dc4d0417a9466f7",
+        "trace_sha256": "ff5601c81eedada7abf2113808f2d59a999f4744f496e7b411d1ec7e4399af5b",
+        "output_length": 329,
+        "peak_q": 8
+      },
+      "receipt_sha256": "cd32ad56cada5b44a8faf130e771fa908b6673ff019184945b6827ee749c908c"
+    },
+    {
+      "index": 30,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/291",
+      "seed": 17030,
+      "lane": "H0",
+      "q": 8,
+      "input_sha256": "4d4e2f936cdcaeea1cb1c598554ebcf6a133fddbaff1352af278445128bcf397",
+      "registration_sha256": "12e7356291659ed05c5c78bc146efb6b44d9a67bf5b5d6d09d3abdf4dfb2aec7",
+      "reference": {
+        "kind": "archived_S",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-open32-paired-h-v1/H0/q8/30-S.json",
+        "sha256": "38431cc0dd30e1e17fe8089a7a1ad9a4b7173f303fc58af0c09609ef549968f7",
+        "manifest_sha256": "5bbe9e652a04a9970e0e846271e51aeda3e42d960ab5e1ed102d984e7c291408",
+        "registration_sha256": "078909da67c9f748e88ace501d33f271dd8a0ccf725dbf7360f52c7e502238f0"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "5fb38c1fa6e9f36119d96878e9c4d3ee7e432f760f960756e32af9d8a087deda",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "1ec71eba61c0a5a53adf59d7eb122ce8c6e5bd8248fbbf16289ce57b25a61d2c",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 114,
+        "Q": 803,
+        "failure": null,
+        "output_sha256": "da8454a6cefd8632a1ff019302c7f3d9c75268343c1962234f9e7c37a5baf521",
+        "trace_sha256": "179b9fef6b4538218584705730353865593bc37da4754ac8104cc499cf2dc12c",
+        "output_length": 298,
+        "peak_q": 8
+      },
+      "control": {
+        "F": 114,
+        "Q": 803,
+        "failure": null,
+        "output_sha256": "da8454a6cefd8632a1ff019302c7f3d9c75268343c1962234f9e7c37a5baf521",
+        "trace_sha256": "179b9fef6b4538218584705730353865593bc37da4754ac8104cc499cf2dc12c",
+        "output_length": 298,
+        "peak_q": 8
+      },
+      "receipt_sha256": "3cb54a2e4ab22fafe7f414b0597a1413f76388134ccee9f75077e9a24559ca13"
+    },
+    {
+      "index": 0,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/167",
+      "seed": 17000,
+      "lane": "H0",
+      "q": 16,
+      "input_sha256": "8a1ff22dc65d0aa395f269536728e82b7b9a13b357a714f0b5ba87fe777cdcbb",
+      "registration_sha256": "12e7356291659ed05c5c78bc146efb6b44d9a67bf5b5d6d09d3abdf4dfb2aec7",
+      "reference": {
+        "kind": "archived_S",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-open32-paired-h-v1/H0/q16/00-S.json",
+        "sha256": "af29960c98e925d47889e112d905b33ccfdee6792f57b12a7178a652d62f929c",
+        "manifest_sha256": "3e76aab89c2fdbc999b0e3c7869466cd5b826ecf5a76c42001a17b9408a6184e",
+        "registration_sha256": "840d54406a21a0f9ccc480f3232426c1ad1bd0d045ee43044b83c2610c64229d"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "092fc22052f17e6ec1c7502e8783fa4a693b55e0fa28d181b1f0909be8920c59",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "0e2a54a0930d66217aa11da800713fc6df8b9a9723535290ee28c2cece6539c1",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 92,
+        "Q": 1121,
+        "failure": null,
+        "output_sha256": "1f4938f61dd489b12789643faeca7d43237880e3a0fc10f39c1b0e16298176a9",
+        "trace_sha256": "65c047869845fe35011d924232a29d24c580f28840e99861ec4874490220e4ba",
+        "output_length": 330,
+        "peak_q": 16
+      },
+      "control": {
+        "F": 92,
+        "Q": 1121,
+        "failure": null,
+        "output_sha256": "1f4938f61dd489b12789643faeca7d43237880e3a0fc10f39c1b0e16298176a9",
+        "trace_sha256": "65c047869845fe35011d924232a29d24c580f28840e99861ec4874490220e4ba",
+        "output_length": 330,
+        "peak_q": 16
+      },
+      "receipt_sha256": "5324a304680f0155ecb7fd44038b86ddcdc5754218c865fc4277d62d4dc89917"
+    },
+    {
+      "index": 30,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/291",
+      "seed": 17030,
+      "lane": "H0",
+      "q": 16,
+      "input_sha256": "4d4e2f936cdcaeea1cb1c598554ebcf6a133fddbaff1352af278445128bcf397",
+      "registration_sha256": "12e7356291659ed05c5c78bc146efb6b44d9a67bf5b5d6d09d3abdf4dfb2aec7",
+      "reference": {
+        "kind": "archived_S",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-open32-paired-h-v1/H0/q16/30-S.json",
+        "sha256": "6696c32a8e61d22113cb7aa29ef32d5a25232aea28b840b8a87c26453d96d641",
+        "manifest_sha256": "3e76aab89c2fdbc999b0e3c7869466cd5b826ecf5a76c42001a17b9408a6184e",
+        "registration_sha256": "840d54406a21a0f9ccc480f3232426c1ad1bd0d045ee43044b83c2610c64229d"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "689a800fff1b246f9407eb91e95394dc1d86f6ca65df152733c6216fb6b686ec",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "1ec71eba61c0a5a53adf59d7eb122ce8c6e5bd8248fbbf16289ce57b25a61d2c",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 112,
+        "Q": 1308,
+        "failure": null,
+        "output_sha256": "821a96a3f89fb991b25f7e3a8579c20084b1314f50f4ba5c81898d6dc544b119",
+        "trace_sha256": "98a551ad3223273f0e1a206e36e845dcf7cf472d6b2ebe6c103774807e93ab1f",
+        "output_length": 289,
+        "peak_q": 16
+      },
+      "control": {
+        "F": 112,
+        "Q": 1308,
+        "failure": null,
+        "output_sha256": "821a96a3f89fb991b25f7e3a8579c20084b1314f50f4ba5c81898d6dc544b119",
+        "trace_sha256": "98a551ad3223273f0e1a206e36e845dcf7cf472d6b2ebe6c103774807e93ab1f",
+        "output_length": 289,
+        "peak_q": 16
+      },
+      "receipt_sha256": "8d1d8711d72da79e9f4e87249027a184b383183db9ab2c4e19d7d05734786f16"
+    },
+    {
+      "index": 0,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/167",
+      "seed": 17000,
+      "lane": "H0",
+      "q": 32,
+      "input_sha256": "8a1ff22dc65d0aa395f269536728e82b7b9a13b357a714f0b5ba87fe777cdcbb",
+      "registration_sha256": "12e7356291659ed05c5c78bc146efb6b44d9a67bf5b5d6d09d3abdf4dfb2aec7",
+      "reference": {
+        "kind": "live_RequestB_S",
+        "source_sha256": "90f8cfe6191ae519bb51badc6c985c2868bc7a07e8578f97e9819a727a4c9e28"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "a43dfa8d98a9e5a4716c407fd8a4160521e56c7f4751fb3127ed3fd5da762bc5",
+      "reference_projection_sha256": "a43dfa8d98a9e5a4716c407fd8a4160521e56c7f4751fb3127ed3fd5da762bc5",
+      "candidate_rng_sha256": "0e2a54a0930d66217aa11da800713fc6df8b9a9723535290ee28c2cece6539c1",
+      "reference_rng_sha256": "0e2a54a0930d66217aa11da800713fc6df8b9a9723535290ee28c2cece6539c1",
+      "raw_worker_outcome": "match",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate": {
+        "F": 45,
+        "Q": 1156,
+        "failure": null,
+        "output_sha256": "3fba942b54b8634ed31019d2425ae3d1ab32d53114ba68d4d9da1f00fbfe3499",
+        "trace_sha256": "78e92cd675d8b34566cdfc7cba8bbff58bf1df15e76bc118ddccc572307b82e3",
+        "output_length": 269,
+        "peak_q": 32
+      },
+      "control": {
+        "F": 45,
+        "Q": 1156,
+        "failure": null,
+        "output_sha256": "3fba942b54b8634ed31019d2425ae3d1ab32d53114ba68d4d9da1f00fbfe3499",
+        "trace_sha256": "78e92cd675d8b34566cdfc7cba8bbff58bf1df15e76bc118ddccc572307b82e3",
+        "output_length": 269,
+        "peak_q": 32
+      },
+      "receipt_sha256": "badd25aa558f72d61d83beef821f73158d3b482cd860d7e2e3ff2f311d0eac9a"
+    },
+    {
+      "index": 30,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/291",
+      "seed": 17030,
+      "lane": "H0",
+      "q": 32,
+      "input_sha256": "4d4e2f936cdcaeea1cb1c598554ebcf6a133fddbaff1352af278445128bcf397",
+      "registration_sha256": "12e7356291659ed05c5c78bc146efb6b44d9a67bf5b5d6d09d3abdf4dfb2aec7",
+      "reference": {
+        "kind": "live_RequestB_S",
+        "source_sha256": "90f8cfe6191ae519bb51badc6c985c2868bc7a07e8578f97e9819a727a4c9e28"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "e8a3bf486be0a7f516a4d5a542356bebe777526dd326d346376b4405fda73413",
+      "reference_projection_sha256": "e8a3bf486be0a7f516a4d5a542356bebe777526dd326d346376b4405fda73413",
+      "candidate_rng_sha256": "1ec71eba61c0a5a53adf59d7eb122ce8c6e5bd8248fbbf16289ce57b25a61d2c",
+      "reference_rng_sha256": "1ec71eba61c0a5a53adf59d7eb122ce8c6e5bd8248fbbf16289ce57b25a61d2c",
+      "raw_worker_outcome": "match",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate": {
+        "F": 57,
+        "Q": 1540,
+        "failure": null,
+        "output_sha256": "843d669c8ff270a83cbf8c2a412d76696a3d247c67552d81ae52c62eda2dcbd7",
+        "trace_sha256": "8dea47c1bc10d9bb9140332346a61aba5f3654f0f521c1b3a0071734f2c3d823",
+        "output_length": 260,
+        "peak_q": 32
+      },
+      "control": {
+        "F": 57,
+        "Q": 1540,
+        "failure": null,
+        "output_sha256": "843d669c8ff270a83cbf8c2a412d76696a3d247c67552d81ae52c62eda2dcbd7",
+        "trace_sha256": "8dea47c1bc10d9bb9140332346a61aba5f3654f0f521c1b3a0071734f2c3d823",
+        "output_length": 260,
+        "peak_q": 32
+      },
+      "receipt_sha256": "e705669c35eed5efd70a4e628976412cae0931bcf8ad99f58e3e99859da7a550"
+    },
+    {
+      "index": 0,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/167",
+      "seed": 17000,
+      "lane": "H0",
+      "q": 64,
+      "input_sha256": "8a1ff22dc65d0aa395f269536728e82b7b9a13b357a714f0b5ba87fe777cdcbb",
+      "registration_sha256": "12e7356291659ed05c5c78bc146efb6b44d9a67bf5b5d6d09d3abdf4dfb2aec7",
+      "reference": {
+        "kind": "archived_single",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/llada-q64-secondary-fallback-h-v1/H0/00.json",
+        "sha256": "2210f5678114f63b55fa26264aa6b91fb0f29a5dd6db6f70f13c03ae0e05d0fd",
+        "manifest_sha256": "290c5320e8d005da38818575ac57f3d3e4587f5cd6faa518a42d46e753815f0c",
+        "registration_sha256": "d0d89aa49ba3b37d618cd4ce4bc325e255cbdb224b9b7b5cf99e8eb6bc4ac52e"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "73bc25c879901c7d0458277ab172d266db8166c4955a2c21d0eee081ee8b651d",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "0e2a54a0930d66217aa11da800713fc6df8b9a9723535290ee28c2cece6539c1",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 40,
+        "Q": 2456,
+        "failure": null,
+        "output_sha256": "6b4fa966ed55041e0f891db96e30ea2eb2ea07c61ab06fdd479d183f91075aeb",
+        "trace_sha256": "d751deb7c39b955b19ca9099ef40a8a03db3832353684737e4fd070a4b189e8d",
+        "output_length": 295,
+        "peak_q": 64
+      },
+      "control": {
+        "F": 40,
+        "Q": 2456,
+        "failure": null,
+        "output_sha256": "6b4fa966ed55041e0f891db96e30ea2eb2ea07c61ab06fdd479d183f91075aeb",
+        "trace_sha256": "d751deb7c39b955b19ca9099ef40a8a03db3832353684737e4fd070a4b189e8d",
+        "output_length": 295,
+        "peak_q": 64
+      },
+      "receipt_sha256": "c8d95f4c383ee5d0371f0e1a8bccca661b4896500a92af4afa2cba7a53f71216"
+    },
+    {
+      "index": 30,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/291",
+      "seed": 17030,
+      "lane": "H0",
+      "q": 64,
+      "input_sha256": "4d4e2f936cdcaeea1cb1c598554ebcf6a133fddbaff1352af278445128bcf397",
+      "registration_sha256": "12e7356291659ed05c5c78bc146efb6b44d9a67bf5b5d6d09d3abdf4dfb2aec7",
+      "reference": {
+        "kind": "archived_single",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/llada-q64-secondary-fallback-h-v1/H0/30.json",
+        "sha256": "d455ebcf0bc41487461ce716245c91a57d102b5d1592f046babd9bd0191dc404",
+        "manifest_sha256": "290c5320e8d005da38818575ac57f3d3e4587f5cd6faa518a42d46e753815f0c",
+        "registration_sha256": "d0d89aa49ba3b37d618cd4ce4bc325e255cbdb224b9b7b5cf99e8eb6bc4ac52e"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "63d1111b0a77905eeeeefb5c9a042e1698e60c001cdc1541149eadb20f9493a1",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "1ec71eba61c0a5a53adf59d7eb122ce8c6e5bd8248fbbf16289ce57b25a61d2c",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 44,
+        "Q": 2741,
+        "failure": null,
+        "output_sha256": "66ced2c65f8ea3be47ffb79cb5b088277c8274c3917803c8dff6590b01645258",
+        "trace_sha256": "356dcac6af9ac2c7fea0c7179d15b3777bfcaac3cccb451ad7d3b1594587546d",
+        "output_length": 282,
+        "peak_q": 64
+      },
+      "control": {
+        "F": 44,
+        "Q": 2741,
+        "failure": null,
+        "output_sha256": "66ced2c65f8ea3be47ffb79cb5b088277c8274c3917803c8dff6590b01645258",
+        "trace_sha256": "356dcac6af9ac2c7fea0c7179d15b3777bfcaac3cccb451ad7d3b1594587546d",
+        "output_length": 282,
+        "peak_q": 64
+      },
+      "receipt_sha256": "2319ed893fe68d029d8f16ea64b75d346b942ac595ffbcdd8d80389781ccaf16"
+    },
+    {
+      "index": 1,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/251",
+      "seed": 17001,
+      "lane": "H4",
+      "q": 4,
+      "input_sha256": "389915e273844bc2e2d0b7ce752f8809566838118fd3735a45d0cfbc535617db",
+      "registration_sha256": "c489a9581ccd590f0decb4b2f50f2c6ce2ff8f1003abb9e5125b561d355684c3",
+      "reference": {
+        "kind": "archived_S",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-open32-paired-h-v1/H4/q4/01-S.json",
+        "sha256": "7f80b567e6153d7b1a25f826ba8c20aa8f9f51fd35cfc75f164752105ca54913",
+        "manifest_sha256": "6340134ff8b65c35fef71597f85ab412b433f4c925def5c4410a5d86cf51ca5c",
+        "registration_sha256": "61cc051fcaab9c88ef206d52b926304412abe71e7e16c9454e1fc2e2328b5b27"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "0e54d4a6cf4ae2ee942c76644b575493b8f41cdff0c6d254a4b434c782ea9dd5",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "b059b0e3098500eef13c69378b60a848d7dcdf6090eb2e35e522f3b54a9767b2",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 65,
+        "Q": 249,
+        "failure": null,
+        "output_sha256": "cfbc607b800c397a23d1e2ff12f257ed392c0a1b3eb5992e0af3be617c8b588e",
+        "trace_sha256": "35ec62545d2c11e04ee354c28982f0196401fbe2e644f4b3e0e8882cb4857563",
+        "output_length": 87,
+        "peak_q": 4
+      },
+      "control": {
+        "F": 65,
+        "Q": 249,
+        "failure": null,
+        "output_sha256": "cfbc607b800c397a23d1e2ff12f257ed392c0a1b3eb5992e0af3be617c8b588e",
+        "trace_sha256": "35ec62545d2c11e04ee354c28982f0196401fbe2e644f4b3e0e8882cb4857563",
+        "output_length": 87,
+        "peak_q": 4
+      },
+      "receipt_sha256": "179d6c1a42db99cae8bb3b7c63258617a4225e96153f07a906e6f6a74aeb4be4"
+    },
+    {
+      "index": 31,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/472",
+      "seed": 17031,
+      "lane": "H4",
+      "q": 4,
+      "input_sha256": "54e0a7274ff843cf28b1aad5b2d13a28d75dc88f3aba6acb546356aa55e25ae9",
+      "registration_sha256": "c489a9581ccd590f0decb4b2f50f2c6ce2ff8f1003abb9e5125b561d355684c3",
+      "reference": {
+        "kind": "archived_S",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-open32-paired-h-v1/H4/q4/31-S.json",
+        "sha256": "6141d7d5490bc0e94aaa973be3601c06f8cd9c42446b6130c62a265375f78a23",
+        "manifest_sha256": "6340134ff8b65c35fef71597f85ab412b433f4c925def5c4410a5d86cf51ca5c",
+        "registration_sha256": "61cc051fcaab9c88ef206d52b926304412abe71e7e16c9454e1fc2e2328b5b27"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "d500640d43d48a96180f9a1ba51c75df42a8654076974589d5c75d05c590a3da",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "5c99aa5a1db053385c710d34433eba44baddac4f8d831b186f90b83c8b7f90c7",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 158,
+        "Q": 604,
+        "failure": null,
+        "output_sha256": "437ef5e0e51e88cf09c145ef1cab27b3055e4a64c550fecbc72740c97112af10",
+        "trace_sha256": "2c37cfdb733e876df7837ec079511163cee60a4f71f2fd3ad102157e4cf1e102",
+        "output_length": 256,
+        "peak_q": 4
+      },
+      "control": {
+        "F": 158,
+        "Q": 604,
+        "failure": null,
+        "output_sha256": "437ef5e0e51e88cf09c145ef1cab27b3055e4a64c550fecbc72740c97112af10",
+        "trace_sha256": "2c37cfdb733e876df7837ec079511163cee60a4f71f2fd3ad102157e4cf1e102",
+        "output_length": 256,
+        "peak_q": 4
+      },
+      "receipt_sha256": "c3b0dacd75be934def19c09fa99a3728ed1f3cc8fad25b84d154bb1c41afaa89"
+    },
+    {
+      "index": 1,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/251",
+      "seed": 17001,
+      "lane": "H4",
+      "q": 8,
+      "input_sha256": "389915e273844bc2e2d0b7ce752f8809566838118fd3735a45d0cfbc535617db",
+      "registration_sha256": "c489a9581ccd590f0decb4b2f50f2c6ce2ff8f1003abb9e5125b561d355684c3",
+      "reference": {
+        "kind": "archived_S",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-open32-paired-h-v1/H4/q8/01-S.json",
+        "sha256": "7abc2067cc46a8c98c693b130022c05ef7c0c7647e255f421bdaddaa3edbf9f5",
+        "manifest_sha256": "a6846e055a77b4b481bdfd3d69d39551459efec3868f369455d937ed338ed943",
+        "registration_sha256": "9e2c90f0ee475ce6a724fd3a3c8865c16343bbb404d781fabb50995a91df77c0"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "ea8dfe8987b28682fc39bdbe86791ffed5dbbfcac487e6f2fed7480d0d408a10",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "b059b0e3098500eef13c69378b60a848d7dcdf6090eb2e35e522f3b54a9767b2",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 40,
+        "Q": 284,
+        "failure": null,
+        "output_sha256": "4fa2055f95cd38f42988158bc003a182d6fa9fbb7ac3ebefaed6e248cdf9131e",
+        "trace_sha256": "740d41affb7cb32dac27f60c57d508add44db6b876dc7ea27ef083d38a7cb0fd",
+        "output_length": 83,
+        "peak_q": 8
+      },
+      "control": {
+        "F": 40,
+        "Q": 284,
+        "failure": null,
+        "output_sha256": "4fa2055f95cd38f42988158bc003a182d6fa9fbb7ac3ebefaed6e248cdf9131e",
+        "trace_sha256": "740d41affb7cb32dac27f60c57d508add44db6b876dc7ea27ef083d38a7cb0fd",
+        "output_length": 83,
+        "peak_q": 8
+      },
+      "receipt_sha256": "cf0794e8a7c071dbe76d9daff2643675b72ee95d4271d1b27ce3bfc7ba687c68"
+    },
+    {
+      "index": 31,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/472",
+      "seed": 17031,
+      "lane": "H4",
+      "q": 8,
+      "input_sha256": "54e0a7274ff843cf28b1aad5b2d13a28d75dc88f3aba6acb546356aa55e25ae9",
+      "registration_sha256": "c489a9581ccd590f0decb4b2f50f2c6ce2ff8f1003abb9e5125b561d355684c3",
+      "reference": {
+        "kind": "archived_S",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-open32-paired-h-v1/H4/q8/31-S.json",
+        "sha256": "664d5d82cd3d255348f9789d29ceb544a554bee6452e70d0c3168b9a66f6ae56",
+        "manifest_sha256": "a6846e055a77b4b481bdfd3d69d39551459efec3868f369455d937ed338ed943",
+        "registration_sha256": "9e2c90f0ee475ce6a724fd3a3c8865c16343bbb404d781fabb50995a91df77c0"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "0c168861b195f5f2d7b261505d846b6738a210037f1264a64692d362928eed31",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "5c99aa5a1db053385c710d34433eba44baddac4f8d831b186f90b83c8b7f90c7",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 97,
+        "Q": 688,
+        "failure": null,
+        "output_sha256": "bb70be9311e660a946f6ce259e7f01c65895c93e650595f5f47f841e83c3d49a",
+        "trace_sha256": "f85f16cbf75659cfc901afe6dfbab34a3b93a51901e25ecccc7aac7ba055eb3c",
+        "output_length": 244,
+        "peak_q": 8
+      },
+      "control": {
+        "F": 97,
+        "Q": 688,
+        "failure": null,
+        "output_sha256": "bb70be9311e660a946f6ce259e7f01c65895c93e650595f5f47f841e83c3d49a",
+        "trace_sha256": "f85f16cbf75659cfc901afe6dfbab34a3b93a51901e25ecccc7aac7ba055eb3c",
+        "output_length": 244,
+        "peak_q": 8
+      },
+      "receipt_sha256": "6e1603c1ae53fd8d5c4207d2b1135dabbdd709ffecf637cd5c853ab2b76b4666"
+    },
+    {
+      "index": 1,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/251",
+      "seed": 17001,
+      "lane": "H4",
+      "q": 16,
+      "input_sha256": "389915e273844bc2e2d0b7ce752f8809566838118fd3735a45d0cfbc535617db",
+      "registration_sha256": "c489a9581ccd590f0decb4b2f50f2c6ce2ff8f1003abb9e5125b561d355684c3",
+      "reference": {
+        "kind": "archived_S",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-open32-paired-h-v1/H4/q16/01-S.json",
+        "sha256": "bcfa5205b951d2389bc5ac3c58aabc3b21a76253ec49842434de04d83272e526",
+        "manifest_sha256": "ac0e2e52d89e4973fd60840543663520eae434c2e83e5c56b043f66bc975f7a4",
+        "registration_sha256": "8b80ab23db8a37fe2b4e851bd3ea31a7dd0f2be6f078b33fec74a678057d9c75"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "3a98021c3e094b9a5a89c84df788fd2fb12a7a7cb6fd269f00ebd0b09cece1ac",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "b059b0e3098500eef13c69378b60a848d7dcdf6090eb2e35e522f3b54a9767b2",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 23,
+        "Q": 325,
+        "failure": null,
+        "output_sha256": "9ea9bea8251761b63f34ee06bed3e8c265d25033402bdf95f40d43bac92793d4",
+        "trace_sha256": "3d76baf524fbe2a600ff01503bb10d75528250b5aaa7005beeb54bf8e29c86e3",
+        "output_length": 87,
+        "peak_q": 16
+      },
+      "control": {
+        "F": 23,
+        "Q": 325,
+        "failure": null,
+        "output_sha256": "9ea9bea8251761b63f34ee06bed3e8c265d25033402bdf95f40d43bac92793d4",
+        "trace_sha256": "3d76baf524fbe2a600ff01503bb10d75528250b5aaa7005beeb54bf8e29c86e3",
+        "output_length": 87,
+        "peak_q": 16
+      },
+      "receipt_sha256": "055835560e25a4e4b35710cccd5fcaf2ee505aadacdf2b5f31e023a826be2d3e"
+    },
+    {
+      "index": 31,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/472",
+      "seed": 17031,
+      "lane": "H4",
+      "q": 16,
+      "input_sha256": "54e0a7274ff843cf28b1aad5b2d13a28d75dc88f3aba6acb546356aa55e25ae9",
+      "registration_sha256": "c489a9581ccd590f0decb4b2f50f2c6ce2ff8f1003abb9e5125b561d355684c3",
+      "reference": {
+        "kind": "archived_S",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-open32-paired-h-v1/H4/q16/31-S.json",
+        "sha256": "2782e7038eac69236b8ea93eb45d96e57288e2e76c48d216ff76344b69cd6e62",
+        "manifest_sha256": "ac0e2e52d89e4973fd60840543663520eae434c2e83e5c56b043f66bc975f7a4",
+        "registration_sha256": "8b80ab23db8a37fe2b4e851bd3ea31a7dd0f2be6f078b33fec74a678057d9c75"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "85fac796dc05f877541ef547071e8db80e292b7af33d403cae5eef845b422b7c",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "5c99aa5a1db053385c710d34433eba44baddac4f8d831b186f90b83c8b7f90c7",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 79,
+        "Q": 1020,
+        "failure": null,
+        "output_sha256": "2ad32d3b03b004524bb40e56c8b40162b4549cdf1749cbc400f2a246b455c946",
+        "trace_sha256": "d3efe0034b1a8a9c93b6d9bef6d73765765a62e1765433ebad7816733cec7c6e",
+        "output_length": 262,
+        "peak_q": 16
+      },
+      "control": {
+        "F": 79,
+        "Q": 1020,
+        "failure": null,
+        "output_sha256": "2ad32d3b03b004524bb40e56c8b40162b4549cdf1749cbc400f2a246b455c946",
+        "trace_sha256": "d3efe0034b1a8a9c93b6d9bef6d73765765a62e1765433ebad7816733cec7c6e",
+        "output_length": 262,
+        "peak_q": 16
+      },
+      "receipt_sha256": "e66aa159858f4de3a8f6dbbe76fd17138a60981ca1b062b3cea5dd750e0d1e29"
+    },
+    {
+      "index": 1,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/251",
+      "seed": 17001,
+      "lane": "H4",
+      "q": 32,
+      "input_sha256": "389915e273844bc2e2d0b7ce752f8809566838118fd3735a45d0cfbc535617db",
+      "registration_sha256": "c489a9581ccd590f0decb4b2f50f2c6ce2ff8f1003abb9e5125b561d355684c3",
+      "reference": {
+        "kind": "live_RequestB_S",
+        "source_sha256": "90f8cfe6191ae519bb51badc6c985c2868bc7a07e8578f97e9819a727a4c9e28"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "359358bbbfe3ca44a394bb6a1e4c02770893add95e0e832b3f800282d36b977d",
+      "reference_projection_sha256": "359358bbbfe3ca44a394bb6a1e4c02770893add95e0e832b3f800282d36b977d",
+      "candidate_rng_sha256": "b059b0e3098500eef13c69378b60a848d7dcdf6090eb2e35e522f3b54a9767b2",
+      "reference_rng_sha256": "b059b0e3098500eef13c69378b60a848d7dcdf6090eb2e35e522f3b54a9767b2",
+      "raw_worker_outcome": "match",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate": {
+        "F": 20,
+        "Q": 549,
+        "failure": null,
+        "output_sha256": "eda0c63033c8f93f50d9c4d560dde057a5a217caefb43a6e03a53b271a28d386",
+        "trace_sha256": "1a4172c7b3b6e96631fe9671fed3c3d32311f7caffdc410c9fe1e9094323b8aa",
+        "output_length": 95,
+        "peak_q": 32
+      },
+      "control": {
+        "F": 20,
+        "Q": 549,
+        "failure": null,
+        "output_sha256": "eda0c63033c8f93f50d9c4d560dde057a5a217caefb43a6e03a53b271a28d386",
+        "trace_sha256": "1a4172c7b3b6e96631fe9671fed3c3d32311f7caffdc410c9fe1e9094323b8aa",
+        "output_length": 95,
+        "peak_q": 32
+      },
+      "receipt_sha256": "9a8b450258a7e4f4528bd46deda1456509319b2f9a86f9e4193497ada24ee070"
+    },
+    {
+      "index": 31,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/472",
+      "seed": 17031,
+      "lane": "H4",
+      "q": 32,
+      "input_sha256": "54e0a7274ff843cf28b1aad5b2d13a28d75dc88f3aba6acb546356aa55e25ae9",
+      "registration_sha256": "c489a9581ccd590f0decb4b2f50f2c6ce2ff8f1003abb9e5125b561d355684c3",
+      "reference": {
+        "kind": "live_RequestB_S",
+        "source_sha256": "90f8cfe6191ae519bb51badc6c985c2868bc7a07e8578f97e9819a727a4c9e28"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "624268e1c8fa7f21bb1877bf600b247fbea6df5d707e8a9543f578672d9e403f",
+      "reference_projection_sha256": "624268e1c8fa7f21bb1877bf600b247fbea6df5d707e8a9543f578672d9e403f",
+      "candidate_rng_sha256": "5c99aa5a1db053385c710d34433eba44baddac4f8d831b186f90b83c8b7f90c7",
+      "reference_rng_sha256": "5c99aa5a1db053385c710d34433eba44baddac4f8d831b186f90b83c8b7f90c7",
+      "raw_worker_outcome": "match",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate": {
+        "F": 63,
+        "Q": 1742,
+        "failure": null,
+        "output_sha256": "b135d8b77643c9d4d7994af86963d62d4818a08980e84086dc819ee0cdd16033",
+        "trace_sha256": "35e1a322817e0f855841e71d5ee1e740d1734c5d590df3913af78fd416cc0047",
+        "output_length": 215,
+        "peak_q": 32
+      },
+      "control": {
+        "F": 63,
+        "Q": 1742,
+        "failure": null,
+        "output_sha256": "b135d8b77643c9d4d7994af86963d62d4818a08980e84086dc819ee0cdd16033",
+        "trace_sha256": "35e1a322817e0f855841e71d5ee1e740d1734c5d590df3913af78fd416cc0047",
+        "output_length": 215,
+        "peak_q": 32
+      },
+      "receipt_sha256": "6ecfa1482e0f44b9b09f0f9ff57b4d186f6e0a4753c4c3005a1f6aeba6221cf7"
+    },
+    {
+      "index": 1,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/251",
+      "seed": 17001,
+      "lane": "H4",
+      "q": 64,
+      "input_sha256": "389915e273844bc2e2d0b7ce752f8809566838118fd3735a45d0cfbc535617db",
+      "registration_sha256": "c489a9581ccd590f0decb4b2f50f2c6ce2ff8f1003abb9e5125b561d355684c3",
+      "reference": {
+        "kind": "archived_single",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/llada-q64-secondary-fallback-h-v1/H4/01.json",
+        "sha256": "eedcafeb20591c3c2ff1044b75b64a2ebe34d6bee6096cc15540ae61274f0d83",
+        "manifest_sha256": "cba8737035a6e7ab30211843ae1349f3b225d38cdda29516e5ba9644a1068a93",
+        "registration_sha256": "733ac7fd5d595adfb96782a862245a3e351355288dd20076e914890265d397cb"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "26905e1e6e9ff074f8c224a2abc8dd414f53baf81a1557cdb372b544aa1a98a9",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "b059b0e3098500eef13c69378b60a848d7dcdf6090eb2e35e522f3b54a9767b2",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 37,
+        "Q": 1403,
+        "failure": null,
+        "output_sha256": "5e56272b7b63827ef42ae294996fcdfd8728046cdeeb1be889e5cd9419c68dd3",
+        "trace_sha256": "8cc498bceaa1ab38cb2999bba31466b36554d4b7abe284c80bb64d303dc62eb7",
+        "output_length": 79,
+        "peak_q": 64
+      },
+      "control": {
+        "F": 37,
+        "Q": 1403,
+        "failure": null,
+        "output_sha256": "5e56272b7b63827ef42ae294996fcdfd8728046cdeeb1be889e5cd9419c68dd3",
+        "trace_sha256": "8cc498bceaa1ab38cb2999bba31466b36554d4b7abe284c80bb64d303dc62eb7",
+        "output_length": 79,
+        "peak_q": 64
+      },
+      "receipt_sha256": "efd44d149524d4db6380a2e83a7a086d3ccbd6cebcc9d91cbf511671c9d16ef8"
+    },
+    {
+      "index": 31,
+      "dataset": "gsm8k",
+      "task_id": "gsm8k/472",
+      "seed": 17031,
+      "lane": "H4",
+      "q": 64,
+      "input_sha256": "54e0a7274ff843cf28b1aad5b2d13a28d75dc88f3aba6acb546356aa55e25ae9",
+      "registration_sha256": "c489a9581ccd590f0decb4b2f50f2c6ce2ff8f1003abb9e5125b561d355684c3",
+      "reference": {
+        "kind": "archived_single",
+        "path": "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/llada-q64-secondary-fallback-h-v1/H4/31.json",
+        "sha256": "f54cf55575dccdebc32feb3c6f7b2ba0aeb7b46601c628a3c75c152f04326673",
+        "manifest_sha256": "cba8737035a6e7ab30211843ae1349f3b225d38cdda29516e5ba9644a1068a93",
+        "registration_sha256": "733ac7fd5d595adfb96782a862245a3e351355288dd20076e914890265d397cb"
+      },
+      "outcome": "match",
+      "difference": {
+        "fields": [],
+        "first_different_F": null,
+        "event_fields": []
+      },
+      "candidate_projection_sha256": "42958bc041b7c7147e54131db00e22aff575439b9862ad10ed6726a5b2df5d5d",
+      "reference_projection_sha256": null,
+      "candidate_rng_sha256": "5c99aa5a1db053385c710d34433eba44baddac4f8d831b186f90b83c8b7f90c7",
+      "reference_rng_sha256": null,
+      "raw_worker_outcome": "mismatch",
+      "raw_worker_difference": {
+        "fields": [],
+        "first_different_F": 1,
+        "event_fields": [
+          "updates"
+        ]
+      },
+      "candidate": {
+        "F": 47,
+        "Q": 2765,
+        "failure": null,
+        "output_sha256": "60ae63b5481261b779c697cc4949761838d73f8068090e489468f3b3ddedbd2a",
+        "trace_sha256": "a9f7067b3a51d1a7e6cecd3002f11d9d0e143acf50ce1d5daee80981d163d640",
+        "output_length": 200,
+        "peak_q": 64
+      },
+      "control": {
+        "F": 47,
+        "Q": 2765,
+        "failure": null,
+        "output_sha256": "60ae63b5481261b779c697cc4949761838d73f8068090e489468f3b3ddedbd2a",
+        "trace_sha256": "a9f7067b3a51d1a7e6cecd3002f11d9d0e143acf50ce1d5daee80981d163d640",
+        "output_length": 200,
+        "peak_q": 64
+      },
+      "receipt_sha256": "876f77503c4defd729cf158cd14e129843fe11cef6d79cd695d9c8da4c60e44a"
+    }
+  ]
+}

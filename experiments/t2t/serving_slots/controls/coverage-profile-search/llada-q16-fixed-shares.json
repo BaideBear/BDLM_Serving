@@ -1,0 +1,345 @@
+{
+  "model": "llada21",
+  "source": "llada-q16-ordinary-fixed-prefix-h0h4-grid90-v1",
+  "source_sha256": "0ba882c80443eab0ea66887ba3b983db58c4f63cf860358624744bceb1adfb60",
+  "registration": "dd5e04cef71cf0626006b6cb21aa8941731f73c54bbf6aa56b9bfa806de6c068",
+  "tiers": {
+    "16": {
+      "cohorts": {
+        "all90": {
+          "arms": {
+            "0": {
+              "n": 90,
+              "correct": 58,
+              "N": 48172,
+              "F": 16071,
+              "decoder_Q": 195050,
+              "macro_TPF": 4.009369397721466,
+              "pooled_TE": 0.24697257113560625
+            },
+            "1/8": {
+              "n": 90,
+              "correct": 52,
+              "N": 49553,
+              "F": 16891,
+              "decoder_Q": 206297,
+              "macro_TPF": 3.7433883938702386,
+              "pooled_TE": 0.2402022327033355
+            },
+            "1/4": {
+              "n": 90,
+              "correct": 53,
+              "N": 44523,
+              "F": 14575,
+              "decoder_Q": 184413,
+              "macro_TPF": 3.537744045262664,
+              "pooled_TE": 0.2414309186445641
+            }
+          },
+          "vs_zero": {
+            "1/8": {
+              "gained": [
+                2,
+                19,
+                32,
+                46,
+                61,
+                69,
+                83
+              ],
+              "lost": [
+                6,
+                12,
+                15,
+                20,
+                43,
+                44,
+                50,
+                54,
+                57,
+                63,
+                67,
+                74,
+                84
+              ]
+            },
+            "1/4": {
+              "gained": [
+                2,
+                19,
+                28,
+                32,
+                46,
+                47,
+                61,
+                83,
+                89
+              ],
+              "lost": [
+                4,
+                13,
+                20,
+                23,
+                43,
+                52,
+                57,
+                62,
+                63,
+                66,
+                67,
+                74,
+                84,
+                85
+              ]
+            }
+          },
+          "role_counts": {
+            "0": {
+              "refresh_Q": 0,
+              "refresh_calls": 0,
+              "refresh_t2t": 0,
+              "refresh_revoked": 0,
+              "mask_sampled": 145700,
+              "mask_admitted": 49350,
+              "failures": []
+            },
+            "1/8": {
+              "refresh_Q": 11036,
+              "refresh_calls": 10611,
+              "refresh_t2t": 165,
+              "refresh_revoked": 0,
+              "mask_sampled": 144293,
+              "mask_admitted": 50803,
+              "failures": [],
+              "exposed": 90,
+              "same_output_ids": 8,
+              "first_added": 135,
+              "first_displaced_mask": 92
+            },
+            "1/4": {
+              "refresh_Q": 25769,
+              "refresh_calls": 9669,
+              "refresh_t2t": 390,
+              "refresh_revoked": 0,
+              "mask_sampled": 112477,
+              "mask_admitted": 45777,
+              "failures": [],
+              "exposed": 90,
+              "same_output_ids": 7,
+              "first_added": 292,
+              "first_displaced_mask": 200
+            }
+          }
+        },
+        "original30": {
+          "arms": {
+            "0": {
+              "n": 30,
+              "correct": 19,
+              "N": 16340,
+              "F": 5512,
+              "decoder_Q": 66637,
+              "macro_TPF": 4.136998773351154,
+              "pooled_TE": 0.2452091180575356
+            },
+            "1/8": {
+              "n": 30,
+              "correct": 17,
+              "N": 17112,
+              "F": 6190,
+              "decoder_Q": 76027,
+              "macro_TPF": 3.6017213930764056,
+              "pooled_TE": 0.22507793283964908
+            },
+            "1/4": {
+              "n": 30,
+              "correct": 18,
+              "N": 15094,
+              "F": 5044,
+              "decoder_Q": 63901,
+              "macro_TPF": 3.553149601512489,
+              "pooled_TE": 0.23620913600726123
+            }
+          },
+          "vs_zero": {
+            "1/8": {
+              "gained": [
+                2,
+                19
+              ],
+              "lost": [
+                6,
+                12,
+                15,
+                20
+              ]
+            },
+            "1/4": {
+              "gained": [
+                2,
+                19,
+                28
+              ],
+              "lost": [
+                4,
+                13,
+                20,
+                23
+              ]
+            }
+          },
+          "role_counts": {
+            "0": {
+              "refresh_Q": 0,
+              "refresh_calls": 0,
+              "refresh_t2t": 0,
+              "refresh_revoked": 0,
+              "mask_sampled": 49889,
+              "mask_admitted": 16748,
+              "failures": []
+            },
+            "1/8": {
+              "refresh_Q": 4202,
+              "refresh_calls": 4081,
+              "refresh_t2t": 70,
+              "refresh_revoked": 0,
+              "mask_sampled": 54253,
+              "mask_admitted": 17502,
+              "failures": [],
+              "exposed": 30,
+              "same_output_ids": 3,
+              "first_added": 43,
+              "first_displaced_mask": 31
+            },
+            "1/4": {
+              "refresh_Q": 9016,
+              "refresh_calls": 3392,
+              "refresh_t2t": 120,
+              "refresh_revoked": 0,
+              "mask_sampled": 39281,
+              "mask_admitted": 15484,
+              "failures": [],
+              "exposed": 30,
+              "same_output_ids": 2,
+              "first_added": 94,
+              "first_displaced_mask": 71
+            }
+          }
+        },
+        "new60": {
+          "arms": {
+            "0": {
+              "n": 60,
+              "correct": 39,
+              "N": 31832,
+              "F": 10559,
+              "decoder_Q": 128413,
+              "macro_TPF": 3.9455547099066215,
+              "pooled_TE": 0.24788767492387842
+            },
+            "1/8": {
+              "n": 60,
+              "correct": 35,
+              "N": 32441,
+              "F": 10701,
+              "decoder_Q": 130270,
+              "macro_TPF": 3.8142218942671553,
+              "pooled_TE": 0.24902893989406616
+            },
+            "1/4": {
+              "n": 60,
+              "correct": 35,
+              "N": 29429,
+              "F": 9531,
+              "decoder_Q": 120512,
+              "macro_TPF": 3.5300412671377512,
+              "pooled_TE": 0.24419974774296335
+            }
+          },
+          "vs_zero": {
+            "1/8": {
+              "gained": [
+                32,
+                46,
+                61,
+                69,
+                83
+              ],
+              "lost": [
+                43,
+                44,
+                50,
+                54,
+                57,
+                63,
+                67,
+                74,
+                84
+              ]
+            },
+            "1/4": {
+              "gained": [
+                32,
+                46,
+                47,
+                61,
+                83,
+                89
+              ],
+              "lost": [
+                43,
+                52,
+                57,
+                62,
+                63,
+                66,
+                67,
+                74,
+                84,
+                85
+              ]
+            }
+          },
+          "role_counts": {
+            "0": {
+              "refresh_Q": 0,
+              "refresh_calls": 0,
+              "refresh_t2t": 0,
+              "refresh_revoked": 0,
+              "mask_sampled": 95811,
+              "mask_admitted": 32602,
+              "failures": []
+            },
+            "1/8": {
+              "refresh_Q": 6834,
+              "refresh_calls": 6530,
+              "refresh_t2t": 95,
+              "refresh_revoked": 0,
+              "mask_sampled": 90040,
+              "mask_admitted": 33301,
+              "failures": [],
+              "exposed": 60,
+              "same_output_ids": 5,
+              "first_added": 92,
+              "first_displaced_mask": 61
+            },
+            "1/4": {
+              "refresh_Q": 16753,
+              "refresh_calls": 6277,
+              "refresh_t2t": 270,
+              "refresh_revoked": 0,
+              "mask_sampled": 73196,
+              "mask_admitted": 30293,
+              "failures": [],
+              "exposed": 60,
+              "same_output_ids": 5,
+              "first_added": 198,
+              "first_displaced_mask": 129
+            }
+          }
+        }
+      },
+      "fresh_zero": 6
+    }
+  }
+}

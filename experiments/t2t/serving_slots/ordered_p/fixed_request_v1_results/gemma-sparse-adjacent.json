@@ -1,0 +1,450 @@
+{
+  "analysis_only": true,
+  "candidate_behavior_and_checkpoint_sha256": "2274c5013cf5ef0f4a7d7edd108f1ce831bf7ac562a23b81e70810ad881b49d5",
+  "candidate_request_sha256": "79ca51f357460219e8d4e368cf8a75aa9299bc5479616b3cd2626e8a26712655",
+  "cross_card": {
+    "128:256": {
+      "cohorts": {
+        "all90": {
+          "TPF_down": 1,
+          "TPF_equal": 0,
+          "TPF_up": 89,
+          "gained": [
+            16,
+            25,
+            29,
+            41
+          ],
+          "identical_output_count": 4,
+          "lost": [
+            78
+          ],
+          "lower_totals": {
+            "F": 2614,
+            "N": 31887,
+            "correct": 82,
+            "decoder_Q": 274850,
+            "encoder_F": 81
+          },
+          "macro_TPF": [
+            12.871590160530985,
+            23.791802826654102
+          ],
+          "macro_TPF_change": 10.920212666123119,
+          "n": 90,
+          "upper_minus_lower": {
+            "F": -1160,
+            "N": -582,
+            "correct": 3,
+            "decoder_Q": 76894,
+            "encoder_F": -1
+          },
+          "upper_totals": {
+            "F": 1454,
+            "N": 31305,
+            "correct": 85,
+            "decoder_Q": 351744,
+            "encoder_F": 80
+          }
+        },
+        "new60": {
+          "TPF_down": 0,
+          "TPF_equal": 0,
+          "TPF_up": 60,
+          "gained": [
+            41
+          ],
+          "identical_output_count": 4,
+          "lost": [
+            78
+          ],
+          "lower_totals": {
+            "F": 1765,
+            "N": 21340,
+            "correct": 56,
+            "decoder_Q": 184002,
+            "encoder_F": 55
+          },
+          "macro_TPF": [
+            12.770259111154232,
+            24.358912410638457
+          ],
+          "macro_TPF_change": 11.588653299484225,
+          "n": 60,
+          "upper_minus_lower": {
+            "F": -813,
+            "N": -28,
+            "correct": 0,
+            "decoder_Q": 45630,
+            "encoder_F": 0
+          },
+          "upper_totals": {
+            "F": 952,
+            "N": 21312,
+            "correct": 56,
+            "decoder_Q": 229632,
+            "encoder_F": 55
+          }
+        },
+        "original30": {
+          "TPF_down": 1,
+          "TPF_equal": 0,
+          "TPF_up": 29,
+          "gained": [
+            16,
+            25,
+            29
+          ],
+          "identical_output_count": 0,
+          "lost": [],
+          "lower_totals": {
+            "F": 849,
+            "N": 10547,
+            "correct": 26,
+            "decoder_Q": 90848,
+            "encoder_F": 26
+          },
+          "macro_TPF": [
+            13.07425225928449,
+            22.6575836586854
+          ],
+          "macro_TPF_change": 9.583331399400908,
+          "n": 30,
+          "upper_minus_lower": {
+            "F": -347,
+            "N": -554,
+            "correct": 3,
+            "decoder_Q": 31264,
+            "encoder_F": -1
+          },
+          "upper_totals": {
+            "F": 502,
+            "N": 9993,
+            "correct": 29,
+            "decoder_Q": 122112,
+            "encoder_F": 25
+          }
+        }
+      },
+      "h4_evidence": {
+        "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-combined-h4-v1/H4/run-q256": {
+          "archived_gpu_proof_sha256": "2419cadbeb4f5c342d7a067528c454e9174816b89b615cc511940b74ccca0a9a",
+          "completion_sha256": "39e52b84bcfce497b7a4efbb25e345184f4d54eb72b38df9efaeb73ca3a932a6",
+          "harness_sha256": "4b7f6a38fbf37cb92b790ce29da8440c27cf9e7b649ce35582cd243b1de17893"
+        },
+        "/data1/project_data/gx-erqw-20261123/results/ordered-mask-right-prefix-1130-v1/gemma-combined-h4-v1/H4/run-q256.v1": {
+          "archived_gpu_proof_sha256": "380495cb901117e8660ca8122227600c0173b7bee5f3a597e28182535eef4de3",
+          "completion_sha256": "95ee9e670b6fed803e6b0024a7550cdc0b6bd5746182364dd755490f2b769129",
+          "harness_sha256": "5dc874793c0566210092a26bb894419caf9accde3b9babf694c7735066d1f4a3"
+        }
+      },
+      "h4_gpu": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "physical_cards": [
+        "H0",
+        "H4"
+      ],
+      "same_physical_card": false,
+      "state": "verified_cross_card"
+    }
+  },
+  "definition": "TPF compares exact per-request N/F; F includes generation encoders, not prompt prefill",
+  "h0_sources": {
+    "128": {
+      "completion_sha256": "f990db7f405a32844714117caba59494c9a8d447fd140869fbd8edab9f4a6f11",
+      "gpu": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "path": "/data1/project_data/gx-erqw-20261123/results/gemma-combined-sparse-h0.q128.oWm7WLQl/H0/Q128",
+      "registration_sha256": "e54b33988c2c3632281a949a4f60aeb2802f59a9ba10b6988f8b5d25644ee1e0",
+      "source_manifest_sha256": "8afddb07a53906f8006575703ebf4343e400975d73fd7571a784df3a4a7e5c8a"
+    },
+    "32": {
+      "completion_sha256": "e160cb4a6765e81d8ec650ff047e164085e60c47196f5258f1f9ec717e509141",
+      "gpu": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "path": "/data1/project_data/gx-erqw-20261123/results/gemma-combined-sparse-h0.0ERJQb17/H0/Q32",
+      "registration_sha256": "ce8b9c5aacc21395518153b071c229d59eafa3df1351e4a6e567fd490a81ee00",
+      "source_manifest_sha256": "a322af01e7bd6e107f8e61a936a938c02951d725c6860e953ebbdf6e710b8b8b"
+    },
+    "64": {
+      "completion_sha256": "559a54165b5ee36b50f4bd59eec55f466a3dc0d5d2b5a515302130c4f33cf39c",
+      "gpu": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "path": "/data1/project_data/gx-erqw-20261123/results/gemma-combined-sparse-h0.0ERJQb17/H0/Q64",
+      "registration_sha256": "ce8b9c5aacc21395518153b071c229d59eafa3df1351e4a6e567fd490a81ee00",
+      "source_manifest_sha256": "a322af01e7bd6e107f8e61a936a938c02951d725c6860e953ebbdf6e710b8b8b"
+    }
+  },
+  "pair_helper_sha256": "ba0453e38b26d67817ff1cdaa9c312320823a4054da8796f5cd508c8ab365bd7",
+  "reducer_sha256": "92069c89533a13ed39f0f61df117f93e8ad529a85f8354327c2a8ff74e415800",
+  "same_H0": {
+    "32:64": {
+      "cohorts": {
+        "all90": {
+          "TPF_down": 0,
+          "TPF_equal": 0,
+          "TPF_up": 90,
+          "gained": [
+            12,
+            52,
+            67,
+            88
+          ],
+          "identical_output_count": 5,
+          "lost": [
+            41,
+            60,
+            61,
+            80,
+            86
+          ],
+          "lower_totals": {
+            "F": 6876,
+            "N": 32711,
+            "correct": 82,
+            "decoder_Q": 212127,
+            "encoder_F": 84
+          },
+          "macro_TPF": [
+            4.846083325331327,
+            8.12125337004747
+          ],
+          "macro_TPF_change": 3.275170044716143,
+          "n": 90,
+          "upper_minus_lower": {
+            "F": -2754,
+            "N": 170,
+            "correct": -1,
+            "decoder_Q": 31363,
+            "encoder_F": 2
+          },
+          "upper_totals": {
+            "F": 4122,
+            "N": 32881,
+            "correct": 81,
+            "decoder_Q": 243490,
+            "encoder_F": 86
+          }
+        },
+        "new60": {
+          "TPF_down": 0,
+          "TPF_equal": 0,
+          "TPF_up": 60,
+          "gained": [
+            52,
+            67,
+            88
+          ],
+          "identical_output_count": 3,
+          "lost": [
+            41,
+            60,
+            61,
+            80,
+            86
+          ],
+          "lower_totals": {
+            "F": 4714,
+            "N": 22640,
+            "correct": 54,
+            "decoder_Q": 145440,
+            "encoder_F": 59
+          },
+          "macro_TPF": [
+            4.882249912006794,
+            8.127043993940982
+          ],
+          "macro_TPF_change": 3.2447940819341863,
+          "n": 60,
+          "upper_minus_lower": {
+            "F": -1874,
+            "N": 172,
+            "correct": -2,
+            "decoder_Q": 22078,
+            "encoder_F": 1
+          },
+          "upper_totals": {
+            "F": 2840,
+            "N": 22812,
+            "correct": 52,
+            "decoder_Q": 167518,
+            "encoder_F": 60
+          }
+        },
+        "original30": {
+          "TPF_down": 0,
+          "TPF_equal": 0,
+          "TPF_up": 30,
+          "gained": [
+            12
+          ],
+          "identical_output_count": 2,
+          "lost": [],
+          "lower_totals": {
+            "F": 2162,
+            "N": 10071,
+            "correct": 28,
+            "decoder_Q": 66687,
+            "encoder_F": 25
+          },
+          "macro_TPF": [
+            4.773750151980392,
+            8.109672122260449
+          ],
+          "macro_TPF_change": 3.335921970280056,
+          "n": 30,
+          "upper_minus_lower": {
+            "F": -880,
+            "N": -2,
+            "correct": 1,
+            "decoder_Q": 9285,
+            "encoder_F": 1
+          },
+          "upper_totals": {
+            "F": 1282,
+            "N": 10069,
+            "correct": 29,
+            "decoder_Q": 75972,
+            "encoder_F": 26
+          }
+        }
+      },
+      "physical_cards": [
+        "H0",
+        "H0"
+      ],
+      "same_physical_card": true
+    },
+    "64:128": {
+      "cohorts": {
+        "all90": {
+          "TPF_down": 2,
+          "TPF_equal": 0,
+          "TPF_up": 88,
+          "gained": [
+            50,
+            60,
+            61,
+            80
+          ],
+          "identical_output_count": 3,
+          "lost": [
+            24,
+            25,
+            29
+          ],
+          "lower_totals": {
+            "F": 4122,
+            "N": 32881,
+            "correct": 81,
+            "decoder_Q": 243490,
+            "encoder_F": 86
+          },
+          "macro_TPF": [
+            8.12125337004747,
+            12.871590160530985
+          ],
+          "macro_TPF_change": 4.750336790483514,
+          "n": 90,
+          "upper_minus_lower": {
+            "F": -1508,
+            "N": -994,
+            "correct": 1,
+            "decoder_Q": 31360,
+            "encoder_F": -5
+          },
+          "upper_totals": {
+            "F": 2614,
+            "N": 31887,
+            "correct": 82,
+            "decoder_Q": 274850,
+            "encoder_F": 81
+          }
+        },
+        "new60": {
+          "TPF_down": 2,
+          "TPF_equal": 0,
+          "TPF_up": 58,
+          "gained": [
+            50,
+            60,
+            61,
+            80
+          ],
+          "identical_output_count": 2,
+          "lost": [],
+          "lower_totals": {
+            "F": 2840,
+            "N": 22812,
+            "correct": 52,
+            "decoder_Q": 167518,
+            "encoder_F": 60
+          },
+          "macro_TPF": [
+            8.127043993940982,
+            12.770259111154232
+          ],
+          "macro_TPF_change": 4.64321511721325,
+          "n": 60,
+          "upper_minus_lower": {
+            "F": -1075,
+            "N": -1472,
+            "correct": 4,
+            "decoder_Q": 16484,
+            "encoder_F": -5
+          },
+          "upper_totals": {
+            "F": 1765,
+            "N": 21340,
+            "correct": 56,
+            "decoder_Q": 184002,
+            "encoder_F": 55
+          }
+        },
+        "original30": {
+          "TPF_down": 0,
+          "TPF_equal": 0,
+          "TPF_up": 30,
+          "gained": [],
+          "identical_output_count": 1,
+          "lost": [
+            24,
+            25,
+            29
+          ],
+          "lower_totals": {
+            "F": 1282,
+            "N": 10069,
+            "correct": 29,
+            "decoder_Q": 75972,
+            "encoder_F": 26
+          },
+          "macro_TPF": [
+            8.109672122260449,
+            13.07425225928449
+          ],
+          "macro_TPF_change": 4.964580137024042,
+          "n": 30,
+          "upper_minus_lower": {
+            "F": -433,
+            "N": 478,
+            "correct": -3,
+            "decoder_Q": 14876,
+            "encoder_F": 0
+          },
+          "upper_totals": {
+            "F": 849,
+            "N": 10547,
+            "correct": 26,
+            "decoder_Q": 90848,
+            "encoder_F": 26
+          }
+        }
+      },
+      "physical_cards": [
+        "H0",
+        "H0"
+      ],
+      "same_physical_card": true
+    }
+  },
+  "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "schema": "gemma-sparse-fixed-adjacent-v1",
+  "scorer_sha256": "a72cec90206f69616b9de436d052f6df54cf075ba9abeac4a75a11e46587d692"
+}

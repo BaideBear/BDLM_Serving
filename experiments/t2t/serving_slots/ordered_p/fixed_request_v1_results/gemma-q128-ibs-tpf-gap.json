@@ -1,0 +1,228 @@
+{
+  "direction": "fixed minus IBS",
+  "groups": {
+    "all90": {
+      "cases": 90,
+      "counts_delta": {
+        "F": 559,
+        "N": 1073,
+        "decoder_F": 556,
+        "decoder_Q": 65087,
+        "encoder_F": 3
+      },
+      "gains": 7,
+      "losses": 4,
+      "macro_delta": {
+        "decoder": -4.104521443875417,
+        "encoder": -0.024906198538086226,
+        "length": 0.5927853159512481,
+        "total": -3.5366423264622555
+      },
+      "more_forwards": 76,
+      "tpf": {
+        "down": 78,
+        "equal": 0,
+        "up": 12
+      }
+    },
+    "gsm8k": {
+      "cases": 30,
+      "counts_delta": {
+        "F": 132,
+        "N": 235,
+        "decoder_F": 132,
+        "decoder_Q": 14285,
+        "encoder_F": 0
+      },
+      "gains": 0,
+      "losses": 1,
+      "macro_delta": {
+        "decoder": -3.667236418117083,
+        "encoder": 0.0,
+        "length": 0.5187117319047352,
+        "total": -3.148524686212348
+      },
+      "more_forwards": 24,
+      "tpf": {
+        "down": 23,
+        "equal": 0,
+        "up": 7
+      }
+    },
+    "humaneval": {
+      "cases": 30,
+      "counts_delta": {
+        "F": 141,
+        "N": 233,
+        "decoder_F": 140,
+        "decoder_Q": 17629,
+        "encoder_F": 1
+      },
+      "gains": 4,
+      "losses": 3,
+      "macro_delta": {
+        "decoder": -5.593390087851022,
+        "encoder": -0.05639007084460737,
+        "length": 0.8145483122310659,
+        "total": -4.835231846464563
+      },
+      "more_forwards": 26,
+      "tpf": {
+        "down": 28,
+        "equal": 0,
+        "up": 2
+      }
+    },
+    "identical_ids": {
+      "cases": 3,
+      "counts_delta": {
+        "F": 11,
+        "N": 0,
+        "decoder_F": 11,
+        "decoder_Q": 1316,
+        "encoder_F": 0
+      },
+      "gains": 0,
+      "losses": 0,
+      "macro_delta": {
+        "decoder": -6.9907407407407405,
+        "encoder": 0.0,
+        "length": 0.0,
+        "total": -6.9907407407407405
+      },
+      "more_forwards": 3,
+      "tpf": {
+        "down": 3,
+        "equal": 0,
+        "up": 0
+      }
+    },
+    "math500": {
+      "cases": 30,
+      "counts_delta": {
+        "F": 286,
+        "N": 605,
+        "decoder_F": 284,
+        "decoder_Q": 33173,
+        "encoder_F": 2
+      },
+      "gains": 3,
+      "losses": 0,
+      "macro_delta": {
+        "decoder": -3.052937825658147,
+        "encoder": -0.018328524769651307,
+        "length": 0.44509590371794316,
+        "total": -2.6261704467098554
+      },
+      "more_forwards": 26,
+      "tpf": {
+        "down": 27,
+        "equal": 0,
+        "up": 3
+      }
+    },
+    "new60": {
+      "cases": 60,
+      "counts_delta": {
+        "F": 424,
+        "N": 934,
+        "decoder_F": 422,
+        "decoder_Q": 46866,
+        "encoder_F": 2
+      },
+      "gains": 4,
+      "losses": 2,
+      "macro_delta": {
+        "decoder": -4.208160212553888,
+        "encoder": -0.021276004809068078,
+        "length": 0.6225070438211767,
+        "total": -3.606929173541779
+      },
+      "more_forwards": 52,
+      "tpf": {
+        "down": 52,
+        "equal": 0,
+        "up": 8
+      }
+    },
+    "original30": {
+      "cases": 30,
+      "counts_delta": {
+        "F": 135,
+        "N": 139,
+        "decoder_F": 134,
+        "decoder_Q": 18221,
+        "encoder_F": 1
+      },
+      "gains": 3,
+      "losses": 2,
+      "macro_delta": {
+        "decoder": -3.8972439065184767,
+        "encoder": -0.03216658599612252,
+        "length": 0.533341860211391,
+        "total": -3.3960686323032085
+      },
+      "more_forwards": 24,
+      "tpf": {
+        "down": 26,
+        "equal": 0,
+        "up": 4
+      }
+    },
+    "same_N_other_ids": {
+      "cases": 7,
+      "counts_delta": {
+        "F": 32,
+        "N": 0,
+        "decoder_F": 32,
+        "decoder_Q": 3912,
+        "encoder_F": 0
+      },
+      "gains": 2,
+      "losses": 0,
+      "macro_delta": {
+        "decoder": -4.937216452237461,
+        "encoder": 0.0,
+        "length": 0.0,
+        "total": -4.937216452237461
+      },
+      "more_forwards": 7,
+      "tpf": {
+        "down": 7,
+        "equal": 0,
+        "up": 0
+      }
+    },
+    "unequal_N": {
+      "cases": 80,
+      "counts_delta": {
+        "F": 516,
+        "N": 1073,
+        "decoder_F": 513,
+        "decoder_Q": 59859,
+        "encoder_F": 3
+      },
+      "gains": 5,
+      "losses": 4,
+      "macro_delta": {
+        "decoder": -3.923427407011289,
+        "encoder": -0.028019473355347005,
+        "length": 0.6668834804451541,
+        "total": -3.2845633999214816
+      },
+      "more_forwards": 66,
+      "tpf": {
+        "down": 68,
+        "equal": 0,
+        "up": 12
+      }
+    }
+  },
+  "identical_ids_indices": [
+    1,
+    75,
+    82
+  ],
+  "pairs_sha256": "eb97dee24b774788417b091059e1c8f3a5f988dccd7e773c2cbac6487137e4c1",
+  "protocol": "gemma-q128-same-h0-tpf-gap-v1"
+}

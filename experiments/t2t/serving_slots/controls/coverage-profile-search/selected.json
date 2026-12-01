@@ -1,0 +1,18 @@
+{
+  "status": "provisional_per_slot",
+  "scope": "Frozen90 development-set selections. Omitted slots are unselected; do not infer them by interpolation. This is not certification of a unified runner.",
+  "llada21": {
+    "4": {"controller": "frontier window", "B": 32, "frontier_width": 4, "mask_accept_threshold": 0.85, "prefix_fraction": "0", "early_open": false, "result": "llada-q4.json"},
+    "8": {"controller": "frontier window", "B": 32, "frontier_width": 8, "mask_accept_threshold": 0.90, "prefix_fraction": "0", "early_open": false, "result": "llada-q8.json"},
+    "16": {"controller": "frontier window", "B": 32, "frontier_width": 16, "mask_accept_threshold": 0.85, "prefix_fraction": "0", "early_open": false, "result": "llada-q16.json"},
+    "32": {"controller": "full-cover Flow W1", "B": 32, "mask_threshold": 0.45, "edit_threshold": 0.5, "max_post_steps": 16, "result": "llada-q32.json"},
+    "64": {"controller": "compact W2", "B": 32, "open_threshold": 0.8, "mask_threshold": 0.5, "edit_threshold": 0.5, "max_post_steps": 16, "result": "llada-q64.json"}
+  },
+  "gemma": {
+    "32": {"controller": "Live, right prefix", "B": 256, "warm_spare_prefix_fraction": "1/8", "partial_close": false, "result": "gemma-q32.json"},
+    "64": {"controller": "Live, right prefix", "B": 256, "warm_spare_prefix_fraction": "1/4", "partial_close": true, "result": "gemma-q64.json"},
+    "128": {"controller": "Live, verified EOS, right prefix", "B": 256, "warm_spare_prefix_fraction": "1/4", "partial_close": true, "result": "gemma-q128.json"},
+    "256": {"controller": "full head, native endpoint", "B": 256, "comparison": "paired equivalence only, no parameter search", "result": "gemma-q256.json"},
+    "512": {"controller": "compact W2", "B": 256, "open_threshold": 0.8, "accepted_eos_open_guard": true, "result": "gemma-q512.json"}
+  }
+}
