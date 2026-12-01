@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Run on n164 in a foreground shell. Only an explicitly authorized holder may be handed off.
+set -euo pipefail
+: "${MIXEDQ_PY:?path to dedicated Python}" "${RESULT_DIR:?fresh run directory}" "${GPU:?physical GPU index}"
+[[ "$GPU" == 0 || "$GPU" == 4 ]]
+mkdir "$RESULT_DIR"
+RESULT_DIR=$(cd "$RESULT_DIR" && pwd)
+cd "$(dirname "$0")/.."
+holder=/data1/project_data/gx-megrez-20261122/gpu-holders/gpu-hold
+uuid=$(nvidia-smi --query-gpu=uuid --format=csv,noheader -i "$GPU")
+owner=$("$holder" status "$GPU" | "$MIXEDQ_PY" -c '
+import json,sys
+x=json.load(sys.stdin)
+if isinstance(x,list): x,=x
+assert x["running"] and x["phase"]=="running" and x["instance"]["gpu_uuid"]==sys.argv[1]
+print(int(x["pid"]))' "$uuid")
+pids() { nvidia-smi -i "$GPU" --query-compute-apps=pid --format=csv,noheader,nounits; }
+[[ "$(pids)" == "$owner" ]] || { echo "device has other processes"; exit 1; }
+restore() { "$holder" start "$GPU" >/dev/null && "$holder" status "$GPU" | "$MIXEDQ_PY" -c '
+import json,sys,time
+x=json.load(sys.stdin)
+if isinstance(x,list): x,=x
+assert x["running"] and x["instance"]["gpu_uuid"]==sys.argv[1]
+print("restored holder", x["pid"], x["phase"], sys.argv[1])' "$uuid"; }
+trap 'rc=$?; trap - EXIT; restore || exit 92; exit "$rc"' EXIT
+trap 'exit 130' HUP INT TERM
+"$holder" stop "$GPU" >/dev/null
+[[ -z "$(pids)" ]] || { echo "device not empty after release"; exit 1; }
+export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES="$uuid" PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}" MAX_JOBS=3
+export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
+printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
+entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
+case "$entry" in
+  tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner) ;;
+  *) exit 2 ;;
+esac
+sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
+failed=0
+for backend in "$@"; do
+  args=("$backend" --out "$RESULT_DIR/$backend.json")
+  if [[ $entry == tools.mixedq_llada_runner ]]; then
+    args=(--checkpoint "${CHECKPOINT:?}" --sglang-checkout "${SGLANG_CHECKOUT:?}")
+    if [[ $backend == paired ]]; then
+      args+=(--benchmark --timings "$RESULT_DIR/paired.json")
+    else
+      args+=(--backend "$backend")
+    fi
+  fi
+  if timeout --kill-after=10s "${BACKEND_TIMEOUT:-180}s" "$MIXEDQ_PY" -m "$entry" \
+      "${args[@]}" >"$RESULT_DIR/$backend.log" 2>&1; then
+    printf '%s ok\n' "$backend"
+  else
+    rc=$?
+    printf '%s failed rc=%s\n' "$backend" "$rc"
+    failed=1
+  fi
+done
+exit "$failed"

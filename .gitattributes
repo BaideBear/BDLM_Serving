@@ -1,0 +1,2 @@
+# Preserve unified-diff context (including blank context lines) verbatim.
+integrations/sglang/*.patch -whitespace

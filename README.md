@@ -8,6 +8,7 @@
 | **为什么选这版算法** | [消融图解（下载后离线打开）](docs/ablations/request-ablation-brief.html) · [完整消融](docs/ablations/README.md) · [机读数表：全 90、原 30、新 60](docs/ablations/core-metrics.csv) |
 | **预测下一步的预算收益** | [180 题 Q–M2T 曲线图册（下载后离线打开）](docs/ablations/first-step-response/tpf-response-180.html) · [复算与数据口径](docs/ablations/first-step-response/atlas180.md) · [采样与验收](docs/request-tpf-review-checklist.md) |
 | **历史方案与研究交接** | [T2T 实验总目录](experiments/t2t/README.md) · [Live Profile v1](docs/live-profile-v1.md) · [共识、实验路线与资源说明](docs/research-handoff.md) |
+| **SGLang 真实推理架构（开发分支）** | [接入范围、H800 attention 后端实测与未完成项](docs/mixedq/README.md) · [完整实施计划](docs/mixedq/plan-2026-12-01.md) |
 
 固定版 90 题分数是整请求成绩：每题从头到尾使用单一预算，TPF 的分子为最终交付 token。180 题图册是在同一状态下试不同预算，主指标是**当轮 MASK→token（M2T）**，不是最终交付量，也不是墙钟速度。图册以 FlowBlock W2 门控决定何时扫描 `2B`；它不替换固定版历史的 `2B` 准入或成绩。已有的[切档试验与历史交付曲线](docs/ablations/first-step-response/README.md)另列。
 

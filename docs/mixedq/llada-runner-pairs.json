@@ -1,0 +1,1258 @@
+{
+  "checkpoint": "/data0/ysy/models/LLaDA2.1-mini",
+  "architecture": "LLaDA2MoeModelLM",
+  "geometry": [
+    16,
+    4,
+    128
+  ],
+  "hidden_size": 2048,
+  "vocab_size": 157184,
+  "layers": 20,
+  "metadata_sha256": {
+    "config.json": "6b1db3737e1d173a0326cd0bb740d7ae81515f5ea9468903fa008dadca9cffde",
+    "configuration_llada2_moe.py": "618ba95f31bcdd08fd5f92d47d7a3404c5dd5e24bef1c3847f7126025dc263e4",
+    "model.safetensors.index.json": "42bc76b39efa3bbb71de6d7580d490f986334299b6cdd976b966e1a854ac6a44"
+  },
+  "shards_with_matching_size": 8,
+  "mode": "paired_modelrunner_benchmark",
+  "sglang_sha": "5c8bd8b51b53b9b39eb1edec582ee43b21002106",
+  "gpu": "NVIDIA H800 PCIe",
+  "gpu_uuid": "d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+  "torch": "2.9.1+cu128",
+  "runner_attention_backend": "triton",
+  "model_loads": 1,
+  "stage": "finished",
+  "n": 4,
+  "S": 64,
+  "K_per_request": 32,
+  "cases": {
+    "uniform": [
+      16,
+      16,
+      16,
+      16
+    ],
+    "mixed": [
+      32,
+      16,
+      8,
+      8
+    ]
+  },
+  "candidates": [
+    "sglang_triton",
+    "flashinfer_fa2",
+    "flashinfer_unified",
+    "sgl_fa3"
+  ],
+  "warmup_per_shape": 8,
+  "measured_per_shape": 30,
+  "order_seed": 4179,
+  "event_scope": "one eager ModelRunner.forward on the current CUDA stream",
+  "kv_state": "native seed; selected slots restored before each trial, outside the events",
+  "screen_limits": {
+    "max_row_relative_l2": 0.05,
+    "min_row_cosine": 0.995
+  },
+  "hostname": "amax",
+  "cuda": "12.8",
+  "versions": {
+    "sglang": "0.5.6.post2",
+    "torch": "2.9.1",
+    "sgl-kernel": "0.3.19",
+    "triton": "3.5.1",
+    "flashinfer-python": "0.5.3"
+  },
+  "validation": {
+    "sglang_triton": {
+      "uniform": {
+        "stage": "ready",
+        "positions": [
+          [
+            1,
+            3,
+            4,
+            6,
+            8,
+            9,
+            11,
+            13,
+            14,
+            16,
+            18,
+            21,
+            23,
+            26,
+            28,
+            31
+          ],
+          [
+            1,
+            3,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            16,
+            18,
+            20,
+            21,
+            23,
+            25,
+            28,
+            30
+          ],
+          [
+            0,
+            3,
+            5,
+            8,
+            10,
+            13,
+            15,
+            17,
+            18,
+            20,
+            22,
+            23,
+            25,
+            27,
+            28,
+            30
+          ],
+          [
+            0,
+            2,
+            3,
+            5,
+            7,
+            10,
+            12,
+            15,
+            17,
+            20,
+            22,
+            24,
+            25,
+            27,
+            29,
+            30
+          ]
+        ],
+        "planned_group_q": [
+          16,
+          16,
+          16,
+          16
+        ],
+        "kv_read_lengths": [
+          32,
+          32,
+          32,
+          32
+        ],
+        "actual_q": [
+          16,
+          16,
+          16,
+          16
+        ],
+        "non_padding_rows": 64,
+        "attention_layers_checked": 20,
+        "hidden": {
+          "shape": [
+            64,
+            2048
+          ],
+          "max_abs": 0.0,
+          "max_row_relative_l2": 0.0,
+          "min_row_cosine": 0.9999995231628418
+        },
+        "full_logits": {
+          "shape": [
+            64,
+            157184
+          ],
+          "max_abs": 0.0,
+          "max_row_relative_l2": 0.0,
+          "min_row_cosine": 0.999973475933075
+        },
+        "status": "validated"
+      },
+      "mixed": {
+        "stage": "ready",
+        "positions": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          [
+            1,
+            3,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            16,
+            18,
+            20,
+            21,
+            23,
+            25,
+            28,
+            30
+          ],
+          [
+            0,
+            5,
+            10,
+            15,
+            17,
+            20,
+            22,
+            27
+          ],
+          [
+            2,
+            7,
+            12,
+            17,
+            22,
+            24,
+            27,
+            29
+          ]
+        ],
+        "planned_group_q": [
+          32,
+          16,
+          8,
+          8
+        ],
+        "kv_read_lengths": [
+          32,
+          32,
+          32,
+          32
+        ],
+        "actual_q": [
+          32,
+          16,
+          8,
+          8
+        ],
+        "non_padding_rows": 64,
+        "attention_layers_checked": 20,
+        "hidden": {
+          "shape": [
+            64,
+            2048
+          ],
+          "max_abs": 0.0,
+          "max_row_relative_l2": 0.0,
+          "min_row_cosine": 0.9999995231628418
+        },
+        "full_logits": {
+          "shape": [
+            64,
+            157184
+          ],
+          "max_abs": 0.0,
+          "max_row_relative_l2": 0.0,
+          "min_row_cosine": 0.999973475933075
+        },
+        "status": "validated"
+      }
+    },
+    "flashinfer_fa2": {
+      "uniform": {
+        "stage": "validation",
+        "positions": [
+          [
+            1,
+            3,
+            4,
+            6,
+            8,
+            9,
+            11,
+            13,
+            14,
+            16,
+            18,
+            21,
+            23,
+            26,
+            28,
+            31
+          ],
+          [
+            1,
+            3,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            16,
+            18,
+            20,
+            21,
+            23,
+            25,
+            28,
+            30
+          ],
+          [
+            0,
+            3,
+            5,
+            8,
+            10,
+            13,
+            15,
+            17,
+            18,
+            20,
+            22,
+            23,
+            25,
+            27,
+            28,
+            30
+          ],
+          [
+            0,
+            2,
+            3,
+            5,
+            7,
+            10,
+            12,
+            15,
+            17,
+            20,
+            22,
+            24,
+            25,
+            27,
+            29,
+            30
+          ]
+        ],
+        "planned_group_q": [
+          16,
+          16,
+          16,
+          16
+        ],
+        "kv_read_lengths": [
+          32,
+          32,
+          32,
+          32
+        ],
+        "actual_q": [
+          16,
+          16,
+          16,
+          16
+        ],
+        "non_padding_rows": 64,
+        "attention_layers_checked": 20,
+        "hidden": {
+          "shape": [
+            64,
+            2048
+          ],
+          "max_abs": 3.5,
+          "max_row_relative_l2": 0.15143190324306488,
+          "min_row_cosine": 0.991153359413147
+        },
+        "full_logits": {
+          "shape": [
+            64,
+            157184
+          ],
+          "max_abs": 1.6875,
+          "max_row_relative_l2": 0.43705910444259644,
+          "min_row_cosine": 0.9667332768440247
+        },
+        "status": "failed",
+        "error_type": "ValueError",
+        "error": "Hidden/logits failed the native numerical screen"
+      },
+      "mixed": {
+        "stage": "validation",
+        "positions": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          [
+            1,
+            3,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            16,
+            18,
+            20,
+            21,
+            23,
+            25,
+            28,
+            30
+          ],
+          [
+            0,
+            5,
+            10,
+            15,
+            17,
+            20,
+            22,
+            27
+          ],
+          [
+            2,
+            7,
+            12,
+            17,
+            22,
+            24,
+            27,
+            29
+          ]
+        ],
+        "planned_group_q": [
+          32,
+          16,
+          8,
+          8
+        ],
+        "kv_read_lengths": [
+          32,
+          32,
+          32,
+          32
+        ],
+        "actual_q": [
+          32,
+          16,
+          8,
+          8
+        ],
+        "non_padding_rows": 64,
+        "attention_layers_checked": 20,
+        "hidden": {
+          "shape": [
+            64,
+            2048
+          ],
+          "max_abs": 5.75,
+          "max_row_relative_l2": 0.17553427815437317,
+          "min_row_cosine": 0.9855862855911255
+        },
+        "full_logits": {
+          "shape": [
+            64,
+            157184
+          ],
+          "max_abs": 2.578125,
+          "max_row_relative_l2": 0.270222932100296,
+          "min_row_cosine": 0.9817271828651428
+        },
+        "status": "failed",
+        "error_type": "ValueError",
+        "error": "Hidden/logits failed the native numerical screen"
+      }
+    },
+    "flashinfer_unified": {
+      "uniform": {
+        "stage": "validation",
+        "positions": [
+          [
+            1,
+            3,
+            4,
+            6,
+            8,
+            9,
+            11,
+            13,
+            14,
+            16,
+            18,
+            21,
+            23,
+            26,
+            28,
+            31
+          ],
+          [
+            1,
+            3,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            16,
+            18,
+            20,
+            21,
+            23,
+            25,
+            28,
+            30
+          ],
+          [
+            0,
+            3,
+            5,
+            8,
+            10,
+            13,
+            15,
+            17,
+            18,
+            20,
+            22,
+            23,
+            25,
+            27,
+            28,
+            30
+          ],
+          [
+            0,
+            2,
+            3,
+            5,
+            7,
+            10,
+            12,
+            15,
+            17,
+            20,
+            22,
+            24,
+            25,
+            27,
+            29,
+            30
+          ]
+        ],
+        "planned_group_q": [
+          16,
+          16,
+          16,
+          16
+        ],
+        "kv_read_lengths": [
+          32,
+          32,
+          32,
+          32
+        ],
+        "actual_q": [
+          16,
+          16,
+          16,
+          16
+        ],
+        "non_padding_rows": 64,
+        "attention_layers_checked": 20,
+        "hidden": {
+          "shape": [
+            64,
+            2048
+          ],
+          "max_abs": 3.5,
+          "max_row_relative_l2": 0.15143190324306488,
+          "min_row_cosine": 0.991153359413147
+        },
+        "full_logits": {
+          "shape": [
+            64,
+            157184
+          ],
+          "max_abs": 1.6875,
+          "max_row_relative_l2": 0.43705910444259644,
+          "min_row_cosine": 0.9667332768440247
+        },
+        "status": "failed",
+        "error_type": "ValueError",
+        "error": "Hidden/logits failed the native numerical screen"
+      },
+      "mixed": {
+        "stage": "validation",
+        "positions": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          [
+            1,
+            3,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            16,
+            18,
+            20,
+            21,
+            23,
+            25,
+            28,
+            30
+          ],
+          [
+            0,
+            5,
+            10,
+            15,
+            17,
+            20,
+            22,
+            27
+          ],
+          [
+            2,
+            7,
+            12,
+            17,
+            22,
+            24,
+            27,
+            29
+          ]
+        ],
+        "planned_group_q": [
+          32,
+          16,
+          8,
+          8
+        ],
+        "kv_read_lengths": [
+          32,
+          32,
+          32,
+          32
+        ],
+        "actual_q": [
+          32,
+          16,
+          8,
+          8
+        ],
+        "non_padding_rows": 64,
+        "attention_layers_checked": 20,
+        "hidden": {
+          "shape": [
+            64,
+            2048
+          ],
+          "max_abs": 5.75,
+          "max_row_relative_l2": 0.17553427815437317,
+          "min_row_cosine": 0.9855862855911255
+        },
+        "full_logits": {
+          "shape": [
+            64,
+            157184
+          ],
+          "max_abs": 2.578125,
+          "max_row_relative_l2": 0.270222932100296,
+          "min_row_cosine": 0.9817271828651428
+        },
+        "status": "failed",
+        "error_type": "ValueError",
+        "error": "Hidden/logits failed the native numerical screen"
+      }
+    },
+    "sgl_fa3": {
+      "uniform": {
+        "stage": "validation",
+        "positions": [
+          [
+            1,
+            3,
+            4,
+            6,
+            8,
+            9,
+            11,
+            13,
+            14,
+            16,
+            18,
+            21,
+            23,
+            26,
+            28,
+            31
+          ],
+          [
+            1,
+            3,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            16,
+            18,
+            20,
+            21,
+            23,
+            25,
+            28,
+            30
+          ],
+          [
+            0,
+            3,
+            5,
+            8,
+            10,
+            13,
+            15,
+            17,
+            18,
+            20,
+            22,
+            23,
+            25,
+            27,
+            28,
+            30
+          ],
+          [
+            0,
+            2,
+            3,
+            5,
+            7,
+            10,
+            12,
+            15,
+            17,
+            20,
+            22,
+            24,
+            25,
+            27,
+            29,
+            30
+          ]
+        ],
+        "planned_group_q": [
+          16,
+          16,
+          16,
+          16
+        ],
+        "kv_read_lengths": [
+          32,
+          32,
+          32,
+          32
+        ],
+        "actual_q": [
+          16,
+          16,
+          16,
+          16
+        ],
+        "non_padding_rows": 64,
+        "attention_layers_checked": 20,
+        "hidden": {
+          "shape": [
+            64,
+            2048
+          ],
+          "max_abs": 3.625,
+          "max_row_relative_l2": 0.1253323256969452,
+          "min_row_cosine": 0.9921679496765137
+        },
+        "full_logits": {
+          "shape": [
+            64,
+            157184
+          ],
+          "max_abs": 1.375,
+          "max_row_relative_l2": 0.21611855924129486,
+          "min_row_cosine": 0.986257791519165
+        },
+        "status": "failed",
+        "error_type": "ValueError",
+        "error": "Hidden/logits failed the native numerical screen"
+      },
+      "mixed": {
+        "stage": "validation",
+        "positions": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          [
+            1,
+            3,
+            6,
+            8,
+            10,
+            11,
+            13,
+            15,
+            16,
+            18,
+            20,
+            21,
+            23,
+            25,
+            28,
+            30
+          ],
+          [
+            0,
+            5,
+            10,
+            15,
+            17,
+            20,
+            22,
+            27
+          ],
+          [
+            2,
+            7,
+            12,
+            17,
+            22,
+            24,
+            27,
+            29
+          ]
+        ],
+        "planned_group_q": [
+          32,
+          16,
+          8,
+          8
+        ],
+        "kv_read_lengths": [
+          32,
+          32,
+          32,
+          32
+        ],
+        "actual_q": [
+          32,
+          16,
+          8,
+          8
+        ],
+        "non_padding_rows": 64,
+        "attention_layers_checked": 20,
+        "hidden": {
+          "shape": [
+            64,
+            2048
+          ],
+          "max_abs": 5.375,
+          "max_row_relative_l2": 0.16487298905849457,
+          "min_row_cosine": 0.9871512651443481
+        },
+        "full_logits": {
+          "shape": [
+            64,
+            157184
+          ],
+          "max_abs": 1.8125,
+          "max_row_relative_l2": 0.23564881086349487,
+          "min_row_cosine": 0.9877697825431824
+        },
+        "status": "failed",
+        "error_type": "ValueError",
+        "error": "Hidden/logits failed the native numerical screen"
+      }
+    }
+  },
+  "summary": {
+    "sglang_triton": {
+      "samples_per_shape": 30,
+      "median_ms": {
+        "uniform": 12.303119659423828,
+        "mixed": 12.290768146514893
+      },
+      "mixed_over_uniform": 0.9989960665871055,
+      "median_paired_ratio": 0.9994981720306164
+    }
+  },
+  "attention_replay_max_row_relative_l2": {
+    "0": {
+      "native": 0.001967562362551689,
+      "sglang_triton": 0.001967562362551689,
+      "flashinfer_fa2": 0.0018978685839101672,
+      "flashinfer_unified": 0.0018978685839101672,
+      "sgl_fa3": 0.001967562362551689
+    },
+    "1": {
+      "native": 0.0019370458321645856,
+      "sglang_triton": 0.0019370458321645856,
+      "flashinfer_fa2": 0.0018631767015904188,
+      "flashinfer_unified": 0.0018631767015904188,
+      "sgl_fa3": 0.0019370458321645856
+    },
+    "2": {
+      "native": 0.0018485961481928825,
+      "sglang_triton": 0.0018485961481928825,
+      "flashinfer_fa2": 0.0018085280898958445,
+      "flashinfer_unified": 0.0018085280898958445,
+      "sgl_fa3": 0.0018485961481928825
+    },
+    "3": {
+      "native": 0.0019872752018272877,
+      "sglang_triton": 0.0019872752018272877,
+      "flashinfer_fa2": 0.0019469987601041794,
+      "flashinfer_unified": 0.0019469987601041794,
+      "sgl_fa3": 0.0019872752018272877
+    },
+    "4": {
+      "native": 0.001989998621866107,
+      "sglang_triton": 0.001989998621866107,
+      "flashinfer_fa2": 0.0019440790638327599,
+      "flashinfer_unified": 0.0019440790638327599,
+      "sgl_fa3": 0.001989998621866107
+    },
+    "5": {
+      "native": 0.0020886329002678394,
+      "sglang_triton": 0.0020886329002678394,
+      "flashinfer_fa2": 0.001917475019581616,
+      "flashinfer_unified": 0.001917475019581616,
+      "sgl_fa3": 0.0020886329002678394
+    },
+    "6": {
+      "native": 0.0020473178010433912,
+      "sglang_triton": 0.0020473178010433912,
+      "flashinfer_fa2": 0.0019150548614561558,
+      "flashinfer_unified": 0.0019150548614561558,
+      "sgl_fa3": 0.0020473178010433912
+    },
+    "7": {
+      "native": 0.0019276161910966039,
+      "sglang_triton": 0.0019276161910966039,
+      "flashinfer_fa2": 0.0018521343590691686,
+      "flashinfer_unified": 0.0018521343590691686,
+      "sgl_fa3": 0.0019276161910966039
+    },
+    "8": {
+      "native": 0.0018589701503515244,
+      "sglang_triton": 0.0018589701503515244,
+      "flashinfer_fa2": 0.0018419444095343351,
+      "flashinfer_unified": 0.0018419444095343351,
+      "sgl_fa3": 0.0018589701503515244
+    },
+    "9": {
+      "native": 0.0019407152431085706,
+      "sglang_triton": 0.0019407152431085706,
+      "flashinfer_fa2": 0.0019088280387222767,
+      "flashinfer_unified": 0.0019088280387222767,
+      "sgl_fa3": 0.0019407152431085706
+    },
+    "10": {
+      "native": 0.0019322192529216409,
+      "sglang_triton": 0.0019322192529216409,
+      "flashinfer_fa2": 0.0018553943373262882,
+      "flashinfer_unified": 0.0018553943373262882,
+      "sgl_fa3": 0.0019322192529216409
+    },
+    "11": {
+      "native": 0.0018998299492523074,
+      "sglang_triton": 0.0018998299492523074,
+      "flashinfer_fa2": 0.0018727206625044346,
+      "flashinfer_unified": 0.0018727206625044346,
+      "sgl_fa3": 0.0018998299492523074
+    },
+    "12": {
+      "native": 0.001955052139237523,
+      "sglang_triton": 0.001955052139237523,
+      "flashinfer_fa2": 0.0019359588623046875,
+      "flashinfer_unified": 0.0019359588623046875,
+      "sgl_fa3": 0.001955052139237523
+    },
+    "13": {
+      "native": 0.0021427732426673174,
+      "sglang_triton": 0.0021427732426673174,
+      "flashinfer_fa2": 0.001929616671986878,
+      "flashinfer_unified": 0.001929616671986878,
+      "sgl_fa3": 0.0021427732426673174
+    },
+    "14": {
+      "native": 0.0019929988775402308,
+      "sglang_triton": 0.0019929988775402308,
+      "flashinfer_fa2": 0.001892773900181055,
+      "flashinfer_unified": 0.001892773900181055,
+      "sgl_fa3": 0.0019929988775402308
+    },
+    "15": {
+      "native": 0.002146514132618904,
+      "sglang_triton": 0.002146514132618904,
+      "flashinfer_fa2": 0.0019620137754827738,
+      "flashinfer_unified": 0.0019620137754827738,
+      "sgl_fa3": 0.002146514132618904
+    },
+    "16": {
+      "native": 0.002106371568515897,
+      "sglang_triton": 0.002106371568515897,
+      "flashinfer_fa2": 0.002033824799582362,
+      "flashinfer_unified": 0.002033824799582362,
+      "sgl_fa3": 0.002106371568515897
+    },
+    "17": {
+      "native": 0.0020611262880265713,
+      "sglang_triton": 0.0020611262880265713,
+      "flashinfer_fa2": 0.0019903560169041157,
+      "flashinfer_unified": 0.0019903560169041157,
+      "sgl_fa3": 0.0020611262880265713
+    },
+    "18": {
+      "native": 0.0021186587400734425,
+      "sglang_triton": 0.0021186587400734425,
+      "flashinfer_fa2": 0.00200207089073956,
+      "flashinfer_unified": 0.00200207089073956,
+      "sgl_fa3": 0.0021186587400734425
+    },
+    "19": {
+      "native": 0.0018783863633871078,
+      "sglang_triton": 0.0018783863633871078,
+      "flashinfer_fa2": 0.0018689569551497698,
+      "flashinfer_unified": 0.0018689569551497698,
+      "sgl_fa3": 0.0018783863633871078
+    }
+  },
+  "native_seed_calls": 1,
+  "timed_backends": [
+    "sglang_triton"
+  ],
+  "warmup_order": [
+    [
+      0,
+      "sglang_triton",
+      "mixed"
+    ],
+    [
+      0,
+      "sglang_triton",
+      "uniform"
+    ],
+    [
+      1,
+      "sglang_triton",
+      "uniform"
+    ],
+    [
+      1,
+      "sglang_triton",
+      "mixed"
+    ],
+    [
+      2,
+      "sglang_triton",
+      "mixed"
+    ],
+    [
+      2,
+      "sglang_triton",
+      "uniform"
+    ],
+    [
+      3,
+      "sglang_triton",
+      "uniform"
+    ],
+    [
+      3,
+      "sglang_triton",
+      "mixed"
+    ],
+    [
+      4,
+      "sglang_triton",
+      "mixed"
+    ],
+    [
+      4,
+      "sglang_triton",
+      "uniform"
+    ],
+    [
+      5,
+      "sglang_triton",
+      "uniform"
+    ],
+    [
+      5,
+      "sglang_triton",
+      "mixed"
+    ],
+    [
+      6,
+      "sglang_triton",
+      "mixed"
+    ],
+    [
+      6,
+      "sglang_triton",
+      "uniform"
+    ],
+    [
+      7,
+      "sglang_triton",
+      "uniform"
+    ],
+    [
+      7,
+      "sglang_triton",
+      "mixed"
+    ]
+  ],
+  "status": "partial",
+  "raw_sha256": "69079c7b88bd16264c5a41cd7de9c298110c9be2792c2d4bd39d8f700f54c016"
+}

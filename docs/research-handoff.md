@@ -262,6 +262,8 @@ Q4 两个 A800 分片各 45，完成后不占卡；H800 的 0、4 卡已恢复�
 
 **11 月 28 日 19:35 决策：** [LLaDA Q64 提前开块的完整 90 题](../experiments/t2t/serving_slots/controls/flow-admission-lead/README.md)质量 78→75，额外 669 F、32,928 Q，拒绝这条提前开块规则。[同一块内重复候选的六题](../experiments/t2t/serving_slots/controls/paid-agreement/README.md)在 LLaDA Q16 和 Gemma Q128 都真正降低了 F、Q；两边对照也都是 6/6，只够支持分别扩到 90，不能认定质量不降。先固定该唯一变化，不混预算、不拼档位。
 
+目前另有 [基于 SGLang 的 Mixed-Q 运行时开发分支与 H800 实测](mixedq/README.md)。它测试固定预算输入的实际执行时间，历史 TPF/质量成绩不因此改变。
+
 ## 1. 用户定下的目标与边界
 
 | 模型 | 物理块宽 B | 正式实验：整条请求保持不变的 decoder Q 档位 |

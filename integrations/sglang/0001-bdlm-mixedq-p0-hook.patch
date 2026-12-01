@@ -1,0 +1,157 @@
+diff --git a/python/sglang/srt/layers/attention/triton_backend.py b/python/sglang/srt/layers/attention/triton_backend.py
+index 344a479cdf3827a43f53a69efb621b5637e4c8df..2b3d82c84c6dc04c1b36ee3dac58fdde11f0d535 100644
+--- a/python/sglang/srt/layers/attention/triton_backend.py
++++ b/python/sglang/srt/layers/attention/triton_backend.py
+@@ -229,6 +229,12 @@ class TritonAttnBackend(AttentionBackend):
+     def init_forward_metadata(self, forward_batch: ForwardBatch):
+         """Init auxiliary variables for triton attention backend."""
+ 
++        if forward_batch.bdlm_mixedq is not None:
++            forward_batch.validate_bdlm_mixedq()
++            # The adapter owns the read/write maps; native append metadata is invalid.
++            self.forward_metadata = None
++            return
++
+         bs = forward_batch.batch_size
+         kv_indptr = self.kv_indptr
+         window_kv_indptr = self.window_kv_indptr
+@@ -797,6 +803,14 @@ class TritonAttnBackend(AttentionBackend):
+         save_kv_cache=True,
+         sinks=None,
+     ):
++        if forward_batch.bdlm_mixedq is not None:
++            forward_batch.validate_bdlm_mixedq()
++            if sinks is not None:
++                raise ValueError("BDLM Mixed-Q does not support attention sinks")
++            return forward_batch.bdlm_mixedq.run_triton_layer(
++                q, k, v, layer, forward_batch, save_kv_cache
++            )
++
+         # TODO: reuse the buffer across layers
+         if layer.qk_head_dim != layer.v_head_dim:
+             o = q.new_empty((q.shape[0], layer.tp_q_head_num * layer.v_head_dim))
+diff --git a/python/sglang/srt/model_executor/forward_batch_info.py b/python/sglang/srt/model_executor/forward_batch_info.py
+index 0b3d74b7833217ed52fd9f1eb5f9d5b26b50f89c..3714f71d40c211eeceb75d0d3cabd38cb80a1992 100644
+--- a/python/sglang/srt/model_executor/forward_batch_info.py
++++ b/python/sglang/srt/model_executor/forward_batch_info.py
+@@ -32,7 +32,7 @@ from __future__ import annotations
+ from dataclasses import dataclass
+ from enum import IntEnum, auto
+ from functools import total_ordering
+-from typing import TYPE_CHECKING, Dict, List, Optional, Tuple, Union
++from typing import TYPE_CHECKING, Dict, List, Optional, Protocol, Tuple, Union
+ 
+ import torch
+ import triton
+@@ -58,6 +58,7 @@ from sglang.srt.utils.common import ceil_align
+ if TYPE_CHECKING:
+     from sglang.srt.layers.attention.base_attn_backend import AttentionBackend
+     from sglang.srt.layers.logits_processor import LogitsProcessorOutput
++    from sglang.srt.layers.radix_attention import RadixAttention
+     from sglang.srt.managers.schedule_batch import ModelWorkerBatch, MultimodalInputs
+     from sglang.srt.mem_cache.memory_pool import KVCache, ReqToTokenPool
+     from sglang.srt.model_executor.model_runner import ModelRunner
+@@ -67,6 +68,22 @@ if TYPE_CHECKING:
+ _is_npu = is_npu()
+ 
+ 
++class BdlmMixedQMetadata(Protocol):
++    """Caller-prepared state for one eager Triton extend batch."""
++
++    def run_triton_layer(
++        self,
++        q: torch.Tensor,
++        k: Optional[torch.Tensor],
++        v: Optional[torch.Tensor],
++        layer: RadixAttention,
++        forward_batch: ForwardBatch,
++        save_kv_cache: bool,
++    ) -> torch.Tensor:
++        """Return the attention output and handle KV writes when requested."""
++        ...
++
++
+ class ForwardMode(IntEnum):
+     # Extend a sequence. The KV cache of the beginning part of the sequence is already computed (e.g., system prompt).
+     # It is also called "prefill" in common terminology.
+@@ -384,6 +401,21 @@ class ForwardBatch:
+     # Record the split metadata of the sequence number of NSA context parallels.
+     nsa_cp_metadata: Optional[NSAContextParallelMetadata] = None
+ 
++    # Explicit opt-in on the final worker batch; not populated by init_new.
++    bdlm_mixedq: Optional[BdlmMixedQMetadata] = None
++
++    def validate_bdlm_mixedq(self) -> None:
++        if self.bdlm_mixedq is None:
++            return
++        if self.forward_mode not in (ForwardMode.EXTEND, ForwardMode.DLLM_EXTEND):
++            raise ValueError("BDLM Mixed-Q requires EXTEND or DLLM_EXTEND")
++        if self.spec_info is not None or (
++            self.spec_algorithm is not None and not self.spec_algorithm.is_none()
++        ):
++            raise ValueError("BDLM Mixed-Q does not support speculative decoding")
++        if not callable(getattr(self.bdlm_mixedq, "run_triton_layer", None)):
++            raise TypeError("BDLM Mixed-Q metadata must provide run_triton_layer")
++
+     @classmethod
+     def init_new(
+         cls,
+diff --git a/python/sglang/srt/model_executor/model_runner.py b/python/sglang/srt/model_executor/model_runner.py
+index 26569c5fdf1f6fc592eb1a62b668d87a6bc90943..7d28ba1f008ec61ef27ac4ecdf976a36485c211a 100644
+--- a/python/sglang/srt/model_executor/model_runner.py
++++ b/python/sglang/srt/model_executor/model_runner.py
+@@ -2589,7 +2589,8 @@ class ModelRunner:
+             kwargs["get_embedding"] = True
+ 
+         if (
+-            self.piecewise_cuda_graph_runner is not None
++            forward_batch.bdlm_mixedq is None
++            and self.piecewise_cuda_graph_runner is not None
+             and self.piecewise_cuda_graph_runner.can_run(forward_batch)
+         ):
+             return self.piecewise_cuda_graph_runner.replay(forward_batch, **kwargs)
+@@ -2673,13 +2674,29 @@ class ModelRunner:
+         reinit_attn_backend: bool = False,
+         split_forward_count: int = 1,
+     ) -> Tuple[Union[LogitsProcessorOutput, PPProxyTensors], bool]:
++        if forward_batch.bdlm_mixedq is not None:
++            from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
++            from sglang.srt.layers.communicator import get_attn_tp_context
++
++            forward_batch.validate_bdlm_mixedq()
++            if forward_batch.attn_backend is not self.attn_backend or not isinstance(
++                self.attn_backend, TritonAttnBackend
++            ):
++                raise ValueError("BDLM Mixed-Q requires the runner's TritonAttnBackend")
++            if (
++                forward_batch.global_num_tokens_cpu is not None
++                or get_attn_tp_context().use_input_scattered(forward_batch)
++            ):
++                raise ValueError("BDLM Mixed-Q requires unpadded attention rows")
++
+         mode_check = (
+             forward_batch.forward_mode.is_cpu_graph
+             if self.device == "cpu"
+             else forward_batch.forward_mode.is_cuda_graph
+         )
+         can_run_graph = bool(
+-            mode_check()
++            forward_batch.bdlm_mixedq is None
++            and mode_check()
+             and self.graph_runner
+             and self.graph_runner.can_run(forward_batch)
+         )
+diff --git a/python/sglang/srt/models/utils.py b/python/sglang/srt/models/utils.py
+index 20854cc18f81b45e883c65363f7106f38f851678..0c2927b069f2e6ebdbc177cdee5bf789f1c73f38 100644
+--- a/python/sglang/srt/models/utils.py
++++ b/python/sglang/srt/models/utils.py
+@@ -31,7 +31,8 @@ if _is_cuda:
+ def enable_fused_set_kv_buffer(forward_batch: ForwardBatch):
+     """Enable fused set_kv_buffer only on CUDA with bfloat16 KV cache."""
+     return (
+-        _is_cuda
++        forward_batch.bdlm_mixedq is None
++        and _is_cuda
+         and hasattr(forward_batch.token_to_kv_pool, "dtype")
+         and forward_batch.token_to_kv_pool.dtype == torch.bfloat16
+     )

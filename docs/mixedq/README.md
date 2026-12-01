@@ -1,0 +1,59 @@
+# 哪个现成的 attention 后端能支撑 SGLang 混合 Q 推理？
+
+本目录独立于历史的 TPF、质量与 90 题实验。这里的时间单位是微秒，测的是给定真实 Q 行和合法 KV 后的执行成本。逐请求预算是输入，不在这里实现分配策略。
+
+**先用 SGLang Triton 作为参考后端，不宣布最终选型。** LLaDA 2.1 的真实 `ModelRunner` 已一次处理不同 Q 的请求；四请求、64 个实际 Q、每请求 32 个可见 KV 时，Triton 的均匀/异构完整 forward 为 **12.303 / 12.291 ms**，两组所选行的 hidden 与 logits 都与原生参考相等。另外三个候选在单层测试更快，但没有通过该整模型误差门槛。[真实权重结果与拒绝计时的理由](model-smoke.md)。
+
+- [原始计划](plan-2026-12-01.md)：原文件 SHA-256 为 `dc2cc0746106f6791ffa212ea9d4cfc142f4cd3437005e3f1762023043dbc6c7`。
+- [SGLang 源码与补丁入口](source-map.md)；[原生 Optimus 接口及限制](optimus.md)。
+- [去掉重复计时序列的逐项实测表](h800-screen.csv)。每条保留所属原始 JSON 的 SHA-256；原始逐次事件时间、失败日志和机器清单保留在集群，不上传权重或模型输出。
+
+## 执行路径
+
+1. worker 给出每个请求本轮**已选的真实位置**、绝对块界、分配到的 KV 地址和可读性。不替换冻结的 Request 选行策略；当前 receipt 是消费接口，不能作为该策略从请求到 EOS 已接通的证据。仅支持 LLaDA B32、急切执行、BF16、page size 1。
+2. `build_plan` 验证预算、所有权和本轮写入，打包非空组。普通组只读合法前缀与当前块；已开启的 `2B` 分成前、后两组，前组看不到后块，后组能看到前块。不让未知开块状态自行获得 `2B`。跨块可见性由 KV 索引表达，生产路径不构造稠密掩码。
+3. `bind` 在最终的 SGLang `ForwardBatch` 上核对本轮长度、绝对位置和写入地址，并与 `ReqToTokenPool` 的真实地址逐项匹配，构建页表并在本轮各层间复用。若原生追加式索引、预写 KV 或图重放会绕过该语义，带标识的 batch 不走那些路径；未标识的 batch 保持原样。当前绑定包含主机校验和设备同步，不能把开销视为零。
+4. 每层 `RadixAttention` 先把本轮 K/V 按原请求顺序写进 SGLang `MHATokenToKVPool`，随后实际 kernel 只计算打包的 Q。仅在分组次序不等于输入次序时做行重排，输出恢复到原请求顺序。没有按预算拆开跑多次模型。
+
+## 测了什么
+
+**算子初筛**：在同一张 n164 H800 PCIe 上，模拟 LLaDA 2.1-mini 的 `16 Q heads / 4 KV heads / head_dim 128`。同 `n=4, S=64`，比较均匀 `[16,16,16,16]` 与异构 `[32,16,8,8]`；每组读 544 个 KV。另测含 `Q64` 的前后块。单个后端内穿插执行，50 次预热、每配置 200 次 CUDA Event 计时。此层不含 KV 写回与计划构建。
+
+**SGLang attention 层**：在补丁后的真实 `ForwardBatch → RadixAttention → TritonAttnBackend.forward_extend → 候选算子` 上，再测 `n=4/16/32, S=64/256/512` × 前缀 `128/512/2048`。地址由 SRT allocator 发放后打散，包含本层 KV 写回、读取和输出；四个后端使用同一套输入生成和校验。每项预热 30 次、计时 100 次。矩阵中均匀和异构端点只改变 Q 的分布；两端不含尾块。单独的跨块正确性夹具包含 `Q4/16/64`、倒序输入行、缺失 KV、过期 KV、本轮覆盖与 FP32 参考，不混入严格配对时间。这里传入的是合成投影后的 Q/K/V，不含 QKV/O 投影、RoPE、MLP/MoE、取 logits 或请求调度。
+
+`cold_bind_ms` 为单次主机建计划、创建 batch 和 kernel metadata 至 GPU 同步的墙钟耗时，可能包含首次初始化，不是稳定态每层成本。`p95_us` 是单个形状内的延迟尾部；方案 §7 用的是**跨形状的配对中位数比值**的 P95，两者不能互换。
+
+## H800 首轮结果（2026-12-01）
+
+以下均为同一张 H800、同一组九个形状的 **SGLang 单 attention 层**。每组的比值由各自 100 次延迟的中位数计算。后两列的分母是这一形状上四个正确候选中最快的均匀时间，不是把不同形状的最小值混在一起。九组不足以给稳定的尾分位，仅列中位数及最差项。
+
+| 实际调用的算子 | 混合/自身均匀：中位 | 最差 | 混合/最快均匀：中位 | 最差 |
+|---|---:|---:|---:|---:|
+| FlashInfer Unified | 1.004 | 1.015 | 1.010 | 1.369 |
+| FlashInfer BatchPrefill FA2 | 1.000 | 1.079 | 1.083 | 1.156 |
+| FlashAttention-3 paged KV | 1.006 | 1.019 | 1.232 | 1.360 |
+| SGLang Triton unified extend | 0.996 | 1.004 | 1.895 | 5.210 |
+
+例如，`n=16、S=256、prefix=512` 的异构单层时间为 Unified **55.90 µs**、FA2 **63.31 µs**、FA3 **75.31 µs**、Triton **104.90 µs**。但到了 `n=32、S=512、prefix=2048`，最快均匀端为 FA2；异构 FA2 是该参照的 **0.99×**，Unified 则为 **1.34×**。两者值得保留进入整模型比较。本轮后端分进程依次运行，个别接近阈值的条目需要跨进程重复、改变运行次序后再判断，不能据此制定运行时切换规则。
+
+| 计划候选 | 本轮验到哪里 |
+|---|---|
+| K0 Triton、K1 FA2、K2 FA3、K4 Unified | 均通过 FP32 对拍、真实 KV 写回和前后块可见性用例；九组同工作量的层计时见上表。FA3 普通 varlen binding 在本版本丢弃 page table，改用 `flash_attn_with_kvcache`、不传入新 K/V；第一次失败也留在 CSV。 |
+| K3 Optimus | 已核对独立算子和页表接口；原版依赖多 token 的物理页，未获得该轮 page-size-one 稀疏地址上的可比计时。不能用历史 IBS 的 TPF 填这格。 |
+| K5 FlexAttention、K6 SDPA | FP32 SDPA 数学实现作为层级正确性参考。Flex 的可用表示、BF16 dense/padded SDPA 对照尚未计时。 |
+| K7 FlowBlock、K8 FA4 | FlowBlock 是独立原生执行对照，严格配对待测。当前安装的 FA4 binding 报不可用，无计时。这不是 H800 硬件不支持的结论。 |
+
+**不能据此宣告工程门槛通过。** 当前缺口包括：接通生产请求选行和提交状态、在同一模型上把完整投影和 decoder forward 分别计时、Gemma 的 encoder epoch / decoder 层型、两模型各自的真实饱和区和最慢形状。方案里的完整 attention path 还包含本表没有的工作；不能把本表代作该项，也不能从它推导 tokens/s。整模型的单步校验另见 [ModelRunner 测试](model-smoke.md)。
+
+源码和 receipt/普通选行的 39 项主机测试及 5 项上游补丁测试通过。另在 H800-0 独立验证：错配一项原生请求页表地址会在 GPU 写入前被拒绝，修正后通过原测试。四后端主表来自 H800-4，在增加上述绑定期检查之前采集；新检查不进入每层计时，`cold_bind_ms` 不可混为同一版本。H800-0 的复验保存在 `ownership-1796138154/`，不混入主表。Mac 的旧 Gemma 消融测试因环境缺少 `transformers.models.diffusion_gemma` 在收集时中止，不计为通过。
+
+## 复现
+
+在独立环境应用 `integrations/sglang/prepare-upstream.sh` 输出的补丁（pin `v0.5.6.post2`），使补丁后的 `python/` 位于 `PYTHONPATH` 中，基础依赖保持相同。实测 torch 2.9.1+cu128、sgl-kernel 0.3.19、FlashInfer 0.5.3、Triton 3.5.1；H800 驱动 565.57.01。单卡运行示例：
+
+```bash
+python -m tools.mixedq_attention_smoke sgl_fa3 --out /tmp/fresh-operator.json
+python -m tools.mixedq_srt_layer sgl_fa3 --out /tmp/fresh-layer.json
+```
+
+其它候选：`sglang_triton`、`flashinfer_fa2`、`flashinfer_unified`、`sgl_fa4`。涉及时序的比较应使用同一台卡和同一环境；`tools/mixedq_h800_screen.sh` 提供特定集群的 holder 交接和恢复检查。结果目录位于 n164 的 `/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/`，子目录名见 CSV `run` 列。
