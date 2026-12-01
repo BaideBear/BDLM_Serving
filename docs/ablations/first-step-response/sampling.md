@@ -1,5 +1,7 @@
 # Q 预算–TPF 曲线采样总览
 
+[状态分布与单块逐轮实测图册](state-atlas/index.html) · [PDF 图册](state-atlas/tpf-state-atlas.pdf)
+
 2026-12-01 完成验收。每个模型使用同一套冻结 90 题，每题跑原生 B、原始 FlowBlock W2、随机四档三条母路径。共 **540 条完整母路径、23,368 个决策点、99,620 个单步预算分支**。其中原 30 题贡献 **180 条母路径、8,191 个决策点、34,819 个预算分支**，已包含在全 90 题统计中。
 
 ## 每道题怎么采
@@ -58,3 +60,9 @@ Gemma 的 Q512 只覆盖 **4.15%** 的决策点，28 道题的三条路径均未
 | DiffusionGemma | `n164:/data1/project_data/gx-erqw-20261123/results` | `response90-collection-analysis/gemma-three-paths-final-270.sha256` |
 
 在对应归档机的仓库根运行 `python3 -m tools.response90_empirical MODEL "$ROOT" "$ROOT/$INDEX"`，`MODEL` 取 `llada21` 或 `gemma`。程序会核验输入哈希并把汇总与正式回执逐档对账。线上仓库已提供重绘入口和汇总 CSV。[全 90 图](full90.png) · [原 30 图](original30.png) · [重绘命令](README.md#复核与再绘图) · [按题留出](question-holdout.md)
+
+## 图册复算
+
+在对应归档机运行 `python3 -m tools.response90_state_atlas MODEL "$ROOT" "$ROOT/$INDEX"` 可导出绘图所需的计数和题 0 轨迹数值。从冻结题 0 的第一个完整生成块取全 MASK 第 0 帧，随后在每个前态先扫描合法预算、再以固定 B 推进一步。收尾后停止追踪。单块补采的启动器均退出 0，n164 的 H0 与 H4 均恢复占卡。两份数值回执分别来自 n164 结果根的 `response90-gemma-block-atlas-1201-H0/raw/manifest.json` 和 `response90-llada-switch-block-atlas-r2-1201-H4/raw/manifest.json`，独立于 90 题母路径总数。
+
+在仓库根运行 `python3 -m tools.plot_response90_state_atlas docs/ablations/first-step-response/state-atlas` 可重绘 PNG 与 PDF。脚本读取图册目录内的四份数值 JSON。[全量汇总器](../../../tools/response90_state_atlas.py) · [单块运行器](../../../tools/response90_block_trace.py) · [绘图脚本](../../../tools/plot_response90_state_atlas.py)

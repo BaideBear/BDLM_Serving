@@ -14,7 +14,7 @@ paths=${7:-native,flow_w2,uniform}
   printf 'refusing tasks=%q: expected ALL or numeric task IDs\n' "$tasks" >&2
   exit 64
 }
-if [[ $paths == llada_debt ]]; then
+if [[ $paths == llada_debt || $paths == llada_block ]]; then
   llada_rev=${root#"$base"/runtime/response90-llada-switch-}
   [[ $root == "$base"/runtime/response90-llada-switch-* &&
      -n $llada_rev && $llada_rev != */* ]] || {
@@ -23,7 +23,7 @@ if [[ $paths == llada_debt ]]; then
     exit 65
   }
 else
-  [[ $paths =~ ^paired_(m0|head|close|switch)$ || $paths =~ ^(native|flow_w2|uniform)(,(native|flow_w2|uniform))*$ ]] || {
+  [[ $paths =~ ^paired_(m0|head|close|switch|block)$ || $paths =~ ^(native|flow_w2|uniform)(,(native|flow_w2|uniform))*$ ]] || {
     printf 'refusing paths=%q\n' "$paths" >&2
     exit 65
   }
@@ -35,7 +35,7 @@ else
 fi
 [[ $(hostname -s) == amax && ( $gpu == 0 || $gpu == 4 ) && -d $root &&
    $(realpath $root) == $root && ! -e $out ]]
-if [[ $paths == llada_debt ]]; then
+if [[ $paths == llada_debt || $paths == llada_block ]]; then
   [[ $out == "$base/results/response90-llada-switch-$llada_rev-H$gpu" ]] || {
     printf 'refusing out=%q: expected %s/results/response90-llada-switch-%s-H%s\n' \
       "$out" "$base" "$llada_rev" "$gpu" >&2
@@ -56,7 +56,7 @@ flock -n 9
 mkdir -m 700 "$out" "$out/raw"
 export OMP_NUM_THREADS=2 TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1
-if [[ $paths == llada_debt ]]; then
+if [[ $paths == llada_debt || $paths == llada_block ]]; then
   # Known-good LLaDA environment: fixed-baseline-deps are the only extra deps.
   export PYTHONPATH="$root:$base/runtime/fixed-baseline-deps"
 else
@@ -133,6 +133,7 @@ args=(--gpu "$gpu" --out "$out/raw" --worker "H$gpu" --paths "$paths")
 module=experiments.t2t.serving_slots.response90.gemma_formal
 case $paths in
   llada_debt) module=experiments.t2t.serving_slots.response90.llada_switch ;;
+  llada_block|paired_block) module=tools.response90_block_trace ;;
   paired_*) module=experiments.t2t.serving_slots.response90.gemma_m0_pair ;;
 esac
 if [[ $tasks != ALL ]]; then
@@ -147,7 +148,7 @@ export CUDA_VISIBLE_DEVICES="$uuid"
 worker=$!
 printf '%s\n' "$worker" >"$out/worker.pid"
 for ((i=0;i<1200;i++)); do
-  if [[ $paths == llada_debt || $paths == paired_switch ]]; then
+  if [[ $paths == llada_debt || $paths == paired_switch || $paths == llada_block || $paths == paired_block ]]; then
     # llada_switch writes ready only after its CUDA context and weights are live.
     [[ -f $out/ready ]]
   else
