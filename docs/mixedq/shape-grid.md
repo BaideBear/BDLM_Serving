@@ -143,3 +143,27 @@ output creation but exclude plan, KV writes, metadata materialization
 before prepare, and all validation. This is `T_attn`, not `T_path`,
 `T_fwd`, model accuracy or real transport execution. The Q64 lane's
 descriptive ratio is intentionally not a matched-work slowdown.
+
+### Strong skew on H800-4
+
+Prefix 512; 384 requests; uniform Q16 versus mixed Q4/8/16/32 with
+218/1/1/164 requests respectively. Both arms have 6,144 physical Q rows,
+544 visible keys per row and no cross-block tail. All eight within-backend
+comparisons passed the numerical and strict-work checks. Times are CUDA
+event medians (ms); ratios are medians of paired mixed/uniform observations.
+
+| Request order | FA2 uniform / mixed | FA2 ratio | Optimus uniform / mixed | Optimus ratio |
+|---|---:|---:|---:|---:|
+| Ascending | .29203 / .33363 | 1.141 | .64979 / .68376 | 1.052 |
+| Descending | .29266 / .33859 | 1.151 | .64957 / .68728 | 1.057 |
+| Seeded | .29394 / .33072 | 1.123 | .65277 / .67461 | 1.034 |
+| Interleaved | .29342 / .33011 | 1.122 | .65226 / .67602 | 1.036 |
+
+The tested FA2 calls were faster in absolute time; Optimus had a smaller
+within-backend penalty from skew. Each backend was timed separately; these
+are not paired cross-backend latency or end-to-end throughput results.
+Raw receipts: `n164:/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/shape-skew-h4-1796188068/`,
+`flashinfer_fa2.jsonl` SHA256 `c88097b721c382d1ec96495d6a31e36233b46f53568a1faa5994ab135d0130f4`,
+`optimus_native_ragged_paged.jsonl` `f29a06677f6dd16203735e662ded78a061fd2ae64c5b4e2c47ac23c6d97747ab`.
+To replay the same manifest subset, set `GRID_PAIR_IDS` to
+`7463e1d03b321c89b32c 8dbcbe82f5a641a2b8b2 c1ca29cccac0571b6cfb a76d5e3ecc868bdbe653`.

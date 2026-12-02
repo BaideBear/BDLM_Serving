@@ -158,6 +158,67 @@ def _generate_cohort(model, processor, tok, cfg, prompts, account, observe, back
     return requests
 
 
+def registered_projection(checkpoint, *, long_prefix=False):
+    """Test the registered text entry, not SRT's scheduler or ModelRunner."""
+    import torch
+    from transformers import AutoProcessor
+    from sglang.srt.configs.model_config import ModelConfig
+    from sglang.srt.model_loader.utils import get_model_architecture
+    from integrations.sglang.gemma_entry import resolve_srt_entry
+    from bdlm_serving.runtime.mixedq_gemma_reference import (
+        dense_forward, encode_prompt, make_canvas, tokenize_prompt,
+    )
+    if torch.cuda.device_count() != 1 or "H800" not in torch.cuda.get_device_name():
+        raise RuntimeError("requires exactly one authorized H800")
+    cls = resolve_srt_entry(checkpoint)
+    model_config = ModelConfig(str(checkpoint))
+    if get_model_architecture(model_config) != (cls, cls.__name__):
+        raise RuntimeError("loader did not resolve registered diffusion model")
+    entry = cls.from_checkpoint(checkpoint, device="cuda:0")
+    model = entry.hf_model
+    processor = AutoProcessor.from_pretrained(str(checkpoint), local_files_only=True)
+    prompt = ("Count." + " one" * 1152) if long_prefix else "Name the capital of France."
+    tok = tokenize_prompt(processor, prompt)
+    with torch.inference_mode():
+        ref_cache, origin = encode_prompt(model, tok)
+        if long_prefix and origin <= model.config.text_config.sliding_window:
+            raise RuntimeError("long fixture did not fill the sliding window")
+        cache = entry.encode_text(tok["input_ids"])
+        def equal_cache():
+            return (origin == cache.get_seq_length()
+                    and len(ref_cache.layers) == len(cache.layers) == 30
+                    and all(torch.equal(a.keys, b.keys) and torch.equal(a.values, b.values)
+                            for a, b in zip(ref_cache.layers, cache.layers)))
+        if not equal_cache():
+            raise RuntimeError("encoder cache mismatch before projection")
+        canvas = make_canvas(model.config.text_config.vocab_size, seed=4179)
+        native = dense_forward(model, ref_cache, canvas, explicit_mask=False)["logits"]
+        steps = []
+        with entry.open_canvas(cache) as lane:
+            for q in (256, 128, 64, 32):
+                rows = list(range(0, 256, 256 // q))
+                actual = lane.project(canvas, rows, offer=q)
+                ref = native[:, rows]
+                if actual.shape != ref.shape or not torch.isfinite(actual).all():
+                    raise RuntimeError("invalid output for selected rows")
+                delta = (actual.float() - ref.float()).abs()
+                top = (actual.argmax(-1) == ref.argmax(-1)).sum().item()
+                steps.append(dict(q=q, top1_equal=top, max_abs=delta.max().item(),
+                                  mean_abs=delta.mean().item(), layers=len(lane.bank.visited)))
+                if len(lane.bank.visited) != 30 or not equal_cache():
+                    raise RuntimeError(f"decoder layer count or encoder KV changed at q={q}")
+                read = {}
+                for i, kind in enumerate(model.config.text_config.layer_types):
+                    width = lane.bank.prefix_lengths[i]
+                    if width != ref_cache.layers[i].keys.shape[-2] or width != read.setdefault(kind, width):
+                        raise RuntimeError(f"incorrect encoder read width at layer {i}")
+                steps[-1]["encoder_read_by_layer_type"] = read
+    return dict(scope="SRT registry and model resolution; HF text entry, no SRT ModelRunner",
+                gpu=str(torch.cuda.get_device_properties(0).uuid), prompt_ids=tok["input_ids"][0].tolist(),
+                seed=4179, native="normal dense Transformers forward, SDPA, BF16",
+                origin=origin, encoder_kv_equal=True, steps=steps)
+
+
 def main(argv=None) -> int:
     raw = list(sys.argv[1:] if argv is None else argv)
     # The shared tools/mixedq_h800_screen.sh invokes entries as
@@ -175,6 +236,10 @@ def main(argv=None) -> int:
     gen = sub.add_parser("generate", help="run native complete requests for later paired comparison")
     gen.add_argument("--checkpoint", type=Path, default=os.environ.get("CHECKPOINT"))
     gen.add_argument("--out", required=True, type=Path)
+    entry = sub.add_parser("registered-projection", aliases=["registered-projection-long"],
+                           help="registered GPU encoder/canvas vs native dense")
+    entry.add_argument("--checkpoint", type=Path, default=os.environ.get("CHECKPOINT"))
+    entry.add_argument("--out", required=True, type=Path)
     pair = sub.add_parser("generate-paired", aliases=["generate-stop-trace"],
                           help="native generate with only decoder attention changed")
     pair.add_argument("--checkpoint", type=Path, default=os.environ.get("CHECKPOINT"))
@@ -208,6 +273,13 @@ def main(argv=None) -> int:
     probe.add_argument("--out", type=Path)
 
     args = parser.parse_args(raw)
+
+    if args.action in ("registered-projection", "registered-projection-long"):
+        if args.checkpoint is None or args.out.exists():
+            parser.error("requires a checkpoint and a fresh output path")
+        receipt = registered_projection(args.checkpoint, long_prefix=args.action.endswith("-long"))
+        _write(args.out, receipt)
+        return int(receipt["steps"][0]["max_abs"] != 0)
 
     if args.action in ("generate", "generate-paired", "generate-stop-trace"):
         if args.checkpoint is None or args.out.exists():

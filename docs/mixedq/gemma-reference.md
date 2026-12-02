@@ -187,3 +187,54 @@ bash tools/mixedq_h800_screen.sh sglang-probe
 - 不是 cold U-hole 与 dense 的等值声明；
 - 不是多请求 packed forward 结果；
 - 不接触 GPU4。
+
+## 新增：外部模型入口在 H800-0 上的短上下文验证
+
+本次给固定版 SGLang 注册了真实的 DiffusionGemma 类，并检查其原生模型解析器
+`get_model_architecture()` 返回该类，而非因果语言模型 fallback。入口通过
+Transformers 加载原始 BF16 权重，显式编码文本和计算指定 canvas 行。
+**尚未实现 `ModelRunner.forward(ForwardBatch)`；以下不是 SGLang 全模型速度或生成质量。**
+
+在一条 15-token prompt 上，固定随机 canvas、权重和输入，先做正常 Transformers
+全块 SDPA forward，再在外部入口依次执行 Q256→128→64→32，复用同一块的
+canvas KV，不采样、不更改 token。以下误差均相对原生 Q256 对应行。两次实验均核查：
+每步实际经过 30 层；独立编码的原生 encoder KV 与入口的 KV 在各步前后完全相等。
+
+| 实际 Q | 保留全真 mask：top1 相同 / 行数 | 省略全真 mask：top1 相同 / 行数 | 最大绝对误差（前→后） |
+|---:|---:|---:|---:|
+| 256 | 254/256 | 256/256 | 12.438 → 0 |
+| 128 | 128/128 | 128/128 | 12.438 → 9.228 |
+| 64 | 64/64 | 64/64 | 8.962 → 6.916 |
+| 32 | 32/32 | 32/32 | 9.351 → 6.640 |
+
+修正不改变可见 token：动态缓存按层裁剪前缀后，只在生成的 mask 确实全真时
+采用 native 的无显式 mask 表示；有任何不可见项时保留 mask。Q256 在该样例
+实现全 logits 精确复现，稀疏 Q 仅 top1 相同。这里没有验证跨块 Q512、
+批内多请求或端到端质量。其他算子的 FP32 诊断不充当模型精度基线。
+
+命令：在 `tools/mixedq_h800_screen.sh` 下用 `tools.mixedq_gemma_reference registered-projection`。
+进程启动前设置 `SGLANG_EXTERNAL_MODEL_PACKAGE=integrations.sglang` 和
+`SGLANG_DISABLED_MODEL_ARCHS=test_hook,test_transport`。回执均在
+`n164:/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/`：
+`gemma-entry-h0-1796188853/registered-projection.json`
+(`9fda71efb1fd78e09b97a4ef67e580ade0cfcac58a0a9656f06ef7288044210d`)；
+`gemma-entry-shortcut-h0-1796189561/registered-projection.json`
+(`4627c904ec966d73b9e9704caa1d0e8d10ee7dc9b1503aba8436f4a035a5cfe6`)。
+
+**长前缀对照。** 同卡将文本延长至 1,163 token。每一轮逐层核查实际
+encoder 读长度：滑窗层 1,023、全局层 1,163。两种 mask 表示下读长度不变。
+先前只对短前缀生效的版本在 Q256 的回归检查失败；动态缓存全真 mask 快捷路径
+通过长前缀和短前缀两个 Q256 回归检查。各档仍使用同一个不变的 canvas，
+不是四次独立的完整生成。
+
+| Q | 长前缀 top1 相同行数（修正前→后） | 最大绝对误差（修正前→后） |
+|---:|---:|---:|
+| 256 | 252→256 | 12.658→0 |
+| 128 | 125→128 | 11.590→5.892 |
+| 64 | 63→64 | 10.834→4.053 |
+| 32 | 31→32 | 10.075→4.131 |
+
+首次失败保存在 `gemma-entry-long-h0-1796190316/`。最终回执在同一集群根目录下的
+`gemma-entry-dynamic-h0-1796190711/`：
+`registered-projection-long.json` (`352fe28bf56cc0453b3824e491f4ea7ad4390ac117ff35479713fe59d184265b`)
+及 `registered-projection.json` (`43d093dfb960ba69d46e70259b11a5f4810668c1cdc3f7de938e137a4bcebee9`)。

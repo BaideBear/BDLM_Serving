@@ -42,6 +42,10 @@ case "$entry" in
   *) exit 2 ;;
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
+if [[ $entry == tools.mixedq_gemma_reference && " $* " == *" registered-projection"* ]]; then
+  sha256sum integrations/sglang/gemma_entry.py \
+    experiments/t2t/serving_slots/{gemma_strict_project,gemma_wave_kv}.py >> "$RESULT_DIR/code.sha256"
+fi
 failed=0
 for backend in "$@"; do
   args=("$backend" --out "$RESULT_DIR/$backend.json")
@@ -65,8 +69,14 @@ for backend in "$@"; do
     fi
   elif [[ $entry == tools.mixedq_shape_grid ]]; then
     args=(run "${GRID_MANIFEST:?}" --backend "$backend" --prefix "${GRID_PREFIX:?}"
-          --lane "${GRID_LANE:?}" --region "${GRID_REGION:?}" --limit "${GRID_LIMIT:?}"
+          --lane "${GRID_LANE:?}" --region "${GRID_REGION:?}"
           --out "$RESULT_DIR/$backend.jsonl")
+    if [[ -n ${GRID_PAIR_IDS:-} ]]; then
+      read -r -a pairs <<< "$GRID_PAIR_IDS"
+      for pair in "${pairs[@]}"; do args+=(--pair-id "$pair"); done
+    else
+      args+=(--limit "${GRID_LIMIT:?}")
+    fi
   elif [[ $entry == tools.mixedq_llada_hf_reference ]]; then
     case "$backend" in
       hf) args=(hf --checkpoint "${CHECKPOINT:?}" --out "$RESULT_DIR/hf.pt");;
