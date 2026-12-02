@@ -16,12 +16,21 @@ assert x["running"] and x["phase"]=="running" and x["instance"]["gpu_uuid"]==sys
 print(int(x["pid"]))' "$uuid")
 pids() { nvidia-smi -i "$GPU" --query-compute-apps=pid --format=csv,noheader,nounits; }
 [[ "$(pids)" == "$owner" ]] || { echo "device has other processes"; exit 1; }
-restore() { "$holder" start "$GPU" >/dev/null && "$holder" status "$GPU" | "$MIXEDQ_PY" -c '
+restore() {
+  local remaining
+  for ((attempt=0; attempt<40; attempt++)); do
+    remaining=$(pids) || return 1
+    [[ -z "$remaining" ]] && break
+    sleep 0.25
+  done
+  [[ -z "$remaining" ]] || { echo "GPU still has compute processes: $remaining"; return 1; }
+  "$holder" start "$GPU" --timeout 90 >/dev/null && "$holder" status "$GPU" | "$MIXEDQ_PY" -c '
 import json,sys,time
 x=json.load(sys.stdin)
 if isinstance(x,list): x,=x
 assert x["running"] and x["instance"]["gpu_uuid"]==sys.argv[1]
-print("restored holder", x["pid"], x["phase"], sys.argv[1])' "$uuid"; }
+print("restored holder", x["pid"], x["phase"], sys.argv[1])' "$uuid"
+}
 trap 'rc=$?; trap - EXIT; restore || exit 92; exit "$rc"' EXIT
 trap 'exit 130' HUP INT TERM
 "$holder" stop "$GPU" >/dev/null

@@ -1,0 +1,203 @@
+{
+    "gemma": {
+        "gpu": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "layer": "sliding_attention",
+        "max_row_relative_l2": {
+            "flashinfer_fa2": 0.0032114486675709486,
+            "sgl_fa3": 0.0023697311989963055
+        },
+        "model": "gemma",
+        "repeats": 60,
+        "run": "gemma-registered-burst-paired-h0-1796217261",
+        "scope": "observed Q/K lengths, reconstructed synthetic aligned pages and resident BF16 data",
+        "sha256": "78f87cd34c215e18152b16d8a79d30afdf1d4db2effb67ab9a7b64e6de335bf4",
+        "source_arm": "flashinfer_fa2/sglang_triton",
+        "source_sha256": "102ab769cb8865a46c4593160d2fe8d8c91738c20c01ddd5149cd94c5f2ea2e4",
+        "strata": {
+            "all": {
+                "distinct_shapes": 628,
+                "fa2_lower_median": 532,
+                "fa3_over_fa2": {
+                    "max": 1.4997952786786755,
+                    "p50": 1.0980141938779515,
+                    "p90": 1.4275139645273835,
+                    "p95": 1.4355594132830114
+                },
+                "wave_weighted_mean_of_medians_us": {
+                    "flashinfer_fa2": 50.68833635490921,
+                    "sgl_fa3": 54.80098819333213
+                },
+                "waves": 761
+            },
+            "n1": {
+                "distinct_shapes": 11,
+                "fa2_lower_median": 45,
+                "fa3_over_fa2": {
+                    "max": 1.4518072697188829,
+                    "p50": 1.434996776419305,
+                    "p90": 1.4518072697188829,
+                    "p95": 1.4518072697188829
+                },
+                "wave_weighted_mean_of_medians_us": {
+                    "flashinfer_fa2": 30.20408906870418,
+                    "sgl_fa3": 44.93724467853705
+                },
+                "waves": 45
+            },
+            "n2_4": {
+                "distinct_shapes": 35,
+                "fa2_lower_median": 73,
+                "fa3_over_fa2": {
+                    "max": 1.4627007141174029,
+                    "p50": 1.3941818668782848,
+                    "p90": 1.4355594132830114,
+                    "p95": 1.4498857485380987
+                },
+                "wave_weighted_mean_of_medians_us": {
+                    "flashinfer_fa2": 31.405589351915335,
+                    "sgl_fa3": 44.69873990914593
+                },
+                "waves": 73
+            },
+            "n5_8": {
+                "distinct_shapes": 582,
+                "fa2_lower_median": 414,
+                "fa3_over_fa2": {
+                    "max": 1.4997952786786755,
+                    "p50": 1.0637636869313525,
+                    "p90": 1.2177306497687048,
+                    "p95": 1.2793899194328775
+                },
+                "wave_weighted_mean_of_medians_us": {
+                    "flashinfer_fa2": 54.311091656772014,
+                    "sgl_fa3": 56.63820838448512
+                },
+                "waves": 643
+            },
+            "n5_plus": {
+                "distinct_shapes": 582,
+                "fa2_lower_median": 414,
+                "fa3_over_fa2": {
+                    "max": 1.4997952786786755,
+                    "p50": 1.0637636869313525,
+                    "p90": 1.2177306497687048,
+                    "p95": 1.2793899194328775
+                },
+                "wave_weighted_mean_of_medians_us": {
+                    "flashinfer_fa2": 54.311091656772014,
+                    "sgl_fa3": 56.63820838448512
+                },
+                "waves": 643
+            }
+        },
+        "warmup": 12
+    },
+    "llada21": {
+        "gpu": "d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "layer": "decoder",
+        "max_row_relative_l2": {
+            "flashinfer_fa2": 0.0030697593465447426,
+            "sgl_fa3": 0.002494749380275607
+        },
+        "model": "llada21",
+        "repeats": 60,
+        "run": "llada-registered-burst-paired-recovery-h4-1796217153",
+        "scope": "observed Q/K lengths, reconstructed synthetic aligned pages and resident BF16 data",
+        "sha256": "f95066a64506b8e761e0e3f20ad38bcb0979e0ce585656038e0daff03f98c78d",
+        "source_arm": "flashinfer_fa2",
+        "source_sha256": "7c5951f1543873855176d2b98a0b7fad78e5650825e5a5d9f800d9e72b77f49d",
+        "strata": {
+            "all": {
+                "distinct_shapes": 941,
+                "fa2_lower_median": 666,
+                "fa3_over_fa2": {
+                    "max": 1.4328779358158206,
+                    "p50": 1.0961582774296268,
+                    "p90": 1.3254754377639753,
+                    "p95": 1.3599574440449127
+                },
+                "wave_weighted_mean_of_medians_us": {
+                    "flashinfer_fa2": 35.42873329909829,
+                    "sgl_fa3": 37.41093331870312
+                },
+                "waves": 960
+            },
+            "n1": {
+                "distinct_shapes": 25,
+                "fa2_lower_median": 31,
+                "fa3_over_fa2": {
+                    "max": 1.4209187071905076,
+                    "p50": 1.3420898788616409,
+                    "p90": 1.4174833323383687,
+                    "p95": 1.4207466999825407
+                },
+                "wave_weighted_mean_of_medians_us": {
+                    "flashinfer_fa2": 28.54090319165299,
+                    "sgl_fa3": 37.87767718876562
+                },
+                "waves": 31
+            },
+            "n2_4": {
+                "distinct_shapes": 153,
+                "fa2_lower_median": 166,
+                "fa3_over_fa2": {
+                    "max": 1.4328779358158206,
+                    "p50": 1.3151205488337836,
+                    "p90": 1.3833525199611476,
+                    "p95": 1.3949729684728065
+                },
+                "wave_weighted_mean_of_medians_us": {
+                    "flashinfer_fa2": 29.108915674354296,
+                    "sgl_fa3": 38.2720000637942
+                },
+                "waves": 166
+            },
+            "n5_8": {
+                "distinct_shapes": 52,
+                "fa2_lower_median": 52,
+                "fa3_over_fa2": {
+                    "max": 1.3965602496517693,
+                    "p50": 1.2604103043817974,
+                    "p90": 1.333202100825951,
+                    "p95": 1.3876019931076298
+                },
+                "wave_weighted_mean_of_medians_us": {
+                    "flashinfer_fa2": 31.988000174841055,
+                    "sgl_fa3": 40.330769100154825
+                },
+                "waves": 52
+            },
+            "n5_plus": {
+                "distinct_shapes": 763,
+                "fa2_lower_median": 469,
+                "fa3_over_fa2": {
+                    "max": 1.3965602496517693,
+                    "p50": 1.0556249452278363,
+                    "p90": 1.1940496680481203,
+                    "p95": 1.2456454954611917
+                },
+                "wave_weighted_mean_of_medians_us": {
+                    "flashinfer_fa2": 37.08353337647484,
+                    "sgl_fa3": 37.204634315220744
+                },
+                "waves": 763
+            },
+            "n9_16": {
+                "distinct_shapes": 711,
+                "fa2_lower_median": 417,
+                "fa3_over_fa2": {
+                    "max": 1.289936308633023,
+                    "p50": 1.0420844144507697,
+                    "p90": 1.1627885920316463,
+                    "p95": 1.1838764378830091
+                },
+                "wave_weighted_mean_of_medians_us": {
+                    "flashinfer_fa2": 37.45620247139039,
+                    "sgl_fa3": 36.975999984958335
+                },
+                "waves": 711
+            }
+        },
+        "warmup": 12
+    }
+}

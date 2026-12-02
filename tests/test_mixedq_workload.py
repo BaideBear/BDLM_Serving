@@ -1,3 +1,4 @@
+import hashlib
 import json
 
 import pytest
@@ -100,3 +101,22 @@ def test_online_workload_accounts_for_actual_q_and_two_visible_groups():
     assert stats["first_decoder_receipt_ms"]["p50"] == 50
     with pytest.raises(RuntimeError, match="decoder requested"):
         summarize(arrivals, responses, trace + trace[1:])
+
+
+def test_online_geometry_export_requires_a_sealed_server_trace(tmp_path):
+    receipt = tmp_path / "fa2.json"
+    trace_file = receipt.with_suffix(".jsonl")
+    (tmp_path / "gpu.uuid").write_text("h800-uuid\n")
+    trace = dict(kind="decoder", turn=12, admitted=["workload-001"], finished=["workload-001"],
+                 groups=[dict(rid="workload-001", q=7, parts=[dict(kind="head", q=7, k=64)])])
+    raw = json.dumps(trace) + "\n"
+    trace_file.write_text(raw)
+    receipt.write_text(json.dumps(dict(mode="registered-arrivals", status="pass", backend="flashinfer_fa2",
+        stats=dict(waves=1, requests=1), trace_sha256=hashlib.sha256(raw.encode()).hexdigest())))
+    shapes = physical_geometry(receipt)
+    assert shapes["workload_cases"] == [1]
+    assert shapes["gpu"] == "h800-uuid"
+    assert shapes["arms"]["flashinfer_fa2"][0]["groups"][0]["k"] == {"decoder": 64}
+    trace_file.write_text(raw + raw)
+    with pytest.raises(ValueError, match="trace digest mismatch"):
+        physical_geometry(receipt)
