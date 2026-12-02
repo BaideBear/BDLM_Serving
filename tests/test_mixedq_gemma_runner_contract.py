@@ -1,0 +1,169 @@
+"""Independent CPU checks for the packed Gemma runner contract.
+
+These tests do not import SRT or CUDA. They verify the embedding/eval
+preconditions enforced by ``GemmaPackedDecoder`` and that encoder residency
+tags use the plan's request/position/epoch tuple rather than a wall clock.
+"""
+
+from types import SimpleNamespace
+
+import pytest
+
+
+torch = pytest.importorskip("torch")
+
+from bdlm_serving.runtime.mixedq_gemma import known_architecture, known_config
+from bdlm_serving.runtime.mixedq_gemma_packed import PackedGemmaDecoder
+from integrations.sglang.gemma_runner import open_gemma_runner
+from tools.mixedq_gemma_packed_fixture import fixture
+
+
+class _Config:
+    def __init__(self, data, model_type="diffusion_gemma"):
+        self._data = data
+        self.model_type = model_type
+
+    def to_dict(self):
+        return {
+            key: dict(value) if isinstance(value, dict) else value
+            for key, value in self._data.items()
+        }
+
+
+def _native_model(*, tied=True, training=False, model_type="diffusion_gemma"):
+    architecture = known_architecture()
+    weight = torch.nn.Parameter(torch.zeros(4, 4, dtype=torch.bfloat16))
+    head = weight if tied else torch.nn.Parameter(
+        torch.zeros(4, 4, dtype=torch.bfloat16)
+    )
+    layers = []
+    for layer in architecture.layers:
+        attention = SimpleNamespace(
+            layer_idx=layer.index,
+            layer_type=layer.layer_type,
+            head_dim=layer.head_dim,
+            is_causal=False,
+            scaling=layer.attention_scale,
+            num_key_value_groups=layer.num_q_heads // layer.num_kv_heads,
+        )
+        layers.append(SimpleNamespace(self_attn=attention))
+    decoder = SimpleNamespace(
+        embed_tokens=SimpleNamespace(weight=weight),
+        layers=tuple(layers),
+        training=training,
+    )
+    return SimpleNamespace(
+        model=SimpleNamespace(decoder=decoder),
+        lm_head=SimpleNamespace(weight=head),
+        config=_Config(known_config(), model_type),
+        training=training,
+        final_logit_softcapping=30.0,
+    )
+
+
+def _cache(origin, fill):
+    architecture = known_architecture()
+    layers = []
+    for layer in architecture.layers:
+        base = layer.decoder_encoder_window_start(origin)
+        shape = (1, layer.num_kv_heads, origin - base, layer.head_dim)
+        layers.append(SimpleNamespace(
+            keys=torch.full(shape, fill, dtype=torch.bfloat16),
+            values=torch.full(shape, -fill, dtype=torch.bfloat16),
+        ))
+    return SimpleNamespace(
+        is_compileable=False,
+        layers=tuple(layers),
+        get_seq_length=lambda: origin,
+    )
+
+
+def test_decoder_requires_eval_diffusion_model_and_tied_lm_head():
+    decoder = PackedGemmaDecoder(_native_model())
+    assert decoder.dtype == torch.bfloat16
+    assert len(decoder.layers) == 30
+
+    with pytest.raises(ValueError, match="eval-mode native DiffusionGemma"):
+        PackedGemmaDecoder(_native_model(training=True))
+    with pytest.raises(ValueError, match="tied LM head"):
+        PackedGemmaDecoder(_native_model(tied=False))
+    with pytest.raises(ValueError, match="eval-mode native DiffusionGemma"):
+        PackedGemmaDecoder(_native_model(model_type="gemma"))
+
+
+def test_runner_entry_refuses_dirty_process_or_non_single_gpu(monkeypatch):
+    monkeypatch.setattr(torch.distributed, "is_initialized", lambda: True)
+    with pytest.raises(RuntimeError, match="fresh process"):
+        with open_gemma_runner("unused"):
+            pass
+
+    monkeypatch.setattr(torch.distributed, "is_initialized", lambda: False)
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 0)
+    with pytest.raises(RuntimeError, match="exactly one visible CUDA"):
+        with open_gemma_runner("unused"):
+            pass
+
+
+def test_validate_inputs_rechecks_embedding_tie_and_eval_state():
+    model = _native_model()
+    decoder = PackedGemmaDecoder(model)
+    plan = fixture((15, 19))[0]
+    input_ids = torch.zeros(plan.flat_size, dtype=torch.long)
+
+    decoder._validate_inputs(plan, input_ids, None, None)
+
+    model.lm_head.weight = torch.nn.Parameter(
+        torch.zeros(4, 4, dtype=torch.bfloat16)
+    )
+    with pytest.raises(ValueError, match="tied"):
+        decoder._validate_inputs(plan, input_ids, None, None)
+
+    model.lm_head.weight = model.model.decoder.embed_tokens.weight
+    model.training = True
+    with pytest.raises(ValueError, match="eval mode"):
+        decoder._validate_inputs(plan, input_ids, None, None)
+
+
+def test_encoder_residency_tags_use_plan_epoch_not_wall_clock():
+    decoder = PackedGemmaDecoder(_native_model())
+    plan = fixture((15, 19))[0]
+    required = decoder._encoder_reads(plan)
+    epochs = {
+        request.request_id: request.kv_epoch
+        for request in plan.receipt.requests
+    }
+
+    assert len(required) == len(decoder.layers)
+    for group in plan.groups:
+        for layer_read in group.layer_reads:
+            for position, slot in zip(
+                layer_read.encoder_positions, layer_read.encoder_slots
+            ):
+                tags = required[layer_read.layer_index][slot]
+                assert (group.request_id, position, epochs[group.request_id]) in tags
+
+
+def test_encoder_reuse_is_keyed_by_request_position_epoch_and_requires_refresh():
+    decoder = PackedGemmaDecoder(_native_model())
+    plan = fixture((15, 19))[0]
+    needed = decoder._check_plan(plan)
+    required = decoder._encoder_reads(plan)
+    origins = {
+        request.request_id: request.prefix_end
+        for request in plan.receipt.requests
+    }
+    first = {request_id: _cache(origin, 1) for request_id, origin in origins.items()}
+    second = {request_id: _cache(origin, 7) for request_id, origin in origins.items()}
+
+    decoder._load_encoder(plan, first, required, needed, refresh=False)
+    slots = sorted(required[0])
+    before = decoder._slabs[0][0][slots].clone()
+
+    # Same (request, position, epoch) tags are treated as resident even when
+    # the caller supplied a different cache object.  This is the explicit
+    # epoch contract: callers must change the plan epoch or request refresh.
+    decoder._load_encoder(plan, second, required, needed, refresh=False)
+    assert torch.equal(decoder._slabs[0][0][slots], before)
+
+    decoder._load_encoder(plan, second, required, needed, refresh=True)
+    assert not torch.equal(decoder._slabs[0][0][slots], before)

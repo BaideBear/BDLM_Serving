@@ -1,9 +1,7 @@
-"""Explicit DiffusionGemma text entry, not a stock SRT serving model.
+"""Registered DiffusionGemma entry for explicit projection and packed SRT P0.
 
-The pinned SRT registry discovers ``EntryClass`` by class name. Its normal
-loader/ForwardBatch protocol is deliberately unsupported: this entry loads
-the original Transformers model and drives encoder and canvas explicitly.
-See ``gemma_entry_probe`` for CPU-only acceptance commands.
+Stock scheduler/loader use is unsupported. ``gemma_runner`` opts in to packed
+eager DLLM execution; ``from_checkpoint`` retains the explicit HF path.
 """
 
 from importlib import import_module
@@ -90,7 +88,7 @@ def resolve_srt_entry(checkpoint):
 
 
 class DiffusionGemmaForBlockDiffusion(nn.Module):
-    """Batch-one, unpadded text encoder and single B256 canvas entry."""
+    """Native text encoder, explicit canvas, and opt-in packed runner entry."""
 
     def __init__(self, *, hf_model=None, **runner_kwargs):
         super().__init__()
@@ -102,7 +100,23 @@ class DiffusionGemmaForBlockDiffusion(nn.Module):
         if type(hf_model) is not resolve_hf_class():
             raise TypeError("Expected the native DiffusionGemma checkpoint class")
         self.hf_model = hf_model
+        self._packed_decoder = None
         self.eval()
+
+    @classmethod
+    def load_weights(cls, checkpoint, *, device, encoder_capacity=None, canvas_capacity=None):
+        """Explicit ModelRunner loader for original local HF safetensors.
+
+        This intentionally takes a checkpoint directory, not the stock SRT
+        tensor iterator: HF owns model instantiation and encoder/decoder ties.
+        """
+        from bdlm_serving.runtime.mixedq_gemma_packed import PackedGemmaDecoder
+
+        entry = cls.from_checkpoint(checkpoint, device=device, experts_implementation="grouped_mm")
+        entry._packed_decoder = PackedGemmaDecoder(
+            entry.hf_model, encoder_capacity=encoder_capacity, canvas_capacity=canvas_capacity,
+        )
+        return entry
 
     @classmethod
     def from_checkpoint(cls, checkpoint, *, device="cpu", experts_implementation=None):
@@ -110,8 +124,20 @@ class DiffusionGemmaForBlockDiffusion(nn.Module):
             checkpoint, device=device, experts_implementation=experts_implementation
         ))
 
-    def forward(self, *args, **kwargs):
-        raise RuntimeError("Gemma P0 has no ForwardBatch path; use encode_text/open_canvas")
+    @inference_mode()
+    def forward(self, input_ids, positions, forward_batch):
+        if self._packed_decoder is None:
+            raise RuntimeError("Gemma P0 ForwardBatch requires open_gemma_runner; use encode_text/open_canvas")
+        from .gemma_runner import packed_payload
+
+        payload = packed_payload(forward_batch, input_ids, positions)
+        from sglang.srt.layers.logits_processor import LogitsProcessorOutput
+
+        logits = self._packed_decoder.project(
+            payload.plan, input_ids, payload.encoder_caches,
+            conditioning=payload.conditioning, conditioning_mask=payload.conditioning_mask,
+        )
+        return LogitsProcessorOutput(next_token_logits=None, full_logits=logits)
 
     @inference_mode()
     def encode_text(self, input_ids):

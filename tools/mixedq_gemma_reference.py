@@ -119,13 +119,15 @@ def generate_requests(checkpoint, *, compare=False, trace_stop=False):
 
 
 def _generate_cohort(model, processor, tok, cfg, prompts, account, observe, backend=None, *,
-                     trace_stop=False):
+                     trace_stop=False, projector_context=None, cap=256):
     from contextlib import nullcontext
     import torch
     from bdlm_serving.runtime.mixedq_gemma_reference import tokenize_prompt
     from tools.mixedq_gemma_operator_replay import generate_decoder, observe_stop
 
     requests = {}
+    if backend and projector_context is not None:
+        raise ValueError("cannot replace the decoder and its attention independently in this arm")
     for i, prompt in enumerate(prompts, start=1):
         data = tokenize_prompt(processor, prompt, device=str(model.device))
         seed = 20261202
@@ -133,15 +135,17 @@ def _generate_cohort(model, processor, tok, cfg, prompts, account, observe, back
         visits = []
         trace = []
         hook = generate_decoder(model, backend, visits) if backend else nullcontext()
+        if projector_context is not None:
+            hook = projector_context(f"request-{i}")
         with torch.inference_mode(), observe(model) as events, hook, (
                 observe_stop(trace) if trace_stop else nullcontext()):
-            out = model.generate(**data, max_new_tokens=256)
+            out = model.generate(**data, max_new_tokens=cap)
         inputs = data["input_ids"]
         length = inputs.shape[1]
         if not torch.equal(out.sequences[:, :length], inputs):
             raise RuntimeError("native model changed prompt")
         eos = set(cfg.eos_token_id if isinstance(cfg.eos_token_id, (list, tuple)) else [cfg.eos_token_id])
-        ids, counts = account(events, out.sequences[0, length:].tolist(), length, 256, 256,
+        ids, counts = account(events, out.sequences[0, length:].tolist(), length, 256, cap,
                               eos, set(tok.all_special_ids), cfg.pad_token_id, out.tokens_per_forward.item())
         if backend and visits != list(range(len(model.model.decoder.layers))) * counts["decoder_forwards"]:
             raise RuntimeError("Decoder backend did not execute every layer of every forward")

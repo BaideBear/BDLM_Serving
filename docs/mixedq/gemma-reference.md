@@ -1,8 +1,8 @@
-# DiffusionGemma 26B / B=256 首个实 GPU 参照
+# DiffusionGemma 26B：从 Transformers 精度基线到 SGLang 运行时
 
-**状态：** 已在 n164 GPU0 跑通真实 frozen HF encoder+decoder 的 B=256
-forward，以及仓库既有 `CanvasProjector`/`WaveKV` 选行路径。它是 SGLang 的
-数值 oracle 和语义参照，**不是 SGLang `ModelRunner`/`ForwardBatch` forward**。
+前半部分记录 n164 H800-0 上的 Transformers 精度基线；文末是
+[真实 SGLang runner 的五档组批验证](#sglang-modelrunner两轮-kv-复用和五档组批)和
+[把 Q256 runner 接进原生采样器的结果](#q256从-prompt-到-eos)。两者的对照对象不同。
 
 ## 原始证据
 
@@ -193,7 +193,7 @@ bash tools/mixedq_h800_screen.sh sglang-probe
 本次给固定版 SGLang 注册了真实的 DiffusionGemma 类，并检查其原生模型解析器
 `get_model_architecture()` 返回该类，而非因果语言模型 fallback。入口通过
 Transformers 加载原始 BF16 权重，显式编码文本和计算指定 canvas 行。
-**尚未实现 `ModelRunner.forward(ForwardBatch)`；以下不是 SGLang 全模型速度或生成质量。**
+**这一节只测注册入口，不经过 `ModelRunner.forward(ForwardBatch)`。真实 runner 验收见文末。**
 
 在一条 15-token prompt 上，固定随机 canvas、权重和输入，先做正常 Transformers
 全块 SDPA forward，再在外部入口依次执行 Q256→128→64→32，复用同一块的
@@ -261,3 +261,92 @@ Triton，按每层可见物理槽读取 encoder 与 canvas KV。选中的位置�
 (`6383a03708f2d07d37b53c7af15a7197723af9a96ab5ddd5e0e20f36e9e0c314`)；
 `gemma-packed-five-h0-1796194305/packed-five.json`
 (`821e5d92ea9dd97ee454c08f19b37ef5a3a71099b4c8effe9805f0d46aebf767`)。
+
+### 首轮分歧来自换 attention，还是来自组批？
+
+在同一张 H800-0、相同权重、同一对请求、同样的 encoder KV、canvas 和两轮选行上，
+交叉测试两个变量：decoder 按请求串行或打包，以及 attention 用 Transformers SDPA
+或 SGLang Triton。SDPA 对每个可见性组读取与 Triton 相同的物理槽。
+下表分母是匹配的 **Q 行**，分子是与串行 Transformers 选行参考 top-1 相同的行数。
+四种测试都不是完整生成，也不用于测速。
+
+| decoder 组织 | attention | 首轮（Q32 + Q64） | 次轮（Q32 + Q64） |
+|---|---|---:|---:|
+| 串行 | Transformers SDPA | 96/96 | 96/96 |
+| 打包 | Transformers SDPA | 89/96 | 96/96 |
+| 串行 | SGLang Triton | 85/96 | 96/96 |
+| 打包 | SGLang Triton | 84/96 | 96/96 |
+
+仅串行 SDPA 的两轮**所有 logits**均与参考逐位相等。只改组批，首轮就有
+7 行改变 top-1；只换算子也有 11 行改变。两者同时改时有 12 行改变，不能把
+前两个差值相加。直接比较两个打包后端有 11 行不同；同为 Triton、只改组批有
+6 行不同。第二轮的 96/96 是在固定输入上重放的结果，不是说自由采样会自行回到相同轨迹。
+这个实验能定位到两个独立因素，不能由此推出 90 题质量损失。
+
+复现：`tools.mixedq_gemma_packed_check crossover`。逐行差异、平均和最大 logit
+误差见 `gemma-packed-crossover-1796196573/crossover.json`
+(`c9dca78969760cbc9e0617680b6edc418bc81ea55c025a106e4cac3d4b7a6ab7`)。
+
+### SGLang ModelRunner：两轮 KV 复用和五档组批
+
+2026-12-02，n164 H800-0，真实 BF16 checkpoint，Transformers 5.12.0，
+SGLang `5c8bd8b51b53b9b39eb1edec582ee43b21002106`。专用的 TP1 eager
+runner 加载 HF 权重；未覆盖 SGLang `ModelRunner.forward`。每轮构造真实
+`DLLM_EXTEND` `ForwardBatch`，传入各请求的行、encoder KV 和组间可见性，
+30 层 decoder attention 用 SGLang Triton。初始化的 `torch_native` 后端不参与这些 forward。
+
+| 用例 | 实际 runner 调用 | 验收 |
+|---|---:|---|
+| 前缀 1,500 / 700，两个请求先按 Q64+32 再按 Q32+64 打包 | 2 次，各 96 Q | 次轮不重新导入 encoder KV。两轮 `[96,262144]` 全部 logits 均与独立 KV 存储的直接打包对照逐位相等 |
+| 五请求 Q32/64/128/256/512；Q512 的前后块各一组 | 1 次，992 Q，6 个可见性组 | `[992,262144]` 全部 logits 同样逐位相等 |
+
+这个对照只隔离 **接入 runner** 带来的差异，两端都用同一个 packed decoder 和
+Triton。不能由此宣称与原生 Transformers 或 90 题质量等价。五档用例的后块
+已经开启，不包含开块决策。未计时。首次两例均止于外部模型重复注册，未执行
+forward；修正为仅 `gemma_entry` 导出 `EntryClass`，未修改精度标准或可见性。
+
+复现入口：`integrations.sglang.gemma_runner_probe --case two-wave` 或
+`--case all-tiers`，显式传本地 checkpoint、固定 SGLang checkout 及新输出文件；
+H800 作业封装在 `tools/mixedq_h800_screen.sh`。失败日志 `gemma-runner-h0-1796196954/`；
+成功回执 `gemma-runner-regfix-h0-1796197296/two-wave.json`
+(`7d0b62e2fe31288e42601f5abcc5d80a80a15e6e0add26ba170af3fded81e610`)
+与 `all-tiers.json` (`fd2f2717b2eeb8ef0dace0a9e8eb616e4d21da4d4cd3999a1bdad829177db517`)。
+
+### Q256：从 prompt 到 EOS
+
+同一张 H800-0、同一进程、同一权重、每题重置相同种子，分别执行未修改的
+`Transformers.generate` 和只替换 decoder forward 的生成。在替换组中，每个
+decoder 步骤都经过真正的 `ModelRunner.forward`；encoder、采样、下一轮
+self-conditioning、去噪停止和 EOS 处理仍由 Transformers 执行。每次实算当前块
+全部 256 行。两次运行串行，不是两请求组批，不用于测速。
+
+| 短请求 | 前缀长度 | 原生 / runner 的 decoder 调用 | runner 实际总 Q（不含 prefill） | 生成结果 |
+|---|---:|---:|---:|---|
+| 法国首都 | 25 | 2 / 2 | 512 | 均到 EOS；交付的 token ID 逐个一致，答案 Paris |
+| up 的反义词 | 41 | 3 / 3 | 768 | 均到 EOS；交付的 token ID 逐个一致，答案 down |
+
+5 个 runner 调用中，两题第一轮没有 self-conditioning，随后 3 轮均收到原生采样器
+返回的 logits。原始 stop trace、逐题 token ID 和 encoder/decoder 调用序列：
+`gemma-generate-b-h0-1796197903/generate-b.json`
+(`f936f631940f71e75cb0ac220639a164ac1d14ede126dbd634328cf634d44a37`)。
+这不是小预算或 Q512 的生成回归，也没有验证 SGLang 原生服务调度器。
+
+**Q256 顺序换块。** 在独立进程中请求逐行输出 1 至 300 的整数，生成上限设为
+512。未改的 Transformers 和 runner 两端都实走两个 canvas，均因到达长度上限
+而终止，没有提前 EOS，512 个后缀 token ID 全相等。原生 encoder 先处理 33 个
+prompt token，首块提交后再处理 256 行。runner 侧第一块（前缀 33）用了 6 个
+decoder forward，第二块（前缀 289）用了 4 个；两个块均只在首步导入 encoder KV。
+总计 2,560 decoder Q，另外有 256 行生成阶段的 encoder 计算，prefill 33 行单列。
+原生也用了 10 个 decoder forward。该结果验证了在保持 `generate` 提交语义时
+增大 encoder 版本号、重新导入所需行的顺序换块路径。未测两个活动块同时去噪或
+后块晋升，不能代替 Q512 的测试。
+
+`integrations.sglang.gemma_runner_probe --case generate-epoch`；原始
+`gemma-epoch-h0-1796198290/generate-epoch.json`
+(`3d5d041f42f5c6de135a591bccf76d4c91d7f855a9bb2dc1e1233a12fed7dad9`)。
+
+**接入长期服务前的约束：** 当前 runner 只接受显式标记的 TP1 eager batch；
+stock scheduler 的请求页表和 attention metadata 没有接上。跨轮物理槽的活跃
+所有者仍需调用方保证；若换了 encoder 内容但没有推进版本，旧槽不会自动失效。
+一轮 forward 如果只写到部分层便失败，不能把这份 KV 用于后续请求；当前测试
+进程遇错退出，没有实现服务级回滚。以上三条都不是可以靠数值误差容忍解决的问题。

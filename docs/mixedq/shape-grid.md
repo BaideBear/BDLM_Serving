@@ -167,3 +167,26 @@ Raw receipts: `n164:/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201
 `optimus_native_ragged_paged.jsonl` `f29a06677f6dd16203735e662ded78a061fd2ae64c5b4e2c47ac23c6d97747ab`.
 To replay the same manifest subset, set `GRID_PAIR_IDS` to
 `7463e1d03b321c89b32c 8dbcbe82f5a641a2b8b2 c1ca29cccac0571b6cfb a76d5e3ecc868bdbe653`.
+
+### Five distributions at a 2,048-token prefix
+
+H800-4, 192 requests, 3,072 physical Q rows, with the same 2,080 visible keys
+per row. The uniform arm is 192 × Q16. Each row below is one manifest ordering
+of a different histogram. All ten comparisons passed strict work matching and
+the numerical check. Each ratio uses 200 interleaved mixed/uniform pairs
+within one backend. Times are medians in microseconds, excluding KV writeback.
+
+| Mixed request counts (Q4/Q8/Q16/Q32) | Pair ID | FA2 uniform / mixed | Paired ratio | Optimus uniform / mixed | Paired ratio |
+|---|---|---:|---:|---:|---:|
+| 0 / 2 / 189 / 1 | `2ff2883836abcc61d9e6` | 483.17 / 483.31 | 0.9997 | 764.64 / 764.30 | 0.9997 |
+| 108 / 2 / 0 / 82 | `bf26385f63752e148421` | 488.35 / 516.30 | 1.0567 | 759.58 / 855.14 | 1.1268 |
+| 44 / 44 / 49 / 55 | `68a5bf1d59e92712c4ff` | 486.43 / 516.99 | 1.0615 | 764.11 / 789.68 | 1.0334 |
+| 4 / 28 / 143 / 17 | `20a2ad32820671b55db5` | 486.21 / 483.63 | 0.9950 | 764.82 / 765.28 | 1.0008 |
+| 0 / 128 / 0 / 64 | `722b4f1ebc4ea8e194f5` | 486.69 / 512.22 | 1.0515 | 764.08 / 759.55 | 0.9944 |
+
+FA2 has the lower absolute median in all five mixed cases. The skew penalty
+does not favor the same backend for all histograms. No Q64, full-model latency,
+or cross-backend paired speedup is claimed. Raw receipts in
+`n164:/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/shape-2048-skews-h4-1796197434/`:
+`flashinfer_fa2.jsonl` (`73ba47730c5e3787599c544f2facf6a7230e01b6d6bed676ae91284e688353f5`),
+`optimus_native_ragged_paged.jsonl` (`2447db1c8379e0d79f3232f96c2da4cfffaa6ef288f38df78d22e3ecbca7c584`).

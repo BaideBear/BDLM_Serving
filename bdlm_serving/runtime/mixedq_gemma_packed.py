@@ -231,6 +231,11 @@ class GemmaPackedDecoder:
                 or self.model.lm_head.weight is not self.decoder.embed_tokens.weight):
             raise ValueError("model must remain on the original device/dtype, tied and in eval mode")
 
+    def _prepare_attention(self, plan, layer, reads):
+        grouped = GroupedAttention(plan.group_qlens, reads, self.device)
+        return grouped.prepare("sglang_triton", layer.num_q_heads, layer.num_kv_heads,
+                               layer.head_dim, self.dtype, scale=layer.attention_scale)
+
     def _forward(self, plan, input_ids, conditioning, conditioning_mask, required, needed):
         from transformers.models.diffusion_gemma.modeling_diffusion_gemma import (
             ALL_ATTENTION_FUNCTIONS,
@@ -256,10 +261,7 @@ class GemmaPackedDecoder:
             reads = tuple(g.layer_reads[layer.index].visible_slots for g in plan.groups)
             key = (layer.num_q_heads, layer.num_kv_heads, layer.head_dim, layer.attention_scale, reads)
             if key not in prepared:
-                grouped = GroupedAttention(plan.group_qlens, reads, self.device)
-                prepared[key] = grouped.prepare(
-                    "sglang_triton", *key[:3], self.dtype, scale=layer.attention_scale,
-                )
+                prepared[key] = self._prepare_attention(plan, layer, reads)
             layer_runs.append(prepared[key])
 
         visited = 0

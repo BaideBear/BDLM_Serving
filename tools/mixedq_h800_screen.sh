@@ -38,7 +38,7 @@ export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
 entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
 case "$entry" in
-  tools.mixedq_gemma_packed_check) ;;
+  tools.mixedq_gemma_packed_check|integrations.sglang.gemma_runner_probe) ;;
   tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_device_roof|tools.mixedq_shape_grid) ;;
   *) exit 2 ;;
 esac
@@ -47,10 +47,17 @@ if [[ $entry == tools.mixedq_gemma_reference && " $* " == *" registered-projecti
   sha256sum integrations/sglang/gemma_entry.py \
     experiments/t2t/serving_slots/{gemma_strict_project,gemma_wave_kv}.py >> "$RESULT_DIR/code.sha256"
 fi
+if [[ $entry == integrations.sglang.gemma_runner_probe ]]; then
+  sha256sum integrations/sglang/{gemma_entry,gemma_runner}.py \
+    tools/mixedq_gemma_packed_fixture.py >> "$RESULT_DIR/code.sha256"
+fi
 failed=0
 for backend in "$@"; do
   args=("$backend" --out "$RESULT_DIR/$backend.json")
-  if [[ $entry == tools.mixedq_precision || $entry == tools.mixedq_request_smoke ]]; then
+  if [[ $entry == integrations.sglang.gemma_runner_probe ]]; then
+    args=(--case "$backend" --checkpoint "${CHECKPOINT:?}" --sglang-checkout "${SGLANG_CHECKOUT:?}"
+          --out "$RESULT_DIR/$backend.json")
+  elif [[ $entry == tools.mixedq_precision || $entry == tools.mixedq_request_smoke ]]; then
     args=(--checkpoint "${CHECKPOINT:?}" --sglang-checkout "${SGLANG_CHECKOUT:?}" --out "$RESULT_DIR/$backend.json")
     if [[ $entry == tools.mixedq_precision && $backend != precision ]]; then
       args+=(--mode "$backend")

@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 
-def run(checkpoint, *, five=False):
+def run(checkpoint, *, five=False, crossover=False):
     import torch
     from transformers import AutoProcessor
     from integrations.sglang.gemma_entry import resolve_srt_entry
@@ -36,7 +36,64 @@ def run(checkpoint, *, five=False):
                 r = next(r for r in plan.receipt.requests if r.request_id == k)
                 offsets = [p-origins[k] for p in r.query_positions]
                 references[tick, k] = single.project(waves[tick][k], offsets, r.requested_q)[0]
+    if crossover:
+        return check_crossover(entry, plans, caches, origins, waves, references)
     return compare_packed(entry, plans, caches, origins, waves, references)
+
+
+def check_crossover(entry, plans, caches, origins, waves, references):
+    import torch
+    from itertools import combinations
+    from transformers.integrations.sdpa_attention import sdpa_attention_forward
+    from bdlm_serving.runtime.mixedq_gemma import GemmaReceipt, build_plan
+    from bdlm_serving.runtime.mixedq_gemma_packed import PackedGemmaDecoder
+
+    class GroupwiseSDPA(PackedGemmaDecoder):
+        def _prepare_attention(self, plan, layer, reads):
+            indices = [self._indices(r) for r in reads]
+            module = self.attentions[layer.index]
+            def run(q, k, v):
+                parts = []
+                for part, idx in zip(q.split(plan.group_qlens), indices, strict=True):
+                    query = part.transpose(0, 1).unsqueeze(0)
+                    key, value = [kv.index_select(0, idx).transpose(0, 1)[None] for kv in (k, v)]
+                    out, _ = sdpa_attention_forward(module, query, key, value, None,
+                                                    scaling=layer.attention_scale, is_causal=False)
+                    parts.append(out[0])
+                return torch.cat(parts)
+            return run
+
+    arms = {"serial_HF_reference": references}
+    with torch.inference_mode():
+        for model_cls, backend in ((PackedGemmaDecoder, "triton"), (GroupwiseSDPA, "sdpa")):
+            for packed in (False, True):
+                outputs = {}
+                core = model_cls(entry.hf_model)
+                for i, plan in enumerate(plans):
+                    subplans = [plan] if packed else [
+                        build_plan(GemmaReceipt((r,))) for r in plan.receipt.requests]
+                    for sub in subplans:
+                        ids = torch.stack([waves[i][k][0, p-origins[k]]
+                                           for k, p in zip(sub.flat_request_ids, sub.flat_positions)])
+                        out = core.project(sub, ids, caches)
+                        if not out.isfinite().all():
+                            raise RuntimeError("nonfinite crossover output")
+                        for g in sub.groups:
+                            outputs[i, g.request_id] = out[g.flat_start:g.flat_end]
+                arms[f"{'packed' if packed else 'serial'}_{backend}"] = outputs
+        pairs = {}
+        for left, right in combinations(arms, 2):
+            rows = []
+            for key in references:
+                a, b = arms[left][key], arms[right][key]
+                d = (a - b).abs()
+                diff = (a.argmax(-1) != b.argmax(-1)).nonzero()[:, 0].tolist()
+                rows.append(dict(tick=key[0]+1, request=key[1], n=len(a), top1_diff=len(diff),
+                                 different_row_indices=diff, max_abs=d.max().item(),
+                                 mean_abs=d.mean().item(), exact=torch.equal(a,b)))
+            pairs[f"{left}:{right}"] = rows
+    return dict(scope="two fixed replay waves, crossed decoder packing and attention backend; no timing",
+                gpu=str(torch.cuda.get_device_properties(0).uuid), origins=origins, pairs=pairs)
 
 
 def check_five(entry, processor):
@@ -127,13 +184,14 @@ def compare_packed(entry, plans, caches, origins, waves, references):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=["packed", "packed-five"])
+    p.add_argument("mode", choices=["packed", "packed-five", "crossover"])
     p.add_argument("--out", required=True, type=Path)
     args = p.parse_args()
     with args.out.open("x") as out:
-        report = run(os.environ["CHECKPOINT"], five=args.mode == "packed-five")
+        report = run(os.environ["CHECKPOINT"], five=args.mode == "packed-five",
+                     crossover=args.mode == "crossover")
         json.dump(report, out, allow_nan=False, indent=2)
-    return int(not report["isolation_passed"])
+    return int(not report["isolation_passed"]) if args.mode != "crossover" else 0
 
 
 if __name__ == "__main__":
