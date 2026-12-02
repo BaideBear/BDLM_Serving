@@ -1,0 +1,152 @@
+{
+    "schema": "mixedq-fixed90-quality-v1",
+    "run": "llada-srt-fixed90-h4-1796218410",
+    "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+    "generation_sha256": "1efa98570bb61a8bf2690811380301ec9974eae3b7b81ac7fd5f8bd002a525ac",
+    "scoring_sha256": "94aa3d85593e47f1d4e5eaf41e14477e0c22711510ea08a6a5f0ffb97492c979",
+    "backend": "flashinfer_fa2",
+    "cap": 2048,
+    "trace_sha256": "48688a16e42407c8418599ad0ca3c47f909554458b2faacdeb2c2681d2947020",
+    "tiers": {
+        "4": {
+            "budget": 4,
+            "source_sha256": "ed0e01cec93430f122bd55ab3564a79b841e270d7d4e493f393dccf5752a6c62",
+            "summary": {
+                "full90": {
+                    "cases": 90,
+                    "correct": 75,
+                    "mean_tpf": 1.6699203381607977,
+                    "pooled_tpf": 1.6117766644884919,
+                    "token_efficiency": 0.42066665403346537
+                },
+                "original30": {
+                    "cases": 30,
+                    "correct": 23,
+                    "mean_tpf": 1.6565257898816075,
+                    "pooled_tpf": 1.5891125247679634,
+                    "token_efficiency": 0.41510256340406987
+                }
+            },
+            "terminations": {
+                "stop": 84,
+                "length": 6
+            },
+            "physical_waves": 2841,
+            "actual_decoder_q": 105542,
+            "logical_request_forwards": 27546,
+            "wall_ms": 165842.97265799998
+        },
+        "8": {
+            "budget": 8,
+            "source_sha256": "527627bf76d7f68efda8081b5892284bf1eccf09b25f69194dd19890606a4989",
+            "summary": {
+                "full90": {
+                    "cases": 90,
+                    "correct": 74,
+                    "mean_tpf": 2.650822885591864,
+                    "pooled_tpf": 2.3972196667688848,
+                    "token_efficiency": 0.33989144691551265
+                },
+                "original30": {
+                    "cases": 30,
+                    "correct": 24,
+                    "mean_tpf": 2.6117970324394717,
+                    "pooled_tpf": 2.3710847091498226,
+                    "token_efficiency": 0.337069532792279
+                }
+            },
+            "terminations": {
+                "stop": 83,
+                "length": 7
+            },
+            "physical_waves": 1935,
+            "actual_decoder_q": 137997,
+            "logical_request_forwards": 19566,
+            "wall_ms": 124346.302519
+        },
+        "16": {
+            "budget": 16,
+            "source_sha256": "4bcbbab44e73100f9a6faa00963f395d802f44fb0710af5fa5001df1325c13d9",
+            "summary": {
+                "full90": {
+                    "cases": 90,
+                    "correct": 75,
+                    "mean_tpf": 3.802166101484708,
+                    "pooled_tpf": 3.141862549114221,
+                    "token_efficiency": 0.25318290894547396
+                },
+                "original30": {
+                    "cases": 30,
+                    "correct": 24,
+                    "mean_tpf": 3.7129559048037777,
+                    "pooled_tpf": 3.0199470791776917,
+                    "token_efficiency": 0.24222091618506547
+                }
+            },
+            "terminations": {
+                "stop": 83,
+                "length": 7
+            },
+            "physical_waves": 1524,
+            "actual_decoder_q": 180024,
+            "logical_request_forwards": 14507,
+            "wall_ms": 96572.166559
+        },
+        "32": {
+            "budget": 32,
+            "source_sha256": "5c1d1626ba561dbad43e8c17bf07d58461d86d8881e38f4676f0c9904141eb9b",
+            "summary": {
+                "full90": {
+                    "cases": 90,
+                    "correct": 74,
+                    "mean_tpf": 5.23411286541478,
+                    "pooled_tpf": 3.713523909432643,
+                    "token_efficiency": 0.1296502595813126
+                },
+                "original30": {
+                    "cases": 30,
+                    "correct": 24,
+                    "mean_tpf": 4.886419539375848,
+                    "pooled_tpf": 3.3803293480712835,
+                    "token_efficiency": 0.11700267033121477
+                }
+            },
+            "terminations": {
+                "stop": 84,
+                "length": 6
+            },
+            "physical_waves": 1437,
+            "actual_decoder_q": 327643,
+            "logical_request_forwards": 11439,
+            "wall_ms": 85303.652591
+        },
+        "64": {
+            "budget": 64,
+            "source_sha256": "467af525261bc159e3f1a96c8a13fcd620d50b5b0dabe1601dfacaed5f3304ea",
+            "summary": {
+                "full90": {
+                    "cases": 90,
+                    "correct": 73,
+                    "mean_tpf": 7.717452785892924,
+                    "pooled_tpf": 5.369445563162841,
+                    "token_efficiency": 0.08618352866140477
+                },
+                "original30": {
+                    "cases": 30,
+                    "correct": 26,
+                    "mean_tpf": 7.003977143253262,
+                    "pooled_tpf": 4.883333333333334,
+                    "token_efficiency": 0.07829897917371863
+                }
+            },
+            "terminations": {
+                "stop": 86,
+                "length": 4
+            },
+            "physical_waves": 891,
+            "actual_decoder_q": 464091,
+            "logical_request_forwards": 7449,
+            "wall_ms": 66353.641804
+        }
+    }
+}

@@ -45,6 +45,8 @@ def slots_positions(q, width, prefix, request_index):
 
 
 def plan_for(qs, prefixes, slots, width, *, first=0, max_rows=8192):
+    if not len(qs) == len(prefixes) == len(slots):
+        raise ValueError("each request must own a prefix and a resident slab")
     gemma = width == 256
     if gemma:
         from bdlm_serving.runtime.mixedq_gemma import (
@@ -52,7 +54,7 @@ def plan_for(qs, prefixes, slots, width, *, first=0, max_rows=8192):
         )
 
     reqs = []
-    for i, (q, prefix, physical) in enumerate(zip(qs, prefixes, slots, strict=True), first):
+    for i, (q, prefix, physical) in enumerate(zip(qs, prefixes, slots), first):
         dual = q == 2*width
         stop = prefix+width*(2 if dual else 1)
         pos = slots_positions(q, width, prefix, i)
@@ -71,8 +73,8 @@ def plan_for(qs, prefixes, slots, width, *, first=0, max_rows=8192):
 
 def geometry(plan, qs, width):
     if width == 32:
-        groups = {"decoder": [(g.request_id, g.kind, n, s) for g, n, s in
-                              zip(plan.groups, plan.group_qlens, plan.group_read_slots, strict=True)]}
+        groups = {"decoder": [(g.request_id, g.kind, len(g.query_positions), g.read.slots)
+                              for g in plan.groups]}
     else:
         groups = {}
         for name in ("sliding_attention", "full_attention"):

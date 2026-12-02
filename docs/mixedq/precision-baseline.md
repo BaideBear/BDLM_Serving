@@ -97,6 +97,32 @@ Gemma 使用 Transformers 5.12.0、BF16、SDPA、`grouped_mm`，`seed=20261202`�
 
 第一次运行 `gemma-request-backends-h4-1796182338/` 在替换臂安装钩子时失败，未产生可比较的 decoder 结果，不纳入表格。
 
+## LLaDA SGLang 五档冻结 90 题回归
+
+H800-4，FA2 decoder，固定 Request v1，正式 cap 2,048。五档各 90 题都从同一
+SGLang HTTP 等待队列运行至 EOS 或 cap。评分沿用 GSM8K 数值匹配、MATH500
+MathVerify 和 HumanEval 的隔离执行。使用原冻题和评分子集。TPF 分母是每请求
+生成期实际 forward，token efficiency 分母是同一请求真正计算的 decoder Q。
+Prefill 单独记账。
+
+| 固定 Q | 正确 / 90 | 原 30 正确 | 宏 TPF | Token efficiency | EOS / cap |
+|---:|---:|---:|---:|---:|---:|
+| 4 | 75 | 23 | 1.670 | 42.07% | 84 / 6 |
+| 8 | 74 | 24 | 2.651 | 33.99% | 83 / 7 |
+| 16 | 75 | 24 | 3.802 | 25.32% | 83 / 7 |
+| 32 | 74 | 24 | 5.234 | 12.97% | 84 / 6 |
+| 64 | 73 | 26 | 7.717 | 8.62% | 86 / 4 |
+
+历史 Fixed Request v1 的同题分数依次是 75、75、75、76、75。历史 Transformers
+原生 Q32 是 75/90、宏 TPF 5.677、TE 15.56%。这些历史运行包含其他设备与不同
+执行栈，当前回执用于可复核的运行时回归，数值差不能单独归因于 FA2。
+完整的逐题精度归因需要同卡同题的 Transformers 原生对照。
+[冻结基线](../../experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/README.md)。
+
+[运行时汇总 JSON](fixed90-llada-srt.json)保留生成、评分和逐档题单摘要、
+原 30 子集的 TPF/TE、物理 wave 数、请求级 F/Q 及墙钟。逐题输出和评分转换留在
+n164 的 `llada-srt-fixed90-h4-1796218410/`。两阶段均退出 0，H800-4 已恢复。
+
 ## 如何选后端
 
 在预算、实算 Q、可见 KV、物理块语义和硬件对齐后，以完整 forward、最终端到端延迟和吞吐选择候选，同时附上上述精度证据。错误 KV 地址、跨请求串读、错误块间可见性、非有限值、偷偷跳过验证或不支持的形状不是可接受的浮点误差。算子延迟不折算为模型 tokens/s，未完成原生整请求对照的候选也不标“质量无损”。

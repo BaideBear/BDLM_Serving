@@ -7,8 +7,9 @@
 
 使用真实 SGLang ModelRunner、原 checkpoint、BF16、单 H800、eager。
 各请求拥有独立的真实权重投影 KV。每次调用前恢复当轮即将覆盖的槽位，
-恢复的开销排除在模型计时外。每形状各后端随机交错三轮，每轮 2 次预热、
-6 次测量。模型实际计算 QKV、attention 写回、MLP/MoE 和完整词表 logits。
+恢复的开销排除在模型计时外。每形状各后端随机交错三轮，常规每轮 2 次预热、
+6 次测量。Gemma 大批续测每轮 1 次预热、3 次测量。模型实际计算 QKV、
+attention 写回、MLP/MoE 和完整词表 logits。
 Gemma 保留实际运行时的逐请求及逐块专家分组，每次 forward 也包含其内部的
 metadata 构建。LLaDA 的 `ForwardBatch` 和后端 metadata 则在 forward 前绑定，
 额外的单次准备墙钟另列。这个准备是冷测，代表当前实现的开销见证。
@@ -69,8 +70,56 @@ FA3 和 FA2 对同一个模型、同一形状的完整 logits 均为有限值，
 
 [逐形状汇总](decoder-matched.csv)含原始回执 SHA、冷热准备分离、P50/P95、逐形状
 正确性诊断和不支持的记录。用
-`python -m tools.mixedq_backend_stats ROOT --decoder-glob 'llada-decoder-*/llada21.jsonl'`
+`python -m tools.mixedq_backend_stats ROOT --decoder-glob 'llada-decoder-*/llada21.jsonl' 'gemma-decoder-short*/gemma.jsonl'`
 从集群根复算。
+
+## DiffusionGemma B256
+
+H800-0，每请求前缀 512，头块实际可见 K768。四个路由由 sliding FA2/FA3
+与 full Triton/原版 Optimus 组成。Optimus 使用 32 行整页兼容的受控驻留区。
+它在模型内处理全部五个 `head_dim=512` full 层，输入 Q/K/V、scale、绝对位置和
+索引来自当前真实 runner。真实短且不等长的请求是否满足这些页约束另行核对。
+
+| 请求数 | 实际总 Q | FA2 + Triton 均匀 / 混合 P50 (ms) | FA2 + Optimus 均匀 / 混合 P50 (ms) |
+|---:|---:|---:|---:|
+| 4 | 512 | 154.58 / 152.85 | 173.43 / 171.76 |
+| 8 | 1,024 | 302.79 / 300.74 | 478.98 / 317.58 |
+| 12 | 1,536 | 617.13 / 608.41 | 474.07 / 798.16 |
+| 16 | 2,048 | 948.28 / 926.06 | 953.89 / 954.40 |
+| 24 | 3,072 | 1,198.17 / 1,188.83 | 1,221.02 / 1,202.73 |
+| 32 | 4,096 | 1,514.13 / 1,537.82 | 1,530.55 / 1,535.68 |
+
+六个并发点合计 12 个混合或偏斜形状。各路由相对自身均匀的配对比中位数和
+最大值如下。n4–16 每形状 18 对，n24–32 每形状 9 对。均匀和混合的计时重复相同，
+单形状内部的延迟尾部在 CSV 单列。
+
+| Sliding + full | 配对比中位数 | 最大 |
+|---|---:|---:|
+| FA2 + Triton | 0.9967 | 1.0184 |
+| FA3 + Triton | 0.9997 | 1.0179 |
+| FA2 + Optimus | 0.9991 | 1.0215 |
+| FA3 + Optimus | 0.9910 | 1.9769 |
+
+当前 Gemma 的完整路径波动较大，例如 n4 的 FA2 + Triton 均匀 P50/P95 为
+154.58/514.69 ms。跨候选的模型时间未形成稳定的 Optimus 优势。现有实现每轮
+随重建的计划再次审计 Optimus 源码，也逐请求和块执行专家组。二者都是可核验的
+路径开销，需分项计时才能归因。五档混合在一个 forward 真实计算 992 行，
+FA2 + Triton 为 242.26 ms，FA2 + Optimus 为 261.22 ms。4 条请求全部开启双块时，
+实际总 Q2,048，分别为 368.31 / 387.39 ms。两者均单列其实际额外 KV，严格混合比留空。
+
+首进程触发 960 秒上限，保留四个封口点。续测只跑未封口形状，测完恢复 0 卡。
+首轮原件位于
+`gemma-decoder-short-h0-1796217754/gemma.jsonl`，SHA-256
+`a514f46499676f4327cc231e17b148439003766f53f3c07bb9dcb34e28824e76`。续测原件位于
+`gemma-decoder-short-high-h0-1796218716/gemma.jsonl`，SHA-256
+`3484f2295339590f16e2b2028b5976c4df6f6c3659d10ba07c665b60300f25f8`。
+
+![实际总 Q 对完整 decoder 时间与严格配对比](mixed-decoder-cost.png)
+
+实线为均匀 P50，细竖线从均匀 P50 延伸到单形状 P95。三角形表示广分布混合，
+叉表示只有一个大预算请求。下图给各形状的配对中位比，水平虚线为 1.10。
+曲线只包含每请求前缀 512 的严格配对。复算用 [同一绘图入口](../../tools/mixedq_plot_uniform_cost.py)
+的 `--mixed` 选项。
 
 ## GPU 算子的有用吞吐参考
 
@@ -83,7 +132,8 @@ QK/PV 吞吐。每点的有用 FLOP 数为 `4 × head_dim × 可见位置对数�
 1.827 逻辑 TB/s，交点约 288.8 FLOP/逻辑字节。Gemma sliding 的点来自 H800-0，
 同图引用 H800-4 的标定作为硬件对照。
 
-Nsight Compute 的原始 `ncu-copy.csv` 返回 `ERR_NVGPUCTRPERM`，见
+Nsight Compute 的原始 `ncu-copy.csv` 返回 `ERR_NVGPUCTRPERM`，主机
+`RmProfilingAdminOnly=1`。原始文件见
 `capacity-roof-1796141677/`。逻辑字节描述线上的张量大小，HBM 实际读写与
 Tensor Core 实际 FLOP 数仍未取得。虚线用于参考，图上的距离无法鉴定硬件瓶颈。
 校准源 `roof.json` SHA-256
