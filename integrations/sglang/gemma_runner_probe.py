@@ -85,6 +85,69 @@ def _exercise(runner, case):
     return waves
 
 
+def _fixed_control(runner, checkpoint, *, promote=False, sparse_cross=False):
+    from transformers import AutoProcessor
+    from bdlm_serving.methods.t2t.fixed_request_v1 import _execution_context
+    from bdlm_serving.runtime.mixedq_gemma_reference import tokenize_prompt
+    from experiments.t2t.serving_slots.ordered_p.gemma_combined_request import open_combined_request
+    from tools.mixedq_request_smoke import PROMPTS
+    from .gemma_fixed import open_fixed_runner_request
+
+    model = runner.model.hf_model
+    processor = AutoProcessor.from_pretrained(checkpoint, local_files_only=True)
+    prompt = ("List the integers from 1 to 300 in order, one integer per line. Do not skip any."
+              if promote or sparse_cross else PROMPTS[0])
+    data = tokenize_prompt(processor, prompt, device=str(model.device))
+    seed, cap = 20261202, 512
+    cases = []
+    for q in ((512,) if promote else (32, 64, 128) if sparse_cross else (32, 64, 128, 256, 512)):
+        case = {"q": q}
+        for arm in ("frozen", "srt"):
+            before = runner.forward_pass_id
+            with _execution_context(model, seed):
+                adapter = None
+                if arm == "frozen":
+                    req = open_combined_request(model, data, q=q, seed=seed, cap=cap)
+                else:
+                    req, adapter = open_fixed_runner_request(
+                        runner, data, q=q, seed=seed, cap=cap, request_id=f"{arm}-{q}")
+                trace = []
+                while req.status == "ready":
+                    if len(trace) >= 512:
+                        raise RuntimeError(f"fixed request did not finish: Q{q}")
+                    e = req.step()
+                    if (e["decoder_F"] != 1 or e["offer"] != q or
+                            not 0 < e["q"] == e["decoder_Q"] == len(e["positions"]) <= q):
+                        raise RuntimeError("invalid decoder work accounting")
+                    if adapter and adapter.calls[-1]["actual_q"] != e["q"]:
+                        raise RuntimeError("frozen and runner physical Q disagree")
+                    trace.append(e)
+                if req.status != "done":
+                    raise RuntimeError("frozen request failed to terminate")
+                tokens = list(req.tokens)
+                if adapter and not (runner.forward_pass_id-before == len(trace) == len(adapter.calls)):
+                    raise RuntimeError("hidden or missing runner forward")
+                case[arm] = dict(tokens=tokens, trace=trace, decoder_F=len(trace),
+                                 decoder_Q=sum(e["decoder_Q"] for e in trace),
+                                 encoder_F=sum(e["encoder_F"] for e in trace),
+                                 stop="eos" if tokens and tokens[-1] in req.eos else "cap",
+                                 runner_calls=adapter.calls if adapter else [])
+                if (case[arm]["stop"] == "cap" and len(tokens) != cap or
+                        promote and not any(e["promoted"] is not None for e in trace) or
+                        sparse_cross and not any(e["ordinal"] == 1 for e in trace)):
+                    raise RuntimeError("missing requested completion/promotion witness")
+                del req, adapter
+        left, right = case["frozen"], case["srt"]
+        case["token_exact"] = left["tokens"] == right["tokens"]
+        case["first_event_difference"] = next((i for i, (a, b) in enumerate(
+            zip(left["trace"], right["trace"])) if a != b),
+            None if len(left["trace"]) == len(right["trace"]) else min(left["decoder_F"],right["decoder_F"]))
+        cases.append(case)
+        print("frozen vs runner", q, left["decoder_F"], right["decoder_F"], case["token_exact"], flush=True)
+    return dict(scope="serial fixed Request v1 vs same lifecycle using ModelRunner", prompt=prompt,
+                prompt_ids=data["input_ids"][0].tolist(), seed=seed, cap=cap, cases=cases)
+
+
 def _generate_control(runner, checkpoint, *, cross_epoch=False):
     """Q=B through the real native sampler, versus the untouched reference."""
     from contextlib import contextmanager
@@ -173,20 +236,109 @@ def _generate_control(runner, checkpoint, *, cross_epoch=False):
                 token_exact={k: original[k]["output_ids"] == packed[k]["output_ids"] for k in packed})
 
 
+def _cohort_control(runner, checkpoint, *, timing=False):
+    import time
+    import torch
+    from transformers import AutoProcessor
+    from bdlm_serving.methods.t2t.fixed_request_v1 import _execution_context
+    from bdlm_serving.runtime.mixedq_gemma_reference import tokenize_prompt
+    from tools.mixedq_request_smoke import PROMPTS
+    from .gemma_cohort import run_fixed_cohort
+    from .gemma_fixed import open_fixed_runner_request
+
+    qs = (32, 64, 128, 256, 512)
+    prompts = (*PROMPTS, "What is 2 plus 2? Answer with one digit.",
+               "What color is snow? Answer with one word.",
+               "List the integers from 1 to 300 in order, one integer per line. Do not skip any.")
+    model = runner.model.hf_model
+    processor = AutoProcessor.from_pretrained(checkpoint, local_files_only=True)
+    specs = [(f"wave-{q}", tokenize_prompt(processor, text, device=str(model.device)),
+              q, 20261202, 512) for q, text in zip(qs, prompts)]
+    if timing:
+        out = dict(scope="warm TP1 fixed cohort wall time: prefill, plan, decoder, sampling, commit; "
+                         "excluding loading and tokenization", prompts=list(prompts), cap=512,
+                   seed=20261202, observations=[])
+        golden = {}
+        for i, arm in enumerate(("serial", "mixed", "mixed", "serial", "serial", "mixed")):
+            tagged = [(f"timing-{i}-{rid}", data, q, seed, cap) for rid, data, q, seed, cap in specs]
+            before = runner.forward_pass_id
+            torch.cuda.synchronize()
+            t = time.perf_counter()
+            if arm == "mixed":
+                with _execution_context(model, 20261202):
+                    h = run_fixed_cohort(runner, tagged)["requests"]
+                records = [(r["tokens"], r["trace"]) for r in h.values()]
+            else:
+                records = []
+                for rid, data, q, seed, cap in tagged:
+                    with _execution_context(model, seed):
+                        req, _ = open_fixed_runner_request(runner, data, request_id=rid, q=q, seed=seed, cap=cap)
+                        tr = []
+                        while req.status == "ready" and len(tr) < 1024:
+                            tr.append(req.step())
+                        if req.status != "done":
+                            raise RuntimeError("timed serial request did not finish")
+                        records.append((list(req.tokens), tr))
+            torch.cuda.synchronize()
+            dt = time.perf_counter()-t
+            ids = [r[0] for r in records]
+            if arm in golden and ids != golden[arm]:
+                raise RuntimeError("timed repeat changed output")
+            golden.setdefault(arm, ids)
+            rec = dict(arm=arm, warmup=i<2, seconds=dt, output_lengths=list(map(len, ids)),
+                       model_decoder_F=runner.forward_pass_id-before, request_F=[len(tr) for _, tr in records],
+                       request_Q=[sum(e["q"] for e in tr) for _, tr in records],
+                       generation_encoder_F=sum(e["encoder_F"] for _, tr in records for e in tr))
+            out["observations"].append(rec)
+            print("fixed wall", arm, round(dt, 3), rec["model_decoder_F"], flush=True)
+        out.update(token_exact=golden["serial"]==golden["mixed"], token_ids=golden)
+        return out
+    with _execution_context(model, 20261202):
+        out = run_fixed_cohort(runner, specs)
+    if (out["waves"][0]["actual_q"] != list(qs)
+            or not any(len(w["actual_q"]) < len(qs) for w in out["waves"])
+            or not any(e["promoted"] is not None for e in out["requests"]["wave-512"]["trace"])):
+        raise RuntimeError("missing mixed initial wave, early exit or successor promotion")
+    out.update(scope="fixed v1; mixed versus serial SRT, same prompts/seeds; not native quality",
+               prompts=list(prompts), cap=512, seed=20261202, paired={})
+    for rid, data, q, seed, cap in specs:
+        with _execution_context(model, seed):
+            req, adapter = open_fixed_runner_request(runner, data, request_id=f"serial-{q}", q=q, seed=seed, cap=cap)
+            trace = []
+            while req.status == "ready" and len(trace) < 1024:
+                trace.append(req.step())
+            if req.status != "done" or len(trace) != len(adapter.calls):
+                raise RuntimeError("serial runner control did not complete")
+            h = out["requests"][rid]
+            out["paired"][rid] = dict(serial_trace=trace, serial_tokens=list(req.tokens),
+                token_exact=h["tokens"] == list(req.tokens),
+                first_event_difference=next((i for i, (a, b) in enumerate(zip(trace, h["trace"])) if a != b),
+                                            None if len(trace)==len(h["trace"]) else min(len(trace),len(h["trace"]))))
+            print("mixed vs serial", rid, len(h["trace"]), len(trace), out["paired"][rid]["token_exact"], flush=True)
+    return out
+
+
 def main():
     import torch
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--sglang-checkout", type=Path, required=True)
-    parser.add_argument("--case", choices=("two-wave", "all-tiers", "generate-b", "generate-epoch"), default="two-wave")
+    parser.add_argument("--case", choices=("two-wave", "all-tiers", "generate-b", "generate-epoch",
+                                           "fixed-five", "fixed-promotion", "fixed-sparse-cross",
+                                           "cohort-five", "cohort-speed"), default="two-wave")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     source = check_environment(args.checkpoint, args.sglang_checkout)
     if torch.cuda.device_count() != 1 or "H800" not in torch.cuda.get_device_name(0):
         raise RuntimeError("select exactly one authorized H800 with CUDA_VISIBLE_DEVICES")
     with args.out.open("x") as out, open_gemma_runner(args.checkpoint) as runner, torch.inference_mode():
-        if args.case in ("generate-b", "generate-epoch"):
+        if args.case.startswith("cohort-"):
+            result = _cohort_control(runner, args.checkpoint, timing=args.case == "cohort-speed")
+        elif args.case.startswith("fixed-"):
+            result = _fixed_control(runner, args.checkpoint, promote=args.case == "fixed-promotion",
+                                    sparse_cross=args.case == "fixed-sparse-cross")
+        elif args.case in ("generate-b", "generate-epoch"):
             result = _generate_control(runner, args.checkpoint, cross_epoch=args.case == "generate-epoch")
         else:
             before = runner.forward_pass_id

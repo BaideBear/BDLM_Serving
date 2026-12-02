@@ -4,6 +4,13 @@
 
 **当前选型以速度为先，模型精度以 Transformers 正常原生推理为对照。** [精度口径与两模型已有证据](precision-baseline.md)区分原生生成、同状态单步和 FP32 算子诊断；[H800 实测速度](h800-capacity.md)区分单层与完整 forward。以下历史门槛不作新口径的模型质量结论。
 
+**冻结 Request 接入：** [Gemma 分预算的实际 forward、Q 与逐 token 对照](gemma-reference.md#冻结-request-的五档串行对照)。
+短题五档均到 EOS 且输出相同；长题的小预算会出现明显轨迹分歧。另见
+[LLaDA 含合法 Q64 后块时的 FA2 与 Optimus](shape-grid.md#five-tiers-including-an-open-successor)：同总 Q 不等于同工作量。
+在[五个活跃 Gemma 请求共同生成](gemma-reference.md#五个活跃请求共同生成)中，
+19 次打包 decoder 调用完成了五个请求；与同一后端逐请求运行时的最终 ID 全同，部分请求的轮数不同。
+预热后混合两次墙钟为 5.85 / 9.57 秒，串行为 3.39 / 3.39 秒；这版尚无端到端速度优势。
+
 **12 月 2 日更新：** [Gemma runner 与原生精度对照](gemma-reference.md)新增 SGLang
 五档 992 Q 单 forward、双请求跨轮 KV 复用，以及同原生 Transformers 对拍的
 Q256 生成（两条到 EOS，一条顺序换块到长度 512）。另有[两模型均匀总 Q 成本图](uniform-q-cost.png)

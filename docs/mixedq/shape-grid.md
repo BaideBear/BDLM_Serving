@@ -190,3 +190,24 @@ or cross-backend paired speedup is claimed. Raw receipts in
 `n164:/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/shape-2048-skews-h4-1796197434/`:
 `flashinfer_fa2.jsonl` (`73ba47730c5e3787599c544f2facf6a7230e01b6d6bed676ae91284e688353f5`),
 `optimus_native_ragged_paged.jsonl` (`2447db1c8379e0d79f3232f96c2da4cfffaa6ef288f38df78d22e3ecbca7c584`).
+
+### Five tiers including an open successor
+
+H800-4, prefix 512, 384 requests, 6,144 physical Q rows. Q64 reads a second
+block using the real block-causal mask. For each ordering the uniform arm was
+384 × Q16; the mixed arm used all five tiers. Below are absolute mixed medians
+in microseconds, not strict mixed/uniform ratios.
+
+| Counts Q4 / Q8 / Q16 / Q32 / Q64 | Visible QK pairs (including heads) | FA2, by manifest order | Optimus, same order |
+|---|---:|---|---|
+| 304 / 2 / 1 / 1 / 76 | 54,722,560 | 358.91, 369.41, 344.90, 362.69 | 724.62, 714.08, 687.57, 701.62 |
+| 112 / 104 / 84 / 58 / 26 | 53,903,360 | 331.60, 332.03, 320.37 | 674.58, 675.49, 661.18 |
+
+The uniform arm has 53,477,376 visible pairs. All 14 numerical checks passed;
+all comparisons correctly report `semantic_partial_match` and `strict_ratio=null`
+because both visible pairs and unique KV bytes differ. FA2's lower absolute
+latency here is not an end-to-end speed claim. Reproduction: lane
+`real_2b_geometry`, region `near`, pair IDs in the `selected_pair_ids` header
+of `shape-five-open-h4-1796199043/flashinfer_fa2.jsonl`
+(`812e5328395129500a44742d0d7fb63c46bfdcd57b9a81e2ec6e24cf180d3730`);
+`optimus_native_ragged_paged.jsonl` (`2cdc87ea73932e93c0de2e24d1034bf1f63d3a67b0bcba5dcc32c2ff313d8a5b`).

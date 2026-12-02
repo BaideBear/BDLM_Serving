@@ -48,8 +48,12 @@ if [[ $entry == tools.mixedq_gemma_reference && " $* " == *" registered-projecti
     experiments/t2t/serving_slots/{gemma_strict_project,gemma_wave_kv}.py >> "$RESULT_DIR/code.sha256"
 fi
 if [[ $entry == integrations.sglang.gemma_runner_probe ]]; then
-  sha256sum integrations/sglang/{gemma_entry,gemma_runner}.py \
-    tools/mixedq_gemma_packed_fixture.py >> "$RESULT_DIR/code.sha256"
+  sha256sum integrations/sglang/{gemma_entry,gemma_runner,gemma_fixed}.py \
+    tools/mixedq_gemma_packed_fixture.py \
+    experiments/t2t/serving_slots/ordered_p/{gemma_combined_request,gemma_stock_open_parent_experts}.py >> "$RESULT_DIR/code.sha256"
+  if [[ " $* " == *" cohort-"* ]]; then
+    sha256sum integrations/sglang/{gemma_cohort,gemma_expert_groups}.py >> "$RESULT_DIR/code.sha256"
+  fi
 fi
 failed=0
 for backend in "$@"; do
