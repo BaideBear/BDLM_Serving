@@ -21,6 +21,10 @@ def install(scheduler):
     backend = os.environ.get("BDLM_MIXEDQ_BACKEND")
     if not backend:
         return None
+    if backend == "gemma":
+        from integrations.sglang.gemma_scheduler import GemmaScheduler
+
+        return GemmaScheduler(scheduler, os.environ.get("BDLM_MIXEDQ_TRACE"))
     args = scheduler.server_args
     config = scheduler.model_config.hf_config
     if (
@@ -41,6 +45,39 @@ def install(scheduler):
                          "Triton dispatch and an explicit FA2/FA3 route")
     trace = os.environ.get("BDLM_MIXEDQ_TRACE")
     return MixedQScheduler(scheduler, backend, trace)
+
+
+def request_controls(req, *extra_fields):
+    p = req.sampling_params
+    custom = p.custom_params or {}
+    if (not isinstance(custom, dict) or set(custom) - {BUDGET_FIELD, "__req__", *extra_fields}
+            or custom.get("__req__", req) is not req):
+        fields = ", ".join((BUDGET_FIELD, *extra_fields))
+        raise ValueError(f"supported custom parameter fields: {fields}")
+    if (
+        req.return_logprob or req.stream or req.grammar is not None
+        or req.lora_id or req.multimodal_inputs is not None or req.input_embeds is not None
+        or req.custom_logit_processor or req.return_hidden_states
+        or p.n != 1 or p.top_k != 1 or p.temperature != 1 or p.top_p != 1 or p.min_p != 0
+        or p.frequency_penalty != 0 or p.presence_penalty != 0 or p.repetition_penalty != 1
+        or p.stop_strs or p.stop_regex_strs or p.stop_token_ids or p.min_new_tokens
+        or p.ignore_eos or p.logit_bias
+    ):
+        raise ValueError("BDLM Mixed-Q accepts final-only greedy text requests (temperature=0)")
+    return custom
+
+
+def reject_ingress(scheduler, request, message=None):
+    from sglang.srt.managers.io_struct import AbortReq
+
+    p = request.sampling_params
+    if request.session_params or p.regex or p.json_schema or p.ebnf or p.structural_tag:
+        message = "Mixed-Q sessions and grammar constraints are unsupported"
+    if not message:
+        return False
+    reason = dict(type="abort", status_code=HTTPStatus.BAD_REQUEST, message=message)
+    scheduler.send_to_tokenizer.send_output(AbortReq(rid=request.rid, finished_reason=reason), request)
+    return True
 
 
 class _QueueDriver(_Driver):
@@ -82,15 +119,7 @@ class MixedQScheduler:
 
     def reject_unsupported_ingress(self, request):
         """Reject grammar/session traffic before it enters a separate native queue."""
-        from sglang.srt.managers.io_struct import AbortReq
-
-        params = request.sampling_params
-        if not (request.session_params or params.regex or params.json_schema or params.ebnf or params.structural_tag):
-            return False
-        reason = dict(type="abort", status_code=HTTPStatus.BAD_REQUEST,
-                      message="Mixed-Q sessions and grammar constraints are unsupported")
-        self.scheduler.send_to_tokenizer.send_output(AbortReq(rid=request.rid, finished_reason=reason), request)
-        return True
+        return reject_ingress(self.scheduler, request)
 
     def _record(self, **record):
         if self.trace:
@@ -99,23 +128,10 @@ class MixedQScheduler:
 
     def _request(self, req):
         p = req.sampling_params
-        custom = p.custom_params or {}
-        if (not isinstance(custom, dict) or set(custom) - {BUDGET_FIELD, "__req__"}
-                or custom.get("__req__", req) is not req):
-            raise ValueError(f"supported custom parameter is {BUDGET_FIELD}")
+        custom = request_controls(req)
         q = custom.get(BUDGET_FIELD, 32)
         if type(q) is not int:
             raise ValueError("BDLM Q budget must be an integer")
-        if (
-            req.return_logprob or req.stream or req.grammar is not None
-            or req.lora_id or req.multimodal_inputs is not None or req.input_embeds is not None
-            or req.custom_logit_processor or req.return_hidden_states
-            or p.n != 1 or p.top_k != 1 or p.temperature != 1 or p.top_p != 1 or p.min_p != 0
-            or p.frequency_penalty != 0 or p.presence_penalty != 0 or p.repetition_penalty != 1
-            or p.stop_strs or p.stop_regex_strs or p.stop_token_ids or p.min_new_tokens
-            or p.ignore_eos or p.logit_bias
-        ):
-            raise ValueError("BDLM Mixed-Q accepts final-only greedy text requests (temperature=0)")
         spec = RequestSpec(req.rid, tuple(req.origin_input_ids), q, p.max_new_tokens)
         if type(spec.max_new_tokens) is not int or spec.max_new_tokens <= 0:
             raise ValueError("BDLM requires a positive generation cap")

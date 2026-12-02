@@ -1,0 +1,90 @@
+# DiffusionGemma 的 SGLang HTTP 动态组批
+
+## 一条请求怎样走完整个服务
+
+原生 `/generate` 接收文本或预分词 ID，沿用 SGLang TokenizerManager、`Req`、等待队列、
+队列限流和回包。Gemma 的设备准入在同步 scheduler 每轮入口执行。它从原 FIFO 取请求，
+同时申请一个 SGLang request row 与 `prompt_len + cap` 个 page-one KV 槽，容量不足时
+请求留在原队列。请求生命周期内有一张固定的逻辑位置到实际设备槽位的映射，槽位可以
+不连续。单次合法请求必须能独立放入池，也须在原生 scheduler 截断之前满足配置的长度限制。
+
+模型由原生 `TpModelWorker` 的 `ModelRunner` 加载，保留 Transformers 的 Gemma 权重绑定、
+encoder 和冻结 Request v1。客户端指定一个合法 Q 和可选 seed，默认 Q256、seed 20261202。
+活跃请求各自选出下一轮真实位置，同一个 `ForwardBatch` 调用一次真实 ModelRunner，无需
+按档位拆模型调用。分组读取各自 encoder 前缀和可见 canvas KV，双块前后组仍按块间因果关系读取。
+小预算、双块、采样、EOS 和 encoder epoch 都沿用冻结 Request v1。
+
+完成或取消时，先使该请求实际租约地址的 packed KV 标签失效，再清请求行映射、归还槽位与请求行，
+最后以原生回包执行 detokenization。活跃取消在同步物理轮次的边界生效。运行时接受 TP1、
+文本、整块 cap（256 到 2,048）和最终回包。`/generate` 的原始 `text` 直接分词，登记题集
+走原 `AutoProcessor` 聊天模板生成的 `input_ids`。
+
+allocator 用的是 SGLang 的物理槽 ID。KV 数据存放在按 Gemma sliding/full 几何分配的 packed
+bank；上游初始化的普通 MHA 缓冲仍占显存，未参与 packed attention。H800 启动日志记录普通
+缓冲在 4,096 槽约 0.94 GiB、8,192 槽约 1.88 GiB；两者应计入服务容量。服务设备准入用上述
+完整租约，原生 causal `PrefillAdder` 的 append 和前缀锁路径不参与这次组批。
+
+## 两个路由的 H800 验收
+
+| 实际 sliding / full 路由 | GPU | 执行过的预算 | 物理 decoder 波 | EOS 完成 | 活跃取消 | 最后可用请求行 / KV 槽 |
+|---|---:|---|---:|---:|---:|---:|
+| FlashInfer FA2 / Triton | H800-0 | 32、64、128、512 | 191 | 3 | 1 | 4 / 4,096 |
+| SGLang FA3 / Triton | H800-4 | 32、64、128、256、512 | 293 | 5 | 1 | 4 / 4,096 |
+
+两次都观察到晚到请求和已有请求同轮执行。一条实测物理波包含三个请求，实算 Q 分别为
+`32、512、64`，各组 full 可见 KV 数为 `87、269/525、92`。Q512 的前后两个组各 256 行；
+两个运行各有 49 次双组请求 forward。取消的 RID 没有进入下一轮，非法预算返回 HTTP 400，
+排空后原生 `/flush_cache` 通过。
+
+H800-4 还核对了每波的 `ModelRunner.forward_pass_id`，每个经过记录的 decoder 波加 1。
+同一短提示分别经原生 HTTP 文本分词和参考 tokenizer 的 `input_ids` 输入时，准入的 prompt
+ID 摘要和最终输出 ID 相同。非法 cap 在入队前返回 400，该 RID 随后成功复用。两张卡上的
+案例覆盖略有不同，计数用于验收服务链路，速度排名需要另做同卡同形状配对。
+[回执与源摘要](gemma-service.json)。
+
+## 180 题实际队列与过载验证
+
+H800-0 上以 FA2 sliding / Triton full，通过 HTTP 回放原来登记的同一份 180 题突发输入，
+含 GSM8K、MATH500、HumanEval、MBPP 各 30 题及 MMLU 60 题。每请求沿用注册种子，上限
+1,024 token，最多 6 条活跃，初始可用 8,192 个 KV 槽。180 条全部成功返回，177 条到 EOS，
+3 条到长度上限，输入 ID 摘要逐条与冻结模板吻合。总墙钟 323.69 秒（约 0.56 请求/s），
+含排队和执行，范围从第一条请求发起到最后一条返回。请求墙钟 P50 / P95 分别为
+166.69 / 293.63 秒；这是突发工作负载的排队结果，峰值等待 174 条。
+
+| 实算 batch 形状 | 结果 |
+|---|---:|
+| 物理 decoder 波 | 751 |
+| 同时异形 Q 和头组 K 的波 | 660 / 751（87.9%） |
+| 五档预算齐全 / 五档同时全额实算 | 48 / 36 波 |
+| 每波实际总 Q（P50 / P95 / 最大） | 512 / 1,024 / 1,440 |
+| Prompt Q（P50 / P95 / 最大） | 95 / 291 / 440 |
+| 每组 full 可见 KV（P50 / P95 / 最大） | 376 / 939 / 1,335 |
+| 实算 decoder Q / 生成期 encoder Q | 392,586 / 20,224 |
+
+一条五档均全额实算的波里，六个请求实际 Q 是 `[32,64,128,64,512,256]`，总 Q1,056。
+其中六个头组可见 KV 分别为 `[346,401,328,319,289,315]`，Q512 的后组读 545 个 KV。
+各轮一条物理 forward 的计数连续，服务排空后归还 6 个请求行和 8,192 个 KV 槽。
+
+H800-4 将启动上限缩至 1 条活跃、1 条等待。活跃请求持有 1,048 个 KV 槽，等待请求
+没有租约。下一条请求由原生队列限流返回 HTTP 503。取消等待请求后收到 `abort`，同一
+RID 重新提交后成功生成。最终恢复 1 个请求行和 4,096 个 KV 槽，`/flush_cache` 通过。
+[突发回放与排队测试的回执和 SHA](gemma-service.json)。
+
+## 复现
+
+对同一 SGLang pin `5c8bd8b51b53b9b39eb1edec582ee43b21002106` 应用 `0001` 到 `0004`，
+使用已注册的 Gemma checkpoint 和 Transformers 5.12.0。每次只通过项目的交接脚本使用
+指定卡。下例以已设置 `MIXEDQ_PY`、`RESULT_DIR`、`GPU`、`CHECKPOINT`、`SGLANG_CHECKOUT`
+和运行依赖为前提。
+
+```bash
+SCHEDULER_FAMILY=gemma MIXEDQ_ENTRY=tools.mixedq_scheduler_smoke BACKEND_TIMEOUT=380 \
+  bash tools/mixedq_h800_screen.sh flashinfer_fa2
+```
+
+换成 `sgl_fa3` 只改变 sliding 层；full 保持 Triton。冻结 90 题的质量表已由进程内
+ModelRunner 跑出，本页的 HTTP 验收与该质量表分别保存。[冻结质量与评分口径](precision-baseline.md#diffusiongemma-modelrunner-五档冻结-90-题回归)。
+
+突发回放另设置 `WORKLOAD_PROFILE=burst`、`WORKLOAD_ACTIVE=6`、`WORKLOAD_KV_SLOTS=8192`、
+`WORKLOAD_CORPUS` 和 `WORKLOAD_EXTENSION`，并留出冷启动与完整回放的超时。排队验证用
+`SCHEDULER_QUEUE_CHECK=1`。原始 HTTP 元数据和物理波明细仍保留在 n164。

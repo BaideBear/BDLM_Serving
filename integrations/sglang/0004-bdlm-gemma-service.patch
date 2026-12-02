@@ -1,0 +1,78 @@
+diff --git a/python/sglang/srt/configs/model_config.py b/python/sglang/srt/configs/model_config.py
+--- a/python/sglang/srt/configs/model_config.py
++++ b/python/sglang/srt/configs/model_config.py
+@@ -134,6 +134,11 @@
+             **kwargs,
+         )
+ 
++        bdlm_gemma = os.environ.get("BDLM_MIXEDQ_BACKEND") == "gemma"
++        if bdlm_gemma:
++            if self.hf_config.architectures != ["DiffusionGemmaForBlockDiffusion"] or enable_multimodal:
++                raise ValueError("BDLM Gemma requires the DiffusionGemma text checkpoint")
++            enable_multimodal = False
+         # Set enable_multimodal
+         if enable_multimodal is None:
+             mm_disabled_models = [
+@@ -195,7 +200,9 @@
+             enable_multimodal
+             and is_multimodal_chunked_prefill_supported(self.hf_config.architectures)
+         )
+-        self.is_encoder_decoder = is_encoder_decoder_model(self.hf_config.architectures)
++        self.is_encoder_decoder = bdlm_gemma or is_encoder_decoder_model(
++            self.hf_config.architectures
++        )
+         self.dtype = _get_and_verify_dtype(self.hf_text_config, dtype)
+ 
+         # Derive context length and model shapes
+diff --git a/python/sglang/srt/model_executor/model_runner.py b/python/sglang/srt/model_executor/model_runner.py
+--- a/python/sglang/srt/model_executor/model_runner.py
++++ b/python/sglang/srt/model_executor/model_runner.py
+@@ -725,6 +725,11 @@
+         return min_per_gpu_memory
+ 
+     def load_model(self):
++        if os.environ.get("BDLM_MIXEDQ_BACKEND") == "gemma":
++            from integrations.sglang.gemma_runner import load_service_model
++
++            load_service_model(self)
++            return
+         before_avail_memory = get_available_gpu_memory(self.device, self.gpu_id)
+         logger.info(
+             f"Load weight begin. avail mem={get_available_gpu_memory(self.device, self.gpu_id):.2f} GB"
+diff --git a/python/sglang/srt/managers/tokenizer_manager.py b/python/sglang/srt/managers/tokenizer_manager.py
+--- a/python/sglang/srt/managers/tokenizer_manager.py
++++ b/python/sglang/srt/managers/tokenizer_manager.py
+@@ -914,6 +914,8 @@
+         tokenized_obj: Union[TokenizedGenerateReqInput, TokenizedEmbeddingReqInput],
+         created_time: Optional[float] = None,
+     ):
++        if os.environ.get("BDLM_MIXEDQ_BACKEND") == "gemma" and obj.rid in self.rid_to_state:
++            raise ValueError("Gemma request ID is already active")
+         trace_slice_start(RequestStage.TOKENIZER_DISPATCH, obj.rid)
+         tokenized_obj.trace_context = trace_get_proc_propagate_context(obj.rid)
+         self.send_to_scheduler.send_pyobj(tokenized_obj)
+@@ -934,6 +936,10 @@
+         created_time: Optional[float] = None,
+     ):
+         """Send a batch of tokenized requests as a single batched request to the scheduler."""
++        if os.environ.get("BDLM_MIXEDQ_BACKEND") == "gemma":
++            rids = [item.rid for item in tokenized_objs]
++            if len(rids) != len(set(rids)) or any(rid in self.rid_to_state for rid in rids):
++                raise ValueError("Gemma request IDs must be unique while active")
+         if isinstance(tokenized_objs[0], TokenizedGenerateReqInput):
+             batch_req = BatchTokenizedGenerateReqInput(batch=tokenized_objs)
+         else:
+@@ -1945,7 +1951,12 @@
+     def _handle_abort_req(self, recv_obj: AbortReq):
+         if is_health_check_generate_req(recv_obj):
+             return
+-        state = self.rid_to_state[recv_obj.rid]
++        if os.environ.get("BDLM_MIXEDQ_BACKEND") == "gemma":
++            state = self.rid_to_state.pop(recv_obj.rid, None)
++            if state is None:
++                return
++        else:
++            state = self.rid_to_state[recv_obj.rid]
+         state.finished = True
+ 
+         abort_message = recv_obj.abort_message or "Abort in waiting queue"

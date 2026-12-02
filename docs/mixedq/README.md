@@ -9,6 +9,10 @@ LLaDA 在 pinned SGLang 的真实等待队列上通过 FA2/FA3 混批、活跃�
 LLaDA 两后端与 Gemma FA2 sliding / Triton full 均完成 180 题突发回放。
 [负载统计、回放格式和后端测试口径](workload/README.md)。
 
+**Gemma 的真实 HTTP 服务。** 两个 sliding 路由均通过 pinned SGLang 的 tokenizer、等待
+队列、实际 KV 槽租约、异形组批、活跃取消和回收试验，full 层保持 Triton。
+[实现与 H800 回执](gemma-service.md)。
+
 **完整 decoder 配对。** H800-4 的 LLaDA 在实际总 Q64–10,240 的块内严格配对，
 混合与偏斜的模型耗时均距同后端均匀不到 1.5%。初始 8,192 行 planner 限制与
 显式放宽后的补测独立记录。[完整 decoder 配对与有用吞吐图](decoder-grid.md)。

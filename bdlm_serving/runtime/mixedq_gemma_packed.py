@@ -156,14 +156,19 @@ class GemmaPackedDecoder:
 
     def release_request(self, owner, start, stop):
         """Invalidate a finished request's private slab before another owner gets it."""
+        self.release_slots(owner, range(start, min(stop, self._capacity)))
+
+    def release_slots(self, owner, slots):
+        """Invalidate the exact physical addresses returned to the allocator."""
+        slots = tuple(slots)
         for bank in self._encoder:
-            for slot in range(start, min(stop, self._capacity)):
+            for slot in slots:
                 tags = bank.get(slot)
                 if tags:
                     if any(tag[0] != owner for tag in tags):
                         raise RuntimeError("Gemma release crossed a live encoder owner")
                     del bank[slot]
-        for slot in range(start, min(stop, self._capacity)):
+        for slot in slots:
             tag = self._canvas.get(slot)
             if tag:
                 if tag[0] != owner:

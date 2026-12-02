@@ -110,6 +110,18 @@ def _assert_logits(logits, positions, ids):
     assert logits[0, :, 1].tolist() == list(ids)
 
 
+def test_allocator_slots_preserve_logical_order_without_contiguous_addresses(setup_projection):
+    _, req, runner = setup_projection()
+    req.max_new_tokens = B
+    slots = tuple(range(5000, 5000-2*(ORIGIN+B), -2))
+    forward = gemma_fixed.FixedRequestForward(runner, RID, slots=slots)
+    positions = (ORIGIN + 2, ORIGIN + 7)
+    _assert_logits(forward.project(req, [_state(0)], positions), positions, (102, 107))
+    plan = runner.calls[0].payload.plan
+    assert plan.writes.slots == tuple(slots[p] for p in positions)
+    assert plan.groups[0].layer_reads[0].encoder_slots == slots[:ORIGIN]
+
+
 def test_sparse_projection_reuses_unselected_kv_and_updates_selected_dirty(setup_projection):
     forward, req, runner = setup_projection(slot_base=53)
     head = _state(0)

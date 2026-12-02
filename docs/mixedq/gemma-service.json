@@ -1,0 +1,415 @@
+{
+  "sglang_pin": "5c8bd8b51b53b9b39eb1edec582ee43b21002106",
+  "cases": {
+    "0": {
+      "run": "gemma-http-h0-1796221125",
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "route": "flashinfer_fa2/sglang_triton",
+      "sha256": "597b57c4a99eb5b6c2a47362035e6cb3b14b9d52889dc9d83d89c417d2e1310a",
+      "trace_sha256": "08dfdf7f27f2babadbcd6a1a124f7c0a48d34b6846b762daf17615151438757e",
+      "code_manifest_sha256": "a1e72dea6ee72d2d7f1459ccf8540342b02ca6d24d4bf2c545e72b9853bf5395",
+      "seen_tiers": [
+        32,
+        64,
+        128,
+        512
+      ],
+      "completed": 3,
+      "physical_waves": 191,
+      "verified_physical_sequence": false,
+      "dual_group_request_forwards": 49,
+      "generation_encoder_f": 0,
+      "example_mixed_wave": [
+        {
+          "rid": "bdlm-first",
+          "offer": 32,
+          "q": 32,
+          "parts": [
+            {
+              "kind": "head",
+              "q": 32,
+              "k": 87,
+              "sliding_k": 87
+            }
+          ]
+        },
+        {
+          "rid": "bdlm-late",
+          "offer": 512,
+          "q": 512,
+          "parts": [
+            {
+              "kind": "head",
+              "q": 256,
+              "k": 269,
+              "sliding_k": 269
+            },
+            {
+              "kind": "tail",
+              "q": 256,
+              "k": 525,
+              "sliding_k": 525
+            }
+          ]
+        },
+        {
+          "rid": "bdlm-cancel",
+          "offer": 64,
+          "q": 64,
+          "parts": [
+            {
+              "kind": "head",
+              "q": 64,
+              "k": 92,
+              "sliding_k": 92
+            }
+          ]
+        }
+      ],
+      "prompt_lengths": [
+        12,
+        13,
+        23,
+        28
+      ],
+      "http_status": [
+        200,
+        200,
+        200,
+        200,
+        400
+      ],
+      "completion": [
+        {
+          "type": "stop",
+          "matched": 1
+        },
+        {
+          "type": "stop",
+          "matched": 1
+        },
+        {
+          "type": "stop",
+          "matched": 1
+        }
+      ],
+      "final_pool": {
+        "request_rows": 4,
+        "kv_slots": 4096
+      },
+      "abort": {
+        "turn": 5773,
+        "backend": "flashinfer_fa2/sglang_triton",
+        "monotonic_ns": 20767524495115480,
+        "kind": "abort",
+        "rids": [
+          "bdlm-cancel"
+        ],
+        "pool": {
+          "request_rows": 2,
+          "kv_slots": 3036
+        }
+      },
+      "exit_status": 0
+    },
+    "4": {
+      "run": "gemma-http-h4-1796221348",
+      "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "route": "sgl_fa3/sglang_triton",
+      "sha256": "b7bd510c56054943d95a278e2804272fc95be7789b2f0f3312fd5d0beac24192",
+      "trace_sha256": "b380f1ae0d09cdfedcc3fac178469937ee596b93be928bb7c13fd2f2943442fa",
+      "code_manifest_sha256": "49593d264315a587d2f7319c76ac2400c706566f055b3d9db9908b252dfff4a5",
+      "seen_tiers": [
+        32,
+        64,
+        128,
+        256,
+        512
+      ],
+      "completed": 5,
+      "physical_waves": 293,
+      "verified_physical_sequence": true,
+      "dual_group_request_forwards": 49,
+      "generation_encoder_f": 1,
+      "example_mixed_wave": [
+        {
+          "rid": "bdlm-first",
+          "offer": 32,
+          "q": 32,
+          "parts": [
+            {
+              "kind": "head",
+              "q": 32,
+              "k": 87,
+              "sliding_k": 87
+            }
+          ]
+        },
+        {
+          "rid": "bdlm-late",
+          "offer": 512,
+          "q": 512,
+          "parts": [
+            {
+              "kind": "head",
+              "q": 256,
+              "k": 269,
+              "sliding_k": 269
+            },
+            {
+              "kind": "tail",
+              "q": 256,
+              "k": 525,
+              "sliding_k": 525
+            }
+          ]
+        },
+        {
+          "rid": "bdlm-cancel",
+          "offer": 64,
+          "q": 64,
+          "parts": [
+            {
+              "kind": "head",
+              "q": 64,
+              "k": 92,
+              "sliding_k": 92
+            }
+          ]
+        }
+      ],
+      "prompt_lengths": [
+        12,
+        13,
+        13,
+        13,
+        23,
+        28
+      ],
+      "http_status": [
+        200,
+        200,
+        200,
+        200,
+        400
+      ],
+      "completion": [
+        {
+          "type": "stop",
+          "matched": 1
+        },
+        {
+          "type": "length",
+          "length": 512
+        },
+        {
+          "type": "stop",
+          "matched": 1
+        }
+      ],
+      "final_pool": {
+        "request_rows": 4,
+        "kv_slots": 4096
+      },
+      "abort": {
+        "turn": 6693,
+        "backend": "sgl_fa3/sglang_triton",
+        "monotonic_ns": 20767741843509150,
+        "kind": "abort",
+        "rids": [
+          "bdlm-cancel"
+        ],
+        "pool": {
+          "request_rows": 2,
+          "kv_slots": 3036
+        }
+      },
+      "same_tokens_for_text_and_ids": true,
+      "tokenizer_prompt_sha256": "b3278ab7e700c57a47d8b0a144f969925eba4a753b52dcf1d2787f8fa4be7c27",
+      "ingress_invalid_cap_status": 400,
+      "reuse_after_invalid_cap_status": 200,
+      "exit_status": 0
+    }
+  },
+  "burst180": {
+    "status": "pass",
+    "family": "gemma",
+    "backend": "flashinfer_fa2",
+    "mode": "registered-arrivals",
+    "profile": "burst",
+    "interval_override_ms": null,
+    "max_active": 6,
+    "kv_slots": 8192,
+    "stats": {
+      "requests": 180,
+      "manifest_sha256": "609ee983d7b89008d594d2b592257581fe739beaf04a0edf9861f295d13bf9ec",
+      "by_budget": {
+        "32": 34,
+        "64": 45,
+        "128": 44,
+        "256": 45,
+        "512": 12
+      },
+      "by_dataset": {
+        "mbpp": 30,
+        "gsm8k": 30,
+        "humaneval": 30,
+        "mmlu": 60,
+        "math500": 30
+      },
+      "prompt_q": {
+        "p50": 95,
+        "p90": 202,
+        "p95": 291,
+        "max": 440
+      },
+      "prompt_total_q": 21178,
+      "finished": {
+        "stop": 177,
+        "length": 3
+      },
+      "output_q": {
+        "p50": 132,
+        "p90": 457,
+        "p95": 650,
+        "max": 1024
+      },
+      "active": {
+        "p50": 6,
+        "p90": 6,
+        "p95": 6,
+        "max": 6
+      },
+      "waves": 751,
+      "actual_q_per_wave": {
+        "p50": 512,
+        "p90": 960,
+        "p95": 1024,
+        "max": 1440
+      },
+      "group_visible_k": {
+        "p50": 376,
+        "p90": 823,
+        "p95": 939,
+        "max": 1335
+      },
+      "visible_qk_pairs": 195211298,
+      "dual_group_requests": 139,
+      "mixed_q_and_k_waves": 660,
+      "total_decoder_q": 392586,
+      "request_forwards": 4065,
+      "request_f": {
+        "p50": 16,
+        "p90": 52,
+        "p95": 78,
+        "max": 130
+      },
+      "request_q": {
+        "p50": 1295,
+        "p90": 4608,
+        "p95": 6845,
+        "max": 16384
+      },
+      "output_tokens": 35646,
+      "dispatch_delay_ms": {
+        "p50": 4.234967000000324,
+        "p90": 7.356882000000041,
+        "p95": 7.709686999999576,
+        "max": 10.479820999999902
+      },
+      "first_decoder_receipt_ms": {
+        "p50": 159522.443496,
+        "p90": 276862.080079,
+        "p95": 288275.533247,
+        "max": 302543.230642
+      },
+      "latency_ms": {
+        "p50": 166685.156801,
+        "p90": 284289.162045,
+        "p95": 293634.938876,
+        "max": 316625.602096
+      },
+      "wall_ms": 323685.383242,
+      "peak_queue": 174,
+      "five_tier_waves": 48,
+      "generation_encoder_f": 79,
+      "generation_encoder_q": 20224,
+      "all_five_actual_waves": 36
+    },
+    "trace_sha256": "0b34ae8c28ca99c6a41ef5a25e9feca54faf85c1e070cb558a63231c245d24cc",
+    "run": "gemma-http-burst180-h0-1796221444",
+    "exit_status": 0,
+    "sha256": "b3cdf4fdbe1f339a8990273daa5cfa883238f2c148160be14ae6459779f21f19",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "code_manifest_sha256": "58804d56e887c1a7638475bcc0c804d87c817be539efcb36b0b0d1200f81a620",
+    "example_all_five_actual": [
+      {
+        "q": 32,
+        "offer": 32,
+        "k": [
+          346
+        ]
+      },
+      {
+        "q": 64,
+        "offer": 64,
+        "k": [
+          401
+        ]
+      },
+      {
+        "q": 128,
+        "offer": 128,
+        "k": [
+          328
+        ]
+      },
+      {
+        "q": 64,
+        "offer": 64,
+        "k": [
+          319
+        ]
+      },
+      {
+        "q": 512,
+        "offer": 512,
+        "k": [
+          289,
+          545
+        ]
+      },
+      {
+        "q": 256,
+        "offer": 256,
+        "k": [
+          315
+        ]
+      }
+    ]
+  },
+  "queued_abort": {
+    "status": "pass",
+    "backend": "flashinfer_fa2",
+    "family": "gemma",
+    "mode": "queued-abort",
+    "first_waiting_turn": 14716,
+    "waiting_pool": {
+      "request_rows": 0,
+      "kv_slots": 3048
+    },
+    "overflow_status": 503,
+    "waiting_finish": "abort",
+    "new_owner_http_status": 200,
+    "final_pool": {
+      "request_rows": 1,
+      "kv_slots": 4096
+    },
+    "trace_sha256": "0d70d3536f8f2d6ac705e28da16150414659f467b8f5b5b98815e72971491643",
+    "run": "gemma-http-queue-h4-1796221758",
+    "exit_status": 0,
+    "sha256": "b0ab1f53b242e9ad1b7d5ea61a933da909d99fa243b7457c17d85eb484b82e89",
+    "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+    "code_manifest_sha256": "273f930e7d67b1a70afc91825bd4f6cd5d6b68e50f34f1adff5254227430667a"
+  }
+}

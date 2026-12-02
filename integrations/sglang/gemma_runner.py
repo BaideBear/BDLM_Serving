@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+import os
 from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING
@@ -106,6 +107,31 @@ def packed_payload(batch, input_ids, positions) -> GemmaForwardPayload:
     return payload
 
 
+def load_model_runner(runner, *, encoder_capacity=None, canvas_capacity=None, route=None):
+    """Specialize weight loading while leaving the worker's runner and TP lifecycle intact."""
+    from sglang.srt.model_loader.utils import get_model_architecture
+    from sglang.srt.utils.common import get_available_gpu_memory
+
+    checkpoint = Path(runner.server_args.model_path).resolve(strict=True)
+    entry = resolve_srt_entry(checkpoint)
+    if get_model_architecture(runner.model_config) != (entry, ARCH) or not runner.model_config.is_generation:
+        raise RuntimeError("refusing substituted DiffusionGemma runner architecture")
+    before = get_available_gpu_memory(runner.device, runner.gpu_id)
+    runner.model = entry.load_weights(checkpoint, device=f"cuda:{runner.gpu_id}", route=route,
+                                      encoder_capacity=encoder_capacity, canvas_capacity=canvas_capacity)
+    runner.dtype = runner.model_config.dtype
+    runner.sliding_window_size = None
+    runner.weight_load_mem_usage = before - get_available_gpu_memory(runner.device, runner.gpu_id)
+
+
+def load_service_model(runner):
+    from bdlm_serving.runtime.mixedq_gemma_packed import GemmaAttentionRoute
+
+    route = GemmaAttentionRoute(os.environ.get("BDLM_MIXEDQ_GEMMA_SLIDING", "flashinfer_fa2"),
+                                os.environ.get("BDLM_MIXEDQ_GEMMA_FULL", "sglang_triton"))
+    load_model_runner(runner, route=route)
+
+
 @contextmanager
 def open_gemma_runner(checkpoint, *, encoder_capacity=None, canvas_capacity=None, route=None):
     """Initialize the real pinned runner and yield it on the only visible GPU.
@@ -125,9 +151,8 @@ def open_gemma_runner(checkpoint, *, encoder_capacity=None, canvas_capacity=None
     from sglang.srt.layers.moe import initialize_moe_config
     from sglang.srt.layers.quantization.fp8_utils import initialize_fp8_gemm_config
     from sglang.srt.model_executor.model_runner import ModelRunner
-    from sglang.srt.model_loader.utils import get_model_architecture
     from sglang.srt.server_args import ServerArgs
-    from sglang.srt.utils.common import get_available_gpu_memory, get_open_port
+    from sglang.srt.utils.common import get_open_port
 
     checkpoint = Path(checkpoint).resolve(strict=True)
     entry_cls = resolve_srt_entry(checkpoint)
@@ -143,8 +168,6 @@ def open_gemma_runner(checkpoint, *, encoder_capacity=None, canvas_capacity=None
         skip_tokenizer_init=True, disable_custom_all_reduce=True,
     )
     config = ModelConfig.from_server_args(server)
-    if get_model_architecture(config) != (entry_cls, ARCH) or entry_cls is not DiffusionGemmaForBlockDiffusion:
-        raise RuntimeError("refusing substituted DiffusionGemma runner architecture")
     # The pin's architecture list omits Gemma. Native cross-attention
     # scheduling is not enabled; this flag records the actual model structure.
     config.is_encoder_decoder = True
@@ -153,15 +176,7 @@ def open_gemma_runner(checkpoint, *, encoder_capacity=None, canvas_capacity=None
 
     class GemmaModelRunner(ModelRunner):
         def load_model(self):
-            before = get_available_gpu_memory(self.device, self.gpu_id)
-            self.model = entry_cls.load_weights(
-                checkpoint, device=f"cuda:{self.gpu_id}",
-                encoder_capacity=encoder_capacity, canvas_capacity=canvas_capacity,
-                route=route,
-            )
-            self.dtype = self.model_config.dtype
-            self.sliding_window_size = None  # Mixed geometry lives in the packed bank.
-            self.weight_load_mem_usage = before - get_available_gpu_memory(self.device, self.gpu_id)
+            load_model_runner(self, encoder_capacity=encoder_capacity, canvas_capacity=canvas_capacity, route=route)
 
     initialize_moe_config(server)
     initialize_fp8_gemm_config(server)

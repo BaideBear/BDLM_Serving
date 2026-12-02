@@ -11,11 +11,15 @@ from .gemma_runner import GemmaForwardPayload, make_forward_batch
 class FixedRequestForward:
     """One request, private address range. An exception ends this request."""
 
-    def __init__(self, runner, request_id, slot_base=0, *, exchange=None):
+    def __init__(self, runner, request_id, slot_base=0, *, exchange=None, slots=None):
         if not request_id or type(slot_base) is not int or slot_base < 0:
             raise ValueError("expected a request ID and a nonnegative private slot base")
         self.runner, self.rid, self.start = runner, request_id, slot_base
         self.exchange = exchange
+        self.slots = None if slots is None else tuple(slots)
+        if self.slots is not None and (not self.slots or min(self.slots) < 1
+                                       or len(self.slots) != len(set(self.slots))):
+            raise ValueError("expected distinct positive SGLang KV slots")
         self.bank = self.cache = self.ordinal = None
         self.calls = []
 
@@ -27,6 +31,7 @@ class FixedRequestForward:
         if (not positions or positions != tuple(sorted(set(positions)))
                 or len(positions) > req.fixed_q or len(states) not in (1, 2)
                 or tuple(s.ordinal for s in states) != tuple(range(req.ordinal, req.ordinal+len(states)))
+                or not base <= positions[0] <= positions[-1] < base + B*len(states)
                 or req.cache.get_seq_length() != base):
             raise ValueError("invalid frozen Gemma projection/boundary")
         new = self.ordinal != req.ordinal
@@ -48,11 +53,17 @@ class FixedRequestForward:
         # The frozen offer survives promotion even at the final canvas. It
         # does not authorize a second physical block beyond the request cap.
         physical_plan_q = min(req.fixed_q, len(states)*B)
-        residents = tuple(ResidentSlot(i, self.start+i, epoch, read_only=True) for i in range(base))
-        residents += tuple(ResidentSlot(i, self.start+i, epoch, dirty=i in dirty) for i in sorted(live))
+        if self.slots is None:
+            slots = range(self.start, self.start + base + B*len(states))
+        else:
+            slots = self.slots
+            if len(slots) != req.origin + req.max_new_tokens:
+                raise ValueError("SGLang KV lease differs from the request's physical span")
+        residents = tuple(ResidentSlot(i, slots[i], epoch, read_only=True) for i in range(base))
+        residents += tuple(ResidentSlot(i, slots[i], epoch, dirty=i in dirty) for i in sorted(live))
         r = GemmaRequestReceipt(
             self.rid, physical_plan_q, positions, base, base+B, base, epoch,
-            tuple(WriteSlot(p, self.start+p) for p in positions), residents,
+            tuple(WriteSlot(p, slots[p]) for p in positions), residents,
             tail_state=TailState.OPEN if dual else TailState.CLOSED, tail_end=base+2*B if dual else None)
         plan = build_plan(GemmaReceipt((r,)))
         if plan.flat_positions != positions:
@@ -91,11 +102,11 @@ class FixedRequestForward:
         return logits.unsqueeze(0)
 
 
-def open_fixed_runner_request(runner, data, *, request_id, q, seed, cap, slot_base=0, exchange=None):
+def open_fixed_runner_request(runner, data, *, request_id, q, seed, cap, slot_base=0, exchange=None, slots=None):
     from experiments.t2t.serving_slots.gemma_fixed_dual import AblationRequest
     from experiments.t2t.serving_slots.ordered_p.gemma_combined_request import CombinedRequest
 
-    adapter = FixedRequestForward(runner, request_id, slot_base, exchange=exchange)
+    adapter = FixedRequestForward(runner, request_id, slot_base, exchange=exchange, slots=slots)
 
     if exchange is not None:
         # The single-request dual expert scope cannot span a rendezvous.

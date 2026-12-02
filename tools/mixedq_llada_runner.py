@@ -78,14 +78,16 @@ def check_checkout(path, *, require_transport=False):
     patch = ROOT / "integrations/sglang/0001-bdlm-mixedq-p0-hook.patch"
     transport = patch.with_name("0002-bdlm-mixedq-transport.patch")
     scheduler = patch.with_name("0003-bdlm-mixedq-scheduler.patch")
+    gemma = patch.with_name("0004-bdlm-gemma-service.patch")
     if require_transport or subprocess.run(
         [*git, "apply", "--reverse", "--check", str(transport)],
         capture_output=True,
     ).returncode == 0:
         patches = [patch, transport]
-        if subprocess.run([*git, "apply", "--reverse", "--check", str(scheduler)],
-                          capture_output=True).returncode == 0:
-            patches.append(scheduler)
+        for optional in (scheduler, gemma):
+            if subprocess.run([*git, "apply", "--reverse", "--check", str(optional)],
+                              capture_output=True).returncode == 0:
+                patches.append(optional)
         # Reconstruct the expected patch tree without mutating the checkout.
         with tempfile.TemporaryDirectory() as tmp:
             env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}

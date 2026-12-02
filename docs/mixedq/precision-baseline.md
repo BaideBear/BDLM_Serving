@@ -128,7 +128,7 @@ n164 的 `llada-srt-fixed90-h4-1796218410/`。两阶段均退出 0，H800-4 已�
 冻结 Request v1 通过 pinned SGLang ModelRunner 执行，sliding 层用 FlashInfer FA2，
 full 层用 SGLang Triton。Q32 和 Q128 在 H800-0，其余在 H800-4。每档使用原题、
 原种子与 2,048 token 上限，按原顺序每 15 题入队，最多 6 条活跃请求。这里的队列在
-进程内，Gemma 的 HTTP 准入与取消还有待完整接入。生成结束后使用原评分器；共 450
+进程内。独立的 [HTTP 准入和取消实测](gemma-service.md)见服务回执。生成结束后使用原评分器；共 450
 次生成，449 次到 EOS，Q32 有 1 次达到长度上限，所有题均纳入评分。
 
 | 固定 Q | 本轮正确 | 原 30 正确 | 本轮宏 TPF | 本轮 token efficiency | 历史 v1 正确 / 宏 TPF / TE |

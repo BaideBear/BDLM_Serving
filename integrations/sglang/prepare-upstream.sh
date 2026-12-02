@@ -14,7 +14,7 @@ fi
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 patches=("$here/0001-bdlm-mixedq-p0-hook.patch" "$here/0002-bdlm-mixedq-transport.patch"
-         "$here/0003-bdlm-mixedq-scheduler.patch")
+         "$here/0003-bdlm-mixedq-scheduler.patch" "$here/0004-bdlm-gemma-service.patch")
 tag=v0.5.6.post2
 pin=5c8bd8b51b53b9b39eb1edec582ee43b21002106
 branch=bdlm-mixedq-transport
@@ -30,10 +30,10 @@ if [[ "$actual" != "$pin" ]]; then
     exit 1
 fi
 
-git -C "$destination" switch -c "$branch" "$pin"
+git -C "$destination" switch -C "$branch" "$pin"
 for patch in "${patches[@]}"; do
     git -C "$destination" apply --check --whitespace=error-all "$patch"
     git -C "$destination" apply --whitespace=error-all "$patch"
 done
 git -C "$destination" diff --check
-printf 'Applied hook, transport and opt-in scheduler as uncommitted changes on %s at %s.\n' "$branch" "$pin"
+printf 'Applied Mixed-Q service patches as uncommitted changes on %s at %s.\n' "$branch" "$pin"

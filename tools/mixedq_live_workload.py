@@ -69,14 +69,17 @@ def arrival_digest(arrivals):
     return hashlib.sha256(json.dumps([asdict(a) for a in arrivals], sort_keys=True).encode()).hexdigest()
 
 
-def run_http(base, call, arrivals, prompt_ids, *, capture_output=False):
+def run_http(base, call, arrivals, prompt_ids, *, capture_output=False, seeds=None, timeout=300):
     """Open-loop arrival. A slow server can queue without slowing the offered arrivals."""
     def send(item, origin):
         sent = time.monotonic_ns()
         ids = prompt_ids[item.index]
+        controls = {"bdlm_q_budget": item.budget}
+        if seeds is not None:
+            controls["bdlm_seed"] = seeds[item.index]
         status, reply = call(base, "/generate", dict(rid=item.rid, input_ids=ids, stream=False,
                              sampling_params=dict(temperature=0, max_new_tokens=item.cap,
-                                                  custom_params={"bdlm_q_budget": item.budget})), timeout=300)
+                                                  custom_params=controls)), timeout=timeout)
         elapsed = (time.monotonic_ns() - sent)/1e6
         row = dict(rid=item.rid, status=status, sent_ns=sent, sent_ms=(sent-origin)/1e6, latency_ms=elapsed)
         if status == 200:

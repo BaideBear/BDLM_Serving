@@ -76,6 +76,11 @@ if [[ -n ${WORKLOAD_PROFILE:-} || ${WORKLOAD_FIXED90:-} == 1 ]]; then
 fi
 if [[ $entry == tools.mixedq_scheduler_smoke ]]; then
   sha256sum integrations/sglang/0003-bdlm-mixedq-scheduler.patch >> "$RESULT_DIR/code.sha256"
+  if [[ ${SCHEDULER_FAMILY:-llada21} == gemma ]]; then
+    sha256sum integrations/sglang/0004-bdlm-gemma-service.patch \
+      integrations/sglang/{gemma_cohort,gemma_entry,gemma_fixed,gemma_runner,gemma_scheduler}.py \
+      >> "$RESULT_DIR/code.sha256"
+  fi
   if [[ ${WORKLOAD_FIXED90:-} == 1 ]]; then
     sha256sum tools/mixedq_frozen_eval.py bdlm_serving/evaluation/{frozen90,scoring}.py >> "$RESULT_DIR/code.sha256"
   fi
@@ -121,10 +126,12 @@ for backend in "$@"; do
           --gpu-replay "$RESULT_DIR/$backend.json")
   elif [[ $entry == tools.mixedq_scheduler_smoke ]]; then
     args=("$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
-          --out "$RESULT_DIR/$backend.json")
+          --family "${SCHEDULER_FAMILY:-llada21}" --out "$RESULT_DIR/$backend.json")
+    if [[ ${SCHEDULER_QUEUE_CHECK:-0} == 1 ]]; then args+=(--queue-check); fi
     if [[ -n ${WORKLOAD_PROFILE:-} ]]; then
       args+=(--profile "$WORKLOAD_PROFILE" --frozen-corpus "${WORKLOAD_CORPUS:?}"
-             --extension-corpus "${WORKLOAD_EXTENSION:?}" --max-active "${WORKLOAD_ACTIVE:-16}")
+             --extension-corpus "${WORKLOAD_EXTENSION:?}" --max-active "${WORKLOAD_ACTIVE:-16}"
+             --kv-slots "${WORKLOAD_KV_SLOTS:-32768}")
       if [[ -n ${WORKLOAD_LIMIT:-} ]]; then args+=(--limit "$WORKLOAD_LIMIT"); fi
       if [[ -n ${WORKLOAD_INTERVAL_MS:-} ]]; then args+=(--interval-ms "$WORKLOAD_INTERVAL_MS"); fi
     fi

@@ -50,13 +50,26 @@ def wait_for(proc, predicate, timeout):
 
 
 def stop(proc):
-    if proc.poll() is None:
+    # The HTTP subprocess owns its own process group. A failed launch can
+    # leave scheduler/detokenizer children after the HTTP leader exits.
+    try:
         os.killpg(proc.pid, signal.SIGTERM)
-        try:
-            proc.wait(timeout=15)
-        except subprocess.TimeoutExpired:
-            os.killpg(proc.pid, signal.SIGKILL)
-            proc.wait()
+    except ProcessLookupError:
+        proc.wait()
+        return
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    proc.wait()
+
+
+def interrupted(signum, _frame):
+    raise InterruptedError(f"stopped by signal {signum}")
 
 
 def run(args):
@@ -64,7 +77,13 @@ def run(args):
 
     if torch.cuda.device_count() != 1 or "H800" not in torch.cuda.get_device_name():
         raise RuntimeError("requires one H800 from the handoff guard")
-    check_checkpoint(args.checkpoint, ROOT / "benchmarks/checkpoints/llada21.json")
+    gemma = args.family == "gemma"
+    if gemma:
+        from tools.mixedq_frozen_eval import gemma_identity
+
+        gemma_identity(args.checkpoint)
+    else:
+        check_checkpoint(args.checkpoint, ROOT / "benchmarks/checkpoints/llada21.json")
     ns = check_checkout(args.checkout, require_transport=True)
     import sglang
 
@@ -72,6 +91,9 @@ def run(args):
         raise RuntimeError("child must use the pinned and patched SGLang checkout")
     patch = ROOT / "integrations/sglang/0003-bdlm-mixedq-scheduler.patch"
     subprocess.run(["git", "-C", str(args.checkout), "apply", "--reverse", "--check", str(patch)], check=True)
+    if gemma:
+        subprocess.run(["git", "-C", str(args.checkout), "apply", "--reverse", "--check",
+                        str(patch.with_name("0004-bdlm-gemma-service.patch"))], check=True)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -80,37 +102,56 @@ def run(args):
     log = args.out.with_suffix(".server.log")
     live = args.profile is not None or args.fixed90
     cmd = [sys.executable, "-m", "sglang.launch_server", "--model-path", str(args.checkpoint),
-           "--host", "127.0.0.1", "--port", str(port), "--trust-remote-code", "--dtype", "bfloat16",
-           "--attention-backend", "triton", "--disable-cuda-graph", "--disable-radix-cache",
+           "--host", "127.0.0.1", "--port", str(port), "--dtype", "bfloat16",
+           "--attention-backend", "torch_native" if gemma else "triton", "--disable-cuda-graph", "--disable-radix-cache",
            "--disable-overlap-schedule", "--disable-custom-all-reduce",
-           "--max-total-tokens", str(args.kv_slots if live else 2048),
-           "--max-running-requests", str(args.max_active if live else 4),
+           "--max-total-tokens", str(args.kv_slots if live else (4096 if gemma else 2048)),
+           "--max-running-requests", str(args.max_active if live else (1 if args.queue_check else 4)),
            "--mem-fraction-static", "0.8", "--skip-server-warmup"]
-    env = dict(os.environ, BDLM_MIXEDQ_BACKEND=args.backend, BDLM_MIXEDQ_TRACE=str(trace),
+    env = dict(os.environ, BDLM_MIXEDQ_BACKEND="gemma" if gemma else args.backend, BDLM_MIXEDQ_TRACE=str(trace),
                HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
-    if live:
+    if gemma:
+        cmd += ["--disable-hybrid-swa-memory", "--model-impl", "sglang"]
+        env.update(SGLANG_EXTERNAL_MODEL_PACKAGE="integrations.sglang", BDLM_MIXEDQ_GEMMA_SLIDING=args.backend,
+                   BDLM_MIXEDQ_GEMMA_FULL="sglang_triton")
+    else:
+        cmd.append("--trust-remote-code")
+    if args.queue_check:
+        cmd += ["--max-queued-requests", "1"]
+    if live or gemma:
         # Readiness checks must not introduce unregistered one-token requests
         # into the measured workload. The standalone smoke still uses them.
         env["SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION"] = "false"
     with log.open("x") as fp:
-        proc = subprocess.Popen(cmd, env=env, stdout=fp, stderr=subprocess.STDOUT, start_new_session=True)
+        previous = signal.signal(signal.SIGTERM, interrupted)
+        proc = None
         try:
+            proc = subprocess.Popen(cmd, env=env, stdout=fp, stderr=subprocess.STDOUT, start_new_session=True)
             if args.fixed90:
                 from tools.mixedq_frozen_eval import collect
 
                 return collect(proc, base, trace, args, call=call, wait_for=wait_for, read_trace=read_trace)
             if live:
                 return registered_workload(proc, base, trace, args)
-            return exercise(proc, base, trace, args.backend)
+            if args.queue_check:
+                return exercise_queue(proc, base, trace, args.backend)
+            return exercise(proc, base, trace, args)
         finally:
-            stop(proc)
+            try:
+                if proc is not None:
+                    stop(proc)
+            finally:
+                signal.signal(signal.SIGTERM, previous)
 
 
-def exercise(proc, base, trace, backend):
+def exercise(proc, base, trace, args):
     wait_for(proc, lambda: call(base, "/health", timeout=2)[0] == 200, 220)
+    gemma = args.family == "gemma"
+    first_q, late_q, cancel_q, reuse_q = (32, 512, 64, 128) if gemma else (4, 64, 8, 16)
 
     def generate(rid, prompt, q, cap):
-        return call(base, "/generate", dict(rid=rid, text=prompt, stream=False,
+        payload = {"text": prompt} if isinstance(prompt, str) else {"input_ids": prompt}
+        return call(base, "/generate", dict(rid=rid, **payload, stream=False,
                     sampling_params=dict(temperature=0, max_new_tokens=cap, custom_params={"bdlm_q_budget": q})),
                     timeout=120)
 
@@ -120,7 +161,7 @@ def exercise(proc, base, trace, backend):
     long = "Write each integer from 1 through 500 on its own line, in order, without skipping any."
     short = "Reply with only one word. What is the capital of France?"
     with ThreadPoolExecutor(max_workers=3) as pool:
-        a = pool.submit(generate, "bdlm-first", long, 4, 512)
+        a = pool.submit(generate, "bdlm-first", long, first_q, 512)
 
         def first_or_rejected():
             if a.done() and a.result()[0] != 200:
@@ -128,8 +169,8 @@ def exercise(proc, base, trace, backend):
             return seen(lambda r: "bdlm-first" in r.get("admitted", []))
 
         first = wait_for(proc, first_or_rejected, 30)
-        b = pool.submit(generate, "bdlm-late", short, 64, 64)
-        c = pool.submit(generate, "bdlm-cancel", long + " Do not stop early.", 8, 512)
+        b = pool.submit(generate, "bdlm-late", short, late_q, 512 if gemma else 64)
+        c = pool.submit(generate, "bdlm-cancel", long + " Do not stop early.", cancel_q, 512)
         mixed = wait_for(proc, lambda: seen(lambda r: len({g["q"] for g in r.get("groups", [])}) > 1
                          and len({tuple(g["k"]) for g in r["groups"]}) > 1
                          and {"bdlm-first", "bdlm-late"} <= {g["rid"] for g in r["groups"]}), 40)
@@ -138,50 +179,134 @@ def exercise(proc, base, trace, backend):
             raise RuntimeError("native abort endpoint rejected request")
         aborted = wait_for(proc, lambda: seen(lambda r: "bdlm-cancel" in r.get("rids", [])), 35)
         results = [a.result(timeout=120), b.result(timeout=120), c.result(timeout=120)]
-    post = generate("bdlm-reuse", "Reply with a single digit. What is two plus two?", 16, 32)
-    invalid = generate("bdlm-invalid-q", short, 6, 8)
+    post = generate("bdlm-reuse", "Reply with a single digit. What is two plus two?", reuse_q, 256 if gemma else 32)
+    invalid = generate("bdlm-invalid-q", short, 6, 256 if gemma else 8)
     if not all(response[0] == 200 for response in (*results[:2], post)) or invalid[0] != 400:
         raise RuntimeError(f"unexpected native status: {[r[0] for r in (*results, post, invalid)]}")
     if mixed["turn"] <= first["turn"]:
         raise RuntimeError("late request was not admitted during live decoding")
+    gemma_checks = {}
+    if gemma:
+        from transformers import AutoTokenizer
+
+        tokenizer = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True)
+        ids = tokenizer(short)["input_ids"]
+        # The invalid cap is rejected at ingress. The same ID must be reusable.
+        bad_cap = generate("bdlm-cap", short, 256, 32)
+        text = generate("bdlm-cap", short, 256, 256)
+        ids_reply = generate("bdlm-token-ids", ids, 256, 256)
+        if [bad_cap[0], text[0], ids_reply[0]] != [400, 200, 200] or text[1]["output_ids"] != ids_reply[1]["output_ids"]:
+            raise RuntimeError("Gemma input token or abort-cleanup parity failed")
+        digest = hashlib.sha256(json.dumps(ids).encode()).hexdigest()
+        for rid in ("bdlm-cap", "bdlm-token-ids"):
+            observed = seen(lambda r: any(p["rid"] == rid for p in r.get("requests", ())))
+            if not observed or not any(p["rid"] == rid and p["prompt_ids_sha256"] == digest for p in observed["requests"]):
+                raise RuntimeError("native tokenizer produced a different prompt")
+        gemma_checks = dict(tokenizer_prompt_sha256=digest, same_tokens_for_text_and_ids=True,
+                            ingress_invalid_cap_status=bad_cap[0], reuse_after_invalid_cap_status=text[0])
     if call(base, "/flush_cache", {})[0] != 200:
         raise RuntimeError("native cache flush could not run after all Mixed-Q owners retired")
     rows = read_trace(trace)
-    return dict(status="pass", backend=backend, first_turn=first["turn"], mixed=mixed, cancellation=aborted,
+    if any(g["rid"] == "bdlm-cancel" for r in rows if r["turn"] > aborted["turn"] for g in r.get("groups", [])):
+        raise RuntimeError("aborted request re-entered the next physical wave")
+    return dict(status="pass", family=args.family, backend=args.backend, first_turn=first["turn"], mixed=mixed, cancellation=aborted,
                 last_pool=rows[-1]["pool"], decoder_turns=sum(r["kind"] == "decoder" for r in rows),
                 http_status=[x[0] for x in (*results, post, invalid)],
                 completion=[x[1]["meta_info"]["finish_reason"] for x in (*results[:2], post)],
-                trace_sha256=hashlib.sha256(trace.read_bytes()).hexdigest())
+                trace_sha256=hashlib.sha256(trace.read_bytes()).hexdigest(), **gemma_checks)
 
 
 def registered_workload(proc, base, trace, args):
     from dataclasses import asdict
 
-    from transformers import AutoTokenizer
-
     from tools.mixedq_live_workload import make_arrivals, registered_tasks, run_http, summarize
 
     tasks = registered_tasks(args.frozen_corpus, args.extension_corpus)
-    arrivals = make_arrivals(tasks, "llada21", args.profile, limit=args.limit, interval_ms=args.interval_ms)
-    tokenizer = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True, trust_remote_code=False)
-    prompts = {a.index: tokenizer.apply_chat_template(
-        [{"role": "user", "content": tasks[a.index]["prompt"]}], tokenize=True, add_generation_prompt=True,
-    ) for a in arrivals}
+    arrivals = make_arrivals(tasks, args.family, args.profile, limit=args.limit, interval_ms=args.interval_ms)
+    seeds = None
+    if args.family == "gemma":
+        from transformers import AutoProcessor
+        from bdlm_serving.runtime.mixedq_gemma_reference import tokenize_prompt
+
+        processor = AutoProcessor.from_pretrained(args.checkpoint, local_files_only=True)
+        prompts = {a.index: tokenize_prompt(processor, tasks[a.index]["prompt"], device="cpu")["input_ids"][0].tolist()
+                   for a in arrivals}
+        seeds = {a.index: tasks[a.index]["seed"] for a in arrivals}
+    else:
+        from transformers import AutoTokenizer
+
+        tokenizer = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True, trust_remote_code=False)
+        prompts = {a.index: tokenizer.apply_chat_template(
+            [{"role": "user", "content": tasks[a.index]["prompt"]}], tokenize=True, add_generation_prompt=True,
+        ) for a in arrivals}
     wait_for(proc, lambda: call(base, "/health", timeout=2)[0] == 200, 220)
-    responses = run_http(base, call, arrivals, prompts)
+    responses = run_http(base, call, arrivals, prompts, seeds=seeds, timeout=900 if seeds is not None else 300)
     with args.out.with_suffix(".http.json").open("x") as fp:
         json.dump(dict(arrivals=[asdict(a) for a in arrivals], responses=responses), fp, allow_nan=False)
-    stats = summarize(arrivals, responses, read_trace(trace))
+    rows = read_trace(trace)
+    stats = summarize(arrivals, responses, rows)
+    if args.family == "gemma":
+        observed = {r["rid"]: r["prompt_ids_sha256"] for row in rows if row["kind"] == "prefill" for r in row["requests"]}
+        expected = {a.rid: hashlib.sha256(json.dumps(prompts[a.index]).encode()).hexdigest() for a in arrivals}
+        if expected != observed:
+            raise RuntimeError("Gemma mixed service altered registered input IDs")
+        dec = [row for row in rows if row["kind"] == "decoder"]
+        if ([row["physical_f"] for row in dec] != list(range(1, len(dec)+1))
+                or dec[-1]["pool"] != {"request_rows": args.max_active, "kv_slots": args.kv_slots}):
+            raise RuntimeError("Gemma service lost physical waves or SGLang leases")
+        stats.update(peak_queue=max(len(row["queued"]) for row in dec),
+                     five_tier_waves=sum(len({g["offer"] for g in row["groups"]}) == 5 for row in dec),
+                     generation_encoder_f=sum(g["encoder_f"] for row in dec for g in row["groups"]),
+                     generation_encoder_q=sum(g["encoder_q"] for row in dec for g in row["groups"]))
     if call(base, "/flush_cache", {})[0] != 200:
         raise RuntimeError("SGLang pools were not idle after the registered workload")
-    return dict(status="pass", backend=args.backend, mode="registered-arrivals", profile=args.profile,
+    return dict(status="pass", family=args.family, backend=args.backend, mode="registered-arrivals", profile=args.profile,
                 interval_override_ms=args.interval_ms, max_active=args.max_active, kv_slots=args.kv_slots, stats=stats,
                 trace_sha256=hashlib.sha256(trace.read_bytes()).hexdigest())
+
+
+def exercise_queue(proc, base, trace, backend):
+    """Backpressure and cancellation before a request has any device lease."""
+    wait_for(proc, lambda: call(base, "/health", timeout=2)[0] == 200, 220)
+
+    def generate(rid, text, q, cap):
+        return call(base, "/generate", dict(rid=rid, text=text, stream=False, sampling_params=dict(
+            temperature=0, max_new_tokens=cap, custom_params={"bdlm_q_budget": q})), timeout=160)
+
+    def first(predicate):
+        return next((row for row in read_trace(trace) if predicate(row)), None)
+
+    short = "Reply with only one word. What is the capital of France?"
+    long = "Write the integers 1 through 5000 on separate lines, in ascending order. Do not skip any."
+    with ThreadPoolExecutor(max_workers=2) as clients:
+        active = clients.submit(generate, "queue-active", long, 32, 1024)
+        wait_for(proc, lambda: first(lambda r: "queue-active" in r.get("admitted", ())), 30)
+        waiting = clients.submit(generate, "queue-waiting", short, 256, 256)
+        backpressure = wait_for(proc, lambda: first(lambda r: "queue-waiting" in r.get("queued", ())), 30)
+        overflow_status, _ = generate("queue-overflow", short, 256, 256)
+        if overflow_status != 503 or call(base, "/abort_request", {"rid": "queue-waiting"})[0] != 200:
+            raise RuntimeError("native queue did not limit or cancel the waiting request")
+        status, reply = waiting.result(timeout=30)
+        if (status != 200 or reply["meta_info"]["finish_reason"]["type"] != "abort"
+                or first(lambda r: "queue-waiting" in r.get("admitted", ()))):
+            raise RuntimeError("cancelled waiting request obtained a lease or failed to return an abort")
+        reused = clients.submit(generate, "queue-waiting", short, 256, 256)
+        statuses = [active.result(timeout=160)[0], reused.result(timeout=45)[0]]
+    rows = read_trace(trace)
+    final = rows[-1]["pool"]
+    if (statuses != [200, 200] or final != {"request_rows": 1, "kv_slots": 4096}
+            or call(base, "/flush_cache", {})[0] != 200):
+        raise RuntimeError("queue remained blocked after cancellation or native pool did not recover")
+    return dict(status="pass", backend=backend, family="gemma", mode="queued-abort",
+                first_waiting_turn=backpressure["turn"], waiting_pool=backpressure["pool"],
+                overflow_status=overflow_status, waiting_finish="abort", new_owner_http_status=statuses[1],
+                final_pool=final, trace_sha256=hashlib.sha256(trace.read_bytes()).hexdigest())
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("backend", choices=("flashinfer_fa2", "sgl_fa3"))
+    parser.add_argument("--family", choices=("llada21", "gemma"), default="llada21")
     parser.add_argument("--checkpoint", required=True, type=Path)
     parser.add_argument("--checkout", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
@@ -190,6 +315,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--profile", choices=PROFILES)
     mode.add_argument("--fixed90", action="store_true")
+    mode.add_argument("--queue-check", action="store_true")
     parser.add_argument("--frozen-corpus", type=Path)
     parser.add_argument("--extension-corpus", type=Path)
     parser.add_argument("--max-active", type=int, default=16)
@@ -197,6 +323,10 @@ def main():
     parser.add_argument("--limit", type=int)
     parser.add_argument("--interval-ms", type=int)
     args = parser.parse_args()
+    if args.family == "gemma" and args.fixed90:
+        parser.error("Gemma's fixed90 scores currently use its dedicated collector")
+    if args.queue_check and args.family != "gemma":
+        parser.error("queue check requires the Gemma service")
     if args.profile and (not args.frozen_corpus or not args.extension_corpus
                          or min(args.max_active, args.kv_slots) <= 0):
         parser.error("registered arrivals require both corpora and positive capacity limits")

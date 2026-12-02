@@ -4,6 +4,14 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 2 日，Gemma 接入 SGLang HTTP。** FA2 sliding 与 FA3 sliding 均通过真实队列、
+异形物理波、活跃取消及最终池恢复；full 层固定 Triton。Gemma 在 SGLang 的原生
+request row 与 page-one allocator 上预留整个 `prompt+cap`，沿用冻结 Request v1。
+真实 HTTP 突发回放 180 条全部返回，751 个物理波中有 36 波五档同时全额实算。独立
+队列测试通过原生 HTTP 503 背压、排队取消和 RID 复用。固定质量分来自已归档的五档
+进程内 90 题。下一项是同形状 FA2/FA3 整批墙钟与 GPU forward 的总 Q 分段拟合。
+[服务回执](mixedq/gemma-service.md) · [总 Q 实验协议](mixedq/total-q-cost.md#下一轮混合预算-profiling)。
+
 **12 月 2 日，FA2/FA3 动态组批优先短而不等长的 KV。** 由两模型各 180 题 × 三条封存
 母路径构建请求级 workload，逐条核对原始哈希和物理 F/Q。到达间隔为低压、持续、突发
 三个可复算的逻辑场景。物理 KV 长度由真实运行时按组记录。

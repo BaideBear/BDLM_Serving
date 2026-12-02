@@ -1,6 +1,6 @@
 # SGLang Mixed-Q P0 hook
 
-**Scope:** This is an opt-in attention hook, not an end-to-end serving integration or completion of the full [P0 plan](plan-2026-12-01.md). The patch is based on the official [`sgl-project/sglang` checkout at `5c8bd8b51b53b9b39eb1edec582ee43b21002106`](https://github.com/sgl-project/sglang/tree/5c8bd8b51b53b9b39eb1edec582ee43b21002106). Both `HEAD` and the peeled `v0.5.6.post2` tag resolved to that SHA in the fresh clone. Line numbers below refer to the unpatched commit.
+This source map records the first opt-in attention hook and the subsequent queue adapters. The patches use the official [`sgl-project/sglang` checkout at `5c8bd8b51b53b9b39eb1edec582ee43b21002106`](https://github.com/sgl-project/sglang/tree/5c8bd8b51b53b9b39eb1edec582ee43b21002106). Both `HEAD` and the peeled `v0.5.6.post2` tag resolved to that SHA in the fresh clone. Line numbers below refer to the unpatched commit.
 
 ## Native execution path
 
@@ -26,9 +26,9 @@ The adapter must return the same output layout, device, and dtype as the origina
 ## Native DLLM and remaining adapters
 
 - **LLaDA2:** [`dllm/config.py`](https://github.com/sgl-project/sglang/blob/5c8bd8b51b53b9b39eb1edec582ee43b21002106/python/sglang/srt/dllm/config.py#L23) recognizes `LLaDA2MoeModelLM`, defaults to block size 32 (configurable), and selects a mask token. [`models/llada2.py:483`, `:517`, `:813`](https://github.com/sgl-project/sglang/blob/5c8bd8b51b53b9b39eb1edec582ee43b21002106/python/sglang/srt/models/llada2.py#L483) routes attention through `RadixAttention` with `ENCODER_ONLY` attention type; [`dllm/algorithm/low_confidence.py:22`](https://github.com/sgl-project/sglang/blob/5c8bd8b51b53b9b39eb1edec582ee43b21002106/python/sglang/srt/dllm/algorithm/low_confidence.py#L22) iterates over masked rows with a final forward. Neither is a port of this repository's [frozen budgeted request logic](../../bdlm_serving/methods/t2t/llada_budget_request.py). A producer still needs selected absolute positions, per-request budgets, state and sampler updates, paid writeback, and correct cache publication.
-- **DiffusionGemma:** No `DiffusionGemma` model entry or DLLM configuration was found at the pin; ordinary Gemma modules are not a substitute. The [local reference](../../bdlm_serving/runtime/diffusiongemma_optimus.py) is not wired into the patch. Encoder/rebuild, layer-specific KV and attention, verification, and result/lifecycle handling require a separate port. The pinned Triton registry's encoder-decoder restriction is not lifted here.
+- **DiffusionGemma:** The pin lacks the DiffusionGemma model entry and DLLM configuration. The fourth patch registers the dedicated loader under the same worker process and enables the Gemma queue adapter under `BDLM_MIXEDQ_BACKEND=gemma`. Its actual attention route is specified by layer independently of the worker's `torch_native` bootstrap backend. [Service source and H800 verification](gemma-service.md).
 
-The upstream patch itself only defines the hook. The companion [worker adapter](../../bdlm_serving/runtime/mixedq_srt.py) binds a [host plan](../../bdlm_serving/runtime/mixedq_plan.py) to the actual pool. Its H800 layer results and limitations are documented in the [screening report](README.md); the [ModelRunner smoke](model-smoke.md) is separate. The hook is not a scheduler producer, decoder state transaction, or public serving endpoint.
+Patch `0001` defines the hook. The companion [worker adapter](../../bdlm_serving/runtime/mixedq_srt.py) binds a [host plan](../../bdlm_serving/runtime/mixedq_plan.py) to the actual pool. Its H800 layer results and limitations are documented in the [screening report](README.md). The [ModelRunner smoke](model-smoke.md) tests the physical model call independently.
 
 The opt-in third patch adds the [LLaDA queue adapter](../../bdlm_serving/runtime/mixedq_scheduler.py)
 to SGLang's synchronous event loop. It consumes the native waiting queue and returns final results
@@ -47,4 +47,4 @@ integrations/sglang/prepare-upstream.sh /path/to/new/sglang-p0
 python3 integrations/sglang/test_hook.py /path/to/new/sglang-p0
 ```
 
-The script clones the official tag, verifies the full SHA, creates a local `bdlm-mixedq-p0` branch, runs `git apply --check --whitespace=error-all`, and applies the patch as uncommitted changes. It does not install dependencies. The CPU tests compile the patched source and run extracted upstream definitions with mocks; they check control flow and forwarding, not a live SGLang import or GPU behavior.
+The script clones the official tag, verifies the full SHA, creates the local `bdlm-mixedq-transport` branch at the pin, and checks and applies patches `0001` through `0004` as uncommitted changes. The CPU tests compile the patched source and use extracted upstream definitions with mocks. The H800 service links above cover real workers and GPU execution.
