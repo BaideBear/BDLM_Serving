@@ -78,6 +78,20 @@ full Triton 和 SGLang fused experts。相同的 7 个外部预算请求逐一�
 策略。以上不计入正式 90 题质量或整服务速度 A/B。
 [隔离 head 与 HTTP 回归摘要](gemma-logit-storage-regression.json)。
 
+#### 同卡冻结 90 题对照口径
+
+原版和复用路径各执行冻结的 90 题及五个固定预算。H800-0 依次跑 Q256/Q128/Q64，
+原版在先；H800-4 依次跑 Q512/Q32，复用在先。每个进程使用冻结种子、2,048 token
+上限、连续六组各 15 题、最多六个活跃请求及 32,768 个 KV 槽。固定 FA2 sliding、
+full Triton 与 SGLang fused tanh experts，按每条 decoder trace 核验实际路径。
+
+对照按预算和题号配对，校验终止原因、完整输出 IDs、非特殊 token 数、请求 decoder F/Q
+及生成期 encoder F/Q，评分使用固定源码与 MathVerify 0.8.0，单列超时和改对/改错。
+服务计时使用六组客户端墙钟之和，逐波读取的显存是该服务进程截至该档的 allocated
+高水位。比较有序准入、组和完成轨迹，记录首次差异。冷启动时间未计入组墙钟。
+配对收集后用 `python -m tools.mixedq_archive_capacity --gemma-storage-frozen90` 归档，
+原始答卷和 trace 留在集群。
+
 H800-0，原生 Transformers 5.12.0、BF16、SDPA、`grouped_mm`。每个请求有不同的 prompt 和 canvas；用独立 encoder KV，一次 batched decoder forward 实际物化 `[n,256,完整词表]`。计时不含 prefill，不返回生成 token。每档 3 次预热、10 次 CUDA event 计时。两组的最高实测点不同，不视为有证明的硬件极限。
 
 | 前缀 | 批量 1 / 8 / 16 的中位延迟 (ms) | 处于观测峰值 95% 以内的连续已测批量 | 最大成功批量（中位延迟） | 下一个已试点 |

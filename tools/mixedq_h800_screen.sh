@@ -19,6 +19,15 @@ if not audit.native_ready:
 print(audit.commit)
 ' > "$RESULT_DIR/optimus.commit"
 fi
+if [[ $entry == tools.mixedq_scheduler_smoke && ${WORKLOAD_FIXED90:-} == 1 ]]; then
+  PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" "$MIXEDQ_PY" -c '
+import sys
+from pathlib import Path
+from bdlm_serving.evaluation.frozen90 import load_tasks
+
+load_tasks(Path(sys.argv[1]))
+' "${WORKLOAD_CORPUS:?}"
+fi
 holder=/data1/project_data/gx-megrez-20261122/gpu-holders/gpu-hold
 uuid=$(nvidia-smi --query-gpu=uuid --format=csv,noheader -i "$GPU")
 pids() { nvidia-smi -i "$GPU" --query-compute-apps=pid --format=csv,noheader,nounits; }

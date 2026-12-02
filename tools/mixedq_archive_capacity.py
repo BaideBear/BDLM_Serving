@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 from collections import defaultdict
+from itertools import zip_longest
 from pathlib import Path
 from statistics import median
 import sys
@@ -265,6 +266,111 @@ def summarize_gemma_logit_storage(files, output):
                                      actual_S=arm.get("actual_logit_rows"), kv_sha256=arm.get("selected_kv_sha256")))
 
 
+def read_storage_frozen_arm(path):
+    """Load one sealed HTTP process and its scores. Keep answers on the benchmark host."""
+    run_raw = path.read_bytes()
+    run = json.loads(run_raw)
+    if (run.get("status"), run.get("family"), run.get("mode"), run.get("execution_path"), run.get("cache_flush")) != (
+            "pass", "gemma", "fixed90-uniform", "sglang_http", 200):
+        raise ValueError(f"Expected successful, flushed Gemma HTTP run: {path}")
+    run_sha = hashlib.sha256(run_raw).hexdigest()
+    trace = path.with_suffix(".jsonl").read_bytes()
+    if hashlib.sha256(trace).hexdigest() != run["trace_sha256"]:
+        raise ValueError(f"Changed HTTP trace: {path}")
+    score_path = path.with_name("frozen-scores.jsonl")
+    score_raw = score_path.read_bytes()
+    scores = {str(s["budget"]): s for s in map(json.loads, score_raw.splitlines())}
+    if scores.keys() != run["runs"].keys() or len(scores) != len(score_raw.splitlines()):
+        raise ValueError(f"Incomplete scoring: {path}")
+    runtime_fields = ("cap", "samples_sha256", "checkpoint", "packed_attention_by_layer_type", "gpu_uuid",
+                      "consecutive_cohort_size", "max_active", "kv_slots")
+    common = {name: run[name] for name in runtime_fields}
+    source = dict(run=path.parent.parent.name, receipt=f"{path.parent.name}/{path.name}", run_sha256=run_sha,
+                  trace_sha256=run["trace_sha256"], scores_sha256=hashlib.sha256(score_raw).hexdigest(),
+                  code_sha256=hashlib.sha256(path.with_name("code.sha256").read_bytes()).hexdigest())
+    if path.with_name("gpu.uuid").read_text().strip() != run["gpu_uuid"]:
+        raise ValueError(f"Receipt GPU differs from handoff guard: {path}")
+
+    waves, policies = defaultdict(list), set()
+    routes = run["packed_attention_by_layer_type"]
+    route = f"{routes['sliding_attention']}/{routes['full_attention']}"
+    for line in trace.splitlines():
+        row = json.loads(line)
+        if row["kind"] != "decoder":
+            continue
+        if row["backend"] != route or row["expert_backend"] != "sglang_fused_tanh" or row["expert_calls"] != 30:
+            raise ValueError(f"Observed decoder backend changed: {path}")
+        policies.add(row["logit_storage"])
+        (q,) = {str(g["offer"]) for g in row["groups"]}
+        groups = tuple({k:g[k] for k in ("rid", "q", "k", "parts", "epoch", "encoder_f", "encoder_q")}
+                       for g in row["groups"])
+        waves[q].append(dict(admitted=row["admitted"], groups=groups, finished=row["finished"]))
+    if waves.keys() != run["runs"].keys() or len(policies) != 1:
+        raise ValueError(f"Missing trace tiers or inconsistent storage: {path}")
+    (storage,) = policies
+    if storage not in ("baseline", "shared"):
+        raise ValueError(f"Unexpected storage policy: {path}")
+    for q, cell in run["runs"].items():
+        score = scores[q]
+        raw = path.with_name(cell["cases"]).read_bytes()
+        if (hashlib.sha256(raw).hexdigest() != cell["sha256"] or score["source_sha256"] != cell["sha256"]
+                or score["run_sha256"] != run_sha or score["samples_sha256"] != common["samples_sha256"]
+                or score["gpu_uuid"] != common["gpu_uuid"] or score["execution_path"] != "sglang_http"):
+            raise ValueError(f"Unbound score or case evidence: {path} Q{q}")
+        cases = sorted(map(json.loads, raw.splitlines()), key=lambda case: case["index"])
+        if ([row["index"] for row in cases] != list(range(90)) or any(str(row["budget"]) != q for row in cases)
+                or len(waves[q]) != cell["stats"]["physical_decoder_waves"]):
+            raise ValueError(f"Frozen tier was incomplete: {path} Q{q}")
+        if (set(score["correct_indices"] + score["timeout_indices"]) - set(range(90))
+                or score["summary"]["full90"]["correct"] != len(set(score["correct_indices"]))):
+            raise ValueError(f"Invalid frozen score summary: {path} Q{q}")
+        yield (int(q), storage), dict(common=common, source=source, stats=cell["stats"], score=score,
+                                      cases=cases, waves=waves[q])
+
+
+def summarize_gemma_storage_frozen(files, output):
+    arms = {}
+    for path in files:
+        for key, arm in read_storage_frozen_arm(path):
+            if key in arms:
+                raise ValueError(f"Duplicate frozen storage arm: {key}")
+            arms[key] = arm
+    tiers = sorted({q for q, _ in arms})
+    rows = []
+    for q in tiers:
+        a, b = (arms[q, policy] for policy in ("baseline", "shared"))
+        if a["common"] != b["common"] or a["source"]["code_sha256"] != b["source"]["code_sha256"]:
+            raise ValueError(f"Q{q} policies used different setup or source")
+        for key in ("scorer", "checkpoint_audit_sha256"):
+            if a["score"][key] != b["score"][key]:
+                raise ValueError(f"Q{q} scoring configuration changed: {key}")
+        keep = ("index", "budget", "cap", "dataset", "seed")
+        bill = ("finish", "N", "decoder_F", "decoder_Q", "encoder_F", "encoder_Q")
+        ids_changed, bill_changed = [], []
+        for x, y in zip(a["cases"], b["cases"]):
+            if any(x[key] != y[key] for key in keep):
+                raise ValueError(f"Q{q} registered input changed at {x['index']}")
+            if x["output_ids"] != y["output_ids"]:
+                first = next(i for i, (old, new) in enumerate(zip_longest(x["output_ids"], y["output_ids"]))
+                             if old != new)
+                ids_changed.append(dict(index=x["index"], first_token_offset=first,
+                                        baseline_length=len(x["output_ids"]), shared_length=len(y["output_ids"])))
+            if any(x[key] != y[key] for key in bill):
+                bill_changed.append(dict(index=x["index"], baseline={k:x[k] for k in bill}, shared={k:y[k] for k in bill}))
+        before, after = (set(r["score"]["correct_indices"]) for r in (a, b))
+        first_wave = next((dict(index=i, baseline=x, shared=y)
+                           for i, (x, y) in enumerate(zip_longest(a["waves"], b["waves"])) if x != y), None)
+        rows.append(dict(q=q, setup=a["common"], output_ids_changed=ids_changed, case_bill_changed=bill_changed,
+                         newly_correct=sorted(after-before), newly_incorrect=sorted(before-after),
+                         ordered_decoder_shapes_equal=first_wave is None, first_different_wave=first_wave,
+                         baseline=dict(a["source"], stats=a["stats"], score=a["score"],
+                                       non_special_output_tokens=sum(c["N"] for c in a["cases"])),
+                         shared=dict(b["source"], stats=b["stats"], score=b["score"],
+                                     non_special_output_tokens=sum(c["N"] for c in b["cases"]))))
+    print(json.dumps(dict(schema="gemma-shared-storage-frozen90-v1", complete_five_tiers=tiers == [32, 64, 128, 256, 512],
+                          tiers=rows), indent=2, allow_nan=False), file=output)
+
+
 def export_exploratory_grid(files, output):
     """Map A3 targets per observed decoder cohort and tier, with no formal S_ref claim."""
     from bdlm_serving.runtime.mixedq_capacity import audit_target_grid
@@ -416,6 +522,7 @@ if __name__ == "__main__":
     mode.add_argument("--decoder-serial", action="store_true")
     mode.add_argument("--kv-partition", action="store_true")
     mode.add_argument("--gemma-logit-storage", action="store_true")
+    mode.add_argument("--gemma-storage-frozen90", action="store_true")
     mode.add_argument("--uniform-coverage", action="store_true")
     mode.add_argument("--exploratory-grid", action="store_true")
     mode.add_argument("--attention-path", action="store_true")
@@ -435,6 +542,8 @@ if __name__ == "__main__":
         method = summarize_kv_partition
     elif a.gemma_logit_storage:
         method = summarize_gemma_logit_storage
+    elif a.gemma_storage_frozen90:
+        method = summarize_gemma_storage_frozen
     else:
         method = summarize_decoder_uniform if a.decoder_uniform else summarize
     method(a.receipts, sys.stdout)
