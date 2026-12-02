@@ -702,7 +702,62 @@ def matched_metadata_bench(fixture, width, routes, args, report, out, name, shap
         print("metadata anchor", name, kind, row["S"], row["status"], flush=True)
 
 
-def check_serial_requests(fixture, width, qs, route, sampled_logits, restore):
+def check_llada_layer_batch_invariance(fixture, n, q, batched, solo, restore):
+    """Locate the first numerical divergence on the last request, outside timing."""
+    import torch
+
+    def capture(forward, rows):
+        tensors, hooks = {}, []
+
+        def keep(layer, stage, value):
+            tensors[layer, stage] = value[rows].detach().clone()
+
+        def watch(layer, stage, module, select):
+            def hook(_module, inputs, output):
+                for label, value in select(inputs, output).items():
+                    keep(layer, f"{stage}.{label}", value)
+            hooks.append(module.register_forward_hook(hook))
+
+        model = fixture.runner.model.model
+        watch(-1, "embed", model.word_embeddings, lambda x, y: {"ids": x[0], "hidden": y})
+        try:
+            for layer, block in enumerate(model.layers):
+                watch(layer, "attention", block.attention.attn, lambda x, y: {
+                    "q": x[0], "k": x[1], "v": x[2], "context": y})
+                if hasattr(block.mlp, "gate"):
+                    watch(layer, "router", block.mlp.gate, lambda x, y: {"input": x[0], "scores": y})
+                    watch(layer, "routes", block.mlp.topk,
+                          lambda x, y: {"ids": y.topk_ids, "weights": y.topk_weights})
+                    watch(layer, "experts", block.mlp.experts, lambda x, y: {"output": y})
+                watch(layer, "mlp", block.mlp, lambda x, y: {"input": x[0], "output": y})
+                watch(layer, "block", block, lambda x, y: {"output": y[0], "residual": y[1]})
+            restore()
+            logits = forward(return_logits=True)
+            keep(len(model.layers), "logits", logits)
+        finally:
+            for hook in hooks:
+                hook.remove()
+        return tensors
+
+    left = capture(batched, slice((n-1)*q, n*q))
+    right = capture(solo, slice(q))
+    if left.keys() != right.keys() or not left:
+        raise RuntimeError("batch and standalone did not visit the same SGLang layer stages")
+    stages = []
+    for (layer, stage), a in left.items():
+        b = right[layer, stage]
+        if a.shape != b.shape or a.shape[0] != q:
+            raise RuntimeError(f"wrong selected query rows at {layer}/{stage}")
+        row = dict(layer=layer, stage=stage, bitwise=torch.equal(a, b),
+                   different_rows=(a != b).reshape(q, -1).any(dim=1).sum().item())
+        if a.is_floating_point() and not row["bitwise"]:
+            row.update(logit_difference(a.reshape(q, -1), b.reshape(q, -1)))
+        stages.append(row)
+    restore()
+    return stages
+
+
+def check_serial_requests(fixture, width, qs, route, sampled_logits, restore, *, layered=None):
     """Rebuild selected requests as standalone batches at the exact same slots."""
     import torch
 
@@ -722,6 +777,9 @@ def check_serial_requests(fixture, width, qs, route, sampled_logits, restore):
         results.append(dict(request_index=i, Q=q, bitwise=torch.equal(batched, expected),
                             top1_different=(batched.argmax(dim=-1) != expected.argmax(dim=-1)).sum().item(),
                             **logit_difference(batched, expected)))
+        if layered is not None and i == len(qs)-1:
+            results[-1]["layer_stages"] = check_llada_layer_batch_invariance(
+                fixture, len(qs), q, layered, forward, restore)
         del forward, expected, batched
     restore()
     return results
@@ -793,7 +851,8 @@ def bench(fixture, width, routes, args, report, out):
                     if sampled:
                         record["phase"] = "standalone_request_reference"
                         record["serial_reference"] = check_serial_requests(fixture, width, qs, route,
-                                                                            sampled, restore)
+                                                                            sampled, restore,
+                                                                            layered=forward if args.serial_layer_audit else None)
                     first = fingerprints.setdefault(kind, best)
                     record.update(status="eligible", actual_logit_rows=best.numel(),
                                   top1_different_from_first_route=(first != best).sum().item())
@@ -1181,6 +1240,9 @@ def run_gemma(args, count, report, out):
         routes = tuple(f"{args.moe_sliding_backend}+{backend}{suffix}" for backend in ("sglang_triton", candidate))
         if args.gemma_full_buckets:
             report.update(comparison="gemma_full_triton_q_buckets", expert_backend=args.profile_gemma_experts)
+    elif args.match_at and args.profile_gemma_experts:
+        routes = replay_routes
+        report["comparison"] = "gemma_sliding_attention_with_fixed_experts"
     with open_gemma_runner(args.checkpoint, route=GemmaAttentionRoute("flashinfer_fa2")) as runner:
         with torch.inference_mode():
             if args.profile_draws:
@@ -1230,6 +1292,8 @@ def main():
                    help="isolate one attention backend for a fresh-process capacity probe")
     p.add_argument("--uniform-serial-audit", action="store_true",
                    help="compare first, middle and last requests with independent solo forwards before timing")
+    p.add_argument("--serial-layer-audit", action="store_true",
+                   help="trace selected LLaDA rows inside each layer during the standalone audit")
     p.add_argument("--shape-draws", type=int, default=3)
     p.add_argument("--compare-plan-reuse", action="store_true",
                    help="time rebuild versus reuse of the identical CPU plan in a fixed trace replay")
@@ -1259,7 +1323,7 @@ def main():
         p.error("plan reuse comparison requires LLaDA trace replay")
     if args.compare_gemma_moe and (not args.profile_trace or args.model != "gemma"):
         p.error("Gemma expert backend comparison requires a Gemma trace")
-    if args.profile_gemma_experts and (not (args.profile_trace or aligned_metadata or args.gemma_full_buckets)
+    if args.profile_gemma_experts and (not (args.profile_trace or args.match_at)
                                        or args.model != "gemma" or args.compare_gemma_moe):
         p.error("pinned Gemma experts require a Gemma attention comparison")
     if args.gemma_moe_layer_check and not args.compare_gemma_moe:
@@ -1276,6 +1340,8 @@ def main():
         p.error("the uniform backend selector requires --uniform-q")
     if args.uniform_serial_audit and not args.uniform_q:
         p.error("standalone reference audit requires the uniform decoder grid")
+    if args.serial_layer_audit and (args.model != "llada21" or not args.uniform_serial_audit):
+        p.error("standalone layer attribution requires the LLaDA serial audit")
     if args.match_at:
         if args.uniform_q or args.profile_trace or args.only or args.batch_sizes:
             p.error("--match-at selects its own geometry")

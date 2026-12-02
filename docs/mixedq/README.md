@@ -15,9 +15,10 @@ LLaDA 两后端与 Gemma FA2 sliding / Triton full 均完成 180 题突发回放
 队列、实际 KV 槽租约、异形组批、活跃取消和回收试验，full 层保持 Triton。
 [实现与 H800 回执](gemma-service.md)。
 
-**完整 decoder 配对。** H800-4 的 LLaDA 在实际总 Q64–10,240 的块内严格配对，
-混合与偏斜的模型耗时均距同后端均匀不到 1.5%。初始 8,192 行 planner 限制与
-显式放宽后的补测独立记录。[完整 decoder 配对与有用吞吐图](decoder-grid.md)。
+**完整 decoder 配对。** LLaDA 在 H800-4 用修正的同初态 KV 夹具重测 11 个高负载锚点。
+严格块内混合对各自均匀的 P95 倍数为 FA2 1.014、FA3 1.025、Optimus 1.012。
+大批对单请求的首个数值差异定位在第 0 层 attention 输出。
+[完整 decoder 配对与有用吞吐图](decoder-grid.md) · [独立逐层复算](h800-capacity.md#llada-的逐层定位)。
 Gemma 整页驻留的原版 Optimus full 路由进入真实 decoder，对照覆盖 4–44 个请求。
 两模型在 SGLang HTTP 上五档各完成 90 题，正式 cap 2,048。Gemma 另有同题 ModelRunner 对照。
 [LLaDA 质量回归](precision-baseline.md#llada-sglang-五档冻结-90-题回归) ·

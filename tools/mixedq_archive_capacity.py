@@ -152,6 +152,47 @@ def summarize_uniform_coverage(files, output):
                                          "unqualified", len(ns), feasible, attempted, feasible, blocked, failed, unsealed))
 
 
+def summarize_decoder_serial(files, output):
+    """Archive standalone reference receipts independently from capacity timings."""
+    metrics = ("bitwise", "top1_different", "row_relative_l2_p50", "row_relative_l2_p95", "logit_max_abs")
+    fields = ("model", "gpu_uuid", "run", "receipt", "sha256", "route", "prefix", "n", "q", "S",
+              "status", "phase", "request_index", *metrics)
+    writer = csv.DictWriter(output, fields, lineterminator="\n")
+    writer.writeheader()
+    for path in files:
+        raw = path.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        for record in map(json.loads, raw.splitlines()):
+            if record.get("suite") != "uniform_full_decoder":
+                raise ValueError(f"Expected a uniform decoder record: {path}")
+            source = dict(model=record["model"], gpu_uuid=record["gpu_uuid"],
+                          run=path.parent.parent.name, receipt=f"{path.parent.name}/{path.name}", sha256=digest,
+                          prefix=record["prefix"])
+            if record.get("status") == "failed":
+                writer.writerow(dict(**source, status="process_failed", phase=record["phase"]))
+                continue
+            n, q, total = (record[k] for k in ("n", "nominal_q", "S"))
+            if total != n*q or record["match"] != "uniform_only":
+                raise ValueError(f"Expected a fully accounted uniform decoder shape: {path}")
+            for key, arm in record["arms"].items():
+                route, kind = key.rsplit("/", 1)
+                if kind != "uniform":
+                    raise ValueError(f"Unexpected non-uniform arm: {path} {key}")
+                shape = dict(**source, route=route, n=n, q=q, S=total, status=arm["status"], phase=arm["phase"])
+                references = arm.get("serial_reference", [])
+                if not references:
+                    if arm["status"] == "measured":
+                        raise ValueError(f"Measured arm missing standalone evidence: {path} {key}")
+                    writer.writerow(shape)
+                    continue
+                expected = sorted({0, n//2, n-1})
+                if [ref["request_index"] for ref in references] != expected or any(ref["Q"] != q for ref in references):
+                    raise ValueError(f"Standalone requests differ from registered shape: {path} {key}")
+                for ref in references:
+                    writer.writerow(dict(**shape, request_index=ref["request_index"],
+                                         **{name: ref[name] for name in metrics}))
+
+
 def export_exploratory_grid(files, output):
     """Map A3 targets per observed decoder cohort and tier, with no formal S_ref claim."""
     from bdlm_serving.runtime.mixedq_capacity import audit_target_grid
@@ -300,6 +341,7 @@ if __name__ == "__main__":
     p.add_argument("receipts", nargs="+",type=Path)
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--decoder-uniform", action="store_true")
+    mode.add_argument("--decoder-serial", action="store_true")
     mode.add_argument("--uniform-coverage", action="store_true")
     mode.add_argument("--exploratory-grid", action="store_true")
     mode.add_argument("--attention-path", action="store_true")
@@ -313,6 +355,8 @@ if __name__ == "__main__":
         method = export_exploratory_grid
     elif a.uniform_coverage:
         method = summarize_uniform_coverage
+    elif a.decoder_serial:
+        method = summarize_decoder_serial
     else:
         method = summarize_decoder_uniform if a.decoder_uniform else summarize
     method(a.receipts, sys.stdout)

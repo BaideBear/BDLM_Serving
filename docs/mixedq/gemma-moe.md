@@ -95,7 +95,7 @@ Q1,433 的配对中，融合 CUDA forward 三次为 486.50、466.44、175.74 ms�
 
 融合臂共 1 题改对、2 题改错，完整输出 ID 有 12/90 相同。两臂生成期 encoder
 均执行 79 次、20,224 Q。六组墙钟减少 11.4%，其中包含实际 decoder 波数变化、HTTP
-排队和服务开销。融合路径仅完成 Q256 的冻结质量对照，服务默认使用分 canvas 路径。
+排队和服务开销。后续五档冻结评分在本页下方。服务当前默认使用分 canvas 路径。
 历史原生分数的单独来源见 [五档质量回归](precision-baseline.md#diffusiongemma-sglang-http-五档冻结-90-题回归)。
 
 原始目录 `q256-hf_grouped-h4` 和 `q256-sglang_fused_tanh-h4` 各有独立的冻结评分。
@@ -111,6 +111,9 @@ Q1,433 的配对中，融合 CUDA forward 三次为 486.50、466.44、175.74 ms�
 `DECODER_PROFILE_TRACE`、`DECODER_BATCH_SIZES` 后，用
 `MIXEDQ_ENTRY=tools.mixedq_decoder_grid` 调用占卡守护器的 `gemma` 项。
 使用 `DECODER_GEMMA_MOE_LAYER_CHECK=1` 可增加三层同输入的专家误差检查，该检查在计时结束后执行。
+静态的同形状注意力配对可同时指定 `DECODER_MATCH_AT` 与
+`DECODER_GEMMA_EXPERTS=sglang_fused_tanh`。两臂都跑完整模型、都使用 SGLang 的融合
+experts，full 层固定使用 SGLang Triton，仅交换 25 个 sliding 层的 FA2/FA3。
 
 ## LLaDA 2.1-mini 的原生融合路径
 

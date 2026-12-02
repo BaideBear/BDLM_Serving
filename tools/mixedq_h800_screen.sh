@@ -179,6 +179,7 @@ for backend in "$@"; do
       read -r -a counts <<< "${DECODER_BATCH_SIZES:?}"
       args+=(--uniform-q "${tiers[@]}" --batch-sizes "${counts[@]}")
       if [[ ${DECODER_UNIFORM_SERIAL_AUDIT:-} == 1 ]]; then args+=(--uniform-serial-audit); fi
+      if [[ ${DECODER_SERIAL_LAYER_AUDIT:-} == 1 ]]; then args+=(--serial-layer-audit); fi
       if [[ -n ${DECODER_UNIFORM_BACKEND:-} ]]; then args+=(--uniform-backend "$DECODER_UNIFORM_BACKEND"); fi
     fi
     if [[ -n ${DECODER_MATCH_AT:-} ]]; then
@@ -191,9 +192,9 @@ for backend in "$@"; do
         else
           args+=(--compare-attention-metadata "$ATTENTION_PATH_BASELINE")
         fi
-        if [[ -n ${DECODER_GEMMA_EXPERTS:-} ]]; then
-          args+=(--profile-gemma-experts "$DECODER_GEMMA_EXPERTS")
-        fi
+      fi
+      if [[ -n ${DECODER_GEMMA_EXPERTS:-} ]]; then
+        args+=(--profile-gemma-experts "$DECODER_GEMMA_EXPERTS")
       fi
     fi
     if [[ -n ${DECODER_PROFILE_TRACE:-} ]]; then

@@ -4,6 +4,13 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 3 日，修正后 LLaDA 高负载配对与独立正确性。** 在相同驻留 KV 下重测 11 个锚点。
+FA2 和 FA3 的块内严格混合耗时 P95 相对各自均匀为 1.014 和 1.025。
+Q4 的 704 请求对单请求探针中，两路的第一处差异均在首层 attention 输出，后续存在专家选择差异。
+总 Q 成本的真实 HTTP 复算加入活跃请求数后仍未过误差门槛。
+[高负载数据](mixedq/decoder-grid.md#修正快照后的高负载对照) ·
+[逐层复算](mixedq/h800-capacity.md#llada-的逐层定位) · [成本模型](mixedq/total-q-cost.md)。
+
 **12 月 3 日，Gemma full 的原版后端可行性。** 已审核 Optimus 源的复用消除了每波约
 17–18 ms 的审核。对齐的完整前向 A/B 新旧写槽和 logits 一致。实际 page-one 回放
 60 个请求的 269 个 decoder 波均不符合原版页 ABI。沿用 SGLang full Triton 的 Q tile
