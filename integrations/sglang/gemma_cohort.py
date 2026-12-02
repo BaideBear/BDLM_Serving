@@ -22,10 +22,10 @@ class _Exchange:
         self.ready.set_result((payload, ids))
         return self.reply.result()
 
-    def advance(self, req, stream):
+    def advance(self, req, stream, offer=None):
         try:
             with torch.inference_mode(), (torch.cuda.stream(stream) if stream is not None else nullcontext()):
-                event = req.step()
+                event = req.step() if offer is None else req.step(offer)
             if not self.ready.done():
                 raise RuntimeError("frozen step returned before projection")
             return event
@@ -60,15 +60,15 @@ def pack_wave(submissions):
     return GemmaForwardPayload(plan, caches, sc, mask), torch.cat(inputs)
 
 
-def _tick(runner, active, executor, stream, observe_plan=None, *, validate_logits=False, timing=None):
+def _tick(runner, active, executor, stream, observe_plan=None, *, validate_logits=False, timing=None, offers=None):
     lanes, futures, submissions = [], [], []
     try:
         # Only one host request advances at a time; a parked thread retains its
         # frozen stack. All device ops use the same stream, including commit.
-        for req, adapter, lane in active:
+        for i, (req, adapter, lane) in enumerate(active):
             lane.reset()
             lanes.append(lane)
-            futures.append(executor.submit(lane.advance, req, stream))
+            futures.append(executor.submit(lane.advance, req, stream, None if offers is None else offers[i]))
             submissions.append(lane.ready.result())
         payload, ids = pack_wave(submissions)
         observation = observe_plan(payload.plan) if observe_plan is not None else None

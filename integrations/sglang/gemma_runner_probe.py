@@ -431,6 +431,60 @@ def _cohort_control(runner, checkpoint, *, timing=False, profile=False, allocati
     return out
 
 
+def _dynamic_control(runner, checkpoint):
+    from concurrent.futures import ThreadPoolExecutor
+    import torch
+    from transformers import AutoProcessor
+    from bdlm_serving.runtime.mixedq_gemma_reference import tokenize_prompt
+    from .gemma_cohort import _Exchange, _tick
+    from .gemma_expert_groups import install_expert_groups
+    from .gemma_fixed import open_fixed_runner_request
+
+    model = runner.model.hf_model
+    proc = AutoProcessor.from_pretrained(checkpoint, local_files_only=True)
+    prompt = "Answer with one word. What is the capital of France?"
+    data = tokenize_prompt(proc, prompt, device=model.device)
+    offers = (512, 32, 512, 64, 128, 256)
+    install_expert_groups(model)
+    stream = torch.cuda.current_stream(model.device)
+    arms = {}
+    for wave_mode in (False, True):
+        rid = "wave" if wave_mode else "serial"
+        lane = _Exchange() if wave_mode else None
+        req, adapter = open_fixed_runner_request(runner, data, request_id=rid, q=512, seed=20261202, cap=512,
+                                                  dynamic=True, slot_base=1024 if wave_mode else 1, exchange=lane)
+        events, before = [], runner.forward_pass_id
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            while req.status == "ready":
+                if req.tick > 160:
+                    raise RuntimeError("dynamic Gemma reference did not terminate")
+                offer = offers[req.tick] if req.tick < len(offers) else 512
+                if wave_mode:
+                    req.validate_offer(offer)
+                    step, _ = _tick(runner, [(req, adapter, lane)], executor, stream, offers=(offer,))
+                    event = step[0]
+                else:
+                    event = req.step(offer)
+                events.append(event)
+        if req.status != "done" or runner.forward_pass_id-before != len(events):
+            raise RuntimeError("missing terminal state or decoder forward in dynamic reference")
+        if ([e["decoder_Q"] for e in events[:3]] != [512, 32, 512]
+                or events[1]["parked_successor"] is None or len({e["ordinal"] for e in events[:3]}) != 1):
+            raise RuntimeError("reference did not exercise the same-head park and resume")
+        if any(set(c["withheld_dirty"]) & set(c["visible_canvas"]) for c in adapter.calls):
+            raise RuntimeError("reference exposed unpaid dirty KV")
+        arms[rid] = dict(tokens=list(req.tokens), events=events, calls=adapter.calls,
+                         end="eos" if req.tokens[-1] in req.eos else "cap")
+        runner.model._packed_decoder.release_request(rid, adapter.start, adapter.start+req.origin+512)
+    first, second = arms["serial"], arms["wave"]
+    divergence = next((i for i, (x, y) in enumerate(zip(first["events"], second["events"])) if x != y), None)
+    if divergence is None and len(first["events"]) != len(second["events"]):
+        divergence = min(len(first["events"]), len(second["events"]))
+    return dict(status="pass" if divergence is None and first["tokens"] == second["tokens"] else "diverged",
+                waveform_equal=divergence is None, first_difference=divergence,
+                output_equal=first["tokens"] == second["tokens"], arms=arms)
+
+
 def main():
     import torch
 
@@ -441,7 +495,7 @@ def main():
                                            "fixed-five", "fixed-promotion", "fixed-sparse-cross",
                                            "cohort-five", "cohort-speed", "cohort-profile", "cohort-allocations",
                                            "cohort-optimus-coverage", "cohort-workload", "cohort-fixed90",
-                                           "first-event"), default="two-wave")
+                                           "first-event", "dynamic-reference"), default="two-wave")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--sliding-backend", default="sglang_triton")
     parser.add_argument("--full-backend", default="sglang_triton")
@@ -468,7 +522,9 @@ def main():
     from bdlm_serving.runtime.mixedq_gemma_packed import GemmaAttentionRoute
     route = GemmaAttentionRoute(args.sliding_backend, args.full_backend)
     with args.out.open("x") as out, open_gemma_runner(args.checkpoint, route=route) as runner, torch.inference_mode():
-        if args.case == "first-event":
+        if args.case == "dynamic-reference":
+            result = _dynamic_control(runner, args.checkpoint)
+        elif args.case == "first-event":
             from .gemma_first_event import first_event
             result = first_event(runner, args.checkpoint)
         elif args.case == "cohort-fixed90":

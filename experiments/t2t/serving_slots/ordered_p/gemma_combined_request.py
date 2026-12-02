@@ -56,12 +56,15 @@ class CombinedRequest(AblationRequest):
         # The registered single-B stop consumes *processed* full-head scores.
         # The two-canvas and sparse parents did not apply this stop.
         if q == B:
-            cfg, unused = model._prepare_generation_config(None, max_new_tokens=cap)
-            need(not unused and (cfg.stability_threshold, cfg.confidence_threshold) == (1, .005),
-                 "Unexpected native stopping configuration")
-            self.stop_observer = FullHeadStop.from_model(model, cfg)
-            need(self.stop_observer.criterion is not None, "Missing native stop")
-            self.fullstop = self.stop_at_single_b_only = self.stop_at_single_2b = True
+            self._initialize_single_b_stop()
+
+    def _initialize_single_b_stop(self):
+        cfg, unused = self.model._prepare_generation_config(None, max_new_tokens=self.max_new_tokens)
+        need(not unused and (cfg.stability_threshold, cfg.confidence_threshold) == (1, .005),
+             "Unexpected native stopping configuration")
+        self.stop_observer = FullHeadStop.from_model(self.model, cfg)
+        need(self.stop_observer.criterion is not None, "Missing native stop")
+        self.fullstop = self.stop_at_single_b_only = self.stop_at_single_2b = True
 
     def step(self, q=None):
         if q is not None and (type(q) is not int or q != self.fixed_q):
@@ -78,7 +81,7 @@ class CombinedRequest(AblationRequest):
                  "Incomplete two-canvas expert projection")
         return logits
 
-    def _close(self, states, q, base, debt):
+    def _close(self, states, q, base, debt, *, parked_successor=False, verify_minimum=None):
         h = states[0]
         call = close_call(q, base, len(states), self.cursor, debt)
         if not call.verify:
@@ -132,7 +135,7 @@ class CombinedRequest(AblationRequest):
             else:
                 event["discarded"] = [tail.ordinal] if tail is not None else []
                 self.bank = self.tail = None
-        elif end >= q:
+        elif end >= (q if verify_minimum is None else verify_minimum) and not parked_successor:
             # The fused short prefix is not, by itself, an early-stop opportunity.
             eos = verified_end(h.sampler._sealed, 0, end, self.eos)
             if eos is not None:
@@ -147,13 +150,16 @@ class CombinedRequest(AblationRequest):
     def _advance(self, q):
         if q != self.fixed_q:
             raise ValueError("Changing a fixed qualification offer is not allowed")
+        return self._execute_offer(q)
+
+    def _execute_offer(self, q, *, parked_successor=False, verify_minimum=None):
         h = Canvas(self.ordinal, self.rows, self.sampler)
         need(h.rows.status != "incomplete", "Denoising exhausted before canvas coverage")
         base, epoch_refresh = self.origin+B*self.ordinal, self.rebuild
         admitted = q >= 2*B and self.ordinal+1 < self.max_new_tokens//B and self.tail is None
         if admitted:
             self.tail = self._spawn()
-        states = [h] + ([] if self.tail is None else [self.tail])
+        states = [h] + ([] if self.tail is None or parked_successor else [self.tail])
         if epoch_refresh:
             need(q >= B*len(states) and not self.bank.live and not self.cursor,
                  "First new-epoch projection cannot pay for promotion")
@@ -176,7 +182,8 @@ class CombinedRequest(AblationRequest):
                      "sparse" if sample else "drain")
             event = self._apply(states, call.rows, sample, call.optional_prefix, cold, q, route)
         else:
-            event = self._close(states, q, base, debt)
+            event = self._close(states, q, base, debt, parked_successor=parked_successor,
+                                verify_minimum=verify_minimum)
         event.update(dirty_before_absolute=debt,
                      dirty_after_absolute=sorted(self.origin+B*c.ordinal+i for c in states for i in c.rows.dirty),
                      sampled_absolute=[self.origin+B*p["ordinal"]+i for p in event["parts"] for i in p["sampled"]],

@@ -4,11 +4,18 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 3 日，Gemma 显式动态契约完成首轮实测。** FA2/FA3 在真实 HTTP 下均运行
+Q512→Q32→Q512，Q32 暂停后块并支付 32 个头块欠账，另 224 个未付款行从
+读图排除。恢复使用同一 epoch 和同一组后块槽。固定预算仍走冻结默认入口。
+最终串行与 SGLang 波次在同一 H800 上逐轮相同，均为 6 个 decoder forward、
+1,312 实算 Q，到 EOS。非零验证游标和新 epoch 支付不足的拒绝在固定依赖下测试。
+[动态边界、实测与复现](mixedq/source-map.md#diffusiongemma-dynamic-contract)。
+
 **12 月 3 日，逐轮外部预算已接入 SGLang。** 测试输入按 RID、状态版本和 decoder
 波对齐。LLaDA 的 FA2、FA3 均实测同头块 Q64→Q4→Q64，实算 42→4→42 行，
 后块原槽位保留。五档恒定外部预算与固定到达对照的 179 波逐项一致。Gemma 五档
-恒定外部预算与固定 HTTP 路径的输出 ID、停止和 F/Q 均一致。Gemma 真正跨档
-仍缺冻结生命周期契约，当前在 decoder 前拒绝。两卡均恢复占用。
+恒定外部预算与固定 HTTP 路径的输出 ID、停止和 F/Q 均一致。冻结入口在
+decoder 前拒绝不同档报价。两卡均恢复占用。
 [接口、实测与复现](mixedq/source-map.md#external-budget-vectors)。
 
 **12 月 2 日，LLaDA HTTP 默认每波只建一个计划。** 真队列可严格配对的 24 个 FA2

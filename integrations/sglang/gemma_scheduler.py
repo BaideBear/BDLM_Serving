@@ -13,6 +13,7 @@ import time
 import torch
 
 from bdlm_serving.runtime.mixedq_budget_input import BudgetTrace, InvalidBudgetVector, ReadyBudget, align_vector
+from bdlm_serving.runtime.mixedq_gemma_dynamic import CONTRACT
 from bdlm_serving.runtime.mixedq_scheduler import BUDGET_FIELD, reject_ingress, request_controls
 from bdlm_serving.runtime.mixedq_timing import WaveTiming
 from .gemma_cohort import _Exchange, _tick
@@ -79,6 +80,10 @@ class GemmaScheduler:
         if budget_path and not trace:
             raise ValueError("external budget replay requires an execution trace")
         self.budget_source = BudgetTrace.from_file(budget_path, TIERS) if budget_path else None
+        contract = self.budget_source.request_contract if self.budget_source else None
+        if contract not in (None, CONTRACT):
+            raise ValueError(f"unsupported DiffusionGemma request contract {contract!r}")
+        self.dynamic = contract == CONTRACT
         self.decoder_wave = 0
         self.timing = WaveTiming.from_environment(trace, self.model.device)
         self.audit = os.environ.get("BDLM_MIXEDQ_FROZEN90") == "1"
@@ -155,6 +160,7 @@ class GemmaScheduler:
             frozen, adapter = open_fixed_runner_request(
                 self.runner, dict(input_ids=ids, attention_mask=torch.ones_like(ids)),
                 request_id=req.rid, q=q, seed=seed, cap=cap, exchange=lane, slots=lease.tolist(),
+                dynamic=self.dynamic,
             )
             return _Live(req, frozen, adapter, lane, lease)
         except BaseException:
@@ -253,8 +259,10 @@ class GemmaScheduler:
                               for x in live)
                 vector = self.budget_source(self.decoder_wave, ready)
                 budgets = align_vector(self.decoder_wave, ready, vector, TIERS)
-                for state, grant in zip(ready, budgets, strict=True):
-                    if grant.q != state.initial_q:
+                for x, state, grant in zip(live, ready, budgets, strict=True):
+                    if self.dynamic:
+                        x.frozen.validate_offer(grant.q)
+                    elif grant.q != state.initial_q:
                         raise InvalidBudgetVector(
                             f"frozen Gemma has no Q{state.initial_q}->Q{grant.q} transition for {grant.rid!r}")
             self.scheduler.cur_batch = ScheduleBatch(reqs=[x.srt for x in live])
@@ -262,7 +270,8 @@ class GemmaScheduler:
             physical_before = self.runner.forward_pass_id
             events, bill = _tick(self.runner, [(x.frozen, x.adapter, x.lane) for x in live], self.executor,
                                  torch.cuda.current_stream(self.model.device), self._parts if self.trace else None,
-                                 timing=self.timing, validate_logits=self.audit)
+                                 timing=self.timing, validate_logits=self.audit,
+                                 offers=tuple(g.q for g in budgets) if self.dynamic else None)
             if self.runner.forward_pass_id != physical_before + 1:
                 raise RuntimeError("expected one physical Gemma decoder forward per scheduler wave")
             groups, finished = [], []
@@ -283,6 +292,12 @@ class GemmaScheduler:
                             raise RuntimeError("Gemma did not consume the validated wave offer")
                         groups[-1]["budget_state"] = dict(wave=self.decoder_wave, revision=grant.revision,
                             next_revision=state.tick, permit_head_only_2b=grant.permit_head_only_2b)
+                        if self.dynamic:
+                            groups[-1]["budget_state"].update(
+                                contract=CONTRACT, physical_plan_q=call["physical_plan_q"],
+                                parked_successor=event["parked_successor"], projection_writes=call["writes"],
+                                withheld_dirty=call["withheld_dirty"], visible_canvas=call["visible_canvas"],
+                                epoch_refresh=event["epoch_refresh"], promoted=event["promoted"])
                 if state.status == "ready":
                     continue
                 if state.status != "done":

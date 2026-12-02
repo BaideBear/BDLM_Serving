@@ -97,6 +97,7 @@ if [[ $entry == tools.mixedq_scheduler_smoke ]]; then
   if [[ ${SCHEDULER_FAMILY:-llada21} == gemma ]]; then
     sha256sum integrations/sglang/0004-bdlm-gemma-service.patch \
       integrations/sglang/{gemma_cohort,gemma_entry,gemma_fixed,gemma_runner,gemma_scheduler}.py \
+      experiments/t2t/serving_slots/ordered_p/gemma_combined_request.py \
       >> "$RESULT_DIR/code.sha256"
   fi
   if [[ ${WORKLOAD_FIXED90:-} == 1 ]]; then
@@ -114,8 +115,9 @@ if [[ $entry == integrations.sglang.gemma_runner_probe ]]; then
   sha256sum integrations/sglang/{gemma_entry,gemma_runner,gemma_fixed}.py \
     tools/mixedq_gemma_packed_fixture.py \
     experiments/t2t/serving_slots/ordered_p/{gemma_combined_request,gemma_stock_open_parent_experts}.py >> "$RESULT_DIR/code.sha256"
-  if [[ " $* " == *" cohort-"* ]]; then
-    sha256sum integrations/sglang/{gemma_cohort,gemma_expert_groups}.py >> "$RESULT_DIR/code.sha256"
+  if [[ " $* " == *" cohort-"* || " $* " == *" dynamic-reference "* ]]; then
+    sha256sum integrations/sglang/{gemma_cohort,gemma_expert_groups}.py \
+      experiments/t2t/serving_slots/ordered_p/gemma_combined_request.py >> "$RESULT_DIR/code.sha256"
   fi
   if [[ " $* " == *" cohort-fixed90 "* ]]; then
     sha256sum tools/mixedq_frozen_eval.py bdlm_serving/evaluation/{frozen90,scoring}.py >> "$RESULT_DIR/code.sha256"
@@ -156,6 +158,7 @@ for backend in "$@"; do
     case "$backend" in
       *:budget-fixed) args+=(--budget-check fixed) ;;
       *:budget-external) args+=(--budget-check external) ;;
+      *:budget-dynamic) args+=(--budget-check dynamic) ;;
       *:*) args+=(--llada-plan "${backend#*:}") ;;
     esac
     if [[ ${SCHEDULER_QUEUE_CHECK:-0} == 1 ]]; then args+=(--queue-check); fi

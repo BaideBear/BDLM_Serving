@@ -1,0 +1,381 @@
+{
+  "schema": "mixedq-gemma-dynamic-v1-evidence",
+  "http": [
+    {
+      "backend": "flashinfer_fa2",
+      "run": "gemma-dynamic-v1-h0-1796228110",
+      "file": "flashinfer_fa2:budget-dynamic.json",
+      "receipt_sha256": "9285d9b6df2c72209d10f40291dbeb15c15fa529ce9a56e2c8261b6c5f329245",
+      "code_manifest_sha256": "0c030514610231e8a228b1aa1101405bd780b19fbd33c9335002384e829b65c5",
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "holder_guard_exit": 0,
+      "physical_waves": 478,
+      "mixed_waves": 38,
+      "trace_sha256": "431a31c63dd86a046f7b72398320a1b04a03de0ec70deb4539d15f87a37bd925",
+      "budget_trace_sha256": "608ceec077555abd208dad8995da11b0e09c121623439c06b587fb83a19c85e9",
+      "frozen_reference": {
+        "run": "gemma-external-wave-h0-1796227322",
+        "file": "flashinfer_fa2:budget-fixed.json",
+        "receipt_sha256": "7b3f02fdfdb5d2100611f6fbac6f9ad7c77892aa11d9533442c3bd4b7743ffa4",
+        "code_manifest_sha256": "a3bfe35ff2ce88701d322b73188fb899e8be55d7e42c72350d484342c907e5fa",
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "holder_guard_exit": 0
+      },
+      "fixed_differences": {
+        "vector-q32": [],
+        "vector-q64": [],
+        "vector-q128": [],
+        "vector-q256": [],
+        "vector-q512": []
+      },
+      "requests": {
+        "vector-q32": {
+          "finish": {
+            "type": "stop",
+            "matched": 1
+          },
+          "output_sha256": "39f9be91a04a5aa239db6a19b792dd62cf19733fb54b783c9aedcf6886f1fce7",
+          "output_tokens": 165,
+          "F": 77,
+          "Q": 2464,
+          "wave_sha256": "8fb4d99e6df977cf77cd980bbe5d36250452d8bef73c818d44b98f1d41bfdf50",
+          "encoder_F": 0
+        },
+        "vector-q64": {
+          "finish": {
+            "type": "stop",
+            "matched": 1
+          },
+          "output_sha256": "fa9357e3c675126797940f686472c4f710c958952cd34d15113c87b49497c38f",
+          "output_tokens": 66,
+          "F": 84,
+          "Q": 5376,
+          "wave_sha256": "8fe209d38ddcd4ce41cd84ae3cb4aa1a14ac44d99915281bb81c7b0218d5c468",
+          "encoder_F": 0
+        },
+        "vector-q128": {
+          "finish": {
+            "type": "length",
+            "length": 512
+          },
+          "output_sha256": "7a0c7886569bec2d58f0bea0fef683799cdae13d79c53aa9ba4563c2b5d2edb0",
+          "output_tokens": 512,
+          "F": 190,
+          "Q": 24318,
+          "wave_sha256": "1646ab067a3bd418fb4ed17761735c13fcb562582920bd947c01c3933f2dc624",
+          "encoder_F": 1
+        },
+        "vector-q256": {
+          "finish": {
+            "type": "stop",
+            "matched": 1
+          },
+          "output_sha256": "080a9ed428559ef602668b4c00f114f1a11c3f6b02a435f0bdc154578e4d7f22",
+          "output_tokens": 1,
+          "F": 35,
+          "Q": 8960,
+          "wave_sha256": "ac23aebae77e7ae5e090fee6d6148b1560f4f486104bad0291d345fe9e9b754e",
+          "encoder_F": 0
+        },
+        "vector-q512": {
+          "finish": {
+            "type": "stop",
+            "matched": 1
+          },
+          "output_sha256": "080a9ed428559ef602668b4c00f114f1a11c3f6b02a435f0bdc154578e4d7f22",
+          "output_tokens": 1,
+          "F": 41,
+          "Q": 20992,
+          "wave_sha256": "4ab76f885dae60013e5566a47f994a078db77fae8e33f043ebc1780b98a1e139",
+          "encoder_F": 0
+        },
+        "vector-switch": {
+          "finish": {
+            "type": "stop",
+            "matched": 1
+          },
+          "output_sha256": "367379f9887068cd85784199beeed974f3f0b6750c6d6a14b3d598d6d9758e49",
+          "output_tokens": 3,
+          "F": 41,
+          "Q": 19424,
+          "wave_sha256": "bd305bf0cf80f3593040f1f0ae1526224c8c2a4fabdc1218ce9c85303129a7fe",
+          "encoder_F": 0,
+          "switch": [
+            {
+              "offer": 512,
+              "actual_q": 512,
+              "epoch": 1,
+              "parked": null,
+              "route": "s_full_sample",
+              "withheld_dirty": 0
+            },
+            {
+              "offer": 32,
+              "actual_q": 32,
+              "epoch": 1,
+              "parked": 1,
+              "route": "drain",
+              "withheld_dirty": 224
+            },
+            {
+              "offer": 512,
+              "actual_q": 512,
+              "epoch": 1,
+              "parked": null,
+              "route": "s_full_sample",
+              "withheld_dirty": 0
+            },
+            {
+              "offer": 64,
+              "actual_q": 64,
+              "epoch": 1,
+              "parked": 1,
+              "route": "drain",
+              "withheld_dirty": 192
+            },
+            {
+              "offer": 128,
+              "actual_q": 128,
+              "epoch": 1,
+              "parked": 1,
+              "route": "drain",
+              "withheld_dirty": 64
+            },
+            {
+              "offer": 256,
+              "actual_q": 256,
+              "epoch": 1,
+              "parked": 1,
+              "route": "dense_single",
+              "withheld_dirty": 0
+            }
+          ]
+        },
+        "vector-late": {
+          "finish": {
+            "type": "stop",
+            "matched": 1
+          },
+          "output_sha256": "c2e7a3c8a355d6379b9f477dab03f23774c2b5272016e6160c5e49eb36ead866",
+          "output_tokens": 256,
+          "F": 49,
+          "Q": 12544,
+          "wave_sha256": "fb179ffef097f685e20620476ae8bc0d2bba4ae99be46b650bf2bcf14e6ff958",
+          "encoder_F": 0
+        }
+      }
+    },
+    {
+      "backend": "sgl_fa3",
+      "run": "gemma-dynamic-v1-h4-1796228110",
+      "file": "sgl_fa3:budget-dynamic.json",
+      "receipt_sha256": "3818006fc820af6e2ee497a34db4b3e23629e4e7094be9e399639ad0c89de315",
+      "code_manifest_sha256": "0c030514610231e8a228b1aa1101405bd780b19fbd33c9335002384e829b65c5",
+      "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "holder_guard_exit": 0,
+      "physical_waves": 450,
+      "mixed_waves": 33,
+      "trace_sha256": "523935c40262d8f4c981c5e355bdbc387dc0162f024468ea550a6e2ceae7e984",
+      "budget_trace_sha256": "608ceec077555abd208dad8995da11b0e09c121623439c06b587fb83a19c85e9",
+      "frozen_reference": {
+        "run": "gemma-dynamic-check-h4-1796228417",
+        "file": "sgl_fa3:budget-fixed.json",
+        "receipt_sha256": "b85bb2ac18a05d6d61cd43d0efd622b84956eff55328c014ec55ff14be5a0662",
+        "code_manifest_sha256": "b8a23b314d1da9b63720fd2aa26ccbc8b5981a246efb391b44fa78d282c48e1e",
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "holder_guard_exit": 0
+      },
+      "fixed_differences": {
+        "vector-q32": [],
+        "vector-q64": [],
+        "vector-q128": [],
+        "vector-q256": [],
+        "vector-q512": []
+      },
+      "requests": {
+        "vector-q32": {
+          "finish": {
+            "type": "stop",
+            "matched": 1
+          },
+          "output_sha256": "423ca6011812a7dd6189f7deac794e443fa9bd3daa5b07814f97e76a368e0d08",
+          "output_tokens": 353,
+          "F": 158,
+          "Q": 5056,
+          "wave_sha256": "9182546e1f752bd830c9ae30c7548c6df4d4477fbd31a91a66e7a0a0d1456547",
+          "encoder_F": 1
+        },
+        "vector-q64": {
+          "finish": {
+            "type": "stop",
+            "matched": 1
+          },
+          "output_sha256": "ece8b0e4e3002abe36092bd7f62f876eb8fef42ddfac1398f6c26c57f526d341",
+          "output_tokens": 130,
+          "F": 70,
+          "Q": 4480,
+          "wave_sha256": "2201fcd1e21c2757734d7e996b4251771e0c616d7f0243abd05d99b09f3f0ee5",
+          "encoder_F": 0
+        },
+        "vector-q128": {
+          "finish": {
+            "type": "stop",
+            "matched": 1
+          },
+          "output_sha256": "79d6bfa1d493dfd557e875dc66a12fff0e270e359329755448fd7677467c8039",
+          "output_tokens": 256,
+          "F": 98,
+          "Q": 12537,
+          "wave_sha256": "be144db38c411eff9c7371a34b8b3ea9bd25f49a3d3f608e6f11584a76562497",
+          "encoder_F": 0
+        },
+        "vector-q256": {
+          "finish": {
+            "type": "stop",
+            "matched": 1
+          },
+          "output_sha256": "080a9ed428559ef602668b4c00f114f1a11c3f6b02a435f0bdc154578e4d7f22",
+          "output_tokens": 1,
+          "F": 34,
+          "Q": 8704,
+          "wave_sha256": "3bac7657d76fa1b14256e6659446fc3aedbb3a6ddd9621717ad6db7e0937cfce",
+          "encoder_F": 0
+        },
+        "vector-q512": {
+          "finish": {
+            "type": "stop",
+            "matched": 1
+          },
+          "output_sha256": "d39e85ebe3540bc09489761fc55039f4b9101e0f671146dc496439fe00156aac",
+          "output_tokens": 2,
+          "F": 38,
+          "Q": 19456,
+          "wave_sha256": "fa1edd7573618431503563f7f9993ae8516d17ba773303eaf15382b6b191720c",
+          "encoder_F": 0
+        },
+        "vector-switch": {
+          "finish": {
+            "type": "stop",
+            "matched": 1
+          },
+          "output_sha256": "ba524e6e7a659334e5e5a6d99a06d3c04246896704834ed48501878fbf0b7bff",
+          "output_tokens": 3,
+          "F": 52,
+          "Q": 25056,
+          "wave_sha256": "8539a8da93614bddfa33932f593dec6b0616d201b018409ba960f221d078169b",
+          "encoder_F": 0,
+          "switch": [
+            {
+              "offer": 512,
+              "actual_q": 512,
+              "epoch": 1,
+              "parked": null,
+              "route": "s_full_sample",
+              "withheld_dirty": 0
+            },
+            {
+              "offer": 32,
+              "actual_q": 32,
+              "epoch": 1,
+              "parked": 1,
+              "route": "drain",
+              "withheld_dirty": 224
+            },
+            {
+              "offer": 512,
+              "actual_q": 512,
+              "epoch": 1,
+              "parked": null,
+              "route": "s_full_sample",
+              "withheld_dirty": 0
+            },
+            {
+              "offer": 64,
+              "actual_q": 64,
+              "epoch": 1,
+              "parked": 1,
+              "route": "drain",
+              "withheld_dirty": 192
+            },
+            {
+              "offer": 128,
+              "actual_q": 128,
+              "epoch": 1,
+              "parked": 1,
+              "route": "drain",
+              "withheld_dirty": 64
+            },
+            {
+              "offer": 256,
+              "actual_q": 256,
+              "epoch": 1,
+              "parked": 1,
+              "route": "dense_single",
+              "withheld_dirty": 0
+            }
+          ]
+        },
+        "vector-late": {
+          "finish": {
+            "type": "stop",
+            "matched": 1
+          },
+          "output_sha256": "080a9ed428559ef602668b4c00f114f1a11c3f6b02a435f0bdc154578e4d7f22",
+          "output_tokens": 1,
+          "F": 34,
+          "Q": 8704,
+          "wave_sha256": "77c62df58414eed1bc2b33786dcbdb7f27b1c8cdd038db6c2bda95831942cb7e",
+          "encoder_F": 0
+        }
+      }
+    }
+  ],
+  "serial_reference": {
+    "run": "gemma-dynamic-check-h0-1796228417",
+    "file": "dynamic-reference.json",
+    "receipt_sha256": "ae71497008d85e90ac07084e88a25c5fd9aa37498a06cdf447ab438713ab4f45",
+    "code_manifest_sha256": "6c36a51949a4644b38a402517a2456ed71c76a1cdf0c37d2f3a7112ba83faab4",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "holder_guard_exit": 0,
+    "status": "pass",
+    "waveform_equal": true,
+    "first_difference": null,
+    "output_equal": true,
+    "packed_attention_by_layer_type": {
+      "full_attention": "sglang_triton",
+      "sliding_attention": "flashinfer_fa2"
+    },
+    "arms": {
+      "serial": {
+        "F": 6,
+        "Q": 1312,
+        "encoder_F": 0,
+        "stop": "eos",
+        "output_sha256": "1dba7dd79aee3806460799ca68545397d3c2445dec73afcfa92c6121d1db21db",
+        "first_q": [
+          512,
+          32,
+          512,
+          64,
+          128,
+          64
+        ]
+      },
+      "wave": {
+        "F": 6,
+        "Q": 1312,
+        "encoder_F": 0,
+        "stop": "eos",
+        "output_sha256": "1dba7dd79aee3806460799ca68545397d3c2445dec73afcfa92c6121d1db21db",
+        "first_q": [
+          512,
+          32,
+          512,
+          64,
+          128,
+          64
+        ]
+      }
+    }
+  }
+}

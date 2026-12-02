@@ -11,6 +11,8 @@ except ModuleNotFoundError as exc:
         raise
     raise unittest.SkipTest("requires the pinned DiffusionGemma runtime") from exc
 from bdlm_serving.methods.t2t.budget_family import Law
+from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
+from bdlm_serving.runtime.mixedq_gemma_dynamic import DynamicGemmaRequest, projected_visibility
 from experiments.t2t.serving_slots.gemma_fixed_dual import Canvas
 from experiments.t2t.serving_slots.gemma_partial_close import prefix_width
 from experiments.t2t.serving_slots.gemma_strict_rows import StrictRows
@@ -37,13 +39,20 @@ class Tape:
         return self.ids[slices[1]]
 
 
-def state(q, cap=2048):
-    r = object.__new__(CombinedRequest)
+def state(q, cap=2048, cls=CombinedRequest):
+    r = object.__new__(cls)
     r.fixed_q, r.origin, r.ordinal, r.tick = q, 19, 0, 0
     r.max_new_tokens, r.law, r.cursor = cap, Law(1, 4), 0
     r.tail, r.rebuild, r.eos, r.status = None, False, {7}, "ready"
     r.rows, r.sampler, r.bank = StrictRows(48), Sampler(), NS(live=[])
     r.tokens = []
+    return r
+
+
+def dynamic_state(q):
+    r = state(q, cls=DynamicGemmaRequest)
+    r.single_b_observer = NS(observe=lambda *args, **kw: None)
+    r.verify_minimum = r.projection_offer = None
     return r
 
 
@@ -143,3 +152,105 @@ class CombinedTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fixed"):
             r.step(128)
         self.assertEqual((r.status, r.tick), ("ready",0))
+
+
+class DynamicTest(unittest.TestCase):
+    def test_park_hides_tail_and_unpaid_head_then_restores_the_same_tail(self):
+        r = dynamic_state(512)
+        r.tail = tail = Canvas(1, StrictRows(48), Sampler())
+        r.bank.live = list(range(r.origin, r.origin+2*B))
+        r.rows.initialized, r.rows.dirty = FULL, frozenset(range(40))
+        tail.rows.initialized, tail.rows.dirty = FULL, frozenset((0, 3, 7))
+        seen = []
+
+        def apply(states, positions, sample, prefix, cold, offer, route):
+            visible, dirty = projected_visibility(r, states, positions)
+            seen.append((states, positions, sample, visible, dirty))
+            return dict(parts=[])
+
+        r._apply = apply
+        low = r._advance(32)
+        canvases, positions, sample, visible, dirty = seen[-1]
+        self.assertEqual(low["parked_successor"], 1)
+        self.assertEqual(len(canvases), 1)
+        self.assertEqual(positions, tuple(range(r.origin, r.origin+32)))
+        self.assertEqual(sample, set())
+        self.assertFalse((dirty - set(positions)) & set(visible))
+        self.assertTrue(all(p < r.origin+B for p in visible))
+        self.assertEqual(tail.rows.dirty, frozenset((0, 3, 7)))
+        self.assertEqual(tail.sampler.age, 0)
+        self.assertIs(r.tail, tail)
+        r._advance(512)
+        canvases, positions, _, _, _ = seen[-1]
+        self.assertIs(canvases[1], tail)
+        self.assertEqual(positions, tuple(range(r.origin, r.origin+2*B)))
+
+    def test_rejection_keeps_cursor_and_old_epoch_state(self):
+        r = dynamic_state(64)
+        r.cursor = 64
+        with self.assertRaisesRegex(InvalidBudgetVector, "verification cursor"):
+            r.step(512)
+        self.assertEqual((r.status, r.tick, r.cursor), ("ready", 0, 64))
+        r.cursor, r.rebuild = 0, True
+        with self.assertRaisesRegex(InvalidBudgetVector, "full-canvas epoch"):
+            r.step(128)
+        self.assertEqual((r.status, r.tick, r.rebuild), ("ready", 0, True))
+        r.validate_offer(256)
+        r.bank.live.append(r.origin)
+        with self.assertRaisesRegex(InvalidBudgetVector, "fresh"):
+            r.validate_offer(256)
+
+    def test_smaller_verification_offer_keeps_the_first_eos_check_boundary(self):
+        r = dynamic_state(64)
+        r.rows.initialized = r.rows.accepted = FULL
+        r.rows.dirty = frozenset(range(150, 194))
+        r._project = lambda states, pos: Tape([7 if i == r.origin+3 else 9 for i in pos])
+        self.assertEqual(r._advance(64)["verify_range"], [0, 20])
+        self.assertEqual(r.verify_minimum, 64)
+        self.assertEqual(r._advance(32)["verify_range"], [20, 52])
+        self.assertEqual((r.status, r.tokens), ("ready", []))
+        self.assertEqual(r._advance(32)["verified_eos_end"], 4)
+        self.assertEqual(r.tokens, [9, 9, 9, 7])
+
+    def test_parked_promotion_keeps_sampler_and_requires_a_fresh_epoch(self):
+        import torch
+
+        r = dynamic_state(512)
+        r.rows.initialized = r.rows.accepted = FULL
+        r.tail = tail = Canvas(1, StrictRows(48), Sampler())
+        tail.rows.initialized, tail.rows.dirty = FULL, frozenset((3, 70))
+        r.bank.live = list(range(r.origin, r.origin+2*B))
+        old_bank = r.bank
+        r.ids = torch.ones((1, r.origin), dtype=torch.int64)
+        r.mask, r.cache = r.ids.bool(), NS(get_seq_length=lambda: r.origin)
+        r.sampler.commit = lambda: [r.sampler._sealed[i] for i in range(B)]
+
+        def encode(length, *, first):
+            self.assertEqual((length, first), (B, False))
+            r.cache = NS(get_seq_length=lambda: r.origin+B)
+
+        def project(states, positions):
+            self.assertEqual(len(states), 1)
+            self.assertTrue(all(p < r.origin+B for p in projected_visibility(r, states, positions)[0]))
+            return Tape([11]*len(positions))
+
+        r._encode, r._project = encode, project
+        committed = r._advance(256)
+        self.assertEqual((committed["promoted"], committed["encoder_Q"], r.ordinal), (1, B, 1))
+        self.assertTrue(r.rebuild)
+        self.assertIs(r.sampler, tail.sampler)
+        self.assertEqual(r.rows.dirty, frozenset((3, 70)))
+        self.assertIsNot(r.bank, old_bank)
+        self.assertEqual(r.bank.live, [])
+        with self.assertRaisesRegex(InvalidBudgetVector, "full-canvas epoch"):
+            r.step(128)
+
+        def apply(states, positions, sampled, prefix, cold, offer, route):
+            visible, dirty = projected_visibility(r, states, positions)
+            self.assertEqual(visible, [])
+            self.assertEqual(positions, tuple(range(r.origin+B, r.origin+2*B)))
+            self.assertLessEqual(dirty, set(positions))
+            return dict(parts=[])
+
+        r._apply = apply
+        self.assertTrue(r.step(256)["epoch_refresh"])

@@ -61,7 +61,7 @@ def align_vector(wave, ready, vector, tiers):
 class BudgetTrace:
     """Explicit per-RID offers at each committed revision, then a registered Q."""
 
-    def __init__(self, requests, tiers):
+    def __init__(self, requests, tiers, *, request_contract=None):
         if not isinstance(requests, dict) or not requests:
             raise InvalidBudgetVector("budget trace needs at least one registered request")
         self.requests = {}
@@ -77,6 +77,7 @@ class BudgetTrace:
                 raise InvalidBudgetVector(f"invalid budget schedule for {rid!r}")
             self.requests[rid] = tuple(prefix), after, permit
         self.max_q = tiers[-1]
+        self.request_contract = request_contract
 
     @classmethod
     def from_file(cls, path, tiers):
@@ -89,10 +90,14 @@ class BudgetTrace:
             return obj
 
         source = json.loads(Path(path).read_text(), object_pairs_hook=unique_keys)
-        if (not isinstance(source, dict) or set(source) != {"schema", "requests"}
+        if (not isinstance(source, dict) or not {"schema", "requests"} <= source.keys()
+                or source.keys() - {"schema", "requests", "request_contract"}
                 or source["schema"] != "mixedq-budget-trace-v1"):
             raise InvalidBudgetVector("invalid budget trace schema")
-        return cls(source["requests"], tiers)
+        contract = source.get("request_contract")
+        if contract is not None and (type(contract) is not str or not contract):
+            raise InvalidBudgetVector("invalid request contract name")
+        return cls(source["requests"], tiers, request_contract=contract)
 
     def __call__(self, wave, ready):
         grants = []

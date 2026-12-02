@@ -119,6 +119,8 @@ class MixedQScheduler:
         if budget_path and not trace:
             raise ValueError("external budget replay requires an execution trace")
         self.budget_source = BudgetTrace.from_file(budget_path, q_tiers()) if budget_path else None
+        if self.budget_source and self.budget_source.request_contract is not None:
+            raise ValueError("LLaDA budget traces use the frozen request contract")
         self.timing = WaveTiming.from_environment(trace, self.driver.runner.device)
         self.driver.decoder_timing = self.timing
         self.turn = 0

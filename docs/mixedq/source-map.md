@@ -59,17 +59,80 @@ fixed requests retain their existing behavior. [Wave input parser](../../bdlm_se
 | Model | Reuse the frozen behavior | Cases that need a separate transition contract |
 | --- | --- | --- |
 | LLaDA | An immutable quote binds the offer to these selected rows and their later payment. Existing joint rounds populate the successor. A later head-only round can leave that successor allocated with its token versions and debt intact. Resume joint computation against the current head and successor identity. | Paid EOS can choose parked tail rows even below Q64. That quote exceeds the current head-only layout scope and is rejected before projection. A supplied legal Q64 settles those rows through the existing paid EOS path. |
-| DiffusionGemma | The service consumes a constant external vector at the original offer. It retains the same stop observer, sampler, private RNG, verification cursor and encoder epoch. | A different offer is rejected before the rendezvous. The frozen request attaches a special observer only at Q256 construction and includes both canvases while the successor is live. Parking requires explicit debt and sampler rules. The current close rule requires a zero cursor to resume at Q512. A new encoder epoch requires a fresh canvas bank and an explicit full legal payment before projection. |
+| DiffusionGemma | The default service consumes a constant external vector at the original offer. It retains the same stop observer, sampler, private RNG, verification cursor and encoder epoch. | Use the explicitly selected dynamic contract below for a different offer. |
 
 The LLaDA regression compares five constant vectors with the original path and tests a
 paid Q64 joint call, a Q4 round in the same head, and Q64 resumption against the existing
 controller. HTTP replay records the live group geometry and physical slots. The
 DiffusionGemma regression compares constant vectors to fixed HTTP requests at each offer.
-Full dynamic Gemma acceptance still needs a versioned transition contract, a serial
-reference, and checks that a rejected transition leaves sampler, epoch, RNG and the trace
-cursor unchanged before a decoder launch. Fixed equivalence and rejection receipts cover
-their own cases.
 [Project acceptance §6.1–6.3](plan-2026-12-01.md#61-预算输入与执行回放).
+
+### DiffusionGemma dynamic contract
+
+Specify `"request_contract": "gemma-dynamic-v1"` at the root of the replay JSON.
+The frozen service and fixed request entry points keep their original behavior.
+Each decoder wave validates every external grant before launching any request
+thread. A valid step uses the caller's exact tier. The runtime records the
+requested Q, physical planning tier, actual Q, encoder epoch and visible rows.
+
+- A single-canvas offer parks the successor in the same epoch. Its physical
+  slots and sampler, random state, self-conditioning and dirty ledger remain
+  attached to the request. The parked canvas contributes no query, read map,
+  sampling step or write this round. A new Q512 resumes the same successor with
+  two full expert groups when two canvases are legal.
+- Head debt exceeding the grant yields an existing drain-only action. It pays
+  at most Q rows and advances neither the sampler nor the verification cursor.
+  The active read view omits the unpaid rows even though their slots remain
+  allocated. The frozen planner's mandatory-write check continues to apply to
+  every dirty row in its active receipt.
+- At Q256, the existing processed-score observer runs only on eligible complete
+  head sampling. Other budgets break its observation window. A latched stop
+  continues through debt payment and verification. Verification keeps its
+  initial minimum prefix for checking early EOS. With a parked successor,
+  verification completes the head before it drops or promotes that successor.
+- Q512 is rejected while the verification cursor is nonzero. After promotion
+  the old physical canvas is invalid and the new encoder epoch starts with an
+  empty bank. A Q below 256 is rejected on the first required rebuild. These
+  checks precede sampling, opening or projection, and record the original grant.
+
+[Dynamic state machine](../../bdlm_serving/runtime/mixedq_gemma_dynamic.py) ·
+[Packed projection adapter](../../integrations/sglang/gemma_fixed.py).
+
+In real HTTP replay, both FA2 and FA3 ran **512 → 32 → 512 → 64 → 128 → 256**
+at the start of a switching request. The Q32 worked only on head debt and hid
+224 head addresses. Resuming Q512 wrote the original head and successor slots
+in the same encoder epoch. The Q64 and Q128 calls in these traces were also
+drains, while Q256 returned to dense head sampling. The later request joined
+38 and 33 mixed-offer waves, respectively. Both switching requests ended at EOS.
+
+| Sliding route (full uses Triton) | Device | HTTP physical waves, all seven requests | Switching request decoder F / Q | Constant-offer equivalence against fixed |
+| --- | --- | ---: | ---: | --- |
+| FA2 | H800-0 | 478 | 41 / 19,424 | 5/5 |
+| FA3 | H800-4 | 450 | 52 / 25,056 | 5/5 |
+
+The constant pairs compare actual group traces, output IDs, stop reasons,
+decoder F/Q and generation encoder F on each device and route. The change of
+route can change the trajectory, so the two HTTP rows do not give a paired
+speed comparison. A separate serial versus one-request rendezvous on H800-0
+with FA2 produced identical steps and tokens through EOS, with real Q
+`512,32,512,64,128,64` in both paths. The last three calls consume a
+non-overlapping verification sequence across three external offers. That
+reference uses a pretokenized chat template. The HTTP fixture supplies raw
+text, so its stopping trajectory is reported separately.
+
+The HTTP runs preceded the refinement that locks the early-EOS minimum to
+the first verify grant. Both the paired serial test and the pinned state
+tests include that refinement. The pinned tests also exercise parked
+promotion with the same sampler, an empty new bank, and rejection of a
+nonzero-cursor Q512 or underfunded new epoch. Parked promotion is verified by
+the state test, while the switching HTTP requests above finish in their
+initial epoch. [Receipts, digests and comparative results](gemma-dynamic-v1.json).
+
+Reproduce HTTP with `MIXEDQ_ENTRY=tools.mixedq_scheduler_smoke`,
+`SCHEDULER_FAMILY=gemma` and the guard label `flashinfer_fa2:budget-dynamic`
+or `sgl_fa3:budget-dynamic`. Reproduce the same-card serial comparison with
+`MIXEDQ_ENTRY=integrations.sglang.gemma_runner_probe` and `dynamic-reference`
+using `GEMMA_SLIDING_BACKEND=flashinfer_fa2 GEMMA_FULL_BACKEND=sglang_triton`.
 
 ### H800 replay evidence
 

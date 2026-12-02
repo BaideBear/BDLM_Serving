@@ -121,12 +121,17 @@ def run(args):
     if args.llada_plan:
         env["BDLM_MIXEDQ_PROFILE"] = "1"
         env["BDLM_MIXEDQ_SINGLE_PLAN"] = "1" if args.llada_plan == "single" else "0"
-    if args.budget_check == "external":
+    if args.budget_check in ("external", "dynamic"):
         budget_trace = args.out.with_suffix(".budget.json")
+        config = dict(schema="mixedq-budget-trace-v1", requests={
+            rid: schedule for rid, _, _, _, schedule in budget_cases(args.family, args.budget_check)
+        })
+        if args.budget_check == "dynamic":
+            from bdlm_serving.runtime.mixedq_gemma_dynamic import CONTRACT
+
+            config["request_contract"] = CONTRACT
         with budget_trace.open("x") as fp:
-            json.dump(dict(schema="mixedq-budget-trace-v1", requests={
-                rid: schedule for rid, _, _, _, schedule in budget_cases(args.family)
-            }), fp, sort_keys=True)
+            json.dump(config, fp, sort_keys=True)
         env["BDLM_MIXEDQ_BUDGET_TRACE"] = str(budget_trace)
     elif args.budget_check == "fixed":
         env.pop("BDLM_MIXEDQ_BUDGET_TRACE", None)
@@ -161,13 +166,21 @@ def run(args):
                 signal.signal(signal.SIGTERM, previous)
 
 
-def budget_cases(family):
+def budget_cases(family, mode):
     long = "List each integer from 1 through 500 in ascending order. Put one number on each line."
     short = "Answer with one word. What is the capital of France?"
     if family == "gemma":
-        return [(f"vector-q{q}", short, q, 512,
-                 dict(prefix=[], after=q, permit_head_only_2b=q == 512))
-                for q in (32, 64, 128, 256, 512)]
+        fixed = [(f"vector-q{q}", short, q, 512,
+                  dict(prefix=[], after=q, permit_head_only_2b=q == 512))
+                 for q in (32, 64, 128, 256, 512)]
+        if mode == "dynamic":
+            fixed.extend([
+                ("vector-switch", short, 512, 512,
+                 dict(prefix=[512, 32, 512, 64, 128, 256], after=512, permit_head_only_2b=True)),
+                ("vector-late", "Answer with one word. What is the capital of Italy?", 256, 512,
+                 dict(prefix=[], after=256)),
+            ])
+        return fixed
     return [
         ("vector-switch", long, 32, 512, dict(prefix=[64, 4, 64, 8, 16], after=32)),
         ("vector-late", short, 8, 64, dict(prefix=[], after=8)),
@@ -175,8 +188,8 @@ def budget_cases(family):
 
 
 def exercise_budget(proc, base, trace, args):
-    cases = budget_cases(args.family)
-    external = args.budget_check == "external"
+    cases = budget_cases(args.family, args.budget_check)
+    external = args.budget_check != "fixed"
     wait_for(proc, lambda: call(base, "/health", timeout=2)[0] == 200, 280)
 
     def generate(case):
@@ -196,6 +209,15 @@ def exercise_budget(proc, base, trace, args):
             wait_for(proc, lambda: any(r["kind"] == "decoder" for r in read_trace(trace)), 40)
             second = clients.submit(generate, cases[1])
             results = [first.result(), second.result()]
+    elif args.budget_check == "dynamic":
+        # Preserve the one-request geometry of the frozen five-tier reference.
+        results = [generate(case) for case in cases[:-2]]
+        with ThreadPoolExecutor(max_workers=2) as clients:
+            first = clients.submit(generate, cases[-2])
+            wait_for(proc, lambda: any(g["rid"] == "vector-switch" for row in read_trace(trace)
+                                      for g in row.get("groups", ())), 40)
+            second = clients.submit(generate, cases[-1])
+            results.extend((first.result(), second.result()))
     else:
         # Fix the physical cohort at one request to compare seeded IDs across runs.
         results = [generate(case) for case in cases]
@@ -230,9 +252,23 @@ def exercise_budget(proc, base, trace, args):
             requests[rid]["same_head_switch"] = [dict(offer=g["offer"], actual_q=g["q"],
                 phase=g["phase"], head=g["prefix"], parked=g["budget_state"]["parked"],
                 revision=g["budget_state"]["revision"], k=g["k"]) for g in calls[:3]]
+        if args.budget_check == "dynamic" and rid == "vector-switch":
+            joint, low, resumed = calls[:3]
+            a, b, c = (g["budget_state"] for g in (joint, low, resumed))
+            if (len({g["epoch"] for g in calls[:3]}) != 1 or b["parked_successor"] is None
+                    or a["projection_writes"] != c["projection_writes"]
+                    or not set(b["projection_writes"]) <= set(a["projection_writes"][:256])
+                    or [g["q"] for g in calls[:3]] != [512, 32, 512]
+                    or set(b["withheld_dirty"]) & set(b["visible_canvas"])):
+                raise RuntimeError("Gemma did not park and resume the same physical successor")
+            requests[rid]["switch"] = [dict(offer=g["offer"], actual_q=g["q"], epoch=g["epoch"],
+                parked=g["budget_state"]["parked_successor"], route=g["route"],
+                withheld_dirty=len(g["budget_state"]["withheld_dirty"])) for g in calls[:6]]
     mixed_waves = sum(len({g["offer"] for g in row["groups"]}) > 1 for row in rows)
     if args.family == "llada21" and not mixed_waves:
         raise RuntimeError("the asynchronous requests never had unlike offers in one native forward")
+    if args.budget_check == "dynamic" and not mixed_waves:
+        raise RuntimeError("Gemma schedules never shared a mixed-offer native forward")
     return dict(status="pass", mode=args.budget_check, family=args.family, backend=args.backend,
                 requests=requests, mixed_waves=mixed_waves, physical_waves=len(rows), pool=cap,
                 trace_sha256=hashlib.sha256(trace.read_bytes()).hexdigest(),
@@ -443,7 +479,7 @@ def main():
     mode.add_argument("--profile", choices=PROFILES)
     mode.add_argument("--fixed90", action="store_true")
     mode.add_argument("--queue-check", action="store_true")
-    mode.add_argument("--budget-check", choices=("fixed", "external"))
+    mode.add_argument("--budget-check", choices=("fixed", "external", "dynamic"))
     parser.add_argument("--frozen-corpus", type=Path)
     parser.add_argument("--extension-corpus", type=Path)
     parser.add_argument("--max-active", type=int, default=16)
@@ -455,6 +491,8 @@ def main():
     parser.add_argument("--llada-plan", choices=("dual", "single"),
                         help="profile the LLaDA native plan path and retain response IDs for paired comparison")
     args = parser.parse_args()
+    if args.budget_check == "dynamic" and args.family != "gemma":
+        parser.error("the dynamic contract fixture is for DiffusionGemma")
     if args.llada_plan and (args.family != "llada21" or not args.profile):
         parser.error("native plan comparison needs the registered LLaDA HTTP workload")
     if args.workload_start and not args.profile:
