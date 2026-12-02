@@ -4,6 +4,13 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 2 日，LLaDA HTTP 默认每波只建一个计划。** 真队列可严格配对的 24 个 FA2
+形状与 26 个 FA3 形状上，规划分别省 0.379 / 0.378 ms，整波省 0.331 / 0.588 ms。
+这些 HTTP 配对均为单请求波。两种路径在固定到达审计的 171 / 179 波中逐轮一致；
+开放到达的输出会随合批轨迹波动，同路径重跑作为控制。诊断可设
+`BDLM_MIXEDQ_SINGLE_PLAN=0`。[在线阶段计时和回执](mixedq/total-q-cost.md#llada-http-每波只建一个计划)。
+逐轮外部预算仍需接入；[输入边界与两模型状态约束](mixedq/source-map.md#external-budget-vectors)已登记。
+
 **12 月 2 日，LLaDA 大波分段计时。** H800-4 在 640 请求、实算 Q14,554 的同形状
 回放中复用 CPU 计划后，FA2 墙钟 419.97→264.53 ms，FA3 438.85→281.93 ms。
 GPU forward 的配对中位差均小于 0.6 ms。四个形状均核对绝对 KV 布局、实算行数、

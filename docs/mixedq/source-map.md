@@ -38,6 +38,29 @@ selected rows in the existing worker transport. The `BDLM_MIXEDQ_BACKEND` route 
 The validated envelope is TP1 BF16 eager, page size one and final-only greedy text.
 [H800 HTTP validation and workload](workload/README.md#把真实题面放进运行时).
 
+## External budget vectors
+
+The HTTP budget currently selects a fixed offer at admission. Section 6.1 requires an
+additional input at the decoder boundary, after the scheduler knows the ready request order.
+The test input will identify the decoder wave and give one `(RID, state revision, Q)`
+per ready request. A stale, missing, duplicate, or unsupported entry rejects the entire
+vector before any decoder forward. The trace will distinguish requested Q, allowed physical
+scope and actual rows. Fixed offers will use the same selection and payment path.
+
+| Model | Reuse the frozen behavior | Cases that need a separate transition contract |
+| --- | --- | --- |
+| LLaDA | Bind the offer to the projection quote and to its payment. Existing joint rounds can populate the successor. A later head-only round can leave that successor allocated with its token versions and debt intact. Restore joint computation only against the current head and successor identity. | Paid EOS can select parked tail rows even below Q64. That quote exceeds the current head-only layout scope and must be rejected before projection. A supplied legal Q64 can settle those rows through the existing paid EOS path. |
+| DiffusionGemma | Supply a constant external offer to the existing fixed request first. Retain its original stop observer, sampler, private RNG, verification cursor and encoder epoch. | The frozen request locks its offer, attaches a special observer only at Q256 construction, and includes both canvases while the successor is live. Parking requires explicit debt and sampler rules. Resuming at Q512 with a partially verified head is disallowed by the current close rule. A new encoder epoch requires a fresh canvas bank and an explicit full legal payment before projection. |
+
+For acceptance, first compare all five constant vectors against their fixed paths. Then
+replay a witnessed LLaDA Q64 joint call, a head-only round in the same block, and resumed joint
+execution. Record logical block identity, visible KV, slot ownership, debt before and after
+each paid forward, and continuity through promotion. For Gemma, verify that a rejected
+transition leaves sampler, epoch, RNG, and trace cursor unchanged, and compare any future
+registered transition against a serial Request reference. Rejected vectors verify input
+handling only. They do not count as successful mixed-budget execution.
+[Project acceptance §6.1–6.3](plan-2026-12-01.md#61-预算输入与执行回放).
+
 ## Reproduce and check
 
 From the BDLM repository root, pass a new path outside the project checkout:

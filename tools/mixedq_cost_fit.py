@@ -199,6 +199,9 @@ def predict_segments(model, q):
 
 
 TIMING_FIELDS = "iteration_wall_ms", "forward_cuda_ms"
+LLADA_PLAN_PHASES = ("selection_and_reserve", "receipt_and_validation_plan", "native_plan_and_prepare",
+                    "worker_and_bind", "model_submit", "logit_checks_and_kv_ledger", "sample_and_commit",
+                    "final_bookkeeping", "stream_wait")
 
 
 def summarize_profile(train, test):
@@ -261,6 +264,89 @@ def read_service_profile(trace):
                   timed_encoder_commit_waves=sum(r["encoder_q"] > 0 for r in points),
                   timing_mix=timing_mix(points))
     return summary, points
+
+
+def compare_service_plans(dual, comparison, *, comparison_mode="single"):
+    """Compare phase timing within one backend, using only shared ordered wave shapes."""
+    def load(trace, mode):
+        raw = trace.read_bytes()
+        receipt_raw = trace.with_suffix(".json").read_bytes()
+        receipt = json.loads(receipt_raw)
+        digest = hashlib.sha256(raw).hexdigest()
+        if (receipt["status"], receipt["family"], receipt["llada_plan"], receipt["trace_sha256"]) != (
+                "pass", "llada21", mode, digest):
+            raise ValueError("expected a sealed LLaDA HTTP plan arm")
+        http_raw = trace.with_suffix(".http.json").read_bytes()
+        http = json.loads(http_raw)
+        responses = {r["rid"]: (r["output_ids"], r["finish"]) for r in http["responses"]}
+        stats = receipt["stats"]
+        if (len(responses) != len(http["arrivals"]) or len(responses) != len(http["responses"])
+                or len(responses) != stats["requests"] or any(r["status"] != 200 for r in http["responses"])):
+            raise ValueError("incomplete HTTP responses")
+        waves = [r for r in map(json.loads, raw.splitlines()) if r["kind"] == "decoder"]
+        if len(waves) != stats["waves"]:
+            raise ValueError("incomplete wave trace")
+        groups = defaultdict(list)
+        for wave in waves[8:]:
+            if wave["admitted"]:
+                continue
+            sample = wave["timing"]
+            phase = sample["phase_wall_ms"]
+            if set(phase) != set(LLADA_PLAN_PHASES) or abs(sum(phase.values()) - sample["iteration_wall_ms"]) > .001:
+                raise ValueError("incomplete phase timing")
+            # Keep row order, per-group Q, and visible lengths. Physical address
+            # ownership and writes are audited separately for each execution.
+            shape = tuple((g["rid"], g["offer"], g["q"], g["prefix"], g["phase"],
+                           tuple((p["kind"], p["q"], p["k"]) for p in g["parts"])) for g in wave["groups"])
+            planning = phase["receipt_and_validation_plan"] + phase["native_plan_and_prepare"]
+            groups[shape].append({f:sample[f] for f in TIMING_FIELDS} | phase | {"planning_wall_ms": planning})
+        card = (trace.parent/"gpu.uuid").read_text().strip()
+        by_active = {}
+        for label, lo, hi in (("up_to_8", 1, 8), ("9_to_16", 9, 16), ("17_plus", 17, math.inf)):
+            measured = [row for shape, rows in groups.items() if lo <= len(shape) <= hi for row in rows]
+            if measured:
+                by_active[label] = dict(samples=len(measured), medians_ms={
+                    field: median(row[field] for row in measured) for field in (*TIMING_FIELDS, "planning_wall_ms")
+                })
+        info = dict(trace=f"{trace.parent.name}/{trace.name}", trace_sha256=digest,
+                    receipt_sha256=hashlib.sha256(receipt_raw).hexdigest(),
+                    response_receipt_sha256=hashlib.sha256(http_raw).hexdigest(),
+                    stats=stats, included=sum(map(len, groups.values())), unpaired_by_active=by_active)
+        return (card, receipt["backend"], stats["manifest_sha256"], receipt["max_active"], receipt["kv_slots"],
+                http["arrivals"]), responses, groups, info
+
+    old, old_responses, a, old_info = load(dual, "dual")
+    new, new_responses, b, new_info = load(comparison, comparison_mode)
+    if old != new or old_responses.keys() != new_responses.keys():
+        raise ValueError("plan comparison changed device, backend, arrivals, or SGLang capacity")
+    shared = a.keys() & b.keys()
+    groups = [(shape, a[shape], b[shape]) for shape in sorted(shared)]
+    metrics = TIMING_FIELDS + LLADA_PLAN_PHASES + ("planning_wall_ms",)
+    summaries = {}
+    for label, selected in [
+        ("all_shared", groups),
+        ("up_to_8", [g for g in groups if len(g[0]) <= 8]),
+        ("9_to_16", [g for g in groups if 9 <= len(g[0]) <= 16]),
+        ("17_plus", [g for g in groups if len(g[0]) >= 17]),
+    ]:
+        if not selected:
+            continue
+        m = {field: [(median(x[field] for x in aa), median(x[field] for x in bb))
+                     for _,aa,bb in selected] for field in metrics}
+        active = [len(shape) for shape,_,_ in selected]
+        summaries[label] = dict(shapes=len(selected), active_range=[min(active), max(active)],
+            samples_dual=sum(len(a) for _,a,_ in selected),
+            samples_comparison=sum(len(b) for _,_,b in selected),
+            phases={field:dict(dual_median_ms=median(x for x,_ in values),
+                               comparison_median_ms=median(y for _,y in values),
+                               paired_delta_ms=median(x-y for x,y in values),
+                               p95_abs_paired_delta_ms=sorted(abs(x-y) for x,y in values)[math.ceil(.95*len(values))-1])
+                    for field,values in m.items()})
+    exact_ids = sum(old_responses[r][0] == new_responses[r][0] for r in old_responses)
+    term_changes = sum(old_responses[r][1] != new_responses[r][1] for r in old_responses)
+    return dict(gpu_uuid=old[0], route=old[1], arrival_sha256=old[2], dual=old_info,
+                comparison_mode=comparison_mode, comparison=new_info,
+                shared_shapes=summaries, exact_ids=exact_ids, changed_finish_metadata=term_changes)
 
 
 def service_profile(trace, holdouts):
@@ -401,7 +487,16 @@ def main():
     p.add_argument("--plot-service", type=Path)
     p.add_argument("--plot-paired", type=Path)
     p.add_argument("--plot-archive", type=Path, help="redraw from an archived compact profile JSON")
+    p.add_argument("--service-plan-ab", nargs=2, action="append", type=Path, metavar=("DUAL_TRACE", "SINGLE_TRACE"))
+    p.add_argument("--service-plan-repeat", nargs=2, action="append", type=Path, metavar=("DUAL_TRACE", "REPEAT_TRACE"))
     args = p.parse_args()
+    if args.service_plan_ab or args.service_plan_repeat:
+        result = dict(schema="mixedq-service-plan-ab-v1",
+                      profiles=[compare_service_plans(*paths) for paths in args.service_plan_ab or ()],
+                      controls=[compare_service_plans(*paths, comparison_mode="dual")
+                                for paths in args.service_plan_repeat or ()])
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return
     if args.plot_archive:
         draw_archive(json.loads(args.plot_archive.read_text()),args)
         return

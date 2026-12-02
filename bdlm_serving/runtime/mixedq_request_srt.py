@@ -64,7 +64,7 @@ def _forward_batch(runner, jobs):
     )
 
 
-def _decoder_plan(selected, frozen=False):
+def _decoder_receipt(selected, frozen):
     receipts = []
     for live, call, end in selected:
         state = live.state
@@ -93,22 +93,31 @@ def _decoder_plan(selected, frozen=False):
             allow_dirty_reads=not frozen,
             sampler_eligible=bool(call.sampled),
         ))
-    # Exercise the actual pack/restore path whenever two requests are live.
-    receipt = MixedQReceipt(tuple(receipts))
-    n_groups = sum(len({p // B for p in r.query_positions}) for r in receipts)
-    plan = build_plan(receipt, group_order=tuple(reversed(range(n_groups))))
+    return MixedQReceipt(tuple(receipts))
+
+
+def _check_decoder_visibility(plan, selected, frozen):
     for group in plan.groups:
         _, call, end = selected[group.request_index]
         expected = (tuple(sorted(p for p in call.keys if p // B <= group.query_positions[0] // B))
                     if frozen else tuple(range(end)))
         if group.read.positions != expected:
             raise RuntimeError("Decoder visibility differs from the request's projection")
+
+
+def _decoder_plan(selected, frozen=False):
+    receipt = _decoder_receipt(selected, frozen)
+    # Exercise the actual pack/restore path whenever two requests are live.
+    n_groups = sum(len({p // B for p in r.query_positions}) for r in receipt.requests)
+    plan = build_plan(receipt, group_order=tuple(reversed(range(n_groups))))
+    _check_decoder_visibility(plan, selected, frozen)
     return plan
 
 
 class _Driver:
     def __init__(self, runner, config, bind, report, schedule_transport=False,
-                 backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None):
+                 backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None,
+                 *, single_schedule_plan=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -116,6 +125,9 @@ class _Driver:
         self.layers = config["num_hidden_layers"]
         self.live = []
         self.schedule_transport = schedule_transport
+        if single_schedule_plan and not (schedule_transport and frozen):
+            raise ValueError("single decoder plan requires frozen SGLang transport")
+        self.single_schedule_plan = single_schedule_plan
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
         self.frozen = frozen
@@ -152,8 +164,15 @@ class _Driver:
             live.allocations.clear()
             live.released = True
 
-    def forward(self, jobs, plan=None):
-        if plan is not None and self.schedule_transport:
+    def forward(self, jobs, *, selected=None):
+        plan = None
+        timing = self.decoder_timing if selected is not None else None
+        if selected is not None:
+            plan = None if self.single_schedule_plan else _decoder_plan(selected, self.frozen)
+            receipt = plan.receipt if plan is not None else _decoder_receipt(selected, self.frozen)
+            if timing:
+                timing.mark("receipt_and_validation_plan")
+        if selected is not None and self.schedule_transport:
             from sglang.srt.managers.schedule_batch import ScheduleBatch
             from sglang.srt.model_executor.forward_batch_info import ForwardBatch
 
@@ -167,11 +186,20 @@ class _Driver:
             tokens = {(live.state.spec.request_id, p): live.state.ids[p]
                       for live, positions, _, _ in jobs for p in positions}
             descriptor = batch_owner.prepare_for_bdlm_mixedq(
-                plan.receipt, tokens, bind=partial(self.bind, backend=self.backend),
+                receipt, tokens, bind=partial(self.bind, backend=self.backend),
             )
-            if (descriptor.plan.request_order_positions != plan.request_order_positions
-                    or descriptor.plan.request_qo_indptr != plan.request_qo_indptr):
+            if plan is None:
+                plan = descriptor.plan
+                _check_decoder_visibility(plan, selected, self.frozen)
+                expected_positions = tuple(p for _, positions, _, _ in jobs for p in positions)
+                expected_indptr = (0, *accumulate(len(positions) for _, positions, _, _ in jobs))
+            else:
+                expected_positions = plan.request_order_positions
+                expected_indptr = plan.request_qo_indptr
+            if descriptor.positions != expected_positions or descriptor.plan.request_qo_indptr != expected_indptr:
                 raise RuntimeError("Transport changed frozen request rows")
+            if timing:
+                timing.mark("native_plan_and_prepare")
             worker = batch_owner.get_model_worker_batch()
             batch = ForwardBatch.init_new(worker, self.runner)
             if self.frozen and batch.seq_lens_cpu.tolist() != [end for _, _, end, _ in jobs]:
@@ -183,6 +211,8 @@ class _Driver:
                 bind_prompt(batch, jobs, self.prefill_backend)
             elif plan is not None:
                 self.bind(batch, plan, self.backend)
+        if timing:
+            timing.mark("worker_and_bind")
         # Prove each K and V row is overwritten at every layer and the old
         # resident rows of all live requests (even those outside this wave)
         # stay untouched. NaNs in new rows cannot be supplied by stale KV.
@@ -199,8 +229,9 @@ class _Driver:
             snapshots = [t.index_select(0, untouched) for t in buffers]
             for t in buffers:
                 t.index_fill_(0, slots, float("nan"))
-        if plan is not None and self.decoder_timing is not None:
-            outputs, graph_used = self.decoder_timing.call(self.runner.forward, batch)
+        if timing:
+            outputs, graph_used = timing.call(self.runner.forward, batch)
+            timing.mark("model_submit")
         else:
             outputs, graph_used = self.runner.forward(batch)
         if graph_used or outputs.next_token_logits is not None:
@@ -222,7 +253,9 @@ class _Driver:
             live.kv_ids.extend([None] * (end - len(live.kv_ids)))
             for p in positions:
                 live.kv_ids[p] = live.state.ids[p]
-        return logits
+        if timing:
+            timing.mark("logit_checks_and_kv_ledger")
+        return logits, plan
 
     def prefill(self):
         while jobs := [
@@ -251,9 +284,13 @@ class _Driver:
         ]:
             for live, _, end in selected:
                 self.reserve(live, end)
-            plan = _decoder_plan(selected, self.frozen)
+            if self.decoder_timing:
+                self.decoder_timing.mark("selection_and_reserve")
             jobs = [(r, call.rows, end, end - len(call.rows)) for r, call, end in selected]
-            logits = self.forward(jobs, plan)
+            logits, plan = self.forward(jobs, selected=selected)
+            # Preserve the historical tail/head trace order; the worker uses the
+            # canonical transport order in both modes.
+            trace_groups = plan.groups[::-1] if self.single_schedule_plan else plan.groups
             wave = []
             for i, (live, call, end) in enumerate(selected):
                 state = live.state
@@ -282,7 +319,7 @@ class _Driver:
                                     head_q=plan.requests[i].head_q, tail_q=plan.requests[i].tail_q,
                                     groups=[dict(kind=g.kind, read_count=g.read.kv_len,
                                                  read_end=max(g.read.positions)+1)
-                                            for g in plan.groups if g.request_index == i],
+                                            for g in trace_groups if g.request_index == i],
                                     retired_blocks=state.last_event["retired"],
                                     promoted=state.last_event["promoted"])
                 if state.done:
@@ -298,6 +335,8 @@ class _Driver:
                         pending_kv=len(debt), kv_slots_reclaimed=slots, request_rows_reclaimed=1,
                     )
             self.report["decoder_waves"].append(wave)
+            if self.decoder_timing:
+                self.decoder_timing.mark("sample_and_commit")
             if one_wave:
                 return wave
         return None
@@ -396,7 +435,8 @@ class _Driver:
 
 def run_requests(runner, config, bind, specs, mask_id, eos_ids, report, *, schedule_transport=False,
                  backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None,
-                 arrival_ticks=None):
+                 arrival_ticks=None, single_schedule_plan=False):
     """Run fixed requests on a dedicated eager runner, optionally replaying arrivals."""
-    _Driver(runner, config, bind, report, schedule_transport, backend, audit_kv, frozen, prefill_backend).run(
+    _Driver(runner, config, bind, report, schedule_transport, backend, audit_kv, frozen, prefill_backend,
+            single_schedule_plan=single_schedule_plan).run(
         specs, mask_id, eos_ids, arrival_ticks=arrival_ticks)

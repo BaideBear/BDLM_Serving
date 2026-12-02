@@ -151,8 +151,9 @@ for backend in "$@"; do
     args=("${WORKLOAD_GEOMETRY:?}" --arm "${WORKLOAD_ARM:?}" --layer "${WORKLOAD_LAYER:?}"
           --gpu-replay "$RESULT_DIR/$backend.json")
   elif [[ $entry == tools.mixedq_scheduler_smoke ]]; then
-    args=("$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
+    args=("${backend%%:*}" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
           --family "${SCHEDULER_FAMILY:-llada21}" --out "$RESULT_DIR/$backend.json")
+    if [[ $backend == *:* ]]; then args+=(--llada-plan "${backend#*:}"); fi
     if [[ ${SCHEDULER_QUEUE_CHECK:-0} == 1 ]]; then args+=(--queue-check); fi
     if [[ -n ${WORKLOAD_PROFILE:-} ]]; then
       args+=(--profile "$WORKLOAD_PROFILE" --frozen-corpus "${WORKLOAD_CORPUS:?}"
@@ -224,6 +225,11 @@ for backend in "$@"; do
         dynamic-fa2-fa3)
           args+=(--workload-corpus "${WORKLOAD_CORPUS:?}" --max-new-tokens 512
                  --prefill-backend sglang_triton --backend flashinfer_fa2 --compare-backend sgl_fa3 --repeats 2) ;;
+        dynamic-fa2-plan|dynamic-fa3-plan)
+          route=flashinfer_fa2
+          if [[ $backend == dynamic-fa3-plan ]]; then route=sgl_fa3; fi
+          args+=(--workload-corpus "${WORKLOAD_CORPUS:?}" --max-new-tokens 512
+                 --prefill-backend sglang_triton --backend "$route" --compare-schedule-plan) ;;
         *) exit 2 ;;
       esac
     fi

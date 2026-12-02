@@ -118,6 +118,9 @@ def run(args):
             env["BDLM_MIXEDQ_FROZEN90"] = "1"
     else:
         cmd.append("--trust-remote-code")
+    if args.llada_plan:
+        env["BDLM_MIXEDQ_PROFILE"] = "1"
+        env["BDLM_MIXEDQ_SINGLE_PLAN"] = "1" if args.llada_plan == "single" else "0"
     if args.queue_check:
         cmd += ["--max-queued-requests", "1"]
     if live or gemma:
@@ -266,10 +269,17 @@ def workload_receipt(trace, args, arrivals, prompts, responses):
     if timed and ([r["sample"] for r in timed] != list(range(1, stats["waves"]+1))
                   or not all(0 < r["forward_cuda_ms"] <= r["iteration_wall_ms"] for r in timed)):
         raise RuntimeError("invalid or missing registered GPU timing samples")
+    if args.llada_plan:
+        if not timed or any(not r.get("phase_wall_ms") or
+                            abs(sum(r["phase_wall_ms"].values())-r["iteration_wall_ms"]) > .001 for r in timed):
+            raise RuntimeError("plan comparison needs a complete timed phase receipt")
+        if rows[-1]["pool"] != {"request_rows": args.max_active, "kv_slots": args.kv_slots}:
+            raise RuntimeError("LLaDA plan comparison did not restore the SGLang pools")
     return dict(status="timing_validated" if timed else "responses_validated", family=args.family,
                 backend=args.backend, mode="registered-arrivals", profile=args.profile, timed_iterations=bool(timed),
                 interval_override_ms=args.interval_ms, max_active=args.max_active, kv_slots=args.kv_slots, stats=stats,
-                trace_sha256=hashlib.sha256(trace.read_bytes()).hexdigest())
+                trace_sha256=hashlib.sha256(trace.read_bytes()).hexdigest(),
+                **({"llada_plan": args.llada_plan} if args.llada_plan else {}))
 
 
 def registered_workload(proc, base, trace, args):
@@ -279,7 +289,8 @@ def registered_workload(proc, base, trace, args):
 
     arrivals, prompts, seeds = workload_inputs(args)
     wait_for(proc, lambda: call(base, "/health", timeout=2)[0] == 200, 220)
-    responses = run_http(base, call, arrivals, prompts, seeds=seeds, timeout=900 if seeds is not None else 300)
+    responses = run_http(base, call, arrivals, prompts, seeds=seeds, capture_output=bool(args.llada_plan),
+                         timeout=900 if seeds is not None else 300)
     with args.out.with_suffix(".http.json").open("x") as fp:
         json.dump(dict(arrivals=[asdict(a) for a in arrivals], responses=responses), fp, allow_nan=False)
     receipt = workload_receipt(trace, args, arrivals, prompts, responses)
@@ -350,7 +361,11 @@ def main():
     parser.add_argument("--workload-start", type=int, default=0, help="skip this many registered shuffled requests")
     parser.add_argument("--interval-ms", type=int)
     parser.add_argument("--fixed-tiers", type=int, nargs="+", choices=(32,64,128,256,512))
+    parser.add_argument("--llada-plan", choices=("dual", "single"),
+                        help="profile the LLaDA native plan path and retain response IDs for paired comparison")
     args = parser.parse_args()
+    if args.llada_plan and (args.family != "llada21" or not args.profile):
+        parser.error("native plan comparison needs the registered LLaDA HTTP workload")
     if args.workload_start and not args.profile:
         parser.error("workload offset requires a registered arrival profile")
     if args.fixed_tiers and (not args.fixed90 or args.family != "gemma"

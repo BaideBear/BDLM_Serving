@@ -86,16 +86,17 @@ class _QueueDriver(_Driver):
         self.scheduler = scheduler
         super().__init__(scheduler.tp_worker.model_runner, scheduler.model_config.hf_config.to_dict(),
                          bind, report, schedule_transport=True, backend=backend,
-                         audit_kv=False, frozen=True, prefill_backend="sglang_triton")
+                         audit_kv=False, frozen=True, prefill_backend="sglang_triton",
+                         single_schedule_plan=os.environ.get("BDLM_MIXEDQ_SINGLE_PLAN", "1") == "1")
 
-    def forward(self, jobs, plan=None):
+    def forward(self, jobs, *, selected=None):
         from sglang.srt.managers.schedule_batch import ScheduleBatch
 
         # Watchdog sees the actual owners while the physical worker batch is live.
         self.scheduler.cur_batch = ScheduleBatch(reqs=[live.srt_req for live, *_ in jobs])
         self.scheduler.forward_ct += 1
         try:
-            return super().forward(jobs, plan)
+            return super().forward(jobs, selected=selected)
         finally:
             self.scheduler.cur_batch = None
 

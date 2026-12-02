@@ -1,0 +1,1801 @@
+{
+  "schema": "mixedq-service-plan-ab-v1",
+  "profiles": [
+    {
+      "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "route": "flashinfer_fa2",
+      "arrival_sha256": "dc6de8b2ef37b5a9dd0553c225cff8057a9c9035c65542daae3b765d0dc06a2b",
+      "dual": {
+        "trace": "llada-native-plan-fa2-h4-1796225859-http/flashinfer_fa2:dual.jsonl",
+        "trace_sha256": "f9c5303a2ca415849801c1754098f237b532494b19ad651061dadc2fa9dc4ba2",
+        "receipt_sha256": "9034c3ae83612d123f8cfd67b48fcf1a855fa277185059ac69811404f61d8ca2",
+        "response_receipt_sha256": "43337f9373df2b34fc57cef9bc414fe0b5e44536e8b6c4545f231dc57b80aaad",
+        "stats": {
+          "requests": 60,
+          "manifest_sha256": "dc6de8b2ef37b5a9dd0553c225cff8057a9c9035c65542daae3b765d0dc06a2b",
+          "by_budget": {
+            "16": 15,
+            "8": 14,
+            "32": 15,
+            "4": 12,
+            "64": 4
+          },
+          "by_dataset": {
+            "mbpp": 9,
+            "gsm8k": 13,
+            "humaneval": 9,
+            "mmlu": 19,
+            "math500": 10
+          },
+          "prompt_q": {
+            "p50": 91,
+            "p90": 197,
+            "p95": 241,
+            "max": 458
+          },
+          "prompt_total_q": 7141,
+          "finished": {
+            "stop": 55,
+            "length": 5
+          },
+          "output_q": {
+            "p50": 168,
+            "p90": 464,
+            "p95": 512,
+            "max": 512
+          },
+          "active": {
+            "p50": 11,
+            "p90": 24,
+            "p95": 24,
+            "max": 24
+          },
+          "waves": 357,
+          "actual_q_per_wave": {
+            "p50": 71,
+            "p90": 400,
+            "p95": 427,
+            "max": 468
+          },
+          "group_visible_k": {
+            "p50": 288,
+            "p90": 511,
+            "p95": 544,
+            "max": 733
+          },
+          "visible_qk_pairs": 14820075,
+          "dual_group_requests": 178,
+          "mixed_q_and_k_waves": 289,
+          "total_decoder_q": 49323,
+          "request_forwards": 4044,
+          "request_f": {
+            "p50": 33,
+            "p90": 186,
+            "p95": 270,
+            "max": 356
+          },
+          "request_q": {
+            "p50": 470,
+            "p90": 1770,
+            "p95": 2446,
+            "max": 6599
+          },
+          "output_tokens": 11202,
+          "dispatch_delay_ms": {
+            "p50": 3.1747060000000147,
+            "p90": 5.811425999999983,
+            "p95": 6.261797000000001,
+            "max": 6.732417000000055
+          },
+          "first_decoder_receipt_ms": {
+            "p50": 1111.993688,
+            "p90": 7417.477169,
+            "p95": 7827.168601,
+            "max": 8171.446514
+          },
+          "latency_ms": {
+            "p50": 7557.972886,
+            "p90": 17909.828955,
+            "p95": 20292.116192,
+            "max": 22999.135637
+          },
+          "wall_ms": 23553.577999999998
+        },
+        "included": 327,
+        "unpaired_by_active": {
+          "up_to_8": {
+            "samples": 154,
+            "medians_ms": {
+              "iteration_wall_ms": 25.501999,
+              "forward_cuda_ms": 17.12507152557373,
+              "planning_wall_ms": 4.2920335000000005
+            }
+          },
+          "9_to_16": {
+            "samples": 84,
+            "medians_ms": {
+              "iteration_wall_ms": 45.4838695,
+              "forward_cuda_ms": 21.9192476272583,
+              "planning_wall_ms": 12.028004
+            }
+          },
+          "17_plus": {
+            "samples": 89,
+            "medians_ms": {
+              "iteration_wall_ms": 67.811841,
+              "forward_cuda_ms": 34.237823486328125,
+              "planning_wall_ms": 16.715713
+            }
+          }
+        }
+      },
+      "comparison_mode": "single",
+      "comparison": {
+        "trace": "llada-native-plan-fa2-h4-1796225859-http/flashinfer_fa2:single.jsonl",
+        "trace_sha256": "6d352d60e2108f3436dd37f7fe47261e41e05591a8033fa9f5732cca3c025f66",
+        "receipt_sha256": "37b1c78ee843889981520846d1bd7e587bc59ff87117213d1ba2342116c966c3",
+        "response_receipt_sha256": "7fb91250fe38d4b6b1252bc9f820ac70cb822f94a4d4ed1c5ec804a3ee467539",
+        "stats": {
+          "requests": 60,
+          "manifest_sha256": "dc6de8b2ef37b5a9dd0553c225cff8057a9c9035c65542daae3b765d0dc06a2b",
+          "by_budget": {
+            "16": 15,
+            "8": 14,
+            "32": 15,
+            "4": 12,
+            "64": 4
+          },
+          "by_dataset": {
+            "mbpp": 9,
+            "gsm8k": 13,
+            "humaneval": 9,
+            "mmlu": 19,
+            "math500": 10
+          },
+          "prompt_q": {
+            "p50": 91,
+            "p90": 197,
+            "p95": 241,
+            "max": 458
+          },
+          "prompt_total_q": 7141,
+          "finished": {
+            "stop": 55,
+            "length": 5
+          },
+          "output_q": {
+            "p50": 167,
+            "p90": 427,
+            "p95": 512,
+            "max": 512
+          },
+          "active": {
+            "p50": 5,
+            "p90": 24,
+            "p95": 24,
+            "max": 24
+          },
+          "waves": 391,
+          "actual_q_per_wave": {
+            "p50": 32,
+            "p90": 405,
+            "p95": 428,
+            "max": 479
+          },
+          "group_visible_k": {
+            "p50": 284,
+            "p90": 496,
+            "p95": 543,
+            "max": 733
+          },
+          "visible_qk_pairs": 14843557,
+          "dual_group_requests": 203,
+          "mixed_q_and_k_waves": 242,
+          "total_decoder_q": 49783,
+          "request_forwards": 3903,
+          "request_f": {
+            "p50": 33,
+            "p90": 179,
+            "p95": 192,
+            "max": 390
+          },
+          "request_q": {
+            "p50": 463,
+            "p90": 1785,
+            "p95": 2065,
+            "max": 7126
+          },
+          "output_tokens": 10863,
+          "dispatch_delay_ms": {
+            "p50": 3.171283,
+            "p90": 6.676830999999993,
+            "p95": 7.253926,
+            "max": 7.9360679999999775
+          },
+          "first_decoder_receipt_ms": {
+            "p50": 1502.882866,
+            "p90": 5213.592978,
+            "p95": 5369.679647,
+            "max": 5561.807203
+          },
+          "latency_ms": {
+            "p50": 5794.934531,
+            "p90": 14213.906225,
+            "p95": 15007.75806,
+            "max": 19784.861524
+          },
+          "wall_ms": 20339.506458
+        },
+        "included": 363,
+        "unpaired_by_active": {
+          "up_to_8": {
+            "samples": 206,
+            "medians_ms": {
+              "iteration_wall_ms": 21.782767,
+              "forward_cuda_ms": 16.85918426513672,
+              "planning_wall_ms": 2.0362720000000003
+            }
+          },
+          "9_to_16": {
+            "samples": 69,
+            "medians_ms": {
+              "iteration_wall_ms": 48.859777,
+              "forward_cuda_ms": 28.681215286254883,
+              "planning_wall_ms": 9.142777
+            }
+          },
+          "17_plus": {
+            "samples": 88,
+            "medians_ms": {
+              "iteration_wall_ms": 63.4566885,
+              "forward_cuda_ms": 34.15185737609863,
+              "planning_wall_ms": 12.229049
+            }
+          }
+        }
+      },
+      "shared_shapes": {
+        "all_shared": {
+          "shapes": 24,
+          "active_range": [
+            1,
+            1
+          ],
+          "samples_dual": 31,
+          "samples_comparison": 31,
+          "phases": {
+            "iteration_wall_ms": {
+              "dual_median_ms": 20.378856,
+              "comparison_median_ms": 20.0557425,
+              "paired_delta_ms": 0.33079075000000024,
+              "p95_abs_paired_delta_ms": 6.047694
+            },
+            "forward_cuda_ms": {
+              "dual_median_ms": 16.738840103149414,
+              "comparison_median_ms": 16.71822452545166,
+              "paired_delta_ms": 0.00742340087890625,
+              "p95_abs_paired_delta_ms": 5.691072463989258
+            },
+            "selection_and_reserve": {
+              "dual_median_ms": 0.2288705,
+              "comparison_median_ms": 0.2303355,
+              "paired_delta_ms": -0.0011675000000000019,
+              "p95_abs_paired_delta_ms": 0.036806000000000005
+            },
+            "receipt_and_validation_plan": {
+              "dual_median_ms": 1.1220409999999998,
+              "comparison_median_ms": 0.6587657499999999,
+              "paired_delta_ms": 0.46279049999999994,
+              "p95_abs_paired_delta_ms": 0.489881
+            },
+            "native_plan_and_prepare": {
+              "dual_median_ms": 0.509138,
+              "comparison_median_ms": 0.59340275,
+              "paired_delta_ms": -0.07882049999999996,
+              "p95_abs_paired_delta_ms": 0.10624000000000006
+            },
+            "worker_and_bind": {
+              "dual_median_ms": 0.99204325,
+              "comparison_median_ms": 1.0093605,
+              "paired_delta_ms": -0.02089499999999994,
+              "p95_abs_paired_delta_ms": 0.06698099999999996
+            },
+            "model_submit": {
+              "dual_median_ms": 16.43351525,
+              "comparison_median_ms": 16.411198,
+              "paired_delta_ms": 0.009116000000000568,
+              "p95_abs_paired_delta_ms": 5.692513999999999
+            },
+            "logit_checks_and_kv_ledger": {
+              "dual_median_ms": 0.35286524999999996,
+              "comparison_median_ms": 0.3548325,
+              "paired_delta_ms": -0.0025997500000000395,
+              "p95_abs_paired_delta_ms": 0.012139999999999984
+            },
+            "sample_and_commit": {
+              "dual_median_ms": 0.7250755,
+              "comparison_median_ms": 0.74047,
+              "paired_delta_ms": -0.01624549999999997,
+              "p95_abs_paired_delta_ms": 0.254895
+            },
+            "final_bookkeeping": {
+              "dual_median_ms": 0.0427,
+              "comparison_median_ms": 0.048065,
+              "paired_delta_ms": -0.005594999999999999,
+              "p95_abs_paired_delta_ms": 0.01112550000000001
+            },
+            "stream_wait": {
+              "dual_median_ms": 0.0033049999999999998,
+              "comparison_median_ms": 0.00334,
+              "paired_delta_ms": -2.0000000000000052e-05,
+              "p95_abs_paired_delta_ms": 0.0009300000000000003
+            },
+            "planning_wall_ms": {
+              "dual_median_ms": 1.626116,
+              "comparison_median_ms": 1.2486510000000002,
+              "paired_delta_ms": 0.37926525,
+              "p95_abs_paired_delta_ms": 0.42201
+            }
+          }
+        },
+        "up_to_8": {
+          "shapes": 24,
+          "active_range": [
+            1,
+            1
+          ],
+          "samples_dual": 31,
+          "samples_comparison": 31,
+          "phases": {
+            "iteration_wall_ms": {
+              "dual_median_ms": 20.378856,
+              "comparison_median_ms": 20.0557425,
+              "paired_delta_ms": 0.33079075000000024,
+              "p95_abs_paired_delta_ms": 6.047694
+            },
+            "forward_cuda_ms": {
+              "dual_median_ms": 16.738840103149414,
+              "comparison_median_ms": 16.71822452545166,
+              "paired_delta_ms": 0.00742340087890625,
+              "p95_abs_paired_delta_ms": 5.691072463989258
+            },
+            "selection_and_reserve": {
+              "dual_median_ms": 0.2288705,
+              "comparison_median_ms": 0.2303355,
+              "paired_delta_ms": -0.0011675000000000019,
+              "p95_abs_paired_delta_ms": 0.036806000000000005
+            },
+            "receipt_and_validation_plan": {
+              "dual_median_ms": 1.1220409999999998,
+              "comparison_median_ms": 0.6587657499999999,
+              "paired_delta_ms": 0.46279049999999994,
+              "p95_abs_paired_delta_ms": 0.489881
+            },
+            "native_plan_and_prepare": {
+              "dual_median_ms": 0.509138,
+              "comparison_median_ms": 0.59340275,
+              "paired_delta_ms": -0.07882049999999996,
+              "p95_abs_paired_delta_ms": 0.10624000000000006
+            },
+            "worker_and_bind": {
+              "dual_median_ms": 0.99204325,
+              "comparison_median_ms": 1.0093605,
+              "paired_delta_ms": -0.02089499999999994,
+              "p95_abs_paired_delta_ms": 0.06698099999999996
+            },
+            "model_submit": {
+              "dual_median_ms": 16.43351525,
+              "comparison_median_ms": 16.411198,
+              "paired_delta_ms": 0.009116000000000568,
+              "p95_abs_paired_delta_ms": 5.692513999999999
+            },
+            "logit_checks_and_kv_ledger": {
+              "dual_median_ms": 0.35286524999999996,
+              "comparison_median_ms": 0.3548325,
+              "paired_delta_ms": -0.0025997500000000395,
+              "p95_abs_paired_delta_ms": 0.012139999999999984
+            },
+            "sample_and_commit": {
+              "dual_median_ms": 0.7250755,
+              "comparison_median_ms": 0.74047,
+              "paired_delta_ms": -0.01624549999999997,
+              "p95_abs_paired_delta_ms": 0.254895
+            },
+            "final_bookkeeping": {
+              "dual_median_ms": 0.0427,
+              "comparison_median_ms": 0.048065,
+              "paired_delta_ms": -0.005594999999999999,
+              "p95_abs_paired_delta_ms": 0.01112550000000001
+            },
+            "stream_wait": {
+              "dual_median_ms": 0.0033049999999999998,
+              "comparison_median_ms": 0.00334,
+              "paired_delta_ms": -2.0000000000000052e-05,
+              "p95_abs_paired_delta_ms": 0.0009300000000000003
+            },
+            "planning_wall_ms": {
+              "dual_median_ms": 1.626116,
+              "comparison_median_ms": 1.2486510000000002,
+              "paired_delta_ms": 0.37926525,
+              "p95_abs_paired_delta_ms": 0.42201
+            }
+          }
+        }
+      },
+      "exact_ids": 36,
+      "changed_finish_metadata": 0,
+      "audit": {
+        "file": "llada-native-plan-fa2-h4-1796225859-audit/dynamic-fa2-plan.json",
+        "sha256": "eef556c6598dc7033dbe595eb971f91ed28303567d3e458002165eb99261b2b6",
+        "exit": 1,
+        "failure": "native free-list order changed numeric request rows only",
+        "reconciled": "exact logical waves, output IDs, maintenance, and KV ownership",
+        "f": 171,
+        "n": 5,
+        "layers": 20,
+        "tail_waves": 87,
+        "stops": {
+          "request-1": "eos",
+          "request-2": "eos",
+          "request-3": "eos",
+          "request-4": "eos",
+          "request-5": "eos"
+        }
+      },
+      "http_guard_exit": 0,
+      "code_manifest_sha256": "9046a3e51179acc64ddfb5ab82da602d65c5b723b15d355954a7b31f80659d51"
+    },
+    {
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "route": "sgl_fa3",
+      "arrival_sha256": "dc6de8b2ef37b5a9dd0553c225cff8057a9c9035c65542daae3b765d0dc06a2b",
+      "dual": {
+        "trace": "llada-native-plan-fa3-h0-1796225859-http/sgl_fa3:dual.jsonl",
+        "trace_sha256": "8d1b7a8d8d5340563a2abd674b0a2430346efa237381742ac79b4cc1c7d8232c",
+        "receipt_sha256": "a5ad79634f68696c1a62c445c15d2dd0fc1d7773aaf590932fb584bc5858a2e5",
+        "response_receipt_sha256": "6c1345b7736ee7f0365667076bd7841e7045c20546872cf4b65c22e713d42064",
+        "stats": {
+          "requests": 60,
+          "manifest_sha256": "dc6de8b2ef37b5a9dd0553c225cff8057a9c9035c65542daae3b765d0dc06a2b",
+          "by_budget": {
+            "16": 15,
+            "8": 14,
+            "32": 15,
+            "4": 12,
+            "64": 4
+          },
+          "by_dataset": {
+            "mbpp": 9,
+            "gsm8k": 13,
+            "humaneval": 9,
+            "mmlu": 19,
+            "math500": 10
+          },
+          "prompt_q": {
+            "p50": 91,
+            "p90": 197,
+            "p95": 241,
+            "max": 458
+          },
+          "prompt_total_q": 7141,
+          "finished": {
+            "stop": 55,
+            "length": 5
+          },
+          "output_q": {
+            "p50": 168,
+            "p90": 447,
+            "p95": 512,
+            "max": 512
+          },
+          "active": {
+            "p50": 7,
+            "p90": 24,
+            "p95": 24,
+            "max": 24
+          },
+          "waves": 379,
+          "actual_q_per_wave": {
+            "p50": 40,
+            "p90": 410,
+            "p95": 429,
+            "max": 472
+          },
+          "group_visible_k": {
+            "p50": 279,
+            "p90": 512,
+            "p95": 564,
+            "max": 733
+          },
+          "visible_qk_pairs": 14957313,
+          "dual_group_requests": 184,
+          "mixed_q_and_k_waves": 269,
+          "total_decoder_q": 49789,
+          "request_forwards": 3896,
+          "request_f": {
+            "p50": 32,
+            "p90": 176,
+            "p95": 206,
+            "max": 378
+          },
+          "request_q": {
+            "p50": 464,
+            "p90": 1706,
+            "p95": 2481,
+            "max": 6718
+          },
+          "output_tokens": 10766,
+          "dispatch_delay_ms": {
+            "p50": 3.389293,
+            "p90": 6.616490999999996,
+            "p95": 7.33438799999999,
+            "max": 8.162948000000029
+          },
+          "first_decoder_receipt_ms": {
+            "p50": 1358.466457,
+            "p90": 5513.543637,
+            "p95": 5797.024873,
+            "max": 6507.492285
+          },
+          "latency_ms": {
+            "p50": 5844.652539,
+            "p90": 14859.480247,
+            "p95": 16952.702684,
+            "max": 21209.683452
+          },
+          "wall_ms": 21764.139905
+        },
+        "included": 351,
+        "unpaired_by_active": {
+          "up_to_8": {
+            "samples": 203,
+            "medians_ms": {
+              "iteration_wall_ms": 24.003208,
+              "forward_cuda_ms": 17.339519500732422,
+              "planning_wall_ms": 2.967682
+            }
+          },
+          "9_to_16": {
+            "samples": 60,
+            "medians_ms": {
+              "iteration_wall_ms": 51.500569,
+              "forward_cuda_ms": 29.378031730651855,
+              "planning_wall_ms": 11.1134085
+            }
+          },
+          "17_plus": {
+            "samples": 88,
+            "medians_ms": {
+              "iteration_wall_ms": 67.8334265,
+              "forward_cuda_ms": 33.76920127868652,
+              "planning_wall_ms": 17.170573
+            }
+          }
+        }
+      },
+      "comparison_mode": "single",
+      "comparison": {
+        "trace": "llada-native-plan-fa3-h0-1796225859-http/sgl_fa3:single.jsonl",
+        "trace_sha256": "bcf9b6cec2fef410416d82ea5e97223bf7ed4499f662b47f2d4d5d2371713ae3",
+        "receipt_sha256": "f4f02f067c7da3089b69a8e21e97b5764ae2a9481d46a8683e5c07e82d8b633c",
+        "response_receipt_sha256": "c3c157697e833ded3a46203baad3906cb08b95a2011529015d747bf06f861630",
+        "stats": {
+          "requests": 60,
+          "manifest_sha256": "dc6de8b2ef37b5a9dd0553c225cff8057a9c9035c65542daae3b765d0dc06a2b",
+          "by_budget": {
+            "16": 15,
+            "8": 14,
+            "32": 15,
+            "4": 12,
+            "64": 4
+          },
+          "by_dataset": {
+            "mbpp": 9,
+            "gsm8k": 13,
+            "humaneval": 9,
+            "mmlu": 19,
+            "math500": 10
+          },
+          "prompt_q": {
+            "p50": 91,
+            "p90": 197,
+            "p95": 241,
+            "max": 458
+          },
+          "prompt_total_q": 7141,
+          "finished": {
+            "stop": 55,
+            "length": 5
+          },
+          "output_q": {
+            "p50": 168,
+            "p90": 454,
+            "p95": 512,
+            "max": 512
+          },
+          "active": {
+            "p50": 10,
+            "p90": 24,
+            "p95": 24,
+            "max": 24
+          },
+          "waves": 368,
+          "actual_q_per_wave": {
+            "p50": 74,
+            "p90": 413,
+            "p95": 435,
+            "max": 471
+          },
+          "group_visible_k": {
+            "p50": 277,
+            "p90": 492,
+            "p95": 544,
+            "max": 733
+          },
+          "visible_qk_pairs": 14194419,
+          "dual_group_requests": 179,
+          "mixed_q_and_k_waves": 245,
+          "total_decoder_q": 48788,
+          "request_forwards": 3935,
+          "request_f": {
+            "p50": 32,
+            "p90": 181,
+            "p95": 225,
+            "max": 367
+          },
+          "request_q": {
+            "p50": 464,
+            "p90": 1809,
+            "p95": 1915,
+            "max": 5918
+          },
+          "output_tokens": 10909,
+          "dispatch_delay_ms": {
+            "p50": 3.3371660000000247,
+            "p90": 5.978806999999961,
+            "p95": 6.4521969999999556,
+            "max": 7.348256
+          },
+          "first_decoder_receipt_ms": {
+            "p50": 1118.710393,
+            "p90": 6215.151232,
+            "p95": 6413.033413,
+            "max": 6691.819775
+          },
+          "latency_ms": {
+            "p50": 6449.31797,
+            "p90": 15915.400342,
+            "p95": 16748.022438,
+            "max": 20151.183724
+          },
+          "wall_ms": 20705.750517
+        },
+        "included": 338,
+        "unpaired_by_active": {
+          "up_to_8": {
+            "samples": 155,
+            "medians_ms": {
+              "iteration_wall_ms": 22.042337,
+              "forward_cuda_ms": 17.096223831176758,
+              "planning_wall_ms": 2.113671
+            }
+          },
+          "9_to_16": {
+            "samples": 102,
+            "medians_ms": {
+              "iteration_wall_ms": 37.654292999999996,
+              "forward_cuda_ms": 18.20433521270752,
+              "planning_wall_ms": 8.264846
+            }
+          },
+          "17_plus": {
+            "samples": 81,
+            "medians_ms": {
+              "iteration_wall_ms": 62.661438,
+              "forward_cuda_ms": 33.82976150512695,
+              "planning_wall_ms": 11.910429
+            }
+          }
+        }
+      },
+      "shared_shapes": {
+        "all_shared": {
+          "shapes": 26,
+          "active_range": [
+            1,
+            1
+          ],
+          "samples_dual": 29,
+          "samples_comparison": 28,
+          "phases": {
+            "iteration_wall_ms": {
+              "dual_median_ms": 20.812916,
+              "comparison_median_ms": 20.2197055,
+              "paired_delta_ms": 0.5883454999999991,
+              "p95_abs_paired_delta_ms": 1.1218010000000014
+            },
+            "forward_cuda_ms": {
+              "dual_median_ms": 17.13993549346924,
+              "comparison_median_ms": 16.970720291137695,
+              "paired_delta_ms": 0.1890401840209961,
+              "p95_abs_paired_delta_ms": 1.238494873046875
+            },
+            "selection_and_reserve": {
+              "dual_median_ms": 0.23428,
+              "comparison_median_ms": 0.23163499999999998,
+              "paired_delta_ms": 0.003269999999999995,
+              "p95_abs_paired_delta_ms": 0.036361000000000004
+            },
+            "receipt_and_validation_plan": {
+              "dual_median_ms": 1.144656,
+              "comparison_median_ms": 0.6772755,
+              "paired_delta_ms": 0.4671304999999999,
+              "p95_abs_paired_delta_ms": 0.48770100000000005
+            },
+            "native_plan_and_prepare": {
+              "dual_median_ms": 0.511813,
+              "comparison_median_ms": 0.6008155,
+              "paired_delta_ms": -0.08910000000000001,
+              "p95_abs_paired_delta_ms": 0.10607100000000003
+            },
+            "worker_and_bind": {
+              "dual_median_ms": 0.90578,
+              "comparison_median_ms": 0.89082,
+              "paired_delta_ms": 0.014964499999999992,
+              "p95_abs_paired_delta_ms": 0.08965000000000001
+            },
+            "model_submit": {
+              "dual_median_ms": 16.835413000000003,
+              "comparison_median_ms": 16.663742499999998,
+              "paired_delta_ms": 0.19294549999999866,
+              "p95_abs_paired_delta_ms": 1.2451809999999988
+            },
+            "logit_checks_and_kv_ledger": {
+              "dual_median_ms": 0.35139,
+              "comparison_median_ms": 0.35551,
+              "paired_delta_ms": -0.0033102500000000423,
+              "p95_abs_paired_delta_ms": 0.009489999999999998
+            },
+            "sample_and_commit": {
+              "dual_median_ms": 0.7498585,
+              "comparison_median_ms": 0.729886,
+              "paired_delta_ms": 0.015310999999999964,
+              "p95_abs_paired_delta_ms": 0.48904
+            },
+            "final_bookkeeping": {
+              "dual_median_ms": 0.045935000000000004,
+              "comparison_median_ms": 0.04708999999999999,
+              "paired_delta_ms": -0.0016599999999999983,
+              "p95_abs_paired_delta_ms": 0.022605000000000007
+            },
+            "stream_wait": {
+              "dual_median_ms": 0.003615,
+              "comparison_median_ms": 0.00321,
+              "paired_delta_ms": 0.00027000000000000006,
+              "p95_abs_paired_delta_ms": 0.0009699999999999999
+            },
+            "planning_wall_ms": {
+              "dual_median_ms": 1.6560314999999999,
+              "comparison_median_ms": 1.2788810000000002,
+              "paired_delta_ms": 0.37832049999999995,
+              "p95_abs_paired_delta_ms": 0.4150900000000002
+            }
+          }
+        },
+        "up_to_8": {
+          "shapes": 26,
+          "active_range": [
+            1,
+            1
+          ],
+          "samples_dual": 29,
+          "samples_comparison": 28,
+          "phases": {
+            "iteration_wall_ms": {
+              "dual_median_ms": 20.812916,
+              "comparison_median_ms": 20.2197055,
+              "paired_delta_ms": 0.5883454999999991,
+              "p95_abs_paired_delta_ms": 1.1218010000000014
+            },
+            "forward_cuda_ms": {
+              "dual_median_ms": 17.13993549346924,
+              "comparison_median_ms": 16.970720291137695,
+              "paired_delta_ms": 0.1890401840209961,
+              "p95_abs_paired_delta_ms": 1.238494873046875
+            },
+            "selection_and_reserve": {
+              "dual_median_ms": 0.23428,
+              "comparison_median_ms": 0.23163499999999998,
+              "paired_delta_ms": 0.003269999999999995,
+              "p95_abs_paired_delta_ms": 0.036361000000000004
+            },
+            "receipt_and_validation_plan": {
+              "dual_median_ms": 1.144656,
+              "comparison_median_ms": 0.6772755,
+              "paired_delta_ms": 0.4671304999999999,
+              "p95_abs_paired_delta_ms": 0.48770100000000005
+            },
+            "native_plan_and_prepare": {
+              "dual_median_ms": 0.511813,
+              "comparison_median_ms": 0.6008155,
+              "paired_delta_ms": -0.08910000000000001,
+              "p95_abs_paired_delta_ms": 0.10607100000000003
+            },
+            "worker_and_bind": {
+              "dual_median_ms": 0.90578,
+              "comparison_median_ms": 0.89082,
+              "paired_delta_ms": 0.014964499999999992,
+              "p95_abs_paired_delta_ms": 0.08965000000000001
+            },
+            "model_submit": {
+              "dual_median_ms": 16.835413000000003,
+              "comparison_median_ms": 16.663742499999998,
+              "paired_delta_ms": 0.19294549999999866,
+              "p95_abs_paired_delta_ms": 1.2451809999999988
+            },
+            "logit_checks_and_kv_ledger": {
+              "dual_median_ms": 0.35139,
+              "comparison_median_ms": 0.35551,
+              "paired_delta_ms": -0.0033102500000000423,
+              "p95_abs_paired_delta_ms": 0.009489999999999998
+            },
+            "sample_and_commit": {
+              "dual_median_ms": 0.7498585,
+              "comparison_median_ms": 0.729886,
+              "paired_delta_ms": 0.015310999999999964,
+              "p95_abs_paired_delta_ms": 0.48904
+            },
+            "final_bookkeeping": {
+              "dual_median_ms": 0.045935000000000004,
+              "comparison_median_ms": 0.04708999999999999,
+              "paired_delta_ms": -0.0016599999999999983,
+              "p95_abs_paired_delta_ms": 0.022605000000000007
+            },
+            "stream_wait": {
+              "dual_median_ms": 0.003615,
+              "comparison_median_ms": 0.00321,
+              "paired_delta_ms": 0.00027000000000000006,
+              "p95_abs_paired_delta_ms": 0.0009699999999999999
+            },
+            "planning_wall_ms": {
+              "dual_median_ms": 1.6560314999999999,
+              "comparison_median_ms": 1.2788810000000002,
+              "paired_delta_ms": 0.37832049999999995,
+              "p95_abs_paired_delta_ms": 0.4150900000000002
+            }
+          }
+        }
+      },
+      "exact_ids": 36,
+      "changed_finish_metadata": 0,
+      "audit": {
+        "file": "llada-native-plan-fa3-h0-1796225859-audit/dynamic-fa3-plan.json",
+        "sha256": "d9cbef72fdd0f8447d23a4685f5f41ebfaad076e573e7956c38a423e5555b7cb",
+        "exit": 1,
+        "failure": "native free-list order changed numeric request rows only",
+        "reconciled": "exact logical waves, output IDs, maintenance, and KV ownership",
+        "f": 179,
+        "n": 5,
+        "layers": 20,
+        "tail_waves": 104,
+        "stops": {
+          "request-1": "eos",
+          "request-2": "eos",
+          "request-3": "eos",
+          "request-4": "eos",
+          "request-5": "eos"
+        }
+      },
+      "http_guard_exit": 0,
+      "code_manifest_sha256": "9046a3e51179acc64ddfb5ab82da602d65c5b723b15d355954a7b31f80659d51"
+    }
+  ],
+  "controls": [
+    {
+      "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "route": "flashinfer_fa2",
+      "arrival_sha256": "dc6de8b2ef37b5a9dd0553c225cff8057a9c9035c65542daae3b765d0dc06a2b",
+      "dual": {
+        "trace": "llada-native-plan-fa2-h4-1796225859-http/flashinfer_fa2:dual.jsonl",
+        "trace_sha256": "f9c5303a2ca415849801c1754098f237b532494b19ad651061dadc2fa9dc4ba2",
+        "receipt_sha256": "9034c3ae83612d123f8cfd67b48fcf1a855fa277185059ac69811404f61d8ca2",
+        "response_receipt_sha256": "43337f9373df2b34fc57cef9bc414fe0b5e44536e8b6c4545f231dc57b80aaad",
+        "stats": {
+          "requests": 60,
+          "manifest_sha256": "dc6de8b2ef37b5a9dd0553c225cff8057a9c9035c65542daae3b765d0dc06a2b",
+          "by_budget": {
+            "16": 15,
+            "8": 14,
+            "32": 15,
+            "4": 12,
+            "64": 4
+          },
+          "by_dataset": {
+            "mbpp": 9,
+            "gsm8k": 13,
+            "humaneval": 9,
+            "mmlu": 19,
+            "math500": 10
+          },
+          "prompt_q": {
+            "p50": 91,
+            "p90": 197,
+            "p95": 241,
+            "max": 458
+          },
+          "prompt_total_q": 7141,
+          "finished": {
+            "stop": 55,
+            "length": 5
+          },
+          "output_q": {
+            "p50": 168,
+            "p90": 464,
+            "p95": 512,
+            "max": 512
+          },
+          "active": {
+            "p50": 11,
+            "p90": 24,
+            "p95": 24,
+            "max": 24
+          },
+          "waves": 357,
+          "actual_q_per_wave": {
+            "p50": 71,
+            "p90": 400,
+            "p95": 427,
+            "max": 468
+          },
+          "group_visible_k": {
+            "p50": 288,
+            "p90": 511,
+            "p95": 544,
+            "max": 733
+          },
+          "visible_qk_pairs": 14820075,
+          "dual_group_requests": 178,
+          "mixed_q_and_k_waves": 289,
+          "total_decoder_q": 49323,
+          "request_forwards": 4044,
+          "request_f": {
+            "p50": 33,
+            "p90": 186,
+            "p95": 270,
+            "max": 356
+          },
+          "request_q": {
+            "p50": 470,
+            "p90": 1770,
+            "p95": 2446,
+            "max": 6599
+          },
+          "output_tokens": 11202,
+          "dispatch_delay_ms": {
+            "p50": 3.1747060000000147,
+            "p90": 5.811425999999983,
+            "p95": 6.261797000000001,
+            "max": 6.732417000000055
+          },
+          "first_decoder_receipt_ms": {
+            "p50": 1111.993688,
+            "p90": 7417.477169,
+            "p95": 7827.168601,
+            "max": 8171.446514
+          },
+          "latency_ms": {
+            "p50": 7557.972886,
+            "p90": 17909.828955,
+            "p95": 20292.116192,
+            "max": 22999.135637
+          },
+          "wall_ms": 23553.577999999998
+        },
+        "included": 327,
+        "unpaired_by_active": {
+          "up_to_8": {
+            "samples": 154,
+            "medians_ms": {
+              "iteration_wall_ms": 25.501999,
+              "forward_cuda_ms": 17.12507152557373,
+              "planning_wall_ms": 4.2920335000000005
+            }
+          },
+          "9_to_16": {
+            "samples": 84,
+            "medians_ms": {
+              "iteration_wall_ms": 45.4838695,
+              "forward_cuda_ms": 21.9192476272583,
+              "planning_wall_ms": 12.028004
+            }
+          },
+          "17_plus": {
+            "samples": 89,
+            "medians_ms": {
+              "iteration_wall_ms": 67.811841,
+              "forward_cuda_ms": 34.237823486328125,
+              "planning_wall_ms": 16.715713
+            }
+          }
+        }
+      },
+      "comparison_mode": "dual",
+      "comparison": {
+        "trace": "llada-native-plan-null-h4-1796226338/flashinfer_fa2:dual.jsonl",
+        "trace_sha256": "56135c176a79e1b6b62c841cb757f7e3656bb5ebf4644194c55fc67ab20a1ca5",
+        "receipt_sha256": "c71738ddbc5fe55409c5ae8f486c663abef2ebefc14a7212ae7d62222f7bb380",
+        "response_receipt_sha256": "cbeef5e40a9947d3a5718135be57dd8bbb019f24211d0244a6dbcaa2a23b9d47",
+        "stats": {
+          "requests": 60,
+          "manifest_sha256": "dc6de8b2ef37b5a9dd0553c225cff8057a9c9035c65542daae3b765d0dc06a2b",
+          "by_budget": {
+            "16": 15,
+            "8": 14,
+            "32": 15,
+            "4": 12,
+            "64": 4
+          },
+          "by_dataset": {
+            "mbpp": 9,
+            "gsm8k": 13,
+            "humaneval": 9,
+            "mmlu": 19,
+            "math500": 10
+          },
+          "prompt_q": {
+            "p50": 91,
+            "p90": 197,
+            "p95": 241,
+            "max": 458
+          },
+          "prompt_total_q": 7141,
+          "finished": {
+            "stop": 55,
+            "length": 5
+          },
+          "output_q": {
+            "p50": 153,
+            "p90": 416,
+            "p95": 512,
+            "max": 512
+          },
+          "active": {
+            "p50": 6,
+            "p90": 24,
+            "p95": 24,
+            "max": 24
+          },
+          "waves": 397,
+          "actual_q_per_wave": {
+            "p50": 40,
+            "p90": 423,
+            "p95": 453,
+            "max": 502
+          },
+          "group_visible_k": {
+            "p50": 285,
+            "p90": 504,
+            "p95": 544,
+            "max": 733
+          },
+          "visible_qk_pairs": 15316814,
+          "dual_group_requests": 226,
+          "mixed_q_and_k_waves": 323,
+          "total_decoder_q": 51660,
+          "request_forwards": 4024,
+          "request_f": {
+            "p50": 37,
+            "p90": 178,
+            "p95": 270,
+            "max": 396
+          },
+          "request_q": {
+            "p50": 477,
+            "p90": 1573,
+            "p95": 3512,
+            "max": 6976
+          },
+          "output_tokens": 10765,
+          "dispatch_delay_ms": {
+            "p50": 3.404455999999982,
+            "p90": 6.012647000000015,
+            "p95": 6.517476999999985,
+            "max": 7.442656
+          },
+          "first_decoder_receipt_ms": {
+            "p50": 1232.81318,
+            "p90": 5019.98429,
+            "p95": 5682.101305,
+            "max": 6151.539833
+          },
+          "latency_ms": {
+            "p50": 5953.020911,
+            "p90": 14782.300218,
+            "p95": 17423.151433,
+            "max": 21873.026538
+          },
+          "wall_ms": 22427.365300999998
+        },
+        "included": 369,
+        "unpaired_by_active": {
+          "up_to_8": {
+            "samples": 207,
+            "medians_ms": {
+              "iteration_wall_ms": 26.51734,
+              "forward_cuda_ms": 17.540639877319336,
+              "planning_wall_ms": 4.474354
+            }
+          },
+          "9_to_16": {
+            "samples": 80,
+            "medians_ms": {
+              "iteration_wall_ms": 48.463907,
+              "forward_cuda_ms": 24.25820827484131,
+              "planning_wall_ms": 11.263749
+            }
+          },
+          "17_plus": {
+            "samples": 82,
+            "medians_ms": {
+              "iteration_wall_ms": 69.52879300000001,
+              "forward_cuda_ms": 34.66659164428711,
+              "planning_wall_ms": 17.032823
+            }
+          }
+        }
+      },
+      "shared_shapes": {
+        "all_shared": {
+          "shapes": 28,
+          "active_range": [
+            1,
+            1
+          ],
+          "samples_dual": 35,
+          "samples_comparison": 31,
+          "phases": {
+            "iteration_wall_ms": {
+              "dual_median_ms": 20.3844855,
+              "comparison_median_ms": 20.844186,
+              "paired_delta_ms": -0.43455574999999946,
+              "p95_abs_paired_delta_ms": 5.2480340000000005
+            },
+            "forward_cuda_ms": {
+              "dual_median_ms": 16.727807998657227,
+              "comparison_median_ms": 17.05787181854248,
+              "paired_delta_ms": -0.3330240249633789,
+              "p95_abs_paired_delta_ms": 5.215967178344727
+            },
+            "selection_and_reserve": {
+              "dual_median_ms": 0.2309605,
+              "comparison_median_ms": 0.22863050000000001,
+              "paired_delta_ms": -0.0001805000000000001,
+              "p95_abs_paired_delta_ms": 0.04099500000000003
+            },
+            "receipt_and_validation_plan": {
+              "dual_median_ms": 1.1248960000000001,
+              "comparison_median_ms": 1.13361,
+              "paired_delta_ms": -0.006014999999999993,
+              "p95_abs_paired_delta_ms": 0.016669000000000045
+            },
+            "native_plan_and_prepare": {
+              "dual_median_ms": 0.509138,
+              "comparison_median_ms": 0.507393,
+              "paired_delta_ms": 0.001759999999999956,
+              "p95_abs_paired_delta_ms": 0.01580999999999999
+            },
+            "worker_and_bind": {
+              "dual_median_ms": 0.99257825,
+              "comparison_median_ms": 1.026471,
+              "paired_delta_ms": -0.03605550000000013,
+              "p95_abs_paired_delta_ms": 0.06654549999999992
+            },
+            "model_submit": {
+              "dual_median_ms": 16.419883,
+              "comparison_median_ms": 16.752963,
+              "paired_delta_ms": -0.33504999999999896,
+              "p95_abs_paired_delta_ms": 5.213343999999999
+            },
+            "logit_checks_and_kv_ledger": {
+              "dual_median_ms": 0.35309499999999994,
+              "comparison_median_ms": 0.353475,
+              "paired_delta_ms": 0.0002545000000000186,
+              "p95_abs_paired_delta_ms": 0.008608999999999978
+            },
+            "sample_and_commit": {
+              "dual_median_ms": 0.72278,
+              "comparison_median_ms": 0.795798,
+              "paired_delta_ms": -0.07002225000000001,
+              "p95_abs_paired_delta_ms": 0.48748
+            },
+            "final_bookkeeping": {
+              "dual_median_ms": 0.04306,
+              "comparison_median_ms": 0.0439425,
+              "paired_delta_ms": -0.00041749999999999773,
+              "p95_abs_paired_delta_ms": 0.042519999999999995
+            },
+            "stream_wait": {
+              "dual_median_ms": 0.003275,
+              "comparison_median_ms": 0.00304,
+              "paired_delta_ms": 0.00035999999999999986,
+              "p95_abs_paired_delta_ms": 0.0010999999999999994
+            },
+            "planning_wall_ms": {
+              "dual_median_ms": 1.6350715,
+              "comparison_median_ms": 1.6402260000000002,
+              "paired_delta_ms": -0.005154500000000173,
+              "p95_abs_paired_delta_ms": 0.04037550000000012
+            }
+          }
+        },
+        "up_to_8": {
+          "shapes": 28,
+          "active_range": [
+            1,
+            1
+          ],
+          "samples_dual": 35,
+          "samples_comparison": 31,
+          "phases": {
+            "iteration_wall_ms": {
+              "dual_median_ms": 20.3844855,
+              "comparison_median_ms": 20.844186,
+              "paired_delta_ms": -0.43455574999999946,
+              "p95_abs_paired_delta_ms": 5.2480340000000005
+            },
+            "forward_cuda_ms": {
+              "dual_median_ms": 16.727807998657227,
+              "comparison_median_ms": 17.05787181854248,
+              "paired_delta_ms": -0.3330240249633789,
+              "p95_abs_paired_delta_ms": 5.215967178344727
+            },
+            "selection_and_reserve": {
+              "dual_median_ms": 0.2309605,
+              "comparison_median_ms": 0.22863050000000001,
+              "paired_delta_ms": -0.0001805000000000001,
+              "p95_abs_paired_delta_ms": 0.04099500000000003
+            },
+            "receipt_and_validation_plan": {
+              "dual_median_ms": 1.1248960000000001,
+              "comparison_median_ms": 1.13361,
+              "paired_delta_ms": -0.006014999999999993,
+              "p95_abs_paired_delta_ms": 0.016669000000000045
+            },
+            "native_plan_and_prepare": {
+              "dual_median_ms": 0.509138,
+              "comparison_median_ms": 0.507393,
+              "paired_delta_ms": 0.001759999999999956,
+              "p95_abs_paired_delta_ms": 0.01580999999999999
+            },
+            "worker_and_bind": {
+              "dual_median_ms": 0.99257825,
+              "comparison_median_ms": 1.026471,
+              "paired_delta_ms": -0.03605550000000013,
+              "p95_abs_paired_delta_ms": 0.06654549999999992
+            },
+            "model_submit": {
+              "dual_median_ms": 16.419883,
+              "comparison_median_ms": 16.752963,
+              "paired_delta_ms": -0.33504999999999896,
+              "p95_abs_paired_delta_ms": 5.213343999999999
+            },
+            "logit_checks_and_kv_ledger": {
+              "dual_median_ms": 0.35309499999999994,
+              "comparison_median_ms": 0.353475,
+              "paired_delta_ms": 0.0002545000000000186,
+              "p95_abs_paired_delta_ms": 0.008608999999999978
+            },
+            "sample_and_commit": {
+              "dual_median_ms": 0.72278,
+              "comparison_median_ms": 0.795798,
+              "paired_delta_ms": -0.07002225000000001,
+              "p95_abs_paired_delta_ms": 0.48748
+            },
+            "final_bookkeeping": {
+              "dual_median_ms": 0.04306,
+              "comparison_median_ms": 0.0439425,
+              "paired_delta_ms": -0.00041749999999999773,
+              "p95_abs_paired_delta_ms": 0.042519999999999995
+            },
+            "stream_wait": {
+              "dual_median_ms": 0.003275,
+              "comparison_median_ms": 0.00304,
+              "paired_delta_ms": 0.00035999999999999986,
+              "p95_abs_paired_delta_ms": 0.0010999999999999994
+            },
+            "planning_wall_ms": {
+              "dual_median_ms": 1.6350715,
+              "comparison_median_ms": 1.6402260000000002,
+              "paired_delta_ms": -0.005154500000000173,
+              "p95_abs_paired_delta_ms": 0.04037550000000012
+            }
+          }
+        }
+      },
+      "exact_ids": 31,
+      "changed_finish_metadata": 0,
+      "http_guard_exit": 0,
+      "holder_start_attempts": [
+        "holder start attempt 1 returned 0"
+      ],
+      "code_manifest_sha256": "9046a3e51179acc64ddfb5ab82da602d65c5b723b15d355954a7b31f80659d51"
+    },
+    {
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "route": "sgl_fa3",
+      "arrival_sha256": "dc6de8b2ef37b5a9dd0553c225cff8057a9c9035c65542daae3b765d0dc06a2b",
+      "dual": {
+        "trace": "llada-native-plan-fa3-h0-1796225859-http/sgl_fa3:dual.jsonl",
+        "trace_sha256": "8d1b7a8d8d5340563a2abd674b0a2430346efa237381742ac79b4cc1c7d8232c",
+        "receipt_sha256": "a5ad79634f68696c1a62c445c15d2dd0fc1d7773aaf590932fb584bc5858a2e5",
+        "response_receipt_sha256": "6c1345b7736ee7f0365667076bd7841e7045c20546872cf4b65c22e713d42064",
+        "stats": {
+          "requests": 60,
+          "manifest_sha256": "dc6de8b2ef37b5a9dd0553c225cff8057a9c9035c65542daae3b765d0dc06a2b",
+          "by_budget": {
+            "16": 15,
+            "8": 14,
+            "32": 15,
+            "4": 12,
+            "64": 4
+          },
+          "by_dataset": {
+            "mbpp": 9,
+            "gsm8k": 13,
+            "humaneval": 9,
+            "mmlu": 19,
+            "math500": 10
+          },
+          "prompt_q": {
+            "p50": 91,
+            "p90": 197,
+            "p95": 241,
+            "max": 458
+          },
+          "prompt_total_q": 7141,
+          "finished": {
+            "stop": 55,
+            "length": 5
+          },
+          "output_q": {
+            "p50": 168,
+            "p90": 447,
+            "p95": 512,
+            "max": 512
+          },
+          "active": {
+            "p50": 7,
+            "p90": 24,
+            "p95": 24,
+            "max": 24
+          },
+          "waves": 379,
+          "actual_q_per_wave": {
+            "p50": 40,
+            "p90": 410,
+            "p95": 429,
+            "max": 472
+          },
+          "group_visible_k": {
+            "p50": 279,
+            "p90": 512,
+            "p95": 564,
+            "max": 733
+          },
+          "visible_qk_pairs": 14957313,
+          "dual_group_requests": 184,
+          "mixed_q_and_k_waves": 269,
+          "total_decoder_q": 49789,
+          "request_forwards": 3896,
+          "request_f": {
+            "p50": 32,
+            "p90": 176,
+            "p95": 206,
+            "max": 378
+          },
+          "request_q": {
+            "p50": 464,
+            "p90": 1706,
+            "p95": 2481,
+            "max": 6718
+          },
+          "output_tokens": 10766,
+          "dispatch_delay_ms": {
+            "p50": 3.389293,
+            "p90": 6.616490999999996,
+            "p95": 7.33438799999999,
+            "max": 8.162948000000029
+          },
+          "first_decoder_receipt_ms": {
+            "p50": 1358.466457,
+            "p90": 5513.543637,
+            "p95": 5797.024873,
+            "max": 6507.492285
+          },
+          "latency_ms": {
+            "p50": 5844.652539,
+            "p90": 14859.480247,
+            "p95": 16952.702684,
+            "max": 21209.683452
+          },
+          "wall_ms": 21764.139905
+        },
+        "included": 351,
+        "unpaired_by_active": {
+          "up_to_8": {
+            "samples": 203,
+            "medians_ms": {
+              "iteration_wall_ms": 24.003208,
+              "forward_cuda_ms": 17.339519500732422,
+              "planning_wall_ms": 2.967682
+            }
+          },
+          "9_to_16": {
+            "samples": 60,
+            "medians_ms": {
+              "iteration_wall_ms": 51.500569,
+              "forward_cuda_ms": 29.378031730651855,
+              "planning_wall_ms": 11.1134085
+            }
+          },
+          "17_plus": {
+            "samples": 88,
+            "medians_ms": {
+              "iteration_wall_ms": 67.8334265,
+              "forward_cuda_ms": 33.76920127868652,
+              "planning_wall_ms": 17.170573
+            }
+          }
+        }
+      },
+      "comparison_mode": "dual",
+      "comparison": {
+        "trace": "llada-native-plan-null-h0-1796226338/sgl_fa3:dual.jsonl",
+        "trace_sha256": "cb333ca90ae4e45e090330d4a66b9fcea0f5e3b6e59f932e5253c8b0a49d6446",
+        "receipt_sha256": "da5b7fd501b14606fcb418acbdcb0bd49710c309d70d262f18594b46bcdd0bf5",
+        "response_receipt_sha256": "3c248d34aac5edef655d67eefb0c5fba1a71cba739527130b4c0765f8792eccd",
+        "stats": {
+          "requests": 60,
+          "manifest_sha256": "dc6de8b2ef37b5a9dd0553c225cff8057a9c9035c65542daae3b765d0dc06a2b",
+          "by_budget": {
+            "16": 15,
+            "8": 14,
+            "32": 15,
+            "4": 12,
+            "64": 4
+          },
+          "by_dataset": {
+            "mbpp": 9,
+            "gsm8k": 13,
+            "humaneval": 9,
+            "mmlu": 19,
+            "math500": 10
+          },
+          "prompt_q": {
+            "p50": 91,
+            "p90": 197,
+            "p95": 241,
+            "max": 458
+          },
+          "prompt_total_q": 7141,
+          "finished": {
+            "stop": 55,
+            "length": 5
+          },
+          "output_q": {
+            "p50": 168,
+            "p90": 460,
+            "p95": 512,
+            "max": 512
+          },
+          "active": {
+            "p50": 10,
+            "p90": 24,
+            "p95": 24,
+            "max": 24
+          },
+          "waves": 386,
+          "actual_q_per_wave": {
+            "p50": 85,
+            "p90": 409,
+            "p95": 431,
+            "max": 475
+          },
+          "group_visible_k": {
+            "p50": 288,
+            "p90": 512,
+            "p95": 544,
+            "max": 733
+          },
+          "visible_qk_pairs": 16367461,
+          "dual_group_requests": 228,
+          "mixed_q_and_k_waves": 302,
+          "total_decoder_q": 53741,
+          "request_forwards": 4134,
+          "request_f": {
+            "p50": 32,
+            "p90": 202,
+            "p95": 242,
+            "max": 385
+          },
+          "request_q": {
+            "p50": 464,
+            "p90": 1822,
+            "p95": 2462,
+            "max": 8707
+          },
+          "output_tokens": 11079,
+          "dispatch_delay_ms": {
+            "p50": 4.194940000000088,
+            "p90": 7.2037769999999455,
+            "p95": 7.845358000000033,
+            "max": 9.280577
+          },
+          "first_decoder_receipt_ms": {
+            "p50": 2234.902396,
+            "p90": 5990.500481,
+            "p95": 6268.109662,
+            "max": 7188.246904
+          },
+          "latency_ms": {
+            "p50": 6334.292353,
+            "p90": 16873.461004,
+            "p95": 18817.038746,
+            "max": 22277.426046
+          },
+          "wall_ms": 22832.005879
+        },
+        "included": 356,
+        "unpaired_by_active": {
+          "up_to_8": {
+            "samples": 179,
+            "medians_ms": {
+              "iteration_wall_ms": 25.367509,
+              "forward_cuda_ms": 17.497888565063477,
+              "planning_wall_ms": 4.097853
+            }
+          },
+          "9_to_16": {
+            "samples": 89,
+            "medians_ms": {
+              "iteration_wall_ms": 50.559099,
+              "forward_cuda_ms": 19.08892822265625,
+              "planning_wall_ms": 12.547699
+            }
+          },
+          "17_plus": {
+            "samples": 88,
+            "medians_ms": {
+              "iteration_wall_ms": 67.562522,
+              "forward_cuda_ms": 33.724769592285156,
+              "planning_wall_ms": 16.756587500000002
+            }
+          }
+        }
+      },
+      "shared_shapes": {
+        "all_shared": {
+          "shapes": 44,
+          "active_range": [
+            1,
+            1
+          ],
+          "samples_dual": 47,
+          "samples_comparison": 47,
+          "phases": {
+            "iteration_wall_ms": {
+              "dual_median_ms": 20.7962455,
+              "comparison_median_ms": 20.8143205,
+              "paired_delta_ms": -0.0323449999999994,
+              "p95_abs_paired_delta_ms": 1.406481000000003
+            },
+            "forward_cuda_ms": {
+              "dual_median_ms": 17.164400100708008,
+              "comparison_median_ms": 17.190048217773438,
+              "paired_delta_ms": -0.012528419494628906,
+              "p95_abs_paired_delta_ms": 1.4386558532714844
+            },
+            "selection_and_reserve": {
+              "dual_median_ms": 0.23237,
+              "comparison_median_ms": 0.230425,
+              "paired_delta_ms": 0.0026599999999999957,
+              "p95_abs_paired_delta_ms": 0.07326000000000002
+            },
+            "receipt_and_validation_plan": {
+              "dual_median_ms": 1.113231,
+              "comparison_median_ms": 1.1051259999999998,
+              "paired_delta_ms": 0.002835000000000032,
+              "p95_abs_paired_delta_ms": 0.030829999999999913
+            },
+            "native_plan_and_prepare": {
+              "dual_median_ms": 0.5054099999999999,
+              "comparison_median_ms": 0.501145,
+              "paired_delta_ms": 0.002074499999999979,
+              "p95_abs_paired_delta_ms": 0.026050000000000073
+            },
+            "worker_and_bind": {
+              "dual_median_ms": 0.8980855,
+              "comparison_median_ms": 0.8942680000000001,
+              "paired_delta_ms": -0.005314999999999959,
+              "p95_abs_paired_delta_ms": 0.05669000000000002
+            },
+            "model_submit": {
+              "dual_median_ms": 16.860073,
+              "comparison_median_ms": 16.8846725,
+              "paired_delta_ms": -0.011710000000000775,
+              "p95_abs_paired_delta_ms": 1.4491009999999989
+            },
+            "logit_checks_and_kv_ledger": {
+              "dual_median_ms": 0.35007,
+              "comparison_median_ms": 0.35318499999999997,
+              "paired_delta_ms": -0.0038495000000000057,
+              "p95_abs_paired_delta_ms": 0.012961
+            },
+            "sample_and_commit": {
+              "dual_median_ms": 0.7498585,
+              "comparison_median_ms": 0.7716004999999999,
+              "paired_delta_ms": -0.005894999999999984,
+              "p95_abs_paired_delta_ms": 0.47387100000000004
+            },
+            "final_bookkeeping": {
+              "dual_median_ms": 0.042910000000000004,
+              "comparison_median_ms": 0.042715,
+              "paired_delta_ms": -0.0004900000000000009,
+              "p95_abs_paired_delta_ms": 0.015190000000000002
+            },
+            "stream_wait": {
+              "dual_median_ms": 0.00355,
+              "comparison_median_ms": 0.003405,
+              "paired_delta_ms": 0.00018000000000000004,
+              "p95_abs_paired_delta_ms": 0.0012699999999999994
+            },
+            "planning_wall_ms": {
+              "dual_median_ms": 1.6160765000000001,
+              "comparison_median_ms": 1.6059160000000001,
+              "paired_delta_ms": 0.005965499999999846,
+              "p95_abs_paired_delta_ms": 0.0403389999999999
+            }
+          }
+        },
+        "up_to_8": {
+          "shapes": 44,
+          "active_range": [
+            1,
+            1
+          ],
+          "samples_dual": 47,
+          "samples_comparison": 47,
+          "phases": {
+            "iteration_wall_ms": {
+              "dual_median_ms": 20.7962455,
+              "comparison_median_ms": 20.8143205,
+              "paired_delta_ms": -0.0323449999999994,
+              "p95_abs_paired_delta_ms": 1.406481000000003
+            },
+            "forward_cuda_ms": {
+              "dual_median_ms": 17.164400100708008,
+              "comparison_median_ms": 17.190048217773438,
+              "paired_delta_ms": -0.012528419494628906,
+              "p95_abs_paired_delta_ms": 1.4386558532714844
+            },
+            "selection_and_reserve": {
+              "dual_median_ms": 0.23237,
+              "comparison_median_ms": 0.230425,
+              "paired_delta_ms": 0.0026599999999999957,
+              "p95_abs_paired_delta_ms": 0.07326000000000002
+            },
+            "receipt_and_validation_plan": {
+              "dual_median_ms": 1.113231,
+              "comparison_median_ms": 1.1051259999999998,
+              "paired_delta_ms": 0.002835000000000032,
+              "p95_abs_paired_delta_ms": 0.030829999999999913
+            },
+            "native_plan_and_prepare": {
+              "dual_median_ms": 0.5054099999999999,
+              "comparison_median_ms": 0.501145,
+              "paired_delta_ms": 0.002074499999999979,
+              "p95_abs_paired_delta_ms": 0.026050000000000073
+            },
+            "worker_and_bind": {
+              "dual_median_ms": 0.8980855,
+              "comparison_median_ms": 0.8942680000000001,
+              "paired_delta_ms": -0.005314999999999959,
+              "p95_abs_paired_delta_ms": 0.05669000000000002
+            },
+            "model_submit": {
+              "dual_median_ms": 16.860073,
+              "comparison_median_ms": 16.8846725,
+              "paired_delta_ms": -0.011710000000000775,
+              "p95_abs_paired_delta_ms": 1.4491009999999989
+            },
+            "logit_checks_and_kv_ledger": {
+              "dual_median_ms": 0.35007,
+              "comparison_median_ms": 0.35318499999999997,
+              "paired_delta_ms": -0.0038495000000000057,
+              "p95_abs_paired_delta_ms": 0.012961
+            },
+            "sample_and_commit": {
+              "dual_median_ms": 0.7498585,
+              "comparison_median_ms": 0.7716004999999999,
+              "paired_delta_ms": -0.005894999999999984,
+              "p95_abs_paired_delta_ms": 0.47387100000000004
+            },
+            "final_bookkeeping": {
+              "dual_median_ms": 0.042910000000000004,
+              "comparison_median_ms": 0.042715,
+              "paired_delta_ms": -0.0004900000000000009,
+              "p95_abs_paired_delta_ms": 0.015190000000000002
+            },
+            "stream_wait": {
+              "dual_median_ms": 0.00355,
+              "comparison_median_ms": 0.003405,
+              "paired_delta_ms": 0.00018000000000000004,
+              "p95_abs_paired_delta_ms": 0.0012699999999999994
+            },
+            "planning_wall_ms": {
+              "dual_median_ms": 1.6160765000000001,
+              "comparison_median_ms": 1.6059160000000001,
+              "paired_delta_ms": 0.005965499999999846,
+              "p95_abs_paired_delta_ms": 0.0403389999999999
+            }
+          }
+        }
+      },
+      "exact_ids": 36,
+      "changed_finish_metadata": 0,
+      "http_guard_exit": 0,
+      "holder_start_attempts": [
+        "holder start attempt 1 returned 1",
+        "holder start attempt 2 returned 0"
+      ],
+      "code_manifest_sha256": "9046a3e51179acc64ddfb5ab82da602d65c5b723b15d355954a7b31f80659d51"
+    }
+  ],
+  "default_checks": {
+    "audit": {
+      "run": "llada-native-plan-default-h4-1796226572-audit",
+      "receipt_sha256": "81e48eec9e4e99104b05738ef7b87b897ff5305b65d9fe5449b2bb384ba7f92d",
+      "code_manifest_sha256": "61e935eb91fc95e9857d8a4053c8c1f0716fbc8dc44ca4b8cc3666fc78725879",
+      "holder_guard_exit": 0,
+      "evidence": {
+        "status": "exact",
+        "fields": [
+          "prefill_waves",
+          "decoder_waves",
+          "requests",
+          "allocator_before",
+          "allocator_after",
+          "allocator_restored",
+          "logical_batch_ticks"
+        ],
+        "same_numeric_request_rows": false,
+        "audited_layers": 20,
+        "decoder_waves": 171,
+        "requests": 5,
+        "mixed_q_and_head_k_waves": 154,
+        "dual_block_waves": 87
+      }
+    },
+    "http": {
+      "run": "llada-native-plan-default-h4-1796226572-http",
+      "receipt_sha256": "22edbf2d1fa794360383214658ac00aeb3c632138f4f9ef05aa4a5cd105d08d3",
+      "code_manifest_sha256": "f9211e42853b93568a2c04b79d080fbbb50b4b07b721ae0e22231e51ec640ca7",
+      "holder_guard_exit": 0,
+      "evidence": {
+        "http_status": [
+          200,
+          200,
+          200,
+          200,
+          400
+        ],
+        "last_pool": {
+          "request_rows": 4,
+          "kv_slots": 2048
+        },
+        "decoder_turns": 280,
+        "trace_sha256": "9b6c8dacb8b916512dcf452ea2e812e317ed4ddb816ee2066a5955edd2e221dc"
+      }
+    }
+  }
+}

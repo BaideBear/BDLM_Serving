@@ -23,6 +23,21 @@ REPLAY_TICKS = (0, 1, 1, 3, 8)
 TRACE_KEYS = ("prefill_waves", "decoder_waves", "requests")
 
 
+def logical_ticks(receipt):
+    """Compare ownership by request, allowing the native free-list order to change."""
+    leases = {}
+    logical = []
+    for step in receipt["batch_ticks"]:
+        rows = step["request_rows"]
+        if len(rows) != len(set(rows.values())):
+            raise RuntimeError("Logical replay contains aliased live request rows")
+        for rid, row in rows.items():
+            if leases.setdefault(rid, row) != row:
+                raise RuntimeError("Logical replay moved a live request to a different row")
+        logical.append(dict(step, request_rows=list(rows)))
+    return logical
+
+
 def _compare_requests(runner, run_arm, report, names, repeats):
     import torch
 
@@ -52,11 +67,6 @@ def _compare_requests(runner, run_arm, report, names, repeats):
             ms = 1000 * (perf_counter() - start)
             equal = all(arm[k] == audits[name][k] for k in trace_keys if k != "batch_ticks")
             if "batch_ticks" in trace_keys:
-                # Physical rows can be drawn from a different free-list order
-                # on subsequent arms. The active membership must still agree.
-                def logical_ticks(data):
-                    return [{k: list(v) if k == "request_rows" else v for k, v in d.items()}
-                            for d in data["batch_ticks"]]
                 equal = equal and logical_ticks(arm) == logical_ticks(audits[name])
             if not equal:
                 report["unexpected_trace"] = {"arm": name, "round": i, "receipt": arm}
@@ -99,11 +109,12 @@ def _exercise(args, config, expected_import, report):
     def exercise_loaded(runner, runner_config, receipt, bind):
         from bdlm_serving.runtime.mixedq_request_srt import run_requests
 
-        def run_arm(arm, name, audit):
+        def run_arm(arm, name, audit, *, single_plan=False):
             run_requests(runner, runner_config, bind, specs, MASK_ID, [eos], arm,
                          schedule_transport=args.schedule_transport, backend=name, audit_kv=audit,
                          frozen=args.frozen_five or args.frozen_edges or bool(args.workload_corpus),
-                         prefill_backend=args.prefill_backend, arrival_ticks=args.arrival_ticks)
+                         prefill_backend=args.prefill_backend, arrival_ticks=args.arrival_ticks,
+                         single_schedule_plan=single_plan)
             mixed_waves = sum(len({x["actual_q"] for x in wave}) > 1 for wave in arm["decoder_waves"])
             if not mixed_waves:
                 raise RuntimeError("The requests never shared a physical decoder wave with unequal Q")
@@ -132,6 +143,23 @@ def _exercise(args, config, expected_import, report):
             _compare_requests(runner, run_arm, receipt, (args.backend, args.compare_backend),
                               args.repeats)
             arms = receipt["audited_arms"].values()
+        elif args.compare_schedule_plan:
+            run_arm(receipt, args.backend, True)
+            single = {}
+            run_arm(single, args.backend, True, single_plan=True)
+            compared = (*TRACE_KEYS, "allocator_before", "allocator_after", "allocator_restored")
+            differences = [key for key in compared if receipt[key] != single[key]]
+            if logical_ticks(receipt) != logical_ticks(single):
+                differences.append("logical_batch_ticks")
+            if differences:
+                receipt["single_plan_comparison"] = dict(status="diverged", fields=differences, single=single)
+                raise RuntimeError(f"single native plan changed the frozen execution: {differences}")
+            receipt["single_plan_comparison"] = dict(status="exact", fields=(*compared, "logical_batch_ticks"),
+                same_numeric_request_rows=receipt["batch_ticks"] == single["batch_ticks"],
+                audited_layers=single["kv_layers_audited_per_forward"], decoder_waves=len(single["decoder_waves"]),
+                requests=len(single["requests"]), mixed_q_and_head_k_waves=single["mixed_q_and_head_k_waves"],
+                dual_block_waves=sum(any(r["tail_q"] for r in w) for w in single["decoder_waves"]))
+            arms = [receipt]
         else:
             run_arm(receipt, args.backend, True)
             arms = [receipt]
@@ -168,6 +196,8 @@ def main():
     parser.add_argument("--prefill-backend", choices=loader.BACKENDS,
                         help="frozen prefill control; by default matches decoder backend")
     parser.add_argument("--compare-backend", choices=loader.BACKENDS)
+    parser.add_argument("--compare-schedule-plan", action="store_true",
+                        help="compare one and two native planning passes on identical admitted batches")
     parser.add_argument("--repeats", type=int, default=10, help="even number of timed pairs")
     args = parser.parse_args()
     args.arrival_ticks = None
@@ -193,6 +223,8 @@ def main():
     if args.compare_backend and (args.compare_backend == args.backend or
                                  args.repeats < 2 or args.repeats % 2):
         parser.error("paired comparison requires different backends and an even >=2 repeat count")
+    if args.compare_schedule_plan and (not args.workload_corpus or args.compare_backend):
+        parser.error("schedule plan comparison needs the reference arrival replay and one attention route")
     if args.q[0] == args.q[1] or args.max_new_tokens < 1:
         parser.error("provide distinct Q offers and a positive generation cap")
     args.benchmark = False
