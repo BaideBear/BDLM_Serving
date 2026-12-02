@@ -2,6 +2,12 @@
 
 本目录独立于历史的 TPF、质量与 90 题实验。这里的时间单位是微秒，测的是给定真实 Q 行和合法 KV 后的执行成本。逐请求预算是输入，不在这里实现分配策略。
 
+**后端选型汇报（12 月 2 日）：** [H800 单层、整步与整请求分负载对照](backend-load.html) ·
+[354 条可筛选的计时统计](backend-load.csv)。包括 LLaDA 五后端对照、真实 Q64 跨块排列，
+以及新增的 Gemma 两种层 × 三个前缀 × 九种 batch 形状。打开 HTML 可离线查看；
+要复算，在 n164 以本目录对应的集群回执根为参数运行 `tools/mixedq_backend_stats.py`，
+再运行 `python -m tools.mixedq_backend_report`。本次未修改服务默认后端。
+
 **当前选型以速度为先，模型精度以 Transformers 正常原生推理为对照。** [精度口径与两模型已有证据](precision-baseline.md)区分原生生成、同状态单步和 FP32 算子诊断；[H800 实测速度](h800-capacity.md)区分单层与完整 forward。以下历史门槛不作新口径的模型质量结论。
 
 **冻结 Request 接入：** [Gemma 分预算的实际 forward、Q 与逐 token 对照](gemma-reference.md#冻结-request-的五档串行对照)。

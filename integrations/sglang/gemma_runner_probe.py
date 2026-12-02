@@ -236,9 +236,10 @@ def _generate_control(runner, checkpoint, *, cross_epoch=False):
                 token_exact={k: original[k]["output_ids"] == packed[k]["output_ids"] for k in packed})
 
 
-def _cohort_control(runner, checkpoint, *, timing=False):
+def _cohort_control(runner, checkpoint, *, timing=False, profile=False):
     import time
     import torch
+    from contextlib import ExitStack
     from transformers import AutoProcessor
     from bdlm_serving.methods.t2t.fixed_request_v1 import _execution_context
     from bdlm_serving.runtime.mixedq_gemma_reference import tokenize_prompt
@@ -259,27 +260,37 @@ def _cohort_control(runner, checkpoint, *, timing=False):
                          "excluding loading and tokenization", prompts=list(prompts), cap=512,
                    seed=20261202, observations=[])
         golden = {}
-        for i, arm in enumerate(("serial", "mixed", "mixed", "serial", "serial", "mixed")):
+        order = ("serial", "mixed", "mixed", "serial") if profile else (
+            "serial", "mixed", "mixed", "serial", "serial", "mixed")
+        for i, arm in enumerate(order):
             tagged = [(f"timing-{i}-{rid}", data, q, seed, cap) for rid, data, q, seed, cap in specs]
             before = runner.forward_pass_id
             torch.cuda.synchronize()
             t = time.perf_counter()
-            if arm == "mixed":
-                with _execution_context(model, 20261202):
-                    h = run_fixed_cohort(runner, tagged)["requests"]
-                records = [(r["tokens"], r["trace"]) for r in h.values()]
-            else:
-                records = []
-                for rid, data, q, seed, cap in tagged:
-                    with _execution_context(model, seed):
-                        req, _ = open_fixed_runner_request(runner, data, request_id=rid, q=q, seed=seed, cap=cap)
-                        tr = []
-                        while req.status == "ready" and len(tr) < 1024:
-                            tr.append(req.step())
-                        if req.status != "done":
-                            raise RuntimeError("timed serial request did not finish")
-                        records.append((list(req.tokens), tr))
-            torch.cuda.synchronize()
+            with ExitStack() as stack:
+                if profile and i >= 2:
+                    from .gemma_profile import profile_arm
+                    if i == 2:
+                        torch.cuda.profiler.start()
+                    stack.enter_context(profile_arm(runner, arm))
+                if arm == "mixed":
+                    with _execution_context(model, 20261202):
+                        h = run_fixed_cohort(runner, tagged)["requests"]
+                    records = [(r["tokens"], r["trace"]) for r in h.values()]
+                else:
+                    records = []
+                    for rid, data, q, seed, cap in tagged:
+                        with _execution_context(model, seed):
+                            req, _ = open_fixed_runner_request(runner, data, request_id=rid, q=q, seed=seed, cap=cap)
+                            tr = []
+                            while req.status == "ready" and len(tr) < 1024:
+                                tr.append(req.step())
+                            if req.status != "done":
+                                raise RuntimeError("timed serial request did not finish")
+                            records.append((list(req.tokens), tr))
+                torch.cuda.synchronize()
+            if profile and i == 3:
+                torch.cuda.profiler.stop()
             dt = time.perf_counter()-t
             ids = [r[0] for r in records]
             if arm in golden and ids != golden[arm]:
@@ -291,7 +302,7 @@ def _cohort_control(runner, checkpoint, *, timing=False):
                        generation_encoder_F=sum(e["encoder_F"] for _, tr in records for e in tr))
             out["observations"].append(rec)
             print("fixed wall", arm, round(dt, 3), rec["model_decoder_F"], flush=True)
-        out.update(token_exact=golden["serial"]==golden["mixed"], token_ids=golden)
+        out.update(token_exact=golden["serial"]==golden["mixed"], token_ids=golden, profiled=profile)
         return out
     with _execution_context(model, 20261202):
         out = run_fixed_cohort(runner, specs)
@@ -326,15 +337,20 @@ def main():
     parser.add_argument("--sglang-checkout", type=Path, required=True)
     parser.add_argument("--case", choices=("two-wave", "all-tiers", "generate-b", "generate-epoch",
                                            "fixed-five", "fixed-promotion", "fixed-sparse-cross",
-                                           "cohort-five", "cohort-speed"), default="two-wave")
+                                           "cohort-five", "cohort-speed", "cohort-profile",
+                                           "first-event"), default="two-wave")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     source = check_environment(args.checkpoint, args.sglang_checkout)
     if torch.cuda.device_count() != 1 or "H800" not in torch.cuda.get_device_name(0):
         raise RuntimeError("select exactly one authorized H800 with CUDA_VISIBLE_DEVICES")
     with args.out.open("x") as out, open_gemma_runner(args.checkpoint) as runner, torch.inference_mode():
-        if args.case.startswith("cohort-"):
-            result = _cohort_control(runner, args.checkpoint, timing=args.case == "cohort-speed")
+        if args.case == "first-event":
+            from .gemma_first_event import first_event
+            result = first_event(runner, args.checkpoint)
+        elif args.case.startswith("cohort-"):
+            result = _cohort_control(runner, args.checkpoint, timing=args.case != "cohort-five",
+                                     profile=args.case == "cohort-profile")
         elif args.case.startswith("fixed-"):
             result = _fixed_control(runner, args.checkpoint, promote=args.case == "fixed-promotion",
                                     sparse_cross=args.case == "fixed-sparse-cross")

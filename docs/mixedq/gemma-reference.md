@@ -439,3 +439,30 @@ encoder 调用，不在上述 decoder 数字中。**不能把 49/19 当作加速
 各占多少；下一步应拆时间，不应据此开发新 kernel 或宣称最终后端已定型。
 `gemma-live-speed-h0-1796201862/cohort-speed.json`
 (`a6883b3fe5f23ad936ccae994f849b29d60223fd6300fc0e16f254f63a5f374a`)。
+# 补充：五请求混合执行慢在哪里？
+
+无插桩的五题墙钟与新增的逐形状算子对照见[后端选型报告](backend-load.html)。另一次
+Nsight Systems 采集使用相同五题，各臂预热一次，只采一轮混合和一轮串行；每臂末同步。
+
+| 诊断区间（秒） | 混合 | 串行 |
+|---|---:|---:|
+| 整臂 NVTX 墙钟 | 8.736 | 4.900 |
+| runner 主机区间（含内部调用） | 2.193 | 4.009 |
+| sampler.consume 主机区间（含等待） | 5.353 | 0.167 |
+| 全臂 GPU kernel 时间并集（不重计重叠） | 1.524 | 1.993 |
+
+不要把这些行相加或用墙钟差反推纯 CPU 时间。采样区间长是应当验证的线索，不等于
+已经定位到某个同步、内存拷贝或 sampler 算子。集群原始 trace
+`gemma-stageprof-h0-1796203193/cohort-profile.nsys-rep` SHA-256
+`b743f77fafbb834a2e851f1cff6c413b85e1ee73882c86050b9adbcd30b665eb`；
+`integrations.sglang.gemma_profile` 从导出的 SQLite 归并上述区间。未插桩时间才用于测速。
+
+**首轮采样对拍（与延迟独立）。** 长枚举题 Q64，同初始 ID、同位置、同采样 RNG；
+分别交换冻结版与 SRT 的 logits / RNG，原样回放均复现采样器实际结果。冻结版与 SRT
+的 top-1 有 5/64 行不同，logit 最大绝对差 10.1692；随机采出的 token 有 9/64 行不同，
+接受集合只差一个绝对位置 46。固定 logits 只交换这两份相同的 RNG，没有差异。
+说明这个输入的首轮差异在送入采样器时已存在，不证明不同 logits 唯一由 attention 造成，
+也不能外推整条轨迹。回执 `gemma-q64-draw-h4-1796203304/first-event.json` SHA-256
+`7e1d5406459d2b79b4c15e1c7be7952a074df82408e0f363201728799d958f23`。
+本次 GPU 使用的诊断模块 SHA-256 `1f50a3ffeaa9b92c8d7fdf7eacd844111ac871651125c593cdbc43916738f14a`；
+归档脚本后又加了 FP32 类型断言、逐位相等检查与首个差异坐标字段，未当作新的 GPU 结果。

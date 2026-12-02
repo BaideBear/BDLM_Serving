@@ -38,7 +38,7 @@ export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
 entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
 case "$entry" in
-  tools.mixedq_gemma_packed_check|integrations.sglang.gemma_runner_probe) ;;
+  tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|integrations.sglang.gemma_runner_probe) ;;
   tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_device_roof|tools.mixedq_shape_grid) ;;
   *) exit 2 ;;
 esac
@@ -53,6 +53,12 @@ if [[ $entry == integrations.sglang.gemma_runner_probe ]]; then
     experiments/t2t/serving_slots/ordered_p/{gemma_combined_request,gemma_stock_open_parent_experts}.py >> "$RESULT_DIR/code.sha256"
   if [[ " $* " == *" cohort-"* ]]; then
     sha256sum integrations/sglang/{gemma_cohort,gemma_expert_groups}.py >> "$RESULT_DIR/code.sha256"
+  fi
+  if [[ " $* " == *" cohort-profile "* ]]; then
+    sha256sum integrations/sglang/gemma_profile.py >> "$RESULT_DIR/code.sha256"
+  fi
+  if [[ " $* " == *" first-event "* ]]; then
+    sha256sum integrations/sglang/gemma_first_event.py >> "$RESULT_DIR/code.sha256"
   fi
 fi
 failed=0
@@ -108,7 +114,13 @@ for backend in "$@"; do
       args+=(--backend "$backend")
     fi
   fi
-  if timeout --kill-after=10s "${BACKEND_TIMEOUT:-180}s" "$MIXEDQ_PY" -m "$entry" \
+  profiler=()
+  if [[ $entry == integrations.sglang.gemma_runner_probe && $backend == cohort-profile ]]; then
+    profiler=(nsys profile --sample=none --cpuctxsw=none --trace=cuda,nvtx
+              --capture-range=cudaProfilerApi --capture-range-end=stop
+              -o "$RESULT_DIR/$backend")
+  fi
+  if timeout --kill-after=10s "${BACKEND_TIMEOUT:-180}s" "${profiler[@]}" "$MIXEDQ_PY" -m "$entry" \
       "${args[@]}" >"$RESULT_DIR/$backend.log" 2>&1; then
     printf '%s ok\n' "$backend"
   else
