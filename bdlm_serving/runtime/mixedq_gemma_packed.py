@@ -29,7 +29,8 @@ class GemmaAttentionRoute:
 
     def __post_init__(self):
         choices = {"sglang_triton", "flashinfer_fa2", "flashinfer_unified", "sgl_fa3"}
-        if self.sliding not in choices or self.full not in choices | {"optimus_native_ragged_paged"}:
+        if self.sliding not in choices or self.full not in choices | {
+                "optimus_native_ragged_paged", "sglang_triton_bucketed"}:
             raise ValueError("unknown indexed Gemma attention backend")
         if self.full == "sgl_fa3":
             raise ValueError("pinned FA3 does not support full-layer head_dim=512")

@@ -202,7 +202,8 @@ def summarize_attention_path(files, output):
               "visible_prefix_min", "visible_prefix_max", "tail_groups", "reverse_q",
               "backend", "status", "scope", "wall_p50_us", "wall_p95_us",
               "cuda_p50_us", "cuda_p95_us", "oracle_max_row_rel_l2", "writes_exact", "baseline_bitwise",
-              "match", "distribution", "own_uniform_paired_ratio", "fastest_uniform_paired_ratio", "error")
+              "match", "distribution", "own_uniform_paired_ratio", "fastest_uniform_paired_ratio",
+              "direct_triton_paired_ratio", "error")
     writer = csv.DictWriter(output, fields, lineterminator="\n")
     writer.writeheader()
     for path in files:
@@ -228,18 +229,23 @@ def summarize_attention_path(files, output):
                     times = {f"{unit}_{key}": value for unit in ("wall", "cuda")
                              for key, value in phase[unit].items()}
                     ratios = {}
+                    column = 0 if scope == "attn" else 1
+
+                    def share(ref):
+                        samples = phase["observations_us"]
+                        other = ref["observations_us"]
+                        if len(samples) != len(other):
+                            raise ValueError("unpaired attention path measurements")
+                        return median(a[column]/b[column] for a, b in zip(samples, other))
+
+                    if name == "sglang_triton_bucketed":
+                        direct = r["arms"]["sglang_triton"].get(scope)
+                        if direct:
+                            ratios["direct_triton_paired_ratio"] = share(direct)
                     if r.get("distribution") in ("broad", "skew") and scope in ("attn", "reuse", "rebuild"):
-                        column = 0 if scope == "attn" else 1
                         unit = ("cuda", "wall")[column]
                         unif = {backend: cell[scope] for backend, cell in references[r["shape"]].items()
                                 if scope in cell}
-                        def share(ref):
-                            samples = phase["observations_us"]
-                            other = ref["observations_us"]
-                            if len(samples) != len(other):
-                                raise ValueError("unpaired attention path measurements")
-                            return median(a[column]/b[column] for a, b in zip(samples, other))
-
                         if name in unif:
                             ratios["own_uniform_paired_ratio"] = share(unif[name])
                         if unif:

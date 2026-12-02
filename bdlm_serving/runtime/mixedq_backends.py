@@ -14,6 +14,41 @@ class GroupedAttention:
         self.qlens = tuple(qlens)
         self.reads = reads
 
+    def _prepare_triton_buckets(self, hq, hkv, dim, dtype, scale):
+        import torch
+        from sglang.srt.layers.attention.triton_ops.extend_attention import _get_block_sizes_for_extend_attention
+
+        _, _, _, tile, _, _ = _get_block_sizes_for_extend_attention(dim, dim)
+        bins = {}
+        for i, q in enumerate(self.qlens):
+            bins.setdefault((q + tile - 1) // tile, []).append(i)
+        if len(bins) == 1:
+            return self.prepare("sglang_triton", hq, hkv, dim, dtype, scale=scale)
+
+        boundaries = (0, *accumulate(self.qlens))
+        rows, calls, sizes = [], [], []
+        for indices in bins.values():
+            lengths = [self.qlens[i] for i in indices]
+            subgroup = GroupedAttention(lengths, [self.reads[i] for i in indices], self.device)
+            calls.append(subgroup.prepare("sglang_triton", hq, hkv, dim, dtype, scale=scale))
+            sizes.append(sum(lengths))
+            for i in indices:
+                rows.extend(range(boundaries[i], boundaries[i+1]))
+        gather = restore = None
+        if rows != list(range(boundaries[-1])):
+            inverse = [0] * len(rows)
+            for target, original in enumerate(rows):
+                inverse[original] = target
+            gather = torch.tensor(rows, dtype=torch.long, device=self.device)
+            restore = torch.tensor(inverse, dtype=torch.long, device=self.device)
+
+        def run(q, k, v):
+            packed = q if gather is None else q.index_select(0, gather)
+            result = torch.cat([op(x, k, v) for op, x in zip(calls, packed.split(sizes))])
+            return result if restore is None else result.index_select(0, restore)
+
+        return run
+
     def prepare(self, backend, hq, hkv, dim, dtype, *, scale=None):
         """Prepare outside the timed attention call. No implicit backend substitution."""
         import torch
@@ -25,6 +60,8 @@ class GroupedAttention:
             return (i32([0, *accumulate(map(len, self.reads))]),
                     i32([slot for group in self.reads for slot in group]))
 
+        if backend == "sglang_triton_bucketed":
+            return self._prepare_triton_buckets(hq, hkv, dim, dtype, scale)
         if backend == "sglang_triton":
             from sglang.srt.layers.attention.triton_ops.extend_attention import extend_attention_fwd_unified
 

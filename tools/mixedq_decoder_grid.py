@@ -731,7 +731,7 @@ def bench(fixture, width, routes, args, report, out):
         else:
             status = require_match(work, cross_n=name == "cross_n")
             shape_matches = {kind: status for kind in shapes}
-        records, arms, fingerprints = {}, {}, {}
+        records, arms, fingerprints, full_digests = {}, {}, {}, {}
         for route in routes:
             for kind, qs in shapes.items():
                 label = (route, kind)
@@ -754,6 +754,11 @@ def bench(fixture, width, routes, args, report, out):
                             torch.isfinite(x).all().item() for x in logits.split(64)):
                         raise RuntimeError("incomplete or nonfinite decoder output")
                     best = logits.argmax(dim=-1).cpu()
+                    if args.gemma_full_buckets:
+                        evidence = full_logits_digest(logits), fixture.write_digest(plans[kind])
+                        if evidence != full_digests.setdefault(kind, evidence):
+                            raise RuntimeError("Triton Q buckets changed Gemma logits or written KV")
+                        record["logits_sha256"], record["selected_kv_sha256"] = evidence
                     del logits
                     first = fingerprints.setdefault(kind, best)
                     record.update(status="eligible", actual_logit_rows=best.numel(),
@@ -1125,10 +1130,12 @@ def run_gemma(args, count, report, out):
     elif args.profile_gemma_experts:
         replay_routes = tuple(f"{route}@{args.profile_gemma_experts}" for route in replay_routes)
         report["expert_backend"] = args.profile_gemma_experts
-    if args.compare_attention_metadata and args.match_at:
+    if (args.compare_attention_metadata and args.match_at) or args.gemma_full_buckets:
         suffix = f"@{args.profile_gemma_experts}" if args.profile_gemma_experts else ""
-        routes = tuple(f"{args.moe_sliding_backend}+{backend}{suffix}"
-                       for backend in ("sglang_triton", "optimus_native_ragged_paged"))
+        candidate = "sglang_triton_bucketed" if args.gemma_full_buckets else "optimus_native_ragged_paged"
+        routes = tuple(f"{args.moe_sliding_backend}+{backend}{suffix}" for backend in ("sglang_triton", candidate))
+        if args.gemma_full_buckets:
+            report.update(comparison="gemma_full_triton_q_buckets", expert_backend=args.profile_gemma_experts)
     with open_gemma_runner(args.checkpoint, route=GemmaAttentionRoute("flashinfer_fa2")) as runner:
         with torch.inference_mode():
             if args.profile_draws:
@@ -1167,6 +1174,8 @@ def main():
     p.add_argument("--profile-trace", type=Path, help="sealed server wave trace used for ragged physical shape draws")
     p.add_argument("--compare-attention-metadata", metavar="MODULE",
                    help="pair current and archived GroupedAttention in the same full trace replay")
+    p.add_argument("--gemma-full-buckets", action="store_true",
+                   help="compare direct and Q-bucketed SGLang Triton on matched Gemma anchors")
     p.add_argument("--batch-sizes", nargs="+", type=int)
     p.add_argument("--uniform-q", nargs="+", type=int,
                    help="fixed full-decoder Q tiers with independently resident requests")
@@ -1197,11 +1206,13 @@ def main():
     if args.compare_attention_metadata and (not (args.profile_trace or aligned_metadata) or args.compare_plan_reuse
             or args.compare_gemma_moe or args.profile_llada_moe or args.llada_moe_config):
         p.error("metadata comparison requires trace replay or matched Gemma pages with fixed MoE")
+    if args.gemma_full_buckets and (not args.match_at or args.model != "gemma" or args.compare_attention_metadata):
+        p.error("Gemma full Q buckets require their own matched Gemma anchors")
     if args.compare_plan_reuse and (not args.profile_trace or args.model != "llada21"):
         p.error("plan reuse comparison requires LLaDA trace replay")
     if args.compare_gemma_moe and (not args.profile_trace or args.model != "gemma"):
         p.error("Gemma expert backend comparison requires a Gemma trace")
-    if args.profile_gemma_experts and (not (args.profile_trace or aligned_metadata)
+    if args.profile_gemma_experts and (not (args.profile_trace or aligned_metadata or args.gemma_full_buckets)
                                        or args.model != "gemma" or args.compare_gemma_moe):
         p.error("pinned Gemma experts require a Gemma attention comparison")
     if args.gemma_moe_layer_check and not args.compare_gemma_moe:

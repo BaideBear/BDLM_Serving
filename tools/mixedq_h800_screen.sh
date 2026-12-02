@@ -8,7 +8,8 @@ RESULT_DIR=$(cd "$RESULT_DIR" && pwd)
 cd "$(dirname "$0")/.."
 entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
 if [[ $entry == tools.mixedq_decoder_grid ]] &&
-   [[ ${DECODER_COMPARE_LLADA_OPTIMUS:-} == 1 || ( -n ${DECODER_MATCH_AT:-} && " $* " == *" gemma "* ) ]]; then
+   [[ ${DECODER_COMPARE_LLADA_OPTIMUS:-} == 1 || ( -n ${DECODER_MATCH_AT:-} && " $* " == *" gemma "* &&
+     ${DECODER_GEMMA_FULL_BUCKETS:-} != 1 ) ]]; then
   PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" "$MIXEDQ_PY" -c '
 from bdlm_serving.runtime.mixedq_optimus import audit_optimus_source
 
@@ -182,9 +183,13 @@ for backend in "$@"; do
     if [[ -n ${DECODER_MATCH_AT:-} ]]; then
       read -r -a anchors <<< "$DECODER_MATCH_AT"
       args+=(--match-at "${anchors[@]}")
-      if [[ -n ${ATTENTION_PATH_BASELINE:-} ]]; then
-        args+=(--compare-attention-metadata "$ATTENTION_PATH_BASELINE"
-               --moe-sliding-backend "${GEMMA_SLIDING_BACKEND:-sgl_fa3}")
+      if [[ -n ${ATTENTION_PATH_BASELINE:-} || ${DECODER_GEMMA_FULL_BUCKETS:-} == 1 ]]; then
+        args+=(--moe-sliding-backend "${GEMMA_SLIDING_BACKEND:-sgl_fa3}")
+        if [[ ${DECODER_GEMMA_FULL_BUCKETS:-} == 1 ]]; then
+          args+=(--gemma-full-buckets)
+        else
+          args+=(--compare-attention-metadata "$ATTENTION_PATH_BASELINE")
+        fi
         if [[ -n ${DECODER_GEMMA_EXPERTS:-} ]]; then
           args+=(--profile-gemma-experts "$DECODER_GEMMA_EXPERTS")
         fi
@@ -222,6 +227,9 @@ for backend in "$@"; do
   elif [[ $entry == tools.mixedq_scheduler_smoke ]]; then
     args=("${backend%%:*}" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
           --family "${SCHEDULER_FAMILY:-llada21}" --out "$RESULT_DIR/$backend.json")
+    if [[ ${SCHEDULER_FAMILY:-llada21} == gemma && -n ${GEMMA_FULL_BACKEND:-} ]]; then
+      args+=(--gemma-full-backend "$GEMMA_FULL_BACKEND")
+    fi
     case "$backend" in
       *:budget-fixed) args+=(--budget-check fixed) ;;
       *:budget-external) args+=(--budget-check external) ;;
@@ -249,6 +257,7 @@ for backend in "$@"; do
     args=("$backend" --prefix "${GRID_PREFIX:-512}" --out "$RESULT_DIR/$backend.jsonl")
     if [[ ${ATTENTION_PATH_MATCHED:-} == 1 ]]; then args+=(--matched); fi
     if [[ ${ATTENTION_PATH_OPTIMUS_PHASES:-} == 1 ]]; then args+=(--optimus-phases); fi
+    if [[ ${ATTENTION_PATH_FULL_BUCKETS:-} == 1 ]]; then args+=(--full-buckets); fi
     if [[ -n ${ATTENTION_PATH_BASELINE:-} ]]; then
       args+=(--baseline-module "$ATTENTION_PATH_BASELINE")
     fi

@@ -133,13 +133,15 @@ def optimus_prepare_phases(prepare, baseline, iterations=5):
 
 
 def prepare_case(layer, label, budgets, prefixes, *, baseline=None, resident=None, matched=False,
-                 measure_optimus_phases=False):
+                 measure_optimus_phases=False, full_buckets=False):
     import torch
 
     from bdlm_serving.runtime.mixedq_backends import GroupedAttention
     from bdlm_serving.runtime.mixedq_optimus import native_page_block_ids
 
     block, hq, hkv, dim, scale, backends = LAYERS[layer]
+    if full_buckets:
+        backends = ("sglang_triton", "sglang_triton_bucketed")
     groups, reads, writes, slots = geometry(budgets, prefixes, block)
     device, dtype = torch.device("cuda"), torch.bfloat16
     if resident is None:
@@ -202,6 +204,11 @@ def prepare_case(layer, label, budgets, prefixes, *, baseline=None, resident=Non
                     not torch.equal(v.index_select(0, dst), vn)):
                 raise RuntimeError(f"post-write oracle or slot check failed, relative L2={error}")
             arms[backend] = dict(status="measured", max_row_rel_l2=error, writes_exact=True)
+            if backend == "sglang_triton_bucketed":
+                unbucketed = path(backend="sglang_triton")
+                if not torch.equal(actual, unbucketed):
+                    raise RuntimeError("Triton buckets changed the output")
+                arms[backend]["baseline_bitwise"] = True
             if baseline is not None:
                 baseline_output = path(backend=backend, metadata=baseline)
                 if not torch.equal(actual, baseline_output):
@@ -261,7 +268,7 @@ def measure(cases, warm, repeat, rng):
         row.update(warm=warm, repeat=repeat)
 
 
-def run_cases(layer, prefix, warm, repeat, rng, baseline, matched, optimus_phases):
+def run_cases(layer, prefix, warm, repeat, rng, baseline, matched, optimus_phases, full_buckets):
     groups = ((label, prefixes, {"single": budgets}) for label, budgets, prefixes in fixtures(layer, prefix))
     if matched:
         groups = matched_fixtures(layer, prefix)
@@ -270,7 +277,7 @@ def run_cases(layer, prefix, warm, repeat, rng, baseline, matched, optimus_phase
         for shape, budgets in budgets_by_arm.items():
             row, calls, resident = prepare_case(layer, label, budgets, prefixes, baseline=baseline,
                                                 resident=resident, matched=matched,
-                                                measure_optimus_phases=optimus_phases)
+                                                measure_optimus_phases=optimus_phases, full_buckets=full_buckets)
             cases[shape] = row, calls
         if matched:
             reference, _ = cases["uniform"]
@@ -292,11 +299,14 @@ def main():
     p.add_argument("--baseline-module", help="import GroupedAttention from an archived source revision")
     p.add_argument("--matched", action="store_true", help="interleave strict uniform, broad and skew shapes")
     p.add_argument("--optimus-phases", action="store_true", help="measure source and metadata preparation separately")
+    p.add_argument("--full-buckets", action="store_true", help="pair direct and Q-bucketed SGLang Triton for Gemma full")
     a = p.parse_args()
     if a.prefix < 1 or a.warm < 1 or a.repeat < 1:
         p.error("prefix, warm and repeat must be positive")
     if a.optimus_phases and (a.baseline_module is None or OPTIMUS not in LAYERS[a.layer][-1]):
         p.error("Optimus phase attribution requires an Optimus baseline module")
+    if a.full_buckets and (a.layer != "full" or a.baseline_module is not None):
+        p.error("Q buckets require the Gemma full layer and direct Triton control")
 
     import torch
 
@@ -308,7 +318,8 @@ def main():
     rng = random.Random(seed)
     baseline = importlib.import_module(a.baseline_module).GroupedAttention if a.baseline_module else None
     with torch.inference_mode(), a.out.open("w") as output:
-        for row in run_cases(a.layer, a.prefix, a.warm, a.repeat, rng, baseline, a.matched, a.optimus_phases):
+        for row in run_cases(a.layer, a.prefix, a.warm, a.repeat, rng, baseline, a.matched,
+                             a.optimus_phases, a.full_buckets):
             print(json.dumps(dict(seed=seed, **row), allow_nan=False), file=output, flush=True)
             print(a.layer, row["shape"], row.get("distribution"),
                   {name: arm["status"] for name, arm in row["arms"].items()}, flush=True)

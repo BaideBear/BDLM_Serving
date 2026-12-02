@@ -4,6 +4,12 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 3 日，Gemma full 的原版后端可行性。** 已审核 Optimus 源的复用消除了每波约
+17–18 ms 的审核。对齐的完整前向 A/B 新旧写槽和 logits 一致。实际 page-one 回放
+60 个请求的 269 个 decoder 波均不符合原版页 ABI。沿用 SGLang full Triton 的 Q tile
+分组在 48 请求的偏斜样本上有明显路径收益，较小及宽分布形状存在回退。
+[保存的实验与原始回执](mixedq/attention-path.md)。
+
 **12 月 3 日，完整模型建表配对与严格路径。** 两模型 44 个形状及路由组合的全词表 logits
 在同后端新旧实现下逐位一致。LLaDA 的 FA3 高负载绑定约少 6.1 ms，Gemma 没观察到
 稳定的完整 forward 收益。P512/P2048 三层型的同工作量路径共归档 1,512 条汇总，Gemma

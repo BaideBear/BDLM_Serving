@@ -180,3 +180,67 @@ P512 与 P2048 各 36 个统一、宽分布和偏斜形状。两套实现每形�
 [72 个同形状及准备阶段明细](optimus-source-reuse.csv)。
 原始回执在 `optimus-source-ab-1796244590/h{0-p512,4-p2048}/full.jsonl`。
 复算用 `python -m tools.mixedq_archive_capacity --optimus-source-ab FILES`。
+
+### 完整 Gemma 模型 A/B
+
+H800-0，前缀 512、32 槽对齐的驻留夹具，固定 sliding 为 SGLang FA3，专家为
+SGLang fused tanh。完整模型测 11 个形状，4 至 32 个请求、Q256 至 Q4,096，含
+两组各有一个合法后块读组的夹具形状。每形状 2 次预热和 5 对交错计时。新旧均使用同一个
+Gemma runner、相同槽位和同一份预分配 slab。针对各路由，核对新旧所有层的写槽 KV
+及完整词表 logits 的字节摘要，全部一致。每个形状的底层指针也保持一致。
+
+以每个形状的配对差值中位数为样本，复用 Optimus 源的整批墙钟中位节省 **17.07 ms**，
+完整 forward CUDA event 区间中位缩短 **16.18 ms**。源码审查在 Gemma forward 的 CPU
+提交路径中，因而 CUDA event 区间也会受 CPU 空档影响。较稳定的 4 请求宽分布，
+完整 forward P50 为 **115.11 → 96.80 ms**，墙钟为 **137.76 → 119.43 ms**。
+32 请求宽分布的 Opt 路径墙钟为 **1,290.57 → 1,266.82 ms**。对照使用同配置 Triton
+和两份功能相同的 Triton 元数据实现，同一 32 请求形状的两臂 P50 差约 384 ms。
+本次的整批重放存在大负载时延波动，不能以这些五次样本的 P50 排定路由。
+
+[完整模型 88 条聚合与校验摘要](optimus-source-forward.csv)。原始
+`optimus-full-model-ab-h0-1796244758/gemma.jsonl` 的 SHA-256 为
+`2876d0f4bef2f14220ec78f5c7c254ce736bf03f3ba4158957cfbc021cb060f9`。
+复现使用 `DECODER_MATCH_AT` 与 `ATTENTION_PATH_BASELINE`，固定其他层和专家路径。
+
+### 真实 SGLang 分配器上的可表示性
+
+H800-4 的突发回放用 60 个已登记请求、最多 6 个活跃、8192 个 page-one KV 槽、
+FA3 sliding / Triton full 和 SGLang fused tanh。诊断对真实 decoder plan 的 full 层
+物理槽顺序执行原版 Optimus 页 ABI 校验，没有改变本轮 attention 或搬移驻留 KV。
+
+观测到 **0/269** 个完整 decoder 波可直接用页表表达，实算 Q139,257 均落在不可表达
+的波中，含 74 个有开放后块的波。1,471 个可见组全部不满足 ABI，其首个拒因中，
+1,445 个为物理页起点不按 32 槽对齐，26 个为页内槽不构成原版要求的连续前缀。
+60 个请求均正常返回，59 个 EOS、1 个达到长度上限，全部请求行和 KV 槽已回收。
+此结论适用于这次保留原地址的 page-one 服务路径。页对齐夹具和实际服务需分别比较。
+
+[真实页布局汇总](gemma-optimus-real-layout.json)。原始
+`gemma-optimus-real-layout-fixed-h4-1796245051/sgl_fa3.jsonl` 保存在 n164。
+首次部署缺少题集清单，未进入正式回放。完整题集预检通过后重跑并封存。
+复算使用 `python -m tools.mixedq_backend_stats ROOT --gemma-layout-audit TRACE`。
+
+## Gemma full 使用原版 Triton 内核按 Q tile 分组
+
+固定版本的 SGLang full Triton 在 H800 的 Q tile 为 32，给批内每组按最大 Q 发射
+相同数量的 tile。小 Q 组的多余 tile 仍进入 kernel。候选将 tile 数相同的组打包，
+逐组调用同一个 SGLang Triton 内核，再恢复原 Q 行顺序和输出。可见 KV 地址、写槽、
+块间可见性与算术保持一致。如果全批只需要一个 tile 档，直接复用原单次调用。
+
+H800-0 用相同的 72 个形状与直接 Triton 交错计时，所有形状的同输入 attention 输出
+逐位一致。下表为每波建表、Q 重排、KV 写回和计算全部完成的同步墙钟。
+前四列代表 48 请求示例。最后两列的数字分别是该形状类别下六个批大小的时延比
+中位数和最大值。比值小于 1 表示分组提速。
+
+| 48 请求的分布 | 实算总 Q | P512 直接 → 分组（ms） | P2048 直接 → 分组（ms） | P512 候选/直接（中位 / 最大） | P2048 候选/直接（中位 / 最大） |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Q64 锚点，宽分布 | 3,072 | 4.74 → 4.48 | 11.49 → 9.75 | 1.159 / 1.451 | 0.954 / 1.332 |
+| Q64 锚点，偏斜 | 3,072 | 7.05 → 4.49 | 17.40 → 9.88 | 0.829 / 0.983 | 0.642 / 0.917 |
+| Q128 锚点，宽分布 | 6,144 | 7.45 → 6.22 | 17.81 → 13.12 | 1.066 / 1.375 | 0.818 / 1.243 |
+| Q128 锚点，偏斜 | 6,144 | 7.43 → 6.29 | 17.78 → 13.64 | 1.070 / 1.180 | 0.825 / 1.049 |
+
+Q64 锚点的偏斜在两组前缀的 12 个批都获益。P512 的宽分布整体耗时有回退。
+分组会增加发射次数，且需要打包和恢复行顺序，适用范围须通过整模型与真实服务测试确认。
+
+[432 条分组与直接路径的配对汇总](gemma-triton-buckets.csv)。原始回执保存在
+`gemma-triton-q-buckets-h0-1796245422/p{512,2048}/full.jsonl`。
+复现设置 `ATTENTION_PATH_MATCHED=1 ATTENTION_PATH_FULL_BUCKETS=1` 并用守护器的 `full` 项运行。

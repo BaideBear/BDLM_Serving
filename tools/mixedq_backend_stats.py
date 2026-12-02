@@ -318,7 +318,8 @@ def gemma_layout_audit(path):
     if seal.get("status") != "pass" or seal.get("family") != "gemma" or seal.get("trace_sha256") != sha:
         raise ValueError("need a sealed Gemma HTTP trace")
     waves = [row for row in map(json.loads, raw.splitlines()) if row["kind"] == "decoder"]
-    if len(waves) != seal["stats"]["waves"]:
+    if (not waves or len(waves) != seal["stats"]["waves"]
+            or waves[-1]["pool"] != {"request_rows": seal["max_active"], "kv_slots": seal["kv_slots"]}):
         raise ValueError("incomplete decoder trace")
     wave_counts, groups, blockers, request_ids = Counter(), defaultdict(Counter), Counter(), set()
     open_waves = eligible_q = total_q = 0
@@ -348,7 +349,8 @@ def gemma_layout_audit(path):
                 server_route=waves[0]["backend"], requests=len(request_ids), decoder_waves=dict(wave_counts),
                 open_tail_waves=open_waves, actual_total_q=total_q, representable_wave_q=eligible_q,
                 groups=[dict(offer=q, kind=kind, **counts) for (q, kind), counts in sorted(groups.items())],
-                group_blockers=dict(blockers), pool=seal.get("service_postcheck"))
+                group_blockers=dict(blockers), pool=waves[-1]["pool"],
+                offered_by_budget=seal["stats"]["by_budget"], ended=seal["stats"]["finished"])
 
 
 if __name__ == "__main__":

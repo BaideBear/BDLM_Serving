@@ -56,8 +56,9 @@ Gemma sliding 上分别缩短约 34% 和 29%（跨五个形状中位）。完整
 
 **后端选型。** LLaDA 与 Gemma sliding 以 FA2/FA3 为主，按实际请求的短前缀与不等长
 物理范围比较。Gemma 的 512 维 full 层沿用 SGLang Triton 作为对照路由。Optimus full
-在前缀 512 和 2048 各 102 个严格配对形状上通过单层混合开销门槛，实际服务还需
-核对可见页布局、建表以及完整模型时延。[完整 decoder 配对](decoder-grid.md) ·
+在合成对齐页上有可复用的速度收益。真实 SGLang 的 60 请求回放中，原版页表可直接表示的
+decoder 波为 0/269。[完整路径与真实租约校验](attention-path.md#gemma-full-复用已审核-optimus-callable) ·
+[完整 decoder 配对](decoder-grid.md) ·
 [分层均匀扫描和严格配对](h800-capacity.md#gemma-五档均匀算子扫描)。
 
 **当前选型以速度为先，模型精度以 Transformers 正常原生推理为对照。** [精度口径与两模型已有证据](precision-baseline.md)区分原生生成、同状态单步和 FP32 算子诊断；[H800 实测速度](h800-capacity.md)区分单层与完整 forward。以下历史门槛不作新口径的模型质量结论。

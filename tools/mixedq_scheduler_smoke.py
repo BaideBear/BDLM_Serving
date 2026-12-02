@@ -114,7 +114,7 @@ def run(args):
     if gemma:
         cmd += ["--disable-hybrid-swa-memory", "--model-impl", "sglang"]
         env.update(SGLANG_EXTERNAL_MODEL_PACKAGE="integrations.sglang", BDLM_MIXEDQ_GEMMA_SLIDING=args.backend,
-                   BDLM_MIXEDQ_GEMMA_FULL="sglang_triton")
+                   BDLM_MIXEDQ_GEMMA_FULL=args.gemma_full_backend)
         if args.fixed90:
             env["BDLM_MIXEDQ_FROZEN90"] = "1"
     else:
@@ -484,6 +484,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("backend", choices=("flashinfer_fa2", "sgl_fa3"))
     parser.add_argument("--family", choices=("llada21", "gemma"), default="llada21")
+    parser.add_argument("--gemma-full-backend", choices=("sglang_triton", "sglang_triton_bucketed"),
+                        default="sglang_triton")
     parser.add_argument("--checkpoint", required=True, type=Path)
     parser.add_argument("--checkout", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)

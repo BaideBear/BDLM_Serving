@@ -1,0 +1,64 @@
+{
+  "run": "gemma-optimus-real-layout-fixed-h4-1796245051",
+  "receipt": "sgl_fa3.jsonl",
+  "trace_sha256": "23d3c84cb1b912498edc82bb9c00ae5e7bf2d8dc8f0dd8df950e7b9ddb2c0ba0",
+  "server_route": "sgl_fa3/sglang_triton",
+  "requests": 60,
+  "decoder_waves": {
+    "blocked": 269
+  },
+  "open_tail_waves": 74,
+  "actual_total_q": 139257,
+  "representable_wave_q": 0,
+  "groups": [
+    {
+      "offer": 32,
+      "kind": "head",
+      "blocked": 540
+    },
+    {
+      "offer": 64,
+      "kind": "head",
+      "blocked": 411
+    },
+    {
+      "offer": 128,
+      "kind": "head",
+      "blocked": 247
+    },
+    {
+      "offer": 256,
+      "kind": "head",
+      "blocked": 121
+    },
+    {
+      "offer": 512,
+      "kind": "head",
+      "blocked": 76
+    },
+    {
+      "offer": 512,
+      "kind": "tail",
+      "blocked": 76
+    }
+  ],
+  "group_blockers": {
+    "physical page base is unaligned": 1445,
+    "slots inside the logical page are not a contiguous physical-page prefix": 26
+  },
+  "pool": {
+    "request_rows": 6,
+    "kv_slots": 8192
+  },
+  "offered_by_budget": {
+    "128": 15,
+    "64": 14,
+    "256": 15,
+    "32": 12,
+    "512": 4
+  },
+  "ended": {
+    "stop": 59,
+    "length": 1
+  }
+}
