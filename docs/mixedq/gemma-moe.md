@@ -66,6 +66,14 @@ Q1,433 的配对中，融合 CUDA forward 三次为 486.50、466.44、175.74 ms�
 历史对照使用相同登记输入和预算向量，实际合批和推理状态会随路径改变。
 两张卡均有请求从 EOS 结束变为到长度上限，开通功能和冻结质量回归应分别判断。
 
+按后端建表改动后，在同一 H800-4 用 FA3 sliding / Triton full 及融合 experts
+重跑这 7 个动态请求。新旧启用融合 experts 的 HTTP 回执有相同的 610 个 decoder 波、
+27 个混合波、7 个输出 ID 哈希和逐请求 F/Q。610 波均执行 30 次
+`sglang_fused_tanh`，最后回收全部 4 个 request row 和 4,096 个 KV 槽。
+这是同配置功能回归。本轮未设计请求墙钟 A/B。
+原始 `index-route-gemma-http-fixed-h4-1796242285/sgl_fa3:budget-dynamic.json` SHA-256
+`9d38661476a34a51ca5f8a3cc53467266a8f871871b33d1da7acc68115b897c6`。
+
 - H800-0，`http-pinned-h0/flashinfer_fa2:budget-dynamic.json` SHA-256
   `86b625e7081d39c0ef600a055690c1da02a89a0d6c4d6e457962be049ce18d65`。
 - H800-4，`http-pinned-h4/sgl_fa3:budget-dynamic.json` SHA-256

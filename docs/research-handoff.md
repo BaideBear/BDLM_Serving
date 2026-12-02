@@ -4,10 +4,11 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
-**12 月 3 日，单层路径与 Gemma Q128 边界补测。** 已封存三层型在同形状下的预备算子、
-复用索引的 KV 写回以及重建索引路径数据。Gemma 48×Q128 在独立进程双路均完成，
-此前长扫描的同一单元在达到总时限前未出数。[单层实测](mixedq/attention-path.md) ·
-[完整前向容量](mixedq/h800-capacity.md)。
+**12 月 3 日，按后端建表及高负载边界。** LLaDA 与 Gemma sliding 的 FA3 建表路径
+在五个同形状的中位降幅分别为 34% 和 29%，两模型实际 HTTP 已通过回归。Gemma
+48×Q128 和 LLaDA 544×Q64 两路均完成。Gemma 短前缀 5 个完整模型锚点及其 Optimus
+对照均已封存。0、4 卡的唯一 holder 与心跳已核验。[单层实测](mixedq/attention-path.md) ·
+[完整前向容量](mixedq/h800-capacity.md) · [同形状配对](mixedq/decoder-grid.md)。
 
 **12 月 3 日，高端均匀容量与配对入口。** LLaDA 短前缀 Q4/8/16 已测到 704 请求，
 Q32 到 768 请求，Q64 测到 512 请求、实算 Q32,768，两路约 80 千行/s。Gemma 的 Q512 在独立进程两路过

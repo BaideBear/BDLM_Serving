@@ -58,8 +58,16 @@ FA2 保留 CSR、Q 行指针和 last-page lengths。Triton 和 Optimus 也只创
 | Gemma sliding FA3 | 7,392 | 5.49 / 3.88 | 0.710× |
 
 35 个后端形状全部通过同后端新旧输出逐位一致、写回一致和 FP32 单算子检查。
-FA3 的高负载路径削减了大部分与 FA2 的建表差距。本轮的 A/B 计时停在单层 attention，
-尚无这项改动的整模型或服务墙钟加速结论。
+FA3 的高负载路径削减了大部分与 FA2 的建表差距。这个 A/B 的同步计时停在单层
+attention，整模型和服务仍需专门计时才能量化同一改动的加速。
+
+带优化后的实际 SGLang HTTP 回归，两模型均选 FA3。LLaDA 的外部预算检查完成两个请求、
+26 个物理波，其中 3 个混合波；逐请求输出 ID 哈希、F/Q、预算轨迹和 EOS 与 H800-4
+的先前回执一致。请求池 4 行及 2,048 个 KV 槽全部回收。原始
+`index-route-llada-http-h4-1796242593/sgl_fa3:budget-external.json` SHA-256
+`5ac35026b83598af68e55680b0b5fbb57894abea449eb95e0a9d010e3a45e489`。
+Gemma 的 7 个请求在 FA3 sliding / Triton full / SGLang 融合专家路径上通过同项回归。
+[Gemma HTTP 与专家调用明细](gemma-moe.md#真实-http-动态组批)。
 
 [245 条聚合 CSV](attention-path.csv)含 P50/P95、验证结果及原始文件 SHA-256。
 原始回执保存在 n164 的 `attention-path-h4-1796241209/{llada21,sliding,full}.jsonl`。

@@ -10,7 +10,7 @@
 | P2 容量与形状覆盖 | 部分完成 | LLaDA 短前缀 Q4/8/16 已过 704 请求，Q32 到 768 请求，Q64 到 544 请求且观察到约 80 千行/s。Gemma Q128 两路过 48 请求，Q512 两路独立进程均过 28 请求，共享夹具上 FA3 过 30 请求。共同成功点已生成探索配对，正式 `S_ref_fwd` 待独立正确性证据。[均匀容量](h800-capacity.md) · [A1 覆盖](coverage_matrix.csv) · [异形实测](fa2-fa3-saturation.md) |
 | P3 后端与 Roofline | 部分完成 | 三个层型已有同形状的算子、复用索引的写回和每波建表墙钟。原版 Optimus 的 ABI 对非页内前缀的可见范围有限制。n164 的 ncu 计数权限未开放，实测 Tensor Core/HBM 工作负载 Roofline 缺证据。[单层路径](attention-path.md) · [Optimus ABI](optimus.md#abi-limitations) · [设备参考与权限证据](decoder-grid.md#gpu-算子的有用吞吐参考) |
 | P4 真实服务与回归 | 回归与明细计时已验证 | 两模型每档各 90 题的阶段性 HTTP 回归已封存，另有错峰、突发、回收和外部换档。逐波计时覆盖两模型的真实服务。Gemma 融合 experts 的五档冻结题均已评分，Q32 有质量和墙钟退化。[融合 MoE](gemma-moe.md#gemma-融合-experts-的其余固定档位) · [冻结回归](precision-baseline.md) · [逐波计时](#真实-http-逐波分解) |
-| P5 验收和选型 | 部分完成 | 已测范围内 FA2/FA3 的完整 forward 接近。严格比较须按独立锚附近、KV 档和形状类别报告。真实到达的完整前向模型尚未达到只用总 Q 的 5% 中位、10% P95 目标。[严格配对](decoder-grid.md) · [真实完整前向成本](total-q-cost.md) |
+| P5 验收和选型 | 部分完成 | LLaDA 11 个、Gemma 5 个短前缀探索锚点有 FA2/FA3 及原版 Optimus 对照。Gemma 个别尾部形状仍超过混合开销门槛。两模型的 FA3 按后端建表版本已通过真实 HTTP 回归。真实到达的完整前向模型尚未达到只用总 Q 的 5% 中位、10% P95 目标。[严格配对](decoder-grid.md) · [真实完整前向成本](total-q-cost.md) |
 
 本轮优先把显存下界和固定 Q 的高吞吐区量清楚，再用同一参考范围扩展严格配对。
 最大已测成功点、独立失败试验和支持单调性的资源上界分别登记。

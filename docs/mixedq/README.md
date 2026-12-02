@@ -18,7 +18,7 @@ LLaDA 两后端与 Gemma FA2 sliding / Triton full 均完成 180 题突发回放
 **完整 decoder 配对。** H800-4 的 LLaDA 在实际总 Q64–10,240 的块内严格配对，
 混合与偏斜的模型耗时均距同后端均匀不到 1.5%。初始 8,192 行 planner 限制与
 显式放宽后的补测独立记录。[完整 decoder 配对与有用吞吐图](decoder-grid.md)。
-Gemma 整页驻留的原版 Optimus full 路由进入真实 decoder，对照覆盖 4–32 个请求。
+Gemma 整页驻留的原版 Optimus full 路由进入真实 decoder，对照覆盖 4–44 个请求。
 两模型在 SGLang HTTP 上五档各完成 90 题，正式 cap 2,048。Gemma 另有同题 ModelRunner 对照。
 [LLaDA 质量回归](precision-baseline.md#llada-sglang-五档冻结-90-题回归) ·
 [Gemma HTTP 质量回归](precision-baseline.md#diffusiongemma-sglang-http-五档冻结-90-题回归)。
@@ -54,11 +54,10 @@ LLaDA 已用原生 SGLang `FusedMoE`，四个实形状中的稀疏 MoE block 占
 [HTML](backend-load.html) · [初版 354 条](backend-load.csv) · [Gemma 候选 246 条](gemma-candidate-load.csv) ·
 [Gemma 均匀算子 214 条](gemma-uniform-attention.csv) · [Gemma 配对算子 1,242 条](gemma-matched-attention.csv)。
 
-**下一轮选型范围。** LLaDA 将 FA2 与 Unified 扩展到大批长前缀的整模型和整请求。
-Gemma sliding 保留 FA2 和 FA3，full 优先验证合法整页形状上的 Optimus。当前默认仍为 Triton。
-前缀 512 与 2048 各 102 个严格配对形状上，Optimus full 均达到单层混合开销门槛。
-Gemma 已用 FA3 sliding / Triton full 跑通五档同批，但五请求混合墙钟两次均慢于串行。
-[整请求证据](gemma-reference.md#按层切换-attention-后端) ·
+**后端选型。** LLaDA 与 Gemma sliding 以 FA2/FA3 为主，按实际请求的短前缀与不等长
+物理范围比较。Gemma 的 512 维 full 层沿用 SGLang Triton 作为对照路由。Optimus full
+在前缀 512 和 2048 各 102 个严格配对形状上通过单层混合开销门槛，实际服务还需
+核对可见页布局、建表以及完整模型时延。[完整 decoder 配对](decoder-grid.md) ·
 [分层均匀扫描和严格配对](h800-capacity.md#gemma-五档均匀算子扫描)。
 
 **当前选型以速度为先，模型精度以 Transformers 正常原生推理为对照。** [精度口径与两模型已有证据](precision-baseline.md)区分原生生成、同状态单步和 FP32 算子诊断；[H800 实测速度](h800-capacity.md)区分单层与完整 forward。以下历史门槛不作新口径的模型质量结论。
