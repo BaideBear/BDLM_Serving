@@ -37,6 +37,12 @@ def workload(width, suite):
         yield "near_five_tiers", {"mixed_2b": (width//8, width//4, width//2, width, 2*width) * draws}
 
 
+def uniform_workload(tiers, batch_sizes):
+    for n in batch_sizes:
+        for q in tiers:
+            yield f"uniform-q{q}-n{n}", {"uniform": (q,) * n}
+
+
 def slots_positions(q, width, prefix, request_index):
     positions = sorted(prefix + (5*j+3+7*request_index) % width for j in range(min(q, width)))
     if q == 2*width:
@@ -444,14 +450,15 @@ def time_cell(arms, *, rounds, warmup, repeats, seed):
 def bench(fixture, width, routes, args, report, out):
     import torch
 
-    for name, shapes in workload(width, args.suite):
+    cases = uniform_workload(args.uniform_q, args.batch_sizes) if args.uniform_q else workload(width, args.suite)
+    for name, shapes in cases:
         if args.only and name not in args.only:
             continue
         plans = {kind: plan_for(qs, fixture.prefixes[:len(qs)], fixture.slots[:len(qs)], width,
                                 max_rows=args.max_rows)
                  for kind, qs in shapes.items()}
         work = {kind: geometry(plans[kind], qs, width) for kind, qs in shapes.items()}
-        status = require_match(work, cross_n=name == "cross_n")
+        status = "uniform_only" if args.uniform_q else require_match(work, cross_n=name == "cross_n")
         records, arms, fingerprints = {}, {}, {}
         for route in routes:
             for kind, qs in shapes.items():
@@ -459,22 +466,29 @@ def bench(fixture, width, routes, args, report, out):
                 key = "/".join(label)
                 record = records[key] = {}
                 start = time.perf_counter()
+                logits = None
                 try:
+                    record["phase"] = "prepare"
                     restore, forward = fixture.prepare(plans[kind], qs, route)
                     torch.cuda.synchronize()
                     record["prepare_wall_ms"] = (time.perf_counter()-start)*1000
                     restore()
+                    record["phase"] = "decoder"
                     logits = forward(return_logits=True)
-                    if logits.ndim != 2 or logits.shape[0] != sum(qs) or not all(
+                    torch.cuda.synchronize()
+                    record["phase"] = "validate_output"
+                    if logits.shape != (sum(qs), fixture.vocab) or not all(
                             torch.isfinite(x).all().item() for x in logits.split(64)):
                         raise RuntimeError("incomplete or nonfinite decoder output")
                     best = logits.argmax(dim=-1).cpu()
                     del logits
                     first = fingerprints.setdefault(kind, best)
-                    record.update(status="eligible", top1_different_from_first_route=(first != best).sum().item())
+                    record.update(status="eligible", actual_logit_rows=best.numel(),
+                                  top1_different_from_first_route=(first != best).sum().item())
                     arms[label] = (restore, forward)
                 except torch.OutOfMemoryError as exc:
                     record.update(status="oom", error=str(exc))
+                    del logits
                     torch.cuda.empty_cache()
                 except ValueError as exc:
                     record.update(status="unsupported", error=str(exc))
@@ -482,7 +496,7 @@ def bench(fixture, width, routes, args, report, out):
             samples = time_cell(arms, rounds=args.rounds, warmup=args.warmup, repeats=args.repeats, seed=args.seed)
             for (route, kind), ms in samples.items():
                 record = records[f"{route}/{kind}"]
-                record.update(status="measured", samples_ms=ms, **metrics(ms))
+                record.update(status="measured", phase="complete", samples_ms=ms, **metrics(ms))
                 uniform = samples.get((route, "uniform"))
                 if uniform is not None and status == "strict" and kind != "uniform":
                     record["paired_median_mixed_over_uniform"] = median(m/u for m, u in zip(ms, uniform))
@@ -494,6 +508,10 @@ def bench(fixture, width, routes, args, report, out):
                         record["over_fastest_uniform"] = record["median_ms"] / best_uniform
         row = dict(report, case=name, match=status, geometry={k: v[0] for k, v in work.items()}, arms=records,
                    peak_allocated_bytes=torch.cuda.max_memory_allocated())
+        if args.uniform_q:
+            row.update(n=len(qs), nominal_q=qs[0], S=sum(qs),
+                       fixture_canvas_depth=fixture.canvas_rows,
+                       snapshots_enabled=fixture.seed is not None)
         print(json.dumps(row, allow_nan=False, separators=(",", ":")), file=out, flush=True)
         print(name, {k: round(v["median_ms"], 3) for k, v in records.items() if v["status"] == "measured"},
               flush=True)
@@ -503,24 +521,45 @@ def token(i, p, vocab):
     return 257 + (7919*i + 104729*p) % (vocab - 512)
 
 
+def no_restore():
+    pass
+
+
+def fixture_options(args, width):
+    if not args.uniform_q:
+        return {}
+    return dict(canvas_rows=2*width if 2*width in args.uniform_q else width,
+                capture_kv=any(q < width for q in args.uniform_q))
+
+
 class LLaDAFixture:
-    def __init__(self, runner, config, bind, prefix, count):
+    def __init__(self, runner, config, bind, prefix, count, *, canvas_rows=64, capture_kv=True,
+                 align_optimus_pages=False):
         import torch
 
         from tools.mixedq_llada_runner import make_batch
 
         self.runner, self.bind, self.make_batch = runner, bind, make_batch
+        self.canvas_rows = canvas_rows
         self.vocab = config["vocab_size"]
         self.prefixes = (prefix,) * count if isinstance(prefix, int) else tuple(prefix)
         if len(self.prefixes) != count or any(p < 0 or p % 32 for p in self.prefixes):
             raise ValueError("LLaDA fixture prefixes must follow physical block alignment")
-        lengths = [p+64 for p in self.prefixes]
+        lengths = [p+canvas_rows for p in self.prefixes]
         self.requests = runner.req_to_token_pool.alloc(count)
-        self.physical = runner.token_to_kv_pool_allocator.alloc(sum(lengths))
+        # The first SGLang slot is a dummy. Reserve slots 1–31 before forming
+        # whole 32-row pages for the unmodified Optimus kernel.
+        leading = 31 if align_optimus_pages else 0
+        self.physical = runner.token_to_kv_pool_allocator.alloc(sum(lengths)+leading)
         if self.requests is None or self.physical is None:
             raise RuntimeError("cannot allocate distinct resident fixture slots")
-        spans = self.physical.split(lengths)
+        spans = self.physical[leading:].split(lengths)
         self.slots = [s.tolist() for s in spans]
+        if align_optimus_pages:
+            from bdlm_serving.runtime.mixedq_optimus import native_page_block_ids
+
+            for slots in self.slots:
+                native_page_block_ids(slots, 32)
         self.buffers = [t for l in range(config["num_hidden_layers"]) for t in runner.token_to_kv_pool.get_kv_buffer(l)]
         for r, slots in zip(self.requests, spans, strict=True):
             runner.req_to_token_pool.write((r, slice(0, slots.numel())), slots.int())
@@ -540,14 +579,24 @@ class LLaDAFixture:
                 del result
             if start % 256 == 0:
                 print("seed block", start+32, "of", max(lengths), flush=True)
-        self.suffix = torch.cat([s[-64:] for s in spans])
-        self.seed = tuple(t.index_select(0, self.suffix) for t in self.buffers)
+        self.seed = None
+        if capture_kv:
+            suffix = torch.cat([s[-canvas_rows:] for s in spans])
+            self.seed = tuple(t.index_select(0, suffix) for t in self.buffers)
         torch.cuda.synchronize()
 
     def snapshot(self, plan):
         import torch
 
-        source = [i*64+x-r.block_start for i,r in enumerate(plan.receipt.requests) for x in r.query_positions]
+        if self.seed is None:
+            written = set(plan.writes.slots)
+            request_starts = {r.request_id: r.block_start for r in plan.receipt.requests}
+            if any(pos >= request_starts[g.request_id] and slot not in written
+                   for g in plan.groups for pos, slot in zip(g.read.positions, g.read.slots)):
+                raise RuntimeError("no-restore uniform forward reads resident writable canvas rows")
+            return no_restore
+        source = [i*self.canvas_rows+x-r.block_start for i,r in enumerate(plan.receipt.requests)
+                  for x in r.query_positions]
         indices = torch.tensor(source, device=self.runner.device)
         slots = torch.tensor(plan.restore_request_order(plan.writes.slots), device=self.runner.device)
 
@@ -587,11 +636,21 @@ def run_llada(args, count, report, out):
     from tools.mixedq_llada_runner import ROOT, check_checkpoint, check_checkout, run
 
     routes = ("flashinfer_fa2","sgl_fa3")
+    if args.compare_llada_optimus:
+        routes += ("optimus_native_ragged_paged",)
+    if args.uniform_backend:
+        routes = (args.uniform_backend,)
+    options = fixture_options(args, 32)
+    if args.compare_llada_optimus:
+        options["align_optimus_pages"] = True
+        report.update(comparison="llada_aligned_native_optimus", unused_leading_slots=31)
     def exercise(runner, config, receipt, bind):
         for index, profiles in enumerate(args.profile_draws or [None]):
             prefix = [r["prefix"] for r in profiles] if profiles else args.prefix
-            fixture = LLaDAFixture(runner, config, bind, prefix, count)
+            receipt["phase"] = "resident_fixture"
+            fixture = LLaDAFixture(runner, config, bind, prefix, count, **options)
             try:
+                receipt["phase"] = "decoder_grid"
                 if profiles:
                     replay_bench(fixture, profiles, 32, routes, args, dict(receipt, draw=index), out)
                 else:
@@ -604,19 +663,22 @@ def run_llada(args, count, report, out):
     args.benchmark = False
     args.sglang_checkout = args.checkout
     capacity = (max(sum(r["prefix"]+64 for r in batch) for batch in args.profile_draws)
-                if args.profile_draws else count*(args.prefix+64))
+                if args.profile_draws else count*(args.prefix+options.get("canvas_rows", 64)))
+    if args.compare_llada_optimus:
+        capacity += 31
     run(args, config, report, check_checkout(args.checkout), exercise_loaded=exercise,
         max_tokens=capacity+32, max_requests=count)
 
 
 class GemmaFixture:
-    def __init__(self, runner, prefix, count):
+    def __init__(self, runner, prefix, count, *, canvas_rows=512, capture_kv=True):
         import torch
 
         from integrations.sglang.gemma_expert_groups import install_expert_groups
         from integrations.sglang.gemma_runner import GemmaForwardPayload, make_forward_batch
 
         self.runner = runner
+        self.canvas_rows = canvas_rows
         self.model = runner.model.hf_model
         self.bank = runner.model._packed_decoder
         self.vocab = self.model.config.text_config.vocab_size
@@ -626,13 +688,13 @@ class GemmaFixture:
         self.slots = []
         slot = 0
         for p in self.prefixes:
-            self.slots.append(range(slot, slot+p+512))
-            slot += p+512
+            self.slots.append(range(slot, slot+p+canvas_rows))
+            slot += p+canvas_rows
         self.bank._reserve(slot)
         install_expert_groups(self.model)
         for start in range(0, count, 2):
             end = min(start+2, count)
-            qs = (512,) * (end-start)
+            qs = (canvas_rows,) * (end-start)
             plan = plan_for(qs, self.prefixes[start:end], self.slots[start:end], 256, first=start)
             caches = {}
             for i in range(start, end):
@@ -641,9 +703,11 @@ class GemmaFixture:
             self.call(make_forward_batch(GemmaForwardPayload(plan, caches), self.inputs(plan)), qs)
             if start % 8 == 0:
                 print("seed requests", end, "of", count, flush=True)
-        suffix = torch.tensor([s for slab in self.slots for s in slab[-512:]], device=self.model.device)
         self.buffers = tuple(t for pair in self.bank._slabs for t in pair)
-        self.seed = tuple(t.index_select(0, suffix) for t in self.buffers)
+        self.seed = None
+        if capture_kv:
+            suffix = torch.tensor([s for slab in self.slots for s in slab[-canvas_rows:]], device=self.model.device)
+            self.seed = tuple(t.index_select(0, suffix) for t in self.buffers)
         torch.cuda.synchronize()
 
     @staticmethod
@@ -671,8 +735,12 @@ class GemmaFixture:
     def snapshot(self, plan):
         import torch
 
+        if self.seed is None:
+            if any(read.resident_slots for group in plan.groups for read in group.layer_reads):
+                raise RuntimeError("no-restore uniform forward reads resident writable canvas rows")
+            return no_restore
         dst = torch.tensor(plan.writes.slots, device=self.model.device)
-        src = torch.tensor([int(rid.removeprefix("grid-"))*512 + p-self.prefixes[int(rid.removeprefix("grid-"))]
+        src = torch.tensor([int(rid.removeprefix("grid-"))*self.canvas_rows + p-self.prefixes[int(rid.removeprefix("grid-"))]
                             for rid, p in zip(plan.writes.request_ids, plan.writes.positions, strict=True)],
                            device=self.model.device)
 
@@ -721,6 +789,8 @@ def run_gemma(args, count, report, out):
     routes = tuple(f"{a}+{b}" for a in ("flashinfer_fa2", "sgl_fa3")
                    for b in ("sglang_triton", "optimus_native_ragged_paged"))
     replay_routes = (routes[0], routes[2])
+    if args.uniform_backend:
+        replay_routes = (f"{args.uniform_backend}+sglang_triton",)
     if args.compare_gemma_moe:
         from integrations.sglang.gemma_expert_groups import EXPERT_BACKENDS
 
@@ -738,8 +808,13 @@ def run_gemma(args, count, report, out):
                         fixture.close()
                     del fixture
             else:
-                fixture = GemmaFixture(runner, args.prefix, count)
-                bench(fixture, 256, routes, args, report, out)
+                report["phase"] = "resident_fixture"
+                fixture = GemmaFixture(runner, args.prefix, count, **fixture_options(args, 256))
+                try:
+                    report["phase"] = "decoder_grid"
+                    bench(fixture, 256, replay_routes if args.uniform_q else routes, args, report, out)
+                finally:
+                    fixture.close()
 
 
 def main():
@@ -758,6 +833,10 @@ def main():
     p.add_argument("--seed", type=int, default=20261202)
     p.add_argument("--profile-trace", type=Path, help="sealed server wave trace used for ragged physical shape draws")
     p.add_argument("--batch-sizes", nargs="+", type=int)
+    p.add_argument("--uniform-q", nargs="+", type=int,
+                   help="fixed full-decoder Q tiers with independently resident requests")
+    p.add_argument("--uniform-backend", choices=("flashinfer_fa2", "sgl_fa3"),
+                   help="isolate one attention backend for a fresh-process capacity probe")
     p.add_argument("--shape-draws", type=int, default=3)
     p.add_argument("--compare-plan-reuse", action="store_true",
                    help="time rebuild versus reuse of the identical CPU plan in a fixed trace replay")
@@ -768,6 +847,8 @@ def main():
                    help="compare selected expert layers in isolation using actual hidden states and routing")
     p.add_argument("--profile-llada-moe", action="store_true",
                    help="attribute one separately instrumented LLaDA forward to the native sparse MoE blocks")
+    p.add_argument("--compare-llada-optimus", action="store_true",
+                   help="compare the native Optimus callable on 32-slot-aligned LLaDA snapshots")
     args = p.parse_args()
     if args.prefix < 32 or args.prefix % 32 or min(args.rounds,args.warmup,args.repeats,args.max_rows) < 1:
         p.error("aligned positive prefix and positive timing repetitions required")
@@ -779,12 +860,28 @@ def main():
         p.error("the isolated layer check requires Gemma expert backend comparison")
     if args.profile_llada_moe and (not args.profile_trace or args.model != "llada21" or args.compare_plan_reuse):
         p.error("LLaDA MoE instrumentation requires a LLaDA trace and no plan reuse comparison")
+    if args.compare_llada_optimus and (args.model != "llada21" or args.profile_trace or args.uniform_backend):
+        p.error("the native Optimus comparison requires an aligned static LLaDA snapshot")
     width = 32 if args.model == "llada21" else 256
+    if args.uniform_backend and not args.uniform_q:
+        p.error("the uniform backend selector requires --uniform-q")
+    if args.uniform_q:
+        tiers = (width//8, width//4, width//2, width, 2*width)
+        if (args.profile_trace or args.only or not args.batch_sizes or min(args.batch_sizes) < 1
+                or set(args.uniform_q) - set(tiers)):
+            p.error("uniform-Q needs legal tiers, positive batch sizes and no shape filter or trace")
+        args.uniform_q = sorted(set(args.uniform_q))
+        args.batch_sizes = sorted(set(args.batch_sizes))
+        if max(args.uniform_q) * max(args.batch_sizes) > args.max_rows:
+            p.error("uniform grid exceeds the explicit physical row limit")
     report = dict(model=args.model, B=width, prefix=args.prefix, graph="eager", scope="full_decoder",
                   suite=args.suite, warmup=args.warmup, rounds=args.rounds, repeats=args.repeats,
                   seed=args.seed, max_rows=args.max_rows)
     args.profile_draws = []
-    if args.profile_trace:
+    if args.uniform_q:
+        count = max(args.batch_sizes)
+        report.update(suite="uniform_full_decoder", uniform_q=args.uniform_q, requested_n=args.batch_sizes)
+    elif args.profile_trace:
         if not args.batch_sizes or args.only or args.shape_draws < 1 or min(args.batch_sizes) < 1:
             p.error("profile trace needs positive batch sizes/draws and no fixed grid selector")
         args.batch_sizes = sorted(set(args.batch_sizes))
@@ -799,6 +896,7 @@ def main():
             p.error("unregistered case name")
         count = max(len(qs) for key, shapes in cases.items() if not args.only or key in args.only for qs in shapes.values())
     with args.out.open("x") as out:
+        report["phase"] = "model_startup"
         try:
             if args.model == "llada21":
                 run_llada(args, count, report, out)

@@ -51,6 +51,60 @@ Q 吞吐为 61.4k–61.8k 行/秒；768 请求即 24,576 行，延迟 398.66 ms
 原始 `uniform-upper768-h4-1796196573/512.json`
 (`9f81d32bc5cb4f70ff4ece89d035f1be224e5c1e8e8f2fa8f80208f3c7b453be`)。
 
+### 原生 LLaDA 全块显存边界复查
+
+H800-4、前缀 512、全块 Q32、BF16 resident KV，分别用新进程探测较大批量。
+两个批次的前缀都完成建立，随后在 SGLang LM head 将完整词表 logits 转成
+FP32 时 OOM。两个批次都是实际试过的点。
+
+| 批量 | 实际总 Q | FP32 logits 申请 | OOM 时设备剩余 |
+|---:|---:|---:|---:|
+| 1,024 | 32,768 | 19.19 GiB | 17.00 GiB |
+| 1,536 | 49,152 | 28.78 GiB | 1.44 GiB |
+
+`n=896` 在独立进程完成 3 次预热和 8 次计时，实算 Q28,672，完整前向中位
+440.46 ms，65.10 千 Q 行/s。`n=960` 首个完整 forward 和 finite 检查通过，
+随后预热的 17.99 GiB logits 申请失败，当时设备剩余 1.07 GiB。因此重复前向的
+成功下界为 **896**，最小已测失败为 **960**。显存限制与完整词表 logits、
+resident KV 和当前分配器共同相关，区间只约束这一套执行配置下试过的形状。
+
+原始 `llada21-uniform-edge-n896-p512-h4-1796232686/512.json`
+SHA-256 `6214f7097aadaa64244e08b6cf6e0e734f4fdd4459f7cd0b9549ff4f2afa8839`，
+`llada21-uniform-edge-n960-p512-h4-1796232686/512.json`
+SHA-256 `c6edece64b9fa17c70f7f187cbcc0dbedf0cd778558675a768a8bceeb7fc896b`，
+`uniform-b32-n1024-h4-1796232686/512.json`
+SHA-256 `c10e1ea5d8e3a4394146a16b0e08a60c81393dc44052dbd02d6abe80527eda9a`，
+`uniform-b32-n1536-h4-1796232686/512.json`
+SHA-256 `34364bfa2e519400cce9210ff0d95ca727e26e74d3e99c831502ccf7e2ca15d0`。
+
+### LLaDA 五档均匀 SGLang packed decoder
+
+前缀 512，H800-4。每档完成 A1 的全部 14 个整数批量（1、2、3、4、6、8、12、16、
+24、32、48、64、96、128），共 70 个同形状 FA2/FA3 对。每路两次预热，
+五次随机交错计时。每个成功 arm 实际物化了对应的完整词表 logits 行。
+以下是各档 `n=128`，也是各自本次最高吞吐点。
+
+| 每请求 Q | 实算总 Q | FA2 / FA3 完整 forward（ms） | FA2 / FA3（千 Q 行/s） |
+|---:|---:|---:|---:|
+| 4 | 512 | 21.657 / 21.828 | 23.64 / 23.46 |
+| 8 | 1,024 | 28.053 / 28.047 | 36.50 / 36.51 |
+| 16 | 2,048 | 38.846 / 38.846 | 52.72 / 52.72 |
+| 32 | 4,096 | 62.413 / 61.103 | 65.63 / 67.04 |
+| 64 | 8,192 | 109.369 / 108.211 | 74.90 / 75.70 |
+
+Q64 执行合法构造的 open-tail fixture，每个请求两组各 32 行，保持块间因果。
+其余各档逐请求只投影该档。所有档位的本轮上界都是扫描设定，峰值落在末点，
+该网格未独立闭合各档吞吐平台。上方的原生 Q32 显存探点使用 native Triton，
+不能填成本表 FA2/FA3 的显存上限。
+
+[逐形状 CSV](uniform-decoder-p512.csv)来自
+`llada21-uniform-five-lanes-p512-h4-1796232686/llada21.jsonl`，SHA-256
+`2c488f24d6625d1185eaa4e0a928078ee1ca42ebcaaccae9d7caed0ed78e9595`。
+通过占卡脚本设置 `DECODER_UNIFORM_Q` 和 `DECODER_BATCH_SIZES` 复算。
+在集群上用 `python -m tools.mixedq_archive_capacity --decoder-uniform <原始JSONL>` 导出。
+
+### Gemma 原生 Transformers 的边界
+
 在 H800-0，Gemma 原生 Transformers B256 完整 forward 以相同的 512-token
 前缀细扫 33 至 45，33 至 44 全部成功。44 请求（11,264 行）的中位数为
 901.17 ms，12,499 计算 Q 行/秒；45 请求申请 11.25 GiB 时 OOM，当时剩余

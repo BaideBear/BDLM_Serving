@@ -150,6 +150,15 @@ for backend in "$@"; do
       read -r -a selected <<< "$DECODER_ONLY"
       args+=(--only "${selected[@]}")
     fi
+    if [[ ${DECODER_COMPARE_LLADA_OPTIMUS:-} == 1 ]]; then
+      args+=(--compare-llada-optimus --rounds "${DECODER_ROUNDS:-3}")
+    fi
+    if [[ -n ${DECODER_UNIFORM_Q:-} ]]; then
+      read -r -a tiers <<< "$DECODER_UNIFORM_Q"
+      read -r -a counts <<< "${DECODER_BATCH_SIZES:?}"
+      args+=(--uniform-q "${tiers[@]}" --batch-sizes "${counts[@]}" --rounds "${DECODER_ROUNDS:-1}")
+      if [[ -n ${DECODER_UNIFORM_BACKEND:-} ]]; then args+=(--uniform-backend "$DECODER_UNIFORM_BACKEND"); fi
+    fi
     if [[ -n ${DECODER_PROFILE_TRACE:-} ]]; then
       read -r -a counts <<< "${DECODER_BATCH_SIZES:?}"
       args+=(--profile-trace "$DECODER_PROFILE_TRACE" --batch-sizes "${counts[@]}"

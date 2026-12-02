@@ -40,7 +40,7 @@ def calibrate(runner, config, report, bind, *, prefix, ns, out, warmup, repeats)
     report.update(gpu_device=str(torch.cuda.get_device_properties(0)), versions=package_versions(),
                   prefix=prefix, B=BLOCK, mode="native_uniform_decoder_forward",
                   requested_n=ns, prefill_cohort=16, warmup=warmup, repeats=repeats,
-                  trial_order_seed=37011, rows=[], prefill_physical_forwards=0)
+                  trial_order_seed=37011, rows=[], prefill_physical_forwards=0, phase="resident_allocate")
     req = pool.alloc(count)
     if req is None:
         raise RuntimeError("SGLang request pool cannot admit calibration cohort")
@@ -63,6 +63,7 @@ def calibrate(runner, config, report, bind, *, prefix, ns, out, warmup, repeats)
 
         # Separate physical blocks, never a long bidirectional prompt. No duplicated
         # prefix, zero-filled residents or copies of another request's activations.
+        report["phase"] = "prefix_seed"
         for start in range(0, prefix, BLOCK):
             for first in range(0, count, 16):
                 fb = batch(list(range(first, min(count, first+16))), start)
@@ -76,9 +77,15 @@ def calibrate(runner, config, report, bind, *, prefix, ns, out, warmup, repeats)
         torch.cuda.synchronize()
         batches = {}
         for n in ns:
+            report.update(phase="decoder_forward", attempt_n=n,
+                          device_free_before_forward_bytes=torch.cuda.mem_get_info()[0],
+                          torch_allocated_before_forward_bytes=torch.cuda.memory_allocated(),
+                          torch_reserved_before_forward_bytes=torch.cuda.memory_reserved())
             fb = batch(list(range(n)), prefix)
             result, graph = runner.forward(fb)
             logits = result.full_logits
+            torch.cuda.synchronize()
+            report["phase"] = "validate_output"
             if graph or tuple(logits.shape) != (n * BLOCK, config["vocab_size"]):
                 raise RuntimeError("Not an eager all-row native model forward")
             # Avoid a logits-sized Boolean temporary on the largest shapes.
@@ -94,6 +101,8 @@ def calibrate(runner, config, report, bind, *, prefix, ns, out, warmup, repeats)
                 raise RuntimeError("Unexpected graph replay")
             del res
 
+        report.pop("attempt_n")
+        report["phase"] = "warmup"
         for _ in range(warmup):
             order = list(ns)
             randomizer.shuffle(order)
@@ -103,6 +112,7 @@ def calibrate(runner, config, report, bind, *, prefix, ns, out, warmup, repeats)
         events = {n: [] for n in ns}
         torch.cuda.reset_peak_memory_stats()
         orders = []
+        report["phase"] = "timed_forward"
         for _ in range(repeats):
             order = list(ns)
             randomizer.shuffle(order)
@@ -126,7 +136,7 @@ def calibrate(runner, config, report, bind, *, prefix, ns, out, warmup, repeats)
                        rows_per_sec=n*BLOCK*1000/med)
             report["rows"].append(row)
             print(n, n*BLOCK, med, row["rows_per_sec"], flush=True)
-        report["status"] = "measured"
+        report.update(status="measured", phase="complete")
     finally:
         if allocation is not None:
             allocator.free(allocation)
@@ -150,6 +160,7 @@ def main():
     config, report = check_checkpoint(args.checkpoint, ROOT / "benchmarks/checkpoints/llada21.json")
     expected = check_checkout(args.sglang_checkout)
     report["entry_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    report["phase"] = "model_startup"
     with args.out.open("x") as f:
         try:
             run(args, config, report, expected, max_tokens=(args.prefix+BLOCK)*max(ns)+32,
