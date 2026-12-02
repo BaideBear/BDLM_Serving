@@ -294,7 +294,8 @@ def read_service_profile(trace):
             raise ValueError("invalid direct service timing")
         if any(sum(p["q"] for p in g["parts"]) != g["q"] for g in groups):
             raise ValueError("physical service Q did not reconcile")
-        points.append(dict(S=sum(g["q"] for g in groups), n=len(groups), rids={g["rid"] for g in groups},
+        visible_pairs = sum(p["q"] * p["k"] for g in groups for p in g["parts"])
+        points.append(dict(S=sum(g["q"] for g in groups), n=len(groups), P=visible_pairs, rids={g["rid"] for g in groups},
                            encoder_q=sum(g.get("encoder_q",0) for g in groups),
                            **{f:sample[f] for f in TIMING_FIELDS}))
     summary = dict(model=sealed["family"], route=sealed["backend"], expert_backend=next(iter(expert_paths)),
@@ -442,27 +443,30 @@ def _service_code_receipt(trace):
     return runtime, files, hashlib.sha256(raw).hexdigest()
 
 
-def refit_service_curve(points, field, baseline, *, with_active):
+def refit_service_curve(points, field, baseline, *, extra=None):
     import numpy as np
 
     q = np.array([r["S"] for r in points], dtype=float)
-    n = np.array([r["n"] for r in points], dtype=float)
-    q_scale, n_scale = max(q), max(n)
+    q_scale = max(q)
     knots = baseline["breakpoints"]
     columns = [np.ones_like(q), q/q_scale, *[np.maximum(0, q-k)/q_scale for k in knots]]
-    if with_active:
-        columns.append(n/n_scale)
+    if extra:
+        values = np.array([r[extra] for r in points], dtype=float)
+        extra_scale = max(values)
+        if not extra_scale > 0:
+            raise ValueError(f"nonpositive training scale for {extra}")
+        columns.append(values/extra_scale)
     design = np.stack(columns, axis=-1)
     fit, _, rank, singular = np.linalg.lstsq(design, [r[field] for r in points], rcond=None)
     if rank != design.shape[1]:
-        raise ValueError("active-count model is not identifiable from this training set")
+        raise ValueError(f"service model columns are not identifiable for {extra}")
     slopes = [float(sum(fit[1:i+2])/q_scale) for i in range(len(knots)+1)]
-    return dict(support=baseline["support"], breakpoints=knots, intercept_ms=float(fit[0]),
-                slopes_ms_per_q=slopes, ms_per_active=float(fit[-1]/n_scale) if with_active else 0.,
-                scaled_condition=float(singular[0]/singular[-1]))
+    model = dict(support=baseline["support"], breakpoints=knots, intercept_ms=float(fit[0]),
+                 slopes_ms_per_q=slopes, scaled_condition=float(singular[0]/singular[-1]))
+    return model, float(fit[-1]/extra_scale) if extra else 0.
 
 
-def compare_service_active(train_path, holdout_path):
+def compare_service_feature(train_path, holdout_path, *, feature):
     """Hold out whole registered requests. Compare nested fits on the same wave rows."""
     training, train = read_service_profile(train_path)
     holdout, test = read_service_profile(holdout_path)
@@ -478,11 +482,15 @@ def compare_service_active(train_path, holdout_path):
     for row in train:
         n_support[row["n"]].append(row["S"])
     support = {n: (min(values), max(values)) for n, values in n_support.items()}
+    label = f"S_and_{feature}"
+    coefficient = {"n": "ms_per_active", "P": "ms_per_visible_pair"}[feature]
+    feature_support = min(r[feature] for r in train), max(r[feature] for r in train)
     formulas = {}
     for field in TIMING_FIELDS:
         legacy = fit_segments([r["S"] for r in train], [r[field] for r in train])
-        q_only = refit_service_curve(train, field, legacy, with_active=False)
-        active = refit_service_curve(train, field, legacy, with_active=True)
+        q_only, empty = refit_service_curve(train, field, legacy)
+        expanded, slope = refit_service_curve(train, field, legacy, extra=feature)
+        q_only[coefficient], expanded[coefficient] = empty, slope
         rows = []
         for r in test:
             pred = predict_segments(q_only, r["S"])
@@ -490,11 +498,12 @@ def compare_service_active(train_path, holdout_path):
                 continue
             lo, hi = support.get(r["n"], (math.inf, -math.inf))
             rows.append(dict(S=r["S"], n=r["n"], ms=r[field], in_n_support=lo <= r["S"] <= hi,
-                             S_only=pred, S_and_n=predict_segments(active, r["S"])+active["ms_per_active"]*r["n"]))
+                             in_feature_support=feature_support[0] <= r[feature] <= feature_support[1], S_only=pred,
+                             **{label: predict_segments(expanded, r["S"]) + slope * r[feature]}))
 
         def errors(observations):
             summaries = {}
-            for k in ("S_only", "S_and_n"):
+            for k in ("S_only", label):
                 residuals = sorted(abs(r[k]-r["ms"]) for r in observations)
                 result = dict(envelope(observations, k), nonpositive=sum(r[k] <= 0 for r in observations))
                 if residuals:
@@ -504,16 +513,19 @@ def compare_service_active(train_path, holdout_path):
             return summaries
 
         by_n = {n: errors([r for r in rows if r["n"] == n]) for n in sorted({r["n"] for r in rows})}
-        formulas[field] = dict(original_s_curve=legacy, S_only=q_only, S_and_n=active,
+        formulas[field] = dict(original_s_curve=legacy, S_only=q_only, **{label: expanded},
                                within_S=errors(rows), within_S_and_observed_n=errors(
                                    [r for r in rows if r["in_n_support"]]),
                                outside_S=len(test)-len(rows), by_n=by_n)
+        if feature == "P":
+            formulas[field]["within_S_and_P"] = errors([r for r in rows if r["in_feature_support"]])
+    extra_evidence = dict(P_support=feature_support) if feature == "P" else {}
     return dict(training=training, holdout=holdout, physical_route=train_route, service_capacity=train_cfg,
                 registered_http_sha256=[train_sha, test_sha], requests=[len(train_ids), len(test_ids)],
                 code_receipt_sha256=[train_code_sha, test_code_sha],
                 harness_differences=sorted(p for p in train_code.keys() | test_code.keys()
                                            if train_code.get(p) != test_code.get(p)),
-                train_waves=len(train), holdout_waves=len(test), n_support=support, fits=formulas)
+                train_waves=len(train), holdout_waves=len(test), n_support=support, fits=formulas, **extra_evidence)
 
 
 def profile_bins(points):
@@ -648,14 +660,19 @@ def main():
     p.add_argument("--plot-archive", type=Path, help="redraw from an archived compact profile JSON")
     p.add_argument("--service-plan-ab", nargs=2, action="append", type=Path, metavar=("DUAL_TRACE", "SINGLE_TRACE"))
     p.add_argument("--service-plan-repeat", nargs=2, action="append", type=Path, metavar=("DUAL_TRACE", "REPEAT_TRACE"))
-    p.add_argument("--service-active-ab", nargs=2, action="append", type=Path, metavar=("TRAIN_TRACE", "TEST_TRACE"),
-                   help="compare actual total Q with total Q plus active requests")
+    feature_ab = p.add_mutually_exclusive_group()
+    feature_ab.add_argument("--service-active-ab", nargs=2, action="append", type=Path, metavar=("TRAIN_TRACE", "TEST_TRACE"),
+                            help="compare actual total Q with total Q plus active requests")
+    feature_ab.add_argument("--service-visible-ab", nargs=2, action="append", type=Path, metavar=("TRAIN_TRACE", "TEST_TRACE"),
+                            help="compare actual total Q with total Q plus observed visible QK pairs")
     args = p.parse_args()
-    if args.service_active_ab:
+    if args.service_active_ab or args.service_visible_ab:
         if args.table or args.runtime_test or args.timed_service or args.paired_profile or args.service_plan_ab:
             p.error("select one fitting input mode")
-        result = dict(schema="mixedq-service-active-cost-ab-v1",
-                      profiles=[compare_service_active(*paths) for paths in args.service_active_ab])
+        feature, name = ("P", "visible") if args.service_visible_ab else ("n", "active")
+        result = dict(schema=f"mixedq-service-{name}-cost-ab-v1",
+                      profiles=[compare_service_feature(*paths, feature=feature)
+                                for paths in args.service_visible_ab or args.service_active_ab])
         print(json.dumps(result, indent=2, allow_nan=False))
         return
     if args.attention_path_table:
