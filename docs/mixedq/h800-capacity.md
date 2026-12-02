@@ -296,6 +296,18 @@ SHA-256 `1f09cdc2517d0cec9cecb945db93d64fb74cc5d2fd576a44c03fb686c697f957`。
 原始 `gemma-uniform-followup-h0-1796236667/p8192-n8/gemma.jsonl` SHA-256
 `db39f3c19119e5a267d29eeed8f7dde5f27ef660455623043688b02f0699bb9c`。
 
+Gemma P512 补测 n64 的三个稀疏档，均得到完整词表输出；full 固定 SGLang Triton，
+维持分 canvas experts。GPU-0 的 CUDA 完整前向计时如下，三次交错取中位。
+
+| 每请求 Q | 实际总 Q | FA2 / FA3 中位（ms） |
+| ---: | ---: | ---: |
+| 32 | 2,048 | 2,562.05 / 2,584.04 |
+| 64 | 4,096 | 2,725.40 / 2,794.19 |
+| 128 | 8,192 | 3,141.22 / 3,148.49 |
+
+原始 `gemma-core-continuation-1796249343/h0-short64/gemma.jsonl` SHA-256
+`0ce44c7d1c9621a0019eabe7cb040cc67040b6e3e8975a7688a5e6d0fb2667f3`。
+
 两模型所有已封存的 uniform arm 见 [逐形状 CSV](uniform-decoder.csv)。
 [A1 整模型覆盖矩阵](coverage_matrix.csv)使用冻结的 14 个 n、五档、两个路由
 及三个前缀；同一几何可由不同同型号 H800 提供可行性记录。单独记录已试、有效计时、失败尝试和未封存 n。尚未经验证的 S_ref
@@ -492,6 +504,14 @@ attention 输出在无分片后与同槽位独立单跑逐位相同。第 0 层 
 登记正式 `S_ref_fwd`。原始 `split-kv-diagnostics-v2-1796249226/h4-decoder/llada21.jsonl`
 SHA-256 `07c599d3207b5ea25cf3ca57af292eb683918556a3d6d2fe348b56dd73782342`。
 [逐形状与单层对照](kv-partition-invariance.csv)。
+
+另一次 H800-4 复跑 P512、Q4、704 请求，将第 0 层 dense MLP 拆开观察。固定
+FA3 无分片时，首层 attention、`gate_up_proj` 输入与输出、SwiGLU 输出和 `down_proj`
+输入均与独立单跑逐位相同。首次差异在 `down_proj` 输出，4 行都发生变化，相对 L2
+P95 为 0.01233%，最大绝对差为 0.0004883；到最终词表仍有 1 行 top‑1 不同。
+该对照将剩余差异定位到线性投影，具体 GEMM 算法和累加顺序尚未逐核采证。
+源 `llada-dense-first-difference-h4-1796249458/llada21.jsonl` SHA-256
+`7e9410d7ac8698719c05cdbecdbc7e15cbddf16d1646a24e4625876092a29eea`。
 
 ### DiffusionGemma 五档独立复算
 
