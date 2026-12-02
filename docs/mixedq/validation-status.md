@@ -25,6 +25,8 @@
 `decoder-a3-exploratory-1796239580/`。复查时先核对各守护器的 `.exit`、形状回执和 holder。
 配对入口为 `DECODER_MATCH_AT`，仅当前块的 arm 核对同请求数、实际总 Q 和逐请求可见范围。
 五档混合 arm 会开合法后块，另报更大的可见 KV 和绝对耗时。
+LLaDA 已通过固定 Optimus 的三路复测 `decoder-a3-native-optimus-h4-1796240084/`。
+增补的 Q32/Q64 物理边界作业位于 `llada-physical-edge-h4-1796240382/`。
 
 LLaDA 的 SGLang 原生 FusedMoE 配置候选在实际总 Q392–8,963 的形状上缩短完整前向
 11%–18%，已检查 logits 相同。60 请求同卡突发回放的整批墙钟反而增加 22.9%，现保留

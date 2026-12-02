@@ -6,6 +6,18 @@ set -euo pipefail
 mkdir "$RESULT_DIR"
 RESULT_DIR=$(cd "$RESULT_DIR" && pwd)
 cd "$(dirname "$0")/.."
+entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
+if [[ $entry == tools.mixedq_decoder_grid ]] &&
+   [[ ${DECODER_COMPARE_LLADA_OPTIMUS:-} == 1 || ( -n ${DECODER_MATCH_AT:-} && " $* " == *" gemma "* ) ]]; then
+  PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" "$MIXEDQ_PY" -c '
+from bdlm_serving.runtime.mixedq_optimus import audit_optimus_source
+
+audit = audit_optimus_source()
+if not audit.native_ready:
+    raise SystemExit("Optimus preflight failed: " + "; ".join(audit.blockers))
+print(audit.commit)
+' > "$RESULT_DIR/optimus.commit"
+fi
 holder=/data1/project_data/gx-megrez-20261122/gpu-holders/gpu-hold
 uuid=$(nvidia-smi --query-gpu=uuid --format=csv,noheader -i "$GPU")
 pids() { nvidia-smi -i "$GPU" --query-compute-apps=pid --format=csv,noheader,nounits; }
@@ -82,7 +94,6 @@ export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES="$uuid" PYTHONPATH="$PW
 export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}" MAX_JOBS=3
 export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
-entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
 case "$entry" in
   tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_workload|tools.mixedq_scheduler_smoke|tools.mixedq_decoder_grid|integrations.sglang.gemma_runner_probe) ;;
   tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_device_roof|tools.mixedq_shape_grid) ;;
