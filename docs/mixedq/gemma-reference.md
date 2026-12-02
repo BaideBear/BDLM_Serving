@@ -238,3 +238,26 @@ encoder 读长度：滑窗层 1,023、全局层 1,163。两种 mask 表示下读
 `gemma-entry-dynamic-h0-1796190711/`：
 `registered-projection-long.json` (`352fe28bf56cc0453b3824e491f4ea7ad4390ac117ff35479713fe59d184265b`)
 及 `registered-projection.json` (`43d093dfb960ba69d46e70259b11a5f4810668c1cdc3f7de938e137a4bcebee9`)。
+
+## 多请求：一次 decoder forward 的数据隔离与块间方向
+
+H800-0，真实 checkpoint。每轮把选中的行按请求和可见范围分组，在同一次
+decoder 调用内完成全部线性层、MoE 和输出投影；30 层 attention 均调用 SGLang
+Triton，按每层可见物理槽读取 encoder 与 canvas KV。选中的位置原址写回，
+其余有效位置驻留。这里仍由 HF 承载 decoder 模型，不是由线上 SGLang
+`ModelRunner` 承载的请求生命周期。没有对这个探针计时。
+
+| 测试 | 实际工作 | 观察 |
+|---|---|---|
+| 两个请求，两轮选行 | 前缀 15/18；首轮按 B64、A32 排列，次轮按 A32、B64 排列；次轮改写重叠行，保留未选中的有效行并引入新行 | 只扰动 B，两轮 A 均全 logits 逐位不变，B 两轮均改变 |
+| 串行对照 | 相同输入、选行和历史 canvas，分别走两个独立 HF 选行 forward | 首轮 A、B 各有 30/32、54/64 行 top1 相同；次轮 32/32、64/64。不是端到端正确率，尚未隔离 attention 更换与批形状各自贡献 |
+| 五请求同时执行 | Q32、64、128、256、512，总 Q992；最后一档分成两个 256 行组 | 仅改最后一个请求的后块，其前块和其余请求的 logits 均逐位不变；改前块时该请求的前后块均变，其余四个请求不变 |
+
+复现：`tools.mixedq_gemma_packed_check` 的 `packed` 与 `packed-five`，沿用
+`registered-projection` 的 checkpoint、注册包和受控启动环境。2B 请求用的
+是已开启后块的测试状态，未在本实验里触发开块、推进 sampler 或生成至 EOS。
+原始数值只保存在 n164 的上述根目录：
+`gemma-packed-two-h0-1796193906/packed.json`
+(`6383a03708f2d07d37b53c7af15a7197723af9a96ab5ddd5e0e20f36e9e0c314`)；
+`gemma-packed-five-h0-1796194305/packed-five.json`
+(`821e5d92ea9dd97ee454c08f19b37ef5a3a71099b4c8effe9805f0d46aebf767`)。

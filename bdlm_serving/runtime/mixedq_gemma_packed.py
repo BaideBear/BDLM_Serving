@@ -1,0 +1,350 @@
+"""One native DiffusionGemma decoder call per sparse Mixed-Q wave."""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from contextlib import ExitStack
+from copy import copy
+from math import isfinite
+from threading import RLock
+
+import torch
+
+from .mixedq_backends import GroupedAttention
+from .mixedq_gemma import GEMMA_SPARSE, GemmaArchitecture, GemmaMixedQPlan, build_plan
+
+
+__all__ = ["GemmaPackedDecoder", "PackedGemmaDecoder"]
+
+_ATTENTION_ALIAS = "bdlm_gemma_packed_triton"
+_ATTENTION_LOCK = RLock()
+_I32_MAX = 2**31 - 1
+
+
+class GemmaPackedDecoder:
+    """Persistent encoder and canvas K/V for an eval-mode native HF model.
+
+    Capacities are slot budgets in one global address space, with valid physical
+    IDs in ``[0, encoder_capacity + canvas_capacity)``. The two regions have
+    distinct residency rules, but share one backing slab per layer and K/V
+    tensor so Triton can index both directly. Omit both capacities to size from
+    the plans and grow as needed without changing any slot IDs.
+
+    Use one runner on one stream, serially, with no concurrent native forwards
+    on its decoder. The caller owns allocation, request IDs/epochs and encoder
+    execution. Change the epoch for a new incarnation of a request/cache, or
+    explicitly reload its encoder K/V. Cache input is unpadded, batch-one HF
+    dynamic encoder K/V with absolute positions starting at zero.
+    """
+
+    def __init__(self, model, *, encoder_capacity=None, canvas_capacity=None):
+        if (encoder_capacity is None) != (canvas_capacity is None):
+            raise ValueError("specify both slot capacities or neither")
+        self._capacity_limit = None
+        if encoder_capacity is not None:
+            if (type(encoder_capacity) is not int or encoder_capacity < 0
+                    or type(canvas_capacity) is not int or canvas_capacity < 1
+                    or encoder_capacity + canvas_capacity > _I32_MAX):
+                raise ValueError("invalid encoder/canvas slot capacities")
+            self._capacity_limit = encoder_capacity + canvas_capacity
+
+        if model.training or model.config.model_type != "diffusion_gemma":
+            raise ValueError("expected an eval-mode native DiffusionGemma model")
+        self.model = model
+        self.decoder = model.model.decoder
+        weight = self.decoder.embed_tokens.weight
+        self.device, self.dtype = weight.device, weight.dtype
+        config = model.config.to_dict()
+        if not config.get("architectures"):
+            config["architectures"] = [type(model).__name__]
+        if config.get("dtype") is None:
+            config["dtype"] = str(self.dtype).removeprefix("torch.")
+        if config["text_config"].get("dtype") is None:
+            config["text_config"]["dtype"] = config["dtype"]
+        self.architecture = GemmaArchitecture.from_config(config)
+        self.layers = self.architecture.layers
+        self.attentions = tuple(layer.self_attn for layer in self.decoder.layers)
+        self.softcap = model.final_logit_softcapping
+        if (not self.architecture.tie_word_embeddings or model.lm_head.weight is not weight
+                or not isfinite(self.softcap) or self.softcap <= 0
+                or self.softcap != self.architecture.final_logit_softcapping
+                or len(self.attentions) != len(self.layers)
+                or len(self.layers) != self.architecture.num_hidden_layers):
+            raise ValueError("decoder layer count, tied LM head, or logits softcap is invalid")
+        if self.dtype not in (torch.bfloat16, torch.float16):
+            raise ValueError("packed Gemma requires BF16 or FP16 model weights")
+        for attn, layer in zip(self.attentions, self.layers):
+            if (attn.layer_idx != layer.index or attn.layer_type != layer.layer_type
+                    or attn.head_dim != layer.head_dim or attn.is_causal
+                    or attn.scaling != layer.attention_scale
+                    or attn.num_key_value_groups != layer.num_q_heads // layer.num_kv_heads):
+                raise ValueError(f"native decoder attention differs from layer {layer.index} contract")
+
+        self._capacity = 0
+        self._slabs = ()
+        self._encoder = [{} for _ in self.layers]
+        self._canvas = {}  # slot -> (request ID, absolute position, epoch), all layers
+
+    def _check_plan(self, plan):
+        if not isinstance(plan, GemmaMixedQPlan) or plan.mode != GEMMA_SPARSE:
+            raise ValueError("expected a sparse GemmaMixedQPlan (one K/V write per packed Q)")
+        arch, expected = plan.architecture, self.architecture
+        if any(getattr(arch, name) != getattr(expected, name) for name in (
+            "model_type", "text_model_type", "canvas_length", "hidden_size",
+            "vocab_size", "num_hidden_layers", "layer_types", "layers",
+            "final_logit_softcapping", "tie_word_embeddings",
+        )):
+            raise ValueError("plan architecture does not match the native decoder")
+        # A plan is public and can be reconstructed with inconsistent derived
+        # fields. Check its groups, row order and every physical slot against
+        # the receipt before creating any GPU indices.
+        if plan != build_plan(plan.receipt, arch, group_order=plan.group_permutation):
+            raise ValueError("plan metadata differs from its canonical receipt projection")
+        if tuple(zip(plan.writes.request_ids, plan.writes.positions)) != tuple(
+            zip(plan.flat_request_ids, plan.flat_positions)
+        ) or plan.writes.rows != tuple(range(plan.flat_size)):
+            raise ValueError("canvas writes are not in packed query order")
+
+        last_slot = max(
+            max(plan.writes.slots),
+            max((r.slot for req in plan.receipt.requests for r in req.resident), default=-1),
+        )
+        needed = last_slot + 1
+        if needed > _I32_MAX or (
+            self._capacity_limit is not None and needed > self._capacity_limit
+        ):
+            raise ValueError(f"physical slot {last_slot} is outside the packed slab capacity")
+        return needed
+
+    def _reserve(self, needed):
+        if needed <= self._capacity:
+            return
+        capacity = self._capacity_limit or needed
+        slabs = []
+        for layer in self.layers:
+            shape = (capacity, layer.num_kv_heads, layer.head_dim)
+            k = torch.empty(shape, device=self.device, dtype=self.dtype)
+            v = torch.empty_like(k)
+            if self._capacity:
+                old_k, old_v = self._slabs[layer.index]
+                k[:self._capacity].copy_(old_k)
+                v[:self._capacity].copy_(old_v)
+            slabs.append((k, v))
+        self._slabs, self._capacity = tuple(slabs), capacity
+
+    def _indices(self, rows):
+        return torch.tensor(rows, device=self.device, dtype=torch.long)
+
+    def _encoder_reads(self, plan):
+        required = [{} for _ in self.layers]
+        epochs = {r.request_id: r.kv_epoch for r in plan.receipt.requests}
+        for group in plan.groups:
+            owner = group.request_id
+            for read in group.layer_reads:
+                for pos, slot in zip(read.encoder_positions, read.encoder_slots):
+                    required[read.layer_index].setdefault(slot, set()).add(
+                        (owner, pos, epochs[owner])
+                    )
+        return required
+
+    def _load_encoder(self, plan, caches_by_request, required, needed, *, refresh):
+        if not isinstance(caches_by_request, Mapping):
+            raise TypeError("encoder caches must map request IDs to native HF caches")
+        requests = {r.request_id: r for r in plan.receipt.requests}
+        transfers = []
+        checked = set()
+        for layer, owners, resident in zip(self.layers, required, self._encoder):
+            index = layer.index
+            by_request = {}
+            for slot, tags in owners.items():
+                if not refresh and tags.issubset(resident.get(slot, ())):
+                    continue
+                owner, pos, _ = min(tags)
+                cache = caches_by_request.get(owner)
+                if cache is None:
+                    raise ValueError(f"request {owner!r} needs an encoder cache")
+                if any(caches_by_request.get(tag[0]) is not cache for tag in tags):
+                    raise ValueError("shared encoder slot requires the same source cache")
+                by_request.setdefault(owner, []).append((slot, pos, tags))
+
+            for owner, rows in by_request.items():
+                cache = caches_by_request[owner]
+                prefix_end = requests[owner].prefix_end
+                if owner not in checked:
+                    if (cache.is_compileable or len(cache.layers) != len(self.layers)
+                            or cache.get_seq_length() != prefix_end):
+                        raise ValueError(f"request {owner!r} needs dynamic encoder K/V ending at {prefix_end}")
+                    checked.add(owner)
+                base = layer.decoder_encoder_window_start(prefix_end)
+                cache_layer = cache.layers[index]
+                k, v = cache_layer.keys, cache_layer.values
+                shape = (1, layer.num_kv_heads, prefix_end - base, layer.head_dim)
+                if (any(not isinstance(t, torch.Tensor) or tuple(t.shape) != shape
+                        or t.device != self.device or t.dtype != self.dtype for t in (k, v))
+                        or any(not base <= pos < prefix_end for _, pos, _ in rows)):
+                    raise ValueError(f"invalid encoder K/V for request {owner!r}, layer {index}")
+                transfers.append((index, rows, base, k, v))
+
+        if not transfers:
+            return
+        self._reserve(needed)
+        # Mark touched slots invalid before issuing writes. Publish residency
+        # only after the entire import has succeeded.
+        for index, rows, _, _, _ in transfers:
+            for slot, _, _ in rows:
+                self._encoder[index].pop(slot, None)
+                self._canvas.pop(slot, None)
+        for index, rows, base, k, v in transfers:
+            dst = self._indices([slot for slot, _, _ in rows])
+            src = self._indices([pos - base for _, pos, _ in rows])
+            slab_k, slab_v = self._slabs[index]
+            slab_k.index_copy_(0, dst, k[0].transpose(0, 1).index_select(0, src))
+            slab_v.index_copy_(0, dst, v[0].transpose(0, 1).index_select(0, src))
+        for index, rows, _, _, _ in transfers:
+            self._encoder[index].update((slot, tags) for slot, _, tags in rows)
+
+    @torch.inference_mode()
+    def load_encoder(self, plan, caches_by_request):
+        """Import/refresh the native encoder K/V referenced by this plan."""
+        needed = self._check_plan(plan)
+        self._load_encoder(plan, caches_by_request, self._encoder_reads(plan), needed, refresh=True)
+
+    def _validate_inputs(self, plan, input_ids, conditioning, conditioning_mask):
+        q = plan.flat_size
+        if (not isinstance(input_ids, torch.Tensor) or input_ids.shape != (q,)
+                or input_ids.dtype != torch.long or input_ids.device != self.device):
+            raise ValueError("input_ids must be int64 [packed Q] on the model device")
+        if conditioning is not None and (
+            not isinstance(conditioning, torch.Tensor) or not conditioning.is_floating_point()
+            or conditioning.shape != (q, self.architecture.vocab_size)
+            or conditioning.device != self.device
+        ):
+            raise ValueError("conditioning must be floating [packed Q, vocab] on the model device")
+        if conditioning_mask is not None and (
+            conditioning is None or not isinstance(conditioning_mask, torch.Tensor)
+            or conditioning_mask.shape != (q,) or conditioning_mask.dtype != torch.bool
+            or conditioning_mask.device != self.device
+        ):
+            raise ValueError("conditioning_mask requires conditioning and bool [packed Q] on the model device")
+        if (self.model.training or self.decoder.training
+                or self.decoder.embed_tokens.weight.device != self.device
+                or self.decoder.embed_tokens.weight.dtype != self.dtype
+                or self.model.lm_head.weight is not self.decoder.embed_tokens.weight):
+            raise ValueError("model must remain on the original device/dtype, tied and in eval mode")
+
+    def _forward(self, plan, input_ids, conditioning, conditioning_mask, required, needed):
+        from transformers.models.diffusion_gemma.modeling_diffusion_gemma import (
+            ALL_ATTENTION_FUNCTIONS,
+        )
+
+        for index, (owners, resident) in enumerate(zip(required, self._encoder)):
+            if any(not tags.issubset(resident.get(slot, ())) for slot, tags in owners.items()):
+                raise ValueError(f"unloaded or stale encoder slots at layer {index}; call load_encoder")
+        epochs = {r.request_id: r.kv_epoch for r in plan.receipt.requests}
+        for group in plan.groups:
+            # The host plan guarantees identical canvas residents in all layers.
+            read = group.layer_reads[0]
+            for slot, pos in zip(read.resident_slots, read.resident_positions):
+                if self._canvas.get(slot) != (group.request_id, pos, epochs[group.request_id]):
+                    raise ValueError(f"unwritten or stale canvas slot {slot} for {group.request_id!r}:{pos}")
+
+        self._reserve(needed)
+        dst = self._indices(plan.writes.slots)
+        positions = self._indices(plan.flat_positions)[None, :]
+        prepared = {}
+        layer_runs = []
+        for layer in self.layers:
+            reads = tuple(g.layer_reads[layer.index].visible_slots for g in plan.groups)
+            key = (layer.num_q_heads, layer.num_kv_heads, layer.head_dim, layer.attention_scale, reads)
+            if key not in prepared:
+                grouped = GroupedAttention(plan.group_qlens, reads, self.device)
+                prepared[key] = grouped.prepare(
+                    "sglang_triton", *key[:3], self.dtype, scale=layer.attention_scale,
+                )
+            layer_runs.append(prepared[key])
+
+        visited = 0
+
+        def attention(module, q, k, v, mask, *, scaling, is_causal, dropout, **kwargs):
+            nonlocal visited
+            index = module.layer_idx
+            if (index != visited or index >= len(self.layers)
+                    or module is not self.attentions[index]):
+                raise RuntimeError("native decoder attention did not visit layers exactly once in order")
+            layer = self.layers[index]
+            q_shape = (1, layer.num_q_heads, plan.flat_size, layer.head_dim)
+            kv_shape = (1, layer.num_kv_heads, plan.flat_size, layer.head_dim)
+            if (q.shape != q_shape or k.shape != kv_shape or v.shape != kv_shape
+                    or any(t.dtype != self.dtype or t.device != self.device for t in (q, k, v))
+                    or mask is not None or scaling != layer.attention_scale or is_causal or dropout):
+                raise RuntimeError(f"unexpected native Q/K/V contract at layer {index}")
+            slab_k, slab_v = self._slabs[index]
+            slab_k.index_copy_(0, dst, k[0].transpose(0, 1))
+            slab_v.index_copy_(0, dst, v[0].transpose(0, 1))
+            result = layer_runs[index](q[0].transpose(0, 1).contiguous(), slab_k, slab_v)
+            visited += 1
+            return result.unsqueeze(0), None
+
+        # Use the pinned HF decoder for RoPE, projections, norms, experts and
+        # self-conditioning. Only its attention dispatch is scoped to this wave.
+        with _ATTENTION_LOCK, ExitStack() as stack:
+            if _ATTENTION_ALIAS in ALL_ATTENTION_FUNCTIONS:
+                raise RuntimeError("packed Gemma attention alias is already active")
+            ALL_ATTENTION_FUNCTIONS[_ATTENTION_ALIAS] = attention
+            stack.callback(ALL_ATTENTION_FUNCTIONS.__delitem__, _ATTENTION_ALIAS)
+            configs = {}
+            for attn in self.attentions:
+                original = attn.config
+                if id(original) not in configs:
+                    scoped = copy(original)
+                    scoped._attn_implementation_internal = _ATTENTION_ALIAS
+                    configs[id(original)] = scoped
+                attn.config = configs[id(original)]
+                stack.callback(setattr, attn, "config", original)
+            if conditioning_mask is not None:
+                def mask_conditioning(_module, args):
+                    return args[0], args[1].masked_fill(~conditioning_mask[None, :, None], 0)
+
+                hook = self.decoder.self_conditioning.register_forward_pre_hook(mask_conditioning)
+                stack.callback(hook.remove)
+
+            for slot in plan.writes.slots:
+                self._canvas.pop(slot, None)
+                for bank in self._encoder:
+                    bank.pop(slot, None)
+            output = self.decoder(
+                decoder_input_ids=input_ids[None, :],
+                decoder_position_ids=positions,
+                decoder_attention_mask=dict.fromkeys(self.architecture.layer_types),
+                past_key_values=None,
+                self_conditioning_logits=None if conditioning is None else conditioning[None, :, :],
+            )
+        if (visited != len(self.layers)
+                or output.last_hidden_state.shape != (1, plan.flat_size, self.architecture.hidden_size)):
+            raise RuntimeError("native decoder did not return all packed rows and layers")
+        logits = self.model.lm_head(output.last_hidden_state[0]).float()
+        logits.div_(self.softcap).tanh_().mul_(self.softcap)
+        self._canvas.update(zip(plan.writes.slots, zip(
+            plan.writes.request_ids, plan.writes.positions, plan.writes.epochs,
+        )))
+        return logits
+
+    @torch.inference_mode()
+    def forward(self, plan, input_ids, *, conditioning=None, conditioning_mask=None):
+        """Execute one wave with already-loaded encoder K/V. Return FP32 [Q, vocab]."""
+        needed = self._check_plan(plan)
+        self._validate_inputs(plan, input_ids, conditioning, conditioning_mask)
+        return self._forward(
+            plan, input_ids, conditioning, conditioning_mask, self._encoder_reads(plan), needed,
+        )
+
+    @torch.inference_mode()
+    def project(self, plan, input_ids, caches_by_request, *, conditioning=None, conditioning_mask=None):
+        """Harness entry: import missing encoder K/V, then execute one packed wave."""
+        needed = self._check_plan(plan)
+        self._validate_inputs(plan, input_ids, conditioning, conditioning_mask)
+        required = self._encoder_reads(plan)
+        self._load_encoder(plan, caches_by_request, required, needed, refresh=False)
+        return self._forward(plan, input_ids, conditioning, conditioning_mask, required, needed)
+
+
+PackedGemmaDecoder = GemmaPackedDecoder

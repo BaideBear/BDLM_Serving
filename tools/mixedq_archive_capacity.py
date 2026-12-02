@@ -25,6 +25,21 @@ def summarize(files, output):
                 dims = ["T_fwd", i["backend"], "uniform_B32", i["prefix"], i["n"], i["S"]]
                 for name, unit in (("median_ms","ms"), ("p95_ms","ms"), ("rows_per_sec","Q_rows/s")):
                     row(dims,name,i[name],unit)
+        elif r.get("schema") == "mixedq-gemma-b256-capacity-v1":
+            source[-1] = r["meta"]["gpu_uuid"]
+            for cohort in r["prefixes"].values():
+                for point in cohort["points"]:
+                    dims = ["T_fwd", "transformers_sdpa", "uniform_B256", point["prefix"],
+                            point["n"], point.get("total_q", "")]
+                    if point["status"] == "oom":
+                        row(dims, "status", "oom", "")
+                        continue
+                    if point["status"] != "ok":
+                        raise ValueError(f"Unexpected Gemma point status: {point['status']}")
+                    for name, field, unit in (("median_ms", "decoder_median_ms", "ms"),
+                                              ("p95_ms", "decoder_p95_ms", "ms"),
+                                              ("rows_per_sec", "q_rows_per_s_median", "Q_rows/s")):
+                        row(dims, name, point[field], unit)
         elif r.get("mode") == "matched_returned_output_operator":
             for p in r["pairs"]:
                 if p["status"] != "measured":
