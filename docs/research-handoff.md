@@ -5,7 +5,7 @@
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
 **12 月 3 日，SGLang 两端容量。** Gemma P512 用融合专家、共享词表存储和 full Triton，
-Q512 两路过 40 请求、实算 Q20,480。LLaDA P8192 五档两路过 96 请求，112 请求超过
+Q512 两路过 40 请求、实算 Q20,480。LLaDA P8192 五档两路过 103 请求，104 请求超过
 SGLang 驻留槽上限。96 请求的 Q8/Q16 三路严格配对保留原版 Optimus 与后块额外工作证据。
 正式 `S_ref_fwd` 和工作负载 compute-bound 判定仍待验收。
 [边界](mixedq/h800-capacity.md#gemma-融合专家与共享词表存储的双块扫描) ·

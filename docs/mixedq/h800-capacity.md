@@ -448,16 +448,27 @@ LLaDA 在 H800-4 用原生 SGLang FusedMoE 和 8,192-token 前缀，给每个请
 | 96 | 16 | 1,536 | 49.02 | 48.54 |
 | 96 | 32 | 3,072 | 68.88 | 65.08 |
 | 96 | 64 | 6,144 | 118.38 | 104.58 |
+| 103 | 4 | 412 | 36.20 | 37.01 |
+| 103 | 8 | 824 | 42.26 | 42.76 |
+| 103 | 16 | 1,648 | 51.09 | 51.74 |
+| 103 | 32 | 3,296 | 71.62 | 69.49 |
+| 103 | 64 | 6,592 | 130.43 | 114.57 |
 
-112 请求需要 924,672 槽，SGLang 实际可用 852,503 槽，在进入 decoder 前失败。
-这套五档共用驻留布局每请求占 8,256 槽。失败由驻留 KV 池容量决定，与哪一档 decoder
-先执行无关。[逐档计时及 SHA-256](uniform-decoder.csv)来自
-`decoder-independent-upper-1796253421/h4-llada-96/llada21.jsonl`；
-112 请求的失败来自同目录的 `h4-llada-112/llada21.jsonl`。
+104、112 请求分别需要 858,624 和 924,672 槽，SGLang 实际可用 852,503 槽，
+都在进入 decoder 前失败。五档共用的驻留布局每请求占 `8192 + 64 = 8256` 槽，
+所以这个 KV 池最多容纳 `floor(852503/8256) = 103` 个请求，103 请求的五档已验证。
+失败发生在共用的预分配阶段，表中只统计真正执行的 decoder 形状。
+[逐档计时及 SHA-256](uniform-decoder.csv)
+来自 `decoder-independent-upper-1796253421/h4-llada-96/llada21.jsonl` 和
+`llada-long-resident-h4-103-1796254561/llada21.jsonl`。
+104 的原始回执为 `llada-long-resident-edge-h4-1796254110/h4-llada-104/llada21.jsonl`，
+SHA-256 `9c03463780838954811789632776be63147214b7597afe881ab0516221d58ac6`；
+112 的回执为 `decoder-independent-upper-1796253421/h4-llada-112/llada21.jsonl`，
+SHA-256 `9129e87c98f81e65f5ad79767bf03aec43ad6262893520c8dc93c393e6459ef2`。
 
 ### Gemma 融合专家与共享词表存储的双块扫描
 
-H800-0，P512、每请求 Q512，使用真实开启的两个物理块。固定 SGLang 融合专家
+H800-0，P512、每请求 Q512。每请求的驻留夹具包含两个已开的合法物理块。固定 SGLang 融合专家
 `sglang_fused_tanh` 和五层 full attention 的 Triton 路由，只切换 25 层 sliding
 attention 的 FA2/FA3。各点单独启动 runner，复用臂仍输出完整 FP32 词表。
 同形状的原存储臂和复用臂在同一进程检查；只有完成完整输出的臂进入交错计时。
@@ -468,12 +479,34 @@ attention 的 FA2/FA3。各点单独启动 runner，复用臂仍输出完整 FP3
 | 32 | 16,384 | 2,325.60 | 2,198.23 | 两路申请 16 GiB 时 OOM |
 | 36 | 18,432 | 2,455.76 | 2,463.15 | 两路申请 18 GiB 时 OOM |
 | 40 | 20,480 | 2,732.16 | 3,057.95 | 两路申请 20 GiB 时 OOM |
+| 41 | FA2 一次 20,992 | 预热 OOM | 首次前向 OOM | 两路申请 20.5 GiB 时 OOM |
+| 42 | — | OOM | OOM | 两路申请 21 GiB 时 OOM |
+| 43 | — | OOM | OOM | 两路申请 21.5 GiB 时 OOM |
+| 44 | — | OOM | OOM | 两路申请 22 GiB 时 OOM |
 
 [逐臂耗时、峰值和失败](gemma-logit-storage.csv)来自
 `decoder-independent-upper-1796253421/h0-gemma-*/gemma.jsonl`。
 计时是完整 decoder CUDA Event，包含 attention、KV 写回、MoE 和词表投影。32、36、40
 请求处延迟领先的路由不同。当前形状只覆盖高负载局部区间，正式 `S_ref_fwd` 与
 compute-bound 仍待验证。
+44 请求在复用臂也需要单次申请 22 GiB。当时 FA2 与 FA3 分别只有 19.65 和 20.56 GiB
+空闲，未产出完整 logits。
+
+41 请求的 FA2 复用臂通过首次完整输出，并抽查了第 0、20、40 个请求。用同地址、相同
+输入的单请求重算，top-1 分别不同 44、45、40 行，总计 129/1,536。随后完整批的预热
+申请 20.5 GiB 时报 OOM，当时 20.30 GiB 被 PyTorch 保留但未分配。这个探点有一次
+完整输出的证据，没有重复计时。原始
+`decoder-resident-final-h0-1796254787/h0-checked-n41/gemma.jsonl`，SHA-256
+`45867c9b185380ff5153096e01e72090c2ab86cabf7f7bf43d900b210350a2b8`。
+
+42 请求独立进程得到设备容量 `M=85,045,477,376` bytes 和 985 个去重 CUDA 权重存储
+`W=51,647,557,728` bytes。这套夹具每请求至少占用 `K=230,686,720` bytes 的
+decoder KV（1,024 个槽），完整 FP32 输出占 `L=536,870,912` bytes（512×262,144）。
+所以 `floor((M−W)/(K+L)) = 43`，44 个及以上超过必要驻留字节数。43 请求的算术余量
+只有 0.366 GiB，尚未计入激活、CUDA 上下文和工作区。42 和 43 请求的两条复用路径均在
+首次 forward OOM。原始
+`decoder-resident-bound-h0-42-1796254446/gemma.jsonl`，SHA-256
+`07d9167330be3fa367bb18db8f5e1eaebabdf4091b492bf57b152c96f6866281`。
 
 ### Gemma 原生 Transformers 的边界
 

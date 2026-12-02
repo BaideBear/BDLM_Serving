@@ -9,6 +9,10 @@ cd "$(dirname "$0")/.."
 entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
 if [[ $entry == tools.mixedq_decoder_grid ]]; then
   : "${CHECKPOINT:?model checkpoint}" "${SGLANG_CHECKOUT:?pinned SGLang checkout}"
+  if [[ " $* " == *" gemma "* && ${SGLANG_EXTERNAL_MODEL_PACKAGE:-} != integrations.sglang ]]; then
+    echo "Gemma decoder grid requires SGLANG_EXTERNAL_MODEL_PACKAGE=integrations.sglang" >&2
+    exit 2
+  fi
 fi
 if [[ $entry == tools.mixedq_decoder_grid ]] &&
    [[ ${DECODER_COMPARE_LLADA_OPTIMUS:-} == 1 || ( -n ${DECODER_MATCH_AT:-} && " $* " == *" gemma "* &&
@@ -199,8 +203,12 @@ for backend in "$@"; do
       if [[ ${DECODER_UNIFORM_SERIAL_AUDIT:-} == 1 ]]; then args+=(--uniform-serial-audit); fi
       if [[ ${DECODER_SERIAL_LAYER_AUDIT:-} == 1 ]]; then args+=(--serial-layer-audit); fi
       if [[ ${DECODER_COMPARE_KV_PARTITION:-} == 1 ]]; then args+=(--compare-kv-partition); fi
-      if [[ ${DECODER_GEMMA_LOGIT_STORAGE:-} == 1 ]]; then
-        args+=(--gemma-logit-storage)
+      if [[ ${DECODER_GEMMA_LOGIT_STORAGE:-} == 1 || ${DECODER_GEMMA_LOGIT_STORAGE:-} == shared ]]; then
+        if [[ $DECODER_GEMMA_LOGIT_STORAGE == shared ]]; then
+          args+=(--gemma-logit-storage shared)
+        else
+          args+=(--gemma-logit-storage)
+        fi
         if [[ ${DECODER_GEMMA_HEAD_REPLAY:-} == 1 ]]; then args+=(--gemma-head-replay); fi
         if [[ -n ${DECODER_GEMMA_EXPERTS:-} ]]; then
           args+=(--profile-gemma-experts "$DECODER_GEMMA_EXPERTS")

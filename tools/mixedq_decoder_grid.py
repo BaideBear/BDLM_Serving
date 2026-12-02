@@ -7,6 +7,7 @@ import hashlib
 import importlib
 import json
 import math
+import os
 import random
 import time
 from contextlib import nullcontext
@@ -1363,8 +1364,13 @@ def run_gemma(args, count, report, out):
         routes = replay_routes
         report["comparison"] = "gemma_sliding_attention_with_fixed_experts"
     if args.gemma_logit_storage:
-        replay_routes = tuple(arm for route in replay_routes for arm in (route, f"{route}~shared"))
-        report["comparison"] = "gemma_shared_logit_storage"
+        if args.gemma_logit_storage == "shared":
+            replay_routes = tuple(f"{route}~shared" for route in replay_routes)
+        else:
+            replay_routes = tuple(arm for route in replay_routes for arm in (route, f"{route}~shared"))
+        report.update(comparison="gemma_shared_logit_storage", logit_storage_policy=args.gemma_logit_storage,
+                      torch_allocator_config=os.environ.get("PYTORCH_ALLOC_CONF") or
+                      os.environ.get("PYTORCH_CUDA_ALLOC_CONF"))
     with open_gemma_runner(args.checkpoint, route=GemmaAttentionRoute("flashinfer_fa2")) as runner:
         with torch.inference_mode():
             if args.profile_draws:
@@ -1430,8 +1436,8 @@ def main():
                    help="trace selected LLaDA rows inside each layer during the standalone audit")
     p.add_argument("--compare-kv-partition", action="store_true",
                    help="pair default and unsplit KV partition in the LLaDA decoder")
-    p.add_argument("--gemma-logit-storage", action="store_true",
-                   help="pair baseline and shared logits storage on the uniform Gemma grid")
+    p.add_argument("--gemma-logit-storage", nargs="?", choices=("compare", "shared"), const="compare",
+                   help="pair both Gemma storage policies or run only the shared storage path")
     p.add_argument("--gemma-head-replay", action="store_true",
                    help="replay one real hidden tensor with both logits policies after releasing the decoder")
     p.add_argument("--shape-draws", type=int, default=3)
@@ -1486,7 +1492,7 @@ def main():
         p.error("KV partition comparison requires a standalone LLaDA layer audit with FA2/FA3")
     if args.gemma_logit_storage and (args.model != "gemma" or not args.uniform_q):
         p.error("Gemma storage comparison requires the uniform Gemma decoder grid")
-    if args.gemma_head_replay and (not args.gemma_logit_storage or not args.uniform_backend
+    if args.gemma_head_replay and (args.gemma_logit_storage != "compare" or not args.uniform_backend
                                    or len(args.uniform_q or ()) != 1 or len(args.batch_sizes or ()) != 1):
         p.error("Gemma head replay requires one storage cell and one attention backend")
     if args.match_at:
