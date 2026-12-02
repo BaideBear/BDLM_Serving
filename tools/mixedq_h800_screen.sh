@@ -102,6 +102,9 @@ esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
 if [[ $entry == tools.mixedq_attention_path ]]; then
   sha256sum tools/mixedq_gemma_load_grid.py >> "$RESULT_DIR/code.sha256"
+  if [[ -n ${ATTENTION_PATH_BASELINE:-} ]]; then
+    sha256sum "${ATTENTION_PATH_BASELINE//./\/}.py" >> "$RESULT_DIR/code.sha256"
+  fi
 fi
 if [[ -n ${WORKLOAD_PROFILE:-} || ${WORKLOAD_FIXED90:-} == 1 ]]; then
   sha256sum tools/mixedq_live_workload.py bdlm_serving/evaluation/response_extension.py >> "$RESULT_DIR/code.sha256"
@@ -234,6 +237,9 @@ for backend in "$@"; do
     fi
   elif [[ $entry == tools.mixedq_attention_path ]]; then
     args=("$backend" --prefix "${GRID_PREFIX:-512}" --out "$RESULT_DIR/$backend.jsonl")
+    if [[ -n ${ATTENTION_PATH_BASELINE:-} ]]; then
+      args+=(--baseline-module "$ATTENTION_PATH_BASELINE")
+    fi
   elif [[ $entry == tools.mixedq_gemma_load_grid && $backend == *:capacity:* ]]; then
     args=("${backend%%:*}" --capacity-backend "${backend##*:}" --prefix "${GRID_PREFIX:?}"
           --out "$RESULT_DIR/$backend.json")

@@ -129,7 +129,7 @@ gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,64,24-64,unqualified,4
 gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,64,96-128,unqualified,2,0,0,0,0,0,96 128
 gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,128,1-6,unqualified,5,5,5,5,0,0,
 gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,128,8-16,unqualified,3,3,3,3,0,0,
-gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,128,24-64,unqualified,4,2,2,2,0,0,48 64
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,128,24-64,unqualified,4,3,3,3,0,0,64
 gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,128,96-128,unqualified,2,0,0,0,0,0,96 128
 gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,256,1-6,unqualified,5,5,5,5,0,0,
 gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,256,8-16,unqualified,3,3,3,3,0,0,
@@ -149,7 +149,7 @@ gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,64,24-64,unqualified,4,3,3,3,
 gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,64,96-128,unqualified,2,0,0,0,0,0,96 128
 gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,128,1-6,unqualified,5,5,5,5,0,0,
 gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,128,8-16,unqualified,3,3,3,3,0,0,
-gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,128,24-64,unqualified,4,2,2,2,0,0,48 64
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,128,24-64,unqualified,4,3,3,3,0,0,64
 gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,128,96-128,unqualified,2,0,0,0,0,0,96 128
 gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,256,1-6,unqualified,5,5,5,5,0,0,
 gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,256,8-16,unqualified,3,3,3,3,0,0,

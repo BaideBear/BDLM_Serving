@@ -1,6 +1,7 @@
 """Paired H800 timings of prepared attention and the indexed resident path."""
 
 import argparse
+import importlib
 import json
 import math
 import random
@@ -65,7 +66,7 @@ def stats(values):
     return dict(p50_us=median(values), p95_us=sorted(values)[math.ceil(.95*len(values))-1])
 
 
-def compare(layer, label, budgets, prefixes, warm, repeat, rng):
+def compare(layer, label, budgets, prefixes, warm, repeat, rng, baseline=None):
     import torch
 
     from bdlm_serving.runtime.mixedq_backends import GroupedAttention
@@ -88,17 +89,17 @@ def compare(layer, label, budgets, prefixes, warm, repeat, rng):
     if reverse:
         expected = expected.index_select(0, device_order)
 
-    def prepare(backend):
-        return GroupedAttention(groups, reads, device).prepare(backend, hq, hkv, dim, dtype, scale=scale)
+    def prepare(backend, metadata=GroupedAttention):
+        return metadata(groups, reads, device).prepare(backend, hq, hkv, dim, dtype, scale=scale)
 
-    def path(op=None, backend=None):
+    def path(op=None, backend=None, metadata=GroupedAttention):
         write_slots = dst
         permutation = device_order
         if op is None:
             write_slots = torch.tensor(writes, device=device)
             if reverse:
                 permutation = torch.tensor(order, device=device)
-            op = prepare(backend)
+            op = prepare(backend, metadata)
         k.index_copy_(0, write_slots, kn)
         v.index_copy_(0, write_slots, vn)
         packed = request_q.index_select(0, permutation) if reverse else request_q
@@ -127,6 +128,13 @@ def compare(layer, label, budgets, prefixes, warm, repeat, rng):
                     not torch.equal(v.index_select(0, dst), vn)):
                 raise RuntimeError(f"post-write oracle or slot check failed, relative L2={error}")
             arms[backend] = dict(status="measured", max_row_rel_l2=error, writes_exact=True)
+            if baseline is not None:
+                baseline_output = path(backend=backend, metadata=baseline)
+                if not torch.equal(actual, baseline_output):
+                    raise RuntimeError("metadata change altered the same-backend output")
+                arms[backend]["baseline_bitwise"] = True
+                calls[backend, "baseline_rebuild"] = lambda backend=backend: path(
+                    backend=backend, metadata=baseline)
             calls[backend, "attn"] = lambda op=op: op(q, k, v)
             calls[backend, "reuse"] = lambda op=op: path(op=op)
             calls[backend, "rebuild"] = lambda backend=backend: path(backend=backend)
@@ -169,6 +177,7 @@ def main():
     p.add_argument("--prefix", type=int, default=512)
     p.add_argument("--warm", type=int, default=6)
     p.add_argument("--repeat", type=int, default=30)
+    p.add_argument("--baseline-module", help="import GroupedAttention from an archived source revision")
     a = p.parse_args()
     if a.prefix < 1 or a.warm < 1 or a.repeat < 1:
         p.error("prefix, warm and repeat must be positive")
@@ -181,9 +190,10 @@ def main():
     seed = 20261203
     torch.manual_seed(seed)
     rng = random.Random(seed)
+    baseline = importlib.import_module(a.baseline_module).GroupedAttention if a.baseline_module else None
     with torch.inference_mode(), a.out.open("w") as output:
         for label, budgets, prefixes in fixtures(a.layer, a.prefix):
-            row = compare(a.layer, label, budgets, prefixes, a.warm, a.repeat, rng)
+            row = compare(a.layer, label, budgets, prefixes, a.warm, a.repeat, rng, baseline)
             print(json.dumps(dict(seed=seed, **row), allow_nan=False), file=output, flush=True)
             print(a.layer, label, {name: arm["status"] for name, arm in row["arms"].items()}, flush=True)
 

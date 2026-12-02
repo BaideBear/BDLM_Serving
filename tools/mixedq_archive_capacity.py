@@ -200,7 +200,7 @@ def summarize_attention_path(files, output):
     fields = ("run", "receipt", "sha256", "gpu_uuid", "layer", "shape", "n", "actual_S",
               "visible_prefix_min", "visible_prefix_max", "tail_groups", "reverse_q",
               "backend", "status", "scope", "wall_p50_us", "wall_p95_us",
-              "cuda_p50_us", "cuda_p95_us", "oracle_max_row_rel_l2", "writes_exact", "error")
+              "cuda_p50_us", "cuda_p95_us", "oracle_max_row_rel_l2", "writes_exact", "baseline_bitwise", "error")
     writer = csv.DictWriter(output, fields, lineterminator="\n")
     writer.writeheader()
     for path in files:
@@ -217,12 +217,15 @@ def summarize_attention_path(files, output):
                 if arm["status"] != "measured":
                     writer.writerow(dict(**entry, error=arm["error"]))
                     continue
-                for scope in ("attn", "reuse", "rebuild"):
+                for scope in ("attn", "reuse", "rebuild", "baseline_rebuild"):
+                    if scope not in arm:
+                        continue
                     phase = arm[scope]
                     times = {f"{unit}_{key}": value for unit in ("wall", "cuda")
                              for key, value in phase[unit].items()}
                     writer.writerow(dict(**entry, **times, scope=scope,
-                                         oracle_max_row_rel_l2=arm["max_row_rel_l2"], writes_exact=arm["writes_exact"]))
+                                         oracle_max_row_rel_l2=arm["max_row_rel_l2"], writes_exact=arm["writes_exact"],
+                                         baseline_bitwise=arm.get("baseline_bitwise")))
 
 
 if __name__ == "__main__":

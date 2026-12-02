@@ -42,9 +42,10 @@ LLaDA HTTP 迭代在独立 60 请求上，总 Q 模型的中位误差为 32.15% 
 LLaDA 已用原生 SGLang `FusedMoE`，四个实形状中的稀疏 MoE block 占完整前向
 77.0%–81.7%。[两模型的实测](gemma-moe.md)。
 
-**建表、KV 写回和 attention。** 短而不等长的驻留前缀下，Gemma sliding 的同形状
-单算子可偏向 FA3，而把每波建表算进去时会偏向 FA2。Gemma full 的原版 Optimus
-须同时核对页布局可表示性和 plan 成本。[三个计时范围及 105 条实测](attention-path.md)。
+**建表、KV 写回和 attention。** 按后端构建索引后，FA3 的每波建表路径在两模型
+的五个同形状测试中，分别缩短约 34% 和 29%（中位）。高混合负载下，FA2/FA3
+的 Gemma sliding 单层建表路径已接近。Gemma full 的原版 Optimus 须同时核对页布局
+可表示性和 plan 成本。[三个计时范围及同后端逐位 A/B](attention-path.md)。
 
 **后端选型汇报（12 月 2 日）。** HTML 可离线筛选逐形状记录，含 LLaDA 五后端对照、
 真实 Q64 跨块排列、Gemma 三个 sliding 候选、full 层失败回执和五档均匀算子边界。
