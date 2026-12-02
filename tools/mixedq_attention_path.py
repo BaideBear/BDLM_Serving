@@ -1,0 +1,192 @@
+"""Paired H800 timings of prepared attention and the indexed resident path."""
+
+import argparse
+import json
+import math
+import random
+from pathlib import Path
+from statistics import median
+from time import perf_counter
+
+from tools.mixedq_gemma_load_grid import attention_reference, relative_error, visible_work
+
+FA = ("flashinfer_fa2", "sgl_fa3")
+OPTIMUS = "optimus_native_ragged_paged"
+LAYERS = {
+    "llada21": (32, 16, 4, 128, 128**-0.5, (*FA, OPTIMUS)),
+    "sliding": (256, 16, 8, 256, 1., FA),
+    "full": (256, 16, 2, 512, 1., ("sglang_triton", OPTIMUS)),
+}
+
+
+def fixtures(layer, prefix):
+    block = LAYERS[layer][0]
+    small, mid, wide, dual = block // 8, block // 4, block // 2, 2 * block
+    mixed = (small, block, mid, wide, dual, mid)
+    n, large = (72, 448) if block == 32 else (24, 42)
+    limit = 1023 if layer == "sliding" else prefix + 1
+    aligned = min(prefix, limit)
+    ragged = tuple(min(prefix * x // 12 + 1, limit) for x in (2, 4, 5, 7, 9, 12))
+    return (
+        ("light", (small,), (aligned,)),
+        ("single_open", (dual,), (aligned,)),
+        ("ragged_five", mixed, ragged),
+        ("mixed_aligned", (block, wide, mid, mid) * (n // 4), (aligned,) * n),
+        ("high_mixed", tuple(mixed[i % len(mixed)] for i in range(large)),
+         tuple(ragged[i % len(ragged)] for i in range(large))),
+    )
+
+
+def geometry(budgets, prefixes, block):
+    """Keep head and synthetic OPEN tail in one private, aligned slab."""
+    if len(budgets) != len(prefixes) or not budgets:
+        raise ValueError("each request needs its own visible prefix")
+    groups, reads, writes = [], [], []
+    base = 0
+    for budget, prefix in zip(budgets, prefixes):
+        if prefix < 0 or budget not in (block//8, block//4, block//2, block, 2*block):
+            raise ValueError("invalid budget or prefix")
+        head = base + prefix
+        end = head + block
+        q = min(budget, block)
+        groups.append(q)
+        reads.append(range(base, end))
+        writes.extend(head + i * block // q for i in range(q))
+        if budget == 2 * block:
+            groups.append(block)
+            reads.append(range(base, end + block))
+            writes.extend(range(end, end + block))
+            end += block
+        base = ((end + 31) // 32) * 32
+    return groups, reads, writes, base
+
+
+def stats(values):
+    return dict(p50_us=median(values), p95_us=sorted(values)[math.ceil(.95*len(values))-1])
+
+
+def compare(layer, label, budgets, prefixes, warm, repeat, rng):
+    import torch
+
+    from bdlm_serving.runtime.mixedq_backends import GroupedAttention
+    from bdlm_serving.runtime.mixedq_optimus import native_page_block_ids
+
+    block, hq, hkv, dim, scale, backends = LAYERS[layer]
+    groups, reads, writes, slots = geometry(budgets, prefixes, block)
+    device, dtype = torch.device("cuda"), torch.bfloat16
+    q = torch.randn(sum(groups), hq, dim, device=device, dtype=dtype)
+    k, v = (torch.randn(slots, hkv, dim, device=device, dtype=dtype) for _ in range(2))
+    kn, vn = (torch.randn(len(writes), hkv, dim, device=device, dtype=dtype) for _ in range(2))
+    dst = torch.tensor(writes, device=device)
+    k.index_copy_(0, dst, kn)
+    v.index_copy_(0, dst, vn)
+    expected = attention_reference(q, k, v, groups, reads, scale=scale)
+    reverse = layer == "llada21" and len(budgets) > 1
+    order = tuple(range(len(writes) - 1, -1, -1)) if reverse else ()
+    device_order = torch.tensor(order, device=device) if reverse else None
+    request_q = q.index_select(0, device_order) if reverse else q
+    if reverse:
+        expected = expected.index_select(0, device_order)
+
+    def prepare(backend):
+        return GroupedAttention(groups, reads, device).prepare(backend, hq, hkv, dim, dtype, scale=scale)
+
+    def path(op=None, backend=None):
+        write_slots = dst
+        permutation = device_order
+        if op is None:
+            write_slots = torch.tensor(writes, device=device)
+            if reverse:
+                permutation = torch.tensor(order, device=device)
+            op = prepare(backend)
+        k.index_copy_(0, write_slots, kn)
+        v.index_copy_(0, write_slots, vn)
+        packed = request_q.index_select(0, permutation) if reverse else request_q
+        result = op(packed, k, v)
+        return result.index_select(0, permutation) if reverse else result
+
+    arms, calls, samples = {}, {}, {}
+    for backend in backends:
+        if backend == OPTIMUS:
+            try:
+                for read in reads:
+                    native_page_block_ids(read, 32)
+            except ValueError as exc:
+                arms[backend] = dict(status="unsupported_layout", error=str(exc))
+                continue
+        stage = "plan"
+        try:
+            op = prepare(backend)
+            stage = "validation"
+            k.index_fill_(0, dst, 0.)
+            v.index_fill_(0, dst, 0.)
+            actual = path(backend=backend)
+            error = relative_error(actual, expected)
+            if (not math.isfinite(error) or error > 0.03 or
+                    not torch.equal(k.index_select(0, dst), kn) or
+                    not torch.equal(v.index_select(0, dst), vn)):
+                raise RuntimeError(f"post-write oracle or slot check failed, relative L2={error}")
+            arms[backend] = dict(status="measured", max_row_rel_l2=error, writes_exact=True)
+            calls[backend, "attn"] = lambda op=op: op(q, k, v)
+            calls[backend, "reuse"] = lambda op=op: path(op=op)
+            calls[backend, "rebuild"] = lambda backend=backend: path(backend=backend)
+        except (RuntimeError, ValueError, ImportError) as exc:
+            arms[backend] = dict(status=f"failed_{stage}", error=str(exc))
+        finally:
+            k.index_copy_(0, dst, kn)
+            v.index_copy_(0, dst, vn)
+
+    keys = list(calls)
+    for _ in range(warm):
+        rng.shuffle(keys)
+        for key in keys:
+            calls[key]()
+        torch.cuda.synchronize()
+    start, stop = (torch.cuda.Event(enable_timing=True) for _ in range(2))
+    for _ in range(repeat):
+        rng.shuffle(keys)
+        for key in keys:
+            t = perf_counter()
+            start.record()
+            calls[key]()
+            stop.record()
+            stop.synchronize()
+            wall = (perf_counter() - t) * 1e6
+            samples.setdefault(key, []).append((start.elapsed_time(stop) * 1e3, wall))
+    for (backend, scope), observations in samples.items():
+        gpu, wall = zip(*observations)
+        arms[backend][scope] = dict(cuda=stats(gpu), wall=stats(wall), observations_us=observations)
+    return dict(layer=layer, shape=label, n=len(budgets), Q=budgets, visible_prefix=prefixes,
+                groups=groups, read_intervals=[(r.start, r.stop) for r in reads], write_slots=writes,
+                reverse_q=reverse, warm=warm, repeat=repeat,
+                work=visible_work(groups, reads, hq, hkv, dim), arms=arms)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("layer", choices=LAYERS)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--prefix", type=int, default=512)
+    p.add_argument("--warm", type=int, default=6)
+    p.add_argument("--repeat", type=int, default=30)
+    a = p.parse_args()
+    if a.prefix < 1 or a.warm < 1 or a.repeat < 1:
+        p.error("prefix, warm and repeat must be positive")
+
+    import torch
+
+    if torch.cuda.device_count() != 1 or "H800" not in torch.cuda.get_device_name():
+        raise RuntimeError("run via the H800 handoff guard")
+    torch.backends.cuda.matmul.allow_tf32 = False
+    seed = 20261203
+    torch.manual_seed(seed)
+    rng = random.Random(seed)
+    with torch.inference_mode(), a.out.open("w") as output:
+        for label, budgets, prefixes in fixtures(a.layer, a.prefix):
+            row = compare(a.layer, label, budgets, prefixes, a.warm, a.repeat, rng)
+            print(json.dumps(dict(seed=seed, **row), allow_nan=False), file=output, flush=True)
+            print(a.layer, label, {name: arm["status"] for name, arm in row["arms"].items()}, flush=True)
+
+
+if __name__ == "__main__":
+    main()

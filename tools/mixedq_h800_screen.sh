@@ -95,11 +95,14 @@ export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}" MAX_JOBS=3
 export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
 case "$entry" in
-  tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_workload|tools.mixedq_scheduler_smoke|tools.mixedq_decoder_grid|integrations.sglang.gemma_runner_probe) ;;
+  tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_workload|tools.mixedq_scheduler_smoke|tools.mixedq_decoder_grid|tools.mixedq_attention_path|integrations.sglang.gemma_runner_probe) ;;
   tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_device_roof|tools.mixedq_shape_grid) ;;
   *) exit 2 ;;
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
+if [[ $entry == tools.mixedq_attention_path ]]; then
+  sha256sum tools/mixedq_gemma_load_grid.py >> "$RESULT_DIR/code.sha256"
+fi
 if [[ -n ${WORKLOAD_PROFILE:-} || ${WORKLOAD_FIXED90:-} == 1 ]]; then
   sha256sum tools/mixedq_live_workload.py bdlm_serving/evaluation/response_extension.py >> "$RESULT_DIR/code.sha256"
 fi
@@ -229,6 +232,8 @@ for backend in "$@"; do
         args+=(--fixed-tiers "${fixed[@]}")
       fi
     fi
+  elif [[ $entry == tools.mixedq_attention_path ]]; then
+    args=("$backend" --prefix "${GRID_PREFIX:-512}" --out "$RESULT_DIR/$backend.jsonl")
   elif [[ $entry == tools.mixedq_gemma_load_grid && $backend == *:capacity:* ]]; then
     args=("${backend%%:*}" --capacity-backend "${backend##*:}" --prefix "${GRID_PREFIX:?}"
           --out "$RESULT_DIR/$backend.json")

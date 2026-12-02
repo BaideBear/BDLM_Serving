@@ -196,6 +196,35 @@ def export_exploratory_grid(files, output):
         print(json.dumps(report, allow_nan=False, separators=(",", ":")), file=output)
 
 
+def summarize_attention_path(files, output):
+    fields = ("run", "receipt", "sha256", "gpu_uuid", "layer", "shape", "n", "actual_S",
+              "visible_prefix_min", "visible_prefix_max", "tail_groups", "reverse_q",
+              "backend", "status", "scope", "wall_p50_us", "wall_p95_us",
+              "cuda_p50_us", "cuda_p95_us", "oracle_max_row_rel_l2", "writes_exact", "error")
+    writer = csv.DictWriter(output, fields, lineterminator="\n")
+    writer.writeheader()
+    for path in files:
+        body = path.read_bytes()
+        source = dict(run=path.parent.name, receipt=path.name, sha256=hashlib.sha256(body).hexdigest(),
+                      gpu_uuid=(path.parent / "gpu.uuid").read_text().strip())
+        for line in body.splitlines():
+            r = json.loads(line)
+            case = dict(layer=r["layer"], shape=r["shape"], n=r["n"], actual_S=r["work"]["S"],
+                        visible_prefix_min=min(r["visible_prefix"]), visible_prefix_max=max(r["visible_prefix"]),
+                        tail_groups=len(r["groups"])-r["n"], reverse_q=r["reverse_q"])
+            for name, arm in r["arms"].items():
+                entry = dict(**source, **case, backend=name, status=arm["status"])
+                if arm["status"] != "measured":
+                    writer.writerow(dict(**entry, error=arm["error"]))
+                    continue
+                for scope in ("attn", "reuse", "rebuild"):
+                    phase = arm[scope]
+                    times = {f"{unit}_{key}": value for unit in ("wall", "cuda")
+                             for key, value in phase[unit].items()}
+                    writer.writerow(dict(**entry, **times, scope=scope,
+                                         oracle_max_row_rel_l2=arm["max_row_rel_l2"], writes_exact=arm["writes_exact"]))
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("receipts", nargs="+",type=Path)
@@ -203,8 +232,11 @@ if __name__ == "__main__":
     mode.add_argument("--decoder-uniform", action="store_true")
     mode.add_argument("--uniform-coverage", action="store_true")
     mode.add_argument("--exploratory-grid", action="store_true")
+    mode.add_argument("--attention-path", action="store_true")
     a = p.parse_args()
-    if a.exploratory_grid:
+    if a.attention_path:
+        method = summarize_attention_path
+    elif a.exploratory_grid:
         method = export_exploratory_grid
     elif a.uniform_coverage:
         method = summarize_uniform_coverage

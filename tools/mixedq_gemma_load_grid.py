@@ -167,7 +167,7 @@ def run_paired(layer, out, prefix):
             del calls, call, q, k, v, queries
 
 
-def attention_reference(q, k, v, groups, reads):
+def attention_reference(q, k, v, groups, reads, *, scale=1.):
     import torch
 
     hq, hkv = q.shape[1], k.shape[1]
@@ -176,7 +176,7 @@ def attention_reference(q, k, v, groups, reads):
         def expanded(t):
             return t[indices.start:indices.stop].transpose(0, 1).float().repeat_interleave(hq // hkv, 0)
         scores = group_q.transpose(0, 1).float() @ expanded(k).transpose(1, 2)
-        expected.append((scores.softmax(-1) @ expanded(v)).transpose(0, 1))
+        expected.append(((scores * scale).softmax(-1) @ expanded(v)).transpose(0, 1))
     return torch.cat(expected)
 
 

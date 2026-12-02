@@ -1,0 +1,47 @@
+# 异形组批的 attention、写回与建表成本
+
+在 H800-4 上固定 Q 行、读写槽、BF16 输入和可见区，交错测量三个计时范围。
+模型权重和完整 forward 的结果另见[整模型配对](decoder-grid.md)。
+
+| 计时范围 | 开始到结束 |
+| --- | --- |
+| 算子 `attn` | 已建好索引及后端 plan，Q、K、V 已就绪，执行 attention 到输出完成 |
+| 复用索引 `reuse` | 索引和 plan 已就绪，写入本层 K/V，必要时排列 Q 并回排 attention 输出 |
+| 每波建表 `rebuild` | 从已知 CPU 读写槽和排列开始，下发索引并建 plan，执行上述写回与 attention |
+
+两种路径值都是同步墙钟。算子列用 CUDA Event。墙钟和 CUDA Event 包络均有 P50/P95。
+每个形状预热 6 次，30 次正式计时，各后端与计时范围随机交错。张量初始化与数值验证
+排除在计时外。这里使用投影后的合成张量和私有驻留 slab。LLaDA 多请求样本以倒序输入
+覆盖重排和回排，Gemma 从已按组准备的 Q 出发。未计入模型投影、Gemma Q 的
+transpose/contiguous、服务准入、CPU 逻辑计划与所有权校验。LLaDA 与 Gemma 的正式
+运行时都会在同一波内复用可共享的索引，不能把建表时延乘以层数。
+
+| 层 / 后端 | 请求数 | 实算总 Q | 算子 CUDA P50 µs | 复用索引墙钟 P50 µs | 每波建表墙钟 P50 µs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LLaDA FA2 | 1 | 4 | 44.2 | 67.8 | 452.0 |
+| LLaDA FA3 | 1 | 4 | 52.8 | 81.7 | 274.5 |
+| LLaDA FA2 | 448 | 9,828 | 320.8 | 416.1 | 17,127.2 |
+| LLaDA FA3 | 448 | 9,828 | 320.8 | 433.4 | 30,178.1 |
+| LLaDA Optimus | 448 | 9,828 | 1,627.1 | 1,707.7 | 99,718.9 |
+| Gemma sliding FA2 | 6 | 1,056 | 120.9 | 148.1 | 786.9 |
+| Gemma sliding FA3 | 6 | 1,056 | 100.8 | 127.7 | 934.9 |
+| Gemma sliding FA2 | 42 | 7,392 | 450.7 | 564.6 | 3,679.4 |
+| Gemma sliding FA3 | 42 | 7,392 | 388.4 | 505.6 | 5,493.8 |
+| Gemma full SGLang Triton | 42 | 7,392 | 5,303.2 | 5,349.8 | 8,356.7 |
+| Gemma full Optimus | 42 | 7,392 | 2,565.5 | 2,615.2 | 27,688.8 |
+
+两个高混合样本的每请求前缀长为 86–513，含构造的开放后块；头块看不到尾块，
+尾块可读两块。可见区在每个请求各自对齐的连续 slab 中，可直接表达为 Optimus 页。
+真实请求的非页对齐后缀和页内断点仍需独立对照。Gemma full 的 Optimus 在已建表下
+快约 2.1×。每次重建会经过 `native_arm` 的源码审核、页校验和后端准备，这些步骤没有
+分别计时。表中重建值是当前适配路径的代价，部署比较还需要验证审核移到启动后能省多少。
+
+35 个后端形状都通过检查。每次先清空待写槽，再执行正常写回和 attention，核对写后 KV
+逐位一致，并与按组独立的 FP32 算子参考对照，最大逐行相对 L2 为 **0.285%**。
+这给出写回与合成注意力的证据。模型质量继续用原生 Transformers 的正常推理结果。
+
+[105 条聚合 CSV](attention-path.csv)含 P50/P95、验证结果及原始文件 SHA-256。
+原始回执保存在 n164 的 `attention-path-h4-1796241209/{llada21,sliding,full}.jsonl`。
+复现用 `MIXEDQ_ENTRY=tools.mixedq_attention_path`、`GRID_PREFIX=512` 调用占卡守护器，
+参数为 `llada21 sliding full`。汇总用
+`python -m tools.mixedq_archive_capacity --attention-path RUN/{llada21,sliding,full}.jsonl`。
