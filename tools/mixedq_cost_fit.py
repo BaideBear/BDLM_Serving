@@ -240,6 +240,8 @@ def read_service_profile(trace):
         raise ValueError("unverified service trace")
     waves = [json.loads(line) for line in raw.splitlines()]
     waves = [w for w in waves if w["kind"] == "decoder"]
+    if any("phase_device_ms" in w["timing"] for w in waves):
+        raise ValueError("detailed CUDA event traces are for phase diagnosis, not runtime fitting")
     expert_paths = {w.get("expert_backend") for w in waves}
     if len(expert_paths) != 1:
         raise ValueError("missing service waves or mixed expert backends")
@@ -389,13 +391,15 @@ def paired_profile(path):
     if not measured:
         raise ValueError("no sealed control shapes measured")
     configs = {tuple(r["samples"]) for r in measured}
-    if len(configs) != 1 or len({r["gpu_uuid"] for r in measured}) != 1:
-        raise ValueError("paired controls must retain one GPU and both routes")
+    experts = {r.get("expert_backend") for r in measured}
+    if len(configs) != 1 or len({r["gpu_uuid"] for r in measured}) != 1 or len(experts) != 1:
+        raise ValueError("paired controls must retain one GPU, attention pair and experts path")
     routes, = configs
     a, b = routes
     summary = dict(model=measured[0]["model"], gpu_uuid=measured[0]["gpu_uuid"],
                    trace=f"{path.parent.name}/{path.name}", sha256=hashlib.sha256(raw).hexdigest(),
-                   anchor=measured[0]["source"], failures=[dict(n=r.get("n"),S=r.get("S"),draw=r.get("draw"),
+                   anchor=measured[0]["source"], expert_backend=next(iter(experts)),
+                   failures=[dict(n=r.get("n"),S=r.get("S"),draw=r.get("draw"),
                        status=r["status"],error=r.get("error")) for r in rows if r["status"]!="measured"],
                    peak_allocated_bytes=max(r["peak_allocated_bytes"] for r in measured),
                    by_route={}, same_shape_FA2_over_FA3={}, points=[])
@@ -481,7 +485,7 @@ def draw_archive(result, args):
         draw_profile([(r,r["display_points"]) for r in result["service"]], args.plot_service,
                      "Runtime by actual total Q\nTraining circles · holdout crosses")
     if args.plot_paired:
-        paired_series = [(dict(info, model=run["model"], route=route),
+        paired_series = [(dict(info, model=run["model"], route=route, expert_backend=run.get("expert_backend")),
                           [dict(S=r["S"], **r["routes"][route]) for r in run["points"]])
                          for run in result["paired"] for route,info in run["by_route"].items()]
         draw_profile(paired_series, args.plot_paired,

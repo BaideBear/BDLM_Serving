@@ -96,6 +96,12 @@ FA3 较慢；Q6,688 的一组形状优势反转。高负载区域还需要复采
 [逐次实测 CSV](fa2-fa3-gemma-fused.csv)可由同一绘图脚本复算。绘图使用
 `--light 700 --high 4000 --zoom 1600 --band 4000 5500 --note 'Observed high-load spread' --experts 'SGLang fused MoE'`。
 
+用第一组九个形状拟合，第二组九个形状留出。完整前向的 FA2 拟合在 Q3,130 分段，
+FA3 的数据支持一段。留出中位/P95 绝对相对误差分别为 FA2 **13.07%/20.54%**、
+FA3 **12.78%/61.80%**。回放墙钟分别为 **11.61%/19.48%**、**9.48%/52.06%**。
+拟合段点只用于估计时延。硬件瓶颈见下一节。
+[拟合图](q-profile-gemma-fused-paired.png) · [曲线与留出数据](q-profile-gemma-fused-paired.json)。
+
 ## 能判定的硬件瓶颈
 
 当前 n164 上 `RmProfilingAdminOnly=1`。本次执行账户 UID 1018 无有效 capability，

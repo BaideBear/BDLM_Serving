@@ -235,8 +235,10 @@ def decoder_rows(paths):
                 work = x["geometry"][kind]
                 if work["S"] != sum(work["actual_q"]) or work["n"] != len(work["actual_q"]):
                     raise ValueError(f"invalid physical work: {path} {key}")
+                match = x["shape_matches"][kind] if "shape_matches" in x else x["match"]
                 row = dict(info, route=route, arm=kind, Q_hist=hist(work["actual_q"]), n=work["n"], S=work["S"],
-                           status=value["status"], best_uniform_route=best, work=work["work"], error=value.get("error"))
+                           match=match, status=value["status"], best_uniform_route=best if match == "strict" else None,
+                           work=work["work"], error=value.get("error"))
                 if value["status"] == "measured":
                     ts = value["samples_ms"]
                     if len(ts) != x["rounds"] * x["repeats"] or min(ts) <= 0:
@@ -245,7 +247,7 @@ def decoder_rows(paths):
                                mean_ms=value["mean_ms"], std_ms=value["std_ms"],
                                prepare_wall_ms=value["prepare_wall_ms"],
                                top1_different_from_first_route=value["top1_different_from_first_route"])
-                    if x["match"] == "strict" and kind != "uniform":
+                    if match == "strict" and kind != "uniform":
                         if route in uniform:
                             row["over_own_uniform"] = round(median(t/u for t, u in zip(ts, uniform[route])), 6)
                         if best:

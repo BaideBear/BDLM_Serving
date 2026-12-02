@@ -177,9 +177,19 @@ Q256 的实算 Q8,192，FA2 / FA3 的完整前向为 1,881.39 / 1,873.52 ms。
 的 FA2 / FA3 前向为 2,337.43 / 2,051.76 ms。Q512 在 12 请求完成两路计时，
 16 与 24 请求在完整前向中均 OOM，分别请求 8 与 12 GiB。Q32、Q64、Q128 的 24
 请求形状在早先 OOM 后被 KV 所有权检查拒绝。检查发现回放仅恢复了张量，缺少失败后
-的所有权记录恢复。这六个失败 arm 属于测试夹具，性能和可行性仍待补测。
+的所有权记录恢复。这六个失败 arm 归为测试夹具错误，对应的计时当时没有形成。
 原始 `gemma-uniform-five-lanes-p2048-h0-1796232686/gemma.jsonl` SHA-256
 `2833b019eb8a48d1b857c565acbdb72bd78f257adde0dbe49d24f1afc8ee083a`。
+
+修正夹具后在 H800-4 独立复测，24 请求下 Q32、Q64、Q128 双路均完成，Q512 双路仍
+在申请 12 GiB 时 OOM。16 请求 Q512 在该独立运行中也成功，P50 为 2,209.20 / 2,204.42 ms。
+第一次补测先完成小档再遇到 24 请求 OOM。原始
+`gemma-p2048-oom-recovery-h4-1796235183/gemma.jsonl` SHA-256
+`03cf604ef37a92c175bb73d3738597a7ea4b79f0c19b1338c55c328d56ea7db2`。
+又在同一进程将 Q512 放在 Q32 前，保持 24 请求和 2,048 前缀。两路 Q512 均 OOM，
+紧接着两路 Q32 均完成，验证了失败后重新恢复 KV 与所有权的顺序。原始
+`wave-phase-http-h4-1796235830/oom-then-small/gemma.jsonl` SHA-256
+`3c773f78e2e70f94fa9b1c76cbf84188be62733bc4554654b211759de94c202b`。
 
 前缀 8,192 的首轮 24 请求夹具在构建 encoder KV 时 OOM，剩余 34.62 MiB、申请
 88 MiB，没有 decoder 计时。`gemma-uniform-five-lanes-p8192-h0-1796232686/gemma.jsonl`
@@ -187,7 +197,7 @@ SHA-256 `1f09cdc2517d0cec9cecb945db93d64fb74cc5d2fd576a44c03fb686c697f957`。
 
 两模型所有已封存的 uniform arm 见 [逐形状 CSV](uniform-decoder.csv)。
 [A1 整模型覆盖矩阵](coverage_matrix.csv)使用冻结的 14 个 n、五档、两个路由
-及三个前缀。单独记录已试、有效计时、失败尝试和未封存 n。尚未经验证的 S_ref
+及三个前缀；同一几何可由不同同型号 H800 提供可行性记录。单独记录已试、有效计时、失败尝试和未封存 n。尚未经验证的 S_ref
 保持未标定，计时通过表示几何和前向时序有效。`planned_S` 是已校验的布局，
 `actual_S` 有完整 logits 行数见证才填。用
 `python -m tools.mixedq_archive_capacity --uniform-coverage docs/mixedq/uniform-decoder.csv`

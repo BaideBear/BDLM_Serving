@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 import signal
 import socket
@@ -395,6 +396,18 @@ def workload_receipt(trace, args, arrivals, prompts, responses):
     if timed and ([r["sample"] for r in timed] != list(range(1, stats["waves"]+1))
                   or not all(0 < r["forward_cuda_ms"] <= r["iteration_wall_ms"] for r in timed)):
         raise RuntimeError("invalid or missing registered GPU timing samples")
+    detail = os.environ.get("BDLM_MIXEDQ_PROFILE_DETAIL") == "1"
+    if detail:
+        layers = 30 if args.family == "gemma" else 20
+        if not timed:
+            raise RuntimeError("no detailed timing samples")
+        for sample in timed:
+            counts = sample["phase_device_calls"]
+            durations = sample["phase_device_ms"]
+            if (counts.keys() != durations.keys() or counts.get("kv_write") != layers
+                    or sum(n for k, n in counts.items() if k.startswith("attention.")) != layers
+                    or any(not math.isfinite(d) or d < 0 for d in durations.values())):
+                raise RuntimeError("the detailed timing sample does not cover every model layer")
     if args.llada_plan:
         if not timed or any(not r.get("phase_wall_ms") or
                             abs(sum(r["phase_wall_ms"].values())-r["iteration_wall_ms"]) > .001 for r in timed):
@@ -405,6 +418,7 @@ def workload_receipt(trace, args, arrivals, prompts, responses):
                 backend=args.backend, mode="registered-arrivals", profile=args.profile, timed_iterations=bool(timed),
                 interval_override_ms=args.interval_ms, max_active=args.max_active, kv_slots=args.kv_slots, stats=stats,
                 trace_sha256=hashlib.sha256(trace.read_bytes()).hexdigest(),
+                **({"detail_timing_validated": True} if detail else {}),
                 **({"llada_plan": args.llada_plan} if args.llada_plan else {}))
 
 

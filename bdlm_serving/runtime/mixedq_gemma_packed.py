@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from copy import copy
 from dataclasses import dataclass
 from math import isfinite
@@ -12,6 +12,7 @@ import torch
 
 from .mixedq_backends import GroupedAttention
 from .mixedq_gemma import GEMMA_SPARSE, GemmaArchitecture, GemmaMixedQPlan, build_plan
+from .mixedq_timing import detailed_forward
 
 
 __all__ = ["GemmaAttentionRoute", "GemmaPackedDecoder", "PackedGemmaDecoder"]
@@ -293,18 +294,20 @@ class GemmaPackedDecoder:
                 if self._canvas.get(slot) != (group.request_id, pos, epochs[group.request_id]):
                     raise ValueError(f"unwritten or stale canvas slot {slot} for {group.request_id!r}:{pos}")
 
-        self._reserve(needed)
-        dst = self._indices(plan.writes.slots)
-        positions = self._indices(plan.flat_positions)[None, :]
-        prepared = {}
-        layer_runs = []
-        for layer in self.layers:
-            reads = tuple(g.layer_reads[layer.index].visible_slots for g in plan.groups)
-            key = (self.route.for_layer(layer), layer.num_q_heads, layer.num_kv_heads,
-                   layer.head_dim, layer.attention_scale, reads)
-            if key not in prepared:
-                prepared[key] = self._prepare_attention(plan, layer, reads)
-            layer_runs.append(prepared[key])
+        timing = detailed_forward()
+        with timing.device_interval("metadata_prepare") if timing else nullcontext():
+            self._reserve(needed)
+            dst = self._indices(plan.writes.slots)
+            positions = self._indices(plan.flat_positions)[None, :]
+            prepared = {}
+            layer_runs = []
+            for layer in self.layers:
+                reads = tuple(g.layer_reads[layer.index].visible_slots for g in plan.groups)
+                key = (self.route.for_layer(layer), layer.num_q_heads, layer.num_kv_heads,
+                       layer.head_dim, layer.attention_scale, reads)
+                if key not in prepared:
+                    prepared[key] = self._prepare_attention(plan, layer, reads)
+                layer_runs.append(prepared[key])
 
         visited = 0
 
@@ -322,9 +325,15 @@ class GemmaPackedDecoder:
                     or mask is not None or scaling != layer.attention_scale or is_causal or dropout):
                 raise RuntimeError(f"unexpected native Q/K/V contract at layer {index}")
             slab_k, slab_v = self._slabs[index]
-            slab_k.index_copy_(0, dst, k[0].transpose(0, 1))
-            slab_v.index_copy_(0, dst, v[0].transpose(0, 1))
-            result = layer_runs[index](q[0].transpose(0, 1).contiguous(), slab_k, slab_v)
+            with timing.device_interval("kv_write") if timing else nullcontext():
+                slab_k.index_copy_(0, dst, k[0].transpose(0, 1))
+                slab_v.index_copy_(0, dst, v[0].transpose(0, 1))
+            with timing.device_interval("group_rows") if timing else nullcontext():
+                packed_q = q[0].transpose(0, 1).contiguous()
+            phase = (timing.device_interval(f"attention.{layer.layer_type}.{self.route.for_layer(layer)}")
+                     if timing else nullcontext())
+            with phase:
+                result = layer_runs[index](packed_q, slab_k, slab_v)
             visited += 1
             return result.unsqueeze(0), None
 

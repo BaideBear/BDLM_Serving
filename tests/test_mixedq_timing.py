@@ -1,0 +1,85 @@
+from types import SimpleNamespace
+
+import pytest
+
+from bdlm_serving.runtime import mixedq_timing as timing
+
+
+@pytest.fixture
+def fake_cuda(monkeypatch):
+    import torch
+
+    state = SimpleNamespace(milliseconds=0, syncs=0, allocations=0)
+
+    def synchronize():
+        state.syncs += 1
+
+    stream = SimpleNamespace(synchronize=synchronize)
+
+    class Event:
+        def __init__(self, *, enable_timing):
+            assert enable_timing
+            state.allocations += 1
+
+        def record(self, on_stream):
+            assert on_stream is stream
+            self.at = state.milliseconds
+
+        def elapsed_time(self, end):
+            return end.at - self.at
+
+    monkeypatch.setattr(torch.cuda, "current_stream", lambda _: stream)
+    monkeypatch.setattr(torch.cuda, "Event", Event)
+    monkeypatch.setattr(timing.time, "perf_counter_ns", lambda: state.milliseconds * 1_000_000)
+    return state
+
+
+def test_detail_aggregates_intervals_with_one_wait_and_reuses_events(fake_cuda):
+    wave = timing.WaveTiming("cuda", detail=True)
+
+    def forward(count):
+        assert timing.detailed_forward() is wave
+        for _ in range(count):
+            with wave.device_interval("kv_write"):
+                fake_cuda.milliseconds += 2
+        fake_cuda.milliseconds += 1
+
+    for idx, count in enumerate((2, 1), 2):
+        wave.begin()
+        wave.call(forward, count)
+        assert timing.detailed_forward() is None
+        result = wave.finish()
+        assert result["phase_device_ms"] == {"kv_write": 2 * count}
+        assert result["phase_device_calls"] == {"kv_write": count}
+        assert result["forward_cuda_ms"] == 2 * count + 1
+        assert fake_cuda.syncs == idx
+        assert fake_cuda.allocations == 6
+
+
+def test_coarse_and_failure_clear_detail_scope(fake_cuda):
+    def forward():
+        assert timing.detailed_forward() is None
+        fake_cuda.milliseconds += 1
+
+    coarse = timing.WaveTiming("cuda")
+    coarse.begin()
+    coarse.call(forward)
+    assert "phase_device_ms" not in coarse.finish()
+    assert fake_cuda.allocations == 2
+
+    detail = timing.WaveTiming("cuda", detail=True)
+    detail.begin()
+
+    def fail():
+        with detail.device_interval("kv_write"):
+            raise ValueError("test failure")
+
+    with pytest.raises(ValueError, match="test failure"):
+        detail.call(fail)
+    assert timing.detailed_forward() is None
+
+
+def test_detail_flag_enables_wave_timing_without_coarse_flag(fake_cuda, monkeypatch):
+    monkeypatch.delenv("BDLM_MIXEDQ_PROFILE", raising=False)
+    monkeypatch.setenv("BDLM_MIXEDQ_PROFILE_DETAIL", "1")
+    assert timing.WaveTiming.from_environment("receipt.jsonl", "cuda").detail

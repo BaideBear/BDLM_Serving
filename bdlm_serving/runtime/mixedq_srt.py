@@ -1,5 +1,8 @@
 """Bind one validated LLaDA step to a patched, eager SGLang ForwardBatch."""
+from contextlib import nullcontext
+
 from .mixedq_backends import GroupedAttention
+from .mixedq_timing import detailed_forward
 
 
 def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None):
@@ -83,6 +86,7 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
         raise ValueError("receipt does not match SGLang request-to-token ownership")
     result = PreparedMixedQ()
     result.device, result.rows, result.pool = device, rows, pool
+    result.backend = backend
     result.hq, result.hkv, result.dim = hq, hkv, dim
     result.scale = float(dim ** -0.5 if scale is None else scale)
     def perm(order):
@@ -124,13 +128,18 @@ class PreparedMixedQ:
                 raise ValueError("real incoming Q/K/V geometry or dtype differs from plan")
 
         q3 = q.reshape(self.rows, self.hq, self.dim)
-        self.pool.set_kv_buffer(layer, forward_batch.out_cache_loc,
-                                k.reshape(self.rows, self.hkv, self.dim),
-                                v.reshape(self.rows, self.hkv, self.dim))
+        timing = detailed_forward()
+        with timing.device_interval("kv_write") if timing else nullcontext():
+            self.pool.set_kv_buffer(layer, forward_batch.out_cache_loc,
+                                    k.reshape(self.rows, self.hkv, self.dim),
+                                    v.reshape(self.rows, self.hkv, self.dim))
         if self.to_groups is not None:
-            q3 = q3.index_select(0, self.to_groups)
+            with timing.device_interval("group_rows") if timing else nullcontext():
+                q3 = q3.index_select(0, self.to_groups)
         keys, values = self.pool.get_kv_buffer(layer.layer_id)
-        out = self.op(q3, keys, values)
+        with timing.device_interval(f"attention.{self.backend}") if timing else nullcontext():
+            out = self.op(q3, keys, values)
         if self.to_request is not None:
-            out = out.index_select(0, self.to_request)
+            with timing.device_interval("request_rows") if timing else nullcontext():
+                out = out.index_select(0, self.to_request)
         return out.reshape_as(q)

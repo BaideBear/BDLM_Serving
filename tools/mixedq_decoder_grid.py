@@ -1035,7 +1035,7 @@ def main():
         if (args.profile_trace or args.only or not args.batch_sizes or min(args.batch_sizes) < 1
                 or set(args.uniform_q) - set(tiers)):
             p.error("uniform-Q needs legal tiers, positive batch sizes and no shape filter or trace")
-        args.uniform_q = sorted(set(args.uniform_q))
+        args.uniform_q = list(dict.fromkeys(args.uniform_q))
         args.batch_sizes = sorted(set(args.batch_sizes))
         if max(args.uniform_q) * max(args.batch_sizes) > args.max_rows:
             p.error("uniform grid exceeds the explicit physical row limit")

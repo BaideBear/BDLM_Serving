@@ -6,7 +6,7 @@
 
 **12 月 3 日，原生 SGLang MoE 配置与可行批量。** LLaDA 固定 FA2，用同几何的上游
 MoE 配置表做配对，实际总 Q392–8,963 的完整前向缩短 11%–18%，12 个形状完整
-logits 一致。配置尚未进默认服务。Gemma 短前缀的独立 Q512 双块到 24 请求，
+logits 一致；60 请求同卡 HTTP 墙钟从 21.59 增到 26.54 秒，保留默认配置。Gemma 短前缀的独立 Q512 双块到 24 请求，
 Q256 到 48 请求。LLaDA B1/C1 与原版 Optimus 对照已封存。
 [MoE](mixedq/gemma-moe.md) · [容量](mixedq/h800-capacity.md) · [验收缺口](mixedq/validation-status.md)。
 

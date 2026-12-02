@@ -71,16 +71,22 @@ def _tick(runner, active, executor, stream, observe_plan=None, *, validate_logit
             lanes.append(lane)
             futures.append(executor.submit(lane.advance, req, stream, None if offers is None else offers[i]))
             submissions.append(lane.ready.result())
+        if timing and timing.detail:
+            timing.mark("request_selection_and_wait")
         payload, ids = pack_wave(submissions)
         observation = observe_plan(payload.plan) if observe_plan is not None else None
         batch = make_forward_batch(payload, ids)
         shapes = tuple(p.plan.group_qlens for p, _ in submissions)
         model = runner.model.hf_model
+        if timing and timing.detail:
+            timing.mark("pack_and_build_forward_batch")
         with expert_groups(model, shapes, backend=expert_backend) as stats:
             if timing:
                 output, graph = timing.call(runner.forward, batch, skip_attn_backend_init=True)
             else:
                 output, graph = runner.forward(batch, skip_attn_backend_init=True)
+        if timing and timing.detail:
+            timing.mark("model_submit")
         logits = output.full_logits
         if graph or logits is None or logits.shape != (payload.plan.flat_size, model.config.text_config.vocab_size):
             raise RuntimeError("invalid packed frozen logits")
@@ -88,6 +94,8 @@ def _tick(runner, active, executor, stream, observe_plan=None, *, validate_logit
             bounds = torch.aminmax(logits)
             if not (torch.isfinite(bounds.min) & torch.isfinite(bounds.max)).item():
                 raise RuntimeError(f"non-finite packed Gemma logits for {[a.rid for _, a, _ in active]}")
+        if timing and timing.detail:
+            timing.mark("logit_checks")
         lengths = [sum(shape) for shape in shapes]
         events = []
         for lane, future, rows in zip(lanes, futures, logits.split(lengths)):
@@ -96,6 +104,8 @@ def _tick(runner, active, executor, stream, observe_plan=None, *, validate_logit
             if event["decoder_F"] != 1 or event["q"] != event["decoder_Q"] or event["q"] != rows.shape[0]:
                 raise RuntimeError("sampler and projection bill disagree")
             events.append(event)
+        if timing and timing.detail:
+            timing.mark("sample_and_commit")
         bill = dict(request_ids=[a.rid for _, a, _ in active], actual_q=lengths,
                     group_q=list(stats.group_qlens), expert_calls=stats.expert_group_calls)
         if observation is not None:
