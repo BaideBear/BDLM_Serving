@@ -479,7 +479,7 @@ def draw_profile(sources, out, title):
 def draw_archive(result, args):
     if args.plot_service:
         draw_profile([(r,r["display_points"]) for r in result["service"]], args.plot_service,
-                     "Live serving iterations · calibration circles, holdout crosses")
+                     "Runtime by actual total Q\nTraining circles · holdout crosses")
     if args.plot_paired:
         paired_series = [(dict(info, model=run["model"], route=route),
                           [dict(S=r["S"], **r["routes"][route]) for r in run["points"]])

@@ -7,7 +7,9 @@
 **12 月 3 日，完整前向计时与 SGLang MoE。** 总 Q 成本模型的主目标是完整
 `ModelRunner.forward`，服务迭代墙钟另量。Gemma 接入显式 SGLang 融合 MoE 路由，
 复用原 router、权重和 tanh GELU。两张 H800 各 14 个实形状的完整前向配对中位提速
-1.51×，同时观察到 top-1 改变与 12 请求档回退，默认保留原路径。
+1.51×，同时观察到 top-1 改变与 12 请求档回退。固定 Q256 同卡 90 题是
+分组 85/90、170.96 秒，融合 84/90、151.43 秒，默认保留原路径。
+LLaDA 实际走原生 `FusedMoE`，稀疏 MoE block 占四组完整前向的 77%–82%。
 [完整前向误差](mixedq/total-q-cost.md) · [三臂 MoE 明细](mixedq/gemma-moe.md)。
 
 **12 月 3 日，Gemma 显式动态契约完成首轮实测。** FA2/FA3 在真实 HTTP 下均运行
