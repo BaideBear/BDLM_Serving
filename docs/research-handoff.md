@@ -12,7 +12,8 @@ Q256 到 48 请求。LLaDA B1/C1 与原版 Optimus 对照已封存。
 
 **12 月 3 日，两模型逐波账单。** 两个 SGLang HTTP 流程各 12 请求通过，分别验证了
 LLaDA 的 20 层、Gemma 的 30 层 attention 和 KV 写回；Gemma 复用 SGLang fused experts，
-其四个未验证档位的冻结 90 题已提交守护器。两模型 B1/C1 已封存，LLaDA 短前缀补到每档
+五档冻结 90 题得分为 81/85/82/84/84。Q32 的历史分 canvas 为 84/90、366.46 秒，融合为
+81/90、399.34 秒。0/4 卡已恢复。两模型 B1/C1 已封存，LLaDA 短前缀补到每档
 256 请求。[逐波实测与续接位置](mixedq/validation-status.md#真实-http-逐波分解)。
 
 **12 月 3 日，独立均匀容量与 Optimus 补采。** LLaDA 前缀 512 五档各完成 14 个
