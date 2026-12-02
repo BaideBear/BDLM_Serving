@@ -4,6 +4,8 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 2 日，换 attention 后端后整请求是否改变。** LLaDA Q8/Q16 真实 SGLang 两请求在 Triton、Unified 下逐轮一致，10 对计时的中位耗时为 166.78 / 163.89 ms。[运行路径与回执](mixedq/transport.md)。Gemma 在原生 Transformers `generate()` 中替换 decoder attention，两题各臂最终 token 相同，但首都题 Optimus 用 6 F、原生和 Triton 用 2 F。不能只比最后答案或单次 forward 的速度。[逐题证据和测量边界](mixedq/precision-baseline.md)。尚未完成 Gemma 的 SGLang 模型接入、全预算验证或 90 题服务回归。
+
 **12 月 2 日，Mixed-Q runtime 的速度与精度决策。** 两模型各自以 Transformers 正常原生推理为主精度基线，FP32 仅排查算子，既往 SGLang 原生结果不改标签。速度优先，同工作量比较完整 forward 和端到端成本；精度差异须归档。[精度口径、已有数字与尚未验证项](mixedq/precision-baseline.md)；[H800 配对测速与实测边界](mixedq/h800-capacity.md)。
 
 两模型已保留真实 `generate()` 的整请求基线。LLaDA 两请求经过 SGLang 调度批对象、worker 批对象、真实权重到 EOS，输出与 Transformers 相同；不代表完整服务或质量回归完成。[批处理传递路径](mixedq/transport.md)。Gemma 完整 SGLang 请求质量仍待验证。H800-0 的原生 B256 容量和 H800-4 的 B32 总 Q6144 单层后端对照已另列，均不作最终后端定型。独立核查中，GLM 5.3 flash、DeepSeek-flash 的继续执行遇到服务 429；未替换模型或声称三方共识。

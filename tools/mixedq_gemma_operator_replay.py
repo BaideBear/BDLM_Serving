@@ -16,14 +16,48 @@ BACKENDS = ("optimus_native_ragged_paged", "sglang_triton")
 
 
 @contextmanager
-def intercept(model, callback):
+def observe_stop(trace):
+    """Observe pinned native decisions in a single-threaded diagnostic process."""
+    import torch
+    from unittest.mock import patch
+    from transformers.models.diffusion_gemma.generation_diffusion_gemma import (
+        StableAndConfidentStoppingCriteria as Stop,
+    )
+
+    original = Stop.__call__
+
+    def observe(criterion, canvas, logits, **kw):
+        history = criterion.argmax_canvas_history
+        changed = None if history is None else (canvas != history[-1]).nonzero()[:, 1].tolist()
+        stable = criterion.stability_threshold == 0 or (
+            history is not None and bool((canvas[None] == history).all().item()))
+        decision = original(criterion, canvas, logits, **kw)
+        entropy = torch.distributions.Categorical(logits=logits).entropy().mean(-1).item()
+        stop = decision.item()
+        if stop != (stable and entropy < criterion.confidence_threshold):
+            raise RuntimeError("Observed terms do not reconstruct the actual native stop decision")
+        trace.append(dict(stable=stable, mean_entropy=entropy, stop=stop,
+                          stability_threshold=criterion.stability_threshold,
+                          entropy_threshold=criterion.confidence_threshold,
+                          changed_vs_previous=changed))
+        return decision
+
+    with patch.object(Stop, "__call__", observe):
+        yield
+
+
+@contextmanager
+def intercept(model, callback, *, keep_encoder=False):
     from experiments.t2t.serving_slots.gemma_wave_kv import _attention_functions
 
     registry = _attention_functions()
     original = registry["sdpa"]
     decoder = {id(layer.self_attn) for layer in model.model.decoder.layers}
+    encoder = {id(module) for module in model.model.encoder.modules()} if keep_encoder else set()
 
     def dispatch(module, q, k, v, mask, **kw):
+        if id(module) in encoder:
+            return original(module, q, k, v, mask, **kw)
         if id(module) not in decoder:
             raise RuntimeError("Test hook reached a non-decoder layer")
         return callback(original, module, q, k, v, mask, **kw)
@@ -33,6 +67,37 @@ def intercept(model, callback):
         yield
     finally:
         registry["sdpa"] = original
+
+
+@contextmanager
+def generate_decoder(model, backend, visits):
+    """Diagnostic only: pack an identical visible KV set for all rows, or reject."""
+    import torch
+
+    def replace(original, module, q, k, v, mask, **kw):
+        if mask is not None:
+            if (mask.ndim != 4 or mask.shape[:2] != (1, 1)
+                    or mask.shape[-2] not in (1, q.shape[2]) or mask.shape[-1] != k.shape[2]):
+                raise ValueError(f"Cannot represent native mask {tuple(mask.shape)}")
+            if mask.dtype != torch.bool:
+                if not mask.is_floating_point() or not (
+                    (mask == 0) | (mask == float("-inf")) | (mask == torch.finfo(mask.dtype).min)
+                ).all().item():
+                    raise ValueError("Not a binary visibility mask")
+                mask = mask == 0
+            visible = mask[0, 0, 0]
+            if not torch.equal(mask, visible.expand_as(mask)) or not visible.any().item():
+                raise ValueError("Query-dependent or empty visibility not supported in this probe")
+            if not visible.all().item():
+                k, v = k[:, :, visible], v[:, :, visible]
+        output = replay_op(backend, q, k, v, None, kw)()
+        if not torch.isfinite(output).all().item():
+            raise RuntimeError("Decoder attention produced nonfinite output")
+        visits.append(module.layer_idx)
+        return output[None], None
+
+    with intercept(model, replace, keep_encoder=True):
+        yield
 
 
 def replay_op(backend, q, k, v, mask, kw):

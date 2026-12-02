@@ -98,7 +98,8 @@ def _decoder_plan(selected):
 
 
 class _Driver:
-    def __init__(self, runner, config, bind, report, schedule_transport=False):
+    def __init__(self, runner, config, bind, report, schedule_transport=False,
+                 backend="sglang_triton", audit_kv=True):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -106,6 +107,8 @@ class _Driver:
         self.layers = config["num_hidden_layers"]
         self.live = []
         self.schedule_transport = schedule_transport
+        self.backend, self.audit_kv = backend, audit_kv
+        report.update(decoder_backend=backend, kv_audit=audit_kv)
         report["decoder_transport"] = "ScheduleBatch" if schedule_transport else "direct"
         report.update(prefill_waves=[], decoder_waves=[], requests={})
 
@@ -150,7 +153,7 @@ class _Driver:
             tokens = {(live.state.spec.request_id, p): live.state.ids[p]
                       for live, positions, _, _ in jobs for p in positions}
             descriptor = batch_owner.prepare_for_bdlm_mixedq(
-                plan.receipt, tokens, bind=partial(self.bind, backend="sglang_triton"),
+                plan.receipt, tokens, bind=partial(self.bind, backend=self.backend),
             )
             if (descriptor.plan.request_order_positions != plan.request_order_positions
                     or descriptor.plan.request_qo_indptr != plan.request_qo_indptr):
@@ -160,22 +163,23 @@ class _Driver:
         else:
             batch = _forward_batch(self.runner, jobs)
             if plan is not None:
-                self.bind(batch, plan, "sglang_triton")
+                self.bind(batch, plan, self.backend)
         # Prove each K and V row is overwritten at every layer and the old
         # resident rows of all live requests (even those outside this wave)
         # stay untouched. NaNs in new rows cannot be supplied by stale KV.
         slots = batch.out_cache_loc
-        selected = set(slots.tolist())
-        untouched = torch.tensor(
-            [slot for live in self.live if not live.released
-             for slot in live.slots[:live.state.cached_end] if slot not in selected],
-            dtype=torch.long, device=self.runner.device,
-        )
-        buffers = [t for layer in range(self.layers)
-                   for t in self.runner.token_to_kv_pool.get_kv_buffer(layer)]
-        snapshots = [t.index_select(0, untouched) for t in buffers]
-        for t in buffers:
-            t.index_fill_(0, slots, float("nan"))
+        if self.audit_kv:
+            selected = set(slots.tolist())
+            untouched = torch.tensor(
+                [slot for live in self.live if not live.released
+                 for slot in live.slots[:live.state.cached_end] if slot not in selected],
+                dtype=torch.long, device=self.runner.device,
+            )
+            buffers = [t for layer in range(self.layers)
+                       for t in self.runner.token_to_kv_pool.get_kv_buffer(layer)]
+            snapshots = [t.index_select(0, untouched) for t in buffers]
+            for t in buffers:
+                t.index_fill_(0, slots, float("nan"))
         outputs, graph_used = self.runner.forward(batch)
         if graph_used or outputs.next_token_logits is not None:
             raise RuntimeError("Expected one eager DLLM forward with full logits")
@@ -184,10 +188,11 @@ class _Driver:
                 or logits.shape != (batch.extend_num_tokens, self.vocab)
                 or logits.device != slots.device or not torch.isfinite(logits).all().item()):
             raise RuntimeError("Expected one finite full-logit row per physical input")
-        if not torch.stack([torch.isfinite(t[slots]).all() for t in buffers]).all().item():
-            raise RuntimeError("A model layer did not write every selected K/V row")
-        if not all(torch.equal(t[untouched], old) for t, old in zip(buffers, snapshots)):
-            raise RuntimeError("A model layer touched unselected resident K/V")
+        if self.audit_kv:
+            if not torch.stack([torch.isfinite(t[slots]).all() for t in buffers]).all().item():
+                raise RuntimeError("A model layer did not write every selected K/V row")
+            if not all(torch.equal(t[untouched], old) for t, old in zip(buffers, snapshots)):
+                raise RuntimeError("A model layer touched unselected resident K/V")
         for live, positions, end, _ in jobs:
             live.kv_ids.extend([None] * (end - len(live.kv_ids)))
             for p in positions:
@@ -295,9 +300,11 @@ class _Driver:
                 self.report["allocator_restored"] = before == after
         if before != after:
             raise RuntimeError("SGLang pools did not return to their admission baseline")
-        self.report["kv_layers_audited_per_forward"] = self.layers
+        self.report["kv_layers_audited_per_forward"] = self.layers if self.audit_kv else 0
 
 
-def run_requests(runner, config, bind, specs, mask_id, eos_ids, report, *, schedule_transport=False):
+def run_requests(runner, config, bind, specs, mask_id, eos_ids, report, *, schedule_transport=False,
+                 backend="sglang_triton", audit_kv=True):
     """Run a fixed cohort on a dedicated eager, page-size-one Triton runner."""
-    _Driver(runner, config, bind, report, schedule_transport).run(specs, mask_id, eos_ids)
+    _Driver(runner, config, bind, report, schedule_transport, backend, audit_kv).run(
+        specs, mask_id, eos_ids)

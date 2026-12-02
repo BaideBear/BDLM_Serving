@@ -50,8 +50,13 @@ for backend in "$@"; do
     if [[ $entry == tools.mixedq_precision && $backend != precision ]]; then
       args+=(--mode "$backend")
     fi
-    if [[ $entry == tools.mixedq_request_smoke && $backend == transport ]]; then
-      args+=(--schedule-transport)
+    if [[ $entry == tools.mixedq_request_smoke ]]; then
+      case "$backend" in
+        direct) ;;
+        transport) args+=(--schedule-transport) ;;
+        transport-paired) args+=(--schedule-transport --compare-backend flashinfer_unified) ;;
+        *) exit 2 ;;
+      esac
     fi
   elif [[ $entry == tools.mixedq_shape_grid ]]; then
     args=(run "${GRID_MANIFEST:?}" --backend "$backend" --prefix "${GRID_PREFIX:?}"

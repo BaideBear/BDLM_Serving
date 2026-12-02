@@ -60,6 +60,41 @@ Gemma 使用 Transformers 5.12.0、BF16、SDPA、`grouped_mm`，`seed=20261202`�
 
 [逐形状、逐层数据](gemma-optimus-hf.json)。`n164:/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/gemma-real-op-finite-1796143101/gemma.json`，文件 SHA-256 `fc89fa0a7551e9a13c11298ce4740d2897b305da914d8d8020cfccb5741bd62f`。为适配原版 Optimus，诊断脚本把已经可见的 KV 放入 32 行物理页；不是零拷贝 serving 路径。单层计时仅含包装器执行，不含页构建。正式对照用有限数 `9` 填充未用页尾；早期 `gemma-real-op-1796142844/` 用 NaN 填充，Optimus 的两个 Q32 层样本均出现非有限输出，Triton 此次缺少环境依赖，不能作对照。生产须保证有限填充或独立验证屏蔽有效。尚未测 Q512、后续编辑/EOS 或 90 题质量。
 
+## 同一请求一直跑到 EOS：换后端后，答案和计算量是否都相同？
+
+**LLaDA 2.1，真实 SGLang Request。** H800-4 上的同一模型实例交替执行 SGLang Triton 和 FlashInfer Unified。Q8/Q16 两请求从入场到回收均通过；首次完整审计和后续不做 KV 快照的每次计时，输出和逐轮计算行均一致。相对同卡 Transformers 原生两题均逐 token 相同。两请求一起完成的中位耗时分别为 **166.78 和 163.89 ms**。[计时边界、10 对重复及回执](transport.md#does-a-faster-attention-backend-also-finish-these-requests-faster)。
+
+**DiffusionGemma，原生 Transformers `generate()`，仅替换 decoder attention。** 同一张 H800-4、同一模型实例、两个固定提示各自 batch=1、同 seed、原生 Q256。三臂依次使用原生 SDPA、原版 Optimus attention 和 SGLang Triton attention。替换臂验证每次 forward 都经过全部 30 个 decoder 层，encoder、采样器、自条件和停止规则仍由 Transformers 执行。替换只接受逐行可见性相同的 KV 集合，不能表示的 mask 报错。原生臂复现了先前独立运行的输入、输出、停止原因和逐轮 Q。
+
+| 固定提示 | 原生 SDPA：解码 F / Q 行 | Optimus：解码 F / Q 行 | SGLang Triton：解码 F / Q 行 | 最终生成 token（含 EOS） |
+|---|---:|---:|---:|---|
+| 法国首都 | 2 / 512 | 6 / 1,536 | 2 / 512 | 三臂均与原生 6 个 token 逐一相同 |
+| up 的反义词 | 3 / 768 | 3 / 768 | 3 / 768 | 三臂均与原生 6 个 token 逐一相同 |
+
+不包括两个提示各自 25、41 行的 encoder prefill。Optimus 在第一题增加 4 次 decoder forward，即 1,024 行 Q；这不是 3 倍墙钟耗时，也不能外推为 Optimus 普遍较慢。测试只对齐单请求 Q256 的生成过程，显式整理 KV 页用于诊断，不是生产路径，也不是 SGLang 承载完整 Gemma 模型的结果。没有把两题计为冻结 90 题的质量分。
+
+**为什么首都题多算了 4 轮？** 独立重载模型、重置相同随机种子并记录原生停止判据后，三臂两题的 token、终止原因、逐轮 Q 都复现。该版本要求本轮 256 个位置的 argmax 全部等于上轮，同时温度处理后的整块平均熵小于 `0.005`。下表的“变化位置”与该后端自己的上一步比较，位置从 0 数起；不是与另一后端比较。
+
+| 首都题 decoder 轮次 | Optimus：变化位置 | Optimus：平均熵 | Optimus：允许停？ | 原生 SDPA 对照 |
+|---:|---|---:|---|---|
+| 1 | 无上轮 | 0.005921 | 否 | 无上轮，不停 |
+| 2 | 5 | 0.002692 | 否 | 无变化，熵 0.002702，停 |
+| 3 | 5 | 0.001301 | 否 | 已结束 |
+| 4 | 5 | 0.002601 | 否 | 已结束 |
+| 5 | 5 | 0.000199 | 否 | 已结束 |
+| 6 | 无 | 0.002705 | 是 | 已结束 |
+
+因此第 2–5 轮直接阻止结束的是**一个位置不稳定**，而非平均熵过高。这个位置也是最终输出的第六个 token，即 EOS 所在的位置；该记录没有区分是哪层最先造成 logits 偏差。第二题三臂都在第 2 轮仅位置 5 变化、第 3 轮变为稳定，所需 F 相同。不要用这个实例更改原生停止规则。
+
+回执根目录：`n164:/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/`。
+
+| 入口（`tools.mixedq_gemma_reference`） | 集群回执 | SHA-256 |
+|---|---|---|
+| `generate-paired` | `gemma-request-backends-h4-1796183023/generate-paired.json` | `f8718875fa839cc789a7ed6bf57e1fa84265e0827e14d971fe97e0dfb6b2adcb` |
+| `generate-stop-trace` | `gemma-stop-trace-h4-1796183372/generate-stop-trace.json` | `279e8c49065aab93fc8f04eb5c60d150e4a22a695762e7dfe5bfce26bd6e5dc3` |
+
+第一次运行 `gemma-request-backends-h4-1796182338/` 在替换臂安装钩子时失败，未产生可比较的 decoder 结果，不纳入表格。
+
 ## 如何选后端
 
 在预算、实算 Q、可见 KV、物理块语义和硬件对齐后，以完整 forward、最终端到端延迟和吞吐选择候选，同时附上上述精度证据。错误 KV 地址、跨请求串读、错误块间可见性、非有限值、偷偷跳过验证或不支持的形状不是可接受的浮点误差。算子延迟不折算为模型 tokens/s，未完成原生整请求对照的候选也不标“质量无损”。

@@ -41,6 +41,19 @@ The same checkout and card ran a direct-binder control from fresh model/request/
 
 Reproduce with `MIXEDQ_ENTRY=tools.mixedq_request_smoke` on the guarded H800 runner, passing `transport direct` as the two labels. Both files and the per-run code hashes are in `n164:/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/request-transport-1796144368/`. Direct control SHA-256: `577979a70daaf43e2711bad03242ba12d03116c6dd22b4e78e20268ec7b28a3b`.
 
+### Does a faster attention backend also finish these requests faster?
+
+On 2026-12-02, H800-4, the same LLaDA model instance ran an audited cohort with SGLang Triton and one with FlashInfer Unified. Native Triton prefill did not change. The decoder backend changed in all 20 layers; the same external Request driver used real `ScheduleBatch` transport in both arms. Both completed both prompts with EOS. Prefill tokens, decoder positions, sampled token changes, physical Q, final token IDs and allocator reclaim matched across arms. Each answer also matched the independent Transformers `generate()` baseline including EOS and the input token IDs.
+
+| Decoder backend | Median for the two requests | Min–max | Decoder waves | Sum of physical decoder Q |
+|---|---:|---:|---:|---:|
+| SGLang Triton | 166.78 ms | 166.07–169.16 ms | 8 | 88 |
+| FlashInfer Unified | 163.89 ms | 162.91–166.10 ms | 8 | 88 |
+
+After the two audits and one discarded warmup per backend, ten paired rounds alternated which backend ran first. Each cohort used fresh request state. The timed path did not poison or snapshot KV. It kept the same planning, transport, finite-logit checks, sampling and reclaim, synchronizing around the cohort. Every timed execution matched its own audited trajectory. Unified finished first in 10/10 pairs (median times differ by 2.89 ms, or 1.73% of Triton's time). This is a warm synchronous two-request measurement, not server latency, not a comparison with HF speed, and not evidence about all five budgets. Q8 contributed 60 physical rows and Q16 contributed 28; both requests were active in the first two waves.
+
+Reproduce with guard label `transport-paired`. Raw receipt: `n164:/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/request-backends-h4-1796182105/transport-paired.json`, SHA-256 `79e3bbd348113ca287f6ff8c8e3c738e7ca9b04f1a03b048a0d642221e252716`.
+
 ## CPU verification
 
 Create a new checkout; the source checkout is only read. Use the pinned environment with its SGLang dependency overlay, not the active checkout in `PYTHONPATH`:

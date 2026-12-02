@@ -73,11 +73,11 @@ def _summary(result: dict) -> dict:
     }
 
 
-def generate_requests(checkpoint):
+def generate_requests(checkpoint, *, compare=False, trace_stop=False):
     import torch
     import transformers
     from bdlm_serving.runtime.diffusiongemma import account, check_snapshot, observe
-    from bdlm_serving.runtime.mixedq_gemma_reference import load_frozen_model, tokenize_prompt
+    from bdlm_serving.runtime.mixedq_gemma_reference import load_frozen_model
     from tools.mixedq_request_smoke import PROMPTS
 
     if transformers.__version__ != "5.12.0" or torch.cuda.device_count() != 1:
@@ -93,11 +93,48 @@ def generate_requests(checkpoint):
     report = dict(reference="unmodified Transformers checkpoint.generate, batch one",
                   execution=meta, max_new_tokens=256, generation_config=json.loads(cfg.to_json_string()),
                   requests={})
-    for i, prompt in enumerate(PROMPTS, start=1):
+    if not compare:
+        report["requests"] = _generate_cohort(model, processor, tok, cfg, PROMPTS, account, observe)
+        return report
+
+    from bdlm_serving.runtime.mixedq_optimus import audit_optimus_source
+    from tools.mixedq_gemma_operator_replay import BACKENDS
+
+    audit = audit_optimus_source(Path(os.environ["OPTIMUS_ROOT"]))
+    if not audit.native_ready:
+        raise RuntimeError(audit.blockers)
+    report.update(reference="same-process native Transformers generate vs decoder-only attention swap",
+                  optimus=audit.as_dict(), arms={})
+    del report["requests"]
+    for name in ("native_sdpa", *BACKENDS):
+        try:
+            requests = _generate_cohort(model, processor, tok, cfg, PROMPTS, account, observe,
+                                        None if name == "native_sdpa" else name,
+                                        trace_stop=trace_stop)
+            report["arms"][name] = dict(requests=requests, status="pass")
+        except Exception as exc:
+            report["arms"][name] = dict(status="failed", error=f"{type(exc).__name__}: {exc}")
+        print(name, report["arms"][name]["status"], flush=True)
+    return report
+
+
+def _generate_cohort(model, processor, tok, cfg, prompts, account, observe, backend=None, *,
+                     trace_stop=False):
+    from contextlib import nullcontext
+    import torch
+    from bdlm_serving.runtime.mixedq_gemma_reference import tokenize_prompt
+    from tools.mixedq_gemma_operator_replay import generate_decoder, observe_stop
+
+    requests = {}
+    for i, prompt in enumerate(prompts, start=1):
         data = tokenize_prompt(processor, prompt, device=str(model.device))
         seed = 20261202
         torch.manual_seed(seed)
-        with torch.inference_mode(), observe(model) as events:
+        visits = []
+        trace = []
+        hook = generate_decoder(model, backend, visits) if backend else nullcontext()
+        with torch.inference_mode(), observe(model) as events, hook, (
+                observe_stop(trace) if trace_stop else nullcontext()):
             out = model.generate(**data, max_new_tokens=256)
         inputs = data["input_ids"]
         length = inputs.shape[1]
@@ -106,11 +143,19 @@ def generate_requests(checkpoint):
         eos = set(cfg.eos_token_id if isinstance(cfg.eos_token_id, (list, tuple)) else [cfg.eos_token_id])
         ids, counts = account(events, out.sequences[0, length:].tolist(), length, 256, 256,
                               eos, set(tok.all_special_ids), cfg.pad_token_id, out.tokens_per_forward.item())
-        report["requests"][f"request-{i}"] = dict(
+        if backend and visits != list(range(len(model.model.decoder.layers))) * counts["decoder_forwards"]:
+            raise RuntimeError("Decoder backend did not execute every layer of every forward")
+        requests[f"request-{i}"] = dict(
             prompt=prompt, seed=seed, prompt_ids=inputs[0].tolist(), output_ids=ids,
             output_text=tok.decode(ids, skip_special_tokens=True),
             stop="eos" if counts["eos"] else "max_new_tokens", events=events)
-    return report
+        if backend:
+            requests[f"request-{i}"]["decoder_layer_visits"] = len(visits)
+        if trace_stop:
+            if len(trace) != counts["decoder_forwards"]:
+                raise RuntimeError("Missing native stop decision for a decoder forward")
+            requests[f"request-{i}"]["stop_trace"] = trace
+    return requests
 
 
 def main(argv=None) -> int:
@@ -130,6 +175,10 @@ def main(argv=None) -> int:
     gen = sub.add_parser("generate", help="run native complete requests for later paired comparison")
     gen.add_argument("--checkpoint", type=Path, default=os.environ.get("CHECKPOINT"))
     gen.add_argument("--out", required=True, type=Path)
+    pair = sub.add_parser("generate-paired", aliases=["generate-stop-trace"],
+                          help="native generate with only decoder attention changed")
+    pair.add_argument("--checkpoint", type=Path, default=os.environ.get("CHECKPOINT"))
+    pair.add_argument("--out", required=True, type=Path)
 
     run = sub.add_parser("run", help="run the real-GPU B=256 reference")
     run.add_argument(
@@ -160,11 +209,13 @@ def main(argv=None) -> int:
 
     args = parser.parse_args(raw)
 
-    if args.action == "generate":
+    if args.action in ("generate", "generate-paired", "generate-stop-trace"):
         if args.checkpoint is None or args.out.exists():
             parser.error("generate requires a checkpoint and a fresh output path")
-        _write(args.out, generate_requests(args.checkpoint))
-        return 0
+        result = generate_requests(args.checkpoint, compare=args.action != "generate",
+                                   trace_stop=args.action == "generate-stop-trace")
+        _write(args.out, result)
+        return int(any(a["status"] != "pass" for a in result.get("arms", {}).values()))
 
     if args.action == "run" and args.checkpoint is None:
         parser.error("run requires --checkpoint or $CHECKPOINT")

@@ -4,7 +4,7 @@
 
 **当前选型以速度为先，模型精度以 Transformers 正常原生推理为对照。** [精度口径与两模型已有证据](precision-baseline.md)区分原生生成、同状态单步和 FP32 算子诊断；[H800 实测速度](h800-capacity.md)区分单层与完整 forward。以下历史门槛不作新口径的模型质量结论。
 
-**整请求已测到哪里：** 两个模型都已用自己的 Transformers `generate()` 跑完两道固定提示。LLaDA Q8/Q16 还通过了 [SGLang 原生批处理对象到 EOS 的实卡测试](transport.md#h800-full-request-check)，两次输出均与 Transformers 逐 token 相同。Gemma 原生整请求是留作对照，尚没有 SGLang 整请求结果，详见[逐题对照与原始回执](precision-baseline.md)。
+**整请求已测到哪里：** LLaDA Q8/Q16 用真实 SGLang 批处理跑到 EOS，Triton 与 Unified 两题均与 Transformers 逐 token 相同；[两请求一起完成的实测时间](transport.md#does-a-faster-attention-backend-also-finish-these-requests-faster)为 166.78 / 163.89 ms。Gemma Q256 在 Transformers 内只替换 decoder attention：三臂两题最终 token 相同，但第一题原生 SDPA、Optimus、SGLang Triton 分别用了 2、6、2 次 decoder forward。[逐题对照与原始回执](precision-baseline.md)。这还不是完整的 Gemma SGLang 服务。
 
 **先用 SGLang Triton 做对照，不宣布最终选型。** 新的[四后端完整 forward 测速](h800-capacity.md#相同总-q-的完整-forward)保留数值偏差，也报告真实可行后端的同工作量速度。历史严格模式下，四请求、总 Q64、每请求可见 32 个 KV，Triton 的均匀/异构结果为 **12.303 / 12.291 ms**；另外三个候选当时未计时。[历史结果与原门槛](model-smoke.md)。
 
