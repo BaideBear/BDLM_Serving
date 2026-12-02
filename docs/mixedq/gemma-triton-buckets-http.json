@@ -1,0 +1,39 @@
+{
+  "paired_requests": 7,
+  "per_request_matches": {
+    "output_sha256": 7,
+    "finish": 7,
+    "F": 7,
+    "Q": 7,
+    "wave_sha256": 7
+  },
+  "budget_trace_exact": true,
+  "bucketed": {
+    "receipt": "gemma-triton-buckets-http-h4-1796246107/sgl_fa3:budget-dynamic.json",
+    "sha256": "951f25ffef6832a7df0d13685cea770adfe164c0e7fd203ee290284deda2921b",
+    "trace_sha256": "a8e3a6dbdc019a9a6d3daa7068648596fb0277cee40c3b03d0559d8a9a18b85d",
+    "routes": {
+      "sgl_fa3/sglang_triton_bucketed": 610
+    },
+    "physical_waves": 610,
+    "mixed_waves": 27,
+    "pool": {
+      "request_rows": 4,
+      "kv_slots": 4096
+    }
+  },
+  "direct": {
+    "receipt": "index-route-gemma-http-fixed-h4-1796242285/sgl_fa3:budget-dynamic.json",
+    "sha256": "9d38661476a34a51ca5f8a3cc53467266a8f871871b33d1da7acc68115b897c6",
+    "trace_sha256": "eea1def3da9518a615a0ec9570f9839755217a7870f44d0e43921c79a0d42b43",
+    "routes": {
+      "sgl_fa3/sglang_triton": 610
+    },
+    "physical_waves": 610,
+    "mixed_waves": 27,
+    "pool": {
+      "request_rows": 4,
+      "kv_slots": 4096
+    }
+  }
+}

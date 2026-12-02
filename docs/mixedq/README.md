@@ -61,6 +61,10 @@ decoder 波为 0/269。[完整路径与真实租约校验](attention-path.md#gem
 [完整 decoder 配对](decoder-grid.md) ·
 [分层均匀扫描和严格配对](h800-capacity.md#gemma-五档均匀算子扫描)。
 
+**Gemma full Q tile 分组。** 同地址的 72 个单层形状、修正快照的 11 个完整模型形状和
+7 个真实 HTTP 换档请求均通过对应的字节或输出 ID 一致性核验。分组降低了部分高偏斜
+单层时延，尚无稳定整模型速度证据。[分组结果与复现](attention-path.md#gemma-full-使用原版-triton-内核按-q-tile-分组)。
+
 **当前选型以速度为先，模型精度以 Transformers 正常原生推理为对照。** [精度口径与两模型已有证据](precision-baseline.md)区分原生生成、同状态单步和 FP32 算子诊断；[H800 实测速度](h800-capacity.md)区分单层与完整 forward。以下历史门槛不作新口径的模型质量结论。
 
 **冻结 Request 接入：** [Gemma 分预算的实际 forward、Q 与逐 token 对照](gemma-reference.md#冻结-request-的五档串行对照)。

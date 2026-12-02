@@ -244,3 +244,29 @@ Q64 锚点的偏斜在两组前缀的 12 个批都获益。P512 的宽分布整�
 [432 条分组与直接路径的配对汇总](gemma-triton-buckets.csv)。原始回执保存在
 `gemma-triton-q-buckets-h0-1796245422/p{512,2048}/full.jsonl`。
 复现设置 `ATTENTION_PATH_MATCHED=1 ATTENTION_PATH_FULL_BUCKETS=1` 并用守护器的 `full` 项运行。
+
+### 完整前向和真实服务
+
+最初的完整模型对照在逐位检查时失败。旧夹具在分布间交错，只复原当前分布自己的写槽，
+可能留下其他分布此前写过、当前只读的 canvas KV。修复后恢复计划中全部可见的 canvas，
+保留原槽地址，恢复和同步仍在计时外。按原配置重跑，三个锚点共 11 个形状全部通过
+完整词表 logits 和实际写入的 KV 字节摘要一致性检查。首次失败回执保存在
+`gemma-triton-qualification-1796245773/h0/gemma.jsonl`。
+
+H800-0、前缀 512、sliding 固定 FA3、MoE 固定 SGLang fused tanh。每臂两次预热
+和七次交错计时。32 请求的 Q4,096 宽分布从 **1,071.48 降至 1,066.30 ms**
+（完整 forward P50），P95 从 1,112.20 升到 1,406.18 ms。
+12 请求的 Q1,536 均匀两臂本应调用相同单 kernel，却测得 P50 577.39 和
+266.91 ms，完整 forward 存在明显波动。该轮证明全模型执行和正确性，稳定时延优势
+尚待复测。[22 条整模型聚合](gemma-triton-buckets-forward.csv)。
+
+H800-4 另跑了七请求实际 HTTP 外部换档。两臂比对启用了同样的 FA3 sliding 和
+SGLang fused tanh。输出 ID、结束条件、逐请求 F/Q、预算轨迹及组批摘要全同。
+610 个 decoder 波实际走了候选 full 路由，其中 27 个混合波。4 个 request row 和
+4,096 个 KV 槽最终全部归还。这组检验未计时服务速度。
+[HTTP 的逐项匹配及回执摘要](gemma-triton-buckets-http.json)。
+
+候选可显式配置 `BDLM_MIXEDQ_GEMMA_FULL=sglang_triton_bucketed`，当前默认使用直接 Triton。
+复现完整前向使用 `DECODER_GEMMA_FULL_BUCKETS=1`、`DECODER_MATCH_AT` 和
+`DECODER_GEMMA_EXPERTS=sglang_fused_tanh`。H800 原始完整前向回执在
+`gemma-triton-buckets-restored-h0-1796246070/gemma.jsonl`，原始 HTTP 回执路径记录于聚合 JSON。
