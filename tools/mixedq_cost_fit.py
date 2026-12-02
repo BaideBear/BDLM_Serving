@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 from ast import literal_eval
 from bisect import bisect_left
-from collections import defaultdict
+from collections import Counter, defaultdict
 import csv
 import hashlib
 import json
@@ -143,12 +143,269 @@ def fit_runtime(train_trace, test_trace):
                 train_S=[lo, hi], model=out)
 
 
+def fit_segments(x, y):
+    """Select one to three continuous affine segments using training data only."""
+    from itertools import combinations
+
+    import numpy as np
+
+    if len(x) != len(y):
+        raise ValueError("need one measured time for each actual total Q")
+    grouped = defaultdict(list)
+    for q, ms in zip(x, y):
+        grouped[q].append(ms)
+    unique = sorted(grouped)
+    if len(unique) < 5:
+        raise ValueError("need at least five distinct training totals")
+    values = np.array(unique, dtype=float)
+    times = np.array([median(grouped[k]) for k in unique])
+    scale = float(values[-1])
+    candidates = (unique[3:-3] if len(unique) <= 30 else
+                  sorted({unique[round(i*(len(unique)-1)/18)] for i in range(1,18)}))
+    best = None
+    for n in (0, 1, 2):
+        for knots in combinations(candidates, n):
+            bins = np.searchsorted(values, knots)
+            if min(np.diff([0,*bins,len(unique)])) < 3:
+                continue
+            matrix = np.stack([np.ones_like(values), values/scale,
+                               *[np.maximum(0, values-k)/scale for k in knots]], axis=-1)
+            coeff, _, rank, _ = np.linalg.lstsq(matrix, times, rcond=None)
+            if rank != matrix.shape[1]:
+                continue
+            prediction = matrix @ coeff
+            if any(prediction <= 0):
+                continue
+            sse = float(((prediction-times)**2).sum())
+            # Count estimated knot locations as parameters too.
+            bic = len(unique)*math.log(max(sse/len(unique), 1e-12))+(2+2*n)*math.log(len(unique))
+            if best is None or bic < best[0]:
+                best = bic, knots, coeff
+    if best is None:
+        raise ValueError("no strictly positive fit on the training support")
+    bic, knots, coeff = best
+    slopes = [float(sum(coeff[1:i+2])/scale) for i in range(len(knots)+1)]
+    return dict(support=[unique[0],unique[-1]], breakpoints=list(knots), intercept_ms=float(coeff[0]),
+                slopes_ms_per_q=slopes, train_distinct_S=len(unique), bic=bic)
+
+
+def predict_segments(model, q):
+    lo, hi = model["support"]
+    if not lo <= q <= hi:
+        return None
+    slopes = model["slopes_ms_per_q"]
+    return (model["intercept_ms"] + slopes[0]*q + sum((b-a)*max(0, q-k)
+            for k, a, b in zip(model["breakpoints"], slopes, slopes[1:])))
+
+
+TIMING_FIELDS = "iteration_wall_ms", "forward_cuda_ms"
+
+
+def summarize_profile(train, test):
+    fits = {}
+    for field in TIMING_FIELDS:
+        if len({r["S"] for r in train}) < 5:
+            fits[field] = {"status":"insufficient_training_totals"}
+            continue
+        model = fit_segments([r["S"] for r in train], [r[field] for r in train])
+        limits = [dict(ms=r[field], prediction=predict_segments(model, r["S"])) for r in test]
+        fits[field] = dict(model, heldout=envelope(limits, "prediction"))
+    return dict(train=len(train), test=len(test), fits=fits)
+
+
+def timing_mix(points):
+    shares = [r["forward_cuda_ms"]/r["iteration_wall_ms"] for r in points]
+    return dict(wall_median_ms=median(r["iteration_wall_ms"] for r in points),
+                forward_median_ms=median(r["forward_cuda_ms"] for r in points),
+                median_forward_share=median(shares),
+                median_wall_minus_forward_ms=median(r["iteration_wall_ms"]-r["forward_cuda_ms"] for r in points))
+
+
+def read_service_profile(trace):
+    raw = trace.read_bytes()
+    sidecar = trace.with_suffix(".profile.json")
+    sealed = json.loads((sidecar if sidecar.exists() else trace.with_suffix(".json")).read_text())
+    digest = hashlib.sha256(raw).hexdigest()
+    if sealed["status"] not in ("timing_validated", "pass") or sealed["trace_sha256"] != digest:
+        raise ValueError("unverified service trace")
+    waves = [json.loads(line) for line in raw.splitlines()]
+    waves = [w for w in waves if w["kind"] == "decoder"]
+    if [w["timing"]["sample"] for w in waves] != list(range(1,sealed["stats"]["waves"]+1)):
+        raise ValueError("missing physical service samples")
+    points = []
+    for w in waves[8:]:
+        if w["admitted"]:
+            continue  # An async prompt prefill immediately before the wall window can drain inside it.
+        groups = w["groups"]
+        sample = w["timing"]
+        if not 0 < sample["forward_cuda_ms"] <= sample["iteration_wall_ms"]:
+            raise ValueError("invalid direct service timing")
+        if any(sum(p["q"] for p in g["parts"]) != g["q"] for g in groups):
+            raise ValueError("physical service Q did not reconcile")
+        points.append(dict(S=sum(g["q"] for g in groups), n=len(groups), rids={g["rid"] for g in groups},
+                           encoder_q=sum(g.get("encoder_q",0) for g in groups),
+                           **{f:sample[f] for f in TIMING_FIELDS}))
+    summary = dict(model=sealed["family"], route=sealed["backend"],
+                  trace=f"{trace.parent.name}/{trace.name}", trace_sha256=digest,
+                  gpu_uuid=(trace.parent/"gpu.uuid").read_text().strip(),
+                  throughput=sealed["stats"], status=sealed["status"], service_postcheck=sealed.get("service_postcheck"),
+                  excluded=len(waves)-len(points),
+                  physical_S=[min(r["S"] for r in points),max(r["S"] for r in points)],
+                  timed_encoder_commit_waves=sum(r["encoder_q"] > 0 for r in points),
+                  timing_mix=timing_mix(points))
+    return summary, points
+
+
+def service_profile(trace, holdouts):
+    summary, points = read_service_profile(trace)
+    key = summary["model"], summary["route"]
+    if key in holdouts:
+        other, test = holdouts[key]
+        if summary["gpu_uuid"] != other["gpu_uuid"] or set().union(*(r["rids"] for r in points)) & set().union(
+                *(r["rids"] for r in test)):
+            raise ValueError("service holdout must use the same card and disjoint registered requests")
+        train = points
+        policy = {"holdout": other}
+    else:
+        split = len(points)*2//3
+        test = points[split:]
+        forbidden = set().union(*(r["rids"] for r in test))
+        train = [r for r in points[:split] if not r["rids"] & forbidden]
+        policy = {"purged":split-len(train)}
+    # Keep compact plot points rather than transferring request traces.
+    lower, upper = summary["physical_S"]
+    bucket = max(1, math.ceil((upper-lower+1)/30))
+    bins = defaultdict(list)
+    for r in points:
+        bins[(r["S"]-lower)//bucket].append(r)
+    display = [dict(S=median(r["S"] for r in rows), count=len(rows),
+                    **{f:median(r[f] for r in rows) for f in TIMING_FIELDS}) for _,rows in sorted(bins.items())]
+    return dict(summary, **summarize_profile(train, test), **policy, display_points=display)
+
+
+def paired_profile(path):
+    raw = path.read_bytes()
+    rows = [json.loads(line) for line in raw.splitlines()]
+    measured = [r for r in rows if r["status"]=="measured"]
+    if not measured:
+        raise ValueError("no sealed control shapes measured")
+    configs = {tuple(r["samples"]) for r in measured}
+    if len(configs) != 1 or len({r["gpu_uuid"] for r in measured}) != 1:
+        raise ValueError("paired controls must retain one GPU and both routes")
+    routes, = configs
+    a, b = routes
+    summary = dict(model=measured[0]["model"], gpu_uuid=measured[0]["gpu_uuid"],
+                   trace=f"{path.parent.name}/{path.name}", sha256=hashlib.sha256(raw).hexdigest(),
+                   anchor=measured[0]["source"], failures=[dict(n=r.get("n"),S=r.get("S"),draw=r.get("draw"),
+                       status=r["status"],error=r.get("error")) for r in rows if r["status"]!="measured"],
+                   peak_allocated_bytes=max(r["peak_allocated_bytes"] for r in measured),
+                   by_route={}, same_shape_FA2_over_FA3={}, points=[])
+    for r in measured:
+        av, bv = (r["samples"][k] for k in routes)
+        if ([v["repeat"] for v in av] != [v["repeat"] for v in bv] or
+                len(av) != r["rounds"]*r["repeats"] or any(x["order"] == y["order"] for x,y in zip(av,bv))):
+            raise ValueError("unmatched paired timing repetitions")
+        points = {}
+        for name in routes:
+            points[name] = {f:median(s[f] for s in r["samples"][name]) for f in TIMING_FIELDS}
+        summary["points"].append(dict(S=r["S"], n=r["n"], draw=r["draw"], routes=points,
+            layout_sha256=r["layout_sha256"], top1_different=r["top1_different"],
+            paired={f:median(x[f]/y[f] for x,y in zip(av,bv,strict=True)) for f in TIMING_FIELDS}))
+    heldout = max(r["draw"] for r in summary["points"])
+    for route in routes:
+        train, test = [], []
+        for r in summary["points"]:
+            (test if r["draw"]==heldout else train).append(dict(S=r["S"], **r["routes"][route]))
+        points = train+test
+        low, high = min(r["S"] for r in points), max(r["S"] for r in points)
+        summary["by_route"][route] = dict(summarize_profile(train, test), physical_S=[low,high],
+                                          timing_mix=timing_mix(points))
+    for metric in TIMING_FIELDS:
+        ratios = sorted(r["paired"][metric] for r in summary["points"])
+        summary["same_shape_FA2_over_FA3"][metric] = dict(count=len(ratios), median=median(ratios),
+            p10=ratios[max(0,math.ceil(.10*len(ratios))-1)], p90=ratios[math.ceil(.90*len(ratios))-1],
+            fa2_faster=sum(r<1 for r in ratios))
+    summary["heldout_draw"] = heldout
+    summary["terminal_status"] = Counter(r["status"] for r in rows)
+    return summary
+
+
+def draw_profile(sources, out, title):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    fig, axes = plt.subplots(2, 2, figsize=(10.8, 6.4), sharex="col", layout="constrained")
+    fig.suptitle(title, fontsize=14)
+    labels = dict(llada21="LLaDA 2.1-mini · B32", gemma="DiffusionGemma · B256")
+    for i,(family,title) in enumerate(labels.items()):
+        columns = [(arm, points) for arm,points in sources if arm["model"]==family]
+        for j, field in enumerate(TIMING_FIELDS):
+            ax=axes[j,i]
+            for k,(arm,points) in enumerate(columns):
+                color=("#176b73", "#c06532")[k]
+                fit=arm["fits"][field]
+                label="FA2" if arm["route"].startswith("flashinfer") else "FA3"
+                ax.scatter([r["S"] for r in points],[r[field] for r in points],c=color,s=10,alpha=.28,
+                           label=label if "support" not in fit else None)
+                if "support" in fit:
+                    xs=np.linspace(*fit["support"],300)
+                    ax.plot(xs,[predict_segments(fit,x) for x in xs],color=color,lw=1.5,label=label)
+            ax.set_ylabel("Wall time (ms)" if not j else "CUDA forward (ms)")
+            if not j:
+                ax.set_title(title,loc="left")
+            if j:
+                ax.set_xlabel("Actual Q rows per batch")
+            ax.grid(alpha=.24)
+            if columns:
+                ax.legend(frameon=False,loc="upper left")
+    fig.savefig(out,dpi=160)
+    plt.close(fig)
+
+
+def draw_archive(result, args):
+    if args.plot_service:
+        draw_profile([(r,r["display_points"]) for r in result["service"]], args.plot_service,
+                     "Live serving iterations · median observations by Q bin")
+    if args.plot_paired:
+        paired_series = [(dict(info, model=run["model"], route=route),
+                          [dict(S=r["S"], **r["routes"][route]) for r in run["points"]])
+                         for run in result["paired"] for route,info in run["by_route"].items()]
+        draw_profile(paired_series, args.plot_paired,
+                     "Same-shape FA2 / FA3 · short, uneven resident KV")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("table", type=Path)
+    p.add_argument("table", nargs="?", type=Path)
     p.add_argument("--runtime-test", type=Path, help="fit using a queue trace and hold out this second trace")
+    p.add_argument("--timed-service", type=Path, nargs="+", default=[])
+    p.add_argument("--service-holdout", type=Path, nargs="+", default=[])
+    p.add_argument("--paired-profile", type=Path, nargs="+", default=[])
+    p.add_argument("--plot-service", type=Path)
+    p.add_argument("--plot-paired", type=Path)
+    p.add_argument("--plot-archive", type=Path, help="redraw from an archived compact profile JSON")
     args = p.parse_args()
-    result = fit_runtime(args.table, args.runtime_test) if args.runtime_test else fit_table(args.table)
+    if args.plot_archive:
+        draw_archive(json.loads(args.plot_archive.read_text()),args)
+        return
+    if args.timed_service or args.paired_profile:
+        if args.table or args.runtime_test:
+            p.error("select one fitting input mode")
+        holdout_profiles = [read_service_profile(path) for path in args.service_holdout]
+        holdouts = {(arm["model"], arm["route"]):(arm, pts) for arm,pts in holdout_profiles}
+        if len(holdouts) != len(holdout_profiles):
+            p.error("one service holdout per model and route")
+        services = [service_profile(path, holdouts) for path in args.timed_service]
+        pairings = [paired_profile(path) for path in args.paired_profile]
+        result = dict(schema="mixedq-profile-v1", service=services, paired=pairings)
+        draw_archive(result,args)
+    elif args.table:
+        result = fit_runtime(args.table, args.runtime_test) if args.runtime_test else fit_table(args.table)
+    else:
+        p.error("provide a measured table or profile receipts")
     print(json.dumps(result, indent=2, allow_nan=False))
 
 

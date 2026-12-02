@@ -10,7 +10,14 @@ request row 与 page-one allocator 上预留整个 `prompt+cap`，沿用冻结 R
 真实 HTTP 突发回放 180 条全部返回，751 个物理波中有 36 波五档同时全额实算。独立
 队列测试通过原生 HTTP 503 背压、排队取消和 RID 复用。固定质量分来自已归档的五档
 进程内 90 题。下一项是同形状 FA2/FA3 整批墙钟与 GPU forward 的总 Q 分段拟合。
-[服务回执](mixedq/gemma-service.md) · [总 Q 实验协议](mixedq/total-q-cost.md#下一轮混合预算-profiling)。
+[服务回执](mixedq/gemma-service.md) · [总 Q 实验协议](mixedq/total-q-cost.md#混合预算的分段-profiling)。
+
+**12 月 2 日，FA2/FA3 同形状总 Q 建模。** 两模型均完成同卡随机交错对照，LLaDA 54 个
+形状到 Q14,554，Gemma 45 个形状到 Q7,200。LLaDA 高负载 FA2 的整轮回放墙钟约低
+3%–4%，CUDA forward 接近；Gemma 两路由无稳定优势。LLaDA 的直接服务计时用独立错峰队列
+验证，总 Q 在实际迭代的持出误差仍高。Gemma 当前同源持出有 8–10 个波落入训练区间，下一步
+需独立回放补覆盖。原 FA2 服务后验 flush 超时保留，先用独立对账恢复计时证据。硬件计数器
+限制仍在，拟合拐点没有标为算力饱和。[曲线、实测与复算](mixedq/total-q-cost.md#混合预算的分段-profiling)。
 
 **12 月 2 日，FA2/FA3 动态组批优先短而不等长的 KV。** 由两模型各 180 题 × 三条封存
 母路径构建请求级 workload，逐条核对原始哈希和物理 F/Q。到达间隔为低压、持续、突发

@@ -121,6 +121,11 @@ for backend in "$@"; do
       read -r -a selected <<< "$DECODER_ONLY"
       args+=(--only "${selected[@]}")
     fi
+    if [[ -n ${DECODER_PROFILE_TRACE:-} ]]; then
+      read -r -a counts <<< "${DECODER_BATCH_SIZES:?}"
+      args+=(--profile-trace "$DECODER_PROFILE_TRACE" --batch-sizes "${counts[@]}"
+             --shape-draws "${DECODER_SHAPE_DRAWS:-3}" --rounds "${DECODER_ROUNDS:-1}")
+    fi
   elif [[ $entry == tools.mixedq_workload ]]; then
     args=("${WORKLOAD_GEOMETRY:?}" --arm "${WORKLOAD_ARM:?}" --layer "${WORKLOAD_LAYER:?}"
           --gpu-replay "$RESULT_DIR/$backend.json")
@@ -133,6 +138,7 @@ for backend in "$@"; do
              --extension-corpus "${WORKLOAD_EXTENSION:?}" --max-active "${WORKLOAD_ACTIVE:-16}"
              --kv-slots "${WORKLOAD_KV_SLOTS:-32768}")
       if [[ -n ${WORKLOAD_LIMIT:-} ]]; then args+=(--limit "$WORKLOAD_LIMIT"); fi
+      if [[ -n ${WORKLOAD_START:-} ]]; then args+=(--workload-start "$WORKLOAD_START"); fi
       if [[ -n ${WORKLOAD_INTERVAL_MS:-} ]]; then args+=(--interval-ms "$WORKLOAD_INTERVAL_MS"); fi
     fi
     if [[ ${WORKLOAD_FIXED90:-} == 1 ]]; then

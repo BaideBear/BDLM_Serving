@@ -60,7 +60,7 @@ def pack_wave(submissions):
     return GemmaForwardPayload(plan, caches, sc, mask), torch.cat(inputs)
 
 
-def _tick(runner, active, executor, stream, observe_plan=None, *, validate_logits=False):
+def _tick(runner, active, executor, stream, observe_plan=None, *, validate_logits=False, timing=None):
     lanes, futures, submissions = [], [], []
     try:
         # Only one host request advances at a time; a parked thread retains its
@@ -76,7 +76,10 @@ def _tick(runner, active, executor, stream, observe_plan=None, *, validate_logit
         shapes = tuple(p.plan.group_qlens for p, _ in submissions)
         model = runner.model.hf_model
         with expert_groups(model, shapes) as stats:
-            output, graph = runner.forward(batch, skip_attn_backend_init=True)
+            if timing:
+                output, graph = timing.call(runner.forward, batch, skip_attn_backend_init=True)
+            else:
+                output, graph = runner.forward(batch, skip_attn_backend_init=True)
         logits = output.full_logits
         if graph or logits is None or logits.shape != (payload.plan.flat_size, model.config.text_config.vocab_size):
             raise RuntimeError("invalid packed frozen logits")

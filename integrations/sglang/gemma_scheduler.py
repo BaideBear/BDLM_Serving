@@ -11,6 +11,7 @@ import time
 import torch
 
 from bdlm_serving.runtime.mixedq_scheduler import BUDGET_FIELD, reject_ingress, request_controls
+from bdlm_serving.runtime.mixedq_timing import WaveTiming
 from .gemma_cohort import _Exchange, _tick
 from .gemma_entry import DiffusionGemmaForBlockDiffusion
 from .gemma_expert_groups import install_expert_groups
@@ -71,6 +72,7 @@ class GemmaScheduler:
         self.live = {}
         self.turn = 0
         self.trace = open(trace, "x", buffering=1) if trace else None
+        self.timing = WaveTiming.from_environment(trace, self.model.device)
         install_expert_groups(self.model)
         self.executor = ThreadPoolExecutor(max_workers=scheduler.max_running_requests)
 
@@ -203,7 +205,7 @@ class GemmaScheduler:
         for g in plan.groups:
             k = {p.layer_type: len(p.visible_slots) for p in g.layer_reads}
             parts.setdefault(g.request_id, []).append(dict(kind=g.kind, q=g.actual_q, k=k["full_attention"],
-                                                          sliding_k=k["sliding_attention"]))
+                                                          sliding_k=k["sliding_attention"], prefix=g.encoder_end))
         return parts
 
     @torch.inference_mode()
@@ -217,12 +219,15 @@ class GemmaScheduler:
                 return False
             if added:
                 self._record(kind="prefill", requests=added)
+            if self.timing:
+                self.timing.begin()
             live = tuple(self.live.values())
             self.scheduler.cur_batch = ScheduleBatch(reqs=[x.srt for x in live])
             self.scheduler.forward_ct += 1
             physical_before = self.runner.forward_pass_id
             events, bill = _tick(self.runner, [(x.frozen, x.adapter, x.lane) for x in live], self.executor,
-                                 torch.cuda.current_stream(self.model.device), self._parts if self.trace else None)
+                                 torch.cuda.current_stream(self.model.device), self._parts if self.trace else None,
+                                 timing=self.timing)
             if self.runner.forward_pass_id != physical_before + 1:
                 raise RuntimeError("expected one physical Gemma decoder forward per scheduler wave")
             groups, finished = [], []
@@ -248,10 +253,11 @@ class GemmaScheduler:
                 self.scheduler.num_generated_tokens += len(tokens)
                 self._release(x)
                 finished.append(req)
+            timing = self.timing.finish() if self.timing else None
             self._record(kind="decoder", groups=groups, admitted=[x["rid"] for x in added],
                          finished=[r.rid for r in finished], pool=self._pool(),
                          queued=[r.rid for r in self.scheduler.waiting_queue],
-                         physical_f=self.runner.forward_pass_id)
+                         physical_f=self.runner.forward_pass_id, **({"timing": timing} if timing else {}))
             if finished:
                 self.scheduler.stream_output(finished, False)
             return True

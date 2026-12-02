@@ -10,6 +10,7 @@ from .mixedq_llada_v1 import FrozenState
 from .mixedq_request import RequestSpec
 from .mixedq_request_srt import _Driver
 from .mixedq_srt import bind
+from .mixedq_timing import WaveTiming
 
 BACKENDS = ("flashinfer_fa2", "sgl_fa3")
 MASK_ID = 156895
@@ -111,6 +112,8 @@ class MixedQScheduler:
         self.backend = backend
         self.capacity = self.driver.available()
         self.trace = open(trace, "x", buffering=1) if trace else None
+        self.timing = WaveTiming.from_environment(trace, self.driver.runner.device)
+        self.driver.decoder_timing = self.timing
         self.turn = 0
 
     @property
@@ -226,6 +229,8 @@ class MixedQScheduler:
                 self.driver.prefill()
                 self._record(kind="prefill", requests=[dict(rid=live.srt_req.rid, q=live.state.origin)
                              for live in self.driver.live if live.srt_req.rid in admitted])
+            if self.timing:
+                self.timing.begin()
             wave = self.driver.decode(one_wave=True)
             keep, finished = [], []
             for live in self.driver.live:
@@ -244,12 +249,14 @@ class MixedQScheduler:
             self.driver.live = keep
             self.report["prefill_waves"].clear()
             self.report["decoder_waves"].clear()
+            timing = self.timing.finish() if self.timing else None
             self._record(kind="decoder", admitted=admitted, finished=[r.rid for r in finished],
                          groups=[dict(rid=e["request_id"], offer=e["requested_q"], q=e["actual_q"],
+                                      prefix=e["block_start"], phase=e["phase"],
                                       k=[g["read_count"] for g in e["groups"]],
                                       parts=[dict(kind=g["kind"], q=e[g["kind"] + "_q"], k=g["read_count"])
                                              for g in e["groups"]]) for e in wave],
-                         pool=self._check_pool())
+                         pool=self._check_pool(), **({"timing": timing} if timing else {}))
             if finished:
                 self.scheduler.stream_output(finished, False)
             return True

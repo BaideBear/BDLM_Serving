@@ -119,6 +119,7 @@ class _Driver:
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
         self.frozen = frozen
+        self.decoder_timing = None
         report["request_protocol"] = "fixed_request_v1" if frozen else "legacy_head_smoke"
         report.update(decoder_backend=backend, kv_audit=audit_kv)
         report["prefill_backend"] = self.prefill_backend if frozen else "native"
@@ -198,7 +199,10 @@ class _Driver:
             snapshots = [t.index_select(0, untouched) for t in buffers]
             for t in buffers:
                 t.index_fill_(0, slots, float("nan"))
-        outputs, graph_used = self.runner.forward(batch)
+        if plan is not None and self.decoder_timing is not None:
+            outputs, graph_used = self.decoder_timing.call(self.runner.forward, batch)
+        else:
+            outputs, graph_used = self.runner.forward(batch)
         if graph_used or outputs.next_token_logits is not None:
             raise RuntimeError("Expected one eager DLLM forward with full logits")
         logits = outputs.full_logits
@@ -274,6 +278,7 @@ class _Driver:
                 ))
                 if self.frozen:
                     wave[-1].update(phase=call.phase, effective_offer=plan.requests[i].requested_q,
+                                    block_start=plan.requests[i].block_start,
                                     head_q=plan.requests[i].head_q, tail_q=plan.requests[i].tail_q,
                                     groups=[dict(kind=g.kind, read_count=g.read.kv_len,
                                                  read_end=max(g.read.positions)+1)

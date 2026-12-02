@@ -216,13 +216,12 @@ def exercise(proc, base, trace, args):
                 trace_sha256=hashlib.sha256(trace.read_bytes()).hexdigest(), **gemma_checks)
 
 
-def registered_workload(proc, base, trace, args):
-    from dataclasses import asdict
-
-    from tools.mixedq_live_workload import make_arrivals, registered_tasks, run_http, summarize
+def workload_inputs(args):
+    from tools.mixedq_live_workload import make_arrivals, registered_tasks
 
     tasks = registered_tasks(args.frozen_corpus, args.extension_corpus)
-    arrivals = make_arrivals(tasks, args.family, args.profile, limit=args.limit, interval_ms=args.interval_ms)
+    arrivals = make_arrivals(tasks, args.family, args.profile, limit=args.limit, interval_ms=args.interval_ms,
+                             start=getattr(args,"workload_start",0))
     seeds = None
     if args.family == "gemma":
         from transformers import AutoProcessor
@@ -239,10 +238,12 @@ def registered_workload(proc, base, trace, args):
         prompts = {a.index: tokenizer.apply_chat_template(
             [{"role": "user", "content": tasks[a.index]["prompt"]}], tokenize=True, add_generation_prompt=True,
         ) for a in arrivals}
-    wait_for(proc, lambda: call(base, "/health", timeout=2)[0] == 200, 220)
-    responses = run_http(base, call, arrivals, prompts, seeds=seeds, timeout=900 if seeds is not None else 300)
-    with args.out.with_suffix(".http.json").open("x") as fp:
-        json.dump(dict(arrivals=[asdict(a) for a in arrivals], responses=responses), fp, allow_nan=False)
+    return arrivals, prompts, seeds
+
+
+def workload_receipt(trace, args, arrivals, prompts, responses):
+    from tools.mixedq_live_workload import summarize
+
     rows = read_trace(trace)
     stats = summarize(arrivals, responses, rows)
     if args.family == "gemma":
@@ -258,11 +259,33 @@ def registered_workload(proc, base, trace, args):
                      five_tier_waves=sum(len({g["offer"] for g in row["groups"]}) == 5 for row in dec),
                      generation_encoder_f=sum(g["encoder_f"] for row in dec for g in row["groups"]),
                      generation_encoder_q=sum(g["encoder_q"] for row in dec for g in row["groups"]))
-    if call(base, "/flush_cache", {})[0] != 200:
-        raise RuntimeError("SGLang pools were not idle after the registered workload")
-    return dict(status="pass", family=args.family, backend=args.backend, mode="registered-arrivals", profile=args.profile,
+    timed = [row["timing"] for row in rows if "timing" in row]
+    if timed and ([r["sample"] for r in timed] != list(range(1, stats["waves"]+1))
+                  or not all(0 < r["forward_cuda_ms"] <= r["iteration_wall_ms"] for r in timed)):
+        raise RuntimeError("invalid or missing registered GPU timing samples")
+    return dict(status="timing_validated" if timed else "responses_validated", family=args.family,
+                backend=args.backend, mode="registered-arrivals", profile=args.profile, timed_iterations=bool(timed),
                 interval_override_ms=args.interval_ms, max_active=args.max_active, kv_slots=args.kv_slots, stats=stats,
                 trace_sha256=hashlib.sha256(trace.read_bytes()).hexdigest())
+
+
+def registered_workload(proc, base, trace, args):
+    from dataclasses import asdict
+
+    from tools.mixedq_live_workload import run_http
+
+    arrivals, prompts, seeds = workload_inputs(args)
+    wait_for(proc, lambda: call(base, "/health", timeout=2)[0] == 200, 220)
+    responses = run_http(base, call, arrivals, prompts, seeds=seeds, timeout=900 if seeds is not None else 300)
+    with args.out.with_suffix(".http.json").open("x") as fp:
+        json.dump(dict(arrivals=[asdict(a) for a in arrivals], responses=responses), fp, allow_nan=False)
+    receipt = workload_receipt(trace, args, arrivals, prompts, responses)
+    if receipt["timed_iterations"]:
+        with trace.with_suffix(".profile.json").open("x") as fp:
+            json.dump(receipt, fp, allow_nan=False)
+    if call(base, "/flush_cache", {}, timeout=90)[0] != 200:
+        raise RuntimeError("SGLang pools were not idle after the registered workload")
+    return dict(receipt, status="pass")
 
 
 def exercise_queue(proc, base, trace, backend):
@@ -321,8 +344,11 @@ def main():
     parser.add_argument("--max-active", type=int, default=16)
     parser.add_argument("--kv-slots", type=int, default=32768)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--workload-start", type=int, default=0, help="skip this many registered shuffled requests")
     parser.add_argument("--interval-ms", type=int)
     args = parser.parse_args()
+    if args.workload_start and not args.profile:
+        parser.error("workload offset requires a registered arrival profile")
     if args.family == "gemma" and args.fixed90:
         parser.error("Gemma's fixed90 scores currently use its dedicated collector")
     if args.queue_check and args.family != "gemma":

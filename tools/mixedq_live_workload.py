@@ -40,8 +40,8 @@ def registered_tasks(frozen, extension):
     return load_tasks(frozen, "frozen90") | load_tasks(extension, "extension90")
 
 
-def make_arrivals(tasks, model, profile, *, seed=20261202, limit=None, interval_ms=None):
-    if limit is not None and not 0 < limit <= len(tasks):
+def make_arrivals(tasks, model, profile, *, seed=20261202, limit=None, interval_ms=None, start=0):
+    if not 0 <= start < len(tasks) or (limit is not None and not 0 < limit <= len(tasks)-start):
         raise ValueError("limit exceeds the registered workload")
     rng = Random(seed)
     order = sorted(tasks)
@@ -55,7 +55,8 @@ def make_arrivals(tasks, model, profile, *, seed=20261202, limit=None, interval_
                   for _ in range(n)]
     t = 0
     arrivals = []
-    for i, index in enumerate(order[:limit]):
+    stop = None if limit is None else start+limit
+    for i, index in enumerate(order[start:stop]):
         if i % len(tier_cycle) == 0:
             rng.shuffle(tier_cycle)
         if i and i % burst == 0:

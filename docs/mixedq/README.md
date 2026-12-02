@@ -23,6 +23,12 @@ Gemma 整页驻留的原版 Optimus full 路由进入真实 decoder，对照覆�
 [总 Q 曲线留出验证](total-q-cost.md)分别检验受控 forward 和实际服务迭代；LLaDA 仅用总 Q
 时的持出中位误差在受控 forward 约 2%–3%，跨到达模式的迭代中为 42.09%。
 
+**真实短 KV 下的同形状 FA2/FA3 压力测试。** LLaDA 54 点，实际总 Q8–14,554；Gemma
+45 点，实际总 Q128–7,200。LLaDA 高端的完整回放墙钟偏向 FA2，完整 CUDA forward 基本
+持平。Gemma 目前各负载段的配对中位数接近 1，同形状重复仍有明显波动。直接测得的
+LLaDA HTTP 迭代在独立 60 请求上，总 Q 模型的中位误差为 32.15% / 38.18%。
+[同形状对照、拟合曲线与数据](total-q-cost.md#混合预算的分段-profiling)。
+
 **后端选型汇报（12 月 2 日）。** HTML 可离线筛选逐形状记录，含 LLaDA 五后端对照、
 真实 Q64 跨块排列、Gemma 三个 sliding 候选、full 层失败回执和五档均匀算子边界。
 数据按实验分卷保存，回执行含 GPU、原始文件名及 SHA-256。运行

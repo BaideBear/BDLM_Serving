@@ -92,6 +92,175 @@ def geometry(plan, qs, width):
     return record, layout
 
 
+def observed_profiles(trace, width):
+    """Keep visible length, effective work and open-tail evidence from one service run."""
+    raw = trace.read_bytes()
+    validated = trace.with_suffix(".profile.json")
+    receipt = json.loads((validated if validated.exists() else trace.with_suffix(".json")).read_text())
+    digest = hashlib.sha256(raw).hexdigest()
+    if (receipt["status"] not in ("pass", "timing_validated") or receipt["trace_sha256"] != digest
+            or not receipt["timed_iterations"] or receipt["family"] != ("gemma" if width == 256 else "llada21")):
+        raise ValueError("shape anchor must be a sealed, timed service trace")
+    tiers = (width//8, width//4, width//2, width, 2*width)
+    result = {q: [] for q in tiers}
+    rejected = 0
+    waves = 0
+    for line in raw.splitlines():
+        event = json.loads(line)
+        if event["kind"] != "decoder":
+            continue
+        waves += 1
+        for req in event["groups"]:
+            groups = sorted(req["parts"], key=lambda p: p["kind"])
+            kinds = [p["kind"] for p in groups]
+            if kinds not in (["head"], ["head", "tail"]):
+                rejected += 1
+                continue
+            prefix = groups[0]["prefix"] if width == 256 else req["prefix"]
+            q = tuple(g["q"] for g in groups)
+            k = tuple(g["k"] for g in groups)
+            canvas = (k[0]-prefix,) if len(k) == 1 else (k[0]-prefix, k[1]-k[0])
+            if not all(0 < a <= b <= width for a, b in zip(q, canvas, strict=True)):
+                raise ValueError("observed block visibility cannot be reconstructed")
+            if sum(q) != req["q"] or (len(q) == 2 and req["offer"] != 2*width):
+                raise ValueError("observed Q does not reconcile with the budget and tail permission")
+            sliding = tuple(g["sliding_k"] for g in groups) if width == 256 else None
+            result[req["offer"]].append(dict(prefix=prefix, q=q, k=k, canvas=canvas, sliding=sliding,
+                                              offer=req["offer"], turn=event["turn"], rid=req["rid"]))
+    if waves != receipt["stats"]["waves"] or not all(result.values()):
+        raise ValueError("missing source waves or registered tiers")
+    dual = [row for row in result[2*width] if len(row["q"]) == 2]
+    if not dual:
+        raise ValueError("there is no observed open two-block state")
+    # This tier samples witnessed two-block states only. One-block fallback
+    # observed at the same offer is counted but cannot witness opening.
+    omitted_head_only = len(result[2*width])-len(dual)
+    result[2*width] = dual
+    return result, dict(source_path=f"{trace.parent.name}/{trace.name}", trace_sha256=digest,
+                        source_status=receipt["status"],
+                        waves=waves, rejected_tail_only=rejected, q2b_head_only_omitted=omitted_head_only,
+                        states={q: len(v) for q,v in result.items()})
+
+
+def sample_profiles(observations, n, seed):
+    """Mix independent witnessed requests and keep their internal Q/K correlation."""
+    rng = random.Random(seed)
+    tiers = tuple(observations)
+    schedule = list(tiers)
+    rng.shuffle(schedule)
+    # Draw every tier at least once in a five-request prefix of the stress
+    # list; use random, balanced offers across the remaining requests.
+    schedule.extend(rng.choices(tiers, k=max(0, n-len(schedule))))
+    states = []
+    for tier in schedule[:n]:
+        choices = observations[tier]
+        # Short contexts are primary: remove the longest 10% by head K within
+        # each tier, without substituting an equal-length synthetic prefix.
+        cut = sorted(s["k"][0] for s in choices)[math.ceil(.90*len(choices))-1]
+        states.append(rng.choice([s for s in choices if s["k"][0] <= cut]))
+    return states
+
+
+def reconstruct(profiles, slots, width, *, seed, max_rows):
+    gemma = width == 256
+    if gemma:
+        from bdlm_serving.runtime.mixedq_gemma import GemmaReceipt, GemmaRequestReceipt
+
+    rng = random.Random(seed)
+    requests = []
+    if len(profiles) != len(slots):
+        raise ValueError("each observed request needs one private slot span")
+    for i, (row, physical) in enumerate(zip(profiles, slots)):
+        prefix = row["prefix"]
+        dual = len(row["q"]) == 2
+        selected, visible = [], list(range(prefix))
+        if len(row["q"]) != len(row["canvas"]):
+            raise ValueError("each query group needs its observed canvas extent")
+        for block, (q, k) in enumerate(zip(row["q"], row["canvas"])):
+            start = prefix+block*width
+            keys = rng.sample(range(start, start+width), k)
+            selected.extend(sorted(rng.sample(keys, q)))
+            visible.extend(sorted(keys))
+        requests.append((GemmaRequestReceipt if gemma else RequestReceipt)(
+            f"grid-{i}", min(row["offer"], 2*width if dual else width), tuple(selected),
+            prefix, prefix+width, prefix, 1,
+            tuple(WriteSlot(p, physical[p]) for p in selected),
+            tuple(ResidentSlot(p, physical[p], 1, read_only=p < prefix) for p in visible),
+            tail_state=TailState.OPEN if dual else TailState.CLOSED,
+            tail_end=prefix+2*width if dual else None,
+        ))
+    return (GemmaReceipt if gemma else MixedQReceipt)(tuple(requests), max_query_rows=max_rows)
+
+
+def replay_bench(fixture, profiles, width, routes, args, report, out):
+    import torch
+
+    from bdlm_serving.runtime.mixedq_timing import WaveTiming
+
+    if width == 256:
+        from bdlm_serving.runtime.mixedq_gemma import build_plan as planner
+    else:
+        planner = build_plan
+    bench_clock = WaveTiming(fixture.runner.device)
+    stream = torch.cuda.current_stream(fixture.runner.device)
+    rng = random.Random(args.seed)
+    for n in args.batch_sizes:
+        active = profiles[:n]
+        qs = [sum(s["q"]) for s in active]
+        receipt = reconstruct(active, fixture.slots[:n], width, seed=args.seed, max_rows=args.max_rows)
+        row = dict(report, n=n, S=sum(qs), actual_q=qs, source_states=active)
+        if row["S"] > args.max_rows:
+            print(json.dumps(dict(row, status="planner_limit")), file=out, flush=True)
+            continue
+        plan = planner(receipt)
+        work, layout = geometry(plan, qs, width)
+        for layer, seen in work["groups"].items():
+            expected = [(f"grid-{i}", ("head","tail")[j], q,
+                         (s["sliding"] if layer == "sliding_attention" else s["k"])[j])
+                        for i, s in enumerate(active) for j, q in enumerate(s["q"])]
+            if expected != seen:
+                raise RuntimeError(f"reconstructed {layer} lengths differ from real shape anchors")
+        layout_digest = hashlib.sha256(json.dumps(dict(layout=layout, writes=plan.writes.slots,
+                                                       positions=plan.writes.positions)).encode()).hexdigest()
+        restore = fixture.snapshot(plan)
+        arms = {route: [] for route in routes}
+        checks = {}
+        status = "measured"
+        try:
+            for route in routes:
+                restore()
+                logits = fixture.bind_plan(plan, qs, route)(return_logits=True)
+                if not all(torch.isfinite(x).all().item() for x in logits.split(32)):
+                    raise RuntimeError("nonfinite reconstructed replay")
+                checks[route] = logits.argmax(dim=-1).tolist()
+                del logits
+            for rep in range(args.warmup+args.repeats*args.rounds):
+                order = list(routes)
+                rng.shuffle(order)
+                for route in order:
+                    restore()
+                    stream.synchronize()
+                    bench_clock.begin()
+                    run = fixture.bind_plan(planner(receipt), qs, route)
+                    bench_clock.call(run)
+                    sample = bench_clock.finish()
+                    if rep >= args.warmup:
+                        arms[route].append(dict(sample, repeat=rep-args.warmup, order=order.index(route)))
+        except torch.OutOfMemoryError as exc:
+            status = "oom"
+            row["error"] = str(exc)
+            torch.cuda.empty_cache()
+        a, b = routes
+        row.update(status=status, scope="reconstructed plan, bind, model and device completion",
+                   layout_sha256=layout_digest, work=work["work"], samples=arms,
+                   peak_allocated_bytes=torch.cuda.max_memory_allocated())
+        if status == "measured":
+            row["top1_different"] = sum(i != j for i,j in zip(checks[a], checks[b], strict=True))
+        print(json.dumps(row, allow_nan=False, separators=(",", ":")), file=out, flush=True)
+        print("profile", n, row["S"], status, {r: round(median(s["iteration_wall_ms"] for s in v), 2)
+                                             for r,v in arms.items() if v}, flush=True)
+
+
 def require_match(work, *, cross_n=False):
     if cross_n:
         rows = [rec for rec, _ in work.values()]
@@ -221,50 +390,60 @@ class LLaDAFixture:
 
         self.runner, self.bind, self.make_batch = runner, bind, make_batch
         self.vocab = config["vocab_size"]
+        self.prefixes = (prefix,) * count if isinstance(prefix, int) else tuple(prefix)
+        if len(self.prefixes) != count or any(p < 0 or p % 32 for p in self.prefixes):
+            raise ValueError("LLaDA fixture prefixes must follow physical block alignment")
+        lengths = [p+64 for p in self.prefixes]
         self.requests = runner.req_to_token_pool.alloc(count)
-        self.physical = runner.token_to_kv_pool_allocator.alloc(count*(prefix+64))
+        self.physical = runner.token_to_kv_pool_allocator.alloc(sum(lengths))
         if self.requests is None or self.physical is None:
             raise RuntimeError("cannot allocate distinct resident fixture slots")
-        self.prefixes = (prefix,) * count
-        self.slots = self.physical.view(count, prefix+64).tolist()
+        spans = self.physical.split(lengths)
+        self.slots = [s.tolist() for s in spans]
         self.buffers = [t for l in range(config["num_hidden_layers"]) for t in runner.token_to_kv_pool.get_kv_buffer(l)]
-        for r, slots in zip(self.requests, self.physical.view(count,prefix+64), strict=True):
-            runner.req_to_token_pool.write((r, slice(0, prefix+64)), slots.int())
-        for start in range(0, prefix+64, 32):
-            for i in range(0, count, 32):
-                n = min(32, count-i)
+        for r, slots in zip(self.requests, spans, strict=True):
+            runner.req_to_token_pool.write((r, slice(0, slots.numel())), slots.int())
+        for start in range(0, max(lengths), 32):
+            eligible = [i for i, length in enumerate(lengths) if start < length]
+            for i in range(0, len(eligible), 32):
+                owners = eligible[i:i+32]
+                n = len(owners)
                 pos = tuple(range(start, start+32))
-                batch = make_batch(runner, self.requests[i:i+n],
-                                   [token(j,p,self.vocab) for j in range(i,i+n) for p in pos],
-                                   pos*n, [self.slots[j][p] for j in range(i,i+n) for p in pos], [32]*n,
+                batch = make_batch(runner, [self.requests[j] for j in owners],
+                                   [token(j,p,self.vocab) for j in owners for p in pos],
+                                   pos*n, [self.slots[j][p] for j in owners for p in pos], [32]*n,
                                    seq_lens=[start+32]*n, prefix_lens=[start]*n)
                 result, graph = runner.forward(batch)
                 if graph or result.full_logits.shape[0] != n*32:
                     raise RuntimeError("native fixture did not seed each absolute block")
                 del result
             if start % 256 == 0:
-                print("seed block", start+32, "of", prefix+64, flush=True)
-        self.suffix = self.physical.view(count, prefix+64)[:, prefix:].flatten()
+                print("seed block", start+32, "of", max(lengths), flush=True)
+        self.suffix = torch.cat([s[-64:] for s in spans])
         self.seed = tuple(t.index_select(0, self.suffix) for t in self.buffers)
         torch.cuda.synchronize()
 
-    def prepare(self, plan, qs, route):
+    def snapshot(self, plan):
         import torch
 
-        runner = self.runner
-        p = self.prefixes[0]
-        source = [i*64+x-p for i,r in enumerate(plan.receipt.requests) for x in r.query_positions]
-        batch = self.make_batch(runner, self.requests[:len(qs)],
-                                [token(i,x,self.vocab) for i,r in enumerate(plan.receipt.requests) for x in r.query_positions],
-                                plan.request_order_positions, plan.restore_request_order(plan.writes.slots), qs,
-                                seq_lens=[p+(64 if q==64 else 32) for q in qs],
-                                prefix_lens=[p+(64 if q==64 else 32)-q for q in qs])
-        self.bind(batch, plan, route)
-        indices = torch.tensor(source, device=runner.device)
+        source = [i*64+x-r.block_start for i,r in enumerate(plan.receipt.requests) for x in r.query_positions]
+        indices = torch.tensor(source, device=self.runner.device)
+        slots = torch.tensor(plan.restore_request_order(plan.writes.slots), device=self.runner.device)
 
         def restore():
             for buf, seed in zip(self.buffers, self.seed, strict=True):
-                buf.index_copy_(0, batch.out_cache_loc, seed.index_select(0, indices))
+                buf.index_copy_(0, slots, seed.index_select(0, indices))
+
+        return restore
+
+    def bind_plan(self, plan, qs, route):
+        runner = self.runner
+        ends = [r.tail_end or r.head_end for r in plan.receipt.requests]
+        batch = self.make_batch(runner, self.requests[:len(qs)],
+                                [token(i,x,self.vocab) for i,r in enumerate(plan.receipt.requests) for x in r.query_positions],
+                                plan.request_order_positions, plan.restore_request_order(plan.writes.slots), qs,
+                                seq_lens=ends, prefix_lens=[end-q for end, q in zip(ends, qs, strict=True)])
+        self.bind(batch, plan, route)
 
         def forward(return_logits=False):
             value, graph = runner.forward(batch)
@@ -273,7 +452,10 @@ class LLaDAFixture:
             if return_logits:
                 return value.full_logits
 
-        return restore, forward
+        return forward
+
+    def prepare(self, plan, qs, route):
+        return self.snapshot(plan), self.bind_plan(plan, qs, route)
 
     def close(self):
         self.runner.token_to_kv_pool_allocator.free(self.physical)
@@ -283,19 +465,27 @@ class LLaDAFixture:
 def run_llada(args, count, report, out):
     from tools.mixedq_llada_runner import ROOT, check_checkpoint, check_checkout, run
 
+    routes = ("flashinfer_fa2","sgl_fa3")
     def exercise(runner, config, receipt, bind):
-        fixture = LLaDAFixture(runner, config, bind, args.prefix, count)
-        try:
-            bench(fixture, 32, ("flashinfer_fa2","sgl_fa3"), args, receipt, out)
-        finally:
-            fixture.close()
+        for index, profiles in enumerate(args.profile_draws or [None]):
+            prefix = [r["prefix"] for r in profiles] if profiles else args.prefix
+            fixture = LLaDAFixture(runner, config, bind, prefix, count)
+            try:
+                if profiles:
+                    replay_bench(fixture, profiles, 32, routes, args, dict(receipt, draw=index), out)
+                else:
+                    bench(fixture, 32, routes, args, receipt, out)
+            finally:
+                fixture.close()
 
     config, checkpoint = check_checkpoint(args.checkpoint, ROOT / "benchmarks/checkpoints/llada21.json")
     report.update(checkpoint)
     args.benchmark = False
     args.sglang_checkout = args.checkout
+    capacity = (max(sum(r["prefix"]+64 for r in batch) for batch in args.profile_draws)
+                if args.profile_draws else count*(args.prefix+64))
     run(args, config, report, check_checkout(args.checkout), exercise_loaded=exercise,
-        max_tokens=count*(args.prefix+64)+32, max_requests=count)
+        max_tokens=capacity+32, max_requests=count)
 
 
 class GemmaFixture:
@@ -309,10 +499,15 @@ class GemmaFixture:
         self.model = runner.model.hf_model
         self.bank = runner.model._packed_decoder
         self.vocab = self.model.config.text_config.vocab_size
-        self.prefixes = (prefix,) * count
-        length = prefix+512
-        self.slots = [range(i*length, (i+1)*length) for i in range(count)]
-        self.bank._reserve(count*length)
+        self.prefixes = (prefix,) * count if isinstance(prefix, int) else tuple(prefix)
+        if len(self.prefixes) != count or any(p < 1 for p in self.prefixes):
+            raise ValueError("Gemma fixture requires a nonempty prefix per request")
+        self.slots = []
+        slot = 0
+        for p in self.prefixes:
+            self.slots.append(range(slot, slot+p+512))
+            slot += p+512
+        self.bank._reserve(slot)
         install_expert_groups(self.model)
         for start in range(0, count, 2):
             end = min(start+2, count)
@@ -320,12 +515,12 @@ class GemmaFixture:
             plan = plan_for(qs, self.prefixes[start:end], self.slots[start:end], 256, first=start)
             caches = {}
             for i in range(start, end):
-                ids = torch.tensor([[self.token(i, p) for p in range(prefix)]], device=self.model.device)
+                ids = torch.tensor([[self.token(i, p) for p in range(self.prefixes[i])]], device=self.model.device)
                 caches[f"grid-{i}"] = runner.model.encode_text(ids)
             self.call(make_forward_batch(GemmaForwardPayload(plan, caches), self.inputs(plan)), qs)
             if start % 8 == 0:
                 print("seed requests", end, "of", count, flush=True)
-        suffix = torch.tensor([s for slab in self.slots for s in slab[prefix:]], device=self.model.device)
+        suffix = torch.tensor([s for slab in self.slots for s in slab[-512:]], device=self.model.device)
         self.buffers = tuple(t for pair in self.bank._slabs for t in pair)
         self.seed = tuple(t.index_select(0, suffix) for t in self.buffers)
         torch.cuda.synchronize()
@@ -352,29 +547,39 @@ class GemmaFixture:
         if return_logits:
             return result.full_logits
 
-    def prepare(self, plan, qs, route):
+    def snapshot(self, plan):
         import torch
 
-        from bdlm_serving.runtime.mixedq_gemma_packed import GemmaAttentionRoute
-        from integrations.sglang.gemma_runner import GemmaForwardPayload, make_forward_batch
-
-        sliding, full = route.split("+")
-        selected = GemmaAttentionRoute(sliding, full)
         dst = torch.tensor(plan.writes.slots, device=self.model.device)
-        src = torch.tensor([int(rid.removeprefix("grid-"))*512 + p-self.prefixes[0]
+        src = torch.tensor([int(rid.removeprefix("grid-"))*512 + p-self.prefixes[int(rid.removeprefix("grid-"))]
                             for rid, p in zip(plan.writes.request_ids, plan.writes.positions, strict=True)],
                            device=self.model.device)
-        batch = make_forward_batch(GemmaForwardPayload(plan, {}), self.inputs(plan))
 
         def restore():
             for buf, seed in zip(self.buffers, self.seed, strict=True):
                 buf.index_copy_(0, dst, seed.index_select(0, src))
 
+        return restore
+
+    def bind_plan(self, plan, qs, route):
+        from bdlm_serving.runtime.mixedq_gemma_packed import GemmaAttentionRoute
+        from integrations.sglang.gemma_runner import GemmaForwardPayload, make_forward_batch
+
+        selected = GemmaAttentionRoute(*route.split("+"))
+        batch = make_forward_batch(GemmaForwardPayload(plan, {}), self.inputs(plan))
+
         def forward(return_logits=False):
             self.bank.route = selected
             return self.call(batch, qs, return_logits=return_logits)
 
-        return restore, forward
+        return forward
+
+    def prepare(self, plan, qs, route):
+        return self.snapshot(plan), self.bind_plan(plan, qs, route)
+
+    def close(self):
+        for i, slots in enumerate(self.slots):
+            self.bank.release_request(f"grid-{i}", slots.start, slots.stop)
 
 
 def run_gemma(args, count, report, out):
@@ -395,8 +600,18 @@ def run_gemma(args, count, report, out):
                    for b in ("sglang_triton", "optimus_native_ragged_paged"))
     with open_gemma_runner(args.checkpoint, route=GemmaAttentionRoute("flashinfer_fa2")) as runner:
         with torch.inference_mode():
-            fixture = GemmaFixture(runner, args.prefix, count)
-            bench(fixture, 256, routes, args, report, out)
+            if args.profile_draws:
+                runner.model._packed_decoder._reserve(max(sum(r["prefix"]+512 for r in rows) for rows in args.profile_draws))
+                for index, profiles in enumerate(args.profile_draws):
+                    fixture = GemmaFixture(runner, [r["prefix"] for r in profiles], count)
+                    try:
+                        replay_bench(fixture, profiles, 256, (routes[0], routes[2]), args, dict(report, draw=index), out)
+                    finally:
+                        fixture.close()
+                    del fixture
+            else:
+                fixture = GemmaFixture(runner, args.prefix, count)
+                bench(fixture, 256, routes, args, report, out)
 
 
 def main():
@@ -413,17 +628,31 @@ def main():
     p.add_argument("--warmup", type=int, default=2)
     p.add_argument("--repeats", type=int, default=6)
     p.add_argument("--seed", type=int, default=20261202)
+    p.add_argument("--profile-trace", type=Path, help="sealed server wave trace used for ragged physical shape draws")
+    p.add_argument("--batch-sizes", nargs="+", type=int)
+    p.add_argument("--shape-draws", type=int, default=3)
     args = p.parse_args()
     if args.prefix < 32 or args.prefix % 32 or min(args.rounds,args.warmup,args.repeats,args.max_rows) < 1:
         p.error("aligned positive prefix and positive timing repetitions required")
     width = 32 if args.model == "llada21" else 256
-    cases = dict(workload(width, args.suite))
-    if args.only and set(args.only) - cases.keys():
-        p.error("unregistered case name")
-    count = max(len(qs) for key, shapes in cases.items() if not args.only or key in args.only for qs in shapes.values())
     report = dict(model=args.model, B=width, prefix=args.prefix, graph="eager", scope="full_decoder",
                   suite=args.suite, warmup=args.warmup, rounds=args.rounds, repeats=args.repeats,
                   seed=args.seed, max_rows=args.max_rows)
+    args.profile_draws = []
+    if args.profile_trace:
+        if not args.batch_sizes or args.only or args.shape_draws < 1 or min(args.batch_sizes) < 1:
+            p.error("profile trace needs positive batch sizes/draws and no fixed grid selector")
+        args.batch_sizes = sorted(set(args.batch_sizes))
+        count = max(args.batch_sizes)
+        observed, source = observed_profiles(args.profile_trace, width)
+        args.profile_draws = [sample_profiles(observed, count, args.seed+i) for i in range(args.shape_draws)]
+        report.update(prefix="ragged", suite="trace_geometry_profiling", source=source,
+                      split="hold out complete geometry draws; original prompt and KV tensors reconstructed")
+    else:
+        cases = dict(workload(width, args.suite))
+        if args.only and set(args.only) - cases.keys():
+            p.error("unregistered case name")
+        count = max(len(qs) for key, shapes in cases.items() if not args.only or key in args.only for qs in shapes.values())
     with args.out.open("x") as out:
         try:
             if args.model == "llada21":
