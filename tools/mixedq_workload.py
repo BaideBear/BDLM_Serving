@@ -9,6 +9,7 @@ import random
 from collections import Counter, deque
 from dataclasses import dataclass
 from pathlib import Path
+from statistics import median
 
 PATHS = ("native", "uniform", "flow_w2")
 MODELS = {"llada21": 32, "gemma": 256}
@@ -217,12 +218,191 @@ def describe(traces, replay):
                 terminal=dict(Counter(e["reason"] for e in ends)))
 
 
+def physical_geometry(path):
+    """Export actual per-group Q and KV lengths without tokens or physical addresses."""
+    raw = path.read_bytes()
+    data = json.loads(raw)
+    arms = {}
+    if data.get("mode") == "llada21_dynamic_workload" and data.get("status") == "pass":
+        model = "llada21"
+        for backend, arm in data["audited_arms"].items():
+            waves = arm["decoder_waves"]
+            ticks = arm["batch_ticks"]
+            require(len(ticks) == len(waves), "LLaDA GPU receipt has missing ticks")
+            records = []
+            for tick, wave in zip(ticks, waves):
+                groups = []
+                for req in wave:
+                    for group in req["groups"]:
+                        q = req[group["kind"] + "_q"]
+                        groups.append(dict(id=req["request_id"], kind=group["kind"], q=q,
+                                           k={"decoder": group["read_count"]}))
+                records.append(dict(tick=tick["tick"], admitted=tick["admitted"],
+                                    retired=tick["retired"], q=tick["actual_q"], groups=groups))
+            arms[backend] = records
+    elif data.get("case") == "cohort-workload":
+        model = "gemma"
+        waves = data["waves"]
+        require(data["model_runner_forward_calls"] == len(waves), "Gemma GPU receipt has missing waves")
+        route = data["packed_attention_by_layer_type"]
+        remaining = Counter(rid for wave in waves for rid in wave["request_ids"])
+        records = []
+        for wave in waves:
+            remaining.subtract(wave["request_ids"])
+            groups = [dict(id=g["request_id"], kind=g["kind"], q=g["q"], k=g["visible_k"])
+                      for g in wave["plan_observation"]]
+            records.append(dict(tick=wave["tick"], admitted=wave["admitted"], q=wave["actual_q"],
+                                retired=[rid for rid in wave["request_ids"] if not remaining[rid]], groups=groups))
+        arms[route["sliding_attention"] + "/" + route["full_attention"]] = records
+    else:
+        raise ValueError("unrecognized GPU workload receipt")
+    for waves in arms.values():
+        for wave in waves:
+            require(sum(wave["q"]) == sum(g["q"] for g in wave["groups"]), "group Q did not reconcile")
+            require(all(g["q"] > 0 and min(g["k"].values()) > 0 for g in wave["groups"]), "empty GPU group")
+    return dict(schema="mixedq-physical-lengths-v1", model=model, gpu=data["gpu_uuid"], run=path.parent.name,
+                receipt_sha256=hashlib.sha256(raw).hexdigest(), workload_cases=data["workload_cases"],
+                scope="physical group lengths only; original slot indices and tensor values unavailable",
+                arms=arms)
+
+
+def run_length_replay(path, out, arm, layer):
+    """Use observed per-group lengths with synthetic, resident BF16 tensors."""
+    import time
+
+    import torch
+
+    from bdlm_serving.runtime.mixedq_backends import GroupedAttention
+    from tools.mixedq_gemma_load_grid import attention_reference, relative_error
+
+    require(torch.cuda.device_count() == 1 and "H800" in torch.cuda.get_device_name(), "requires single H800")
+    raw = path.read_bytes()
+    data = json.loads(raw)
+    require(data["schema"] == "mixedq-physical-lengths-v1", "expected observed group lengths")
+    model = data["model"]
+    geometry = {("llada21", "decoder"): (16, 4, 128), ("gemma", "sliding_attention"): (16, 8, 256)}
+    require((model, layer) in geometry, "FA2/FA3 replay has no full-layer Gemma route")
+    hq, hkv, dim = geometry[model, layer]
+    backends = ("flashinfer_fa2", "sgl_fa3")
+    device, dtype = "cuda:0", torch.bfloat16
+    torch.backends.cuda.matmul.allow_tf32 = False
+    report = dict(model=model, source_arm=arm, source_sha256=hashlib.sha256(raw).hexdigest(),
+                  layer=layer, gpu=str(torch.cuda.get_device_properties(0).uuid), cases=[],
+                  scope="observed Q/K lengths, reconstructed synthetic aligned pages and resident BF16 data",
+                  warmup=12, repeats=60)
+    seen = Counter()
+    for wave in data["arms"][arm]:
+        groups = wave["groups"]
+        # Distinguish independent request slabs from Head/Tail groups sharing
+        # one request's partition. Exact captured addresses are unavailable.
+        owners = {rid: i for i, rid in enumerate(dict.fromkeys(g["id"] for g in groups))}
+        key = tuple((owners[g["id"]], g["kind"], g["q"], g["k"][layer]) for g in groups)
+        seen[key] += 1
+    with torch.inference_mode():
+        for shape, count in seen.items():
+            qlens = [q for _, _, q, _ in shape]
+            sizes = {}
+            for owner, _, _, k in shape:
+                sizes[owner] = max(sizes.get(owner, 0), k)
+            cursor, offsets = 0, {}
+            for owner, size in sizes.items():
+                offsets[owner] = cursor
+                cursor += ((size + 31) // 32) * 32
+            reads = [range(offsets[i], offsets[i] + k) for i, _, _, k in shape]
+            gen = torch.Generator(device=device).manual_seed(1271)
+            q = torch.randn((sum(qlens), hq, dim), dtype=dtype, device=device, generator=gen) * .25
+            k, v = [torch.randn((cursor, hkv, dim), dtype=dtype, device=device, generator=gen) * .25
+                    for _ in range(2)]
+            ref = attention_reference(q, k, v, qlens, reads)
+            ops, errors, plan_ms = {}, {}, {}
+            for backend in backends:
+                torch.cuda.synchronize()
+                start = time.perf_counter()
+                op = GroupedAttention(qlens, reads, device).prepare(backend, hq, hkv, dim, dtype, scale=1.)
+                torch.cuda.synchronize()
+                plan_ms[backend] = (time.perf_counter()-start) * 1000
+                errors[backend] = relative_error(op(q, k, v), ref)
+                require(0 <= errors[backend] < .02, f"{backend} exceeded FP32 reference tolerance")
+                ops[backend] = op
+            events = {backend: [] for backend in backends}
+            order = list(backends)
+            for i in range(72):
+                order.reverse()
+                for backend in order:
+                    if i < 12:
+                        ops[backend](q, k, v)
+                    else:
+                        start, end = (torch.cuda.Event(enable_timing=True) for _ in range(2))
+                        start.record()
+                        ops[backend](q, k, v)
+                        end.record()
+                        events[backend].append((start, end))
+            torch.cuda.synchronize()
+            times = {b: [1000*a.elapsed_time(z) for a, z in runs] for b, runs in events.items()}
+            report["cases"].append(dict(shape=shape, observations=count, n=len(sizes), S=sum(qlens),
+                                        visible_pairs=hq * sum(qn * len(r) for qn, r in zip(qlens, reads)),
+                                        errors=errors, one_setup_ms=plan_ms, samples_us=times,
+                                        median_us={b: median(ts) for b, ts in times.items()}))
+            del ops, op, q, k, v, ref
+    with out.open("x") as fp:
+        json.dump(report, fp, allow_nan=False)
+
+
+def summarize_length_replay(path):
+    raw = path.read_bytes()
+    report = json.loads(raw)
+    a, b = "flashinfer_fa2", "sgl_fa3"
+    groups = {}
+    for label, floor, ceil in (("all", 1, math.inf), ("n1", 1, 1), ("n2_4", 2, 4), ("n5_plus", 5, math.inf)):
+        cases = [c for c in report["cases"] if floor <= c["n"] <= ceil]
+        n = sum(c["observations"] for c in cases)
+        if not n:
+            continue
+        ratios = []
+        for c in cases:
+            ta, tb = (c["samples_us"][key] for key in (a, b))
+            require(len(ta) == len(tb) == report["repeats"] and min(ta + tb) > 0, "bad repeat register")
+            ratios.extend([median(y/x for x, y in zip(ta, tb))] * c["observations"])
+        groups[label] = dict(waves=n, distinct_shapes=len(cases),
+                             fa2_lower_median=sum(c["observations"] for c in cases
+                                                  if c["median_us"][a] < c["median_us"][b]),
+                             fa3_over_fa2=envelope(ratios),
+                             wave_weighted_mean_of_medians_us={
+                                 backend: sum(c["median_us"][backend]*c["observations"] for c in cases)/n
+                                 for backend in (a,b)})
+    result = {k: report[k] for k in ("model", "source_arm", "source_sha256", "layer", "gpu", "scope", "warmup", "repeats")}
+    result.update(sha256=hashlib.sha256(raw).hexdigest(), run=path.parent.name, strata=groups,
+                  max_row_relative_l2={b: max(c["errors"][b] for c in report["cases"]) for b in (a,b)})
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("index", type=Path)
     parser.add_argument("--seed", type=int, default=20261202)
     parser.add_argument("--replay", type=Path, help="optionally store all wave records on the archive host")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--observed", action="store_true", help="export exact Q/K lengths from a GPU receipt")
+    mode.add_argument("--gpu-replay", type=Path, help="run FA2/FA3 on observed lengths and save raw timings")
+    mode.add_argument("--summarize-gpu", action="store_true", help="reduce an existing GPU length-replay receipt")
+    parser.add_argument("--arm", default="flashinfer_fa2")
+    parser.add_argument("--layer", default="decoder")
     args = parser.parse_args()
+    if args.gpu_replay:
+        if args.replay:
+            parser.error("GPU timing consumes already exported geometry")
+        run_length_replay(args.index, args.gpu_replay, args.arm, args.layer)
+        return
+    if args.summarize_gpu:
+        if args.replay:
+            parser.error("--summarize-gpu writes aggregate statistics to stdout")
+        print(json.dumps(summarize_length_replay(args.index), indent=2, sort_keys=True))
+        return
+    if args.observed:
+        if args.replay:
+            parser.error("--observed writes the GPU shape envelope to stdout")
+        print(json.dumps(physical_geometry(args.index), sort_keys=True, separators=(",", ":")))
+        return
     model, digest, traces = load_index(args.index)
     output = dict(schema="mixedq-trace-workload-v1", model=model, index_sha256=digest, paths=len(traces),
                   questions=len(traces)//len(PATHS), seed=args.seed, time_unit="logical tick",

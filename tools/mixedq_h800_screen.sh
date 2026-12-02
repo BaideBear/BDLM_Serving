@@ -38,7 +38,7 @@ export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
 entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
 case "$entry" in
-  tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|integrations.sglang.gemma_runner_probe) ;;
+  tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_workload|integrations.sglang.gemma_runner_probe) ;;
   tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_device_roof|tools.mixedq_shape_grid) ;;
   *) exit 2 ;;
 esac
@@ -64,7 +64,10 @@ fi
 failed=0
 for backend in "$@"; do
   args=("$backend" --out "$RESULT_DIR/$backend.json")
-  if [[ $entry == tools.mixedq_gemma_load_grid && $backend == *:capacity:* ]]; then
+  if [[ $entry == tools.mixedq_workload ]]; then
+    args=("${WORKLOAD_GEOMETRY:?}" --arm "${WORKLOAD_ARM:?}" --layer "${WORKLOAD_LAYER:?}"
+          --gpu-replay "$RESULT_DIR/$backend.json")
+  elif [[ $entry == tools.mixedq_gemma_load_grid && $backend == *:capacity:* ]]; then
     args=("${backend%%:*}" --capacity-backend "${backend##*:}" --prefix "${GRID_PREFIX:?}"
           --out "$RESULT_DIR/$backend.json")
     if [[ -n ${GRID_TIERS:-} ]]; then

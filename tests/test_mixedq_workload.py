@@ -1,6 +1,8 @@
+import json
+
 import pytest
 
-from tools.mixedq_workload import Request, Step, describe, simulate, trace_request
+from tools.mixedq_workload import Request, Step, describe, physical_geometry, simulate, trace_request
 
 
 def test_replay_preserves_per_request_order_and_defers_admission():
@@ -41,3 +43,22 @@ def test_gemma_encoder_boundary_and_opaque_terminal_bill():
     assert report["physical_visible_k_observations"] == 0
     with pytest.raises(ValueError, match="cache growth"):
         trace_request("gemma", source, [head, first, {**next_step, "state": {"cache_epoch": 310}}, tail])
+
+
+def test_physical_export_preserves_head_and_tail_and_rejects_missing_q(tmp_path):
+    file = tmp_path / "gpu.json"
+    request = dict(request_id="late", head_q=17, tail_q=32, groups=[
+        dict(kind="tail", read_count=96), dict(kind="head", read_count=64)])
+    tick = dict(tick=8, admitted=["late"], retired=["late"], actual_q=[49])
+    data = dict(mode="llada21_dynamic_workload", status="pass", gpu_uuid="gpu0", workload_cases=[62],
+                audited_arms={"fa2": dict(decoder_waves=[[request]], batch_ticks=[tick])})
+    file.write_text(json.dumps(data))
+    shape = physical_geometry(file)["arms"]["fa2"][0]
+    assert shape["q"] == [49]
+    assert [(g["kind"], g["q"], g["k"]["decoder"]) for g in shape["groups"]] == [
+        ("tail", 32, 96), ("head", 17, 64)
+    ]
+    tick["actual_q"] = [50]
+    file.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="did not reconcile"):
+        physical_geometry(file)

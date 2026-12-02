@@ -1,0 +1,78 @@
+{
+  "gpu": "d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+  "layer": "decoder",
+  "max_row_relative_l2": {
+    "flashinfer_fa2": 0.003033899702131748,
+    "sgl_fa3": 0.0024494165554642677
+  },
+  "model": "llada21",
+  "repeats": 60,
+  "run": "llada-fa23-observed-lengths-h4-1796215203",
+  "scope": "observed Q/K lengths, reconstructed synthetic aligned pages and resident BF16 data",
+  "sha256": "b448fe5b681e1ae038ecec0a372324539fd058f37ee0fbfe01c22b58a9b40cb0",
+  "source_arm": "flashinfer_fa2",
+  "source_sha256": "4abacdb6bdea467d1c27e02cbaa2748b9a0fceab7a3c98d19018c936793a73f8",
+  "strata": {
+    "all": {
+      "distinct_shapes": 166,
+      "fa2_lower_median": 138,
+      "fa3_over_fa2": {
+        "max": 1.4013417494078517,
+        "p50": 1.1624092578996972,
+        "p90": 1.3184455093116947,
+        "p95": 1.3461757899577167
+      },
+      "wave_weighted_mean_of_medians_us": {
+        "flashinfer_fa2": 31.32191810168718,
+        "sgl_fa3": 35.84074847705183
+      },
+      "waves": 171
+    },
+    "n1": {
+      "distinct_shapes": 13,
+      "fa2_lower_median": 15,
+      "fa3_over_fa2": {
+        "max": 1.3668810326360799,
+        "p50": 1.2816158639114117,
+        "p90": 1.358088698418496,
+        "p95": 1.3668810326360799
+      },
+      "wave_weighted_mean_of_medians_us": {
+        "flashinfer_fa2": 28.34666669368744,
+        "sgl_fa3": 36.12266667187214
+      },
+      "waves": 15
+    },
+    "n2_4": {
+      "distinct_shapes": 117,
+      "fa2_lower_median": 109,
+      "fa3_over_fa2": {
+        "max": 1.4013417494078517,
+        "p50": 1.2108159132183351,
+        "p90": 1.3331466944395667,
+        "p95": 1.3461757899577167
+      },
+      "wave_weighted_mean_of_medians_us": {
+        "flashinfer_fa2": 30.907733311566215,
+        "sgl_fa3": 36.2374666146934
+      },
+      "waves": 120
+    },
+    "n5_plus": {
+      "distinct_shapes": 36,
+      "fa2_lower_median": 14,
+      "fa3_over_fa2": {
+        "max": 1.219378167444915,
+        "p50": 1.0164027913986255,
+        "p90": 1.1349625329275677,
+        "p95": 1.1703694135345297
+      },
+      "wave_weighted_mean_of_medians_us": {
+        "flashinfer_fa2": 33.94222215542363,
+        "sgl_fa3": 34.40088877040479
+      },
+      "waves": 36
+    }
+  },
+  "warmup": 12
+}
