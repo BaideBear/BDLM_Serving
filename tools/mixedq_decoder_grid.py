@@ -18,6 +18,9 @@ from bdlm_serving.runtime.mixedq_plan import (
 
 def workload(width, suite):
     """A fixed geometry grid. A full successor increases work and stays unpaired."""
+    if suite == "seeds":
+        yield from seed_workload(width)
+        return
     ns = {"short": (4, 16, 32, 64, 128) if width == 32 else (4, 8, 12, 16, 24, 32),
           "near": (384, 512, 576, 640) if width == 32 else (24, 32, 40)}[suite]
     for n in ns:
@@ -35,6 +38,43 @@ def workload(width, suite):
                           for q in (width, width//2, width//4, width//8)}
         draws = 80 if width == 32 else 8
         yield "near_five_tiers", {"mixed_2b": (width//8, width//4, width//2, width, 2*width) * draws}
+
+
+def seed_workload(width):
+    """Exact B1/C1 budget vectors from the plan, in units of B/8."""
+    unit = width // 8
+    rows = (
+        (3, 8, ([16, 4, 4],)),
+        (4, 4, ([8, 4, 2, 2],)),
+        (4, 8, ([16, 8, 4, 4],)),
+        (6, 8, ([16, 16, 8, 4, 2, 2],)),
+        (8, 2, ([4, 4, 2, 2]+[1]*4, [8, 2]+[1]*6)),
+        (8, 4, ([8, 8, 4, 4]+[2]*4, [16, 4, 4, 2, 2, 2, 1, 1])),
+        (8, 8, ([16, 16, 8, 8]+[4]*4, [16]+[8]*5+[4]*2)),
+        (16, 2, ([4]*4+[2]*4+[1]*8, [8]*2+[2]*2+[1]*12)),
+        (16, 4, ([8]*4+[4]*4+[2]*8, [16]*2+[4]*4+[2]*6+[1]*4)),
+        (16, 8, ([16]*6+[8]*2+[4]*2+[2]*2+[1]*4,)),
+        (32, 2, ([4]*8+[2]*8+[1]*16, [8]*4+[2]*4+[1]*24)),
+        (32, 4, ([8]*8+[4]*8+[2]*16, [16]*4+[8]*4+[4]*2+[2]*2+[1]*20)),
+        (32, 8, ([16]*12+[8]*4+[4]*4+[2]*4+[1]*8,)),
+        (64, 2, ([4]*16+[2]*16+[1]*32, [8]*8+[2]*8+[1]*48)),
+        (64, 4, ([8]*16+[4]*16+[2]*32, [16]*8+[8]*8+[4]*4+[2]*4+[1]*40)),
+        (64, 8, ([16]*24+[8]*8+[4]*8+[2]*8+[1]*16,)),
+    )
+    for n, uniform, alternatives in rows:
+        arms = {"uniform": (uniform*unit,) * n}
+        for index, values in enumerate(alternatives, 1):
+            if len(values) != n or sum(values) != n*uniform:
+                raise ValueError("B1 seed does not preserve request count and total Q")
+            arms[f"mixed_{index}"] = tuple(q*unit for q in values)
+        yield f"b1-n{n}-x{uniform}", arms
+
+    arms = {f"uniform_n{32//q}": (q*unit,) * (32//q) for q in (16, 8, 4, 2, 1)}
+    arms.update(mixed_n4=(16, 8, 4, 4), mixed_n8=(16, 4, 4, 2, 2, 2, 1, 1),
+                mixed_n16=(4,)*4+(2,)*4+(1,)*8)
+    for label in ("mixed_n4", "mixed_n8", "mixed_n16"):
+        arms[label] = tuple(q*unit for q in arms[label])
+    yield "c1-s4b", arms
 
 
 def uniform_workload(tiers, batch_sizes):
@@ -238,7 +278,7 @@ def compare_gemma_expert_layers(fixture, forward):
             for i, (module, args, ref) in captures.items()}
 
 
-def replay_bench(fixture, profiles, width, routes, args, report, out):
+def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_configs=None):
     import torch
 
     from bdlm_serving.runtime.mixedq_timing import WaveTiming
@@ -269,6 +309,19 @@ def replay_bench(fixture, profiles, width, routes, args, report, out):
         layout_digest = hashlib.sha256(json.dumps(dict(layout=layout, writes=plan.writes.slots,
                                                        positions=plan.writes.positions)).encode()).hexdigest()
         restore = fixture.snapshot(plan)
+        selected_config = None
+        if moe_configs:
+            anchor = min(moe_configs, key=lambda q: abs(q-row["S"]))
+            selected_config = moe_configs[anchor]
+            row["llada_moe_config"] = dict(anchor_q=anchor, config=selected_config)
+
+        def bind(selected_plan, route):
+            if selected_config is None:
+                return fixture.bind_plan(selected_plan, qs, route)
+            attention, moe = route.split("@", 1)
+            forward = fixture.bind_plan(selected_plan, qs, attention)
+            return with_llada_moe_config(forward, selected_config) if moe == "native_config" else forward
+
         arms = {route: [] for route in routes}
         reuse = {route: [] for route in routes} if args.compare_plan_reuse else None
         if reuse is not None:
@@ -280,11 +333,11 @@ def replay_bench(fixture, profiles, width, routes, args, report, out):
         try:
             for route in routes:
                 restore()
-                logits = fixture.bind_plan(plan, qs, route)(return_logits=True)
+                logits = bind(plan, route)(return_logits=True)
                 if not all(torch.isfinite(x).all().item() for x in logits.split(32)):
                     raise RuntimeError("nonfinite reconstructed replay")
                 checks[route] = logits.argmax(dim=-1).tolist()
-                if args.compare_gemma_moe:
+                if args.compare_gemma_moe or moe_configs:
                     if reference is None:
                         reference = logits
                     else:
@@ -309,7 +362,7 @@ def replay_bench(fixture, profiles, width, routes, args, report, out):
                     selected = plan if cached else planner(receipt)
                     if reuse is not None:
                         plan_done = time.perf_counter_ns()
-                    run = fixture.bind_plan(selected, qs, route)
+                    run = bind(selected, route)
                     if reuse is not None:
                         bind_done = time.perf_counter_ns()
                     bench_clock.call(run)
@@ -339,6 +392,12 @@ def replay_bench(fixture, profiles, width, routes, args, report, out):
             row["decoder_expert_dispatch_calls"] = {
                 route: (30 * group_count if route.endswith("@hf_grouped") else 30) for route in routes
             }
+        elif status == "measured" and moe_configs:
+            row["logit_comparisons"] = comparisons
+            row["llada_moe_profiles"] = {}
+            for route in routes:
+                restore()
+                row["llada_moe_profiles"][route] = profile_llada_moe(fixture.runner, bind(plan, route))
         elif status == "measured":
             a, b = routes
             row["top1_different"] = sum(i != j for i,j in zip(checks[a], checks[b], strict=True))
@@ -388,6 +447,22 @@ def profile_llada_moe(runner, forward):
                 expert_implementations=sorted({type(layer.experts).__name__ for layer in layers}))
 
 
+def with_llada_moe_config(forward, config):
+    """Change only SGLang's native MoE tiles, within this single-threaded probe."""
+    from sglang.srt.layers.moe.fused_moe_triton import override_config
+
+    def run(**kwargs):
+        override = override_config(config)
+        override.__enter__()
+        try:
+            return forward(**kwargs)
+        finally:
+            # The pinned context manager does not restore after an injected exception.
+            override.__exit__(None, None, None)
+
+    return run
+
+
 def require_match(work, *, cross_n=False):
     if cross_n:
         rows = [rec for rec, _ in work.values()]
@@ -405,9 +480,31 @@ def require_match(work, *, cross_n=False):
     return "strict"
 
 
+def match_seeds(work):
+    if "uniform" not in work:
+        if len({row[0]["S"] for row in work.values()}) != 1 or len({row[0]["n"] for row in work.values()}) < 2:
+            raise ValueError("C1 requires one total Q with distinct request counts")
+        return {kind: "cross_n" for kind in work}
+    base, addresses = work["uniform"]
+    classes = {}
+    for kind, (record, layout) in work.items():
+        if any(record[key] != base[key] for key in ("n", "S")):
+            raise ValueError("B1 requires fixed request count and actual total Q")
+        strict = record["work"] == base["work"] and layout == addresses
+        classes[kind] = "strict" if strict else "semantic_partial"
+    return classes
+
+
 def metrics(samples):
     return dict(median_ms=median(samples), p95_ms=sorted(samples)[math.ceil(.95*len(samples))-1],
                 mean_ms=mean(samples), std_ms=pstdev(samples))
+
+
+class TimedCellOOM(RuntimeError):
+    def __init__(self, arm, phase, error):
+        super().__init__(error)
+        self.arm = arm
+        self.phase = phase
 
 
 def time_cell(arms, *, rounds, warmup, repeats, seed):
@@ -429,15 +526,20 @@ def time_cell(arms, *, rounds, warmup, repeats, seed):
             rng.shuffle(order)
             for arm in order:
                 restore, invoke = arms[arm]
-                restore()
-                if rep < warmup:
-                    invoke()
-                else:
-                    begin, end = events[len(seen)]
-                    begin.record(stream)
-                    invoke()
-                    end.record(stream)
-                    seen.append((arm, begin, end))
+                phase = "restore"
+                try:
+                    restore()
+                    phase = "warmup" if rep < warmup else "timed_forward"
+                    if rep < warmup:
+                        invoke()
+                    else:
+                        begin, end = events[len(seen)]
+                        begin.record(stream)
+                        invoke()
+                        end.record(stream)
+                        seen.append((arm, begin, end))
+                except torch.OutOfMemoryError as exc:
+                    raise TimedCellOOM(arm, phase, str(exc)) from None
         stream.synchronize()
         for arm, begin, end in seen:
             elapsed = begin.elapsed_time(end)
@@ -458,7 +560,16 @@ def bench(fixture, width, routes, args, report, out):
                                 max_rows=args.max_rows)
                  for kind, qs in shapes.items()}
         work = {kind: geometry(plans[kind], qs, width) for kind, qs in shapes.items()}
-        status = "uniform_only" if args.uniform_q else require_match(work, cross_n=name == "cross_n")
+        if args.uniform_q:
+            status = "uniform_only"
+            shape_matches = {kind: status for kind in shapes}
+        elif args.suite == "seeds":
+            shape_matches = match_seeds(work)
+            kinds = set(shape_matches.values())
+            status = next(iter(kinds)) if len(kinds) == 1 else "multiple_match_classes"
+        else:
+            status = require_match(work, cross_n=name == "cross_n")
+            shape_matches = {kind: status for kind in shapes}
         records, arms, fingerprints = {}, {}, {}
         for route in routes:
             for kind, qs in shapes.items():
@@ -467,6 +578,7 @@ def bench(fixture, width, routes, args, report, out):
                 record = records[key] = {}
                 start = time.perf_counter()
                 logits = None
+                restore = None
                 try:
                     record["phase"] = "prepare"
                     restore, forward = fixture.prepare(plans[kind], qs, route)
@@ -490,28 +602,49 @@ def bench(fixture, width, routes, args, report, out):
                     record.update(status="oom", error=str(exc))
                     del logits
                     torch.cuda.empty_cache()
+                    if restore is not None:
+                        restore()
                 except ValueError as exc:
                     record.update(status="unsupported", error=str(exc))
         if arms:
-            samples = time_cell(arms, rounds=args.rounds, warmup=args.warmup, repeats=args.repeats, seed=args.seed)
+            try:
+                samples = time_cell(arms, rounds=args.rounds, warmup=args.warmup, repeats=args.repeats, seed=args.seed)
+            except TimedCellOOM as exc:
+                samples = {}
+                for route, kind in arms:
+                    record = records[f"{route}/{kind}"]
+                    if (route, kind) == exc.arm:
+                        record.update(status="oom", phase=exc.phase, error=str(exc))
+                    else:
+                        record.update(status="not_run", phase="comparison_interrupted",
+                                      error="paired timings were not sealed after a different arm ran out of memory")
+                torch.cuda.empty_cache()
+                arms[exc.arm][0]()
+            if not samples:
+                arms.clear()
+                del restore, forward
+                torch.cuda.synchronize()
+                torch.cuda.empty_cache()
             for (route, kind), ms in samples.items():
                 record = records[f"{route}/{kind}"]
                 record.update(status="measured", phase="complete", samples_ms=ms, **metrics(ms))
                 uniform = samples.get((route, "uniform"))
-                if uniform is not None and status == "strict" and kind != "uniform":
+                if uniform is not None and shape_matches[kind] == "strict" and kind != "uniform":
                     record["paired_median_mixed_over_uniform"] = median(m/u for m, u in zip(ms, uniform))
             anchors = [median(ms) for (_, kind), ms in samples.items() if kind == "uniform"]
-            if status == "strict" and anchors:
+            if anchors and shape_matches["uniform"] == "strict":
                 best_uniform = min(anchors)
-                for record in records.values():
-                    if record["status"] == "measured":
-                        record["over_fastest_uniform"] = record["median_ms"] / best_uniform
+                for (route, kind), ms in samples.items():
+                    if shape_matches[kind] == "strict":
+                        records[f"{route}/{kind}"]["over_fastest_uniform"] = median(ms) / best_uniform
         row = dict(report, case=name, match=status, geometry={k: v[0] for k, v in work.items()}, arms=records,
                    peak_allocated_bytes=torch.cuda.max_memory_allocated())
         if args.uniform_q:
             row.update(n=len(qs), nominal_q=qs[0], S=sum(qs),
                        fixture_canvas_depth=fixture.canvas_rows,
                        snapshots_enabled=fixture.seed is not None)
+        elif args.suite == "seeds":
+            row["shape_matches"] = shape_matches
         print(json.dumps(row, allow_nan=False, separators=(",", ":")), file=out, flush=True)
         print(name, {k: round(v["median_ms"], 3) for k, v in records.items() if v["status"] == "measured"},
               flush=True)
@@ -547,12 +680,18 @@ class LLaDAFixture:
             raise ValueError("LLaDA fixture prefixes must follow physical block alignment")
         lengths = [p+canvas_rows for p in self.prefixes]
         self.requests = runner.req_to_token_pool.alloc(count)
+        if self.requests is None:
+            raise RuntimeError(f"SGLang request pool cannot lease {count} private request records")
         # The first SGLang slot is a dummy. Reserve slots 1–31 before forming
         # whole 32-row pages for the unmodified Optimus kernel.
         leading = 31 if align_optimus_pages else 0
-        self.physical = runner.token_to_kv_pool_allocator.alloc(sum(lengths)+leading)
-        if self.requests is None or self.physical is None:
-            raise RuntimeError("cannot allocate distinct resident fixture slots")
+        allocator = runner.token_to_kv_pool_allocator
+        required = sum(lengths) + leading
+        available = allocator.available_size()
+        self.physical = allocator.alloc(required)
+        if self.physical is None:
+            runner.req_to_token_pool.free(self.requests)
+            raise RuntimeError(f"resident KV needs {required} slots with {available} available")
         spans = self.physical[leading:].split(lengths)
         self.slots = [s.tolist() for s in spans]
         if align_optimus_pages:
@@ -636,6 +775,15 @@ def run_llada(args, count, report, out):
     from tools.mixedq_llada_runner import ROOT, check_checkpoint, check_checkout, run
 
     routes = ("flashinfer_fa2","sgl_fa3")
+    moe_configs = None
+    if args.llada_moe_config:
+        raw = args.llada_moe_config.read_bytes()
+        moe_configs = {int(q): config for q, config in json.loads(raw).items()}
+        if not moe_configs or min(moe_configs) < 1 or not all(moe_configs.values()):
+            raise ValueError("expected a nonempty SGLang MoE configuration map keyed by actual Q")
+        routes = ("flashinfer_fa2@native_default", "flashinfer_fa2@native_config")
+        report.update(comparison="llada_native_moe_tiles", moe_config_sha256=hashlib.sha256(raw).hexdigest(),
+                      moe_config_file=args.llada_moe_config.name)
     if args.compare_llada_optimus:
         routes += ("optimus_native_ragged_paged",)
     if args.uniform_backend:
@@ -652,7 +800,8 @@ def run_llada(args, count, report, out):
             try:
                 receipt["phase"] = "decoder_grid"
                 if profiles:
-                    replay_bench(fixture, profiles, 32, routes, args, dict(receipt, draw=index), out)
+                    replay_bench(fixture, profiles, 32, routes, args, dict(receipt, draw=index), out,
+                                 moe_configs=moe_configs)
                 else:
                     bench(fixture, 32, routes, args, receipt, out)
             finally:
@@ -708,6 +857,7 @@ class GemmaFixture:
         if capture_kv:
             suffix = torch.tensor([s for slab in self.slots for s in slab[-canvas_rows:]], device=self.model.device)
             self.seed = tuple(t.index_select(0, suffix) for t in self.buffers)
+            self.canvas_seed = dict(self.bank._canvas)
         torch.cuda.synchronize()
 
     @staticmethod
@@ -741,12 +891,15 @@ class GemmaFixture:
             return no_restore
         dst = torch.tensor(plan.writes.slots, device=self.model.device)
         src = torch.tensor([int(rid.removeprefix("grid-"))*self.canvas_rows + p-self.prefixes[int(rid.removeprefix("grid-"))]
-                            for rid, p in zip(plan.writes.request_ids, plan.writes.positions, strict=True)],
+                            for rid, p in zip(plan.writes.request_ids, plan.writes.positions)],
                            device=self.model.device)
+        ownership = {slot: self.canvas_seed[slot] for slot in plan.writes.slots}
 
         def restore():
-            for buf, seed in zip(self.buffers, self.seed, strict=True):
+            for buf, seed in zip(self.buffers, self.seed):
                 buf.index_copy_(0, dst, seed.index_select(0, src))
+            # A failed full forward invalidates its writes, even after all layers wrote KV.
+            self.bank._canvas.update(ownership)
 
         return restore
 
@@ -796,6 +949,9 @@ def run_gemma(args, count, report, out):
 
         replay_routes = tuple(f"{args.moe_sliding_backend}+sglang_triton@{route}" for route in EXPERT_BACKENDS)
         report.update(comparison="gemma_decoder_experts", attention_route=replay_routes[0].partition("@")[0])
+    elif args.profile_gemma_experts:
+        replay_routes = tuple(f"{route}@{args.profile_gemma_experts}" for route in replay_routes)
+        report["expert_backend"] = args.profile_gemma_experts
     with open_gemma_runner(args.checkpoint, route=GemmaAttentionRoute("flashinfer_fa2")) as runner:
         with torch.inference_mode():
             if args.profile_draws:
@@ -824,7 +980,7 @@ def main():
     p.add_argument("--checkout", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--prefix", type=int, default=512)
-    p.add_argument("--suite", choices=("short", "near"), default="short")
+    p.add_argument("--suite", choices=("short", "near", "seeds"), default="short")
     p.add_argument("--only", nargs="+")
     p.add_argument("--max-rows", type=int, default=8192, help="explicit planner validation limit for this benchmark")
     p.add_argument("--rounds", type=int, default=3)
@@ -842,11 +998,15 @@ def main():
                    help="time rebuild versus reuse of the identical CPU plan in a fixed trace replay")
     p.add_argument("--compare-gemma-moe", action="store_true",
                    help="pair grouped HF, packed HF and fused SGLang experts on identical Gemma decoder inputs")
+    p.add_argument("--profile-gemma-experts", choices=("hf_grouped", "hf_packed", "sglang_fused_tanh"),
+                   help="pin one Gemma expert backend on both attention replay arms")
     p.add_argument("--moe-sliding-backend", default="flashinfer_fa2", choices=("flashinfer_fa2", "sgl_fa3"))
     p.add_argument("--gemma-moe-layer-check", action="store_true",
                    help="compare selected expert layers in isolation using actual hidden states and routing")
     p.add_argument("--profile-llada-moe", action="store_true",
                    help="attribute one separately instrumented LLaDA forward to the native sparse MoE blocks")
+    p.add_argument("--llada-moe-config", type=Path,
+                   help="paired LLaDA trace replay with a native SGLang MoE tile map and fixed attention")
     p.add_argument("--compare-llada-optimus", action="store_true",
                    help="compare the native Optimus callable on 32-slot-aligned LLaDA snapshots")
     args = p.parse_args()
@@ -856,10 +1016,15 @@ def main():
         p.error("plan reuse comparison requires LLaDA trace replay")
     if args.compare_gemma_moe and (not args.profile_trace or args.model != "gemma"):
         p.error("Gemma expert backend comparison requires a Gemma trace")
+    if args.profile_gemma_experts and (not args.profile_trace or args.model != "gemma" or args.compare_gemma_moe):
+        p.error("pinned Gemma experts require a Gemma attention trace comparison")
     if args.gemma_moe_layer_check and not args.compare_gemma_moe:
         p.error("the isolated layer check requires Gemma expert backend comparison")
     if args.profile_llada_moe and (not args.profile_trace or args.model != "llada21" or args.compare_plan_reuse):
         p.error("LLaDA MoE instrumentation requires a LLaDA trace and no plan reuse comparison")
+    if args.llada_moe_config and (not args.profile_trace or args.model != "llada21"
+                                  or args.compare_plan_reuse or args.profile_llada_moe):
+        p.error("MoE tiles require standalone LLaDA trace replay")
     if args.compare_llada_optimus and (args.model != "llada21" or args.profile_trace or args.uniform_backend):
         p.error("the native Optimus comparison requires an aligned static LLaDA snapshot")
     width = 32 if args.model == "llada21" else 256

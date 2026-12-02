@@ -48,7 +48,7 @@ def extract(paths):
         print(path, hashlib.sha256(raw).hexdigest(), dict(statuses), file=sys.stderr)
 
 
-def draw(data, model, output, *, light, high, zoom, band, note):
+def draw(data, model, output, *, light, high, zoom, band, note, experts=None):
     import matplotlib
 
     matplotlib.use("Agg")
@@ -60,7 +60,10 @@ def draw(data, model, output, *, light, high, zoom, band, note):
     if not rows:
         raise ValueError(f"{data}: no {model} timings")
     fig, axes = plt.subplots(4, 2, figsize=(10.3, 10.2), sharey="row", layout="constrained")
-    fig.suptitle(f"{MODELS[model]} · measured mixed-Q decoder\n"
+    title = f"{MODELS[model]} · measured mixed-Q decoder"
+    if experts:
+        title += f" · {experts}"
+    fig.suptitle(f"{title}\n"
                  "Background from left to right: light · transition · high load\n"
                  "Compute-bound unconfirmed · GPU counters unavailable", fontsize=14)
     for col, (backend, label) in enumerate((("flashinfer_fa2", "FA2"), ("sgl_fa3", "FA3"))):
@@ -119,6 +122,7 @@ def main():
     plot.add_argument("--zoom", required=True, type=int)
     plot.add_argument("--band", nargs=2, type=int)
     plot.add_argument("--note", default="Observed throughput range")
+    plot.add_argument("--experts", help="identify the fixed experts path used in every plotted arm")
     args = parser.parse_args()
     if args.mode == "extract":
         extract(args.traces)
@@ -126,7 +130,7 @@ def main():
     if not 0 < args.light < args.high or args.zoom < args.light or (args.band and not 0 <= args.band[0] < args.band[1]):
         plot.error("invalid display intervals")
     draw(args.csv, args.model, args.output, light=args.light, high=args.high, zoom=args.zoom,
-         band=args.band, note=args.note)
+         band=args.band, note=args.note, experts=args.experts)
 
 
 if __name__ == "__main__":

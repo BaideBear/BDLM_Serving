@@ -110,7 +110,7 @@ if [[ $entry == tools.mixedq_scheduler_smoke ]]; then
 fi
 if [[ $entry == tools.mixedq_decoder_grid && " $* " == *" gemma "* ]]; then
   sha256sum integrations/sglang/{gemma_entry,gemma_runner,gemma_expert_groups}.py >> "$RESULT_DIR/code.sha256"
-  if [[ ${DECODER_COMPARE_GEMMA_MOE:-} == 1 ]]; then
+  if [[ ${DECODER_COMPARE_GEMMA_MOE:-} == 1 || ${DECODER_GEMMA_EXPERTS:-} == sglang_fused_tanh ]]; then
     sha256sum integrations/sglang/0005-bdlm-gemma-moe-tanh.patch \
       "${SGLANG_CHECKOUT:?}/python/sglang/srt/layers/moe/fused_moe_triton/fused_moe.py" >> "$RESULT_DIR/code.sha256"
   fi
@@ -141,9 +141,12 @@ failed=0
 for backend in "$@"; do
   args=("$backend" --out "$RESULT_DIR/$backend.json")
   if [[ $entry == tools.mixedq_decoder_grid ]]; then
+    decoder_rounds=3
+    if [[ -n ${DECODER_PROFILE_TRACE:-} || -n ${DECODER_UNIFORM_Q:-} ]]; then decoder_rounds=1; fi
     args=("$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
           --prefix "${DECODER_PREFIX:-512}" --suite "${DECODER_SUITE:-short}"
           --seed "${DECODER_SEED:-20261202}"
+          --rounds "${DECODER_ROUNDS:-$decoder_rounds}"
           --max-rows "${DECODER_MAX_ROWS:-8192}" --warmup "${DECODER_WARMUP:-2}"
           --repeats "${DECODER_REPEATS:-6}" --out "$RESULT_DIR/$backend.jsonl")
     if [[ -n ${DECODER_ONLY:-} ]]; then
@@ -151,29 +154,35 @@ for backend in "$@"; do
       args+=(--only "${selected[@]}")
     fi
     if [[ ${DECODER_COMPARE_LLADA_OPTIMUS:-} == 1 ]]; then
-      args+=(--compare-llada-optimus --rounds "${DECODER_ROUNDS:-3}")
+      args+=(--compare-llada-optimus)
     fi
     if [[ -n ${DECODER_UNIFORM_Q:-} ]]; then
       read -r -a tiers <<< "$DECODER_UNIFORM_Q"
       read -r -a counts <<< "${DECODER_BATCH_SIZES:?}"
-      args+=(--uniform-q "${tiers[@]}" --batch-sizes "${counts[@]}" --rounds "${DECODER_ROUNDS:-1}")
+      args+=(--uniform-q "${tiers[@]}" --batch-sizes "${counts[@]}")
       if [[ -n ${DECODER_UNIFORM_BACKEND:-} ]]; then args+=(--uniform-backend "$DECODER_UNIFORM_BACKEND"); fi
     fi
     if [[ -n ${DECODER_PROFILE_TRACE:-} ]]; then
       read -r -a counts <<< "${DECODER_BATCH_SIZES:?}"
       args+=(--profile-trace "$DECODER_PROFILE_TRACE" --batch-sizes "${counts[@]}"
-             --shape-draws "${DECODER_SHAPE_DRAWS:-3}" --rounds "${DECODER_ROUNDS:-1}")
+             --shape-draws "${DECODER_SHAPE_DRAWS:-3}")
       if [[ ${DECODER_COMPARE_PLAN_REUSE:-} == 1 ]]; then
         args+=(--compare-plan-reuse)
       fi
       if [[ ${DECODER_COMPARE_GEMMA_MOE:-} == 1 ]]; then
         args+=(--compare-gemma-moe --moe-sliding-backend "${GEMMA_SLIDING_BACKEND:-flashinfer_fa2}")
       fi
+      if [[ -n ${DECODER_GEMMA_EXPERTS:-} ]]; then
+        args+=(--profile-gemma-experts "$DECODER_GEMMA_EXPERTS")
+      fi
       if [[ ${DECODER_GEMMA_MOE_LAYER_CHECK:-} == 1 ]]; then
         args+=(--gemma-moe-layer-check)
       fi
       if [[ ${DECODER_PROFILE_LLADA_MOE:-} == 1 ]]; then
         args+=(--profile-llada-moe)
+      fi
+      if [[ -n ${DECODER_LLADA_MOE_CONFIG:-} ]]; then
+        args+=(--llada-moe-config "$DECODER_LLADA_MOE_CONFIG")
       fi
     fi
   elif [[ $entry == tools.mixedq_workload ]]; then

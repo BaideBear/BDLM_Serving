@@ -93,6 +93,24 @@ Optimus 直接执行锁定源码的原版 page kernel，另外两臂读取同一
 结论覆盖这套对齐布局上的原版注意力执行，不适用于原版 Optimus 在线整请求。
 原始 `llada-decoder-native-optimus-h4-1796232686/llada21.jsonl` SHA-256
 `c0011eaf5d65bd9248eb38bbfeb0f2fe62145f83f9061aa6d97fe0ac7fa358d5`。
+
+### LLaDA 的小批大 Q 与同总 Q 跨并发对照
+
+H800-4、前缀 512。计划 B1 的 16 组全部完成，每个路由有 16 个均匀锚点、13 个严格
+混合臂与 12 个合法双块混合臂。另完成 C1 的固定总 Q128 的 8 个跨并发形状。
+各臂两轮，每轮两次预热和四次计时。双块臂增加可见 KV，单独记绝对时间。
+
+| 仅 B1 严格混合臂 | FA2 | FA3 | 原版 Optimus |
+| --- | ---: | ---: | ---: |
+| 对同形状最快合法均匀臂的时延比，中位 | 1.0010 | 1.0074 | 1.0249 |
+| 同上，最大 | 1.0144 | 1.0139 | 1.1623 |
+
+固定 Q128 时，均匀 `n=4 × Q32` 与 `n=32 × Q4` 有相同的 QK 对数；去重 KV 槽
+从 2,176 增到 17,408。完整前向分别为 FA2 12.41→12.57 ms、FA3 12.59→12.82 ms、
+Optimus 14.31→15.21 ms。另有 `n=2 × Q64` 双块臂，同时改变了 KV 足迹和 QK 对数。
+原始 `llada-decoder-bc-seeds-p512-h4-1796232686/llada21.jsonl` SHA-256
+`dd15442c88524e71de9a91351db7b1bef0921e5033431c5dcfaf03d58d609d50`。
+通过占卡脚本设置 `DECODER_SUITE=seeds`、`DECODER_COMPARE_LLADA_OPTIMUS=1` 复算。
 在原运行环境设置 `DECODER_COMPARE_LLADA_OPTIMUS=1 DECODER_SUITE=near`
 和 `DECODER_ONLY="n384 n512 n640 near_five_tiers"` 可复算。
 

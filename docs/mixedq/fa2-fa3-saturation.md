@@ -68,6 +68,34 @@ forward 取中位，再在区间内对各形状的吞吐取中位。
 
 ![Gemma FA2 与 FA3 的完整前向时延和 Q 行吞吐](fa2-fa3-gemma-saturation.png)
 
+### Gemma 固定 SGLang fused MoE 后的配对
+
+H800-4 同一进程进行 18 个真实几何回放，每形状两次预热、五次随机交错配对。
+两臂均使用 SGLang 整批 fused experts 和 Triton full attention，仅交换 sliding FA2/FA3。
+两个随机抽样均保留短且不等长 KV 与确实允许执行后块的 2B 样本，覆盖 1–40 请求、
+实际总 Q128–7,200。每个点是一对中的单次计时。
+
+| 实际总 Q | 并发请求 | CUDA 完整前向 FA2 / FA3（ms） | 回放墙钟 FA2 / FA3（ms） |
+| ---: | ---: | ---: | ---: |
+| 128 | 1 | 50.17 / 50.01 | 53.52 / 53.42 |
+| 3,130 | 16 | 337.86 / 336.21 | 418.50 / 417.10 |
+| 4,608 | 24 | 489.66 / 794.47 | 607.01 / 915.70 |
+| 4,658 | 24 | 531.27 / 838.12 | 664.01 / 971.26 |
+| 6,688 | 32 | 982.92 / 680.20 | 1,147.21 / 843.35 |
+| 7,200 | 40 | 1,062.60 / 1,068.28 | 1,252.77 / 1,256.59 |
+
+表内是各臂五次实测的中位。先在每形状计算五次配对的 FA2/FA3 比值中位，再跨形状
+取中位，完整 CUDA forward 为 **1.0026**，回放墙钟为 **1.0032**。两组 Q≈4,600 的
+FA3 较慢；Q6,688 的一组形状优势反转。高负载区域还需要复采，已有数据不足以依据
+预算选定单一后端或确认 compute-bound。
+
+![固定 SGLang fused MoE 时，Gemma 的完整前向、回放墙钟和真实 Q 行吞吐](fa2-fa3-gemma-fused.png)
+
+原始 `gemma-fused-fa2-fa3-h4-1796234943/gemma.jsonl` SHA-256
+`6070bf5a5da4e2718f9a0b9d51508278bc89fff600926f84e89b543bde352f54`。
+[逐次实测 CSV](fa2-fa3-gemma-fused.csv)可由同一绘图脚本复算。绘图使用
+`--light 700 --high 4000 --zoom 1600 --band 4000 5500 --note 'Observed high-load spread' --experts 'SGLang fused MoE'`。
+
 ## 能判定的硬件瓶颈
 
 当前 n164 上 `RmProfilingAdminOnly=1`。本次执行账户 UID 1018 无有效 capability，

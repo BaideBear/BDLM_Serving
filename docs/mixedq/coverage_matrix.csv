@@ -1,0 +1,241 @@
+model,layer,prefix,route,family,q,n_band,S_over_ref,target,observed_feasible,tested,timing_passed,blocked,failed_attempts,unsealed_n
+llada21,decoder,512,flashinfer_fa2,A1_uniform,4,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,4,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,4,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,4,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,8,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,8,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,8,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,8,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,16,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,16,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,16,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,16,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,32,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,32,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,32,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,32,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,64,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,64,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,64,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,512,flashinfer_fa2,A1_uniform,64,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,4,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,4,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,4,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,4,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,8,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,8,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,8,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,8,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,16,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,16,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,16,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,16,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,32,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,32,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,32,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,32,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,64,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,64,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,64,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,512,sgl_fa3,A1_uniform,64,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,4,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,4,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,4,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,4,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,8,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,8,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,8,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,8,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,16,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,16,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,16,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,16,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,32,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,32,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,32,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,32,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,64,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,64,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,64,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,2048,flashinfer_fa2,A1_uniform,64,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,4,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,4,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,4,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,4,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,8,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,8,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,8,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,8,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,16,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,16,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,16,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,16,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,32,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,32,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,32,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,32,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,64,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,64,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,64,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,2048,sgl_fa3,A1_uniform,64,96-128,unqualified,2,2,2,2,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,4,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,4,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,4,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,4,96-128,unqualified,2,0,0,0,0,0,96 128
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,8,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,8,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,8,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,8,96-128,unqualified,2,0,0,0,0,0,96 128
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,16,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,16,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,16,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,16,96-128,unqualified,2,0,0,0,0,0,96 128
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,32,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,32,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,32,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,32,96-128,unqualified,2,1,1,1,0,0,128
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,64,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,64,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,64,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,8192,flashinfer_fa2,A1_uniform,64,96-128,unqualified,2,0,0,0,0,0,96 128
+llada21,decoder,8192,sgl_fa3,A1_uniform,4,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,4,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,4,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,4,96-128,unqualified,2,0,0,0,0,0,96 128
+llada21,decoder,8192,sgl_fa3,A1_uniform,8,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,8,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,8,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,8,96-128,unqualified,2,0,0,0,0,0,96 128
+llada21,decoder,8192,sgl_fa3,A1_uniform,16,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,16,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,16,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,16,96-128,unqualified,2,0,0,0,0,0,96 128
+llada21,decoder,8192,sgl_fa3,A1_uniform,32,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,32,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,32,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,32,96-128,unqualified,2,0,0,0,0,0,96 128
+llada21,decoder,8192,sgl_fa3,A1_uniform,64,1-6,unqualified,5,5,5,5,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,64,8-16,unqualified,3,3,3,3,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,64,24-64,unqualified,4,4,4,4,0,0,
+llada21,decoder,8192,sgl_fa3,A1_uniform,64,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,32,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,32,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,32,24-64,unqualified,4,2,2,2,0,0,48 64
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,32,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,64,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,64,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,64,24-64,unqualified,4,2,2,2,0,0,48 64
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,64,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,128,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,128,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,128,24-64,unqualified,4,2,2,2,0,0,48 64
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,128,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,256,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,256,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,256,24-64,unqualified,4,3,4,3,1,1,
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,256,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,512,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,512,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,512,24-64,unqualified,4,1,1,1,0,0,32 48 64
+gemma,decoder,512,flashinfer_fa2+sglang_triton,A1_uniform,512,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,32,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,32,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,32,24-64,unqualified,4,2,2,2,0,0,48 64
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,32,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,64,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,64,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,64,24-64,unqualified,4,2,2,2,0,0,48 64
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,64,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,128,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,128,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,128,24-64,unqualified,4,2,2,2,0,0,48 64
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,128,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,256,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,256,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,256,24-64,unqualified,4,2,2,2,0,0,48 64
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,256,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,512,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,512,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,512,24-64,unqualified,4,1,1,1,0,0,32 48 64
+gemma,decoder,512,sgl_fa3+sglang_triton,A1_uniform,512,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,32,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,32,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,32,24-64,unqualified,4,0,0,0,0,1,24 32 48 64
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,32,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,64,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,64,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,64,24-64,unqualified,4,0,0,0,0,1,24 32 48 64
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,64,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,128,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,128,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,128,24-64,unqualified,4,0,0,0,0,1,24 32 48 64
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,128,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,256,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,256,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,256,24-64,unqualified,4,1,1,1,0,0,32 48 64
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,256,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,512,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,512,8-16,unqualified,3,2,3,2,1,1,
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,512,24-64,unqualified,4,0,1,0,1,1,32 48 64
+gemma,decoder,2048,flashinfer_fa2+sglang_triton,A1_uniform,512,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,32,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,32,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,32,24-64,unqualified,4,0,0,0,0,1,24 32 48 64
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,32,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,64,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,64,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,64,24-64,unqualified,4,0,0,0,0,1,24 32 48 64
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,64,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,128,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,128,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,128,24-64,unqualified,4,0,0,0,0,1,24 32 48 64
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,128,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,256,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,256,8-16,unqualified,3,3,3,3,0,0,
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,256,24-64,unqualified,4,1,1,1,0,0,32 48 64
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,256,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,512,1-6,unqualified,5,5,5,5,0,0,
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,512,8-16,unqualified,3,2,3,2,1,1,
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,512,24-64,unqualified,4,0,1,0,1,1,32 48 64
+gemma,decoder,2048,sgl_fa3+sglang_triton,A1_uniform,512,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,32,1-6,unqualified,5,0,0,0,0,0,1 2 3 4 6
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,32,8-16,unqualified,3,0,0,0,0,0,8 12 16
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,32,24-64,unqualified,4,0,0,0,0,0,24 32 48 64
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,32,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,64,1-6,unqualified,5,0,0,0,0,0,1 2 3 4 6
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,64,8-16,unqualified,3,0,0,0,0,0,8 12 16
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,64,24-64,unqualified,4,0,0,0,0,0,24 32 48 64
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,64,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,128,1-6,unqualified,5,0,0,0,0,0,1 2 3 4 6
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,128,8-16,unqualified,3,0,0,0,0,0,8 12 16
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,128,24-64,unqualified,4,0,0,0,0,0,24 32 48 64
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,128,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,256,1-6,unqualified,5,0,0,0,0,0,1 2 3 4 6
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,256,8-16,unqualified,3,0,0,0,0,0,8 12 16
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,256,24-64,unqualified,4,0,0,0,0,0,24 32 48 64
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,256,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,512,1-6,unqualified,5,0,0,0,0,0,1 2 3 4 6
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,512,8-16,unqualified,3,0,0,0,0,0,8 12 16
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,512,24-64,unqualified,4,0,0,0,0,0,24 32 48 64
+gemma,decoder,8192,flashinfer_fa2+sglang_triton,A1_uniform,512,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,32,1-6,unqualified,5,0,0,0,0,0,1 2 3 4 6
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,32,8-16,unqualified,3,0,0,0,0,0,8 12 16
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,32,24-64,unqualified,4,0,0,0,0,0,24 32 48 64
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,32,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,64,1-6,unqualified,5,0,0,0,0,0,1 2 3 4 6
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,64,8-16,unqualified,3,0,0,0,0,0,8 12 16
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,64,24-64,unqualified,4,0,0,0,0,0,24 32 48 64
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,64,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,128,1-6,unqualified,5,0,0,0,0,0,1 2 3 4 6
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,128,8-16,unqualified,3,0,0,0,0,0,8 12 16
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,128,24-64,unqualified,4,0,0,0,0,0,24 32 48 64
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,128,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,256,1-6,unqualified,5,0,0,0,0,0,1 2 3 4 6
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,256,8-16,unqualified,3,0,0,0,0,0,8 12 16
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,256,24-64,unqualified,4,0,0,0,0,0,24 32 48 64
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,256,96-128,unqualified,2,0,0,0,0,0,96 128
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,512,1-6,unqualified,5,0,0,0,0,0,1 2 3 4 6
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,512,8-16,unqualified,3,0,0,0,0,0,8 12 16
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,512,24-64,unqualified,4,0,0,0,0,0,24 32 48 64
+gemma,decoder,8192,sgl_fa3+sglang_triton,A1_uniform,512,96-128,unqualified,2,0,0,0,0,0,96 128

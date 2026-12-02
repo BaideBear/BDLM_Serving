@@ -3,7 +3,8 @@ from types import SimpleNamespace
 import pytest
 
 from tools.mixedq_decoder_grid import (
-    GemmaFixture, LLaDAFixture, fixture_options, geometry, plan_for, require_match, uniform_workload, workload,
+    GemmaFixture, LLaDAFixture, fixture_options, geometry, match_seeds, plan_for, require_match,
+    uniform_workload, workload,
 )
 
 
@@ -50,3 +51,36 @@ def test_uniform_capacity_without_canvas_snapshot_requires_full_projection(width
                 fixture.snapshot(bare_fixture, plan)
         else:
             fixture.snapshot(bare_fixture, plan)()
+
+
+@pytest.mark.parametrize("width", (32, 256))
+def test_plan_seed_lanes_distinguish_open_tail_work_and_cross_n(width):
+    seeds = dict(workload(width, "seeds"))
+    assert len(seeds) == 17
+    for name, shapes in seeds.items():
+        counts = {sum(qs) for qs in shapes.values()}
+        assert len(counts) == 1
+        if name.startswith("b1"):
+            assert len({len(qs) for qs in shapes.values()}) == 1
+        else:
+            assert counts == {4*width}
+    assert match_seeds(observations(width, seeds["b1-n8-x4"])) == {
+        "uniform": "strict", "mixed_1": "strict", "mixed_2": "semantic_partial"}
+    cross = observations(width, seeds["c1-s4b"])
+    assert set(match_seeds(cross).values()) == {"cross_n"}
+    assert {row[0]["n"] for row in cross.values()} == {2, 4, 8, 16, 32}
+
+
+def test_gemma_snapshot_restores_invalidated_canvas_tags_with_kv():
+    import torch
+
+    plan = plan_for((32,), (512,), (range(1024),), 256)
+    tags = {s: (rid, pos, 1) for s, rid, pos in
+            zip(plan.writes.slots, plan.writes.request_ids, plan.writes.positions)}
+    live = torch.zeros(1024)
+    fixture = SimpleNamespace(seed=(torch.arange(512, dtype=live.dtype),), canvas_seed=tags,
+                              canvas_rows=512, prefixes=(512,), buffers=(live,),
+                              model=SimpleNamespace(device="cpu"), bank=SimpleNamespace(_canvas={}))
+    GemmaFixture.snapshot(fixture, plan)()
+    assert fixture.bank._canvas == tags
+    assert live[list(tags)].tolist() == [float(p-512) for _, p, _ in tags.values()]

@@ -4,6 +4,12 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 3 日，原生 SGLang MoE 配置与可行批量。** LLaDA 固定 FA2，用同几何的上游
+MoE 配置表做配对，实际总 Q392–8,963 的完整前向缩短 11%–18%，12 个形状完整
+logits 一致。配置尚未进默认服务。Gemma 短前缀的独立 Q512 双块到 24 请求，
+Q256 到 48 请求。LLaDA B1/C1 与原版 Optimus 对照已封存。
+[MoE](mixedq/gemma-moe.md) · [容量](mixedq/h800-capacity.md) · [验收缺口](mixedq/validation-status.md)。
+
 **12 月 3 日，独立均匀容量与 Optimus 补采。** LLaDA 前缀 512 五档各完成 14 个
 均匀批量。原生 Q32 的 896 请求重复前向通过、960 在预热申请 FP32 logits 时 OOM。
 Gemma 40 请求、Q5,120 的同 KV 严格配对已保留，FA2 加 Optimus 的混合臂对本形状

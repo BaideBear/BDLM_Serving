@@ -97,11 +97,101 @@ Q64 执行合法构造的 open-tail fixture，每个请求两组各 32 行，保
 该网格未独立闭合各档吞吐平台。上方的原生 Q32 显存探点使用 native Triton，
 不能填成本表 FA2/FA3 的显存上限。
 
-[逐形状 CSV](uniform-decoder-p512.csv)来自
+[逐形状 CSV](uniform-decoder.csv)中的本批记录来自
 `llada21-uniform-five-lanes-p512-h4-1796232686/llada21.jsonl`，SHA-256
 `2c488f24d6625d1185eaa4e0a928078ee1ca42ebcaaccae9d7caed0ed78e9595`。
 通过占卡脚本设置 `DECODER_UNIFORM_Q` 和 `DECODER_BATCH_SIZES` 复算。
 在集群上用 `python -m tools.mixedq_archive_capacity --decoder-uniform <原始JSONL>` 导出。
+
+### LLaDA 前缀 2,048 与 8,192
+
+前缀 2,048 的五档各完成 14 个整数批量。与短前缀一样使用 H800-4、相同真权重、
+独占 resident KV、统一五档的 GPU 快照政策。取各档 `n=128` 的完整前向。
+
+| 每请求 Q | 实际总 Q | FA2 / FA3 前向（ms） | FA2 / FA3（千 Q 行/s） |
+| ---: | ---: | ---: | ---: |
+| 4 | 512 | 25.433 / 25.644 | 20.13 / 19.97 |
+| 8 | 1,024 | 32.321 / 32.040 | 31.68 / 31.96 |
+| 16 | 2,048 | 43.347 / 42.986 | 47.25 / 47.64 |
+| 32 | 4,096 | 66.868 / 64.841 | 61.26 / 63.17 |
+| 64 | 8,192 | 119.289 / 114.278 | 68.67 / 71.68 |
+
+Q64、128 请求从前缀 512 扩到 2,048，FA2 的中位时延增加约 9.1%，FA3 增加
+约 5.6%。完整前向包含所有模型层和 logits，两条曲线都需要更高批量的支持点
+才能判断高位吞吐平台。原始 `llada21-uniform-five-lanes-p2048-h4-1796232686/llada21.jsonl`
+SHA-256 `8e3bd90ee03b30dc7d1772d07078eacc5d722242a868ee91504c572afa0b7a00`。
+
+前缀 8,192 的首轮以 128 请求建立全套常驻 fixture，SGLang 池拒绝分配，整轮
+无形状封存。所需槽位为 128×(8,192+64)。独立作业从 1 扫至 64 请求，每档
+12 个 n，共 60 个实际形状。n64、Q64 的实算总 Q4,096，FA2 / FA3 前向为
+87.28 / 76.71 ms。首轮失败只登记到 128 请求的整组 fixture。该原件
+`llada21-uniform-five-lanes-p8192-h4-1796232686/llada21.jsonl`
+SHA-256 `853676ac65270cb9f4a557f5502b36fc8d2f4e3a3c38341a137fdbaabe2645ca`。
+成功补扫为 `llada-uniform5-p8192-n64-h4-1796232686/llada21.jsonl`，SHA-256
+`a5631c6fcf2c7fc330ef69beb258b4d157ab8b659ae3273d4c8b09024862eab5`。
+单块 fixture 停用快照后，FA2 的独立 Q32 探点在 96 请求、实算 Q3,072 时完成，
+P50/P95 为 69.72/70.12 ms。`llada-uniform-edge-p8192-n96-h4-1796232686/llada21.jsonl`
+SHA-256 `482d682efcb691b8fd07e99dd3dedfaeb5ca9514f29ef08ef8041612593834c1`。
+
+### Gemma 前缀 512 的 packed decoder
+
+H800-0，sliding 用 FA2 或 FA3，full 固定 SGLang Triton，使用同一套分 canvas MoE。
+首轮封存了 44 个实际形状，两臂均完成对应计时。各档最高已封存的批量如下。
+
+| 每请求 Q | 请求数 | 实际总 Q | FA2 / FA3 完整前向（ms） |
+| ---: | ---: | ---: | ---: |
+| 32 | 24 | 768 | 985.28 / 1,009.01 |
+| 64 | 24 | 1,536 | 1,066.50 / 1,116.63 |
+| 128 | 24 | 3,072 | 898.69 / 1,221.35 |
+| 256 | 24 | 6,144 | 1,488.45 / 1,499.64 |
+| 512 | 16 | 8,192 | 1,814.37 / 1,827.86 |
+
+下一形状 Q512、24 请求在重复调用完整词表 LM head 时申请 12.00 GiB，
+当时可用 1.89 GiB，原进程退出。32 请求的各档需要独立复查，Q512 的失败点
+也安排了独立复测。源文件 `gemma-uniform-five-lanes-p512-h0-1796232686/gemma.jsonl`
+SHA-256 `edfab740a0f13db545dccad705192316a55f9d908858cf6224cbab60a55a3c6e`。
+
+Q256 的两个独立边界进程固定 FA2 sliding / Triton full，并用单块 fixture 停用
+canvas 快照。**48 请求**实算 Q12,288，完成重复前向，P50 / P95 为
+3,003.17 / 3,059.26 ms。**64 请求**在 decoder 的 FP32 logits 申请时 OOM，
+申请 16.00 GiB，当时可用 11.62 GiB。两者限定这一套完整词表和显存配置。
+源文件分别为 `gemma-uniform-edge-n48-p512-h0-1796232686/gemma.jsonl`（SHA-256
+`2d4496760aa9bac5e8675cea0665d3f266ce8e4b6a943c26d2d7163d7132c192`）以及
+`gemma-uniform-edge-n64-p512-h0-1796232686/gemma.jsonl`（SHA-256
+`b4231b0cdbace91082931863e5e24311f3fbbf676847d0fe1e25a581bf7c6002`）。
+
+短前缀 Q512 的独立双块进程停用快照后，24 请求、实算 Q12,288 在两路均完成重复前向，
+FA2 P50/P95 为 2,547.19/2,868.33 ms，FA3 为 2,518.93/2,547.88 ms。
+较早的 OOM 发生在同时为小档预留快照的进程，两个结果对应不同的驻留显存配置。
+原始 `gemma-uniform-q512-n24-p512-h0-1796232686/gemma.jsonl` SHA-256
+`8cc4ece27203ed13d8dda900fa9ce31c1374f568d8f9039243f359c661c8bafa`。
+
+单块 32 请求的独立进程已补齐短前缀的 Q32、Q64、Q128、Q256，八个路由臂均通过。
+Q256 的实算 Q8,192，FA2 / FA3 的完整前向为 1,881.39 / 1,873.52 ms。
+`gemma-uniform-head-n32-p512-h0-1796232686/gemma.jsonl` SHA-256
+`6afcb78126e34f2f5d0f71a77d39f34acfd3832ac9837353c30d3779010e16af`。
+
+### Gemma 前缀 2,048 与 8,192
+
+前缀 2,048 的均匀网格封存 40 个形状的两路计时。Q256 达到 24 请求，实算 Q6,144
+的 FA2 / FA3 前向为 2,337.43 / 2,051.76 ms。Q512 在 12 请求完成两路计时，
+16 与 24 请求在完整前向中均 OOM，分别请求 8 与 12 GiB。Q32、Q64、Q128 的 24
+请求形状在早先 OOM 后被 KV 所有权检查拒绝。检查发现回放仅恢复了张量，缺少失败后
+的所有权记录恢复。这六个失败 arm 属于测试夹具，性能和可行性仍待补测。
+原始 `gemma-uniform-five-lanes-p2048-h0-1796232686/gemma.jsonl` SHA-256
+`2833b019eb8a48d1b857c565acbdb72bd78f257adde0dbe49d24f1afc8ee083a`。
+
+前缀 8,192 的首轮 24 请求夹具在构建 encoder KV 时 OOM，剩余 34.62 MiB、申请
+88 MiB，没有 decoder 计时。`gemma-uniform-five-lanes-p8192-h0-1796232686/gemma.jsonl`
+SHA-256 `1f09cdc2517d0cec9cecb945db93d64fb74cc5d2fd576a44c03fb686c697f957`。
+
+两模型所有已封存的 uniform arm 见 [逐形状 CSV](uniform-decoder.csv)。
+[A1 整模型覆盖矩阵](coverage_matrix.csv)使用冻结的 14 个 n、五档、两个路由
+及三个前缀。单独记录已试、有效计时、失败尝试和未封存 n。尚未经验证的 S_ref
+保持未标定，计时通过表示几何和前向时序有效。`planned_S` 是已校验的布局，
+`actual_S` 有完整 logits 行数见证才填。用
+`python -m tools.mixedq_archive_capacity --uniform-coverage docs/mixedq/uniform-decoder.csv`
+复算覆盖表。
 
 ### Gemma 原生 Transformers 的边界
 
