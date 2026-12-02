@@ -162,6 +162,10 @@ for backend in "$@"; do
       args+=(--uniform-q "${tiers[@]}" --batch-sizes "${counts[@]}")
       if [[ -n ${DECODER_UNIFORM_BACKEND:-} ]]; then args+=(--uniform-backend "$DECODER_UNIFORM_BACKEND"); fi
     fi
+    if [[ -n ${DECODER_MATCH_AT:-} ]]; then
+      read -r -a anchors <<< "$DECODER_MATCH_AT"
+      args+=(--match-at "${anchors[@]}")
+    fi
     if [[ -n ${DECODER_PROFILE_TRACE:-} ]]; then
       read -r -a counts <<< "${DECODER_BATCH_SIZES:?}"
       args+=(--profile-trace "$DECODER_PROFILE_TRACE" --batch-sizes "${counts[@]}"

@@ -113,6 +113,16 @@ Optimus 14.31→15.21 ms。另有 `n=2 × Q64` 双块臂，同时改变了 KV �
 通过占卡脚本设置 `DECODER_SUITE=seeds`、`DECODER_COMPARE_LLADA_OPTIMUS=1` 复算。
 [两模型 B1/C1 逐臂结果](decoder-seeds.csv)单列严格、增加后块可见 KV、跨并发和失败。
 
+### 从实测均匀形状发起高负载配对
+
+为每个形状提供 `DECODER_MATCH_AT="n:Q ..."`。统一入口要求每个 arm 的请求数和实算总 Q
+相等。对于 Q=B/4 或 B/2，混合形状包括几档均摊及单个大预算请求。Q=B/4 另构造多数
+最小档、少数整块档的形状。只有逐请求可见区、有效 QK 对和去重 KV 槽相同才填严格比值。
+
+能够容纳五档的形状另加开后块的 arm。额外可见 KV 随实际计算计费，只报绝对时间。
+Q=B 的所有非均匀解都要有高于 B 的档位，因此这里没有同可见区的严格混合臂。
+配对已测形状的选择与复算入口见 [探索比例表](decoder-exploratory-target-grid.jsonl)。
+
 ### Gemma 的小批大 Q 与同总 Q 跨并发对照
 
 H800-0、前缀 512、分 canvas experts。16 组 B1 及 C1 的 8 个并发形状均有回执，

@@ -83,6 +83,38 @@ def uniform_workload(tiers, batch_sizes):
             yield f"uniform-q{q}-n{n}", {"uniform": (q,) * n}
 
 
+def anchor_workload(width, cells):
+    """Keep n and S fixed at a measured uniform cell while varying the Q distribution."""
+    small, quarter, half = width//8, width//4, width//2
+    dual_recipes = {
+        quarter: (2*width, width, half, quarter) + (small,) * 22,
+        half: (2*width, width, half, quarter, quarter, small, small, small, small),
+        width: (2*width, 2*width, 2*width, width, half, quarter, small, small),
+    }
+    for n, q in cells:
+        arms = {"uniform": (q,) * n}
+        if q in (quarter, half):
+            motif = (2*q, q, q//2, q//2)
+            arms["broad"] = motif * (n//4) + (q,) * (n%4)
+            arms["one_big"] = (2*q, q//2, q//2) + (q,) * (n-3)
+            if q == quarter and n >= 7:
+                arms["mostly_small"] = ((width,) + (small,) * 6) * (n//7) + (q,) * (n%7)
+        dual = dual_recipes[q]
+        if len(dual) <= n:
+            arms["five_tiers"] = dual + (q,) * (n-len(dual))
+        if any(len(values) != n or sum(values) != n*q for values in arms.values()):
+            raise ValueError("anchor arms must keep the uniform request count and total Q")
+        yield f"anchor-n{n}-q{q}", arms
+
+
+def parse_anchor(value):
+    try:
+        n, q = map(int, value.split(":"))
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("expected N:Q") from exc
+    return n, q
+
+
 def slots_positions(q, width, prefix, request_index):
     positions = sorted(prefix + (5*j+3+7*request_index) % width for j in range(min(q, width)))
     if q == 2*width:
@@ -552,7 +584,12 @@ def time_cell(arms, *, rounds, warmup, repeats, seed):
 def bench(fixture, width, routes, args, report, out):
     import torch
 
-    cases = uniform_workload(args.uniform_q, args.batch_sizes) if args.uniform_q else workload(width, args.suite)
+    if args.uniform_q:
+        cases = uniform_workload(args.uniform_q, args.batch_sizes)
+    elif args.match_at:
+        cases = anchor_workload(width, args.match_at)
+    else:
+        cases = workload(width, args.suite)
     for name, shapes in cases:
         if args.only and name not in args.only:
             continue
@@ -563,7 +600,7 @@ def bench(fixture, width, routes, args, report, out):
         if args.uniform_q:
             status = "uniform_only"
             shape_matches = {kind: status for kind in shapes}
-        elif args.suite == "seeds":
+        elif args.suite == "seeds" or args.match_at:
             shape_matches = match_seeds(work)
             kinds = set(shape_matches.values())
             status = next(iter(kinds)) if len(kinds) == 1 else "multiple_match_classes"
@@ -643,7 +680,7 @@ def bench(fixture, width, routes, args, report, out):
             row.update(n=len(qs), nominal_q=qs[0], S=sum(qs),
                        fixture_canvas_depth=fixture.canvas_rows,
                        snapshots_enabled=fixture.seed is not None)
-        elif args.suite == "seeds":
+        elif args.suite == "seeds" or args.match_at:
             row["shape_matches"] = shape_matches
         print(json.dumps(row, allow_nan=False, separators=(",", ":")), file=out, flush=True)
         print(name, {k: round(v["median_ms"], 3) for k, v in records.items() if v["status"] == "measured"},
@@ -991,6 +1028,8 @@ def main():
     p.add_argument("--batch-sizes", nargs="+", type=int)
     p.add_argument("--uniform-q", nargs="+", type=int,
                    help="fixed full-decoder Q tiers with independently resident requests")
+    p.add_argument("--match-at", nargs="+", type=parse_anchor,
+                   help="measure strict and legal dual-block mixes at registered uniform N:Q cells")
     p.add_argument("--uniform-backend", choices=("flashinfer_fa2", "sgl_fa3"),
                    help="isolate one attention backend for a fresh-process capacity probe")
     p.add_argument("--shape-draws", type=int, default=3)
@@ -1030,6 +1069,13 @@ def main():
     width = 32 if args.model == "llada21" else 256
     if args.uniform_backend and not args.uniform_q:
         p.error("the uniform backend selector requires --uniform-q")
+    if args.match_at:
+        if args.uniform_q or args.profile_trace or args.only or args.batch_sizes:
+            p.error("--match-at selects its own geometry")
+        for n, q in args.match_at:
+            if q not in (width//4, width//2, width) or n < (8 if q == width else 4) or n*q > args.max_rows:
+                p.error("--match-at requires a legal B/4, B/2 or B anchor and sufficient rows")
+        args.match_at = list(dict.fromkeys(args.match_at))
     if args.uniform_q:
         tiers = (width//8, width//4, width//2, width, 2*width)
         if (args.profile_trace or args.only or not args.batch_sizes or min(args.batch_sizes) < 1
@@ -1046,6 +1092,9 @@ def main():
     if args.uniform_q:
         count = max(args.batch_sizes)
         report.update(suite="uniform_full_decoder", uniform_q=args.uniform_q, requested_n=args.batch_sizes)
+    elif args.match_at:
+        count = max(n for n, _ in args.match_at)
+        report.update(suite="registered_decoder_anchors", anchor_cells=args.match_at)
     elif args.profile_trace:
         if not args.batch_sizes or args.only or args.shape_draws < 1 or min(args.batch_sizes) < 1:
             p.error("profile trace needs positive batch sizes/draws and no fixed grid selector")

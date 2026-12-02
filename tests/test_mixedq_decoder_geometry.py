@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 from tools.mixedq_decoder_grid import (
-    GemmaFixture, LLaDAFixture, fixture_options, geometry, match_seeds, plan_for, require_match,
+    GemmaFixture, LLaDAFixture, anchor_workload, fixture_options, geometry, match_seeds, plan_for, require_match,
     uniform_workload, workload,
 )
 
@@ -69,6 +69,20 @@ def test_plan_seed_lanes_distinguish_open_tail_work_and_cross_n(width):
     cross = observations(width, seeds["c1-s4b"])
     assert set(match_seeds(cross).values()) == {"cross_n"}
     assert {row[0]["n"] for row in cross.values()} == {2, 4, 8, 16, 32}
+
+
+@pytest.mark.parametrize("width", (32, 256))
+def test_anchor_cells_keep_real_q_and_isolate_extra_tail_reads(width):
+    n = 29
+    for q in (width//4, width//2, width):
+        (_, shapes), = anchor_workload(width, [(n, q)])
+        assert all(len(qs) == n and sum(qs) == q*n for qs in shapes.values())
+        assert set(shapes["five_tiers"]) == {width//8, width//4, width//2, width, 2*width}
+        matches = match_seeds(observations(width, shapes))
+        assert matches.pop("five_tiers") == "semantic_partial"
+        assert set(matches.values()) == {"strict"}
+        if q == width:
+            assert set(matches) == {"uniform"}
 
 
 def test_gemma_snapshot_restores_invalidated_canvas_tags_with_kv():

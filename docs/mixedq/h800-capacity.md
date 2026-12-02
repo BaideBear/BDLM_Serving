@@ -119,6 +119,32 @@ Q64 从 `n=192` 到 `n=256` 的吞吐增加约 1.4%–1.6%。本批看到双块�
 原始 `llada-uniform-plateau-h4-1796236866/llada21.jsonl` SHA-256
 `f990b5932f6c433096a4f3c890eb0e4b8a4341f817d5d45667a0361dad1dc83a`。
 
+### LLaDA 短前缀高端均匀扫描
+
+H800-4，前缀 512，每臂三次预热、八次 CUDA Event 计时。Q4/Q8/Q16 共用单块快照
+夹具，Q32 和 Q64 分别在无快照的单块、双块夹具中运行。两路同形状配对。
+
+| 每请求 Q | 最大已测成功 n / 实算总 Q | FA2 / FA3 完整前向 P50（ms） | FA2 / FA3 吞吐（千 Q 行/s） |
+| ---: | ---: | ---: | ---: |
+| 4 | 704 / 2,816 | 54.11 / 54.76 | 52.04 / 51.42 |
+| 8 | 704 / 5,632 | 85.76 / 86.96 | 65.67 / 64.77 |
+| 16 | 704 / 11,264 | 151.67 / 153.12 | 74.27 / 73.56 |
+| 32 | 704 / 22,528 | 285.27 / 287.73 | 78.97 / 78.30 |
+| 64 | 384 / 24,576 | 311.42 / 310.63 | 78.92 / 79.12 |
+
+Q64 从 256 增到 384 请求，实际 Q 增加 50%，两路的观察吞吐仍约 79 千行/s。
+Q4 从 576 到 704 请求仍有上升。所有端点都成功完成，数据给出已测下界。
+当前探针校验了计划、实算行和有限 logits。高负载形状的独立模型对拍还有缺口，
+完整前向的正式 `S_ref_fwd` 继续留空。
+
+原始回执位于 `uniform-tail-1796239215/h4-llada-{low,q32,q64}/llada21.jsonl`。
+
+| 作业 | SHA-256 |
+| --- | --- |
+| `low` | `4b699028777190b9b8494b54908fae1b4023c7836185dcdbcce11f7af18c0258` |
+| `q32` | `592c75a62c98e08626cbf48439829f7f6e9a942fffdb2eaa40b9a485facbb28d` |
+| `q64` | `553acc38ba2ba99206611391713749dc9603c4dd2a8b85d5b81043ca6b67fa79` |
+
 ### LLaDA 前缀 2,048 与 8,192
 
 前缀 2,048 的五档各完成 14 个整数批量。与短前缀一样使用 H800-4、相同真权重、
@@ -188,6 +214,13 @@ FA2 P50/P95 为 2,547.19/2,868.33 ms，FA3 为 2,518.93/2,547.88 ms。
 原始 `gemma-uniform-followup-h0-1796236667/p512-q512-n32/gemma.jsonl` SHA-256
 `ccc55c7002e938d015625a11288b958062438f669bdfd444246e37b2fe1b49b1`。
 
+H800-0 再用一次最多驻留 31 个请求的无快照夹具比较 Q512。FA2 在 n24 成功，
+n26/28/29/30/31 的预检 decoder 均 OOM。FA3 在 n24/26/28/29/30 成功，n31 OOM。
+FA3 的 n30 实算总 Q15,360，完整前向中位 3,097.75 ms。两路共享夹具，有效臂交错计时。
+先前另一进程中两路都通过 n28。逐次可行性受 allocator 与工作区状态影响，
+保留两组原始记录。此次 `uniform-tail-1796239215/h0-gemma-q512/gemma.jsonl` SHA-256 为
+`2d730a81e4bf502dd5743f6108bcde12389c6c178f0347e74713394eb10607d2`。
+
 单块 32 请求的独立进程已补齐短前缀的 Q32、Q64、Q128、Q256，八个路由臂均通过。
 Q256 的实算 Q8,192，FA2 / FA3 的完整前向为 1,881.39 / 1,873.52 ms。
 `gemma-uniform-head-n32-p512-h0-1796232686/gemma.jsonl` SHA-256
@@ -229,6 +262,11 @@ SHA-256 `1f09cdc2517d0cec9cecb945db93d64fb74cc5d2fd576a44c03fb686c697f957`。
 `actual_S` 有完整 logits 行数见证才填。用
 `python -m tools.mixedq_archive_capacity --uniform-coverage docs/mixedq/uniform-decoder.csv`
 复算覆盖表。
+
+[探索用的 A3 比例表](decoder-exploratory-target-grid.jsonl)在同一原始 run、设备、前缀、
+Q 档和快照配置内取两路共同成功点。参考值取其中最大的实算总 Q，保留最近已测形状、
+比例误差及范围外目标。表内的 `formal_s_ref_fwd` 留空。
+用 `python -m tools.mixedq_archive_capacity --exploratory-grid docs/mixedq/uniform-decoder.csv` 复算。
 
 ### Gemma 原生 Transformers 的边界
 

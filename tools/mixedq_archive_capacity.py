@@ -8,6 +8,12 @@ from pathlib import Path
 import sys
 
 
+DECODER_ROUTES = {
+    "llada21": ("flashinfer_fa2", "sgl_fa3"),
+    "gemma": ("flashinfer_fa2+sglang_triton", "sgl_fa3+sglang_triton"),
+}
+
+
 def summarize(files, output):
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("run", "raw", "sha256", "gpu_uuid", "scope", "backend", "shape", "prefix", "n",
@@ -110,8 +116,8 @@ def summarize_uniform_coverage(files, output):
     from bdlm_serving.runtime.mixedq_capacity import A1_N
 
     models = {
-        "llada21": ((4, 8, 16, 32, 64), ("flashinfer_fa2", "sgl_fa3")),
-        "gemma": ((32, 64, 128, 256, 512), ("flashinfer_fa2+sglang_triton", "sgl_fa3+sglang_triton")),
+        "llada21": (4, 8, 16, 32, 64),
+        "gemma": (32, 64, 128, 256, 512),
     }
     grouped = defaultdict(list)
     for path in files:
@@ -125,9 +131,9 @@ def summarize_uniform_coverage(files, output):
     writer.writerow(("model", "layer", "prefix", "route", "family", "q", "n_band", "S_over_ref",
                      "target", "observed_feasible", "tested", "timing_passed", "blocked",
                      "failed_attempts", "unsealed_n"))
-    for model, (tiers, routes) in models.items():
+    for model, tiers in models.items():
         for prefix in (512, 2048, 8192):
-            for route in routes:
+            for route in DECODER_ROUTES[model]:
                 for q in tiers:
                     for lo, hi in ((1, 6), (8, 16), (24, 64), (96, 128)):
                         ns = [n for n in A1_N if lo <= n <= hi]
@@ -145,12 +151,63 @@ def summarize_uniform_coverage(files, output):
                                          "unqualified", len(ns), feasible, attempted, feasible, blocked, failed, unsealed))
 
 
+def export_exploratory_grid(files, output):
+    """Map A3 targets per observed decoder cohort and tier, with no formal S_ref claim."""
+    from bdlm_serving.runtime.mixedq_capacity import audit_target_grid
+
+    strata = defaultdict(dict)
+    for path in files:
+        with path.open() as f:
+            for row in csv.DictReader(f):
+                model = row["model"]
+                route = row["route"]
+                if route not in DECODER_ROUTES[model]:
+                    continue
+                q, n = int(row["q"]), int(row["n"])
+                scope = (model, row["gpu_uuid"], row["run"], row["source_sha256"],
+                         int(row["prefix"]), q, row["snapshot_enabled"] == "True")
+                if (n, route) in strata[scope]:
+                    raise ValueError(f"duplicate route observation: {scope} n={n}, {route}")
+                if row["status"] == "measured" and int(row["actual_S"]) != n*q:
+                    raise ValueError(f"unproven physical Q rows: {scope} n={n}")
+                strata[scope][n, route] = row
+
+    for scope, observations in sorted(strata.items()):
+        model, gpu, run, digest, prefix, q, snapshots = scope
+        routes = DECODER_ROUTES[model]
+        counts = sorted({n for n, _ in observations})
+        joint = [n for n in counts if all(observations.get((n, route), {}).get("status") == "measured"
+                                         for route in routes)]
+        if not joint:
+            continue
+        route_peaks = {}
+        for route in routes:
+            peak = max(joint, key=lambda n: float(observations[n, route]["rows_per_s"]))
+            route_peaks[route] = dict(n=peak, S=peak*q, rows_per_s=float(observations[peak, route]["rows_per_s"]))
+        # The ratio mapper needs only validated row counts; these timing receipts
+        # have finite logits and residency checks, with no independent model oracle at this shape.
+        grid = [{"n": n, "measurement": {"s": n*q}} for n in joint]
+        mapping = audit_target_grid(dict(curves=[dict(nominal_q=q, grid=grid, s_max_feasible_upper=None)]),
+                                    joint[-1]*q)
+        report = dict(model=model, scope="T_fwd", gpu_uuid=gpu, run=run, sha256=digest, prefix=prefix, q=q,
+                      snapshot_enabled=snapshots, reference_kind="largest_common_measured_shape_exploratory",
+                      formal_s_ref_fwd=None, route_peaks_on_common_support=route_peaks,
+                      without_common_timing=[n for n in counts if n not in joint], **mapping)
+        print(json.dumps(report, allow_nan=False, separators=(",", ":")), file=output)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("receipts", nargs="+",type=Path)
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--decoder-uniform", action="store_true")
     mode.add_argument("--uniform-coverage", action="store_true")
+    mode.add_argument("--exploratory-grid", action="store_true")
     a = p.parse_args()
-    method = summarize_uniform_coverage if a.uniform_coverage else summarize_decoder_uniform if a.decoder_uniform else summarize
+    if a.exploratory_grid:
+        method = export_exploratory_grid
+    elif a.uniform_coverage:
+        method = summarize_uniform_coverage
+    else:
+        method = summarize_decoder_uniform if a.decoder_uniform else summarize
     method(a.receipts, sys.stdout)
