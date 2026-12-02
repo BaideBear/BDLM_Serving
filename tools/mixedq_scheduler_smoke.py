@@ -78,7 +78,7 @@ def run(args):
     base = f"http://127.0.0.1:{port}"
     trace = args.out.with_suffix(".jsonl")
     log = args.out.with_suffix(".server.log")
-    live = args.profile is not None
+    live = args.profile is not None or args.fixed90
     cmd = [sys.executable, "-m", "sglang.launch_server", "--model-path", str(args.checkpoint),
            "--host", "127.0.0.1", "--port", str(port), "--trust-remote-code", "--dtype", "bfloat16",
            "--attention-backend", "triton", "--disable-cuda-graph", "--disable-radix-cache",
@@ -95,6 +95,10 @@ def run(args):
     with log.open("x") as fp:
         proc = subprocess.Popen(cmd, env=env, stdout=fp, stderr=subprocess.STDOUT, start_new_session=True)
         try:
+            if args.fixed90:
+                from tools.mixedq_frozen_eval import collect
+
+                return collect(proc, base, trace, args, call=call, wait_for=wait_for, read_trace=read_trace)
             if live:
                 return registered_workload(proc, base, trace, args)
             return exercise(proc, base, trace, args.backend)
@@ -183,7 +187,9 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     from tools.mixedq_live_workload import PROFILES
 
-    parser.add_argument("--profile", choices=PROFILES)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--profile", choices=PROFILES)
+    mode.add_argument("--fixed90", action="store_true")
     parser.add_argument("--frozen-corpus", type=Path)
     parser.add_argument("--extension-corpus", type=Path)
     parser.add_argument("--max-active", type=int, default=16)
@@ -194,6 +200,8 @@ def main():
     if args.profile and (not args.frozen_corpus or not args.extension_corpus
                          or min(args.max_active, args.kv_slots) <= 0):
         parser.error("registered arrivals require both corpora and positive capacity limits")
+    if args.fixed90 and (not args.frozen_corpus or args.limit or min(args.max_active, args.kv_slots) <= 0):
+        parser.error("fixed90 requires the registered frozen90 corpus and all cases")
     with args.out.open("x") as fp:
         try:
             json.dump(run(args), fp, indent=2)

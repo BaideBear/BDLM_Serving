@@ -213,6 +213,49 @@ def gemma_paired_rows(paths):
     return rows
 
 
+def decoder_rows(paths):
+    rows = []
+    for path in sorted(paths):
+        raw = path.read_bytes()
+        sha = hashlib.sha256(raw).hexdigest()
+        for line in raw.splitlines():
+            x = json.loads(line)
+            info = dict(run=path.parent.name, receipt=path.name, sha256=sha, gpu=x.get("gpu_uuid"),
+                        model=x["model"], suite=x["suite"], prefix=x["prefix"], case=x.get("case"),
+                        match=x.get("match"), rounds=x["rounds"], warmup_per_round=x["warmup"],
+                        planner_row_limit=x.get("max_rows", 8192))
+            if x.get("status") == "failed":
+                rows.append(dict(info, status="run_failed", error=x["error"]))
+                continue
+            uniform = {key.rsplit("/", 1)[0]: value["samples_ms"] for key, value in x["arms"].items()
+                       if key.endswith("/uniform") and value["status"] == "measured"}
+            best = min(uniform, key=lambda route: median(uniform[route])) if uniform else None
+            for key, value in x["arms"].items():
+                route, kind = key.rsplit("/", 1)
+                work = x["geometry"][kind]
+                if work["S"] != sum(work["actual_q"]) or work["n"] != len(work["actual_q"]):
+                    raise ValueError(f"invalid physical work: {path} {key}")
+                row = dict(info, route=route, arm=kind, Q_hist=hist(work["actual_q"]), n=work["n"], S=work["S"],
+                           status=value["status"], best_uniform_route=best, work=work["work"], error=value.get("error"))
+                if value["status"] == "measured":
+                    ts = value["samples_ms"]
+                    if len(ts) != x["rounds"] * x["repeats"] or min(ts) <= 0:
+                        raise ValueError(f"unsealed timing series: {path} {key}")
+                    row.update(repeat=len(ts), median_ms=round(median(ts), 6), p95_ms=round(p95(ts), 6),
+                               mean_ms=value["mean_ms"], std_ms=value["std_ms"],
+                               prepare_wall_ms=value["prepare_wall_ms"],
+                               top1_different_from_first_route=value["top1_different_from_first_route"])
+                    if x["match"] == "strict" and kind != "uniform":
+                        if route in uniform:
+                            row["over_own_uniform"] = round(median(t/u for t, u in zip(ts, uniform[route])), 6)
+                        if best:
+                            row["over_fastest_uniform"] = round(median(t/u for t, u in zip(ts, uniform[best])), 6)
+                rows.append(row)
+    if not rows:
+        raise ValueError("no decoder receipts")
+    return rows
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
@@ -221,8 +264,14 @@ if __name__ == "__main__":
     mode.add_argument("--candidate-sweep", action="store_true", help="read the given six-receipt run directory")
     mode.add_argument("--uniform-glob", nargs="+", help="read these capacity-receipt patterns relative to root")
     mode.add_argument("--gemma-paired-glob", nargs="+", help="read Gemma uniform/mixed receipt patterns relative to root")
+    mode.add_argument("--decoder-glob", nargs="+", help="read full-model decoder grid JSONL receipts")
     args = parser.parse_args()
-    if args.uniform_glob:
+    if args.decoder_glob:
+        result = decoder_rows({path for pattern in args.decoder_glob for path in args.root.glob(pattern)})
+        fields = ("model gpu run receipt sha256 suite prefix case match arm route n S Q_hist work status planner_row_limit "
+                  "rounds warmup_per_round repeat median_ms p95_ms mean_ms std_ms prepare_wall_ms "
+                  "top1_different_from_first_route best_uniform_route over_own_uniform over_fastest_uniform error").split()
+    elif args.uniform_glob:
         result = uniform_rows({path for pattern in args.uniform_glob for path in args.root.glob(pattern)})
         fields = ("run receipt sha256 gpu layer backend status prefix n q S shape visible_K tail_open_requests "
                   "pairs warm repeat median_us p95_us gqk_pairs_per_s max_row_rel_l2 error").split()

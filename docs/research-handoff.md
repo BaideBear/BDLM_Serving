@@ -14,6 +14,11 @@ LLaDA 另完成 320 ms 平稳到达，实测多数轮次仍同时出现不等长
 个活跃请求时 FA3 的按波平均时间略低。正式比较继续区分单算子、模型层和整请求。
 [workload 和真实 GPU 回放入口](mixedq/workload/README.md)。
 
+**完整异构 decoder 的 B32 配对。** 同 H800-4、同总 Q 和可见 KV，实测覆盖
+S64–10,240。两后端均匀与混合的差距小，固定 S 改并发仍有 5–7% 时间差。
+保留默认 planner 8,192 行失败及显式 16,384 行补测，另汇总三类 attention 的有用
+吞吐。NCU 实际 HBM/Tensor Core 计数仍未获得。[完整模型对照](mixedq/decoder-grid.md)。
+
 **12 月 2 日，按负载选后端。** LLaDA FA2/Unified 的两请求墙钟分别为 165.74/164.75 ms；
 冻结枚举题 Q64 的轨迹则分别执行了 66/58 次 forward。Gemma sliding 的首选复测候选是
 FA2，full 层的整页 Optimus 可执行 127×Q512，128×Q512 碰到 CUDA grid-y 边界。

@@ -69,7 +69,7 @@ def arrival_digest(arrivals):
     return hashlib.sha256(json.dumps([asdict(a) for a in arrivals], sort_keys=True).encode()).hexdigest()
 
 
-def run_http(base, call, arrivals, prompt_ids):
+def run_http(base, call, arrivals, prompt_ids, *, capture_output=False):
     """Open-loop arrival. A slow server can queue without slowing the offered arrivals."""
     def send(item, origin):
         sent = time.monotonic_ns()
@@ -84,6 +84,8 @@ def run_http(base, call, arrivals, prompt_ids):
             row.update(prompt=meta["prompt_tokens"], output=meta["completion_tokens"], finish=meta["finish_reason"])
             if row["prompt"] != len(ids):
                 raise RuntimeError("SGLang altered the formatted prompt length")
+            if capture_output:
+                row["output_ids"] = reply["output_ids"]
         return row
 
     futures = []

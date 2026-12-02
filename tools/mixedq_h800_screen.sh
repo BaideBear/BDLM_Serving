@@ -47,16 +47,22 @@ export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
 entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
 case "$entry" in
-  tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_workload|tools.mixedq_scheduler_smoke|integrations.sglang.gemma_runner_probe) ;;
+  tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_workload|tools.mixedq_scheduler_smoke|tools.mixedq_decoder_grid|integrations.sglang.gemma_runner_probe) ;;
   tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_device_roof|tools.mixedq_shape_grid) ;;
   *) exit 2 ;;
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
-if [[ -n ${WORKLOAD_PROFILE:-} ]]; then
+if [[ -n ${WORKLOAD_PROFILE:-} || ${WORKLOAD_FIXED90:-} == 1 ]]; then
   sha256sum tools/mixedq_live_workload.py bdlm_serving/evaluation/response_extension.py >> "$RESULT_DIR/code.sha256"
 fi
 if [[ $entry == tools.mixedq_scheduler_smoke ]]; then
   sha256sum integrations/sglang/0003-bdlm-mixedq-scheduler.patch >> "$RESULT_DIR/code.sha256"
+  if [[ ${WORKLOAD_FIXED90:-} == 1 ]]; then
+    sha256sum tools/mixedq_frozen_eval.py bdlm_serving/evaluation/{frozen90,scoring}.py >> "$RESULT_DIR/code.sha256"
+  fi
+fi
+if [[ $entry == tools.mixedq_decoder_grid && " $* " == *" gemma "* ]]; then
+  sha256sum integrations/sglang/{gemma_entry,gemma_runner,gemma_expert_groups}.py >> "$RESULT_DIR/code.sha256"
 fi
 if [[ $entry == tools.mixedq_gemma_reference && " $* " == *" registered-projection"* ]]; then
   sha256sum integrations/sglang/gemma_entry.py \
@@ -79,7 +85,16 @@ fi
 failed=0
 for backend in "$@"; do
   args=("$backend" --out "$RESULT_DIR/$backend.json")
-  if [[ $entry == tools.mixedq_workload ]]; then
+  if [[ $entry == tools.mixedq_decoder_grid ]]; then
+    args=("$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
+          --prefix "${DECODER_PREFIX:-512}" --suite "${DECODER_SUITE:-short}"
+          --max-rows "${DECODER_MAX_ROWS:-8192}" --warmup "${DECODER_WARMUP:-2}"
+          --repeats "${DECODER_REPEATS:-6}" --out "$RESULT_DIR/$backend.jsonl")
+    if [[ -n ${DECODER_ONLY:-} ]]; then
+      read -r -a selected <<< "$DECODER_ONLY"
+      args+=(--only "${selected[@]}")
+    fi
+  elif [[ $entry == tools.mixedq_workload ]]; then
     args=("${WORKLOAD_GEOMETRY:?}" --arm "${WORKLOAD_ARM:?}" --layer "${WORKLOAD_LAYER:?}"
           --gpu-replay "$RESULT_DIR/$backend.json")
   elif [[ $entry == tools.mixedq_scheduler_smoke ]]; then
@@ -90,6 +105,10 @@ for backend in "$@"; do
              --extension-corpus "${WORKLOAD_EXTENSION:?}" --max-active "${WORKLOAD_ACTIVE:-16}")
       if [[ -n ${WORKLOAD_LIMIT:-} ]]; then args+=(--limit "$WORKLOAD_LIMIT"); fi
       if [[ -n ${WORKLOAD_INTERVAL_MS:-} ]]; then args+=(--interval-ms "$WORKLOAD_INTERVAL_MS"); fi
+    fi
+    if [[ ${WORKLOAD_FIXED90:-} == 1 ]]; then
+      args+=(--fixed90 --frozen-corpus "${WORKLOAD_CORPUS:?}" --max-active "${WORKLOAD_ACTIVE:-16}"
+             --kv-slots "${WORKLOAD_KV_SLOTS:-32768}")
     fi
   elif [[ $entry == tools.mixedq_gemma_load_grid && $backend == *:capacity:* ]]; then
     args=("${backend%%:*}" --capacity-backend "${backend##*:}" --prefix "${GRID_PREFIX:?}"
