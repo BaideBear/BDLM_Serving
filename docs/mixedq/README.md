@@ -4,7 +4,9 @@
 
 **当前选型以速度为先，模型精度以 Transformers 正常原生推理为对照。** [精度口径与两模型已有证据](precision-baseline.md)区分原生生成、同状态单步和 FP32 算子诊断；[H800 实测速度](h800-capacity.md)区分单层与完整 forward。以下历史门槛不作新口径的模型质量结论。
 
-**先用 SGLang Triton 作为参考后端，不宣布最终选型。** LLaDA 2.1 的真实 `ModelRunner` 已一次处理不同 Q 的请求；四请求、64 个实际 Q、每请求 32 个可见 KV 时，Triton 的均匀/异构完整 forward 为 **12.303 / 12.291 ms**，两组所选行的 hidden 与 logits 都与原生参考相等。另外三个候选在单层测试更快，但没有通过该整模型误差门槛。[真实权重结果与拒绝计时的理由](model-smoke.md)。
+**整请求已测到哪里：** 两个模型都已用自己的 Transformers `generate()` 跑完两道固定提示。LLaDA Q8/Q16 还通过了 [SGLang 原生批处理对象到 EOS 的实卡测试](transport.md#h800-full-request-check)，两次输出均与 Transformers 逐 token 相同。Gemma 原生整请求是留作对照，尚没有 SGLang 整请求结果，详见[逐题对照与原始回执](precision-baseline.md)。
+
+**先用 SGLang Triton 做对照，不宣布最终选型。** 新的[四后端完整 forward 测速](h800-capacity.md#相同总-q-的完整-forward)保留数值偏差，也报告真实可行后端的同工作量速度。历史严格模式下，四请求、总 Q64、每请求可见 32 个 KV，Triton 的均匀/异构结果为 **12.303 / 12.291 ms**；另外三个候选当时未计时。[历史结果与原门槛](model-smoke.md)。
 
 - [原始计划](plan-2026-12-01.md)：原文件 SHA-256 为 `dc2cc0746106f6791ffa212ea9d4cfc142f4cd3437005e3f1762023043dbc6c7`。
 - [SGLang 源码与补丁入口](source-map.md)；[原生 Optimus 接口及限制](optimus.md)。

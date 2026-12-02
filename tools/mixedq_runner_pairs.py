@@ -78,7 +78,8 @@ def validate(runner, batch, config, plan):
     return hidden, logits, len(seen)
 
 
-def prepare_case(runner, config, bind, backend, qs, reqs, physical, tokens, cache, native, record):
+def prepare_case(runner, config, bind, backend, qs, reqs, physical, tokens, cache, native, record,
+                 *, speed_first=False):
     import torch
 
     slots = physical.reshape(N, BLOCK).tolist()
@@ -122,7 +123,10 @@ def prepare_case(runner, config, bind, backend, qs, reqs, physical, tokens, cach
         hidden=compare(hidden, native["hidden"][selected]),
         full_logits=compare(logits, native["full_logits"][selected]),
     )
-    if not passes_screen(record["hidden"], record["full_logits"]):
+    record["numerical_reference"] = "SGLang native BF16 dense; not Transformers"
+    record["passes_historical_screen"] = passes_screen(record["hidden"], record["full_logits"])
+    record["argmax_different"] = (logits.argmax(-1) != native["full_logits"][selected].argmax(-1)).sum().item()
+    if not speed_first and not record["passes_historical_screen"]:
         raise ValueError("Hidden/logits failed the native numerical screen")
     baseline = tuple(seed[selected] for seed in native["kv"])
     record.update(status="validated", stage="ready")
@@ -199,7 +203,7 @@ def package_versions():
     return versions
 
 
-def exercise(runner, config, report, bind):
+def exercise(runner, config, report, bind, *, speed_first=False):
     import torch
 
     report.update(
@@ -215,6 +219,7 @@ def exercise(runner, config, report, bind):
         event_scope="one eager ModelRunner.forward on the current CUDA stream",
         kv_state="native seed; selected slots restored before each trial, outside the events",
         screen_limits=SCREEN_LIMITS,
+        screen_policy="archive_numerical_differences" if speed_first else "historical_gate",
         hostname=socket.gethostname(),
         cuda=torch.version.cuda,
         versions=package_versions(),
@@ -265,7 +270,7 @@ def exercise(runner, config, report, bind):
                 try:
                     batches[backend, shape] = prepare_case(
                         runner, config, bind, backend, qs, reqs[i * N:(i + 1) * N],
-                        fixtures[i], tokens, cache, native, record,
+                        fixtures[i], tokens, cache, native, record, speed_first=speed_first,
                     )
                 except Exception as exc:
                     record.update(status="failed", error_type=type(exc).__name__, error=str(exc))

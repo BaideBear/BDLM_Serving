@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import subprocess
+import tempfile
 from itertools import accumulate
 from pathlib import Path
 
@@ -69,13 +70,28 @@ def check_checkpoint(path, manifest_path):
     }
 
 
-def check_checkout(path):
+def check_checkout(path, *, require_transport=False):
     git = ["git", "-C", str(path)]
     head = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
     if head != PIN:
         raise ValueError(f"Expected SGLang HEAD {PIN}; found {head}")
     patch = ROOT / "integrations/sglang/0001-bdlm-mixedq-p0-hook.patch"
-    subprocess.run([*git, "apply", "--reverse", "--check", str(patch)], check=True)
+    transport = patch.with_name("0002-bdlm-mixedq-transport.patch")
+    if require_transport or subprocess.run(
+        [*git, "apply", "--reverse", "--check", str(transport)],
+        capture_output=True,
+    ).returncode == 0:
+        # Reconstruct the expected two-patch tree: the second touches the
+        # first's context. Never mutate the checkout or its real index.
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
+            subprocess.run([*git, "read-tree", PIN], env=env, check=True)
+            for item in (patch, transport):
+                subprocess.run([*git, "apply", "--cached", str(item)], env=env, check=True)
+            tree = subprocess.check_output([*git, "write-tree"], env=env, text=True).strip()
+            subprocess.run([*git, "diff", "--quiet", tree, "--"], check=True)
+    else:
+        subprocess.run([*git, "apply", "--reverse", "--check", str(patch)], check=True)
     return path / "python/sglang/__init__.py"
 
 
@@ -429,7 +445,7 @@ def run(args, config, report, expected_import, *, exercise_loaded=None,
                 exercise_loaded(runner, config, report, bind)
             elif args.benchmark:
                 report["model_loads"] = 1
-                pairs.exercise(runner, config, report, bind)
+                pairs.exercise(runner, config, report, bind, speed_first=args.speed_first)
             else:
                 report["attention_backend"] = args.backend
                 exercise(runner, args, config, report, bind)
@@ -452,8 +468,12 @@ def main():
         "--q", nargs=2, type=int, choices=(4, 8, 16, 32)
     )
     parser.add_argument("--benchmark", action="store_true", help="run the four fixed matched pairs")
+    parser.add_argument("--speed-first", action="store_true",
+                        help="archive SGLang-relative drift without excluding finite structurally valid arms")
     parser.add_argument("--timings", type=Path, help="fresh JSON output for --benchmark")
     args = parser.parse_args()
+    if args.speed_first and not args.benchmark:
+        parser.error("--speed-first requires --benchmark")
     if args.benchmark:
         if args.timings is None:
             parser.error("--benchmark requires --timings FILE")

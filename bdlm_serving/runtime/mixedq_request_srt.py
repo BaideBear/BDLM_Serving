@@ -5,6 +5,7 @@ prefix. This smoke driver audits physical KV writes instead of benchmarking.
 """
 
 from dataclasses import dataclass, field
+from functools import partial
 from itertools import accumulate
 
 import torch
@@ -21,6 +22,7 @@ class _Live:
     slots: list = field(default_factory=list)
     kv_ids: list = field(default_factory=list)
     released: bool = False
+    srt_req: object = None
 
 
 def _forward_batch(runner, jobs):
@@ -96,13 +98,15 @@ def _decoder_plan(selected):
 
 
 class _Driver:
-    def __init__(self, runner, config, bind, report):
+    def __init__(self, runner, config, bind, report, schedule_transport=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
         self.vocab = config["vocab_size"]
         self.layers = config["num_hidden_layers"]
         self.live = []
+        self.schedule_transport = schedule_transport
+        report["decoder_transport"] = "ScheduleBatch" if schedule_transport else "direct"
         report.update(prefill_waves=[], decoder_waves=[], requests={})
 
     def available(self):
@@ -132,9 +136,31 @@ class _Driver:
             live.released = True
 
     def forward(self, jobs, plan=None):
-        batch = _forward_batch(self.runner, jobs)
-        if plan is not None:
-            self.bind(batch, plan, "sglang_triton")
+        if plan is not None and self.schedule_transport:
+            from sglang.srt.managers.schedule_batch import ScheduleBatch
+            from sglang.srt.model_executor.forward_batch_info import ForwardBatch
+
+            reqs = [live.srt_req for live, _, _, _ in jobs]
+            for req, (live, _, _, _) in zip(reqs, jobs):
+                req.dllm_block_offset = live.state.head
+            batch_owner = ScheduleBatch(
+                reqs=reqs, device=self.runner.device, req_to_token_pool=self.requests,
+                model_config=self.runner.model_config, dllm_config=reqs[0].dllm_config,
+            )
+            tokens = {(live.state.spec.request_id, p): live.state.ids[p]
+                      for live, positions, _, _ in jobs for p in positions}
+            descriptor = batch_owner.prepare_for_bdlm_mixedq(
+                plan.receipt, tokens, bind=partial(self.bind, backend="sglang_triton"),
+            )
+            if (descriptor.plan.request_order_positions != plan.request_order_positions
+                    or descriptor.plan.request_qo_indptr != plan.request_qo_indptr):
+                raise RuntimeError("Transport changed frozen request rows")
+            worker = batch_owner.get_model_worker_batch()
+            batch = ForwardBatch.init_new(worker, self.runner)
+        else:
+            batch = _forward_batch(self.runner, jobs)
+            if plan is not None:
+                self.bind(batch, plan, "sglang_triton")
         # Prove each K and V row is overwritten at every layer and the old
         # resident rows of all live requests (even those outside this wave)
         # stay untouched. NaNs in new rows cannot be supplied by stale KV.
@@ -243,6 +269,15 @@ class _Driver:
                 if rows is None:
                     raise RuntimeError("SGLang request pool exhausted")
                 self.live.append(_Live(s, rows[0]))
+                if self.schedule_transport:
+                    from sglang.srt.dllm.config import DllmConfig
+                    from sglang.srt.managers.schedule_batch import Req
+                    from sglang.srt.sampling.sampling_params import SamplingParams
+
+                    req = Req(s.spec.request_id, "", list(s.spec.prompt_ids), SamplingParams(),
+                              dllm_config=DllmConfig("bdlm_external", {}, B, mask_id))
+                    req.req_pool_idx = rows[0]
+                    self.live[-1].srt_req = req
                 self.report["requests"][s.spec.request_id] = dict(
                     q=s.spec.q, prompt_tokens=s.origin, max_new_tokens=s.spec.max_new_tokens,
                 )
@@ -263,6 +298,6 @@ class _Driver:
         self.report["kv_layers_audited_per_forward"] = self.layers
 
 
-def run_requests(runner, config, bind, specs, mask_id, eos_ids, report):
+def run_requests(runner, config, bind, specs, mask_id, eos_ids, report, *, schedule_transport=False):
     """Run a fixed cohort on a dedicated eager, page-size-one Triton runner."""
-    _Driver(runner, config, bind, report).run(specs, mask_id, eos_ids)
+    _Driver(runner, config, bind, report, schedule_transport).run(specs, mask_id, eos_ids)

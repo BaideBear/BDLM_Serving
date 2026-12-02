@@ -47,7 +47,8 @@ def _exercise(args, config, expected_import, report):
     def exercise_loaded(runner, runner_config, receipt, bind):
         from bdlm_serving.runtime.mixedq_request_srt import run_requests
 
-        run_requests(runner, runner_config, bind, specs, MASK_ID, [eos], receipt)
+        run_requests(runner, runner_config, bind, specs, MASK_ID, [eos], receipt,
+                     schedule_transport=args.schedule_transport)
         mixed_waves = sum(
             len({item["actual_q"] for item in wave}) > 1 for wave in receipt["decoder_waves"]
         )
@@ -74,6 +75,8 @@ def main():
     parser.add_argument("--prompts", nargs=2, default=PROMPTS)
     parser.add_argument("--q", nargs=2, type=int, choices=(4, 8, 16, 32), default=(8, 16))
     parser.add_argument("--max-new-tokens", type=int, default=96)
+    parser.add_argument("--schedule-transport", action="store_true",
+                        help="transport every decoder wave via real SGLang worker batch metadata")
     args = parser.parse_args()
     if args.q[0] == args.q[1] or args.max_new_tokens < 1:
         parser.error("provide distinct Q offers and a positive generation cap")
@@ -86,7 +89,8 @@ def main():
                 args.checkpoint, loader.ROOT / "benchmarks/checkpoints/llada21.json",
             )
             report.update(metadata)
-            expected_import = loader.check_checkout(args.sglang_checkout.resolve())
+            expected_import = loader.check_checkout(args.sglang_checkout.resolve(),
+                                                    require_transport=args.schedule_transport)
             _exercise(args, config, expected_import, report)
             report["status"] = "pass"
         except Exception as exc:

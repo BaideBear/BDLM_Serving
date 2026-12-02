@@ -112,7 +112,7 @@ def validate_outputs(outputs, shape, config):
                 torch.isfinite(tensor).all().item(), "invalid full hidden/logits tensor")
 
 
-def hf_capture(args, config, info, artifact):
+def load_native(args, config, info):
     import torch
     from transformers import AutoModelForCausalLM
 
@@ -146,7 +146,7 @@ def hf_capture(args, config, info, artifact):
             all(attn.is_causal is False for attn in attentions),
             "native layer visibility is not full single-block bidirectional")
     props = torch.cuda.get_device_properties(device)
-    artifact["execution"] = {
+    execution = {
         "class": f"{cls.__module__}.{cls.__name__}",
         "transformers": version("transformers"),
         "torch": str(torch.__version__),
@@ -156,6 +156,18 @@ def hf_capture(args, config, info, artifact):
         "dtype": "bfloat16",
         "attention_implementation": model.config._attn_implementation,
         "resolved_config": json.loads(model.config.to_json_string(use_diff=False)),
+    }
+    return model, execution
+
+
+def hf_capture(args, config, info, artifact):
+    import torch
+
+    model, execution = load_native(args, config, info)
+    device = model.device
+    attentions = [layer.attention for layer in model.model.layers]
+    artifact["execution"] = {
+        **execution,
         "forward": "unmodified AutoModelForCausalLM.forward; eval; inference_mode",
         "mask": "native single-block all-ones BF16 [n,1,32,32]",
         "use_cache": False,
@@ -320,14 +332,67 @@ def compare_artifacts(reference, candidate):
     return report
 
 
+def generate_requests(args, config, info):
+    """Full native generate, deliberately not a sparse same-state replay."""
+    import torch
+    from transformers import AutoTokenizer
+    from tools.mixedq_request_smoke import PROMPTS
+
+    model, execution = load_native(args, config, info)
+    tok = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True)
+    params = {"gen_length": 96, "eos_early_stop": True}
+    params_default = inspect.signature(model.generate).parameters
+    effective = {k: p.default for k, p in params_default.items()
+                 if k != "inputs" and p.default is not inspect.Parameter.empty}
+    effective.update(params)
+    require(effective["eos_id"] == tok.eos_token_id and effective["block_length"] == 32,
+            "native generation/tokenizer configuration changed")
+    report = dict(
+        reference="unmodified Transformers checkpoint.generate, one request at a time",
+        execution=execution, checkpoint=info, effective_generation=effective, requests={},
+        tokenizer_sha256={name: sha256(args.checkpoint / name)
+                          for name in ("tokenizer.json", "tokenizer_config.json")},
+    )
+    for i, prompt in enumerate(PROMPTS, start=1):
+        inputs = tok.apply_chat_template([{"role": "user", "content": prompt}], tokenize=True,
+                                         add_generation_prompt=True, return_tensors="pt").to(model.device)
+        actual_q = []
+
+        def count(_module, _args, kwargs):
+            b, q = kwargs["input_ids"].shape
+            require(b == 1 and q > 0, "unexpected native decoder geometry")
+            actual_q.append(q)
+
+        hook = model.model.register_forward_pre_hook(count, with_kwargs=True)
+        try:
+            seed = 20261202
+            torch.manual_seed(seed)
+            with torch.inference_mode():
+                ids = model.generate(inputs=inputs, **params)[0].tolist()
+        finally:
+            hook.remove()
+        eos = bool(ids and ids[-1] == tok.eos_token_id)
+        require(actual_q and ids and (eos or len(ids) == params["gen_length"])
+                and len(ids) <= params["gen_length"] and effective["mask_id"] not in ids,
+                "native request did not reach EOS or the length cap")
+        report["requests"][f"request-{i}"] = dict(
+            seed=seed, prompt=prompt, prompt_ids=inputs[0].tolist(), output_ids=ids,
+            output_text=tok.decode(ids, skip_special_tokens=True),
+            stop="eos" if eos else "max_new_tokens", actual_q=actual_q,
+        )
+    with args.out.open("x") as sink:
+        json.dump(report, sink, ensure_ascii=False, allow_nan=False, indent=2)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("fixtures", help="emit the exact dense and sparse fixture rows (CPU)")
     hf = sub.add_parser("hf", help="capture the default native Transformers dense logits")
+    gen = sub.add_parser("generate", help="run the two request-smoke prompts through native HF generate")
     sgl = sub.add_parser("sglang", help="capture matched dense cases using the precision runner")
-    for capture in (hf, sgl):
+    for capture in (hf, sgl, gen):
         capture.add_argument("--checkpoint", type=Path, required=True)
         capture.add_argument("--out", type=Path, required=True)
     sgl.add_argument("--sglang-checkout", type=Path, required=True)
@@ -360,6 +425,9 @@ def main(argv=None):
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     args.checkpoint = args.checkpoint.resolve(strict=True)
     config, info = checkpoint_info(args.checkpoint)
+    if args.action == "generate":
+        generate_requests(args, config, info)
+        return
     artifact = {
         "schema": SCHEMA,
         "runtime": "transformers_native" if args.action == "hf" else "sglang",

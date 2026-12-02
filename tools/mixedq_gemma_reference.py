@@ -73,6 +73,46 @@ def _summary(result: dict) -> dict:
     }
 
 
+def generate_requests(checkpoint):
+    import torch
+    import transformers
+    from bdlm_serving.runtime.diffusiongemma import account, check_snapshot, observe
+    from bdlm_serving.runtime.mixedq_gemma_reference import load_frozen_model, tokenize_prompt
+    from tools.mixedq_request_smoke import PROMPTS
+
+    if transformers.__version__ != "5.12.0" or torch.cuda.device_count() != 1:
+        raise RuntimeError("requires pinned Transformers 5.12.0 and a single authorized GPU")
+    check_snapshot(checkpoint)
+    native = load_frozen_model(checkpoint)
+    model, processor = native["model"], native["processor"]
+    tok, cfg = processor.tokenizer, model.generation_config
+    if model.config.canvas_length != 256 or cfg.max_denoising_steps != 48:
+        raise ValueError("native configuration differs from frozen protocol")
+    meta = {**native["meta"], "device": str(model.device), "torch": str(torch.__version__),
+            "transformers": transformers.__version__, "class": type(model).__name__}
+    report = dict(reference="unmodified Transformers checkpoint.generate, batch one",
+                  execution=meta, max_new_tokens=256, generation_config=json.loads(cfg.to_json_string()),
+                  requests={})
+    for i, prompt in enumerate(PROMPTS, start=1):
+        data = tokenize_prompt(processor, prompt, device=str(model.device))
+        seed = 20261202
+        torch.manual_seed(seed)
+        with torch.inference_mode(), observe(model) as events:
+            out = model.generate(**data, max_new_tokens=256)
+        inputs = data["input_ids"]
+        length = inputs.shape[1]
+        if not torch.equal(out.sequences[:, :length], inputs):
+            raise RuntimeError("native model changed prompt")
+        eos = set(cfg.eos_token_id if isinstance(cfg.eos_token_id, (list, tuple)) else [cfg.eos_token_id])
+        ids, counts = account(events, out.sequences[0, length:].tolist(), length, 256, 256,
+                              eos, set(tok.all_special_ids), cfg.pad_token_id, out.tokens_per_forward.item())
+        report["requests"][f"request-{i}"] = dict(
+            prompt=prompt, seed=seed, prompt_ids=inputs[0].tolist(), output_ids=ids,
+            output_text=tok.decode(ids, skip_special_tokens=True),
+            stop="eos" if counts["eos"] else "max_new_tokens", events=events)
+    return report
+
+
 def main(argv=None) -> int:
     raw = list(sys.argv[1:] if argv is None else argv)
     # The shared tools/mixedq_h800_screen.sh invokes entries as
@@ -87,6 +127,9 @@ def main(argv=None) -> int:
     pre = sub.add_parser("preflight", help="validate checkpoint contract and imports")
     pre.add_argument("--checkpoint", type=Path, default=os.environ.get("CHECKPOINT"))
     pre.add_argument("--out", type=Path)
+    gen = sub.add_parser("generate", help="run native complete requests for later paired comparison")
+    gen.add_argument("--checkpoint", type=Path, default=os.environ.get("CHECKPOINT"))
+    gen.add_argument("--out", required=True, type=Path)
 
     run = sub.add_parser("run", help="run the real-GPU B=256 reference")
     run.add_argument(
@@ -116,6 +159,12 @@ def main(argv=None) -> int:
     probe.add_argument("--out", type=Path)
 
     args = parser.parse_args(raw)
+
+    if args.action == "generate":
+        if args.checkpoint is None or args.out.exists():
+            parser.error("generate requires a checkpoint and a fresh output path")
+        _write(args.out, generate_requests(args.checkpoint))
+        return 0
 
     if args.action == "run" and args.checkpoint is None:
         parser.error("run requires --checkpoint or $CHECKPOINT")

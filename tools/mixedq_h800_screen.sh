@@ -38,7 +38,7 @@ export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
 entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
 case "$entry" in
-  tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_llada_hf_reference|tools.mixedq_device_roof) ;;
+  tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_device_roof|tools.mixedq_shape_grid) ;;
   *) exit 2 ;;
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
@@ -50,9 +50,17 @@ for backend in "$@"; do
     if [[ $entry == tools.mixedq_precision && $backend != precision ]]; then
       args+=(--mode "$backend")
     fi
+    if [[ $entry == tools.mixedq_request_smoke && $backend == transport ]]; then
+      args+=(--schedule-transport)
+    fi
+  elif [[ $entry == tools.mixedq_shape_grid ]]; then
+    args=(run "${GRID_MANIFEST:?}" --backend "$backend" --prefix "${GRID_PREFIX:?}"
+          --lane "${GRID_LANE:?}" --region "${GRID_REGION:?}" --limit "${GRID_LIMIT:?}"
+          --out "$RESULT_DIR/$backend.jsonl")
   elif [[ $entry == tools.mixedq_llada_hf_reference ]]; then
     case "$backend" in
       hf) args=(hf --checkpoint "${CHECKPOINT:?}" --out "$RESULT_DIR/hf.pt");;
+      generate) args=(generate --checkpoint "${CHECKPOINT:?}" --out "$RESULT_DIR/generate.json");;
       native)
         args=(sglang --checkpoint "${CHECKPOINT:?}" --sglang-checkout "${SGLANG_CHECKOUT:?}"
               --backend "$backend" --out "$RESULT_DIR/$backend.pt");;
@@ -60,8 +68,9 @@ for backend in "$@"; do
     esac
   elif [[ $entry == tools.mixedq_llada_runner ]]; then
     args=(--checkpoint "${CHECKPOINT:?}" --sglang-checkout "${SGLANG_CHECKOUT:?}")
-    if [[ $backend == paired ]]; then
-      args+=(--benchmark --timings "$RESULT_DIR/paired.json")
+    if [[ $backend == paired || $backend == paired-speed ]]; then
+      args+=(--benchmark --timings "$RESULT_DIR/$backend.json")
+      if [[ $backend == paired-speed ]]; then args+=(--speed-first); fi
     else
       args+=(--backend "$backend")
     fi

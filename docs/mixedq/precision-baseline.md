@@ -10,6 +10,33 @@
 
 小预算若省略冷的 KV 行，或 Q512 同时计算两个块而原生只计算一个块，本来就不是相同操作。仍可做同题质量/速度对比；要归因到 kernel，另用同一合法稀疏状态的 Transformers 对照，注明这是研究实现，不是假想的原生小预算模式。
 
+## 真正调用 `generate()`：同卡整请求核验
+
+2026-12-02，在 n164 同一张 H800-4 上，用各自 checkpoint 的聊天模板单独运行原生 `generate()`。两条固定提示分别问法国首都和 up 的反义词。逐题保存输入 token、生成 token、EOS 和实际 forward 行数；这两题只做连通性检查，不计入冻结 90 题质量分。输出比较按 token ID，不能按去掉特殊符号后看起来是否相似来判断。
+
+| 模型与固定提示 | Transformers 正常生成 | SGLang Mixed-Q | 结论 |
+|---|---|---|---|
+| LLaDA 2.1，法国首都 | `Paris`，EOS；2 次 forward，输入行数 `[64,64]` | Q8：8 次 decoder forward，实算 `[8,8,8,8,8,8,6,6]`；另有 prefill | prompt 与全部 3 个生成 token（含结束标记）逐个相等 |
+| LLaDA 2.1，反义词 | `down`，EOS；2 次 forward，输入行数 `[64,64]` | Q16：2 次 decoder forward，实算 `[14,14]`；另有 prefill | prompt 与全部 3 个生成 token（含结束标记）逐个相等 |
+| DiffusionGemma，法国首都 | EOS；encoder 25 行；2 次 decoder，每次 256 行 | 尚无完整 SGLang 生成对照 | 只归档原生基线 |
+| DiffusionGemma，反义词 | EOS；encoder 41 行；3 次 decoder，每次 256 行 | 尚无完整 SGLang 生成对照 | 只归档原生基线 |
+
+**不要把这张表读成等工作量加速或注意力误差。** LLaDA 原生生成采用仓库冻结权重自带的 `generate`，Transformers 4.57.1、BF16、默认 SDPA，仅显式设置 `gen_length=96` 和 `eos_early_stop=True`。原生默认 MASK/编辑阈值为 `.95/.9`；固定小预算 Request 仍用自己的冻结阈值 `.9/.5`，没有为对表而更改。原生块长 32，但此实现的 forward 输入覆盖到当前块末端，两个样例都是 64 个位置。Q8/Q16 测试是同一批中的两个请求，两个输出的对齐不证明一般稀疏状态下的 logits 等价。[SGLang 两种批处理传递方式的逐轮核验](transport.md#h800-full-request-check)。
+
+Gemma 使用 Transformers 5.12.0、BF16、SDPA、`grouped_mm`，`seed=20261202`，`max_new_tokens=256`。原生文本分别为 `thought\nParis`、`thought\ndown`，各在第 6 个输出 token（含特殊 token）处结束。原生回执未清洗这些标记，未拿它们给模型打分。
+
+原始小样本回执只保存在 `n164:/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/`：
+
+| 回执 | SHA-256 |
+|---|---|
+| `hf-request-h4-1796144591/generate.json`（LLaDA 原生） | `9727d48fe424d4659e0d16bae06c0d554813bdeb4790a6eafef2a0c7f469a036` |
+| `request-transport-1796144368/transport.json`（LLaDA SGLang） | `743e00abc56c0c5132072d79ceeabb104c62c7c731f509e91b67c0bbd419b31a` |
+| `gemma-hf-request-h4-1796144795/generate.json`（Gemma 原生） | `67f63f7ec5a6a40f738c40e7eaeb276ebe9e887c4ef8df23c83f8c3d71f3d54d` |
+
+两个工具均复用 `tools/mixedq_h800_screen.sh` 的 `generate` 子命令，入口分别是 `tools.mixedq_llada_hf_reference` 和 `tools.mixedq_gemma_reference`；需使用上文各自的 Transformers 环境。
+
+**同一个 Transformers 实现也做 batch 形状对照。** 在 H800-0，先对两个独立请求的原生 B256 decoder 交换 batch 顺序，再将第一个请求的同一 prompt 和同一 canvas 单独运行。前缀 64、512 两组中，交换顺序后按请求复位均为 256/256 行 top-1 相同（两个请求皆然）；batch-one 对照分别是 232/256、228/256 相同。这是每个前缀一个固定状态的实测，不是通用容差，也不是任务正确率。[原始容量回执与条件](h800-capacity.md#gemma-b256)。
+
 ## 已有证据
 
 - **LLaDA 2.1：Transformers vs SGLang 的完整 B32。** n164 的同一张 H800-4、相同权重分片 SHA-256、固定构造的 token 与 position ID，无历史 KV。HF 为 checkpoint 自带的 `LLaDA2MoeModelLM`、Transformers 4.57.1、BF16、默认 SDPA。SGLang 为原生 Triton，**两边每请求都算完整 32 行**。两请求输入有 4/64 行 top-1 不同；两组不同的四请求输入分别为 4/128、12/128。三个输入的最大逐行相对 L2 为 23.10%、29.77%、199.44%，是最差一行而非平均。历史标签 `uniform` 与 `mixed` 的全块输入相同，只计一次。[同卡数据](llada-transformers-h4.json)；原始 `n164:/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/llada-same-h4-1796143762/compare.json`，文件 SHA-256 `c2b07c4b2bca982b18c8e0277debbe50dfcb7fb58449c1ed545990872bc2c431`。这是模型单步，不是原生 `generate` 整请求或稀疏状态对拍。

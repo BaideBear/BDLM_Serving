@@ -1,0 +1,272 @@
+diff --git a/python/sglang/srt/managers/schedule_batch.py b/python/sglang/srt/managers/schedule_batch.py
+index baeba52..c821761 100644
+--- a/python/sglang/srt/managers/schedule_batch.py
++++ b/python/sglang/srt/managers/schedule_batch.py
+@@ -86,6 +86,7 @@ from sglang.srt.utils import flatten_nested_list
+ from sglang.srt.utils.cuda_ipc_transport_utils import CudaIpcTensorTransportProxy
+ 
+ if TYPE_CHECKING:
++    from bdlm_serving.runtime.mixedq_transport import MixedQTransport
+     from sglang.srt.configs.model_config import ModelConfig
+     from sglang.srt.speculative.eagle_info import EagleDraftInput
+     from sglang.srt.speculative.spec_info import SpecInput, SpeculativeAlgorithm
+@@ -1190,6 +1191,18 @@ class ScheduleBatch(ScheduleBatchDisaggregationDecodeMixin):
+ 
+     # Diffusion LLM
+     dllm_config: Optional[DllmConfig] = None
++    bdlm_mixedq_transport: Optional[MixedQTransport] = None
++
++    def prepare_for_bdlm_mixedq(self, receipt, token_ids, *, bind):
++        from bdlm_serving.runtime.mixedq_transport import prepare_schedule_batch
++
++        return prepare_schedule_batch(self, receipt, token_ids, bind=bind)
++
++    def _require_native_mutable_batch(self):
++        if self.bdlm_mixedq_transport is not None:
++            raise ValueError(
++                "BDLM Mixed-Q batch is frozen; rebuild from current requests and a new receipt"
++            )
+ 
+     @classmethod
+     def init_new(
+@@ -1318,6 +1331,7 @@ class ScheduleBatch(ScheduleBatchDisaggregationDecodeMixin):
+         ), f"Expected {len(self.out_cache_loc)}, got {self.extend_num_tokens}"
+ 
+     def prepare_for_extend(self):
++        self._require_native_mutable_batch()
+         self.forward_mode = ForwardMode.EXTEND
+ 
+         if self.is_dllm():
+@@ -1526,6 +1540,8 @@ class ScheduleBatch(ScheduleBatchDisaggregationDecodeMixin):
+         self.forward_mode = ForwardMode.SPLIT_PREFILL
+ 
+     def mix_with_running(self, running_batch: "ScheduleBatch"):
++        self._require_native_mutable_batch()
++        running_batch._require_native_mutable_batch()
+         self.forward_mode = ForwardMode.MIXED
+         running_bs = running_batch.batch_size()
+ 
+@@ -1598,6 +1614,7 @@ class ScheduleBatch(ScheduleBatchDisaggregationDecodeMixin):
+         return self._is_available_size_sufficient(num_tokens)
+ 
+     def retract_all(self, server_args: ServerArgs):
++        self._require_native_mutable_batch()
+         retracted_reqs = self.reqs
+         for idx in range(len(self.reqs)):
+             self.release_req(idx, len(self.reqs) - idx, server_args)
+@@ -1679,6 +1696,7 @@ class ScheduleBatch(ScheduleBatchDisaggregationDecodeMixin):
+         return retracted_reqs, new_estimate_ratio, []
+ 
+     def release_req(self, idx: int, remaing_req_count: int, server_args: ServerArgs):
++        self._require_native_mutable_batch()
+         req = self.reqs[idx]
+ 
+         if server_args.disaggregation_mode == "decode":
+@@ -1698,6 +1716,7 @@ class ScheduleBatch(ScheduleBatchDisaggregationDecodeMixin):
+         self.encoder_cached = [True] * len(self.reqs)
+ 
+     def prepare_for_idle(self):
++        self._require_native_mutable_batch()
+         self.forward_mode = ForwardMode.IDLE
+         self.input_ids = torch.empty(0, dtype=torch.int64, device=self.device)
+         self.seq_lens = torch.empty(0, dtype=torch.int64, device=self.device)
+@@ -1718,6 +1737,7 @@ class ScheduleBatch(ScheduleBatchDisaggregationDecodeMixin):
+         return self.enable_overlap and self.spec_algorithm.is_eagle()
+ 
+     def prepare_for_decode(self):
++        self._require_native_mutable_batch()
+         self.forward_mode = ForwardMode.DECODE
+         bs = len(self.reqs)
+ 
+@@ -1793,6 +1813,7 @@ class ScheduleBatch(ScheduleBatchDisaggregationDecodeMixin):
+         chunked_req_to_exclude: Optional[Union[Req, List[Req]]] = None,
+         keep_indices: Optional[List[int]] = None,
+     ):
++        self._require_native_mutable_batch()
+         # FIXME(lsyin): used here to get the correct seq_lens
+         # The batch has been launched but we need it verified to get correct next batch info
+         self.maybe_wait_verify_done()
+@@ -1859,6 +1880,8 @@ class ScheduleBatch(ScheduleBatchDisaggregationDecodeMixin):
+             )
+ 
+     def merge_batch(self, other: "ScheduleBatch"):
++        self._require_native_mutable_batch()
++        other._require_native_mutable_batch()
+         # NOTE: in v2 eagle mode, we do not need wait verify here because
+         # 1) current batch is always prefill, whose seq_lens is not a future
+         # 2) other batch is always decode, which is finished in previous step
+@@ -1923,7 +1946,7 @@ class ScheduleBatch(ScheduleBatchDisaggregationDecodeMixin):
+             seq_lens_cpu_cache if seq_lens_cpu_cache is not None else self.seq_lens_cpu
+         )
+ 
+-        return ModelWorkerBatch(
++        worker = ModelWorkerBatch(
+             forward_mode=self.forward_mode,
+             input_ids=self.input_ids,
+             req_pool_indices=self.req_pool_indices,
+@@ -1975,9 +1998,14 @@ class ScheduleBatch(ScheduleBatchDisaggregationDecodeMixin):
+             dllm_config=self.dllm_config,
+             reqs=self.reqs,
+             has_grammar=self.has_grammar,
++            bdlm_mixedq_transport=self.bdlm_mixedq_transport,
+         )
++        if self.bdlm_mixedq_transport is not None:
++            self.bdlm_mixedq_transport.send(self, worker)
++        return worker
+ 
+     def copy(self):
++        self._require_native_mutable_batch()
+         # Only contain fields that will be used by process_batch_result
+         return ScheduleBatch(
+             reqs=self.reqs,
+@@ -2097,3 +2125,4 @@ class ModelWorkerBatch:
+     # FIXME(lsyin): remove this after fully overlap grammar
+     reqs: Optional[List[Req]] = None
+     has_grammar: bool = False
++    bdlm_mixedq_transport: Optional[MixedQTransport] = None
+diff --git a/python/sglang/srt/managers/tp_worker.py b/python/sglang/srt/managers/tp_worker.py
+index 758f0ff..f0a46f3 100644
+--- a/python/sglang/srt/managers/tp_worker.py
++++ b/python/sglang/srt/managers/tp_worker.py
+@@ -376,6 +376,12 @@ class TpModelWorker(BaseTpWorker):
+         # FIXME(lsyin): maybe remove skip_attn_backend_init in forward_batch_generation,
+         #               which requires preparing replay to always be in this function
+ 
++        incoming = model_worker_batch if model_worker_batch is not None else forward_batch
++        if incoming is not None and incoming.bdlm_mixedq_transport is not None:
++            raise ValueError(
++                "BDLM Mixed-Q requires the external frozen request driver for sampling"
++            )
++
+         if model_worker_batch is not None:
+             # update the consumer index of hicache to the running batch
+             self.set_hicache_consumer(model_worker_batch.hicache_consumer_index)
+diff --git a/python/sglang/srt/mem_cache/memory_pool.py b/python/sglang/srt/mem_cache/memory_pool.py
+index 99550e6..bebdbfb 100644
+--- a/python/sglang/srt/mem_cache/memory_pool.py
++++ b/python/sglang/srt/mem_cache/memory_pool.py
+@@ -94,6 +94,7 @@ class ReqToTokenPool:
+             )
+ 
+         self.free_slots = list(range(size))
++        self._bdlm_mixedq_leases = {}
+ 
+     def write(self, indices, values):
+         self.req_to_token[indices] = values
+@@ -112,11 +113,16 @@ class ReqToTokenPool:
+ 
+     def free(self, free_index: Union[int, List[int]]):
+         if isinstance(free_index, (int,)):
++            self._bdlm_mixedq_leases.pop(free_index, None)
+             self.free_slots.append(free_index)
+         else:
++            if self._bdlm_mixedq_leases:
++                for row in free_index:
++                    self._bdlm_mixedq_leases.pop(row, None)
+             self.free_slots.extend(free_index)
+ 
+     def clear(self):
++        self._bdlm_mixedq_leases.clear()
+         self.free_slots = list(range(self.size))
+ 
+ 
+diff --git a/python/sglang/srt/model_executor/forward_batch_info.py b/python/sglang/srt/model_executor/forward_batch_info.py
+index 3714f71..4f1a3d2 100644
+--- a/python/sglang/srt/model_executor/forward_batch_info.py
++++ b/python/sglang/srt/model_executor/forward_batch_info.py
+@@ -56,6 +56,7 @@ from sglang.srt.utils import get_compiler_backend, is_npu, support_triton
+ from sglang.srt.utils.common import ceil_align
+ 
+ if TYPE_CHECKING:
++    from bdlm_serving.runtime.mixedq_transport import MixedQTransport
+     from sglang.srt.layers.attention.base_attn_backend import AttentionBackend
+     from sglang.srt.layers.logits_processor import LogitsProcessorOutput
+     from sglang.srt.layers.radix_attention import RadixAttention
+@@ -401,8 +402,9 @@ class ForwardBatch:
+     # Record the split metadata of the sequence number of NSA context parallels.
+     nsa_cp_metadata: Optional[NSAContextParallelMetadata] = None
+ 
+-    # Explicit opt-in on the final worker batch; not populated by init_new.
++    # Explicit opt-in, either direct P0 binding or one-shot worker transport.
+     bdlm_mixedq: Optional[BdlmMixedQMetadata] = None
++    bdlm_mixedq_transport: Optional[MixedQTransport] = None
+ 
+     def validate_bdlm_mixedq(self) -> None:
+         if self.bdlm_mixedq is None:
+@@ -422,6 +424,9 @@ class ForwardBatch:
+         batch: ModelWorkerBatch,
+         model_runner: ModelRunner,
+     ):
++        transport = batch.bdlm_mixedq_transport
++        if transport is not None:
++            transport.receive(batch, model_runner)
+         ret = cls(
+             forward_mode=batch.forward_mode,
+             batch_size=len(batch.seq_lens),
+@@ -456,6 +461,7 @@ class ForwardBatch:
+             token_type_ids=batch.token_type_ids,
+             tbo_split_seq_index=batch.tbo_split_seq_index,
+             dimensions=batch.dimensions,
++            bdlm_mixedq_transport=transport,
+         )
+         device = model_runner.device
+ 
+@@ -499,7 +505,9 @@ class ForwardBatch:
+             return ret
+ 
+         # Override the positions with diffusion LLM or spec_info
+-        if batch.dllm_config is not None:
++        if transport is not None:
++            transport.set_positions(ret)
++        elif batch.dllm_config is not None:
+             block_size = batch.dllm_config.block_size
+             ret.positions = torch.tensor(
+                 [
+@@ -529,14 +537,15 @@ class ForwardBatch:
+                 batch.extend_prefix_lens, dtype=torch.int32
+             ).to(device, non_blocking=True)
+             ret.extend_num_tokens = batch.extend_num_tokens
+-            positions, ret.extend_start_loc = compute_position(
+-                model_runner.server_args.attention_backend,
+-                ret.extend_prefix_lens,
+-                ret.extend_seq_lens,
+-                ret.extend_num_tokens,
+-            )
+-            if ret.positions is None:
+-                ret.positions = positions
++            if transport is None:
++                positions, ret.extend_start_loc = compute_position(
++                    model_runner.server_args.attention_backend,
++                    ret.extend_prefix_lens,
++                    ret.extend_seq_lens,
++                    ret.extend_num_tokens,
++                )
++                if ret.positions is None:
++                    ret.positions = positions
+             ret.extend_prefix_lens_cpu = batch.extend_prefix_lens
+             ret.extend_seq_lens_cpu = batch.extend_seq_lens
+             ret.extend_logprob_start_lens_cpu = batch.extend_logprob_start_lens
+@@ -554,6 +563,8 @@ class ForwardBatch:
+         if model_runner.server_args.enable_lora:
+             model_runner.lora_manager.prepare_lora_batch(ret)
+ 
++        if transport is not None:
++            transport.attach(ret)
+         return ret
+ 
+     def adjust_num_token_non_padded_for_attn_tp(self, server_args) -> None:
+diff --git a/python/sglang/srt/model_executor/model_runner.py b/python/sglang/srt/model_executor/model_runner.py
+index 7d28ba1..2c20e24 100644
+--- a/python/sglang/srt/model_executor/model_runner.py
++++ b/python/sglang/srt/model_executor/model_runner.py
+@@ -2674,6 +2674,10 @@ class ModelRunner:
+         reinit_attn_backend: bool = False,
+         split_forward_count: int = 1,
+     ) -> Tuple[Union[LogitsProcessorOutput, PPProxyTensors], bool]:
++        if forward_batch.bdlm_mixedq_transport is not None:
++            if skip_attn_backend_init or pp_proxy_tensors is not None:
++                raise ValueError("BDLM Mixed-Q transport requires fresh local attention metadata")
++            forward_batch.bdlm_mixedq_transport.begin_forward(forward_batch)
+         if forward_batch.bdlm_mixedq is not None:
+             from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
+             from sglang.srt.layers.communicator import get_attn_tp_context

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -ne 1 || -z "$1" || "$1" == -* ]]; then
-    printf 'Usage: %s NEW_CHECKOUT_PATH\n' "$0" >&2
+if [[ $# -lt 1 || $# -gt 2 || -z "$1" || "$1" == -* ]]; then
+    printf 'Usage: %s NEW_CHECKOUT_PATH [LOCAL_PINNED_CHECKOUT]\n' "$0" >&2
     exit 2
 fi
 
@@ -13,20 +13,26 @@ if [[ -e "$destination" || -L "$destination" ]]; then
 fi
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-patch="$here/0001-bdlm-mixedq-p0-hook.patch"
+patches=("$here/0001-bdlm-mixedq-p0-hook.patch" "$here/0002-bdlm-mixedq-transport.patch")
 tag=v0.5.6.post2
 pin=5c8bd8b51b53b9b39eb1edec582ee43b21002106
-branch=bdlm-mixedq-p0
+branch=bdlm-mixedq-transport
 
-git clone --depth 1 --branch "$tag" https://github.com/sgl-project/sglang.git "$destination"
+if [[ $# -eq 2 ]]; then
+    git clone --no-local --no-checkout -- "$2" "$destination"
+else
+    git clone --depth 1 --branch "$tag" https://github.com/sgl-project/sglang.git "$destination"
+fi
 actual=$(git -C "$destination" rev-parse HEAD)
 if [[ "$actual" != "$pin" ]]; then
-    printf 'Tag %s resolved to %s; expected %s. Patch not applied.\n' "$tag" "$actual" "$pin" >&2
+    printf 'Checkout resolved to %s; expected %s. Patch not applied.\n' "$actual" "$pin" >&2
     exit 1
 fi
 
-git -C "$destination" switch -c "$branch"
-git -C "$destination" apply --check --whitespace=error-all "$patch"
-git -C "$destination" apply --whitespace=error-all "$patch"
+git -C "$destination" switch -c "$branch" "$pin"
+for patch in "${patches[@]}"; do
+    git -C "$destination" apply --check --whitespace=error-all "$patch"
+    git -C "$destination" apply --whitespace=error-all "$patch"
+done
 git -C "$destination" diff --check
-printf 'Applied the hook as uncommitted changes on %s at %s.\n' "$branch" "$pin"
+printf 'Applied hook and transport as uncommitted changes on %s at %s.\n' "$branch" "$pin"

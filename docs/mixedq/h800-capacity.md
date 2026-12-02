@@ -1,6 +1,6 @@
 # H800 上同样多的 Q 要花多少时间？
 
-这批测量仅覆盖 LLaDA 2.1-mini。完整数据在[逐形状 CSV](h800-capacity.csv)，每行含原始回执的 SHA-256。不要外推到 Gemma。
+以下 B32 测量仅覆盖 LLaDA 2.1-mini。数据在[逐形状 CSV](h800-capacity.csv)，每行含原始回执的 SHA-256。Gemma 的独立 B256 测量见本页下方。
 
 **原生均匀全块 B32 forward。** 同卡同 checkpoint，每请求独立 prefill 并常驻其前缀；每形状 10 次预热、30 次 CUDA event 计时，包括所有模型层和 logits。共 44 条形状测量、42 个不同 `(前缀长度, 请求数)`，两次独立运行中的重叠形状保留。
 
@@ -26,3 +26,38 @@
 **硬件标定。** 实测 BF16 dense GEMM 四个方阵档的最高值 527.74 TFLOP/s；512 MiB 顺序读和复制分别为 1.93、1.83 **逻辑** TB/s。Nsight Compute 权限错误 `ERR_NVGPUCTRPERM`，没有本工作负载的 HBM 字节或 achieved-FLOP 硬件计数，不作 compute-bound 判定。
 
 集群根为 `n164:/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/`。本批原始文件位于 `uniform-forward-1796141473/`、`capacity-long-1796141757/`、`capacity-high-1796141883/`、`capacity-roof-1796141677/` 和 `optimus-matched-1796142034/`；这些单次记录不可替代跨档模型或整请求回归。
+
+## Gemma B256
+
+H800-0，原生 Transformers 5.12.0、BF16、SDPA、`grouped_mm`。每个请求有不同的 prompt 和 canvas；用独立 encoder KV，一次 batched decoder forward 实际物化 `[n,256,完整词表]`。计时不含 prefill，不返回生成 token。每档 3 次预热、10 次 CUDA event 计时。两组的最高实测点不同，不视为有证明的硬件极限。
+
+| 前缀 | 批量 1 / 8 / 16 的中位延迟 (ms) | 处于观测峰值 95% 以内的连续已测批量 | 最大成功批量（中位延迟） | 下一个已试点 |
+|---:|---|---|---|---|
+| 64 | 46.13 / 169.22 / 317.89 | 16、24、32、48 | 48（911.76 ms；13.48k 计算 Q 行/秒） | 64：OOM |
+| 512 | 47.30 / 179.62 / 340.74 | 16、24、32 | 32（659.44 ms；12.42k 计算 Q 行/秒） | 48：OOM |
+
+OOM 发生在这套完整可行性测试中，未单独隔离 encoder/decoder；未细扫中间的每个整数，不把“最大已测成功”写成精确上限。原始 17 个成功形状及 2 个 OOM 记录、逐次时间与 batch 排列对照见 `gemma-capacity-h0-1796144983/capacity.json`，SHA-256 `9034bf4bd7550425ab6902938b0c3afeb8bdb8a4402226f1a9e51af9de54f32a`。不是 SGLang 实测或算力受限证明。
+
+## B32 近区配对
+
+H800-4，前缀 512，384 个请求，`S=6144`，均匀 Q16 对比混合 `381×Q16 + 2×Q8 + 1×Q32`。三组是同一分布的不同排列，而不是三种分布。每个后端内部每组 50 次预热、200 对交错 CUDA event；两臂使用相同 KV 张量，均为单层 attention，不包括 KV 写回与建表。
+
+| 后端 | 三种排列的混合中位时间 (µs) | 各自配对的混合/均匀中位比 |
+|---|---|---|
+| FlashInfer FA2 | 288.62、290.72、291.10 | 1.00256、1.00287、1.00227 |
+| 原版 Optimus | 649.95、651.44、651.81 | 0.99681、0.99875、0.99914 |
+
+原始 `shape-head-h4-1796145131/flashinfer_fa2.jsonl`（SHA-256 `f9d7185bfcfc0cec40d067e0057cbe3a47aaafd1348bb74198732cd08d88a492`）和 `optimus_native_ragged_paged.jsonl`（`4057db4127431fdd4e48dc34891cb531c405656eb219efaf3754b9e873771582`）。后端之间分开运行，不报跨后端配对比。这批点不覆盖 Q64 跨块或全分布。[矩阵、分层范围与复现](shape-grid.md)。
+
+## 相同总 Q 的完整 forward
+
+H800-4，LLaDA，4 请求、64 个真实 Q，每请求 32 个可见 KV。均匀 `[16,16,16,16]` 对混合 `[32,16,8,8]`。`paired-speed` 不因超过历史 SGLang 数值容差而取消计时，原 `paired` 仍可复现。每臂都先检查完整 logits 为有限值、所有层实投影 64 行、只改写选定 KV；每次计时前恢复 KV。8 次预热、30 对交错重复，CUDA event 包围真实的 `ModelRunner.forward`，不含组批或建表。
+
+| 后端 | 均匀 / 混合中位数 (ms) | 混合 / 均匀的配对中位比 | 相对 **SGLang 原生全块对应行** 的 top-1 不同数（均匀 / 混合，各 64 行） |
+|---|---:|---:|---:|
+| SGLang Triton | 12.720 / 12.750 | 1.0025 | 0 / 0 |
+| FlashInfer FA2 | 12.371 / 12.369 | 1.0011 | 2 / 3 |
+| FlashInfer Unified | 12.150 / 12.144 | 0.9990 | 2 / 3 |
+| SGLang FA3 | 12.407 / 12.407 | 1.0013 | 2 / 3 |
+
+这是一个 B32 形状、一个合成输入上的完整模型速度对照，不是生产吞吐、对 Transformers 的逐题比较或全部形状定型。原始 `paired-speed-h4-1796145300/paired-speed.json`，SHA-256 `5a10759fe76e404e14ce5191062e774dcc7a607929f4d9cfbf2161f2face1b89`。
