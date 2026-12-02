@@ -7,6 +7,9 @@ mkdir "$RESULT_DIR"
 RESULT_DIR=$(cd "$RESULT_DIR" && pwd)
 cd "$(dirname "$0")/.."
 entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
+if [[ $entry == tools.mixedq_decoder_grid ]]; then
+  : "${CHECKPOINT:?model checkpoint}" "${SGLANG_CHECKOUT:?pinned SGLang checkout}"
+fi
 if [[ $entry == tools.mixedq_decoder_grid ]] &&
    [[ ${DECODER_COMPARE_LLADA_OPTIMUS:-} == 1 || ( -n ${DECODER_MATCH_AT:-} && " $* " == *" gemma "* &&
      ${DECODER_GEMMA_FULL_BUCKETS:-} != 1 ) ]]; then
@@ -68,6 +71,9 @@ restore() {
       rc=0
       holder_ctl start "$GPU" --timeout 90 >>"$log" 2>&1 || rc=$?
       printf 'holder start attempt %s returned %s\n' "$pass" "$rc" >>"$log"
+      if ((rc != 0 && pass == 1)) && remaining=$(pids 2>>"$log") && [[ -z "$remaining" ]]; then
+        continue
+      fi
     else
       printf 'holder recovery attempt %s saw GPU PIDs: %s\n' "$pass" "$remaining" >>"$log"
     fi
@@ -92,7 +98,7 @@ restore() {
 }
 trap 'rc=$?; trap - EXIT; restore || exit 92; exit "$rc"' EXIT
 trap 'exit 130' HUP INT TERM
-holder_ctl stop "$GPU" >/dev/null
+holder_ctl stop "$GPU" >"$RESULT_DIR/holder-release.log" 2>&1
 for ((attempt=0; attempt<24; attempt++)); do
   remaining=$(pids)
   [[ -z "$remaining" ]] && break

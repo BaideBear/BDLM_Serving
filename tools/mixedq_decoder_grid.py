@@ -1015,6 +1015,7 @@ class LLaDAFixture:
         allocator = runner.token_to_kv_pool_allocator
         required = sum(lengths) + leading
         available = allocator.available_size()
+        self.resident_slot_budget = dict(required=required, available=available, alignment_slots=leading)
         self.physical = allocator.alloc(required)
         if self.physical is None:
             runner.req_to_token_pool.free(self.requests)
@@ -1140,6 +1141,7 @@ def run_llada(args, count, report, out):
             prefix = [r["prefix"] for r in profiles] if profiles else args.prefix
             receipt["phase"] = "resident_fixture"
             fixture = LLaDAFixture(runner, config, bind, prefix, count, **options)
+            receipt["resident_slot_budget"] = fixture.resident_slot_budget
             try:
                 receipt["phase"] = "decoder_grid"
                 if profiles:
@@ -1296,6 +1298,34 @@ class GemmaFixture:
             self.bank.release_request(f"grid-{i}", slots.start, slots.stop)
 
 
+def gemma_resident_memory_floor(runner, prefix, canvas_rows, tiers):
+    """Count simultaneous weight, packed KV and full FP32 output bytes for this fixture."""
+    import torch
+
+    bank = runner.model._packed_decoder
+    storages = {}
+    for parameter in runner.model.hf_model.parameters():
+        if parameter.device != bank.device:
+            raise ValueError("Gemma capacity bound expects all weights on the tested device")
+        if parameter.numel():
+            storage = parameter.untyped_storage()
+            storages[storage.data_ptr()] = storage.nbytes()
+    weights = sum(storages.values())
+    kv_per_slot = 2 * bank.decoder.embed_tokens.weight.element_size() * sum(
+        layer.num_kv_heads * layer.head_dim for layer in bank.layers)
+    kv_per_request = (prefix + canvas_rows) * kv_per_slot
+    vocab = runner.model.hf_model.config.text_config.vocab_size
+    max_device = torch.cuda.get_device_properties(bank.device).total_memory
+    conditions = {}
+    for q in tiers:
+        logits = 4 * q * vocab
+        request_bytes = kv_per_request + logits
+        conditions[q] = dict(kv_per_request_bytes=kv_per_request, logits_per_request_bytes=logits,
+                             first_impossible_n=(max_device-weights)//request_bytes+1)
+    return dict(device_total_bytes=max_device, resident_weight_storage_bytes=weights, weight_storages=len(storages),
+                kv_slot_bytes=kv_per_slot, canvas_rows=canvas_rows, full_vocab=vocab, tiers=conditions)
+
+
 def run_gemma(args, count, report, out):
     import torch
 
@@ -1348,7 +1378,11 @@ def run_gemma(args, count, report, out):
                     del fixture
             else:
                 report["phase"] = "resident_fixture"
-                fixture = GemmaFixture(runner, args.prefix, count, **fixture_options(args, 256))
+                options = fixture_options(args, 256)
+                if args.gemma_logit_storage:
+                    report["resident_memory_floor"] = gemma_resident_memory_floor(
+                        runner, args.prefix, options["canvas_rows"], args.uniform_q)
+                fixture = GemmaFixture(runner, args.prefix, count, **options)
                 if args.gemma_head_replay:
                     fixture.head_capture = {}
                 try:
@@ -1450,8 +1484,8 @@ def main():
         p.error("standalone layer attribution requires the LLaDA serial audit")
     if args.compare_kv_partition and (not args.serial_layer_audit or args.compare_llada_optimus):
         p.error("KV partition comparison requires a standalone LLaDA layer audit with FA2/FA3")
-    if args.gemma_logit_storage and (args.model != "gemma" or not args.uniform_q or args.uniform_serial_audit):
-        p.error("Gemma storage comparison requires the uniform decoder grid without a solo audit")
+    if args.gemma_logit_storage and (args.model != "gemma" or not args.uniform_q):
+        p.error("Gemma storage comparison requires the uniform Gemma decoder grid")
     if args.gemma_head_replay and (not args.gemma_logit_storage or not args.uniform_backend
                                    or len(args.uniform_q or ()) != 1 or len(args.batch_sizes or ()) != 1):
         p.error("Gemma head replay requires one storage cell and one attention backend")

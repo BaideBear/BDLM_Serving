@@ -435,6 +435,46 @@ Q 档和快照配置内取两路共同成功点。参考值取其中最大的实
 比例误差及范围外目标。表内的 `formal_s_ref_fwd` 留空。
 用 `python -m tools.mixedq_archive_capacity --exploratory-grid docs/mixedq/uniform-decoder.csv` 复算。
 
+### SGLang 长前缀驻留边界
+
+LLaDA 在 H800-4 用原生 SGLang FusedMoE 和 8,192-token 前缀，给每个请求准备
+两个真实物理块。各档复用该驻留布局，只执行档位实际选中的 Q 行。每路 1 次预热、
+3 次 CUDA Event 重跑，计时包括模型所有层、KV 写回和完整词表投影。
+
+| 请求数 | 每请求实际 Q | 整批实际 Q | FA2 P50 (ms) | FA3 P50 (ms) |
+| ---: | ---: | ---: | ---: | ---: |
+| 96 | 4 | 384 | 34.65 | 34.65 |
+| 96 | 8 | 768 | 40.52 | 40.22 |
+| 96 | 16 | 1,536 | 49.02 | 48.54 |
+| 96 | 32 | 3,072 | 68.88 | 65.08 |
+| 96 | 64 | 6,144 | 118.38 | 104.58 |
+
+112 请求需要 924,672 槽，SGLang 实际可用 852,503 槽，在进入 decoder 前失败。
+这套五档共用驻留布局每请求占 8,256 槽。失败由驻留 KV 池容量决定，与哪一档 decoder
+先执行无关。[逐档计时及 SHA-256](uniform-decoder.csv)来自
+`decoder-independent-upper-1796253421/h4-llada-96/llada21.jsonl`；
+112 请求的失败来自同目录的 `h4-llada-112/llada21.jsonl`。
+
+### Gemma 融合专家与共享词表存储的双块扫描
+
+H800-0，P512、每请求 Q512，使用真实开启的两个物理块。固定 SGLang 融合专家
+`sglang_fused_tanh` 和五层 full attention 的 Triton 路由，只切换 25 层 sliding
+attention 的 FA2/FA3。各点单独启动 runner，复用臂仍输出完整 FP32 词表。
+同形状的原存储臂和复用臂在同一进程检查；只有完成完整输出的臂进入交错计时。
+每个有效臂预热 1 次并正式计时 3 次。
+
+| 请求数 | 实际总 Q | FA2 P50 (ms) | FA3 P50 (ms) | 原存储 |
+| ---: | ---: | ---: | ---: | --- |
+| 32 | 16,384 | 2,325.60 | 2,198.23 | 两路申请 16 GiB 时 OOM |
+| 36 | 18,432 | 2,455.76 | 2,463.15 | 两路申请 18 GiB 时 OOM |
+| 40 | 20,480 | 2,732.16 | 3,057.95 | 两路申请 20 GiB 时 OOM |
+
+[逐臂耗时、峰值和失败](gemma-logit-storage.csv)来自
+`decoder-independent-upper-1796253421/h0-gemma-*/gemma.jsonl`。
+计时是完整 decoder CUDA Event，包含 attention、KV 写回、MoE 和词表投影。32、36、40
+请求处延迟领先的路由不同。当前形状只覆盖高负载局部区间，正式 `S_ref_fwd` 与
+compute-bound 仍待验证。
+
 ### Gemma 原生 Transformers 的边界
 
 在 H800-0，Gemma 原生 Transformers B256 完整 forward 以相同的 512-token
