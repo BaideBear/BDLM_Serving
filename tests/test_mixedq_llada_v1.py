@@ -390,6 +390,77 @@ def test_clipped_cap_matches_reference():
     assert frozen.head == ref.head == 32
 
 
+def test_external_offer_parks_dirty_tail_and_resumes_same_head_against_reference():
+    from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
+
+    m = _modules()
+    oracle = lambda rows, inputs, keys, end, step: _oracle_generic(m.torch, rows, inputs, keys, end, step)
+    ref, frozen, backend = _make_pair(m, 32, PROMPT, 96, oracle)
+    for i, offer in enumerate((64, 4, 64)):
+        before = _snapshot(frozen.ctrl)
+        quote = frozen.select(offer)
+        assert _snapshot(frozen.ctrl) == before
+        assert (quote.requested_q, quote.revision) == (offer, i)
+        ref.q, backend.step_index = offer, i
+        event = ref.step()
+        _assert_projection_matches(quote, before, event)
+        frozen.finish(quote, backend.calls[-1].logits)
+        assert _snapshot(frozen.ctrl) == _snapshot(ref)
+        assert frozen.ctrl.records == ref.records
+        if i == 1:
+            assert frozen.head == B and 2*B in frozen.ctrl.early_resident
+            assert len(quote.rows) == 4 and max(quote.keys) < 2*B
+            assert frozen.dirty & set(range(2*B, 3*B)) == before["dirty"] & set(range(2*B, 3*B))
+        with pytest.raises(InvalidBudgetVector, match="state revision"):
+            frozen.finish(quote, backend.calls[-1].logits)
+
+
+def test_external_eos_with_parked_debt_rejects_unsupported_low_offer_before_commit():
+    from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
+
+    m = _modules()
+    oracle = lambda rows, inputs, keys, end, step: _oracle_eos(m.torch, rows, inputs, keys, end, step)
+    _, frozen, _ = _make_pair(m, 64, PROMPT, 128, oracle)
+    first = frozen.select(64)
+    frozen.finish(first, oracle(first.rows, first.inputs, first.keys, first.end, 0))
+    before = _snapshot(frozen.ctrl)
+    with pytest.raises(InvalidBudgetVector, match="settle parked EOS debt"):
+        frozen.select(4)
+    assert _snapshot(frozen.ctrl) == before
+    paid = frozen.select(64)
+    assert paid.phase == "paid_eos" and paid.rows == (B, 2*B) and paid.sampled == ()
+    frozen.finish(paid, oracle(paid.rows, paid.inputs, paid.keys, paid.end, 1))
+    assert frozen.done and frozen.tokens == [EOS] and not frozen.dirty
+
+
+def test_bad_external_quote_in_second_request_does_not_reserve_or_consume_first_request(monkeypatch):
+    from bdlm_serving.runtime.mixedq_budget_input import BudgetGrant, BudgetVector, InvalidBudgetVector
+    from bdlm_serving.runtime.mixedq_request_srt import _Driver
+
+    m = _modules()
+    oracle = lambda rows, inputs, keys, end, step: _oracle_eos(m.torch, rows, inputs, keys, end, step)
+    _, settling, _ = _make_pair(m, 64, PROMPT, 128, oracle)
+    joint = settling.select(64)
+    settling.finish(joint, oracle(joint.rows, joint.inputs, joint.keys, joint.end, 0))
+    regular = m.FrozenState(m.RequestSpec("regular", PROMPT, 16, 128), MASK, [EOS], VOCAB)
+    regular.finish_prefill(len(PROMPT))
+    driver = _Driver.__new__(_Driver)
+    driver.frozen = True
+    driver.decoder_wave = 3
+    driver.live = [SimpleNamespace(state=s, released=False) for s in (regular, settling)]
+    monkeypatch.setattr(driver, "reserve", lambda *args: pytest.fail("invalid vector reserved GPU rows"))
+    before = [_snapshot(x.state.ctrl) for x in driver.live]
+
+    def invalid_vector(wave, ready):
+        return BudgetVector(wave, (BudgetGrant(ready[0].rid, ready[0].revision, 16),
+                                   BudgetGrant(ready[1].rid, ready[1].revision, 4)))
+
+    with pytest.raises(InvalidBudgetVector, match="settle parked EOS debt"):
+        driver.decode(one_wave=True, budget_source=invalid_vector)
+    assert driver.decoder_wave == 3
+    assert [_snapshot(x.state.ctrl) for x in driver.live] == before
+
+
 def test_bind_prompt_cross_block_read_ranges(monkeypatch):
     """``bind_prompt`` must read only prefix + current B32 block per query."""
     from bdlm_serving.runtime import mixedq_srt

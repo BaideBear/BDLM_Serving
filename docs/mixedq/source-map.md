@@ -40,26 +40,60 @@ The validated envelope is TP1 BF16 eager, page size one and final-only greedy te
 
 ## External budget vectors
 
-The HTTP budget currently selects a fixed offer at admission. Section 6.1 requires an
-additional input at the decoder boundary, after the scheduler knows the ready request order.
-The test input will identify the decoder wave and give one `(RID, state revision, Q)`
-per ready request. A stale, missing, duplicate, or unsupported entry rejects the entire
-vector before any decoder forward. The trace will distinguish requested Q, allowed physical
-scope and actual rows. Fixed offers will use the same selection and payment path.
+The normal HTTP budget selects a fixed offer at admission. The optional
+`BDLM_MIXEDQ_BUDGET_TRACE` loads a sealed test schedule at server startup. At each decoder
+boundary, after prompt prefill and admission, the runtime aligns a `BudgetVector` to the
+current wave and ready order. Each grant carries `(RID, state revision, Q)`. A stale,
+missing, duplicate, or unsupported entry rejects the entire vector before the decoder
+forward. The file-backed test mode reports the validation error and releases leases
+through the existing error path. A successful wave advances the request revisions
+and records the submitted Q and actual execution. No allocation rule chooses Q.
+
+The JSON schema is `mixedq-budget-trace-v1`. Each entry of `requests` uses its HTTP RID
+and supplies a `prefix` array indexed by committed decoder revision, plus an explicit
+`after` tier for subsequent revisions. A registered 2B offer may use the inherited
+head-only result only with the opt-in `permit_head_only_2b`. The physical planner and
+budget-state trace retain both the nominal grant and the one-block result. Normal
+fixed requests retain their existing behavior. [Wave input parser](../../bdlm_serving/runtime/mixedq_budget_input.py).
 
 | Model | Reuse the frozen behavior | Cases that need a separate transition contract |
 | --- | --- | --- |
-| LLaDA | Bind the offer to the projection quote and to its payment. Existing joint rounds can populate the successor. A later head-only round can leave that successor allocated with its token versions and debt intact. Restore joint computation only against the current head and successor identity. | Paid EOS can select parked tail rows even below Q64. That quote exceeds the current head-only layout scope and must be rejected before projection. A supplied legal Q64 can settle those rows through the existing paid EOS path. |
-| DiffusionGemma | Supply a constant external offer to the existing fixed request first. Retain its original stop observer, sampler, private RNG, verification cursor and encoder epoch. | The frozen request locks its offer, attaches a special observer only at Q256 construction, and includes both canvases while the successor is live. Parking requires explicit debt and sampler rules. Resuming at Q512 with a partially verified head is disallowed by the current close rule. A new encoder epoch requires a fresh canvas bank and an explicit full legal payment before projection. |
+| LLaDA | An immutable quote binds the offer to these selected rows and their later payment. Existing joint rounds populate the successor. A later head-only round can leave that successor allocated with its token versions and debt intact. Resume joint computation against the current head and successor identity. | Paid EOS can choose parked tail rows even below Q64. That quote exceeds the current head-only layout scope and is rejected before projection. A supplied legal Q64 settles those rows through the existing paid EOS path. |
+| DiffusionGemma | The service consumes a constant external vector at the original offer. It retains the same stop observer, sampler, private RNG, verification cursor and encoder epoch. | A different offer is rejected before the rendezvous. The frozen request attaches a special observer only at Q256 construction and includes both canvases while the successor is live. Parking requires explicit debt and sampler rules. The current close rule requires a zero cursor to resume at Q512. A new encoder epoch requires a fresh canvas bank and an explicit full legal payment before projection. |
 
-For acceptance, first compare all five constant vectors against their fixed paths. Then
-replay a witnessed LLaDA Q64 joint call, a head-only round in the same block, and resumed joint
-execution. Record logical block identity, visible KV, slot ownership, debt before and after
-each paid forward, and continuity through promotion. For Gemma, verify that a rejected
-transition leaves sampler, epoch, RNG, and trace cursor unchanged, and compare any future
-registered transition against a serial Request reference. Rejected vectors verify input
-handling only. They do not count as successful mixed-budget execution.
+The LLaDA regression compares five constant vectors with the original path and tests a
+paid Q64 joint call, a Q4 round in the same head, and Q64 resumption against the existing
+controller. HTTP replay records the live group geometry and physical slots. The
+DiffusionGemma regression compares constant vectors to fixed HTTP requests at each offer.
+Full dynamic Gemma acceptance still needs a versioned transition contract, a serial
+reference, and checks that a rejected transition leaves sampler, epoch, RNG and the trace
+cursor unchanged before a decoder launch. Fixed equivalence and rejection receipts cover
+their own cases.
 [Project acceptance §6.1–6.3](plan-2026-12-01.md#61-预算输入与执行回放).
+
+### H800 replay evidence
+
+| Model and route | Paired or changing offers | Observed execution |
+| --- | --- | --- |
+| LLaDA, H800-4, FA2 | HTTP Q64 → Q4 → Q64 within the same head | Actual Q was 42 → 4 → 42. The middle call read only the head. The two joint calls wrote the same successor slots. The asynchronously admitted second request shared three mixed-offer waves. The two requests reached EOS, with 25 and 4 logical decoder forwards in 25 physical waves. |
+| LLaDA, H800-4, FA3 | Same HTTP changing offers | Actual Q was again 42 → 4 → 42. The two requests reached EOS, with 26 and 4 logical decoder forwards in 26 physical waves and three mixed-offer waves. |
+| LLaDA, H800-4, FA3 | Five constant offers, fixed-arrival ModelRunner reference | All 179 waves, including 104 with successor computation, had identical logical receipts and output IDs. The audit checked physical writes and untouched KV in each of the 20 layers per execution. |
+| DiffusionGemma, H800-0, FA2 sliding + Triton full | Five constant offers, serial HTTP, fixed vs. external | The five pairs matched output IDs, stop reason, decoder F/Q, encoder F, and every observed group. Q32/64/128/256/512 used 77/84/190/35/41 decoder forwards and 2,464/5,376/24,318/8,960/20,992 rows. Q128 reached cap 512 on both arms and used one generation encoder forward. The other four reached EOS. |
+
+LLaDA HTTP measured 638 decoder Q on the switching request with FA2 and 671 with FA3.
+These two routes execute different trajectories, so they are unsuitable for a matched speed
+comparison. The two HTTP modes and the in-process audit recovered the allocator, and the device
+holders were restored. The portable tests exercise stale revisions, invalid 2B, attempted low-Q
+EOS settlement with tail debt, and rejection before row allocation. The full 90-case quality
+regressions use the existing fixed-offer runs. The external replay above is a semantic smoke test.
+
+With the normal checkpoint, checkout, device and runner variables set, run
+`tools/mixedq_h800_screen.sh flashinfer_fa2:budget-external` with
+`MIXEDQ_ENTRY=tools.mixedq_scheduler_smoke`. Use `SCHEDULER_FAMILY=gemma` and run
+`flashinfer_fa2:budget-fixed flashinfer_fa2:budget-external` for the Gemma pair. For the
+LLaDA constant audit, use `MIXEDQ_ENTRY=tools.mixedq_request_smoke` and `dynamic-fa3-vector`
+with the frozen `WORKLOAD_CORPUS`.
+[Compact evidence and source digests](external-vector.json).
 
 ## Reproduce and check
 

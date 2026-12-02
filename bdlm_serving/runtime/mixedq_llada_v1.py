@@ -6,6 +6,9 @@ from experiments.t2t.serving_slots.ordered_p.llada_combined_request import Combi
 from experiments.t2t.serving_slots.ordered_p.llada_fixed_request import select_edits
 from experiments.t2t.serving_slots.ordered_p.llada_open32 import B, Law, Request
 
+from .mixedq_budget_input import InvalidBudgetVector, ReadyBudget
+from .mixedq_plan import q_tiers
+
 
 @dataclass(frozen=True)
 class Projection:
@@ -16,6 +19,9 @@ class Projection:
     keys: frozenset
     end: int
     paid_dirty: tuple
+    request_id: str
+    revision: int
+    requested_q: int
 
 
 class _Planned(Exception):
@@ -67,7 +73,7 @@ class _Payment:
 class FrozenState:
     def __init__(self, spec, mask_id, eos_ids, vocab_size):
         if (not spec.request_id or not spec.prompt_ids or mask_id in spec.prompt_ids
-                or spec.q not in (4, 8, 16, 32, 64) or spec.max_new_tokens < 1
+                or type(spec.q) is not int or spec.q not in q_tiers() or spec.max_new_tokens < 1
                 or not eos_ids or mask_id in eos_ids or any(type(t) is not int or
                 not 0 <= t < vocab_size for t in (*spec.prompt_ids, *eos_ids, mask_id))):
             raise ValueError("Invalid frozen request")
@@ -93,34 +99,59 @@ class FrozenState:
             raise RuntimeError("Frozen request requires one paid full-prompt prefill")
         rows = tuple(range(end))
         prepaid = _Payment(Projection(rows, (), "prefill", self.spec.prompt_ids,
-                                      frozenset(rows), end, ()), None, prefill=True)
+                                      frozenset(rows), end, (), self.spec.request_id, -1, end),
+                           None, prefill=True)
         self.ctrl = _Controller(prepaid, self.spec.prompt_ids, offer=self.spec.q,
                                 cap=self.spec.max_new_tokens, law=Law(1, 8),
                                 mask_id=self.mask_id, eos_ids=self.eos_ids)
         if not prepaid.used:
             raise RuntimeError("Frozen controller did not consume the prefill")
 
-    def select(self):
+    def ready_budget(self):
+        c = self.ctrl
+        if c.eos_stop is None:
+            may_execute_2b = c.head+2*B <= c.end and not c.eos_in(c.head)
+        else:
+            may_execute_2b = any(p >= c.head+B for p in c.dirty)
+        return ReadyBudget(self.spec.request_id, c.version, self.spec.q, may_execute_2b)
+
+    def select(self, offer=None, *, permit_head_only_2b=False):
         if not self.ctrl or self.ctrl.done or self.ctrl.failed:
             raise RuntimeError("Cannot quote an inactive request")
+        q = self.spec.q if offer is None else offer
+        if type(q) is not int or q not in q_tiers():
+            raise InvalidBudgetVector(f"unregistered LLaDA offer {q!r}")
         # Up to projection only CombinedRequest's one-shot resample set can change.
         # The real controller is advanced exactly once, and verifies the entire quote.
         preview = copy(self.ctrl)
         preview.resampled_blocks = self.ctrl.resampled_blocks.copy()
+        preview.q = q
         preview.backend = _Capture()
         try:
             preview.step()
         except _Planned as quote:
             rows, sampled, phase, inputs, keys, end = quote.args[0]
+            if offer is not None:
+                uses_tail = any(p >= self.head+B for p in rows)
+                if uses_tail and q <= B:
+                    raise InvalidBudgetVector(f"{self.spec.request_id!r} must settle parked EOS debt with Q64")
+                if q == 2*B and not uses_tail and not permit_head_only_2b:
+                    raise InvalidBudgetVector(f"{self.spec.request_id!r} cannot execute a two-block projection")
             return Projection(rows, sampled, phase, inputs, keys, end,
-                              tuple(sorted(self.ctrl.dirty.intersection(rows))))
+                              tuple(sorted(self.ctrl.dirty.intersection(rows))),
+                              self.spec.request_id, self.ctrl.version, q)
         raise RuntimeError("Frozen step did not request a projection")
 
     def finish(self, call, logits):
+        if (call.request_id != self.spec.request_id or call.revision != self.ctrl.version
+                or self.ctrl.done or self.ctrl.failed):
+            raise InvalidBudgetVector("projection quote has no matching live state revision")
+        self.ctrl.q = call.requested_q
         self.ctrl.backend = payment = _Payment(call, logits)
         try:
             self.last_event = event = self.ctrl.step()
-            if not payment.used or event["rows"] != list(call.rows):
+            if (not payment.used or event["rows"] != list(call.rows)
+                    or event["offer"] != call.requested_q or self.ctrl.version != call.revision+1):
                 raise RuntimeError("Frozen controller did not consume the paid wave")
         finally:
             # Do not pin a previous full-vocabulary batch via a sliced logits tensor.

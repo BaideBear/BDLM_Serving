@@ -4,12 +4,19 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 3 日，逐轮外部预算已接入 SGLang。** 测试输入按 RID、状态版本和 decoder
+波对齐。LLaDA 的 FA2、FA3 均实测同头块 Q64→Q4→Q64，实算 42→4→42 行，
+后块原槽位保留。五档恒定外部预算与固定到达对照的 179 波逐项一致。Gemma 五档
+恒定外部预算与固定 HTTP 路径的输出 ID、停止和 F/Q 均一致。Gemma 真正跨档
+仍缺冻结生命周期契约，当前在 decoder 前拒绝。两卡均恢复占用。
+[接口、实测与复现](mixedq/source-map.md#external-budget-vectors)。
+
 **12 月 2 日，LLaDA HTTP 默认每波只建一个计划。** 真队列可严格配对的 24 个 FA2
 形状与 26 个 FA3 形状上，规划分别省 0.379 / 0.378 ms，整波省 0.331 / 0.588 ms。
 这些 HTTP 配对均为单请求波。两种路径在固定到达审计的 171 / 179 波中逐轮一致；
 开放到达的输出会随合批轨迹波动，同路径重跑作为控制。诊断可设
 `BDLM_MIXEDQ_SINGLE_PLAN=0`。[在线阶段计时和回执](mixedq/total-q-cost.md#llada-http-每波只建一个计划)。
-逐轮外部预算仍需接入；[输入边界与两模型状态约束](mixedq/source-map.md#external-budget-vectors)已登记。
+[输入边界与两模型状态约束](mixedq/source-map.md#external-budget-vectors)。
 
 **12 月 2 日，LLaDA 大波分段计时。** H800-4 在 640 请求、实算 Q14,554 的同形状
 回放中复用 CPU 计划后，FA2 墙钟 419.97→264.53 ms，FA3 438.85→281.93 ms。

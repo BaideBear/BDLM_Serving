@@ -121,9 +121,18 @@ def run(args):
     if args.llada_plan:
         env["BDLM_MIXEDQ_PROFILE"] = "1"
         env["BDLM_MIXEDQ_SINGLE_PLAN"] = "1" if args.llada_plan == "single" else "0"
+    if args.budget_check == "external":
+        budget_trace = args.out.with_suffix(".budget.json")
+        with budget_trace.open("x") as fp:
+            json.dump(dict(schema="mixedq-budget-trace-v1", requests={
+                rid: schedule for rid, _, _, _, schedule in budget_cases(args.family)
+            }), fp, sort_keys=True)
+        env["BDLM_MIXEDQ_BUDGET_TRACE"] = str(budget_trace)
+    elif args.budget_check == "fixed":
+        env.pop("BDLM_MIXEDQ_BUDGET_TRACE", None)
     if args.queue_check:
         cmd += ["--max-queued-requests", "1"]
-    if live or gemma:
+    if live or gemma or args.budget_check:
         # Readiness checks must not introduce unregistered one-token requests
         # into the measured workload. The standalone smoke still uses them.
         env["SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION"] = "false"
@@ -139,6 +148,8 @@ def run(args):
                 return collector(proc, base, trace, args, call=call, wait_for=wait_for, read_trace=read_trace)
             if live:
                 return registered_workload(proc, base, trace, args)
+            if args.budget_check:
+                return exercise_budget(proc, base, trace, args)
             if args.queue_check:
                 return exercise_queue(proc, base, trace, args.backend)
             return exercise(proc, base, trace, args)
@@ -148,6 +159,85 @@ def run(args):
                     stop(proc)
             finally:
                 signal.signal(signal.SIGTERM, previous)
+
+
+def budget_cases(family):
+    long = "List each integer from 1 through 500 in ascending order. Put one number on each line."
+    short = "Answer with one word. What is the capital of France?"
+    if family == "gemma":
+        return [(f"vector-q{q}", short, q, 512,
+                 dict(prefix=[], after=q, permit_head_only_2b=q == 512))
+                for q in (32, 64, 128, 256, 512)]
+    return [
+        ("vector-switch", long, 32, 512, dict(prefix=[64, 4, 64, 8, 16], after=32)),
+        ("vector-late", short, 8, 64, dict(prefix=[], after=8)),
+    ]
+
+
+def exercise_budget(proc, base, trace, args):
+    cases = budget_cases(args.family)
+    external = args.budget_check == "external"
+    wait_for(proc, lambda: call(base, "/health", timeout=2)[0] == 200, 280)
+
+    def generate(case):
+        rid, prompt, q, cap, _ = case
+        status, reply = call(base, "/generate", dict(rid=rid, text=prompt, stream=False,
+            sampling_params=dict(temperature=0, max_new_tokens=cap, custom_params={"bdlm_q_budget": q})),
+            timeout=180)
+        if status != 200 or reply["meta_info"]["finish_reason"]["type"] not in ("stop", "length"):
+            raise RuntimeError(f"external budget fixture {rid} did not complete normally")
+        return dict(finish=reply["meta_info"]["finish_reason"],
+                    output_sha256=hashlib.sha256(json.dumps(reply["output_ids"]).encode()).hexdigest(),
+                    output_tokens=len(reply["output_ids"]))
+
+    if args.family == "llada21":
+        with ThreadPoolExecutor(max_workers=2) as clients:
+            first = clients.submit(generate, cases[0])
+            wait_for(proc, lambda: any(r["kind"] == "decoder" for r in read_trace(trace)), 40)
+            second = clients.submit(generate, cases[1])
+            results = [first.result(), second.result()]
+    else:
+        # Fix the physical cohort at one request to compare seeded IDs across runs.
+        results = [generate(case) for case in cases]
+    if call(base, "/flush_cache", {}, timeout=90)[0] != 200:
+        raise RuntimeError("budget replay did not return all requests and leases")
+    rows = [r for r in read_trace(trace) if r["kind"] == "decoder"]
+    cap = {"request_rows": 4, "kv_slots": 4096 if args.family == "gemma" else 2048}
+    if not rows or rows[-1]["pool"] != cap:
+        raise RuntimeError("external budget replay leaked allocator capacity")
+    requests = {}
+    for (rid, _, fixed, _, schedule), output in zip(cases, results):
+        calls = [g for row in rows for g in row["groups"] if g["rid"] == rid]
+        expected = [schedule["prefix"][i] if i < len(schedule["prefix"]) else schedule["after"]
+                    for i in range(len(calls))] if external else [fixed] * len(calls)
+        if not calls or [g["offer"] for g in calls] != expected or any(not 0 < g["q"] <= g["offer"] for g in calls):
+            raise RuntimeError(f"external offer or physical Q differs for {rid}")
+        if external and [g["budget_state"]["revision"] for g in calls] != list(range(len(calls))):
+            raise RuntimeError(f"external budget revisions do not reconcile for {rid}")
+        groups = [dict(g, budget_state=None) for g in calls]
+        requests[rid] = dict(output, F=len(calls), Q=sum(g["q"] for g in calls),
+                             wave_sha256=hashlib.sha256(json.dumps(groups, sort_keys=True).encode()).hexdigest(),
+                             encoder_F=sum(g.get("encoder_f", 0) for g in calls))
+        if args.family == "llada21" and external and rid == "vector-switch":
+            joint, low, resumed = calls[:3]
+            a, b, c = (g["budget_state"] for g in (joint, low, resumed))
+            if (len({g["prefix"] for g in calls[:3]}) != 1 or not b["parked"] or b["successor_resident"] is False
+                    or b["successor_slots"] != c["successor_slots"] or len(c["successor_slots"]) != 32
+                    or not set(c["successor_slots"]) <= set(a["writes"]) & set(c["writes"])
+                    or set(b["writes"]) & set(b["successor_slots"])
+                    or [len(g["parts"]) for g in calls[:3]] != [2, 1, 2]):
+                raise RuntimeError("real trace did not prove same-block Q64 -> Q4 -> Q64 with parked KV")
+            requests[rid]["same_head_switch"] = [dict(offer=g["offer"], actual_q=g["q"],
+                phase=g["phase"], head=g["prefix"], parked=g["budget_state"]["parked"],
+                revision=g["budget_state"]["revision"], k=g["k"]) for g in calls[:3]]
+    mixed_waves = sum(len({g["offer"] for g in row["groups"]}) > 1 for row in rows)
+    if args.family == "llada21" and not mixed_waves:
+        raise RuntimeError("the asynchronous requests never had unlike offers in one native forward")
+    return dict(status="pass", mode=args.budget_check, family=args.family, backend=args.backend,
+                requests=requests, mixed_waves=mixed_waves, physical_waves=len(rows), pool=cap,
+                trace_sha256=hashlib.sha256(trace.read_bytes()).hexdigest(),
+                budget_trace_sha256=hashlib.sha256(trace.with_suffix(".budget.json").read_bytes()).hexdigest()
+                if external else None)
 
 
 def exercise(proc, base, trace, args):
@@ -353,6 +443,7 @@ def main():
     mode.add_argument("--profile", choices=PROFILES)
     mode.add_argument("--fixed90", action="store_true")
     mode.add_argument("--queue-check", action="store_true")
+    mode.add_argument("--budget-check", choices=("fixed", "external"))
     parser.add_argument("--frozen-corpus", type=Path)
     parser.add_argument("--extension-corpus", type=Path)
     parser.add_argument("--max-active", type=int, default=16)

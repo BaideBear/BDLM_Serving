@@ -6,7 +6,9 @@ import os
 import time
 from http import HTTPStatus
 
+from .mixedq_budget_input import BudgetTrace
 from .mixedq_llada_v1 import FrozenState
+from .mixedq_plan import q_tiers
 from .mixedq_request import RequestSpec
 from .mixedq_request_srt import _Driver
 from .mixedq_srt import bind
@@ -113,6 +115,10 @@ class MixedQScheduler:
         self.backend = backend
         self.capacity = self.driver.available()
         self.trace = open(trace, "x", buffering=1) if trace else None
+        budget_path = os.environ.get("BDLM_MIXEDQ_BUDGET_TRACE")
+        if budget_path and not trace:
+            raise ValueError("external budget replay requires an execution trace")
+        self.budget_source = BudgetTrace.from_file(budget_path, q_tiers()) if budget_path else None
         self.timing = WaveTiming.from_environment(trace, self.driver.runner.device)
         self.driver.decoder_timing = self.timing
         self.turn = 0
@@ -232,7 +238,7 @@ class MixedQScheduler:
                              for live in self.driver.live if live.srt_req.rid in admitted])
             if self.timing:
                 self.timing.begin()
-            wave = self.driver.decode(one_wave=True)
+            wave = self.driver.decode(one_wave=True, budget_source=self.budget_source)
             keep, finished = [], []
             for live in self.driver.live:
                 if not live.released:
@@ -256,7 +262,9 @@ class MixedQScheduler:
                                       prefix=e["block_start"], phase=e["phase"],
                                       k=[g["read_count"] for g in e["groups"]],
                                       parts=[dict(kind=g["kind"], q=e[g["kind"] + "_q"], k=g["read_count"])
-                                             for g in e["groups"]]) for e in wave],
+                                             for g in e["groups"]],
+                                      **({"budget_state": e["budget_state"]} if self.budget_source else {}))
+                                 for e in wave],
                          pool=self._check_pool(), **({"timing": timing} if timing else {}))
             if finished:
                 self.scheduler.stream_output(finished, False)

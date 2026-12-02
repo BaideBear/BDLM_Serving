@@ -1,0 +1,417 @@
+{
+  "schema": "mixedq-external-budget-evidence-v1",
+  "llada": {
+    "http": [
+      {
+        "status": "pass",
+        "mode": "external",
+        "family": "llada21",
+        "backend": "flashinfer_fa2",
+        "requests": {
+          "vector-switch": {
+            "finish": {
+              "type": "stop",
+              "matched": 156892
+            },
+            "output_sha256": "1550dfbcba4216005cf87823c536a18a382dd932d4b000dfcc218ff24d7e925b",
+            "output_tokens": 14,
+            "F": 25,
+            "Q": 638,
+            "wave_sha256": "11dc43418f4f0732c392c48d460281b21c943f520be5fa7739957fcde7da2c26",
+            "encoder_F": 0,
+            "same_head_switch": [
+              {
+                "offer": 64,
+                "actual_q": 42,
+                "phase": "dense_joint",
+                "head": 0,
+                "parked": false,
+                "revision": 0,
+                "k": [
+                  64,
+                  32
+                ]
+              },
+              {
+                "offer": 4,
+                "actual_q": 4,
+                "phase": "ordinary",
+                "head": 0,
+                "parked": true,
+                "revision": 1,
+                "k": [
+                  32
+                ]
+              },
+              {
+                "offer": 64,
+                "actual_q": 42,
+                "phase": "dense_joint",
+                "head": 0,
+                "parked": false,
+                "revision": 2,
+                "k": [
+                  64,
+                  32
+                ]
+              }
+            ]
+          },
+          "vector-late": {
+            "finish": {
+              "type": "stop",
+              "matched": 156892
+            },
+            "output_sha256": "1b50dd7e8d0186af8ca2a30f81a812cf1e79d6d84810fdd802bb00fcef6ed2f0",
+            "output_tokens": 4,
+            "F": 4,
+            "Q": 31,
+            "wave_sha256": "8e820c7e81986f6db4b1b5ece6c61359e03d8d044f44842d7a60d22428874d37",
+            "encoder_F": 0
+          }
+        },
+        "mixed_waves": 3,
+        "physical_waves": 25,
+        "pool": {
+          "request_rows": 4,
+          "kv_slots": 2048
+        },
+        "trace_sha256": "9cb1da73a10eacf034d7c8595466bcec466455fcc9350d40e6102f14a81224cd",
+        "budget_trace_sha256": "39fd5f30dafc9d8afd040c061789de70e7e8f51db1e892e9f5154be2ba1760c2",
+        "run": "llada-external-wave-h4-1796227295",
+        "receipt_sha256": "92b21da59f6af36c6d0feb50294dbfcb24e77f1eec000ceae396024e81670e52",
+        "code_manifest_sha256": "15d432c837d9f6aabd9013a82ea77cc459e7384da7b84c2282d3ef876558ef68",
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "holder_guard_exit": 0
+      },
+      {
+        "status": "pass",
+        "mode": "external",
+        "family": "llada21",
+        "backend": "sgl_fa3",
+        "requests": {
+          "vector-switch": {
+            "finish": {
+              "type": "stop",
+              "matched": 156892
+            },
+            "output_sha256": "1550dfbcba4216005cf87823c536a18a382dd932d4b000dfcc218ff24d7e925b",
+            "output_tokens": 14,
+            "F": 26,
+            "Q": 671,
+            "wave_sha256": "18553ec4bb84a68fc7ee90643f8b53e0c3eddeac2af78d21f0c1a20040f5de14",
+            "encoder_F": 0,
+            "same_head_switch": [
+              {
+                "offer": 64,
+                "actual_q": 42,
+                "phase": "dense_joint",
+                "head": 0,
+                "parked": false,
+                "revision": 0,
+                "k": [
+                  64,
+                  32
+                ]
+              },
+              {
+                "offer": 4,
+                "actual_q": 4,
+                "phase": "ordinary",
+                "head": 0,
+                "parked": true,
+                "revision": 1,
+                "k": [
+                  32
+                ]
+              },
+              {
+                "offer": 64,
+                "actual_q": 42,
+                "phase": "dense_joint",
+                "head": 0,
+                "parked": false,
+                "revision": 2,
+                "k": [
+                  64,
+                  32
+                ]
+              }
+            ]
+          },
+          "vector-late": {
+            "finish": {
+              "type": "stop",
+              "matched": 156892
+            },
+            "output_sha256": "1b50dd7e8d0186af8ca2a30f81a812cf1e79d6d84810fdd802bb00fcef6ed2f0",
+            "output_tokens": 4,
+            "F": 4,
+            "Q": 30,
+            "wave_sha256": "3d172cf5663394ac01ccb7ba83a2b5524fce54da4d6a346e7e5cb3e2e049494b",
+            "encoder_F": 0
+          }
+        },
+        "mixed_waves": 3,
+        "physical_waves": 26,
+        "pool": {
+          "request_rows": 4,
+          "kv_slots": 2048
+        },
+        "trace_sha256": "91204457748fd217352cc056c73e964c94325d12139552292a1c2f7dcde093c5",
+        "budget_trace_sha256": "39fd5f30dafc9d8afd040c061789de70e7e8f51db1e892e9f5154be2ba1760c2",
+        "run": "llada-external-fa3-h4-1796227502-http",
+        "receipt_sha256": "c9e27436760cacfc32c376da60bfc939492f123d6e8b16b8303f4b6c4898e7b8",
+        "code_manifest_sha256": "15d432c837d9f6aabd9013a82ea77cc459e7384da7b84c2282d3ef876558ef68",
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "holder_guard_exit": 0
+      }
+    ],
+    "const_vector": {
+      "status": "pass",
+      "mode": "llada21_dynamic_workload",
+      "external_vector_comparison": {
+        "status": "exact",
+        "fields": [
+          "prefill_waves",
+          "decoder_waves",
+          "requests",
+          "allocator_before",
+          "allocator_after",
+          "allocator_restored",
+          "logical_batch_ticks"
+        ],
+        "same_numeric_request_rows": false,
+        "audited_layers": 20,
+        "decoder_waves": 179,
+        "requests": 5,
+        "mixed_q_and_head_k_waves": 123,
+        "dual_block_waves": 104,
+        "consumed_by_request": {
+          "request-1": 179,
+          "request-2": 123,
+          "request-3": 44,
+          "request-4": 73,
+          "request-5": 105
+        }
+      },
+      "allocator_after": {
+        "request_rows": 5,
+        "kv_slots": 3020
+      },
+      "run": "llada-external-fa3-h4-1796227502-audit",
+      "receipt_sha256": "9bda6abb57f0460d0d4e2faa66ddb07e55902ab953fcd2d77d3b8126b0b81198",
+      "code_manifest_sha256": "0bface5e5c66d1abeabf03160265d3362d7006682df94f765b7d9e2a319bf6e2",
+      "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "holder_guard_exit": 0
+    }
+  },
+  "gemma": {
+    "http": [
+      {
+        "status": "pass",
+        "mode": "fixed",
+        "family": "gemma",
+        "backend": "flashinfer_fa2",
+        "requests": {
+          "vector-q32": {
+            "finish": {
+              "type": "stop",
+              "matched": 1
+            },
+            "output_sha256": "39f9be91a04a5aa239db6a19b792dd62cf19733fb54b783c9aedcf6886f1fce7",
+            "output_tokens": 165,
+            "F": 77,
+            "Q": 2464,
+            "wave_sha256": "8fb4d99e6df977cf77cd980bbe5d36250452d8bef73c818d44b98f1d41bfdf50",
+            "encoder_F": 0
+          },
+          "vector-q64": {
+            "finish": {
+              "type": "stop",
+              "matched": 1
+            },
+            "output_sha256": "fa9357e3c675126797940f686472c4f710c958952cd34d15113c87b49497c38f",
+            "output_tokens": 66,
+            "F": 84,
+            "Q": 5376,
+            "wave_sha256": "8fe209d38ddcd4ce41cd84ae3cb4aa1a14ac44d99915281bb81c7b0218d5c468",
+            "encoder_F": 0
+          },
+          "vector-q128": {
+            "finish": {
+              "type": "length",
+              "length": 512
+            },
+            "output_sha256": "7a0c7886569bec2d58f0bea0fef683799cdae13d79c53aa9ba4563c2b5d2edb0",
+            "output_tokens": 512,
+            "F": 190,
+            "Q": 24318,
+            "wave_sha256": "1646ab067a3bd418fb4ed17761735c13fcb562582920bd947c01c3933f2dc624",
+            "encoder_F": 1
+          },
+          "vector-q256": {
+            "finish": {
+              "type": "stop",
+              "matched": 1
+            },
+            "output_sha256": "080a9ed428559ef602668b4c00f114f1a11c3f6b02a435f0bdc154578e4d7f22",
+            "output_tokens": 1,
+            "F": 35,
+            "Q": 8960,
+            "wave_sha256": "ac23aebae77e7ae5e090fee6d6148b1560f4f486104bad0291d345fe9e9b754e",
+            "encoder_F": 0
+          },
+          "vector-q512": {
+            "finish": {
+              "type": "stop",
+              "matched": 1
+            },
+            "output_sha256": "080a9ed428559ef602668b4c00f114f1a11c3f6b02a435f0bdc154578e4d7f22",
+            "output_tokens": 1,
+            "F": 41,
+            "Q": 20992,
+            "wave_sha256": "4ab76f885dae60013e5566a47f994a078db77fae8e33f043ebc1780b98a1e139",
+            "encoder_F": 0
+          }
+        },
+        "mixed_waves": 0,
+        "physical_waves": 427,
+        "pool": {
+          "request_rows": 4,
+          "kv_slots": 4096
+        },
+        "trace_sha256": "fa54407177265652ddad9cb0a1a34c576d54419e630a1e6143e658c440db22cd",
+        "budget_trace_sha256": null,
+        "run": "gemma-external-wave-h0-1796227322",
+        "receipt_sha256": "7b3f02fdfdb5d2100611f6fbac6f9ad7c77892aa11d9533442c3bd4b7743ffa4",
+        "code_manifest_sha256": "a3bfe35ff2ce88701d322b73188fb899e8be55d7e42c72350d484342c907e5fa",
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "holder_guard_exit": 0
+      },
+      {
+        "status": "pass",
+        "mode": "external",
+        "family": "gemma",
+        "backend": "flashinfer_fa2",
+        "requests": {
+          "vector-q32": {
+            "finish": {
+              "type": "stop",
+              "matched": 1
+            },
+            "output_sha256": "39f9be91a04a5aa239db6a19b792dd62cf19733fb54b783c9aedcf6886f1fce7",
+            "output_tokens": 165,
+            "F": 77,
+            "Q": 2464,
+            "wave_sha256": "8fb4d99e6df977cf77cd980bbe5d36250452d8bef73c818d44b98f1d41bfdf50",
+            "encoder_F": 0
+          },
+          "vector-q64": {
+            "finish": {
+              "type": "stop",
+              "matched": 1
+            },
+            "output_sha256": "fa9357e3c675126797940f686472c4f710c958952cd34d15113c87b49497c38f",
+            "output_tokens": 66,
+            "F": 84,
+            "Q": 5376,
+            "wave_sha256": "8fe209d38ddcd4ce41cd84ae3cb4aa1a14ac44d99915281bb81c7b0218d5c468",
+            "encoder_F": 0
+          },
+          "vector-q128": {
+            "finish": {
+              "type": "length",
+              "length": 512
+            },
+            "output_sha256": "7a0c7886569bec2d58f0bea0fef683799cdae13d79c53aa9ba4563c2b5d2edb0",
+            "output_tokens": 512,
+            "F": 190,
+            "Q": 24318,
+            "wave_sha256": "1646ab067a3bd418fb4ed17761735c13fcb562582920bd947c01c3933f2dc624",
+            "encoder_F": 1
+          },
+          "vector-q256": {
+            "finish": {
+              "type": "stop",
+              "matched": 1
+            },
+            "output_sha256": "080a9ed428559ef602668b4c00f114f1a11c3f6b02a435f0bdc154578e4d7f22",
+            "output_tokens": 1,
+            "F": 35,
+            "Q": 8960,
+            "wave_sha256": "ac23aebae77e7ae5e090fee6d6148b1560f4f486104bad0291d345fe9e9b754e",
+            "encoder_F": 0
+          },
+          "vector-q512": {
+            "finish": {
+              "type": "stop",
+              "matched": 1
+            },
+            "output_sha256": "080a9ed428559ef602668b4c00f114f1a11c3f6b02a435f0bdc154578e4d7f22",
+            "output_tokens": 1,
+            "F": 41,
+            "Q": 20992,
+            "wave_sha256": "4ab76f885dae60013e5566a47f994a078db77fae8e33f043ebc1780b98a1e139",
+            "encoder_F": 0
+          }
+        },
+        "mixed_waves": 0,
+        "physical_waves": 427,
+        "pool": {
+          "request_rows": 4,
+          "kv_slots": 4096
+        },
+        "trace_sha256": "f00b962dfde4fd66b17fcee81a9392d9b00a043af21b7167e62d182fc87b3d67",
+        "budget_trace_sha256": "aeb31d2088ac80fb226f39c249d53f4b3da804434d0b9df428c9bf65caa5c44f",
+        "run": "gemma-external-wave-h0-1796227322",
+        "receipt_sha256": "d874c64a560d31c0be2a178262f77329fbf565e5f9f28a17ba2f86c068e2a86b",
+        "code_manifest_sha256": "a3bfe35ff2ce88701d322b73188fb899e8be55d7e42c72350d484342c907e5fa",
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "holder_guard_exit": 0
+      }
+    ],
+    "fixed_matches_external": {
+      "vector-q32": {
+        "output_sha256": true,
+        "finish": true,
+        "F": true,
+        "Q": true,
+        "wave_sha256": true,
+        "encoder_F": true
+      },
+      "vector-q64": {
+        "output_sha256": true,
+        "finish": true,
+        "F": true,
+        "Q": true,
+        "wave_sha256": true,
+        "encoder_F": true
+      },
+      "vector-q128": {
+        "output_sha256": true,
+        "finish": true,
+        "F": true,
+        "Q": true,
+        "wave_sha256": true,
+        "encoder_F": true
+      },
+      "vector-q256": {
+        "output_sha256": true,
+        "finish": true,
+        "F": true,
+        "Q": true,
+        "wave_sha256": true,
+        "encoder_F": true
+      },
+      "vector-q512": {
+        "output_sha256": true,
+        "finish": true,
+        "F": true,
+        "Q": true,
+        "wave_sha256": true,
+        "encoder_F": true
+      }
+    }
+  }
+}

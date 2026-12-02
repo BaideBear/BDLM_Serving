@@ -1,0 +1,34 @@
+from dataclasses import replace
+
+import pytest
+
+from bdlm_serving.runtime.mixedq_budget_input import (
+    BudgetGrant, BudgetTrace, BudgetVector, InvalidBudgetVector, ReadyBudget, align_vector,
+)
+
+
+TIERS = (4, 8, 16, 32, 64)
+READY = (ReadyBudget("a", 1, 8, True), ReadyBudget("b", 0, 16, False))
+GRANTS = (BudgetGrant("b", 0, 16), BudgetGrant("a", 1, 64))
+
+
+def test_wave_binds_rid_and_state_revision_in_active_order():
+    assert align_vector(5, READY, BudgetVector(5, GRANTS), TIERS) == GRANTS[::-1]
+    for invalid in (BudgetVector(4, GRANTS), BudgetVector(5, GRANTS[:1]),
+                    BudgetVector(5, (GRANTS[0], GRANTS[0])),
+                    BudgetVector(5, (GRANTS[0], replace(GRANTS[1], revision=0))),
+                    BudgetVector(5, (replace(GRANTS[0], q=64), GRANTS[1]))):
+        with pytest.raises(InvalidBudgetVector):
+            align_vector(5, READY, invalid, TIERS)
+
+
+def test_replay_indexes_each_request_revision_and_requires_explicit_2b_head_only_permission():
+    source = BudgetTrace({"a": dict(prefix=[32, 4], after=16),
+                          "b": dict(prefix=[], after=64, permit_head_only_2b=True)}, TIERS)
+    grants = align_vector(9, READY, source(9, READY), TIERS)
+    assert [g.q for g in grants] == [4, 64]
+    assert grants[1].permit_head_only_2b
+    ready = tuple(replace(r, revision=r.revision+1) for r in READY)
+    assert [g.q for g in align_vector(10, ready, source(10, ready), TIERS)] == [16, 64]
+    with pytest.raises(InvalidBudgetVector, match="no external budget trace"):
+        source(10, (replace(READY[0], rid="missing"),))

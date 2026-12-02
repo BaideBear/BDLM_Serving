@@ -153,7 +153,11 @@ for backend in "$@"; do
   elif [[ $entry == tools.mixedq_scheduler_smoke ]]; then
     args=("${backend%%:*}" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
           --family "${SCHEDULER_FAMILY:-llada21}" --out "$RESULT_DIR/$backend.json")
-    if [[ $backend == *:* ]]; then args+=(--llada-plan "${backend#*:}"); fi
+    case "$backend" in
+      *:budget-fixed) args+=(--budget-check fixed) ;;
+      *:budget-external) args+=(--budget-check external) ;;
+      *:*) args+=(--llada-plan "${backend#*:}") ;;
+    esac
     if [[ ${SCHEDULER_QUEUE_CHECK:-0} == 1 ]]; then args+=(--queue-check); fi
     if [[ -n ${WORKLOAD_PROFILE:-} ]]; then
       args+=(--profile "$WORKLOAD_PROFILE" --frozen-corpus "${WORKLOAD_CORPUS:?}"
@@ -230,6 +234,9 @@ for backend in "$@"; do
           if [[ $backend == dynamic-fa3-plan ]]; then route=sgl_fa3; fi
           args+=(--workload-corpus "${WORKLOAD_CORPUS:?}" --max-new-tokens 512
                  --prefill-backend sglang_triton --backend "$route" --compare-schedule-plan) ;;
+        dynamic-fa3-vector)
+          args+=(--workload-corpus "${WORKLOAD_CORPUS:?}" --max-new-tokens 512
+                 --prefill-backend sglang_triton --backend sgl_fa3 --compare-external-vector) ;;
         *) exit 2 ;;
       esac
     fi

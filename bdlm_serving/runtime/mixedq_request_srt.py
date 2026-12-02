@@ -10,7 +10,8 @@ from itertools import accumulate
 
 import torch
 
-from .mixedq_plan import MixedQReceipt, RequestReceipt, ResidentSlot, WriteSlot, build_plan
+from .mixedq_budget_input import align_vector
+from .mixedq_plan import MixedQReceipt, RequestReceipt, ResidentSlot, WriteSlot, build_plan, q_tiers
 from .mixedq_request import B, RequestState, ordinary_proposals
 
 
@@ -72,7 +73,8 @@ def _decoder_receipt(selected, frozen):
         tail = frozen and any(p >= split for p in call.rows)
         # A fixed 64 maximum with no eligible tail has a head-only transaction;
         # retain the nominal grant in the request record, not as an illegal 2B launch.
-        effective = min(state.spec.q, B) if frozen and not tail else state.spec.q
+        q = call.requested_q if frozen else state.spec.q
+        effective = min(q, B) if frozen and not tail else q
         receipts.append(RequestReceipt(
             request_id=state.spec.request_id,
             requested_q=effective,
@@ -132,6 +134,7 @@ class _Driver:
         self.prefill_backend = prefill_backend or backend
         self.frozen = frozen
         self.decoder_timing = None
+        self.decoder_wave = 0
         report["request_protocol"] = "fixed_request_v1" if frozen else "legacy_head_smoke"
         report.update(decoder_backend=backend, kv_audit=audit_kv)
         report["prefill_backend"] = self.prefill_backend if frozen else "native"
@@ -277,11 +280,20 @@ class _Driver:
                 for r, rows, _, prefix in jobs
             ])
 
-    def decode(self, *, one_wave=False):
-        while selected := [
-            (r, call, call.end if self.frozen else r.state.next_cached_end(call))
-            for r in self.live if not r.released for call in (r.state.select(),)
-        ]:
+    def decode(self, *, one_wave=False, budget_source=None):
+        if budget_source is not None and not self.frozen:
+            raise ValueError("external vectors require the frozen LLaDA request")
+        while ready := [r for r in self.live if not r.released]:
+            if budget_source is None:
+                quotes = [r.state.select() for r in ready]
+            else:
+                states = tuple(r.state.ready_budget() for r in ready)
+                vector = budget_source(self.decoder_wave, states)
+                grants = align_vector(self.decoder_wave, states, vector, q_tiers())
+                quotes = [r.state.select(g.q, permit_head_only_2b=g.permit_head_only_2b)
+                          for r, g in zip(ready, grants)]
+            selected = [(r, call, call.end if self.frozen else r.state.next_cached_end(call))
+                        for r, call in zip(ready, quotes)]
             for live, _, end in selected:
                 self.reserve(live, end)
             if self.decoder_timing:
@@ -296,6 +308,10 @@ class _Driver:
                 state = live.state
                 offset = plan.request_qo_indptr[i]
                 dirty_before = sorted(state.dirty)
+                if budget_source is not None:
+                    successor = state.head+B
+                    resident_tail = successor in state.ctrl.early_resident
+                    tail_slots = tuple(live.slots[successor:successor+B]) if resident_tail else ()
                 if self.frozen:
                     changed, retired = state.finish(call, logits[offset:offset+len(call.rows)])
                 else:
@@ -307,7 +323,7 @@ class _Driver:
                 if debt != state.dirty or tuple(live.kv_ids[:state.origin]) != state.spec.prompt_ids:
                     raise RuntimeError("KV token versions diverged from prompt or dirty debt")
                 wave.append(dict(
-                    request_id=state.spec.request_id, requested_q=state.spec.q,
+                    request_id=state.spec.request_id, requested_q=call.requested_q if self.frozen else state.spec.q,
                     positions=call.rows, actual_q=len(call.rows), read_kv=end,
                     sampled=call.sampled, dirty_before=dirty_before,
                     paid_dirty=call.paid_dirty, changed=changed,
@@ -322,6 +338,17 @@ class _Driver:
                                             for g in trace_groups if g.request_index == i],
                                     retired_blocks=state.last_event["retired"],
                                     promoted=state.last_event["promoted"])
+                if budget_source is not None:
+                    tail_q = plan.requests[i].tail_q
+                    parked = resident_tail and not tail_q
+                    if parked and (tuple(live.slots[successor:successor+B]) != tail_slots
+                                   or any(p >= successor for p in call.keys)):
+                        raise RuntimeError("head-only execution displaced or read parked successor KV")
+                    wave[-1]["budget_state"] = dict(wave=self.decoder_wave, revision=call.revision,
+                        next_revision=state.ctrl.version, successor_resident=resident_tail, parked=parked,
+                        successor_slots=tail_slots, writes=[live.slots[p] for p in call.rows],
+                        visible_positions=sorted(call.keys), effective_q=plan.requests[i].requested_q,
+                        grant_rule="head_only_2b_permitted" if call.requested_q == 2*B and not tail_q else None)
                 if state.done:
                     slots = len(live.slots)
                     before = self.available()
@@ -335,6 +362,7 @@ class _Driver:
                         pending_kv=len(debt), kv_slots_reclaimed=slots, request_rows_reclaimed=1,
                     )
             self.report["decoder_waves"].append(wave)
+            self.decoder_wave += 1
             if self.decoder_timing:
                 self.decoder_timing.mark("sample_and_commit")
             if one_wave:
@@ -367,7 +395,7 @@ class _Driver:
         )
         return live
 
-    def run(self, specs, mask_id, eos_ids, *, arrival_ticks=None):
+    def run(self, specs, mask_id, eos_ids, *, arrival_ticks=None, budget_source=None):
         factory = RequestState
         if self.frozen:
             from .mixedq_llada_v1 import FrozenState
@@ -388,9 +416,9 @@ class _Driver:
                 for state in states:
                     self.admit(state)
                 self.prefill()
-                self.decode()
+                self.decode(budget_source=budget_source)
             else:
-                self.replay_arrivals(states, arrival_ticks)
+                self.replay_arrivals(states, arrival_ticks, budget_source=budget_source)
         finally:
             # Even a partially executed batch is never replayed or published.
             try:
@@ -405,7 +433,7 @@ class _Driver:
             raise RuntimeError("SGLang pools did not return to their admission baseline")
         self.report["kv_layers_audited_per_forward"] = self.layers if self.audit_kv else 0
 
-    def replay_arrivals(self, states, arrival_ticks):
+    def replay_arrivals(self, states, arrival_ticks, *, budget_source=None):
         from collections import deque
 
         arrivals = deque(zip(arrival_ticks, states))
@@ -423,7 +451,7 @@ class _Driver:
             if added:
                 self.prefill()
             rows_before = {live.state.spec.request_id: live.row for live in self.live}
-            wave = self.decode(one_wave=True)
+            wave = self.decode(one_wave=True, budget_source=budget_source)
             if wave is None or [entry["request_id"] for entry in wave] != list(rows_before):
                 raise RuntimeError("active request order differed from packed SGLang wave")
             removed = [live.state.spec.request_id for live in self.live if live.released]
@@ -435,8 +463,8 @@ class _Driver:
 
 def run_requests(runner, config, bind, specs, mask_id, eos_ids, report, *, schedule_transport=False,
                  backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None,
-                 arrival_ticks=None, single_schedule_plan=False):
+                 arrival_ticks=None, single_schedule_plan=False, budget_source=None):
     """Run fixed requests on a dedicated eager runner, optionally replaying arrivals."""
     _Driver(runner, config, bind, report, schedule_transport, backend, audit_kv, frozen, prefill_backend,
             single_schedule_plan=single_schedule_plan).run(
-        specs, mask_id, eos_ids, arrival_ticks=arrival_ticks)
+        specs, mask_id, eos_ids, arrival_ticks=arrival_ticks, budget_source=budget_source)

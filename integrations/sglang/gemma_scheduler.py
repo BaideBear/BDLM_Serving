@@ -12,6 +12,7 @@ import time
 
 import torch
 
+from bdlm_serving.runtime.mixedq_budget_input import BudgetTrace, InvalidBudgetVector, ReadyBudget, align_vector
 from bdlm_serving.runtime.mixedq_scheduler import BUDGET_FIELD, reject_ingress, request_controls
 from bdlm_serving.runtime.mixedq_timing import WaveTiming
 from .gemma_cohort import _Exchange, _tick
@@ -74,6 +75,11 @@ class GemmaScheduler:
         self.live = {}
         self.turn = 0
         self.trace = open(trace, "x", buffering=1) if trace else None
+        budget_path = os.environ.get("BDLM_MIXEDQ_BUDGET_TRACE")
+        if budget_path and not trace:
+            raise ValueError("external budget replay requires an execution trace")
+        self.budget_source = BudgetTrace.from_file(budget_path, TIERS) if budget_path else None
+        self.decoder_wave = 0
         self.timing = WaveTiming.from_environment(trace, self.model.device)
         self.audit = os.environ.get("BDLM_MIXEDQ_FROZEN90") == "1"
         if self.audit and not self.trace:
@@ -239,6 +245,18 @@ class GemmaScheduler:
             if self.timing:
                 self.timing.begin()
             live = tuple(self.live.values())
+            budgets = ()
+            if self.budget_source:
+                ready = tuple(ReadyBudget(x.srt.rid, x.frozen.tick, x.frozen.fixed_q,
+                                          x.frozen.tail is not None
+                                          or x.frozen.ordinal+1 < x.frozen.max_new_tokens//256)
+                              for x in live)
+                vector = self.budget_source(self.decoder_wave, ready)
+                budgets = align_vector(self.decoder_wave, ready, vector, TIERS)
+                for state, grant in zip(ready, budgets, strict=True):
+                    if grant.q != state.initial_q:
+                        raise InvalidBudgetVector(
+                            f"frozen Gemma has no Q{state.initial_q}->Q{grant.q} transition for {grant.rid!r}")
             self.scheduler.cur_batch = ScheduleBatch(reqs=[x.srt for x in live])
             self.scheduler.forward_ct += 1
             physical_before = self.runner.forward_pass_id
@@ -249,7 +267,7 @@ class GemmaScheduler:
                 raise RuntimeError("expected one physical Gemma decoder forward per scheduler wave")
             groups, finished = [], []
             terminal_ids = {}
-            for x, event in zip(live, events, strict=True):
+            for i, (x, event) in enumerate(zip(live, events, strict=True)):
                 req, state = x.srt, x.frozen
                 call = x.adapter.calls.pop()
                 if x.adapter.calls or call["actual_q"] != event["decoder_Q"]:
@@ -259,6 +277,12 @@ class GemmaScheduler:
                     groups.append(dict(rid=req.rid, offer=event["offer"], q=event["decoder_Q"], parts=parts,
                                        k=[p["k"] for p in parts], epoch=call["epoch"], route=event["route"],
                                        encoder_f=event["encoder_F"], encoder_q=event["encoder_Q"]))
+                    if budgets:
+                        grant = budgets[i]
+                        if event["offer"] != grant.q or state.tick != grant.revision+1:
+                            raise RuntimeError("Gemma did not consume the validated wave offer")
+                        groups[-1]["budget_state"] = dict(wave=self.decoder_wave, revision=grant.revision,
+                            next_revision=state.tick, permit_head_only_2b=grant.permit_head_only_2b)
                 if state.status == "ready":
                     continue
                 if state.status != "done":
@@ -285,6 +309,7 @@ class GemmaScheduler:
                          finished=[r.rid for r in finished], pool=self._pool(),
                          queued=[r.rid for r in self.scheduler.waiting_queue],
                          physical_f=self.runner.forward_pass_id, **({"timing": timing} if timing else {}), **audit)
+            self.decoder_wave += 1
             if finished:
                 self.scheduler.stream_output(finished, False)
             return True
