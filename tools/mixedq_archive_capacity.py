@@ -201,8 +201,7 @@ def summarize_kv_partition(files, output):
     writer.writeheader()
     for path in files:
         raw = path.read_bytes()
-        base = dict(run=path.parent.parent.name, receipt=f"{path.parent.name}/{path.name}",
-                    sha256=hashlib.sha256(raw).hexdigest())
+        base = dict(run=path.parent.name, receipt=path.name, sha256=hashlib.sha256(raw).hexdigest())
         for item in map(json.loads, raw.splitlines()):
             n, total = item["n"], item["S"]
             common = dict(**base, n=n, q=total//n, S=total, prefix=item["prefix"])
