@@ -258,6 +258,50 @@ def decoder_rows(paths):
     return rows
 
 
+def metadata_rows(paths):
+    """Reduce paired complete-forward timing without copying logits or traces."""
+    rows = []
+    for path in sorted(paths):
+        raw = path.read_bytes()
+        source = dict(run=path.parent.parent.name, receipt=f"{path.parent.name}/{path.name}",
+                      sha256=hashlib.sha256(raw).hexdigest())
+        for line in raw.splitlines():
+            r = json.loads(line)
+            base = dict(source, model=r["model"], gpu=r.get("gpu_uuid"), draw=r.get("draw"),
+                        n=r.get("n"), S=r.get("S"), status=r["status"], error=r.get("error"))
+            if r["status"] != "measured":
+                rows.append(base)
+                continue
+            states = r["source_states"]
+            base.update(layout_sha256=r["layout_sha256"], trace_sha256=r["source"]["trace_sha256"],
+                        metadata_legacy_sha256=r["metadata_legacy_sha256"],
+                        prefix_min=min(x["prefix"] for x in states), prefix_max=max(x["prefix"] for x in states),
+                        tail_requests=sum(len(x["q"]) > 1 for x in states))
+            for route, timings in r["metadata_samples"].items():
+                old = {x["repeat"]: x for x in timings["legacy"]}
+                new = {x["repeat"]: x for x in timings["backend_owned"]}
+                if old.keys() != new.keys() or len(old) != r["rounds"] * r["repeats"]:
+                    raise ValueError(f"incomplete metadata pairs: {path} {route}")
+                digests, prepares = (r[k][route] for k in ("metadata_logit_sha256", "metadata_prepare_calls"))
+                if len(set(digests.values())) != 1 or len(set(prepares.values())) != 1:
+                    raise ValueError(f"metadata witness disagreement: {path} {route}")
+                for unit, field in (("wall", "iteration_wall_ms"), ("forward", "forward_cuda_ms"),
+                                    ("bind", "bind_wall_ms"), ("plan", "plan_wall_ms")):
+                    before = [x[field] for x in old.values()]
+                    after = [new[i][field] for i in old]
+                    deltas = [a-b for a, b in zip(before, after)]
+                    rows.append(dict(base, route=route, metric=unit, repeats=len(before),
+                                     prepare_calls=prepares["legacy"], logits_sha256=digests["legacy"],
+                                     legacy_p50_ms=median(before), backend_owned_p50_ms=median(after),
+                                     legacy_p95_ms=p95(before), backend_owned_p95_ms=p95(after),
+                                     paired_saved_p50_ms=median(deltas),
+                                     paired_new_over_old_p50=median(b/a for a, b in zip(before, after)),
+                                     pairs_faster=sum(x > 0 for x in deltas)))
+    if not rows:
+        raise ValueError("no paired metadata receipts")
+    return rows
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
@@ -267,8 +311,15 @@ if __name__ == "__main__":
     mode.add_argument("--uniform-glob", nargs="+", help="read these capacity-receipt patterns relative to root")
     mode.add_argument("--gemma-paired-glob", nargs="+", help="read Gemma uniform/mixed receipt patterns relative to root")
     mode.add_argument("--decoder-glob", nargs="+", help="read full-model decoder grid JSONL receipts")
+    mode.add_argument("--metadata-glob", nargs="+", help="read full-model attention metadata A/B receipts")
     args = parser.parse_args()
-    if args.decoder_glob:
+    if args.metadata_glob:
+        result = metadata_rows({path for pattern in args.metadata_glob for path in args.root.glob(pattern)})
+        fields = ("run receipt sha256 model gpu draw n S status error route metric repeats prefix_min prefix_max "
+                  "tail_requests layout_sha256 trace_sha256 metadata_legacy_sha256 logits_sha256 prepare_calls "
+                  "legacy_p50_ms backend_owned_p50_ms legacy_p95_ms backend_owned_p95_ms "
+                  "paired_saved_p50_ms paired_new_over_old_p50 pairs_faster").split()
+    elif args.decoder_glob:
         result = decoder_rows({path for pattern in args.decoder_glob for path in args.root.glob(pattern)})
         fields = ("model gpu run receipt sha256 suite prefix case match arm route n S Q_hist work status planner_row_limit "
                   "rounds warmup_per_round repeat median_ms p95_ms mean_ms std_ms prepare_wall_ms "

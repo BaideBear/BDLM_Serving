@@ -38,6 +38,26 @@ def fixtures(layer, prefix):
     )
 
 
+def matched_fixtures(layer, prefix):
+    """Match B/4 and B/2 at fixed n, actual S, and exact visible KV slots."""
+    block = LAYERS[layer][0]
+    counts = (8, 32, 128, 256, 448, 704) if block == 32 else (8, 16, 24, 32, 40, 48)
+    limit = 1023 if layer == "sliding" else prefix
+    lengths = tuple(min(prefix*x//12+1, limit) for x in (2, 4, 5, 7, 9, 12))
+    for n in counts:
+        prefixes = tuple(lengths[(i//8) % len(lengths)] for i in range(n))
+        for q in (block//4, block//2):
+            if q == block//4:
+                broad = (2*q, q//2, q, q//2) * 2
+                skew = (block, *(q//2,)*6, q)
+            else:
+                broad = (block, q, q//2, q//2) * 2
+                skew = (block, q//2, q//2, q, q, q, q, q)
+            yield f"n{n}_q{q}", prefixes, {
+                "uniform": (q,)*n, "broad": broad*(n//8), "skew": skew*(n//8),
+            }
+
+
 def geometry(budgets, prefixes, block):
     """Keep head and synthetic OPEN tail in one private, aligned slab."""
     if len(budgets) != len(prefixes) or not budgets:
@@ -66,7 +86,7 @@ def stats(values):
     return dict(p50_us=median(values), p95_us=sorted(values)[math.ceil(.95*len(values))-1])
 
 
-def compare(layer, label, budgets, prefixes, warm, repeat, rng, baseline=None):
+def prepare_case(layer, label, budgets, prefixes, *, baseline=None, resident=None, matched=False):
     import torch
 
     from bdlm_serving.runtime.mixedq_backends import GroupedAttention
@@ -75,12 +95,19 @@ def compare(layer, label, budgets, prefixes, warm, repeat, rng, baseline=None):
     block, hq, hkv, dim, scale, backends = LAYERS[layer]
     groups, reads, writes, slots = geometry(budgets, prefixes, block)
     device, dtype = torch.device("cuda"), torch.bfloat16
-    q = torch.randn(sum(groups), hq, dim, device=device, dtype=dtype)
-    k, v = (torch.randn(slots, hkv, dim, device=device, dtype=dtype) for _ in range(2))
-    kn, vn = (torch.randn(len(writes), hkv, dim, device=device, dtype=dtype) for _ in range(2))
+    if resident is None:
+        resident = (torch.randn(sum(groups), hq, dim, device=device, dtype=dtype),
+                    *(torch.randn(slots, hkv, dim, device=device, dtype=dtype) for _ in range(2)))
+    q, k, v = resident
+    if len(q) != sum(groups) or len(k) != slots:
+        raise ValueError("matched arms must share the exact Q and resident allocation")
     dst = torch.tensor(writes, device=device)
-    k.index_copy_(0, dst, kn)
-    v.index_copy_(0, dst, vn)
+    if matched:
+        kn, vn = k.index_select(0, dst), v.index_select(0, dst)
+    else:
+        kn, vn = (torch.randn(len(writes), hkv, dim, device=device, dtype=dtype) for _ in range(2))
+        k.index_copy_(0, dst, kn)
+        v.index_copy_(0, dst, vn)
     expected = attention_reference(q, k, v, groups, reads, scale=scale)
     reverse = layer == "llada21" and len(budgets) > 1
     order = tuple(range(len(writes) - 1, -1, -1)) if reverse else ()
@@ -106,7 +133,7 @@ def compare(layer, label, budgets, prefixes, warm, repeat, rng, baseline=None):
         result = op(packed, k, v)
         return result.index_select(0, permutation) if reverse else result
 
-    arms, calls, samples = {}, {}, {}
+    arms, calls = {}, {}
     for backend in backends:
         if backend == OPTIMUS:
             try:
@@ -143,8 +170,18 @@ def compare(layer, label, budgets, prefixes, warm, repeat, rng, baseline=None):
         finally:
             k.index_copy_(0, dst, kn)
             v.index_copy_(0, dst, vn)
+    row = dict(layer=layer, shape=label, n=len(budgets), Q=budgets, visible_prefix=prefixes,
+               groups=groups, read_intervals=[(r.start, r.stop) for r in reads], write_slots=writes,
+               reverse_q=reverse, work=visible_work(groups, reads, hq, hkv, dim), arms=arms)
+    return row, calls, resident
 
-    keys = list(calls)
+
+def measure(cases, warm, repeat, rng):
+    import torch
+
+    calls = {(name, backend, scope): run for name, (_, runners) in cases.items()
+             for (backend, scope), run in runners.items()}
+    keys, samples = list(calls), {}
     for _ in range(warm):
         rng.shuffle(keys)
         for key in keys:
@@ -161,13 +198,32 @@ def compare(layer, label, budgets, prefixes, warm, repeat, rng, baseline=None):
             stop.synchronize()
             wall = (perf_counter() - t) * 1e6
             samples.setdefault(key, []).append((start.elapsed_time(stop) * 1e3, wall))
-    for (backend, scope), observations in samples.items():
+    for (name, backend, scope), observations in samples.items():
         gpu, wall = zip(*observations)
-        arms[backend][scope] = dict(cuda=stats(gpu), wall=stats(wall), observations_us=observations)
-    return dict(layer=layer, shape=label, n=len(budgets), Q=budgets, visible_prefix=prefixes,
-                groups=groups, read_intervals=[(r.start, r.stop) for r in reads], write_slots=writes,
-                reverse_q=reverse, warm=warm, repeat=repeat,
-                work=visible_work(groups, reads, hq, hkv, dim), arms=arms)
+        row, _ = cases[name]
+        row["arms"][backend][scope] = dict(cuda=stats(gpu), wall=stats(wall), observations_us=observations)
+    for row, _ in cases.values():
+        row.update(warm=warm, repeat=repeat)
+
+
+def run_cases(layer, prefix, warm, repeat, rng, baseline, matched):
+    groups = ((label, prefixes, {"single": budgets}) for label, budgets, prefixes in fixtures(layer, prefix))
+    if matched:
+        groups = matched_fixtures(layer, prefix)
+    for label, prefixes, budgets_by_arm in groups:
+        resident, cases = None, {}
+        for shape, budgets in budgets_by_arm.items():
+            row, calls, resident = prepare_case(layer, label, budgets, prefixes, baseline=baseline,
+                                                resident=resident, matched=matched)
+            cases[shape] = row, calls
+        if matched:
+            reference, _ = cases["uniform"]
+            for shape, (row, _) in cases.items():
+                if row["work"] != reference["work"] or row["read_intervals"] != reference["read_intervals"]:
+                    raise ValueError(f"matched shape changed attention work: {layer} {label} {shape}")
+                row.update(match="strict", distribution=shape)
+        measure(cases, warm, repeat, rng)
+        yield from (row for row, _ in cases.values())
 
 
 def main():
@@ -178,6 +234,7 @@ def main():
     p.add_argument("--warm", type=int, default=6)
     p.add_argument("--repeat", type=int, default=30)
     p.add_argument("--baseline-module", help="import GroupedAttention from an archived source revision")
+    p.add_argument("--matched", action="store_true", help="interleave strict uniform, broad and skew shapes")
     a = p.parse_args()
     if a.prefix < 1 or a.warm < 1 or a.repeat < 1:
         p.error("prefix, warm and repeat must be positive")
@@ -192,10 +249,10 @@ def main():
     rng = random.Random(seed)
     baseline = importlib.import_module(a.baseline_module).GroupedAttention if a.baseline_module else None
     with torch.inference_mode(), a.out.open("w") as output:
-        for label, budgets, prefixes in fixtures(a.layer, a.prefix):
-            row = compare(a.layer, label, budgets, prefixes, a.warm, a.repeat, rng, baseline)
+        for row in run_cases(a.layer, a.prefix, a.warm, a.repeat, rng, baseline, a.matched):
             print(json.dumps(dict(seed=seed, **row), allow_nan=False), file=output, flush=True)
-            print(a.layer, label, {name: arm["status"] for name, arm in row["arms"].items()}, flush=True)
+            print(a.layer, row["shape"], row.get("distribution"),
+                  {name: arm["status"] for name, arm in row["arms"].items()}, flush=True)
 
 
 if __name__ == "__main__":

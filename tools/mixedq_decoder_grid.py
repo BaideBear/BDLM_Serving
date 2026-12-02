@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib
 import json
 import math
 import random
@@ -10,6 +11,7 @@ import time
 from itertools import chain
 from pathlib import Path
 from statistics import mean, median, pstdev
+from unittest.mock import patch
 
 from bdlm_serving.runtime.mixedq_plan import (
     MixedQReceipt, RequestReceipt, ResidentSlot, TailState, WriteSlot, build_plan,
@@ -176,8 +178,8 @@ def observed_profiles(trace, width):
     validated = trace.with_suffix(".profile.json")
     receipt = json.loads((validated if validated.exists() else trace.with_suffix(".json")).read_text())
     digest = hashlib.sha256(raw).hexdigest()
-    if (receipt["status"] not in ("pass", "timing_validated") or receipt["trace_sha256"] != digest
-            or not receipt["timed_iterations"] or receipt["family"] != ("gemma" if width == 256 else "llada21")):
+    if (receipt.get("status") not in ("pass", "timing_validated") or receipt.get("trace_sha256") != digest
+            or not receipt.get("timed_iterations") or receipt.get("family") != ("gemma" if width == 256 else "llada21")):
         raise ValueError("shape anchor must be a sealed, timed service trace")
     tiers = (width//8, width//4, width//2, width, 2*width)
     result = {q: [] for q in tiers}
@@ -310,6 +312,70 @@ def compare_gemma_expert_layers(fixture, forward):
             for i, (module, args, ref) in captures.items()}
 
 
+def full_logits_digest(logits):
+    import torch
+
+    digest = hashlib.sha256()
+    for chunk in logits.split(128):
+        if not torch.isfinite(chunk).all().item():
+            raise RuntimeError("nonfinite reconstructed replay")
+        raw = chunk.contiguous().view(torch.uint8).cpu().numpy()
+        digest.update(memoryview(raw))
+    return digest.hexdigest()
+
+
+def metadata_replay(fixture, width, routes, args, planner, receipt, plan, qs, restore, clock, rng):
+    from bdlm_serving.runtime.mixedq_backends import GroupedAttention
+
+    owner = importlib.import_module("bdlm_serving.runtime." +
+                                   ("mixedq_gemma_packed" if width == 256 else "mixedq_srt"))
+    legacy = args.metadata_baseline.GroupedAttention
+    variants = {"legacy": legacy, "backend_owned": GroupedAttention}
+    digests, calls, samples = {}, {}, {}
+    for route in routes:
+        digests[route] = {}
+        calls[route] = {}
+        for name, implementation in variants.items():
+            calls[route][name] = 0
+
+            def witnessed(*inputs):
+                calls[route][name] += 1
+                return implementation(*inputs)
+
+            restore()
+            with patch.object(owner, "GroupedAttention", witnessed):
+                forward = fixture.bind_plan(plan, qs, route)
+                logits = forward(return_logits=True)
+                digests[route][name] = full_logits_digest(logits)
+            del forward, logits
+        if len(set(calls[route].values())) != 1 or not calls[route]["legacy"]:
+            raise RuntimeError(f"metadata arms disagree about preparing attention on {route}: {calls[route]}")
+        if len(set(digests[route].values())) != 1:
+            raise RuntimeError(f"building backend-owned metadata changed full logits on {route}")
+        samples[route] = {name: [] for name in variants}
+    order = [(route, name) for route in routes for name in variants]
+    for rep in range(args.warmup + args.repeats * args.rounds):
+        rng.shuffle(order)
+        for slot, (route, name) in enumerate(order):
+            restore()
+            clock.stream.synchronize()
+            with patch.object(owner, "GroupedAttention", variants[name]):
+                clock.begin()
+                selected = planner(receipt)
+                plan_done = time.perf_counter_ns()
+                forward = fixture.bind_plan(selected, qs, route)
+                bind_done = time.perf_counter_ns()
+                clock.call(forward)
+                sample = clock.finish()
+            del forward
+            if rep >= args.warmup:
+                samples[route][name].append(dict(
+                    sample, repeat=rep-args.warmup, order=slot,
+                    plan_wall_ms=(plan_done-clock.start_ns)/1e6,
+                    bind_wall_ms=(bind_done-plan_done)/1e6))
+    return dict(metadata_samples=samples, metadata_logit_sha256=digests, metadata_prepare_calls=calls)
+
+
 def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_configs=None):
     import torch
 
@@ -341,6 +407,20 @@ def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_con
         layout_digest = hashlib.sha256(json.dumps(dict(layout=layout, writes=plan.writes.slots,
                                                        positions=plan.writes.positions)).encode()).hexdigest()
         restore = fixture.snapshot(plan)
+        if args.compare_attention_metadata:
+            try:
+                row.update(metadata_replay(fixture, width, routes, args, planner, receipt, plan,
+                                           qs, restore, bench_clock, rng))
+                row["status"] = "measured"
+            except torch.OutOfMemoryError as exc:
+                row.update(status="oom", error=str(exc))
+                torch.cuda.empty_cache()
+            row.update(scope="reconstructed plan, bind, model and device completion",
+                       layout_sha256=layout_digest, work=work["work"],
+                       peak_allocated_bytes=torch.cuda.max_memory_allocated())
+            print(json.dumps(row, allow_nan=False, separators=(",", ":")), file=out, flush=True)
+            print("metadata profile", n, row["S"], row["status"], flush=True)
+            continue
         selected_config = None
         if moe_configs:
             anchor = min(moe_configs, key=lambda q: abs(q-row["S"]))
@@ -1025,6 +1105,8 @@ def main():
     p.add_argument("--repeats", type=int, default=6)
     p.add_argument("--seed", type=int, default=20261202)
     p.add_argument("--profile-trace", type=Path, help="sealed server wave trace used for ragged physical shape draws")
+    p.add_argument("--compare-attention-metadata", metavar="MODULE",
+                   help="pair current and archived GroupedAttention in the same full trace replay")
     p.add_argument("--batch-sizes", nargs="+", type=int)
     p.add_argument("--uniform-q", nargs="+", type=int,
                    help="fixed full-decoder Q tiers with independently resident requests")
@@ -1051,6 +1133,9 @@ def main():
     args = p.parse_args()
     if args.prefix < 32 or args.prefix % 32 or min(args.rounds,args.warmup,args.repeats,args.max_rows) < 1:
         p.error("aligned positive prefix and positive timing repetitions required")
+    if args.compare_attention_metadata and (not args.profile_trace or args.compare_plan_reuse
+            or args.compare_gemma_moe or args.profile_llada_moe or args.llada_moe_config):
+        p.error("metadata comparison requires trace replay with fixed MoE and no plan-reuse comparison")
     if args.compare_plan_reuse and (not args.profile_trace or args.model != "llada21"):
         p.error("plan reuse comparison requires LLaDA trace replay")
     if args.compare_gemma_moe and (not args.profile_trace or args.model != "gemma"):
@@ -1104,6 +1189,10 @@ def main():
         args.profile_draws = [sample_profiles(observed, count, args.seed+i) for i in range(args.shape_draws)]
         report.update(prefix="ragged", suite="trace_geometry_profiling", source=source,
                       split="hold out complete geometry draws; original prompt and KV tensors reconstructed")
+        if args.compare_attention_metadata:
+            args.metadata_baseline = importlib.import_module(args.compare_attention_metadata)
+            report.update(comparison="backend_owned_attention_metadata", metadata_legacy_sha256=
+                          hashlib.sha256(Path(args.metadata_baseline.__file__).read_bytes()).hexdigest())
     else:
         cases = dict(workload(width, args.suite))
         if args.only and set(args.only) - cases.keys():

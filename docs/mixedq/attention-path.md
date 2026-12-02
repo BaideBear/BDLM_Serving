@@ -76,3 +76,36 @@ Gemma 的 7 个请求在 FA3 sliding / Triton full / SGLang 融合专家路径�
 参数为 `llada21 sliding full`。A/B 复现将 `69c3050:bdlm_serving/runtime/mixedq_backends.py`
 导出为同包下的旧模块，再将模块名传给 `ATTENTION_PATH_BASELINE`。汇总用
 `python -m tools.mixedq_archive_capacity --attention-path RUN/{llada21,sliding,full}.jsonl`。
+
+## 建表改动对完整模型前向的影响
+
+从已经通过计时及账单校验的 HTTP 轨迹抽取真实 Q/K 与开块状态，以真实权重重建
+resident KV 和请求输入。每个模型独立抽两组，LLaDA 测 12 个形状、实际 Q16–14,554，
+Gemma 测 10 个形状、实际 Q128–7,200。这里包含从真实状态重组出来的压力并发，原服务未必
+实际遇到同一批。LLaDA 前缀为 32–512，Gemma 为 33–527。每个形状固定物理布局，
+轮前恢复同一 KV，2 次预热、7 次正式计时，随机执行 FA2/FA3 各自的新旧实现。
+Gemma full 固定 SGLang Triton，专家固定 SGLang fused tanh，LLaDA 保持原生 MoE。
+
+核对 44 个形状与路由组合的完整词表 logits 字节 SHA-256，均与同后端旧版相同。
+额外见证每个前向的实际准备次数，LLaDA 每波一次，Gemma 每波两次。校验和恢复都在计时外。
+回放墙钟涵盖重建物理计划、绑定、全部 decoder 层和设备完成。CUDA forward 从绑定完成开始，
+包含完整模型与设备流间隙。LLaDA 在绑定阶段建表，Gemma 在 forward 内建表。
+
+| 模型 / 后端 | 请求数 | 实算总 Q | 回放墙钟 P50，旧 → 新（ms） | 完整 CUDA forward P50，旧 → 新（ms） |
+| --- | ---: | ---: | ---: | ---: |
+| LLaDA FA2 | 640 | 14,554 | 411.06 → 409.27 | 174.35 → 174.30 |
+| LLaDA FA3 | 640 | 14,554 | 427.30 → 416.66 | 174.23 → 174.65 |
+| Gemma FA2 | 40 | 7,200 | 1,279.88 → 1,284.17 | 1,088.01 → 1,094.72 |
+| Gemma FA3 | 40 | 7,200 | 1,281.36 → 1,276.67 | 1,089.31 → 1,086.19 |
+
+LLaDA 的 6 个至少 128 请求形状中，FA3 的每形状配对差值中位再取中位，回放墙钟
+少 **6.08 ms**，绑定少 **6.12 ms**，完整 CUDA forward 多 **0.15 ms**。Gemma 的 6 个
+至少 12 请求形状中，FA3 的同口径回放墙钟多 **0.07 ms**，两次 40 请求测量方向相反。
+这批数据未显示 Gemma 获得稳定的完整路径加速。受控 A/B 未计入实际 HTTP 排队和采样。
+
+[176 条配对汇总](forward-metadata-ab.csv)有逐路由的 P50/P95、每次配对差值的中位数及获益
+轮数。原始回执在 n164 `metadata-full-pair-1796243323/{h0/gemma,h4-timed/llada21}.jsonl`。
+初次 LLaDA 任务读到缺直接计时标志的旧源，未进入模型前向，失败回执留在同一目录的
+`h4/llada21.log`。补测用通过时序验收的源，SHA-256 写入汇总。
+复现使用 `MIXEDQ_ENTRY=tools.mixedq_decoder_grid` 和 `ATTENTION_PATH_BASELINE`
+及真实轨迹模式。用 `python -m tools.mixedq_backend_stats ROOT --metadata-glob PATTERN` 聚合。

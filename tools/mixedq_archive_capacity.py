@@ -5,6 +5,7 @@ import hashlib
 import json
 from collections import defaultdict
 from pathlib import Path
+from statistics import median
 import sys
 
 
@@ -200,18 +201,21 @@ def summarize_attention_path(files, output):
     fields = ("run", "receipt", "sha256", "gpu_uuid", "layer", "shape", "n", "actual_S",
               "visible_prefix_min", "visible_prefix_max", "tail_groups", "reverse_q",
               "backend", "status", "scope", "wall_p50_us", "wall_p95_us",
-              "cuda_p50_us", "cuda_p95_us", "oracle_max_row_rel_l2", "writes_exact", "baseline_bitwise", "error")
+              "cuda_p50_us", "cuda_p95_us", "oracle_max_row_rel_l2", "writes_exact", "baseline_bitwise",
+              "match", "distribution", "own_uniform_paired_ratio", "fastest_uniform_paired_ratio", "error")
     writer = csv.DictWriter(output, fields, lineterminator="\n")
     writer.writeheader()
     for path in files:
         body = path.read_bytes()
         source = dict(run=path.parent.name, receipt=path.name, sha256=hashlib.sha256(body).hexdigest(),
                       gpu_uuid=(path.parent / "gpu.uuid").read_text().strip())
-        for line in body.splitlines():
-            r = json.loads(line)
+        cases = [json.loads(line) for line in body.splitlines()]
+        references = {row["shape"]: row["arms"] for row in cases if row.get("distribution") == "uniform"}
+        for r in cases:
             case = dict(layer=r["layer"], shape=r["shape"], n=r["n"], actual_S=r["work"]["S"],
                         visible_prefix_min=min(r["visible_prefix"]), visible_prefix_max=max(r["visible_prefix"]),
-                        tail_groups=len(r["groups"])-r["n"], reverse_q=r["reverse_q"])
+                        tail_groups=len(r["groups"])-r["n"], reverse_q=r["reverse_q"],
+                        match=r.get("match"), distribution=r.get("distribution"))
             for name, arm in r["arms"].items():
                 entry = dict(**source, **case, backend=name, status=arm["status"])
                 if arm["status"] != "measured":
@@ -223,7 +227,25 @@ def summarize_attention_path(files, output):
                     phase = arm[scope]
                     times = {f"{unit}_{key}": value for unit in ("wall", "cuda")
                              for key, value in phase[unit].items()}
-                    writer.writerow(dict(**entry, **times, scope=scope,
+                    ratios = {}
+                    if r.get("distribution") in ("broad", "skew") and scope in ("attn", "reuse", "rebuild"):
+                        column = 0 if scope == "attn" else 1
+                        unit = ("cuda", "wall")[column]
+                        unif = {backend: cell[scope] for backend, cell in references[r["shape"]].items()
+                                if scope in cell}
+                        def share(ref):
+                            samples = phase["observations_us"]
+                            other = ref["observations_us"]
+                            if len(samples) != len(other):
+                                raise ValueError("unpaired attention path measurements")
+                            return median(a[column]/b[column] for a, b in zip(samples, other))
+
+                        if name in unif:
+                            ratios["own_uniform_paired_ratio"] = share(unif[name])
+                        if unif:
+                            best = min(unif.values(), key=lambda u: u[unit]["p50_us"])
+                            ratios["fastest_uniform_paired_ratio"] = share(best)
+                    writer.writerow(dict(**entry, **times, **ratios, scope=scope,
                                          oracle_max_row_rel_l2=arm["max_row_rel_l2"], writes_exact=arm["writes_exact"],
                                          baseline_bitwise=arm.get("baseline_bitwise")))
 

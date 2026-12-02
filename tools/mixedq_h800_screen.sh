@@ -190,6 +190,9 @@ for backend in "$@"; do
       if [[ ${DECODER_COMPARE_PLAN_REUSE:-} == 1 ]]; then
         args+=(--compare-plan-reuse)
       fi
+      if [[ -n ${ATTENTION_PATH_BASELINE:-} ]]; then
+        args+=(--compare-attention-metadata "$ATTENTION_PATH_BASELINE")
+      fi
       if [[ ${DECODER_COMPARE_GEMMA_MOE:-} == 1 ]]; then
         args+=(--compare-gemma-moe --moe-sliding-backend "${GEMMA_SLIDING_BACKEND:-flashinfer_fa2}")
       fi
@@ -237,6 +240,7 @@ for backend in "$@"; do
     fi
   elif [[ $entry == tools.mixedq_attention_path ]]; then
     args=("$backend" --prefix "${GRID_PREFIX:-512}" --out "$RESULT_DIR/$backend.jsonl")
+    if [[ ${ATTENTION_PATH_MATCHED:-} == 1 ]]; then args+=(--matched); fi
     if [[ -n ${ATTENTION_PATH_BASELINE:-} ]]; then
       args+=(--baseline-module "$ATTENTION_PATH_BASELINE")
     fi

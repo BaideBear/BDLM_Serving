@@ -198,6 +198,43 @@ def predict_segments(model, q):
             for k, a, b in zip(model["breakpoints"], slopes, slopes[1:])))
 
 
+def fit_attention_path(table):
+    """Fit wall time with whole n and the tested total Q withheld from uniform training."""
+    data = defaultdict(list)
+    with table.open(newline="") as fh:
+        for r in csv.DictReader(fh):
+            if r["match"] == "strict" and r["scope"] in ("reuse", "rebuild") and r["status"] == "measured":
+                key = r["run"], r["sha256"], r["layer"], r["backend"], r["scope"]
+                data[key].append(dict(n=int(r["n"]), S=int(r["actual_S"]), shape=r["shape"],
+                                      distribution=r["distribution"], ms=float(r["wall_p50_us"])/1000))
+    if not data:
+        raise ValueError("no strict attention path data")
+    reports = []
+    for (run, sha, layer, backend, scope), rows in sorted(data.items()):
+        uniform = [r for r in rows if r["distribution"] == "uniform"]
+        checks = []
+        for r in rows:
+            if r["distribution"] == "uniform":
+                continue
+            anchors = [u for u in uniform if u["n"] != r["n"] and u["S"] != r["S"]]
+            prediction = None
+            if len({u["S"] for u in anchors}) >= 5:
+                fit = fit_segments([u["S"] for u in anchors], [u["ms"] for u in anchors])
+                prediction = predict_segments(fit, r["S"])
+            checks.append(dict(r, prediction=prediction))
+        by_distribution = {family: envelope([r for r in checks if r["distribution"] == family], "prediction")
+                           for family in ("broad", "skew")}
+        reference_fit = None
+        if len({r["S"] for r in uniform}) >= 5:
+            reference_fit = fit_segments([r["S"] for r in uniform], [r["ms"] for r in uniform])
+        reports.append(dict(run=run, sha256=sha, layer=layer, route=backend, scope=scope, tested=len(checks),
+                            uniform_fit=reference_fit,
+                            heldout=envelope(checks, "prediction"), by_distribution=by_distribution,
+                            observations=checks))
+    return dict(schema="mixedq-attention-path-heldout-v1",
+                source_sha256=hashlib.sha256(table.read_bytes()).hexdigest(), arms=reports)
+
+
 TIMING_FIELDS = "iteration_wall_ms", "forward_cuda_ms"
 LLADA_PLAN_PHASES = ("selection_and_reserve", "receipt_and_validation_plan", "native_plan_and_prepare",
                     "worker_and_bind", "model_submit", "logit_checks_and_kv_ledger", "sample_and_commit",
@@ -495,6 +532,7 @@ def draw_archive(result, args):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("table", nargs="?", type=Path)
+    p.add_argument("--attention-path-table", type=Path, help="fit held-out strict attention-path wall times")
     p.add_argument("--runtime-test", type=Path, help="fit using a queue trace and hold out this second trace")
     p.add_argument("--timed-service", type=Path, nargs="+", default=[])
     p.add_argument("--service-holdout", type=Path, nargs="+", default=[])
@@ -505,6 +543,11 @@ def main():
     p.add_argument("--service-plan-ab", nargs=2, action="append", type=Path, metavar=("DUAL_TRACE", "SINGLE_TRACE"))
     p.add_argument("--service-plan-repeat", nargs=2, action="append", type=Path, metavar=("DUAL_TRACE", "REPEAT_TRACE"))
     args = p.parse_args()
+    if args.attention_path_table:
+        if args.table or args.runtime_test or args.timed_service or args.paired_profile:
+            p.error("select one fitting input mode")
+        print(json.dumps(fit_attention_path(args.attention_path_table), indent=2, allow_nan=False))
+        return
     if args.service_plan_ab or args.service_plan_repeat:
         result = dict(schema="mixedq-service-plan-ab-v1",
                       profiles=[compare_service_plans(*paths) for paths in args.service_plan_ab or ()],

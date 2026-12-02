@@ -6,6 +6,21 @@ from tools.mixedq_decoder_grid import (
     GemmaFixture, LLaDAFixture, anchor_workload, fixture_options, geometry, match_seeds, plan_for, require_match,
     uniform_workload, workload,
 )
+from tools.mixedq_attention_path import LAYERS, geometry as path_geometry, matched_fixtures, visible_work
+
+
+@pytest.mark.parametrize("layer", LAYERS)
+def test_attention_path_matched_shapes_keep_exact_reads_and_work(layer):
+    block, hq, hkv, dim, *_ = LAYERS[layer]
+    for _, prefixes, shapes in matched_fixtures(layer, 2048):
+        assert shapes["uniform"] != shapes["broad"] != shapes["skew"]
+        assert len(set(prefixes)) > 1 or len(prefixes) == 8
+        measurements = []
+        for budgets in shapes.values():
+            groups, reads, writes, _ = path_geometry(budgets, prefixes, block)
+            assert len(set(writes)) == len(writes) == sum(groups)
+            measurements.append((reads, visible_work(groups, reads, hq, hkv, dim)))
+        assert measurements[0] == measurements[1] == measurements[2]
 
 
 def observations(width, shapes):
