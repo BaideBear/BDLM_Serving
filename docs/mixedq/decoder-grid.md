@@ -111,6 +111,28 @@ Optimus 14.31→15.21 ms。另有 `n=2 × Q64` 双块臂，同时改变了 KV �
 原始 `llada-decoder-bc-seeds-p512-h4-1796232686/llada21.jsonl` SHA-256
 `dd15442c88524e71de9a91351db7b1bef0921e5033431c5dcfaf03d58d609d50`。
 通过占卡脚本设置 `DECODER_SUITE=seeds`、`DECODER_COMPARE_LLADA_OPTIMUS=1` 复算。
+[两模型 B1/C1 逐臂结果](decoder-seeds.csv)单列严格、增加后块可见 KV、跨并发和失败。
+
+### Gemma 的小批大 Q 与同总 Q 跨并发对照
+
+H800-0、前缀 512、分 canvas experts。16 组 B1 及 C1 的 8 个并发形状均有回执，
+使用两种 sliding 后端搭配 Triton 或原版 Optimus full。每路各有 44 个实测 arm。
+64 请求、每批总 Q8,192 或 16,384 的两组共 20 个 arm 在 decoder OOM。
+
+| 固定 Q1,024 的均匀 cohort | FA2 + Triton | FA3 + Triton | FA2 + Optimus | FA3 + Optimus |
+| --- | ---: | ---: | ---: | ---: |
+| 4 个请求，每个 Q256 | 191.49 | 190.97 | 210.31 | 211.02 |
+| 8 个请求，每个 Q128 | 626.87 | 456.18 | 315.49 | 477.75 |
+| 16 个请求，每个 Q64 | 658.28 | 824.26 | 676.19 | 828.31 |
+| 32 个请求，每个 Q32 | 1,400.60 | 1,207.30 | 1,572.85 | 1,242.29 |
+
+单位是完整前向中位毫秒。本组各层型的 QK 对数均为 786,432，去重可见槽数从
+3,072 升到 24,576，专家分组数也随请求数变化。C1 只给绝对用时。各路 B1 的 12 个
+实测严格混合臂相对最快均匀臂的 P50 比值中位为 **1.164 / 1.214 / 1.101 / 1.138**，
+顺序同上表。该实验使用分 canvas experts，融合 experts 的同形状对照另行报告。
+
+原始文件是 `gemma-decoder-bc-seeds-p512-{small,middle,cross,large}-h0-1796232686/gemma.jsonl`。
+每个原始文件的 SHA-256 和失败阶段见 [两模型逐臂 CSV](decoder-seeds.csv)。
 在原运行环境设置 `DECODER_COMPARE_LLADA_OPTIMUS=1 DECODER_SUITE=near`
 和 `DECODER_ONLY="n384 n512 n640 near_five_tiers"` 可复算。
 

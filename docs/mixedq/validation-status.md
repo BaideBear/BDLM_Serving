@@ -9,16 +9,17 @@
 | P1 五档真实投影 | 功能已验证 | B32/B256 各五档均有实际 decoder 测量。传输按绝对位置写回真实槽位，显式测试了两块可见性、后块暂停和恢复。Gemma 的新 epoch 全量重建另做真实 GPU 测试。[LLaDA](transport.md) · [Gemma](gemma-adapter.md) |
 | P2 容量与形状覆盖 | 部分完成 | LLaDA 前缀 512/2,048 五档完成 A1 网格，8,192 各档已过 64 请求；16 组 B1 和 8 个 C1 形状已有原版 Optimus 整模型对照。Gemma 短前缀 Q256/512 独立验证到 48/24 请求，较长前缀另存可行区和失败。各档高端平台仍需测。[均匀容量](h800-capacity.md) · [A1 覆盖](coverage_matrix.csv) · [异形实测](fa2-fa3-saturation.md) |
 | P3 后端与 Roofline | 部分完成 | 已实测 SGLang、FlashInfer 及原版 Optimus 可接受的页面布局。原版 Optimus 的 ABI 对非页内前缀的可见范围有限制。n164 的 ncu 计数权限未开放，实测 Tensor Core/HBM 工作负载 Roofline 缺证据。[Optimus ABI](optimus.md#abi-limitations) · [设备参考与权限证据](decoder-grid.md#gpu-算子的有用吞吐参考) |
-| P4 真实服务与回归 | 回归已验证，逐项账单补测中 | 两模型每档各 90 题的阶段性 HTTP 回归已封存，另有错峰、突发、回收和外部换档。LLaDA 实际 HTTP 已验证逐波 attention 与 KV 写回分解。[冻结回归](precision-baseline.md) · [服务负载](workload/README.md) · [逐波计时](#真实-http-逐波分解) |
+| P4 真实服务与回归 | 回归与明细计时已验证 | 两模型每档各 90 题的阶段性 HTTP 回归已封存，另有错峰、突发、回收和外部换档。逐波计时覆盖两模型的真实服务。Gemma 融合 experts 的冻结质量对照已覆盖 Q256，其他档位的该路径仍待验证。[冻结回归](precision-baseline.md) · [服务负载](workload/README.md) · [逐波计时](#真实-http-逐波分解) |
 | P5 验收和选型 | 部分完成 | 已测范围内 FA2/FA3 的完整 forward 接近。严格比较须按独立锚附近、KV 档和形状类别报告。真实到达的完整前向模型尚未达到只用总 Q 的 5% 中位、10% P95 目标。[严格配对](decoder-grid.md) · [真实完整前向成本](total-q-cost.md) |
 
 本轮优先把显存下界和固定 Q 的高吞吐区量清楚，再用同一参考范围扩展严格配对。
 最大已测成功点、独立失败试验和支持单调性的资源上界分别登记。
 
-续接时先查询守护器退出码、实际作业与 arm 回执。Gemma B1/C1 分片使用
-`gemma-decoder-bc-seeds-p512-{small,middle,cross,large}-h0-1796232686`。
-前缀 2,048 的异常回放修正用 `gemma-p2048-oom-recovery-h4-1796235183` 复查。
-前缀 8,192 的首个驻留夹具失败，仍需减小并发以测完整前向。目录前缀见 [数据位置](h800-capacity.md)。
+两模型 B1/C1 已归档 [逐臂结果](decoder-seeds.csv)。Gemma 前缀 2,048 的异常已复查，
+同进程先 OOM 再成功的实测见 [容量](h800-capacity.md)。续接时先核对守护器退出码、实际作业
+与 arm 回执。H800-0 的 Gemma 长前缀小批和短前缀双块独立探点位于
+`gemma-uniform-followup-h0-1796236667`。H800-4 的 Gemma 融合 experts 其余四档
+冻结 90 题位于 `gemma-fused-fixed90-h4-1796237122/q{512,128,64,32}`。
 
 LLaDA 的 SGLang 原生 FusedMoE 配置候选在实际总 Q392–8,963 的形状上缩短完整前向
 11%–18%，已检查 logits 相同。60 请求同卡突发回放的整批墙钟反而增加 22.9%，现保留
@@ -39,6 +40,23 @@ LLaDA 在 H800-4 使用 FA2、原生 `FusedMoE` 和单计划服务路径，12 �
 原始 `wave-phase-http-h4-1796235830/llada21/flashinfer_fa2:single.jsonl` SHA-256
 `c0d161fdb7c278a91ff0964bf26aa54334bba8af83eb48b824a835d689f3aad3`。
 
-Gemma 首次验收 `wave-phase-http-h4-1796235830/gemma` 可生成，但启动只传详细开关，
-当时的实现没有同时打开基础计时，验证器拒绝该回执。复跑目录是
-`gemma-wave-phase-http-h4-1796236387`，使用 FA2 sliding / Triton full 和 SGLang fused experts。
+Gemma 在 H800-4 使用 FA2 sliding / Triton full 和 SGLang fused experts，12 条请求
+通过对账及清理。51 个波均记录了 25 层 sliding attention、5 层 full attention 和
+30 层 KV 写回。以下为去掉启动八波与准入波后留下的 36 个波；各项独立取中位。
+
+| 计时项 | Gemma 中位（ms） |
+| --- | ---: |
+| 整轮墙钟 | 202.27 |
+| 完整 CUDA forward | 108.93 |
+| 流上 sliding attention，25 层合计 | 1.624 |
+| 流上 full attention，5 层合计 | 1.533 |
+| 流上 KV 写回，30 层合计 | 0.534 |
+| 流上 forward 内元数据准备 | 1.354 |
+| 选行与等待提交，主机墙钟 | 36.53 |
+| 组批与构建 ForwardBatch，主机墙钟 | 21.25 |
+| 采样与结算，主机墙钟 | 35.46 |
+
+原始 `gemma-wave-phase-http-h4-1796236387/flashinfer_fa2.jsonl` SHA-256
+`703a3312960f8002f5d271fb80c91a6f9208b100624ff79980b79deca829accd`。
+首次验收 `wave-phase-http-h4-1796235830/gemma` 可生成；当时详细开关未同时打开
+基础计时，验证器拒收，后续修正了开关依赖。

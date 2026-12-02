@@ -10,6 +10,11 @@ logits 一致；60 请求同卡 HTTP 墙钟从 21.59 增到 26.54 秒，保留�
 Q256 到 48 请求。LLaDA B1/C1 与原版 Optimus 对照已封存。
 [MoE](mixedq/gemma-moe.md) · [容量](mixedq/h800-capacity.md) · [验收缺口](mixedq/validation-status.md)。
 
+**12 月 3 日，两模型逐波账单。** 两个 SGLang HTTP 流程各 12 请求通过，分别验证了
+LLaDA 的 20 层、Gemma 的 30 层 attention 和 KV 写回；Gemma 复用 SGLang fused experts，
+其四个未验证档位的冻结 90 题已提交守护器。两模型 B1/C1 已封存，LLaDA 短前缀补到每档
+256 请求。[逐波实测与续接位置](mixedq/validation-status.md#真实-http-逐波分解)。
+
 **12 月 3 日，独立均匀容量与 Optimus 补采。** LLaDA 前缀 512 五档各完成 14 个
 均匀批量。原生 Q32 的 896 请求重复前向通过、960 在预热申请 FP32 logits 时 OOM。
 Gemma 40 请求、Q5,120 的同 KV 严格配对已保留，FA2 加 Optimus 的混合臂对本形状
