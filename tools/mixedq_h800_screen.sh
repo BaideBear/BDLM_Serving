@@ -64,9 +64,26 @@ fi
 failed=0
 for backend in "$@"; do
   args=("$backend" --out "$RESULT_DIR/$backend.json")
-  if [[ $entry == integrations.sglang.gemma_runner_probe ]]; then
+  if [[ $entry == tools.mixedq_gemma_load_grid && $backend == *:capacity:* ]]; then
+    args=("${backend%%:*}" --capacity-backend "${backend##*:}" --prefix "${GRID_PREFIX:?}"
+          --out "$RESULT_DIR/$backend.json")
+    if [[ -n ${GRID_TIERS:-} ]]; then
+      read -r -a tiers <<< "$GRID_TIERS"
+      args+=(--tier "${tiers[@]}")
+    fi
+    if [[ -n ${GRID_BATCHES:-} ]]; then
+      read -r -a batches <<< "$GRID_BATCHES"
+      args+=(--batch "${batches[@]}")
+    fi
+  elif [[ $entry == tools.mixedq_gemma_load_grid && $backend == *:paired ]]; then
+    args=("${backend%%:*}" --paired --prefix "${GRID_PREFIX:?}" --out "$RESULT_DIR/$backend.json")
+  elif [[ $entry == tools.mixedq_gemma_load_grid && $backend == *:* ]]; then
+    args=("${backend%%:*}" --candidate "${backend#*:}" --out "$RESULT_DIR/$backend.json")
+  elif [[ $entry == integrations.sglang.gemma_runner_probe ]]; then
     args=(--case "$backend" --checkpoint "${CHECKPOINT:?}" --sglang-checkout "${SGLANG_CHECKOUT:?}"
           --out "$RESULT_DIR/$backend.json")
+    if [[ -n ${GEMMA_SLIDING_BACKEND:-} ]]; then args+=(--sliding-backend "$GEMMA_SLIDING_BACKEND"); fi
+    if [[ -n ${GEMMA_FULL_BACKEND:-} ]]; then args+=(--full-backend "$GEMMA_FULL_BACKEND"); fi
   elif [[ $entry == tools.mixedq_precision || $entry == tools.mixedq_request_smoke ]]; then
     args=(--checkpoint "${CHECKPOINT:?}" --sglang-checkout "${SGLANG_CHECKOUT:?}" --out "$RESULT_DIR/$backend.json")
     if [[ $entry == tools.mixedq_precision && $backend != precision ]]; then
@@ -78,10 +95,12 @@ for backend in "$@"; do
         transport) args+=(--schedule-transport) ;;
         transport-v1) args+=(--schedule-transport --frozen-five) ;;
         transport-v1-unified) args+=(--schedule-transport --frozen-five --backend flashinfer_unified) ;;
+        transport-v1-fa2) args+=(--schedule-transport --frozen-five --backend flashinfer_fa2) ;;
         transport-v1-ut) args+=(--schedule-transport --frozen-five --prefill-backend flashinfer_unified) ;;
         transport-v1-tu) args+=(--schedule-transport --frozen-five --prefill-backend sglang_triton --backend flashinfer_unified) ;;
         transport-v1-edges) args+=(--schedule-transport --frozen-edges) ;;
         transport-paired) args+=(--schedule-transport --compare-backend flashinfer_unified) ;;
+        transport-paired-fa2) args+=(--schedule-transport --backend flashinfer_fa2 --compare-backend flashinfer_unified) ;;
         *) exit 2 ;;
       esac
     fi

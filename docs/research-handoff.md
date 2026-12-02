@@ -4,6 +4,12 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 2 日，按负载选后端。** LLaDA FA2/Unified 的两请求墙钟分别为 165.74/164.75 ms；
+冻结枚举题 Q64 的轨迹则分别执行了 66/58 次 forward。Gemma sliding 的首选复测候选是
+FA2，full 层的整页 Optimus 可执行 127×Q512，128×Q512 碰到 CUDA grid-y 边界。
+FA3 sliding / Triton full 已通过五档真实 runner，但五请求测试的混合墙钟仍高于串行。
+[分负载统计](mixedq/backend-load.html) · [准确度与墙钟](mixedq/gemma-reference.md#按层切换-attention-后端)。
+
 **12 月 2 日，冻结 LLaDA Request 五档已实际同批。** H800-4 实付 `[4,8,16,32,64]`，20 层 KV 审计与回收通过。同一枚举提示，串行 HF / SGLang Triton / Unified 的 Q64 请求分别用 9 / 6 / 58 次 decoder forward；只替换 prefill 或只替换 decoder 也会改变轨迹。[具体执行、同卡交叉实验、HF 对照与限制](mixedq/transport.md#frozen-request-v1-five-tiers)。这不是线上服务或 90 题质量验收。
 
 **12 月 2 日，换 attention 后端后整请求是否改变。** 旧版 head-only 驱动的 LLaDA Q8/Q16 真实 SGLang 两请求在 Triton、Unified 下逐轮一致，10 对计时的中位耗时为 166.78 / 163.89 ms。[运行路径与回执](mixedq/transport.md)。Gemma 在原生 Transformers `generate()` 中替换 decoder attention，两题各臂最终 token 相同，但首都题 Optimus 用 6 F、原生和 Triton 用 2 F。不能只比最后答案或单次 forward 的速度。[逐题证据和测量边界](mixedq/precision-baseline.md)。尚未完成 Gemma 的 SGLang 模型接入、两模型的完整性能矩阵或 90 题服务回归。

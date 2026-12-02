@@ -107,13 +107,13 @@ def packed_payload(batch, input_ids, positions) -> GemmaForwardPayload:
 
 
 @contextmanager
-def open_gemma_runner(checkpoint, *, encoder_capacity=None, canvas_capacity=None):
+def open_gemma_runner(checkpoint, *, encoder_capacity=None, canvas_capacity=None, route=None):
     """Initialize the real pinned runner and yield it on the only visible GPU.
 
     SRT initializes NCCL/TP and its usual small pools/backend. Only load_model
     is specialized: the native checkpoint loader preserves HF weight tying.
     The native torch backend is inert for these forwards; physical attention
-    is the packed core's grouped SGLang Triton kernel.
+    is the packed core's indexed per-layer backend (default SGLang Triton).
     """
     if torch.distributed.is_initialized() or torch.cuda.device_count() != 1:
         raise RuntimeError("Gemma P0 requires a fresh process with exactly one visible CUDA device")
@@ -157,6 +157,7 @@ def open_gemma_runner(checkpoint, *, encoder_capacity=None, canvas_capacity=None
             self.model = entry_cls.load_weights(
                 checkpoint, device=f"cuda:{self.gpu_id}",
                 encoder_capacity=encoder_capacity, canvas_capacity=canvas_capacity,
+                route=route,
             )
             self.dtype = self.model_config.dtype
             self.sliding_window_size = None  # Mixed geometry lives in the packed bank.

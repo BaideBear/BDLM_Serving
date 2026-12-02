@@ -113,8 +113,131 @@ def reduce(root):
     return rows
 
 
+def candidate_rows(folder):
+    """Keep failures at the attempted shape; don't count later omitted cells as failures."""
+    rows = []
+    for layer in ("sliding", "full"):
+        for candidate in ("sgl_fa3", "flashinfer_fa2", "flashinfer_unified"):
+            path = folder/f"{layer}:{candidate}.json"
+            raw = path.read_bytes()
+            x = json.loads(raw)
+            identity = dict(run=folder.name, receipt=path.name, sha256=hashlib.sha256(raw).hexdigest(),
+                            layer=layer, candidate=candidate, gpu=x["gpu"])
+            if x["layer"] != layer or x["backends"][-1] != candidate:
+                raise ValueError(f"wrong geometry or backend in {path}")
+            for c in x["cases"]:
+                for b, ts in c["samples_us"].items():
+                    if len(ts) != x["repeats"] or not 0 <= c["max_row_rel_l2"][b] < .02:
+                        raise ValueError(f"invalid timing or oracle: {path}")
+                    rows.append(dict(identity, status="measured", backend=b, shape=c["name"], prefix=c["prefix"],
+                                     n=c["n"], S=c["S"], Q_hist=hist(c["q_per_request"]), visible_K=c["visible_k"],
+                                     pairs=c["pairs_all_heads"], warm=x["warm"], repeat=len(ts),
+                                     median_us=round(median(ts),4), p95_us=round(p95(ts),4),
+                                     max_row_rel_l2=c["max_row_rel_l2"][b]))
+            if "failure" in x:
+                f = x["failure"]
+                rows.append(dict(identity, backend=f["backend"], prefix=f["prefix"], shape=f["shape"],
+                                 status="failed_"+f["stage"], error=f["error"]))
+            elif len(x["cases"]) != 27:
+                raise ValueError(f"incomplete run: {path}")
+    return rows
+
+
+def uniform_rows(paths):
+    rows = []
+    for path in sorted(paths):
+        raw = path.read_bytes()
+        result = json.loads(raw)
+        backend = result["capacity_backend"]
+        identity = dict(run=path.parent.name, receipt=path.name, sha256=hashlib.sha256(raw).hexdigest(),
+                        layer=result["layer"], backend=backend, gpu=result["gpu"])
+        for case in result["cases"]:
+            budgets = case["q_per_request"]
+            q = budgets[0]
+            samples = case["samples_us"][backend]
+            assert budgets == [q] * case["n"] and sum(budgets) == case["S"]
+            assert len(samples) == result["repeats"] and 0 <= case["max_row_rel_l2"][backend] < .02
+            assert q != 512 or case["group_q"] == [256, 256] * len(budgets)
+            latency_us = median(samples)
+            rows.append(dict(identity, status="measured", shape=case["name"], prefix=case["prefix"],
+                             n=case["n"], q=q, S=case["S"], visible_K=case["visible_k"],
+                             tail_open_requests=case["tail_open_requests"], pairs=case["pairs_all_heads"],
+                             warm=result["warm"], repeat=len(samples), median_us=round(latency_us, 4),
+                             p95_us=round(p95(samples), 4),
+                             gqk_pairs_per_s=round(case["pairs_all_heads"] / latency_us / 1000, 4),
+                             max_row_rel_l2=case["max_row_rel_l2"][backend]))
+        if "failure" in result:
+            fail = result["failure"]
+            n, q = (int(s[1:]) for s in fail["shape"].split("_"))
+            rows.append(dict(identity, status="failed_"+fail["stage"], shape=fail["shape"],
+                             prefix=fail["prefix"], n=n, q=q, S=n*q, error=fail["error"]))
+    if not rows:
+        raise ValueError("no complete uniform sweep receipts")
+    return rows
+
+
+def gemma_paired_rows(paths):
+    rows = []
+    for path in sorted(paths):
+        raw = path.read_bytes()
+        result = json.loads(raw)
+        if not result["cases"] or "failure" in result:
+            raise ValueError(f"failed or empty paired sweep: {path}")
+        identity = dict(run=path.parent.name, receipt=path.name, sha256=hashlib.sha256(raw).hexdigest(),
+                        layer=result["layer"], prefix=result["prefix"], gpu=result["gpu"], warm=result["warm"])
+        for case in result["cases"]:
+            measured = case["samples_us"]
+            best = min(measured, key=lambda b: median(measured[b]["uniform"]))
+            uniform, mixed = (case["actual_q"][arm] for arm in ("uniform", "mixed"))
+            strict = case["match"] == "strict_match"
+            assert len(uniform) == len(mixed) and sum(uniform) == sum(mixed)
+            assert strict == (case["work"]["uniform"] == case["work"]["mixed"] and 512 not in mixed)
+            for backend, timings in measured.items():
+                assert all(len(ts) == result["repeats"] and min(ts) > 0 for ts in timings.values())
+                row = dict(identity, backend=backend, best_uniform=best, shape=case["name"],
+                           match=case["match"], n=len(uniform), S=sum(uniform),
+                           uniform_hist=hist(uniform), mixed_hist=hist(mixed), repeat=result["repeats"],
+                           uniform_p50_us=round(median(timings["uniform"]), 4),
+                           uniform_p95_us=round(p95(timings["uniform"]), 4),
+                           mixed_p50_us=round(median(timings["mixed"]), 4),
+                           mixed_p95_us=round(p95(timings["mixed"]), 4))
+                for arm, work in case["work"].items():
+                    row.update({f"{arm}_{key}": work[key] for key in ("pairs", "unique_kv_bytes", "rows_by_visible_k")})
+                if strict:
+                    row["strict_mix_over_uniform"] = round(median(m/u for m, u in zip(timings["mixed"], timings["uniform"])), 6)
+                    row["strict_mix_over_best_uniform"] = round(
+                        median(m/u for m, u in zip(timings["mixed"], measured[best]["uniform"])), 6)
+                rows.append(row)
+    if not rows:
+        raise ValueError("no Gemma mixed pair receipts")
+    return rows
+
+
 if __name__ == "__main__":
-    writer = csv.DictWriter(sys.stdout, FIELDS, lineterminator="\n")
-    result = reduce(Path(sys.argv[1]))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--candidate-sweep", action="store_true", help="read the given six-receipt run directory")
+    mode.add_argument("--uniform-glob", nargs="+", help="read these capacity-receipt patterns relative to root")
+    mode.add_argument("--gemma-paired-glob", nargs="+", help="read Gemma uniform/mixed receipt patterns relative to root")
+    args = parser.parse_args()
+    if args.uniform_glob:
+        result = uniform_rows({path for pattern in args.uniform_glob for path in args.root.glob(pattern)})
+        fields = ("run receipt sha256 gpu layer backend status prefix n q S shape visible_K tail_open_requests "
+                  "pairs warm repeat median_us p95_us gqk_pairs_per_s max_row_rel_l2 error").split()
+    elif args.gemma_paired_glob:
+        result = gemma_paired_rows({path for pattern in args.gemma_paired_glob for path in args.root.glob(pattern)})
+        fields = ("run receipt sha256 gpu layer backend best_uniform prefix n S shape match warm repeat "
+                  "uniform_hist mixed_hist uniform_pairs mixed_pairs uniform_unique_kv_bytes mixed_unique_kv_bytes "
+                  "uniform_rows_by_visible_k mixed_rows_by_visible_k uniform_p50_us uniform_p95_us mixed_p50_us "
+                  "mixed_p95_us strict_mix_over_uniform strict_mix_over_best_uniform").split()
+    elif args.candidate_sweep:
+        result = candidate_rows(args.root)
+        fields = ("run receipt sha256 gpu layer candidate backend status prefix n S Q_hist shape visible_K pairs "
+                  "warm repeat median_us p95_us max_row_rel_l2 error").split()
+    else:
+        result, fields = reduce(args.root), FIELDS
+    writer = csv.DictWriter(sys.stdout, fields, lineterminator="\n")
     writer.writeheader()
     writer.writerows(result)

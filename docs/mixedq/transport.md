@@ -145,6 +145,37 @@ lifecycle edges; they are not a quality estimate. Receipt SHA256:
 The pinned transport test suite passed all 11 cases, including a 2-key read
 with a 1-key prefix. The related local regression suites passed 81 tests.
 
+## FA2 controls on H800-4
+
+In the earlier two-request Q8/Q16 smoke, FlashInfer FA2 and Unified agree on
+audited prefill, decoder waves, and final request records. Ten interleaved pairs
+give median cohort wall times of 165.740 ms and 164.749 ms respectively.
+Unified finished first in 6 of 10 pairs.
+
+The frozen five-tier path uses an identical 32-token counting prompt at each
+of the five tiers and a 96-token generation cap. With FA2 for prefill and
+decoder, all five requests reach the cap. The 66 physical decoder waves
+include five fully populated, full-budget waves numbered 1, 2, 3, 4, and 8.
+The per-request table counts appearances in those model waves and sums actual Q.
+All allocator slots return to the pre-run count.
+
+| Budget | Request forwards | Actual Q across forwards |
+|---:|---:|---:|
+| 4 | 51 | 196 |
+| 8 | 29 | 200 |
+| 16 | 17 | 213 |
+| 32 | 13 | 344 |
+| 64 | 66 | 3,169 |
+
+For this Q64 prompt, the Triton, Unified, and frozen serial HF controls used
+6/352, 58/2913, and 9/515 (F / actual Q). Backend comparisons on live trajectories
+must account for these different amounts of work. This repeats one prompt
+across budgets and provides no benchmark accuracy estimate.
+
+Raw receipts in `llada-fa2-requests-h4-1796205202/`:
+`transport-paired-fa2.json` SHA-256 `72e9436086f740c15ce8f75f6d7d5ed9ae22f6c249c7a596dacf4b5f2d74042b` and
+`transport-v1-fa2.json` SHA-256 `39e139b9c586d65be8710c849b069634c0e9f4e190e06eea02cbfc65c02f2914`.
+
 ## CPU verification
 
 Create a new checkout; the source checkout is only read. Use the pinned environment with its SGLang dependency overlay, not the active checkout in `PYTHONPATH`:

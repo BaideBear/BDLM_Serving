@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from contextlib import ExitStack
 from copy import copy
+from dataclasses import dataclass
 from math import isfinite
 from threading import RLock
 
@@ -13,11 +14,27 @@ from .mixedq_backends import GroupedAttention
 from .mixedq_gemma import GEMMA_SPARSE, GemmaArchitecture, GemmaMixedQPlan, build_plan
 
 
-__all__ = ["GemmaPackedDecoder", "PackedGemmaDecoder"]
+__all__ = ["GemmaAttentionRoute", "GemmaPackedDecoder", "PackedGemmaDecoder"]
 
-_ATTENTION_ALIAS = "bdlm_gemma_packed_triton"
+_ATTENTION_ALIAS = "bdlm_gemma_packed_indexed"
 _ATTENTION_LOCK = RLock()
 _I32_MAX = 2**31 - 1
+
+
+@dataclass(frozen=True)
+class GemmaAttentionRoute:
+    sliding: str = "sglang_triton"
+    full: str = "sglang_triton"
+
+    def __post_init__(self):
+        choices = {"sglang_triton", "flashinfer_fa2", "flashinfer_unified", "sgl_fa3"}
+        if self.sliding not in choices or self.full not in choices:
+            raise ValueError("unknown indexed Gemma attention backend")
+        if self.full == "sgl_fa3":
+            raise ValueError("pinned FA3 does not support full-layer head_dim=512")
+
+    def for_layer(self, layer):
+        return {"sliding_attention": self.sliding, "full_attention": self.full}[layer.layer_type]
 
 
 class GemmaPackedDecoder:
@@ -36,7 +53,10 @@ class GemmaPackedDecoder:
     dynamic encoder K/V with absolute positions starting at zero.
     """
 
-    def __init__(self, model, *, encoder_capacity=None, canvas_capacity=None):
+    def __init__(self, model, *, encoder_capacity=None, canvas_capacity=None, route=GemmaAttentionRoute()):
+        if not isinstance(route, GemmaAttentionRoute):
+            raise TypeError("expected an explicit GemmaAttentionRoute")
+        self.route = route
         if (encoder_capacity is None) != (canvas_capacity is None):
             raise ValueError("specify both slot capacities or neither")
         self._capacity_limit = None
@@ -233,7 +253,7 @@ class GemmaPackedDecoder:
 
     def _prepare_attention(self, plan, layer, reads):
         grouped = GroupedAttention(plan.group_qlens, reads, self.device)
-        return grouped.prepare("sglang_triton", layer.num_q_heads, layer.num_kv_heads,
+        return grouped.prepare(self.route.for_layer(layer), layer.num_q_heads, layer.num_kv_heads,
                                layer.head_dim, self.dtype, scale=layer.attention_scale)
 
     def _forward(self, plan, input_ids, conditioning, conditioning_mask, required, needed):
@@ -259,7 +279,8 @@ class GemmaPackedDecoder:
         layer_runs = []
         for layer in self.layers:
             reads = tuple(g.layer_reads[layer.index].visible_slots for g in plan.groups)
-            key = (layer.num_q_heads, layer.num_kv_heads, layer.head_dim, layer.attention_scale, reads)
+            key = (self.route.for_layer(layer), layer.num_q_heads, layer.num_kv_heads,
+                   layer.head_dim, layer.attention_scale, reads)
             if key not in prepared:
                 prepared[key] = self._prepare_attention(plan, layer, reads)
             layer_runs.append(prepared[key])

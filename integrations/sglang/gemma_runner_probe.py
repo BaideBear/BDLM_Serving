@@ -54,7 +54,7 @@ def _exercise(runner, case):
         rid: runner.model.encode_text(torch.randint(1024, 4096, (1, n), generator=generator, device=device))
         for rid, n in origins.items()
     }
-    direct = PackedGemmaDecoder(model)
+    direct = PackedGemmaDecoder(model, route=runner.model._packed_decoder.route)
     waves = []
     for tick, plan in enumerate(plans):
         ids = torch.randint(1024, 4096, (plan.flat_size,), generator=generator, device=device)
@@ -67,7 +67,7 @@ def _exercise(runner, case):
                 or logits.shape != (plan.flat_size, vocab) or logits.dtype != torch.float32
                 or not logits.isfinite().all()):
             raise RuntimeError(f"invalid packed output at wave {tick + 1}")
-        # Independent K/V banks, identical native decoder, Triton and inputs.
+        # Independent K/V banks, identical native decoder, backend choices and inputs.
         reference = direct.project(plan, ids, wave_caches)
         exact = torch.equal(logits, reference)
         if not exact:
@@ -340,11 +340,15 @@ def main():
                                            "cohort-five", "cohort-speed", "cohort-profile",
                                            "first-event"), default="two-wave")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--sliding-backend", default="sglang_triton")
+    parser.add_argument("--full-backend", default="sglang_triton")
     args = parser.parse_args()
     source = check_environment(args.checkpoint, args.sglang_checkout)
     if torch.cuda.device_count() != 1 or "H800" not in torch.cuda.get_device_name(0):
         raise RuntimeError("select exactly one authorized H800 with CUDA_VISIBLE_DEVICES")
-    with args.out.open("x") as out, open_gemma_runner(args.checkpoint) as runner, torch.inference_mode():
+    from bdlm_serving.runtime.mixedq_gemma_packed import GemmaAttentionRoute
+    route = GemmaAttentionRoute(args.sliding_backend, args.full_backend)
+    with args.out.open("x") as out, open_gemma_runner(args.checkpoint, route=route) as runner, torch.inference_mode():
         if args.case == "first-event":
             from .gemma_first_event import first_event
             result = first_event(runner, args.checkpoint)
@@ -373,7 +377,8 @@ def main():
             "gpu": props.name,
             "gpu_uuid": str(getattr(props, "uuid", "unavailable")),
             "runner_bootstrap_backend": "torch_native (unused)",
-            "packed_attention": "sglang_triton",
+            "packed_attention": route.full if route.full == route.sliding else "per_layer",
+            "packed_attention_by_layer_type": {"full_attention": route.full, "sliding_attention": route.sliding},
             **result,
         }, out, indent=2)
         out.write("\n")

@@ -49,6 +49,40 @@ def summarize(sqlite_path):
         db.close()
 
 
+def sample_runtime(sqlite_path):
+    """Attribute CUDA API time inside sampler markers on the calling thread."""
+    import sqlite3
+    from collections import defaultdict
+    from pathlib import Path
+
+    with sqlite3.connect(Path(sqlite_path).resolve(strict=True).as_uri() + "?mode=ro", uri=True) as db:
+        rows = db.execute("""
+            WITH marks AS (
+                SELECT n.start,n.end,n.globalTid,coalesce(n.text,s.value) AS label
+                FROM NVTX_EVENTS n LEFT JOIN StringIds s ON n.textId=s.id
+                WHERE n.end > n.start
+            ), samples AS (
+                SELECT substr(a.label,10) AS arm,m.start,m.end,m.globalTid
+                FROM marks m JOIN marks a ON m.start>=a.start AND m.end<=a.end
+                WHERE m.label='bdlm/sample' AND a.label LIKE 'bdlm/arm/%'
+            )
+            SELECT m.arm, s.value, max(m.start,r.start), min(m.end,r.end)
+            FROM samples m JOIN CUPTI_ACTIVITY_KIND_RUNTIME r
+                ON r.globalTid=m.globalTid AND r.start<m.end AND r.end>m.start
+            JOIN StringIds s ON r.nameId=s.id
+        """).fetchall()
+    groups = defaultdict(list)
+    for arm, api, start, end in rows:
+        groups[arm, api].append((start, end))
+    if {arm for arm, _ in groups} != {"mixed", "serial"}:
+        raise ValueError("expected CUDA runtime API activity in both sampler arms")
+    result = {"mixed": {}, "serial": {}}
+    for (arm, api), durations in sorted(groups.items()):
+        result[arm][api] = dict(n=len(durations), host_sum_ms=sum(b-a for a, b in durations)/1e6,
+                                longest_ms=max(b-a for a, b in durations)/1e6)
+    return result
+
+
 @contextmanager
 def profile_arm(runner, arm):
     from bdlm_serving.runtime import mixedq_gemma_packed as packed
@@ -90,4 +124,7 @@ if __name__ == "__main__":
     import json
     ap = argparse.ArgumentParser()
     ap.add_argument("sqlite")
-    print(json.dumps(summarize(ap.parse_args().sqlite), indent=2))
+    ap.add_argument("--sample-runtime", action="store_true")
+    args = ap.parse_args()
+    reducer = sample_runtime if args.sample_runtime else summarize
+    print(json.dumps(reducer(args.sqlite), indent=2))

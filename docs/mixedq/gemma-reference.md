@@ -457,6 +457,13 @@ Nsight Systems 采集使用相同五题，各臂预热一次，只采一轮混�
 `b743f77fafbb834a2e851f1cff6c413b85e1ee73882c86050b9adbcd30b665eb`；
 `integrations.sglang.gemma_profile` 从导出的 SQLite 归并上述区间。未插桩时间才用于测速。
 
+**同一份 trace 重新按线程归因。** 混合 33 次采样的主机区间共 5,352.6 ms，其中
+13 次 `cudaMalloc` 占 5,155.1 ms（96.3%），最长一次 933.1 ms。
+同一区间的 `cudaStreamSynchronize` 合计 66.0 ms，串行为 80.2 ms。
+串行 32 次采样中未捕获该区间内的 `cudaMalloc`。当前证据把长延迟定位到了
+分配调用。触发分配的 Python 张量、分配大小及驱动等待来源仍需用分配器历史确认。
+复算用 `python -m integrations.sglang.gemma_profile PATH.sqlite --sample-runtime`。
+
 **首轮采样对拍（与延迟独立）。** 长枚举题 Q64，同初始 ID、同位置、同采样 RNG；
 分别交换冻结版与 SRT 的 logits / RNG，原样回放均复现采样器实际结果。冻结版与 SRT
 的 top-1 有 5/64 行不同，logit 最大绝对差 10.1692；随机采出的 token 有 9/64 行不同，
@@ -466,3 +473,45 @@ Nsight Systems 采集使用相同五题，各臂预热一次，只采一轮混�
 `7e1d5406459d2b79b4c15e1c7be7952a074df82408e0f363201728799d958f23`。
 本次 GPU 使用的诊断模块 SHA-256 `1f50a3ffeaa9b92c8d7fdf7eacd844111ac871651125c593cdbc43916738f14a`；
 归档脚本后又加了 FP32 类型断言、逐位相等检查与首个差异坐标字段，未当作新的 GPU 结果。
+## 按层切换 attention 后端
+
+H800-4 将 sliding 层选为 FA3，full 层选为 SGLang Triton。五档各一请求在一次
+`ModelRunner.forward` 执行 992 行。Q512 的 Head、Tail 各占 256 行，遵循不同的
+KV 可见范围。同样输入和后端的独立 KV bank 对拍中，完整 logits 逐位相同。
+路由在启动时显式指定，默认两层型均为 Triton。
+
+相同五题、每题固定预算、每臂预热一次。以下四次都包括 prefill、建计划、decoder、
+采样和提交，排除权重加载和 tokenization。
+
+| 执行方式 | 两次墙钟 (s) | Decoder 调用 | 实际 Q | 各请求 F（从 Q32 到 Q512） |
+|---|---:|---:|---:|---|
+| 混合 | 3.792 / 6.255 | 19 | 7,739 | 19 / 11 / 9 / 2 / 11 |
+| 串行 | 3.436 / 3.430 | 51 | 7,220 | 19 / 13 / 6 / 2 / 11 |
+
+五题输出长度在两臂均为 6、6、6、6、512，Q64 与 Q128 两题各差末尾一个
+token（串行 106、混合 1），其余三题逐 token 一致。两臂各自的重复输出一致。
+历史 Triton/Triton 数据来自 H800-0。换后端后的净变化仍需用同卡、同进程条件验证。
+本组报告精确 ID 差异和墙钟。冻结评测集质量仍以 Transformers 原生输出为对照。
+
+原始目录 `gemma-routed-h4-1796205446/`，`all-tiers.json` SHA-256
+`0545ee0ad5b364e6fc9da2483c448c30e30a55955a92828242d0a52edbf813af`，
+`cohort-speed.json` SHA-256 `8acd26cfadbcfdd54fcff1abbb6c89818c7e7405ddc5692cd23afa8f346ad161`。
+
+**H800-0 同卡复跑。** 两个进程使用相同的五题、预算、随机种子和 Transformers 5.12.0。
+Full 层均使用 Triton。进程内混合、串行各预热一次，随后按交错顺序计两轮。
+
+| Sliding 后端 | 混合两轮 (s) | 串行两轮 (s) | 混合 F / Q | 串行 F / Q | 混合与串行逐 token 一致 |
+|---|---:|---:|---:|---:|---:|
+| Triton | 5.507 / 7.635 | 3.427 / 3.429 | 19 / 6,705 | 49 / 7,035 | 5/5 |
+| FA2 | 4.419 / 5.277 | 3.274 / 3.282 | 17 / 6,760 | 47 / 6,892 | 3/5 |
+
+FA2 进程内，Q64 和 Q256 的混合输出与串行各有一个 token ID 不同，输出长度相同。
+每路由只有两对。FA2 的混合墙钟更短，但计算轨迹也发生变化，净算子贡献需用相同轨迹回放。
+同路由混合仍慢于串行。两臂未插桩。
+
+原始目录 `gemma-frozen-samecard-h0-1796212702-{sglang_triton,flashinfer_fa2}/`。
+`cohort-speed.json` 的 SHA-256 分别为
+`939fe24c510b4edf5f59844cd4d18221eaff35045c8ef10e973036e5b84e4409` 与
+`906ebe3de1c51ccad2f73bd9abec2108f607ae573e84af63a9adf70c10e0f192`。
+前一次启动 `gemma-frozen-samecard-h0-1796212573-*/` 因导入 Transformers 4.57.1
+在启动检查处退出。使用已锁定的 5.12.0 依赖后重跑。

@@ -91,6 +91,37 @@ def test_decoder_requires_eval_diffusion_model_and_tied_lm_head():
         PackedGemmaDecoder(_native_model(model_type="gemma"))
 
 
+def test_per_layer_route_passes_exact_physical_reads_and_geometry(monkeypatch):
+    from bdlm_serving.runtime import mixedq_gemma_packed as packed
+    from tools.mixedq_gemma_packed_fixture import all_tier_fixture
+
+    plan = all_tier_fixture((15, 19, 27, 34, 1100))
+    route = packed.GemmaAttentionRoute(sliding="sgl_fa3", full="flashinfer_unified")
+    decoder = PackedGemmaDecoder(_native_model(), route=route)
+    calls = []
+
+    class Group:
+        def __init__(self, qs, reads, device):
+            calls.append((qs, reads, device))
+
+        def prepare(self, backend, hq, hkv, dim, dtype, *, scale):
+            return backend, hq, hkv, dim, dtype, scale
+
+    monkeypatch.setattr(packed, "GroupedAttention", Group)
+    for layer in decoder.layers:
+        reads = tuple(g.layer_reads[layer.index].visible_slots for g in plan.groups)
+        op = decoder._prepare_attention(plan, layer, reads)
+        assert calls[-1] == (plan.group_qlens, reads, decoder.device)
+        if layer.layer_type == "sliding_attention":
+            assert op == ("sgl_fa3", 16, 8, 256, torch.bfloat16, 1.)
+        else:
+            assert op == ("flashinfer_unified", 16, 2, 512, torch.bfloat16, 1.)
+    with pytest.raises(ValueError, match="full-layer"):
+        packed.GemmaAttentionRoute(full="sgl_fa3")
+    with pytest.raises(ValueError, match="unknown"):
+        packed.GemmaAttentionRoute(sliding="auto")
+
+
 def test_runner_entry_refuses_dirty_process_or_non_single_gpu(monkeypatch):
     monkeypatch.setattr(torch.distributed, "is_initialized", lambda: True)
     with pytest.raises(RuntimeError, match="fresh process"):

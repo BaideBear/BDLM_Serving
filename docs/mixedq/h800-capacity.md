@@ -88,3 +88,72 @@ H800-4，LLaDA，4 请求、64 个真实 Q，每请求 32 个可见 KV。均匀 
 | SGLang FA3 | 12.407 / 12.407 | 1.0013 | 2 / 3 |
 
 这是一个 B32 形状、一个合成输入上的完整模型速度对照，不是生产吞吐、对 Transformers 的逐题比较或全部形状定型。原始 `paired-speed-h4-1796145300/paired-speed.json`，SHA-256 `5a10759fe76e404e14ce5191062e774dcc7a607929f4d9cfbf2161f2face1b89`。
+
+## Gemma 五档均匀算子扫描
+
+每个请求使用独立、对齐、已驻留的 BF16 KV。每请求 Q512 使用已开后块的合成快照，Head
+256 行读前缀和当前块，Tail 256 行额外读后块。Sliding 只保留最近至多 1,023 行 encoder
+KV。每形状做 20 次预热和 100 次 CUDA Event 计时，包含创建输出。形状先用 FP32 参考校验。
+
+下表以可见 QK 对数（含 Q heads）除以单层延迟衡量吞吐。单元格为**已测平台开始的请求数 / 最大已测成功请求数**。
+平台遵循 90% 吞吐、尾段至少 3 点且覆盖 1.5 倍范围、最后 3 点之间差距 ≤5% 的规则。
+
+| 层 / 后端 / 前缀 | Q32 | Q64 | Q128 | Q256 | Q512 |
+|---|---:|---:|---:|---:|---:|
+| Sliding / FA2 / 512，H800-0 | 48 / 128 | — / 128 | — / 128 | 8 / 128 | 6 / 128 |
+| Sliding / FA2 / 2048，H800-0 | 48 / 128 | — / 128 | 12 / 128 | — / 128 | 8 / 128 |
+| Full / Optimus / 512，H800-4 | 24 / 128 | 16 / 128 | 12 / 128 | 6 / 128 | 1 / 127 |
+
+“—”表示本次网格未满足平台规则。Q512 的 Optimus 平台先用完整扫描和已确认的 launch
+上界确定，起点 1 说明该算子在这个几何下首个点就进入观察平台。127 是独立边界复核点，
+与原扫描的时延分布分别保留。平台只适用于这里的单层算子。完整 decoder 的可行性数据见上文，
+硬件计数器仍因 `ERR_NVGPUCTRPERM` 缺失。
+
+| H800-4，full，512-token 前缀 | 总 Q | Optimus P50 / P95 (ms) | Triton P50 / P95 (ms) |
+|---|---:|---:|---:|
+| 127 × Q512 | 65,024 | 26.551 / 27.667 | 38.516 / 38.527 |
+| 128 × Q512 | 65,536 | CUDA launch invalid argument | 38.812 / 38.826 |
+
+原版 Optimus 的 `ragged_paged_attention_fwd` 将中间归约按 `(num_heads, total_q)` 发射。
+CUDA 的 grid-y 最大为 65,535。128×512 正好是 65,536，两次都在
+`_reduce_split_kernel` 报错。Triton 在相同 GPU 和几何的独立进程成功。
+由 launch 维度可知，此版本的单次调用最多接收 65,535 行，因此该固定均匀 Q512
+形状的最大批量为 127。
+[CUDA 技术规格](https://docs.nvidia.com/cuda/archive/12.8.0/cuda-c-programming-guide/index.html#features-and-technical-specifications-technical-specifications-per-compute-capability)。
+
+[214 条聚合 CSV](gemma-uniform-attention.csv) 含所有成功格的 P50/P95、有效 QK 对数、FP32
+算子误差，以及两次独立失败。原始目录为 `gemma-uniform-{sliding-h0,full-h4}-1796205930/`、
+`gemma-uniform-sliding-long-h0-1796211933/` 与 `gemma-edge-full-h4-1796211933/`。
+
+## Gemma 同工作量的均匀与混合对照
+
+前缀 512。Sliding 在 H800-0 同进程对照 FA2 和 FA3。Full 在 H800-4 同进程对照
+Optimus 和 Triton。每层型有 207 对，覆盖 3–128 个请求、总 Q 512–16,384。
+两臂共享驻留 KV 表和逐请求的 Q 输入。计时包含创建输出，每臂 12 次预热和
+50 次 CUDA Event 计时，后端和形状的执行顺序在每两个重复间反转。
+
+102 对只用当前块。请求数、实际 Q、逐请求可见区、QK 对数和去重 KV 字节全部相同。
+105 对在混合侧包含 Q512。每开一个后块就多读取 256 个独占 KV 槽，并多产生
+`16×256×256` 个可见 QK 对。CSV 保留这 105 对的实际工作量及绝对耗时，
+混合开销比留空。所有点使用已驻留的合成快照，FP32 算子参考的最大逐行相对 L2 误差 <2%。
+
+| 层 / 后端 | 相对自身均匀 中位 / P95 | 相对本组最快均匀 中位 / P95 | S2048–6144 相对自身均匀 中位 / P95（45 对） |
+|---|---:|---:|---:|
+| Sliding FA2 | 1.000 / 1.007 | 1.116 / 1.309 | 0.999 / 1.006 |
+| Sliding FA3 | 1.084 / 1.334 | 1.120 / 1.341 | 1.096 / 1.336 |
+| Full Optimus | 1.005 / 1.021 | 1.005 / 1.021 | 1.005 / 1.022 |
+| Full Triton | 1.958 / 3.847 | 2.849 / 6.232 | 1.950 / 3.856 |
+
+先在每个形状对齐重复轮次求比值中位数，再跨形状取中位数与 P95。
+最快均匀按同形状、同一进程中两个候选的均匀 P50 选取。整页驻留测试中 Full Optimus
+达到计划的算子门槛（相对自身均匀 median ≤1.05、P95 ≤1.10）。Sliding FA2
+相对自身也过线，面对较快的均匀候选时 P95 为 1.309，超过 1.15 的门槛。
+例如 128 请求、总 Q16,384 的一组升序混合，P50 为 FA2 1,187.79 µs、FA3 989.39 µs。
+真实 KV 碎页、建表、完整 Attention path、decoder 和冻结质量回归需各自验收。
+S2048–6144 是观察窗口。正式极限区需按各档独立锚点重新分层。
+若干高负载单元只抽了 3 个直方图，最终覆盖率仍需扩充。
+
+[逐形状 CSV](gemma-matched-attention.csv) · [采集脚本](../../tools/mixedq_gemma_load_grid.py) ·
+[统计脚本](../../tools/mixedq_backend_stats.py)。
+原始回执目录为 `gemma-paired-{sliding-h0,full-h4}-1796212444/`。复算命令用
+`tools/mixedq_backend_stats.py ROOT --gemma-paired-glob 'gemma-paired-*-1796212444/*:paired.json'`。

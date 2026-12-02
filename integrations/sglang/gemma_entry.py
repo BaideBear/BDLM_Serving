@@ -104,7 +104,7 @@ class DiffusionGemmaForBlockDiffusion(nn.Module):
         self.eval()
 
     @classmethod
-    def load_weights(cls, checkpoint, *, device, encoder_capacity=None, canvas_capacity=None):
+    def load_weights(cls, checkpoint, *, device, encoder_capacity=None, canvas_capacity=None, route=None):
         """Explicit ModelRunner loader for original local HF safetensors.
 
         This intentionally takes a checkpoint directory, not the stock SRT
@@ -115,6 +115,7 @@ class DiffusionGemmaForBlockDiffusion(nn.Module):
         entry = cls.from_checkpoint(checkpoint, device=device, experts_implementation="grouped_mm")
         entry._packed_decoder = PackedGemmaDecoder(
             entry.hf_model, encoder_capacity=encoder_capacity, canvas_capacity=canvas_capacity,
+            **({"route": route} if route is not None else {}),
         )
         return entry
 
