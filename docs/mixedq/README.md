@@ -29,6 +29,11 @@ Gemma 整页驻留的原版 Optimus full 路由进入真实 decoder，对照覆�
 LLaDA HTTP 迭代在独立 60 请求上，总 Q 模型的中位误差为 32.15% / 38.18%。
 [同形状对照、拟合曲线与数据](total-q-cost.md#混合预算的分段-profiling)。
 
+**轻载到高负载的实际曲线。** [FA2/FA3 逐次时延和 Q 行吞吐](fa2-fa3-saturation.md)
+包含两个模型的低 Q 放大、候选转折区间及补采。LLaDA 在 Q6,000–8,000 左右开始
+增幅放缓。Gemma 在 Q500–4,700 附近有吞吐平台，之后中位吞吐下降。
+硬件计数受限，compute-bound 仍待确认。
+
 **完整前向与 MoE。** [运行时模型](total-q-cost.md) 的主标签是完整 `ModelRunner.forward`，
 包含 attention、KV 写回、MLP/MoE 和 LM head。Gemma 可在 HTTP 启用 SGLang 融合专家，
 真实几何回放的完整前向加速中位约 1.51×，也有高负载回退和 logits 差异。

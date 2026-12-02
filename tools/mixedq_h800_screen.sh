@@ -143,6 +143,7 @@ for backend in "$@"; do
   if [[ $entry == tools.mixedq_decoder_grid ]]; then
     args=("$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
           --prefix "${DECODER_PREFIX:-512}" --suite "${DECODER_SUITE:-short}"
+          --seed "${DECODER_SEED:-20261202}"
           --max-rows "${DECODER_MAX_ROWS:-8192}" --warmup "${DECODER_WARMUP:-2}"
           --repeats "${DECODER_REPEATS:-6}" --out "$RESULT_DIR/$backend.jsonl")
     if [[ -n ${DECODER_ONLY:-} ]]; then

@@ -4,6 +4,11 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 3 日，FA2/FA3 的轻载到高负载实测。** 以实际总 Q 为横轴，保留逐次完整前向、
+回放墙钟和 Q 行吞吐。LLaDA 约 Q6,000–8,000 开始进入吞吐增幅放缓区；Gemma 的
+吞吐在 Q500–4,700 附近维持约 4.8 千行/s，较高负载下降。n164 的 ncu 计数权限受限，
+图上 compute-bound 仍未确认。[实测与复算](mixedq/fa2-fa3-saturation.md)。
+
 **12 月 3 日，完整前向计时与 SGLang MoE。** 总 Q 成本模型的主目标是完整
 `ModelRunner.forward`，服务迭代墙钟另量。Gemma 接入显式 SGLang 融合 MoE 路由，
 复用原 router、权重和 tanh GELU。两张 H800 各 14 个实形状的完整前向配对中位提速

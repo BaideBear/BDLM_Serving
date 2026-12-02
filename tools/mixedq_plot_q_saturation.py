@@ -1,0 +1,133 @@
+"""Export and plot measured FA2/FA3 full-decoder pairs without fitting lines."""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import csv
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+
+FIELDS = ("model", "run", "draw", "requests", "total_q", "layout_sha256", "repeat", "backend",
+          "forward_cuda_ms", "replay_wall_ms")
+MODELS = {"llada21": "LLaDA 2.1-mini · B32", "gemma": "DiffusionGemma · B256"}
+
+
+def extract(paths):
+    out = csv.DictWriter(sys.stdout, fieldnames=FIELDS, lineterminator="\n")
+    out.writeheader()
+    for path in paths:
+        raw = path.read_bytes()
+        statuses = Counter()
+        for record in map(json.loads, raw.splitlines()):
+            status = record["status"]
+            statuses[status] += 1
+            if status != "measured":
+                continue
+            if sum(record["actual_q"]) != record["S"]:
+                raise ValueError(f"{path}: Q accounting changed")
+            samples = record["samples"]
+            backends = {name.partition("+")[0]: times for name, times in samples.items()}
+            if len(samples) != 2 or set(backends) != {"flashinfer_fa2", "sgl_fa3"}:
+                raise ValueError(f"{path}: expected one FA2/FA3 pair on each geometry")
+            indices = [[s["repeat"] for s in times] for times in backends.values()]
+            if indices[0] != indices[1] or len(set(indices[0])) != len(indices[0]):
+                raise ValueError(f"{path}: incomplete timing pairs")
+            for name, times in backends.items():
+                for sample in times:
+                    forward, wall = sample["forward_cuda_ms"], sample["iteration_wall_ms"]
+                    if not 0 < forward <= wall:
+                        raise ValueError(f"{path}: invalid end-to-end timing")
+                    out.writerow(dict(model=record["model"], run=path.parent.name,
+                                      draw=record["draw"], requests=record["n"], total_q=record["S"],
+                                      layout_sha256=record["layout_sha256"], repeat=sample["repeat"],
+                                      backend=name, forward_cuda_ms=round(forward, 6),
+                                      replay_wall_ms=round(wall, 6)))
+        print(path, hashlib.sha256(raw).hexdigest(), dict(statuses), file=sys.stderr)
+
+
+def draw(data, model, output, *, light, high, zoom, band, note):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import LogLocator, ScalarFormatter
+
+    with data.open() as fp:
+        rows = [r for r in csv.DictReader(fp) if r["model"] == model]
+    if not rows:
+        raise ValueError(f"{data}: no {model} timings")
+    fig, axes = plt.subplots(4, 2, figsize=(10.3, 10.2), sharey="row", layout="constrained")
+    fig.suptitle(f"{MODELS[model]} · measured mixed-Q decoder\n"
+                 "Background from left to right: light · transition · high load\n"
+                 "Compute-bound unconfirmed · GPU counters unavailable", fontsize=14)
+    for col, (backend, label) in enumerate((("flashinfer_fa2", "FA2"), ("sgl_fa3", "FA3"))):
+        if model == "gemma":
+            label += " sliding / Triton full"
+        axes[0, col].set_title(label, loc="left", fontsize=12)
+        for row, ax in enumerate(axes[:, col]):
+            is_rate = row % 2 == 1
+            limit = zoom if row >= 2 else None
+            selection = [r for r in rows if r["backend"] == backend and
+                         (limit is None or int(r["total_q"]) <= limit)]
+            totals = [int(r["total_q"]) for r in selection]
+            forward = [float(r["forward_cuda_ms"]) for r in selection]
+            heights = [q / t for q, t in zip(totals, forward)] if is_rate else forward
+            ax.axvspan(0, light, color="#d5e6f2", alpha=.44, lw=0)
+            ax.axvspan(light, high, color="#e9ecef", alpha=.38, lw=0)
+            if limit is None:
+                ax.axvspan(high, max(int(r["total_q"]) for r in rows) * 1.03, color="#f4e9cc", alpha=.40, lw=0)
+                if band:
+                    ax.axvspan(*band, color="#8886ad", alpha=.16, lw=0)
+            ax.scatter(totals, heights, color="#215c8c", s=13, alpha=.55, lw=0,
+                       label="Full CUDA forward" if not is_rate else None)
+            if not is_rate:
+                ax.scatter(totals, [float(r["replay_wall_ms"]) for r in selection], color="#a85232",
+                           marker="x", s=10, alpha=.53, lw=.65, label="Replay wall")
+                if limit:
+                    ax.set_yscale("log")
+                    ax.yaxis.set_major_locator(LogLocator(base=10, subs=(1, 2, 5)))
+                    ax.yaxis.set_major_formatter(ScalarFormatter())
+            ax.set_xlim(0, limit or max(int(r["total_q"]) for r in rows) * 1.03)
+            ax.grid(axis="y", alpha=.25)
+            ax.set_xlabel("Actual total Q rows" + (" · low-Q detail" if limit else ""))
+            if not col:
+                ax.set_ylabel("kQ rows/s" if is_rate else ("Time (ms, log scale)" if limit else "Time (ms)"))
+            if row == 0 and col == 1:
+                ax.legend(frameon=False, loc="upper left")
+        if band:
+            axes[1, col].text(.97, .05, note, transform=axes[1, col].transAxes,
+                              ha="right", va="bottom", fontsize=8.8, color="#413b57",
+                              bbox=dict(facecolor="white", edgecolor="none", alpha=.8, pad=2))
+    fig.savefig(output, dpi=160)
+    plt.close(fig)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_subparsers(dest="mode", required=True)
+    export = modes.add_parser("extract", help="emit compact per-repeat CSV from sealed cluster data")
+    export.add_argument("traces", nargs="+", type=Path)
+    plot = modes.add_parser("draw")
+    plot.add_argument("csv", type=Path)
+    plot.add_argument("model", choices=MODELS)
+    plot.add_argument("output", type=Path)
+    plot.add_argument("--light", required=True, type=int)
+    plot.add_argument("--high", required=True, type=int)
+    plot.add_argument("--zoom", required=True, type=int)
+    plot.add_argument("--band", nargs=2, type=int)
+    plot.add_argument("--note", default="Observed throughput range")
+    args = parser.parse_args()
+    if args.mode == "extract":
+        extract(args.traces)
+        return
+    if not 0 < args.light < args.high or args.zoom < args.light or (args.band and not 0 <= args.band[0] < args.band[1]):
+        plot.error("invalid display intervals")
+    draw(args.csv, args.model, args.output, light=args.light, high=args.high, zoom=args.zoom,
+         band=args.band, note=args.note)
+
+
+if __name__ == "__main__":
+    main()
