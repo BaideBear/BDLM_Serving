@@ -4,6 +4,12 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 3 日，完整模型建表配对与严格路径。** 两模型 44 个形状及路由组合的全词表 logits
+在同后端新旧实现下逐位一致。LLaDA 的 FA3 高负载绑定约少 6.1 ms，Gemma 没观察到
+稳定的完整 forward 收益。P512/P2048 三层型的同工作量路径共归档 1,512 条汇总，Gemma
+full Triton 的混合开销仍超门槛。0、4 卡的唯一 holder 与心跳已核验。
+[路径和完整前向](mixedq/attention-path.md) · [路径与整模型总 Q 预测](mixedq/total-q-cost.md)。
+
 **12 月 3 日，按后端建表及高负载边界。** LLaDA 与 Gemma sliding 的 FA3 建表路径
 在五个同形状的中位降幅分别为 34% 和 29%，两模型实际 HTTP 已通过回归。Gemma
 48×Q128 和 LLaDA 544×Q64 两路均完成。Gemma 短前缀 5 个完整模型锚点及其 Optimus
