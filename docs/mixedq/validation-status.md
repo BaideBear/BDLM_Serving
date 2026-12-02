@@ -9,16 +9,15 @@
 | P1 五档真实投影 | 功能已验证 | B32/B256 各五档均有实际 decoder 测量。传输按绝对位置写回真实槽位，显式测试了两块可见性、后块暂停和恢复。Gemma 的新 epoch 全量重建另做真实 GPU 测试。[LLaDA](transport.md) · [Gemma](gemma-adapter.md) |
 | P2 容量与形状覆盖 | 部分完成 | LLaDA 前缀 512/2,048 五档完成 A1 网格，8,192 各档已过 64 请求；16 组 B1 和 8 个 C1 形状已有原版 Optimus 整模型对照。Gemma 短前缀 Q256/512 独立验证到 48/24 请求，较长前缀另存可行区和失败。各档高端平台仍需测。[均匀容量](h800-capacity.md) · [A1 覆盖](coverage_matrix.csv) · [异形实测](fa2-fa3-saturation.md) |
 | P3 后端与 Roofline | 部分完成 | 已实测 SGLang、FlashInfer 及原版 Optimus 可接受的页面布局。原版 Optimus 的 ABI 对非页内前缀的可见范围有限制。n164 的 ncu 计数权限未开放，实测 Tensor Core/HBM 工作负载 Roofline 缺证据。[Optimus ABI](optimus.md#abi-limitations) · [设备参考与权限证据](decoder-grid.md#gpu-算子的有用吞吐参考) |
-| P4 真实服务与回归 | 回归与明细计时已验证 | 两模型每档各 90 题的阶段性 HTTP 回归已封存，另有错峰、突发、回收和外部换档。逐波计时覆盖两模型的真实服务。Gemma 融合 experts 的冻结质量对照已覆盖 Q256，其他档位的该路径仍待验证。[冻结回归](precision-baseline.md) · [服务负载](workload/README.md) · [逐波计时](#真实-http-逐波分解) |
+| P4 真实服务与回归 | 回归与明细计时已验证 | 两模型每档各 90 题的阶段性 HTTP 回归已封存，另有错峰、突发、回收和外部换档。逐波计时覆盖两模型的真实服务。Gemma 融合 experts 的冻结质量对照已覆盖 Q128/256/512，Q32/64 仍待验证。[冻结回归](precision-baseline.md) · [服务负载](workload/README.md) · [逐波计时](#真实-http-逐波分解) |
 | P5 验收和选型 | 部分完成 | 已测范围内 FA2/FA3 的完整 forward 接近。严格比较须按独立锚附近、KV 档和形状类别报告。真实到达的完整前向模型尚未达到只用总 Q 的 5% 中位、10% P95 目标。[严格配对](decoder-grid.md) · [真实完整前向成本](total-q-cost.md) |
 
 本轮优先把显存下界和固定 Q 的高吞吐区量清楚，再用同一参考范围扩展严格配对。
 最大已测成功点、独立失败试验和支持单调性的资源上界分别登记。
 
 两模型 B1/C1 已归档 [逐臂结果](decoder-seeds.csv)。Gemma 前缀 2,048 的异常已复查，
-同进程先 OOM 再成功的实测见 [容量](h800-capacity.md)。续接时先核对守护器退出码、实际作业
-与 arm 回执。H800-0 的 Gemma 长前缀小批和短前缀双块独立探点位于
-`gemma-uniform-followup-h0-1796236667`。H800-4 的 Gemma 融合 experts 其余四档
+同进程先 OOM 再成功的实测见 [容量](h800-capacity.md)。H800-0 的长前缀小批五档到 8 请求，
+短前缀 Q512 独立边界是 28 请求通过、32 请求 OOM。H800-4 的 Gemma 融合 experts 其余四档
 冻结 90 题位于 `gemma-fused-fixed90-h4-1796237122/q{512,128,64,32}`。
 
 LLaDA 的 SGLang 原生 FusedMoE 配置候选在实际总 Q392–8,963 的形状上缩短完整前向

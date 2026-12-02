@@ -174,3 +174,26 @@ SGLang 在 H800-PCIe 上的通用配置，试验臂仅换为 SGLang 随库提供
 原始目录 `llada-moe-http-h4-1796235548/{default,h20}` 内的 `flashinfer_fa2:single.jsonl`
 SHA-256 分别为 `7771cfa0cbda62f7d4a01f61ca008a7aefd12822f2809077fb7adc2f0f988d43` 与
 `a6aaf05fb732f2712a6c256c4b0c0114e7216f073088a15acc3f5ca3c9378ad6`。
+
+## Gemma 融合 experts 的其余固定档位
+
+H800-4，FA2 sliding / Triton full，冻结 90 题、相同种子和 2,048 cap，六组各 15 题、
+最多六请求活跃。该轮分配 32,768 个 KV 槽。Q128 的 539 个波与 Q512 的 264 个波均记录
+`sglang_fused_tanh` 和 30 次 experts 调用。两档各 90 条均到 EOS，评分无超时，清理通过。
+
+| 固定 Q | 路径 | 正确 / 原 30 | 宏 TPF | Token efficiency | 请求 decoder F / Q | 六组墙钟 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 128 | SGLang 融合 experts，H800-4 | 82/90 · 28/30 | 12.993 | 11.61% | 2,428 / 267,751 | 189.63 s |
+| 128 | 历史分 canvas，H800-4 | 82/90 · 26/30 | 13.145 | 11.93% | 2,349 / 258,766 | 220.72 s |
+| 512 | SGLang 融合 experts，H800-4 | 84/90 · 29/30 | 25.390 | 5.11% | 1,212 / 620,544 | 191.69 s |
+| 512 | 历史分 canvas，H800-0 | 83/90 · 28/30 | 24.682 | 4.80% | 1,283 / 656,896 | 219.73 s |
+
+历史分 canvas 使用 16,384 个 KV 槽。墙钟是各次独立运行的描述性数据，Q512 两臂还使用
+不同的物理卡。[历史五档 HTTP 结果](precision-baseline.md#diffusiongemma-sglang-http-五档冻结-90-题回归)。
+
+原始目录 `gemma-fused-fixed90-h4-1796237122/q{128,512}`。两档的正式评分
+`frozen-scores-pinned.jsonl` SHA-256 分别为
+`94a01e01611b4116cbaa6ae4e1837255bbc17e5347b475c574539191daf5f407`、
+`3fcc717bdb51a274dd6c1edb394ba8e81d4638fbc52732923744efa038e4bd58`，trace SHA-256
+分别为 `f474b8ffed158c3092e0e70347054b417c8c92e36f18b45e4918e8de72b16b91`、
+`c154c6ed7fdcfce825bf9b874e98014d7e572690ee54216806c12e19e045736c`。

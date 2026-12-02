@@ -182,6 +182,12 @@ FA2 P50/P95 为 2,547.19/2,868.33 ms，FA3 为 2,518.93/2,547.88 ms。
 原始 `gemma-uniform-q512-n24-p512-h0-1796232686/gemma.jsonl` SHA-256
 `8cc4ece27203ed13d8dda900fa9ce31c1374f568d8f9039243f359c661c8bafa`。
 
+同一种无快照双块配置再探 28 和 32 请求。28 请求实际 Q14,336，FA2 / FA3 的完整
+前向 P50 为 2,907.64 / 2,885.77 ms。32 请求实际计划 Q16,384，两路均在完整词表
+申请 16 GiB 时 OOM。本配置的最大已测成功点为 28，最小已测失败点为 32。
+原始 `gemma-uniform-followup-h0-1796236667/p512-q512-n32/gemma.jsonl` SHA-256
+`ccc55c7002e938d015625a11288b958062438f669bdfd444246e37b2fe1b49b1`。
+
 单块 32 请求的独立进程已补齐短前缀的 Q32、Q64、Q128、Q256，八个路由臂均通过。
 Q256 的实算 Q8,192，FA2 / FA3 的完整前向为 1,881.39 / 1,873.52 ms。
 `gemma-uniform-head-n32-p512-h0-1796232686/gemma.jsonl` SHA-256
@@ -210,6 +216,11 @@ Q256 的实算 Q8,192，FA2 / FA3 的完整前向为 1,881.39 / 1,873.52 ms。
 前缀 8,192 的首轮 24 请求夹具在构建 encoder KV 时 OOM，剩余 34.62 MiB、申请
 88 MiB，没有 decoder 计时。`gemma-uniform-five-lanes-p8192-h0-1796232686/gemma.jsonl`
 SHA-256 `1f09cdc2517d0cec9cecb945db93d64fb74cc5d2fd576a44c03fb686c697f957`。
+同卡用较小驻留夹具复测，1、2、3、4、6、8 请求的五档均通过，共 30 对。
+8 请求 Q512 实算 Q4,096，FA2 / FA3 的完整前向为 2,037.57 / 1,694.35 ms。
+此次的最大成功点是 8 请求；介于 8 和 24 的点尚未取样。
+原始 `gemma-uniform-followup-h0-1796236667/p8192-n8/gemma.jsonl` SHA-256
+`db39f3c19119e5a267d29eeed8f7dde5f27ef660455623043688b02f0699bb9c`。
 
 两模型所有已封存的 uniform arm 见 [逐形状 CSV](uniform-decoder.csv)。
 [A1 整模型覆盖矩阵](coverage_matrix.csv)使用冻结的 14 个 n、五档、两个路由
