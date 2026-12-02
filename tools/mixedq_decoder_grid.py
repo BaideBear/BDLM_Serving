@@ -900,13 +900,18 @@ class LLaDAFixture:
                    for g in plan.groups for pos, slot in zip(g.read.positions, g.read.slots)):
                 raise RuntimeError("no-restore uniform forward reads resident writable canvas rows")
             return no_restore
-        source = [i*self.canvas_rows+x-r.block_start for i,r in enumerate(plan.receipt.requests)
-                  for x in r.query_positions]
-        indices = torch.tensor(source, device=self.runner.device)
-        slots = torch.tensor(plan.restore_request_order(plan.writes.slots), device=self.runner.device)
+        requests = {r.request_id: (i, r.block_start) for i, r in enumerate(plan.receipt.requests)}
+        rows = {}
+        for group in plan.groups:
+            i, start = requests[group.request_id]
+            for pos, slot in zip(group.read.positions, group.read.slots):
+                if pos >= start:
+                    rows[slot] = i*self.canvas_rows + pos-start
+        indices = torch.tensor(list(rows.values()), device=self.runner.device, dtype=torch.long)
+        slots = torch.tensor(list(rows), device=self.runner.device, dtype=torch.long)
 
         def restore():
-            for buf, seed in zip(self.buffers, self.seed, strict=True):
+            for buf, seed in zip(self.buffers, self.seed):
                 buf.index_copy_(0, slots, seed.index_select(0, indices))
 
         return restore
@@ -1055,11 +1060,16 @@ class GemmaFixture:
             if any(read.resident_slots for group in plan.groups for read in group.layer_reads):
                 raise RuntimeError("no-restore uniform forward reads resident writable canvas rows")
             return no_restore
-        dst = torch.tensor(plan.writes.slots, device=self.model.device)
-        src = torch.tensor([int(rid.removeprefix("grid-"))*self.canvas_rows + p-self.prefixes[int(rid.removeprefix("grid-"))]
-                            for rid, p in zip(plan.writes.request_ids, plan.writes.positions)],
-                           device=self.model.device)
-        ownership = {slot: self.canvas_seed[slot] for slot in plan.writes.slots}
+        positions = dict(zip(plan.writes.slots, zip(plan.writes.request_ids, plan.writes.positions)))
+        for group in plan.groups:
+            # Resident canvas addresses are identical for every layer.
+            read = group.layer_reads[0]
+            positions.update((slot, (group.request_id, pos))
+                             for slot, pos in zip(read.resident_slots, read.resident_positions))
+        dst = torch.tensor(list(positions), device=self.model.device)
+        rows = [(int(rid.removeprefix("grid-")), pos) for rid, pos in positions.values()]
+        src = torch.tensor([i*self.canvas_rows + pos-self.prefixes[i] for i, pos in rows], device=self.model.device)
+        ownership = {slot: self.canvas_seed[slot] for slot in positions}
 
         def restore():
             for buf, seed in zip(self.buffers, self.seed):

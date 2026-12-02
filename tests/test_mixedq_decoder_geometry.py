@@ -106,10 +106,28 @@ def test_gemma_snapshot_restores_invalidated_canvas_tags_with_kv():
     plan = plan_for((32,), (512,), (range(1024),), 256)
     tags = {s: (rid, pos, 1) for s, rid, pos in
             zip(plan.writes.slots, plan.writes.request_ids, plan.writes.positions)}
-    live = torch.zeros(1024)
+    read = plan.groups[0].layer_reads[0]
+    assert read.resident_slots
+    tags.update((slot, ("grid-0", pos, 1))
+                for slot, pos in zip(read.resident_slots, read.resident_positions))
+    live = torch.full((1024,), -1.)
     fixture = SimpleNamespace(seed=(torch.arange(512, dtype=live.dtype),), canvas_seed=tags,
                               canvas_rows=512, prefixes=(512,), buffers=(live,),
                               model=SimpleNamespace(device="cpu"), bank=SimpleNamespace(_canvas={}))
     GemmaFixture.snapshot(fixture, plan)()
     assert fixture.bank._canvas == tags
     assert live[list(tags)].tolist() == [float(p-512) for _, p, _ in tags.values()]
+    assert live[:512].eq(-1).all()
+
+
+def test_llada_snapshot_restores_canvas_reads_from_other_shape_writes():
+    import torch
+
+    plan = plan_for((8,), (512,), (range(576),), 32)
+    live = torch.full((576,), -1.)
+    fixture = SimpleNamespace(seed=(torch.arange(64, dtype=live.dtype),), canvas_rows=64,
+                              runner=SimpleNamespace(device="cpu"), buffers=(live,))
+    LLaDAFixture.snapshot(fixture, plan)()
+    assert len(plan.writes.slots) == 8
+    assert live[512:544].tolist() == list(range(32))
+    assert live[:512].eq(-1).all() and live[544:].eq(-1).all()

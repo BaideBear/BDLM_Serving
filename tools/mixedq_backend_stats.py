@@ -227,6 +227,15 @@ def decoder_rows(paths):
             if x.get("status") == "failed":
                 rows.append(dict(info, status="run_failed", error=x["error"]))
                 continue
+            if x.get("comparison") == "gemma_full_triton_q_buckets":
+                evidence = {}
+                for key, value in x["arms"].items():
+                    if value["status"] != "measured":
+                        continue
+                    kind = key.rsplit("/", 1)[1]
+                    digests = value["logits_sha256"], value["selected_kv_sha256"]
+                    if digests != evidence.setdefault(kind, digests):
+                        raise ValueError(f"Triton bucket receipt has inconsistent logits or KV: {path} {kind}")
             uniform = {key.rsplit("/", 1)[0]: value["samples_ms"] for key, value in x["arms"].items()
                        if key.endswith("/uniform") and value["status"] == "measured"}
             best = min(uniform, key=lambda route: median(uniform[route])) if uniform else None
