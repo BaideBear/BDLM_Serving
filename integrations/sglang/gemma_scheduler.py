@@ -78,6 +78,9 @@ class GemmaScheduler:
         self.live = {}
         self.turn = 0
         self.trace = open(trace, "x", buffering=1) if trace else None
+        self.audit_optimus_layout = os.environ.get("BDLM_MIXEDQ_OPTIMUS_LAYOUT_AUDIT") == "1"
+        if self.audit_optimus_layout and not self.trace:
+            raise ValueError("Gemma Optimus layout audit requires a trace destination")
         budget_path = os.environ.get("BDLM_MIXEDQ_BUDGET_TRACE")
         if budget_path and not trace:
             raise ValueError("external budget replay requires an execution trace")
@@ -229,13 +232,32 @@ class GemmaScheduler:
             self._record(kind="abort", rids=[req.rid for req in aborted], pool=self._pool())
             self.scheduler.stream_output(aborted, False)
 
-    @staticmethod
-    def _parts(plan):
+    def _parts(self, plan):
         parts = {}
+        layout_cache = {}
         for g in plan.groups:
             k = {p.layer_type: len(p.visible_slots) for p in g.layer_reads}
-            parts.setdefault(g.request_id, []).append(dict(kind=g.kind, q=g.actual_q, k=k["full_attention"],
-                                                          sliding_k=k["sliding_attention"], prefix=g.encoder_end))
+            part = dict(kind=g.kind, q=g.actual_q, k=k["full_attention"],
+                        sliding_k=k["sliding_attention"], prefix=g.encoder_end)
+            if self.audit_optimus_layout:
+                from bdlm_serving.runtime.mixedq_optimus import OptimusLayoutBlocker, native_page_block_ids
+
+                for read in g.layer_reads:
+                    if read.layer_type != "full_attention":
+                        continue
+                    slots = read.visible_slots
+                    if slots not in layout_cache:
+                        try:
+                            pages = native_page_block_ids(slots, 32)
+                            reason = "page_outside_backing_view" if max(pages) >= self.bank._capacity//32 else None
+                        except OptimusLayoutBlocker as exc:
+                            reason = str(exc)
+                        layout_cache[slots] = reason
+                    reason = layout_cache[slots]
+                    if reason:
+                        break
+                part["optimus_layout_blocker"] = reason
+            parts.setdefault(g.request_id, []).append(part)
         return parts
 
     @torch.inference_mode()

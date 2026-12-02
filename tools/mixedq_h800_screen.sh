@@ -182,6 +182,13 @@ for backend in "$@"; do
     if [[ -n ${DECODER_MATCH_AT:-} ]]; then
       read -r -a anchors <<< "$DECODER_MATCH_AT"
       args+=(--match-at "${anchors[@]}")
+      if [[ -n ${ATTENTION_PATH_BASELINE:-} ]]; then
+        args+=(--compare-attention-metadata "$ATTENTION_PATH_BASELINE"
+               --moe-sliding-backend "${GEMMA_SLIDING_BACKEND:-sgl_fa3}")
+        if [[ -n ${DECODER_GEMMA_EXPERTS:-} ]]; then
+          args+=(--profile-gemma-experts "$DECODER_GEMMA_EXPERTS")
+        fi
+      fi
     fi
     if [[ -n ${DECODER_PROFILE_TRACE:-} ]]; then
       read -r -a counts <<< "${DECODER_BATCH_SIZES:?}"
@@ -241,6 +248,7 @@ for backend in "$@"; do
   elif [[ $entry == tools.mixedq_attention_path ]]; then
     args=("$backend" --prefix "${GRID_PREFIX:-512}" --out "$RESULT_DIR/$backend.jsonl")
     if [[ ${ATTENTION_PATH_MATCHED:-} == 1 ]]; then args+=(--matched); fi
+    if [[ ${ATTENTION_PATH_OPTIMUS_PHASES:-} == 1 ]]; then args+=(--optimus-phases); fi
     if [[ -n ${ATTENTION_PATH_BASELINE:-} ]]; then
       args+=(--baseline-module "$ATTENTION_PATH_BASELINE")
     fi

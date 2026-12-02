@@ -324,17 +324,20 @@ def full_logits_digest(logits):
     return digest.hexdigest()
 
 
-def metadata_replay(fixture, width, routes, args, planner, receipt, plan, qs, restore, clock, rng):
+def metadata_replay(fixture, width, routes, args, rebuild_plan, plan, qs, restore, clock, rng):
     from bdlm_serving.runtime.mixedq_backends import GroupedAttention
 
     owner = importlib.import_module("bdlm_serving.runtime." +
                                    ("mixedq_gemma_packed" if width == 256 else "mixedq_srt"))
     legacy = args.metadata_baseline.GroupedAttention
     variants = {"legacy": legacy, "backend_owned": GroupedAttention}
-    digests, calls, samples = {}, {}, {}
+    check_slots = width == 256 and args.match_at
+    digests, calls, writes, samples = {}, {}, {}, {}
+    pointers = tuple(t.data_ptr() for layer in fixture.bank._slabs for t in layer) if check_slots else ()
     for route in routes:
         digests[route] = {}
         calls[route] = {}
+        writes[route] = {}
         for name, implementation in variants.items():
             calls[route][name] = 0
 
@@ -348,10 +351,14 @@ def metadata_replay(fixture, width, routes, args, planner, receipt, plan, qs, re
                 logits = forward(return_logits=True)
                 digests[route][name] = full_logits_digest(logits)
             del forward, logits
+            if check_slots:
+                writes[route][name] = fixture.write_digest(plan)
         if len(set(calls[route].values())) != 1 or not calls[route]["legacy"]:
             raise RuntimeError(f"metadata arms disagree about preparing attention on {route}: {calls[route]}")
         if len(set(digests[route].values())) != 1:
             raise RuntimeError(f"building backend-owned metadata changed full logits on {route}")
+        if check_slots and len(set(writes[route].values())) != 1:
+            raise RuntimeError(f"metadata preparation changed the selected KV writes on {route}")
         samples[route] = {name: [] for name in variants}
     order = [(route, name) for route in routes for name in variants]
     for rep in range(args.warmup + args.repeats * args.rounds):
@@ -361,7 +368,7 @@ def metadata_replay(fixture, width, routes, args, planner, receipt, plan, qs, re
             clock.stream.synchronize()
             with patch.object(owner, "GroupedAttention", variants[name]):
                 clock.begin()
-                selected = planner(receipt)
+                selected = rebuild_plan()
                 plan_done = time.perf_counter_ns()
                 forward = fixture.bind_plan(selected, qs, route)
                 bind_done = time.perf_counter_ns()
@@ -373,7 +380,12 @@ def metadata_replay(fixture, width, routes, args, planner, receipt, plan, qs, re
                     sample, repeat=rep-args.warmup, order=slot,
                     plan_wall_ms=(plan_done-clock.start_ns)/1e6,
                     bind_wall_ms=(bind_done-plan_done)/1e6))
-    return dict(metadata_samples=samples, metadata_logit_sha256=digests, metadata_prepare_calls=calls)
+    result = dict(metadata_samples=samples, metadata_logit_sha256=digests, metadata_prepare_calls=calls)
+    if check_slots:
+        if tuple(t.data_ptr() for layer in fixture.bank._slabs for t in layer) != pointers:
+            raise RuntimeError("paired metadata benchmark changed the resident slab addresses")
+        result.update(metadata_writes_sha256=writes, same_kv_backing=True)
+    return result
 
 
 def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_configs=None):
@@ -409,7 +421,7 @@ def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_con
         restore = fixture.snapshot(plan)
         if args.compare_attention_metadata:
             try:
-                row.update(metadata_replay(fixture, width, routes, args, planner, receipt, plan,
+                row.update(metadata_replay(fixture, width, routes, args, lambda: planner(receipt), plan,
                                            qs, restore, bench_clock, rng))
                 row["status"] = "measured"
             except torch.OutOfMemoryError as exc:
@@ -661,6 +673,35 @@ def time_cell(arms, *, rounds, warmup, repeats, seed):
     return samples
 
 
+def matched_metadata_bench(fixture, width, routes, args, report, out, name, shapes, plans, work):
+    import torch
+    from bdlm_serving.runtime.mixedq_timing import WaveTiming
+
+    clock = WaveTiming(fixture.runner.device)
+    rng = random.Random(args.seed)
+    for kind, qs in shapes.items():
+        plan = plans[kind]
+        geometry_row, layout = work[kind]
+        row = dict(report, case=name, distribution=kind, n=len(qs), S=sum(qs),
+                   match=match_seeds(work)[kind], prefix_min=args.prefix, prefix_max=args.prefix,
+                   tail_requests=sum(q == 2*width for q in qs), work=geometry_row["work"],
+                   layout_sha256=hashlib.sha256(json.dumps(
+                       dict(layout=layout, writes=plan.writes.slots, positions=plan.writes.positions)).encode()).hexdigest())
+        try:
+            def rebuild():
+                return plan_for(qs, fixture.prefixes[:len(qs)], fixture.slots[:len(qs)], width,
+                                max_rows=args.max_rows)
+
+            row.update(metadata_replay(fixture, width, routes, args, rebuild, plan, qs,
+                                       fixture.snapshot(plan), clock, rng))
+            row["status"] = "measured"
+        except torch.OutOfMemoryError as exc:
+            row.update(status="oom", error=str(exc))
+            torch.cuda.empty_cache()
+        print(json.dumps(row, allow_nan=False, separators=(",", ":")), file=out, flush=True)
+        print("metadata anchor", name, kind, row["S"], row["status"], flush=True)
+
+
 def bench(fixture, width, routes, args, report, out):
     import torch
 
@@ -677,6 +718,9 @@ def bench(fixture, width, routes, args, report, out):
                                 max_rows=args.max_rows)
                  for kind, qs in shapes.items()}
         work = {kind: geometry(plans[kind], qs, width) for kind, qs in shapes.items()}
+        if args.compare_attention_metadata:
+            matched_metadata_bench(fixture, width, routes, args, report, out, name, shapes, plans, work)
+            continue
         if args.uniform_q:
             status = "uniform_only"
             shape_matches = {kind: status for kind in shapes}
@@ -1020,6 +1064,18 @@ class GemmaFixture:
 
         return restore
 
+    def write_digest(self, plan):
+        import torch
+
+        digest = hashlib.sha256()
+        indices = torch.tensor(plan.writes.slots, device=self.model.device)
+        for slab in self.bank._slabs:
+            for value in slab:
+                for subset in indices.split(256):
+                    raw = value.index_select(0, subset).view(torch.uint8).cpu().numpy()
+                    digest.update(memoryview(raw))
+        return digest.hexdigest()
+
     def bind_plan(self, plan, qs, route):
         from bdlm_serving.runtime.mixedq_gemma_packed import GemmaAttentionRoute
         from integrations.sglang.gemma_runner import GemmaForwardPayload, make_forward_batch
@@ -1069,6 +1125,10 @@ def run_gemma(args, count, report, out):
     elif args.profile_gemma_experts:
         replay_routes = tuple(f"{route}@{args.profile_gemma_experts}" for route in replay_routes)
         report["expert_backend"] = args.profile_gemma_experts
+    if args.compare_attention_metadata and args.match_at:
+        suffix = f"@{args.profile_gemma_experts}" if args.profile_gemma_experts else ""
+        routes = tuple(f"{args.moe_sliding_backend}+{backend}{suffix}"
+                       for backend in ("sglang_triton", "optimus_native_ragged_paged"))
     with open_gemma_runner(args.checkpoint, route=GemmaAttentionRoute("flashinfer_fa2")) as runner:
         with torch.inference_mode():
             if args.profile_draws:
@@ -1133,15 +1193,17 @@ def main():
     args = p.parse_args()
     if args.prefix < 32 or args.prefix % 32 or min(args.rounds,args.warmup,args.repeats,args.max_rows) < 1:
         p.error("aligned positive prefix and positive timing repetitions required")
-    if args.compare_attention_metadata and (not args.profile_trace or args.compare_plan_reuse
+    aligned_metadata = args.compare_attention_metadata and args.match_at and args.model == "gemma"
+    if args.compare_attention_metadata and (not (args.profile_trace or aligned_metadata) or args.compare_plan_reuse
             or args.compare_gemma_moe or args.profile_llada_moe or args.llada_moe_config):
-        p.error("metadata comparison requires trace replay with fixed MoE and no plan-reuse comparison")
+        p.error("metadata comparison requires trace replay or matched Gemma pages with fixed MoE")
     if args.compare_plan_reuse and (not args.profile_trace or args.model != "llada21"):
         p.error("plan reuse comparison requires LLaDA trace replay")
     if args.compare_gemma_moe and (not args.profile_trace or args.model != "gemma"):
         p.error("Gemma expert backend comparison requires a Gemma trace")
-    if args.profile_gemma_experts and (not args.profile_trace or args.model != "gemma" or args.compare_gemma_moe):
-        p.error("pinned Gemma experts require a Gemma attention trace comparison")
+    if args.profile_gemma_experts and (not (args.profile_trace or aligned_metadata)
+                                       or args.model != "gemma" or args.compare_gemma_moe):
+        p.error("pinned Gemma experts require a Gemma attention comparison")
     if args.gemma_moe_layer_check and not args.compare_gemma_moe:
         p.error("the isolated layer check requires Gemma expert backend comparison")
     if args.profile_llada_moe and (not args.profile_trace or args.model != "llada21" or args.compare_plan_reuse):
@@ -1189,15 +1251,15 @@ def main():
         args.profile_draws = [sample_profiles(observed, count, args.seed+i) for i in range(args.shape_draws)]
         report.update(prefix="ragged", suite="trace_geometry_profiling", source=source,
                       split="hold out complete geometry draws; original prompt and KV tensors reconstructed")
-        if args.compare_attention_metadata:
-            args.metadata_baseline = importlib.import_module(args.compare_attention_metadata)
-            report.update(comparison="backend_owned_attention_metadata", metadata_legacy_sha256=
-                          hashlib.sha256(Path(args.metadata_baseline.__file__).read_bytes()).hexdigest())
     else:
         cases = dict(workload(width, args.suite))
         if args.only and set(args.only) - cases.keys():
             p.error("unregistered case name")
         count = max(len(qs) for key, shapes in cases.items() if not args.only or key in args.only for qs in shapes.values())
+    if args.compare_attention_metadata:
+        args.metadata_baseline = importlib.import_module(args.compare_attention_metadata)
+        report.update(comparison="backend_owned_attention_metadata", metadata_legacy_sha256=
+                      hashlib.sha256(Path(args.metadata_baseline.__file__).read_bytes()).hexdigest())
     with args.out.open("x") as out:
         report["phase"] = "model_startup"
         try:

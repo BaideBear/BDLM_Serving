@@ -39,7 +39,7 @@ class GroupedAttention:
                 return out
         elif backend == "optimus_native_ragged_paged":
             from .mixedq_optimus import (
-                OptimusK3Contract, OptimusK3Group, native_arm, native_page_block_ids,
+                OptimusK3Contract, OptimusK3Group, loaded_native_arm, native_page_block_ids,
             )
 
             page = 32
@@ -48,7 +48,7 @@ class GroupedAttention:
             contract = OptimusK3Contract(groups=groups, block_size=page, num_heads=hq,
                                          num_kv_heads=hkv, head_dim=dim,
                                          dtype=str(dtype).removeprefix("torch."), sm_scale=scale)
-            arm = native_arm(contract).prepare(self.device)
+            arm = loaded_native_arm(contract).prepare(self.device)
 
             def run(q, k, v):
                 def page_view(t):

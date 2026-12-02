@@ -4,7 +4,7 @@ import hashlib
 import json
 import math
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 
@@ -268,15 +268,20 @@ def metadata_rows(paths):
         for line in raw.splitlines():
             r = json.loads(line)
             base = dict(source, model=r["model"], gpu=r.get("gpu_uuid"), draw=r.get("draw"),
+                        case=r.get("case"), distribution=r.get("distribution"), match=r.get("match"),
                         n=r.get("n"), S=r.get("S"), status=r["status"], error=r.get("error"))
             if r["status"] != "measured":
                 rows.append(base)
                 continue
-            states = r["source_states"]
-            base.update(layout_sha256=r["layout_sha256"], trace_sha256=r["source"]["trace_sha256"],
-                        metadata_legacy_sha256=r["metadata_legacy_sha256"],
-                        prefix_min=min(x["prefix"] for x in states), prefix_max=max(x["prefix"] for x in states),
-                        tail_requests=sum(len(x["q"]) > 1 for x in states))
+            if "source_states" in r:
+                states = r["source_states"]
+                base.update(prefix_min=min(x["prefix"] for x in states), prefix_max=max(x["prefix"] for x in states),
+                            tail_requests=sum(len(x["q"]) > 1 for x in states),
+                            trace_sha256=r["source"]["trace_sha256"])
+            else:
+                base.update(prefix_min=r["prefix_min"], prefix_max=r["prefix_max"],
+                            tail_requests=r["tail_requests"], same_kv_backing=r["same_kv_backing"])
+            base.update(layout_sha256=r["layout_sha256"], metadata_legacy_sha256=r["metadata_legacy_sha256"])
             for route, timings in r["metadata_samples"].items():
                 old = {x["repeat"]: x for x in timings["legacy"]}
                 new = {x["repeat"]: x for x in timings["backend_owned"]}
@@ -285,6 +290,9 @@ def metadata_rows(paths):
                 digests, prepares = (r[k][route] for k in ("metadata_logit_sha256", "metadata_prepare_calls"))
                 if len(set(digests.values())) != 1 or len(set(prepares.values())) != 1:
                     raise ValueError(f"metadata witness disagreement: {path} {route}")
+                writes = r.get("metadata_writes_sha256", {}).get(route, {})
+                if len(set(writes.values())) > 1:
+                    raise ValueError(f"KV write mismatch: {path} {route}")
                 for unit, field in (("wall", "iteration_wall_ms"), ("forward", "forward_cuda_ms"),
                                     ("bind", "bind_wall_ms"), ("plan", "plan_wall_ms")):
                     before = [x[field] for x in old.values()]
@@ -292,6 +300,7 @@ def metadata_rows(paths):
                     deltas = [a-b for a, b in zip(before, after)]
                     rows.append(dict(base, route=route, metric=unit, repeats=len(before),
                                      prepare_calls=prepares["legacy"], logits_sha256=digests["legacy"],
+                                     kv_writes_sha256=writes.get("legacy"),
                                      legacy_p50_ms=median(before), backend_owned_p50_ms=median(after),
                                      legacy_p95_ms=p95(before), backend_owned_p95_ms=p95(after),
                                      paired_saved_p50_ms=median(deltas),
@@ -300,6 +309,46 @@ def metadata_rows(paths):
     if not rows:
         raise ValueError("no paired metadata receipts")
     return rows
+
+
+def gemma_layout_audit(path):
+    raw = path.read_bytes()
+    seal = json.loads(path.with_suffix(".json").read_text())
+    sha = hashlib.sha256(raw).hexdigest()
+    if seal.get("status") != "pass" or seal.get("family") != "gemma" or seal.get("trace_sha256") != sha:
+        raise ValueError("need a sealed Gemma HTTP trace")
+    waves = [row for row in map(json.loads, raw.splitlines()) if row["kind"] == "decoder"]
+    if len(waves) != seal["stats"]["waves"]:
+        raise ValueError("incomplete decoder trace")
+    wave_counts, groups, blockers, request_ids = Counter(), defaultdict(Counter), Counter(), set()
+    open_waves = eligible_q = total_q = 0
+    for wave in waves:
+        parts = [part for req in wave["groups"] for part in req["parts"]]
+        if not parts or sum(p["q"] for p in parts) != sum(req["q"] for req in wave["groups"]):
+            raise ValueError("layout audit physical Q did not reconcile")
+        eligible = all(p["optimus_layout_blocker"] is None for p in parts)
+        wave_q = sum(p["q"] for p in parts)
+        total_q += wave_q
+        eligible_q += wave_q if eligible else 0
+        wave_counts["representable" if eligible else "blocked"] += 1
+        open_waves += any(p["kind"] == "tail" for p in parts)
+        for req in wave["groups"]:
+            request_ids.add(req["rid"])
+            for p in req["parts"]:
+                reason = p["optimus_layout_blocker"]
+                groups[req["offer"], p["kind"]]["representable" if reason is None else "blocked"] += 1
+                if reason is None:
+                    continue
+                if "not block-aligned" in reason:
+                    reason = "physical page base is unaligned"
+                elif "valid slots must be the prefix" in reason:
+                    reason = "slots inside the logical page are not a contiguous physical-page prefix"
+                blockers[reason] += 1
+    return dict(run=path.parent.name, receipt=path.name, trace_sha256=sha,
+                server_route=waves[0]["backend"], requests=len(request_ids), decoder_waves=dict(wave_counts),
+                open_tail_waves=open_waves, actual_total_q=total_q, representable_wave_q=eligible_q,
+                groups=[dict(offer=q, kind=kind, **counts) for (q, kind), counts in sorted(groups.items())],
+                group_blockers=dict(blockers), pool=seal.get("service_postcheck"))
 
 
 if __name__ == "__main__":
@@ -312,11 +361,16 @@ if __name__ == "__main__":
     mode.add_argument("--gemma-paired-glob", nargs="+", help="read Gemma uniform/mixed receipt patterns relative to root")
     mode.add_argument("--decoder-glob", nargs="+", help="read full-model decoder grid JSONL receipts")
     mode.add_argument("--metadata-glob", nargs="+", help="read full-model attention metadata A/B receipts")
+    mode.add_argument("--gemma-layout-audit", type=Path, help="reduce the actual full-layer address check")
     args = parser.parse_args()
+    if args.gemma_layout_audit:
+        print(json.dumps(gemma_layout_audit(args.root / args.gemma_layout_audit), indent=2, allow_nan=False))
+        sys.exit(0)
     if args.metadata_glob:
         result = metadata_rows({path for pattern in args.metadata_glob for path in args.root.glob(pattern)})
-        fields = ("run receipt sha256 model gpu draw n S status error route metric repeats prefix_min prefix_max "
+        fields = ("run receipt sha256 model gpu draw case distribution match n S status error route metric repeats prefix_min prefix_max "
                   "tail_requests layout_sha256 trace_sha256 metadata_legacy_sha256 logits_sha256 prepare_calls "
+                  "same_kv_backing kv_writes_sha256 "
                   "legacy_p50_ms backend_owned_p50_ms legacy_p95_ms backend_owned_p95_ms "
                   "paired_saved_p50_ms paired_new_over_old_p50 pairs_faster").split()
     elif args.decoder_glob:

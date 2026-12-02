@@ -250,6 +250,45 @@ def summarize_attention_path(files, output):
                                          baseline_bitwise=arm.get("baseline_bitwise")))
 
 
+def summarize_optimus_source(files, output):
+    phases = ("source_audit", "source_bytes_and_callable", "physical_pages", "metadata_tensorize")
+    fields = ("run", "receipt", "sha256", "gpu_uuid", "shape", "distribution", "n", "S", "status", "error",
+              "bitwise", "legacy_rebuild_us", "loaded_rebuild_us", "triton_rebuild_us",
+              "paired_saved_us", "paired_loaded_over_legacy", "legacy_prepare_ready_us", "loaded_prepare_ready_us",
+              *(f"{arm}_{phase}_{unit}" for arm in ("legacy", "loaded")
+                for phase in phases for unit in ("us", "calls")))
+    writer = csv.DictWriter(output, fields, lineterminator="\n")
+    writer.writeheader()
+    for path in files:
+        raw = path.read_bytes()
+        source = dict(run=path.parent.parent.name, receipt=f"{path.parent.name}/{path.name}",
+                      sha256=hashlib.sha256(raw).hexdigest(), gpu_uuid=(path.parent / "gpu.uuid").read_text().strip())
+        for line in raw.splitlines():
+            item = json.loads(line)
+            arm = item["arms"]["optimus_native_ragged_paged"]
+            row = dict(source, shape=item["shape"], distribution=item.get("distribution"),
+                       n=item["n"], S=item["work"]["S"], status=arm["status"], error=arm.get("error"))
+            if arm["status"] == "measured":
+                old, new = arm["baseline_rebuild"], arm["rebuild"]
+                if len(old["observations_us"]) != len(new["observations_us"]) or not old["observations_us"]:
+                    raise ValueError(f"unpaired Optimus source measurements in {path}")
+                a, b = (v for _, v in old["observations_us"]), (v for _, v in new["observations_us"])
+                pairs = list(zip(a, b))
+                row.update(bitwise=arm["baseline_bitwise"], legacy_rebuild_us=old["wall"]["p50_us"],
+                           loaded_rebuild_us=new["wall"]["p50_us"],
+                           paired_saved_us=median(x-y for x, y in pairs),
+                           paired_loaded_over_legacy=median(y/x for x, y in pairs))
+                triton = item["arms"]["sglang_triton"].get("rebuild")
+                if triton:
+                    row["triton_rebuild_us"] = triton["wall"]["p50_us"]
+                for variant, observations in arm["prepare_phases"].items():
+                    row[f"{variant}_prepare_ready_us"] = median(v["ready_us"] for v in observations)
+                    for phase in phases:
+                        row[f"{variant}_{phase}_us"] = median(v["phase_host_us"][phase] for v in observations)
+                        row[f"{variant}_{phase}_calls"] = median(v["calls"][phase] for v in observations)
+            writer.writerow(row)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("receipts", nargs="+",type=Path)
@@ -258,8 +297,11 @@ if __name__ == "__main__":
     mode.add_argument("--uniform-coverage", action="store_true")
     mode.add_argument("--exploratory-grid", action="store_true")
     mode.add_argument("--attention-path", action="store_true")
+    mode.add_argument("--optimus-source-ab", action="store_true")
     a = p.parse_args()
-    if a.attention_path:
+    if a.optimus_source_ab:
+        method = summarize_optimus_source
+    elif a.attention_path:
         method = summarize_attention_path
     elif a.exploratory_grid:
         method = export_exploratory_grid

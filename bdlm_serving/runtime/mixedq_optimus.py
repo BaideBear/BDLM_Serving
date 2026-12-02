@@ -47,9 +47,10 @@ import os
 import re
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
+from threading import RLock
 from types import ModuleType
 from typing import Any, Sequence
 
@@ -95,6 +96,7 @@ OPTIMUS_SOURCE_SHA256 = {
 
 DEFAULT_BLOCK_SIZE = 32
 MIN_OPTIMUS_BLOCK_SIZE = 16
+_NATIVE_IMPORT_LOCK = RLock()
 
 
 class OptimusAuditError(ValueError):
@@ -352,7 +354,8 @@ def _load_native_callable(audit: OptimusSourceAudit):
         if hashlib.sha256(body).hexdigest() != OPTIMUS_SOURCE_SHA256[relative]:
             raise OptimusNativeUnavailable(f"Source changed since the Optimus audit: {path}")
         bodies.append(body)
-    return _standalone_callable(kernel, util, *bodies)
+    with _NATIVE_IMPORT_LOCK:
+        return _standalone_callable(kernel, util, *bodies)
 
 
 @lru_cache(maxsize=4)
@@ -408,6 +411,12 @@ def native_callable(root: str | os.PathLike[str] | None = None):
     """
 
     return _load_native_callable(audit_optimus_source(root))
+
+
+@lru_cache(maxsize=1)
+def _pinned_native_source():
+    audit = audit_optimus_source()
+    return audit, _load_native_callable(audit)
 
 
 @dataclass(frozen=True)
@@ -787,14 +796,14 @@ def sample_contract() -> OptimusK3Contract:
 class OptimusK3NativeArm:
     """Strict native K3 arm. No model/engine/scheduler semantics.
 
-    Construction performs source auditing only.  ``prepare`` is the one-time
-    step that imports the callable and builds device metadata; timed calls go
-    through the returned ``OptimusK3PreparedArm``.
+    A runtime arm can carry an already verified process-local callable.
+    ``prepare`` builds new device metadata for this contract.
     """
 
     contract: OptimusK3Contract
     audit: OptimusSourceAudit
     variant: str = "optimus_native_ragged_paged"
+    _loaded_function: Any = field(default=None, repr=False, compare=False)
 
     @property
     def callable(self) -> str:
@@ -830,7 +839,9 @@ class OptimusK3NativeArm:
     def prepare(self, device: Any, *, index_dtype: Any = None) -> "OptimusK3PreparedArm":
         """One-time callable import and metadata tensorization for timed runs."""
 
-        function = _load_native_callable(self.audit)
+        function = self._loaded_function
+        if function is None:
+            function = _load_native_callable(self.audit)
         metadata = self.contract.tensorize(device, dtype=index_dtype)
         return OptimusK3PreparedArm(
             contract=self.contract,
@@ -935,6 +946,14 @@ def native_arm(contract: OptimusK3Contract,
     return OptimusK3NativeArm(contract=contract, audit=audit)
 
 
+def loaded_native_arm(contract: OptimusK3Contract) -> OptimusK3NativeArm:
+    """Bind each shape to the same verified loaded source until worker restart."""
+    # Cache the callable itself, not an audit to apply to newly read source.
+    with _NATIVE_IMPORT_LOCK:
+        audit, function = _pinned_native_source()
+    return OptimusK3NativeArm(contract=contract, audit=audit, _loaded_function=function)
+
+
 def native_arm_from_plan(plan: MixedQPlan, *,
                          root: str | os.PathLike[str] | None = None,
                          block_size: int = DEFAULT_BLOCK_SIZE,
@@ -982,6 +1001,7 @@ __all__ = [
     "audit_optimus_source",
     "candidate_optimus_roots",
     "find_optimus_root",
+    "loaded_native_arm",
     "native_arm",
     "native_arm_from_plan",
     "native_callable",

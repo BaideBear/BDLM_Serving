@@ -5,9 +5,11 @@ import importlib
 import json
 import math
 import random
+from contextlib import ExitStack
 from pathlib import Path
 from statistics import median
 from time import perf_counter
+from unittest.mock import patch
 
 from tools.mixedq_gemma_load_grid import attention_reference, relative_error, visible_work
 
@@ -86,7 +88,52 @@ def stats(values):
     return dict(p50_us=median(values), p95_us=sorted(values)[math.ceil(.95*len(values))-1])
 
 
-def prepare_case(layer, label, budgets, prefixes, *, baseline=None, resident=None, matched=False):
+def optimus_prepare_phases(prepare, baseline, iterations=5):
+    """Instrument separate warm host calls. Primary paired samples stay unwrapped."""
+    import torch
+    from bdlm_serving.runtime import mixedq_optimus as optimus
+    from bdlm_serving.runtime.mixedq_backends import GroupedAttention
+
+    targets = (
+        ("source_audit", optimus, "audit_optimus_source"),
+        ("source_bytes_and_callable", optimus, "_load_native_callable"),
+        ("physical_pages", optimus, "native_page_block_ids"),
+        ("metadata_tensorize", optimus.OptimusK3Contract, "tensorize"),
+    )
+    samples = {}
+    for variant, implementation in (("legacy", baseline), ("loaded", GroupedAttention)):
+        samples[variant] = []
+        for _ in range(iterations):
+            phases = {name: 0. for name, _, _ in targets}
+            calls = {name: 0 for name in phases}
+
+            def wrapped(name, original):
+                def measure(*args, **kwargs):
+                    start = perf_counter()
+                    try:
+                        return original(*args, **kwargs)
+                    finally:
+                        phases[name] += (perf_counter() - start) * 1e6
+                        calls[name] += 1
+                return measure
+
+            torch.cuda.synchronize()
+            with ExitStack() as stack:
+                for name, owner, method in targets:
+                    stack.enter_context(patch.object(owner, method, wrapped(name, getattr(owner, method))))
+                start = perf_counter()
+                op = prepare(OPTIMUS, implementation)
+                submitted = perf_counter()
+                torch.cuda.synchronize()
+                elapsed = (perf_counter() - start) * 1e6
+            del op
+            samples[variant].append(dict(host_us=(submitted-start)*1e6, ready_us=elapsed,
+                                         phase_host_us=phases, calls=calls))
+    return samples
+
+
+def prepare_case(layer, label, budgets, prefixes, *, baseline=None, resident=None, matched=False,
+                 measure_optimus_phases=False):
     import torch
 
     from bdlm_serving.runtime.mixedq_backends import GroupedAttention
@@ -160,6 +207,14 @@ def prepare_case(layer, label, budgets, prefixes, *, baseline=None, resident=Non
                 if not torch.equal(actual, baseline_output):
                     raise RuntimeError("metadata change altered the same-backend output")
                 arms[backend]["baseline_bitwise"] = True
+                if backend == OPTIMUS and measure_optimus_phases:
+                    phases = optimus_prepare_phases(prepare, baseline)
+                    if any(r["calls"]["source_audit"] != 1 or r["calls"]["source_bytes_and_callable"] != 1
+                           for r in phases["legacy"]) or any(
+                            r["calls"]["source_audit"] or r["calls"]["source_bytes_and_callable"]
+                            for r in phases["loaded"]):
+                        raise RuntimeError("Optimus source witness disagrees with the selected path")
+                    arms[backend]["prepare_phases"] = phases
                 calls[backend, "baseline_rebuild"] = lambda backend=backend: path(
                     backend=backend, metadata=baseline)
             calls[backend, "attn"] = lambda op=op: op(q, k, v)
@@ -206,7 +261,7 @@ def measure(cases, warm, repeat, rng):
         row.update(warm=warm, repeat=repeat)
 
 
-def run_cases(layer, prefix, warm, repeat, rng, baseline, matched):
+def run_cases(layer, prefix, warm, repeat, rng, baseline, matched, optimus_phases):
     groups = ((label, prefixes, {"single": budgets}) for label, budgets, prefixes in fixtures(layer, prefix))
     if matched:
         groups = matched_fixtures(layer, prefix)
@@ -214,7 +269,8 @@ def run_cases(layer, prefix, warm, repeat, rng, baseline, matched):
         resident, cases = None, {}
         for shape, budgets in budgets_by_arm.items():
             row, calls, resident = prepare_case(layer, label, budgets, prefixes, baseline=baseline,
-                                                resident=resident, matched=matched)
+                                                resident=resident, matched=matched,
+                                                measure_optimus_phases=optimus_phases)
             cases[shape] = row, calls
         if matched:
             reference, _ = cases["uniform"]
@@ -235,9 +291,12 @@ def main():
     p.add_argument("--repeat", type=int, default=30)
     p.add_argument("--baseline-module", help="import GroupedAttention from an archived source revision")
     p.add_argument("--matched", action="store_true", help="interleave strict uniform, broad and skew shapes")
+    p.add_argument("--optimus-phases", action="store_true", help="measure source and metadata preparation separately")
     a = p.parse_args()
     if a.prefix < 1 or a.warm < 1 or a.repeat < 1:
         p.error("prefix, warm and repeat must be positive")
+    if a.optimus_phases and (a.baseline_module is None or OPTIMUS not in LAYERS[a.layer][-1]):
+        p.error("Optimus phase attribution requires an Optimus baseline module")
 
     import torch
 
@@ -249,7 +308,7 @@ def main():
     rng = random.Random(seed)
     baseline = importlib.import_module(a.baseline_module).GroupedAttention if a.baseline_module else None
     with torch.inference_mode(), a.out.open("w") as output:
-        for row in run_cases(a.layer, a.prefix, a.warm, a.repeat, rng, baseline, a.matched):
+        for row in run_cases(a.layer, a.prefix, a.warm, a.repeat, rng, baseline, a.matched, a.optimus_phases):
             print(json.dumps(dict(seed=seed, **row), allow_nan=False), file=output, flush=True)
             print(a.layer, row["shape"], row.get("distribution"),
                   {name: arm["status"] for name, arm in row["arms"].items()}, flush=True)

@@ -103,3 +103,34 @@ def test_loader_rejects_source_changed_after_audit(tmp_path):
     )
     with pytest.raises(optimus.OptimusNativeUnavailable, match="changed since the Optimus audit"):
         optimus._load_native_callable(audit)
+
+
+def test_loaded_source_is_pinned_but_shape_metadata_is_fresh(monkeypatch):
+    from dataclasses import replace
+
+    audit = optimus.OptimusSourceAudit(
+        "/original", True, optimus.OPTIMUS_COMMIT, optimus.OPTIMUS_LMDEPLOY_VERSION,
+        optimus.OPTIMUS_CALLABLE, optimus.OPTIMUS_CALLABLE_ARGS, (), "Apache-2.0", (),
+    )
+    audits = iter((audit, replace(audit, blockers=("checkout changed",))))
+    loads = []
+
+    def load(value):
+        loads.append(value)
+        return lambda: None
+
+    monkeypatch.setattr(optimus, "audit_optimus_source", lambda root=None: next(audits))
+    monkeypatch.setattr(optimus, "_load_native_callable", load)
+    monkeypatch.setattr(optimus.OptimusK3Contract, "tensorize",
+                        lambda self, device, dtype: object())
+    opt = optimus.sample_contract()
+    try:
+        first = optimus.loaded_native_arm(opt).prepare("cuda")
+        second = optimus.loaded_native_arm(opt).prepare("cuda")
+        with pytest.raises(optimus.OptimusNativeUnavailable, match="checkout changed"):
+            optimus.native_arm(opt)
+        assert loads == [audit]
+        assert first.function is second.function
+        assert first.metadata is not second.metadata
+    finally:
+        optimus._pinned_native_source.cache_clear()
