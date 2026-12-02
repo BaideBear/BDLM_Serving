@@ -60,7 +60,8 @@ def pack_wave(submissions):
     return GemmaForwardPayload(plan, caches, sc, mask), torch.cat(inputs)
 
 
-def _tick(runner, active, executor, stream, observe_plan=None, *, validate_logits=False, timing=None, offers=None):
+def _tick(runner, active, executor, stream, observe_plan=None, *, validate_logits=False, timing=None, offers=None,
+          expert_backend="hf_grouped"):
     lanes, futures, submissions = [], [], []
     try:
         # Only one host request advances at a time; a parked thread retains its
@@ -75,7 +76,7 @@ def _tick(runner, active, executor, stream, observe_plan=None, *, validate_logit
         batch = make_forward_batch(payload, ids)
         shapes = tuple(p.plan.group_qlens for p, _ in submissions)
         model = runner.model.hf_model
-        with expert_groups(model, shapes) as stats:
+        with expert_groups(model, shapes, backend=expert_backend) as stats:
             if timing:
                 output, graph = timing.call(runner.forward, batch, skip_attn_backend_init=True)
             else:

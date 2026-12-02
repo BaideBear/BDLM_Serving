@@ -192,6 +192,46 @@ def reconstruct(profiles, slots, width, *, seed, max_rows):
     return (GemmaReceipt if gemma else MixedQReceipt)(tuple(requests), max_query_rows=max_rows)
 
 
+def logit_difference(candidate, reference):
+    import torch
+
+    relative_l2, max_abs = [], []
+    for actual, expected in zip(candidate.split(16), reference.split(16), strict=True):
+        baseline = expected.float()
+        delta = actual.float() - baseline
+        relative_l2.append((delta.norm(dim=-1) / baseline.norm(dim=-1).clamp_min(1e-12)).cpu())
+        max_abs.append(delta.abs().amax().item())
+    errors = torch.cat(relative_l2)
+    return dict(row_relative_l2_p50=errors.median().item(),
+                row_relative_l2_p95=torch.quantile(errors, .95).item(),
+                logit_max_abs=max(max_abs))
+
+
+def compare_gemma_expert_layers(fixture, forward):
+    """Use HF's actual hidden rows and routing values for isolated expert checks."""
+    from integrations.sglang.gemma_expert_groups import _fused_tanh
+
+    captures = {}
+    layers = fixture.model.model.decoder.layers
+    hooks = []
+    try:
+        for i in (0, len(layers)//2, len(layers)-1):
+            module = layers[i].experts
+
+            def capture(mod, args, output, *, layer=i):
+                captures[layer] = (mod, args, output)
+
+            hooks.append(module.register_forward_hook(capture))
+        forward()
+    finally:
+        for hook in hooks:
+            hook.remove()
+    if len(captures) != len(hooks):
+        raise RuntimeError("expected expert inputs and reference outputs at all selected decoder layers")
+    return {i: logit_difference(_fused_tanh(module, *args), ref)
+            for i, (module, args, ref) in captures.items()}
+
+
 def replay_bench(fixture, profiles, width, routes, args, report, out):
     import torch
 
@@ -229,7 +269,7 @@ def replay_bench(fixture, profiles, width, routes, args, report, out):
             rebuilt = planner(receipt)
             if rebuilt != plan:
                 raise RuntimeError("identical receipt produced a different physical query or KV plan")
-        checks = {}
+        checks, comparisons, reference = {}, {}, None
         status = "measured"
         try:
             for route in routes:
@@ -238,6 +278,12 @@ def replay_bench(fixture, profiles, width, routes, args, report, out):
                 if not all(torch.isfinite(x).all().item() for x in logits.split(32)):
                     raise RuntimeError("nonfinite reconstructed replay")
                 checks[route] = logits.argmax(dim=-1).tolist()
+                if args.compare_gemma_moe:
+                    if reference is None:
+                        reference = logits
+                    else:
+                        comparisons[route] = dict(logit_difference(logits, reference),
+                            top1_different=sum(a != b for a, b in zip(checks[routes[0]], checks[route], strict=True)))
                 del logits
                 if reuse is not None:
                     restore()
@@ -246,6 +292,7 @@ def replay_bench(fixture, profiles, width, routes, args, report, out):
                             or logits.argmax(dim=-1).tolist() != checks[route]):
                         raise RuntimeError("same-backend rebuild and reuse disagree on replay top-1")
                     del logits
+            del reference
             for rep in range(args.warmup+args.repeats*args.rounds):
                 order = [(route, cached) for route in routes for cached in ((False, True) if reuse is not None else (False,))]
                 rng.shuffle(order)
@@ -275,17 +322,64 @@ def replay_bench(fixture, profiles, width, routes, args, report, out):
             status = "oom"
             row["error"] = str(exc)
             torch.cuda.empty_cache()
-        a, b = routes
         row.update(status=status, scope="reconstructed plan, bind, model and device completion",
                    layout_sha256=layout_digest, work=work["work"], samples=arms,
                    peak_allocated_bytes=torch.cuda.max_memory_allocated())
         if reuse is not None:
             row["plan_reuse_samples"] = reuse
-        if status == "measured":
+        if status == "measured" and args.compare_gemma_moe:
+            row["logit_comparisons"] = comparisons
+            group_count = sum(len(s["q"]) for s in active)
+            row["decoder_expert_dispatch_calls"] = {
+                route: (30 * group_count if route.endswith("@hf_grouped") else 30) for route in routes
+            }
+        elif status == "measured":
+            a, b = routes
             row["top1_different"] = sum(i != j for i,j in zip(checks[a], checks[b], strict=True))
+        if status == "measured" and args.profile_llada_moe:
+            restore()
+            row["llada_moe_profile"] = profile_llada_moe(fixture.runner, fixture.bind_plan(plan, qs, routes[0]))
+        if status == "measured" and args.gemma_moe_layer_check:
+            restore()
+            row["same_input_expert_layer_error"] = compare_gemma_expert_layers(
+                fixture, fixture.bind_plan(plan, qs, routes[0]))
         print(json.dumps(row, allow_nan=False, separators=(",", ":")), file=out, flush=True)
         print("profile", n, row["S"], status, {r: round(median(s["iteration_wall_ms"] for s in v), 2)
                                              for r,v in arms.items() if v}, flush=True)
+
+
+def profile_llada_moe(runner, forward):
+    """Separately instrument one repeated forward for decoder MoE attribution."""
+    import torch
+
+    from sglang.srt.models.llada2 import LLaDA2MoeSparseMoeBlock
+
+    layers = [layer.mlp for layer in runner.model.model.layers if isinstance(layer.mlp, LLaDA2MoeSparseMoeBlock)]
+    if not layers:
+        raise RuntimeError("no SGLang LLaDA MoE layers to attribute")
+    stream = torch.cuda.current_stream(runner.device)
+    clock = lambda: torch.cuda.Event(enable_timing=True)
+    layer_clocks = [(clock(), clock()) for _ in layers]
+    full_begin, full_end = clock(), clock()
+    for begin, end in (*layer_clocks, (full_begin, full_end)):
+        begin.record(stream)
+        end.record(stream)
+    stream.synchronize()
+    hooks = []
+    try:
+        for layer, (begin, end) in zip(layers, layer_clocks, strict=True):
+            hooks.append(layer.register_forward_pre_hook(lambda _m, _x, ev=begin: ev.record(stream)))
+            hooks.append(layer.register_forward_hook(lambda _m, _x, _y, ev=end: ev.record(stream)))
+        full_begin.record(stream)
+        forward()
+        full_end.record(stream)
+        full_end.synchronize()
+    finally:
+        for hook in hooks:
+            hook.remove()
+    return dict(full_forward_ms=full_begin.elapsed_time(full_end),
+                sparse_moe_layer_ms=[begin.elapsed_time(end) for begin, end in layer_clocks],
+                expert_implementations=sorted({type(layer.experts).__name__ for layer in layers}))
 
 
 def require_match(work, *, cross_n=False):
@@ -563,11 +657,11 @@ class GemmaFixture:
                              for rid, p in zip(plan.flat_request_ids, plan.flat_positions, strict=True)],
                             device=self.model.device)
 
-    def call(self, batch, qs, *, return_logits=False):
+    def call(self, batch, qs, *, return_logits=False, expert_backend="hf_grouped"):
         from integrations.sglang.gemma_expert_groups import expert_groups
 
         sizes = tuple((256, 256) if q == 512 else (q,) for q in qs)
-        with expert_groups(self.model, sizes):
+        with expert_groups(self.model, sizes, backend=expert_backend):
             result, graph = self.runner.forward(batch, skip_attn_backend_init=True)
         if graph or result.full_logits.shape != (sum(qs), self.vocab):
             raise RuntimeError("Gemma did not produce exactly the physical Q rows")
@@ -592,12 +686,13 @@ class GemmaFixture:
         from bdlm_serving.runtime.mixedq_gemma_packed import GemmaAttentionRoute
         from integrations.sglang.gemma_runner import GemmaForwardPayload, make_forward_batch
 
-        selected = GemmaAttentionRoute(*route.split("+"))
+        attention, _, expert_backend = route.partition("@")
+        selected = GemmaAttentionRoute(*attention.split("+"))
         batch = make_forward_batch(GemmaForwardPayload(plan, {}), self.inputs(plan))
 
         def forward(return_logits=False):
             self.bank.route = selected
-            return self.call(batch, qs, return_logits=return_logits)
+            return self.call(batch, qs, return_logits=return_logits, expert_backend=expert_backend or "hf_grouped")
 
         return forward
 
@@ -625,6 +720,12 @@ def run_gemma(args, count, report, out):
                   checkpoint_config_sha256=hashlib.sha256((args.checkpoint/"config.json").read_bytes()).hexdigest())
     routes = tuple(f"{a}+{b}" for a in ("flashinfer_fa2", "sgl_fa3")
                    for b in ("sglang_triton", "optimus_native_ragged_paged"))
+    replay_routes = (routes[0], routes[2])
+    if args.compare_gemma_moe:
+        from integrations.sglang.gemma_expert_groups import EXPERT_BACKENDS
+
+        replay_routes = tuple(f"{args.moe_sliding_backend}+sglang_triton@{route}" for route in EXPERT_BACKENDS)
+        report.update(comparison="gemma_decoder_experts", attention_route=replay_routes[0].partition("@")[0])
     with open_gemma_runner(args.checkpoint, route=GemmaAttentionRoute("flashinfer_fa2")) as runner:
         with torch.inference_mode():
             if args.profile_draws:
@@ -632,7 +733,7 @@ def run_gemma(args, count, report, out):
                 for index, profiles in enumerate(args.profile_draws):
                     fixture = GemmaFixture(runner, [r["prefix"] for r in profiles], count)
                     try:
-                        replay_bench(fixture, profiles, 256, (routes[0], routes[2]), args, dict(report, draw=index), out)
+                        replay_bench(fixture, profiles, 256, replay_routes, args, dict(report, draw=index), out)
                     finally:
                         fixture.close()
                     del fixture
@@ -660,11 +761,24 @@ def main():
     p.add_argument("--shape-draws", type=int, default=3)
     p.add_argument("--compare-plan-reuse", action="store_true",
                    help="time rebuild versus reuse of the identical CPU plan in a fixed trace replay")
+    p.add_argument("--compare-gemma-moe", action="store_true",
+                   help="pair grouped HF, packed HF and fused SGLang experts on identical Gemma decoder inputs")
+    p.add_argument("--moe-sliding-backend", default="flashinfer_fa2", choices=("flashinfer_fa2", "sgl_fa3"))
+    p.add_argument("--gemma-moe-layer-check", action="store_true",
+                   help="compare selected expert layers in isolation using actual hidden states and routing")
+    p.add_argument("--profile-llada-moe", action="store_true",
+                   help="attribute one separately instrumented LLaDA forward to the native sparse MoE blocks")
     args = p.parse_args()
     if args.prefix < 32 or args.prefix % 32 or min(args.rounds,args.warmup,args.repeats,args.max_rows) < 1:
         p.error("aligned positive prefix and positive timing repetitions required")
     if args.compare_plan_reuse and (not args.profile_trace or args.model != "llada21"):
         p.error("plan reuse comparison requires LLaDA trace replay")
+    if args.compare_gemma_moe and (not args.profile_trace or args.model != "gemma"):
+        p.error("Gemma expert backend comparison requires a Gemma trace")
+    if args.gemma_moe_layer_check and not args.compare_gemma_moe:
+        p.error("the isolated layer check requires Gemma expert backend comparison")
+    if args.profile_llada_moe and (not args.profile_trace or args.model != "llada21" or args.compare_plan_reuse):
+        p.error("LLaDA MoE instrumentation requires a LLaDA trace and no plan reuse comparison")
     width = 32 if args.model == "llada21" else 256
     report = dict(model=args.model, B=width, prefix=args.prefix, graph="eager", scope="full_decoder",
                   suite=args.suite, warmup=args.warmup, rounds=args.rounds, repeats=args.repeats,

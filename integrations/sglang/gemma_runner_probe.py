@@ -431,10 +431,11 @@ def _cohort_control(runner, checkpoint, *, timing=False, profile=False, allocati
     return out
 
 
-def _dynamic_control(runner, checkpoint):
+def _dynamic_control(runner, checkpoint, *, promotion=False):
     from concurrent.futures import ThreadPoolExecutor
     import torch
     from transformers import AutoProcessor
+    from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
     from bdlm_serving.runtime.mixedq_gemma_reference import tokenize_prompt
     from .gemma_cohort import _Exchange, _tick
     from .gemma_expert_groups import install_expert_groups
@@ -442,9 +443,11 @@ def _dynamic_control(runner, checkpoint):
 
     model = runner.model.hf_model
     proc = AutoProcessor.from_pretrained(checkpoint, local_files_only=True)
-    prompt = "Answer with one word. What is the capital of France?"
+    prompt = ("List the integers from 1 to 300 in order, one integer per line. Do not skip any."
+              if promotion else "Answer with one word. What is the capital of France?")
     data = tokenize_prompt(proc, prompt, device=model.device)
-    offers = (512, 32, 512, 64, 128, 256)
+    offers = (512, 32, 512) if promotion else (512, 32, 512, 64, 128, 256)
+    after = 256 if promotion else 512
     install_expert_groups(model)
     stream = torch.cuda.current_stream(model.device)
     arms = {}
@@ -453,12 +456,29 @@ def _dynamic_control(runner, checkpoint):
         lane = _Exchange() if wave_mode else None
         req, adapter = open_fixed_runner_request(runner, data, request_id=rid, q=512, seed=20261202, cap=512,
                                                   dynamic=True, slot_base=1024 if wave_mode else 1, exchange=lane)
-        events, before = [], runner.forward_pass_id
+        events, receipts, before = [], [], runner.forward_pass_id
         with ThreadPoolExecutor(max_workers=1) as executor:
             while req.status == "ready":
                 if req.tick > 160:
                     raise RuntimeError("dynamic Gemma reference did not terminate")
-                offer = offers[req.tick] if req.tick < len(offers) else 512
+                offer = offers[req.tick] if req.tick < len(offers) else after
+                if promotion and req.rebuild:
+                    bank, sampler = req.bank, req.sampler
+                    saved = (req.tick, req.ordinal, req.cursor, req.cache, tuple(req.rows.dirty),
+                             tuple(bank.live), runner.forward_pass_id)
+                    try:
+                        req.step(128)
+                    except InvalidBudgetVector as exc:
+                        if "fresh full-canvas epoch payment" not in str(exc):
+                            raise
+                    else:
+                        raise RuntimeError("underfunded epoch rebuild reached execution")
+                    if (req.bank is not bank or req.sampler is not sampler or req.status != "ready"
+                            or not req.rebuild or saved != (req.tick, req.ordinal, req.cursor, req.cache,
+                                tuple(req.rows.dirty), tuple(bank.live), runner.forward_pass_id)):
+                        raise RuntimeError("rejected offer changed the live request")
+                    receipts.append(dict(tick=req.tick, ordinal=req.ordinal, rejected_offer=128,
+                                         debt=len(req.rows.dirty), prior_resident=len(bank.live)))
                 if wave_mode:
                     req.validate_offer(offer)
                     step, _ = _tick(runner, [(req, adapter, lane)], executor, stream, offers=(offer,))
@@ -473,8 +493,19 @@ def _dynamic_control(runner, checkpoint):
             raise RuntimeError("reference did not exercise the same-head park and resume")
         if any(set(c["withheld_dirty"]) & set(c["visible_canvas"]) for c in adapter.calls):
             raise RuntimeError("reference exposed unpaid dirty KV")
+        if promotion:
+            promoted = [e for e in events if e["promoted"] is not None]
+            rebuilt = [(e, c) for e, c in zip(events, adapter.calls) if e["epoch_refresh"]]
+            if (len(promoted) != 1 or len(rebuilt) != 1 or len(receipts) != 1
+                    or promoted[0]["parked_successor"] != promoted[0]["promoted"]
+                    or promoted[0]["encoder_Q"] != 256):
+                raise RuntimeError("request did not witness parked successor promotion")
+            e, call = rebuilt[0]
+            if (e["offer"] != 256 or e["decoder_Q"] != 256 or call["epoch"] != 2
+                    or not call["encoder_import"] or call["visible_canvas"]):
+                raise RuntimeError("new encoder epoch reused stale physical canvas")
         arms[rid] = dict(tokens=list(req.tokens), events=events, calls=adapter.calls,
-                         end="eos" if req.tokens[-1] in req.eos else "cap")
+                         end="eos" if req.tokens[-1] in req.eos else "cap", rejected_rebuilds=receipts)
         runner.model._packed_decoder.release_request(rid, adapter.start, adapter.start+req.origin+512)
     first, second = arms["serial"], arms["wave"]
     divergence = next((i for i, (x, y) in enumerate(zip(first["events"], second["events"])) if x != y), None)
@@ -495,7 +526,7 @@ def main():
                                            "fixed-five", "fixed-promotion", "fixed-sparse-cross",
                                            "cohort-five", "cohort-speed", "cohort-profile", "cohort-allocations",
                                            "cohort-optimus-coverage", "cohort-workload", "cohort-fixed90",
-                                           "first-event", "dynamic-reference"), default="two-wave")
+                                           "first-event", "dynamic-reference", "dynamic-promotion"), default="two-wave")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--sliding-backend", default="sglang_triton")
     parser.add_argument("--full-backend", default="sglang_triton")
@@ -522,8 +553,8 @@ def main():
     from bdlm_serving.runtime.mixedq_gemma_packed import GemmaAttentionRoute
     route = GemmaAttentionRoute(args.sliding_backend, args.full_backend)
     with args.out.open("x") as out, open_gemma_runner(args.checkpoint, route=route) as runner, torch.inference_mode():
-        if args.case == "dynamic-reference":
-            result = _dynamic_control(runner, args.checkpoint)
+        if args.case in ("dynamic-reference", "dynamic-promotion"):
+            result = _dynamic_control(runner, args.checkpoint, promotion=args.case == "dynamic-promotion")
         elif args.case == "first-event":
             from .gemma_first_event import first_event
             result = first_event(runner, args.checkpoint)

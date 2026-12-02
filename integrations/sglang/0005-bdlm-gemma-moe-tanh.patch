@@ -1,0 +1,20 @@
+diff --git a/python/sglang/srt/layers/moe/fused_moe_triton/fused_moe.py b/python/sglang/srt/layers/moe/fused_moe_triton/fused_moe.py
+--- a/python/sglang/srt/layers/moe/fused_moe_triton/fused_moe.py
++++ b/python/sglang/srt/layers/moe/fused_moe_triton/fused_moe.py
+@@ -43,5 +43,5 @@
+ if _is_cuda:
+-    from sgl_kernel import gelu_and_mul, moe_sum_reduce, silu_and_mul
++    from sgl_kernel import gelu_and_mul, gelu_tanh_and_mul, moe_sum_reduce, silu_and_mul
+ elif _is_cpu and _is_cpu_amx_available:
+     pass
+ elif _is_hip:
+@@ -567,6 +567,9 @@ def fused_experts_impl(
+                 vllm_ops.gelu_and_mul(
+                     intermediate_cache2, intermediate_cache1.view(-1, N)
+                 )
++        elif activation == "gelu_tanh" and is_gated and _is_cuda:
++            assert gemm1_alpha is None and gemm1_limit is None
++            gelu_tanh_and_mul(intermediate_cache1.view(-1, N), intermediate_cache2)
+         # Activation function without multiplication
+         elif activation == "silu" and not is_gated:
+             intermediate_cache2 = F.silu(intermediate_cache1.view(-1, N))

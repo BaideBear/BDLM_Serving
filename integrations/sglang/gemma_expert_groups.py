@@ -7,7 +7,7 @@ The per-forward scope does not replace methods or acquire a model lock.
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
-from functools import wraps
+from functools import cache, wraps
 from itertools import accumulate
 
 import torch
@@ -15,6 +15,7 @@ import torch
 
 _LAYER_COUNT = 30
 _INSTALLATION = "_bdlm_expert_group_scope"
+EXPERT_BACKENDS = ("hf_grouped", "hf_packed", "sglang_fused_tanh")
 
 
 @dataclass
@@ -33,9 +34,40 @@ class _Scope:
     rows: int
     groups: tuple[slice, ...]
     stats: ExpertGroupStats
+    backend: str
 
 
-def _dispatcher(forward, layer_index, active):
+@cache
+def _fused_expert_api():
+    from sglang.srt.layers.moe.fused_moe_triton.fused_moe import fused_experts, gelu_tanh_and_mul
+    from sglang.srt.layers.moe.moe_runner.base import MoeRunnerConfig
+    from sglang.srt.layers.moe.topk import StandardTopKOutput
+
+    if not callable(gelu_tanh_and_mul):
+        raise RuntimeError("SGLang CUDA tanh GELU is unavailable")
+    return fused_experts, MoeRunnerConfig, StandardTopKOutput
+
+
+def validate_expert_backend(model, backend):
+    if backend not in EXPERT_BACKENDS:
+        raise ValueError(f"unknown Gemma experts backend: {backend}")
+    if backend == "sglang_fused_tanh":
+        if model.config.text_config.hidden_activation != "gelu_pytorch_tanh":
+            raise ValueError("SGLang fused Gemma experts require the checkpoint's tanh GELU")
+        _fused_expert_api()
+
+
+def _fused_tanh(module, hidden_states, top_k_index, top_k_weights):
+    fused_experts, config_type, topk_type = _fused_expert_api()
+    # The Gemma router has already normalized and scaled these weights.
+    # Fused experts consumes selected IDs and weights only.
+    topk = topk_type(top_k_weights.float().contiguous(), top_k_index.int().contiguous(), None)
+    config = config_type(num_experts=module.num_experts, num_local_experts=module.num_experts,
+                         activation="gelu_tanh", inplace=False)
+    return fused_experts(hidden_states.contiguous(), module.gate_up_proj, module.down_proj, topk, config)
+
+
+def _dispatcher(module, forward, layer_index, active):
     @wraps(forward)
     def dispatch(*args, **kwargs):
         scope = active.get()
@@ -45,7 +77,7 @@ def _dispatcher(forward, layer_index, active):
             raise RuntimeError("Gemma experts must run once per decoder layer in order")
         output = grouped(scope, *args, **kwargs)
         scope.stats.layer_calls += 1
-        scope.stats.expert_group_calls += len(scope.groups)
+        scope.stats.expert_group_calls += len(scope.groups) if scope.backend == "hf_grouped" else 1
         return output
 
     def grouped(scope, hidden_states, top_k_index, top_k_weights):
@@ -55,7 +87,9 @@ def _dispatcher(forward, layer_index, active):
             and top_k_index.shape == top_k_weights.shape
         ):
             raise ValueError("Gemma expert inputs must match the packed 2-D token geometry")
-        if len(scope.groups) == 1:
+        if scope.backend == "sglang_fused_tanh":
+            return _fused_tanh(module, hidden_states, top_k_index, top_k_weights)
+        if scope.backend == "hf_packed" or len(scope.groups) == 1:
             return forward(hidden_states, top_k_index, top_k_weights)
         return torch.cat([
             forward(hidden_states[part], top_k_index[part], top_k_weights[part])
@@ -84,12 +118,12 @@ def install_expert_groups(model):
 
     active = ContextVar("gemma_expert_groups", default=None)
     for index, (module, forward) in enumerate(zip(experts, originals)):
-        module.forward = _dispatcher(forward, index, active)
+        module.forward = _dispatcher(module, forward, index, active)
     setattr(model, _INSTALLATION, active)
 
 
 @contextmanager
-def expert_groups(model, request_qlens):
+def expert_groups(model, request_qlens, *, backend="hf_grouped"):
     """Scope one synchronous decoder forward with request-major head/tail rows.
 
     Example: ``((32,), (256, 256), (64,))`` dispatches four native expert
@@ -105,6 +139,7 @@ def expert_groups(model, request_qlens):
         for lengths in requests
     ):
         raise ValueError("expected nonempty per-request (head_q[, tail_q]) lengths")
+    validate_expert_backend(model, backend)
     qlens = tuple(q for lengths in requests for q in lengths if q)
     active = getattr(model, _INSTALLATION, None)
     if active is None:
@@ -114,13 +149,12 @@ def expert_groups(model, request_qlens):
 
     ends = tuple(accumulate(qlens, initial=0))
     stats = ExpertGroupStats(qlens)
-    scope = _Scope(ends[-1], tuple(slice(a, b) for a, b in zip(ends, ends[1:])), stats)
+    scope = _Scope(ends[-1], tuple(slice(a, b) for a, b in zip(ends, ends[1:])), stats, backend)
     token = active.set(scope)
     try:
         yield stats
-        if (stats.layer_calls, stats.expert_group_calls) != (
-            _LAYER_COUNT, _LAYER_COUNT * len(scope.groups)
-        ):
+        calls_per_layer = len(scope.groups) if backend == "hf_grouped" else 1
+        if (stats.layer_calls, stats.expert_group_calls) != (_LAYER_COUNT, _LAYER_COUNT * calls_per_layer):
             raise RuntimeError("incomplete Gemma decoder expert-group dispatch")
     finally:
         active.reset(token)

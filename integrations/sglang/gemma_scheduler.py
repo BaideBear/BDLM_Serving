@@ -18,7 +18,7 @@ from bdlm_serving.runtime.mixedq_scheduler import BUDGET_FIELD, reject_ingress, 
 from bdlm_serving.runtime.mixedq_timing import WaveTiming
 from .gemma_cohort import _Exchange, _tick
 from .gemma_entry import DiffusionGemmaForBlockDiffusion
-from .gemma_expert_groups import install_expert_groups
+from .gemma_expert_groups import install_expert_groups, validate_expert_backend
 from .gemma_fixed import open_fixed_runner_request
 
 
@@ -61,6 +61,8 @@ class GemmaScheduler:
                 or scheduler.enable_hierarchical_cache or not 1 <= scheduler.max_running_requests <= 16):
             raise ValueError("Gemma requires TP1 eager text service, standard page-one allocation and private KV")
         self.model = self.runner.model.hf_model
+        self.expert_backend = os.environ.get("BDLM_MIXEDQ_GEMMA_EXPERTS", "hf_grouped")
+        validate_expert_backend(self.model, self.expert_backend)
         cfg = self.model.config
         self.vocab = cfg.text_config.vocab_size
         self.forbidden = {cfg.text_config.pad_token_id, cfg.image_token_id, cfg.boi_token_id, cfg.eoi_token_id}
@@ -271,7 +273,8 @@ class GemmaScheduler:
             events, bill = _tick(self.runner, [(x.frozen, x.adapter, x.lane) for x in live], self.executor,
                                  torch.cuda.current_stream(self.model.device), self._parts if self.trace else None,
                                  timing=self.timing, validate_logits=self.audit,
-                                 offers=tuple(g.q for g in budgets) if self.dynamic else None)
+                                 offers=tuple(g.q for g in budgets) if self.dynamic else None,
+                                 expert_backend=self.expert_backend)
             if self.runner.forward_pass_id != physical_before + 1:
                 raise RuntimeError("expected one physical Gemma decoder forward per scheduler wave")
             groups, finished = [], []
@@ -323,6 +326,7 @@ class GemmaScheduler:
             self._record(kind="decoder", groups=groups, admitted=[x["rid"] for x in added],
                          finished=[r.rid for r in finished], pool=self._pool(),
                          queued=[r.rid for r in self.scheduler.waiting_queue],
+                         expert_backend=self.expert_backend, expert_calls=bill["expert_calls"],
                          physical_f=self.runner.forward_pass_id, **({"timing": timing} if timing else {}), **audit)
             self.decoder_wave += 1
             if finished:

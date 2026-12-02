@@ -1,5 +1,45 @@
 {
   "schema": "mixedq-gemma-dynamic-v1-evidence",
+  "parked_promotion": [
+    {
+      "backend": "flashinfer_fa2",
+      "full_backend": "sglang_triton",
+      "run": "gemma-dynamic-promotion-h0-1796228855",
+      "file": "dynamic-promotion.json",
+      "receipt_sha256": "19e5912b0ec8838dfd5ee0ef47eb2fb240a2370ae93a5f4a22366a13384310ae",
+      "holder_guard_exit": 0,
+      "serial_rendezvous_steps_and_tokens_equal": true,
+      "decoder_F": 14,
+      "decoder_Q": 3872,
+      "tokens": 512,
+      "stop": "cap",
+      "promotion_step": 8,
+      "promotion_encoder_Q": 256,
+      "epoch_rebuild_step": 9,
+      "rejected_rebuild_offer": 128,
+      "paid_rebuild_Q": 256,
+      "rebuild_visible_canvas_rows": 0
+    },
+    {
+      "backend": "sgl_fa3",
+      "full_backend": "sglang_triton",
+      "run": "gemma-dynamic-promotion-h4-1796228855",
+      "file": "dynamic-promotion.json",
+      "receipt_sha256": "839c4b4aee6021c0e451a6800c5eac832380eb13a0780c584433b983743f0716",
+      "holder_guard_exit": 0,
+      "serial_rendezvous_steps_and_tokens_equal": true,
+      "decoder_F": 13,
+      "decoder_Q": 3616,
+      "tokens": 512,
+      "stop": "cap",
+      "promotion_step": 7,
+      "promotion_encoder_Q": 256,
+      "epoch_rebuild_step": 8,
+      "rejected_rebuild_offer": 128,
+      "paid_rebuild_Q": 256,
+      "rebuild_visible_canvas_rows": 0
+    }
+  ],
   "http": [
     {
       "backend": "flashinfer_fa2",

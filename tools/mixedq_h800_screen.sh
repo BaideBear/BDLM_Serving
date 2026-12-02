@@ -96,9 +96,13 @@ if [[ $entry == tools.mixedq_scheduler_smoke ]]; then
   sha256sum integrations/sglang/0003-bdlm-mixedq-scheduler.patch >> "$RESULT_DIR/code.sha256"
   if [[ ${SCHEDULER_FAMILY:-llada21} == gemma ]]; then
     sha256sum integrations/sglang/0004-bdlm-gemma-service.patch \
-      integrations/sglang/{gemma_cohort,gemma_entry,gemma_fixed,gemma_runner,gemma_scheduler}.py \
+      integrations/sglang/{gemma_cohort,gemma_entry,gemma_expert_groups,gemma_fixed,gemma_runner,gemma_scheduler}.py \
       experiments/t2t/serving_slots/ordered_p/gemma_combined_request.py \
       >> "$RESULT_DIR/code.sha256"
+    if [[ ${BDLM_MIXEDQ_GEMMA_EXPERTS:-} == sglang_fused_tanh ]]; then
+      sha256sum integrations/sglang/0005-bdlm-gemma-moe-tanh.patch \
+        "${SGLANG_CHECKOUT:?}/python/sglang/srt/layers/moe/fused_moe_triton/fused_moe.py" >> "$RESULT_DIR/code.sha256"
+    fi
   fi
   if [[ ${WORKLOAD_FIXED90:-} == 1 ]]; then
     sha256sum tools/mixedq_frozen_eval.py bdlm_serving/evaluation/{frozen90,scoring}.py >> "$RESULT_DIR/code.sha256"
@@ -106,6 +110,10 @@ if [[ $entry == tools.mixedq_scheduler_smoke ]]; then
 fi
 if [[ $entry == tools.mixedq_decoder_grid && " $* " == *" gemma "* ]]; then
   sha256sum integrations/sglang/{gemma_entry,gemma_runner,gemma_expert_groups}.py >> "$RESULT_DIR/code.sha256"
+  if [[ ${DECODER_COMPARE_GEMMA_MOE:-} == 1 ]]; then
+    sha256sum integrations/sglang/0005-bdlm-gemma-moe-tanh.patch \
+      "${SGLANG_CHECKOUT:?}/python/sglang/srt/layers/moe/fused_moe_triton/fused_moe.py" >> "$RESULT_DIR/code.sha256"
+  fi
 fi
 if [[ $entry == tools.mixedq_gemma_reference && " $* " == *" registered-projection"* ]]; then
   sha256sum integrations/sglang/gemma_entry.py \
@@ -115,7 +123,7 @@ if [[ $entry == integrations.sglang.gemma_runner_probe ]]; then
   sha256sum integrations/sglang/{gemma_entry,gemma_runner,gemma_fixed}.py \
     tools/mixedq_gemma_packed_fixture.py \
     experiments/t2t/serving_slots/ordered_p/{gemma_combined_request,gemma_stock_open_parent_experts}.py >> "$RESULT_DIR/code.sha256"
-  if [[ " $* " == *" cohort-"* || " $* " == *" dynamic-reference "* ]]; then
+  if [[ " $* " == *" cohort-"* || " $* " == *" dynamic-reference "* || " $* " == *" dynamic-promotion "* ]]; then
     sha256sum integrations/sglang/{gemma_cohort,gemma_expert_groups}.py \
       experiments/t2t/serving_slots/ordered_p/gemma_combined_request.py >> "$RESULT_DIR/code.sha256"
   fi
@@ -147,6 +155,15 @@ for backend in "$@"; do
              --shape-draws "${DECODER_SHAPE_DRAWS:-3}" --rounds "${DECODER_ROUNDS:-1}")
       if [[ ${DECODER_COMPARE_PLAN_REUSE:-} == 1 ]]; then
         args+=(--compare-plan-reuse)
+      fi
+      if [[ ${DECODER_COMPARE_GEMMA_MOE:-} == 1 ]]; then
+        args+=(--compare-gemma-moe --moe-sliding-backend "${GEMMA_SLIDING_BACKEND:-flashinfer_fa2}")
+      fi
+      if [[ ${DECODER_GEMMA_MOE_LAYER_CHECK:-} == 1 ]]; then
+        args+=(--gemma-moe-layer-check)
+      fi
+      if [[ ${DECODER_PROFILE_LLADA_MOE:-} == 1 ]]; then
+        args+=(--profile-llada-moe)
       fi
     fi
   elif [[ $entry == tools.mixedq_workload ]]; then

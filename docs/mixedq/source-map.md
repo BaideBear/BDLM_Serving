@@ -124,15 +124,28 @@ The HTTP runs preceded the refinement that locks the early-EOS minimum to
 the first verify grant. Both the paired serial test and the pinned state
 tests include that refinement. The pinned tests also exercise parked
 promotion with the same sampler, an empty new bank, and rejection of a
-nonzero-cursor Q512 or underfunded new epoch. Parked promotion is verified by
-the state test, while the switching HTTP requests above finish in their
-initial epoch. [Receipts, digests and comparative results](gemma-dynamic-v1.json).
+nonzero-cursor Q512 or underfunded new epoch. The switching HTTP requests
+above finish in their initial epoch. A separate long prompt exercised parked
+successor promotion and the new epoch on both H800 routes. Every serial and
+rendezvous step and the final output IDs matched within each route.
+
+| Sliding route | Decoder F / Q to cap 512 | Promotion step (zero-based) | Fresh epoch step |
+| --- | ---: | ---: | ---: |
+| FA2 on H800-0 | 14 / 3,872 | 8 | 9 |
+| FA3 on H800-4 | 13 / 3,616 | 7 | 8 |
+
+The first `512,32,512` offers opened, parked, and resumed the same successor.
+Promotion paid encoder Q256. At the next step, Q128 was rejected with the bank,
+sampler, and forward counter intact. A paid Q256 then imported the encoder
+cache into epoch 2 with no visible prior canvas KV.
+[Receipts, digests and comparative results](gemma-dynamic-v1.json).
 
 Reproduce HTTP with `MIXEDQ_ENTRY=tools.mixedq_scheduler_smoke`,
 `SCHEDULER_FAMILY=gemma` and the guard label `flashinfer_fa2:budget-dynamic`
 or `sgl_fa3:budget-dynamic`. Reproduce the same-card serial comparison with
 `MIXEDQ_ENTRY=integrations.sglang.gemma_runner_probe` and `dynamic-reference`
 using `GEMMA_SLIDING_BACKEND=flashinfer_fa2 GEMMA_FULL_BACKEND=sglang_triton`.
+Use `dynamic-promotion` for the long prompt and encoder epoch check.
 
 ### H800 replay evidence
 

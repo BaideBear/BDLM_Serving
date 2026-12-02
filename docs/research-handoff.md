@@ -4,6 +4,12 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 3 日，完整前向计时与 SGLang MoE。** 总 Q 成本模型的主目标是完整
+`ModelRunner.forward`，服务迭代墙钟另量。Gemma 接入显式 SGLang 融合 MoE 路由，
+复用原 router、权重和 tanh GELU。两张 H800 各 14 个实形状的完整前向配对中位提速
+1.51×，同时观察到 top-1 改变与 12 请求档回退，默认保留原路径。
+[完整前向误差](mixedq/total-q-cost.md) · [三臂 MoE 明细](mixedq/gemma-moe.md)。
+
 **12 月 3 日，Gemma 显式动态契约完成首轮实测。** FA2/FA3 在真实 HTTP 下均运行
 Q512→Q32→Q512，Q32 暂停后块并支付 32 个头块欠账，另 224 个未付款行从
 读图排除。恢复使用同一 epoch 和同一组后块槽。固定预算仍走冻结默认入口。

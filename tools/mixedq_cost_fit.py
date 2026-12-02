@@ -240,6 +240,9 @@ def read_service_profile(trace):
         raise ValueError("unverified service trace")
     waves = [json.loads(line) for line in raw.splitlines()]
     waves = [w for w in waves if w["kind"] == "decoder"]
+    expert_paths = {w.get("expert_backend") for w in waves}
+    if len(expert_paths) != 1:
+        raise ValueError("missing service waves or mixed expert backends")
     if [w["timing"]["sample"] for w in waves] != list(range(1,sealed["stats"]["waves"]+1)):
         raise ValueError("missing physical service samples")
     points = []
@@ -255,7 +258,7 @@ def read_service_profile(trace):
         points.append(dict(S=sum(g["q"] for g in groups), n=len(groups), rids={g["rid"] for g in groups},
                            encoder_q=sum(g.get("encoder_q",0) for g in groups),
                            **{f:sample[f] for f in TIMING_FIELDS}))
-    summary = dict(model=sealed["family"], route=sealed["backend"],
+    summary = dict(model=sealed["family"], route=sealed["backend"], expert_backend=next(iter(expert_paths)),
                   trace=f"{trace.parent.name}/{trace.name}", trace_sha256=digest,
                   gpu_uuid=(trace.parent/"gpu.uuid").read_text().strip(),
                   throughput=sealed["stats"], status=sealed["status"], service_postcheck=sealed.get("service_postcheck"),
@@ -351,7 +354,7 @@ def compare_service_plans(dual, comparison, *, comparison_mode="single"):
 
 def service_profile(trace, holdouts):
     summary, points = read_service_profile(trace)
-    key = summary["model"], summary["route"]
+    key = summary["model"], summary["route"], summary["expert_backend"]
     if key in holdouts:
         other, test = holdouts[key]
         if summary["gpu_uuid"] != other["gpu_uuid"] or set().union(*(r["rids"] for r in points)) & set().union(
@@ -504,9 +507,9 @@ def main():
         if args.table or args.runtime_test:
             p.error("select one fitting input mode")
         holdout_profiles = [read_service_profile(path) for path in args.service_holdout]
-        holdouts = {(arm["model"], arm["route"]):(arm, pts) for arm,pts in holdout_profiles}
+        holdouts = {(arm["model"], arm["route"], arm["expert_backend"]):(arm, pts) for arm,pts in holdout_profiles}
         if len(holdouts) != len(holdout_profiles):
-            p.error("one service holdout per model and route")
+            p.error("one service holdout per model, attention route and expert backend")
         services = [service_profile(path, holdouts) for path in args.timed_service]
         pairings = [paired_profile(path) for path in args.paired_profile]
         result = dict(schema="mixedq-profile-v1", service=services, paired=pairings)

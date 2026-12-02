@@ -6,6 +6,7 @@ import pytest
 import torch
 from torch import nn
 
+from integrations.sglang import gemma_expert_groups
 from integrations.sglang.gemma_expert_groups import expert_groups, install_expert_groups
 
 
@@ -68,6 +69,41 @@ def test_single_request_single_canvas_passes_original_tensors_through():
             assert len(call) == len(inputs)
             assert all(got is original for got, original in zip(call, inputs))
     assert (stats.layer_calls, stats.mixed_layer_calls, stats.expert_group_calls) == (30, 0, 30)
+
+
+def test_fused_path_reuses_weights_and_expert_choices_in_one_call(monkeypatch):
+    model, layers = _model()
+    model.config = SimpleNamespace(text_config=SimpleNamespace(hidden_activation="gelu_pytorch_tanh"))
+    calls = []
+
+    def fused(hidden, w1, w2, topk, config):
+        calls.append((hidden, w1, w2))
+        weights, ids, logits = topk
+        assert weights.dtype == torch.float32 and ids.dtype == torch.int32 and logits is None
+        assert config.activation == "gelu_tanh" and config.inplace is False
+        assert config.num_experts == config.num_local_experts == 19
+        return hidden + ids * weights
+
+    monkeypatch.setattr(gemma_expert_groups, "_fused_expert_api",
+                        lambda: (fused, SimpleNamespace, lambda *t: t))
+    for layer in layers:
+        layer.experts.num_experts = 19
+        layer.experts.gate_up_proj = torch.empty(19, 4, 2)
+        layer.experts.down_proj = torch.empty(19, 2, 2)
+    install_expert_groups(model)
+    x, ids, weights = _inputs(6)
+    with expert_groups(model, ((1, 2), (3,)), backend="sglang_fused_tanh") as stats:
+        for idx, layer in enumerate(layers):
+            torch.testing.assert_close(layer.experts(x, ids, weights), x + ids * weights)
+            assert not layer.experts.calls
+            assert calls[idx][0] is x
+            assert calls[idx][1] is layer.experts.gate_up_proj
+            assert calls[idx][2] is layer.experts.down_proj
+    assert stats.expert_group_calls == len(calls) == 30
+    model.config.text_config.hidden_activation = "gelu"
+    with pytest.raises(ValueError, match="tanh GELU"):
+        with expert_groups(model, ((6,),), backend="sglang_fused_tanh"):
+            pytest.fail("checkpoint activation was changed")
 
 
 def test_overlapping_scopes_on_same_model_do_not_share_partitions():

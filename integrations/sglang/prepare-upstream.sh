@@ -15,6 +15,9 @@ fi
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 patches=("$here/0001-bdlm-mixedq-p0-hook.patch" "$here/0002-bdlm-mixedq-transport.patch"
          "$here/0003-bdlm-mixedq-scheduler.patch" "$here/0004-bdlm-gemma-service.patch")
+if [[ ${BDLM_MIXEDQ_GEMMA_EXPERTS:-} == sglang_fused_tanh ]]; then
+    patches+=("$here/0005-bdlm-gemma-moe-tanh.patch")
+fi
 tag=v0.5.6.post2
 pin=5c8bd8b51b53b9b39eb1edec582ee43b21002106
 branch=bdlm-mixedq-transport
