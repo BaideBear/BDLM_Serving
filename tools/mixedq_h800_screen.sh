@@ -9,8 +9,9 @@ cd "$(dirname "$0")/.."
 holder=/data1/project_data/gx-megrez-20261122/gpu-holders/gpu-hold
 uuid=$(nvidia-smi --query-gpu=uuid --format=csv,noheader -i "$GPU")
 pids() { nvidia-smi -i "$GPU" --query-compute-apps=pid --format=csv,noheader,nounits; }
+holder_ctl() { env -u PYTHONPATH -u PYTHONHOME "$holder" "$@"; }
 holder_sample() {
-  "$holder" status "$GPU" | "$MIXEDQ_PY" -c '
+  holder_ctl status "$GPU" | "$MIXEDQ_PY" -c '
 import json,sys,time
 x=json.load(sys.stdin)
 if isinstance(x,list): x,=x
@@ -27,32 +28,49 @@ sample=$(holder_sample)
 read -r owner _ <<< "$sample"
 [[ "$(pids)" == "$owner" ]] || { echo "device has other processes"; exit 1; }
 restore() {
-  local remaining sample pid first second
-  for ((attempt=0; attempt<40; attempt++)); do
-    remaining=$(pids) || return 1
-    [[ -z "$remaining" ]] && break
-    sleep 0.25
-  done
-  [[ -z "$remaining" ]] || { echo "GPU still has compute processes: $remaining"; return 1; }
-  "$holder" start "$GPU" --timeout 90 >/dev/null || return 1
-  sample=$(holder_sample) || return 1
-  read -r pid first <<< "$sample"
-  for ((attempt=0; attempt<20; attempt++)); do
-    if sample=$(holder_sample); then
-      read -r remaining second <<< "$sample"
-      if [[ "$remaining" == "$pid" && "$second" -gt "$first" && "$(pids)" == "$pid" ]]; then
-        echo "restored holder $pid $uuid (iterations $first -> $second)"
-        return 0
+  local remaining sample pid first second attempt pass rc remaining_pid
+  local log="$RESULT_DIR/holder-restore.log"
+  for pass in 1 2; do
+    for ((attempt=0; attempt<60; attempt++)); do
+      if remaining=$(pids 2>>"$log"); then
+        [[ -z "$remaining" ]] && break
+        if sample=$(holder_sample 2>>"$log") && [[ "${sample%% *}" == "$remaining" ]]; then
+          break
+        fi
+      else
+        remaining=unknown
       fi
+      sleep 0.5
+    done
+    if [[ -z "$remaining" ]]; then
+      rc=0
+      holder_ctl start "$GPU" --timeout 90 >>"$log" 2>&1 || rc=$?
+      printf 'holder start attempt %s returned %s\n' "$pass" "$rc" >>"$log"
+    else
+      printf 'holder recovery attempt %s saw GPU PIDs: %s\n' "$pass" "$remaining" >>"$log"
     fi
-    sleep 0.5
+    pid=
+    for ((attempt=0; attempt<40; attempt++)); do
+      if sample=$(holder_sample 2>>"$log") && remaining=$(pids 2>>"$log"); then
+        read -r remaining_pid second <<< "$sample"
+        if [[ "$remaining" == "$remaining_pid" ]]; then
+          if [[ "$remaining_pid" == "$pid" && "$second" -gt "$first" ]]; then
+            echo "restored holder $pid $uuid (iterations $first -> $second)"
+            return 0
+          fi
+          pid=$remaining_pid
+          first=$second
+        fi
+      fi
+      sleep 0.5
+    done
   done
-  echo "GPU holder could not be verified after restore: $uuid"
+  echo "GPU holder could not be verified after restore: $uuid (see $log)"
   return 1
 }
 trap 'rc=$?; trap - EXIT; restore || exit 92; exit "$rc"' EXIT
 trap 'exit 130' HUP INT TERM
-"$holder" stop "$GPU" >/dev/null
+holder_ctl stop "$GPU" >/dev/null
 for ((attempt=0; attempt<24; attempt++)); do
   remaining=$(pids)
   [[ -z "$remaining" ]] && break
@@ -125,6 +143,9 @@ for backend in "$@"; do
       read -r -a counts <<< "${DECODER_BATCH_SIZES:?}"
       args+=(--profile-trace "$DECODER_PROFILE_TRACE" --batch-sizes "${counts[@]}"
              --shape-draws "${DECODER_SHAPE_DRAWS:-3}" --rounds "${DECODER_ROUNDS:-1}")
+      if [[ ${DECODER_COMPARE_PLAN_REUSE:-} == 1 ]]; then
+        args+=(--compare-plan-reuse)
+      fi
     fi
   elif [[ $entry == tools.mixedq_workload ]]; then
     args=("${WORKLOAD_GEOMETRY:?}" --arm "${WORKLOAD_ARM:?}" --layer "${WORKLOAD_LAYER:?}"
@@ -144,6 +165,10 @@ for backend in "$@"; do
     if [[ ${WORKLOAD_FIXED90:-} == 1 ]]; then
       args+=(--fixed90 --frozen-corpus "${WORKLOAD_CORPUS:?}" --max-active "${WORKLOAD_ACTIVE:-16}"
              --kv-slots "${WORKLOAD_KV_SLOTS:-32768}")
+      if [[ -n ${GEMMA_FIXED_TIERS:-} ]]; then
+        read -r -a fixed <<< "$GEMMA_FIXED_TIERS"
+        args+=(--fixed-tiers "${fixed[@]}")
+      fi
     fi
   elif [[ $entry == tools.mixedq_gemma_load_grid && $backend == *:capacity:* ]]; then
     args=("${backend%%:*}" --capacity-backend "${backend##*:}" --prefix "${GRID_PREFIX:?}"

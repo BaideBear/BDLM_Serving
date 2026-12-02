@@ -224,6 +224,11 @@ def replay_bench(fixture, profiles, width, routes, args, report, out):
                                                        positions=plan.writes.positions)).encode()).hexdigest()
         restore = fixture.snapshot(plan)
         arms = {route: [] for route in routes}
+        reuse = {route: [] for route in routes} if args.compare_plan_reuse else None
+        if reuse is not None:
+            rebuilt = planner(receipt)
+            if rebuilt != plan:
+                raise RuntimeError("identical receipt produced a different physical query or KV plan")
         checks = {}
         status = "measured"
         try:
@@ -234,18 +239,38 @@ def replay_bench(fixture, profiles, width, routes, args, report, out):
                     raise RuntimeError("nonfinite reconstructed replay")
                 checks[route] = logits.argmax(dim=-1).tolist()
                 del logits
+                if reuse is not None:
+                    restore()
+                    logits = fixture.bind_plan(rebuilt, qs, route)(return_logits=True)
+                    if (not all(torch.isfinite(x).all().item() for x in logits.split(32))
+                            or logits.argmax(dim=-1).tolist() != checks[route]):
+                        raise RuntimeError("same-backend rebuild and reuse disagree on replay top-1")
+                    del logits
             for rep in range(args.warmup+args.repeats*args.rounds):
-                order = list(routes)
+                order = [(route, cached) for route in routes for cached in ((False, True) if reuse is not None else (False,))]
                 rng.shuffle(order)
-                for route in order:
+                for slot, (route, cached) in enumerate(order):
                     restore()
                     stream.synchronize()
                     bench_clock.begin()
-                    run = fixture.bind_plan(planner(receipt), qs, route)
+                    selected = plan if cached else planner(receipt)
+                    if reuse is not None:
+                        plan_done = time.perf_counter_ns()
+                    run = fixture.bind_plan(selected, qs, route)
+                    if reuse is not None:
+                        bind_done = time.perf_counter_ns()
                     bench_clock.call(run)
+                    if reuse is not None:
+                        submit_done = time.perf_counter_ns()
                     sample = bench_clock.finish()
                     if rep >= args.warmup:
-                        arms[route].append(dict(sample, repeat=rep-args.warmup, order=order.index(route)))
+                        if reuse is not None:
+                            sample.update(plan_wall_ms=(plan_done-bench_clock.start_ns)/1e6,
+                                          bind_wall_ms=(bind_done-plan_done)/1e6,
+                                          forward_submit_wall_ms=(submit_done-bind_done)/1e6,
+                                          forward_wait_wall_ms=sample["iteration_wall_ms"]
+                                          -(submit_done-bench_clock.start_ns)/1e6)
+                        (reuse if cached else arms)[route].append(dict(sample, repeat=rep-args.warmup, order=slot))
         except torch.OutOfMemoryError as exc:
             status = "oom"
             row["error"] = str(exc)
@@ -254,6 +279,8 @@ def replay_bench(fixture, profiles, width, routes, args, report, out):
         row.update(status=status, scope="reconstructed plan, bind, model and device completion",
                    layout_sha256=layout_digest, work=work["work"], samples=arms,
                    peak_allocated_bytes=torch.cuda.max_memory_allocated())
+        if reuse is not None:
+            row["plan_reuse_samples"] = reuse
         if status == "measured":
             row["top1_different"] = sum(i != j for i,j in zip(checks[a], checks[b], strict=True))
         print(json.dumps(row, allow_nan=False, separators=(",", ":")), file=out, flush=True)
@@ -631,9 +658,13 @@ def main():
     p.add_argument("--profile-trace", type=Path, help="sealed server wave trace used for ragged physical shape draws")
     p.add_argument("--batch-sizes", nargs="+", type=int)
     p.add_argument("--shape-draws", type=int, default=3)
+    p.add_argument("--compare-plan-reuse", action="store_true",
+                   help="time rebuild versus reuse of the identical CPU plan in a fixed trace replay")
     args = p.parse_args()
     if args.prefix < 32 or args.prefix % 32 or min(args.rounds,args.warmup,args.repeats,args.max_rows) < 1:
         p.error("aligned positive prefix and positive timing repetitions required")
+    if args.compare_plan_reuse and (not args.profile_trace or args.model != "llada21"):
+        p.error("plan reuse comparison requires LLaDA trace replay")
     width = 32 if args.model == "llada21" else 256
     report = dict(model=args.model, B=width, prefix=args.prefix, graph="eager", scope="full_decoder",
                   suite=args.suite, warmup=args.warmup, rounds=args.rounds, repeats=args.repeats,

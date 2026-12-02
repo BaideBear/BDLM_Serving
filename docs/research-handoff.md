@@ -4,12 +4,16 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 2 日，Gemma HTTP 五档冻结回归。** 450 条全部到 EOS。Q32/64/128/256/512
+为 84/87/82/85/83 正确（每档 90 题）。Q256 的宏 TPF 为 23.157，TE 为 8.52%。
+两卡生成回执、缓存清理及独立复评通过。H800-4 的初次占卡交接退出 92，
+后续恢复核对通过，保留两类回执。 [质量、逐题错误转换汇总与完整 F/Q](mixedq/precision-baseline.md#diffusiongemma-sglang-http-五档冻结-90-题回归)。
+
 **12 月 2 日，Gemma 接入 SGLang HTTP。** FA2 sliding 与 FA3 sliding 均通过真实队列、
 异形物理波、活跃取消及最终池恢复；full 层固定 Triton。Gemma 在 SGLang 的原生
 request row 与 page-one allocator 上预留整个 `prompt+cap`，沿用冻结 Request v1。
 真实 HTTP 突发回放 180 条全部返回，751 个物理波中有 36 波五档同时全额实算。独立
-队列测试通过原生 HTTP 503 背压、排队取消和 RID 复用。固定质量分来自已归档的五档
-进程内 90 题。下一项是同形状 FA2/FA3 整批墙钟与 GPU forward 的总 Q 分段拟合。
+队列测试通过原生 HTTP 503 背压、排队取消和 RID 复用。
 [服务回执](mixedq/gemma-service.md) · [总 Q 实验协议](mixedq/total-q-cost.md#混合预算的分段-profiling)。
 
 **12 月 2 日，FA2/FA3 同形状总 Q 建模。** 两模型均完成同卡随机交错对照，LLaDA 54 个

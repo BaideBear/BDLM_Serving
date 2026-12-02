@@ -114,6 +114,8 @@ def run(args):
         cmd += ["--disable-hybrid-swa-memory", "--model-impl", "sglang"]
         env.update(SGLANG_EXTERNAL_MODEL_PACKAGE="integrations.sglang", BDLM_MIXEDQ_GEMMA_SLIDING=args.backend,
                    BDLM_MIXEDQ_GEMMA_FULL="sglang_triton")
+        if args.fixed90:
+            env["BDLM_MIXEDQ_FROZEN90"] = "1"
     else:
         cmd.append("--trust-remote-code")
     if args.queue_check:
@@ -128,9 +130,10 @@ def run(args):
         try:
             proc = subprocess.Popen(cmd, env=env, stdout=fp, stderr=subprocess.STDOUT, start_new_session=True)
             if args.fixed90:
-                from tools.mixedq_frozen_eval import collect
+                from tools.mixedq_frozen_eval import collect, collect_gemma_http
 
-                return collect(proc, base, trace, args, call=call, wait_for=wait_for, read_trace=read_trace)
+                collector = collect_gemma_http if gemma else collect
+                return collector(proc, base, trace, args, call=call, wait_for=wait_for, read_trace=read_trace)
             if live:
                 return registered_workload(proc, base, trace, args)
             if args.queue_check:
@@ -346,11 +349,17 @@ def main():
     parser.add_argument("--limit", type=int)
     parser.add_argument("--workload-start", type=int, default=0, help="skip this many registered shuffled requests")
     parser.add_argument("--interval-ms", type=int)
+    parser.add_argument("--fixed-tiers", type=int, nargs="+", choices=(32,64,128,256,512))
     args = parser.parse_args()
     if args.workload_start and not args.profile:
         parser.error("workload offset requires a registered arrival profile")
-    if args.family == "gemma" and args.fixed90:
-        parser.error("Gemma's fixed90 scores currently use its dedicated collector")
+    if args.fixed_tiers and (not args.fixed90 or args.family != "gemma"
+                             or len(set(args.fixed_tiers)) != len(args.fixed_tiers)):
+        parser.error("explicit fixed tiers require distinct Gemma frozen90 budgets")
+    if args.family == "gemma" and args.fixed90 and not args.fixed_tiers:
+        from tools.mixedq_frozen_eval import GEMMA_TIERS
+
+        args.fixed_tiers = GEMMA_TIERS
     if args.queue_check and args.family != "gemma":
         parser.error("queue check requires the Gemma service")
     if args.profile and (not args.frozen_corpus or not args.extension_corpus

@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from collections import Counter
 from dataclasses import dataclass
 from http import HTTPStatus
 import hashlib
 import json
+import os
 import time
 
 import torch
@@ -73,6 +75,12 @@ class GemmaScheduler:
         self.turn = 0
         self.trace = open(trace, "x", buffering=1) if trace else None
         self.timing = WaveTiming.from_environment(trace, self.model.device)
+        self.audit = os.environ.get("BDLM_MIXEDQ_FROZEN90") == "1"
+        if self.audit and not self.trace:
+            raise ValueError("Frozen Gemma audit needs a trace destination")
+        self.encoder_calls = []
+        if self.audit:
+            self.model.model.encoder.register_forward_pre_hook(self._observe_encoder, with_kwargs=True)
         install_expert_groups(self.model)
         self.executor = ThreadPoolExecutor(max_workers=scheduler.max_running_requests)
 
@@ -96,6 +104,12 @@ class GemmaScheduler:
         if self.trace:
             print(json.dumps(dict(turn=self.turn, backend=self.backend, monotonic_ns=time.monotonic_ns(),
                                   **row)), file=self.trace)
+
+    def _observe_encoder(self, _module, _args, kwargs):
+        ids = kwargs["input_ids"]
+        if ids.ndim != 2 or ids.shape[0] != 1:
+            raise RuntimeError("unexpected Gemma native encoder input geometry")
+        self.encoder_calls.append(ids.shape[-1])
 
     def _pool(self):
         free = dict(request_rows=self.requests.available_size(), kv_slots=self.kv.available_size())
@@ -173,6 +187,8 @@ class GemmaScheduler:
             row = dict(rid=req.rid, q=n)
             if self.trace:
                 row["prompt_ids_sha256"] = hashlib.sha256(json.dumps(req.origin_input_ids).encode()).hexdigest()
+                if self.audit:
+                    row.update(seed=seed, cap=cap)
             added.append(row)
         return added
 
@@ -213,6 +229,7 @@ class GemmaScheduler:
         from sglang.srt.managers.schedule_batch import FINISH_LENGTH, FINISH_MATCHED_TOKEN, ScheduleBatch
 
         self.turn += 1
+        self.encoder_calls.clear()
         try:
             added = self._admit()
             if not self.active:
@@ -227,10 +244,11 @@ class GemmaScheduler:
             physical_before = self.runner.forward_pass_id
             events, bill = _tick(self.runner, [(x.frozen, x.adapter, x.lane) for x in live], self.executor,
                                  torch.cuda.current_stream(self.model.device), self._parts if self.trace else None,
-                                 timing=self.timing)
+                                 timing=self.timing, validate_logits=self.audit)
             if self.runner.forward_pass_id != physical_before + 1:
                 raise RuntimeError("expected one physical Gemma decoder forward per scheduler wave")
             groups, finished = [], []
+            terminal_ids = {}
             for x, event in zip(live, events, strict=True):
                 req, state = x.srt, x.frozen
                 call = x.adapter.calls.pop()
@@ -247,6 +265,8 @@ class GemmaScheduler:
                     raise RuntimeError(f"Gemma request ended in {state.status}")
                 tokens = list(state.tokens)
                 req.output_ids = tokens
+                if self.audit:
+                    terminal_ids[req.rid] = hashlib.sha256(json.dumps(tokens).encode()).hexdigest()
                 req.finished_reason = (FINISH_MATCHED_TOKEN(tokens[-1]) if tokens[-1] in state.eos
                                        else FINISH_LENGTH(len(tokens)))
                 req.time_stats.completion_time = time.perf_counter()
@@ -254,10 +274,17 @@ class GemmaScheduler:
                 self._release(x)
                 finished.append(req)
             timing = self.timing.finish() if self.timing else None
+            audit = {}
+            if self.audit:
+                expected = [x["q"] for x in added] + [256] * sum(e["encoder_F"] for e in events)
+                if Counter(self.encoder_calls) != Counter(expected):
+                    raise RuntimeError("physical Gemma encoder calls do not match the frozen request bill")
+                audit = dict(encoder_inputs=self.encoder_calls, terminal_ids_sha256=terminal_ids,
+                             peak_allocated_bytes=torch.cuda.max_memory_allocated())
             self._record(kind="decoder", groups=groups, admitted=[x["rid"] for x in added],
                          finished=[r.rid for r in finished], pool=self._pool(),
                          queued=[r.rid for r in self.scheduler.waiting_queue],
-                         physical_f=self.runner.forward_pass_id, **({"timing": timing} if timing else {}))
+                         physical_f=self.runner.forward_pass_id, **({"timing": timing} if timing else {}), **audit)
             if finished:
                 self.scheduler.stream_output(finished, False)
             return True

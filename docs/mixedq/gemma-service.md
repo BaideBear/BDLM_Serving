@@ -82,8 +82,11 @@ SCHEDULER_FAMILY=gemma MIXEDQ_ENTRY=tools.mixedq_scheduler_smoke BACKEND_TIMEOUT
   bash tools/mixedq_h800_screen.sh flashinfer_fa2
 ```
 
-换成 `sgl_fa3` 只改变 sliding 层；full 保持 Triton。冻结 90 题的质量表已由进程内
-ModelRunner 跑出，本页的 HTTP 验收与该质量表分别保存。[冻结质量与评分口径](precision-baseline.md#diffusiongemma-modelrunner-五档冻结-90-题回归)。
+换成 `sgl_fa3` 只改变 sliding 层，full 保持 Triton。固定 90 题回归另设置
+`WORKLOAD_FIXED90=1`、`WORKLOAD_ACTIVE=6`、`WORKLOAD_KV_SLOTS=16384` 和
+`WORKLOAD_CORPUS`。`GEMMA_FIXED_TIERS` 可用空格分隔指定要在本卡运行的固定档位。
+保留原种子和 2,048 token 上限，生成后用冻结评分器分析逐题差异。
+[HTTP 冻结 90 题与进程内对照](precision-baseline.md#diffusiongemma-sglang-http-五档冻结-90-题回归)。
 
 突发回放另设置 `WORKLOAD_PROFILE=burst`、`WORKLOAD_ACTIVE=6`、`WORKLOAD_KV_SLOTS=8192`、
 `WORKLOAD_CORPUS` 和 `WORKLOAD_EXTENSION`，并留出冷启动与完整回放的超时。排队验证用

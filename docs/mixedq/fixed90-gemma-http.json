@@ -1,0 +1,272 @@
+{
+  "schema": "mixedq-fixed90-quality-v1",
+  "model": "DiffusionGemma",
+  "execution_path": "sglang_http",
+  "complete_five_tiers": true,
+  "cap": 2048,
+  "consecutive_cohort_size": 15,
+  "max_active": 6,
+  "kv_slots": 16384,
+  "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "scorer": {
+    "source_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354",
+    "math_verify": "0.8.0"
+  },
+  "scoring_file": "gemma-http-fixed90-scored-reconciled-1796223890.jsonl",
+  "scoring_sha256": "f057c437d748aedc818a51fd20505b8f45e4600453bea08d7b2b5f62981a2f5b",
+  "checkpoint_manifest_sha256": "ceb951734eb354728d7ba984093739119addbeda981b554af46d5dc105071f53",
+  "checkpoint_audit_sha256": "56a6bf5eec2dff161fd2d48fbfe3cc65d5146105701f225b7b765b483523d8b9",
+  "attention": {
+    "sliding_attention": "flashinfer_fa2",
+    "full_attention": "sglang_triton"
+  },
+  "runs": {
+    "0": {
+      "run": "gemma-http-fixed90-h0-1796223890",
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "generation_sha256": "5c8a7a06ea70cbc4419370b038ed581dac1205e3ea81f313b69e34ae214b6e24",
+      "trace_sha256": "74475485eb485d27266b210c71630b3930904f97f08cbe573b92caded38c2b5a",
+      "code_manifest_sha256": "b454af69b165a0c48b2a7eb5dc94d92cfc5893fb950d19d6e0e5ada0cb613a29",
+      "cache_flush": 200,
+      "benchmark_status": "pass",
+      "holder_guard_exit": 0
+    },
+    "4": {
+      "run": "gemma-http-fixed90-h4-1796223890",
+      "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "generation_sha256": "294e253a2bf9fee54d16045209a8b72befb286c1666ee9beda9360833c1365c5",
+      "trace_sha256": "3b50b97f03f1c4f2ed842d8eb1714794261d8be8034a03e42c46e978ebab7d18",
+      "code_manifest_sha256": "9275bc19184ea497a912cdea9e03e31c6ba40a0fa734a91818231b3ae7fe6acd",
+      "cache_flush": 200,
+      "benchmark_status": "pass",
+      "holder_guard_exit": 92
+    }
+  },
+  "tiers": {
+    "32": {
+      "gpu": 4,
+      "source_sha256": "713eac343fdf19e90e5d0a7e3b4abc6e30d7b2bc1c588bf3b0c1096792274d7b",
+      "summary": {
+        "full90": {
+          "cases": 90,
+          "correct": 84,
+          "mean_tpf": 4.807939715921795,
+          "pooled_tpf": 4.74186778593914,
+          "token_efficiency": 0.15363283147158815
+        },
+        "original30": {
+          "cases": 30,
+          "correct": 29,
+          "mean_tpf": 4.796270089669882,
+          "pooled_tpf": 4.648306997742663,
+          "token_efficiency": 0.15057915057915058
+        }
+      },
+      "prior_comparison": {
+        "full90": {
+          "exact_ids": 35,
+          "fixed": 2,
+          "regressed": 0,
+          "changed_termination": 1
+        },
+        "original30": {
+          "exact_ids": 9,
+          "fixed": 0,
+          "regressed": 0,
+          "changed_termination": 0
+        }
+      },
+      "score_timeouts": [],
+      "terminations": {
+        "eos": 90
+      },
+      "physical_waves": 1432,
+      "wall_ms": 366458.94608599995,
+      "peak_allocated_bytes": 63695942656,
+      "decoder_F": 6592,
+      "decoder_Q": 205900,
+      "encoder_F": 79,
+      "encoder_Q": 20224
+    },
+    "64": {
+      "gpu": 0,
+      "source_sha256": "ec2169bd3ea2bbb7a1f2e46976dd5675cf38992d0da2d1a64e8cab9d55f56300",
+      "summary": {
+        "full90": {
+          "cases": 90,
+          "correct": 87,
+          "mean_tpf": 8.2603749620997,
+          "pooled_tpf": 7.993344425956739,
+          "token_efficiency": 0.1353647982288417
+        },
+        "original30": {
+          "cases": 30,
+          "correct": 29,
+          "mean_tpf": 8.037033061001356,
+          "pooled_tpf": 7.735806207418622,
+          "token_efficiency": 0.13101953946356223
+        }
+      },
+      "prior_comparison": {
+        "full90": {
+          "exact_ids": 7,
+          "fixed": 1,
+          "regressed": 0,
+          "changed_termination": 0
+        },
+        "original30": {
+          "exact_ids": 3,
+          "fixed": 0,
+          "regressed": 0,
+          "changed_termination": 0
+        }
+      },
+      "score_timeouts": [],
+      "terminations": {
+        "eos": 90
+      },
+      "physical_waves": 1021,
+      "wall_ms": 326183.029997,
+      "peak_allocated_bytes": 62505596928,
+      "decoder_F": 4122,
+      "decoder_Q": 248425,
+      "encoder_F": 85,
+      "encoder_Q": 21760
+    },
+    "128": {
+      "gpu": 4,
+      "source_sha256": "15d9c51d2ade864eefac5d2ccf9a51344ad636be79c35c91fa06730c92af227f",
+      "summary": {
+        "full90": {
+          "cases": 90,
+          "correct": 82,
+          "mean_tpf": 13.144922801250171,
+          "pooled_tpf": 12.73319587628866,
+          "token_efficiency": 0.11932788697124043
+        },
+        "original30": {
+          "cases": 30,
+          "correct": 26,
+          "mean_tpf": 12.820624591285933,
+          "pooled_tpf": 12.263546798029557,
+          "token_efficiency": 0.11549792386740587
+        }
+      },
+      "prior_comparison": {
+        "full90": {
+          "exact_ids": 22,
+          "fixed": 3,
+          "regressed": 2,
+          "changed_termination": 0
+        },
+        "original30": {
+          "exact_ids": 5,
+          "fixed": 1,
+          "regressed": 1,
+          "changed_termination": 0
+        }
+      },
+      "score_timeouts": [],
+      "terminations": {
+        "eos": 90
+      },
+      "physical_waves": 493,
+      "wall_ms": 220716.691553,
+      "peak_allocated_bytes": 63695942656,
+      "decoder_F": 2349,
+      "decoder_Q": 258766,
+      "encoder_F": 76,
+      "encoder_Q": 19456
+    },
+    "256": {
+      "gpu": 0,
+      "source_sha256": "79bf0dd0844a8531582ce37a4f61c426135ad43871f44a8a0827559ed7c4e4cd",
+      "summary": {
+        "full90": {
+          "cases": 90,
+          "correct": 85,
+          "mean_tpf": 23.157271673176663,
+          "pooled_tpf": 20.68361955085865,
+          "token_efficiency": 0.08524335801393729
+        },
+        "original30": {
+          "cases": 30,
+          "correct": 29,
+          "mean_tpf": 22.400203354164713,
+          "pooled_tpf": 19.28927203065134,
+          "token_efficiency": 0.07897998242971888
+        }
+      },
+      "prior_comparison": {
+        "full90": {
+          "exact_ids": 76,
+          "fixed": 0,
+          "regressed": 0,
+          "changed_termination": 0
+        },
+        "original30": {
+          "exact_ids": 26,
+          "fixed": 0,
+          "regressed": 0,
+          "changed_termination": 0
+        }
+      },
+      "score_timeouts": [],
+      "terminations": {
+        "eos": 90
+      },
+      "physical_waves": 347,
+      "wall_ms": 138827.03026700002,
+      "peak_allocated_bytes": 66142572544,
+      "decoder_F": 1435,
+      "decoder_Q": 367360,
+      "encoder_F": 79,
+      "encoder_Q": 20224
+    },
+    "512": {
+      "gpu": 0,
+      "source_sha256": "589a08033a21398e396d9d40fec6a250d9b4f7f402ccfa5e8674f8c1331a811a",
+      "summary": {
+        "full90": {
+          "cases": 90,
+          "correct": 83,
+          "mean_tpf": 24.681836206763165,
+          "pooled_tpf": 23.17107195301028,
+          "token_efficiency": 0.04804261252922837
+        },
+        "original30": {
+          "cases": 30,
+          "correct": 28,
+          "mean_tpf": 23.85754156019133,
+          "pooled_tpf": 22.654185022026432,
+          "token_efficiency": 0.04682491987179487
+        }
+      },
+      "prior_comparison": {
+        "full90": {
+          "exact_ids": 79,
+          "fixed": 1,
+          "regressed": 0,
+          "changed_termination": 0
+        },
+        "original30": {
+          "exact_ids": 26,
+          "fixed": 1,
+          "regressed": 0,
+          "changed_termination": 0
+        }
+      },
+      "score_timeouts": [],
+      "terminations": {
+        "eos": 90
+      },
+      "physical_waves": 308,
+      "wall_ms": 219725.635395,
+      "peak_allocated_bytes": 71823648768,
+      "decoder_F": 1283,
+      "decoder_Q": 656896,
+      "encoder_F": 79,
+      "encoder_Q": 20224
+    }
+  }
+}
