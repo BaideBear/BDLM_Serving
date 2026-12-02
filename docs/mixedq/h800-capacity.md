@@ -474,6 +474,25 @@ tile 路径或其它因素，仍需逐核复查。批大小影响 logits 的程�
 `6feab97c12f3ed06862537ab51633152fa10ed63a18ec10aa470305a5fdae75f`。
 使用 `DECODER_SERIAL_LAYER_AUDIT=1` 配合独立复算开关可重查逐层回执。
 
+#### 关闭分片后的完整前向
+
+H800-4 在 P512、704 请求上使用同初态驻留 KV，比较默认与无分片。两路的第 0 层
+attention 输出在无分片后与同槽位独立单跑逐位相同。第 0 层 dense MLP 的输出仍有
+差异；第 1 层开始累积到 attention，后续仍观察到专家选择改变。下表为首、中、尾请求
+的 top‑1 不同数，以及三次交错完整前向的中位耗时。
+
+| 每请求 Q | 路由 | top‑1 不同数，默认 → 无分片 | 完整前向默认 / 无分片（ms） |
+| ---: | --- | --- | ---: |
+| 4 | FlashInfer FA2 | 1 / 0 / 2 → 1 / 0 / 2 | 54.304 / 53.455 |
+| 4 | SGLang FA3 | 1 / 0 / 2 → 0 / 0 / 1 | 53.849 / 53.741 |
+| 8 | FlashInfer FA2 | 0 / 0 / 2 → 1 / 0 / 3 | 85.086 / 86.661 |
+| 8 | SGLang FA3 | 0 / 0 / 1 → 0 / 0 / 0 | 84.861 / 84.790 |
+
+单请求重复控制的完整 logits 均逐位相同。两档的整模型结果不足以改变默认路由或
+登记正式 `S_ref_fwd`。原始 `split-kv-diagnostics-v2-1796249226/h4-decoder/llada21.jsonl`
+SHA-256 `07c599d3207b5ea25cf3ca57af292eb683918556a3d6d2fe348b56dd73782342`。
+[逐形状与单层对照](kv-partition-invariance.csv)。
+
 ### DiffusionGemma 五档独立复算
 
 Gemma 沿用容量对照的分 canvas experts，full 层固定 SGLang Triton，分别比较 FA2

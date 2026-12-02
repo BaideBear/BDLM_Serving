@@ -5,7 +5,8 @@ import importlib
 import json
 import math
 import random
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
+from functools import wraps
 from pathlib import Path
 from statistics import median
 from time import perf_counter
@@ -289,6 +290,98 @@ def run_cases(layer, prefix, warm, repeat, rng, baseline, matched, optimus_phase
         yield from (row for row, _ in cases.values())
 
 
+def attention_partition(backend, mode):
+    """Override only the installed kernel's KV partition policy during test binding."""
+    if mode == "default":
+        return nullcontext()
+    if mode not in ("unsplit", "fixed"):
+        raise ValueError(f"unknown KV partition test: {mode}")
+    if backend == "flashinfer_fa2":
+        from flashinfer.prefill import BatchPrefillWithPagedKVCacheWrapper as wrapper
+
+        plan = wrapper.plan
+        policy = {"disable_split_kv": True} if mode == "unsplit" else {"fixed_split_size": 128}
+
+        @wraps(plan)
+        def fixed_plan(*args, **kwargs):
+            return plan(*args, **kwargs, **policy)
+
+        return patch.object(wrapper, "plan", fixed_plan)
+    if backend == "sgl_fa3":
+        from sgl_kernel import flash_attn
+
+        run = flash_attn.flash_attn_with_kvcache
+        splits = 1 if mode == "unsplit" else 2
+
+        @wraps(run)
+        def fixed_run(*args, **kwargs):
+            return run(*args, **kwargs, num_splits=splits)
+
+        return patch.object(flash_attn, "flash_attn_with_kvcache", fixed_run)
+    raise ValueError(f"no partition control for {backend}")
+
+
+def partition_cases(layer, prefix, warm, repeat, rng):
+    """Isolate kernel arithmetic with identical physical Q/KV and a small oracle slice."""
+    import torch
+
+    from bdlm_serving.runtime.mixedq_backends import GroupedAttention
+
+    block, hq, hkv, dim, scale, _ = LAYERS[layer]
+    device, dtype = torch.device("cuda"), torch.bfloat16
+    counts = (8, 128, 704) if layer == "llada21" else (8, 24, 48)
+    for n in counts:
+        for ragged in (False, True):
+            width = block//8
+            prefixes = ((prefix,)*n if not ragged else
+                        tuple(max(1, prefix * (2 + (i % 11)) // 12 + 1) for i in range(n)))
+            if layer == "sliding":
+                prefixes = tuple(min(k, 1023) for k in prefixes)
+            qs, reads, _, slots = geometry((width,)*n, prefixes, block)
+            q = torch.randn(sum(qs), hq, dim, device=device, dtype=dtype)
+            k, v = (torch.randn(slots, hkv, dim, device=device, dtype=dtype) for _ in range(2))
+            sampled = (0, n//2, n-1)
+            query = {i: q[i*width:(i+1)*width] for i in sampled}
+            oracle = {i: attention_reference(query[i], k, v, (width,), (reads[i],), scale=scale)
+                      for i in sampled}
+            batch = GroupedAttention(qs, reads, device)
+            standalone = {i: GroupedAttention((width,), (reads[i],), device) for i in sampled}
+            shape = f"n{n}_q{width}_{'ragged' if ragged else 'uniform'}"
+            arms, calls = {}, {}
+            for backend in FA:
+                for mode in ("default", "unsplit", "fixed"):
+                    label = f"{backend}@{mode}"
+
+                    def prepare(layout):
+                        with attention_partition(backend, mode):
+                            return layout.prepare(backend, hq, hkv, dim, dtype, scale=scale)
+
+                    try:
+                        run = prepare(batch)
+                    except RuntimeError as exc:
+                        if backend != FA[0] or mode != "fixed" or "Buffer overflow" not in str(exc):
+                            raise
+                        arms[label] = dict(status="workspace_overflow", error=str(exc))
+                        continue
+                    observed = run(q, k, v)
+                    rows = []
+                    for i in sampled:
+                        solo = prepare(standalone[i])(query[i], k, v)
+                        same_q = observed[i*width:(i+1)*width]
+                        if not torch.isfinite(solo).all().item() or not torch.isfinite(same_q).all().item():
+                            raise RuntimeError(f"nonfinite attention in {shape} {label} {i}")
+                        rows.append(dict(index=i, visible=len(reads[i]), bitwise=torch.equal(same_q, solo),
+                                         batch_vs_solo_max_row_rel_l2=relative_error(same_q, solo),
+                                         batch_vs_oracle_max_row_rel_l2=relative_error(same_q, oracle[i]),
+                                         solo_vs_oracle_max_row_rel_l2=relative_error(solo, oracle[i])))
+                    arms[label] = dict(status="measured", sampled=rows)
+                    calls[label, "attn"] = lambda op=run: op(q, k, v)
+            row = dict(layer=layer, shape=shape, prefix=prefix, n=n, S=n*width, distribution="ragged" if ragged else "uniform",
+                       mode="kv_partition_invariance", arms=arms)
+            measure({shape: (row, calls)}, warm, repeat, rng)
+            yield row
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("layer", choices=LAYERS)
@@ -300,6 +393,7 @@ def main():
     p.add_argument("--matched", action="store_true", help="interleave strict uniform, broad and skew shapes")
     p.add_argument("--optimus-phases", action="store_true", help="measure source and metadata preparation separately")
     p.add_argument("--full-buckets", action="store_true", help="pair direct and Q-bucketed SGLang Triton for Gemma full")
+    p.add_argument("--kv-partition-invariance", action="store_true", help="compare batch and standalone under fixed KV partition")
     a = p.parse_args()
     if a.prefix < 1 or a.warm < 1 or a.repeat < 1:
         p.error("prefix, warm and repeat must be positive")
@@ -307,6 +401,8 @@ def main():
         p.error("Optimus phase attribution requires an Optimus baseline module")
     if a.full_buckets and (a.layer != "full" or a.baseline_module is not None):
         p.error("Q buckets require the Gemma full layer and direct Triton control")
+    if a.kv_partition_invariance and (a.layer == "full" or a.baseline_module or a.matched or a.full_buckets):
+        p.error("KV partition isolation requires an FA2/FA3 layer with no other experiment mode")
 
     import torch
 
@@ -318,8 +414,10 @@ def main():
     rng = random.Random(seed)
     baseline = importlib.import_module(a.baseline_module).GroupedAttention if a.baseline_module else None
     with torch.inference_mode(), a.out.open("w") as output:
-        for row in run_cases(a.layer, a.prefix, a.warm, a.repeat, rng, baseline, a.matched,
-                             a.optimus_phases, a.full_buckets):
+        cases = (partition_cases(a.layer, a.prefix, a.warm, a.repeat, rng) if a.kv_partition_invariance else
+                 run_cases(a.layer, a.prefix, a.warm, a.repeat, rng, baseline, a.matched,
+                           a.optimus_phases, a.full_buckets))
+        for row in cases:
             print(json.dumps(dict(seed=seed, **row), allow_nan=False), file=output, flush=True)
             print(a.layer, row["shape"], row.get("distribution"),
                   {name: arm["status"] for name, arm in row["arms"].items()}, flush=True)

@@ -724,6 +724,12 @@ def check_llada_layer_batch_invariance(fixture, n, q, batched, solo, restore):
             for layer, block in enumerate(model.layers):
                 watch(layer, "attention", block.attention.attn, lambda x, y: {
                     "q": x[0], "k": x[1], "v": x[2], "context": y})
+                if layer == 0 and hasattr(block.mlp, "gate_up_proj"):
+                    watch(layer, "dense.gate_up", block.mlp.gate_up_proj,
+                          lambda x, y: {"input": x[0], "output": y[0]})
+                    watch(layer, "dense.activation", block.mlp.act_fn, lambda x, y: {"output": y})
+                    watch(layer, "dense.down", block.mlp.down_proj,
+                          lambda x, y: {"input": x[0], "output": y[0]})
                 if hasattr(block.mlp, "gate"):
                     watch(layer, "router", block.mlp.gate, lambda x, y: {"input": x[0], "scores": y})
                     watch(layer, "routes", block.mlp.topk,
@@ -1017,7 +1023,14 @@ class LLaDAFixture:
                                  for x in r.query_positions],
                                 plan.request_order_positions, plan.restore_request_order(plan.writes.slots), qs,
                                 seq_lens=ends, prefix_lens=[end-q for end, q in zip(ends, qs, strict=True)])
-        self.bind(batch, plan, route)
+        backend, _, mode = route.partition("@")
+        if mode:
+            from tools.mixedq_attention_path import attention_partition
+
+            with attention_partition(backend, mode):
+                self.bind(batch, plan, backend)
+        else:
+            self.bind(batch, plan, backend)
 
         def forward(return_logits=False):
             value, graph = runner.forward(batch)
@@ -1053,6 +1066,9 @@ def run_llada(args, count, report, out):
         routes += ("optimus_native_ragged_paged",)
     if args.uniform_backend:
         routes = (args.uniform_backend,)
+    if args.compare_kv_partition:
+        routes = tuple(variant for route in routes for variant in (route, f"{route}@unsplit"))
+        report["comparison"] = "llada_kv_partition_invariance"
     options = fixture_options(args, 32)
     if args.compare_llada_optimus:
         options["align_optimus_pages"] = True
@@ -1294,6 +1310,8 @@ def main():
                    help="compare first, middle and last requests with independent solo forwards before timing")
     p.add_argument("--serial-layer-audit", action="store_true",
                    help="trace selected LLaDA rows inside each layer during the standalone audit")
+    p.add_argument("--compare-kv-partition", action="store_true",
+                   help="pair default and unsplit KV partition in the LLaDA decoder")
     p.add_argument("--shape-draws", type=int, default=3)
     p.add_argument("--compare-plan-reuse", action="store_true",
                    help="time rebuild versus reuse of the identical CPU plan in a fixed trace replay")
@@ -1342,6 +1360,8 @@ def main():
         p.error("standalone reference audit requires the uniform decoder grid")
     if args.serial_layer_audit and (args.model != "llada21" or not args.uniform_serial_audit):
         p.error("standalone layer attribution requires the LLaDA serial audit")
+    if args.compare_kv_partition and (not args.serial_layer_audit or args.compare_llada_optimus):
+        p.error("KV partition comparison requires a standalone LLaDA layer audit with FA2/FA3")
     if args.match_at:
         if args.uniform_q or args.profile_trace or args.only or args.batch_sizes:
             p.error("--match-at selects its own geometry")

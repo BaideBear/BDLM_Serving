@@ -32,6 +32,12 @@ LLaDA 的 SGLang 原生 FusedMoE 配置候选在实际总 Q392–8,963 的形状
 11%–18%，已检查 logits 相同。60 请求同卡突发回放的整批墙钟反而增加 22.9%，现保留
 默认配置。总 Q 曲线继续按实际 expert 路由登记。[MoE 同卡证据](gemma-moe.md#llada-的-60-请求-http-复查)。
 
+KV 分片的两组实验已定位到第一处批大小相关差异。无分片使 LLaDA/Gemma sliding
+的 72 个单层样本都逐位一致。LLaDA 完整前向中，第 0 层 attention 的差异消失，
+第 0 层 dense MLP 仍有数值差异，部分最终 top‑1 仍改变。分片开关仅用于诊断，容量
+参考点仍按独立正确性和任务回归验收。[算子对照](attention-path.md#kv-分片与批大小相关的数值差异) ·
+[完整前向](h800-capacity.md#关闭分片后的完整前向)。
+
 ## 真实 HTTP 逐波分解
 
 启用 `BDLM_MIXEDQ_PROFILE_DETAIL=1`，其中包含基础波计时。CUDA Event 在同一流上

@@ -270,3 +270,27 @@ SGLang fused tanh。输出 ID、结束条件、逐请求 F/Q、预算轨迹及�
 复现完整前向使用 `DECODER_GEMMA_FULL_BUCKETS=1`、`DECODER_MATCH_AT` 和
 `DECODER_GEMMA_EXPERTS=sglang_fused_tanh`。H800 原始完整前向回执在
 `gemma-triton-buckets-restored-h0-1796246070/gemma.jsonl`，原始 HTTP 回执路径记录于聚合 JSON。
+
+## KV 分片与批大小相关的数值差异
+
+在 H800-0 上，从同一批 BF16 张量重放整批 attention，再用同一个 Q 切片和同一组
+物理 KV 槽独立计算。LLaDA 取 Q4、8/128/704 个组，Gemma sliding 取 Q32、8/24/48
+个组。每个批大小各做齐长和短而不等长的前缀，比较首、中、尾三个组；用显式可见范围的
+FP32 attention 检查算子数值。模型质量继续用正常 Transformers 推理作参照。
+
+| 层型 | 后端 | 默认分片与单跑逐位一致 | 无分片与单跑逐位一致 | 高并发齐长默认 / 无分片中位（μs） |
+| --- | --- | ---: | ---: | ---: |
+| LLaDA | FlashInfer FA2 | 9/18 | 18/18 | 475.41 / 474.40 |
+| LLaDA | SGLang FA3 | 8/18 | 18/18 | 488.91 / 479.39 |
+| Gemma sliding | FlashInfer FA2 | 0/18 | 18/18 | 202.77 / 203.62 |
+| Gemma sliding | SGLang FA3 | 0/18 | 18/18 | 232.50 / 217.57 |
+
+每形状 6 次预热、30 次随机交错计时，表中是仅算子 CUDA Event。FA2 无分片用
+`disable_split_kv=True`，FA3 用 `num_splits=1`。两路均消除了这里采到的 batch/solo
+差异。FA2 固定每 128 页分片在其可运行的样本上也一致，但五个高负载形状在既有
+128 MiB workspace 中溢出。FA3 固定传入两片只在部分样本上一致。工作区失败保留，
+继续按原工作区和合法形状计量。
+
+源文件 `split-kv-diagnostics-v2-1796249226/h0-attention/{llada21,sliding}.jsonl`。
+逐形状及 SHA-256 见 [分片对照 CSV](kv-partition-invariance.csv)，可用
+`python -m tools.mixedq_archive_capacity --kv-partition` 从原始回执复算。

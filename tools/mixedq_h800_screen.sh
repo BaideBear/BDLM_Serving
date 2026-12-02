@@ -101,6 +101,9 @@ case "$entry" in
   *) exit 2 ;;
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
+if [[ $entry == tools.mixedq_decoder_grid && ${DECODER_COMPARE_KV_PARTITION:-} == 1 ]]; then
+  sha256sum tools/mixedq_attention_path.py tools/mixedq_gemma_load_grid.py >> "$RESULT_DIR/code.sha256"
+fi
 if [[ $entry == tools.mixedq_attention_path ]]; then
   sha256sum tools/mixedq_gemma_load_grid.py >> "$RESULT_DIR/code.sha256"
   if [[ -n ${ATTENTION_PATH_BASELINE:-} ]]; then
@@ -180,6 +183,7 @@ for backend in "$@"; do
       args+=(--uniform-q "${tiers[@]}" --batch-sizes "${counts[@]}")
       if [[ ${DECODER_UNIFORM_SERIAL_AUDIT:-} == 1 ]]; then args+=(--uniform-serial-audit); fi
       if [[ ${DECODER_SERIAL_LAYER_AUDIT:-} == 1 ]]; then args+=(--serial-layer-audit); fi
+      if [[ ${DECODER_COMPARE_KV_PARTITION:-} == 1 ]]; then args+=(--compare-kv-partition); fi
       if [[ -n ${DECODER_UNIFORM_BACKEND:-} ]]; then args+=(--uniform-backend "$DECODER_UNIFORM_BACKEND"); fi
     fi
     if [[ -n ${DECODER_MATCH_AT:-} ]]; then
@@ -257,6 +261,7 @@ for backend in "$@"; do
     fi
   elif [[ $entry == tools.mixedq_attention_path ]]; then
     args=("$backend" --prefix "${GRID_PREFIX:-512}" --out "$RESULT_DIR/$backend.jsonl")
+    if [[ ${ATTENTION_PATH_KV_PARTITION:-} == 1 ]]; then args+=(--kv-partition-invariance); fi
     if [[ ${ATTENTION_PATH_MATCHED:-} == 1 ]]; then args+=(--matched); fi
     if [[ ${ATTENTION_PATH_OPTIMUS_PHASES:-} == 1 ]]; then args+=(--optimus-phases); fi
     if [[ ${ATTENTION_PATH_FULL_BUCKETS:-} == 1 ]]; then args+=(--full-buckets); fi

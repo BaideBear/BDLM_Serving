@@ -193,6 +193,51 @@ def summarize_decoder_serial(files, output):
                                          **{name: ref[name] for name in metrics}))
 
 
+def summarize_kv_partition(files, output):
+    fields = ("run", "receipt", "sha256", "scope", "layer", "distribution", "prefix", "n", "q", "S", "route",
+              "status", "cuda_p50_ms", "cuda_p95_ms", "index", "visible", "bitwise", "max_row_relative_l2",
+              "oracle_max_row_relative_l2", "first_layer", "first_stage", "top1_different", "error")
+    writer = csv.DictWriter(output, fields, lineterminator="\n")
+    writer.writeheader()
+    for path in files:
+        raw = path.read_bytes()
+        base = dict(run=path.parent.parent.name, receipt=f"{path.parent.name}/{path.name}",
+                    sha256=hashlib.sha256(raw).hexdigest())
+        for item in map(json.loads, raw.splitlines()):
+            n, total = item["n"], item["S"]
+            common = dict(**base, n=n, q=total//n, S=total, prefix=item["prefix"])
+            if item.get("mode") == "kv_partition_invariance":
+                source = dict(**common, scope="attention", layer=item["layer"], distribution=item["distribution"])
+                for route, arm in item["arms"].items():
+                    arm_source = dict(**source, route=route, status=arm["status"])
+                    if arm["status"] == "workspace_overflow":
+                        writer.writerow(dict(**arm_source, error=arm["error"]))
+                        continue
+                    if arm["status"] != "measured" or len(arm["sampled"]) != 3:
+                        raise ValueError(f"Incomplete partition arm: {path} {route}")
+                    timing = arm["attn"]["cuda"]
+                    for sample in arm["sampled"]:
+                        writer.writerow(dict(**arm_source, cuda_p50_ms=timing["p50_us"]/1e3,
+                                             cuda_p95_ms=timing["p95_us"]/1e3, index=sample["index"],
+                                             visible=sample["visible"], bitwise=sample["bitwise"],
+                                             max_row_relative_l2=sample["batch_vs_solo_max_row_rel_l2"],
+                                             oracle_max_row_relative_l2=sample["batch_vs_oracle_max_row_rel_l2"]))
+            elif item.get("comparison") == "llada_kv_partition_invariance":
+                source = dict(**common, scope="decoder", layer="llada21", distribution="uniform")
+                for key, arm in item["arms"].items():
+                    if not key.endswith("/uniform") or arm["status"] != "measured":
+                        raise ValueError(f"Incomplete decoder partition arm: {path} {key}")
+                    for ref in arm["serial_reference"]:
+                        first = next((stage for stage in ref.get("layer_stages", ()) if not stage["bitwise"]), {})
+                        writer.writerow(dict(**source, route=key.rsplit("/", 1)[0], status=arm["status"],
+                                             cuda_p50_ms=arm["median_ms"], cuda_p95_ms=arm["p95_ms"],
+                                             index=ref["request_index"], bitwise=ref["bitwise"],
+                                             first_layer=first.get("layer"), first_stage=first.get("stage"),
+                                             top1_different=ref["top1_different"]))
+            else:
+                raise ValueError(f"Unknown partition receipt: {path}")
+
+
 def export_exploratory_grid(files, output):
     """Map A3 targets per observed decoder cohort and tier, with no formal S_ref claim."""
     from bdlm_serving.runtime.mixedq_capacity import audit_target_grid
@@ -342,6 +387,7 @@ if __name__ == "__main__":
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--decoder-uniform", action="store_true")
     mode.add_argument("--decoder-serial", action="store_true")
+    mode.add_argument("--kv-partition", action="store_true")
     mode.add_argument("--uniform-coverage", action="store_true")
     mode.add_argument("--exploratory-grid", action="store_true")
     mode.add_argument("--attention-path", action="store_true")
@@ -357,6 +403,8 @@ if __name__ == "__main__":
         method = summarize_uniform_coverage
     elif a.decoder_serial:
         method = summarize_decoder_serial
+    elif a.kv_partition:
+        method = summarize_kv_partition
     else:
         method = summarize_decoder_uniform if a.decoder_uniform else summarize
     method(a.receipts, sys.stdout)
