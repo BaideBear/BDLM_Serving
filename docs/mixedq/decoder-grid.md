@@ -73,6 +73,29 @@ FA3 和 FA2 对同一个模型、同一形状的完整 logits 均为有限值，
 `python -m tools.mixedq_backend_stats ROOT --decoder-glob 'llada-decoder-*/llada21.jsonl' 'gemma-decoder-short*/gemma.jsonl'`
 从集群根复算。
 
+### LLaDA 原版 Optimus 的整模型对照
+
+H800-4、前缀 512。SGLang 的所有对照臂使用完全相同的、对齐到 32 槽的 resident KV。
+池的保留头部处理了原生 dummy 槽位，相邻 31 个槽不产生 Q，也不进入可见范围。
+Optimus 直接执行锁定源码的原版 page kernel，另外两臂读取同一物理地址。
+每 arm 两轮、每轮四次正式计时。表内为完整 forward 中位时延。
+
+| 请求数 / 实算总 Q | FA2 均匀 / 混合（ms） | FA3 均匀 / 混合（ms） | Optimus 均匀 / 混合（ms） |
+| --- | ---: | ---: | ---: |
+| 384 / 6,144 | 87.95 / 87.85 | 89.51 / 88.21 | 94.44 / 95.82 |
+| 512 / 8,192 | 114.74 / 115.17 | 115.85 / 114.98 | 123.65 / 123.49 |
+| 640 / 10,240 | 139.11 / 139.86 | 139.07 / 140.50 | 151.33 / 152.01 |
+
+三种路由的混合及单个大预算偏斜形状，每个配对中位比均在 0.981–1.014。
+同形状 Optimus 的混合完整前向比 FA2 慢约 7%–9%。另有 400 请求包含
+80 个已开后块的五档混合，实算 Q9,920，FA2／FA3／Optimus 为
+135.84 / 134.13 / 145.91 ms。这一形状的实际 KV 工作单列，不参与严格混合比。
+结论覆盖这套对齐布局上的原版注意力执行，不适用于原版 Optimus 在线整请求。
+原始 `llada-decoder-native-optimus-h4-1796232686/llada21.jsonl` SHA-256
+`c0011eaf5d65bd9248eb38bbfeb0f2fe62145f83f9061aa6d97fe0ac7fa358d5`。
+在原运行环境设置 `DECODER_COMPARE_LLADA_OPTIMUS=1 DECODER_SUITE=near`
+和 `DECODER_ONLY="n384 n512 n640 near_five_tiers"` 可复算。
+
 ## DiffusionGemma B256
 
 H800-0，每请求前缀 512，头块实际可见 K768。四个路由由 sliding FA2/FA3

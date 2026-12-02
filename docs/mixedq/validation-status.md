@@ -15,10 +15,11 @@
 本轮优先把显存下界和固定 Q 的高吞吐区量清楚，再用同一参考范围扩展严格配对。
 最大已测成功点、独立失败试验和支持单调性的资源上界分别登记。
 
-截至该次归档，Gemma 的五档均匀扫、Q256 独立边界，以及 LLaDA 的原版 Optimus
-整模型补采已交给各卡的占卡守护器。续接先查询以下原始目录的 `.exit` 和实际作业，
-再导出已封存的形状。目录前缀见 [数据位置](h800-capacity.md)。
+LLaDA 的 [原版 Optimus 整模型对照](decoder-grid.md#llada-原版-optimus-的整模型对照)
+现已完成。Gemma 的短 KV 五档及 Q256 独立边界，以及 LLaDA 的两档更长前缀均匀扫，
+已交给各卡的占卡守护器。续接先查询以下原始目录的 `.exit` 和实际作业，再导出
+已封存的形状。目录前缀见 [数据位置](h800-capacity.md)。
 
 - `gemma-uniform-five-lanes-p512-h0-1796232686`。
 - `gemma-uniform-edge-n{48,64}-p512-h0-1796232686`。
-- `llada-decoder-native-optimus-h4-1796232686`。
+- `llada21-uniform-five-lanes-p{2048,8192}-h4-1796232686`。
