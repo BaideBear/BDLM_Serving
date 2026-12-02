@@ -436,17 +436,25 @@ def draw_profile(sources, out, title):
     import matplotlib.pyplot as plt
     import numpy as np
 
-    fig, axes = plt.subplots(2, 2, figsize=(10.8, 6.4), sharex="col", layout="constrained")
-    fig.suptitle(title, fontsize=14)
     labels = dict(llada21="LLaDA 2.1-mini · B32", gemma="DiffusionGemma · B256")
-    for i,(family,title) in enumerate(labels.items()):
+    families = [f for f in labels if any(arm["model"] == f for arm, _ in sources)]
+    if not families:
+        raise ValueError("no measured forwards to plot")
+    fig, axes = plt.subplots(2, len(families), figsize=(5.4 * len(families), 6.4), squeeze=False,
+                             sharex="col", layout="constrained")
+    fig.suptitle(title, fontsize=14)
+    expert_names = {"sglang_fused_tanh": "SGLang fused MoE", "hf_grouped": "HF canvas MoE"}
+    for i, family in enumerate(families):
         columns = [(arm, points) for arm,points in sources if arm["model"]==family]
-        for j, field in enumerate(TIMING_FIELDS):
+        for j, field in enumerate(("forward_cuda_ms", "iteration_wall_ms")):
             ax=axes[j,i]
             for k,(arm,points) in enumerate(columns):
-                color=("#176b73", "#c06532")[k]
+                colors = ("#176b73", "#c06532", "#57659c", "#81632a")
+                color = colors[k % len(colors)]
                 fit=arm["fits"][field]
                 label="FA2" if arm["route"].startswith("flashinfer") else "FA3"
+                if arm.get("expert_backend") in expert_names:
+                    label += " + " + expert_names[arm["expert_backend"]]
                 ax.scatter([r["S"] for r in points],[r[field] for r in points],c=color,s=10,alpha=.28,
                            label=label if "support" not in fit else None)
                 test = arm.get("holdout_display_points", ())
@@ -456,9 +464,9 @@ def draw_profile(sources, out, title):
                 if "support" in fit:
                     xs=np.linspace(*fit["support"],300)
                     ax.plot(xs,[predict_segments(fit,x) for x in xs],color=color,lw=1.5,label=label)
-            ax.set_ylabel("Wall time (ms)" if not j else "CUDA forward (ms)")
+            ax.set_ylabel("Full CUDA forward (ms)" if not j else "Iteration wall time (ms)")
             if not j:
-                ax.set_title(title,loc="left")
+                ax.set_title(labels[family],loc="left")
             if j:
                 ax.set_xlabel("Actual Q rows per batch")
             ax.grid(alpha=.24)
@@ -511,6 +519,8 @@ def main():
         if len(holdouts) != len(holdout_profiles):
             p.error("one service holdout per model, attention route and expert backend")
         services = [service_profile(path, holdouts) for path in args.timed_service]
+        if holdouts.keys() - {(arm["model"], arm["route"], arm["expert_backend"]) for arm in services}:
+            p.error("a supplied holdout does not match a training model, attention route and expert backend")
         pairings = [paired_profile(path) for path in args.paired_profile]
         result = dict(schema="mixedq-profile-v1", service=services, paired=pairings)
         draw_archive(result,args)

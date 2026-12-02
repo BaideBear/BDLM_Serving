@@ -77,6 +77,10 @@ RID 重新提交后成功生成。最终恢复 1 个请求行和 4,096 个 KV �
 指定卡。下例以已设置 `MIXEDQ_PY`、`RESULT_DIR`、`GPU`、`CHECKPOINT`、`SGLANG_CHECKOUT`
 和运行依赖为前提。
 
+可选的 [SGLang 融合 MoE](gemma-moe.md#真实-http-动态组批) 使用附加补丁 0005 和
+`BDLM_MIXEDQ_GEMMA_EXPERTS=sglang_fused_tanh`。每个 decoder 波记录专家路径与调用数，
+该路由已通过动态组批有效性检查，冻结质量回归另验。
+
 ```bash
 SCHEDULER_FAMILY=gemma MIXEDQ_ENTRY=tools.mixedq_scheduler_smoke BACKEND_TIMEOUT=380 \
   bash tools/mixedq_h800_screen.sh flashinfer_fa2

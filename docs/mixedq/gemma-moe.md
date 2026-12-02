@@ -1,4 +1,4 @@
-# SGLang 融合 MoE 的完整前向测试
+# 两个模型的 MoE 路径与完整前向时延
 
 Gemma 的原路径在每个 decoder 层按请求和 canvas 分别调用 Transformers experts。
 这会让一次已打包的 attention forward 仍触发多次专家计算。对照使用三个实现。
@@ -36,9 +36,43 @@ Q2,282 和 Q2,547 形状均出现融合回退，关闭了在所有负载下统�
 融合路径有上表的差异。这项比较属于固定状态的 logits 检查。正式模型质量按冻结题面
 和 Transformers 原生推理评分。Fusion 的模型时间模型也需重新用 HTTP 计时校准。
 
+另取 H800-4 上三个形状（实际 Q512、1,433、2,521），分别把第 0、15、29 层截取的
+真实隐状态、router ID 和权重原样重放给融合 experts。九次单层对照的每行相对 L2
+误差 P95 为 **0.414%–0.428%**，同输入完整前向的最终词表 logits 则为
+**31.5%–47.9%**。两种 Transformers 路径在该诊断中的完整 logits 逐位一致。
+融合一层的小误差在完整模型中明显放大。该实验没有逐层重放两臂各自的 router 轨迹，
+因此不能量化哪一个层或哪一步精度舍入贡献最大。
+Q1,433 的配对中，融合 CUDA forward 三次为 486.50、466.44、175.74 ms，
+分组为 279.64、279.47、279.12 ms，观察到融合尾延迟有波动。
+原始文件 `expert-error-h4/gemma.jsonl` SHA-256
+`bd473fc8e1dee2d8f76fa16fb9faf4ba04436ed5c6240713a517da042a7faf66`。
+
 逐形状的完整 forward、回放墙钟、logits 误差及原始文件 SHA-256 见
 [84 行明细](gemma-moe-load.csv)。每形状的五次计时 P95 采用最近秩，因此等于该组最大值。
 原始记录在 n164 的 `mixedq-srt-1201/moe-qualification-1203-v1/h{0,4}/gemma.jsonl`。
+
+## 真实 HTTP 动态组批
+
+原生 HTTP 路径带融合 experts 在两张卡各通过 7 请求的动态预算验收。
+开块、同一后块跨档暂停和恢复、逐轮 Q/预算对账及 `/flush_cache` 均通过。
+每个 decoder 波都记录了 30 个 SGLang fused-experts 调用，两个运行最后均归还
+4 个 request row 和 4,096 个 KV 槽。
+
+| Sliding 路由 | 物理波 / 混合预算波 | 换档请求 decoder F / Q | 相同输出 ID，对历史同卡分组路径 |
+| --- | ---: | ---: | ---: |
+| FA2，H800-0 | 491 / 36 | 54 / 25,568 | 1/7 |
+| FA3，H800-4 | 610 / 27 | 48 / 23,008 | 2/7 |
+
+历史对照使用相同登记输入和预算向量，实际合批和推理状态会随路径改变。
+两张卡均有请求从 EOS 结束变为到长度上限，开通功能和冻结质量回归应分别判断。
+
+- H800-0，`http-pinned-h0/flashinfer_fa2:budget-dynamic.json` SHA-256
+  `86b625e7081d39c0ef600a055690c1da02a89a0d6c4d6e457962be049ce18d65`。
+- H800-4，`http-pinned-h4/sgl_fa3:budget-dynamic.json` SHA-256
+  `de514645941883f74c9663cb11a9af8d167b0f161287a48f648e76976696c2c0`。
+
+最初两次部署分别因隔离目录缺 benchmark 清单及旧校验器未登记 0005 在服务启动前失败。
+失败回执留在同一 n164 目录下的 `http-h{0,4}` 与 `http-fixed-layout-h{0,4}`。
 
 ## 复现
 
@@ -48,3 +82,24 @@ Q2,282 和 Q2,547 形状均出现融合回退，关闭了在所有负载下统�
 `DECODER_PROFILE_TRACE`、`DECODER_BATCH_SIZES` 后，用
 `MIXEDQ_ENTRY=tools.mixedq_decoder_grid` 调用占卡守护器的 `gemma` 项。
 使用 `DECODER_GEMMA_MOE_LAYER_CHECK=1` 可增加三层同输入的专家误差检查，该检查在计时结束后执行。
+
+## LLaDA 2.1-mini 的原生融合路径
+
+LLaDA 已经在 pinned SGLang 中使用 `FusedMoE`。在 H800-4 用 FA2 回放四组实际 HTTP
+几何，再各做一次带 CUDA Event 的完整 forward。对 19 个稀疏 MoE block 的整段计时求和，
+包括 router、共享专家、融合路由专家和 block 内等待。各行的占比用同一次带计时前向计算。
+
+| 请求数 | 实际总 Q | 普通完整前向中位 ms | 带计时完整前向 ms | 稀疏 MoE block 合计 ms | 时间占比 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 64 | 12.97 | 13.47 | 10.64 | 79.0% |
+| 4 | 116 | 13.11 | 13.61 | 10.94 | 80.4% |
+| 16 | 375 | 19.76 | 19.87 | 16.24 | 81.7% |
+| 64 | 1,297 | 30.22 | 30.22 | 23.28 | 77.0% |
+
+这四个形状里，稀疏 MoE block 占完整前向的大部分。H800-PCIe 上未匹配
+`E=256,N=512` 的该版本 tuning 配置，日志显示使用默认配置。需要单独配对验证
+tuning 的可获收益，本表没有 GPU 硬件计数或内核逐项耗时。
+原始日志 `moe-qualification-1203-v1/llada-moe-h4/llada21.jsonl` SHA-256
+`5fc19022c28b06ff940c6758df00d6e9734fbead44d24282785c1c08011a61df`。
+使用 `DECODER_PROFILE_LLADA_MOE=1`、LLaDA 已封存的短 KV trace 与
+`MIXEDQ_ENTRY=tools.mixedq_decoder_grid` 的 `llada21` 守护器项可复现。
