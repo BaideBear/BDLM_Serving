@@ -4,6 +4,11 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 2 日，FA2/FA3 动态组批优先短而不等长的 KV。** 由两模型各 180 题 × 三条封存
+母路径构建请求级 workload，逐条核对原始哈希和物理 F/Q。到达间隔为低压、持续、突发
+三个可复算的逻辑场景。物理 KV 长度由真实运行时按组记录。
+[workload 和真实 GPU 回放入口](mixedq/workload/README.md)。
+
 **12 月 2 日，按负载选后端。** LLaDA FA2/Unified 的两请求墙钟分别为 165.74/164.75 ms；
 冻结枚举题 Q64 的轨迹则分别执行了 66/58 次 forward。Gemma sliding 的首选复测候选是
 FA2，full 层的整页 Optimus 可执行 127×Q512，128×Q512 碰到 CUDA grid-y 边界。

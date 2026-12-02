@@ -2,16 +2,20 @@
 
 本目录独立于历史的 TPF、质量与 90 题实验。这里的时间单位是微秒，测的是给定真实 Q 行和合法 KV 后的执行成本。逐请求预算是输入，不在这里实现分配策略。
 
+**动态 batch workload。** 已从两模型各 180 题的封存轨迹构建低压、持续、突发三类准入回放。
+输入、预算、实际 F/Q 和终止都源自逐请求记录，到达时钟为显式假设。
+[负载统计、回放格式和后端测试口径](workload/README.md)。
+
 **后端选型汇报（12 月 2 日）。** HTML 可离线筛选逐形状记录，含 LLaDA 五后端对照、
 真实 Q64 跨块排列、Gemma 三个 sliding 候选、full 层失败回执和五档均匀算子边界。
 数据按实验分卷保存，回执行含 GPU、原始文件名及 SHA-256。运行
 `python -m tools.mixedq_backend_report` 可重新生成报告。
 [HTML](backend-load.html) · [初版 354 条](backend-load.csv) · [Gemma 候选 246 条](gemma-candidate-load.csv) ·
-[Gemma 均匀算子 214 条](gemma-uniform-attention.csv) · [Gemma 配对算子 828 条](gemma-matched-attention.csv)。
+[Gemma 均匀算子 214 条](gemma-uniform-attention.csv) · [Gemma 配对算子 1,242 条](gemma-matched-attention.csv)。
 
 **下一轮选型范围。** LLaDA 将 FA2 与 Unified 扩展到大批长前缀的整模型和整请求。
 Gemma sliding 保留 FA2 和 FA3，full 优先验证合法整页形状上的 Optimus。当前默认仍为 Triton。
-前缀 512 的 102 个严格配对形状上，Optimus full 达到单层混合开销门槛。
+前缀 512 与 2048 各 102 个严格配对形状上，Optimus full 均达到单层混合开销门槛。
 Gemma 已用 FA3 sliding / Triton full 跑通五档同批，但五请求混合墙钟两次均慢于串行。
 [整请求证据](gemma-reference.md#按层切换-attention-后端) ·
 [分层均匀扫描和严格配对](h800-capacity.md#gemma-五档均匀算子扫描)。

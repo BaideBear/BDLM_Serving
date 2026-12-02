@@ -130,16 +130,17 @@ Optimus 读对齐、预先建好的 32 行物理页。计入输出，不计页�
 每请求 Q512 分两组，各 256 行，后块额外可见本块 KV。</p>
 <p>这些数字对应已驻留 KV 的单层算子。完整 decoder 的可行批量还受权重、KV pool、logits 和临时张量影响。<a href="h800-capacity.md">五档拐点与边界证据</a></p>
 <h3>高负载下固定总 Q 与 KV 工作量</h3>
-<p>前缀 512。128 请求、总 Q16,384。均匀为 128×Q128。混合臂使用同一个升序直方图。
+<p>128 请求、总 Q16,384。均匀为 128×Q128。混合臂使用同一个升序直方图。
 每个层型的两个后端同卡同进程，50 对交错。下表是单层 P50（ms）。</p>""")
     selected_pairs = [r for r in pairs if r["shape"] == "n128_q128_head_only_0_ascending"]
-    p.append(table(["层", "后端", "混合 Q 直方图", "均匀 P50", "混合 P50", "配对混/均"],
-                   [[r["layer"], NAMES[r["backend"]], r["mixed_hist"],
+    p.append(table(["前缀", "层", "后端", "混合 Q 直方图", "均匀 P50", "混合 P50", "配对混/均"],
+                   [[r["prefix"], r["layer"], NAMES[r["backend"]], r["mixed_hist"],
                      f'{float(r["uniform_p50_us"])/1000:.3f}', f'{float(r["mixed_p50_us"])/1000:.3f}',
                      f'{float(r["strict_mix_over_uniform"]):.3f}'] for r in selected_pairs]))
-    p.append("""<p>跨全部 102 个严格配对形状，full 层自身混/均的中位数 / P95 为 Optimus 1.005 / 1.021、Triton 1.958 / 3.847。
+    p.append("""<p>前缀 512 的 102 个严格配对形状中，full 层自身混/均的中位数 / P95 为 Optimus 1.005 / 1.021、Triton 1.958 / 3.847。
 Sliding 层 FA2 为 1.000 / 1.007、FA3 为 1.084 / 1.334。FA3 的均匀底座在一些大批形状更快，所以上表中它的混合绝对延迟仍低于 FA2。
-另有 105 个带 Q512 的形状增加了后块 KV，CSV 提供每臂绝对延迟和实际工作量。</p>
+Full 层前缀延长到 2048 后，Optimus 为 1.001 / 1.005，Triton 为 1.984 / 3.920。
+每份扫描另有 105 个带 Q512 的形状会增加后块 KV，CSV 提供每臂绝对延迟和实际工作量。</p>
 <h2 id="wall">整模型和整请求：kernel 优势还剩多少？</h2>""")
     f = [r for r in rows if r["suite"]=="full-forward" and r["shape"]=="mixed"]
     p.append(table(["LLaDA 完整 forward，4 请求 / S64 / 可见 KV32","中位数 (ms)","P95 (ms)"],

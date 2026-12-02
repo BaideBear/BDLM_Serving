@@ -1,0 +1,43 @@
+import pytest
+
+from tools.mixedq_workload import Request, Step, describe, simulate, trace_request
+
+
+def test_replay_preserves_per_request_order_and_defers_admission():
+    traces = {
+        (i, "uniform"): Request(i, "uniform", "gsm8k", prefix, 2, 32, "eos", str(i),
+                                tuple(Step(1, q, 0, 0, 16, "decode") for q in qs))
+        for i, prefix, qs in ((0, 40, [8, 9, 7]), (1, 72, [16, 15, 14]), (2, 24, [4, 4, 4]))
+    }
+    replay = simulate(traces, lane="uniform", max_active=2, burst=1, interval=1, seed=45)
+    summary = describe(traces, replay)
+    assert summary["work"] == dict(decoder_f=9, decoder_q=81, encoder_f=0, encoder_q=0)
+    assert summary["mixed_q_and_unequal_prompt_waves"] > 0
+    assert summary["pending_ticks"]["max"] > 0
+    for (i, lane), req in traces.items():
+        steps = [s for w in replay["waves"] if w["kind"] == "decision" for s in w["requests"] if s["index"] == i]
+        assert [s["step"] for s in steps] == list(range(len(req.steps)))
+        assert [s["decoder_q"] for s in steps] == [s.decoder_q for s in req.steps]
+
+
+def test_gemma_encoder_boundary_and_opaque_terminal_bill():
+    task = dict(index=0, seed=17000, dataset="gsm8k", task_id="gsm8k/example")
+    source = dict(task, path="uniform", reason="eos", sha256="sealed")
+    head = dict(kind="header", task=task, cap=1024)
+    first = dict(kind="decision", mother_offer=32, mother_bill=dict(
+        decoder_f=2, decoder_q=64, encoder_f=1, encoder_q=256), state=dict(cache_epoch=311))
+    next_step = dict(kind="decision", mother_offer=64, mother_bill=dict(
+        decoder_f=1, decoder_q=64, encoder_f=0, encoder_q=0), state=dict(cache_epoch=311))
+    tail = dict(kind="terminal", decisions=2, output_ids=[1, 2], mother_bill=dict(
+        decoder_f=4, decoder_q=144, encoder_f=1, encoder_q=256))
+    result = trace_request("gemma", source, [head, first, next_step, tail])
+    assert result.prompt_q == 55
+    assert result.steps == (Step(2, 64, 1, 256, 32, "encoder_transition", 55),
+                            Step(1, 64, 0, 0, 64, "decoder", 311),
+                            Step(1, 16, 0, 0, None, "terminal_unresolved", 311))
+    report = describe({(0, "uniform"): result}, simulate({(0, "uniform"): result}, lane="uniform",
+                                                        max_active=4, burst=1, interval=1, seed=3))
+    assert report["single_decoder_waves"] == 2
+    assert report["physical_visible_k_observations"] == 0
+    with pytest.raises(ValueError, match="cache growth"):
+        trace_request("gemma", source, [head, first, {**next_step, "state": {"cache_epoch": 310}}, tail])

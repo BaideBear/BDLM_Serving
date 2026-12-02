@@ -84,6 +84,70 @@ def sample_runtime(sqlite_path):
 
 
 @contextmanager
+def allocation_history():
+    """Capture sampler segment stacks without a whole decoder's trace evicting them."""
+    from experiments.t2t.serving_slots.gemma_strict_sampler import SelectedRowSampler
+
+    keys = ("num_device_alloc", "num_device_free", "num_alloc_retries", "num_ooms",
+            "allocated_bytes.all.current", "reserved_bytes.all.current",
+            "inactive_split_bytes.all.current")
+    limit = 24_000
+    stat = torch.cuda.memory_stats
+    record = torch.cuda.memory._record_memory_history
+    original = SelectedRowSampler.consume
+    affected = []
+    call_index = 0
+
+    @wraps(original)
+    def consume(sampler, rows, logits, **kwargs):
+        nonlocal call_index
+        call_index += 1
+        age = sampler.age
+        before = stat()
+        record(enabled="all", context="all", stacks="all", max_entries=limit, clear_history=True)
+        try:
+            result = original(sampler, rows, logits, **kwargs)
+            after = stat()
+            added = after["num_device_alloc"] - before["num_device_alloc"]
+            freed = after["num_device_free"] - before["num_device_free"]
+            if added or freed:
+                snapshot = torch.cuda.memory._snapshot()
+                history, = snapshot["device_traces"]
+                affected.append(dict(call=call_index, age=age, q=len(rows), added=added, freed=freed,
+                                     trace_events=len(history), ring_full=len(history) >= limit,
+                                     segments=_segment_events(history)))
+            return result
+        finally:
+            record(enabled=None)
+
+    before = stat()
+    receipt = {}
+    with patch.object(SelectedRowSampler, "consume", consume):
+        yield receipt
+    after = stat()
+    receipt.update(before={k: before[k] for k in keys}, after={k: after[k] for k in keys},
+                   sampler_calls=call_index, sampler_calls_with_device_activity=affected)
+
+
+def _segment_events(history):
+    segments = []
+    pending = {}
+    for event in history:
+        action = event["action"]
+        address = event.get("addr")
+        if action == "alloc" and address in pending:
+            pending.pop(address)["first_same_address_alloc_bytes"] = event["size"]
+        elif action in ("segment_alloc", "segment_free", "segment_map", "segment_unmap", "oom"):
+            segment = {key: event[key] for key in ("action", "size", "frames")}
+            segments.append(segment)
+            if action in ("segment_alloc", "segment_map") and address is not None:
+                pending[address] = segment
+            elif action in ("segment_free", "segment_unmap"):
+                pending.pop(address, None)
+    return segments
+
+
+@contextmanager
 def profile_arm(runner, arm):
     from bdlm_serving.runtime import mixedq_gemma_packed as packed
     from . import gemma_cohort, gemma_fixed

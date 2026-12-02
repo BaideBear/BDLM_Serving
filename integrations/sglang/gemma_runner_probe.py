@@ -236,7 +236,40 @@ def _generate_control(runner, checkpoint, *, cross_epoch=False):
                 token_exact={k: original[k]["output_ids"] == packed[k]["output_ids"] for k in packed})
 
 
-def _cohort_control(runner, checkpoint, *, timing=False, profile=False):
+def _optimus_coverage(plan):
+    """Check exact full-layer slot views with the native Optimus page contract."""
+    from bdlm_serving.runtime.mixedq_optimus import OptimusLayoutBlocker, native_page_block_ids
+
+    results = []
+    for group in plan.groups:
+        reads = [r for r in group.layer_reads if r.layer_type == "full_attention"]
+        slots = reads[0].visible_slots
+        if any(r.visible_slots != slots for r in reads):
+            raise ValueError("full layers disagree on the physical slot view")
+        row = dict(request_id=group.request_id, kind=group.kind, q=len(group.query_positions),
+                   visible_k=len(slots))
+        # The second check models aligning each request's slab base without
+        # moving any token within its slab or changing which KV is visible.
+        for label, view in (("current", slots),
+                            ("aligned_base_counterfactual", tuple(s - slots[0] for s in slots))):
+            try:
+                ids = native_page_block_ids(view, 32)
+                row[label] = dict(legal=True, pages=len(ids))
+            except OptimusLayoutBlocker as exc:
+                row[label] = dict(legal=False, reason=str(exc))
+        results.append(row)
+    return results
+
+
+def _workload_geometry(plan):
+    return [dict(request_id=g.request_id, kind=g.kind, q=len(g.query_positions), visible_k={
+        layer_type: len(next(r.visible_slots for r in g.layer_reads if r.layer_type == layer_type))
+        for layer_type in ("sliding_attention", "full_attention")
+    }) for g in plan.groups]
+
+
+def _cohort_control(runner, checkpoint, *, timing=False, profile=False, allocations=False, coverage=False,
+                    workload_corpus=None):
     import time
     import torch
     from contextlib import ExitStack
@@ -253,6 +286,25 @@ def _cohort_control(runner, checkpoint, *, timing=False, profile=False):
                "List the integers from 1 to 300 in order, one integer per line. Do not skip any.")
     model = runner.model.hf_model
     processor = AutoProcessor.from_pretrained(checkpoint, local_files_only=True)
+    if workload_corpus is not None:
+        from bdlm_serving.evaluation.frozen90 import load_tasks
+        from tools.mixedq_request_smoke import REPLAY_CASES, REPLAY_TICKS
+
+        tasks = load_tasks(workload_corpus)
+        specs = [(f"task-{i}", tokenize_prompt(processor, tasks[i]["prompt"], device=str(model.device)),
+                  q, tasks[i]["seed"], 1024) for i, q in zip(REPLAY_CASES, qs)]
+        with _execution_context(model, 20261202):
+            result = run_fixed_cohort(runner, specs, observe_plan=_workload_geometry, arrival_ticks=REPLAY_TICKS)
+        waves = result["waves"]
+        if not any(w["admitted"] and len(w["request_ids"]) > len(w["admitted"]) for w in waves):
+            raise RuntimeError("late arrivals never shared a wave with active requests")
+        hits = sum(len(set(w["actual_q"])) > 1 and len({
+            g["visible_k"]["full_attention"] for g in w["plan_observation"] if g["kind"] == "head"
+        }) > 1 for w in waves)
+        if hits == 0:
+            raise RuntimeError("real Gemma requests never shared a wave with heterogeneous Q and KV")
+        return dict(result, workload_cases=REPLAY_CASES, arrival_ticks=REPLAY_TICKS, cap=1024,
+                    mixed_q_and_head_k_waves=hits, scope="workload replay using eager SGLang ModelRunner")
     specs = [(f"wave-{q}", tokenize_prompt(processor, text, device=str(model.device)),
               q, 20261202, 512) for q, text in zip(qs, prompts)]
     if timing:
@@ -260,14 +312,18 @@ def _cohort_control(runner, checkpoint, *, timing=False, profile=False):
                          "excluding loading and tokenization", prompts=list(prompts), cap=512,
                    seed=20261202, observations=[])
         golden = {}
-        order = ("serial", "mixed", "mixed", "serial") if profile else (
+        order = ("serial", "mixed", "mixed", "serial") if (profile or allocations) else (
             "serial", "mixed", "mixed", "serial", "serial", "mixed")
         for i, arm in enumerate(order):
             tagged = [(f"timing-{i}-{rid}", data, q, seed, cap) for rid, data, q, seed, cap in specs]
             before = runner.forward_pass_id
             torch.cuda.synchronize()
             t = time.perf_counter()
+            memory = None
             with ExitStack() as stack:
+                if allocations and i >= 2:
+                    from .gemma_profile import allocation_history
+                    memory = stack.enter_context(allocation_history())
                 if profile and i >= 2:
                     from .gemma_profile import profile_arm
                     if i == 2:
@@ -300,12 +356,16 @@ def _cohort_control(runner, checkpoint, *, timing=False, profile=False):
                        model_decoder_F=runner.forward_pass_id-before, request_F=[len(tr) for _, tr in records],
                        request_Q=[sum(e["q"] for e in tr) for _, tr in records],
                        generation_encoder_F=sum(e["encoder_F"] for _, tr in records for e in tr))
+            if memory is not None:
+                rec["allocator_history"] = memory
             out["observations"].append(rec)
             print("fixed wall", arm, round(dt, 3), rec["model_decoder_F"], flush=True)
-        out.update(token_exact=golden["serial"]==golden["mixed"], token_ids=golden, profiled=profile)
+        out.update(token_exact=golden["serial"]==golden["mixed"], token_ids=golden,
+                   profiled=profile or allocations, allocator=torch.cuda.memory.get_allocator_backend(),
+                   allocator_conf=os.environ.get("PYTORCH_ALLOC_CONF") or os.environ.get("PYTORCH_CUDA_ALLOC_CONF"))
         return out
     with _execution_context(model, 20261202):
-        out = run_fixed_cohort(runner, specs)
+        out = run_fixed_cohort(runner, specs, observe_plan=_optimus_coverage if coverage else None)
     if (out["waves"][0]["actual_q"] != list(qs)
             or not any(len(w["actual_q"]) < len(qs) for w in out["waves"])
             or not any(e["promoted"] is not None for e in out["requests"]["wave-512"]["trace"])):
@@ -337,12 +397,16 @@ def main():
     parser.add_argument("--sglang-checkout", type=Path, required=True)
     parser.add_argument("--case", choices=("two-wave", "all-tiers", "generate-b", "generate-epoch",
                                            "fixed-five", "fixed-promotion", "fixed-sparse-cross",
-                                           "cohort-five", "cohort-speed", "cohort-profile",
+                                           "cohort-five", "cohort-speed", "cohort-profile", "cohort-allocations",
+                                           "cohort-optimus-coverage", "cohort-workload",
                                            "first-event"), default="two-wave")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--sliding-backend", default="sglang_triton")
     parser.add_argument("--full-backend", default="sglang_triton")
+    parser.add_argument("--workload-corpus", type=Path)
     args = parser.parse_args()
+    if (args.case == "cohort-workload") != (args.workload_corpus is not None):
+        parser.error("cohort-workload requires the registered workload corpus")
     source = check_environment(args.checkpoint, args.sglang_checkout)
     if torch.cuda.device_count() != 1 or "H800" not in torch.cuda.get_device_name(0):
         raise RuntimeError("select exactly one authorized H800 with CUDA_VISIBLE_DEVICES")
@@ -353,8 +417,12 @@ def main():
             from .gemma_first_event import first_event
             result = first_event(runner, args.checkpoint)
         elif args.case.startswith("cohort-"):
-            result = _cohort_control(runner, args.checkpoint, timing=args.case != "cohort-five",
-                                     profile=args.case == "cohort-profile")
+            result = _cohort_control(runner, args.checkpoint,
+                                     timing=args.case not in ("cohort-five", "cohort-optimus-coverage", "cohort-workload"),
+                                     profile=args.case == "cohort-profile",
+                                     allocations=args.case == "cohort-allocations",
+                                     coverage=args.case == "cohort-optimus-coverage",
+                                     workload_corpus=args.workload_corpus)
         elif args.case.startswith("fixed-"):
             result = _fixed_control(runner, args.checkpoint, promote=args.case == "fixed-promotion",
                                     sparse_cross=args.case == "fixed-sparse-cross")

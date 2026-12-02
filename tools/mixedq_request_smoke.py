@@ -18,6 +18,8 @@ PROMPTS = (
 MASK_ID = 156895  # LLaDA2.1 checkpoint generate() default.
 FIVE_Q = (4, 8, 16, 32, 64)
 FIVE_PROMPT = "List the integers from 1 to 50 in increasing order."
+REPLAY_CASES = (0, 10, 20, 31, 62)
+REPLAY_TICKS = (0, 1, 1, 3, 8)
 TRACE_KEYS = ("prefill_waves", "decoder_waves", "requests")
 
 
@@ -34,8 +36,9 @@ def _compare_requests(runner, run_arm, report, names, repeats):
     for name in names:
         audits[name] = {}
         run_arm(audits[name], name, True)
+    trace_keys = TRACE_KEYS + (("batch_ticks",) if "batch_ticks" in audits[names[0]] else ())
     report["audit_comparison"] = {
-        key: audits[names[0]][key] == audits[names[1]][key] for key in TRACE_KEYS
+        key: audits[names[0]][key] == audits[names[1]][key] for key in trace_keys
     }
     # Discard one untimed warmup per arm; alternate order within pairs thereafter.
     for i in range(repeats + 1):
@@ -47,7 +50,14 @@ def _compare_requests(runner, run_arm, report, names, repeats):
             run_arm(arm, name, False)
             torch.cuda.synchronize(runner.device)
             ms = 1000 * (perf_counter() - start)
-            equal = all(arm[k] == audits[name][k] for k in TRACE_KEYS)
+            equal = all(arm[k] == audits[name][k] for k in trace_keys if k != "batch_ticks")
+            if "batch_ticks" in trace_keys:
+                # Physical rows can be drawn from a different free-list order
+                # on subsequent arms. The active membership must still agree.
+                def logical_ticks(data):
+                    return [{k: list(v) if k == "request_rows" else v for k, v in d.items()}
+                            for d in data["batch_ticks"]]
+                equal = equal and logical_ticks(arm) == logical_ticks(audits[name])
             if not equal:
                 report["unexpected_trace"] = {"arm": name, "round": i, "receipt": arm}
                 raise RuntimeError("Unaudited cohort changed from this backend's audited trajectory")
@@ -92,11 +102,21 @@ def _exercise(args, config, expected_import, report):
         def run_arm(arm, name, audit):
             run_requests(runner, runner_config, bind, specs, MASK_ID, [eos], arm,
                          schedule_transport=args.schedule_transport, backend=name, audit_kv=audit,
-                         frozen=args.frozen_five or args.frozen_edges, prefill_backend=args.prefill_backend)
+                         frozen=args.frozen_five or args.frozen_edges or bool(args.workload_corpus),
+                         prefill_backend=args.prefill_backend, arrival_ticks=args.arrival_ticks)
             mixed_waves = sum(len({x["actual_q"] for x in wave}) > 1 for wave in arm["decoder_waves"])
             if not mixed_waves:
                 raise RuntimeError("The requests never shared a physical decoder wave with unequal Q")
             arm["mixed_actual_q_waves"] = mixed_waves
+            if args.workload_corpus:
+                real_k = 0
+                for wave in arm["decoder_waves"]:
+                    read_sizes = {g["read_count"] for r in wave for g in r["groups"] if g["kind"] == "head"}
+                    real_k += len(read_sizes) > 1 and len({r["actual_q"] for r in wave}) > 1
+                if not real_k or not any(t["admitted"] and len(t["request_rows"]) > len(t["admitted"])
+                                        for t in arm["batch_ticks"]):
+                    raise RuntimeError("replay did not cover late admission and unequal actual Q/K")
+                arm["mixed_q_and_head_k_waves"] = real_k
             if args.frozen_edges:
                 if (len(arm["prefill_waves"]) != 1 or not any(len(s.prompt_ids) > 32 for s in specs)
                         or any(r["stop"] != "eos" or r["pending_kv"] for r in arm["requests"].values())):
@@ -140,6 +160,8 @@ def main():
                         help="run the frozen Request v1 cohort instead of the legacy two-prompt smoke")
     parser.add_argument("--frozen-edges", action="store_true",
                         help="two frozen short-answer requests including Q64, to exercise EOS")
+    parser.add_argument("--workload-corpus", type=Path,
+                        help="admit five registered frozen90 prompts across successive waves")
     parser.add_argument("--schedule-transport", action="store_true",
                         help="transport every decoder wave via real SGLang worker batch metadata")
     parser.add_argument("--backend", choices=loader.BACKENDS, default="sglang_triton")
@@ -148,7 +170,17 @@ def main():
     parser.add_argument("--compare-backend", choices=loader.BACKENDS)
     parser.add_argument("--repeats", type=int, default=10, help="even number of timed pairs")
     args = parser.parse_args()
-    if args.prefill_backend and not (args.frozen_five or args.frozen_edges):
+    args.arrival_ticks = None
+    if args.workload_corpus:
+        if args.frozen_five or args.frozen_edges or tuple(args.prompts) != PROMPTS or tuple(args.q) != (8, 16):
+            parser.error("the workload corpus fixes prompts, arrival ticks and offers")
+        from bdlm_serving.evaluation.frozen90 import load_tasks
+
+        corpus = load_tasks(args.workload_corpus)
+        args.prompts = tuple(corpus[i]["prompt"] for i in REPLAY_CASES)
+        args.q, args.arrival_ticks = FIVE_Q, REPLAY_TICKS
+        args.schedule_transport = True
+    if args.prefill_backend and not (args.frozen_five or args.frozen_edges or args.workload_corpus):
         parser.error("the legacy smoke uses native prefill")
     if args.frozen_edges:
         if args.frozen_five or tuple(args.prompts) != PROMPTS or tuple(args.q) != (8, 16):
@@ -165,7 +197,8 @@ def main():
         parser.error("provide distinct Q offers and a positive generation cap")
     args.benchmark = False
     args.checkpoint = args.checkpoint.resolve()
-    mode = ("llada21_frozen_five" if args.frozen_five else
+    mode = ("llada21_dynamic_workload" if args.workload_corpus else
+            "llada21_frozen_five" if args.frozen_five else
             "llada21_frozen_edges" if args.frozen_edges else "llada21_fixed_head_request_to_stop")
     report = {"mode": mode,
               "status": "running"}
@@ -175,6 +208,8 @@ def main():
                 args.checkpoint, loader.ROOT / "benchmarks/checkpoints/llada21.json",
             )
             report.update(metadata)
+            if args.workload_corpus:
+                report.update(workload_cases=REPLAY_CASES, arrival_ticks=REPLAY_TICKS)
             expected_import = loader.check_checkout(args.sglang_checkout.resolve(),
                                                     require_transport=args.schedule_transport)
             _exercise(args, config, expected_import, report)

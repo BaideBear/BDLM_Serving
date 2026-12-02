@@ -54,7 +54,7 @@ if [[ $entry == integrations.sglang.gemma_runner_probe ]]; then
   if [[ " $* " == *" cohort-"* ]]; then
     sha256sum integrations/sglang/{gemma_cohort,gemma_expert_groups}.py >> "$RESULT_DIR/code.sha256"
   fi
-  if [[ " $* " == *" cohort-profile "* ]]; then
+  if [[ " $* " == *" cohort-profile "* || " $* " == *" cohort-allocations "* ]]; then
     sha256sum integrations/sglang/gemma_profile.py >> "$RESULT_DIR/code.sha256"
   fi
   if [[ " $* " == *" first-event "* ]]; then
@@ -84,6 +84,7 @@ for backend in "$@"; do
           --out "$RESULT_DIR/$backend.json")
     if [[ -n ${GEMMA_SLIDING_BACKEND:-} ]]; then args+=(--sliding-backend "$GEMMA_SLIDING_BACKEND"); fi
     if [[ -n ${GEMMA_FULL_BACKEND:-} ]]; then args+=(--full-backend "$GEMMA_FULL_BACKEND"); fi
+    if [[ $backend == cohort-workload ]]; then args+=(--workload-corpus "${WORKLOAD_CORPUS:?}"); fi
   elif [[ $entry == tools.mixedq_precision || $entry == tools.mixedq_request_smoke ]]; then
     args=(--checkpoint "${CHECKPOINT:?}" --sglang-checkout "${SGLANG_CHECKOUT:?}" --out "$RESULT_DIR/$backend.json")
     if [[ $entry == tools.mixedq_precision && $backend != precision ]]; then
@@ -101,6 +102,9 @@ for backend in "$@"; do
         transport-v1-edges) args+=(--schedule-transport --frozen-edges) ;;
         transport-paired) args+=(--schedule-transport --compare-backend flashinfer_unified) ;;
         transport-paired-fa2) args+=(--schedule-transport --backend flashinfer_fa2 --compare-backend flashinfer_unified) ;;
+        dynamic-fa2-fa3)
+          args+=(--workload-corpus "${WORKLOAD_CORPUS:?}" --max-new-tokens 512
+                 --prefill-backend sglang_triton --backend flashinfer_fa2 --compare-backend sgl_fa3 --repeats 2) ;;
         *) exit 2 ;;
       esac
     fi

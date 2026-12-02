@@ -224,7 +224,9 @@ class _Driver:
         while jobs := [
             (live, tuple(range(s.cached_end, end)), end, s.cached_end)
             for live in self.live
-            if (s := live.state).cached_end < (end := s.origin if self.frozen else min(s.cached_end + B, s.origin))
+            if not live.released and (s := live.state).cached_end < (
+                end := s.origin if self.frozen else min(s.cached_end + B, s.origin)
+            )
         ]:
             for live, _, end, _ in jobs:
                 self.reserve(live, end)
@@ -238,7 +240,7 @@ class _Driver:
                 for r, rows, _, prefix in jobs
             ])
 
-    def decode(self):
+    def decode(self, *, one_wave=False):
         while selected := [
             (r, call, call.end if self.frozen else r.state.next_cached_end(call))
             for r in self.live if not r.released for call in (r.state.select(),)
@@ -291,8 +293,37 @@ class _Driver:
                         pending_kv=len(debt), kv_slots_reclaimed=slots, request_rows_reclaimed=1,
                     )
             self.report["decoder_waves"].append(wave)
+            if one_wave:
+                return wave
+        return None
 
-    def run(self, specs, mask_id, eos_ids):
+    def admit(self, state, req=None):
+        if req is None and self.schedule_transport:
+            from sglang.srt.dllm.config import DllmConfig
+            from sglang.srt.managers.schedule_batch import Req
+            from sglang.srt.sampling.sampling_params import SamplingParams
+
+            spec = state.spec
+            req = Req(spec.request_id, "", list(spec.prompt_ids), SamplingParams(),
+                      dllm_config=DllmConfig("bdlm_external", {}, B, state.mask_id))
+        if req is not None and (
+            req.req_pool_idx is not None or req.rid != state.spec.request_id
+            or tuple(req.origin_input_ids) != state.spec.prompt_ids
+        ):
+            raise ValueError("admission requires the matching fresh SGLang request")
+        rows = self.requests.alloc(1)
+        if rows is None:
+            raise RuntimeError("SGLang request pool exhausted")
+        live = _Live(state, rows[0], srt_req=req)
+        self.live.append(live)
+        if req is not None:
+            req.req_pool_idx = live.row
+        self.report["requests"][state.spec.request_id] = dict(
+            q=state.spec.q, prompt_tokens=state.origin, max_new_tokens=state.spec.max_new_tokens,
+        )
+        return live
+
+    def run(self, specs, mask_id, eos_ids, *, arrival_ticks=None):
         factory = RequestState
         if self.frozen:
             from .mixedq_llada_v1 import FrozenState
@@ -302,26 +333,20 @@ class _Driver:
             raise ValueError("Expected nonempty requests with distinct IDs")
         before = self.available()
         self.report["allocator_before"] = before
+        if arrival_ticks is not None and (
+            not self.frozen or not self.schedule_transport or len(arrival_ticks) != len(states)
+            or any(type(tick) is not int or tick < 0 for tick in arrival_ticks)
+            or tuple(sorted(arrival_ticks)) != tuple(arrival_ticks)
+        ):
+            raise ValueError("arrival replay requires frozen SGLang transport and ordered nonnegative ticks")
         try:
-            for s in states:
-                rows = self.requests.alloc(1)
-                if rows is None:
-                    raise RuntimeError("SGLang request pool exhausted")
-                self.live.append(_Live(s, rows[0]))
-                if self.schedule_transport:
-                    from sglang.srt.dllm.config import DllmConfig
-                    from sglang.srt.managers.schedule_batch import Req
-                    from sglang.srt.sampling.sampling_params import SamplingParams
-
-                    req = Req(s.spec.request_id, "", list(s.spec.prompt_ids), SamplingParams(),
-                              dllm_config=DllmConfig("bdlm_external", {}, B, mask_id))
-                    req.req_pool_idx = rows[0]
-                    self.live[-1].srt_req = req
-                self.report["requests"][s.spec.request_id] = dict(
-                    q=s.spec.q, prompt_tokens=s.origin, max_new_tokens=s.spec.max_new_tokens,
-                )
-            self.prefill()
-            self.decode()
+            if arrival_ticks is None:
+                for state in states:
+                    self.admit(state)
+                self.prefill()
+                self.decode()
+            else:
+                self.replay_arrivals(states, arrival_ticks)
         finally:
             # Even a partially executed batch is never replayed or published.
             try:
@@ -336,9 +361,37 @@ class _Driver:
             raise RuntimeError("SGLang pools did not return to their admission baseline")
         self.report["kv_layers_audited_per_forward"] = self.layers if self.audit_kv else 0
 
+    def replay_arrivals(self, states, arrival_ticks):
+        from collections import deque
+
+        arrivals = deque(zip(arrival_ticks, states))
+        ticks = []
+        self.report["batch_ticks"] = ticks
+        tick = 0
+        while arrivals or self.live:
+            if not self.live:
+                tick = max(tick, arrivals[0][0])
+            added = []
+            while arrivals and arrivals[0][0] <= tick:
+                _, state = arrivals.popleft()
+                self.admit(state)
+                added.append(state.spec.request_id)
+            if added:
+                self.prefill()
+            rows_before = {live.state.spec.request_id: live.row for live in self.live}
+            wave = self.decode(one_wave=True)
+            if wave is None or [entry["request_id"] for entry in wave] != list(rows_before):
+                raise RuntimeError("active request order differed from packed SGLang wave")
+            removed = [live.state.spec.request_id for live in self.live if live.released]
+            self.live = [live for live in self.live if not live.released]
+            ticks.append(dict(tick=tick, admitted=added, request_rows=rows_before,
+                              retired=removed, actual_q=[r["actual_q"] for r in wave]))
+            tick += 1
+
 
 def run_requests(runner, config, bind, specs, mask_id, eos_ids, report, *, schedule_transport=False,
-                 backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None):
-    """Run a fixed cohort on a dedicated eager, page-size-one Triton runner."""
+                 backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None,
+                 arrival_ticks=None):
+    """Run fixed requests on a dedicated eager runner, optionally replaying arrivals."""
     _Driver(runner, config, bind, report, schedule_transport, backend, audit_kv, frozen, prefill_backend).run(
-        specs, mask_id, eos_ids)
+        specs, mask_id, eos_ids, arrival_ticks=arrival_ticks)

@@ -1,4 +1,5 @@
 """Run a fixed cohort without rewriting the frozen request's synchronous step()."""
+from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import nullcontext
 
@@ -58,7 +59,7 @@ def pack_wave(submissions):
     return GemmaForwardPayload(plan, caches, sc, mask), torch.cat(inputs)
 
 
-def _tick(runner, active, executor, stream):
+def _tick(runner, active, executor, stream, observe_plan=None):
     lanes, futures, submissions = [], [], []
     try:
         # Only one host request advances at a time; a parked thread retains its
@@ -69,6 +70,7 @@ def _tick(runner, active, executor, stream):
             futures.append(executor.submit(lane.advance, req, stream))
             submissions.append(lane.ready.result())
         payload, ids = pack_wave(submissions)
+        observation = observe_plan(payload.plan) if observe_plan is not None else None
         batch = make_forward_batch(payload, ids)
         shapes = tuple(p.plan.group_qlens for p, _ in submissions)
         model = runner.model.hf_model
@@ -85,8 +87,11 @@ def _tick(runner, active, executor, stream):
             if event["decoder_F"] != 1 or event["q"] != event["decoder_Q"] or event["q"] != rows.shape[0]:
                 raise RuntimeError("sampler and projection bill disagree")
             events.append(event)
-        return events, dict(request_ids=[a.rid for _, a, _ in active], actual_q=lengths,
-                            group_q=list(stats.group_qlens), expert_calls=stats.expert_group_calls)
+        bill = dict(request_ids=[a.rid for _, a, _ in active], actual_q=lengths,
+                    group_q=list(stats.group_qlens), expert_calls=stats.expert_group_calls)
+        if observation is not None:
+            bill["plan_observation"] = observation
+        return events, bill
     finally:
         for lane in lanes:
             if not lane.reply.done():
@@ -103,29 +108,41 @@ def _tick(runner, active, executor, stream):
 
 
 @torch.inference_mode()
-def run_fixed_cohort(runner, specs):
+def run_fixed_cohort(runner, specs, *, observe_plan=None, arrival_ticks=None):
     """Each spec is (unique request ID, HF inputs, fixed Q, seed, cap); no budget policy."""
     specs = tuple(specs)
     if not specs or len({s[0] for s in specs}) != len(specs):
         raise ValueError("expected unique active request IDs")
     model = runner.model.hf_model
     install_expert_groups(model)
+    if arrival_ticks is None:
+        arrival_ticks = (0,) * len(specs)
+    if (len(arrival_ticks) != len(specs) or any(type(tick) is not int or tick < 0 for tick in arrival_ticks)
+            or tuple(sorted(arrival_ticks)) != tuple(arrival_ticks)):
+        raise ValueError("expected one ordered nonnegative arrival tick per Gemma request")
+    pending = deque(zip(arrival_ticks, specs))
     start = 0
     live, histories, waves = [], {}, []
-    for rid, data, q, seed, cap in specs:
-        lane = _Exchange()
-        req, adapter = open_fixed_runner_request(runner, data, request_id=rid, q=q, seed=seed,
-                                                  cap=cap, slot_base=start, exchange=lane)
-        start += req.origin + cap
-        live.append((req, adapter, lane))
-        histories[rid] = dict(trace=[], offer=q)
     before = runner.forward_pass_id
     stream = torch.cuda.current_stream(model.device)
-    with ThreadPoolExecutor(max_workers=len(live)) as executor:
-        while live:
-            if len(waves) >= 1024:
+    tick = 0
+    with ThreadPoolExecutor(max_workers=len(specs)) as executor:
+        while live or pending:
+            if not live:
+                tick = max(tick, pending[0][0])
+            added = []
+            while pending and pending[0][0] <= tick:
+                _, (rid, data, q, seed, cap) = pending.popleft()
+                lane = _Exchange()
+                req, adapter = open_fixed_runner_request(runner, data, request_id=rid, q=q, seed=seed,
+                                                          cap=cap, slot_base=start, exchange=lane)
+                start += req.origin + cap
+                live.append((req, adapter, lane))
+                histories[rid] = dict(trace=[], offer=q)
+                added.append(rid)
+            if len(waves) >= 1024 * len(specs):
                 raise RuntimeError("frozen cohort did not finish")
-            events, bill = _tick(runner, live, executor, stream)
+            events, bill = _tick(runner, live, executor, stream, observe_plan)
             waves.append(bill)
             next_live = []
             for (req, adapter, lane), event in zip(live, events):
@@ -140,6 +157,8 @@ def run_fixed_cohort(runner, specs):
                 else:
                     raise RuntimeError(f"frozen request ended with status {req.status}")
             live = next_live
+            bill.update(tick=tick, admitted=added)
+            tick += 1
     if runner.forward_pass_id-before != len(waves):
         raise RuntimeError("hidden or missing packed decoder call")
     return dict(waves=waves, requests=histories, model_runner_forward_calls=len(waves))

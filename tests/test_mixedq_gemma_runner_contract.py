@@ -198,3 +198,18 @@ def test_encoder_reuse_is_keyed_by_request_position_epoch_and_requires_refresh()
 
     decoder._load_encoder(plan, second, required, needed, refresh=True)
     assert not torch.equal(decoder._slabs[0][0][slots], before)
+def test_optimus_coverage_checks_base_alignment_and_holes_separately():
+    from types import SimpleNamespace
+    from integrations.sglang.gemma_runner_probe import _optimus_coverage
+
+    def group(slots):
+        read = SimpleNamespace(layer_type="full_attention", visible_slots=slots)
+        return SimpleNamespace(request_id="test", kind="head", query_positions=(4,), layer_reads=[read])
+
+    unaligned, fragmented = _optimus_coverage(SimpleNamespace(groups=[
+        group(tuple(range(5, 42))), group(tuple(range(32, 52)) + tuple(range(53, 71))),
+    ]))
+    assert not unaligned["current"]["legal"]
+    assert unaligned["aligned_base_counterfactual"]["legal"]
+    assert not fragmented["current"]["legal"]
+    assert not fragmented["aligned_base_counterfactual"]["legal"]

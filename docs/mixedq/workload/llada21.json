@@ -1,0 +1,799 @@
+{
+  "by_dataset": {
+    "gsm8k": {
+      "n": 30,
+      "prompt_q": {
+        "max": 152,
+        "p50": 79,
+        "p90": 104,
+        "p95": 119
+      }
+    },
+    "humaneval": {
+      "n": 30,
+      "prompt_q": {
+        "max": 382,
+        "p50": 164,
+        "p90": 280,
+        "p95": 345
+      }
+    },
+    "math500": {
+      "n": 30,
+      "prompt_q": {
+        "max": 238,
+        "p50": 80,
+        "p90": 162,
+        "p95": 221
+      }
+    },
+    "mbpp": {
+      "n": 30,
+      "prompt_q": {
+        "max": 327,
+        "p50": 126,
+        "p90": 202,
+        "p95": 272
+      }
+    },
+    "mmlu": {
+      "n": 60,
+      "prompt_q": {
+        "max": 458,
+        "p50": 106,
+        "p90": 180,
+        "p95": 327
+      }
+    }
+  },
+  "index_sha256": "a69be8496244f7fbfe4eb0f2c18cc6380fa67580291051a1471cca1a151fe766",
+  "model": "llada21",
+  "paths": 540,
+  "prompt_q": {
+    "max": 458,
+    "p50": 107,
+    "p90": 215,
+    "p95": 313
+  },
+  "questions": 180,
+  "scenarios": {
+    "flow_w2/burst": {
+      "active_requests": {
+        "max": 32,
+        "p50": 27,
+        "p90": 32,
+        "p95": 32
+      },
+      "config": {
+        "burst": 32,
+        "interval": 8,
+        "lane": "flow_w2",
+        "max_active": 32,
+        "seed": 20261202
+      },
+      "decision_waves": 201,
+      "encoder_prefix_observations": 0,
+      "encoder_prefix_q": {},
+      "head_tail_observations": 1484,
+      "mixed_q_and_unequal_prompt_waves": 0,
+      "mixed_q_single_decoder_waves": 0,
+      "offer_steps": {
+        "unrecorded": 4185
+      },
+      "pending_ticks": {
+        "max": 63,
+        "p50": 27,
+        "p90": 56,
+        "p95": 59
+      },
+      "physical_total_q_single_decoder": {
+        "max": 2048,
+        "p50": 1728,
+        "p90": 2048,
+        "p95": 2048
+      },
+      "physical_visible_k_observations": 0,
+      "requests": 180,
+      "requests_by_path": {
+        "flow_w2": 180
+      },
+      "single_decoder_waves": 201,
+      "sojourn_ticks": {
+        "max": 169,
+        "p50": 48,
+        "p90": 89,
+        "p95": 119
+      },
+      "terminal": {
+        "cap": 18,
+        "eos": 162
+      },
+      "unequal_prompt_waves": 178,
+      "work": {
+        "decoder_f": 4185,
+        "decoder_q": 267840,
+        "encoder_f": 0,
+        "encoder_q": 0
+      }
+    },
+    "flow_w2/low": {
+      "active_requests": {
+        "max": 4,
+        "p50": 4,
+        "p90": 4,
+        "p95": 4
+      },
+      "config": {
+        "burst": 1,
+        "interval": 4,
+        "lane": "flow_w2",
+        "max_active": 4,
+        "seed": 20261202
+      },
+      "decision_waves": 1080,
+      "encoder_prefix_observations": 0,
+      "encoder_prefix_q": {},
+      "head_tail_observations": 1484,
+      "mixed_q_and_unequal_prompt_waves": 0,
+      "mixed_q_single_decoder_waves": 0,
+      "offer_steps": {
+        "unrecorded": 4185
+      },
+      "pending_ticks": {
+        "max": 324,
+        "p50": 192,
+        "p90": 300,
+        "p95": 312
+      },
+      "physical_total_q_single_decoder": {
+        "max": 256,
+        "p50": 256,
+        "p90": 256,
+        "p95": 256
+      },
+      "physical_visible_k_observations": 0,
+      "requests": 180,
+      "requests_by_path": {
+        "flow_w2": 180
+      },
+      "single_decoder_waves": 1080,
+      "sojourn_ticks": {
+        "max": 396,
+        "p50": 216,
+        "p90": 323,
+        "p95": 342
+      },
+      "terminal": {
+        "cap": 18,
+        "eos": 162
+      },
+      "unequal_prompt_waves": 1067,
+      "work": {
+        "decoder_f": 4185,
+        "decoder_q": 267840,
+        "encoder_f": 0,
+        "encoder_q": 0
+      }
+    },
+    "flow_w2/steady": {
+      "active_requests": {
+        "max": 16,
+        "p50": 16,
+        "p90": 16,
+        "p95": 16
+      },
+      "config": {
+        "burst": 2,
+        "interval": 1,
+        "lane": "flow_w2",
+        "max_active": 16,
+        "seed": 20261202
+      },
+      "decision_waves": 308,
+      "encoder_prefix_observations": 0,
+      "encoder_prefix_q": {},
+      "head_tail_observations": 1484,
+      "mixed_q_and_unequal_prompt_waves": 0,
+      "mixed_q_single_decoder_waves": 0,
+      "offer_steps": {
+        "unrecorded": 4185
+      },
+      "pending_ticks": {
+        "max": 145,
+        "p50": 80,
+        "p90": 138,
+        "p95": 142
+      },
+      "physical_total_q_single_decoder": {
+        "max": 1024,
+        "p50": 1024,
+        "p90": 1024,
+        "p95": 1024
+      },
+      "physical_visible_k_observations": 0,
+      "requests": 180,
+      "requests_by_path": {
+        "flow_w2": 180
+      },
+      "single_decoder_waves": 308,
+      "sojourn_ticks": {
+        "max": 235,
+        "p50": 96,
+        "p90": 155,
+        "p95": 186
+      },
+      "terminal": {
+        "cap": 18,
+        "eos": 162
+      },
+      "unequal_prompt_waves": 305,
+      "work": {
+        "decoder_f": 4185,
+        "decoder_q": 267840,
+        "encoder_f": 0,
+        "encoder_q": 0
+      }
+    },
+    "mixed_paths/burst": {
+      "active_requests": {
+        "max": 32,
+        "p50": 19,
+        "p90": 32,
+        "p95": 32
+      },
+      "config": {
+        "burst": 32,
+        "interval": 8,
+        "lane": "mixed_paths",
+        "max_active": 32,
+        "seed": 20261202
+      },
+      "decision_waves": 379,
+      "encoder_prefix_observations": 0,
+      "encoder_prefix_q": {},
+      "head_tail_observations": 536,
+      "mixed_q_and_unequal_prompt_waves": 139,
+      "mixed_q_single_decoder_waves": 139,
+      "offer_steps": {
+        "16": 878,
+        "32": 2417,
+        "4": 927,
+        "8": 947,
+        "unrecorded": 1595
+      },
+      "pending_ticks": {
+        "max": 120,
+        "p50": 47,
+        "p90": 107,
+        "p95": 116
+      },
+      "physical_total_q_single_decoder": {
+        "max": 1152,
+        "p50": 40,
+        "p90": 550,
+        "p95": 969
+      },
+      "physical_visible_k_observations": 0,
+      "requests": 180,
+      "requests_by_path": {
+        "flow_w2": 60,
+        "native": 60,
+        "uniform": 60
+      },
+      "single_decoder_waves": 200,
+      "sojourn_ticks": {
+        "max": 339,
+        "p50": 81,
+        "p90": 165,
+        "p95": 198
+      },
+      "terminal": {
+        "cap": 20,
+        "eos": 160
+      },
+      "unequal_prompt_waves": 328,
+      "work": {
+        "decoder_f": 7116,
+        "decoder_q": 207762,
+        "encoder_f": 0,
+        "encoder_q": 0
+      }
+    },
+    "mixed_paths/low": {
+      "active_requests": {
+        "max": 4,
+        "p50": 4,
+        "p90": 4,
+        "p95": 4
+      },
+      "config": {
+        "burst": 1,
+        "interval": 4,
+        "lane": "mixed_paths",
+        "max_active": 4,
+        "seed": 20261202
+      },
+      "decision_waves": 1732,
+      "encoder_prefix_observations": 0,
+      "encoder_prefix_q": {},
+      "head_tail_observations": 536,
+      "mixed_q_and_unequal_prompt_waves": 1328,
+      "mixed_q_single_decoder_waves": 1328,
+      "offer_steps": {
+        "16": 878,
+        "32": 2417,
+        "4": 927,
+        "8": 947,
+        "unrecorded": 1595
+      },
+      "pending_ticks": {
+        "max": 959,
+        "p50": 497,
+        "p90": 803,
+        "p95": 893
+      },
+      "physical_total_q_single_decoder": {
+        "max": 224,
+        "p50": 115,
+        "p90": 160,
+        "p95": 166
+      },
+      "physical_visible_k_observations": 0,
+      "requests": 180,
+      "requests_by_path": {
+        "flow_w2": 60,
+        "native": 60,
+        "uniform": 60
+      },
+      "single_decoder_waves": 1393,
+      "sojourn_ticks": {
+        "max": 1031,
+        "p50": 521,
+        "p90": 894,
+        "p95": 919
+      },
+      "terminal": {
+        "cap": 20,
+        "eos": 160
+      },
+      "unequal_prompt_waves": 1711,
+      "work": {
+        "decoder_f": 7116,
+        "decoder_q": 207762,
+        "encoder_f": 0,
+        "encoder_q": 0
+      }
+    },
+    "mixed_paths/steady": {
+      "active_requests": {
+        "max": 16,
+        "p50": 16,
+        "p90": 16,
+        "p95": 16
+      },
+      "config": {
+        "burst": 2,
+        "interval": 1,
+        "lane": "mixed_paths",
+        "max_active": 16,
+        "seed": 20261202
+      },
+      "decision_waves": 570,
+      "encoder_prefix_observations": 0,
+      "encoder_prefix_q": {},
+      "head_tail_observations": 536,
+      "mixed_q_and_unequal_prompt_waves": 196,
+      "mixed_q_single_decoder_waves": 196,
+      "offer_steps": {
+        "16": 878,
+        "32": 2417,
+        "4": 927,
+        "8": 947,
+        "unrecorded": 1595
+      },
+      "pending_ticks": {
+        "max": 288,
+        "p50": 133,
+        "p90": 253,
+        "p95": 259
+      },
+      "physical_total_q_single_decoder": {
+        "max": 659,
+        "p50": 311,
+        "p90": 527,
+        "p95": 558
+      },
+      "physical_visible_k_observations": 0,
+      "requests": 180,
+      "requests_by_path": {
+        "flow_w2": 60,
+        "native": 60,
+        "uniform": 60
+      },
+      "single_decoder_waves": 321,
+      "sojourn_ticks": {
+        "max": 490,
+        "p50": 175,
+        "p90": 292,
+        "p95": 339
+      },
+      "terminal": {
+        "cap": 20,
+        "eos": 160
+      },
+      "unequal_prompt_waves": 445,
+      "work": {
+        "decoder_f": 7116,
+        "decoder_q": 207762,
+        "encoder_f": 0,
+        "encoder_q": 0
+      }
+    },
+    "native/burst": {
+      "active_requests": {
+        "max": 32,
+        "p50": 30,
+        "p90": 32,
+        "p95": 32
+      },
+      "config": {
+        "burst": 32,
+        "interval": 8,
+        "lane": "native",
+        "max_active": 32,
+        "seed": 20261202
+      },
+      "decision_waves": 248,
+      "encoder_prefix_observations": 0,
+      "encoder_prefix_q": {},
+      "head_tail_observations": 0,
+      "mixed_q_and_unequal_prompt_waves": 0,
+      "mixed_q_single_decoder_waves": 0,
+      "offer_steps": {
+        "32": 5166
+      },
+      "pending_ticks": {
+        "max": 89,
+        "p50": 37,
+        "p90": 79,
+        "p95": 85
+      },
+      "physical_total_q_single_decoder": {
+        "max": 1024,
+        "p50": 64,
+        "p90": 192,
+        "p95": 256
+      },
+      "physical_visible_k_observations": 0,
+      "requests": 180,
+      "requests_by_path": {
+        "native": 180
+      },
+      "single_decoder_waves": 44,
+      "sojourn_ticks": {
+        "max": 208,
+        "p50": 58,
+        "p90": 122,
+        "p95": 154
+      },
+      "terminal": {
+        "cap": 20,
+        "eos": 160
+      },
+      "unequal_prompt_waves": 239,
+      "work": {
+        "decoder_f": 6304,
+        "decoder_q": 201728,
+        "encoder_f": 0,
+        "encoder_q": 0
+      }
+    },
+    "native/low": {
+      "active_requests": {
+        "max": 4,
+        "p50": 4,
+        "p90": 4,
+        "p95": 4
+      },
+      "config": {
+        "burst": 1,
+        "interval": 4,
+        "lane": "native",
+        "max_active": 4,
+        "seed": 20261202
+      },
+      "decision_waves": 1351,
+      "encoder_prefix_observations": 0,
+      "encoder_prefix_q": {},
+      "head_tail_observations": 0,
+      "mixed_q_and_unequal_prompt_waves": 0,
+      "mixed_q_single_decoder_waves": 0,
+      "offer_steps": {
+        "32": 5166
+      },
+      "pending_ticks": {
+        "max": 553,
+        "p50": 310,
+        "p90": 489,
+        "p95": 518
+      },
+      "physical_total_q_single_decoder": {
+        "max": 128,
+        "p50": 128,
+        "p90": 128,
+        "p95": 128
+      },
+      "physical_visible_k_observations": 0,
+      "requests": 180,
+      "requests_by_path": {
+        "native": 180
+      },
+      "single_decoder_waves": 538,
+      "sojourn_ticks": {
+        "max": 637,
+        "p50": 328,
+        "p90": 524,
+        "p95": 542
+      },
+      "terminal": {
+        "cap": 20,
+        "eos": 160
+      },
+      "unequal_prompt_waves": 1308,
+      "work": {
+        "decoder_f": 6304,
+        "decoder_q": 201728,
+        "encoder_f": 0,
+        "encoder_q": 0
+      }
+    },
+    "native/steady": {
+      "active_requests": {
+        "max": 16,
+        "p50": 16,
+        "p90": 16,
+        "p95": 16
+      },
+      "config": {
+        "burst": 2,
+        "interval": 1,
+        "lane": "native",
+        "max_active": 16,
+        "seed": 20261202
+      },
+      "decision_waves": 398,
+      "encoder_prefix_observations": 0,
+      "encoder_prefix_q": {},
+      "head_tail_observations": 0,
+      "mixed_q_and_unequal_prompt_waves": 0,
+      "mixed_q_single_decoder_waves": 0,
+      "offer_steps": {
+        "32": 5166
+      },
+      "pending_ticks": {
+        "max": 199,
+        "p50": 105,
+        "p90": 184,
+        "p95": 193
+      },
+      "physical_total_q_single_decoder": {
+        "max": 512,
+        "p50": 96,
+        "p90": 288,
+        "p95": 512
+      },
+      "physical_visible_k_observations": 0,
+      "requests": 180,
+      "requests_by_path": {
+        "native": 180
+      },
+      "single_decoder_waves": 52,
+      "sojourn_ticks": {
+        "max": 318,
+        "p50": 125,
+        "p90": 212,
+        "p95": 230
+      },
+      "terminal": {
+        "cap": 20,
+        "eos": 160
+      },
+      "unequal_prompt_waves": 395,
+      "work": {
+        "decoder_f": 6304,
+        "decoder_q": 201728,
+        "encoder_f": 0,
+        "encoder_q": 0
+      }
+    },
+    "uniform/burst": {
+      "active_requests": {
+        "max": 32,
+        "p50": 32,
+        "p90": 32,
+        "p95": 32
+      },
+      "config": {
+        "burst": 32,
+        "interval": 8,
+        "lane": "uniform",
+        "max_active": 32,
+        "seed": 20261202
+      },
+      "decision_waves": 479,
+      "encoder_prefix_observations": 0,
+      "encoder_prefix_q": {},
+      "head_tail_observations": 0,
+      "mixed_q_and_unequal_prompt_waves": 457,
+      "mixed_q_single_decoder_waves": 457,
+      "offer_steps": {
+        "16": 2802,
+        "32": 2770,
+        "4": 2860,
+        "8": 2828
+      },
+      "pending_ticks": {
+        "max": 239,
+        "p50": 102,
+        "p90": 205,
+        "p95": 226
+      },
+      "physical_total_q_single_decoder": {
+        "max": 558,
+        "p50": 353,
+        "p90": 464,
+        "p95": 487
+      },
+      "physical_visible_k_observations": 0,
+      "requests": 180,
+      "requests_by_path": {
+        "uniform": 180
+      },
+      "single_decoder_waves": 479,
+      "sojourn_ticks": {
+        "max": 439,
+        "p50": 152,
+        "p90": 299,
+        "p95": 345
+      },
+      "terminal": {
+        "cap": 21,
+        "eos": 159
+      },
+      "unequal_prompt_waves": 463,
+      "work": {
+        "decoder_f": 11260,
+        "decoder_q": 143151,
+        "encoder_f": 0,
+        "encoder_q": 0
+      }
+    },
+    "uniform/low": {
+      "active_requests": {
+        "max": 4,
+        "p50": 4,
+        "p90": 4,
+        "p95": 4
+      },
+      "config": {
+        "burst": 1,
+        "interval": 4,
+        "lane": "uniform",
+        "max_active": 4,
+        "seed": 20261202
+      },
+      "decision_waves": 2905,
+      "encoder_prefix_observations": 0,
+      "encoder_prefix_q": {},
+      "head_tail_observations": 0,
+      "mixed_q_and_unequal_prompt_waves": 2794,
+      "mixed_q_single_decoder_waves": 2794,
+      "offer_steps": {
+        "16": 2802,
+        "32": 2770,
+        "4": 2860,
+        "8": 2828
+      },
+      "pending_ticks": {
+        "max": 2032,
+        "p50": 1008,
+        "p90": 1824,
+        "p95": 1945
+      },
+      "physical_total_q_single_decoder": {
+        "max": 128,
+        "p50": 48,
+        "p90": 80,
+        "p95": 88
+      },
+      "physical_visible_k_observations": 0,
+      "requests": 180,
+      "requests_by_path": {
+        "uniform": 180
+      },
+      "single_decoder_waves": 2905,
+      "sojourn_ticks": {
+        "max": 2189,
+        "p50": 1054,
+        "p90": 1911,
+        "p95": 1996
+      },
+      "terminal": {
+        "cap": 21,
+        "eos": 159
+      },
+      "unequal_prompt_waves": 2812,
+      "work": {
+        "decoder_f": 11260,
+        "decoder_q": 143151,
+        "encoder_f": 0,
+        "encoder_q": 0
+      }
+    },
+    "uniform/steady": {
+      "active_requests": {
+        "max": 16,
+        "p50": 16,
+        "p90": 16,
+        "p95": 16
+      },
+      "config": {
+        "burst": 2,
+        "interval": 1,
+        "lane": "uniform",
+        "max_active": 16,
+        "seed": 20261202
+      },
+      "decision_waves": 820,
+      "encoder_prefix_observations": 0,
+      "encoder_prefix_q": {},
+      "head_tail_observations": 0,
+      "mixed_q_and_unequal_prompt_waves": 799,
+      "mixed_q_single_decoder_waves": 799,
+      "offer_steps": {
+        "16": 2802,
+        "32": 2770,
+        "4": 2860,
+        "8": 2828
+      },
+      "pending_ticks": {
+        "max": 546,
+        "p50": 267,
+        "p90": 503,
+        "p95": 521
+      },
+      "physical_total_q_single_decoder": {
+        "max": 364,
+        "p50": 187,
+        "p90": 248,
+        "p95": 270
+      },
+      "physical_visible_k_observations": 0,
+      "requests": 180,
+      "requests_by_path": {
+        "uniform": 180
+      },
+      "single_decoder_waves": 820,
+      "sojourn_ticks": {
+        "max": 740,
+        "p50": 306,
+        "p90": 553,
+        "p95": 597
+      },
+      "terminal": {
+        "cap": 21,
+        "eos": 159
+      },
+      "unequal_prompt_waves": 803,
+      "work": {
+        "decoder_f": 11260,
+        "decoder_q": 143151,
+        "encoder_f": 0,
+        "encoder_q": 0
+      }
+    }
+  },
+  "schema": "mixedq-trace-workload-v1",
+  "seed": 20261202,
+  "time_unit": "logical tick"
+}
