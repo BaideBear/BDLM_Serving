@@ -184,6 +184,12 @@ for backend in "$@"; do
       if [[ ${DECODER_UNIFORM_SERIAL_AUDIT:-} == 1 ]]; then args+=(--uniform-serial-audit); fi
       if [[ ${DECODER_SERIAL_LAYER_AUDIT:-} == 1 ]]; then args+=(--serial-layer-audit); fi
       if [[ ${DECODER_COMPARE_KV_PARTITION:-} == 1 ]]; then args+=(--compare-kv-partition); fi
+      if [[ ${DECODER_GEMMA_LOGIT_STORAGE:-} == 1 ]]; then
+        args+=(--gemma-logit-storage)
+        if [[ -n ${DECODER_GEMMA_EXPERTS:-} ]]; then
+          args+=(--profile-gemma-experts "$DECODER_GEMMA_EXPERTS")
+        fi
+      fi
       if [[ -n ${DECODER_UNIFORM_BACKEND:-} ]]; then args+=(--uniform-backend "$DECODER_UNIFORM_BACKEND"); fi
     fi
     if [[ -n ${DECODER_MATCH_AT:-} ]]; then

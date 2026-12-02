@@ -225,6 +225,12 @@ def exercise_budget(proc, base, trace, args):
     if call(base, "/flush_cache", {}, timeout=90)[0] != 200:
         raise RuntimeError("budget replay did not return all requests and leases")
     rows = [r for r in read_trace(trace) if r["kind"] == "decoder"]
+    storage_evidence = {}
+    expected_storage = os.environ.get("BDLM_MIXEDQ_GEMMA_LOGIT_STORAGE")
+    if args.family == "gemma" and expected_storage is not None:
+        if any(row.get("logit_storage") != expected_storage for row in rows):
+            raise RuntimeError("Gemma decoder did not report the selected logit storage in every wave")
+        storage_evidence["logit_storage"] = expected_storage
     cap = {"request_rows": 4, "kv_slots": 4096 if args.family == "gemma" else 2048}
     if not rows or rows[-1]["pool"] != cap:
         raise RuntimeError("external budget replay leaked allocator capacity")
@@ -274,7 +280,7 @@ def exercise_budget(proc, base, trace, args):
                 requests=requests, mixed_waves=mixed_waves, physical_waves=len(rows), pool=cap,
                 trace_sha256=hashlib.sha256(trace.read_bytes()).hexdigest(),
                 budget_trace_sha256=hashlib.sha256(trace.with_suffix(".budget.json").read_bytes()).hexdigest()
-                if external else None)
+                if external else None, **storage_evidence)
 
 
 def exercise(proc, base, trace, args):

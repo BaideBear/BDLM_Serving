@@ -179,6 +179,7 @@ def profile_arm(runner, arm):
             mark(layer.experts, "forward", "experts")
         mark(model.model.decoder.self_conditioning, "forward", "conditioning")
         mark(model.lm_head, "forward", "lm_head")
+        mark(runner.model._packed_decoder, "_project_logits", "logit_projection")
         with torch.cuda.nvtx.range("bdlm/arm/" + arm):
             yield
 

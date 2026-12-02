@@ -29,6 +29,31 @@
 
 ## Gemma B256
 
+### 复用词表投影存储
+
+原实现用完整 BF16 GEMM，再将整张词表扩大为 FP32，两份张量在转换时同时驻留。
+候选先分配最终 FP32 输出，在存储的前半用同形状 BF16 连续视图接收 GEMM 结果。
+从尾部逐段转为 FP32。若仍有前 `r` 行待转，令 `l=ceil(r/2)`，输出区间
+`[4lV,4rV)` 与待转的 BF16 字节区间 `[0,2rV)` 分离；最后第 0 行先复制到
+独立的 BF16 临时缓冲。保持完整 GEMM 形状及 BF16 写回舍入，再对完整 FP32 输出
+做原 softcap。这里的 `V` 是模型词表大小。显式选项为
+`BDLM_MIXEDQ_GEMMA_LOGIT_STORAGE=shared`，默认 `baseline`。
+
+| 同卡对照 | 实际总 Q | 峰值 allocated，原实现 → 复用（GiB） | 完整 logits / 写入 KV |
+| --- | ---: | ---: | --- |
+| H800-4，P512，8×Q32，FA2 + full Triton，SGLang fused experts | 256 | 50.4810 → 50.3565 | 逐位一致 / 逐位一致 |
+| 同配置，8×Q256 | 2,048 | 53.1152 → 52.1158 | 逐位一致 / 逐位一致 |
+| H800-0，P512，32×Q512，FA2 + full Triton，分 canvas experts | 16,384 | OOM → 71.3479 | 复用完成，缺同形状完整原版输出 |
+| 同配置，换 FA3 sliding | 16,384 | OOM → 71.2153 | 复用完成，缺同形状完整原版输出 |
+
+各臂先独立恢复同一份可见 KV，再运行完整 decoder。峰值包含整个 decoder，读取时排除
+完整词表和写槽的摘要计算。32×Q512 两臂原实现均在申请 16 GiB 时 OOM，复用形状用
+实际 16,384 行，每臂 3 次 CUDA Event 测量的中位为 FA2 3,262.45 ms、FA3 3,250.73 ms。
+两个较小形状的三次计时呈现明显波动，这组证据用于显存与数值，速度收益仍待较长配对。
+复用形状单列，原容量表不以新存储路径回填旧失败点。原始
+`gemma-shared-logits-1796250141/{h0-q512-n32,h4-fused-control}/gemma.jsonl` 与源摘要见
+[归档 CSV](gemma-logit-storage.csv)。
+
 H800-0，原生 Transformers 5.12.0、BF16、SDPA、`grouped_mm`。每个请求有不同的 prompt 和 canvas；用独立 encoder KV，一次 batched decoder forward 实际物化 `[n,256,完整词表]`。计时不含 prefill，不返回生成 token。每档 3 次预热、10 次 CUDA event 计时。两组的最高实测点不同，不视为有证明的硬件极限。
 
 | 前缀 | 批量 1 / 8 / 16 的中位延迟 (ms) | 处于观测峰值 95% 以内的连续已测批量 | 最大成功批量（中位延迟） | 下一个已试点 |

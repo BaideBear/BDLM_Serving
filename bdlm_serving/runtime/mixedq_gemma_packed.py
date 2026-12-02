@@ -55,10 +55,14 @@ class GemmaPackedDecoder:
     dynamic encoder K/V with absolute positions starting at zero.
     """
 
-    def __init__(self, model, *, encoder_capacity=None, canvas_capacity=None, route=GemmaAttentionRoute()):
+    def __init__(self, model, *, encoder_capacity=None, canvas_capacity=None, route=GemmaAttentionRoute(),
+                 logit_storage="baseline"):
         if not isinstance(route, GemmaAttentionRoute):
             raise TypeError("expected an explicit GemmaAttentionRoute")
+        if logit_storage not in ("baseline", "shared"):
+            raise ValueError("unknown Gemma logit storage policy")
         self.route = route
+        self.logit_storage = logit_storage
         if (encoder_capacity is None) != (canvas_capacity is None):
             raise ValueError("specify both slot capacities or neither")
         self._capacity_limit = None
@@ -155,6 +159,34 @@ class GemmaPackedDecoder:
 
     def _indices(self, rows):
         return torch.tensor(rows, device=self.device, dtype=torch.long)
+
+    def _project_logits(self, hidden):
+        if self.logit_storage == "shared":
+            return self._project_logits_shared_storage(hidden)
+        logits = self.model.lm_head(hidden).float()
+        return logits.div_(self.softcap).tanh_().mul_(self.softcap)
+
+    def _project_logits_shared_storage(self, hidden):
+        """Project in model dtype, then widen in disjoint row ranges on the current stream."""
+        head = self.model.lm_head
+        if (type(head) is not torch.nn.Linear or head.bias is not None or hidden.ndim != 2
+                or hidden.dtype != torch.bfloat16 or head.weight.dtype != hidden.dtype or torch.is_autocast_enabled()):
+            raise ValueError("shared logits storage requires a bias-free BF16 linear head with autocast disabled")
+        rows, vocab = hidden.size(0), head.out_features
+        logits = torch.empty((rows, vocab), dtype=torch.float32, device=hidden.device)
+        packed = logits.view(hidden.dtype).view(-1)[:rows*vocab].view_as(logits)
+        torch.mm(hidden, head.weight.t(), out=packed)
+
+        # On the same stream, [left:right) in FP32 starts at or after the end
+        # of all BF16 rows still live. The first row requires one temporary.
+        right = rows
+        while right > 1:
+            left = (right + 1)//2
+            logits[left:right].copy_(packed[left:right])
+            right = left
+        if right:
+            logits[:1].copy_(packed[:1].clone())
+        return logits.div_(self.softcap).tanh_().mul_(self.softcap)
 
     def release_request(self, owner, start, stop):
         """Invalidate a finished request's private slab before another owner gets it."""
@@ -375,8 +407,7 @@ class GemmaPackedDecoder:
         if (visited != len(self.layers)
                 or output.last_hidden_state.shape != (1, plan.flat_size, self.architecture.hidden_size)):
             raise RuntimeError("native decoder did not return all packed rows and layers")
-        logits = self.model.lm_head(output.last_hidden_state[0]).float()
-        logits.div_(self.softcap).tanh_().mul_(self.softcap)
+        logits = self._project_logits(output.last_hidden_state[0])
         self._canvas.update(zip(plan.writes.slots, zip(
             plan.writes.request_ids, plan.writes.positions, plan.writes.epochs,
         )))

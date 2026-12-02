@@ -237,6 +237,34 @@ def summarize_kv_partition(files, output):
                 raise ValueError(f"Unknown partition receipt: {path}")
 
 
+def summarize_gemma_logit_storage(files, output):
+    fields = ("run", "receipt", "sha256", "gpu_uuid", "prefix", "n", "q", "planned_S", "actual_S", "expert_backend",
+              "route", "storage", "status", "phase", "forward_start_allocated_bytes", "forward_peak_allocated_bytes",
+              "median_ms", "p95_ms", "baseline_logits_bitwise", "baseline_kv_bitwise", "logits_sha256", "kv_sha256",
+              "error")
+    writer = csv.DictWriter(output, fields, lineterminator="\n")
+    writer.writeheader()
+    for path in files:
+        raw = path.read_bytes()
+        source = dict(run=path.parent.name, receipt=path.name, sha256=hashlib.sha256(raw).hexdigest())
+        for item in map(json.loads, raw.splitlines()):
+            if item.get("comparison") != "gemma_shared_logit_storage" or item.get("match") != "uniform_only":
+                raise ValueError(f"Expected Gemma storage comparison: {path}")
+            n, q, total = (item[k] for k in ("n", "nominal_q", "S"))
+            common = dict(**source, n=n, q=q, planned_S=total, prefix=item["prefix"], gpu_uuid=item["gpu_uuid"],
+                          expert_backend=item.get("expert_backend", "hf_grouped"))
+            for key, arm in item["arms"].items():
+                label, kind = key.rsplit("/", 1)
+                route, _, storage = label.partition("~")
+                if kind != "uniform" or n*q != total or storage not in ("", "shared"):
+                    raise ValueError(f"Invalid storage comparison geometry: {path} {key}")
+                if arm["status"] == "measured" and (arm["actual_logit_rows"] != total or not arm["logits_sha256"]):
+                    raise ValueError(f"Measured storage arm missing full logit evidence: {path} {key}")
+                observed = {field: arm.get(field) for field in fields if field in arm}
+                writer.writerow(dict(**common, route=route, storage=storage or "baseline", **observed,
+                                     actual_S=arm.get("actual_logit_rows"), kv_sha256=arm.get("selected_kv_sha256")))
+
+
 def export_exploratory_grid(files, output):
     """Map A3 targets per observed decoder cohort and tier, with no formal S_ref claim."""
     from bdlm_serving.runtime.mixedq_capacity import audit_target_grid
@@ -387,6 +415,7 @@ if __name__ == "__main__":
     mode.add_argument("--decoder-uniform", action="store_true")
     mode.add_argument("--decoder-serial", action="store_true")
     mode.add_argument("--kv-partition", action="store_true")
+    mode.add_argument("--gemma-logit-storage", action="store_true")
     mode.add_argument("--uniform-coverage", action="store_true")
     mode.add_argument("--exploratory-grid", action="store_true")
     mode.add_argument("--attention-path", action="store_true")
@@ -404,6 +433,8 @@ if __name__ == "__main__":
         method = summarize_decoder_serial
     elif a.kv_partition:
         method = summarize_kv_partition
+    elif a.gemma_logit_storage:
+        method = summarize_gemma_logit_storage
     else:
         method = summarize_decoder_uniform if a.decoder_uniform else summarize
     method(a.receipts, sys.stdout)

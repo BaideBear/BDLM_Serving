@@ -164,7 +164,8 @@ def test_entry_dispatches_once_and_returns_full_logits(wave, monkeypatch):
     assert signal is conditioning and valid is mask
 
 
-def test_explicit_load_weights_uses_native_checkpoint_and_propagates_errors(monkeypatch):
+@pytest.mark.parametrize("policy", ("baseline", "shared"))
+def test_explicit_load_weights_uses_native_checkpoint_and_propagates_errors(monkeypatch, policy):
     from bdlm_serving.runtime import mixedq_gemma_packed
 
     native = object()
@@ -182,9 +183,10 @@ def test_explicit_load_weights_uses_native_checkpoint_and_propagates_errors(monk
 
     monkeypatch.setattr(entry.EntryClass, "from_checkpoint", load)
     monkeypatch.setattr(mixedq_gemma_packed, "PackedGemmaDecoder", create)
-    loaded = entry.EntryClass.load_weights("good", device="cuda:0", encoder_capacity=31, canvas_capacity=61)
+    option = {} if policy == "baseline" else {"logit_storage": policy}
+    loaded = entry.EntryClass.load_weights("good", device="cuda:0", encoder_capacity=31, canvas_capacity=61, **option)
     assert loaded is model
-    assert model._packed_decoder == (native, {"encoder_capacity": 31, "canvas_capacity": 61})
+    assert model._packed_decoder == (native, {"encoder_capacity": 31, "canvas_capacity": 61, "logit_storage": policy})
     with pytest.raises(OSError, match="missing safetensors"):
         entry.EntryClass.load_weights("bad", device="cuda:0")
     assert calls == [(name, {"device": "cuda:0", "experts_implementation": "grouped_mm"})

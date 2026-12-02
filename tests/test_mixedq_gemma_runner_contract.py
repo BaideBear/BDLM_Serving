@@ -18,6 +18,24 @@ from integrations.sglang.gemma_runner import open_gemma_runner
 from tools.mixedq_gemma_packed_fixture import fixture
 
 
+@pytest.mark.parametrize("rows", (1, 2, 3, 7, 16))
+def test_gemma_shared_logit_storage_preserves_full_output_and_lifetime(rows):
+    decoder = PackedGemmaDecoder.__new__(PackedGemmaDecoder)
+    head = torch.nn.Linear(5, 11, bias=False, dtype=torch.bfloat16).eval()
+    decoder.model = SimpleNamespace(lm_head=head)
+    decoder.softcap = 30.0
+    decoder.logit_storage = "baseline"
+    hidden = (torch.arange(rows * 5).reshape(rows, 5) / 3).to(torch.bfloat16)
+    with torch.inference_mode():
+        baseline = decoder._project_logits(hidden)
+        expected_second = decoder._project_logits(-hidden)
+        decoder.logit_storage = "shared"
+        shared = decoder._project_logits(hidden)
+        second = decoder._project_logits(-hidden)
+        assert torch.equal(shared.view(torch.int32), baseline.view(torch.int32))
+        assert torch.equal(second.view(torch.int32), expected_second.view(torch.int32))
+
+
 def test_gemma_private_slab_retires_only_its_own_cache_tags():
     decoder = PackedGemmaDecoder.__new__(PackedGemmaDecoder)
     decoder._capacity = 8

@@ -8,6 +8,7 @@ import json
 import math
 import random
 import time
+from contextlib import nullcontext
 from itertools import chain
 from pathlib import Path
 from statistics import mean, median, pstdev
@@ -836,8 +837,13 @@ def bench(fixture, width, routes, args, report, out):
                     record["prepare_wall_ms"] = (time.perf_counter()-start)*1000
                     restore()
                     record["phase"] = "decoder"
+                    if args.gemma_logit_storage:
+                        torch.cuda.reset_peak_memory_stats()
+                        record["forward_start_allocated_bytes"] = torch.cuda.memory_allocated()
                     logits = forward(return_logits=True)
                     torch.cuda.synchronize()
+                    if args.gemma_logit_storage:
+                        record["forward_peak_allocated_bytes"] = torch.cuda.max_memory_allocated()
                     record["phase"] = "validate_output"
                     if logits.shape != (sum(qs), fixture.vocab) or not all(
                             torch.isfinite(x).all().item() for x in logits.split(64)):
@@ -847,6 +853,16 @@ def bench(fixture, width, routes, args, report, out):
                         evidence = full_logits_digest(logits), fixture.write_digest(plans[kind])
                         if evidence != full_digests.setdefault(kind, evidence):
                             raise RuntimeError("Triton Q buckets changed Gemma logits or written KV")
+                        record["logits_sha256"], record["selected_kv_sha256"] = evidence
+                    if args.gemma_logit_storage:
+                        evidence = full_logits_digest(logits), fixture.write_digest(plans[kind])
+                        pair = route.partition("~")[0], kind
+                        if route.endswith("~shared"):
+                            baseline = full_digests.get(pair)
+                            record["baseline_logits_bitwise"] = evidence[0] == baseline[0] if baseline else None
+                            record["baseline_kv_bitwise"] = evidence[1] == baseline[1] if baseline else None
+                        else:
+                            full_digests[pair] = evidence
                         record["logits_sha256"], record["selected_kv_sha256"] = evidence
                     sampled = {}
                     if args.uniform_serial_audit:
@@ -865,6 +881,8 @@ def bench(fixture, width, routes, args, report, out):
                     arms[label] = (restore, forward)
                 except torch.OutOfMemoryError as exc:
                     record.update(status="oom", error=str(exc))
+                    if args.gemma_logit_storage:
+                        record["forward_peak_allocated_bytes"] = torch.cuda.max_memory_allocated()
                     del logits
                     torch.cuda.empty_cache()
                     if restore is not None:
@@ -1205,13 +1223,17 @@ class GemmaFixture:
         from bdlm_serving.runtime.mixedq_gemma_packed import GemmaAttentionRoute
         from integrations.sglang.gemma_runner import GemmaForwardPayload, make_forward_batch
 
+        route, _, logits_storage = route.partition("~")
         attention, _, expert_backend = route.partition("@")
         selected = GemmaAttentionRoute(*attention.split("+"))
         batch = make_forward_batch(GemmaForwardPayload(plan, {}), self.inputs(plan))
 
         def forward(return_logits=False):
             self.bank.route = selected
-            return self.call(batch, qs, return_logits=return_logits, expert_backend=expert_backend or "hf_grouped")
+            projection = (patch.object(self.bank, "_project_logits", self.bank._project_logits_shared_storage)
+                          if logits_storage == "shared" else nullcontext())
+            with projection:
+                return self.call(batch, qs, return_logits=return_logits, expert_backend=expert_backend or "hf_grouped")
 
         return forward
 
@@ -1259,6 +1281,9 @@ def run_gemma(args, count, report, out):
     elif args.match_at and args.profile_gemma_experts:
         routes = replay_routes
         report["comparison"] = "gemma_sliding_attention_with_fixed_experts"
+    if args.gemma_logit_storage:
+        replay_routes = tuple(arm for route in replay_routes for arm in (route, f"{route}~shared"))
+        report["comparison"] = "gemma_shared_logit_storage"
     with open_gemma_runner(args.checkpoint, route=GemmaAttentionRoute("flashinfer_fa2")) as runner:
         with torch.inference_mode():
             if args.profile_draws:
@@ -1312,6 +1337,8 @@ def main():
                    help="trace selected LLaDA rows inside each layer during the standalone audit")
     p.add_argument("--compare-kv-partition", action="store_true",
                    help="pair default and unsplit KV partition in the LLaDA decoder")
+    p.add_argument("--gemma-logit-storage", action="store_true",
+                   help="pair baseline and shared logits storage on the uniform Gemma grid")
     p.add_argument("--shape-draws", type=int, default=3)
     p.add_argument("--compare-plan-reuse", action="store_true",
                    help="time rebuild versus reuse of the identical CPU plan in a fixed trace replay")
@@ -1341,7 +1368,7 @@ def main():
         p.error("plan reuse comparison requires LLaDA trace replay")
     if args.compare_gemma_moe and (not args.profile_trace or args.model != "gemma"):
         p.error("Gemma expert backend comparison requires a Gemma trace")
-    if args.profile_gemma_experts and (not (args.profile_trace or args.match_at)
+    if args.profile_gemma_experts and (not (args.profile_trace or args.match_at or args.gemma_logit_storage)
                                        or args.model != "gemma" or args.compare_gemma_moe):
         p.error("pinned Gemma experts require a Gemma attention comparison")
     if args.gemma_moe_layer_check and not args.compare_gemma_moe:
@@ -1362,6 +1389,8 @@ def main():
         p.error("standalone layer attribution requires the LLaDA serial audit")
     if args.compare_kv_partition and (not args.serial_layer_audit or args.compare_llada_optimus):
         p.error("KV partition comparison requires a standalone LLaDA layer audit with FA2/FA3")
+    if args.gemma_logit_storage and (args.model != "gemma" or not args.uniform_q or args.uniform_serial_audit):
+        p.error("Gemma storage comparison requires the uniform decoder grid without a solo audit")
     if args.match_at:
         if args.uniform_q or args.profile_trace or args.only or args.batch_sizes:
             p.error("--match-at selects its own geometry")

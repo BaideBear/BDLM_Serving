@@ -4,6 +4,11 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 3 日，Gemma 复用完整词表输出存储。** P512 的 32×Q512 用新路径在 FA2/FA3
+两路完成，原路径在同一 GPU 及形状均 OOM。同卡可运行的两组冻结输入完整 logits 和写入
+KV 逐位一致。配置为 `BDLM_MIXEDQ_GEMMA_LOGIT_STORAGE=shared`，默认保留原路径。
+[已封存结果](mixedq/h800-capacity.md#复用词表投影存储)。
+
 **12 月 3 日，固定 KV 分片的归因。** 无分片使 LLaDA 与 Gemma sliding 的全部 72 个单层
 样本逐位一致。LLaDA Q4/Q8 的 704 请求对照确认首层 attention 输出恢复一致，差异首先
 出现在同一层的 dense MLP，后续 top‑1 仍有变化。保留原默认执行路径与探索性容量标记。

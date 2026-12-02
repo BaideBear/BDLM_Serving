@@ -349,6 +349,7 @@ class GemmaScheduler:
                          finished=[r.rid for r in finished], pool=self._pool(),
                          queued=[r.rid for r in self.scheduler.waiting_queue],
                          expert_backend=self.expert_backend, expert_calls=bill["expert_calls"],
+                         logit_storage=self.bank.logit_storage,
                          physical_f=self.runner.forward_pass_id, **({"timing": timing} if timing else {}), **audit)
             self.decoder_wave += 1
             if finished:
