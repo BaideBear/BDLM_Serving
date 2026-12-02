@@ -498,6 +498,11 @@ compute-bound 仍待验证。
 完整输出的证据，没有重复计时。原始
 `decoder-resident-final-h0-1796254787/h0-checked-n41/gemma.jsonl`，SHA-256
 `45867c9b185380ff5153096e01e72090c2ab86cabf7f7bf43d900b210350a2b8`。
+同卡重启，使用默认 PyTorch 分配器，只跑共享词表且关闭独立请求复算。FA2 在首次前向
+申请 20.5 GiB 时 OOM。FA3 首次完成 20,992 行，后续预热同样 OOM。两个进程均未得到
+41 请求的重复计时，H800-0 的两路共同可重复点仍为 40 请求。原始
+`gemma-shared-isolated-h0-41-1796255242/gemma.jsonl`，SHA-256
+`f02cede0dd1f1afd30283fad40fecee4850029b6a199074367c0de58fcf0b9da`。
 
 42 请求独立进程得到设备容量 `M=85,045,477,376` bytes 和 985 个去重 CUDA 权重存储
 `W=51,647,557,728` bytes。这套夹具每请求至少占用 `K=230,686,720` bytes 的
@@ -507,6 +512,12 @@ decoder KV（1,024 个槽），完整 FP32 输出占 `L=536,870,912` bytes（512
 首次 forward OOM。原始
 `decoder-resident-bound-h0-42-1796254446/gemma.jsonl`，SHA-256
 `07d9167330be3fa367bb18db8f5e1eaebabdf4091b492bf57b152c96f6866281`。
+
+另在 H800-4 以共享词表和 `expandable_segments:True` 测 42 请求。模型与 KV 初始化
+完成后，试验进程仍未在启动后约 10 分钟封存任何完整前向记录，已停止该诊断。
+此条仅记为未取得计时，不归为 CUDA OOM，也不用于估计分配器收益。记录位于
+`gemma-shared-expandable-h4-42-1796255157/diagnostic-stop.txt`，SHA-256
+`8ebe787ec0bde24447143479b2bbb4c0a1c9f16fc0538969c32b80d4c9409b0b`。
 
 ### Gemma 原生 Transformers 的边界
 
