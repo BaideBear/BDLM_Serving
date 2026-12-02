@@ -9,8 +9,8 @@
 | P1 五档真实投影 | 功能已验证 | B32/B256 各五档均有实际 decoder 测量。传输按绝对位置写回真实槽位，显式测试了两块可见性、后块暂停和恢复。Gemma 的新 epoch 全量重建另做真实 GPU 测试。[LLaDA](transport.md) · [Gemma](gemma-adapter.md) |
 | P2 容量与形状覆盖 | 部分完成 | LLaDA 短前缀 Q4/8/16 已过 704 请求，Q32 到 768 请求，Q64 到 544 请求且观察到约 80 千行/s。Gemma P512 的 Q32/64/128 两路过 64 请求，Q512 两路独立进程均过 28 请求，共享夹具上 FA3 过 30 请求。共同成功点已生成探索配对，正式 `S_ref_fwd` 待独立正确性证据。[均匀容量](h800-capacity.md) · [A1 覆盖](coverage_matrix.csv) · [异形实测](fa2-fa3-saturation.md) |
 | P3 后端与 Roofline | 部分完成 | 三层型已有 P512/P2048 严格路径。Gemma full Triton 的混合开销仍超标。原版 Optimus 的固定源码复用已拆分计时，保留实际地址的 HTTP 60 请求回放有 0/269 个完整 decoder 波可直接进入其页表 ABI。n164 的 ncu 计数权限未开放，实测 Tensor Core/HBM 工作负载 Roofline 缺证据。[单层与真实页布局](attention-path.md) · [设备参考与权限证据](decoder-grid.md#gpu-算子的有用吞吐参考) |
-| P4 真实服务与回归 | 回归与明细计时已验证 | 两模型每档各 90 题的阶段性 HTTP 回归已封存，另有错峰、突发、回收和外部换档。逐波计时覆盖两模型的真实服务。Gemma 融合 experts 的五档冻结题均已评分，Q32 有质量和墙钟退化。[融合 MoE](gemma-moe.md#gemma-融合-experts-的其余固定档位) · [冻结回归](precision-baseline.md) · [逐波计时](#真实-http-逐波分解) |
-| P5 验收和选型 | 部分完成 | 修正驻留 KV 复位后，已重测 LLaDA 的 11 个、Gemma 的 5 个短前缀锚点，另有 Gemma 固定 SGLang 融合 MoE 的两个配对锚点。两模型五档容量点的独立单请求复算均出现大批与单请求的 top-1 差异。总 Q 单变量和探索性加入并发数的完整前向模型均未达到 5% 中位、10% P95 目标。[严格配对](decoder-grid.md) · [独立复算](h800-capacity.md#大批与同槽位独立单请求的比较) · [真实完整前向成本](total-q-cost.md) |
+| P4 真实服务与回归 | 回归与明细计时已验证 | 两模型每档各 90 题的阶段性 HTTP 回归已封存，另有错峰、突发、回收和外部换档。Gemma 词表复用与原存储两臂的五档同卡评测已评分；两臂实际组批有差异，默认仍保留 `baseline`。[存储 A/B](h800-capacity.md#五档冻结结果) · [融合 MoE](gemma-moe.md#gemma-融合-experts-的其余固定档位) · [冻结回归](precision-baseline.md) · [逐波计时](#真实-http-逐波分解) |
+| P5 验收和选型 | 部分完成 | 修正驻留 KV 复位后，已重测 LLaDA 的 11 个、Gemma 的 5 个短前缀锚点，另有 Gemma 固定 SGLang 融合 MoE 的两个配对锚点。两模型五档容量点的独立单请求复算均出现大批与单请求的 top-1 差异。总 Q 单变量、加并发数和加可见 QK 对数均未达到完整前向 5% 中位、10% P95 目标。[严格配对](decoder-grid.md) · [独立复算](h800-capacity.md#大批与同槽位独立单请求的比较) · [真实完整前向成本](total-q-cost.md) |
 
 本轮优先把显存下界和固定 Q 的高吞吐区量清楚，再用同一参考范围扩展严格配对。
 最大已测成功点、独立失败试验和支持单调性的资源上界分别登记。

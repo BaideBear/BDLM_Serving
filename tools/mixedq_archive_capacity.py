@@ -344,6 +344,22 @@ def summarize_gemma_storage_frozen(files, output):
         for key in ("scorer", "checkpoint_audit_sha256"):
             if a["score"][key] != b["score"][key]:
                 raise ValueError(f"Q{q} scoring configuration changed: {key}")
+        contexts = []
+        for arm in (a, b):
+            by_request = defaultdict(list)
+            for wave in arm["waves"]:
+                for group in wave["groups"]:
+                    prefix, suffix = group["rid"].rsplit("-", 1)
+                    if prefix != f"fixed-q{q}":
+                        raise ValueError(f"Q{q} unexpected registered request: {group['rid']}")
+                    by_request[int(suffix)].append(wave["groups"])
+            if set(by_request) != set(range(90)):
+                raise ValueError(f"Q{q} decoder trace did not cover every scored case")
+            contexts.append(by_request)
+        first_context = {
+            i: next((step for step, (x, y) in enumerate(zip_longest(contexts[0][i], contexts[1][i]))
+                     if x != y), None) for i in range(90)
+        }
         keep = ("index", "budget", "cap", "dataset", "seed")
         bill = ("finish", "N", "decoder_F", "decoder_Q", "encoder_F", "encoder_Q")
         ids_changed, bill_changed = [], []
@@ -354,7 +370,8 @@ def summarize_gemma_storage_frozen(files, output):
                 first = next(i for i, (old, new) in enumerate(zip_longest(x["output_ids"], y["output_ids"]))
                              if old != new)
                 ids_changed.append(dict(index=x["index"], first_token_offset=first,
-                                        baseline_length=len(x["output_ids"]), shared_length=len(y["output_ids"])))
+                                        baseline_length=len(x["output_ids"]), shared_length=len(y["output_ids"]),
+                                        first_different_request_batch=first_context[x["index"]]))
             if any(x[key] != y[key] for key in bill):
                 bill_changed.append(dict(index=x["index"], baseline={k:x[k] for k in bill}, shared={k:y[k] for k in bill}))
         before, after = (set(r["score"]["correct_indices"]) for r in (a, b))
@@ -363,6 +380,7 @@ def summarize_gemma_storage_frozen(files, output):
         rows.append(dict(q=q, setup=a["common"], output_ids_changed=ids_changed, case_bill_changed=bill_changed,
                          newly_correct=sorted(after-before), newly_incorrect=sorted(before-after),
                          ordered_decoder_shapes_equal=first_wave is None, first_different_wave=first_wave,
+                         cases_with_unequal_batch_context=sum(step is not None for step in first_context.values()),
                          baseline=dict(a["source"], stats=a["stats"], score=a["score"],
                                        non_special_output_tokens=sum(c["N"] for c in a["cases"])),
                          shared=dict(b["source"], stats=b["stats"], score=b["score"],
