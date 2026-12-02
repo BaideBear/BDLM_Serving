@@ -702,6 +702,31 @@ def matched_metadata_bench(fixture, width, routes, args, report, out, name, shap
         print("metadata anchor", name, kind, row["S"], row["status"], flush=True)
 
 
+def check_serial_requests(fixture, width, qs, route, sampled_logits, restore):
+    """Rebuild selected requests as standalone batches at the exact same slots."""
+    import torch
+
+    results = []
+    for i, batched_cpu in sampled_logits.items():
+        q = qs[i]
+        solo = plan_for((q,), (fixture.prefixes[i],), (fixture.slots[i],), width, first=i)
+        restore()
+        if width == 32:
+            forward = fixture.bind_plan(solo, (q,), route, first=i)
+        else:
+            forward = fixture.bind_plan(solo, (q,), route)
+        expected = forward(return_logits=True)
+        if not torch.isfinite(expected).all().item():
+            raise RuntimeError("standalone request produced nonfinite logits")
+        batched = batched_cpu.to(expected.device)
+        results.append(dict(request_index=i, Q=q, bitwise=torch.equal(batched, expected),
+                            top1_different=(batched.argmax(dim=-1) != expected.argmax(dim=-1)).sum().item(),
+                            **logit_difference(batched, expected)))
+        del forward, expected, batched
+    restore()
+    return results
+
+
 def bench(fixture, width, routes, args, report, out):
     import torch
 
@@ -759,7 +784,16 @@ def bench(fixture, width, routes, args, report, out):
                         if evidence != full_digests.setdefault(kind, evidence):
                             raise RuntimeError("Triton Q buckets changed Gemma logits or written KV")
                         record["logits_sha256"], record["selected_kv_sha256"] = evidence
-                    del logits
+                    sampled = {}
+                    if args.uniform_serial_audit:
+                        # Uniform arms can slice a request without GPU indexing the full logits.
+                        for i in sorted({0, len(qs)//2, len(qs)-1}):
+                            sampled[i] = logits[i*qs[0]:(i+1)*qs[0]].cpu()
+                    logits = None
+                    if sampled:
+                        record["phase"] = "standalone_request_reference"
+                        record["serial_reference"] = check_serial_requests(fixture, width, qs, route,
+                                                                            sampled, restore)
                     first = fingerprints.setdefault(kind, best)
                     record.update(status="eligible", actual_logit_rows=best.numel(),
                                   top1_different_from_first_route=(first != best).sum().item())
@@ -916,11 +950,12 @@ class LLaDAFixture:
 
         return restore
 
-    def bind_plan(self, plan, qs, route):
+    def bind_plan(self, plan, qs, route, *, first=0):
         runner = self.runner
         ends = [r.tail_end or r.head_end for r in plan.receipt.requests]
-        batch = self.make_batch(runner, self.requests[:len(qs)],
-                                [token(i,x,self.vocab) for i,r in enumerate(plan.receipt.requests) for x in r.query_positions],
+        batch = self.make_batch(runner, self.requests[first:first+len(qs)],
+                                [token(i,x,self.vocab) for i,r in enumerate(plan.receipt.requests, first)
+                                 for x in r.query_positions],
                                 plan.request_order_positions, plan.restore_request_order(plan.writes.slots), qs,
                                 seq_lens=ends, prefix_lens=[end-q for end, q in zip(ends, qs, strict=True)])
         self.bind(batch, plan, route)
@@ -1193,6 +1228,8 @@ def main():
                    help="measure strict and legal dual-block mixes at registered uniform N:Q cells")
     p.add_argument("--uniform-backend", choices=("flashinfer_fa2", "sgl_fa3"),
                    help="isolate one attention backend for a fresh-process capacity probe")
+    p.add_argument("--uniform-serial-audit", action="store_true",
+                   help="compare first, middle and last requests with independent solo forwards before timing")
     p.add_argument("--shape-draws", type=int, default=3)
     p.add_argument("--compare-plan-reuse", action="store_true",
                    help="time rebuild versus reuse of the identical CPU plan in a fixed trace replay")
@@ -1237,6 +1274,8 @@ def main():
     width = 32 if args.model == "llada21" else 256
     if args.uniform_backend and not args.uniform_q:
         p.error("the uniform backend selector requires --uniform-q")
+    if args.uniform_serial_audit and not args.uniform_q:
+        p.error("standalone reference audit requires the uniform decoder grid")
     if args.match_at:
         if args.uniform_q or args.profile_trace or args.only or args.batch_sizes:
             p.error("--match-at selects its own geometry")

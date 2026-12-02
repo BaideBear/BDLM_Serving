@@ -410,6 +410,112 @@ def service_profile(trace, holdouts):
     return dict(summary, **summarize_profile(train, test), **policy, display_points=profile_bins(points))
 
 
+def _service_manifest(trace, points, summary):
+    raw = trace.with_suffix(".http.json").read_bytes()
+    manifest = json.loads(raw)
+    indices = {r["index"] for r in manifest["arrivals"]}
+    expected = {f"workload-{i:03d}" for i in indices}
+    observed = {r["rid"] for r in manifest["responses"] if r["status"] == 200}
+    if (len(indices) != len(manifest["arrivals"]) or len(indices) != summary["throughput"]["requests"]
+            or len(expected) != len(manifest["responses"]) or observed != expected
+            or any(not r["rids"] <= expected for r in points)):
+        raise ValueError("incomplete or inconsistent registered service manifest")
+    decoder = [r for r in map(json.loads, trace.read_bytes().splitlines()) if r["kind"] == "decoder"]
+    actual_routes = {r["backend"] for r in decoder}
+    if len(actual_routes) != 1 or any(len(r["groups"]) != len({g["rid"] for g in r["groups"]}) for r in decoder):
+        raise ValueError("service trace has mixed physical backends or duplicate active requests")
+    sidecar = trace.with_suffix(".profile.json")
+    seal = json.loads((sidecar if sidecar.exists() else trace.with_suffix(".json")).read_bytes())
+    settings = {k: seal.get(k) for k in ("max_active", "kv_slots", "llada_plan")}
+    return indices, next(iter(actual_routes)), hashlib.sha256(raw).hexdigest(), settings
+
+
+def _service_code_receipt(trace):
+    raw = (trace.parent / "code.sha256").read_bytes()
+    files = {}
+    for line in raw.decode().splitlines():
+        checksum, path = line.split(maxsplit=1)
+        files[path] = checksum
+    runtime = {path: checksum for path, checksum in files.items() if not path.startswith("tools/")}
+    if not runtime:
+        raise ValueError("no runtime source fingerprint in the service receipt")
+    return runtime, files, hashlib.sha256(raw).hexdigest()
+
+
+def refit_service_curve(points, field, baseline, *, with_active):
+    import numpy as np
+
+    q = np.array([r["S"] for r in points], dtype=float)
+    n = np.array([r["n"] for r in points], dtype=float)
+    q_scale, n_scale = max(q), max(n)
+    knots = baseline["breakpoints"]
+    columns = [np.ones_like(q), q/q_scale, *[np.maximum(0, q-k)/q_scale for k in knots]]
+    if with_active:
+        columns.append(n/n_scale)
+    design = np.stack(columns, axis=-1)
+    fit, _, rank, singular = np.linalg.lstsq(design, [r[field] for r in points], rcond=None)
+    if rank != design.shape[1]:
+        raise ValueError("active-count model is not identifiable from this training set")
+    slopes = [float(sum(fit[1:i+2])/q_scale) for i in range(len(knots)+1)]
+    return dict(support=baseline["support"], breakpoints=knots, intercept_ms=float(fit[0]),
+                slopes_ms_per_q=slopes, ms_per_active=float(fit[-1]/n_scale) if with_active else 0.,
+                scaled_condition=float(singular[0]/singular[-1]))
+
+
+def compare_service_active(train_path, holdout_path):
+    """Hold out whole registered requests. Compare nested fits on the same wave rows."""
+    training, train = read_service_profile(train_path)
+    holdout, test = read_service_profile(holdout_path)
+    train_ids, train_route, train_sha, train_cfg = _service_manifest(train_path, train, training)
+    test_ids, test_route, test_sha, test_cfg = _service_manifest(holdout_path, test, holdout)
+    train_runtime, train_code, train_code_sha = _service_code_receipt(train_path)
+    test_runtime, test_code, test_code_sha = _service_code_receipt(holdout_path)
+    config = ("model", "route", "expert_backend", "gpu_uuid")
+    if (train_ids & test_ids or train_route != test_route or train_cfg != test_cfg or train_runtime != test_runtime
+            or any(training[k] != holdout[k] for k in config)):
+        raise ValueError("need independent requests on the same hardware and physical route")
+    n_support = defaultdict(list)
+    for row in train:
+        n_support[row["n"]].append(row["S"])
+    support = {n: (min(values), max(values)) for n, values in n_support.items()}
+    formulas = {}
+    for field in TIMING_FIELDS:
+        legacy = fit_segments([r["S"] for r in train], [r[field] for r in train])
+        q_only = refit_service_curve(train, field, legacy, with_active=False)
+        active = refit_service_curve(train, field, legacy, with_active=True)
+        rows = []
+        for r in test:
+            pred = predict_segments(q_only, r["S"])
+            if pred is None:
+                continue
+            lo, hi = support.get(r["n"], (math.inf, -math.inf))
+            rows.append(dict(S=r["S"], n=r["n"], ms=r[field], in_n_support=lo <= r["S"] <= hi,
+                             S_only=pred, S_and_n=predict_segments(active, r["S"])+active["ms_per_active"]*r["n"]))
+
+        def errors(observations):
+            summaries = {}
+            for k in ("S_only", "S_and_n"):
+                residuals = sorted(abs(r[k]-r["ms"]) for r in observations)
+                result = dict(envelope(observations, k), nonpositive=sum(r[k] <= 0 for r in observations))
+                if residuals:
+                    result.update(median_absolute_ms=median(residuals),
+                                  p95_absolute_ms=residuals[math.ceil(.95*len(residuals))-1])
+                summaries[k] = result
+            return summaries
+
+        by_n = {n: errors([r for r in rows if r["n"] == n]) for n in sorted({r["n"] for r in rows})}
+        formulas[field] = dict(original_s_curve=legacy, S_only=q_only, S_and_n=active,
+                               within_S=errors(rows), within_S_and_observed_n=errors(
+                                   [r for r in rows if r["in_n_support"]]),
+                               outside_S=len(test)-len(rows), by_n=by_n)
+    return dict(training=training, holdout=holdout, physical_route=train_route, service_capacity=train_cfg,
+                registered_http_sha256=[train_sha, test_sha], requests=[len(train_ids), len(test_ids)],
+                code_receipt_sha256=[train_code_sha, test_code_sha],
+                harness_differences=sorted(p for p in train_code.keys() | test_code.keys()
+                                           if train_code.get(p) != test_code.get(p)),
+                train_waves=len(train), holdout_waves=len(test), n_support=support, fits=formulas)
+
+
 def profile_bins(points):
     """Keep compact plot points rather than transferring request traces."""
     lower, upper = min(r["S"] for r in points), max(r["S"] for r in points)
@@ -542,7 +648,16 @@ def main():
     p.add_argument("--plot-archive", type=Path, help="redraw from an archived compact profile JSON")
     p.add_argument("--service-plan-ab", nargs=2, action="append", type=Path, metavar=("DUAL_TRACE", "SINGLE_TRACE"))
     p.add_argument("--service-plan-repeat", nargs=2, action="append", type=Path, metavar=("DUAL_TRACE", "REPEAT_TRACE"))
+    p.add_argument("--service-active-ab", nargs=2, action="append", type=Path, metavar=("TRAIN_TRACE", "TEST_TRACE"),
+                   help="compare actual total Q with total Q plus active requests")
     args = p.parse_args()
+    if args.service_active_ab:
+        if args.table or args.runtime_test or args.timed_service or args.paired_profile or args.service_plan_ab:
+            p.error("select one fitting input mode")
+        result = dict(schema="mixedq-service-active-cost-ab-v1",
+                      profiles=[compare_service_active(*paths) for paths in args.service_active_ab])
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return
     if args.attention_path_table:
         if args.table or args.runtime_test or args.timed_service or args.paired_profile:
             p.error("select one fitting input mode")
