@@ -8,28 +8,47 @@ RESULT_DIR=$(cd "$RESULT_DIR" && pwd)
 cd "$(dirname "$0")/.."
 holder=/data1/project_data/gx-megrez-20261122/gpu-holders/gpu-hold
 uuid=$(nvidia-smi --query-gpu=uuid --format=csv,noheader -i "$GPU")
-owner=$("$holder" status "$GPU" | "$MIXEDQ_PY" -c '
-import json,sys
+pids() { nvidia-smi -i "$GPU" --query-compute-apps=pid --format=csv,noheader,nounits; }
+holder_sample() {
+  "$holder" status "$GPU" | "$MIXEDQ_PY" -c '
+import json,sys,time
 x=json.load(sys.stdin)
 if isinstance(x,list): x,=x
-assert x["running"] and x["phase"]=="running" and x["instance"]["gpu_uuid"]==sys.argv[1]
-print(int(x["pid"]))' "$uuid")
-pids() { nvidia-smi -i "$GPU" --query-compute-apps=pid --format=csv,noheader,nounits; }
+if not x["running"] or x["phase"] != "running":
+    sys.exit(1)
+h=x["heartbeat"]
+if (h["pid"] != x["pid"] or h["gpu_uuid"] != sys.argv[1]
+        or x["instance"]["gpu_uuid"] != sys.argv[1] or h["phase"] != "running"
+        or not 0 <= time.time()-h["updated_at"] <= 15):
+    sys.exit(1)
+print(x["pid"], h["iterations"])' "$uuid"
+}
+sample=$(holder_sample)
+read -r owner _ <<< "$sample"
 [[ "$(pids)" == "$owner" ]] || { echo "device has other processes"; exit 1; }
 restore() {
-  local remaining
+  local remaining sample pid first second
   for ((attempt=0; attempt<40; attempt++)); do
     remaining=$(pids) || return 1
     [[ -z "$remaining" ]] && break
     sleep 0.25
   done
   [[ -z "$remaining" ]] || { echo "GPU still has compute processes: $remaining"; return 1; }
-  "$holder" start "$GPU" --timeout 90 >/dev/null && "$holder" status "$GPU" | "$MIXEDQ_PY" -c '
-import json,sys,time
-x=json.load(sys.stdin)
-if isinstance(x,list): x,=x
-assert x["running"] and x["instance"]["gpu_uuid"]==sys.argv[1]
-print("restored holder", x["pid"], x["phase"], sys.argv[1])' "$uuid"
+  "$holder" start "$GPU" --timeout 90 >/dev/null || return 1
+  sample=$(holder_sample) || return 1
+  read -r pid first <<< "$sample"
+  for ((attempt=0; attempt<20; attempt++)); do
+    if sample=$(holder_sample); then
+      read -r remaining second <<< "$sample"
+      if [[ "$remaining" == "$pid" && "$second" -gt "$first" && "$(pids)" == "$pid" ]]; then
+        echo "restored holder $pid $uuid (iterations $first -> $second)"
+        return 0
+      fi
+    fi
+    sleep 0.5
+  done
+  echo "GPU holder could not be verified after restore: $uuid"
+  return 1
 }
 trap 'rc=$?; trap - EXIT; restore || exit 92; exit "$rc"' EXIT
 trap 'exit 130' HUP INT TERM
@@ -74,6 +93,9 @@ if [[ $entry == integrations.sglang.gemma_runner_probe ]]; then
     experiments/t2t/serving_slots/ordered_p/{gemma_combined_request,gemma_stock_open_parent_experts}.py >> "$RESULT_DIR/code.sha256"
   if [[ " $* " == *" cohort-"* ]]; then
     sha256sum integrations/sglang/{gemma_cohort,gemma_expert_groups}.py >> "$RESULT_DIR/code.sha256"
+  fi
+  if [[ " $* " == *" cohort-fixed90 "* ]]; then
+    sha256sum tools/mixedq_frozen_eval.py bdlm_serving/evaluation/{frozen90,scoring}.py >> "$RESULT_DIR/code.sha256"
   fi
   if [[ " $* " == *" cohort-profile "* || " $* " == *" cohort-allocations "* ]]; then
     sha256sum integrations/sglang/gemma_profile.py >> "$RESULT_DIR/code.sha256"
@@ -138,6 +160,11 @@ for backend in "$@"; do
         if [[ -n ${WORKLOAD_LIMIT:-} ]]; then args+=(--workload-limit "$WORKLOAD_LIMIT"); fi
         if [[ -n ${WORKLOAD_INTERVAL_MS:-} ]]; then args+=(--workload-interval-ms "$WORKLOAD_INTERVAL_MS"); fi
       fi
+    fi
+    if [[ $backend == cohort-fixed90 ]]; then
+      read -r -a fixed <<< "${GEMMA_FIXED_TIERS:?}"
+      args+=(--workload-corpus "${WORKLOAD_CORPUS:?}" --workload-active "${WORKLOAD_ACTIVE:-6}"
+             --fixed-tiers "${fixed[@]}")
     fi
   elif [[ $entry == tools.mixedq_precision || $entry == tools.mixedq_request_smoke ]]; then
     args=(--checkpoint "${CHECKPOINT:?}" --sglang-checkout "${SGLANG_CHECKOUT:?}" --out "$RESULT_DIR/$backend.json")

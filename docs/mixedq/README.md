@@ -13,7 +13,11 @@ LLaDA 两后端与 Gemma FA2 sliding / Triton full 均完成 180 题突发回放
 混合与偏斜的模型耗时均距同后端均匀不到 1.5%。初始 8,192 行 planner 限制与
 显式放宽后的补测独立记录。[完整 decoder 配对与有用吞吐图](decoder-grid.md)。
 Gemma 整页驻留的原版 Optimus full 路由进入真实 decoder，对照覆盖 4–32 个请求。
-LLaDA 五档各完成 90 题、正式 cap 2,048。[运行时质量回归](precision-baseline.md#llada-sglang-五档冻结-90-题回归)。
+两模型五档各完成 90 题、正式 cap 2,048。LLaDA 走 SGLang HTTP，Gemma 走进程内 ModelRunner。
+[LLaDA 质量回归](precision-baseline.md#llada-sglang-五档冻结-90-题回归) ·
+[Gemma 质量回归](precision-baseline.md#diffusiongemma-modelrunner-五档冻结-90-题回归)。
+[总 Q 曲线留出验证](total-q-cost.md)分别检验受控 forward 和实际服务迭代；LLaDA 仅用总 Q
+时的持出中位误差在受控 forward 约 2%–3%，跨到达模式的迭代中为 42.09%。
 
 **后端选型汇报（12 月 2 日）。** HTML 可离线筛选逐形状记录，含 LLaDA 五后端对照、
 真实 Q64 跨块排列、Gemma 三个 sliding 候选、full 层失败回执和五档均匀算子边界。

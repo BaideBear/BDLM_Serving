@@ -9,13 +9,15 @@ from ..evaluation.frozen import ROOT, load_tasks
 STUDY = ROOT / "archive/diffusiongemma-native"
 
 
-def check_snapshot(folder):
+def check_snapshot(folder, *, verify_weights=True):
     entries = json.loads((ROOT / "benchmarks/checkpoints/diffusiongemma.json").read_text())
     for entry in entries:
         path = folder / entry["name"]
         size = path.stat().st_size
         if size != entry["bytes"]:
             raise ValueError(f"Wrong size: {path.name}")
+        if not verify_weights and path.suffix == ".safetensors":
+            continue
         h = hashlib.sha256() if "sha256" in entry else hashlib.sha1(f"blob {size}\0".encode())
         with path.open("rb") as stream:
             for block in iter(lambda: stream.read(8 << 20), b""):

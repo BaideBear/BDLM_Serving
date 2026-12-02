@@ -440,7 +440,7 @@ def main():
     parser.add_argument("--case", choices=("two-wave", "all-tiers", "generate-b", "generate-epoch",
                                            "fixed-five", "fixed-promotion", "fixed-sparse-cross",
                                            "cohort-five", "cohort-speed", "cohort-profile", "cohort-allocations",
-                                           "cohort-optimus-coverage", "cohort-workload",
+                                           "cohort-optimus-coverage", "cohort-workload", "cohort-fixed90",
                                            "first-event"), default="two-wave")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--sliding-backend", default="sglang_triton")
@@ -453,9 +453,13 @@ def main():
     parser.add_argument("--workload-limit", type=int)
     parser.add_argument("--workload-active", type=int, default=4)
     parser.add_argument("--workload-interval-ms", type=int)
+    parser.add_argument("--fixed-tiers", type=int, nargs="+", choices=(32, 64, 128, 256, 512))
     args = parser.parse_args()
-    if (args.case == "cohort-workload") != (args.workload_corpus is not None):
-        parser.error("cohort-workload requires the registered workload corpus")
+    if (args.case in ("cohort-workload", "cohort-fixed90")) != (args.workload_corpus is not None):
+        parser.error("workload and fixed90 cases require the registered corpus")
+    if ((args.case == "cohort-fixed90") != bool(args.fixed_tiers)
+            or (args.fixed_tiers and len(args.fixed_tiers) != len(set(args.fixed_tiers)))):
+        parser.error("cohort-fixed90 requires one or more unique registered fixed tiers")
     if (args.workload_extension is not None) != (args.workload_profile is not None):
         parser.error("registered arrivals require an extension corpus and arrival profile")
     source = check_environment(args.checkpoint, args.sglang_checkout)
@@ -467,6 +471,10 @@ def main():
         if args.case == "first-event":
             from .gemma_first_event import first_event
             result = first_event(runner, args.checkpoint)
+        elif args.case == "cohort-fixed90":
+            from tools.mixedq_frozen_eval import collect_gemma
+
+            result = collect_gemma(runner, args)
         elif args.case.startswith("cohort-"):
             result = _cohort_control(runner, args.checkpoint,
                                      timing=args.case not in ("cohort-five", "cohort-optimus-coverage", "cohort-workload"),

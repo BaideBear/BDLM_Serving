@@ -1,0 +1,190 @@
+{
+  "schema": "mixedq-fixed90-quality-v1",
+  "model": "DiffusionGemma",
+  "cap": 2048,
+  "execution_path": "modelrunner_cohort",
+  "attention": {
+    "sliding_attention": "flashinfer_fa2",
+    "full_attention": "sglang_triton"
+  },
+  "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "scoring_sha256": "66e2ba3be705ae9dd4f7f150aaeb8c19d154b4aa5f98afa6e8c331ba3f90c267",
+  "scorer": {
+    "source_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354",
+    "math_verify": "0.8.0"
+  },
+  "checkpoint_manifest_sha256": "ceb951734eb354728d7ba984093739119addbeda981b554af46d5dc105071f53",
+  "checkpoint_audit_sha256": "64085ee1ce2576d59274ac2234266c143d59cd19a4485291f2eb11c5fe1681a1",
+  "command_witness_sha256": "c0bfb7d16f19293b4d79dd7978291e9295a3e73d69c137d51eb9b55a921325bc",
+  "consecutive_cohort_size": 15,
+  "max_active": 6,
+  "runs": {
+    "0": {
+      "run": "gemma-srt-fixed90-h0-1796219679",
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "generation_sha256": "227cbfbfd2b9cdc51a7b9673162240ed8a9c2de5892c671ff0de21d539c88744",
+      "code_manifest_sha256": "c20db79fe14354a0256d454dcde1a583b8697a04aca9b264feb2ebea2aa0cf3a",
+      "exit_status": 0
+    },
+    "4": {
+      "run": "gemma-srt-fixed90-h4-1796219679",
+      "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "generation_sha256": "99a54badcb06f06bcc7569d5382b7d577c0e964ec819ee5c723b356fb79cc334",
+      "code_manifest_sha256": "c20db79fe14354a0256d454dcde1a583b8697a04aca9b264feb2ebea2aa0cf3a",
+      "exit_status": 0
+    }
+  },
+  "tiers": {
+    "32": {
+      "gpu": 0,
+      "source_sha256": "6d119c0521942bac0da689a2eb2dda61993170cf4c48b5828138ca3a7d2fec10",
+      "summary": {
+        "full90": {
+          "cases": 90,
+          "correct": 82,
+          "mean_tpf": 4.818488076679702,
+          "pooled_tpf": 4.765350245027386,
+          "token_efficiency": 0.15479623941868303
+        },
+        "original30": {
+          "cases": 30,
+          "correct": 29,
+          "mean_tpf": 4.744966938564383,
+          "pooled_tpf": 4.669260700389105,
+          "token_efficiency": 0.15147689977278464
+        }
+      },
+      "score_timeouts": 0,
+      "terminations": {
+        "eos": 89,
+        "cap": 1
+      },
+      "physical_waves": 1571,
+      "wall_ms": 449711.76640316844,
+      "decoder_F": 6855,
+      "decoder_Q": 213584,
+      "encoder_F": 83,
+      "encoder_Q": 21248
+    },
+    "64": {
+      "gpu": 4,
+      "source_sha256": "bb074d334f7706569fa51cb5765e4efa70dd585658f2a59eb3d4a1bcb1a0a69c",
+      "summary": {
+        "full90": {
+          "cases": 90,
+          "correct": 86,
+          "mean_tpf": 8.303785976835604,
+          "pooled_tpf": 8.165109034267912,
+          "token_efficiency": 0.13719280797717814
+        },
+        "original30": {
+          "cases": 30,
+          "correct": 29,
+          "mean_tpf": 8.10518260515553,
+          "pooled_tpf": 7.884433962264151,
+          "token_efficiency": 0.13262539837871434
+        }
+      },
+      "score_timeouts": 0,
+      "terminations": {
+        "eos": 90
+      },
+      "physical_waves": 816,
+      "wall_ms": 285233.4983423352,
+      "decoder_F": 3774,
+      "decoder_Q": 229254,
+      "encoder_F": 78,
+      "encoder_Q": 19968
+    },
+    "128": {
+      "gpu": 0,
+      "source_sha256": "e4167b08741c806639839f88abd8c260902100506e8a843a49be47a87531d1d0",
+      "summary": {
+        "full90": {
+          "cases": 90,
+          "correct": 81,
+          "mean_tpf": 12.962759250452299,
+          "pooled_tpf": 12.226260257913248,
+          "token_efficiency": 0.1165264416362194
+        },
+        "original30": {
+          "cases": 30,
+          "correct": 26,
+          "mean_tpf": 12.563360163536672,
+          "pooled_tpf": 11.756126021003501,
+          "token_efficiency": 0.11385853289183721
+        }
+      },
+      "score_timeouts": 0,
+      "terminations": {
+        "eos": 90
+      },
+      "physical_waves": 548,
+      "wall_ms": 181546.99560254812,
+      "decoder_F": 2480,
+      "decoder_Q": 268497,
+      "encoder_F": 79,
+      "encoder_Q": 20224
+    },
+    "256": {
+      "gpu": 4,
+      "source_sha256": "02897a005343ebb96b0bc075672d7f3242a5687c52302e4d42116404becebf18",
+      "summary": {
+        "full90": {
+          "cases": 90,
+          "correct": 85,
+          "mean_tpf": 23.378222789517988,
+          "pooled_tpf": 20.97112155809268,
+          "token_efficiency": 0.08656959723207949
+        },
+        "original30": {
+          "cases": 30,
+          "correct": 29,
+          "mean_tpf": 22.48676935840313,
+          "pooled_tpf": 19.552325581395348,
+          "token_efficiency": 0.08026508401221996
+        }
+      },
+      "score_timeouts": 0,
+      "terminations": {
+        "eos": 90
+      },
+      "physical_waves": 339,
+      "wall_ms": 136742.71866679192,
+      "decoder_F": 1409,
+      "decoder_Q": 360704,
+      "encoder_F": 80,
+      "encoder_Q": 20480
+    },
+    "512": {
+      "gpu": 4,
+      "source_sha256": "b022f6790c7ac5b1068d02077ce0b2e905e22ea1c6d5249c55e3c24c50f8e74b",
+      "summary": {
+        "full90": {
+          "cases": 90,
+          "correct": 82,
+          "mean_tpf": 24.676421654358343,
+          "pooled_tpf": 23.088,
+          "token_efficiency": 0.04784252025462963
+        },
+        "original30": {
+          "cases": 30,
+          "correct": 27,
+          "mean_tpf": 23.841750128893754,
+          "pooled_tpf": 22.61842105263158,
+          "token_efficiency": 0.04673905162412993
+        }
+      },
+      "score_timeouts": 0,
+      "terminations": {
+        "eos": 90
+      },
+      "physical_waves": 311,
+      "wall_ms": 231667.97751933336,
+      "decoder_F": 1296,
+      "decoder_Q": 663552,
+      "encoder_F": 79,
+      "encoder_Q": 20224
+    }
+  }
+}

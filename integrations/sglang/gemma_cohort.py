@@ -60,7 +60,7 @@ def pack_wave(submissions):
     return GemmaForwardPayload(plan, caches, sc, mask), torch.cat(inputs)
 
 
-def _tick(runner, active, executor, stream, observe_plan=None):
+def _tick(runner, active, executor, stream, observe_plan=None, *, validate_logits=False):
     lanes, futures, submissions = [], [], []
     try:
         # Only one host request advances at a time; a parked thread retains its
@@ -80,6 +80,10 @@ def _tick(runner, active, executor, stream, observe_plan=None):
         logits = output.full_logits
         if graph or logits is None or logits.shape != (payload.plan.flat_size, model.config.text_config.vocab_size):
             raise RuntimeError("invalid packed frozen logits")
+        if validate_logits:
+            bounds = torch.aminmax(logits)
+            if not (torch.isfinite(bounds.min) & torch.isfinite(bounds.max)).item():
+                raise RuntimeError(f"non-finite packed Gemma logits for {[a.rid for _, a, _ in active]}")
         lengths = [sum(shape) for shape in shapes]
         events = []
         for lane, future, rows in zip(lanes, futures, logits.split(lengths)):
@@ -109,7 +113,8 @@ def _tick(runner, active, executor, stream, observe_plan=None):
 
 
 @torch.inference_mode()
-def run_fixed_cohort(runner, specs, *, observe_plan=None, arrival_ticks=None, arrival_ms=None, max_active=None):
+def run_fixed_cohort(runner, specs, *, observe_plan=None, arrival_ticks=None, arrival_ms=None,
+                     max_active=None, validate_logits=False):
     """Each spec is (unique request ID, HF inputs, fixed Q, seed, cap); no budget policy."""
     specs = tuple(specs)
     if not specs or len({s[0] for s in specs}) != len(specs):
@@ -174,7 +179,7 @@ def run_fixed_cohort(runner, specs, *, observe_plan=None, arrival_ticks=None, ar
                 continue
             if len(waves) >= 1024 * len(specs):
                 raise RuntimeError("frozen cohort did not finish")
-            events, bill = _tick(runner, live, executor, stream, observe_plan)
+            events, bill = _tick(runner, live, executor, stream, observe_plan, validate_logits=validate_logits)
             waves.append(bill)
             next_live = []
             for (req, adapter, lane), event in zip(live, events):
