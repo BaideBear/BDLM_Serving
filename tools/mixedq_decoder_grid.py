@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import hashlib
 import importlib
 import json
@@ -12,6 +13,7 @@ from contextlib import nullcontext
 from itertools import chain
 from pathlib import Path
 from statistics import mean, median, pstdev
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from bdlm_serving.runtime.mixedq_plan import (
@@ -323,6 +325,48 @@ def full_logits_digest(logits):
         raw = chunk.contiguous().view(torch.uint8).cpu().numpy()
         digest.update(memoryview(raw))
     return digest.hexdigest()
+
+
+def replay_gemma_head(capture, decoder_rows, output):
+    """Re-run the full head on actual captured hidden rows after releasing decoder KV."""
+    import torch
+
+    from bdlm_serving.runtime.mixedq_gemma_packed import GemmaPackedDecoder
+
+    (cell,) = decoder_rows
+    (expected,) = (arm["logits_sha256"] for route, arm in cell["arms"].items()
+                   if route.endswith("~shared/uniform") and arm["status"] == "measured")
+    decoder = GemmaPackedDecoder.__new__(GemmaPackedDecoder)
+    decoder.model = SimpleNamespace(lm_head=capture["head"])
+    decoder.softcap = capture["softcap"]
+    hidden = capture["hidden"].to(decoder.model.lm_head.weight.device)
+    if hidden.shape[0] != cell["S"]:
+        raise ValueError("captured head rows differ from the complete decoder")
+
+    variants = {}
+    with torch.inference_mode():
+        for policy in ("baseline", "shared"):
+            decoder.logit_storage = policy
+            torch.cuda.synchronize()
+            torch.cuda.reset_peak_memory_stats()
+            before = torch.cuda.memory_allocated()
+            start, end = (torch.cuda.Event(enable_timing=True) for _ in range(2))
+            start.record()
+            logits = decoder._project_logits(hidden)
+            end.record()
+            end.synchronize()
+            peak = torch.cuda.max_memory_allocated()
+            digest = full_logits_digest(logits)
+            variants[policy] = dict(logits_sha256=digest, matches_full_shared_decoder=(digest == expected),
+                                    start_allocated_bytes=before, peak_allocated_bytes=peak,
+                                    cuda_ms=start.elapsed_time(end))
+            del logits
+    with output.open("x") as out:
+        json.dump(dict(schema="gemma-head-storage-replay-v1", gpu_uuid=cell["gpu_uuid"],
+                       prefix=cell["prefix"], n=cell["n"], q=cell["nominal_q"], hidden_shape=list(hidden.shape),
+                       full_shared_decoder_logits_sha256=expected, variants=variants), out, indent=2)
+    if not all(arm["matches_full_shared_decoder"] for arm in variants.values()):
+        raise RuntimeError("isolated Gemma head differs from the complete shared-storage decoder")
 
 
 def metadata_replay(fixture, width, routes, args, rebuild_plan, plan, qs, restore, clock, rng):
@@ -1126,6 +1170,7 @@ class GemmaFixture:
         from integrations.sglang.gemma_runner import GemmaForwardPayload, make_forward_batch
 
         self.runner = runner
+        self.head_capture = None
         self.canvas_rows = canvas_rows
         self.model = runner.model.hf_model
         self.bank = runner.model._packed_decoder
@@ -1228,9 +1273,15 @@ class GemmaFixture:
         selected = GemmaAttentionRoute(*attention.split("+"))
         batch = make_forward_batch(GemmaForwardPayload(plan, {}), self.inputs(plan))
 
+        def apply_shared_storage(hidden):
+            logits = self.bank._project_logits_shared_storage(hidden)
+            if self.head_capture is not None and not self.head_capture:
+                self.head_capture.update(hidden=hidden.cpu(), head=self.model.lm_head, softcap=self.bank.softcap)
+            return logits
+
         def forward(return_logits=False):
             self.bank.route = selected
-            projection = (patch.object(self.bank, "_project_logits", self.bank._project_logits_shared_storage)
+            projection = (patch.object(self.bank, "_project_logits", apply_shared_storage)
                           if logits_storage == "shared" else nullcontext())
             with projection:
                 return self.call(batch, qs, return_logits=return_logits, expert_backend=expert_backend or "hf_grouped")
@@ -1298,11 +1349,19 @@ def run_gemma(args, count, report, out):
             else:
                 report["phase"] = "resident_fixture"
                 fixture = GemmaFixture(runner, args.prefix, count, **fixture_options(args, 256))
+                if args.gemma_head_replay:
+                    fixture.head_capture = {}
                 try:
                     report["phase"] = "decoder_grid"
                     bench(fixture, 256, replay_routes if args.uniform_q else routes, args, report, out)
                 finally:
                     fixture.close()
+    if args.gemma_head_replay:
+        capture = fixture.head_capture
+        del fixture, runner
+        gc.collect()
+        torch.cuda.empty_cache()
+        replay_gemma_head(capture, map(json.loads, args.out.read_text().splitlines()), args.out.with_suffix(".head.json"))
 
 
 def main():
@@ -1339,6 +1398,8 @@ def main():
                    help="pair default and unsplit KV partition in the LLaDA decoder")
     p.add_argument("--gemma-logit-storage", action="store_true",
                    help="pair baseline and shared logits storage on the uniform Gemma grid")
+    p.add_argument("--gemma-head-replay", action="store_true",
+                   help="replay one real hidden tensor with both logits policies after releasing the decoder")
     p.add_argument("--shape-draws", type=int, default=3)
     p.add_argument("--compare-plan-reuse", action="store_true",
                    help="time rebuild versus reuse of the identical CPU plan in a fixed trace replay")
@@ -1391,6 +1452,9 @@ def main():
         p.error("KV partition comparison requires a standalone LLaDA layer audit with FA2/FA3")
     if args.gemma_logit_storage and (args.model != "gemma" or not args.uniform_q or args.uniform_serial_audit):
         p.error("Gemma storage comparison requires the uniform decoder grid without a solo audit")
+    if args.gemma_head_replay and (not args.gemma_logit_storage or not args.uniform_backend
+                                   or len(args.uniform_q or ()) != 1 or len(args.batch_sizes or ()) != 1):
+        p.error("Gemma head replay requires one storage cell and one attention backend")
     if args.match_at:
         if args.uniform_q or args.profile_trace or args.only or args.batch_sizes:
             p.error("--match-at selects its own geometry")

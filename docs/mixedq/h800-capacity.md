@@ -54,6 +54,30 @@
 `gemma-shared-logits-1796250141/{h0-q512-n32,h4-fused-control}/gemma.jsonl` 与源摘要见
 [归档 CSV](gemma-logit-storage.csv)。
 
+在 H800-0 的 P2048、32 请求夹具上，固定 FA2 sliding、full Triton 与分 canvas
+experts，三档共用同一次预建含快照的驻留 KV。Q128（实际总 Q4,096）两臂完整 logits
+和 KV 都逐位一致，显存峰值 **75.0327 → 73.0334 GiB**，三次完整 forward 中位
+**2,470.76 → 2,462.01 ms**。Q256（实际总 Q8,192）原版申请 8 GiB 时 OOM，复用
+完成，峰值 77.0548 GiB，中位 2,488.30 ms。Q512 两臂均在申请 16 GiB 时 OOM；
+复用臂当时只剩约 9 GiB 可用。源 `gemma-shared-qualification-1796250395/h0-mid32/gemma.jsonl`
+SHA-256 `58c37e93c7ce70940cf2dfecdb96dd9d0814638f6b2a57b95558077a09482e2c`。
+
+对原完整 forward OOM 的 P512、32×Q512 形状，在 H800-0 的 FA2 路径抓取真实
+decoder 的 `[16384,2816]` BF16 隐状态。释放模型主体与驻留 KV 后，用原模型绑权词表
+分别复算两种 head。两份完整 FP32 输出的字节摘要都与原完整复用 decoder 的输出相同。
+隔离 head 相对各自运行起点的显存峰值增加量为 **24.0000 → 16.0005 GiB**。这为原 OOM
+形状补上了同隐状态的完整词表对照。两种 head 的一次隔离计时留在回执，整体性能仍以
+可对齐的多次完整 forward 测量为准。启用 `DECODER_GEMMA_HEAD_REPLAY=1` 可复现。
+源 `gemma-high-head-replay-h0-1796250673/gemma.head.json` SHA-256
+`2025e8c6b7b7114cc221513ace917791710c9af11e81962682209b4e67439d82`。
+
+真实 SGLang HTTP 在 H800-4 做 `baseline` / `shared` 两臂，均固定 FA3 sliding、
+full Triton 和 SGLang fused experts。相同的 7 个外部预算请求逐一核对输出摘要、
+结束原因、执行轨迹摘要和 F/Q，全数一致。两臂分别完成 610 个 decoder 波，含 27 个
+混合波，分别归还 4 个 request row 与 4,096 个 KV 槽。trace 内逐波验证了实际存储
+策略。以上不计入正式 90 题质量或整服务速度 A/B。
+[隔离 head 与 HTTP 回归摘要](gemma-logit-storage-regression.json)。
+
 H800-0，原生 Transformers 5.12.0、BF16、SDPA、`grouped_mm`。每个请求有不同的 prompt 和 canvas；用独立 encoder KV，一次 batched decoder forward 实际物化 `[n,256,完整词表]`。计时不含 prefill，不返回生成 token。每档 3 次预热、10 次 CUDA event 计时。两组的最高实测点不同，不视为有证明的硬件极限。
 
 | 前缀 | 批量 1 / 8 / 16 的中位延迟 (ms) | 处于观测峰值 95% 以内的连续已测批量 | 最大成功批量（中位延迟） | 下一个已试点 |

@@ -186,6 +186,7 @@ for backend in "$@"; do
       if [[ ${DECODER_COMPARE_KV_PARTITION:-} == 1 ]]; then args+=(--compare-kv-partition); fi
       if [[ ${DECODER_GEMMA_LOGIT_STORAGE:-} == 1 ]]; then
         args+=(--gemma-logit-storage)
+        if [[ ${DECODER_GEMMA_HEAD_REPLAY:-} == 1 ]]; then args+=(--gemma-head-replay); fi
         if [[ -n ${DECODER_GEMMA_EXPERTS:-} ]]; then
           args+=(--profile-gemma-experts "$DECODER_GEMMA_EXPERTS")
         fi

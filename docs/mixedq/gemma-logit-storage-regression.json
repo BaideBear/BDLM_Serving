@@ -1,0 +1,215 @@
+{
+  "schema": "gemma-logit-storage-regression-v1",
+  "head_replay": {
+    "source": {
+      "relative_path": "gemma-high-head-replay-h0-1796250673/gemma.head.json",
+      "sha256": "2025e8c6b7b7114cc221513ace917791710c9af11e81962682209b4e67439d82"
+    },
+    "result": {
+      "schema": "gemma-head-storage-replay-v1",
+      "gpu_uuid": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "prefix": 512,
+      "n": 32,
+      "q": 512,
+      "hidden_shape": [
+        16384,
+        2816
+      ],
+      "full_shared_decoder_logits_sha256": "bd0d3a945014901018c25bb7fb12de128b3816d4285e3a5d555166c80ecf8947",
+      "variants": {
+        "baseline": {
+          "logits_sha256": "bd0d3a945014901018c25bb7fb12de128b3816d4285e3a5d555166c80ecf8947",
+          "matches_full_shared_decoder": true,
+          "start_allocated_bytes": 1602224640,
+          "peak_allocated_bytes": 27372028416,
+          "cuda_ms": 343.01318359375
+        },
+        "shared": {
+          "logits_sha256": "bd0d3a945014901018c25bb7fb12de128b3816d4285e3a5d555166c80ecf8947",
+          "matches_full_shared_decoder": true,
+          "start_allocated_bytes": 1602224640,
+          "peak_allocated_bytes": 18782618112,
+          "cuda_ms": 124.31021118164062
+        }
+      }
+    }
+  },
+  "http": {
+    "device": "H800-4",
+    "attention": "sgl_fa3/sglang_triton",
+    "experts": "sglang_fused_tanh",
+    "arms": {
+      "baseline": {
+        "receipt": {
+          "relative_path": "gemma-shared-qualification-1796250395/h4-http-baseline/sgl_fa3:budget-dynamic.json",
+          "sha256": "8ec185398289b694d37474d99e46927e104d5ac1873155286b196576198fed62"
+        },
+        "trace": {
+          "relative_path": "gemma-shared-qualification-1796250395/h4-http-baseline/sgl_fa3:budget-dynamic.jsonl",
+          "sha256": "390c9b14a947be7b81002d1bdc6baa93a9a4984b67b274d3f33bdfa151faedf2"
+        },
+        "budget_trace_sha256": "608ceec077555abd208dad8995da11b0e09c121623439c06b587fb83a19c85e9",
+        "physical_waves": 610,
+        "mixed_waves": 27,
+        "final_pool": {
+          "request_rows": 4,
+          "kv_slots": 4096
+        }
+      },
+      "shared": {
+        "receipt": {
+          "relative_path": "gemma-shared-qualification-1796250395/h4-http-shared/sgl_fa3:budget-dynamic.json",
+          "sha256": "d913876a7bb31a212f8e5237f944f18901f6a3f6389fc47ccb8ade1af3bbc327"
+        },
+        "trace": {
+          "relative_path": "gemma-shared-qualification-1796250395/h4-http-shared/sgl_fa3:budget-dynamic.jsonl",
+          "sha256": "10d2396f06c6e9fad418172df2bd96848bda5dcdabcb104038feee067d9d13ec"
+        },
+        "budget_trace_sha256": "608ceec077555abd208dad8995da11b0e09c121623439c06b587fb83a19c85e9",
+        "physical_waves": 610,
+        "mixed_waves": 27,
+        "final_pool": {
+          "request_rows": 4,
+          "kv_slots": 4096
+        }
+      }
+    },
+    "requests_identical": 7,
+    "observed_requests": {
+      "vector-q32": {
+        "finish": {
+          "type": "stop",
+          "matched": 1
+        },
+        "output_sha256": "2a28432d3a00ab7b80505e47f8a1bb660b34f3a7858dc4094c5d0f5c6afa1040",
+        "output_tokens": 256,
+        "F": 94,
+        "Q": 3006,
+        "wave_sha256": "8616625d6b2d3383609d727104b47059601b235e27a1f1a4aeb82e7d20020da4",
+        "encoder_F": 0
+      },
+      "vector-q64": {
+        "finish": {
+          "type": "length",
+          "length": 512
+        },
+        "output_sha256": "0e82171342b78ecf985a0258ba35ddf9d8bf43620977c264d89854d05fbf0a5b",
+        "output_tokens": 512,
+        "F": 192,
+        "Q": 12285,
+        "wave_sha256": "6d44e6e4373e5428b17c9d6d210ecb5f180a02a5cbe1ba5841b769297dbf3949",
+        "encoder_F": 1
+      },
+      "vector-q128": {
+        "finish": {
+          "type": "length",
+          "length": 512
+        },
+        "output_sha256": "5b66eac8246ae10b730321b4b3cf6a4c5c0f090deb7b625ba3777fcf017f014c",
+        "output_tokens": 512,
+        "F": 182,
+        "Q": 23285,
+        "wave_sha256": "bfa7b345aea8353194053f19078a5003931b16be4c257e13a8cd5e9f38286ec3",
+        "encoder_F": 1
+      },
+      "vector-q256": {
+        "finish": {
+          "type": "stop",
+          "matched": 1
+        },
+        "output_sha256": "080a9ed428559ef602668b4c00f114f1a11c3f6b02a435f0bdc154578e4d7f22",
+        "output_tokens": 1,
+        "F": 45,
+        "Q": 11520,
+        "wave_sha256": "c638ca9b46f81f3f34bf8d7a70fa5d3151d7d5382048637aefb7b95c1a85d38e",
+        "encoder_F": 0
+      },
+      "vector-q512": {
+        "finish": {
+          "type": "stop",
+          "matched": 1
+        },
+        "output_sha256": "080a9ed428559ef602668b4c00f114f1a11c3f6b02a435f0bdc154578e4d7f22",
+        "output_tokens": 1,
+        "F": 49,
+        "Q": 25088,
+        "wave_sha256": "592037c97de5ece0a2db812f350aa5e461df7433523625f7dab34dd26ae9bb7d",
+        "encoder_F": 0
+      },
+      "vector-switch": {
+        "finish": {
+          "type": "stop",
+          "matched": 1
+        },
+        "output_sha256": "d39e85ebe3540bc09489761fc55039f4b9101e0f671146dc496439fe00156aac",
+        "output_tokens": 2,
+        "F": 48,
+        "Q": 23008,
+        "wave_sha256": "198984a22ab4956a876d7a403f46242befc24d670f7c519c109c7241b4f69db0",
+        "encoder_F": 0,
+        "switch": [
+          {
+            "offer": 512,
+            "actual_q": 512,
+            "epoch": 1,
+            "parked": null,
+            "route": "s_full_sample",
+            "withheld_dirty": 0
+          },
+          {
+            "offer": 32,
+            "actual_q": 32,
+            "epoch": 1,
+            "parked": 1,
+            "route": "drain",
+            "withheld_dirty": 224
+          },
+          {
+            "offer": 512,
+            "actual_q": 512,
+            "epoch": 1,
+            "parked": null,
+            "route": "s_full_sample",
+            "withheld_dirty": 0
+          },
+          {
+            "offer": 64,
+            "actual_q": 64,
+            "epoch": 1,
+            "parked": 1,
+            "route": "drain",
+            "withheld_dirty": 192
+          },
+          {
+            "offer": 128,
+            "actual_q": 128,
+            "epoch": 1,
+            "parked": 1,
+            "route": "drain",
+            "withheld_dirty": 64
+          },
+          {
+            "offer": 256,
+            "actual_q": 256,
+            "epoch": 1,
+            "parked": 1,
+            "route": "dense_single",
+            "withheld_dirty": 0
+          }
+        ]
+      },
+      "vector-late": {
+        "finish": {
+          "type": "stop",
+          "matched": 1
+        },
+        "output_sha256": "080a9ed428559ef602668b4c00f114f1a11c3f6b02a435f0bdc154578e4d7f22",
+        "output_tokens": 1,
+        "F": 28,
+        "Q": 7168,
+        "wave_sha256": "5d33ca02b9392e6014468f8fbd1d17da7890db0fcee5f410da9401a1cb9dc1b9",
+        "encoder_F": 0
+      }
+    }
+  }
+}

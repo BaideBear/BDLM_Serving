@@ -6,7 +6,9 @@
 
 **12 月 3 日，Gemma 复用完整词表输出存储。** P512 的 32×Q512 用新路径在 FA2/FA3
 两路完成，原路径在同一 GPU 及形状均 OOM。同卡可运行的两组冻结输入完整 logits 和写入
-KV 逐位一致。配置为 `BDLM_MIXEDQ_GEMMA_LOGIT_STORAGE=shared`，默认保留原路径。
+KV 逐位一致。对 32×Q512 的同一真实隐状态隔离复算 head 后，完整输出也逐位一致；
+七个 SGLang HTTP 换档请求的输出、预算轨迹及 F/Q 均一致。配置为
+`BDLM_MIXEDQ_GEMMA_LOGIT_STORAGE=shared`，默认保留原路径。
 [已封存结果](mixedq/h800-capacity.md#复用词表投影存储)。
 
 **12 月 3 日，固定 KV 分片的归因。** 无分片使 LLaDA 与 Gemma sliding 的全部 72 个单层
