@@ -1,0 +1,483 @@
+"""Independent step-by-step regression for the frozen LLaDA Request adapter.
+
+The test drives the sealed ``CombinedRequest`` and the SRT-side ``FrozenState``
+on the *same* synthetic logits.  ``FrozenState`` only quotes a physical call
+(``select``) and then consumes the returned logits (``finish``); the reference
+controller performs the same projection and sampling internally.  Every step
+must therefore agree on the selected rows, sampler cohort, visible KV, token
+updates, dirty debt, retirement and full controller trace.
+
+No model, CUDA or SGLang import is required for the controller tests.  The
+optional prefill-binding test is pure Python and checks the block-causal read
+range assembled by ``bind_prompt`` without running attention.
+"""
+
+import math
+from types import SimpleNamespace
+
+import pytest
+
+B = 32
+MASK = 19
+EOS = 18
+VOCAB = 20
+
+# Prompt ids deliberately avoid MASK/EOS and repeat so a clipped first/last
+# block cannot accidentally look like a full block.
+PROMPT = tuple((i % 13) + 1 for i in range(32))
+PROMPT30 = PROMPT[:30]
+assert len(PROMPT) == B
+
+
+def _modules():
+    """Import torch-backed modules only when torch is available."""
+    torch = pytest.importorskip("torch")
+    from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
+    from bdlm_serving.runtime.mixedq_request import RequestSpec
+    from experiments.t2t.serving_slots.ordered_p.llada_combined_request import (
+        CombinedRequest,
+    )
+    from experiments.t2t.serving_slots.ordered_p.llada_fixed_request import (
+        select_edits,
+    )
+    from experiments.t2t.serving_slots.ordered_p.llada_open32 import Law
+
+    return SimpleNamespace(
+        torch=torch,
+        FrozenState=FrozenState,
+        RequestSpec=RequestSpec,
+        CombinedRequest=CombinedRequest,
+        select_edits=select_edits,
+        Law=Law,
+    )
+
+
+def _other(token):
+    """A deterministic non-MASK, non-EOS token different from ``token``."""
+    token = int(token)
+    nxt = 1 + (token % 17)
+    if nxt == token:
+        nxt = 1 + ((token + 1) % 17)
+    assert nxt != token and nxt not in (MASK, EOS)
+    return nxt
+
+
+def _logit_row(torch, token, confidence):
+    """One-hot-ish logits whose top-1 token has the requested probability."""
+    assert 0.0 < confidence < 1.0
+    row = torch.zeros(VOCAB, dtype=torch.float32)
+    row[token] = math.log(confidence * (VOCAB - 1) / (1.0 - confidence))
+    return row
+
+
+def _oracle(torch, rows, inputs, decide):
+    return torch.stack([_logit_row(torch, *decide(r, old)) for r, old in zip(rows, inputs)])
+
+
+def _oracle_generic(torch, rows, inputs, keys, end, step):
+    """Resolve every sampled MASK; leave non-MASK rows untouched."""
+    del keys, end, step
+    return _oracle(
+        torch,
+        rows,
+        inputs,
+        lambda r, old: ((_other(r), 0.95) if old == MASK else (old, 0.95)),
+    )
+
+
+def _oracle_cross_block(torch, rows, inputs, keys, end, step):
+    """Force one dirty-but-sampled block into a two-block dense joint.
+
+    Step 0 resolves the head block and leaves the tail as MASK.  Step 1 has a
+    no-MASK head with dirty rows and a sampled tail, so
+    ``CombinedRequest._call`` must add the head dirty rows once.  Step 2 is the
+    same shape, but the one-shot ledger must suppress the second resample.
+    """
+    del keys, end
+
+    def decide(r, old):
+        if r >= 2 * B:  # tail block: never change it in this fixture
+            return old, 0.95
+        if step == 0:
+            return (_other(r) if old == MASK else old), 0.95
+        if step == 1:
+            # Head is fully resolved, so this is a pure T2T change.  It keeps
+            # the head dirty for the next dense joint and exercises the strict
+            # .50 T2T cutoff rather than the .85 MASK-admission cutoff.
+            return (old if old == MASK else _other(old)), 0.60
+        return old, 0.95
+
+    return _oracle(torch, rows, inputs, decide)
+
+
+def _oracle_eos(torch, rows, inputs, keys, end, step):
+    """Write EOS at the first generated row and dirty one tail row."""
+    del keys, end
+
+    def decide(r, old):
+        if step == 0:
+            if r == B:
+                return EOS, 0.95
+            if r == 2 * B:
+                return (_other(old) if old == MASK else old), 0.95
+        return old, 0.95
+
+    return _oracle(torch, rows, inputs, decide)
+
+
+class _ScriptedBackend:
+    """Minimal measured backend: deterministic logits plus the sealed sampler."""
+
+    def __init__(self, oracle, select_edits):
+        self.oracle, self.select_edits = oracle, select_edits
+        self.step_index = -1
+        self.calls = []
+
+    def project(self, rows, inputs, keys, end):
+        logits = self.oracle(rows, inputs, keys, end, self.step_index)
+        self.calls.append(
+            SimpleNamespace(
+                rows=tuple(rows),
+                inputs=tuple(inputs),
+                keys=frozenset(keys),
+                end=end,
+                logits=logits.clone(),
+                step=self.step_index,
+            )
+        )
+        return dict(F=1, q=len(rows), visible_kv=end), logits
+
+    def sample(self, logits, rows, sampled, old_ids, mask_id):
+        # This is exactly the frozen _Payment.sample rule.  Keeping the
+        # reference on the same rule isolates adapter errors from sampler
+        # semantics.
+        select = [rows.index(p) for p in sampled]
+        scores = logits[select].float()
+        token = scores.argmax(-1, keepdim=True)
+        confidence = scores.softmax(-1).gather(-1, token)
+        return self.select_edits(
+            sampled, old_ids, token.T, confidence.T, mask_id
+        )
+
+
+def _snapshot(ctrl):
+    """All mutable controller state that a preview must not change."""
+    return dict(
+        ids=tuple(ctrl.ids),
+        origin=ctrl.origin,
+        end=ctrl.end,
+        head=ctrl.head,
+        initialized=frozenset(ctrl.initialized),
+        dirty=frozenset(ctrl.dirty),
+        pending=ctrl.pending,
+        version=ctrl.version,
+        opened=frozenset(ctrl.opened),
+        promoted=frozenset(ctrl.promoted),
+        discarded=frozenset(ctrl.discarded),
+        tokens=tuple(ctrl.tokens),
+        done=ctrl.done,
+        failed=ctrl.failed,
+        stall=ctrl.stall,
+        q=ctrl.q,
+        arm=ctrl.arm,
+        law=ctrl.law,
+        mask_id=ctrl.mask_id,
+        eos_ids=ctrl.eos_ids,
+        eos_stop=ctrl.eos_stop,
+        eos_signal_F=ctrl.eos_signal_F,
+        resampled_blocks=frozenset(ctrl.resampled_blocks),
+        early_resident=frozenset(ctrl.early_resident),
+        records_len=len(ctrl.records),
+        signals_len=len(ctrl.signals),
+    )
+
+
+def _make_pair(m, q, prompt, cap, oracle):
+    backend = _ScriptedBackend(oracle, m.select_edits)
+    ref = m.CombinedRequest(
+        backend,
+        prompt,
+        offer=q,
+        cap=cap,
+        law=m.Law(1, 8),
+        mask_id=MASK,
+        eos_ids=[EOS],
+    )
+    backend.calls.clear()  # drop the constructor prefill record
+    backend.step_index = 0
+
+    spec = m.RequestSpec("frozen", tuple(prompt), q, cap)
+    frozen = m.FrozenState(spec, MASK, [EOS], VOCAB)
+    frozen.finish_prefill(len(prompt))
+    return ref, frozen, backend
+
+
+def _assert_projection_matches(p, before, event):
+    assert tuple(p.rows) == tuple(event["rows"])
+    assert tuple(p.sampled) == tuple(event["sampled"])
+    assert p.phase == event["phase"]
+    assert p.end == event["visible_kv"]
+    assert set(range(p.end)) - set(p.keys) == set(event["masked_kv"])
+    assert tuple(p.paid_dirty) == tuple(event["dirty_paid"])
+    assert tuple(p.inputs) == tuple(before["ids"][r] for r in p.rows)
+    assert event["q"] == len(p.rows)
+    assert event["F"] == 1
+
+
+def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200):
+    torch = m.torch
+    ref, frozen, backend = _make_pair(m, q, prompt, cap, oracle)
+
+    # The frozen prefill is a paid projection of exactly the prompt; it must
+    # reproduce the sealed controller's initial trace before any decode call.
+    assert ref.prefill == frozen.ctrl.prefill
+    assert ref.records == frozen.ctrl.records == []
+    assert _snapshot(ref) == _snapshot(frozen.ctrl)
+    assert frozen.cached_end == len(prompt)
+
+    step = 0
+    while True:
+        if stop_after is not None and step >= stop_after:
+            break
+        assert step < max_steps, "request did not finish within the test budget"
+        assert not ref.done and not ref.failed
+
+        before = _snapshot(frozen.ctrl)
+        assert before == _snapshot(ref)
+        assert before["records_len"] == len(ref.records)
+
+        # Repeated previews are pure: they must return the same quote and must
+        # not touch ids, dirty/initialized, retirement ledgers, EOS state or the
+        # one-shot resample ledger.
+        first = frozen.select()
+        second = frozen.select()
+        assert first == second
+        assert _snapshot(frozen.ctrl) == before
+
+        backend.step_index = step
+        event = ref.step()
+        call = backend.calls[-1]
+        assert call.step == step
+        assert call.rows == tuple(first.rows)
+        assert call.inputs == tuple(first.inputs)
+        assert call.keys == frozenset(first.keys)
+        assert call.end == first.end
+
+        logits = oracle(first.rows, first.inputs, first.keys, first.end, step)
+        assert torch.equal(logits, call.logits)
+
+        _assert_projection_matches(first, before, event)
+        changed, retired = frozen.finish(first, logits)
+
+        assert changed == {r: new for r, _, new in event["updates"]}
+        assert retired == bool(event["retired"])
+        assert ref.records == frozen.ctrl.records
+        assert _snapshot(ref) == _snapshot(frozen.ctrl)
+
+        assert frozen.done == ref.done
+        assert frozen.tokens == ref.tokens
+        assert frozen.ids == ref.ids
+        assert frozen.head == ref.head
+        assert frozen.dirty == ref.dirty
+        assert frozen.cached_end == (
+            max(ref.initialized) + 1 if ref.initialized else 0
+        )
+
+        step += 1
+        if stop_after is None and ref.done:
+            break
+
+    if stop_after is None:
+        assert ref.done and frozen.done
+    return ref, frozen, step
+
+
+def _bind_rows(rows):
+    return tuple(rows)
+
+
+@pytest.mark.parametrize("q", [4, 8, 16, 32, 64])
+def test_frozen_matches_combined_on_all_five_offers(q):
+    m = _modules()
+    oracle = lambda rows, inputs, keys, end, step: _oracle_generic(
+        m.torch, rows, inputs, keys, end, step
+    )
+    ref, frozen, steps = _run_pair(m, q, PROMPT, 69, oracle)
+
+    expected = [_other(r) for r in range(len(PROMPT), len(PROMPT) + 69)]
+    assert steps > 0
+    assert ref.done and frozen.done
+    assert ref.tokens == frozen.tokens == expected
+    assert frozen.stop_reason == "max_new_tokens"
+    # Q=2B is the only tier that issues a true two-block dense joint.
+    assert any(row["phase"] == "dense_joint" for row in ref.records) == (q == 64)
+
+
+def test_cross_block_one_shot_resample_and_dirty():
+    m = _modules()
+    oracle = lambda rows, inputs, keys, end, step: _oracle_cross_block(
+        m.torch, rows, inputs, keys, end, step
+    )
+    ref, frozen, steps = _run_pair(
+        m, 64, PROMPT, 200, oracle, stop_after=3
+    )
+
+    assert steps == 3
+    assert not ref.done and not frozen.done
+    assert frozen.head == ref.head == 2 * B
+    assert frozen.dirty == ref.dirty == set()
+    assert frozen.ctrl.resampled_blocks == ref.resampled_blocks == {B}
+    assert frozen.ctrl.early_resident == ref.early_resident == {2 * B}
+
+    trace = ref.records
+    # Step 0: both blocks are native-sampled; only the head is resolved.
+    assert tuple(trace[0]["sampled"]) == tuple(range(B, 3 * B))
+    assert {r for r, _, _ in trace[0]["updates"]} == set(range(B, 2 * B))
+    # Step 1: the head has no MASK but is dirty.  The one-shot ledger adds its
+    # dirty rows to the tail's sampler cohort.
+    assert tuple(trace[1]["sampled"]) == tuple(range(B, 3 * B))
+    assert {r for r, _, _ in trace[1]["updates"]} == set(range(B, 2 * B))
+    assert B in trace[1]["dirty_paid"]
+    # Step 2: the head is still dirty, but the ledger must not add it again.
+    # Its rows are paid by the dense projection yet excluded from sampling.
+    assert tuple(trace[2]["sampled"]) == tuple(range(2 * B, 3 * B))
+    assert trace[2]["updates"] == []
+    assert tuple(trace[2]["dirty_paid"]) == tuple(range(B, 2 * B))
+    assert trace[2]["retired"] == [B]
+
+    assert ref.records == frozen.ctrl.records
+
+
+def test_eos_settlement_matches_reference():
+    m = _modules()
+    oracle = lambda rows, inputs, keys, end, step: _oracle_eos(
+        m.torch, rows, inputs, keys, end, step
+    )
+    ref, frozen, steps = _run_pair(m, 64, PROMPT, 200, oracle)
+
+    assert steps == 2
+    assert ref.done and frozen.done
+    assert ref.tokens == frozen.tokens == [EOS]
+    assert frozen.stop_reason == "eos"
+    assert ref.eos_stop == frozen.ctrl.eos_stop == len(PROMPT) + 1
+    assert ref.eos_signal_F == frozen.ctrl.eos_signal_F == 1
+    assert frozen.dirty == ref.dirty == set()
+
+    assert tuple(ref.records[0]["sampled"]) == tuple(range(B, 3 * B))
+    assert (B, MASK, EOS) in ref.records[0]["updates"]
+    # EOS settlement pays the dirty EOS row and the dirty tail row in one
+    # head+tail transaction, without sampling either block.
+    assert tuple(ref.records[1]["rows"]) == (B, 2 * B)
+    assert ref.records[1]["phase"] == "paid_eos"
+    assert ref.records[1]["sampled"] == []
+    assert ref.records[1]["updates"] == []
+    assert ref.records[1]["retired"] == []
+
+
+def test_clipped_cap_matches_reference():
+    m = _modules()
+    oracle = lambda rows, inputs, keys, end, step: _oracle_generic(
+        m.torch, rows, inputs, keys, end, step
+    )
+    ref, frozen, steps = _run_pair(m, 8, PROMPT30, 3, oracle)
+
+    expected = [_other(r) for r in range(30, 33)]
+    assert steps == 4
+    assert ref.done and frozen.done
+    assert ref.tokens == frozen.tokens == expected
+    assert frozen.stop_reason == "max_new_tokens"
+    assert frozen.ctrl.end == frozen.cached_end == 33
+    assert frozen.head == ref.head == 32
+
+
+def test_bind_prompt_cross_block_read_ranges(monkeypatch):
+    """``bind_prompt`` must read only prefix + current B32 block per query."""
+    from bdlm_serving.runtime import mixedq_srt
+
+    sentinel = object()
+    captured = {}
+
+    def fake_bind_layout(
+        fb,
+        backend,
+        hq,
+        hkv,
+        dim,
+        scale,
+        lengths,
+        positions,
+        writes,
+        qlens,
+        reads,
+        groups,
+        pack,
+        restore,
+    ):
+        captured.update(
+            fb=fb,
+            backend=backend,
+            hq=hq,
+            hkv=hkv,
+            dim=dim,
+            scale=scale,
+            lengths=lengths,
+            positions=positions,
+            writes=writes,
+            qlens=qlens,
+            reads=reads,
+            groups=groups,
+            pack=pack,
+            restore=restore,
+        )
+        return sentinel
+
+    monkeypatch.setattr(mixedq_srt, "_bind_layout", fake_bind_layout)
+
+    live1 = SimpleNamespace(
+        state=SimpleNamespace(origin=70), slots=list(range(101, 171))
+    )
+    live2 = SimpleNamespace(
+        state=SimpleNamespace(origin=35), slots=list(range(201, 236))
+    )
+    jobs = [
+        (live1, _bind_rows(range(70)), 70, 0),
+        (live2, _bind_rows(range(35)), 35, 0),
+    ]
+    fb = object()
+
+    assert mixedq_srt.bind_prompt(fb, jobs, "sglang_triton") is sentinel
+    assert captured["fb"] is fb
+    assert captured["backend"] == "sglang_triton"
+    assert (captured["hq"], captured["hkv"], captured["dim"]) == (16, 4, 128)
+    assert captured["scale"] is None
+
+    assert captured["lengths"] == [70, 35]
+    assert captured["positions"] == tuple(range(70)) + tuple(range(35))
+    assert captured["writes"] == tuple(range(101, 171)) + tuple(range(201, 236))
+    assert captured["qlens"] == [32, 32, 6, 32, 3]
+
+    reads = [
+        tuple(range(101, 133)),
+        tuple(range(101, 165)),
+        tuple(range(101, 171)),
+        tuple(range(201, 233)),
+        tuple(range(201, 236)),
+    ]
+    groups = [
+        (0, tuple(range(32))),
+        (0, tuple(range(64))),
+        (0, tuple(range(70))),
+        (1, tuple(range(32))),
+        (1, tuple(range(35))),
+    ]
+    assert captured["reads"] == reads
+    assert captured["groups"] == groups
+    assert captured["pack"] == captured["restore"] == tuple(range(105))
+
+    # The first chunk must not see the future; the second chunk (query rows
+    # 32..63) may read the whole first two blocks; the clipped third chunk
+    # reads through the real prompt end only.
+    assert len(reads[0]) == 32 and reads[0][-1] == 132
+    assert len(reads[1]) == 64 and reads[1][-1] == 164
+    assert len(reads[2]) == 70 and reads[2][-1] == 170
+    assert groups[1] == (0, tuple(range(64)))

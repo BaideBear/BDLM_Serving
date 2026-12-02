@@ -336,7 +336,7 @@ def generate_requests(args, config, info):
     """Full native generate, deliberately not a sparse same-state replay."""
     import torch
     from transformers import AutoTokenizer
-    from tools.mixedq_request_smoke import PROMPTS
+    from tools.mixedq_request_smoke import FIVE_PROMPT, FIVE_Q, MASK_ID, PROMPTS
 
     model, execution = load_native(args, config, info)
     tok = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True)
@@ -353,7 +353,8 @@ def generate_requests(args, config, info):
         tokenizer_sha256={name: sha256(args.checkpoint / name)
                           for name in ("tokenizer.json", "tokenizer_config.json")},
     )
-    for i, prompt in enumerate(PROMPTS, start=1):
+    five = args.action == "five"
+    for i, prompt in enumerate((FIVE_PROMPT,) if five else PROMPTS, start=1):
         inputs = tok.apply_chat_template([{"role": "user", "content": prompt}], tokenize=True,
                                          add_generation_prompt=True, return_tensors="pt").to(model.device)
         actual_q = []
@@ -380,8 +381,67 @@ def generate_requests(args, config, info):
             output_text=tok.decode(ids, skip_special_tokens=True),
             stop="eos" if eos else "max_new_tokens", actual_q=actual_q,
         )
+        if five:
+            from bdlm_serving.runtime.serial import install_llada_rectangular_mask
+            from experiments.t2t.serving_slots.ordered_p.llada_combined_request import open_combined_request
+
+            # The native generate above must run before installing the v1 reference's mask.
+            report["serial_mask_adapter"] = install_llada_rectangular_mask(model, allow_selected_cache=True)
+            frozen = report["serial_frozen_request"] = {}
+            for q in FIVE_Q:
+                torch.manual_seed(seed)
+                req = open_combined_request(model, inputs[0].tolist(), q, params["gen_length"],
+                                            MASK_ID, [tok.eos_token_id])
+                events = []
+                while not req.done:
+                    e = req.step()
+                    events.append({k: e[k] for k in ("rows", "sampled", "updates", "phase",
+                                                       "masked_kv", "dirty_after", "promoted")})
+                frozen[q] = dict(output_ids=req.tokens, trace=events,
+                                 stop="eos" if req.tokens[-1] == tok.eos_token_id else "max_new_tokens")
     with args.out.open("x") as sink:
         json.dump(report, sink, ensure_ascii=False, allow_nan=False, indent=2)
+
+
+def compare_five(reference, candidate):
+    """Compare projected trajectories and final tokens, not task accuracy."""
+    from tools.mixedq_request_smoke import FIVE_Q
+
+    native, = reference["requests"].values()
+    require(candidate["status"] == "pass" and candidate["mode"] == "llada21_frozen_five"
+            and candidate["allocator_restored"] and candidate["strict_five_q_waves"]
+            and candidate["kv_layers_audited_per_forward"] == 20, "not an audited five-tier run")
+    require(reference["tokenizer_sha256"] == candidate["tokenizer_sha256"] and
+            reference["checkpoint"]["metadata_sha256"]["config.json"] ==
+            candidate["metadata_sha256"]["config.json"], "checkpoint or tokenizer mismatch")
+    prefill, = candidate["prefill_waves"]
+    prompts = {r["request_id"]: r["input_ids"] for r in prefill}
+    rows = {}
+    for rid, r in candidate["requests"].items():
+        q = str(r["q"])
+        require(q not in rows and prompts[rid] == native["prompt_ids"] and r["prompt"] == native["prompt"]
+                and r["max_new_tokens"] == reference["effective_generation"]["gen_length"]
+                and not r["pending_kv"], "unmatched input, cap, budget or terminal KV")
+        serial = reference["serial_frozen_request"][q]
+        waves = [e for w in candidate["decoder_waves"] for e in w if e["request_id"] == rid]
+        trace = serial["trace"]
+        first = None
+        for i, (a, b) in enumerate(zip(waves, trace), 1):
+            if (a["positions"] != b["rows"] or a["sampled"] != b["sampled"]
+                    or a["phase"] != b["phase"] or a["dirty_after"] != b["dirty_after"]
+                    or a["promoted"] != b["promoted"] or
+                    {int(k): v for k, v in a["changed"].items()} != {k: v for k, _, v in b["updates"]}):
+                first = i
+                break
+        if first is None and len(waves) != len(trace):
+            first = min(len(waves), len(trace)) + 1
+        rows[q] = dict(srt_F=len(waves), srt_Q=sum(e["actual_q"] for e in waves),
+                       hf_F=len(trace), hf_Q=sum(len(e["rows"]) for e in trace),
+                       first_trace_difference=first, equals_native=r["output_ids"] == native["output_ids"],
+                       equals_serial=r["output_ids"] == serial["output_ids"], stop=r["stop"])
+    require(set(rows) == set(map(str, FIVE_Q)), "missing frozen tier")
+    return dict(rows=rows, strict_waves=candidate["strict_five_q_waves"],
+                decoder_waves=len(candidate["decoder_waves"]))
 
 
 def main(argv=None):
@@ -391,8 +451,9 @@ def main(argv=None):
     sub.add_parser("fixtures", help="emit the exact dense and sparse fixture rows (CPU)")
     hf = sub.add_parser("hf", help="capture the default native Transformers dense logits")
     gen = sub.add_parser("generate", help="run the two request-smoke prompts through native HF generate")
+    five = sub.add_parser("five", help="compare native generate with five serial frozen offers on the long prompt")
     sgl = sub.add_parser("sglang", help="capture matched dense cases using the precision runner")
-    for capture in (hf, sgl, gen):
+    for capture in (hf, sgl, gen, five):
         capture.add_argument("--checkpoint", type=Path, required=True)
         capture.add_argument("--out", type=Path, required=True)
     sgl.add_argument("--sglang-checkout", type=Path, required=True)
@@ -401,7 +462,16 @@ def main(argv=None):
     compare.add_argument("--reference", type=Path, required=True)
     compare.add_argument("--candidate", type=Path, required=True)
     compare.add_argument("--out", type=Path, required=True)
+    c5 = sub.add_parser("compare-five", help="summarize one audited SRT cohort against native and serial HF")
+    for key in ("reference", "candidate", "out"):
+        c5.add_argument("--" + key, type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.action == "compare-five":
+        result = compare_five(json.loads(args.reference.read_text()), json.loads(args.candidate.read_text()))
+        result["sha256"] = {k: sha256(getattr(args, k)) for k in ("reference", "candidate")}
+        with args.out.open("x") as sink:
+            json.dump(result, sink, indent=2, allow_nan=False)
+        return
     if args.action == "fixtures":
         print(json.dumps({name: fixture_state(qs, shift)[0] for name, shift, qs in FIXTURES},
                          indent=2, allow_nan=False))
@@ -425,7 +495,7 @@ def main(argv=None):
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     args.checkpoint = args.checkpoint.resolve(strict=True)
     config, info = checkpoint_info(args.checkpoint)
-    if args.action == "generate":
+    if args.action in ("generate", "five"):
         generate_requests(args, config, info)
         return
     artifact = {

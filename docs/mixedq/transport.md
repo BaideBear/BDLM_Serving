@@ -35,7 +35,12 @@ This path is limited to the existing LLaDA B32 receipt semantics and `0001` eage
 
 ## H800 full-request check
 
-On n164/H800-4 the two-patch checkout loaded the actual LLaDA 2.1 checkpoint. Two real prompts shared a batch at Q8 and Q16. Every decoder wave went through a fresh `ScheduleBatch`, `ModelWorkerBatch`, `ForwardBatch.init_new`, and a single `ModelRunner.forward`. The external frozen driver handled prefill and sampling. Both requests reached EOS with zero outstanding KV debt and restored the allocator; all 20 layers were checked for writes to exactly the requested KV rows. Of 8 decoder waves, 2 had unequal actual Q in the same physical forward. This is not a public serving endpoint or a latency benchmark.
+The following two-prompt comparisons used the **legacy head-only smoke controller**,
+not the sealed Request v1: MASK `.90`, no optional prefix, unpaid dirty rows
+readable, different EOS handling. Its numbers are valid only for that controller.
+See [the frozen five-tier experiment](#frozen-request-v1-five-tiers) for v1.
+
+On n164/H800-4 the two-patch checkout loaded the actual LLaDA 2.1 checkpoint. Two real prompts shared a batch at Q8 and Q16. Every decoder wave went through a fresh `ScheduleBatch`, `ModelWorkerBatch`, `ForwardBatch.init_new`, and a single `ModelRunner.forward`. The external head-only driver handled prefill and sampling. Both requests reached EOS with zero outstanding KV debt and restored the allocator; all 20 layers were checked for writes to exactly the requested KV rows. Of 8 decoder waves, 2 had unequal actual Q in the same physical forward. This is not a public serving endpoint or a latency benchmark.
 
 The same checkout and card ran a direct-binder control from fresh model/request/KV state. Exact JSON comparison of `prefill_waves`, `decoder_waves`, `requests`, and `tokenizer_sha256` found no difference. This covers selected positions, sampled positions, token changes, debt and retirement for both requests. It does not compare every logit. Independently, the [Transformers native request control](precision-baseline.md) returned identical tokens through EOS for these two prompts.
 
@@ -53,6 +58,92 @@ On 2026-12-02, H800-4, the same LLaDA model instance ran an audited cohort with 
 After the two audits and one discarded warmup per backend, ten paired rounds alternated which backend ran first. Each cohort used fresh request state. The timed path did not poison or snapshot KV. It kept the same planning, transport, finite-logit checks, sampling and reclaim, synchronizing around the cohort. Every timed execution matched its own audited trajectory. Unified finished first in 10/10 pairs (median times differ by 2.89 ms, or 1.73% of Triton's time). This is a warm synchronous two-request measurement, not server latency, not a comparison with HF speed, and not evidence about all five budgets. Q8 contributed 60 physical rows and Q16 contributed 28; both requests were active in the first two waves.
 
 Reproduce with guard label `transport-paired`. Raw receipt: `n164:/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/request-backends-h4-1796182105/transport-paired.json`, SHA-256 `79e3bbd348113ca287f6ff8c8e3c738e7ca9b04f1a03b048a0d642221e252716`.
+
+## Frozen Request v1: five tiers
+
+**Question.** Can the bound SGLang model run the original LLaDA Request's five
+actual widths in one forward, and do two fast attention backends produce the
+same decisions? On H800-4, the first answer was yes; the second was no.
+
+`FrozenState` asks the original `CombinedRequest` for its next projection,
+then passes the returned logits back to the same controller. The controller
+still owns the `.85/.50` decisions, `p=1/8`, one-shot joint-block resampling,
+promotion, clipping and EOS settlement. Prefill is one unpadded forward, with
+queries grouped by physical B32. Decoder groups see only earlier/current blocks
+and fresh or clean KV. No budget picker or FlowBlock mother-path gate is involved.
+
+**Fixture.** Five independent copies of “List the integers from 1 to 50 in
+increasing order.”, 32 prompt tokens, cap 96. Both grouped backends produced
+the five actual widths `[4,8,16,32,64]` in waves 1–3. The Q64 request then
+consumed 32 head + 32 tail rows with 64 vs 96 readable keys in wave 1. The
+audits checked both K and V in all 20 layers; the allocator returned to its
+initial counts. All five stopped at cap, not EOS. These are five configurations
+of **one** prompt, not five test cases or a quality benchmark.
+
+| Fixed Q | Transformers serial frozen F / physical Q | SGLang Triton F / physical Q | FlashInfer Unified F / physical Q |
+|---:|---:|---:|---:|
+| 4 | 50 / 195 | 50 / 195 | 50 / 195 |
+| 8 | 29 / 200 | 29 / 200 | 29 / 200 |
+| 16 | 18 / 222 | 19 / 238 | 17 / 213 |
+| 32 | 10 / 259 | 8 / 247 | 12 / 339 |
+| 64 | 9 / 515 | 6 / 352 | 58 / 2913 |
+
+`F` is the number of real decoder forwards in which that request participated;
+the prefill is excluded. Do not sum F down a column to count batch launches.
+The physical batches had 50 and 58 decoder waves for Triton and Unified,
+respectively. Separately, unmodified Transformers `generate()` used **11 model
+forwards**, with input row counts `[64,64,64,64,64,64,64,96,96,128,128]`.
+It is a single native control, not a different native baseline for each Q.
+
+**Where the difference starts.** Q4 and Q8 matched the serial frozen edits
+and output token IDs in both backends. At Q16 Triton matched the serial final
+tokens despite a different first step; Unified matched native final tokens,
+not the serial frozen output. At Q32 and Q64 neither backend matched the
+serial final token IDs. The effect is not confined to whitespace: at Q64
+Unified's tenth printed integer is 4, whereas native prints 10. The native
+output itself hits the length cap after 26; this is not a scored enumeration
+test. In the direct Triton-vs-Unified comparison the first **decoder** step
+already differed at Q16/Q32/Q64 despite identical selected rows.
+
+| Prefill → decoder | Q64 decoder F | Q64 physical Q |
+|---|---:|---:|
+| Triton → Triton | 6 | 352 |
+| Unified → Triton | 13 | 679 |
+| Triton → Unified | 14 | 737 |
+| Unified → Unified | 58 | 2913 |
+
+Changing either stage altered this trajectory. The crossover does not identify
+a defective kernel, isolate MoE amplification, or measure matched-work
+latency. It does rule out treating the old two-prompt speed result as a backend
+selection for all requests.
+
+**Reproduce.** The guarded SRT entry `tools.mixedq_request_smoke` accepts
+`transport-v1`, `transport-v1-unified`, `transport-v1-tu`, `transport-v1-ut`.
+HF entry `tools.mixedq_llada_hf_reference five` runs *unmodified* native
+generate first, then installs the reference's rectangular mask for serial
+frozen offers only. `compare-five --reference five.json --candidate
+transport-v1.json --out comparison.json` checks matching prompt IDs and cap
+and emits per-tier trace/output differences with both receipt hashes.
+
+Raw files under `n164:/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/`:
+`frozen-five-h4-1796184748/` (both diagonal arms),
+`frozen-five-cross-h4-1796185078/` (crossovers),
+`frozen-five-hf-h4-1796185257/five.json` (native and serial).
+`frozen-five-hf-h4-1796184963/five.log` is the retained failed first attempt:
+serial prefill lacked the reference mask adapter; it is not a scored run.
+
+**Short endpoints and EOS.** After clipping the read endpoint to the frozen
+request's actual `call.end`, both diagonal arms reproduced their own five-tier
+traces and output IDs. `frozen-five-ends-h4-1796185397/transport-v1-edges.json`
+also exercises two non-aligned prompts on H800-4. On the 34-token prompt, Q8
+ran eight ordinary rows, then eight `paid_eos` rows (answer: Paris). On the
+50-token prompt, Q64 ran 14 head + 32 tail rows, then paid EOS with the same
+row counts (answer: down). Each request prefills once, drains its KV debt, and
+matches the native HF output IDs including EOS. These two fixtures test
+lifecycle edges; they are not a quality estimate. Receipt SHA256:
+`cee556175fbc250a21247ebff6525adbd939c0f427e2a3883999f93dc11a6035`.
+The pinned transport test suite passed all 11 cases, including a 2-key read
+with a 1-key prefix. The related local regression suites passed 81 tests.
 
 ## CPU verification
 

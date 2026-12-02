@@ -12,7 +12,7 @@ from unittest.mock import Mock, patch
 import torch
 
 from bdlm_serving.runtime.mixedq_plan import (
-    MixedQReceipt, RequestReceipt, TailState, WriteSlot,
+    MixedQReceipt, RequestReceipt, ResidentSlot, TailState, WriteSlot,
 )
 from sglang.srt.managers.schedule_batch import ModelWorkerBatch, Req, ScheduleBatch
 from sglang.srt.mem_cache.memory_pool import ReqToTokenPool
@@ -38,10 +38,14 @@ class TransportTest(unittest.TestCase):
         for req, row in zip(self.reqs, self.pool.alloc(2)):
             req.req_pool_idx, req.dllm_block_offset = row, 128
         self.short = self.receipt("short", 4, 32, (48, 33, 61), 1000)
+        self.short = replace(self.short, resident=(
+            ResidentSlot(62, 1062, 2),
+            ResidentSlot(63, 1063, 2, dirty=True),
+        ))
         self.long = self.receipt("long", 64, 64, (110, 64, 102, 89, 71), 2000, True)
         for req, record in zip(self.reqs, (self.short, self.long)):
-            for write in record.writes:
-                self.pool.write((req.req_pool_idx, write.position), write.slot)
+            for entry in (*record.writes, *record.resident):
+                self.pool.write((req.req_pool_idx, entry.position), entry.slot)
         # Deliberately opposite the native schedule order, with unsorted Q rows.
         self.receipts = MixedQReceipt((self.long, self.short))
         self.tokens = {(r.request_id, p): 5000 + p + 100 * i
@@ -101,7 +105,16 @@ class TransportTest(unittest.TestCase):
         self.assertEqual(forward.req_pool_indices.tolist(), [0, 1])
         self.assertEqual(forward.extend_seq_lens.tolist(), [3, 5])
         self.assertEqual(forward.extend_start_loc.tolist(), [0, 3])
-        self.assertEqual(forward.seq_lens.tolist(), [64, 128])
+        # 62 is readable but not selected; 63 is dirty and must not extend the
+        # short request. The long request's end comes from its tail group.
+        self.assertEqual(batch.orig_seq_lens.tolist(), [63, 111])
+        for carrier in (batch, worker, forward):
+            self.assertEqual(carrier.seq_lens.tolist(), [63, 111])
+            self.assertEqual(carrier.seq_lens_cpu.tolist(), [63, 111])
+            self.assertEqual(carrier.seq_lens_sum, 174)
+        self.assertEqual(batch.prefix_lens, [60, 106])
+        self.assertEqual(worker.extend_prefix_lens, [60, 106])
+        self.assertEqual(forward.extend_prefix_lens.tolist(), [60, 106])
         self.assertEqual(forward.num_token_non_padded_cpu, 8)
         self.bind.assert_called_once_with(forward, step.plan)
         with self.assertRaisesRegex(ValueError, "already issued"):
@@ -111,6 +124,32 @@ class TransportTest(unittest.TestCase):
         step.begin_forward(forward)
         with self.assertRaisesRegex(ValueError, "already used"):
             step.begin_forward(forward)
+
+    def test_clipped_end_fits_pool_smaller_than_block(self):
+        self.pool = ReqToTokenPool(1, 2, "cpu", enable_memory_saver=False)
+        self.runner.req_to_token_pool = self.pool
+        req = self.reqs[0]
+        req.req_pool_idx = self.pool.alloc(1)[0]
+        self.pool.write((req.req_pool_idx, slice(0, 2)), torch.tensor([1, 2], dtype=torch.int32))
+        record = replace(self.receipt("short", 4, 0, (1,), 1),
+                         resident=(ResidentSlot(0, 1, 2),))
+        batch = self.schedule([req])
+        step = batch.prepare_for_bdlm_mixedq(
+            MixedQReceipt((record,)), {("short", 1): 23}, bind=self.bind)
+        group, = step.plan.groups
+        self.assertEqual(group.read.end, 32)
+        self.assertEqual(group.read.positions, (0, 1))
+        forward = ForwardBatch.init_new(batch.get_model_worker_batch(), self.runner)
+        self.assertEqual(forward.seq_lens.tolist(), [2])
+        self.assertEqual(forward.extend_prefix_lens.tolist(), [1])
+        self.assertEqual(forward.positions.tolist(), [1])
+        self.assertEqual(forward.out_cache_loc.tolist(), [2])
+
+        forward.seq_lens[0] = 32
+        with self.assertRaisesRegex(ValueError, "seq_lens changed"):
+            step.begin_forward(forward)
+        forward.seq_lens[0] = 2
+        step.begin_forward(forward)
 
     def test_untagged_native_dllm_keeps_contiguous_positions(self):
         batch = self.schedule([self.reqs[0]])

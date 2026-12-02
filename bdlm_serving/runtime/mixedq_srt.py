@@ -4,11 +4,39 @@ from .mixedq_backends import GroupedAttention
 
 def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None):
     """Validate the physical layout once, before the first model layer runs."""
+    return _bind_layout(
+        forward_batch, backend, hq, hkv, dim, scale,
+        [r.actual_q for r in plan.requests], plan.request_order_positions,
+        plan.restore_request_order(plan.writes.slots), plan.group_qlens, plan.group_read_slots,
+        [(g.request_index, g.read.positions) for g in plan.groups],
+        plan.flat_to_request_order, plan.request_order_to_flat)
+
+
+def bind_prompt(fb, jobs, backend, *, hq=16, hkv=4, dim=128):
+    """One physical prefill; group Q by prompt block, never expose future KV."""
+    lengths, positions, writes, qlens, reads, groups = [], [], [], [], [], []
+    for i, (live, rows, end, prefix) in enumerate(jobs):
+        if not rows or rows != tuple(range(end)) or prefix or end != live.state.origin:
+            raise ValueError("Expected a full unpadded prompt")
+        lengths.append(end)
+        positions.extend(rows)
+        writes.extend(live.slots[:end])
+        for start in range(0, end, 32):
+            stop = min(start + 32, end)
+            qlens.append(stop - start)
+            reads.append(tuple(live.slots[:stop]))
+            groups.append((i, tuple(range(stop))))
+    identity = tuple(range(len(positions)))
+    return _bind_layout(fb, backend, hq, hkv, dim, None, lengths, tuple(positions),
+                        tuple(writes), qlens, reads, groups, identity, identity)
+
+
+def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
+                 qlens, reads, groups, pack, restore):
     import torch
     from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
     from sglang.srt.mem_cache.memory_pool import MHATokenToKVPool
 
-    fb = forward_batch
     if not hasattr(fb, "bdlm_mixedq") or fb.bdlm_mixedq is not None:
         raise ValueError("requires an unbound, patched ForwardBatch")
     if not isinstance(fb.attn_backend, TritonAttnBackend):
@@ -17,18 +45,16 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None):
     if (type(pool) is not MHATokenToKVPool or pool.page_size != 1 or
             pool.dtype != torch.bfloat16 or (pool.head_num, pool.head_dim) != (hkv, dim)):
         raise ValueError("requires the page-size-one BF16 MHA pool of the selected layer geometry")
-    if hq < hkv or hq % hkv or fb.batch_size != len(plan.requests):
+    if hq < hkv or hq % hkv or fb.batch_size != len(lengths):
         raise ValueError("invalid GQA geometry or request count")
-    rows = len(plan.flat_positions)
+    rows = len(positions)
     device = fb.input_ids.device
     if device.type != "cuda" or fb.input_ids.shape != (rows,):
         raise ValueError("input_ids must contain exactly the real query rows on GPU")
-    lengths = [r.actual_q for r in plan.requests]
     if (fb.extend_seq_lens is None or fb.extend_seq_lens.tolist() != lengths or
             fb.extend_num_tokens != rows):
         raise ValueError("ForwardBatch extend lengths differ from the real row counts")
     # Slot zero is SRT's dummy row. Reject all bad addresses before any write.
-    reads = plan.group_read_slots
     for slots in reads:
         if min(slots) <= 0 or max(slots) > pool.size:
             raise ValueError("an attention group references a dummy or out-of-pool slot")
@@ -36,8 +62,8 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None):
         if (t is None or t.device != device or t.dtype not in (torch.int32, torch.int64)
                 or t.shape != (rows,) or tuple(t.tolist()) != values):
             raise ValueError(f"ForwardBatch {label} differs from the receipt")
-    check(fb.positions, plan.request_order_positions, "absolute positions")
-    check(fb.out_cache_loc, plan.restore_request_order(plan.writes.slots), "write addresses")
+    check(fb.positions, positions, "absolute positions")
+    check(fb.out_cache_loc, writes, "write addresses")
     table = fb.req_to_token_pool.req_to_token
     owners = fb.req_pool_indices.tolist()
     if (len(owners) != fb.batch_size or len(set(owners)) != len(owners)
@@ -46,12 +72,12 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None):
     # Validate physical ownership before writes. Host receipt validity alone cannot
     # prove this: a stale receipt can be internally consistent after pool reuse.
     owner_rows, positions, addresses = [], [], []
-    for group in plan.groups:
-        if max(group.read.positions) >= table.shape[1]:
+    for (req, group_positions), slots in zip(groups, reads, strict=True):
+        if max(group_positions) >= table.shape[1]:
             raise ValueError("absolute position outside request-to-token table")
-        owner_rows.extend([owners[group.request_index]] * group.read.kv_len)
-        positions.extend(group.read.positions)
-        addresses.extend(group.read.slots)
+        owner_rows.extend([owners[req]] * len(group_positions))
+        positions.extend(group_positions)
+        addresses.extend(slots)
     if not torch.equal(table[owner_rows, positions],
                        torch.tensor(addresses, dtype=table.dtype, device=device)):
         raise ValueError("receipt does not match SGLang request-to-token ownership")
@@ -63,9 +89,9 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None):
         if order == tuple(range(rows)):
             return None
         return torch.tensor(order, dtype=torch.long, device=device)
-    result.to_groups = perm(plan.flat_to_request_order)
-    result.to_request = perm(plan.request_order_to_flat)
-    result.op = GroupedAttention(plan.group_qlens, reads, device).prepare(
+    result.to_groups = perm(pack)
+    result.to_request = perm(restore)
+    result.op = GroupedAttention(qlens, reads, device).prepare(
         backend, hq, hkv, dim, torch.bfloat16, scale=result.scale)
     fb.bdlm_mixedq = result
     try:

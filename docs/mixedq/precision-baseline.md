@@ -21,7 +21,7 @@
 | DiffusionGemma，法国首都 | EOS；encoder 25 行；2 次 decoder，每次 256 行 | 尚无完整 SGLang 生成对照 | 只归档原生基线 |
 | DiffusionGemma，反义词 | EOS；encoder 41 行；3 次 decoder，每次 256 行 | 尚无完整 SGLang 生成对照 | 只归档原生基线 |
 
-**不要把这张表读成等工作量加速或注意力误差。** LLaDA 原生生成采用仓库冻结权重自带的 `generate`，Transformers 4.57.1、BF16、默认 SDPA，仅显式设置 `gen_length=96` 和 `eos_early_stop=True`。原生默认 MASK/编辑阈值为 `.95/.9`；固定小预算 Request 仍用自己的冻结阈值 `.9/.5`，没有为对表而更改。原生块长 32，但此实现的 forward 输入覆盖到当前块末端，两个样例都是 64 个位置。Q8/Q16 测试是同一批中的两个请求，两个输出的对齐不证明一般稀疏状态下的 logits 等价。[SGLang 两种批处理传递方式的逐轮核验](transport.md#h800-full-request-check)。
+**不要把这张表读成等工作量加速或注意力误差。** LLaDA 原生生成采用仓库冻结权重自带的 `generate`，Transformers 4.57.1、BF16、默认 SDPA，仅显式设置 `gen_length=96` 和 `eos_early_stop=True`。原生默认 MASK/编辑阈值为 `.95/.9`；表中 Q8/Q16 是旧版 head-only 驱动（`.90/.50`、无可选前缀、可读旧 dirty KV），不是正式冻结 Request v1（`.85/.50`、`p=1/8`、排除未更新的 dirty KV）。原生块长 32，但此实现的 forward 输入覆盖到当前块末端，两个样例都是 64 个位置。Q8/Q16 测试是同一批中的两个请求，两个输出的对齐不证明一般稀疏状态下的 logits 等价。[SGLang 两种批处理传递方式的逐轮核验](transport.md#h800-full-request-check)。
 
 Gemma 使用 Transformers 5.12.0、BF16、SDPA、`grouped_mm`，`seed=20261202`，`max_new_tokens=256`。原生文本分别为 `thought\nParis`、`thought\ndown`，各在第 6 个输出 token（含特殊 token）处结束。原生回执未清洗这些标记，未拿它们给模型打分。
 
@@ -62,7 +62,9 @@ Gemma 使用 Transformers 5.12.0、BF16、SDPA、`grouped_mm`，`seed=20261202`�
 
 ## 同一请求一直跑到 EOS：换后端后，答案和计算量是否都相同？
 
-**LLaDA 2.1，真实 SGLang Request。** H800-4 上的同一模型实例交替执行 SGLang Triton 和 FlashInfer Unified。Q8/Q16 两请求从入场到回收均通过；首次完整审计和后续不做 KV 快照的每次计时，输出和逐轮计算行均一致。相对同卡 Transformers 原生两题均逐 token 相同。两请求一起完成的中位耗时分别为 **166.78 和 163.89 ms**。[计时边界、10 对重复及回执](transport.md#does-a-faster-attention-backend-also-finish-these-requests-faster)。
+**LLaDA 2.1，旧版 SGLang head-only 对照。** H800-4 上的同一模型实例交替执行 SGLang Triton 和 FlashInfer Unified。Q8/Q16 两请求从入场到回收均通过；首次完整审计和后续不做 KV 快照的每次计时，输出和逐轮计算行均一致。相对同卡 Transformers 原生两题均逐 token 相同。两请求一起完成的中位耗时分别为 **166.78 和 163.89 ms**。[计时边界、10 对重复及回执](transport.md#does-a-faster-attention-backend-also-finish-these-requests-faster)。
+
+**LLaDA 2.1，正式冻结 Request 的五档同批对照。** 同卡运行正常 `generate()`、串行 HF 冻结 Request 和 SGLang。固定 Q4、Q8 时两个 SGLang 后端都复现串行修改和最终输出。Q64 在 cap=96 的枚举样本上，串行 HF 为 9 F、Triton 为 6 F、Unified 为 58 F；相同前端算法不能保证不同数值实现走相同的生成轨迹。分别替换 prefill 与 decoder，两种替换都改变了轨迹。此处没有把 forward 次数当作实测延迟，也没有根据一个截断样本推断 90 题质量。[五档明细、交叉实验与复算命令](transport.md#frozen-request-v1-five-tiers)。
 
 **DiffusionGemma，原生 Transformers `generate()`，仅替换 decoder attention。** 同一张 H800-4、同一模型实例、两个固定提示各自 batch=1、同 seed、原生 Q256。三臂依次使用原生 SDPA、原版 Optimus attention 和 SGLang Triton attention。替换臂验证每次 forward 都经过全部 30 个 decoder 层，encoder、采样器、自条件和停止规则仍由 Transformers 执行。替换只接受逐行可见性相同的 KV 集合，不能表示的 mask 报错。原生臂复现了先前独立运行的输入、输出、停止原因和逐轮 Q。
 

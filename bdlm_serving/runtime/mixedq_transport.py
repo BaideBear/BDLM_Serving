@@ -33,7 +33,9 @@ class MixedQTransport:
         self._qlens = tuple(r.actual_q for r in plan.requests)
         ends = [0] * len(reqs)
         for group in plan.groups:
-            ends[group.request_index] = max(ends[group.request_index], group.visible_end)
+            # The read range ends at a block boundary, but the resolved map
+            # ends at the last readable position and includes all query writes.
+            ends[group.request_index] = max(ends[group.request_index], group.read.positions[-1] + 1)
         self._ends = tuple(ends)
         self._prefix = tuple(end - q for end, q in zip(ends, self._qlens))
         self._starts = (0, *accumulate(self._qlens[:-1]))

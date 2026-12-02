@@ -1,4 +1,4 @@
-"""Run two real LLaDA 2.1 requests to EOS or token cap on a guarded H800."""
+"""Run real LLaDA 2.1 requests to EOS or token cap on a guarded H800."""
 
 import argparse
 import hashlib
@@ -16,6 +16,8 @@ PROMPTS = (
     "'What is the opposite of hot?' is 'cold'. What is the opposite of up?",
 )
 MASK_ID = 156895  # LLaDA2.1 checkpoint generate() default.
+FIVE_Q = (4, 8, 16, 32, 64)
+FIVE_PROMPT = "List the integers from 1 to 50 in increasing order."
 TRACE_KEYS = ("prefill_waves", "decoder_waves", "requests")
 
 
@@ -25,7 +27,7 @@ def _compare_requests(runner, run_arm, report, names, repeats):
     audits = report["audited_arms"] = {}
     samples = report["timed_cohorts"] = []
     report["timing_scope"] = (
-        "Synchronized wall time for two requests from admission through pool reclaim, "
+        "Synchronized wall time for the cohort from admission through pool reclaim, "
         "including prefill, sampling, transport and driver checks; excludes model load, "
         "tokenization and per-layer KV audit. Not server latency."
     )
@@ -89,11 +91,22 @@ def _exercise(args, config, expected_import, report):
 
         def run_arm(arm, name, audit):
             run_requests(runner, runner_config, bind, specs, MASK_ID, [eos], arm,
-                         schedule_transport=args.schedule_transport, backend=name, audit_kv=audit)
+                         schedule_transport=args.schedule_transport, backend=name, audit_kv=audit,
+                         frozen=args.frozen_five or args.frozen_edges, prefill_backend=args.prefill_backend)
             mixed_waves = sum(len({x["actual_q"] for x in wave}) > 1 for wave in arm["decoder_waves"])
             if not mixed_waves:
                 raise RuntimeError("The requests never shared a physical decoder wave with unequal Q")
             arm["mixed_actual_q_waves"] = mixed_waves
+            if args.frozen_edges:
+                if (len(arm["prefill_waves"]) != 1 or not any(len(s.prompt_ids) > 32 for s in specs)
+                        or any(r["stop"] != "eos" or r["pending_kv"] for r in arm["requests"].values())):
+                    raise RuntimeError("Boundary fixture did not cover multi-block prefill and debt-free EOS")
+            if args.frozen_five:
+                hits = [i for i, wave in enumerate(arm["decoder_waves"], start=1)
+                        if tuple(row["actual_q"] for row in wave) == FIVE_Q]
+                arm["strict_five_q_waves"] = hits
+                if not hits:
+                    raise RuntimeError("No single physical forward contained all five actual Q tiers")
 
         if args.compare_backend:
             _compare_requests(runner, run_arm, receipt, (args.backend, args.compare_backend),
@@ -123,12 +136,28 @@ def main():
     parser.add_argument("--prompts", nargs=2, default=PROMPTS)
     parser.add_argument("--q", nargs=2, type=int, choices=(4, 8, 16, 32), default=(8, 16))
     parser.add_argument("--max-new-tokens", type=int, default=96)
+    parser.add_argument("--frozen-five", action="store_true",
+                        help="run the frozen Request v1 cohort instead of the legacy two-prompt smoke")
+    parser.add_argument("--frozen-edges", action="store_true",
+                        help="two frozen short-answer requests including Q64, to exercise EOS")
     parser.add_argument("--schedule-transport", action="store_true",
                         help="transport every decoder wave via real SGLang worker batch metadata")
     parser.add_argument("--backend", choices=loader.BACKENDS, default="sglang_triton")
+    parser.add_argument("--prefill-backend", choices=loader.BACKENDS,
+                        help="frozen prefill control; by default matches decoder backend")
     parser.add_argument("--compare-backend", choices=loader.BACKENDS)
     parser.add_argument("--repeats", type=int, default=10, help="even number of timed pairs")
     args = parser.parse_args()
+    if args.prefill_backend and not (args.frozen_five or args.frozen_edges):
+        parser.error("the legacy smoke uses native prefill")
+    if args.frozen_edges:
+        if args.frozen_five or tuple(args.prompts) != PROMPTS or tuple(args.q) != (8, 16):
+            parser.error("the boundary fixture fixes prompts and offers")
+        args.q = (8, 64)
+    if args.frozen_five:
+        if tuple(args.prompts) != PROMPTS or tuple(args.q) != (8, 16):
+            parser.error("the frozen five-tier fixture fixes both prompts and offers")
+        args.prompts, args.q = (FIVE_PROMPT,) * len(FIVE_Q), FIVE_Q
     if args.compare_backend and (args.compare_backend == args.backend or
                                  args.repeats < 2 or args.repeats % 2):
         parser.error("paired comparison requires different backends and an even >=2 repeat count")
@@ -136,7 +165,10 @@ def main():
         parser.error("provide distinct Q offers and a positive generation cap")
     args.benchmark = False
     args.checkpoint = args.checkpoint.resolve()
-    report = {"mode": "llada21_fixed_head_request_to_stop", "status": "running"}
+    mode = ("llada21_frozen_five" if args.frozen_five else
+            "llada21_frozen_edges" if args.frozen_edges else "llada21_fixed_head_request_to_stop")
+    report = {"mode": mode,
+              "status": "running"}
     with args.out.open("x") as out:
         try:
             config, metadata = loader.check_checkpoint(

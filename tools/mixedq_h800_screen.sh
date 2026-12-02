@@ -54,6 +54,11 @@ for backend in "$@"; do
       case "$backend" in
         direct) ;;
         transport) args+=(--schedule-transport) ;;
+        transport-v1) args+=(--schedule-transport --frozen-five) ;;
+        transport-v1-unified) args+=(--schedule-transport --frozen-five --backend flashinfer_unified) ;;
+        transport-v1-ut) args+=(--schedule-transport --frozen-five --prefill-backend flashinfer_unified) ;;
+        transport-v1-tu) args+=(--schedule-transport --frozen-five --prefill-backend sglang_triton --backend flashinfer_unified) ;;
+        transport-v1-edges) args+=(--schedule-transport --frozen-edges) ;;
         transport-paired) args+=(--schedule-transport --compare-backend flashinfer_unified) ;;
         *) exit 2 ;;
       esac
@@ -66,6 +71,7 @@ for backend in "$@"; do
     case "$backend" in
       hf) args=(hf --checkpoint "${CHECKPOINT:?}" --out "$RESULT_DIR/hf.pt");;
       generate) args=(generate --checkpoint "${CHECKPOINT:?}" --out "$RESULT_DIR/generate.json");;
+      five) args=(five --checkpoint "${CHECKPOINT:?}" --out "$RESULT_DIR/five.json");;
       native)
         args=(sglang --checkpoint "${CHECKPOINT:?}" --sglang-checkout "${SGLANG_CHECKOUT:?}"
               --backend "$backend" --out "$RESULT_DIR/$backend.pt");;

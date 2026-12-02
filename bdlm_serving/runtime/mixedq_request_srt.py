@@ -64,13 +64,20 @@ def _forward_batch(runner, jobs):
     )
 
 
-def _decoder_plan(selected):
+def _decoder_plan(selected, frozen=False):
     receipts = []
     for live, call, end in selected:
         state = live.state
+        split = state.head + B
+        tail = frozen and any(p >= split for p in call.rows)
+        # A fixed 64 maximum with no eligible tail has a head-only transaction;
+        # retain the nominal grant in the request record, not as an illegal 2B launch.
+        effective = min(state.spec.q, B) if frozen and not tail else state.spec.q
         receipts.append(RequestReceipt(
             request_id=state.spec.request_id,
-            requested_q=state.spec.q,
+            requested_q=effective,
+            tail_state="open" if tail else "closed",
+            tail_end=split + B if tail else None,
             query_positions=call.rows,
             block_start=state.head,
             prefix_end=state.head,
@@ -80,26 +87,28 @@ def _decoder_plan(selected):
             resident=tuple(
                 ResidentSlot(p, live.slots[p], 0, dirty=p in state.dirty,
                              read_only=p < state.head)
-                for p in range(state.cached_end)
+                for p in (sorted(state.ctrl.initialized) if frozen else range(state.cached_end))
             ),
-            # Frozen ordinary semantics: unpaid KV is visible at its last
-            # projected token version; the paid rows shadow it before reads.
-            allow_dirty_reads=True,
+            # Legacy smoke admitted stale rows. v1 excludes unpaid dirty KV.
+            allow_dirty_reads=not frozen,
             sampler_eligible=bool(call.sampled),
         ))
     # Exercise the actual pack/restore path whenever two requests are live.
-    plan = build_plan(MixedQReceipt(tuple(receipts)),
-                      group_order=tuple(reversed(range(len(receipts)))))
+    receipt = MixedQReceipt(tuple(receipts))
+    n_groups = sum(len({p // B for p in r.query_positions}) for r in receipts)
+    plan = build_plan(receipt, group_order=tuple(reversed(range(n_groups))))
     for group in plan.groups:
-        _, _, end = selected[group.request_index]
-        if group.read.positions != tuple(range(end)):
-            raise RuntimeError("Decoder visibility differs from the frozen contiguous bank")
+        _, call, end = selected[group.request_index]
+        expected = (tuple(sorted(p for p in call.keys if p // B <= group.query_positions[0] // B))
+                    if frozen else tuple(range(end)))
+        if group.read.positions != expected:
+            raise RuntimeError("Decoder visibility differs from the request's projection")
     return plan
 
 
 class _Driver:
     def __init__(self, runner, config, bind, report, schedule_transport=False,
-                 backend="sglang_triton", audit_kv=True):
+                 backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -108,7 +117,11 @@ class _Driver:
         self.live = []
         self.schedule_transport = schedule_transport
         self.backend, self.audit_kv = backend, audit_kv
+        self.prefill_backend = prefill_backend or backend
+        self.frozen = frozen
+        report["request_protocol"] = "fixed_request_v1" if frozen else "legacy_head_smoke"
         report.update(decoder_backend=backend, kv_audit=audit_kv)
+        report["prefill_backend"] = self.prefill_backend if frozen else "native"
         report["decoder_transport"] = "ScheduleBatch" if schedule_transport else "direct"
         report.update(prefill_waves=[], decoder_waves=[], requests={})
 
@@ -118,9 +131,9 @@ class _Driver:
 
     def reserve(self, live, end):
         start = len(live.slots)
-        if start > end or end > self.requests.req_to_token.shape[1]:
+        if end > self.requests.req_to_token.shape[1]:
             raise RuntimeError("Invalid KV extension")
-        if start == end:
+        if start >= end:  # A parked tail is resident beyond a subsequent head-only read.
             return
         allocation = self.allocator.alloc(end - start)
         if allocation is None:
@@ -160,9 +173,14 @@ class _Driver:
                 raise RuntimeError("Transport changed frozen request rows")
             worker = batch_owner.get_model_worker_batch()
             batch = ForwardBatch.init_new(worker, self.runner)
+            if self.frozen and batch.seq_lens_cpu.tolist() != [end for _, _, end, _ in jobs]:
+                raise RuntimeError("Native sequence ends differ from the frozen projection")
         else:
             batch = _forward_batch(self.runner, jobs)
-            if plan is not None:
+            if self.frozen and plan is None:
+                from .mixedq_srt import bind_prompt
+                bind_prompt(batch, jobs, self.prefill_backend)
+            elif plan is not None:
                 self.bind(batch, plan, self.backend)
         # Prove each K and V row is overwritten at every layer and the old
         # resident rows of all live requests (even those outside this wave)
@@ -172,7 +190,7 @@ class _Driver:
             selected = set(slots.tolist())
             untouched = torch.tensor(
                 [slot for live in self.live if not live.released
-                 for slot in live.slots[:live.state.cached_end] if slot not in selected],
+                 for slot in live.slots if slot not in selected],
                 dtype=torch.long, device=self.runner.device,
             )
             buffers = [t for layer in range(self.layers)
@@ -191,7 +209,10 @@ class _Driver:
         if self.audit_kv:
             if not torch.stack([torch.isfinite(t[slots]).all() for t in buffers]).all().item():
                 raise RuntimeError("A model layer did not write every selected K/V row")
-            if not all(torch.equal(t[untouched], old) for t, old in zip(buffers, snapshots)):
+            # Include allocated-but-never-written slots; compare their bit patterns,
+            # not floating equality (unused pool memory can already contain NaNs).
+            if not all(torch.equal(t[untouched].view(torch.int16), old.view(torch.int16))
+                       for t, old in zip(buffers, snapshots)):
                 raise RuntimeError("A model layer touched unselected resident K/V")
         for live, positions, end, _ in jobs:
             live.kv_ids.extend([None] * (end - len(live.kv_ids)))
@@ -203,12 +224,11 @@ class _Driver:
         while jobs := [
             (live, tuple(range(s.cached_end, end)), end, s.cached_end)
             for live in self.live
-            if (s := live.state).cached_end < (end := min(s.cached_end + B, s.origin))
+            if (s := live.state).cached_end < (end := s.origin if self.frozen else min(s.cached_end + B, s.origin))
         ]:
             for live, _, end, _ in jobs:
                 self.reserve(live, end)
-            # Native LLaDA attention is bidirectional within extend. One B32
-            # wave plus only earlier-block prefix gives block-causal prefill.
+            # Legacy chunks by B. Frozen prefill groups Q by B in one model forward.
             self.forward(jobs)
             for live, _, end, _ in jobs:
                 live.state.finish_prefill(end)
@@ -220,25 +240,27 @@ class _Driver:
 
     def decode(self):
         while selected := [
-            (r, call, r.state.next_cached_end(call))
+            (r, call, call.end if self.frozen else r.state.next_cached_end(call))
             for r in self.live if not r.released for call in (r.state.select(),)
         ]:
             for live, _, end in selected:
                 self.reserve(live, end)
-            plan = _decoder_plan(selected)
+            plan = _decoder_plan(selected, self.frozen)
             jobs = [(r, call.rows, end, end - len(call.rows)) for r, call, end in selected]
             logits = self.forward(jobs, plan)
             wave = []
             for i, (live, call, end) in enumerate(selected):
                 state = live.state
                 offset = plan.request_qo_indptr[i]
-                proposals = (
-                    ordinary_proposals(logits[[offset + call.rows.index(p) for p in call.sampled]])
-                    if call.sampled else ()
-                )
                 dirty_before = sorted(state.dirty)
-                changed, retired = state.finish_call(call, proposals)
-                debt = {p for p, t in enumerate(live.kv_ids) if t != state.ids[p]}
+                if self.frozen:
+                    changed, retired = state.finish(call, logits[offset:offset+len(call.rows)])
+                else:
+                    proposals = (ordinary_proposals(logits[[offset + call.rows.index(p) for p in call.sampled]])
+                                 if call.sampled else ())
+                    changed, retired = state.finish_call(call, proposals)
+                valid = state.ctrl.initialized if self.frozen else range(len(live.kv_ids))
+                debt = {p for p in valid if live.kv_ids[p] != state.ids[p]}
                 if debt != state.dirty or tuple(live.kv_ids[:state.origin]) != state.spec.prompt_ids:
                     raise RuntimeError("KV token versions diverged from prompt or dirty debt")
                 wave.append(dict(
@@ -248,6 +270,14 @@ class _Driver:
                     paid_dirty=call.paid_dirty, changed=changed,
                     dirty_after=sorted(state.dirty), retired=retired,
                 ))
+                if self.frozen:
+                    wave[-1].update(phase=call.phase, effective_offer=plan.requests[i].requested_q,
+                                    head_q=plan.requests[i].head_q, tail_q=plan.requests[i].tail_q,
+                                    groups=[dict(kind=g.kind, read_count=g.read.kv_len,
+                                                 read_end=max(g.read.positions)+1)
+                                            for g in plan.groups if g.request_index == i],
+                                    retired_blocks=state.last_event["retired"],
+                                    promoted=state.last_event["promoted"])
                 if state.done:
                     slots = len(live.slots)
                     before = self.available()
@@ -263,7 +293,11 @@ class _Driver:
             self.report["decoder_waves"].append(wave)
 
     def run(self, specs, mask_id, eos_ids):
-        states = [RequestState(spec, mask_id, eos_ids, self.vocab) for spec in specs]
+        factory = RequestState
+        if self.frozen:
+            from .mixedq_llada_v1 import FrozenState
+            factory = FrozenState
+        states = [factory(spec, mask_id, eos_ids, self.vocab) for spec in specs]
         if not states or len({s.spec.request_id for s in states}) != len(states):
             raise ValueError("Expected nonempty requests with distinct IDs")
         before = self.available()
@@ -304,7 +338,7 @@ class _Driver:
 
 
 def run_requests(runner, config, bind, specs, mask_id, eos_ids, report, *, schedule_transport=False,
-                 backend="sglang_triton", audit_kv=True):
+                 backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None):
     """Run a fixed cohort on a dedicated eager, page-size-one Triton runner."""
-    _Driver(runner, config, bind, report, schedule_transport, backend, audit_kv).run(
+    _Driver(runner, config, bind, report, schedule_transport, backend, audit_kv, frozen, prefill_backend).run(
         specs, mask_id, eos_ids)
