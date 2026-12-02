@@ -269,7 +269,8 @@ def _workload_geometry(plan):
 
 
 def _cohort_control(runner, checkpoint, *, timing=False, profile=False, allocations=False, coverage=False,
-                    workload_corpus=None):
+                    workload_corpus=None, workload_extension=None, workload_profile=None,
+                    workload_limit=None, workload_active=4, workload_interval_ms=None):
     import time
     import torch
     from contextlib import ExitStack
@@ -286,6 +287,47 @@ def _cohort_control(runner, checkpoint, *, timing=False, profile=False, allocati
                "List the integers from 1 to 300 in order, one integer per line. Do not skip any.")
     model = runner.model.hf_model
     processor = AutoProcessor.from_pretrained(checkpoint, local_files_only=True)
+    if workload_extension is not None:
+        from collections import Counter
+        from tools.mixedq_live_workload import arrival_digest, make_arrivals, registered_tasks
+        from tools.mixedq_workload import envelope
+
+        tasks = registered_tasks(workload_corpus, workload_extension)
+        offered = make_arrivals(tasks, "gemma", workload_profile, limit=workload_limit,
+                                interval_ms=workload_interval_ms)
+        specs = [(a.rid, tokenize_prompt(processor, tasks[a.index]["prompt"], device=str(model.device)),
+                  a.budget, tasks[a.index]["seed"], a.cap) for a in offered]
+        with _execution_context(model, 20261202):
+            result = run_fixed_cohort(runner, specs, observe_plan=_workload_geometry,
+                                      arrival_ms=[a.offset_ms for a in offered], max_active=workload_active)
+        rows = list(result["requests"].values())
+        for row in rows:
+            row["output_q"] = len(row.pop("tokens"))
+            row["encoder_f"] = sum(step["encoder_F"] for step in row["trace"])
+            row["encoder_q"] = sum(step["encoder_Q"] for step in row.pop("trace"))
+            row.pop("runner_calls")
+        waves = result["waves"]
+        geometry = [g for w in waves for g in w["plan_observation"]]
+        return dict(result, scope="registered offered arrivals through in-process SGLang ModelRunner",
+                    manifest_sha256=arrival_digest(offered), profile=workload_profile, max_active=workload_active,
+                    interval_override_ms=workload_interval_ms,
+                    stats=dict(requests=len(rows), finished=Counter(r["stop"] for r in rows),
+                               by_dataset=Counter(a.dataset for a in offered),
+                               by_budget=Counter(a.budget for a in offered),
+                               prompt_q=envelope(r["prompt_q"] for r in rows),
+                               active=envelope(len(w["request_ids"]) for w in waves),
+                               actual_q_per_wave=envelope(sum(w["actual_q"]) for w in waves),
+                               total_decoder_q=sum(g["q"] for g in geometry),
+                               full_visible_k=envelope(g["visible_k"]["full_attention"] for g in geometry),
+                               sliding_visible_k=envelope(g["visible_k"]["sliding_attention"] for g in geometry),
+                               dual_group_requests=sum(g["kind"] == "tail" for g in geometry),
+                               mixed_q_and_k_waves=sum(len(set(w["actual_q"])) > 1 and len({
+                                   g["visible_k"]["full_attention"] for g in w["plan_observation"]
+                                   if g["kind"] == "head"}) > 1 for w in waves),
+                               encoder_f=sum(r["encoder_f"] for r in rows),
+                               encoder_q=sum(r["encoder_q"] for r in rows),
+                               latency_ms=envelope(r["finished_ms"]-r["arrival_ms"] for r in rows),
+                               wall_ms=max(r["finished_ms"] for r in rows)))
     if workload_corpus is not None:
         from bdlm_serving.evaluation.frozen90 import load_tasks
         from tools.mixedq_request_smoke import REPLAY_CASES, REPLAY_TICKS
@@ -404,9 +446,18 @@ def main():
     parser.add_argument("--sliding-backend", default="sglang_triton")
     parser.add_argument("--full-backend", default="sglang_triton")
     parser.add_argument("--workload-corpus", type=Path)
+    from tools.mixedq_live_workload import PROFILES
+
+    parser.add_argument("--workload-extension", type=Path)
+    parser.add_argument("--workload-profile", choices=PROFILES)
+    parser.add_argument("--workload-limit", type=int)
+    parser.add_argument("--workload-active", type=int, default=4)
+    parser.add_argument("--workload-interval-ms", type=int)
     args = parser.parse_args()
     if (args.case == "cohort-workload") != (args.workload_corpus is not None):
         parser.error("cohort-workload requires the registered workload corpus")
+    if (args.workload_extension is not None) != (args.workload_profile is not None):
+        parser.error("registered arrivals require an extension corpus and arrival profile")
     source = check_environment(args.checkpoint, args.sglang_checkout)
     if torch.cuda.device_count() != 1 or "H800" not in torch.cuda.get_device_name(0):
         raise RuntimeError("select exactly one authorized H800 with CUDA_VISIBLE_DEVICES")
@@ -422,7 +473,11 @@ def main():
                                      profile=args.case == "cohort-profile",
                                      allocations=args.case == "cohort-allocations",
                                      coverage=args.case == "cohort-optimus-coverage",
-                                     workload_corpus=args.workload_corpus)
+                                     workload_corpus=args.workload_corpus,
+                                     workload_extension=args.workload_extension,
+                                     workload_profile=args.workload_profile, workload_limit=args.workload_limit,
+                                     workload_active=args.workload_active,
+                                     workload_interval_ms=args.workload_interval_ms)
         elif args.case.startswith("fixed-"):
             result = _fixed_control(runner, args.checkpoint, promote=args.case == "fixed-promotion",
                                     sparse_cross=args.case == "fixed-sparse-cross")

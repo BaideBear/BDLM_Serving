@@ -218,11 +218,29 @@ def describe(traces, replay):
                 terminal=dict(Counter(e["reason"] for e in ends)))
 
 
+def describe_request_mix(traces):
+    """Expose correlated request costs before any assumptions about arrivals."""
+    groups = {}
+    for path in PATHS:
+        rows = [r for r in traces.values() if r.path == path]
+        if not rows:
+            continue
+        q = sorted(sum(step.decoder_q for step in r.steps) for r in rows)
+        f = [sum(step.decoder_f for step in r.steps) for r in rows]
+        tail = max(1, math.ceil(len(rows)/10))
+        groups[path] = dict(output_q=envelope(r.output_q for r in rows), decoder_q=envelope(q),
+                            decoder_f=envelope(f), terminal=dict(Counter(r.reason for r in rows)),
+                            top_decile_decoder_q_share=sum(q[-tail:])/sum(q) if any(q) else None)
+    return groups
+
+
 def physical_geometry(path):
     """Export actual per-group Q and KV lengths without tokens or physical addresses."""
     raw = path.read_bytes()
     data = json.loads(raw)
     arms = {}
+    cases = data.get("workload_cases")
+    gpu = data.get("gpu_uuid")
     if data.get("mode") == "llada21_dynamic_workload" and data.get("status") == "pass":
         model = "llada21"
         for backend, arm in data["audited_arms"].items():
@@ -240,6 +258,24 @@ def physical_geometry(path):
                 records.append(dict(tick=tick["tick"], admitted=tick["admitted"],
                                     retired=tick["retired"], q=tick["actual_q"], groups=groups))
             arms[backend] = records
+    elif data.get("mode") == "registered-arrivals" and data.get("status") == "pass":
+        model = "llada21"
+        trace = path.with_suffix(".jsonl").read_bytes()
+        require(hashlib.sha256(trace).hexdigest() == data["trace_sha256"], "server trace digest mismatch")
+        server = [json.loads(line) for line in trace.splitlines()]
+        waves = [row for row in server if row["kind"] == "decoder"]
+        records = []
+        for wave in waves:
+            groups = [dict(id=g["rid"], kind=p["kind"], q=p["q"], k={"decoder": p["k"]})
+                      for g in wave["groups"] for p in g["parts"]]
+            records.append(dict(tick=wave["turn"], admitted=wave["admitted"], retired=wave["finished"],
+                                q=[g["q"] for g in wave["groups"]], groups=groups))
+        stats = data["stats"]
+        cases = sorted(int(rid.removeprefix("workload-")) for wave in records for rid in wave["retired"])
+        require(len(records) == stats["waves"] and len(set(cases)) == len(cases) == stats["requests"],
+                "server trace was not sealed")
+        gpu = (path.parent / "gpu.uuid").read_text().strip()
+        arms[data["backend"]] = records
     elif data.get("case") == "cohort-workload":
         model = "gemma"
         waves = data["waves"]
@@ -254,14 +290,16 @@ def physical_geometry(path):
             records.append(dict(tick=wave["tick"], admitted=wave["admitted"], q=wave["actual_q"],
                                 retired=[rid for rid in wave["request_ids"] if not remaining[rid]], groups=groups))
         arms[route["sliding_attention"] + "/" + route["full_attention"]] = records
+        if cases is None:
+            cases = sorted(int(rid.removeprefix("workload-")) for rid in data["requests"])
     else:
         raise ValueError("unrecognized GPU workload receipt")
     for waves in arms.values():
         for wave in waves:
             require(sum(wave["q"]) == sum(g["q"] for g in wave["groups"]), "group Q did not reconcile")
             require(all(g["q"] > 0 and min(g["k"].values()) > 0 for g in wave["groups"]), "empty GPU group")
-    return dict(schema="mixedq-physical-lengths-v1", model=model, gpu=data["gpu_uuid"], run=path.parent.name,
-                receipt_sha256=hashlib.sha256(raw).hexdigest(), workload_cases=data["workload_cases"],
+    return dict(schema="mixedq-physical-lengths-v1", model=model, gpu=gpu, run=path.parent.name,
+                receipt_sha256=hashlib.sha256(raw).hexdigest(), workload_cases=cases,
                 scope="physical group lengths only; original slot indices and tensor values unavailable",
                 arms=arms)
 
@@ -353,7 +391,9 @@ def summarize_length_replay(path):
     report = json.loads(raw)
     a, b = "flashinfer_fa2", "sgl_fa3"
     groups = {}
-    for label, floor, ceil in (("all", 1, math.inf), ("n1", 1, 1), ("n2_4", 2, 4), ("n5_plus", 5, math.inf)):
+    strata = (("all", 1, math.inf), ("n1", 1, 1), ("n2_4", 2, 4), ("n5_plus", 5, math.inf),
+              ("n5_8", 5, 8), ("n9_16", 9, 16), ("n17_plus", 17, math.inf))
+    for label, floor, ceil in strata:
         cases = [c for c in report["cases"] if floor <= c["n"] <= ceil]
         n = sum(c["observations"] for c in cases)
         if not n:
@@ -408,6 +448,7 @@ def main():
                   questions=len(traces)//len(PATHS), seed=args.seed, time_unit="logical tick",
                   by_dataset={}, scenarios={})
     output["prompt_q"] = envelope([r.prompt_q for r in traces.values() if r.path == "uniform"])
+    output["request_mix"] = describe_request_mix(traces)
     for dataset in sorted({r.dataset for r in traces.values()}):
         prompts = [r.prompt_q for r in traces.values() if r.dataset == dataset and r.path == "uniform"]
         output["by_dataset"][dataset] = dict(n=len(prompts), prompt_q=envelope(prompts))

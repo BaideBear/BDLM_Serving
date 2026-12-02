@@ -2,6 +2,7 @@
 from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import nullcontext
+import time
 
 import torch
 
@@ -108,38 +109,69 @@ def _tick(runner, active, executor, stream, observe_plan=None):
 
 
 @torch.inference_mode()
-def run_fixed_cohort(runner, specs, *, observe_plan=None, arrival_ticks=None):
+def run_fixed_cohort(runner, specs, *, observe_plan=None, arrival_ticks=None, arrival_ms=None, max_active=None):
     """Each spec is (unique request ID, HF inputs, fixed Q, seed, cap); no budget policy."""
     specs = tuple(specs)
     if not specs or len({s[0] for s in specs}) != len(specs):
         raise ValueError("expected unique active request IDs")
     model = runner.model.hf_model
     install_expert_groups(model)
+    if arrival_ms is not None and arrival_ticks is not None:
+        raise ValueError("pick one arrival clock")
+    if arrival_ms is not None:
+        arrival_ticks = arrival_ms
     if arrival_ticks is None:
         arrival_ticks = (0,) * len(specs)
     if (len(arrival_ticks) != len(specs) or any(type(tick) is not int or tick < 0 for tick in arrival_ticks)
             or tuple(sorted(arrival_ticks)) != tuple(arrival_ticks)):
         raise ValueError("expected one ordered nonnegative arrival tick per Gemma request")
     pending = deque(zip(arrival_ticks, specs))
+    if max_active is not None and (type(max_active) is not int or max_active < 1):
+        raise ValueError("max_active must be a positive integer")
+    active_limit = max_active or len(specs)
+    free = deque(range(active_limit))
+    # Limit the resident bank by admitted concurrency even during a long run.
+    if max_active is not None:
+        slab_rows = max(data["input_ids"].shape[-1] + cap for _, data, _, _, cap in specs)
+        bank = runner.model._packed_decoder
+        bank._reserve(slab_rows * active_limit)
     start = 0
-    live, histories, waves = [], {}, []
+    live, histories, waves, owners = [], {}, [], {}
     before = runner.forward_pass_id
     stream = torch.cuda.current_stream(model.device)
     tick = 0
-    with ThreadPoolExecutor(max_workers=len(specs)) as executor:
+    host_start = time.monotonic()
+    with ThreadPoolExecutor(max_workers=active_limit) as executor:
         while live or pending:
-            if not live:
-                tick = max(tick, pending[0][0])
+            if arrival_ms is not None:
+                now = (time.monotonic() - host_start) * 1000
+                if not live and pending[0][0] > now:
+                    time.sleep((pending[0][0] - now) / 1000)
+                    now = (time.monotonic() - host_start) * 1000
+            else:
+                if not live:
+                    tick = max(tick, pending[0][0])
+                now = tick
             added = []
-            while pending and pending[0][0] <= tick:
-                _, (rid, data, q, seed, cap) = pending.popleft()
+            while pending and pending[0][0] <= now and len(live) < active_limit:
+                offered, (rid, data, q, seed, cap) = pending.popleft()
+                if max_active is not None:
+                    owners[rid] = free.popleft()
+                    start = owners[rid] * slab_rows
                 lane = _Exchange()
                 req, adapter = open_fixed_runner_request(runner, data, request_id=rid, q=q, seed=seed,
                                                           cap=cap, slot_base=start, exchange=lane)
-                start += req.origin + cap
+                if max_active is None:
+                    start += req.origin + cap
+                elif req.origin + cap > slab_rows:
+                    raise RuntimeError("Gemma prompt/cap exceeded its private slab")
                 live.append((req, adapter, lane))
                 histories[rid] = dict(trace=[], offer=q)
+                if arrival_ms is not None:
+                    histories[rid].update(arrival_ms=offered, admitted_ms=now, prompt_q=req.origin)
                 added.append(rid)
+            if not live:
+                continue
             if len(waves) >= 1024 * len(specs):
                 raise RuntimeError("frozen cohort did not finish")
             events, bill = _tick(runner, live, executor, stream, observe_plan)
@@ -154,6 +186,11 @@ def run_fixed_cohort(runner, specs, *, observe_plan=None, arrival_ticks=None):
                     tokens = list(req.tokens)
                     h.update(tokens=tokens, stop="eos" if tokens and tokens[-1] in req.eos else "cap",
                              runner_calls=adapter.calls)
+                    if max_active is not None:
+                        bank.release_request(adapter.rid, adapter.start, adapter.start+slab_rows)
+                        free.append(owners.pop(adapter.rid))
+                    if arrival_ms is not None:
+                        h["finished_ms"] = (time.monotonic() - host_start) * 1000
                 else:
                     raise RuntimeError(f"frozen request ended with status {req.status}")
             live = next_live
@@ -161,4 +198,6 @@ def run_fixed_cohort(runner, specs, *, observe_plan=None, arrival_ticks=None):
             tick += 1
     if runner.forward_pass_id-before != len(waves):
         raise RuntimeError("hidden or missing packed decoder call")
+    if owners:
+        raise RuntimeError("Gemma resident slab ownership leaked")
     return dict(waves=waves, requests=histories, model_runner_forward_calls=len(waves))

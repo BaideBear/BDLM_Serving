@@ -77,16 +77,20 @@ def check_checkout(path, *, require_transport=False):
         raise ValueError(f"Expected SGLang HEAD {PIN}; found {head}")
     patch = ROOT / "integrations/sglang/0001-bdlm-mixedq-p0-hook.patch"
     transport = patch.with_name("0002-bdlm-mixedq-transport.patch")
+    scheduler = patch.with_name("0003-bdlm-mixedq-scheduler.patch")
     if require_transport or subprocess.run(
         [*git, "apply", "--reverse", "--check", str(transport)],
         capture_output=True,
     ).returncode == 0:
-        # Reconstruct the expected two-patch tree: the second touches the
-        # first's context. Never mutate the checkout or its real index.
+        patches = [patch, transport]
+        if subprocess.run([*git, "apply", "--reverse", "--check", str(scheduler)],
+                          capture_output=True).returncode == 0:
+            patches.append(scheduler)
+        # Reconstruct the expected patch tree without mutating the checkout.
         with tempfile.TemporaryDirectory() as tmp:
             env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
             subprocess.run([*git, "read-tree", PIN], env=env, check=True)
-            for item in (patch, transport):
+            for item in patches:
                 subprocess.run([*git, "apply", "--cached", str(item)], env=env, check=True)
             tree = subprocess.check_output([*git, "write-tree"], env=env, text=True).strip()
             subprocess.run([*git, "diff", "--quiet", tree, "--"], check=True)

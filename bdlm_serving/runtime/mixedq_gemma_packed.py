@@ -154,6 +154,22 @@ class GemmaPackedDecoder:
     def _indices(self, rows):
         return torch.tensor(rows, device=self.device, dtype=torch.long)
 
+    def release_request(self, owner, start, stop):
+        """Invalidate a finished request's private slab before another owner gets it."""
+        for bank in self._encoder:
+            for slot in range(start, min(stop, self._capacity)):
+                tags = bank.get(slot)
+                if tags:
+                    if any(tag[0] != owner for tag in tags):
+                        raise RuntimeError("Gemma release crossed a live encoder owner")
+                    del bank[slot]
+        for slot in range(start, min(stop, self._capacity)):
+            tag = self._canvas.get(slot)
+            if tag:
+                if tag[0] != owner:
+                    raise RuntimeError("Gemma release crossed a live canvas owner")
+                del self._canvas[slot]
+
     def _encoder_reads(self, plan):
         required = [{} for _ in self.layers]
         epochs = {r.request_id: r.kv_epoch for r in plan.receipt.requests}

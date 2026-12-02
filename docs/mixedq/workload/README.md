@@ -19,6 +19,19 @@ Gemma 随机母路径的 decoder 决策前 encoder 前缀 P50 为 136、P95 为 
 最大 896。它比最初的输入长，因为生成中的块会提交到 encoder。对 full/sliding
 attention 来说，还要加上各组各自可见的 canvas KV。
 
+随机预算母路径的实际 decoder 工作量有明显长尾。以下按每请求累计 decoder Q
+划分成本最高的 10%。
+
+| 模型 | 输出 token P50 / P95 | 请求 decoder forward P50 / P95 | 请求累计 decoder Q P50 / P95 | 成本最高 10% 的 decoder Q 占比 |
+|---|---:|---:|---:|---:|
+| LLaDA 2.1 | 140 / 512 | 42 / 219 | 517 / 2,684 | 35.8% |
+| DiffusionGemma | 141 / 612 | 14 / 64 | 1,632 / 7,174 | 33.4% |
+
+LLaDA 在原生 B、随机和 W2 的三条母路径中分别有 20、21、18 个请求触及 512
+上限。Gemma 在相同三条路径分别有 2、2、3 个请求触及 1,024 上限。回放允许短请求
+完成后由新请求补位，长请求的 KV 保持驻留。容量和速度比较同时记活跃请求数、
+实际总 Q、每组可见 KV 以及双块出现次数。
+
 以下均为同一条随机预算母路径（归档名 `uniform`），每个场景完整重放 180 条请求。
 P95 是所有请求都只需一次 decoder forward 且该时点没有生成 encoder 操作的波。
 
@@ -136,3 +149,97 @@ KV，使用合成 BF16 数据和对齐的驻留槽。包含输出创建，计时
 [LLaDA 算子统计](fa23-llada.json) · [Gemma sliding 算子统计](fa23-gemma.json)。
 完整 CUDA Event 回执留在 n164。可用
 `python3 -m tools.mixedq_workload RAW_LENGTH_RECEIPT.json --summarize-gpu` 复算。
+
+## 把真实题面放进运行时
+
+[到达生成器](../../../tools/mixedq_live_workload.py)复用两份经哈希核验的冻结题单。
+统一打乱顺序、统一相对档位，预算和到达由负载文件外生给定。静态预算回放用于
+比较运行时。同一请求内逐决策变化的预算则通过上面的历史轨迹回放保留，后者使用
+逻辑时钟。两种回放的结果分别记账。
+
+| 负载 | 每次到达 | 名义到达间隔 | 各外部预算档的抽取权重（从 B/8 到 2B） |
+|---|---:|---:|---|
+| 低压 `quiet` | 1 | 500 ms | 2、2、2、2、1 |
+| 持续 `steady` | 1 | 65 ms | 3、4、4、4、1 |
+| 突发 `burst` | 12 | 500 ms | 3、4、4、4、1 |
+| 小 Q 偏斜 `skew` | 24 | 500 ms | 10、3、1、1、1 |
+
+每次到达间隔用固定种子在名义值的 0.75–1.25 倍内取整抽样。一次突发内共享
+提交时刻，任务执行跟不上时允许排队。档位权重是压力测试设置。2B 是外部授权，
+实算仍受冻结 Request 的开块和有效行约束。
+
+LLaDA 使用真实 HTTP 和 SGLang 等待队列。留存计划提交时刻、客户端实际发起时间、
+首轮 decoder 回执、完成时间、EOS/cap、prefill Q、实际 decoder Q、每组可见 KV
+和归还槽位数。首轮 decoder 回执包含队列、prefill 和首个 decoder forward。
+服务是最终结果返回模式，单独报告请求总延迟。
+Gemma 使用相同到达生成器，通过实际 SGLang ModelRunner 在进程内回放，另计 encoder
+提交。原始回执留在 n164，归档只保留规格、形状与聚合数据。
+
+### LLaDA 原生服务入口验收
+
+在 H800-0 上用同一 SGLang pin 各运行一次。三个活跃请求第一次同批时，实际 Q
+为 4、51、4。第二条用 19 行头块读 32 个 KV、32 行后块读 64 个 KV。发取消信号后
+一条活跃请求释放自己的槽位，其余请求继续。后续请求成功，非法 Q6 返回 400，
+结尾回到 4 个请求行和 2,048 个 KV 槽。整个验收 FA2 使用 280 个 decoder wave，
+FA3 使用 278 个。输入包含特意打到 cap 512 的长请求和两条到 EOS 的短请求。
+
+原件在 n164 的 `llada-native-queue-fixed-h0-1796215962/`，两臂回执 SHA-256 为
+`f3587514d0dd30ab7e4f7db4120faf368d2ed33078910a1b174c43ef0ef022ed`、
+`92dcb0fe36139bdbe04d7740e56926c331627bdef8312eec4c41b0692c81fd26`。
+最早的 FA2 回执保留了 SGLang 自带 `__req__` 字段被错误拒绝的入口问题，修正后两臂均通过。
+首轮 180 题突发回放的两臂 HTTP 请求均完成，统计校验发现 readiness 额外投递的
+一 token 健康探针。正式测量关闭 readiness 生成，并独立保留脱敏 HTTP 完成回执。
+
+### LLaDA 180 题突发负载
+
+同一张 H800-4，15 波、每波 12 条，计划最后一波在约 7.1 秒发出。两臂共用 180
+题、到达时刻、五档预算和 16 条活跃请求上限。各档请求数依次为 34、45、44、45、12。
+
+| 指标 | FA2 | FA3 |
+|---|---:|---:|
+| 成功请求 / EOS / cap | 180 / 157 / 23 | 180 / 159 / 21 |
+| 混合 Q+K 波 / 全部 decoder 波 | 797 / 960 | 798 / 938 |
+| 每波实际总 Q P50 / P95 | 159 / 290 | 165 / 294 |
+| 分组可见 K P50 / P95 | 296 / 596 | 288 / 590 |
+| 双块请求轮 | 397 | 378 |
+| 总 decoder Q | 143,181 | 141,498 |
+| QK 可见位置对（每 Q 头） | 45,171,614 | 43,363,066 |
+| 合计生成 token | 32,648 | 32,179 |
+| 发出至首轮 decoder P95 | 36.72 s | 36.39 s |
+| 请求完成延迟 P50 / P95 | 24.71 / 41.68 s | 24.29 / 41.22 s |
+| 首次到达至批末完成的墙钟 | 55.04 s | 53.78 s |
+
+末端完成率约 3.3 请求/秒，明显低于这个突发场景约 24 请求/秒的名义输入率。
+两臂 122 条输出长度相同，178 条终止类型相同。这个表反映各自生成工作量和排队成本，
+严格的后端速度对照须固定可见 K、实际 Q 和 KV 布局。它也没有按答案评分。
+
+原件位于 n164 的 `llada-registered-burst-fixed-h4-1796216440/`，两臂汇总 SHA-256
+依次为 `ef0e24bf77c2d48f2942b9114f30c4b3d7c3bca2baa0a62e6c3c0e1284588bfe`、
+`08e5e489f9442189676ffb433a8a852d02e593859a889a07aba65ebaba6d2dd1`。
+在该目录中，以任一成功汇总为输入运行
+`python3 -m tools.mixedq_workload BACKEND.json --observed`，可校验服务器 trace，
+导出每波逐组形状供算子配对。物理地址仍由当次回放的驻留 KV 布局提供。
+
+### Gemma 真实题面试跑
+
+H800-0 使用 FA2 sliding、Triton full，最多 4 条活跃请求。30 题覆盖五个数据集和五档，
+29 条到 EOS，1 条到 cap。181 个真实 decoder wave 中 172 个同时包含不同实际 Q
+和不同头块可见 K。每波实际总 Q 的 P50/P95 为 321/864，各组可见 K 为 358/987，
+共 41 次实付双块。生成期间另有 12 次 encoder forward、3,072 行 encoder Q。
+实际 GPU 回执在 `gemma-registered-burst-h0-1796216366/cohort-workload.json`，
+SHA-256 `9ad217e55b1bebd8550650fd9327698ccf19debcabb6227fdf295d3284d9f962`。
+
+### 复跑入口
+
+在集群现有环境指向固定 SGLang checkout 和权重，设置 `WORKLOAD_CORPUS` 与
+`WORKLOAD_EXTENSION` 为原题与扩题的 `samples.json`。以下调用交由现有占卡守护。
+`WORKLOAD_LIMIT` 可用于小规模验收，省略时全量 180 题。
+`WORKLOAD_INTERVAL_MS` 可按目标模型吞吐缩放到达间隔，同时固定每题的预算与顺序。
+
+```bash
+WORKLOAD_PROFILE=burst WORKLOAD_ACTIVE=16 MIXEDQ_ENTRY=tools.mixedq_scheduler_smoke \
+  bash tools/mixedq_h800_screen.sh flashinfer_fa2 sgl_fa3
+WORKLOAD_PROFILE=burst WORKLOAD_ACTIVE=6 MIXEDQ_ENTRY=integrations.sglang.gemma_runner_probe \
+  GEMMA_SLIDING_BACKEND=flashinfer_fa2 GEMMA_FULL_BACKEND=sglang_triton \
+  bash tools/mixedq_h800_screen.sh cohort-workload
+```

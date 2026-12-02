@@ -18,6 +18,18 @@ from integrations.sglang.gemma_runner import open_gemma_runner
 from tools.mixedq_gemma_packed_fixture import fixture
 
 
+def test_gemma_private_slab_retires_only_its_own_cache_tags():
+    decoder = PackedGemmaDecoder.__new__(PackedGemmaDecoder)
+    decoder._capacity = 8
+    decoder._encoder = [{0: {("old", 0, 1)}, 4: {("other", 0, 2)}}]
+    decoder._canvas = {1: ("old", 1, 1), 5: ("other", 1, 2)}
+    decoder.release_request("old", 0, 4)
+    assert decoder._encoder == [{4: {("other", 0, 2)}}]
+    assert decoder._canvas == {5: ("other", 1, 2)}
+    with pytest.raises(RuntimeError, match="live encoder owner"):
+        decoder.release_request("old", 4, 8)
+
+
 class _Config:
     def __init__(self, data, model_type="diffusion_gemma"):
         self._data = data

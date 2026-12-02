@@ -7,6 +7,8 @@
 **12 月 2 日，FA2/FA3 动态组批优先短而不等长的 KV。** 由两模型各 180 题 × 三条封存
 母路径构建请求级 workload，逐条核对原始哈希和物理 F/Q。到达间隔为低压、持续、突发
 三个可复算的逻辑场景。物理 KV 长度由真实运行时按组记录。
+LLaDA 的 FA2/FA3 已在真实 SGLang 等待队列上通过混批、取消和槽位回收验收，
+并支持两模型冻结题面的到达回放。Gemma 入口为进程内 ModelRunner。
 [workload 和真实 GPU 回放入口](mixedq/workload/README.md)。
 
 **12 月 2 日，按负载选后端。** LLaDA FA2/Unified 的两请求墙钟分别为 165.74/164.75 ms；

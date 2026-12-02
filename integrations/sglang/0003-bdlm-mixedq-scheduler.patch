@@ -1,0 +1,80 @@
+diff --git a/python/sglang/srt/managers/scheduler.py b/python/sglang/srt/managers/scheduler.py
+--- a/python/sglang/srt/managers/scheduler.py
++++ b/python/sglang/srt/managers/scheduler.py
+@@ -545,6 +545,12 @@
+         # Init mlp sync flag
+         self.require_mlp_sync = require_mlp_sync(server_args)
+ 
++        # BDLM opt-in uses the normal queue and output transport.
++        self.bdlm_runtime = None
++        if os.environ.get("BDLM_MIXEDQ_BACKEND"):
++            from bdlm_serving.runtime.mixedq_scheduler import install
++            self.bdlm_runtime = install(self)
++
+         # Init request dispatcher
+         self._request_dispatcher = TypeBasedDispatcher(
+             [
+@@ -986,6 +992,13 @@
+             if self._engine_paused:
+                 continue
+ 
++            if self.bdlm_runtime is not None:
++                if self.bdlm_runtime.tick():
++                    self.maybe_send_health_check_signal()
++                else:
++                    self.self_check_during_idle()
++                continue
++
+             batch = self.get_next_batch_to_run()
+             self.cur_batch = batch
+ 
+@@ -1189,6 +1202,7 @@
+             if is_health_check_generate_req(recv_req) and (
+                 self.chunked_req is not None
+                 or not self.running_batch.is_empty()
++                or (self.bdlm_runtime is not None and self.bdlm_runtime.active)
+                 or len(self.offload_tags) > 0
+             ):
+                 self.return_health_check_ct += 1
+@@ -1286,6 +1300,8 @@
+         self,
+         recv_req: TokenizedGenerateReqInput,
+     ):
++        if self.bdlm_runtime is not None and self.bdlm_runtime.reject_unsupported_ingress(recv_req):
++            return
+         # Create a new request
+         if (
+             recv_req.session_params is None
+@@ -2219,6 +2235,8 @@
+         return ClearHiCacheReqOutput(success=if_success)
+ 
+     def _is_no_request(self):
++        if self.bdlm_runtime is not None and (self.bdlm_runtime.active or self.waiting_queue):
++            return False
+         no_request = (
+             self.running_batch.is_empty()
+             and (self.last_batch is None or self.last_batch.is_empty())
+@@ -2423,6 +2441,11 @@
+                     logger.debug(f"Abort transfer queue request. {decode_req.req.rid=}")
+                     decode_req.kv_receiver.abort()
+ 
++        # Mixed-Q owns its live requests outside the native append batch.
++        if self.bdlm_runtime is not None:
++            self.bdlm_runtime.abort(recv_req.rid, recv_req.abort_all)
++            return
++
+         # Delete requests in the running batch
+         if self.cur_batch is self.running_batch or self.cur_batch is None:
+             reqs = self.running_batch.reqs
+@@ -2444,6 +2467,11 @@
+ 
+     def pause_generation(self, recv_req: PauseGenerationReqInput):
+         self._engine_paused = True
++        if self.bdlm_runtime is not None:
++            # In retract mode, cancel private canvases before device memory may be offloaded.
++            if recv_req.mode == "retract":
++                self.bdlm_runtime.abort("", True)
++            return
+ 
+         if self.enable_overlap and self.last_batch:
+             # Process the results of the last batch

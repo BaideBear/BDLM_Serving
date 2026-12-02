@@ -30,6 +30,14 @@ The adapter must return the same output layout, device, and dtype as the origina
 
 The upstream patch itself only defines the hook. The companion [worker adapter](../../bdlm_serving/runtime/mixedq_srt.py) binds a [host plan](../../bdlm_serving/runtime/mixedq_plan.py) to the actual pool. Its H800 layer results and limitations are documented in the [screening report](README.md); the [ModelRunner smoke](model-smoke.md) is separate. The hook is not a scheduler producer, decoder state transaction, or public serving endpoint.
 
+The opt-in third patch adds the [LLaDA queue adapter](../../bdlm_serving/runtime/mixedq_scheduler.py)
+to SGLang's synchronous event loop. It consumes the native waiting queue and returns final results
+through the native detokenizer. Requests carry one external `bdlm_q_budget` in custom sampling
+parameters. The adapter admits requests with enough private-KV credit and packs their frozen
+selected rows in the existing worker transport. The `BDLM_MIXEDQ_BACKEND` route is explicit.
+The validated envelope is TP1 BF16 eager, page size one and final-only greedy text.
+[H800 HTTP validation and workload](workload/README.md#把真实题面放进运行时).
+
 ## Reproduce and check
 
 From the BDLM repository root, pass a new path outside the project checkout:

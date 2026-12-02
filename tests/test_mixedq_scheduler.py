@@ -1,0 +1,54 @@
+from types import SimpleNamespace
+
+import pytest
+
+from bdlm_serving.runtime.mixedq_scheduler import BUDGET_FIELD, MixedQScheduler
+
+
+def request(q, **changes):
+    values = dict(max_new_tokens=64, custom_params={BUDGET_FIELD: q}, n=1, top_k=1, top_p=1,
+                  temperature=1, min_p=0, frequency_penalty=0, presence_penalty=0,
+                  repetition_penalty=1, stop_strs=[], stop_regex_strs=[], stop_token_ids=None,
+                  min_new_tokens=0, ignore_eos=False, logit_bias=None)
+    params = SimpleNamespace(**{**values, **changes})
+    return SimpleNamespace(rid="case", origin_input_ids=[1, 2, 3], sampling_params=params,
+                           return_logprob=False, stream=False, grammar=None, lora_id=None,
+                           multimodal_inputs=None, input_embeds=None,
+                           custom_logit_processor=None, return_hidden_states=False)
+
+
+@pytest.fixture
+def scheduler():
+    obj = MixedQScheduler.__new__(MixedQScheduler)
+    obj.driver = SimpleNamespace(vocab=160000)
+    return obj
+
+
+def test_distinct_ingress_budgets_feed_same_frozen_state(scheduler):
+    for q in (4, 8, 16, 32, 64):
+        state = scheduler._request(request(q))
+        assert state.spec.q == q
+        assert scheduler._credit(state) == 67
+        assert state.ctrl is None
+
+
+@pytest.mark.parametrize("q", [True, 0, 6, 65, "8"])
+def test_unregistered_budget_rejected_before_allocating(scheduler, q):
+    with pytest.raises(ValueError):
+        scheduler._request(request(q))
+
+
+def test_alternative_sampling_cannot_silently_override_frozen_algorithm(scheduler):
+    with pytest.raises(ValueError, match="final-only greedy"):
+        scheduler._request(request(8, top_k=2))
+    with pytest.raises(ValueError, match="final-only greedy"):
+        scheduler._request(request(8, min_new_tokens=3))
+
+
+def test_native_req_backreference_is_accepted(scheduler):
+    req = request(8)
+    req.sampling_params.custom_params["__req__"] = req
+    assert scheduler._request(req).spec.q == 8
+    req.sampling_params.custom_params["unknown"] = True
+    with pytest.raises(ValueError, match="supported custom parameter"):
+        scheduler._request(req)

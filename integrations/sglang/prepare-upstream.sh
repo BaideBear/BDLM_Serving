@@ -13,7 +13,8 @@ if [[ -e "$destination" || -L "$destination" ]]; then
 fi
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-patches=("$here/0001-bdlm-mixedq-p0-hook.patch" "$here/0002-bdlm-mixedq-transport.patch")
+patches=("$here/0001-bdlm-mixedq-p0-hook.patch" "$here/0002-bdlm-mixedq-transport.patch"
+         "$here/0003-bdlm-mixedq-scheduler.patch")
 tag=v0.5.6.post2
 pin=5c8bd8b51b53b9b39eb1edec582ee43b21002106
 branch=bdlm-mixedq-transport
@@ -35,4 +36,4 @@ for patch in "${patches[@]}"; do
     git -C "$destination" apply --whitespace=error-all "$patch"
 done
 git -C "$destination" diff --check
-printf 'Applied hook and transport as uncommitted changes on %s at %s.\n' "$branch" "$pin"
+printf 'Applied hook, transport and opt-in scheduler as uncommitted changes on %s at %s.\n' "$branch" "$pin"

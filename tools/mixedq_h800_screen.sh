@@ -38,11 +38,17 @@ export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
 entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
 case "$entry" in
-  tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_workload|integrations.sglang.gemma_runner_probe) ;;
+  tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_workload|tools.mixedq_scheduler_smoke|integrations.sglang.gemma_runner_probe) ;;
   tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_device_roof|tools.mixedq_shape_grid) ;;
   *) exit 2 ;;
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
+if [[ -n ${WORKLOAD_PROFILE:-} ]]; then
+  sha256sum tools/mixedq_live_workload.py bdlm_serving/evaluation/response_extension.py >> "$RESULT_DIR/code.sha256"
+fi
+if [[ $entry == tools.mixedq_scheduler_smoke ]]; then
+  sha256sum integrations/sglang/0003-bdlm-mixedq-scheduler.patch >> "$RESULT_DIR/code.sha256"
+fi
 if [[ $entry == tools.mixedq_gemma_reference && " $* " == *" registered-projection"* ]]; then
   sha256sum integrations/sglang/gemma_entry.py \
     experiments/t2t/serving_slots/{gemma_strict_project,gemma_wave_kv}.py >> "$RESULT_DIR/code.sha256"
@@ -67,6 +73,15 @@ for backend in "$@"; do
   if [[ $entry == tools.mixedq_workload ]]; then
     args=("${WORKLOAD_GEOMETRY:?}" --arm "${WORKLOAD_ARM:?}" --layer "${WORKLOAD_LAYER:?}"
           --gpu-replay "$RESULT_DIR/$backend.json")
+  elif [[ $entry == tools.mixedq_scheduler_smoke ]]; then
+    args=("$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
+          --out "$RESULT_DIR/$backend.json")
+    if [[ -n ${WORKLOAD_PROFILE:-} ]]; then
+      args+=(--profile "$WORKLOAD_PROFILE" --frozen-corpus "${WORKLOAD_CORPUS:?}"
+             --extension-corpus "${WORKLOAD_EXTENSION:?}" --max-active "${WORKLOAD_ACTIVE:-16}")
+      if [[ -n ${WORKLOAD_LIMIT:-} ]]; then args+=(--limit "$WORKLOAD_LIMIT"); fi
+      if [[ -n ${WORKLOAD_INTERVAL_MS:-} ]]; then args+=(--interval-ms "$WORKLOAD_INTERVAL_MS"); fi
+    fi
   elif [[ $entry == tools.mixedq_gemma_load_grid && $backend == *:capacity:* ]]; then
     args=("${backend%%:*}" --capacity-backend "${backend##*:}" --prefix "${GRID_PREFIX:?}"
           --out "$RESULT_DIR/$backend.json")
@@ -87,7 +102,15 @@ for backend in "$@"; do
           --out "$RESULT_DIR/$backend.json")
     if [[ -n ${GEMMA_SLIDING_BACKEND:-} ]]; then args+=(--sliding-backend "$GEMMA_SLIDING_BACKEND"); fi
     if [[ -n ${GEMMA_FULL_BACKEND:-} ]]; then args+=(--full-backend "$GEMMA_FULL_BACKEND"); fi
-    if [[ $backend == cohort-workload ]]; then args+=(--workload-corpus "${WORKLOAD_CORPUS:?}"); fi
+    if [[ $backend == cohort-workload ]]; then
+      args+=(--workload-corpus "${WORKLOAD_CORPUS:?}")
+      if [[ -n ${WORKLOAD_PROFILE:-} ]]; then
+        args+=(--workload-extension "${WORKLOAD_EXTENSION:?}" --workload-profile "$WORKLOAD_PROFILE"
+               --workload-active "${WORKLOAD_ACTIVE:-4}")
+        if [[ -n ${WORKLOAD_LIMIT:-} ]]; then args+=(--workload-limit "$WORKLOAD_LIMIT"); fi
+        if [[ -n ${WORKLOAD_INTERVAL_MS:-} ]]; then args+=(--workload-interval-ms "$WORKLOAD_INTERVAL_MS"); fi
+      fi
+    fi
   elif [[ $entry == tools.mixedq_precision || $entry == tools.mixedq_request_smoke ]]; then
     args=(--checkpoint "${CHECKPOINT:?}" --sglang-checkout "${SGLANG_CHECKOUT:?}" --out "$RESULT_DIR/$backend.json")
     if [[ $entry == tools.mixedq_precision && $backend != precision ]]; then

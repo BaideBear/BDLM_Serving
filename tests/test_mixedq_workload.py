@@ -3,6 +3,7 @@ import json
 import pytest
 
 from tools.mixedq_workload import Request, Step, describe, physical_geometry, simulate, trace_request
+from tools.mixedq_live_workload import arrival_digest, make_arrivals, summarize
 
 
 def test_replay_preserves_per_request_order_and_defers_admission():
@@ -62,3 +63,40 @@ def test_physical_export_preserves_head_and_tail_and_rejects_missing_q(tmp_path)
     file.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="did not reconcile"):
         physical_geometry(file)
+
+
+def test_operating_models_use_identical_arrivals_and_normalized_tiers():
+    tasks = {i: {"dataset": "mmlu"} for i in range(80)}
+    l = make_arrivals(tasks, "llada21", "burst")
+    g = make_arrivals(tasks, "gemma", "burst")
+    assert [(a.index, a.offset_ms, a.budget*8) for a in l] == [
+        (a.index, a.offset_ms, a.budget) for a in g
+    ]
+    assert len({a.index for a in l}) == len(tasks)
+    assert len({a.offset_ms for a in l[:12]}) == 1
+    assert l[12].offset_ms > 0
+    assert arrival_digest(l) == arrival_digest(make_arrivals(tasks, "llada21", "burst"))
+    slower = make_arrivals(tasks, "llada21", "burst", interval_ms=1000)
+    assert [a.index for a in slower] == [a.index for a in l]
+    assert all(a.budget == b.budget for a, b in zip(l, slower))
+    assert 750 <= slower[12].offset_ms <= 1250
+
+
+def test_online_workload_accounts_for_actual_q_and_two_visible_groups():
+    arrivals = make_arrivals({0: {"dataset": "mmlu"}}, "llada21", "burst")
+    a = arrivals[0]
+    responses = [dict(rid=a.rid, status=200, prompt=100, output=2, finish={"type": "stop"},
+                      sent_ns=1000, sent_ms=0., latency_ms=60.)]
+    trace = [
+        dict(kind="prefill", requests=[dict(rid=a.rid, q=100)]),
+        dict(kind="decoder", monotonic_ns=50_001_000, finished=[a.rid], groups=[
+            dict(rid=a.rid, offer=a.budget, q=4, k=[128, 160],
+                 parts=[dict(kind="head", q=1, k=128), dict(kind="tail", q=3, k=160)])]),
+    ]
+    stats = summarize(arrivals, responses, trace)
+    assert stats["total_decoder_q"] == 4
+    assert stats["visible_qk_pairs"] == 608
+    assert stats["dual_group_requests"] == 1
+    assert stats["first_decoder_receipt_ms"]["p50"] == 50
+    with pytest.raises(RuntimeError, match="decoder requested"):
+        summarize(arrivals, responses, trace + trace[1:])
