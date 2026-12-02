@@ -208,8 +208,15 @@ def summarize_profile(train, test):
             fits[field] = {"status":"insufficient_training_totals"}
             continue
         model = fit_segments([r["S"] for r in train], [r[field] for r in train])
-        limits = [dict(ms=r[field], prediction=predict_segments(model, r["S"])) for r in test]
-        fits[field] = dict(model, heldout=envelope(limits, "prediction"))
+        limits = [dict(r, ms=r[field], prediction=predict_segments(model, r["S"])) for r in test]
+        buckets = defaultdict(list)
+        for row in limits:
+            if row["prediction"] is not None and "n" in row:
+                buckets[row["n"]].append(row)
+        by_active = {n:dict(envelope(rows,"prediction"),
+                           median_measured_over_predicted=median(r["ms"]/r["prediction"] for r in rows))
+                     for n,rows in sorted(buckets.items())}
+        fits[field] = dict(model, heldout=envelope(limits, "prediction"), heldout_by_active=by_active)
     return dict(train=len(train), test=len(test), fits=fits)
 
 
@@ -265,22 +272,25 @@ def service_profile(trace, holdouts):
                 *(r["rids"] for r in test)):
             raise ValueError("service holdout must use the same card and disjoint registered requests")
         train = points
-        policy = {"holdout": other}
+        policy = {"holdout": other, "holdout_display_points": profile_bins(test)}
     else:
         split = len(points)*2//3
         test = points[split:]
         forbidden = set().union(*(r["rids"] for r in test))
         train = [r for r in points[:split] if not r["rids"] & forbidden]
         policy = {"purged":split-len(train)}
-    # Keep compact plot points rather than transferring request traces.
-    lower, upper = summary["physical_S"]
+    return dict(summary, **summarize_profile(train, test), **policy, display_points=profile_bins(points))
+
+
+def profile_bins(points):
+    """Keep compact plot points rather than transferring request traces."""
+    lower, upper = min(r["S"] for r in points), max(r["S"] for r in points)
     bucket = max(1, math.ceil((upper-lower+1)/30))
     bins = defaultdict(list)
     for r in points:
         bins[(r["S"]-lower)//bucket].append(r)
-    display = [dict(S=median(r["S"] for r in rows), count=len(rows),
-                    **{f:median(r[f] for r in rows) for f in TIMING_FIELDS}) for _,rows in sorted(bins.items())]
-    return dict(summary, **summarize_profile(train, test), **policy, display_points=display)
+    return [dict(S=median(r["S"] for r in rows), count=len(rows),
+                 **{f:median(r[f] for r in rows) for f in TIMING_FIELDS}) for _,rows in sorted(bins.items())]
 
 
 def paired_profile(path):
@@ -315,7 +325,7 @@ def paired_profile(path):
     for route in routes:
         train, test = [], []
         for r in summary["points"]:
-            (test if r["draw"]==heldout else train).append(dict(S=r["S"], **r["routes"][route]))
+            (test if r["draw"]==heldout else train).append(dict(S=r["S"], n=r["n"], **r["routes"][route]))
         points = train+test
         low, high = min(r["S"] for r in points), max(r["S"] for r in points)
         summary["by_route"][route] = dict(summarize_profile(train, test), physical_S=[low,high],
@@ -350,6 +360,10 @@ def draw_profile(sources, out, title):
                 label="FA2" if arm["route"].startswith("flashinfer") else "FA3"
                 ax.scatter([r["S"] for r in points],[r[field] for r in points],c=color,s=10,alpha=.28,
                            label=label if "support" not in fit else None)
+                test = arm.get("holdout_display_points", ())
+                if test:
+                    ax.scatter([r["S"] for r in test], [r[field] for r in test], c=color,
+                               marker="x", s=15, alpha=.7, linewidth=.8)
                 if "support" in fit:
                     xs=np.linspace(*fit["support"],300)
                     ax.plot(xs,[predict_segments(fit,x) for x in xs],color=color,lw=1.5,label=label)
@@ -368,7 +382,7 @@ def draw_profile(sources, out, title):
 def draw_archive(result, args):
     if args.plot_service:
         draw_profile([(r,r["display_points"]) for r in result["service"]], args.plot_service,
-                     "Live serving iterations · median observations by Q bin")
+                     "Live serving iterations · calibration circles, holdout crosses")
     if args.plot_paired:
         paired_series = [(dict(info, model=run["model"], route=route),
                           [dict(S=r["S"], **r["routes"][route]) for r in run["points"]])
