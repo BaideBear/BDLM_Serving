@@ -203,6 +203,9 @@ for backend in "$@"; do
     if [[ ${DECODER_COMPARE_GEMMA_COMBINED_HOST:-} == 1 ]]; then
       args+=(--compare-gemma-combined-host)
     fi
+    if [[ ${DECODER_PROFILE_GEMMA_COMBINED_HOST:-} == 1 ]]; then
+      args+=(--profile-gemma-combined-host)
+    fi
     if [[ ${DECODER_COMPARE_LLADA_OPTIMUS:-} == 1 ]]; then
       args+=(--compare-llada-optimus)
     fi

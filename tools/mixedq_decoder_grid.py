@@ -1416,6 +1416,9 @@ def run_gemma(args, count, report, out):
     elif args.profile_gemma_experts:
         replay_routes = tuple(f"{route}@{args.profile_gemma_experts}" for route in replay_routes)
         report["expert_backend"] = args.profile_gemma_experts
+    if args.profile_gemma_combined_host:
+        replay_routes = tuple(f"{route}#reuse-and-share" for route in replay_routes)
+        report["gemma_host_path"] = "reuse_and_share"
     if (args.compare_attention_metadata and args.match_at) or args.gemma_full_buckets:
         suffix = f"@{args.profile_gemma_experts}" if args.profile_gemma_experts else ""
         candidate = "sglang_triton_bucketed" if args.gemma_full_buckets else "optimus_native_ragged_paged"
@@ -1511,6 +1514,8 @@ def main():
                                help="compare independent and shared encoder requirements with bitwise logits and KV")
     host_variants.add_argument("--compare-gemma-combined-host", action="store_true",
                                help="compare the combined Gemma host candidate with bitwise logits and KV")
+    host_variants.add_argument("--profile-gemma-combined-host", action="store_true",
+                               help="enable both Gemma host optimizations on both trace replay arms")
     p.add_argument("--uniform-backend", choices=("flashinfer_fa2", "sgl_fa3"),
                    help="isolate one attention backend for a fresh-process capacity probe")
     p.add_argument("--uniform-serial-audit", action="store_true",
@@ -1555,6 +1560,9 @@ def main():
     if args.profile_gemma_experts and (not (args.profile_trace or args.match_at or args.gemma_logit_storage)
                                        or args.model != "gemma" or args.compare_gemma_moe):
         p.error("pinned Gemma experts require a Gemma attention comparison")
+    if args.profile_gemma_combined_host and (args.model != "gemma" or not args.profile_trace
+            or not args.profile_gemma_experts or args.compare_attention_metadata or args.compare_gemma_moe):
+        p.error("combined Gemma host profiling requires trace replay and one fixed expert backend")
     if args.gemma_moe_layer_check and not args.compare_gemma_moe:
         p.error("the isolated layer check requires Gemma expert backend comparison")
     if args.profile_llada_moe and (not args.profile_trace or args.model != "llada21" or args.compare_plan_reuse):

@@ -13,6 +13,8 @@ SGLang 路径复用原有 BF16 experts 权重和 Gemma router 给出的 top-8 ID
 局部补丁为 pinned SGLang 融合路径接入已有的 CUDA tanh GELU 算子，符合 checkpoint
 的 `gelu_pytorch_tanh`。服务可通过 `BDLM_MIXEDQ_GEMMA_EXPERTS=sglang_fused_tanh` 显式选择，
 每个 decode 波记录实际 expert backend 和调用数。旧分组路径仍为默认。
+H800 的当前运行日志确认 Gemma 走融合 experts 的通用 tile 配置。锁定的 SGLang
+配置目录没有 `E=128,N=704` 的专用表，因此目前的吞吐证据对应这条原生通用路径。
 
 ## 同形状完整前向
 
