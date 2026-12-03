@@ -47,7 +47,7 @@ def render_image(rows, model, n, font):
                 continue
             ax.plot([r["S"] for r in measured], [r[key]["p50_ms"] for r in measured],
                     color=color, marker=marker, markersize=2.4 if len(rows)>40 else 5.5, linewidth=1.4,
-                    linestyle="-" if marker == "o" else "--",
+                    linestyle="none" if "measurement_source" in rows[0] else "-" if marker == "o" else "--",
                     label=title if first else "_nolegend_")
             first = False
     lower, upper = rows[0]["S"], rows[-1]["S"]
@@ -77,35 +77,58 @@ def table_rows(rows):
     phases = {key: caption for key, caption, _ in PHASES}
     return "".join(
         f'<tr data-q="{r["S"]}"><td>{r["S"]:,}</td><td>{phases[r["phase"]]}</td>'
-        f'<td>{r["iter"]["p50_ms"]:,.2f}</td><td>{r["fwd"]["p50_ms"]:,.2f}</td></tr>'
+        f'<td>{r["iter"]["p50_ms"]:,.2f}</td><td>{r["fwd"]["p50_ms"]:,.2f}</td>'
+        + (f'<td>{escape(r["measurement_source"])}</td>' if "measurement_source" in r else "")
+        + '</tr>'
         for r in rows
     )
 
 
 def render_slice(rows, identifier, model, n, font):
     alt = f"{model} 的 Batch {n} 切片，横轴是实算总 Q，纵轴是两种时延的 P50"
+    provenance = "<th>测量配置</th>" if "measurement_source" in rows[0] else ""
     return f'''
 <article class="slice" id="{identifier}-b{n}" data-model="{identifier}" data-batch="{n}">
   <img width="620" height="370" alt="{escape(alt)}" src="data:image/svg+xml;base64,{render_image(rows, model, n, font)}" loading="lazy">
   <details>
     <summary>实测数值 · {len(rows)} 个点</summary>
     <table aria-label="{escape(model)} Batch {n} 实测时延">
-      <thead><tr><th>实算总 Q</th><th>执行阶段</th><th>整轮（ms）</th><th>前向（ms）</th></tr></thead>
+      <thead><tr><th>实算总 Q</th><th>执行阶段</th><th>整轮（ms）</th><th>前向（ms）</th>{provenance}</tr></thead>
       <tbody>{table_rows(rows)}</tbody>
     </table>
   </details>
 </article>'''
 
 
-def render(root, output, models, font):
+def annotated_cells(sources, identifier):
+    """Use the latest available observation per coordinate, keeping its configuration."""
+    cells, prompts = {}, set()
+    for label, path in sources:
+        dataset = json.loads(path.read_text())
+        config = dataset["config"]
+        if dataset["source_status"] not in {"complete", "interrupted"} or config["model"] != identifier:
+            raise ValueError(f"wrong model or missing seal in {path}")
+        prompts.add(config["prompt_length"])
+        for row in dataset["cells"]:
+            cells[row["n"], row["S"], row["phase"]] = dict(row, measurement_source=label)
+    if len(prompts) != 1:
+        raise ValueError("a slice report must use the same input length across the sources")
+    return prompts.pop(), cells.values()
+
+
+def render(root, output, models, font, sources=()):
     sections, total = [], 0
     for identifier, model in models:
-        dataset = json.loads((root/identifier/"timedb.json").read_text())
-        if dataset["source_status"] != "complete":
-            raise ValueError(f"{model} TimeDB is not sealed")
-        prompt = dataset["config"]["prompt_length"]
+        if sources:
+            prompt, cells = annotated_cells(sources, identifier)
+        else:
+            dataset = json.loads((root/identifier/"timedb.json").read_text())
+            if dataset["source_status"] != "complete":
+                raise ValueError(f"{model} TimeDB is not sealed")
+            prompt = dataset["config"]["prompt_length"]
+            cells = dataset["cells"]
         slices = defaultdict(list)
-        for r in dataset["cells"]:
+        for r in cells:
             slices[r["n"]].append(r)
         links = "".join(f'<a href="#{identifier}-b{n}">{n}</a>' for n in sorted(slices))
         figures = "".join(render_slice(sorted(rows, key=lambda r: (r["S"], r["phase"])), identifier, model, n, font)
@@ -118,6 +141,8 @@ def render(root, output, models, font):
 </section>''')
         total += len(slices)
     links = "".join(f'<a href="#{identifier}">{model}</a>' for identifier, model in models)
+    display = ("每个坐标采用最近一次有效测量，数值表逐点注明配置。"
+               if sources else "折线连接同一执行阶段的实测点。")
     output.write_text(f'''<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -153,7 +178,7 @@ def render(root, output, models, font):
   <header>
     <h1>Mixed-Q 运行时 · 固定 Batch 切片</h1>
     <p class="meta">H800 · BF16 · 固定输入 · {total} 张图</p>
-    <p class="note">每张图独立设置坐标范围，折线连接同一执行阶段的实测点。圆点表示当前块，菱形表示双块。Gemma 的双块测点含头块写回。容量边界和未成功的配置见归档覆盖表。</p>
+    <p class="note">每张图独立设置坐标范围。{display}圆点表示当前块，菱形表示双块。Gemma 的双块测点含头块写回。容量边界和未成功的配置见归档覆盖表。</p>
     <nav class="models" aria-label="模型目录">{links}</nav>
   </header>
   {"".join(sections)}
@@ -168,11 +193,16 @@ def main():
     parser.add_argument("root", type=Path, help="parent of the sealed model TimeDB folders")
     parser.add_argument("output", type=Path)
     parser.add_argument("--model", choices=[identifier for identifier, _ in MODELS])
+    parser.add_argument("--measured-source", action="append", nargs=2, metavar=("LABEL", "PATH"),
+                        help="one-model report with per-point provenance, in precedence order")
     parser.add_argument("--font", type=Path, default=DEFAULT_FONT if DEFAULT_FONT.exists() else None,
                         help="font supporting Simplified Chinese text")
     args = parser.parse_args()
+    if args.measured_source and not args.model:
+        parser.error("annotated measurement sources require an explicit model")
     models = tuple(pair for pair in MODELS if not args.model or pair[0] == args.model)
-    render(args.root, args.output, models, args.font)
+    sources = [(label, Path(path)) for label, path in args.measured_source or []]
+    render(args.root, args.output, models, args.font, sources)
 
 
 if __name__ == "__main__":
