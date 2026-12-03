@@ -1,0 +1,61 @@
+from itertools import product
+from math import isclose
+
+from bdlm_serving.runtime.mixedq_budget_solver import Action, solve
+from bdlm_serving.methods.t2t.mud_response import MUDResponse
+
+
+def test_dp_matches_exhaustive_search_with_phase_cost_and_holes():
+    menus = (
+        (Action(4, 3, 2.), Action(8, 8, 5.), Action(64, 8, 8., 1)),
+        (Action(4, 4, 1.), Action(8, 8, 4.), Action(32, 12, 7.)),
+        (Action(64, 5, 0., 2),),
+    )
+    queried = set()
+
+    def lookup(rows, flags):
+        assert (rows, flags) not in queried
+        queried.add((rows, flags))
+        if rows in (15, 17):
+            return dict(status="unsupported")
+        return dict(status="exact", time_ms=rows/10 + (2 if flags & 1 else 0))
+
+    decision, coverage = solve(menus, row_limit=22, lookup=lookup)
+    reach = set()
+    expected = []
+    for candidate in product(*menus):
+        rows = sum(a.rows for a in candidate)
+        flags = candidate[0].flags | candidate[2].flags
+        if rows <= 22:
+            reach.add((rows, flags))
+            if rows not in (15, 17):
+                expected.append(sum(a.gain for a in candidate)/(rows/10+(2 if flags & 1 else 0)))
+    assert queried == reach
+    assert isclose(decision.gain/decision.time_ms, max(expected))
+    assert sum(a.rows for a in decision.actions) == decision.rows
+    assert coverage["unsupported"] == 2
+
+
+def test_outside_time_support_has_no_optimal_offer():
+    menus = ((Action(32, 5, 2.),),)
+    assert solve(menus, row_limit=4, lookup=None) == (None, {"over_capacity": 1})
+    assert solve(menus, row_limit=5, lookup=lambda *_: {"status": "unsupported"}) == (
+        None, {"unsupported": 1})
+
+
+def test_tpf_2b_uses_only_paired_states_with_no_nearby_witness():
+    def row(n, observed):
+        return [0, 0, [32, 0, 0, n], None, "", "", None,
+                [[m, 1, 0] for m in observed]]
+
+    data = dict(model="llada21", B=32, index_sha256="example", paths=[
+        [0, "native", "a", "frozen90", "eos", [row(0, [1, 2, 3, 4]), row(0, [1, 2, 3, 6, 12])]],
+        [1, "flow_w2", "a", "frozen90", "eos", [row(0, [2, 3, 4, 20])]],
+        [90, "native", "a", "extension90", "eos", [row(1, [1, 2, 3, 50, 60])]],
+    ])
+    model = MUDResponse(data, model="llada21", index_sha256="example")
+    result = model.estimate(32, 32, 0, 64)
+    assert result["m2t"] == 12
+    assert result["near"] == 0
+    assert result["pool_questions"] == 1
+    assert model.estimate(0, 0, 0, 32)["pool_questions"] == 2

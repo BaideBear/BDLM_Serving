@@ -6,7 +6,7 @@
 
 [Mixed-Q 整轮时延数据库](timedb.md)记录固定输入和长度的整模型 profiling、二维查询和受控留出。
 
-[连续组批 32 轮调度实验任务书（原文）](scheduler-32round-plan-v2-2026-12-03.md)。
+[连续组批 32 轮调度实验](scheduler-32round.md) · [任务书原文](scheduler-32round-plan-v2-2026-12-03.md)。
 
 **动态 batch workload。** 已从两模型各 180 题的封存轨迹构建低压、持续、突发三类准入回放。
 输入、预算、实际 F/Q 和终止都源自逐请求记录，到达时钟为显式假设。

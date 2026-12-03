@@ -7,6 +7,8 @@ import sys
 
 import numpy as np
 
+from bdlm_serving.methods.t2t.mud_response import nearest, question_prior, shrink
+
 
 PATHS = ("native", "flow_w2", "uniform")
 COHORTS = ("frozen90", "extension90")
@@ -87,15 +89,6 @@ def features(model, path, r, B, grouped):
     return hard, m_band, v, y, f
 
 
-def question_prior(qs, targets):
-    uniq, inv = np.unique(qs, return_inverse=True)
-    if not len(uniq):
-        return None
-    means = np.vstack([np.bincount(inv, weights=col)/np.bincount(inv)
-                       for col in targets.T]).T
-    return means.mean(axis=0), len(uniq)
-
-
 def fit(data, *, grouped=False, reference=None):
     """Hyperparameters fixed before scoring; train frozen90 only, test extension90 only."""
     B = data["B"]
@@ -137,17 +130,10 @@ def fit(data, *, grouped=False, reference=None):
             al = parent_q/(parent_q+8)
             parent, level = al*avg+(1-al)*wide, "L2"
         # Keep only one nearest witness from each question.
-        distances = np.abs(x-v).sum(axis=1)
-        eligible = np.flatnonzero(distances<=.5)
-        order = eligible[np.argsort(distances[eligible], kind="stable")]
-        _, first = np.unique(qs[order], return_index=True)
-        take = order[np.sort(first)[:24]]
+        take, w = nearest(qs, x, v)
         if not len(take):
             return parent, wide, 0., 0, parent_q, level, None
-        w = np.exp(-distances[take]/.125)
-        ess = w.sum()**2/(w@w)
-        al = ess/(ess+8)
-        out = al*np.average(y[take], axis=0, weights=w)+(1-al)*parent
+        out, ess = shrink(y[take], parent, w)
         scatter = np.quantile(y[take,1], [.1,.9]).tolist() if len(take)>=5 else None
         return out, wide, ess, len(take), parent_q, "近邻" if not grouped else "L1", scatter
 

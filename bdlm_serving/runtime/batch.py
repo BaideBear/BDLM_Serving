@@ -34,7 +34,7 @@ class ForwardBatcher:
         self.queue = queue.Queue()
         self.physical_calls = []
 
-    def submit(self, owner, args, kwargs):
+    def prepare_job(self, owner, args, kwargs):
         ids = args[0] if args else kwargs.get("input_ids")
         embeds = kwargs.get("inputs_embeds")
         inp = ids if ids is not None else embeds
@@ -48,12 +48,15 @@ class ForwardBatcher:
             execution_cache = DynamicCache()
             for i, (k, v) in enumerate(cache.to_legacy_cache()):
                 execution_cache.update(k, v, i)
-        job = {"owner": owner, "ids": ids, "embeds": embeds, "q": inp.shape[1],
-               "kv": mask.shape[-1], "mask": mask.bool(), "cache": cache,
-               "execution_cache": execution_cache, "positions": kwargs["position_ids"],
-               "future": future}
+        return {"owner": owner, "ids": ids, "embeds": embeds, "q": inp.shape[1],
+                "kv": mask.shape[-1], "mask": mask.bool(), "cache": cache,
+                "execution_cache": execution_cache, "positions": kwargs["position_ids"],
+                "future": future}
+
+    def submit(self, owner, args, kwargs):
+        job = self.prepare_job(owner, args, kwargs)
         self.queue.put(job)
-        return future.result(timeout=300)
+        return job["future"].result(timeout=300)
 
     @torch.inference_mode()
     def execute(self, jobs):

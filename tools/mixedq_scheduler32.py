@@ -1,0 +1,300 @@
+"""Measure 32 straight decoder waves on a closed-loop FIFO at fixed target concurrency."""
+from argparse import ArgumentParser
+from collections import Counter
+from hashlib import sha256
+from itertools import cycle, islice
+import json
+import os
+from importlib.metadata import version
+from pathlib import Path
+from random import Random
+from time import perf_counter_ns
+
+from bdlm_serving.methods.t2t.mud_response import MUDResponse
+from bdlm_serving.runtime.mixedq_budget_input import BudgetGrant, BudgetVector, InvalidBudgetVector
+from bdlm_serving.runtime.mixedq_budget_solver import Action, solve
+from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
+
+
+B, CAP, WARMUP, MEASURED = 32, 512, 8, 32
+OFFERS = (4, 8, 16, B, 2*B)
+TAIL, MANDATORY = 1, 2
+ATLAS_SHA = "a69be8496244f7fbfe4eb0f2c18cc6380fa67580291051a1471cca1a151fe766"
+
+
+def elapsed(start):
+    return (perf_counter_ns()-start)/1e6
+
+
+def phase(flags):
+    if flags & MANDATORY:
+        return "special"
+    return "joint" if flags & TAIL else "head"
+
+
+class BudgetPolicy:
+    def __init__(self, atlas, db):
+        self.atlas, self.db = atlas, db
+        self.n = None
+        self.costs = {}
+
+    def lookup(self, rows, flags):
+        key = self.n, rows, flags
+        if key not in self.costs:
+            band = phase(flags)
+            cell = self.db.lookup(self.n, rows, config_hash=self.db.config_hash,
+                                  context="prompt32", phase=band, online=False)
+            status, anchors = cell["status"], cell["matched_cells"]
+            if status == "interpolated":
+                status = "interp_S" if all(n == self.n for n, _ in anchors) else "interp_nS"
+            self.costs[key] = dict(status=status, phase=band, anchors=anchors,
+                                   time_ms=cell.get("iter", {}).get("p50_ms"), reason=cell.get("reason"))
+        return self.costs[key]
+
+    def choose(self, ready):
+        start = perf_counter_ns()
+        self.n = len(ready)
+        menus, fallback, traces = [], [], []
+        for live in ready:
+            state = live.state
+            head = state.ctrl.block(state.head)
+            mud = len(head.masks), head.size-len(head.resident), len(head.dirty)
+            quoted = {}
+            for q in OFFERS:
+                if q == 2*B and not state.ready_budget().may_execute_2b:
+                    continue
+                try:
+                    call = state.select(q)
+                except InvalidBudgetVector:
+                    continue
+                tail = any(row >= state.head+B for row in call.rows)
+                flags = (TAIL if tail else 0) | (MANDATORY if not call.sampled else 0)
+                quoted[q] = call, flags
+            default_q = B if B in quoted else 2*B
+            if default_q not in quoted:
+                raise RuntimeError("frozen Request has no validated fallback offer")
+            default, flags = quoted[default_q]
+            mandatory = default.phase == "paid_eos" or all(not call.sampled for call, _ in quoted.values())
+            predicted = {}
+            for q, (call, flags_q) in quoted.items():
+                if mandatory and q != default_q:
+                    continue
+                # A paid writeback has deterministic zero M2T from the quote.
+                estimate = self.atlas.estimate(*mud, q) if call.sampled else {"m2t": 0.0}
+                if estimate is not None:
+                    predicted[q] = Action(q, len(call.rows), estimate["m2t"], flags_q)
+            safe_gain = predicted[default_q].gain if default_q in predicted else 0.
+            fallback.append(Action(default_q, len(default.rows), safe_gain, flags))
+            if not predicted:
+                raise RuntimeError("response corpus has no prediction for a mandatory fallback")
+            menus.append(tuple(predicted.values()))
+            traces.append(dict(rid=state.spec.request_id, revision=default.revision, M=mud[0], U=mud[1], D=mud[2],
+                               k=int(2*B in quoted and bool(quoted[2*B][0].sampled)),
+                               alternatives=[[a.offer, a.rows, a.gain, phase(a.flags)] for a in predicted.values()]))
+        preview_ms = elapsed(start)
+        start = perf_counter_ns()
+        row_limit = self.db.config["runtime_row_limit"]
+        best, coverage = solve(menus, row_limit=row_limit, lookup=self.lookup)
+        solver_ms = elapsed(start)
+        actions = fallback if best is None else best.actions
+        if sum(a.rows for a in actions) > row_limit:
+            raise RuntimeError("safe fallback has more rows than the admitted resource budget")
+        for item, action in zip(traces, actions, strict=True):
+            item.update(offer=action.offer, quoted_rows=action.rows, predicted_m2t=action.gain)
+        return traces, dict(preview_ms=preview_ms, solver_ms=solver_ms, coverage=coverage,
+                            predicted_iter=best.time_receipt if best else None,
+                            fallback_reason=None if best else "no_supported_runtime")
+
+
+def workload(corpus, checkpoint, seed):
+    from transformers import AutoTokenizer
+    from bdlm_serving.evaluation.frozen90 import load_tasks
+
+    tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False)
+    if tokenizer.eos_token_id != 156892 or tokenizer.convert_tokens_to_ids("<|mask|>") != 156895:
+        raise ValueError("tokenizer no longer matches the registered LLaDA decoder")
+    tasks = load_tasks(corpus)
+    Random(seed).shuffle(tasks)
+    prompts = [(task["index"], tuple(tokenizer.apply_chat_template(
+        [{"role": "user", "content": task["prompt"]}], tokenize=True, add_generation_prompt=True)))
+        for task in tasks]
+    return prompts, frozenset(tokenizer.all_special_ids) | {156892, 156895}
+
+
+def inventory(ready):
+    return [dict(rid=live.state.spec.request_id, committed=len(live.state.tokens),
+                 revision=live.state.ctrl.version, head=live.state.head, debt=len(live.state.dirty))
+            for live in ready]
+
+
+def run_window(runner, config, bind, prompts, special, n, policy):
+    import torch
+    from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
+    from bdlm_serving.runtime.mixedq_request import RequestSpec
+    from bdlm_serving.runtime.mixedq_request_srt import _Driver
+    from bdlm_serving.runtime.mixedq_timing import WaveTiming
+    from tools.mixedq_timedb_profile import classify
+
+    report = {}
+    driver = _Driver(runner, config, bind, report, schedule_transport=True, backend="flashinfer_fa2",
+                     prefill_backend="sglang_triton", audit_kv=False, frozen=True, single_schedule_plan=True)
+    capacity = driver.available()
+    if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
+        raise ValueError("FIFO request and KV credit exceeds allocated capacity")
+    if n*2*B > policy.db.config["runtime_row_limit"]:
+        raise ValueError("FIFO does not guarantee an all-request legal fallback under the row cap")
+    queue = enumerate(cycle(prompts))
+    timer = WaveTiming(runner.device)
+
+    def fill():
+        admitted = []
+        # SGLang TimeDB already qualifies prompt prefill in cohorts of up to 16.
+        gap = n-len(driver.live)
+        for offset, (index, prompt) in islice(queue, gap):
+            rid = f"fifo-{offset:04d}-task-{index:03d}"
+            spec = RequestSpec(rid, prompt, B, CAP)
+            driver.admit(FrozenState(spec, 156895, (156892,), driver.vocab))
+            admitted.append((rid, len(prompt)))
+            if len(admitted) % 16 == 0:
+                driver.prefill()
+        if len(admitted) % 16:
+            driver.prefill()
+        return admitted
+
+    rounds, warmup, completed = [], [], []
+    try:
+        tick = perf_counter_ns()
+        initial = fill()
+        timer.stream.synchronize()
+        initial_ms = elapsed(tick)
+        for i in range(WARMUP+MEASURED):
+            if i == WARMUP:
+                window_start = perf_counter_ns()
+                before = inventory(driver.live)
+            start = perf_counter_ns()
+            prefill_start = perf_counter_ns()
+            admitted = fill()
+            prefill_ms = elapsed(prefill_start)
+            ready = tuple(driver.live)
+            inputs = [len(live.state.tokens) for live in ready]
+            chosen, selection = policy.choose(ready)
+
+            def budget_source(wave, states):
+                return BudgetVector(wave, tuple(BudgetGrant(s.rid, s.revision, row["offer"])
+                                                for s, row in zip(states, chosen, strict=True)))
+
+            driver.decoder_timing = timer
+            timer.begin()
+            paid = driver.decode(one_wave=True, budget_source=budget_source)
+            timing = timer.finish()
+            retired, new_tokens = 0, 0
+            finished = []
+            for live, old, row, bill in zip(ready, inputs, chosen, paid, strict=True):
+                if (row["rid"], row["offer"], row["quoted_rows"]) != (
+                        bill["request_id"], bill["requested_q"], bill["actual_q"]):
+                    raise RuntimeError("executed request differs from its preview")
+                state = live.state
+                committed = sum(t not in special for t in state.tokens[old:])
+                event = state.last_event
+                m2t = sum(before_id == state.mask_id and after_id != state.mask_id
+                          for _, before_id, after_id in event["updates"])
+                row.update(actual_rows=bill["actual_q"], m2t=m2t, committed=committed, tail_q=bill["tail_q"],
+                           paid_phase=bill["phase"], retired=event["retired"], new_context=bill["block_start"])
+                new_tokens += committed
+                retired += len(event["retired"])
+                if state.done:
+                    finished.append(dict(rid=row["rid"], after_round=i-WARMUP, reason=state.stop_reason,
+                                         committed=sum(t not in special for t in state.tokens),
+                                         output_ids=list(state.tokens)))
+            driver.live[:] = [live for live in ready if not live.released]
+            completed.extend(finished)
+            wall = elapsed(start)
+            observed = classify({b["phase"] for b in paid}, 0, bool(retired or finished),
+                                any(b["tail_q"] for b in paid))
+            saved = dict(round=i-WARMUP, n_actual=len(ready), decoder_F=1, prefill_ms=prefill_ms,
+                         prefill_F=(len(admitted)+15)//16, prefill_Q=sum(pl for _, pl in admitted),
+                         actual_Q=sum(row["actual_rows"] for row in chosen), committed=new_tokens,
+                         M2T=sum(row["m2t"] for row in chosen), admitted=admitted, completed=len(finished),
+                         wall_ms=wall, observed_phase=observed, requests=chosen, **selection, **timing)
+            (warmup if i < WARMUP else rounds).append(saved)
+        timer.stream.synchronize()
+        window_ms = elapsed(window_start)
+        after = inventory(driver.live)
+    finally:
+        for live in driver.live:
+            driver.release(live)
+        torch.cuda.synchronize(runner.device)
+        if driver.available() != capacity:
+            raise RuntimeError("continuous FIFO leaked SGLang request or KV slots")
+
+    committed = sum(r["committed"] for r in rounds)
+    return rounds, dict(status="complete", n_target=n, decoder_F=len(rounds), wall_ms=window_ms,
+                        committed=committed, committed_tps=committed/(window_ms/1000),
+                        M2T=sum(r["M2T"] for r in rounds), actual_Q=sum(r["actual_Q"] for r in rounds),
+                        forward_cuda_ms=sum(r["forward_cuda_ms"] for r in rounds),
+                        preview_ms=sum(r["preview_ms"] for r in rounds), solver_ms=sum(r["solver_ms"] for r in rounds),
+                        active_hist=dict(Counter(r["n_actual"] for r in rounds)),
+                        timing_status=dict(Counter(r["predicted_iter"]["status"] if r["predicted_iter"]
+                                                  else "fallback" for r in rounds)),
+                        prefill_F=sum(r["prefill_F"] for r in rounds), prefill_Q=sum(r["prefill_Q"] for r in rounds),
+                        warmup=warmup, initial_prefill=dict(admitted=initial, wall_ms=initial_ms),
+                        inventory_before=before, inventory_after=after, completed=completed,
+                        allocator_restored=True, phase_support="timed prospectively; retirements observed after forward")
+
+
+def dump(path, data):
+    with path.open("x") as output:
+        json.dump(data, output, ensure_ascii=False, allow_nan=False)
+        output.write("\n")
+
+
+def main():
+    from tools import mixedq_llada_runner as srt
+
+    parser = ArgumentParser(description=__doc__)
+    for flag in ("checkpoint", "checkout", "corpus", "atlas", "timedb", "out"):
+        parser.add_argument(f"--{flag}", type=Path, required=True)
+    parser.add_argument("--count", type=int, choices=(1, 32, 64), required=True)
+    parser.add_argument("--seed", type=int, default=20261203)
+    args = parser.parse_args()
+    args.benchmark = False
+    atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
+    atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=ATLAS_SHA)
+    db = TimeDB(json.loads(db_bytes))
+    checkpoint_config = fingerprint(json.loads((args.checkpoint/"config.json").read_text()))
+    import torch
+
+    expected_db = dict(model="llada21", cap=CAP, prompt_length=32, decoder_attention="flashinfer_fa2",
+                       experts="sglang_FusedMoE", dtype="bf16", tp=1, eager=True, upstream=srt.PIN,
+                       checkpoint_config=checkpoint_config, cuda=torch.version.cuda, torch=str(torch.__version__),
+                       flashinfer=version("flashinfer-python"), transformers=version("transformers"),
+                       allocator=os.environ.get("PYTORCH_ALLOC_CONF"))
+    if any(db.config.get(k) != v for k, v in expected_db.items()):
+        raise ValueError("mismatched LLaDA TimeDB configuration")
+    prompts, special = workload(args.corpus, args.checkpoint, args.seed)
+    config, _ = srt.check_checkpoint(args.checkpoint, srt.ROOT/"benchmarks/checkpoints/llada21.json")
+    if db.config["GPU"] != str(torch.cuda.get_device_properties(0).uuid):
+        raise ValueError("this pilot uses TimeDB from the same physical H800")
+    env = dict(method="ours_v0", seed=args.seed, cap=CAP, warmup_decoder_F=WARMUP, decoder_F=MEASURED,
+               fifo="cyclic registered90 with unique ids", arrival="replenish FIFO before the next wave",
+               accounting="synchronous SGLang ModelRunner; no HTTP or outside-window drain",
+               atlas_index_sha256=ATLAS_SHA, atlas_export_sha256=sha256(atlas_bytes).hexdigest(),
+               timedb_config_hash=db.config_hash, timedb_sha256=sha256(db_bytes).hexdigest(),
+               timing_scope="experimental transfer from fixed P32 to registered variable-length contexts",
+               prompt_order=[[i, len(p)] for i, p in prompts], queue_sha256=fingerprint(prompts))
+
+    def measure(runner, cfg, report, bind):
+        rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count, BudgetPolicy(atlas, db))
+        args.out.mkdir()
+        with (args.out/"rounds.jsonl").open("x") as file:
+            for row in rounds:
+                print(json.dumps(row, allow_nan=False), file=file)
+        dump(args.out/"environment.json", {**env, **report})
+        dump(args.out/"summary.json", summary)
+
+    srt.run(args, config, {}, srt.check_checkout(args.checkout, require_transport=True), exercise_loaded=measure,
+            max_requests=args.count, max_tokens=args.count*(max(len(p) for _, p in prompts)+CAP)+B)
+
+
+if __name__ == "__main__":
+    main()

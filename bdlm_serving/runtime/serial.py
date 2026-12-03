@@ -123,7 +123,7 @@ class SerialKernel:
         # correctness boundary, not a claim of low-overhead checkpointing.
         return copy.deepcopy(state)
 
-    def _forward(self, state, q_start, q_end, store, phase):
+    def forward_inputs(self, state, q_start, q_end, store):
         prefix = state.cache.get_seq_length() if state.cached else 0
         assert prefix == q_start if state.cached else q_start == 0
         q_positions = torch.arange(q_start, q_end, device=self.model.device)
@@ -144,7 +144,9 @@ class SerialKernel:
             kw["store_kv"] = store
         else:
             kw["output_attentions"] = True
-        out = self.model(state.x[:, q_start:q_end], **kw)
+        return state.x[:, q_start:q_end], kw, prefix
+
+    def complete_forward(self, state, q_start, q_end, store, phase, prefix):
         if self.kind == "llada21" and state.cached and not store:
             # Native attention updates DynamicCache on every forward. The
             # tentative block must never become committed cache.
@@ -157,6 +159,11 @@ class SerialKernel:
             "prefix_kv_length": prefix, "store_kv": store,
             "context_version": state.context_version,
         })
+
+    def _forward(self, state, q_start, q_end, store, phase):
+        ids, kw, prefix = self.forward_inputs(state, q_start, q_end, store)
+        out = self.model(ids, **kw)
+        self.complete_forward(state, q_start, q_end, store, phase, prefix)
         return out.logits
 
     @torch.inference_mode()

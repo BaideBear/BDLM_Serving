@@ -116,13 +116,22 @@ export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
 case "$entry" in
   tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_gemma_decision_audit|tools.mixedq_gemma_wave_replay|tools.mixedq_workload|tools.mixedq_scheduler_smoke|tools.mixedq_decoder_grid|tools.mixedq_attention_path|integrations.sglang.gemma_runner_probe) ;;
-  tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_llada_decision_audit|tools.mixedq_device_roof|tools.mixedq_shape_grid|tools.mixedq_timedb_profile) ;;
+  tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_llada_decision_audit|tools.mixedq_device_roof|tools.mixedq_shape_grid|tools.mixedq_timedb_profile|tools.mixedq_scheduler32|tools.mixedq_scheduler32_native) ;;
   *) exit 2 ;;
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
 if [[ $entry == tools.mixedq_timedb_profile ]]; then
   sha256sum tools/{mixedq_llada_runner,mixedq_gemma_wave_replay,mixedq_gemma_decision_audit,mixedq_timedb_spread}.py \
     integrations/sglang/{*.patch,gemma_cohort.py,gemma_entry.py,gemma_expert_groups.py,gemma_fixed.py,gemma_runner.py} \
+    >> "$RESULT_DIR/code.sha256"
+fi
+if [[ $entry == tools.mixedq_scheduler32 ]]; then
+  sha256sum tools/mixedq_llada_runner.py bdlm_serving/methods/t2t/mud_response.py \
+    experiments/t2t/serving_slots/ordered_p/{llada_open32,llada_fixed_request,llada_v5_2b,llada_fixed_eos,llada_combined_request}.py \
+    >> "$RESULT_DIR/code.sha256"
+fi
+if [[ $entry == tools.mixedq_scheduler32_native ]]; then
+  sha256sum tools/{mixedq_scheduler32,mixedq_llada_hf_reference}.py bdlm_serving/runtime/{serial,batch}.py \
     >> "$RESULT_DIR/code.sha256"
 fi
 if [[ $entry == tools.mixedq_decoder_grid && ${DECODER_COMPARE_KV_PARTITION:-} == 1 ]]; then
@@ -425,6 +434,13 @@ for backend in "$@"; do
     else
       args+=(--limit "${GRID_LIMIT:?}")
     fi
+  elif [[ $entry == tools.mixedq_scheduler32 ]]; then
+    args=(--count "$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
+          --corpus "${WORKLOAD_CORPUS:?}" --atlas "${SCHEDULER_TPF_ATLAS:?}"
+          --timedb "${SCHEDULER_TIMEDB:?}" --out "$RESULT_DIR/n$backend")
+  elif [[ $entry == tools.mixedq_scheduler32_native ]]; then
+    args=(--count "$backend" --checkpoint "${CHECKPOINT:?}" --corpus "${WORKLOAD_CORPUS:?}"
+          --out "$RESULT_DIR/n$backend")
   elif [[ $entry == tools.mixedq_timedb_profile ]]; then
     read -r source_digest _ < <(sha256sum "$RESULT_DIR/code.sha256")
     args=("$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
