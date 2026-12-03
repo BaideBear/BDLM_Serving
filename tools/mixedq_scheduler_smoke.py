@@ -231,11 +231,16 @@ def exercise_budget(proc, base, trace, args):
         if any(row.get("logit_storage") != expected_storage for row in rows):
             raise RuntimeError("Gemma decoder did not report the selected logit storage in every wave")
         runtime_evidence["logit_storage"] = expected_storage
-    expected_reuse = os.environ.get("BDLM_MIXEDQ_GEMMA_REUSE_CANONICAL")
-    if args.family == "gemma" and expected_reuse is not None:
-        if any(row.get("canonical_plan_reused") is not (expected_reuse == "1") for row in rows):
-            raise RuntimeError("Gemma decoder did not execute the selected canonical-plan path in every wave")
-        runtime_evidence["canonical_plan_reused_waves"] = sum(row["canonical_plan_reused"] for row in rows)
+    if args.family == "gemma":
+        for env, field in (
+            ("BDLM_MIXEDQ_GEMMA_REUSE_CANONICAL", "canonical_plan_reused"),
+            ("BDLM_MIXEDQ_GEMMA_SHARE_ENCODER_REQUIREMENTS", "encoder_requirements_shared"),
+        ):
+            expected = os.environ.get(env)
+            if expected is not None:
+                if any(row.get(field) is not (expected == "1") for row in rows):
+                    raise RuntimeError(f"Gemma decoder did not report {env} in every wave")
+                runtime_evidence[f"{field}_waves"] = sum(row[field] for row in rows)
     cap = {"request_rows": 4, "kv_slots": 4096 if args.family == "gemma" else 2048}
     if not rows or rows[-1]["pool"] != cap:
         raise RuntimeError("external budget replay leaked allocator capacity")

@@ -21,6 +21,10 @@ Nsight Systems 的时间线支持此形状的开销定位，Tensor Core 与 HBM 
 [完整时间线诊断](decoder-grid.md#gemma-长尾发生在何处)。
 同形状再次插桩时，慢组的 encoder 需求构造中位从 19.13 增至 312.17 ms，
 canonical 重建稳定在约 84 ms。[主机阶段分解](decoder-grid.md#gemma-前向准备阶段拆分)。
+共享 encoder 需求表的 14 对输出和写槽逐位一致；32×Q64 均匀 FA3 的
+前向 P95 为 598.21 → 258.84 ms。计划复用在真实服务的 610 波均触发，
+七请求的输出及预算轨迹和之前同卡一致。n164 驱动仍限制计数器访问
+（`RmProfilingAdminOnly=1`）。
 
 两模型 B1/C1 已归档 [逐臂结果](decoder-seeds.csv)。Gemma 前缀 2,048 的异常已复查，
 同进程先 OOM 再成功的实测见 [容量](h800-capacity.md)。H800-0 的长前缀小批五档到 8 请求，

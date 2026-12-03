@@ -323,7 +323,8 @@ def metadata_rows(paths):
 def gemma_host_rows(paths):
     """Join each host-metadata candidate to its exact same-backend control."""
     variants = {"gemma_canonical_plan_validation": "reuse-canonical",
-                "gemma_encoder_requirements": "share-encoder"}
+                "gemma_encoder_requirements": "share-encoder",
+                "gemma_combined_host": "reuse-and-share"}
     rows = []
     for path in sorted(paths):
         raw = path.read_bytes()

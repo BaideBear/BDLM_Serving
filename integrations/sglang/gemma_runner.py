@@ -108,7 +108,7 @@ def packed_payload(batch, input_ids, positions) -> GemmaForwardPayload:
 
 
 def load_model_runner(runner, *, encoder_capacity=None, canvas_capacity=None, route=None, logit_storage="baseline",
-                      reuse_canonical_plan=False):
+                      reuse_canonical_plan=False, share_encoder_requirements=False):
     """Specialize weight loading while leaving the worker's runner and TP lifecycle intact."""
     from sglang.srt.model_loader.utils import get_model_architecture
     from sglang.srt.utils.common import get_available_gpu_memory
@@ -120,7 +120,8 @@ def load_model_runner(runner, *, encoder_capacity=None, canvas_capacity=None, ro
     before = get_available_gpu_memory(runner.device, runner.gpu_id)
     runner.model = entry.load_weights(checkpoint, device=f"cuda:{runner.gpu_id}", route=route,
                                       encoder_capacity=encoder_capacity, canvas_capacity=canvas_capacity,
-                                      logit_storage=logit_storage, reuse_canonical_plan=reuse_canonical_plan)
+                                      logit_storage=logit_storage, reuse_canonical_plan=reuse_canonical_plan,
+                                      share_encoder_requirements=share_encoder_requirements)
     runner.dtype = runner.model_config.dtype
     runner.sliding_window_size = None
     runner.weight_load_mem_usage = before - get_available_gpu_memory(runner.device, runner.gpu_id)
@@ -132,10 +133,13 @@ def load_service_model(runner):
     route = GemmaAttentionRoute(os.environ.get("BDLM_MIXEDQ_GEMMA_SLIDING", "flashinfer_fa2"),
                                 os.environ.get("BDLM_MIXEDQ_GEMMA_FULL", "sglang_triton"))
     logit_storage = os.environ.get("BDLM_MIXEDQ_GEMMA_LOGIT_STORAGE", "baseline")
-    reuse = os.environ.get("BDLM_MIXEDQ_GEMMA_REUSE_CANONICAL", "0")
-    if reuse not in ("0", "1"):
-        raise ValueError("BDLM_MIXEDQ_GEMMA_REUSE_CANONICAL must be 0 or 1")
-    load_model_runner(runner, route=route, logit_storage=logit_storage, reuse_canonical_plan=reuse == "1")
+    reuse_name = "BDLM_MIXEDQ_GEMMA_REUSE_CANONICAL"
+    share_name = "BDLM_MIXEDQ_GEMMA_SHARE_ENCODER_REQUIREMENTS"
+    reuse, share = os.environ.get(reuse_name, "0"), os.environ.get(share_name, "0")
+    if reuse not in ("0", "1") or share not in ("0", "1"):
+        raise ValueError(f"{reuse_name} and {share_name} must be 0 or 1")
+    load_model_runner(runner, route=route, logit_storage=logit_storage,
+                      reuse_canonical_plan=reuse == "1", share_encoder_requirements=share == "1")
 
 
 @contextmanager

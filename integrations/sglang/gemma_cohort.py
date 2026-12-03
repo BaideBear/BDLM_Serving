@@ -110,8 +110,9 @@ def _tick(runner, active, executor, stream, observe_plan=None, *, validate_logit
                     group_q=list(stats.group_qlens), expert_calls=stats.expert_group_calls)
         if observation is not None:
             bill["plan_observation"] = observation
-            bill["canonical_plan_reused"] = (runner.model._packed_decoder.reuse_canonical_plan
-                                              and is_canonical_plan(payload.plan))
+            bank = runner.model._packed_decoder
+            bill["canonical_plan_reused"] = bank.reuse_canonical_plan and is_canonical_plan(payload.plan)
+            bill["encoder_requirements_shared"] = bank.share_encoder_requirements
         return events, bill
     finally:
         for lane in lanes:

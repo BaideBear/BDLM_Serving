@@ -885,7 +885,8 @@ def check_serial_requests(fixture, width, qs, route, sampled_logits, restore, *,
 def bench(fixture, width, routes, args, report, out):
     import torch
 
-    compare_host = args.compare_gemma_plan_validation or args.compare_gemma_encoder_requirements
+    compare_host = (args.compare_gemma_plan_validation or args.compare_gemma_encoder_requirements
+                    or args.compare_gemma_combined_host)
     if args.uniform_q:
         cases = uniform_workload(args.uniform_q, args.batch_sizes)
     elif args.match_at:
@@ -1326,7 +1327,9 @@ class GemmaFixture:
         from integrations.sglang.gemma_runner import GemmaForwardPayload, make_forward_batch
 
         route, _, plan_policy = route.partition("#")
-        if plan_policy == "reuse-canonical" and not is_canonical_plan(plan):
+        reuse = plan_policy in ("reuse-canonical", "reuse-and-share")
+        share = plan_policy in ("share-encoder", "reuse-and-share")
+        if reuse and not is_canonical_plan(plan):
             raise ValueError("canonical plan A/B did not reach the intended fast path")
         route, _, logits_storage = route.partition("~")
         attention, _, expert_backend = route.partition("@")
@@ -1343,10 +1346,8 @@ class GemmaFixture:
             self.bank.route = selected
             projection = (patch.object(self.bank, "_project_logits", apply_shared_storage)
                           if logits_storage == "shared" else nullcontext())
-            validation = (patch.object(self.bank, "reuse_canonical_plan", True)
-                          if plan_policy == "reuse-canonical" else nullcontext())
-            ownership = (patch.object(self.bank, "share_encoder_requirements", True)
-                         if plan_policy == "share-encoder" else nullcontext())
+            validation = patch.object(self.bank, "reuse_canonical_plan", True) if reuse else nullcontext()
+            ownership = patch.object(self.bank, "share_encoder_requirements", True) if share else nullcontext()
             with projection, validation, ownership:
                 return self.call(batch, qs, return_logits=return_logits, expert_backend=expert_backend or "hf_grouped")
 
@@ -1430,6 +1431,9 @@ def run_gemma(args, count, report, out):
     if args.compare_gemma_encoder_requirements:
         routes = tuple(candidate for route in routes for candidate in (route, f"{route}#share-encoder"))
         report["comparison"] = "gemma_encoder_requirements"
+    if args.compare_gemma_combined_host:
+        routes = tuple(candidate for route in routes for candidate in (route, f"{route}#reuse-and-share"))
+        report["comparison"] = "gemma_combined_host"
     if args.gemma_logit_storage:
         if args.gemma_logit_storage == "shared":
             replay_routes = tuple(f"{route}~shared" for route in replay_routes)
@@ -1505,6 +1509,8 @@ def main():
                                help="compare canonical plan revalidation and reuse with bitwise logits and KV")
     host_variants.add_argument("--compare-gemma-encoder-requirements", action="store_true",
                                help="compare independent and shared encoder requirements with bitwise logits and KV")
+    host_variants.add_argument("--compare-gemma-combined-host", action="store_true",
+                               help="compare the combined Gemma host candidate with bitwise logits and KV")
     p.add_argument("--uniform-backend", choices=("flashinfer_fa2", "sgl_fa3"),
                    help="isolate one attention backend for a fresh-process capacity probe")
     p.add_argument("--uniform-serial-audit", action="store_true",
@@ -1584,7 +1590,8 @@ def main():
             p.error("unknown matched anchor case")
     if args.nvtx_forward and (not args.match_at or len(args.only or ()) != 1 or args.rounds != 1):
         p.error("Nsight diagnostics require one explicit --only matched anchor and one round")
-    if (args.compare_gemma_plan_validation or args.compare_gemma_encoder_requirements) and (
+    if (args.compare_gemma_plan_validation or args.compare_gemma_encoder_requirements
+            or args.compare_gemma_combined_host) and (
             args.model != "gemma" or not args.match_at or not args.profile_gemma_experts
             or args.compare_attention_metadata or args.gemma_full_buckets):
         p.error("Gemma host A/B requires matched anchors and one fixed expert backend")

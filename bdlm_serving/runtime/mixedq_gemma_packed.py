@@ -57,7 +57,7 @@ class GemmaPackedDecoder:
     """
 
     def __init__(self, model, *, encoder_capacity=None, canvas_capacity=None, route=GemmaAttentionRoute(),
-                 logit_storage="baseline", reuse_canonical_plan=False):
+                 logit_storage="baseline", reuse_canonical_plan=False, share_encoder_requirements=False):
         if not isinstance(route, GemmaAttentionRoute):
             raise TypeError("expected an explicit GemmaAttentionRoute")
         if logit_storage not in ("baseline", "shared"):
@@ -65,7 +65,7 @@ class GemmaPackedDecoder:
         self.route = route
         self.logit_storage = logit_storage
         self.reuse_canonical_plan = reuse_canonical_plan
-        self.share_encoder_requirements = False
+        self.share_encoder_requirements = share_encoder_requirements
         if (encoder_capacity is None) != (canvas_capacity is None):
             raise ValueError("specify both slot capacities or neither")
         self._capacity_limit = None

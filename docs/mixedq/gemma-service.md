@@ -70,6 +70,24 @@ H800-4 将启动上限缩至 1 条活跃、1 条等待。活跃请求持有 1,04
 RID 重新提交后成功生成。最终恢复 1 个请求行和 4,096 个 KV 槽，`/flush_cache` 通过。
 [突发回放与排队测试的回执和 SHA](gemma-service.json)。
 
+## 复用主机侧校验与需求表
+
+服务用 `BDLM_MIXEDQ_GEMMA_REUSE_CANONICAL=1` 启用已构建计划复用，用
+`BDLM_MIXEDQ_GEMMA_SHARE_ENCODER_REQUIREMENTS=1` 启用相同 encoder 读集的需求表共享。
+两项均是显式配置。trace 逐波记录实际使用情况，KV 的逐层驻留与 epoch 仍逐次对账。
+
+H800-4 固定 FA3 sliding、Triton full 和 SGLang fused experts，启用计划复用。
+使用既定七请求动态预算输入，610 个 decoder 波均走复用路径，包含 27 个异形波。
+对照同卡的原路径回执，七个请求均保持最终 token 摘要、decoder F/Q、generation encoder F
+及预算／可见性轨迹摘要一致。真实执行重复了同一 epoch 下的 Q512→Q32→Q512；
+最终回收全部 4 个 request row 和 4,096 个 KV 槽，HTTP `/flush_cache` 正常。
+这是固定预算轨迹的功能复核。[整模型速度与尾延迟](decoder-grid.md#复用已构建的-canonical-计划)。
+
+原始 `gemma-canonical-plan-http-h4-1796258258/sgl_fa3:budget-dynamic.json` SHA-256
+`9de2220efb78093e2afad12091be896dff341c1f410ab75fa8deeaf8dc713059`；
+原路径 `index-route-gemma-http-fixed-h4-1796242285/sgl_fa3:budget-dynamic.json` SHA-256
+`9d38661476a34a51ca5f8a3cc53467266a8f871871b33d1da7acc68115b897c6`。
+
 ## 复现
 
 对同一 SGLang pin `5c8bd8b51b53b9b39eb1edec582ee43b21002106` 应用 `0001` 到 `0004`，
