@@ -2,6 +2,138 @@
   "pairs": [
     {
       "baseline": {
+        "cases_sha256": "0e7b687167ea5756a4fac99136190db32bab89239e88a5d0dc717aea7f64d768",
+        "combination_hit_waves": 0,
+        "receipt_sha256": "fda7c25ad1798b6004a96734a3533cc350d654e96937bc33109fbd7d6e4afe57",
+        "score_sha256": "731effcff7d95d5dd185f7f874ce345e72060202e8e36e0a26efa78bc5066784",
+        "score_summary": {
+          "full90": {
+            "cases": 90,
+            "correct": 81,
+            "mean_tpf": 4.789653053377282,
+            "pooled_tpf": 4.682391273551494,
+            "token_efficiency": 0.1512702342759596
+          },
+          "original30": {
+            "cases": 30,
+            "correct": 29,
+            "mean_tpf": 4.7512611080428995,
+            "pooled_tpf": 4.479983491539414,
+            "token_efficiency": 0.14462149271230249
+          }
+        },
+        "source": "gemma-fused-fixed90-h4-1796237122/q32",
+        "stats": {
+          "decoder_F": 6976,
+          "decoder_Q": 218503,
+          "encoder_F": 83,
+          "encoder_Q": 21248,
+          "finished": {
+            "eos": 90
+          },
+          "peak_allocated_bytes": 69572366848,
+          "physical_decoder_waves": 1679,
+          "requests": 90,
+          "wall_ms": 399343.64767599996
+        },
+        "trace_sha256": "ce8b72fc22657dc5085610686d32b06c47f0f31a6ff27a5986deb27ff94e1600"
+      },
+      "budget": 32,
+      "combined": {
+        "cases_sha256": "b0ec6a4900cf2fb924131da725574fc89825e1920e49fab3c165106b13be1a85",
+        "combination_hit_waves": 1431,
+        "receipt_sha256": "596e7b457e9f2d4161ecca793f1bbcca08c0592578f95f4dfc51f33338ec347d",
+        "score_sha256": "93eeca93874eaa9630a0dfd2a0e69a9102ac0102103cae4c4e3b9448843ca5e0",
+        "score_summary": {
+          "full90": {
+            "cases": 90,
+            "correct": 83,
+            "mean_tpf": 4.804926458185385,
+            "pooled_tpf": 4.7680965147453085,
+            "token_efficiency": 0.15424681031492118
+          },
+          "original30": {
+            "cases": 30,
+            "correct": 28,
+            "mean_tpf": 4.727075669685545,
+            "pooled_tpf": 4.635669362084457,
+            "token_efficiency": 0.15016225498042754
+          }
+        },
+        "source": "gemma-host-combined-q32-q256-frozen90-h4-1796260244/q32",
+        "stats": {
+          "decoder_F": 6635,
+          "decoder_Q": 207544,
+          "encoder_F": 79,
+          "encoder_Q": 20224,
+          "finished": {
+            "eos": 90
+          },
+          "peak_allocated_bytes": 69786015232,
+          "physical_decoder_waves": 1431,
+          "requests": 90,
+          "wall_ms": 251328.165988
+        },
+        "trace_sha256": "6e05424cf7d3f27be93dda1f24089ec6bfe1007120f8d54141da0c308f5e867a"
+      },
+      "paired": {
+        "full90": {
+          "exact_output_ids": 40,
+          "exact_output_ids_despite_different_geometry": 31,
+          "exact_token_and_forward_bills": 38,
+          "fixed_indices": [
+            64,
+            67,
+            72
+          ],
+          "regressed_indices": [
+            24
+          ],
+          "same_cohort_geometry_sequence": 9
+        },
+        "original30": {
+          "exact_output_ids": 14,
+          "exact_output_ids_despite_different_geometry": 10,
+          "exact_token_and_forward_bills": 13,
+          "fixed_indices": [],
+          "regressed_indices": [
+            24
+          ],
+          "same_cohort_geometry_sequence": 4
+        }
+      },
+      "scoring": {
+        "checkpoint_audit_sha256": "56a6bf5eec2dff161fd2d48fbfe3cc65d5146105701f225b7b765b483523d8b9",
+        "scorer": {
+          "math_verify": "0.8.0",
+          "source_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354"
+        }
+      },
+      "setup": {
+        "cache_flush": 200,
+        "cap": 2048,
+        "checkpoint": {
+          "manifest_sha256": "ceb951734eb354728d7ba984093739119addbeda981b554af46d5dc105071f53",
+          "validation": "registered size and all non-weight content"
+        },
+        "consecutive_cohort_size": 15,
+        "execution_path": "sglang_http",
+        "family": "gemma",
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "kv_slots": 32768,
+        "max_active": 6,
+        "mode": "fixed90-uniform",
+        "packed_attention_by_layer_type": {
+          "full_attention": "sglang_triton",
+          "sliding_attention": "flashinfer_fa2"
+        },
+        "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+        "status": "pass"
+      },
+      "wall_reduction": 0.37064689159169895
+    },
+    {
+      "baseline": {
         "cases_sha256": "8acf3de4f43a819ac70de2e16554eadf9a8f3f382a6cce3ca711449aa0dd7f90",
         "combination_hit_waves": 0,
         "receipt_sha256": "0f63cd70ccde31ed0be12057462532dacf4baea86e277ba18f87569be85fc55c",
@@ -262,6 +394,130 @@
         "status": "pass"
       },
       "wall_reduction": 0.15008723691513415
+    },
+    {
+      "baseline": {
+        "cases_sha256": "d058378f03c379a64261e412f9479104ed52b8108578acbb4d890b447fb7043a",
+        "combination_hit_waves": 0,
+        "receipt_sha256": "50cf8328cfe1444f986f605166a8c303015d353f161783fcf4b57402ab9e76f1",
+        "score_sha256": "77523b5359b4c2036716729a51bfc295f44a77af7d0c0e314603802c4f791666",
+        "score_summary": {
+          "full90": {
+            "cases": 90,
+            "correct": 84,
+            "mean_tpf": 24.14031966040742,
+            "pooled_tpf": 21.862703467799008,
+            "token_efficiency": 0.09045867691154423
+          },
+          "original30": {
+            "cases": 30,
+            "correct": 30,
+            "mean_tpf": 22.742606074189435,
+            "pooled_tpf": 19.5146771037182,
+            "token_efficiency": 0.07998588295687885
+          }
+        },
+        "source": "moe-qualification-1203-v1/q256-sglang_fused_tanh-h4",
+        "stats": {
+          "decoder_F": 1334,
+          "decoder_Q": 341504,
+          "encoder_F": 79,
+          "encoder_Q": 20224,
+          "finished": {
+            "eos": 90
+          },
+          "peak_allocated_bytes": 66155555840,
+          "physical_decoder_waves": 316,
+          "requests": 90,
+          "wall_ms": 151426.445089
+        },
+        "trace_sha256": "1a98ce3fde6977d00c5a0a9d148d619a84675626be3469df15cf3371f334d7bb"
+      },
+      "budget": 256,
+      "combined": {
+        "cases_sha256": "44e3778089c23c47a822de4376fa0e4d0fd69a0d6b45994fa38eb913cbd6529f",
+        "combination_hit_waves": 313,
+        "receipt_sha256": "1898e0df20b28fa67f55220252c9907d057e9dd6c8c10c0094e3b2e4602b3ef1",
+        "score_sha256": "c18c5a9a8ecfef1220840597f14325630b9f10809268b553359e1f1f3e1d5462",
+        "score_summary": {
+          "full90": {
+            "cases": 90,
+            "correct": 84,
+            "mean_tpf": 24.11208298967075,
+            "pooled_tpf": 21.879492600422832,
+            "token_efficiency": 0.09050548041044776
+          },
+          "original30": {
+            "cases": 30,
+            "correct": 30,
+            "mean_tpf": 22.742606074189435,
+            "pooled_tpf": 19.5146771037182,
+            "token_efficiency": 0.07998588295687885
+          }
+        },
+        "source": "gemma-host-combined-q32-q256-frozen90-h4-1796260244/q256",
+        "stats": {
+          "decoder_F": 1340,
+          "decoder_Q": 343040,
+          "encoder_F": 79,
+          "encoder_Q": 20224,
+          "finished": {
+            "eos": 90
+          },
+          "peak_allocated_bytes": 66755895808,
+          "physical_decoder_waves": 313,
+          "requests": 90,
+          "wall_ms": 135724.93007
+        },
+        "trace_sha256": "f80576e009394c27d193cb1c49ac5065ac3edc8871edd59f1e028da6da1968b9"
+      },
+      "paired": {
+        "full90": {
+          "exact_output_ids": 86,
+          "exact_output_ids_despite_different_geometry": 51,
+          "exact_token_and_forward_bills": 87,
+          "fixed_indices": [],
+          "regressed_indices": [],
+          "same_cohort_geometry_sequence": 35
+        },
+        "original30": {
+          "exact_output_ids": 30,
+          "exact_output_ids_despite_different_geometry": 11,
+          "exact_token_and_forward_bills": 30,
+          "fixed_indices": [],
+          "regressed_indices": [],
+          "same_cohort_geometry_sequence": 19
+        }
+      },
+      "scoring": {
+        "checkpoint_audit_sha256": "56a6bf5eec2dff161fd2d48fbfe3cc65d5146105701f225b7b765b483523d8b9",
+        "scorer": {
+          "math_verify": "0.8.0",
+          "source_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354"
+        }
+      },
+      "setup": {
+        "cache_flush": 200,
+        "cap": 2048,
+        "checkpoint": {
+          "manifest_sha256": "ceb951734eb354728d7ba984093739119addbeda981b554af46d5dc105071f53",
+          "validation": "registered size and all non-weight content"
+        },
+        "consecutive_cohort_size": 15,
+        "execution_path": "sglang_http",
+        "family": "gemma",
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "kv_slots": 16384,
+        "max_active": 6,
+        "mode": "fixed90-uniform",
+        "packed_attention_by_layer_type": {
+          "full_attention": "sglang_triton",
+          "sliding_attention": "flashinfer_fa2"
+        },
+        "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+        "status": "pass"
+      },
+      "wall_reduction": 0.10369070613637865
     },
     {
       "baseline": {
