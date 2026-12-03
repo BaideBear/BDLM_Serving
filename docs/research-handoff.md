@@ -4,6 +4,9 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 3 日，连续组批调度。** [32 轮实验任务书（原文）](mixedq/scheduler-32round-plan-v2-2026-12-03.md)。
+在本轮 TimeDB 完成后，先用封存的 TPF 曲线与时延查表做多选背包，再对照 Native 和原版 Optimus。
+
 **12 月 3 日，固定输入 Mixed-Q 时延数据库。** 按实算 Q 和请求数聚合完整 ModelRunner forward
 与整轮墙钟。本轮采用固定 token ID 清单、32-token 输入和预登记的请求配置做受控回放。
 测量保存阶段、重复状态校验及容量回执。[任务书与实验结果](mixedq/timedb.md)。
