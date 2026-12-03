@@ -1,10 +1,16 @@
 import json
+from contextlib import ExitStack
 from hashlib import sha256
+from io import StringIO
+from pathlib import Path
+import sys
+from types import SimpleNamespace
 
 import pytest
 
 from bdlm_serving.runtime.mixedq_timedb import TimeDB, build_timedb, fingerprint
 from tools.mixedq_timedb_profile import COUNTS, classify, fixed_inputs, read_fixed_inputs, shape_manifest, spread_counts
+from tools.mixedq_timedb_profile import profile_group
 from tools.mixedq_timedb_spread import DRAIN, TAIL, Quote, quotas, select_cases
 from tools.mixedq_timedb import load_campaign
 
@@ -85,6 +91,34 @@ def test_case_with_a_real_failure_cannot_enter_the_table_from_its_earlier_repeat
     table = build_timedb(CONFIG, [good, failure], min_repeats=1)
     assert table["cells"] == []
     assert table["failures"][0]["observed_S"] == 16
+
+
+@pytest.mark.parametrize("measured_ms,stops", [((9000, 500, 9000), False), ((9000, 9000), True)])
+@pytest.mark.skipif(sys.version_info < (3, 10), reason="the profiler uses zip(strict=True)")
+def test_only_consecutive_measured_slow_waves_stop_higher_q(measured_ms, stops):
+    pytest.importorskip("torch")
+    args = SimpleNamespace(model="gemma", out=Path("test"), seed=1, prompt_length=256,
+                           profile_row_limit=8192, settle_gemma_head=True, warmup=1,
+                           repeats=len(measured_ms), profile_detail=False, high_load_abort_ms=8000)
+    cases = [dict(case_id=str(q), split="train", target_n=16, target_S=q*16,
+                  q_offers=[q]*16, quoted_S=q*16, target_phase="head") for q in (256, 512)]
+    prompts = {"train": [{"prompt_sha256": f"prompt-{i}"} for i in range(16)]}
+    times = iter((90000, *measured_ms, *([500]*(args.warmup+args.repeats))))
+
+    def execute(offers):
+        return dict(actual_q=offers, S_phys=sum(offers), phase="head", forward_cuda_ms=50,
+                    iteration_wall_ms=next(times))
+
+    output = StringIO()
+    with ExitStack() as resources:
+        profile_group(args, cases, prompts, "test", None, output, resources, execute, {})
+    rows = [json.loads(line) for line in output.getvalue().splitlines()]
+    assert rows[0]["warmup"] and rows[0]["T_iter_ms"] == 90000
+    if stops:
+        assert [r["status"] for r in rows][-2:] == ["discontinuity", "boundary_skip"]
+    else:
+        assert len(rows) == 2*(args.warmup+args.repeats)
+        assert {r["status"] for r in rows} == {"measured"}
 
 
 @pytest.mark.parametrize("length", [32, 256])
