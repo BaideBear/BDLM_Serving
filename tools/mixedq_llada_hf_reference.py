@@ -112,7 +112,7 @@ def validate_outputs(outputs, shape, config):
                 torch.isfinite(tensor).all().item(), "invalid full hidden/logits tensor")
 
 
-def load_native(args, config, info):
+def load_native(args, config, info, *, stage_on_cpu=False):
     import torch
     from transformers import AutoModelForCausalLM
 
@@ -125,12 +125,14 @@ def load_native(args, config, info):
     device = torch.device("cuda:0")
     model, loading = AutoModelForCausalLM.from_pretrained(
         str(args.checkpoint), trust_remote_code=True, local_files_only=True,
-        use_safetensors=True, dtype=torch.bfloat16, device_map={"": "cuda:0"},
+        use_safetensors=True, dtype=torch.bfloat16, device_map=None if stage_on_cpu else {"": "cuda:0"},
         output_loading_info=True,
     )
     require(not any(loading.get(k) for k in
                     ("missing_keys", "unexpected_keys", "mismatched_keys", "error_msgs")),
             f"checkpoint did not load exactly: {loading}")
+    if stage_on_cpu:
+        model.to(device)
     model.eval()
     cls = type(model)
     require(cls.__name__ == ARCH and

@@ -1,0 +1,2771 @@
+{
+  "schema": "mixedq-llada-decision-comparison-v1",
+  "capture_sha256": "66b8cb1ef660559455a6633d79a9c4faa1f05a6f81e4c1214dabb479257ed88b",
+  "transformers": "4.57.1",
+  "sglang": "5c8bd8b51b53b9b39eb1edec582ee43b21002106",
+  "reference_device": "cuda:0",
+  "reference_dtype": "bfloat16",
+  "gpu_uuid": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+  "task_indices": [
+    0,
+    10,
+    20,
+    31,
+    62
+  ],
+  "prefill_batch": 16,
+  "probe_row_limit": 26624,
+  "corpus_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "comparisons": [
+    {
+      "n": 128,
+      "slot": 0,
+      "wave": 0,
+      "prompt_len": 58,
+      "phase": "dense_joint",
+      "rows": 38,
+      "sampled": 38,
+      "masked": 38,
+      "comparators": {
+        "sgl_fa3/solo": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 5,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false
+        },
+        "sgl_fa3/batch": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 6,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false,
+          "state_exact_vs_solo": true
+        },
+        "flashinfer_fa2/solo": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 4,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false
+        },
+        "flashinfer_fa2/batch": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 4,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false,
+          "state_exact_vs_solo": true
+        }
+      },
+      "transformers": {
+        "m2t": 1,
+        "t2t": 0,
+        "eos_writes": 0,
+        "eos_armed": false,
+        "retired": false,
+        "stopped": false
+      }
+    },
+    {
+      "n": 128,
+      "slot": 0,
+      "wave": 1,
+      "prompt_len": 58,
+      "phase": "dense_joint",
+      "rows": 38,
+      "sampled": 38,
+      "masked": 37,
+      "comparators": {
+        "sgl_fa3/solo": {
+          "m2t": 5,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 3,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false
+        },
+        "sgl_fa3/batch": {
+          "m2t": 8,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 7,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true,
+          "state_exact_vs_solo": false
+        },
+        "flashinfer_fa2/solo": {
+          "m2t": 5,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 3,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false
+        },
+        "flashinfer_fa2/batch": {
+          "m2t": 7,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 2,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false,
+          "state_exact_vs_solo": false
+        }
+      },
+      "transformers": {
+        "m2t": 8,
+        "t2t": 0,
+        "eos_writes": 0,
+        "eos_armed": false,
+        "retired": false,
+        "stopped": false
+      }
+    },
+    {
+      "n": 128,
+      "slot": 64,
+      "wave": 0,
+      "prompt_len": 77,
+      "phase": "dense_joint",
+      "rows": 51,
+      "sampled": 51,
+      "masked": 51,
+      "comparators": {
+        "sgl_fa3/solo": {
+          "m2t": 7,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 13,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true
+        },
+        "sgl_fa3/batch": {
+          "m2t": 7,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 12,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true,
+          "state_exact_vs_solo": true
+        },
+        "flashinfer_fa2/solo": {
+          "m2t": 7,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 8,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true
+        },
+        "flashinfer_fa2/batch": {
+          "m2t": 7,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 10,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true,
+          "state_exact_vs_solo": true
+        }
+      },
+      "transformers": {
+        "m2t": 7,
+        "t2t": 0,
+        "eos_writes": 0,
+        "eos_armed": false,
+        "retired": false,
+        "stopped": false
+      }
+    },
+    {
+      "n": 128,
+      "slot": 64,
+      "wave": 1,
+      "prompt_len": 77,
+      "phase": "dense_joint",
+      "rows": 51,
+      "sampled": 51,
+      "masked": 44,
+      "comparators": {
+        "sgl_fa3/solo": {
+          "m2t": 2,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 3,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false
+        },
+        "sgl_fa3/batch": {
+          "m2t": 3,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 6,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true,
+          "state_exact_vs_solo": false
+        },
+        "flashinfer_fa2/solo": {
+          "m2t": 3,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 5,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true
+        },
+        "flashinfer_fa2/batch": {
+          "m2t": 3,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 7,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true,
+          "state_exact_vs_solo": true
+        }
+      },
+      "transformers": {
+        "m2t": 3,
+        "t2t": 0,
+        "eos_writes": 0,
+        "eos_armed": false,
+        "retired": false,
+        "stopped": false
+      }
+    },
+    {
+      "n": 128,
+      "slot": 127,
+      "wave": 0,
+      "prompt_len": 157,
+      "phase": "dense_joint",
+      "rows": 35,
+      "sampled": 35,
+      "masked": 35,
+      "comparators": {
+        "sgl_fa3/solo": {
+          "m2t": 9,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 3,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false
+        },
+        "sgl_fa3/batch": {
+          "m2t": 9,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 6,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false,
+          "state_exact_vs_solo": true
+        },
+        "flashinfer_fa2/solo": {
+          "m2t": 8,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 3,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true
+        },
+        "flashinfer_fa2/batch": {
+          "m2t": 9,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 5,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false,
+          "state_exact_vs_solo": false
+        }
+      },
+      "transformers": {
+        "m2t": 8,
+        "t2t": 0,
+        "eos_writes": 0,
+        "eos_armed": false,
+        "retired": false,
+        "stopped": false
+      }
+    },
+    {
+      "n": 128,
+      "slot": 127,
+      "wave": 1,
+      "prompt_len": 157,
+      "phase": "dense_joint",
+      "rows": 35,
+      "sampled": 35,
+      "masked": 26,
+      "comparators": {
+        "sgl_fa3/solo": {
+          "m2t": 26,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 0,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true
+        },
+        "sgl_fa3/batch": {
+          "m2t": 26,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 0,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true,
+          "state_exact_vs_solo": true
+        },
+        "flashinfer_fa2/solo": {
+          "m2t": 26,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 0,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true
+        },
+        "flashinfer_fa2/batch": {
+          "m2t": 26,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 0,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true,
+          "state_exact_vs_solo": true
+        }
+      },
+      "transformers": {
+        "m2t": 26,
+        "t2t": 0,
+        "eos_writes": 0,
+        "eos_armed": false,
+        "retired": false,
+        "stopped": false
+      }
+    },
+    {
+      "n": 416,
+      "slot": 0,
+      "wave": 0,
+      "prompt_len": 58,
+      "phase": "dense_joint",
+      "rows": 38,
+      "sampled": 38,
+      "masked": 38,
+      "comparators": {
+        "sgl_fa3/solo": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 5,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false
+        },
+        "sgl_fa3/batch": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 6,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false,
+          "state_exact_vs_solo": true
+        },
+        "flashinfer_fa2/solo": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 4,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false
+        },
+        "flashinfer_fa2/batch": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 4,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false,
+          "state_exact_vs_solo": true
+        }
+      },
+      "transformers": {
+        "m2t": 1,
+        "t2t": 0,
+        "eos_writes": 0,
+        "eos_armed": false,
+        "retired": false,
+        "stopped": false
+      }
+    },
+    {
+      "n": 416,
+      "slot": 0,
+      "wave": 1,
+      "prompt_len": 58,
+      "phase": "dense_joint",
+      "rows": 38,
+      "sampled": 38,
+      "masked": 37,
+      "comparators": {
+        "sgl_fa3/solo": {
+          "m2t": 5,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 3,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false
+        },
+        "sgl_fa3/batch": {
+          "m2t": 8,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 7,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true,
+          "state_exact_vs_solo": false
+        },
+        "flashinfer_fa2/solo": {
+          "m2t": 5,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 3,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false
+        },
+        "flashinfer_fa2/batch": {
+          "m2t": 7,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 2,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false,
+          "state_exact_vs_solo": false
+        }
+      },
+      "transformers": {
+        "m2t": 8,
+        "t2t": 0,
+        "eos_writes": 0,
+        "eos_armed": false,
+        "retired": false,
+        "stopped": false
+      }
+    },
+    {
+      "n": 416,
+      "slot": 208,
+      "wave": 0,
+      "prompt_len": 92,
+      "phase": "dense_joint",
+      "rows": 36,
+      "sampled": 36,
+      "masked": 36,
+      "comparators": {
+        "sgl_fa3/solo": {
+          "m2t": 8,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 2,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true
+        },
+        "sgl_fa3/batch": {
+          "m2t": 8,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 2,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true,
+          "state_exact_vs_solo": true
+        },
+        "flashinfer_fa2/solo": {
+          "m2t": 8,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 3,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true
+        },
+        "flashinfer_fa2/batch": {
+          "m2t": 8,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 2,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true,
+          "state_exact_vs_solo": true
+        }
+      },
+      "transformers": {
+        "m2t": 8,
+        "t2t": 0,
+        "eos_writes": 0,
+        "eos_armed": false,
+        "retired": false,
+        "stopped": false
+      }
+    },
+    {
+      "n": 416,
+      "slot": 208,
+      "wave": 1,
+      "prompt_len": 92,
+      "phase": "dense_joint",
+      "rows": 36,
+      "sampled": 36,
+      "masked": 28,
+      "comparators": {
+        "sgl_fa3/solo": {
+          "m2t": 7,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 3,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true
+        },
+        "sgl_fa3/batch": {
+          "m2t": 7,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 3,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true,
+          "state_exact_vs_solo": true
+        },
+        "flashinfer_fa2/solo": {
+          "m2t": 7,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 3,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true
+        },
+        "flashinfer_fa2/batch": {
+          "m2t": 7,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 0,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true,
+          "state_exact_vs_solo": true
+        }
+      },
+      "transformers": {
+        "m2t": 7,
+        "t2t": 0,
+        "eos_writes": 0,
+        "eos_armed": false,
+        "retired": false,
+        "stopped": false
+      }
+    },
+    {
+      "n": 416,
+      "slot": 415,
+      "wave": 0,
+      "prompt_len": 58,
+      "phase": "dense_joint",
+      "rows": 38,
+      "sampled": 38,
+      "masked": 38,
+      "comparators": {
+        "sgl_fa3/solo": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 5,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false
+        },
+        "sgl_fa3/batch": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 6,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false,
+          "state_exact_vs_solo": true
+        },
+        "flashinfer_fa2/solo": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 4,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false
+        },
+        "flashinfer_fa2/batch": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 4,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false,
+          "state_exact_vs_solo": true
+        }
+      },
+      "transformers": {
+        "m2t": 1,
+        "t2t": 0,
+        "eos_writes": 0,
+        "eos_armed": false,
+        "retired": false,
+        "stopped": false
+      }
+    },
+    {
+      "n": 416,
+      "slot": 415,
+      "wave": 1,
+      "prompt_len": 58,
+      "phase": "dense_joint",
+      "rows": 38,
+      "sampled": 38,
+      "masked": 37,
+      "comparators": {
+        "sgl_fa3/solo": {
+          "m2t": 5,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 3,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false
+        },
+        "sgl_fa3/batch": {
+          "m2t": 8,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 7,
+          "writes_exact_vs_hf": true,
+          "state_exact_vs_hf": true,
+          "state_exact_vs_solo": false
+        },
+        "flashinfer_fa2/solo": {
+          "m2t": 5,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 3,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false
+        },
+        "flashinfer_fa2/batch": {
+          "m2t": 7,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false,
+          "draft_diff_vs_hf": 2,
+          "writes_exact_vs_hf": false,
+          "state_exact_vs_hf": false,
+          "state_exact_vs_solo": false
+        }
+      },
+      "transformers": {
+        "m2t": 8,
+        "t2t": 0,
+        "eos_writes": 0,
+        "eos_armed": false,
+        "retired": false,
+        "stopped": false
+      }
+    }
+  ],
+  "cohorts": [
+    {
+      "n": 128,
+      "waves": [
+        {
+          "n": 128,
+          "S": 5425,
+          "requests_with_tail": 128
+        },
+        {
+          "n": 128,
+          "S": 5425,
+          "requests_with_tail": 128
+        }
+      ]
+    },
+    {
+      "n": 416,
+      "waves": [
+        {
+          "n": 416,
+          "S": 17634,
+          "requests_with_tail": 416
+        },
+        {
+          "n": 416,
+          "S": 17634,
+          "requests_with_tail": 416
+        }
+      ]
+    }
+  ],
+  "extended_n128": {
+    "schema": "mixedq-llada-decision-comparison-v1",
+    "capture_sha256": "a9b123707b053d4ac52c91cd0b7f325521599fcd763e349aa77f04e980e1786c",
+    "transformers": "4.57.1",
+    "sglang": "5c8bd8b51b53b9b39eb1edec582ee43b21002106",
+    "reference_device": "cuda:0",
+    "reference_dtype": "bfloat16",
+    "gpu_uuid": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "task_indices": [
+      0,
+      10,
+      20,
+      31,
+      62
+    ],
+    "prefill_batch": 16,
+    "probe_row_limit": 8192,
+    "corpus_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+    "comparisons": [
+      {
+        "n": 128,
+        "slot": 0,
+        "wave": 0,
+        "prompt_len": 58,
+        "phase": "dense_joint",
+        "rows": 38,
+        "sampled": 38,
+        "masked": 38,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 5,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "sgl_fa3/batch": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 6,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 4,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 4,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 0,
+        "wave": 1,
+        "prompt_len": 58,
+        "phase": "dense_joint",
+        "rows": 38,
+        "sampled": 38,
+        "masked": 37,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 5,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 3,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "sgl_fa3/batch": {
+            "m2t": 8,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 7,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": false
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 5,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 3,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 7,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 2,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": false
+          }
+        },
+        "transformers": {
+          "m2t": 8,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 0,
+        "wave": 2,
+        "prompt_len": 58,
+        "phase": "dense_joint",
+        "rows": 38,
+        "sampled": 38,
+        "masked": 30,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 6,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 3,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "sgl_fa3/batch": {
+            "m2t": 5,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 4,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": false
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 6,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 5,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 5,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 5,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": false
+          }
+        },
+        "transformers": {
+          "m2t": 5,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 0,
+        "wave": 3,
+        "prompt_len": 58,
+        "phase": "dense_joint",
+        "rows": 38,
+        "sampled": 34,
+        "masked": 25,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 2,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 5,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "sgl_fa3/batch": {
+            "m2t": 2,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 5,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 2,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 3,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 2,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 4,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 5,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": true,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 0,
+        "wave": 4,
+        "prompt_len": 58,
+        "phase": "dense_joint",
+        "rows": 64,
+        "sampled": 64,
+        "masked": 55,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 5,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 5,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "sgl_fa3/batch": {
+            "m2t": 5,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 7,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 6,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 9,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 6,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 9,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 6,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 0,
+        "wave": 5,
+        "prompt_len": 58,
+        "phase": "dense_joint",
+        "rows": 64,
+        "sampled": 64,
+        "masked": 49,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 14,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 2,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 14,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 2,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 14,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 1,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 14,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 1,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 14,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 0,
+        "wave": 6,
+        "prompt_len": 58,
+        "phase": "dense_joint",
+        "rows": 64,
+        "sampled": 64,
+        "masked": 35,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 4,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 4,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 4,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 4,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 4,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 3,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 4,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 3,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 4,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 0,
+        "wave": 7,
+        "prompt_len": 58,
+        "phase": "dense_joint",
+        "rows": 64,
+        "sampled": 64,
+        "masked": 31,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 4,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 4,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 4,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 4,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 4,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 0,
+        "wave": 8,
+        "prompt_len": 58,
+        "phase": "dense_joint",
+        "rows": 64,
+        "sampled": 64,
+        "masked": 27,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 10,
+            "t2t": 1,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 1,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "sgl_fa3/batch": {
+            "m2t": 10,
+            "t2t": 1,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 10,
+            "t2t": 1,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 1,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 10,
+            "t2t": 1,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 2,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 9,
+          "t2t": 1,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 0,
+        "wave": 9,
+        "prompt_len": 58,
+        "phase": "dense_joint",
+        "rows": 64,
+        "sampled": 33,
+        "masked": 17,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 1,
+            "t2t": 2,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 1,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 1,
+            "t2t": 2,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 1,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 1,
+            "t2t": 2,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 2,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 1,
+            "t2t": 2,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 2,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 1,
+          "t2t": 2,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": true,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 64,
+        "wave": 0,
+        "prompt_len": 77,
+        "phase": "dense_joint",
+        "rows": 51,
+        "sampled": 51,
+        "masked": 51,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 7,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 13,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 7,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 12,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 7,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 8,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 7,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 10,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 7,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 64,
+        "wave": 1,
+        "prompt_len": 77,
+        "phase": "dense_joint",
+        "rows": 51,
+        "sampled": 51,
+        "masked": 44,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 2,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 3,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "sgl_fa3/batch": {
+            "m2t": 3,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 6,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": false
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 3,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 5,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 3,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 7,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 3,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 64,
+        "wave": 2,
+        "prompt_len": 77,
+        "phase": "dense_joint",
+        "rows": 51,
+        "sampled": 51,
+        "masked": 41,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 6,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 5,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 6,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 6,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 5,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 6,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 6,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 7,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": false
+          }
+        },
+        "transformers": {
+          "m2t": 6,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 64,
+        "wave": 3,
+        "prompt_len": 77,
+        "phase": "dense_joint",
+        "rows": 51,
+        "sampled": 51,
+        "masked": 35,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 4,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 5,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "sgl_fa3/batch": {
+            "m2t": 3,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": false
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 3,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 3,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 3,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 2,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 5,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 64,
+        "wave": 4,
+        "prompt_len": 77,
+        "phase": "dense_joint",
+        "rows": 51,
+        "sampled": 35,
+        "masked": 32,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 8,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "sgl_fa3/batch": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 5,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 10,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 11,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": true,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 64,
+        "wave": 5,
+        "prompt_len": 77,
+        "phase": "dense_joint",
+        "rows": 64,
+        "sampled": 64,
+        "masked": 63,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 8,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "sgl_fa3/batch": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 7,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 8,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 6,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 64,
+        "wave": 6,
+        "prompt_len": 77,
+        "phase": "dense_joint",
+        "rows": 64,
+        "sampled": 64,
+        "masked": 62,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 4,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 10,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 4,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 12,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 4,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 7,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 4,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 8,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 4,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 64,
+        "wave": 7,
+        "prompt_len": 77,
+        "phase": "dense_joint",
+        "rows": 64,
+        "sampled": 64,
+        "masked": 58,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 9,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 9,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 9,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 8,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 64,
+        "wave": 8,
+        "prompt_len": 77,
+        "phase": "dense_joint",
+        "rows": 64,
+        "sampled": 64,
+        "masked": 57,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 12,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 12,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 6,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 8,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 64,
+        "wave": 9,
+        "prompt_len": 77,
+        "phase": "dense_joint",
+        "rows": 64,
+        "sampled": 64,
+        "masked": 56,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 20,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "sgl_fa3/batch": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 20,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 10,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 11,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 127,
+        "wave": 0,
+        "prompt_len": 157,
+        "phase": "dense_joint",
+        "rows": 35,
+        "sampled": 35,
+        "masked": 35,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 9,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 3,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "sgl_fa3/batch": {
+            "m2t": 9,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 6,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 8,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 3,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 9,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 5,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": false
+          }
+        },
+        "transformers": {
+          "m2t": 8,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 127,
+        "wave": 1,
+        "prompt_len": 157,
+        "phase": "dense_joint",
+        "rows": 35,
+        "sampled": 35,
+        "masked": 26,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 26,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 26,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 26,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 26,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 26,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 127,
+        "wave": 2,
+        "prompt_len": 157,
+        "phase": "dense_joint",
+        "rows": 35,
+        "sampled": 26,
+        "masked": 0,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 0,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 0,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 0,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 0,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 0,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": true,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 127,
+        "wave": 3,
+        "prompt_len": 157,
+        "phase": "ordinary",
+        "rows": 32,
+        "sampled": 32,
+        "masked": 32,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 32,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 32,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 32,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 32,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 32,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 127,
+        "wave": 4,
+        "prompt_len": 157,
+        "phase": "ordinary",
+        "rows": 32,
+        "sampled": 0,
+        "masked": 0,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 0,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 0,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 0,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 0,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 0,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": true,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 127,
+        "wave": 5,
+        "prompt_len": 157,
+        "phase": "ordinary",
+        "rows": 29,
+        "sampled": 29,
+        "masked": 29,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 27,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 1,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "sgl_fa3/batch": {
+            "m2t": 28,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 1,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": false
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 28,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 1,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 28,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 1,
+            "writes_exact_vs_hf": false,
+            "state_exact_vs_hf": false,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 23,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 127,
+        "wave": 6,
+        "prompt_len": 157,
+        "phase": "ordinary",
+        "rows": 29,
+        "sampled": 29,
+        "masked": 1,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 1,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": false,
+            "stopped": false,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 1,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": false,
+          "stopped": false
+        }
+      },
+      {
+        "n": 128,
+        "slot": 127,
+        "wave": 7,
+        "prompt_len": 157,
+        "phase": "ordinary",
+        "rows": 1,
+        "sampled": 0,
+        "masked": 0,
+        "comparators": {
+          "sgl_fa3/solo": {
+            "m2t": 0,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": true,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "sgl_fa3/batch": {
+            "m2t": 0,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": true,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          },
+          "flashinfer_fa2/solo": {
+            "m2t": 0,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": true,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true
+          },
+          "flashinfer_fa2/batch": {
+            "m2t": 0,
+            "t2t": 0,
+            "eos_writes": 0,
+            "eos_armed": false,
+            "retired": true,
+            "stopped": true,
+            "draft_diff_vs_hf": 0,
+            "writes_exact_vs_hf": true,
+            "state_exact_vs_hf": true,
+            "state_exact_vs_solo": true
+          }
+        },
+        "transformers": {
+          "m2t": 0,
+          "t2t": 0,
+          "eos_writes": 0,
+          "eos_armed": false,
+          "retired": true,
+          "stopped": true
+        }
+      }
+    ],
+    "cohorts": [
+      {
+        "n": 128,
+        "waves": [
+          {
+            "n": 128,
+            "S": 5425,
+            "requests_with_tail": 128
+          },
+          {
+            "n": 128,
+            "S": 5425,
+            "requests_with_tail": 128
+          },
+          {
+            "n": 128,
+            "S": 5425,
+            "requests_with_tail": 128
+          },
+          {
+            "n": 128,
+            "S": 6047,
+            "requests_with_tail": 102
+          },
+          {
+            "n": 128,
+            "S": 6801,
+            "requests_with_tail": 102
+          },
+          {
+            "n": 128,
+            "S": 7282,
+            "requests_with_tail": 102
+          },
+          {
+            "n": 128,
+            "S": 6450,
+            "requests_with_tail": 76
+          },
+          {
+            "n": 128,
+            "S": 4922,
+            "requests_with_tail": 51
+          },
+          {
+            "n": 102,
+            "S": 4896,
+            "requests_with_tail": 51
+          },
+          {
+            "n": 102,
+            "S": 4896,
+            "requests_with_tail": 51
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -113,6 +113,29 @@ def summarize_decoder_uniform(files, output):
                                  json.dumps(work["work"], separators=(",", ":")), record["snapshots_enabled"]))
 
 
+def summarize_decoder_observations(files, output):
+    """Keep only timed observations and receipt identity for the uniform inlet plot."""
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(("model", "gpu_uuid", "run", "receipt", "source_sha256", "host_path", "route",
+                     "prefix", "n", "q", "actual_S", "rep", "forward_ms"))
+    for path in files:
+        raw = path.read_bytes()
+        source = path.parent.parent.name, f"{path.parent.name}/{path.name}", hashlib.sha256(raw).hexdigest()
+        for record in map(json.loads, raw.splitlines()):
+            if record.get("match") != "uniform_only" or record["scope"] != "full_decoder":
+                raise ValueError(f"Expected a uniform full forward: {path}")
+            for route, arm in record["arms"].items():
+                if arm["status"] != "measured":
+                    continue
+                n, q, total = record["n"], record["nominal_q"], arm["actual_logit_rows"]
+                if total != n*q or record["geometry"]["uniform"]["actual_q"] != [q]*n:
+                    raise ValueError(f"Expected exact per-request rows: {path}")
+                fields = (record["model"], record["gpu_uuid"], *source, record.get("gemma_host_path", "default"),
+                          route.rsplit("/", 1)[0], record["prefix"], n, q, total)
+                for i, duration in enumerate(arm["samples_ms"], start=1):
+                    writer.writerow((*fields, i, duration))
+
+
 def summarize_uniform_coverage(files, output):
     """Count observed per-arm A1 coverage against the frozen full-decoder core grid."""
     from bdlm_serving.runtime.mixedq_capacity import A1_N
@@ -539,6 +562,7 @@ if __name__ == "__main__":
     p.add_argument("receipts", nargs="+",type=Path)
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--decoder-uniform", action="store_true")
+    mode.add_argument("--decoder-observations", action="store_true")
     mode.add_argument("--decoder-serial", action="store_true")
     mode.add_argument("--kv-partition", action="store_true")
     mode.add_argument("--gemma-logit-storage", action="store_true")
@@ -558,6 +582,8 @@ if __name__ == "__main__":
         method = summarize_uniform_coverage
     elif a.decoder_serial:
         method = summarize_decoder_serial
+    elif a.decoder_observations:
+        method = summarize_decoder_observations
     elif a.kv_partition:
         method = summarize_kv_partition
     elif a.gemma_logit_storage:

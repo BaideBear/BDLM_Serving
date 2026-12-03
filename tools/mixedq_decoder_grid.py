@@ -1326,12 +1326,12 @@ class GemmaFixture:
         from bdlm_serving.runtime.mixedq_gemma_packed import GemmaAttentionRoute
         from integrations.sglang.gemma_runner import GemmaForwardPayload, make_forward_batch
 
+        route, _, logits_storage = route.partition("~")
         route, _, plan_policy = route.partition("#")
         reuse = plan_policy in ("reuse-canonical", "reuse-and-share")
         share = plan_policy in ("share-encoder", "reuse-and-share")
         if reuse and not is_canonical_plan(plan):
             raise ValueError("canonical plan A/B did not reach the intended fast path")
-        route, _, logits_storage = route.partition("~")
         attention, _, expert_backend = route.partition("@")
         selected = GemmaAttentionRoute(*attention.split("+"))
         batch = make_forward_batch(GemmaForwardPayload(plan, {}), self.inputs(plan))
@@ -1570,9 +1570,10 @@ def main():
     if args.profile_gemma_experts and (not (args.profile_trace or args.match_at or args.gemma_logit_storage)
                                        or args.model != "gemma" or args.compare_gemma_moe):
         p.error("pinned Gemma experts require a Gemma attention comparison")
-    if args.profile_gemma_combined_host and (args.model != "gemma" or not (args.profile_trace or args.match_at)
+    if args.profile_gemma_combined_host and (args.model != "gemma" or not (
+            args.profile_trace or args.match_at or args.gemma_logit_storage == "shared")
             or not args.profile_gemma_experts or args.compare_attention_metadata or args.compare_gemma_moe):
-        p.error("combined Gemma host profiling requires a trace or matched anchors and one expert backend")
+        p.error("combined Gemma host profiling requires a trace, matched anchors or a shared-storage sweep, with one expert backend")
     if args.gemma_moe_layer_check and not args.compare_gemma_moe:
         p.error("the isolated layer check requires Gemma expert backend comparison")
     if args.profile_llada_moe and (not args.profile_trace or args.model != "llada21" or args.compare_plan_reuse):

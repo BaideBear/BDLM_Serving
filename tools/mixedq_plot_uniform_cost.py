@@ -1,7 +1,9 @@
 """Plot measured uniform forward cost, keeping independent H800 runs separate."""
 import argparse
+from collections import defaultdict
 import csv
 from pathlib import Path
+from statistics import median
 
 
 def draw(table, out):
@@ -144,6 +146,58 @@ def draw_attention_path(table, out):
     plt.close(fig)
 
 
+def draw_plateau(table, out):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import StrMethodFormatter, MaxNLocator
+
+    with table.open(newline="") as f:
+        rows = list(csv.DictReader(f))
+    panels = (("llada21", "default", "LLaDA 2.1 · Q64 · H800-0", (6144, 8192)),
+              ("gemma", "default", "DiffusionGemma · Q512 · H800-4", None),
+              ("gemma", "reuse_and_share", "DiffusionGemma · host reuse · H800-4", (1536, 2048)))
+    fig, axes = plt.subplots(2, len(panels), figsize=(13.4, 6.5), layout="constrained", sharex="col")
+    for col, (model, host, title, inlet) in enumerate(panels):
+        axes[0, col].set_title(title, loc="left", fontsize=11)
+        for route, label, color, marker in (("flashinfer_fa2", "FA2", "#2468a1", "o"),
+                                            ("sgl_fa3", "FA3", "#ba532c", "x")):
+            cells = defaultdict(list)
+            for row in rows:
+                if (row["model"], row["host_path"]) == (model, host) and row["route"].startswith(route):
+                    cells[int(row["actual_S"])].append(float(row["forward_ms"]))
+            if not cells:
+                raise ValueError(f"Missing {model}/{host}/{route} observations")
+            xs = sorted(cells)
+            for rank, s in enumerate(xs):
+                samples = cells[s]
+                axes[0, col].scatter([s]*len(samples), samples, color=color, s=18, marker=marker,
+                                     alpha=.26, label=label if rank == 0 else None)
+                axes[1, col].scatter([s]*len(samples), [s/t for t in samples], color=color,
+                                     s=18, marker=marker, alpha=.26)
+            medians = [median(cells[s]) for s in xs]
+            axes[0, col].plot(xs, medians, color=color, marker=marker, ms=5, lw=1.25)
+            axes[1, col].plot(xs, [s/t for s, t in zip(xs, medians)], color=color, marker=marker, ms=5, lw=1.25)
+        axes[0, col].legend(frameon=False, loc="upper left")
+        axes[1, col].set_xlabel("Actual total Q rows")
+        axes[1, col].xaxis.set_major_locator(MaxNLocator(5))
+        axes[1, col].xaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
+        for ax in axes[:, col]:
+            ax.grid(axis="y", alpha=.25)
+        if inlet:
+            axes[1, col].axvspan(*inlet, color="#e4cc9e", alpha=.55, zorder=0)
+            axes[1, col].text(.97, .05, f"90% entry: {inlet[0]:,}–{inlet[1]:,} Q",
+                              transform=axes[1, col].transAxes, ha="right", fontsize=8)
+    axes[0, 0].set_ylabel("Full forward · CUDA-event ms")
+    axes[1, 0].set_ylabel("Throughput · thousand Q rows/s")
+    fig.suptitle("Two-block uniform decoder forward at a 512-token resident prefix", fontsize=15)
+    fig.supxlabel("Faint markers are individual timings. Lines connect shape medians. Compute-bound is unconfirmed.",
+                  fontsize=9)
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("table", type=Path)
@@ -152,9 +206,12 @@ if __name__ == "__main__":
     mode.add_argument("--mixed", action="store_true", help="plot the strict decoder-matched CSV schema")
     mode.add_argument("--ragged", action="store_true", help="plot strict matched cases with trace-derived uneven prefixes")
     mode.add_argument("--attention-path", action="store_true", help="plot the three Triton tile routes on both prefix families")
+    mode.add_argument("--plateau", action="store_true", help="plot repeated two-block timings and measured Q throughput")
     args = parser.parse_args()
     if args.attention_path:
         draw_attention_path(args.table, args.out)
+    elif args.plateau:
+        draw_plateau(args.table, args.out)
     elif args.mixed or args.ragged:
         draw_mixed(args.table, args.out, ragged=args.ragged)
     else:

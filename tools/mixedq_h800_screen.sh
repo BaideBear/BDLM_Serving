@@ -116,7 +116,7 @@ export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
 case "$entry" in
   tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_workload|tools.mixedq_scheduler_smoke|tools.mixedq_decoder_grid|tools.mixedq_attention_path|integrations.sglang.gemma_runner_probe) ;;
-  tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_device_roof|tools.mixedq_shape_grid) ;;
+  tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_llada_decision_audit|tools.mixedq_device_roof|tools.mixedq_shape_grid) ;;
   *) exit 2 ;;
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
@@ -399,6 +399,16 @@ for backend in "$@"; do
     else
       args+=(--limit "${GRID_LIMIT:?}")
     fi
+  elif [[ $entry == tools.mixedq_llada_decision_audit ]]; then
+    args=("$backend" --checkpoint "${CHECKPOINT:?}" --out "$RESULT_DIR/$backend.json")
+    case "$backend" in
+      capture)
+        read -r -a counts <<< "${DECISION_AUDIT_COUNTS:-128 416}"
+        args+=(--sglang-checkout "${SGLANG_CHECKOUT:?}" --corpus "${WORKLOAD_CORPUS:?}"
+              --counts "${counts[@]}" --waves "${DECISION_AUDIT_WAVES:-2}");;
+      compare) args+=(--capture "${DECISION_AUDIT_CAPTURE:-$RESULT_DIR/capture.json}");;
+      *) exit 2;;
+    esac
   elif [[ $entry == tools.mixedq_llada_hf_reference ]]; then
     case "$backend" in
       hf) args=(hf --checkpoint "${CHECKPOINT:?}" --out "$RESULT_DIR/hf.pt");;

@@ -80,6 +80,18 @@ FA3 路径。另一路 FA2 在 n=36 出现回落。两模型均已有容量失�
 同总 Q 批中所有请求都必须满 2B，因此用这些点定位均匀平台，再用允许重分预算的较低
 档位和合法 `n` 构造其附近的严格混合对照。显存失败、经验区间和 compute-bound 分开登记。
 
+### 实际解码状态对拍
+
+`tools.mixedq_llada_decision_audit` 使用冻结题提示词触发正式 Request V1，先用 SGLang
+Triton 建同一份前缀 KV，再从每批首、中、尾抽请求。FA2 和 FA3 分别执行单请求及组批，
+共用请求状态、slot 和可见范围。FA2 组批推进下一轮。Transformers BF16 按相同付费位置、
+输入 token 和块间掩码独立重新建立 KV。若还原的状态或投影签名不同，拒绝输出比较。
+按轮检查 M2T、T2T、EOS、退块以及状态差异，同时保存草稿 top-1 差异数。
+原始 prompt/token 只留集群，紧凑结果包含每个位置样本的计数。
+
+容量对拍的 `n=416` 使用显式的诊断行数上限 26,624，HTTP 路由继续使用默认 8,192。
+重复的是五个固定题的 prompt 形状。此实验不估计任务正确率或全轨迹逐 token 一致性。
+
 ## Mixed 参照
 
 每个统一/混合 arm 分别保存 `stratum`、`pair_id`、`n`、`nominal_q` 和 `actual_q` **向量**，以及 `s_phys`、`visible_pairs`、`unique_kv_bytes`、合法/正确性引用、逐次 `samples_ms`、对应 `round_ids` 和 `timing_evidence`。证据应能复核预热、两臂随机交错的实际顺序和等价快照恢复。还要记录每行/组可见 key 数分布、Head/Tail/slot 写回语义；完整 Decoder 附 MoE route/负载等实际工作差异。等量计数不证明真实语义等价，另给 `work_match_evidence` 指向匹配检查。
