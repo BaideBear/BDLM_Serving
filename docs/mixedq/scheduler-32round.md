@@ -9,3 +9,7 @@
 - Optimus 源码固定为 `7343a37b2a69337caa452f17b59727dc6665f039`。原始弹性调度以实际并发选择公共 chunk，公开版标定针对 SDAR 与 LLaDA 2.0。其 dLLM 采样保留已解码位置已有 token，现有 LLaDA 2.1 逐请求适配及 Optimus attention 算子均缺少同一个实测的连续 T2T 和原始弹性调度入口。该臂当前记 `unsupported`，等待 T2T 适配和 H800 标定。尚无法作三方速度结论。[Optimus 源码](https://github.com/dubcyfor3/Optimus/tree/7343a37b2a69337caa452f17b59727dc6665f039)
 
 入口为 `tools.mixedq_scheduler32` 与 `tools.mixedq_scheduler32_native`。私有结果保存在 n164，各并发有 `environment.json`、`rounds.jsonl` 与 `summary.json`，区分本轮 M2T、不可撤销交付、结束数和窗口结束时仍在途的请求。
+
+2026 年 12 月 4 日，Gemma 的 234 个受影响形状封存后，Native 单请求资格检查因
+当前 Transformers 环境不含 `accelerate`，首次加载失败。复跑使用已有的 CPU 暂存
+入口，将相同 BF16 权重移到 GPU，再按原口径计量。每轮只计实际 GPU 推理和运行时工作。

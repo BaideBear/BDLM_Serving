@@ -226,6 +226,12 @@ Gemma 使用 `1, 2, 4, 8, 16, 24, 32`，继续复用 256-token 输入清单。
 | Gemma 原始续采 | `timedb-per-batch200-gemma-p256-recovery-h4-1796308490`（在 Batch 32 中止并封存） |
 | Gemma 受影响形状复测，设备 KV 快照 | `gemma-timedb-retest-h4-1204-run` |
 | Gemma 未测完形状复测，主机 KV 快照 | `gemma-timedb-host-retest-h4-1204-run` |
+| Gemma 高 Q 补测，分片 softmax 和整批 GEMM | `gemma-timedb-host-exact-retest-h4-1204-run` |
+
+Gemma 的 234 个受影响形状已补齐，三阶段分别通过 90、101、43 个形状，各有 10 次正式
+测量。最终覆盖回执为 `gemma-timedb-tail-verified-coverage-1204.json`。查表时保留各自的
+配置指纹。图册可用重复的 `--measured-source 标签 TimeDB路径` 展示各配置的最新有效测量，
+点的配置在数值表中可查。
 
 LLaDA 在 H800-0 合并先导和续采后，共有 **2,187 个实测配置**。各配置均得到至少 10 次
 有效重复，包含 1,342 个单块配置和 845 个双块配置。固定 Batch `1 / 2 / 4 / 8` 分别
