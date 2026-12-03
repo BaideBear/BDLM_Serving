@@ -28,6 +28,7 @@ def test_gemma_shared_logit_storage_preserves_full_output_and_lifetime(rows):
     decoder.model = SimpleNamespace(lm_head=head)
     decoder.softcap = 30.0
     decoder.logit_storage = "baseline"
+    decoder._shared_logit_workspace = None
     hidden = (torch.arange(rows * 5).reshape(rows, 5) / 3).to(torch.bfloat16)
     with torch.inference_mode():
         baseline = decoder._project_logits(hidden)
@@ -37,6 +38,27 @@ def test_gemma_shared_logit_storage_preserves_full_output_and_lifetime(rows):
         second = decoder._project_logits(-hidden)
         assert torch.equal(shared.view(torch.int32), baseline.view(torch.int32))
         assert torch.equal(second.view(torch.int32), expected_second.view(torch.int32))
+
+
+def test_scoped_gemma_logit_workspace_reuses_storage_for_variable_q():
+    decoder = PackedGemmaDecoder.__new__(PackedGemmaDecoder)
+    decoder.model = SimpleNamespace(lm_head=torch.nn.Linear(5, 11, bias=False, dtype=torch.bfloat16).eval())
+    decoder.device = torch.device("cpu")
+    decoder.softcap = 30.
+    decoder.logit_storage = "shared"
+    decoder._shared_logit_workspace = None
+    hidden = torch.arange(35).reshape(7, 5).to(torch.bfloat16)
+    with torch.inference_mode():
+        expected = [decoder._project_logits(hidden[:q]) for q in (7, 3, 5)]
+        with decoder.shared_logit_workspace(7):
+            storage = decoder._shared_logit_workspace.data_ptr()
+            for q, reference in zip((7, 3, 5), expected):
+                actual = decoder._project_logits(hidden[:q])
+                assert actual.data_ptr() == storage
+                assert torch.equal(actual.view(torch.int32), reference.view(torch.int32))
+            with pytest.raises(ValueError, match="physical Q"):
+                decoder._project_logits(torch.cat((hidden, hidden)))
+        assert decoder._shared_logit_workspace is None
 
 
 def test_gemma_private_slab_retires_only_its_own_cache_tags():

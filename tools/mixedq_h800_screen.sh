@@ -452,6 +452,7 @@ for backend in "$@"; do
     if [[ -n ${TIMEDB_SHAPE_MANIFEST:-} ]]; then args+=(--shape-manifest "$TIMEDB_SHAPE_MANIFEST"); fi
     if [[ ${TIMEDB_DETAIL:-0} == 1 ]]; then args+=(--profile-detail); fi
     if [[ ${TIMEDB_NSYS:-0} == 1 ]]; then args+=(--nsys-capture); fi
+    if [[ -n ${TIMEDB_LOGIT_WORKSPACE_ROWS:-} ]]; then args+=(--logit-workspace-rows "$TIMEDB_LOGIT_WORKSPACE_ROWS"); fi
     if [[ -n ${TIMEDB_PER_BATCH_CASE_LIMIT:-} ]]; then args+=(--per-batch-case-limit "$TIMEDB_PER_BATCH_CASE_LIMIT"); fi
     if [[ -n ${TIMEDB_PRIOR_PROFILE:-} ]]; then args+=(--prior-profile "$TIMEDB_PRIOR_PROFILE"); fi
     if [[ ${TIMEDB_DENSE:-0} == 1 ]]; then args+=(--dense); fi

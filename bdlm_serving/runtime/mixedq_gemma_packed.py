@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from contextlib import ExitStack, nullcontext
+from contextlib import ExitStack, contextmanager, nullcontext
 from copy import copy
 from dataclasses import dataclass
 from math import isfinite
@@ -64,6 +64,7 @@ class GemmaPackedDecoder:
             raise ValueError("unknown Gemma logit storage policy")
         self.route = route
         self.logit_storage = logit_storage
+        self._shared_logit_workspace = None
         self.reuse_canonical_plan = reuse_canonical_plan
         self.share_encoder_requirements = share_encoder_requirements
         if (encoder_capacity is None) != (canvas_capacity is None):
@@ -170,6 +171,19 @@ class GemmaPackedDecoder:
         logits = self.model.lm_head(hidden).float()
         return logits.div_(self.softcap).tanh_().mul_(self.softcap)
 
+    @contextmanager
+    def shared_logit_workspace(self, max_rows):
+        """Reserve logits once for a serial loop that consumes each wave before the next."""
+        if (self.logit_storage != "shared" or self._shared_logit_workspace is not None
+                or type(max_rows) is not int or max_rows < 1):
+            raise ValueError("logit workspace requires exclusive shared storage and a positive row capacity")
+        vocab = self.model.lm_head.out_features
+        self._shared_logit_workspace = torch.empty((max_rows, vocab), dtype=torch.float32, device=self.device)
+        try:
+            yield
+        finally:
+            self._shared_logit_workspace = None
+
     def _project_logits_shared_storage(self, hidden):
         """Project in model dtype, then widen in disjoint row ranges on the current stream."""
         head = self.model.lm_head
@@ -177,7 +191,13 @@ class GemmaPackedDecoder:
                 or hidden.dtype != torch.bfloat16 or head.weight.dtype != hidden.dtype or torch.is_autocast_enabled()):
             raise ValueError("shared logits storage requires a bias-free BF16 linear head with autocast disabled")
         rows, vocab = hidden.size(0), head.out_features
-        logits = torch.empty((rows, vocab), dtype=torch.float32, device=hidden.device)
+        workspace = self._shared_logit_workspace
+        if workspace is None:
+            logits = torch.empty((rows, vocab), dtype=torch.float32, device=hidden.device)
+        else:
+            if rows > workspace.size(0):
+                raise ValueError("physical Q exceeds the reserved Gemma logit workspace")
+            logits = workspace[:rows]
         packed = logits.view(hidden.dtype).view(-1)[:rows*vocab].view_as(logits)
         torch.mm(hidden, head.weight.t(), out=packed)
 

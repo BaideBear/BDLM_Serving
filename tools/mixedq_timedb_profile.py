@@ -284,7 +284,8 @@ def gemma_quotes(live):
 
 
 @contextmanager
-def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, quote=False, detail=False):
+def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, quote=False, detail=False,
+               logit_workspace_rows=0):
     import torch
     from bdlm_serving.runtime.mixedq_gemma_packed import GemmaPackedDecoder
     from bdlm_serving.runtime.mixedq_timing import WaveTiming, capture_host_nvtx, host_nvtx
@@ -379,7 +380,8 @@ def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, qu
                                                for e,(req,_,_) in zip(events, peers, strict=True)),
                                            extra={"expert_calls": bill["expert_calls"]}))
 
-            yield execute, quotes
+            with shadow.shared_logit_workspace(logit_workspace_rows) if logit_workspace_rows else nullcontext():
+                yield execute, quotes
     finally:
         timer.stream.synchronize()
         for i,(req,adapter,_) in enumerate(live):
@@ -570,6 +572,8 @@ def run(args):
                    allocator=os.environ.get("PYTORCH_ALLOC_CONF"),
                    gemma_logit_storage="shared" if args.model=="gemma" else None,
                    gemma_preparation="reuse_canonical_and_share_encoder" if args.model=="gemma" else None)
+    if args.logit_workspace_rows:
+        runtime["gemma_logit_workspace_rows"] = args.logit_workspace_rows
     config_hash = fingerprint(runtime)
     args.out.mkdir()
     environment = dict(config=runtime, config_hash=config_hash, seed=args.seed, warmup=args.warmup,
@@ -638,7 +642,8 @@ def run(args):
                 profile(lambda p: gemma_case(runner, p, settle_head=args.settle_gemma_head,
                                              reuse_cohort=args.reuse_cohort,
                                              prepare_batch=args.prepare_batch, quote=spread,
-                                             detail=args.profile_detail))
+                                             detail=args.profile_detail,
+                                             logit_workspace_rows=args.logit_workspace_rows))
     (args.out/"terminal.json").write_text(json.dumps(dict(status="complete",config_hash=config_hash))+"\n")
 
 
@@ -656,6 +661,7 @@ def main():
     p.add_argument("--shape-manifest", type=Path, help="replay registered shapes in their original order")
     p.add_argument("--profile-detail", action="store_true", help="add host phases and NVTX to a Gemma shape replay")
     p.add_argument("--nsys-capture", action="store_true", help="bracket a detailed shape replay with CUDA profiler API")
+    p.add_argument("--logit-workspace-rows", type=int, default=0, help="reserve a fixed Gemma logits workspace")
     p.add_argument("--write-input-manifest", type=Path, help="freeze tokenizer inputs before opening a GPU run")
     p.add_argument("--prompt-length", type=int, default=PROMPT)
     p.add_argument("--case-limit", type=int, default=100, help="maximum attempted spread cases on this model")
@@ -690,6 +696,8 @@ def main():
         p.error("detailed timing is only available for exact shape replay")
     if args.nsys_capture and not args.profile_detail:
         p.error("CUDA profiler capture needs detailed shape replay")
+    if args.logit_workspace_rows and (not args.shape_manifest or not 0 < args.logit_workspace_rows <= ROW_LIMIT):
+        p.error("the fixed logits workspace needs an exact Gemma shape replay and valid row capacity")
     if args.write_input_manifest:
         if not args.checkpoint or args.preview or args.input_manifest:
             p.error("writing a fixed manifest needs a checkpoint tokenizer")
