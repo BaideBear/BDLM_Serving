@@ -404,6 +404,9 @@ for backend in "$@"; do
     args=(--checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
           --corpus "${WORKLOAD_CORPUS:?}" --waves "${GEMMA_REPLAY_WAVES:-32}" --cohorts "${GEMMA_REPLAY_COHORTS:-2}"
           --out "$RESULT_DIR/$backend.jsonl")
+    if [[ ${GEMMA_REPLAY_BALANCED_ORDER:-0} == 1 ]]; then args+=(--balanced-order); fi
+    if [[ ${GEMMA_REPLAY_BOTH_ORDERS:-0} == 1 ]]; then args+=(--both-orders); fi
+    if [[ -n ${GEMMA_REPLAY_MEASURE_EVERY:-} ]]; then args+=(--measure-every "$GEMMA_REPLAY_MEASURE_EVERY"); fi
   elif [[ $entry == tools.mixedq_gemma_decision_audit ]]; then
     [[ "$backend" == decision ]]
     read -r -a counts <<< "${DECISION_AUDIT_COUNTS:-4 8}"

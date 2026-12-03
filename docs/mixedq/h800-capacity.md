@@ -527,6 +527,32 @@ Q32、Q64、Q128 分别为 126、112、91。公式未计 workspace 和激活，�
 `c6064a114b0ef0ab810688ee1f2adea95f68a2cec86c5a6fc6bb3f2a51825538`。
 独立进程见 `gemma-fast-low-isolated-h4-1796269948`。逐档进度和失败阶段见 [存储与计时表](gemma-logit-storage.csv)。
 
+#### 短前缀独立进程的边界复查
+
+保持 H800-4、P512、SGLang 融合 experts、共享 FP32 词表缓冲和两项元数据复用。每个形状开独立
+进程；两路完成才可形成速度配对。下表中的数字为失败时申请的显存，大小与该形状的完整 FP32
+词表输出相符。
+
+| 每请求 Q | 请求数 | 总 Q | FA2 sliding | FA3 sliding |
+| ---: | ---: | ---: | --- | --- |
+| 32 | 120 | 3,840 | warmup OOM，3.75 GiB | 同进程配对中断 |
+| 32 | 126 | 4,032 | decoder OOM，3.94 GiB | decoder OOM，3.94 GiB |
+| 64 | 108 | 6,912 | warmup OOM，6.75 GiB | 同进程配对中断 |
+| 64 | 112 | 7,168 | decoder OOM，7.00 GiB | decoder OOM，7.00 GiB |
+| 128 | 84 | 10,752 | warmup OOM，10.50 GiB | decoder OOM，10.50 GiB |
+| 128 | 91 | 11,648 | decoder OOM，11.38 GiB | decoder OOM，11.38 GiB |
+
+单独启动 FA3，补齐两个被预热中断的形状。Q32、120 请求完成，P50／P95 为
+736.55／1,272.37 ms；Q64、108 请求完成，P50／P95 为 846.80／938.79 ms。每个形状两次预热，
+五次计时，完整词表输出分别有 3,840、6,912 行。两项仅用于更新 FA3 的已验证并发，
+两路的同形状速度比在这里留空。源为 `gemma-fast-low-edge-fa3-h4-1796272401`，
+逐路由阶段与 SHA-256 见 [容量 CSV](uniform-decoder.csv)。
+
+Q128 的 FA3 在本轮 n84 失败，早先独立进程的 n88 有完整计时。因此保留两条回执，已实测的
+可行点与失败点不能按 n 单调填补。此表量化完整词表、驻留 KV、块内快照和运行时分配共同约束的
+局部边界。源位于 `gemma-fast-low-edge-h4-1796271299/n{n}-q{Q}/gemma.jsonl`，
+逐路由阶段与 SHA-256 见 [容量 CSV](uniform-decoder.csv)。
+
 ### Gemma 中长前缀补测与覆盖
 
 中长前缀在两个独立进程补了以下 A1 点，仍使用分 canvas experts、完整词表、固定 full

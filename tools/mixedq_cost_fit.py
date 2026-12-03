@@ -143,6 +143,10 @@ def fit_runtime(train_trace, test_trace):
                 train_S=[lo, hi], model=out)
 
 
+class NoPositiveTimingFit(ValueError):
+    """Every candidate predicts a nonpositive time within the training range."""
+
+
 def fit_segments(x, y):
     """Select one to three continuous affine segments using training data only."""
     from itertools import combinations
@@ -182,7 +186,7 @@ def fit_segments(x, y):
             if best is None or bic < best[0]:
                 best = bic, knots, coeff
     if best is None:
-        raise ValueError("no strictly positive fit on the training support")
+        raise NoPositiveTimingFit("no strictly positive fit on the training support")
     bic, knots, coeff = best
     slopes = [float(sum(coeff[1:i+2])/scale) for i in range(len(knots)+1)]
     return dict(support=[unique[0],unique[-1]], breakpoints=list(knots), intercept_ms=float(coeff[0]),
@@ -247,7 +251,11 @@ def summarize_profile(train, test):
         if len({r["S"] for r in train}) < 5:
             fits[field] = {"status":"insufficient_training_totals"}
             continue
-        model = fit_segments([r["S"] for r in train], [r[field] for r in train])
+        try:
+            model = fit_segments([r["S"] for r in train], [r[field] for r in train])
+        except NoPositiveTimingFit:
+            fits[field] = {"status": "no_positive_fit"}
+            continue
         limits = [dict(r, ms=r[field], prediction=predict_segments(model, r["S"])) for r in test]
         buckets = defaultdict(list)
         for row in limits:
@@ -576,6 +584,7 @@ def compare_gemma_live_waves(path, *, warmup=4):
             terminal != {"kind":"terminal", "status":"pass"} or not pairs):
         raise ValueError("unsealed same-state Gemma replay")
     routes = ("flashinfer_fa2", "sgl_fa3")
+    balanced = "timing_replicates" in pairs[0]
     for p in pairs:
         n, actual = p["n"], p["actual_q"]
         if (p["kind"] != "pair" or len(actual) != n or len(p["offers"]) != n or
@@ -588,6 +597,24 @@ def compare_gemma_live_waves(path, *, warmup=4):
             cuda, wall = (timing[f] for f in ("forward_cuda_ms", "iteration_wall_ms"))
             if not math.isfinite(cuda) or not math.isfinite(wall) or not 0 < cuda <= wall:
                 raise ValueError("unsealed same-state forward or wall timing")
+        if balanced:
+            order, repeats = p["order"], p["timing_replicates"]
+            quartets = [order[start:start + 4] for start in range(0, len(order), 4)]
+            if (len(order) not in (4, 8) or len(repeats) != len(order)
+                    or any(q != q[::-1] or q[0] == q[1] for q in quartets)
+                    or len({q[0] for q in quartets}) != len(quartets)):
+                raise ValueError("counterbalanced replay must use distinct ABBA/BAAB quartets")
+            if any(not 0 < t["forward_cuda_ms"] <= t["iteration_wall_ms"] < math.inf for t in repeats):
+                raise ValueError("unsealed counterbalanced repeat")
+            if any("post_work_sha256" in t for t in repeats):
+                work = [t["post_work_sha256"] for t in repeats]
+                if p["same_post_work"] != (len(set(work)) == 1):
+                    raise ValueError("post-forward work signature changed in the repeats")
+            for route in routes:
+                for key in TIMING_FIELDS:
+                    values = [r[key] for r, name in zip(repeats, order, strict=True) if name == route]
+                    if not math.isclose(sum(values)/len(values), p["timing"][route][key]):
+                        raise ValueError("representative timing differs from counterbalanced repeats")
     kept = [p for p in pairs if p["wave"] >= warmup]
     compatible = [p for p in kept if p["same_post_work"]]
     mixed = [p for p in kept if len(set(p["actual_q"])) > 1]
@@ -604,6 +631,38 @@ def compare_gemma_live_waves(path, *, warmup=4):
             stats[field] = dict(fa2=describe(a for a,_ in xy), fa3=describe(b for _,b in xy),
                                 ratio_fa3_fa2=describe(b/a for a,b in xy))
         return stats
+
+    balance_receipt, quartet_receipt, orientation_delta = {}, {}, {}
+    if balanced:
+        adjacent = {f"{a}_first": defaultdict(list) for a in routes}
+        outside = {a: defaultdict(list) for a in routes}
+        deltas = defaultdict(list)
+        for p in kept:
+            order, repeats = p["order"], p["timing_replicates"]
+            for key in TIMING_FIELDS:
+                adjacent_ratios = {r: [] for r in routes}
+                quartet_ratios = {}
+                for i in range(0, len(order), 4):
+                    a, b = order[i:i + 2]
+                    v, w, x, y = [repeat[key] for repeat in repeats[i:i + 4]]
+                    # Normalize every ratio to FA3 / FA2.
+                    if a == routes[0]:
+                        adjacent_ratios[a].append(w/v)
+                        adjacent_ratios[b].append(x/y)
+                        quartet_ratios[a] = (w+x)/(v+y)
+                    else:
+                        adjacent_ratios[a].append(v/w)
+                        adjacent_ratios[b].append(y/x)
+                        quartet_ratios[a] = (v+y)/(w+x)
+                for route, values in adjacent_ratios.items():
+                    adjacent[f"{route}_first"][key].append(sum(values)/len(values))
+                for route, value in quartet_ratios.items():
+                    outside[route][key].append(value)
+                if len(quartet_ratios) == len(routes):
+                    deltas[key].append(quartet_ratios[routes[1]] - quartet_ratios[routes[0]])
+        balance_receipt = {order: {k:describe(v) for k,v in group.items()} for order,group in adjacent.items()}
+        quartet_receipt = {route: {k:describe(v) for k,v in group.items()} for route,group in outside.items()}
+        orientation_delta = {key: describe(values) for key, values in deltas.items()}
 
     profiles = {}
     for left in sorted({r["cohort"] for r in kept}):
@@ -625,6 +684,9 @@ def compare_gemma_live_waves(path, *, warmup=4):
                               same_post_work=timing(compatible),
                               mixed_same_post_work=timing([p for p in mixed if p["same_post_work"]]),
                               by_first_arm={route: timing([p for p in kept if p["order"][0]==route]) for route in routes}),
+                adjacent_ratios_fa3_fa2=balance_receipt,
+                quartet_ratios_fa3_fa2_by_outside_arm=quartet_receipt,
+                same_state_quartet_ratio_delta_fa3_outside_minus_fa2_outside=orientation_delta,
                 holdout_by_train_cohort=profiles, observations=pairs)
 
 

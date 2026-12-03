@@ -26,6 +26,11 @@ Gemma 整页驻留的原版 Optimus full 路由进入真实 decoder，对照覆�
 [总 Q 曲线留出验证](total-q-cost.md)分别检验受控 forward 和实际服务迭代；LLaDA 仅用总 Q
 时的持出中位误差在受控 forward 约 2%–3%，跨到达模式的迭代中为 42.09%。
 
+**Gemma 同状态完整前向。** 固定 SGLang fused MoE 和 Triton full，FA2/FA3 sliding 使用同一组真实
+请求、同一 KV 槽位。56 个波的完整前向耗时比中位接近 1；在 14 个状态上交换两种顺序后仍接近 1。
+[时延、对照范围和逐次长尾](total-q-cost.md#gemma-同状态同地址的执行顺序复查) ·
+[相同短前缀下的并发边界](h800-capacity.md#短前缀独立进程的边界复查)。
+
 **真实短 KV 下的同形状 FA2/FA3 压力测试。** LLaDA 54 点，实际总 Q8–14,554；Gemma
 45 点，实际总 Q128–7,200。LLaDA 高端的完整回放墙钟偏向 FA2，完整 CUDA forward 基本
 持平。Gemma 目前各负载段的配对中位数接近 1，同形状重复仍有明显波动。直接测得的

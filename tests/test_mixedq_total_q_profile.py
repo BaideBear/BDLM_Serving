@@ -1,6 +1,6 @@
 import pytest
 
-from tools.mixedq_cost_fit import fit_segments, predict_segments
+from tools.mixedq_cost_fit import fit_segments, predict_segments, summarize_profile
 from tools.mixedq_decoder_grid import geometry, reconstruct
 
 
@@ -12,6 +12,14 @@ def test_piecewise_fit_is_continuous_and_does_not_extrapolate():
     assert [predict_segments(model, q) for q in xs] == pytest.approx(expected)
     assert predict_segments(model, 3) is None
     assert predict_segments(model, 101) is None
+
+
+def test_profile_keeps_forward_fit_when_no_positive_wall_curve_exists():
+    train = [dict(S=q, forward_cuda_ms=0.5, iteration_wall_ms=wall)
+             for q, wall in enumerate((1, 1, 1, 1, 100), start=1)]
+    fits = summarize_profile(train, [train[0]])["fits"]
+    assert fits["iteration_wall_ms"] == {"status": "no_positive_fit"}
+    assert fits["forward_cuda_ms"]["heldout"]["count"] == 1
 
 
 def test_reconstruction_preserves_full_and_sliding_visibility_for_open_tail():

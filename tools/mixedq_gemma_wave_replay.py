@@ -1,4 +1,4 @@
-"""Time two decoder iterations from each real Gemma request state, then advance one arm."""
+"""Time Gemma decoder iterations from the same real request state, then advance FA2."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 from random import Random
+from statistics import mean
 from unittest.mock import patch
 
 import torch
@@ -113,6 +114,55 @@ def outcome(events, live, plan):
     return work
 
 
+def balanced_trials(runner, teacher, shadow, live, executor, timers, offers, order):
+    """Restore the same arena before each observation, then advance the teacher once."""
+    records = []
+    stream = torch.cuda.current_stream(teacher.device)
+    for route in order:
+        restore_shadow(teacher, shadow)
+        shadow.route = GemmaAttentionRoute(route)
+        fork = [fork_live(item) for item in live]
+        stream.synchronize()
+        events, bill, plan, timing = profile(runner, shadow, fork, executor, timers[route], offers)
+        records.append((events, bill, plan, timing, outcome(events, fork, plan)))
+        del fork
+
+    # Advance the real requests once on the production-equivalent FA2 state.
+    plans = []
+    events, bill = _tick(runner, live, executor, stream, plans.append, expert_backend=EXPERTS, offers=offers)
+    plan, = plans
+    teacher_work = outcome(events, live, plan)
+    if any(plan != record[2] or bill["actual_q"] != record[1]["actual_q"] for record in records):
+        raise RuntimeError("counterbalanced replay changed the real wave plan")
+    if any(events != record[0] or teacher_work != record[4]
+           for route, record in zip(order, records, strict=True) if route == FA2):
+        raise RuntimeError("repeated FA2 changed its original request decision")
+    return records
+
+
+def measure_wave(args, runner, teacher, shadow, live, executor, timers, offers, wave, cohort, rng):
+    order = [FA2, FA3]
+    if args.balanced_order:
+        if (wave//args.measure_every + cohort + args.seed) % 2:
+            order.reverse()
+        order += order[::-1]
+        if args.both_orders:
+            order += [order[1], order[0], order[0], order[1]]
+        records = balanced_trials(runner, teacher, shadow, live, executor, timers, offers, order)
+    else:
+        restore_shadow(teacher, shadow)
+        fork = [fork_live(item) for item in live]
+        torch.cuda.current_stream(teacher.device).synchronize()
+        rng.shuffle(order)
+        arms = {FA2:(teacher,live), FA3:(shadow,fork)}
+        records = []
+        for route in order:
+            bank, reqs = arms[route]
+            events, bill, plan, timing = profile(runner, bank, reqs, executor, timers[route], offers)
+            records.append((events, bill, plan, timing, outcome(events, reqs, plan)))
+    return order, records
+
+
 def make_cohort(runner, processor, tasks, items):
     from bdlm_serving.runtime.mixedq_gemma_reference import tokenize_prompt
 
@@ -142,9 +192,14 @@ def run(args, sink):
     tasks = load_tasks(args.corpus)
     processor = AutoProcessor.from_pretrained(args.checkpoint, local_files_only=True)
     rng = Random(args.seed)
+    order_description = "AB/BA; separate arenas"
+    if args.balanced_order:
+        order_description = ("ABBA and BAAB at each state" if args.both_orders else "ABBA/BAAB across states")
+        order_description += "; one restored arena"
     meta = dict(schema="mixedq-gemma-live-wave-paired-v1", experts=EXPERTS, torch=str(torch.__version__),
                 sglang=SRT_PIN, transformers=HF_VERSION, seed=args.seed, cap=CAP, fixed_inputs=COHORTS,
                 native_encoder_snapshot="private tensors", post_work_signature="encoder geometry and terminal branch",
+                timing_order=order_description, measure_every=args.measure_every,
                 budget_switch=SWITCH, gpu_uuid=str(torch.cuda.get_device_properties(0).uuid),
                 checkpoint_config_sha256=hashlib.sha256((args.checkpoint/"config.json").read_bytes()).hexdigest(),
                 corpus_sha256=hashlib.sha256(args.corpus.read_bytes()).hexdigest())
@@ -172,40 +227,13 @@ def run(args, sink):
                     offers = tuple(g.q for g in grants)
                     for (s, _, _), offer in zip(live, offers, strict=True):
                         s.validate_offer(offer)
-                    restore_shadow(teacher, shadow)
-                    fork = [fork_live(item) for item in live]
-                    torch.cuda.current_stream(teacher.device).synchronize()
-                    order = [FA2, FA3]
-                    rng.shuffle(order)
-                    arms = {FA2:(teacher,live), FA3:(shadow,fork)}
-                    pair = {}
-                    for route in order:
-                        bank, reqs = arms[route]
-                        pair[route] = profile(runner, bank, reqs, executor, timers[route], offers)
-                    a, abill, left, t2 = pair[FA2]
-                    b, bbill, right, t3 = pair[FA3]
-                    if left != right or abill["actual_q"] != bbill["actual_q"]:
-                        raise RuntimeError("same-state replay changed rows, slots, epoch or layer visibility")
-                    if any(e["sampled_absolute"] != f["sampled_absolute"] or e["route"] != f["route"]
-                           for e,f in zip(a,b,strict=True)):
-                        raise RuntimeError("same-state replay changed the frozen pre-forward decision")
-                    work_a, work_b = outcome(a, live, left), outcome(b, fork, right)
-                    actuals = abill["actual_q"]
-                    if any(q > B and not state.may_execute_2b for q,state in zip(actuals,ready,strict=True)):
-                        raise RuntimeError("2B projection lacked an eligible successor")
-                    row = dict(kind="pair", cohort=cohort, wave=wave, order=order, n=len(live), offers=offers,
-                               actual_q=actuals, group_q=left.group_qlens, total_actual_q=sum(actuals),
-                               grants=[(s.rid,s.revision,s.may_execute_2b,g.permit_head_only_2b) for s,g in zip(ready,grants,strict=True)],
-                               prefix_len=[r.prefix_end for r in left.receipt.requests],
-                               visible_qk=visible_work(left),
-                               parked=sum(e["parked_successor"] is not None for e in a),
-                               head_only_2b=sum(q == 2*B and actual <= B for q,actual in zip(offers,actuals)),
-                               same_post_work=work_a==work_b,
-                               post_work_hash=[hashlib.sha256(json.dumps(work, sort_keys=True).encode()).hexdigest()
-                                               for work in (work_a,work_b)],
-                               encoder_F=[sum(x["encoder_F"] for x in work) for work in (work_a,work_b)],
-                               same_events=sum(x==y for x,y in zip(a,b,strict=True)), timing={FA2:t2,FA3:t3})
-                    print(json.dumps(row, allow_nan=False, separators=(",",":")), file=sink, flush=True)
+                    if wave % args.measure_every == 0:
+                        order, records = measure_wave(args, runner, teacher, shadow, live, executor, timers,
+                                                      offers, wave, cohort, rng)
+                        row = summarize_wave(cohort, wave, order, records, ready, grants, offers)
+                        print(json.dumps(row, allow_nan=False, separators=(",",":")), file=sink, flush=True)
+                    else:
+                        _tick(runner, live, executor, timers[FA2].stream, expert_backend=EXPERTS, offers=offers)
                     pending = []
                     for item in live:
                         req, adapter, _ = item
@@ -223,6 +251,39 @@ def run(args, sink):
     print(json.dumps(dict(kind="terminal", status="pass")), file=sink, flush=True)
 
 
+def summarize_wave(cohort, wave, order, records, ready, grants, offers):
+    a, bill, plan, _, work_a = records[order.index(FA2)]
+    b, _, _, _, work_b = records[order.index(FA3)]
+    if any(plan != record[2] or bill["actual_q"] != record[1]["actual_q"] for record in records):
+        raise RuntimeError("same-state replay changed rows, slots, epoch or layer visibility")
+    if any(e["sampled_absolute"] != f["sampled_absolute"] or e["route"] != f["route"]
+           for record in records for e,f in zip(a,record[0],strict=True)):
+        raise RuntimeError("same-state replay changed the frozen pre-forward decision")
+    actuals = bill["actual_q"]
+    if any(q > B and not state.may_execute_2b for q,state in zip(actuals,ready,strict=True)):
+        raise RuntimeError("2B projection lacked an eligible successor")
+    row = dict(kind="pair", cohort=cohort, wave=wave, order=order, n=len(ready), offers=offers,
+               actual_q=actuals, group_q=plan.group_qlens, total_actual_q=sum(actuals),
+               grants=[(s.rid,s.revision,s.may_execute_2b,g.permit_head_only_2b) for s,g in zip(ready,grants,strict=True)],
+               prefix_len=[r.prefix_end for r in plan.receipt.requests], visible_qk=visible_work(plan),
+               parked=sum(e["parked_successor"] is not None for e in a),
+               head_only_2b=sum(q == 2*B and actual <= B for q,actual in zip(offers,actuals)),
+               same_post_work=all(record[4]==work_a for record in records),
+               post_work_hash=[hashlib.sha256(json.dumps(work, sort_keys=True).encode()).hexdigest()
+                               for work in (work_a,work_b)],
+               encoder_F=[sum(x["encoder_F"] for x in work) for work in (work_a,work_b)],
+               same_events=sum(x==y for x,y in zip(a,b,strict=True)))
+    metrics = ("forward_cuda_ms", "iteration_wall_ms")
+    row["timing"] = {r: {key: mean(v[3][key] for route,v in zip(order,records,strict=True) if route==r)
+                        for key in metrics} for r in (FA2, FA3)}
+    if len(order) > 2:
+        row["timing_replicates"] = [dict(v[3],
+            post_work_sha256=hashlib.sha256(json.dumps(v[4], sort_keys=True).encode()).hexdigest(),
+            encoder_F=sum(x["encoder_F"] for x in v[4]), same_events_vs_fa2=sum(x==y for x,y in zip(a,v[0],strict=True)))
+            for v in records]
+    return row
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("checkpoint", "checkout", "corpus", "out"):
@@ -230,9 +291,12 @@ def main():
     parser.add_argument("--seed", type=int, default=20261203)
     parser.add_argument("--waves", type=int, default=32)
     parser.add_argument("--cohorts", type=int, choices=(1,2), default=2)
+    parser.add_argument("--balanced-order", action="store_true", help="replay ABBA/BAAB on one restored arena")
+    parser.add_argument("--both-orders", action="store_true", help="replay both ABBA and BAAB before advancing each measured wave")
+    parser.add_argument("--measure-every", type=int, default=1, help="advance normally on intervening waves")
     args = parser.parse_args()
-    if args.waves < 1:
-        parser.error("expected at least one real wave")
+    if min(args.waves,args.measure_every) < 1 or (args.both_orders and not args.balanced_order):
+        parser.error("expected a positive wave count and sampling interval; --both-orders requires --balanced-order")
     with args.out.open("x") as sink:
         run(args, sink)
 
