@@ -88,6 +88,13 @@ H800-4 固定 FA3 sliding、Triton full 和 SGLang fused experts，启用计划�
 原路径 `index-route-gemma-http-fixed-h4-1796242285/sgl_fa3:budget-dynamic.json` SHA-256
 `9d38661476a34a51ca5f8a3cc53467266a8f871871b33d1da7acc68115b897c6`。
 
+同卡同时启用两项后，各自报告启用 **610/610 波**。27 个异形波、同 epoch 后块暂停与
+恢复、七个请求输出及逐请求预算轨迹摘要全部重现。两个版本的请求级 decoder 账单总和
+均为 638 F／105,360 Q，物理为 610 波；两种层级的 F 分别计账。所有 request row 和 KV
+槽均归还。当前结果覆盖登记的动态预算输入；新组合的冻结 90 题和正式服务计时仍需独立验证。
+原始 `gemma-host-combined-http-h4-1796258563/sgl_fa3:budget-dynamic.json`，SHA-256
+`78f1b109be0c8de2b8492d5f1c7766612292f0a802c794d1cf0bf348fcc9a4cc`。
+
 ## 复现
 
 对同一 SGLang pin `5c8bd8b51b53b9b39eb1edec582ee43b21002106` 应用 `0001` 到 `0004`，
