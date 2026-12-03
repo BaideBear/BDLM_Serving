@@ -1,0 +1,131 @@
+{
+  "compact": {
+    "mixed_waves": 27,
+    "physical_waves": 610,
+    "pool": {
+      "kv_slots": 4096,
+      "request_rows": 4
+    },
+    "receipt_sha256": "00b5554dd6f2f7022fa3f4d70ae8efb40c5431b8f262d4b17854e40c19b6e1dd",
+    "route": "sglang_triton_compact",
+    "source": "gemma-compact-http-timed-dynamic-h0-1796264153/compact/sgl_fa3:budget-dynamic.json",
+    "trace_sha256": "d2ad2c45ec4774db4a07d51abe7dd6553c5072835b710f3775dce1103ccacf72"
+  },
+  "direct": {
+    "mixed_waves": 27,
+    "physical_waves": 610,
+    "pool": {
+      "kv_slots": 4096,
+      "request_rows": 4
+    },
+    "receipt_sha256": "e8947fa96002a32145541bdb2f6bbcbfe09b7dbbf22cfaf1b8c22a71d4ff168c",
+    "route": "sglang_triton",
+    "source": "gemma-compact-http-timed-dynamic-h0-1796264153/direct/sgl_fa3:budget-dynamic.json",
+    "trace_sha256": "5881bb533f05e2820a7d9c9e265b7b41a68cfd15d4791d41de0c4fd8b169841d"
+  },
+  "exact_request_fields": {
+    "F": 7,
+    "Q": 7,
+    "encoder_F": 7,
+    "finish": 7,
+    "output_sha256": 7,
+    "wave_sha256": 7
+  },
+  "same_ordered_recorded_execution": true,
+  "waves_by_geometry": {
+    "all": {
+      "compact_waves": 596,
+      "direct_waves": 596,
+      "geometry": 596,
+      "timing": {
+        "forward_cuda_ms": {
+          "compact_ms": {
+            "count": 596,
+            "max": 1121.1131591796875,
+            "median": 48.9542236328125,
+            "p95": 72.76566314697266
+          },
+          "direct_ms": {
+            "count": 596,
+            "max": 972.4086303710938,
+            "median": 48.7859992980957,
+            "p95": 73.02444458007812
+          },
+          "ratio": {
+            "count": 596,
+            "max": 22.02944189093963,
+            "median": 1.000244077850577,
+            "p95": 1.0618638304495915
+          }
+        },
+        "iteration_wall_ms": {
+          "compact_ms": {
+            "count": 596,
+            "max": 1129.631361,
+            "median": 62.218752,
+            "p95": 141.430728
+          },
+          "direct_ms": {
+            "count": 596,
+            "max": 1217.677779,
+            "median": 62.095947499999994,
+            "p95": 144.35324
+          },
+          "ratio": {
+            "count": 596,
+            "max": 18.333600842400376,
+            "median": 1.0028303275766999,
+            "p95": 1.1292903844615665
+          }
+        }
+      }
+    },
+    "mixed": {
+      "compact_waves": 26,
+      "direct_waves": 26,
+      "geometry": 26,
+      "timing": {
+        "forward_cuda_ms": {
+          "compact_ms": {
+            "count": 26,
+            "max": 366.10943603515625,
+            "median": 73.56073379516602,
+            "p95": 239.0186309814453
+          },
+          "direct_ms": {
+            "count": 26,
+            "max": 241.3206024169922,
+            "median": 74.40483474731445,
+            "p95": 87.7811508178711
+          },
+          "ratio": {
+            "count": 26,
+            "max": 2.7228924291202645,
+            "median": 0.9905618065419003,
+            "p95": 1.5171080809857007
+          }
+        },
+        "iteration_wall_ms": {
+          "compact_ms": {
+            "count": 26,
+            "max": 404.196248,
+            "median": 140.67309749999998,
+            "p95": 274.263149
+          },
+          "direct_ms": {
+            "count": 26,
+            "max": 284.026866,
+            "median": 144.995966,
+            "p95": 152.849777
+          },
+          "ratio": {
+            "count": 26,
+            "max": 2.2511945307944665,
+            "median": 0.980437762147236,
+            "p95": 1.4230916028908338
+          }
+        }
+      }
+    }
+  }
+}

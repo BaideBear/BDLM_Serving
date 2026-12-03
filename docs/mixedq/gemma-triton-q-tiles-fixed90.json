@@ -1,0 +1,657 @@
+{
+  "pairs": [
+    {
+      "budget": 32,
+      "compact": {
+        "cases_sha256": "75f439a7947e576220e22223a84d02940e783682ccbc7b7e0bbdebb73f26da72",
+        "full_backend": "sglang_triton_compact",
+        "receipt_sha256": "dd5ad1c721efc956da83046b1d1c453f10df78bd9f5b3eccced0788a6cb251f4",
+        "score_sha256": "c9a80e044c737a333dc034a58cddb9b5a2ed6391806a2448a934ac1bad4e6de7",
+        "scoring_summary": {
+          "full90": {
+            "cases": 90,
+            "correct": 85,
+            "mean_tpf": 4.801155290992813,
+            "pooled_tpf": 4.7364046210200055,
+            "token_efficiency": 0.15320919464800029
+          },
+          "original30": {
+            "cases": 30,
+            "correct": 29,
+            "mean_tpf": 4.7124530083065554,
+            "pooled_tpf": 4.476831683168317,
+            "token_efficiency": 0.14477273600491797
+          }
+        },
+        "source": "gemma-compact-fixed90-h4-routechecked-1796263145/q32",
+        "stats": {
+          "decoder_F": 7012,
+          "decoder_Q": 219432,
+          "encoder_F": 86,
+          "encoder_Q": 22016,
+          "finished": {
+            "cap": 1,
+            "eos": 89
+          },
+          "peak_allocated_bytes": 69814606336,
+          "physical_decoder_waves": 1777,
+          "requests": 90,
+          "wall_ms": 254631.102366
+        },
+        "timeout_count": 0,
+        "trace_sha256": "0098d3582578b86fbdb8bfc4aa5c8ea24fc3a3137b9fd78b683b1dbea6770732"
+      },
+      "direct": {
+        "cases_sha256": "b0ec6a4900cf2fb924131da725574fc89825e1920e49fab3c165106b13be1a85",
+        "full_backend": "sglang_triton",
+        "receipt_sha256": "596e7b457e9f2d4161ecca793f1bbcca08c0592578f95f4dfc51f33338ec347d",
+        "score_sha256": "93eeca93874eaa9630a0dfd2a0e69a9102ac0102103cae4c4e3b9448843ca5e0",
+        "scoring_summary": {
+          "full90": {
+            "cases": 90,
+            "correct": 83,
+            "mean_tpf": 4.804926458185385,
+            "pooled_tpf": 4.7680965147453085,
+            "token_efficiency": 0.15424681031492118
+          },
+          "original30": {
+            "cases": 30,
+            "correct": 28,
+            "mean_tpf": 4.727075669685545,
+            "pooled_tpf": 4.635669362084457,
+            "token_efficiency": 0.15016225498042754
+          }
+        },
+        "source": "gemma-host-combined-q32-q256-frozen90-h4-1796260244/q32",
+        "stats": {
+          "decoder_F": 6635,
+          "decoder_Q": 207544,
+          "encoder_F": 79,
+          "encoder_Q": 20224,
+          "finished": {
+            "eos": 90
+          },
+          "peak_allocated_bytes": 69786015232,
+          "physical_decoder_waves": 1431,
+          "requests": 90,
+          "wall_ms": 251328.165988
+        },
+        "timeout_count": 0,
+        "trace_sha256": "6e05424cf7d3f27be93dda1f24089ec6bfe1007120f8d54141da0c308f5e867a"
+      },
+      "paired": {
+        "full90": {
+          "exact_f_q": 31,
+          "exact_finish": 89,
+          "exact_output_ids": 36,
+          "fixed_indices": [
+            24,
+            83
+          ],
+          "regressed_indices": [],
+          "same_recorded_geometry": 0
+        },
+        "original30": {
+          "exact_f_q": 6,
+          "exact_finish": 29,
+          "exact_output_ids": 11,
+          "fixed_indices": [
+            24
+          ],
+          "regressed_indices": [],
+          "same_recorded_geometry": 0
+        }
+      },
+      "scorer": {
+        "checkpoint_audit_sha256": "56a6bf5eec2dff161fd2d48fbfe3cc65d5146105701f225b7b765b483523d8b9",
+        "scorer": {
+          "math_verify": "0.8.0",
+          "source_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354"
+        }
+      },
+      "setup": {
+        "cache_flush": 200,
+        "cap": 2048,
+        "checkpoint": {
+          "manifest_sha256": "ceb951734eb354728d7ba984093739119addbeda981b554af46d5dc105071f53",
+          "validation": "registered size and all non-weight content"
+        },
+        "consecutive_cohort_size": 15,
+        "execution_path": "sglang_http",
+        "family": "gemma",
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "kv_slots": 32768,
+        "max_active": 6,
+        "mode": "fixed90-uniform",
+        "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+        "status": "pass"
+      },
+      "wall_ratio": 1.0131419268708535
+    },
+    {
+      "budget": 64,
+      "compact": {
+        "cases_sha256": "fcb821e81631be785c42186b9eca3c6b18b5fa029bd56c66af304360e6a30920",
+        "full_backend": "sglang_triton_compact",
+        "receipt_sha256": "8a9a1e3913a03c33cc73ac92aeb67c26db3013c37e7c56781e4cd97f3e0ca120",
+        "score_sha256": "6dcda3c2a78fb92e2d601b772e291d29614e22969efd30a2032d1513351dce20",
+        "scoring_summary": {
+          "full90": {
+            "cases": 90,
+            "correct": 86,
+            "mean_tpf": 8.332569125820857,
+            "pooled_tpf": 8.090886203423969,
+            "token_efficiency": 0.1375975132515264
+          },
+          "original30": {
+            "cases": 30,
+            "correct": 30,
+            "mean_tpf": 8.15274841994744,
+            "pooled_tpf": 7.9262357414448665,
+            "token_efficiency": 0.13368647872149397
+          }
+        },
+        "source": "gemma-compact-fixed90-h4-routechecked-1796263145/q64",
+        "stats": {
+          "decoder_F": 3892,
+          "decoder_Q": 233558,
+          "encoder_F": 80,
+          "encoder_Q": 20480,
+          "finished": {
+            "eos": 90
+          },
+          "peak_allocated_bytes": 70628659200,
+          "physical_decoder_waves": 840,
+          "requests": 90,
+          "wall_ms": 178789.306425
+        },
+        "timeout_count": 0,
+        "trace_sha256": "9b0c9a7ba7bde391f4e52be6579cf1c6ef238495db7a9a1007dbb5f7874edf00"
+      },
+      "direct": {
+        "cases_sha256": "c89d0e26b41d44b385316dd9f32e022a8f81673e6db72b63774286e6c3775f4d",
+        "full_backend": "sglang_triton",
+        "receipt_sha256": "054694ef5ee02c354395d83e5d5b5a349c26087d309f2458a5c8302c77d14f24",
+        "score_sha256": "ce066ead4b677db74947cc3ab4a4674d939f56712ca9f22035a58ab3e9721d24",
+        "scoring_summary": {
+          "full90": {
+            "cases": 90,
+            "correct": 85,
+            "mean_tpf": 8.304529063405903,
+            "pooled_tpf": 8.097623966942148,
+            "token_efficiency": 0.13681665852125952
+          },
+          "original30": {
+            "cases": 30,
+            "correct": 29,
+            "mean_tpf": 8.135996328282008,
+            "pooled_tpf": 7.857142857142857,
+            "token_efficiency": 0.13300050704005617
+          }
+        },
+        "source": "gemma-host-combined-q64-frozen90-h4-1796258941",
+        "stats": {
+          "decoder_F": 3794,
+          "decoder_Q": 229168,
+          "encoder_F": 78,
+          "encoder_Q": 19968,
+          "finished": {
+            "eos": 90
+          },
+          "peak_allocated_bytes": 70611513856,
+          "physical_decoder_waves": 813,
+          "requests": 90,
+          "wall_ms": 168699.65649899998
+        },
+        "timeout_count": 0,
+        "trace_sha256": "4025f00bbe086117aa778d5011346cd29df93e8b2275e6635717c479217ed453"
+      },
+      "paired": {
+        "full90": {
+          "exact_f_q": 16,
+          "exact_finish": 90,
+          "exact_output_ids": 18,
+          "fixed_indices": [
+            24,
+            57,
+            86
+          ],
+          "regressed_indices": [
+            50,
+            80
+          ],
+          "same_recorded_geometry": 0
+        },
+        "original30": {
+          "exact_f_q": 10,
+          "exact_finish": 30,
+          "exact_output_ids": 10,
+          "fixed_indices": [
+            24
+          ],
+          "regressed_indices": [],
+          "same_recorded_geometry": 0
+        }
+      },
+      "scorer": {
+        "checkpoint_audit_sha256": "56a6bf5eec2dff161fd2d48fbfe3cc65d5146105701f225b7b765b483523d8b9",
+        "scorer": {
+          "math_verify": "0.8.0",
+          "source_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354"
+        }
+      },
+      "setup": {
+        "cache_flush": 200,
+        "cap": 2048,
+        "checkpoint": {
+          "manifest_sha256": "ceb951734eb354728d7ba984093739119addbeda981b554af46d5dc105071f53",
+          "validation": "registered size and all non-weight content"
+        },
+        "consecutive_cohort_size": 15,
+        "execution_path": "sglang_http",
+        "family": "gemma",
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "kv_slots": 32768,
+        "max_active": 6,
+        "mode": "fixed90-uniform",
+        "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+        "status": "pass"
+      },
+      "wall_ratio": 1.059808360819394
+    },
+    {
+      "budget": 128,
+      "compact": {
+        "cases_sha256": "ded0341f284197ffa506f175b822b951c37fc56bdbc17c95e8c3d33ba1c71d47",
+        "full_backend": "sglang_triton_compact",
+        "receipt_sha256": "f7f98140d67d8fdd17be8140229d0d5687555a4851872c0618adce6bbd502d7f",
+        "score_sha256": "3713453fbe9c5f97cf82a78f5175bae1ecaa5f9176a9d32b0a9ff03f97e8bc65",
+        "scoring_summary": {
+          "full90": {
+            "cases": 90,
+            "correct": 80,
+            "mean_tpf": 12.92596789819929,
+            "pooled_tpf": 12.130597014925373,
+            "token_efficiency": 0.11392307476661714
+          },
+          "original30": {
+            "cases": 30,
+            "correct": 27,
+            "mean_tpf": 12.76384385133453,
+            "pooled_tpf": 12.361728395061728,
+            "token_efficiency": 0.11581747730032965
+          }
+        },
+        "source": "gemma-compact-fixed90-h4-routechecked-1796263145/q128-q512",
+        "stats": {
+          "decoder_F": 2597,
+          "decoder_Q": 285368,
+          "encoder_F": 83,
+          "encoder_Q": 21248,
+          "finished": {
+            "eos": 90
+          },
+          "peak_allocated_bytes": 72116092416,
+          "physical_decoder_waves": 686,
+          "requests": 90,
+          "wall_ms": 147191.035478
+        },
+        "timeout_count": 0,
+        "trace_sha256": "9c1a9051ee79b40f8a944eb31fe61b8b05f013dbe1823ff21297cc90af445813"
+      },
+      "direct": {
+        "cases_sha256": "43bccff66e7446d388d7bfd35b86b657a7be644e7454d4646dc151df91934ff6",
+        "full_backend": "sglang_triton",
+        "receipt_sha256": "3adc3007afd6be0d51fa3a5a52d55fa1dec6dee57e0302e1d2f7ae830d6f96cf",
+        "score_sha256": "fb6ce07fd9ac168de0d2e2c0e4eb2e879d591c96954b44a8f1a870f3687c5d47",
+        "scoring_summary": {
+          "full90": {
+            "cases": 90,
+            "correct": 83,
+            "mean_tpf": 12.938037080316585,
+            "pooled_tpf": 12.307722929936306,
+            "token_efficiency": 0.11502245238865885
+          },
+          "original30": {
+            "cases": 30,
+            "correct": 29,
+            "mean_tpf": 12.64215106913952,
+            "pooled_tpf": 12.254257907542579,
+            "token_efficiency": 0.11573770868521135
+          }
+        },
+        "source": "gemma-host-combined-q128-q512-frozen90-h4-1796259681",
+        "stats": {
+          "decoder_F": 2433,
+          "decoder_Q": 268791,
+          "encoder_F": 79,
+          "encoder_Q": 20224,
+          "finished": {
+            "eos": 90
+          },
+          "peak_allocated_bytes": 72144932352,
+          "physical_decoder_waves": 593,
+          "requests": 90,
+          "wall_ms": 161166.281299
+        },
+        "timeout_count": 0,
+        "trace_sha256": "d79a93ae268dd31408a5c041fdc833bc64d36d3fdd362ec2af458eee52b73f0e"
+      },
+      "paired": {
+        "full90": {
+          "exact_f_q": 25,
+          "exact_finish": 90,
+          "exact_output_ids": 35,
+          "fixed_indices": [
+            50,
+            54,
+            67,
+            74
+          ],
+          "regressed_indices": [
+            13,
+            25,
+            51,
+            69,
+            78,
+            80,
+            86
+          ],
+          "same_recorded_geometry": 0
+        },
+        "original30": {
+          "exact_f_q": 9,
+          "exact_finish": 30,
+          "exact_output_ids": 13,
+          "fixed_indices": [],
+          "regressed_indices": [
+            13,
+            25
+          ],
+          "same_recorded_geometry": 0
+        }
+      },
+      "scorer": {
+        "checkpoint_audit_sha256": "56a6bf5eec2dff161fd2d48fbfe3cc65d5146105701f225b7b765b483523d8b9",
+        "scorer": {
+          "math_verify": "0.8.0",
+          "source_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354"
+        }
+      },
+      "setup": {
+        "cache_flush": 200,
+        "cap": 2048,
+        "checkpoint": {
+          "manifest_sha256": "ceb951734eb354728d7ba984093739119addbeda981b554af46d5dc105071f53",
+          "validation": "registered size and all non-weight content"
+        },
+        "consecutive_cohort_size": 15,
+        "execution_path": "sglang_http",
+        "family": "gemma",
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "kv_slots": 32768,
+        "max_active": 6,
+        "mode": "fixed90-uniform",
+        "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+        "status": "pass"
+      },
+      "wall_ratio": 0.913286788598958
+    },
+    {
+      "budget": 256,
+      "compact": {
+        "cases_sha256": "873b387a272b515e3b6b8c914eeeaff137550656ab7a370de04f0530f64e9d61",
+        "full_backend": "sglang_triton_compact",
+        "receipt_sha256": "9d5469679145393180dbd65ae7cc5841b2ca69a2e09816eeed98eca9f9857c1e",
+        "score_sha256": "cbc9184b8b02d7333bbd51ac22d49d93654c59638e026664cb8cbb7d6197ed17",
+        "scoring_summary": {
+          "full90": {
+            "cases": 90,
+            "correct": 83,
+            "mean_tpf": 24.11560838339421,
+            "pooled_tpf": 22.164859002169198,
+            "token_efficiency": 0.09168620788667688
+          },
+          "original30": {
+            "cases": 30,
+            "correct": 29,
+            "mean_tpf": 23.192169651406044,
+            "pooled_tpf": 20.634453781512605,
+            "token_efficiency": 0.08469577814569536
+          }
+        },
+        "source": "gemma-compact-fixed90-h4-routechecked-1796263145/q256",
+        "stats": {
+          "decoder_F": 1306,
+          "decoder_Q": 334336,
+          "encoder_F": 77,
+          "encoder_Q": 19712,
+          "finished": {
+            "eos": 90
+          },
+          "peak_allocated_bytes": 66782903296,
+          "physical_decoder_waves": 296,
+          "requests": 90,
+          "wall_ms": 137267.006356
+        },
+        "timeout_count": 0,
+        "trace_sha256": "8263b1e2f1faae8d36685733450d0c8ca4da63d656f61f71c40c3972bc17981b"
+      },
+      "direct": {
+        "cases_sha256": "44e3778089c23c47a822de4376fa0e4d0fd69a0d6b45994fa38eb913cbd6529f",
+        "full_backend": "sglang_triton",
+        "receipt_sha256": "1898e0df20b28fa67f55220252c9907d057e9dd6c8c10c0094e3b2e4602b3ef1",
+        "score_sha256": "c18c5a9a8ecfef1220840597f14325630b9f10809268b553359e1f1f3e1d5462",
+        "scoring_summary": {
+          "full90": {
+            "cases": 90,
+            "correct": 84,
+            "mean_tpf": 24.11208298967075,
+            "pooled_tpf": 21.879492600422832,
+            "token_efficiency": 0.09050548041044776
+          },
+          "original30": {
+            "cases": 30,
+            "correct": 30,
+            "mean_tpf": 22.742606074189435,
+            "pooled_tpf": 19.5146771037182,
+            "token_efficiency": 0.07998588295687885
+          }
+        },
+        "source": "gemma-host-combined-q32-q256-frozen90-h4-1796260244/q256",
+        "stats": {
+          "decoder_F": 1340,
+          "decoder_Q": 343040,
+          "encoder_F": 79,
+          "encoder_Q": 20224,
+          "finished": {
+            "eos": 90
+          },
+          "peak_allocated_bytes": 66755895808,
+          "physical_decoder_waves": 313,
+          "requests": 90,
+          "wall_ms": 135724.93007
+        },
+        "timeout_count": 0,
+        "trace_sha256": "f80576e009394c27d193cb1c49ac5065ac3edc8871edd59f1e028da6da1968b9"
+      },
+      "paired": {
+        "full90": {
+          "exact_f_q": 78,
+          "exact_finish": 90,
+          "exact_output_ids": 77,
+          "fixed_indices": [],
+          "regressed_indices": [
+            16
+          ],
+          "same_recorded_geometry": 18
+        },
+        "original30": {
+          "exact_f_q": 25,
+          "exact_finish": 30,
+          "exact_output_ids": 25,
+          "fixed_indices": [],
+          "regressed_indices": [
+            16
+          ],
+          "same_recorded_geometry": 15
+        }
+      },
+      "scorer": {
+        "checkpoint_audit_sha256": "56a6bf5eec2dff161fd2d48fbfe3cc65d5146105701f225b7b765b483523d8b9",
+        "scorer": {
+          "math_verify": "0.8.0",
+          "source_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354"
+        }
+      },
+      "setup": {
+        "cache_flush": 200,
+        "cap": 2048,
+        "checkpoint": {
+          "manifest_sha256": "ceb951734eb354728d7ba984093739119addbeda981b554af46d5dc105071f53",
+          "validation": "registered size and all non-weight content"
+        },
+        "consecutive_cohort_size": 15,
+        "execution_path": "sglang_http",
+        "family": "gemma",
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "kv_slots": 16384,
+        "max_active": 6,
+        "mode": "fixed90-uniform",
+        "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+        "status": "pass"
+      },
+      "wall_ratio": 1.0113617762426157
+    },
+    {
+      "budget": 512,
+      "compact": {
+        "cases_sha256": "8d349bd6b3e3d0e7ded9eec271cc640a71af925832d1946ed3cf29858b71397a",
+        "full_backend": "sglang_triton_compact",
+        "receipt_sha256": "f7f98140d67d8fdd17be8140229d0d5687555a4851872c0618adce6bbd502d7f",
+        "score_sha256": "3713453fbe9c5f97cf82a78f5175bae1ecaa5f9176a9d32b0a9ff03f97e8bc65",
+        "scoring_summary": {
+          "full90": {
+            "cases": 90,
+            "correct": 84,
+            "mean_tpf": 25.43063573787401,
+            "pooled_tpf": 24.493808049535605,
+            "token_efficiency": 0.051123733457402815
+          },
+          "original30": {
+            "cases": 30,
+            "correct": 29,
+            "mean_tpf": 24.655479412972806,
+            "pooled_tpf": 23.175925925925927,
+            "token_efficiency": 0.04804591523341523
+          }
+        },
+        "source": "gemma-compact-fixed90-h4-routechecked-1796263145/q128-q512",
+        "stats": {
+          "decoder_F": 1209,
+          "decoder_Q": 619008,
+          "encoder_F": 83,
+          "encoder_Q": 21248,
+          "finished": {
+            "eos": 90
+          },
+          "peak_allocated_bytes": 79892945408,
+          "physical_decoder_waves": 267,
+          "requests": 90,
+          "wall_ms": 162377.84172399997
+        },
+        "timeout_count": 0,
+        "trace_sha256": "9c1a9051ee79b40f8a944eb31fe61b8b05f013dbe1823ff21297cc90af445813"
+      },
+      "direct": {
+        "cases_sha256": "1992624ec8ebfe549696ce825e6a691df8970e02d5ca8292b4a851b5e16a6bae",
+        "full_backend": "sglang_triton",
+        "receipt_sha256": "3adc3007afd6be0d51fa3a5a52d55fa1dec6dee57e0302e1d2f7ae830d6f96cf",
+        "score_sha256": "fb6ce07fd9ac168de0d2e2c0e4eb2e879d591c96954b44a8f1a870f3687c5d47",
+        "scoring_summary": {
+          "full90": {
+            "cases": 90,
+            "correct": 84,
+            "mean_tpf": 25.3779942470992,
+            "pooled_tpf": 24.46354566385265,
+            "token_efficiency": 0.050989199426699425
+          },
+          "original30": {
+            "cases": 30,
+            "correct": 29,
+            "mean_tpf": 24.519376982479983,
+            "pooled_tpf": 23.2,
+            "token_efficiency": 0.04787315724815725
+          }
+        },
+        "source": "gemma-host-combined-q128-q512-frozen90-h4-1796259681",
+        "stats": {
+          "decoder_F": 1221,
+          "decoder_Q": 625152,
+          "encoder_F": 82,
+          "encoder_Q": 20992,
+          "finished": {
+            "eos": 90
+          },
+          "peak_allocated_bytes": 79860544000,
+          "physical_decoder_waves": 265,
+          "requests": 90,
+          "wall_ms": 137928.055421
+        },
+        "timeout_count": 0,
+        "trace_sha256": "d79a93ae268dd31408a5c041fdc833bc64d36d3fdd362ec2af458eee52b73f0e"
+      },
+      "paired": {
+        "full90": {
+          "exact_f_q": 79,
+          "exact_finish": 90,
+          "exact_output_ids": 78,
+          "fixed_indices": [
+            17
+          ],
+          "regressed_indices": [
+            16
+          ],
+          "same_recorded_geometry": 0
+        },
+        "original30": {
+          "exact_f_q": 24,
+          "exact_finish": 30,
+          "exact_output_ids": 23,
+          "fixed_indices": [
+            17
+          ],
+          "regressed_indices": [
+            16
+          ],
+          "same_recorded_geometry": 0
+        }
+      },
+      "scorer": {
+        "checkpoint_audit_sha256": "56a6bf5eec2dff161fd2d48fbfe3cc65d5146105701f225b7b765b483523d8b9",
+        "scorer": {
+          "math_verify": "0.8.0",
+          "source_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354"
+        }
+      },
+      "setup": {
+        "cache_flush": 200,
+        "cap": 2048,
+        "checkpoint": {
+          "manifest_sha256": "ceb951734eb354728d7ba984093739119addbeda981b554af46d5dc105071f53",
+          "validation": "registered size and all non-weight content"
+        },
+        "consecutive_cohort_size": 15,
+        "execution_path": "sglang_http",
+        "family": "gemma",
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "kv_slots": 32768,
+        "max_active": 6,
+        "mode": "fixed90-uniform",
+        "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+        "status": "pass"
+      },
+      "wall_ratio": 1.1772647792965072
+    }
+  ]
+}

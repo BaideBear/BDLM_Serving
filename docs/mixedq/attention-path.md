@@ -356,6 +356,46 @@ H800-4 启用 `sglang_triton_compact` 后重放七条外部换档请求，slidin
 dirty KV。最终均归还 4 个请求行与 4,096 个 KV 槽。此对照验收了服务行为。
 [同卡逐波对账摘要](gemma-triton-q-tiles-http.json)。
 
+#### 真实混合负载的同卡服务时延
+
+H800-0，固定 FA2 sliding、融合专家、原词表及两项主机优化。两臂使用同一个补丁后的
+SGLang checkout。突发组和 700 ms 错峰组分别取预登记的 60 条，两组请求互不重叠。
+每组从新服务开始计时，突发先跑直接 Triton，错峰先跑单次发射。各臂均收齐 60 条响应，
+并验证请求行、8,192 个 KV 槽和缓存清理。
+
+| 到达 | 整批请求墙钟（直接 → 单次发射） | 物理 decoder 波 | 实算 decoder Q | 完整 forward 波中位值 |
+| --- | ---: | ---: | ---: | ---: |
+| 突发 | 92.72 → 115.11 s | 283 → 286 | 131,695 → 138,164 | 83.08 → 86.54 ms |
+| 错峰 | 126.86 → 122.41 s | 296 → 316 | 139,766 → 139,288 | 85.76 → 85.54 ms |
+
+等量到达仍形成不同的实际组批和输出长度。剔除启动八波及新准入波，按有序请求与各组
+实际 Q、可见 K 和状态元数据匹配，只得到 4 个突发几何与 5 个错峰几何的共同样本。
+此处报告相同输入负载的服务观测。整模型 CUDA 区间和完整迭代墙钟的总 Q 留出结果见
+[两条 full 路由的成本模型](total-q-cost.md#gemma-两条-full-路由的真实服务预测)。
+
+原始回执保留在 `gemma-compact-http-paired-h0-1796262647/{burst-direct,burst-compact,paced-direct,paced-compact}`。
+错峰直接臂的外层记录返回 141。该臂拥有完整 `pass` 收据、匹配源码/trace 摘要、全部请求回包和
+`/flush_cache` 200。另核实了卡上占卡进程，保留该退出码及其完整测量。
+使用 `--gemma-service-full-ab DIRECT_TRACE COMPACT_TRACE` 复算。
+[复算入口](../../tools/mixedq_cost_fit.py) · [四臂 A/B 摘要](gemma-triton-q-tiles-service.json)。
+
+#### 可逐波对齐的七请求服务计时
+
+两臂在同一 H800-0 上启用基础 CUDA/墙钟计时，使用 FA3 sliding 及同一冻结外部预算轨迹。
+包括合法后块暂停与恢复。两臂各 610 个 decoder 波，按物理波顺序核对请求、预算、组和可见范围，
+并对齐七个请求的输出摘要、F/Q、encoder F 和结束状态，全部相同。剔除启动八波与有准入的波，
+保留 596 对物理波，其中 26 对含不同预算。
+
+| 对齐范围 | CUDA 完整前向中位/P95（直接 → 单次发射） | 整轮墙钟中位/P95（直接 → 单次发射） |
+| --- | ---: | ---: |
+| 596 波 | 48.79/73.02 → 48.95/72.77 ms | 62.10/144.35 → 62.22/141.43 ms |
+| 26 个混合波 | 74.40/87.78 → 73.56/239.02 ms | 145.00/152.85 → 140.67/274.26 ms |
+
+在 596 个成对波内，整轮墙钟比的中位为 1.003。26 个混合波的成对中位为 0.980，P95 为
+1.423。混合波的典型时延略降，尾时延增加。这组真实服务数据支持保留直接 Triton 为默认，
+单次发射保留为显式路由。原始 `gemma-compact-http-timed-dynamic-h0-1796264153/{direct,compact}`。
+[逐波对齐与时延摘要](gemma-triton-q-tiles-timed-dynamic.json)。
+
 复现先设 `BDLM_MIXEDQ_GEMMA_FULL=sglang_triton_compact`，用 `prepare-upstream.sh` 将补丁
 0006 应用到单独的 pinned checkout。单层用 `ATTENTION_PATH_FULL_COMPACT=1`，整模型用
 `DECODER_GEMMA_FULL_COMPACT=1`。真实服务显式选择 full 路由即可使用；历史默认是直接 Triton。

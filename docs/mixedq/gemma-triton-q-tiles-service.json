@@ -1,0 +1,528 @@
+{
+  "schema": "mixedq-gemma-service-full-ab-v1",
+  "profiles": [
+    {
+      "direct": {
+        "model": "gemma",
+        "route": "flashinfer_fa2",
+        "expert_backend": "sglang_fused_tanh",
+        "physical_route": "flashinfer_fa2/sglang_triton",
+        "trace": "burst-direct/flashinfer_fa2.jsonl",
+        "trace_sha256": "dba4290bca6bfbd47284c3400134ac6e5612c3a10a4a8999fbc147e597b72c2f",
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "throughput": {
+          "requests": 60,
+          "manifest_sha256": "53a687ef90db6a5aec773e5c811da556872beefb4b112ca51331233e86c50805",
+          "by_budget": {
+            "128": 15,
+            "64": 14,
+            "256": 15,
+            "32": 12,
+            "512": 4
+          },
+          "by_dataset": {
+            "mbpp": 9,
+            "gsm8k": 13,
+            "humaneval": 9,
+            "mmlu": 19,
+            "math500": 10
+          },
+          "prompt_q": {
+            "p50": 82,
+            "p90": 202,
+            "p95": 230,
+            "max": 440
+          },
+          "prompt_total_q": 6550,
+          "finished": {
+            "stop": 59,
+            "length": 1
+          },
+          "output_q": {
+            "p50": 124,
+            "p90": 381,
+            "p95": 645,
+            "max": 1024
+          },
+          "active": {
+            "p50": 6,
+            "p90": 6,
+            "p95": 6,
+            "max": 6
+          },
+          "waves": 283,
+          "actual_q_per_wave": {
+            "p50": 416,
+            "p90": 960,
+            "p95": 960,
+            "max": 1312
+          },
+          "group_visible_k": {
+            "p50": 358,
+            "p90": 731,
+            "p95": 849,
+            "max": 1243
+          },
+          "visible_qk_pairs": 64602666,
+          "dual_group_requests": 60,
+          "mixed_q_and_k_waves": 220,
+          "total_decoder_q": 131695,
+          "request_forwards": 1389,
+          "request_f": {
+            "p50": 14,
+            "p90": 56,
+            "p95": 74,
+            "max": 138
+          },
+          "request_q": {
+            "p50": 1329,
+            "p90": 4096,
+            "p95": 6158,
+            "max": 17920
+          },
+          "output_tokens": 11276,
+          "dispatch_delay_ms": {
+            "p50": 3.9998370000000705,
+            "p90": 6.948676,
+            "p95": 7.368896,
+            "max": 7.954077
+          },
+          "first_decoder_receipt_ms": {
+            "p50": 57163.618392,
+            "p90": 79035.172409,
+            "p95": 80297.506892,
+            "max": 81243.414883
+          },
+          "latency_ms": {
+            "p50": 64786.388808,
+            "p90": 80956.772885,
+            "p95": 83977.05021,
+            "max": 90868.351157
+          },
+          "wall_ms": 92719.39104999999,
+          "peak_queue": 54,
+          "five_tier_waves": 10,
+          "generation_encoder_f": 26,
+          "generation_encoder_q": 6656
+        },
+        "status": "timing_validated",
+        "service_postcheck": null,
+        "excluded": 55,
+        "physical_S": [
+          28,
+          1312
+        ],
+        "timed_encoder_commit_waves": 20,
+        "timing_mix": {
+          "wall_median_ms": 177.09337,
+          "forward_median_ms": 83.08020782470703,
+          "median_forward_share": 0.48998016175597336,
+          "median_wall_minus_forward_ms": 89.14858377514648
+        },
+        "http_manifest_sha256": "3e78df6c4973e8a7d13becf2ba20efde6415461d6c765756eba6b81ced4ae1cd",
+        "code_receipt_sha256": "814a92e8d2c9eda89506bc95748fdf171a66fa7ecb7ce7d25f11acc1bd1629c3"
+      },
+      "candidate": {
+        "model": "gemma",
+        "route": "flashinfer_fa2",
+        "expert_backend": "sglang_fused_tanh",
+        "physical_route": "flashinfer_fa2/sglang_triton_compact",
+        "trace": "burst-compact/flashinfer_fa2.jsonl",
+        "trace_sha256": "46b8e6fd2770eac83bb55623f614809eb5fb6bf2ee89ae2fb3a0bece5a7cf745",
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "throughput": {
+          "requests": 60,
+          "manifest_sha256": "53a687ef90db6a5aec773e5c811da556872beefb4b112ca51331233e86c50805",
+          "by_budget": {
+            "128": 15,
+            "64": 14,
+            "256": 15,
+            "32": 12,
+            "512": 4
+          },
+          "by_dataset": {
+            "mbpp": 9,
+            "gsm8k": 13,
+            "humaneval": 9,
+            "mmlu": 19,
+            "math500": 10
+          },
+          "prompt_q": {
+            "p50": 82,
+            "p90": 202,
+            "p95": 230,
+            "max": 440
+          },
+          "prompt_total_q": 6550,
+          "finished": {
+            "stop": 59,
+            "length": 1
+          },
+          "output_q": {
+            "p50": 124,
+            "p90": 374,
+            "p95": 605,
+            "max": 1024
+          },
+          "active": {
+            "p50": 6,
+            "p90": 6,
+            "p95": 6,
+            "max": 6
+          },
+          "waves": 286,
+          "actual_q_per_wave": {
+            "p50": 475,
+            "p90": 864,
+            "p95": 1013,
+            "max": 1056
+          },
+          "group_visible_k": {
+            "p50": 358,
+            "p90": 742,
+            "p95": 849,
+            "max": 1243
+          },
+          "visible_qk_pairs": 65480051,
+          "dual_group_requests": 57,
+          "mixed_q_and_k_waves": 238,
+          "total_decoder_q": 138164,
+          "request_forwards": 1462,
+          "request_f": {
+            "p50": 15,
+            "p90": 72,
+            "p95": 76,
+            "max": 135
+          },
+          "request_q": {
+            "p50": 1307,
+            "p90": 4096,
+            "p95": 7708,
+            "max": 13824
+          },
+          "output_tokens": 11259,
+          "dispatch_delay_ms": {
+            "p50": 4.760154,
+            "p90": 7.816548000000012,
+            "p95": 8.702697,
+            "max": 9.915219999999977
+          },
+          "first_decoder_receipt_ms": {
+            "p50": 74185.69676,
+            "p90": 102541.393813,
+            "p95": 104269.605411,
+            "max": 104988.64215
+          },
+          "latency_ms": {
+            "p50": 83628.712833,
+            "p90": 104708.557366,
+            "p95": 108171.131498,
+            "max": 113262.019052
+          },
+          "wall_ms": 115113.229385,
+          "peak_queue": 54,
+          "five_tier_waves": 21,
+          "generation_encoder_f": 27,
+          "generation_encoder_q": 6912
+        },
+        "status": "timing_validated",
+        "service_postcheck": null,
+        "excluded": 55,
+        "physical_S": [
+          16,
+          1056
+        ],
+        "timed_encoder_commit_waves": 19,
+        "timing_mix": {
+          "wall_median_ms": 182.652969,
+          "forward_median_ms": 86.5381088256836,
+          "median_forward_share": 0.4751616904059535,
+          "median_wall_minus_forward_ms": 96.33251167187501
+        },
+        "http_manifest_sha256": "33b6a082b7ad89ec9bcc25e020af71e041eff9d91bcb0094d1b6b5602686da35",
+        "code_receipt_sha256": "10c7c785cf0d22160652b358a422d6daab69cd44a9046a8d69dd791ad027238e"
+      },
+      "shared_geometry": 4,
+      "shared_direct_waves": 7,
+      "shared_candidate_waves": 10,
+      "matched_timing_ratio": {
+        "iteration_wall_ms": {
+          "median": 1.0544690156833167,
+          "p95": 6.350865799167208,
+          "max": 6.350865799167208
+        },
+        "forward_cuda_ms": {
+          "median": 0.6129251149445516,
+          "p95": 1.0489566370954984,
+          "max": 1.0489566370954984
+        }
+      },
+      "equal_finish_counts": 52,
+      "equal_output_lengths": 36
+    },
+    {
+      "direct": {
+        "model": "gemma",
+        "route": "flashinfer_fa2",
+        "expert_backend": "sglang_fused_tanh",
+        "physical_route": "flashinfer_fa2/sglang_triton",
+        "trace": "paced-direct/flashinfer_fa2.jsonl",
+        "trace_sha256": "1ec2fab3df122d297cdf754fd39eea7430ffd477473cc7f8f8f28f4d8c1afc8b",
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "throughput": {
+          "requests": 60,
+          "manifest_sha256": "e5246661e948bddf056a1d6ff4f2de2100ebcbb32352f6b8604cef2063140a3d",
+          "by_budget": {
+            "128": 15,
+            "64": 16,
+            "256": 15,
+            "32": 11,
+            "512": 3
+          },
+          "by_dataset": {
+            "gsm8k": 7,
+            "mmlu": 19,
+            "math500": 12,
+            "humaneval": 10,
+            "mbpp": 12
+          },
+          "prompt_q": {
+            "p50": 104,
+            "p90": 231,
+            "p95": 311,
+            "max": 374
+          },
+          "prompt_total_q": 7581,
+          "finished": {
+            "stop": 60
+          },
+          "output_q": {
+            "p50": 173,
+            "p90": 447,
+            "p95": 707,
+            "max": 914
+          },
+          "active": {
+            "p50": 6,
+            "p90": 6,
+            "p95": 6,
+            "max": 6
+          },
+          "waves": 296,
+          "actual_q_per_wave": {
+            "p50": 448,
+            "p90": 943,
+            "p95": 1024,
+            "max": 1248
+          },
+          "group_visible_k": {
+            "p50": 395,
+            "p90": 845,
+            "p95": 939,
+            "max": 1335
+          },
+          "visible_qk_pairs": 68437935,
+          "dual_group_requests": 25,
+          "mixed_q_and_k_waves": 287,
+          "total_decoder_q": 139766,
+          "request_forwards": 1460,
+          "request_f": {
+            "p50": 15,
+            "p90": 42,
+            "p95": 77,
+            "max": 137
+          },
+          "request_q": {
+            "p50": 1592,
+            "p90": 5657,
+            "p95": 7168,
+            "max": 8960
+          },
+          "output_tokens": 12448,
+          "dispatch_delay_ms": {
+            "p50": 0.49881699999968987,
+            "p90": 0.5839429999996355,
+            "p95": 0.6363490000003367,
+            "max": 0.7881749999996828
+          },
+          "first_decoder_receipt_ms": {
+            "p50": 67694.538237,
+            "p90": 74566.6309,
+            "p95": 74745.209896,
+            "max": 75729.503297
+          },
+          "latency_ms": {
+            "p50": 73196.756465,
+            "p90": 81048.769656,
+            "p95": 84736.874549,
+            "max": 97020.345591
+          },
+          "wall_ms": 126864.83379,
+          "peak_queue": 54,
+          "five_tier_waves": 25,
+          "generation_encoder_f": 32,
+          "generation_encoder_q": 8192
+        },
+        "status": "timing_validated",
+        "service_postcheck": null,
+        "excluded": 53,
+        "physical_S": [
+          8,
+          1248
+        ],
+        "timed_encoder_commit_waves": 22,
+        "timing_mix": {
+          "wall_median_ms": 182.385529,
+          "forward_median_ms": 85.76380920410156,
+          "median_forward_share": 0.4970797083521914,
+          "median_wall_minus_forward_ms": 94.1454861459961
+        },
+        "http_manifest_sha256": "f4b651e956e824464feb6850dfa325f610030309e0df26ddb0578dea32c55a2c",
+        "code_receipt_sha256": "814a92e8d2c9eda89506bc95748fdf171a66fa7ecb7ce7d25f11acc1bd1629c3"
+      },
+      "candidate": {
+        "model": "gemma",
+        "route": "flashinfer_fa2",
+        "expert_backend": "sglang_fused_tanh",
+        "physical_route": "flashinfer_fa2/sglang_triton_compact",
+        "trace": "paced-compact/flashinfer_fa2.jsonl",
+        "trace_sha256": "ee06c5cf78543af0f62f29326a3664be087e5e9318110e6b97b3870b9123cb15",
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "throughput": {
+          "requests": 60,
+          "manifest_sha256": "e5246661e948bddf056a1d6ff4f2de2100ebcbb32352f6b8604cef2063140a3d",
+          "by_budget": {
+            "128": 15,
+            "64": 16,
+            "256": 15,
+            "32": 11,
+            "512": 3
+          },
+          "by_dataset": {
+            "gsm8k": 7,
+            "mmlu": 19,
+            "math500": 12,
+            "humaneval": 10,
+            "mbpp": 12
+          },
+          "prompt_q": {
+            "p50": 104,
+            "p90": 231,
+            "p95": 311,
+            "max": 374
+          },
+          "prompt_total_q": 7581,
+          "finished": {
+            "stop": 60
+          },
+          "output_q": {
+            "p50": 177,
+            "p90": 451,
+            "p95": 730,
+            "max": 835
+          },
+          "active": {
+            "p50": 6,
+            "p90": 6,
+            "p95": 6,
+            "max": 6
+          },
+          "waves": 316,
+          "actual_q_per_wave": {
+            "p50": 437,
+            "p90": 800,
+            "p95": 964,
+            "max": 1192
+          },
+          "group_visible_k": {
+            "p50": 400,
+            "p90": 850,
+            "p95": 963,
+            "max": 1195
+          },
+          "visible_qk_pairs": 68427868,
+          "dual_group_requests": 26,
+          "mixed_q_and_k_waves": 297,
+          "total_decoder_q": 139288,
+          "request_forwards": 1556,
+          "request_f": {
+            "p50": 15,
+            "p90": 72,
+            "p95": 94,
+            "max": 154
+          },
+          "request_q": {
+            "p50": 1527,
+            "p90": 5690,
+            "p95": 6656,
+            "max": 8371
+          },
+          "output_tokens": 12375,
+          "dispatch_delay_ms": {
+            "p50": 0.4992180000008375,
+            "p90": 0.5842709999997169,
+            "p95": 0.6065070000004198,
+            "max": 0.9172949999992852
+          },
+          "first_decoder_receipt_ms": {
+            "p50": 61504.142284,
+            "p90": 67335.022193,
+            "p95": 68147.358313,
+            "max": 69779.719038
+          },
+          "latency_ms": {
+            "p50": 65325.55348,
+            "p90": 76737.403116,
+            "p95": 78201.210813,
+            "max": 92564.759691
+          },
+          "wall_ms": 122409.360311,
+          "peak_queue": 50,
+          "five_tier_waves": 26,
+          "generation_encoder_f": 32,
+          "generation_encoder_q": 8192
+        },
+        "status": "timing_validated",
+        "service_postcheck": null,
+        "excluded": 56,
+        "physical_S": [
+          22,
+          1056
+        ],
+        "timed_encoder_commit_waves": 28,
+        "timing_mix": {
+          "wall_median_ms": 181.403413,
+          "forward_median_ms": 85.53956985473633,
+          "median_forward_share": 0.479554139871548,
+          "median_wall_minus_forward_ms": 94.01133142089843
+        },
+        "http_manifest_sha256": "03ee68b32f46274ee80a25f7ce1a7b09652dc70d513a9bd597bda9fb30e67b8a",
+        "code_receipt_sha256": "10c7c785cf0d22160652b358a422d6daab69cd44a9046a8d69dd791ad027238e"
+      },
+      "shared_geometry": 5,
+      "shared_direct_waves": 16,
+      "shared_candidate_waves": 7,
+      "matched_timing_ratio": {
+        "iteration_wall_ms": {
+          "median": 1.0581164248317667,
+          "p95": 1.282139522245802,
+          "max": 1.282139522245802
+        },
+        "forward_cuda_ms": {
+          "median": 0.9946369455188879,
+          "p95": 1.5639441280788136,
+          "max": 1.5639441280788136
+        }
+      },
+      "equal_finish_counts": 47,
+      "equal_output_lengths": 32
+    }
+  ],
+  "source_root": "gemma-compact-http-paired-h0-1796262647",
+  "guard_exit": {
+    "burst-direct": 0,
+    "burst-compact": 0,
+    "paced-compact": 0,
+    "paced-direct": 141
+  }
+}
