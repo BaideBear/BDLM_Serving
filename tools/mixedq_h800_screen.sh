@@ -219,6 +219,9 @@ for backend in "$@"; do
     if [[ -n ${DECODER_MATCH_AT:-} ]]; then
       read -r -a anchors <<< "$DECODER_MATCH_AT"
       args+=(--match-at "${anchors[@]}")
+      if [[ -n ${DECODER_ANCHOR_PREFIX_TRACE:-} ]]; then
+        args+=(--anchor-prefix-trace "$DECODER_ANCHOR_PREFIX_TRACE")
+      fi
       if [[ -n ${ATTENTION_PATH_BASELINE:-} || ${DECODER_GEMMA_FULL_BUCKETS:-} == 1 ]]; then
         args+=(--moe-sliding-backend "${GEMMA_SLIDING_BACKEND:-sgl_fa3}")
         if [[ ${DECODER_GEMMA_FULL_BUCKETS:-} == 1 ]]; then

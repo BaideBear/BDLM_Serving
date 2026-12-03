@@ -3,7 +3,8 @@ from types import SimpleNamespace
 import pytest
 
 from tools.mixedq_decoder_grid import (
-    GemmaFixture, LLaDAFixture, anchor_workload, fixture_options, geometry, match_seeds, plan_for, require_match,
+    GemmaFixture, LLaDAFixture, anchor_prefix_cohort, anchor_workload, fixture_options, geometry,
+    match_seeds, plan_for, require_match,
     uniform_workload, workload,
 )
 from tools.mixedq_attention_path import LAYERS, geometry as path_geometry, matched_fixtures, visible_work
@@ -98,6 +99,30 @@ def test_anchor_cells_keep_real_q_and_isolate_extra_tail_reads(width):
         assert set(matches.values()) == {"strict"}
         if q == width:
             assert set(matches) == {"uniform"}
+
+
+@pytest.mark.parametrize("width", (32, 256))
+def test_trace_anchor_unequal_prefixes_preserve_work_in_every_head_layer_type(width):
+    observations = {
+        width//2: [dict(prefix=p, canvas=(width,), sliding=None, k=(p+width,)) for p in (64, 96, 128)],
+        2*width: [dict(prefix=160, canvas=(width, width), sliding=None, k=(160+width, 160+2*width))],
+    }
+    count = 28
+    cohort, details = anchor_prefix_cohort(observations, width, count, seed=42)
+    assert details["matched_triple_support"] == 1
+    assert cohort[:4] == [observations[2*width][0], *observations[width//2]]
+    prefixes = [row["prefix"] for row in cohort]
+    slots = []
+    offset = 0
+    for prefix in prefixes:
+        stop = offset+prefix+2*width
+        slots.append(range(offset, stop))
+        offset = stop
+    for _, shapes in anchor_workload(width, [(count, width//4), (count, width//2)], ragged=True):
+        work = {kind: geometry(plan_for(qs, prefixes, slots, width), qs, width) for kind, qs in shapes.items()}
+        assert match_seeds(work) == dict(uniform="strict", one_big="strict", broad="strict",
+                                         five_tiers="semantic_partial")
+        assert [i for i, q in enumerate(shapes["five_tiers"]) if q == 2*width] == [0]
 
 
 def test_gemma_snapshot_restores_invalidated_canvas_tags_with_kv():

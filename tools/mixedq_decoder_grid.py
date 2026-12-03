@@ -89,7 +89,7 @@ def uniform_workload(tiers, batch_sizes):
             yield f"uniform-q{q}-n{n}", {"uniform": (q,) * n}
 
 
-def anchor_workload(width, cells):
+def anchor_workload(width, cells, *, ragged=False):
     """Keep n and S fixed at a measured uniform cell while varying the Q distribution."""
     small, quarter, half = width//8, width//4, width//2
     dual_recipes = {
@@ -99,7 +99,14 @@ def anchor_workload(width, cells):
     }
     for n, q in cells:
         arms = {"uniform": (q,) * n}
-        if q in (quarter, half):
+        if ragged:
+            one_big = (q, q//2, 2*q, q//2) + (q,) * (n-4)
+            triple = (q//2, 2*q, q//2)
+            broad = (q,) + triple * ((n-1)//3) + (q,) * ((n-1)%3)
+            arms["one_big"] = one_big
+            if broad != one_big:
+                arms["broad"] = broad
+        elif q in (quarter, half):
             motif = (2*q, q, q//2, q//2)
             arms["broad"] = motif * (n//4) + (q,) * (n%4)
             arms["one_big"] = (2*q, q//2, q//2) + (q,) * (n-3)
@@ -243,6 +250,39 @@ def sample_profiles(observations, n, seed):
         cut = sorted(s["k"][0] for s in choices)[math.ceil(.90*len(choices))-1]
         states.append(rng.choice([s for s in choices if s["k"][0] <= cut]))
     return states
+
+
+def anchor_prefix_cohort(observations, width, count, seed):
+    """Condition short trace prefixes on exact visible-work matches."""
+    rng = random.Random(seed)
+    head = [row for states in observations.values() for row in states
+            if row["canvas"] == (width,) and row["sliding"] in (None, row["k"])]
+    tail = [row for row in observations[2*width] if row["canvas"] == (width, width)]
+    if not head or not tail:
+        raise ValueError("trace needs full head and witnessed dual-block physical ranges")
+
+    def short(rows):
+        cut = sorted(row["k"][0] for row in rows)[math.ceil(.90*len(rows))-1]
+        return [row for row in rows if row["k"][0] <= cut], cut
+
+    head, head_cut = short(head)
+    tail, tail_cut = short(tail)
+    source_by_prefix = {}
+    for row in head:
+        source_by_prefix.setdefault(row["prefix"], []).append(row)
+    prefix_values = sorted(source_by_prefix)
+    triples = [(lo, (lo+hi)//2, hi) for i, lo in enumerate(prefix_values)
+               for hi in prefix_values[i+1:] if (lo+hi)%2 == 0 and (lo+hi)//2 in source_by_prefix]
+    if not triples:
+        raise ValueError("short trace has no distinct arithmetic progression of fully visible prefixes")
+
+    # Only the first request can receive 2B in the registered ragged anchors.
+    source = [rng.choice(tail)]
+    for _ in range((count-1)//3):
+        source.extend(rng.choice(source_by_prefix[prefix]) for prefix in rng.choice(triples))
+    source.extend(rng.choices(head, k=count-len(source)))
+    return source, dict(head_p90_k=head_cut, tail_p90_head_k=tail_cut,
+                        head_prefix_support=len(prefix_values), matched_triple_support=len(triples))
 
 
 def reconstruct(profiles, slots, width, *, seed, max_rows):
@@ -843,7 +883,7 @@ def bench(fixture, width, routes, args, report, out):
     if args.uniform_q:
         cases = uniform_workload(args.uniform_q, args.batch_sizes)
     elif args.match_at:
-        cases = anchor_workload(width, args.match_at)
+        cases = anchor_workload(width, args.match_at, ragged=bool(args.anchor_prefix_trace))
     else:
         cases = workload(width, args.suite)
     for name, shapes in cases:
@@ -861,6 +901,8 @@ def bench(fixture, width, routes, args, report, out):
             shape_matches = {kind: status for kind in shapes}
         elif args.suite == "seeds" or args.match_at:
             shape_matches = match_seeds(work)
+            if args.anchor_prefix_trace and any(shape_matches[k] != "strict" for k in shapes if k != "five_tiers"):
+                raise RuntimeError("trace-derived head arms changed actual QK work or physical visibility")
             kinds = set(shape_matches.values())
             status = next(iter(kinds)) if len(kinds) == 1 else "multiple_match_classes"
         else:
@@ -1139,7 +1181,8 @@ def run_llada(args, count, report, out):
         report.update(comparison="llada_aligned_native_optimus", unused_leading_slots=31)
     def exercise(runner, config, receipt, bind):
         for index, profiles in enumerate(args.profile_draws or [None]):
-            prefix = [r["prefix"] for r in profiles] if profiles else args.prefix
+            source_states = profiles or args.anchor_prefixes
+            prefix = [row["prefix"] for row in source_states] if source_states else args.prefix
             receipt["phase"] = "resident_fixture"
             fixture = LLaDAFixture(runner, config, bind, prefix, count, **options)
             receipt["resident_slot_budget"] = fixture.resident_slot_budget
@@ -1388,7 +1431,8 @@ def run_gemma(args, count, report, out):
                 if args.gemma_logit_storage:
                     report["resident_memory_floor"] = gemma_resident_memory_floor(
                         runner, args.prefix, options["canvas_rows"], args.uniform_q)
-                fixture = GemmaFixture(runner, args.prefix, count, **options)
+                prefixes = [row["prefix"] for row in args.anchor_prefixes] if args.anchor_prefixes else args.prefix
+                fixture = GemmaFixture(runner, prefixes, count, **options)
                 if args.gemma_head_replay:
                     fixture.head_capture = {}
                 try:
@@ -1428,6 +1472,8 @@ def main():
                    help="fixed full-decoder Q tiers with independently resident requests")
     p.add_argument("--match-at", nargs="+", type=parse_anchor,
                    help="measure strict and legal dual-block mixes at registered uniform N:Q cells")
+    p.add_argument("--anchor-prefix-trace", type=Path,
+                   help="derive short unequal resident lengths for B/4 and B/2 matched cells from a timed service trace")
     p.add_argument("--uniform-backend", choices=("flashinfer_fa2", "sgl_fa3"),
                    help="isolate one attention backend for a fresh-process capacity probe")
     p.add_argument("--uniform-serial-audit", action="store_true",
@@ -1502,6 +1548,8 @@ def main():
             if q not in (width//4, width//2, width) or n < (8 if q == width else 4) or n*q > args.max_rows:
                 p.error("--match-at requires a legal B/4, B/2 or B anchor and sufficient rows")
         args.match_at = list(dict.fromkeys(args.match_at))
+    if args.anchor_prefix_trace and (not args.match_at or any(q == width for _, q in args.match_at)):
+        p.error("--anchor-prefix-trace requires B/4 or B/2 matched anchors")
     if args.uniform_q:
         tiers = (width//8, width//4, width//2, width, 2*width)
         if (args.profile_trace or args.only or not args.batch_sizes or min(args.batch_sizes) < 1
@@ -1515,12 +1563,18 @@ def main():
                   suite=args.suite, warmup=args.warmup, rounds=args.rounds, repeats=args.repeats,
                   seed=args.seed, max_rows=args.max_rows)
     args.profile_draws = []
+    args.anchor_prefixes = []
     if args.uniform_q:
         count = max(args.batch_sizes)
         report.update(suite="uniform_full_decoder", uniform_q=args.uniform_q, requested_n=args.batch_sizes)
     elif args.match_at:
         count = max(n for n, _ in args.match_at)
         report.update(suite="registered_decoder_anchors", anchor_cells=args.match_at)
+        if args.anchor_prefix_trace:
+            observed, source = observed_profiles(args.anchor_prefix_trace, width)
+            args.anchor_prefixes, support = anchor_prefix_cohort(observed, width, count, args.seed)
+            report.update(prefix="ragged", source=source, trace_prefix_support=support,
+                          trace_prefix_states=args.anchor_prefixes)
     elif args.profile_trace:
         if not args.batch_sizes or args.only or args.shape_draws < 1 or min(args.batch_sizes) < 1:
             p.error("profile trace needs positive batch sizes/draws and no fixed grid selector")
