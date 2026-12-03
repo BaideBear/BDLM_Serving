@@ -72,8 +72,12 @@ H800-0 用同一批状态复现最高 Q 的显存不足。Batch 32 两个 Q6,144
 旧回放在逐请求投影前把历史 logits 堆成连续张量，组批又为同一批历史 logits 申请
 连续副本，Transformers 的 softmax 还需完整 FP32 概率张量。
 
-新增测试路径借用 sampler 已持有的 BF16 历史词表行。按 256 个 Q 行堆叠、执行同一
-FP32 softmax、转回模型 dtype，并乘同一个 embedding 权重与比例。冷行仍得到零
-soft embedding；最终仍在同一轮执行全部实际 Q、完成模型层、输出完整 FP32 logits
-并用冻结规则采样。候选单独记录在 `gemma-timedb-host-borrow-edge-h0-1204-run`。
-CPU 用混合冷热行对照了原算术；真实 H800 对照用同样的预算向量、实际选行和状态指纹。
+第一版借用 sampler 已持有的 BF16 历史词表行，把 softmax 和 embedding 矩阵乘法都按 256 行
+分片。H800-0 的三个 Q6,144 形状各完成 10 次正式测量，整轮墙钟中位为 1.15–1.26 秒。
+同批 Q2,887 的每请求实际 Q 一致，采样状态指纹与原测不同。这版单独保留在
+`gemma-timedb-host-borrow-edge-h0-1204-run`，用于解释显存上界。
+
+复测版只将逐行 FP32 softmax 分片，再将概率写入一块 BF16 缓冲，保留原来的整批 embedding
+矩阵乘法与比例。冷行仍得到零 soft embedding。SGLang 在同一轮完成全部模型层，输出完整
+FP32 logits，并按冻结规则采样。CPU 对拍覆盖混合冷热行。GPU 继续匹配同一预算向量、逐请求
+实算 Q 和状态指纹，源目录为 `gemma-timedb-host-exact-edge-h0-1204-run`。
