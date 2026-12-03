@@ -10,6 +10,7 @@ import math
 import os
 import random
 import time
+from collections import Counter
 from contextlib import nullcontext
 from itertools import chain
 from pathlib import Path
@@ -21,6 +22,9 @@ from bdlm_serving.runtime.mixedq_plan import (
     MixedQReceipt, RequestReceipt, ResidentSlot, TailState, WriteSlot, build_plan,
 )
 from bdlm_serving.runtime.mixedq_timing import capture_host_nvtx
+
+
+MATCHED_PREFIX_GROUP = 8
 
 
 def workload(width, suite):
@@ -129,6 +133,46 @@ def parse_anchor(value):
     return n, q
 
 
+def dense_anchor_workload(width, cells, quota, seed):
+    """Assign distinct head-only histograms to groups of equal observed prefix length."""
+    from tools.mixedq_shape_grid import TIERS, describe, histograms
+
+    group = MATCHED_PREFIX_GROUP
+    rng = random.Random(seed)
+    for n, q in cells:
+        groups = n // group
+        # Eight groups already vary the histogram without enumerating the full large batch.
+        template_size = min(groups, 8)
+        normalized_q = q * 32 // width
+        uniform = tuple(group if tier == normalized_q else 0 for tier in TIERS)
+        motifs = [uniform, *histograms(group, normalized_q, "head_only")]
+        templates = {(0,) * len(TIERS): ()}
+        for _ in range(template_size):
+            templates = {
+                tuple(a + b for a, b in zip(total, motif)): (*assignment, motif)
+                for total, assignment in templates.items() for motif in motifs
+            }
+        templates.pop(tuple(c * template_size for c in uniform), None)
+        ordered = sorted(templates, key=lambda counts: (
+            describe(counts, template_size * group, normalized_q)[0]["cv"], counts))
+        if len(ordered) > quota:
+            ordered = [ordered[round(i * (len(ordered) - 1) / (quota - 1))] for i in range(quota)]
+        for start in range(0, len(ordered), 6):
+            arms = {"uniform": (q,) * n}
+            for index, counts in enumerate(ordered[start:start + 6], start=start + 1):
+                assigned = list(templates[counts]) * (groups // template_size)
+                assigned.extend([uniform] * (groups % template_size))
+                rng.shuffle(assigned)
+                rows = []
+                for motif in assigned:
+                    block = [tier * width // 32 for tier, c in zip(TIERS, motif) for _ in range(c)]
+                    rng.shuffle(block)
+                    rows.extend(block)
+                rows.extend([q] * (n % group))
+                arms[f"mixed_{index:02d}"] = tuple(rows)
+            yield f"anchor-n{n}-q{q}-hist-{start // 6 + 1}", arms
+
+
 def slots_positions(q, width, prefix, request_index):
     positions = sorted(prefix + (5*j+3+7*request_index) % width for j in range(min(q, width)))
     if q == 2*width:
@@ -174,8 +218,13 @@ def geometry(plan, qs, width):
                              next(r.visible_slots for r in g.layer_reads if r.layer_type == name))
                             for g in plan.groups]
     sizes = {name: [(rid, kind, n, len(s)) for rid, kind, n, s in rows] for name, rows in groups.items()}
-    if any(sum(n for _, _, n, _ in rows) != sum(qs) for rows in sizes.values()):
-        raise RuntimeError("physical groups did not reconcile with the full decoder rows")
+    expected_rows = dict(zip((req.request_id for req in plan.receipt.requests), qs))
+    for rows in sizes.values():
+        actual_rows = Counter()
+        for rid, _, n, _ in rows:
+            actual_rows[rid] += n
+        if actual_rows != expected_rows or len(actual_rows) != len(qs):
+            raise RuntimeError("physical groups did not reconcile with per-request decoder rows")
     work = {name: dict(qk_pairs_per_head=sum(n*k for _, _, n, k in sizes[name]),
                        unique_slots=len(set(chain.from_iterable(s for _, _, _, s in rows))))
             for name, rows in groups.items()}
@@ -253,7 +302,7 @@ def sample_profiles(observations, n, seed):
     return states
 
 
-def anchor_prefix_cohort(observations, width, count, seed):
+def anchor_prefix_cohort(observations, width, count, seed, *, equal_prefix_groups=False):
     """Condition short trace prefixes on exact visible-work matches."""
     rng = random.Random(seed)
     head = [row for states in observations.values() for row in states
@@ -272,6 +321,17 @@ def anchor_prefix_cohort(observations, width, count, seed):
     for row in head:
         source_by_prefix.setdefault(row["prefix"], []).append(row)
     prefix_values = sorted(source_by_prefix)
+    if equal_prefix_groups:
+        if len(prefix_values) < 2:
+            raise ValueError("dense matching requires distinct observed prefix lengths")
+        distinct = rng.sample(prefix_values, min(count // MATCHED_PREFIX_GROUP, len(prefix_values)))
+        source = []
+        for i in range(count // MATCHED_PREFIX_GROUP):
+            pool = source_by_prefix[distinct[i % len(distinct)]]
+            source.extend(rng.choices(pool, k=MATCHED_PREFIX_GROUP))
+        source.extend(rng.choices(head, k=count-len(source)))
+        return source, dict(head_p90_k=head_cut, head_prefix_support=len(prefix_values),
+                            equal_prefix_group=MATCHED_PREFIX_GROUP)
     triples = [(lo, (lo+hi)//2, hi) for i, lo in enumerate(prefix_values)
                for hi in prefix_values[i+1:] if (lo+hi)%2 == 0 and (lo+hi)//2 in source_by_prefix]
     if not triples:
@@ -889,6 +949,8 @@ def bench(fixture, width, routes, args, report, out):
                     or args.compare_gemma_combined_host)
     if args.uniform_q:
         cases = uniform_workload(args.uniform_q, args.batch_sizes)
+    elif args.anchor_histograms:
+        cases = dense_anchor_workload(width, args.match_at, args.anchor_histograms, args.seed)
     elif args.match_at:
         cases = anchor_workload(width, args.match_at, ragged=bool(args.anchor_prefix_trace))
     else:
@@ -1517,6 +1579,8 @@ def main():
                    help="measure strict and legal dual-block mixes at registered uniform N:Q cells")
     p.add_argument("--anchor-prefix-trace", type=Path,
                    help="derive short unequal resident lengths for B/4 and B/2 matched cells from a timed service trace")
+    p.add_argument("--anchor-histograms", type=int,
+                   help="measure up to this many distinct strict head-only histograms in groups of equal prefix length")
     p.add_argument("--nvtx-forward", action="store_true",
                    help="capture one matched anchor's interleaved forward calls under Nsight Systems")
     host_variants = p.add_mutually_exclusive_group()
@@ -1619,6 +1683,13 @@ def main():
         p.error("Gemma host A/B requires matched anchors and one fixed expert backend")
     if args.anchor_prefix_trace and (not args.match_at or any(q == width for _, q in args.match_at)):
         p.error("--anchor-prefix-trace requires B/4 or B/2 matched anchors")
+    if args.anchor_histograms is not None and (
+            not 2 <= args.anchor_histograms <= 48 or not args.anchor_prefix_trace or args.only
+            or min(n for n, _ in args.match_at) < 2 * MATCHED_PREFIX_GROUP
+            or args.compare_attention_metadata or args.gemma_full_buckets or args.gemma_full_compact
+            or args.compare_gemma_plan_validation or args.compare_gemma_encoder_requirements
+            or args.compare_gemma_combined_host):
+        p.error("--anchor-histograms requires ragged matched anchors with n >= 16, quota 2–48 and ordinary timing")
     if args.uniform_q:
         tiers = (width//8, width//4, width//2, width, 2*width)
         if (args.profile_trace or args.only or not args.batch_sizes or min(args.batch_sizes) < 1
@@ -1643,9 +1714,12 @@ def main():
             report["timing_instrumentation"] = "nsys_diagnostic"
         if args.anchor_prefix_trace:
             observed, source = observed_profiles(args.anchor_prefix_trace, width)
-            args.anchor_prefixes, support = anchor_prefix_cohort(observed, width, count, args.seed)
+            args.anchor_prefixes, support = anchor_prefix_cohort(
+                observed, width, count, args.seed, equal_prefix_groups=bool(args.anchor_histograms))
             report.update(prefix="ragged", source=source, trace_prefix_support=support,
                           trace_prefix_states=args.anchor_prefixes)
+            if args.anchor_histograms:
+                report.update(anchor_histogram_quota=args.anchor_histograms, histogram_template_group_limit=8)
     elif args.profile_trace:
         if not args.batch_sizes or args.only or args.shape_draws < 1 or min(args.batch_sizes) < 1:
             p.error("profile trace needs positive batch sizes/draws and no fixed grid selector")

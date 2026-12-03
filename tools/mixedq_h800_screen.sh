@@ -123,6 +123,9 @@ sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/cod
 if [[ $entry == tools.mixedq_decoder_grid && ${DECODER_COMPARE_KV_PARTITION:-} == 1 ]]; then
   sha256sum tools/mixedq_attention_path.py tools/mixedq_gemma_load_grid.py >> "$RESULT_DIR/code.sha256"
 fi
+if [[ $entry == tools.mixedq_decoder_grid && -n ${DECODER_ANCHOR_HISTOGRAMS:-} ]]; then
+  sha256sum tools/mixedq_shape_grid.py >> "$RESULT_DIR/code.sha256"
+fi
 if [[ $entry == tools.mixedq_attention_path ]]; then
   sha256sum tools/mixedq_gemma_load_grid.py >> "$RESULT_DIR/code.sha256"
   if [[ -n ${ATTENTION_PATH_BASELINE:-} ]]; then
@@ -239,6 +242,9 @@ for backend in "$@"; do
       args+=(--match-at "${anchors[@]}")
       if [[ -n ${DECODER_ANCHOR_PREFIX_TRACE:-} ]]; then
         args+=(--anchor-prefix-trace "$DECODER_ANCHOR_PREFIX_TRACE")
+      fi
+      if [[ -n ${DECODER_ANCHOR_HISTOGRAMS:-} ]]; then
+        args+=(--anchor-histograms "$DECODER_ANCHOR_HISTOGRAMS")
       fi
       if [[ -n ${ATTENTION_PATH_BASELINE:-} || ${DECODER_GEMMA_FULL_BUCKETS:-} == 1 ||
             ${DECODER_GEMMA_FULL_COMPACT:-} == 1 ]]; then

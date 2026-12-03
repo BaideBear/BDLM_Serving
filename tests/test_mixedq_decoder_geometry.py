@@ -1,9 +1,10 @@
+from collections import Counter
 from types import SimpleNamespace
 
 import pytest
 
 from tools.mixedq_decoder_grid import (
-    GemmaFixture, LLaDAFixture, anchor_prefix_cohort, anchor_workload, fixture_options, geometry,
+    GemmaFixture, LLaDAFixture, anchor_prefix_cohort, anchor_workload, dense_anchor_workload, fixture_options, geometry,
     match_seeds, plan_for, require_match,
     uniform_workload, workload,
 )
@@ -123,6 +124,38 @@ def test_trace_anchor_unequal_prefixes_preserve_work_in_every_head_layer_type(wi
         assert match_seeds(work) == dict(uniform="strict", one_big="strict", broad="strict",
                                          five_tiers="semantic_partial")
         assert [i for i, q in enumerate(shapes["five_tiers"]) if q == 2*width] == [0]
+
+
+@pytest.mark.parametrize("width", (32, 256))
+def test_dense_anchors_produce_distinct_histograms_with_strict_unequal_prefix_reads(width):
+    n, q = 56, width // 4
+    observations = {
+        q: [dict(prefix=p, canvas=(width,), sliding=None, k=(p + width,)) for p in (48, 67, 81)],
+        2 * width: [dict(prefix=96, canvas=(width, width), sliding=None, k=(96 + width, 96 + 2 * width))],
+    }
+    cohort, _ = anchor_prefix_cohort(observations, width, n, seed=12, equal_prefix_groups=True)
+    prefixes = [row["prefix"] for row in cohort]
+    stride = max(prefixes) + 2 * width
+    slots = [range(i * stride + 1, (i + 1) * stride + 1) for i in range(n)]
+    assert len(set(prefixes)) == 3
+    seen = set()
+    for _, arms in dense_anchor_workload(width, [(n, q)], quota=48, seed=12):
+        work = {kind: geometry(plan_for(qs, prefixes, slots, width), qs, width) for kind, qs in arms.items()}
+        assert set(match_seeds(work).values()) == {"strict"}
+        for kind, qs in arms.items():
+            if kind != "uniform":
+                seen.add(tuple(sorted(Counter(qs).items())))
+            paid_by_prefix = Counter()
+            for prefix, paid in zip(prefixes, qs):
+                paid_by_prefix[prefix] += paid
+            assert paid_by_prefix == {p: c * q for p, c in Counter(prefixes).items()}
+    assert len(seen) == 48
+
+
+def test_geometry_rejects_misassigned_query_rows_at_fixed_total():
+    plan = plan_for((8, 16), (32, 32), (range(1, 65), range(65, 129)), 32)
+    with pytest.raises(RuntimeError, match="per-request decoder rows"):
+        geometry(plan, (16, 8), 32)
 
 
 def test_gemma_snapshot_restores_invalidated_canvas_tags_with_kv():
