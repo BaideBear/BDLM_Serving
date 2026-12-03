@@ -67,7 +67,10 @@ class LivePhaseReplay:
             actual = state.spec.request_id, state.ctrl.version, len(head.masks), head.size-len(head.resident), len(head.dirty)
             if actual != tuple(row[k] for k in ("rid", "revision", "M", "U", "D")):
                 raise ValueError(f"replay state differs from the recorded input at round {saved['round']}")
-        return deepcopy(saved["requests"]), {}
+        return deepcopy(saved["requests"]), {
+            "preview_ms": 0.0, "solver_ms": 0.0, "predicted_iter": saved["predicted_iter"],
+            "coverage": saved["coverage"], "fallback_reason": saved["fallback_reason"],
+        }
 
     def verify(self, warmup, rounds):
         for a, b in zip(warmup+rounds, self.waves, strict=True):
