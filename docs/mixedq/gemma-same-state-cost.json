@@ -1,0 +1,9480 @@
+{
+  "schema": "mixedq-gemma-live-wave-cost-v1",
+  "meta": {
+    "kind": "meta",
+    "schema": "mixedq-gemma-live-wave-paired-v1",
+    "experts": "sglang_fused_tanh",
+    "torch": "2.9.1+cu128",
+    "sglang": "5c8bd8b51b53b9b39eb1edec582ee43b21002106",
+    "transformers": "5.12.0",
+    "seed": 20261203,
+    "cap": 768,
+    "fixed_inputs": [
+      [
+        [
+          0,
+          32
+        ],
+        [
+          10,
+          512
+        ],
+        [
+          20,
+          128
+        ],
+        [
+          31,
+          256
+        ],
+        [
+          62,
+          64
+        ],
+        [
+          5,
+          256
+        ],
+        [
+          15,
+          128
+        ],
+        [
+          25,
+          512
+        ]
+      ],
+      [
+        [
+          30,
+          512
+        ],
+        [
+          40,
+          512
+        ],
+        [
+          50,
+          512
+        ],
+        [
+          70,
+          256
+        ],
+        [
+          80,
+          256
+        ],
+        [
+          9,
+          128
+        ],
+        [
+          19,
+          128
+        ],
+        [
+          29,
+          128
+        ],
+        [
+          39,
+          64
+        ],
+        [
+          49,
+          64
+        ],
+        [
+          59,
+          32
+        ],
+        [
+          69,
+          32
+        ]
+      ]
+    ],
+    "native_encoder_snapshot": "private tensors",
+    "post_work_signature": "encoder geometry and terminal branch",
+    "budget_switch": [
+      512,
+      32,
+      512,
+      64,
+      128,
+      256
+    ],
+    "gpu_uuid": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "checkpoint_config_sha256": "13b11d2fe87302cc2332c64eb9eb4ac305d9b8a123ffe9c5cb5b1920fc70c506",
+    "corpus_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed"
+  },
+  "source": "gemma-paired-isolated-waves-h0-1796270227/waves.jsonl",
+  "sha256": "9228738299f2af4a39e2f9b29c297414affab93f12387dfd1f61c871cc1593a4",
+  "warmup_per_cohort": 4,
+  "total_pairs": 64,
+  "kept_pairs": 56,
+  "unmatched_post_work": 47,
+  "park_waves": 8,
+  "five_actual_tiers": 17,
+  "compared": {
+    "all_same_input": {
+      "iteration_wall_ms": {
+        "fa2": {
+          "count": 56,
+          "median": 194.074348,
+          "p95": 492.685886
+        },
+        "fa3": {
+          "count": 56,
+          "median": 207.118038,
+          "p95": 603.474761
+        },
+        "ratio_fa3_fa2": {
+          "count": 56,
+          "median": 1.0063143684275144,
+          "p95": 2.5587702709933726
+        }
+      },
+      "forward_cuda_ms": {
+        "fa2": {
+          "count": 56,
+          "median": 92.67356491088867,
+          "p95": 193.19485473632812
+        },
+        "fa3": {
+          "count": 56,
+          "median": 92.45233535766602,
+          "p95": 176.8009033203125
+        },
+        "ratio_fa3_fa2": {
+          "count": 56,
+          "median": 0.9959983513158286,
+          "p95": 1.3920448540616535
+        }
+      }
+    },
+    "mixed_same_input": {
+      "iteration_wall_ms": {
+        "fa2": {
+          "count": 56,
+          "median": 194.074348,
+          "p95": 492.685886
+        },
+        "fa3": {
+          "count": 56,
+          "median": 207.118038,
+          "p95": 603.474761
+        },
+        "ratio_fa3_fa2": {
+          "count": 56,
+          "median": 1.0063143684275144,
+          "p95": 2.5587702709933726
+        }
+      },
+      "forward_cuda_ms": {
+        "fa2": {
+          "count": 56,
+          "median": 92.67356491088867,
+          "p95": 193.19485473632812
+        },
+        "fa3": {
+          "count": 56,
+          "median": 92.45233535766602,
+          "p95": 176.8009033203125
+        },
+        "ratio_fa3_fa2": {
+          "count": 56,
+          "median": 0.9959983513158286,
+          "p95": 1.3920448540616535
+        }
+      }
+    },
+    "same_post_work": {
+      "iteration_wall_ms": {
+        "fa2": {
+          "count": 9,
+          "median": 125.046346,
+          "p95": 535.299488
+        },
+        "fa3": {
+          "count": 9,
+          "median": 125.964926,
+          "p95": 216.749465
+        },
+        "ratio_fa3_fa2": {
+          "count": 9,
+          "median": 1.0191459892669248,
+          "p95": 1.249277421541459
+        }
+      },
+      "forward_cuda_ms": {
+        "fa2": {
+          "count": 9,
+          "median": 77.13219451904297,
+          "p95": 440.1021423339844
+        },
+        "fa3": {
+          "count": 9,
+          "median": 76.07206726074219,
+          "p95": 114.14393615722656
+        },
+        "ratio_fa3_fa2": {
+          "count": 9,
+          "median": 0.9824335355072638,
+          "p95": 1.3920448540616535
+        }
+      }
+    },
+    "mixed_same_post_work": {
+      "iteration_wall_ms": {
+        "fa2": {
+          "count": 9,
+          "median": 125.046346,
+          "p95": 535.299488
+        },
+        "fa3": {
+          "count": 9,
+          "median": 125.964926,
+          "p95": 216.749465
+        },
+        "ratio_fa3_fa2": {
+          "count": 9,
+          "median": 1.0191459892669248,
+          "p95": 1.249277421541459
+        }
+      },
+      "forward_cuda_ms": {
+        "fa2": {
+          "count": 9,
+          "median": 77.13219451904297,
+          "p95": 440.1021423339844
+        },
+        "fa3": {
+          "count": 9,
+          "median": 76.07206726074219,
+          "p95": 114.14393615722656
+        },
+        "ratio_fa3_fa2": {
+          "count": 9,
+          "median": 0.9824335355072638,
+          "p95": 1.3920448540616535
+        }
+      }
+    },
+    "by_first_arm": {
+      "flashinfer_fa2": {
+        "iteration_wall_ms": {
+          "fa2": {
+            "count": 31,
+            "median": 192.841527,
+            "p95": 535.299488
+          },
+          "fa3": {
+            "count": 31,
+            "median": 185.810602,
+            "p95": 436.294693
+          },
+          "ratio_fa3_fa2": {
+            "count": 31,
+            "median": 0.9596589180278396,
+            "p95": 1.1874472327352443
+          }
+        },
+        "forward_cuda_ms": {
+          "fa2": {
+            "count": 31,
+            "median": 97.9201889038086,
+            "p95": 440.1021423339844
+          },
+          "fa3": {
+            "count": 31,
+            "median": 85.50332641601562,
+            "p95": 166.13865661621094
+          },
+          "ratio_fa3_fa2": {
+            "count": 31,
+            "median": 0.9462949947556637,
+            "p95": 1.0070042043303142
+          }
+        }
+      },
+      "sgl_fa3": {
+        "iteration_wall_ms": {
+          "fa2": {
+            "count": 25,
+            "median": 226.755563,
+            "p95": 487.199102
+          },
+          "fa3": {
+            "count": 25,
+            "median": 240.582263,
+            "p95": 603.474761
+          },
+          "ratio_fa3_fa2": {
+            "count": 25,
+            "median": 1.0384400370436908,
+            "p95": 2.5587702709933726
+          }
+        },
+        "forward_cuda_ms": {
+          "fa2": {
+            "count": 25,
+            "median": 89.97132873535156,
+            "p95": 179.65097045898438
+          },
+          "fa3": {
+            "count": 25,
+            "median": 100.81263732910156,
+            "p95": 181.7006378173828
+          },
+          "ratio_fa3_fa2": {
+            "count": 25,
+            "median": 1.0611966897371146,
+            "p95": 1.4438322542104738
+          }
+        }
+      }
+    }
+  },
+  "holdout_by_train_cohort": {
+    "0": {
+      "flashinfer_fa2": {
+        "train": 28,
+        "test": 28,
+        "fits": {
+          "iteration_wall_ms": {
+            "support": [
+              133,
+              1888
+            ],
+            "breakpoints": [],
+            "intercept_ms": 114.0328477521086,
+            "slopes_ms_per_q": [
+              0.1399818680271892
+            ],
+            "train_distinct_S": 21,
+            "bic": 162.16485223369912,
+            "heldout": {
+              "count": 25,
+              "median": 0.1840448697914322,
+              "p95": 0.5619450586519904,
+              "worst": 0.6363486083966335
+            },
+            "heldout_by_active": {
+              "3": {
+                "count": 5,
+                "median": 0.28927274244504053,
+                "p95": 0.37805521613026105,
+                "worst": 0.37805521613026105,
+                "median_measured_over_predicted": 0.7756310725250816
+              },
+              "4": {
+                "count": 5,
+                "median": 0.26780865247735774,
+                "p95": 0.27199837238040137,
+                "worst": 0.27199837238040137,
+                "median_measured_over_predicted": 0.7887625613265479
+              },
+              "6": {
+                "count": 6,
+                "median": 0.08347549990013503,
+                "p95": 0.6363486083966335,
+                "worst": 0.6363486083966335,
+                "median_measured_over_predicted": 0.9896960583091983
+              },
+              "7": {
+                "count": 2,
+                "median": 0.08086422969787671,
+                "p95": 0.093552370074793,
+                "worst": 0.093552370074793,
+                "median_measured_over_predicted": 1.0196914640781651
+              },
+              "8": {
+                "count": 1,
+                "median": 0.1840448697914322,
+                "p95": 0.1840448697914322,
+                "worst": 0.1840448697914322,
+                "median_measured_over_predicted": 1.2255575864133463
+              },
+              "9": {
+                "count": 1,
+                "median": 0.13865307318688702,
+                "p95": 0.13865307318688702,
+                "worst": 0.13865307318688702,
+                "median_measured_over_predicted": 1.1609723897197703
+              },
+              "10": {
+                "count": 5,
+                "median": 0.03232413015384494,
+                "p95": 0.44620004006692915,
+                "worst": 0.44620004006692915,
+                "median_measured_over_predicted": 1.0334038815693358
+              }
+            }
+          },
+          "forward_cuda_ms": {
+            "support": [
+              133,
+              1888
+            ],
+            "breakpoints": [
+              224
+            ],
+            "intercept_ms": 107.74126651387564,
+            "slopes_ms_per_q": [
+              -0.1851453509327334,
+              0.05570565351172206
+            ],
+            "train_distinct_S": 21,
+            "bic": 98.57801771796149,
+            "heldout": {
+              "count": 25,
+              "median": 0.10539935313417448,
+              "p95": 0.6559396597963891,
+              "worst": 0.8048700751929101
+            },
+            "heldout_by_active": {
+              "3": {
+                "count": 5,
+                "median": 0.3237138339214154,
+                "p95": 0.3684999855000082,
+                "worst": 0.3684999855000082,
+                "median_measured_over_predicted": 0.7554502902168557
+              },
+              "4": {
+                "count": 5,
+                "median": 0.13733811561071807,
+                "p95": 0.21298397472507546,
+                "worst": 0.21298397472507546,
+                "median_measured_over_predicted": 0.8792460098490839
+              },
+              "6": {
+                "count": 6,
+                "median": 0.027249112984120916,
+                "p95": 0.8048700751929101,
+                "worst": 0.8048700751929101,
+                "median_measured_over_predicted": 0.9831531872956991
+              },
+              "7": {
+                "count": 2,
+                "median": 0.05075519755736363,
+                "p95": 0.10059547868339813,
+                "worst": 0.10059547868339813,
+                "median_measured_over_predicted": 1.055466338294925
+              },
+              "8": {
+                "count": 1,
+                "median": 0.22155905610309157,
+                "p95": 0.22155905610309157,
+                "worst": 0.22155905610309157,
+                "median_measured_over_predicted": 1.284618965433598
+              },
+              "9": {
+                "count": 1,
+                "median": 0.016777306209155518,
+                "p95": 0.016777306209155518,
+                "worst": 0.016777306209155518,
+                "median_measured_over_predicted": 1.0170635872372618
+              },
+              "10": {
+                "count": 5,
+                "median": 0.020147368965215073,
+                "p95": 0.6559396597963891,
+                "worst": 0.6559396597963891,
+                "median_measured_over_predicted": 1.0205616317465394
+              }
+            }
+          }
+        },
+        "model": "gemma",
+        "route": "flashinfer_fa2",
+        "expert_backend": "sglang_fused_tanh",
+        "display_points": [
+          {
+            "S": 1504,
+            "n": 8,
+            "iteration_wall_ms": 316.936462,
+            "forward_cuda_ms": 139.02960205078125
+          },
+          {
+            "S": 1632,
+            "n": 8,
+            "iteration_wall_ms": 327.35612,
+            "forward_cuda_ms": 149.79046630859375
+          },
+          {
+            "S": 1888,
+            "n": 8,
+            "iteration_wall_ms": 356.409412,
+            "forward_cuda_ms": 157.3046112060547
+          },
+          {
+            "S": 1883,
+            "n": 8,
+            "iteration_wall_ms": 370.932973,
+            "forward_cuda_ms": 163.93136596679688
+          },
+          {
+            "S": 1345,
+            "n": 7,
+            "iteration_wall_ms": 446.06654,
+            "forward_cuda_ms": 120.21427154541016
+          },
+          {
+            "S": 1286,
+            "n": 7,
+            "iteration_wall_ms": 284.382707,
+            "forward_cuda_ms": 129.14271545410156
+          },
+          {
+            "S": 1343,
+            "n": 7,
+            "iteration_wall_ms": 288.620371,
+            "forward_cuda_ms": 127.61395263671875
+          },
+          {
+            "S": 1312,
+            "n": 7,
+            "iteration_wall_ms": 275.3172,
+            "forward_cuda_ms": 123.10409545898438
+          },
+          {
+            "S": 1170,
+            "n": 6,
+            "iteration_wall_ms": 239.226913,
+            "forward_cuda_ms": 110.08246612548828
+          },
+          {
+            "S": 652,
+            "n": 4,
+            "iteration_wall_ms": 191.177386,
+            "forward_cuda_ms": 98.13219451904297
+          },
+          {
+            "S": 641,
+            "n": 4,
+            "iteration_wall_ms": 282.715845,
+            "forward_cuda_ms": 92.97257232666016
+          },
+          {
+            "S": 640,
+            "n": 4,
+            "iteration_wall_ms": 179.628147,
+            "forward_cuda_ms": 91.8616943359375
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 195.307169,
+            "forward_cuda_ms": 101.61878204345703
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 177.470105,
+            "forward_cuda_ms": 86.48579406738281
+          },
+          {
+            "S": 609,
+            "n": 4,
+            "iteration_wall_ms": 235.84562,
+            "forward_cuda_ms": 79.4151382446289
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 195.82313,
+            "forward_cuda_ms": 101.74870300292969
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 178.221046,
+            "forward_cuda_ms": 87.2894058227539
+          },
+          {
+            "S": 732,
+            "n": 4,
+            "iteration_wall_ms": 192.513587,
+            "forward_cuda_ms": 97.9201889038086
+          },
+          {
+            "S": 206,
+            "n": 3,
+            "iteration_wall_ms": 139.866047,
+            "forward_cuda_ms": 84.15337371826172
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 113.072097,
+            "forward_cuda_ms": 57.46432113647461
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 96.323924,
+            "forward_cuda_ms": 58.13071823120117
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 111.266785,
+            "forward_cuda_ms": 57.92512130737305
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 106.725731,
+            "forward_cuda_ms": 58.688926696777344
+          },
+          {
+            "S": 195,
+            "n": 3,
+            "iteration_wall_ms": 156.072629,
+            "forward_cuda_ms": 54.764190673828125
+          },
+          {
+            "S": 176,
+            "n": 3,
+            "iteration_wall_ms": 147.332482,
+            "forward_cuda_ms": 92.37455749511719
+          },
+          {
+            "S": 146,
+            "n": 3,
+            "iteration_wall_ms": 125.046346,
+            "forward_cuda_ms": 77.13219451904297
+          },
+          {
+            "S": 133,
+            "n": 3,
+            "iteration_wall_ms": 128.838588,
+            "forward_cuda_ms": 79.60009765625
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 99.849246,
+            "forward_cuda_ms": 58.68259048461914
+          }
+        ],
+        "holdout_display_points": [
+          {
+            "S": 1984,
+            "n": 11,
+            "iteration_wall_ms": 408.798232,
+            "forward_cuda_ms": 179.65097045898438
+          },
+          {
+            "S": 2112,
+            "n": 11,
+            "iteration_wall_ms": 411.954194,
+            "forward_cuda_ms": 175.5711669921875
+          },
+          {
+            "S": 2368,
+            "n": 11,
+            "iteration_wall_ms": 492.685886,
+            "forward_cuda_ms": 193.19485473632812
+          },
+          {
+            "S": 1856,
+            "n": 10,
+            "iteration_wall_ms": 386.326875,
+            "forward_cuda_ms": 175.69888305664062
+          },
+          {
+            "S": 1840,
+            "n": 10,
+            "iteration_wall_ms": 383.244932,
+            "forward_cuda_ms": 159.16680908203125
+          },
+          {
+            "S": 1829,
+            "n": 10,
+            "iteration_wall_ms": 407.508961,
+            "forward_cuda_ms": 157.05612182617188
+          },
+          {
+            "S": 1761,
+            "n": 10,
+            "iteration_wall_ms": 651.030956,
+            "forward_cuda_ms": 441.45831298828125
+          },
+          {
+            "S": 1809,
+            "n": 10,
+            "iteration_wall_ms": 366.86634,
+            "forward_cuda_ms": 157.74021911621094
+          },
+          {
+            "S": 1291,
+            "n": 9,
+            "iteration_wall_ms": 342.195961,
+            "forward_cuda_ms": 127.85164642333984
+          },
+          {
+            "S": 1050,
+            "n": 8,
+            "iteration_wall_ms": 319.887454,
+            "forward_cuda_ms": 144.23904418945312
+          },
+          {
+            "S": 1014,
+            "n": 7,
+            "iteration_wall_ms": 282.392996,
+            "forward_cuda_ms": 122.6102066040039
+          },
+          {
+            "S": 1088,
+            "n": 7,
+            "iteration_wall_ms": 249.334471,
+            "forward_cuda_ms": 114.2938232421875
+          },
+          {
+            "S": 832,
+            "n": 6,
+            "iteration_wall_ms": 226.755563,
+            "forward_cuda_ms": 96.8457260131836
+          },
+          {
+            "S": 710,
+            "n": 6,
+            "iteration_wall_ms": 487.199102,
+            "forward_cuda_ms": 89.97132873535156
+          },
+          {
+            "S": 576,
+            "n": 6,
+            "iteration_wall_ms": 535.299488,
+            "forward_cuda_ms": 440.1021423339844
+          },
+          {
+            "S": 576,
+            "n": 6,
+            "iteration_wall_ms": 192.841527,
+            "forward_cuda_ms": 84.70918273925781
+          },
+          {
+            "S": 549,
+            "n": 6,
+            "iteration_wall_ms": 188.734724,
+            "forward_cuda_ms": 84.56829071044922
+          },
+          {
+            "S": 533,
+            "n": 6,
+            "iteration_wall_ms": 163.973705,
+            "forward_cuda_ms": 81.80429077148438
+          },
+          {
+            "S": 208,
+            "n": 4,
+            "iteration_wall_ms": 112.538726,
+            "forward_cuda_ms": 57.07497787475586
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 118.503141,
+            "forward_cuda_ms": 60.7410888671875
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 118.21043,
+            "forward_cuda_ms": 59.74611282348633
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 118.13036,
+            "forward_cuda_ms": 59.833824157714844
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 122.887524,
+            "forward_cuda_ms": 60.12160110473633
+          },
+          {
+            "S": 192,
+            "n": 3,
+            "iteration_wall_ms": 103.079149,
+            "forward_cuda_ms": 54.30937576293945
+          },
+          {
+            "S": 192,
+            "n": 3,
+            "iteration_wall_ms": 109.293683,
+            "forward_cuda_ms": 54.53849411010742
+          },
+          {
+            "S": 192,
+            "n": 3,
+            "iteration_wall_ms": 110.198534,
+            "forward_cuda_ms": 55.0503044128418
+          },
+          {
+            "S": 178,
+            "n": 3,
+            "iteration_wall_ms": 100.830227,
+            "forward_cuda_ms": 54.64771270751953
+          },
+          {
+            "S": 152,
+            "n": 3,
+            "iteration_wall_ms": 130.732579,
+            "forward_cuda_ms": 75.14787292480469
+          }
+        ]
+      },
+      "sgl_fa3": {
+        "train": 28,
+        "test": 28,
+        "fits": {
+          "iteration_wall_ms": {
+            "support": [
+              133,
+              1888
+            ],
+            "breakpoints": [],
+            "intercept_ms": 164.592223352205,
+            "slopes_ms_per_q": [
+              0.12716151813275328
+            ],
+            "train_distinct_S": 21,
+            "bic": 216.1552591871063,
+            "heldout": {
+              "count": 25,
+              "median": 0.33306583784336574,
+              "p95": 0.8843366724697057,
+              "worst": 0.9114354585871405
+            },
+            "heldout_by_active": {
+              "3": {
+                "count": 5,
+                "median": 0.846763744034484,
+                "p95": 0.9114354585871405,
+                "worst": 0.9114354585871405,
+                "median_measured_over_predicted": 0.5414877800315574
+              },
+              "4": {
+                "count": 5,
+                "median": 0.6233842475687501,
+                "p95": 0.7070401805344406,
+                "worst": 0.7070401805344406,
+                "median_measured_over_predicted": 0.6159971069681396
+              },
+              "6": {
+                "count": 6,
+                "median": 0.25258549768848826,
+                "p95": 0.4805890748530093,
+                "worst": 0.4805890748530093,
+                "median_measured_over_predicted": 0.8123567399614782
+              },
+              "7": {
+                "count": 2,
+                "median": 0.09375004751741778,
+                "p95": 0.10435261840501386,
+                "worst": 0.10435261840501386,
+                "median_measured_over_predicted": 0.9143715974651532
+              },
+              "8": {
+                "count": 1,
+                "median": 0.03897697989918403,
+                "p95": 0.03897697989918403,
+                "worst": 0.03897697989918403,
+                "median_measured_over_predicted": 1.0405578004729743
+              },
+              "9": {
+                "count": 1,
+                "median": 0.07110964094680128,
+                "p95": 0.07110964094680128,
+                "worst": 0.07110964094680128,
+                "median_measured_over_predicted": 1.0765533200487538
+              },
+              "10": {
+                "count": 5,
+                "median": 0.06823248906028523,
+                "p95": 0.4608312070447206,
+                "worst": 0.4608312070447206,
+                "median_measured_over_predicted": 0.974074914427966
+              }
+            }
+          },
+          "forward_cuda_ms": {
+            "support": [
+              133,
+              1888
+            ],
+            "breakpoints": [],
+            "intercept_ms": 51.21194761499609,
+            "slopes_ms_per_q": [
+              0.055889773647698
+            ],
+            "train_distinct_S": 21,
+            "bic": 95.92544590091667,
+            "heldout": {
+              "count": 25,
+              "median": 0.09934363226341514,
+              "p95": 0.20404337085389468,
+              "worst": 0.26930452861564713
+            },
+            "heldout_by_active": {
+              "3": {
+                "count": 5,
+                "median": 0.14059830614769975,
+                "p95": 0.196021226626389,
+                "worst": 0.196021226626389,
+                "median_measured_over_predicted": 0.8838473683883519
+              },
+              "4": {
+                "count": 5,
+                "median": 0.09372098330048262,
+                "p95": 0.20404337085389468,
+                "worst": 0.20404337085389468,
+                "median_measured_over_predicted": 0.9209356472605512
+              },
+              "6": {
+                "count": 6,
+                "median": 0.1335138818488969,
+                "p95": 0.26930452861564713,
+                "worst": 0.26930452861564713,
+                "median_measured_over_predicted": 1.1546138181885506
+              },
+              "7": {
+                "count": 2,
+                "median": 0.04880301538273346,
+                "p95": 0.0759978348098298,
+                "worst": 0.0759978348098298,
+                "median_measured_over_predicted": 1.0521669841620698
+              },
+              "8": {
+                "count": 1,
+                "median": 0.1885089878420202,
+                "p95": 0.1885089878420202,
+                "worst": 0.1885089878420202,
+                "median_measured_over_predicted": 1.2322995387721207
+              },
+              "9": {
+                "count": 1,
+                "median": 0.0018626018980008041,
+                "p95": 0.0018626018980008041,
+                "worst": 0.0018626018980008041,
+                "median_measured_over_predicted": 0.9981408609379449
+              },
+              "10": {
+                "count": 5,
+                "median": 0.050474585990502696,
+                "p95": 0.1187330444007576,
+                "worst": 0.1187330444007576,
+                "median_measured_over_predicted": 1.0531576988312161
+              }
+            }
+          }
+        },
+        "model": "gemma",
+        "route": "sgl_fa3",
+        "expert_backend": "sglang_fused_tanh",
+        "display_points": [
+          {
+            "S": 1504,
+            "n": 8,
+            "iteration_wall_ms": 297.533177,
+            "forward_cuda_ms": 129.38461303710938
+          },
+          {
+            "S": 1632,
+            "n": 8,
+            "iteration_wall_ms": 314.21802,
+            "forward_cuda_ms": 139.39254760742188
+          },
+          {
+            "S": 1888,
+            "n": 8,
+            "iteration_wall_ms": 370.109803,
+            "forward_cuda_ms": 156.52310180664062
+          },
+          {
+            "S": 1883,
+            "n": 8,
+            "iteration_wall_ms": 349.258257,
+            "forward_cuda_ms": 156.4154815673828
+          },
+          {
+            "S": 1345,
+            "n": 7,
+            "iteration_wall_ms": 778.690164,
+            "forward_cuda_ms": 132.41871643066406
+          },
+          {
+            "S": 1286,
+            "n": 7,
+            "iteration_wall_ms": 297.066097,
+            "forward_cuda_ms": 137.0458221435547
+          },
+          {
+            "S": 1343,
+            "n": 7,
+            "iteration_wall_ms": 275.79332,
+            "forward_cuda_ms": 120.76044464111328
+          },
+          {
+            "S": 1312,
+            "n": 7,
+            "iteration_wall_ms": 279.983354,
+            "forward_cuda_ms": 119.62879943847656
+          },
+          {
+            "S": 1170,
+            "n": 6,
+            "iteration_wall_ms": 240.582263,
+            "forward_cuda_ms": 119.07373046875
+          },
+          {
+            "S": 652,
+            "n": 4,
+            "iteration_wall_ms": 165.581616,
+            "forward_cuda_ms": 79.65856170654297
+          },
+          {
+            "S": 641,
+            "n": 4,
+            "iteration_wall_ms": 296.684467,
+            "forward_cuda_ms": 80.05891418457031
+          },
+          {
+            "S": 640,
+            "n": 4,
+            "iteration_wall_ms": 197.486611,
+            "forward_cuda_ms": 107.8839340209961
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 176.289184,
+            "forward_cuda_ms": 85.50332641601562
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 185.810602,
+            "forward_cuda_ms": 85.91324615478516
+          },
+          {
+            "S": 609,
+            "n": 4,
+            "iteration_wall_ms": 603.474761,
+            "forward_cuda_ms": 93.37811279296875
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 193.916388,
+            "forward_cuda_ms": 101.89103698730469
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 176.302505,
+            "forward_cuda_ms": 87.10269165039062
+          },
+          {
+            "S": 732,
+            "n": 4,
+            "iteration_wall_ms": 171.465891,
+            "forward_cuda_ms": 85.94300842285156
+          },
+          {
+            "S": 206,
+            "n": 3,
+            "iteration_wall_ms": 107.694652,
+            "forward_cuda_ms": 53.97401428222656
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 134.227332,
+            "forward_cuda_ms": 84.88854217529297
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 114.379577,
+            "forward_cuda_ms": 58.201663970947266
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 107.443662,
+            "forward_cuda_ms": 57.66988754272461
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 436.294693,
+            "forward_cuda_ms": 57.57651138305664
+          },
+          {
+            "S": 195,
+            "n": 3,
+            "iteration_wall_ms": 432.47342,
+            "forward_cuda_ms": 79.07030487060547
+          },
+          {
+            "S": 176,
+            "n": 3,
+            "iteration_wall_ms": 115.891578,
+            "forward_cuda_ms": 65.64608001708984
+          },
+          {
+            "S": 146,
+            "n": 3,
+            "iteration_wall_ms": 107.207792,
+            "forward_cuda_ms": 53.30521774291992
+          },
+          {
+            "S": 133,
+            "n": 3,
+            "iteration_wall_ms": 106.316811,
+            "forward_cuda_ms": 53.045631408691406
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 111.792335,
+            "forward_cuda_ms": 57.6517448425293
+          }
+        ],
+        "holdout_display_points": [
+          {
+            "S": 1984,
+            "n": 11,
+            "iteration_wall_ms": 401.189066,
+            "forward_cuda_ms": 181.7006378173828
+          },
+          {
+            "S": 2112,
+            "n": 11,
+            "iteration_wall_ms": 410.210223,
+            "forward_cuda_ms": 176.8009033203125
+          },
+          {
+            "S": 2368,
+            "n": 11,
+            "iteration_wall_ms": 506.785827,
+            "forward_cuda_ms": 197.53868103027344
+          },
+          {
+            "S": 1856,
+            "n": 10,
+            "iteration_wall_ms": 390.218308,
+            "forward_cuda_ms": 175.81887817382812
+          },
+          {
+            "S": 1840,
+            "n": 10,
+            "iteration_wall_ms": 369.663252,
+            "forward_cuda_ms": 157.86767578125
+          },
+          {
+            "S": 1829,
+            "n": 10,
+            "iteration_wall_ms": 420.698761,
+            "forward_cuda_ms": 161.3362579345703
+          },
+          {
+            "S": 1761,
+            "n": 10,
+            "iteration_wall_ms": 720.597449,
+            "forward_cuda_ms": 166.13865661621094
+          },
+          {
+            "S": 1809,
+            "n": 10,
+            "iteration_wall_ms": 369.420902,
+            "forward_cuda_ms": 160.41334533691406
+          },
+          {
+            "S": 1291,
+            "n": 9,
+            "iteration_wall_ms": 353.92524,
+            "forward_cuda_ms": 123.13629150390625
+          },
+          {
+            "S": 1050,
+            "n": 8,
+            "iteration_wall_ms": 310.202577,
+            "forward_cuda_ms": 135.425048828125
+          },
+          {
+            "S": 1014,
+            "n": 7,
+            "iteration_wall_ms": 271.000957,
+            "forward_cuda_ms": 110.266845703125
+          },
+          {
+            "S": 1088,
+            "n": 7,
+            "iteration_wall_ms": 274.318139,
+            "forward_cuda_ms": 121.23350524902344
+          },
+          {
+            "S": 832,
+            "n": 6,
+            "iteration_wall_ms": 217.428885,
+            "forward_cuda_ms": 100.81263732910156
+          },
+          {
+            "S": 710,
+            "n": 6,
+            "iteration_wall_ms": 490.703774,
+            "forward_cuda_ms": 107.18972778320312
+          },
+          {
+            "S": 576,
+            "n": 6,
+            "iteration_wall_ms": 216.749465,
+            "forward_cuda_ms": 114.14393615722656
+          },
+          {
+            "S": 576,
+            "n": 6,
+            "iteration_wall_ms": 178.413737,
+            "forward_cuda_ms": 84.16671752929688
+          },
+          {
+            "S": 549,
+            "n": 6,
+            "iteration_wall_ms": 192.348237,
+            "forward_cuda_ms": 98.96575927734375
+          },
+          {
+            "S": 533,
+            "n": 6,
+            "iteration_wall_ms": 184.187781,
+            "forward_cuda_ms": 91.52655792236328
+          },
+          {
+            "S": 208,
+            "n": 4,
+            "iteration_wall_ms": 138.753585,
+            "forward_cuda_ms": 78.94528198242188
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 123.313854,
+            "forward_cuda_ms": 62.198143005371094
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 115.489708,
+            "forward_cuda_ms": 60.339454650878906
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 121.441102,
+            "forward_cuda_ms": 59.729888916015625
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 118.56846,
+            "forward_cuda_ms": 59.90534210205078
+          },
+          {
+            "S": 192,
+            "n": 3,
+            "iteration_wall_ms": 121.898073,
+            "forward_cuda_ms": 72.0766372680664
+          },
+          {
+            "S": 192,
+            "n": 3,
+            "iteration_wall_ms": 100.304387,
+            "forward_cuda_ms": 54.295169830322266
+          },
+          {
+            "S": 192,
+            "n": 3,
+            "iteration_wall_ms": 102.345108,
+            "forward_cuda_ms": 54.74796676635742
+          },
+          {
+            "S": 178,
+            "n": 3,
+            "iteration_wall_ms": 125.964926,
+            "forward_cuda_ms": 76.07206726074219
+          },
+          {
+            "S": 152,
+            "n": 3,
+            "iteration_wall_ms": 96.221284,
+            "forward_cuda_ms": 52.513633728027344
+          }
+        ]
+      }
+    },
+    "1": {
+      "flashinfer_fa2": {
+        "train": 28,
+        "test": 28,
+        "fits": {
+          "iteration_wall_ms": {
+            "support": [
+              152,
+              2368
+            ],
+            "breakpoints": [],
+            "intercept_ms": 125.31103586399351,
+            "slopes_ms_per_q": [
+              0.16321606048421294
+            ],
+            "train_distinct_S": 22,
+            "bic": 202.8877586114756,
+            "heldout": {
+              "count": 26,
+              "median": 0.22994117761352284,
+              "p95": 0.6211582951007684,
+              "worst": 0.6804904398668101
+            },
+            "heldout_by_active": {
+              "3": {
+                "count": 8,
+                "median": 0.4431909008986028,
+                "p95": 0.6804904398668101,
+                "worst": 0.6804904398668101,
+                "median_measured_over_predicted": 0.692953899494954
+              },
+              "4": {
+                "count": 9,
+                "median": 0.2566771493184372,
+                "p95": 0.3829825388359027,
+                "worst": 0.3829825388359027,
+                "median_measured_over_predicted": 0.7957493303211196
+              },
+              "6": {
+                "count": 1,
+                "median": 0.3220662452410723,
+                "p95": 0.3220662452410723,
+                "worst": 0.3220662452410723,
+                "median_measured_over_predicted": 0.7563917493541747
+              },
+              "7": {
+                "count": 4,
+                "median": 0.21029190939461673,
+                "p95": 0.2329433367013789,
+                "worst": 0.2329433367013789,
+                "median_measured_over_predicted": 0.8430749118671645
+              },
+              "8": {
+                "count": 4,
+                "median": 0.1832033682345332,
+                "p95": 0.2161939148177925,
+                "worst": 0.2161939148177925,
+                "median_measured_over_predicted": 0.8452698988908157
+              }
+            }
+          },
+          "forward_cuda_ms": {
+            "support": [
+              152,
+              2368
+            ],
+            "breakpoints": [],
+            "intercept_ms": 61.879377431565636,
+            "slopes_ms_per_q": [
+              0.07045509443678183
+            ],
+            "train_distinct_S": 22,
+            "bic": 191.88288912004393,
+            "heldout": {
+              "count": 26,
+              "median": 0.23267391839790863,
+              "p95": 0.35147021751050356,
+              "worst": 0.3807950033830425
+            },
+            "heldout_by_active": {
+              "3": {
+                "count": 8,
+                "median": 0.32969526968521234,
+                "p95": 0.3807950033830425,
+                "worst": 0.3807950033830425,
+                "median_measured_over_predicted": 0.7520687959177501
+              },
+              "4": {
+                "count": 9,
+                "median": 0.15862221906801488,
+                "p95": 0.3194780272343454,
+                "worst": 0.3194780272343454,
+                "median_measured_over_predicted": 0.8630940987860485
+              },
+              "6": {
+                "count": 1,
+                "median": 0.3109429957545864,
+                "p95": 0.3109429957545864,
+                "worst": 0.3109429957545864,
+                "median_measured_over_predicted": 0.762809674591834
+              },
+              "7": {
+                "count": 4,
+                "median": 0.23995194372618955,
+                "p95": 0.3030189962916916,
+                "worst": 0.3030189962916916,
+                "median_measured_over_predicted": 0.8065797940569033
+              },
+              "8": {
+                "count": 4,
+                "median": 0.1970036210287598,
+                "p95": 0.2389884456273843,
+                "worst": 0.2389884456273843,
+                "median_measured_over_predicted": 0.8354806101348486
+              }
+            }
+          }
+        },
+        "model": "gemma",
+        "route": "flashinfer_fa2",
+        "expert_backend": "sglang_fused_tanh",
+        "display_points": [
+          {
+            "S": 1984,
+            "n": 11,
+            "iteration_wall_ms": 408.798232,
+            "forward_cuda_ms": 179.65097045898438
+          },
+          {
+            "S": 2112,
+            "n": 11,
+            "iteration_wall_ms": 411.954194,
+            "forward_cuda_ms": 175.5711669921875
+          },
+          {
+            "S": 2368,
+            "n": 11,
+            "iteration_wall_ms": 492.685886,
+            "forward_cuda_ms": 193.19485473632812
+          },
+          {
+            "S": 1856,
+            "n": 10,
+            "iteration_wall_ms": 386.326875,
+            "forward_cuda_ms": 175.69888305664062
+          },
+          {
+            "S": 1840,
+            "n": 10,
+            "iteration_wall_ms": 383.244932,
+            "forward_cuda_ms": 159.16680908203125
+          },
+          {
+            "S": 1829,
+            "n": 10,
+            "iteration_wall_ms": 407.508961,
+            "forward_cuda_ms": 157.05612182617188
+          },
+          {
+            "S": 1761,
+            "n": 10,
+            "iteration_wall_ms": 651.030956,
+            "forward_cuda_ms": 441.45831298828125
+          },
+          {
+            "S": 1809,
+            "n": 10,
+            "iteration_wall_ms": 366.86634,
+            "forward_cuda_ms": 157.74021911621094
+          },
+          {
+            "S": 1291,
+            "n": 9,
+            "iteration_wall_ms": 342.195961,
+            "forward_cuda_ms": 127.85164642333984
+          },
+          {
+            "S": 1050,
+            "n": 8,
+            "iteration_wall_ms": 319.887454,
+            "forward_cuda_ms": 144.23904418945312
+          },
+          {
+            "S": 1014,
+            "n": 7,
+            "iteration_wall_ms": 282.392996,
+            "forward_cuda_ms": 122.6102066040039
+          },
+          {
+            "S": 1088,
+            "n": 7,
+            "iteration_wall_ms": 249.334471,
+            "forward_cuda_ms": 114.2938232421875
+          },
+          {
+            "S": 832,
+            "n": 6,
+            "iteration_wall_ms": 226.755563,
+            "forward_cuda_ms": 96.8457260131836
+          },
+          {
+            "S": 710,
+            "n": 6,
+            "iteration_wall_ms": 487.199102,
+            "forward_cuda_ms": 89.97132873535156
+          },
+          {
+            "S": 576,
+            "n": 6,
+            "iteration_wall_ms": 535.299488,
+            "forward_cuda_ms": 440.1021423339844
+          },
+          {
+            "S": 576,
+            "n": 6,
+            "iteration_wall_ms": 192.841527,
+            "forward_cuda_ms": 84.70918273925781
+          },
+          {
+            "S": 549,
+            "n": 6,
+            "iteration_wall_ms": 188.734724,
+            "forward_cuda_ms": 84.56829071044922
+          },
+          {
+            "S": 533,
+            "n": 6,
+            "iteration_wall_ms": 163.973705,
+            "forward_cuda_ms": 81.80429077148438
+          },
+          {
+            "S": 208,
+            "n": 4,
+            "iteration_wall_ms": 112.538726,
+            "forward_cuda_ms": 57.07497787475586
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 118.503141,
+            "forward_cuda_ms": 60.7410888671875
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 118.21043,
+            "forward_cuda_ms": 59.74611282348633
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 118.13036,
+            "forward_cuda_ms": 59.833824157714844
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 122.887524,
+            "forward_cuda_ms": 60.12160110473633
+          },
+          {
+            "S": 192,
+            "n": 3,
+            "iteration_wall_ms": 103.079149,
+            "forward_cuda_ms": 54.30937576293945
+          },
+          {
+            "S": 192,
+            "n": 3,
+            "iteration_wall_ms": 109.293683,
+            "forward_cuda_ms": 54.53849411010742
+          },
+          {
+            "S": 192,
+            "n": 3,
+            "iteration_wall_ms": 110.198534,
+            "forward_cuda_ms": 55.0503044128418
+          },
+          {
+            "S": 178,
+            "n": 3,
+            "iteration_wall_ms": 100.830227,
+            "forward_cuda_ms": 54.64771270751953
+          },
+          {
+            "S": 152,
+            "n": 3,
+            "iteration_wall_ms": 130.732579,
+            "forward_cuda_ms": 75.14787292480469
+          }
+        ],
+        "holdout_display_points": [
+          {
+            "S": 1504,
+            "n": 8,
+            "iteration_wall_ms": 316.936462,
+            "forward_cuda_ms": 139.02960205078125
+          },
+          {
+            "S": 1632,
+            "n": 8,
+            "iteration_wall_ms": 327.35612,
+            "forward_cuda_ms": 149.79046630859375
+          },
+          {
+            "S": 1888,
+            "n": 8,
+            "iteration_wall_ms": 356.409412,
+            "forward_cuda_ms": 157.3046112060547
+          },
+          {
+            "S": 1883,
+            "n": 8,
+            "iteration_wall_ms": 370.932973,
+            "forward_cuda_ms": 163.93136596679688
+          },
+          {
+            "S": 1345,
+            "n": 7,
+            "iteration_wall_ms": 446.06654,
+            "forward_cuda_ms": 120.21427154541016
+          },
+          {
+            "S": 1286,
+            "n": 7,
+            "iteration_wall_ms": 284.382707,
+            "forward_cuda_ms": 129.14271545410156
+          },
+          {
+            "S": 1343,
+            "n": 7,
+            "iteration_wall_ms": 288.620371,
+            "forward_cuda_ms": 127.61395263671875
+          },
+          {
+            "S": 1312,
+            "n": 7,
+            "iteration_wall_ms": 275.3172,
+            "forward_cuda_ms": 123.10409545898438
+          },
+          {
+            "S": 1170,
+            "n": 6,
+            "iteration_wall_ms": 239.226913,
+            "forward_cuda_ms": 110.08246612548828
+          },
+          {
+            "S": 652,
+            "n": 4,
+            "iteration_wall_ms": 191.177386,
+            "forward_cuda_ms": 98.13219451904297
+          },
+          {
+            "S": 641,
+            "n": 4,
+            "iteration_wall_ms": 282.715845,
+            "forward_cuda_ms": 92.97257232666016
+          },
+          {
+            "S": 640,
+            "n": 4,
+            "iteration_wall_ms": 179.628147,
+            "forward_cuda_ms": 91.8616943359375
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 195.307169,
+            "forward_cuda_ms": 101.61878204345703
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 177.470105,
+            "forward_cuda_ms": 86.48579406738281
+          },
+          {
+            "S": 609,
+            "n": 4,
+            "iteration_wall_ms": 235.84562,
+            "forward_cuda_ms": 79.4151382446289
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 195.82313,
+            "forward_cuda_ms": 101.74870300292969
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 178.221046,
+            "forward_cuda_ms": 87.2894058227539
+          },
+          {
+            "S": 732,
+            "n": 4,
+            "iteration_wall_ms": 192.513587,
+            "forward_cuda_ms": 97.9201889038086
+          },
+          {
+            "S": 206,
+            "n": 3,
+            "iteration_wall_ms": 139.866047,
+            "forward_cuda_ms": 84.15337371826172
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 113.072097,
+            "forward_cuda_ms": 57.46432113647461
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 96.323924,
+            "forward_cuda_ms": 58.13071823120117
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 111.266785,
+            "forward_cuda_ms": 57.92512130737305
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 106.725731,
+            "forward_cuda_ms": 58.688926696777344
+          },
+          {
+            "S": 195,
+            "n": 3,
+            "iteration_wall_ms": 156.072629,
+            "forward_cuda_ms": 54.764190673828125
+          },
+          {
+            "S": 176,
+            "n": 3,
+            "iteration_wall_ms": 147.332482,
+            "forward_cuda_ms": 92.37455749511719
+          },
+          {
+            "S": 146,
+            "n": 3,
+            "iteration_wall_ms": 125.046346,
+            "forward_cuda_ms": 77.13219451904297
+          },
+          {
+            "S": 133,
+            "n": 3,
+            "iteration_wall_ms": 128.838588,
+            "forward_cuda_ms": 79.60009765625
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 99.849246,
+            "forward_cuda_ms": 58.68259048461914
+          }
+        ]
+      },
+      "sgl_fa3": {
+        "train": 28,
+        "test": 28,
+        "fits": {
+          "iteration_wall_ms": {
+            "support": [
+              152,
+              2368
+            ],
+            "breakpoints": [],
+            "intercept_ms": 110.84179560425797,
+            "slopes_ms_per_q": [
+              0.1746837754136896
+            ],
+            "train_distinct_S": 22,
+            "bic": 204.79136698121027,
+            "heldout": {
+              "count": 26,
+              "median": 0.2993514442372923,
+              "p95": 0.6562622381085794,
+              "worst": 0.664938641061623
+            },
+            "heldout_by_active": {
+              "3": {
+                "count": 8,
+                "median": 0.3524372422009894,
+                "p95": 0.664938641061623,
+                "worst": 0.664938641061623,
+                "median_measured_over_predicted": 0.7906008132149405
+              },
+              "4": {
+                "count": 9,
+                "median": 0.35724981192346617,
+                "p95": 0.6400442423288106,
+                "worst": 0.6400442423288106,
+                "median_measured_over_predicted": 0.776121866136212
+              },
+              "6": {
+                "count": 1,
+                "median": 0.3102454391588909,
+                "p95": 0.3102454391588909,
+                "worst": 0.3102454391588909,
+                "median_measured_over_predicted": 0.7632157839388839
+              },
+              "7": {
+                "count": 4,
+                "median": 0.23349690142851542,
+                "p95": 0.5559318846928822,
+                "worst": 0.5559318846928822,
+                "median_measured_over_predicted": 0.8544487204240006
+              },
+              "8": {
+                "count": 4,
+                "median": 0.2573513572101551,
+                "p95": 0.2600350453465381,
+                "worst": 0.2600350453465381,
+                "median_measured_over_predicted": 0.7953242814386665
+              }
+            }
+          },
+          "forward_cuda_ms": {
+            "support": [
+              152,
+              2368
+            ],
+            "breakpoints": [],
+            "intercept_ms": 56.69945407843592,
+            "slopes_ms_per_q": [
+              0.05954771352896553
+            ],
+            "train_distinct_S": 22,
+            "bic": 100.89581165423664,
+            "heldout": {
+              "count": 26,
+              "median": 0.13391548265344855,
+              "p95": 0.21643601229953502,
+              "worst": 0.27776827391015746
+            },
+            "heldout_by_active": {
+              "3": {
+                "count": 8,
+                "median": 0.20891825793429752,
+                "p95": 0.27776827391015746,
+                "worst": 0.27776827391015746,
+                "median_measured_over_predicted": 0.8272032092480999
+              },
+              "4": {
+                "count": 9,
+                "median": 0.1669172655465574,
+                "p95": 0.19917509496628627,
+                "worst": 0.19917509496628627,
+                "median_measured_over_predicted": 0.8569587832189824
+              },
+              "6": {
+                "count": 1,
+                "median": 0.061277566511536596,
+                "p95": 0.061277566511536596,
+                "worst": 0.061277566511536596,
+                "median_measured_over_predicted": 0.9422605655248528
+              },
+              "7": {
+                "count": 4,
+                "median": 0.08002817611239732,
+                "p95": 0.13176159423734202,
+                "worst": 0.13176159423734202,
+                "median_measured_over_predicted": 0.9276591779474823
+              },
+              "8": {
+                "count": 4,
+                "median": 0.09222855402412633,
+                "p95": 0.1304220169059116,
+                "worst": 0.1304220169059116,
+                "median_measured_over_predicted": 0.9156646072092491
+              }
+            }
+          }
+        },
+        "model": "gemma",
+        "route": "sgl_fa3",
+        "expert_backend": "sglang_fused_tanh",
+        "display_points": [
+          {
+            "S": 1984,
+            "n": 11,
+            "iteration_wall_ms": 401.189066,
+            "forward_cuda_ms": 181.7006378173828
+          },
+          {
+            "S": 2112,
+            "n": 11,
+            "iteration_wall_ms": 410.210223,
+            "forward_cuda_ms": 176.8009033203125
+          },
+          {
+            "S": 2368,
+            "n": 11,
+            "iteration_wall_ms": 506.785827,
+            "forward_cuda_ms": 197.53868103027344
+          },
+          {
+            "S": 1856,
+            "n": 10,
+            "iteration_wall_ms": 390.218308,
+            "forward_cuda_ms": 175.81887817382812
+          },
+          {
+            "S": 1840,
+            "n": 10,
+            "iteration_wall_ms": 369.663252,
+            "forward_cuda_ms": 157.86767578125
+          },
+          {
+            "S": 1829,
+            "n": 10,
+            "iteration_wall_ms": 420.698761,
+            "forward_cuda_ms": 161.3362579345703
+          },
+          {
+            "S": 1761,
+            "n": 10,
+            "iteration_wall_ms": 720.597449,
+            "forward_cuda_ms": 166.13865661621094
+          },
+          {
+            "S": 1809,
+            "n": 10,
+            "iteration_wall_ms": 369.420902,
+            "forward_cuda_ms": 160.41334533691406
+          },
+          {
+            "S": 1291,
+            "n": 9,
+            "iteration_wall_ms": 353.92524,
+            "forward_cuda_ms": 123.13629150390625
+          },
+          {
+            "S": 1050,
+            "n": 8,
+            "iteration_wall_ms": 310.202577,
+            "forward_cuda_ms": 135.425048828125
+          },
+          {
+            "S": 1014,
+            "n": 7,
+            "iteration_wall_ms": 271.000957,
+            "forward_cuda_ms": 110.266845703125
+          },
+          {
+            "S": 1088,
+            "n": 7,
+            "iteration_wall_ms": 274.318139,
+            "forward_cuda_ms": 121.23350524902344
+          },
+          {
+            "S": 832,
+            "n": 6,
+            "iteration_wall_ms": 217.428885,
+            "forward_cuda_ms": 100.81263732910156
+          },
+          {
+            "S": 710,
+            "n": 6,
+            "iteration_wall_ms": 490.703774,
+            "forward_cuda_ms": 107.18972778320312
+          },
+          {
+            "S": 576,
+            "n": 6,
+            "iteration_wall_ms": 216.749465,
+            "forward_cuda_ms": 114.14393615722656
+          },
+          {
+            "S": 576,
+            "n": 6,
+            "iteration_wall_ms": 178.413737,
+            "forward_cuda_ms": 84.16671752929688
+          },
+          {
+            "S": 549,
+            "n": 6,
+            "iteration_wall_ms": 192.348237,
+            "forward_cuda_ms": 98.96575927734375
+          },
+          {
+            "S": 533,
+            "n": 6,
+            "iteration_wall_ms": 184.187781,
+            "forward_cuda_ms": 91.52655792236328
+          },
+          {
+            "S": 208,
+            "n": 4,
+            "iteration_wall_ms": 138.753585,
+            "forward_cuda_ms": 78.94528198242188
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 123.313854,
+            "forward_cuda_ms": 62.198143005371094
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 115.489708,
+            "forward_cuda_ms": 60.339454650878906
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 121.441102,
+            "forward_cuda_ms": 59.729888916015625
+          },
+          {
+            "S": 256,
+            "n": 4,
+            "iteration_wall_ms": 118.56846,
+            "forward_cuda_ms": 59.90534210205078
+          },
+          {
+            "S": 192,
+            "n": 3,
+            "iteration_wall_ms": 121.898073,
+            "forward_cuda_ms": 72.0766372680664
+          },
+          {
+            "S": 192,
+            "n": 3,
+            "iteration_wall_ms": 100.304387,
+            "forward_cuda_ms": 54.295169830322266
+          },
+          {
+            "S": 192,
+            "n": 3,
+            "iteration_wall_ms": 102.345108,
+            "forward_cuda_ms": 54.74796676635742
+          },
+          {
+            "S": 178,
+            "n": 3,
+            "iteration_wall_ms": 125.964926,
+            "forward_cuda_ms": 76.07206726074219
+          },
+          {
+            "S": 152,
+            "n": 3,
+            "iteration_wall_ms": 96.221284,
+            "forward_cuda_ms": 52.513633728027344
+          }
+        ],
+        "holdout_display_points": [
+          {
+            "S": 1504,
+            "n": 8,
+            "iteration_wall_ms": 297.533177,
+            "forward_cuda_ms": 129.38461303710938
+          },
+          {
+            "S": 1632,
+            "n": 8,
+            "iteration_wall_ms": 314.21802,
+            "forward_cuda_ms": 139.39254760742188
+          },
+          {
+            "S": 1888,
+            "n": 8,
+            "iteration_wall_ms": 370.109803,
+            "forward_cuda_ms": 156.52310180664062
+          },
+          {
+            "S": 1883,
+            "n": 8,
+            "iteration_wall_ms": 349.258257,
+            "forward_cuda_ms": 156.4154815673828
+          },
+          {
+            "S": 1345,
+            "n": 7,
+            "iteration_wall_ms": 778.690164,
+            "forward_cuda_ms": 132.41871643066406
+          },
+          {
+            "S": 1286,
+            "n": 7,
+            "iteration_wall_ms": 297.066097,
+            "forward_cuda_ms": 137.0458221435547
+          },
+          {
+            "S": 1343,
+            "n": 7,
+            "iteration_wall_ms": 275.79332,
+            "forward_cuda_ms": 120.76044464111328
+          },
+          {
+            "S": 1312,
+            "n": 7,
+            "iteration_wall_ms": 279.983354,
+            "forward_cuda_ms": 119.62879943847656
+          },
+          {
+            "S": 1170,
+            "n": 6,
+            "iteration_wall_ms": 240.582263,
+            "forward_cuda_ms": 119.07373046875
+          },
+          {
+            "S": 652,
+            "n": 4,
+            "iteration_wall_ms": 165.581616,
+            "forward_cuda_ms": 79.65856170654297
+          },
+          {
+            "S": 641,
+            "n": 4,
+            "iteration_wall_ms": 296.684467,
+            "forward_cuda_ms": 80.05891418457031
+          },
+          {
+            "S": 640,
+            "n": 4,
+            "iteration_wall_ms": 197.486611,
+            "forward_cuda_ms": 107.8839340209961
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 176.289184,
+            "forward_cuda_ms": 85.50332641601562
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 185.810602,
+            "forward_cuda_ms": 85.91324615478516
+          },
+          {
+            "S": 609,
+            "n": 4,
+            "iteration_wall_ms": 603.474761,
+            "forward_cuda_ms": 93.37811279296875
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 193.916388,
+            "forward_cuda_ms": 101.89103698730469
+          },
+          {
+            "S": 736,
+            "n": 4,
+            "iteration_wall_ms": 176.302505,
+            "forward_cuda_ms": 87.10269165039062
+          },
+          {
+            "S": 732,
+            "n": 4,
+            "iteration_wall_ms": 171.465891,
+            "forward_cuda_ms": 85.94300842285156
+          },
+          {
+            "S": 206,
+            "n": 3,
+            "iteration_wall_ms": 107.694652,
+            "forward_cuda_ms": 53.97401428222656
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 134.227332,
+            "forward_cuda_ms": 84.88854217529297
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 114.379577,
+            "forward_cuda_ms": 58.201663970947266
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 107.443662,
+            "forward_cuda_ms": 57.66988754272461
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 436.294693,
+            "forward_cuda_ms": 57.57651138305664
+          },
+          {
+            "S": 195,
+            "n": 3,
+            "iteration_wall_ms": 432.47342,
+            "forward_cuda_ms": 79.07030487060547
+          },
+          {
+            "S": 176,
+            "n": 3,
+            "iteration_wall_ms": 115.891578,
+            "forward_cuda_ms": 65.64608001708984
+          },
+          {
+            "S": 146,
+            "n": 3,
+            "iteration_wall_ms": 107.207792,
+            "forward_cuda_ms": 53.30521774291992
+          },
+          {
+            "S": 133,
+            "n": 3,
+            "iteration_wall_ms": 106.316811,
+            "forward_cuda_ms": 53.045631408691406
+          },
+          {
+            "S": 224,
+            "n": 3,
+            "iteration_wall_ms": 111.792335,
+            "forward_cuda_ms": 57.6517448425293
+          }
+        ]
+      }
+    }
+  },
+  "observations": [
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 0,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 8,
+      "offers": [
+        32,
+        512,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "actual_q": [
+        32,
+        512,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        128,
+        256,
+        64,
+        256,
+        128,
+        256,
+        256
+      ],
+      "total_actual_q": 1888,
+      "grants": [
+        [
+          "case-0",
+          0,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          0,
+          true,
+          true
+        ],
+        [
+          "case-20",
+          0,
+          true,
+          false
+        ],
+        [
+          "case-31",
+          0,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          0,
+          true,
+          false
+        ],
+        [
+          "case-5",
+          0,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          0,
+          true,
+          false
+        ],
+        [
+          "case-25",
+          0,
+          true,
+          true
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        145,
+        83,
+        68,
+        72,
+        171,
+        151
+      ],
+      "visible_qk": {
+        "sliding_attention": 759296,
+        "full_attention": 759296
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "03d8f6784ef35a0d900c77863611b9d1fc1fbeeabef7d2a7156929d84efe6c24",
+        "8f058fb853b31e215a6a1d7f8e69f44f8679f45c9a987f07fb6ffc7791758f89"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 0,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 10942.552698,
+          "forward_cuda_ms": 199.48428344726562,
+          "sample": 1
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 31446.830492,
+          "forward_cuda_ms": 4337.583984375,
+          "sample": 1
+        }
+      },
+      "S": 1888
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 1,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 8,
+      "offers": [
+        32,
+        32,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "actual_q": [
+        32,
+        32,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "group_q": [
+        32,
+        32,
+        128,
+        256,
+        64,
+        256,
+        128,
+        256,
+        256
+      ],
+      "total_actual_q": 1408,
+      "grants": [
+        [
+          "case-0",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-20",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-31",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-5",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-25",
+          1,
+          true,
+          true
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        145,
+        83,
+        68,
+        72,
+        171,
+        151
+      ],
+      "visible_qk": {
+        "sliding_attention": 532032,
+        "full_attention": 532032
+      },
+      "parked": 1,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "1ca8bee52bf78d7d236243c2234b9f10eec30208efee93ff10425b7028ba3a32",
+        "d46aa34a64a95aa827717faf99e7eedc4263caeba113cd575036a6068f2dcb0b"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 7,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 278.968623,
+          "forward_cuda_ms": 127.4843521118164,
+          "sample": 2
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 294.685145,
+          "forward_cuda_ms": 144.3223419189453,
+          "sample": 2
+        }
+      },
+      "S": 1408
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 2,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 8,
+      "offers": [
+        32,
+        512,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "actual_q": [
+        32,
+        512,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        128,
+        256,
+        64,
+        256,
+        128,
+        256,
+        256
+      ],
+      "total_actual_q": 1888,
+      "grants": [
+        [
+          "case-0",
+          2,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          2,
+          true,
+          true
+        ],
+        [
+          "case-20",
+          2,
+          true,
+          false
+        ],
+        [
+          "case-31",
+          2,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          2,
+          true,
+          false
+        ],
+        [
+          "case-5",
+          2,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          2,
+          true,
+          false
+        ],
+        [
+          "case-25",
+          2,
+          true,
+          true
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        145,
+        83,
+        68,
+        72,
+        171,
+        151
+      ],
+      "visible_qk": {
+        "sliding_attention": 797184,
+        "full_attention": 797184
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "a28f946b4b4a3cf0fc186d703a812d3db4e3e9bc10a6d317b23a2b7f10f99ce7",
+        "9e880c8e14fffb3cf1bbc5f29c0e4fca1c387fe1c5c9e5f25277a008451c088a"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 5,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 360.880385,
+          "forward_cuda_ms": 155.7334442138672,
+          "sample": 3
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 400.258796,
+          "forward_cuda_ms": 185.193115234375,
+          "sample": 3
+        }
+      },
+      "S": 1888
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 3,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 8,
+      "offers": [
+        32,
+        64,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "actual_q": [
+        32,
+        64,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "group_q": [
+        32,
+        64,
+        128,
+        256,
+        64,
+        256,
+        128,
+        256,
+        256
+      ],
+      "total_actual_q": 1440,
+      "grants": [
+        [
+          "case-0",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-20",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-31",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-5",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-25",
+          3,
+          true,
+          true
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        145,
+        83,
+        68,
+        72,
+        171,
+        151
+      ],
+      "visible_qk": {
+        "sliding_attention": 575616,
+        "full_attention": 575616
+      },
+      "parked": 1,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "703e06431c7e0dc6a85baf9155fe21751dce5a8801d91c57294da02fbc94edc4",
+        "6d417c898f5c808b504bff51a46ec8af4a2d3b33aea0f6bc1848d8c38340e848"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 6,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 292.971364,
+          "forward_cuda_ms": 133.4442596435547,
+          "sample": 4
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 283.147176,
+          "forward_cuda_ms": 124.89238739013672,
+          "sample": 4
+        }
+      },
+      "S": 1440
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 4,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 8,
+      "offers": [
+        32,
+        128,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "actual_q": [
+        32,
+        128,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "group_q": [
+        32,
+        128,
+        128,
+        256,
+        64,
+        256,
+        128,
+        256,
+        256
+      ],
+      "total_actual_q": 1504,
+      "grants": [
+        [
+          "case-0",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-20",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-31",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-5",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-25",
+          4,
+          true,
+          true
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        145,
+        83,
+        68,
+        72,
+        171,
+        151
+      ],
+      "visible_qk": {
+        "sliding_attention": 605952,
+        "full_attention": 605952
+      },
+      "parked": 1,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "2781e4da4a014f4bf30616ecc3f9873dcc81ad43c9aacc3bdb1610fd63a339cb",
+        "f7cb5d2015f2ab3989c54b956cf13eec063bc33a2d6d98289cbc83e3aa7bbc1f"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 316.936462,
+          "forward_cuda_ms": 139.02960205078125,
+          "sample": 5
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 297.533177,
+          "forward_cuda_ms": 129.38461303710938,
+          "sample": 5
+        }
+      },
+      "S": 1504
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 5,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 8,
+      "offers": [
+        32,
+        256,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "actual_q": [
+        32,
+        256,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "group_q": [
+        32,
+        256,
+        128,
+        256,
+        64,
+        256,
+        128,
+        256,
+        256
+      ],
+      "total_actual_q": 1632,
+      "grants": [
+        [
+          "case-0",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-20",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-31",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-5",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-25",
+          5,
+          true,
+          true
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        145,
+        83,
+        68,
+        72,
+        171,
+        151
+      ],
+      "visible_qk": {
+        "sliding_attention": 654336,
+        "full_attention": 654336
+      },
+      "parked": 1,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "edeb029a71ee9b4252e66b47e666b94dad442c6281dbcda50910635ef7db2a17",
+        "c949c5d9d4d99e41734af8c2c8ae567b58e13d8859eccd20128fc91878b7eed5"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 3,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 327.35612,
+          "forward_cuda_ms": 149.79046630859375,
+          "sample": 6
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 314.21802,
+          "forward_cuda_ms": 139.39254760742188,
+          "sample": 6
+        }
+      },
+      "S": 1632
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 6,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 8,
+      "offers": [
+        32,
+        512,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "actual_q": [
+        32,
+        512,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        128,
+        256,
+        64,
+        256,
+        128,
+        256,
+        256
+      ],
+      "total_actual_q": 1888,
+      "grants": [
+        [
+          "case-0",
+          6,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          6,
+          true,
+          true
+        ],
+        [
+          "case-20",
+          6,
+          true,
+          false
+        ],
+        [
+          "case-31",
+          6,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          6,
+          true,
+          false
+        ],
+        [
+          "case-5",
+          6,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          6,
+          true,
+          false
+        ],
+        [
+          "case-25",
+          6,
+          true,
+          true
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        145,
+        83,
+        68,
+        72,
+        171,
+        151
+      ],
+      "visible_qk": {
+        "sliding_attention": 807424,
+        "full_attention": 807424
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "b1276c6c3572eb0370a356729dbafcc99a1d8eef05d306a8e5e8c6b9ccaee4de",
+        "ee965f7778414a0d3c6c114eb9a096ae763ca779fe26add4ae56e793adb9b69f"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 4,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 356.409412,
+          "forward_cuda_ms": 157.3046112060547,
+          "sample": 7
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 370.109803,
+          "forward_cuda_ms": 156.52310180664062,
+          "sample": 7
+        }
+      },
+      "S": 1888
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 7,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 8,
+      "offers": [
+        32,
+        512,
+        128,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "actual_q": [
+        32,
+        512,
+        123,
+        256,
+        64,
+        256,
+        128,
+        512
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        123,
+        256,
+        64,
+        256,
+        128,
+        256,
+        256
+      ],
+      "total_actual_q": 1883,
+      "grants": [
+        [
+          "case-0",
+          7,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          7,
+          true,
+          true
+        ],
+        [
+          "case-20",
+          7,
+          true,
+          false
+        ],
+        [
+          "case-31",
+          7,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          7,
+          true,
+          false
+        ],
+        [
+          "case-5",
+          7,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          7,
+          true,
+          false
+        ],
+        [
+          "case-25",
+          7,
+          true,
+          true
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        145,
+        83,
+        68,
+        72,
+        171,
+        151
+      ],
+      "visible_qk": {
+        "sliding_attention": 805419,
+        "full_attention": 805419
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "50cfccd2a03256c5853de7dcb22b4123da066326a848f82a9c70310a4f19cc01",
+        "98613a1081545ea45f544c611a91b0e96a5898d10de0bd2b23298278bf979960"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 5,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 370.932973,
+          "forward_cuda_ms": 163.93136596679688,
+          "sample": 8
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 349.258257,
+          "forward_cuda_ms": 156.4154815673828,
+          "sample": 8
+        }
+      },
+      "S": 1883
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 8,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 7,
+      "offers": [
+        32,
+        512,
+        128,
+        256,
+        64,
+        256,
+        128
+      ],
+      "actual_q": [
+        32,
+        512,
+        97,
+        256,
+        64,
+        256,
+        128
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        97,
+        256,
+        64,
+        256,
+        128
+      ],
+      "total_actual_q": 1345,
+      "grants": [
+        [
+          "case-0",
+          8,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          8,
+          true,
+          true
+        ],
+        [
+          "case-20",
+          8,
+          true,
+          false
+        ],
+        [
+          "case-31",
+          8,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          8,
+          true,
+          false
+        ],
+        [
+          "case-5",
+          8,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          8,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        145,
+        83,
+        68,
+        72,
+        171
+      ],
+      "visible_qk": {
+        "sliding_attention": 522097,
+        "full_attention": 522097
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "896c3edafa7a97a7e872debcd7300aab2fc6d663b66738d05901b1e7d29be197",
+        "99c8ee0349d81f8e9d4ff5327ee2182f890f879caaf5c785721822d75f956136"
+      ],
+      "encoder_F": [
+        1,
+        1
+      ],
+      "same_events": 3,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 446.06654,
+          "forward_cuda_ms": 120.21427154541016,
+          "sample": 9
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 778.690164,
+          "forward_cuda_ms": 132.41871643066406,
+          "sample": 9
+        }
+      },
+      "S": 1345
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 9,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 7,
+      "offers": [
+        32,
+        512,
+        128,
+        256,
+        64,
+        256,
+        128
+      ],
+      "actual_q": [
+        32,
+        512,
+        38,
+        256,
+        64,
+        256,
+        128
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        38,
+        256,
+        64,
+        256,
+        128
+      ],
+      "total_actual_q": 1286,
+      "grants": [
+        [
+          "case-0",
+          9,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          9,
+          true,
+          true
+        ],
+        [
+          "case-20",
+          9,
+          true,
+          false
+        ],
+        [
+          "case-31",
+          9,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          9,
+          true,
+          false
+        ],
+        [
+          "case-5",
+          9,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          9,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        145,
+        83,
+        68,
+        328,
+        171
+      ],
+      "visible_qk": {
+        "sliding_attention": 563974,
+        "full_attention": 563974
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "7341e7c277d503dddea361edc12b83a26025c5e8bd5330ccf1c191238de9ba3d",
+        "bbe33932004be46a5fbfa052d38b7bfcb24843e9890f56b6b542a473d205985a"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 3,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 284.382707,
+          "forward_cuda_ms": 129.14271545410156,
+          "sample": 10
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 297.066097,
+          "forward_cuda_ms": 137.0458221435547,
+          "sample": 10
+        }
+      },
+      "S": 1286
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 10,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 7,
+      "offers": [
+        32,
+        512,
+        128,
+        256,
+        64,
+        256,
+        128
+      ],
+      "actual_q": [
+        32,
+        512,
+        128,
+        256,
+        64,
+        256,
+        95
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        128,
+        256,
+        64,
+        256,
+        95
+      ],
+      "total_actual_q": 1343,
+      "grants": [
+        [
+          "case-0",
+          10,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          10,
+          true,
+          true
+        ],
+        [
+          "case-20",
+          10,
+          true,
+          false
+        ],
+        [
+          "case-31",
+          10,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          10,
+          true,
+          false
+        ],
+        [
+          "case-5",
+          10,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          10,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        145,
+        83,
+        68,
+        328,
+        171
+      ],
+      "visible_qk": {
+        "sliding_attention": 586997,
+        "full_attention": 586997
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "a6b0341b6380e4089a56bedbbfd362edf9454a97cf82661a56971ad48a0a68e6",
+        "fa816288e25f961adeb985590312b91eaab7d575412b165f633bd4d291d0bab4"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 288.620371,
+          "forward_cuda_ms": 127.61395263671875,
+          "sample": 11
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 275.79332,
+          "forward_cuda_ms": 120.76044464111328,
+          "sample": 11
+        }
+      },
+      "S": 1343
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 11,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 7,
+      "offers": [
+        32,
+        512,
+        128,
+        256,
+        64,
+        256,
+        128
+      ],
+      "actual_q": [
+        32,
+        512,
+        128,
+        256,
+        64,
+        256,
+        64
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        128,
+        256,
+        64,
+        256,
+        64
+      ],
+      "total_actual_q": 1312,
+      "grants": [
+        [
+          "case-0",
+          11,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          11,
+          true,
+          true
+        ],
+        [
+          "case-20",
+          11,
+          true,
+          false
+        ],
+        [
+          "case-31",
+          11,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          11,
+          true,
+          false
+        ],
+        [
+          "case-5",
+          11,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          11,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        145,
+        83,
+        68,
+        328,
+        171
+      ],
+      "visible_qk": {
+        "sliding_attention": 573760,
+        "full_attention": 573760
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "a8855f6e2bdadd9506750ea0446e39148e4e34ba493355a2115738dceb1d1f96",
+        "557a764c37d6680245d27bcf8d4550aa732346782782ad3b3f04cd4f8f3a8d28"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 4,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 275.3172,
+          "forward_cuda_ms": 123.10409545898438,
+          "sample": 12
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 279.983354,
+          "forward_cuda_ms": 119.62879943847656,
+          "sample": 12
+        }
+      },
+      "S": 1312
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 12,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 6,
+      "offers": [
+        32,
+        512,
+        256,
+        64,
+        256,
+        128
+      ],
+      "actual_q": [
+        32,
+        512,
+        256,
+        64,
+        256,
+        50
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        256,
+        64,
+        256,
+        50
+      ],
+      "total_actual_q": 1170,
+      "grants": [
+        [
+          "case-0",
+          12,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          12,
+          true,
+          true
+        ],
+        [
+          "case-31",
+          12,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          12,
+          true,
+          false
+        ],
+        [
+          "case-5",
+          12,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          12,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        83,
+        68,
+        328,
+        171
+      ],
+      "visible_qk": {
+        "sliding_attention": 517478,
+        "full_attention": 517478
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "014682a4360dc643ff9f67ae7afd919e0b55b6d5fd3b26ad27175d152363b0e3",
+        "66bd1c910e049823658c2317b1a82f0f65ea2f432a7aa714481ac6279aa64a43"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 3,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 239.226913,
+          "forward_cuda_ms": 110.08246612548828,
+          "sample": 13
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 240.582263,
+          "forward_cuda_ms": 119.07373046875,
+          "sample": 13
+        }
+      },
+      "S": 1170
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 13,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 4,
+      "offers": [
+        32,
+        512,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        512,
+        64,
+        44
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        64,
+        44
+      ],
+      "total_actual_q": 652,
+      "grants": [
+        [
+          "case-0",
+          13,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          13,
+          true,
+          true
+        ],
+        [
+          "case-62",
+          13,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          13,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        68,
+        171
+      ],
+      "visible_qk": {
+        "sliding_attention": 278628,
+        "full_attention": 278628
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "8000049c3f1967bc22713b391cead385a4262212de80c60604a57126a2dfdf30",
+        "f9c0f548e547be33e15f9de0e7bca779addbc4793d9f16c14de1561d9f2a1f66"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 191.177386,
+          "forward_cuda_ms": 98.13219451904297,
+          "sample": 14
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 165.581616,
+          "forward_cuda_ms": 79.65856170654297,
+          "sample": 14
+        }
+      },
+      "S": 652
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 14,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 4,
+      "offers": [
+        32,
+        512,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        512,
+        64,
+        33
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        64,
+        33
+      ],
+      "total_actual_q": 641,
+      "grants": [
+        [
+          "case-0",
+          14,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          14,
+          true,
+          true
+        ],
+        [
+          "case-62",
+          14,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          14,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        66,
+        68,
+        171
+      ],
+      "visible_qk": {
+        "sliding_attention": 274955,
+        "full_attention": 274955
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "287b9dfbcbef7ca3160c70bf004e9f51df11a43f3bf0df2776ec49e06a8629d6",
+        "2b57d71af188d337b1917c7c5be7fd2cacea3eb7476f0515b062ec712445e705"
+      ],
+      "encoder_F": [
+        1,
+        1
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 282.715845,
+          "forward_cuda_ms": 92.97257232666016,
+          "sample": 15
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 296.684467,
+          "forward_cuda_ms": 80.05891418457031,
+          "sample": 15
+        }
+      },
+      "S": 641
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 15,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 4,
+      "offers": [
+        32,
+        512,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        512,
+        64,
+        32
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        64,
+        32
+      ],
+      "total_actual_q": 640,
+      "grants": [
+        [
+          "case-0",
+          15,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          15,
+          true,
+          true
+        ],
+        [
+          "case-62",
+          15,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          15,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        322,
+        68,
+        171
+      ],
+      "visible_qk": {
+        "sliding_attention": 405600,
+        "full_attention": 405600
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "7a9ff3e3e11a73bc06f185704e211aa859c99c8b4c2b1db0114bf3cdc1b3efbd",
+        "759fb77bae19636313e2d7159c2edc65ea8c84ae821fca3e42c15ccd3c8526d6"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 3,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 179.628147,
+          "forward_cuda_ms": 91.8616943359375,
+          "sample": 16
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 197.486611,
+          "forward_cuda_ms": 107.8839340209961,
+          "sample": 16
+        }
+      },
+      "S": 640
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 16,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 4,
+      "offers": [
+        32,
+        512,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        512,
+        64,
+        128
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        64,
+        128
+      ],
+      "total_actual_q": 736,
+      "grants": [
+        [
+          "case-0",
+          16,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          16,
+          true,
+          true
+        ],
+        [
+          "case-62",
+          16,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          16,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        322,
+        68,
+        171
+      ],
+      "visible_qk": {
+        "sliding_attention": 446592,
+        "full_attention": 446592
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "9ec7bda77ccbdb8f9e042acc78e61b309321d87249bc3f5adaf0c4e8950ef7a0",
+        "76413230a11361e76efc6493515d01d34ab96135db23f6901f9dcb5a5a0ce7cf"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 1,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 195.307169,
+          "forward_cuda_ms": 101.61878204345703,
+          "sample": 17
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 176.289184,
+          "forward_cuda_ms": 85.50332641601562,
+          "sample": 17
+        }
+      },
+      "S": 736
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 17,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 4,
+      "offers": [
+        32,
+        512,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        512,
+        64,
+        128
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        64,
+        128
+      ],
+      "total_actual_q": 736,
+      "grants": [
+        [
+          "case-0",
+          17,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          17,
+          true,
+          true
+        ],
+        [
+          "case-62",
+          17,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          17,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        322,
+        68,
+        171
+      ],
+      "visible_qk": {
+        "sliding_attention": 446592,
+        "full_attention": 446592
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "ec4a2129011e01f5e7f7af452a2644c69da5ef8dedd5cd01f8ee113b451afa69",
+        "a33f23421f2ae9abc82eb2b13feca54ca0812f194a7dcb63eddf311d714c8fce"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 1,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 177.470105,
+          "forward_cuda_ms": 86.48579406738281,
+          "sample": 18
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 185.810602,
+          "forward_cuda_ms": 85.91324615478516,
+          "sample": 18
+        }
+      },
+      "S": 736
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 18,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 4,
+      "offers": [
+        32,
+        512,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        512,
+        64,
+        1
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        64,
+        1
+      ],
+      "total_actual_q": 609,
+      "grants": [
+        [
+          "case-0",
+          18,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          18,
+          true,
+          true
+        ],
+        [
+          "case-62",
+          18,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          18,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        322,
+        68,
+        171
+      ],
+      "visible_qk": {
+        "sliding_attention": 392363,
+        "full_attention": 392363
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "425c84615d106294ca40799aeae0c22defb14b71106370262cd6cf8c4dbd6db1",
+        "3ddbe884ba2bb60e9ffac9563257ec529ed7ff8c65d11b99ea8be60e8856406a"
+      ],
+      "encoder_F": [
+        1,
+        1
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 235.84562,
+          "forward_cuda_ms": 79.4151382446289,
+          "sample": 19
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 603.474761,
+          "forward_cuda_ms": 93.37811279296875,
+          "sample": 19
+        }
+      },
+      "S": 609
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 19,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 4,
+      "offers": [
+        32,
+        512,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        512,
+        64,
+        128
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        64,
+        128
+      ],
+      "total_actual_q": 736,
+      "grants": [
+        [
+          "case-0",
+          19,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          19,
+          true,
+          true
+        ],
+        [
+          "case-62",
+          19,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          19,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        322,
+        68,
+        427
+      ],
+      "visible_qk": {
+        "sliding_attention": 462976,
+        "full_attention": 462976
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "d11d85bc73f448e6708d3f28dd9446cf8b547cc2b471106a453d5c2bfb6286b0",
+        "638f528a07a35e6549d57e3a344b4ac1faa0025a727fce88ba739ce214e5e82b"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 3,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 195.82313,
+          "forward_cuda_ms": 101.74870300292969,
+          "sample": 20
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 193.916388,
+          "forward_cuda_ms": 101.89103698730469,
+          "sample": 20
+        }
+      },
+      "S": 736
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 20,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 4,
+      "offers": [
+        32,
+        512,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        512,
+        64,
+        128
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        64,
+        128
+      ],
+      "total_actual_q": 736,
+      "grants": [
+        [
+          "case-0",
+          20,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          20,
+          true,
+          true
+        ],
+        [
+          "case-62",
+          20,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          20,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        322,
+        68,
+        427
+      ],
+      "visible_qk": {
+        "sliding_attention": 462976,
+        "full_attention": 462976
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "fa523ad0e07d38ac8a49069c80501eda059dbaec91db31bd48a8f8fbdd3c1f0b",
+        "380e7a12f507208baaa90bcad8d88129170a83c54a9f8b72997dbc7d10f739dd"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 178.221046,
+          "forward_cuda_ms": 87.2894058227539,
+          "sample": 21
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 176.302505,
+          "forward_cuda_ms": 87.10269165039062,
+          "sample": 21
+        }
+      },
+      "S": 736
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 21,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 4,
+      "offers": [
+        32,
+        512,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        512,
+        60,
+        128
+      ],
+      "group_q": [
+        32,
+        256,
+        256,
+        60,
+        128
+      ],
+      "total_actual_q": 732,
+      "grants": [
+        [
+          "case-0",
+          21,
+          true,
+          false
+        ],
+        [
+          "case-10",
+          21,
+          true,
+          true
+        ],
+        [
+          "case-62",
+          21,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          21,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        322,
+        68,
+        427
+      ],
+      "visible_qk": {
+        "sliding_attention": 478064,
+        "full_attention": 478064
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": true,
+      "post_work_hash": [
+        "109c26acbc4bad7df615dbe7d0f0da623f6b6198eb373bec54dcfb64bfa6e377",
+        "109c26acbc4bad7df615dbe7d0f0da623f6b6198eb373bec54dcfb64bfa6e377"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 192.513587,
+          "forward_cuda_ms": 97.9201889038086,
+          "sample": 22
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 171.465891,
+          "forward_cuda_ms": 85.94300842285156,
+          "sample": 22
+        }
+      },
+      "S": 732
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 22,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 3,
+      "offers": [
+        32,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        46,
+        128
+      ],
+      "group_q": [
+        32,
+        46,
+        128
+      ],
+      "total_actual_q": 206,
+      "grants": [
+        [
+          "case-0",
+          22,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          22,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          22,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        68,
+        427
+      ],
+      "visible_qk": {
+        "sliding_attention": 112056,
+        "full_attention": 112056
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "fc5867f630b41dcbf3e1aaefc0d731e3cc8fdd8d851e381be48fe186b3469be9",
+        "f5162f5ddeaa1179f90510c8e0d01f9280e195b713f725c484fe6cf32f4dbae2"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 139.866047,
+          "forward_cuda_ms": 84.15337371826172,
+          "sample": 23
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 107.694652,
+          "forward_cuda_ms": 53.97401428222656,
+          "sample": 23
+        }
+      },
+      "S": 206
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 23,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 3,
+      "offers": [
+        32,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        64,
+        128
+      ],
+      "group_q": [
+        32,
+        64,
+        128
+      ],
+      "total_actual_q": 224,
+      "grants": [
+        [
+          "case-0",
+          23,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          23,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          23,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        68,
+        427
+      ],
+      "visible_qk": {
+        "sliding_attention": 117888,
+        "full_attention": 117888
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "823822cc56e4678c718187243590556ddfaecc7119f79d2ffc2a8ab177c8ee10",
+        "0893bba2c801fbd443c8e44657312816a54438b66d99486a3fdfab3f9b8ba4ac"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 113.072097,
+          "forward_cuda_ms": 57.46432113647461,
+          "sample": 24
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 134.227332,
+          "forward_cuda_ms": 84.88854217529297,
+          "sample": 24
+        }
+      },
+      "S": 224
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 24,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 3,
+      "offers": [
+        32,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        64,
+        128
+      ],
+      "group_q": [
+        32,
+        64,
+        128
+      ],
+      "total_actual_q": 224,
+      "grants": [
+        [
+          "case-0",
+          24,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          24,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          24,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        68,
+        427
+      ],
+      "visible_qk": {
+        "sliding_attention": 117888,
+        "full_attention": 117888
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "eaf9979464880f2b97397d7e47c70360b20e0199daef13e80c0a6476dcda8063",
+        "996657b20854003f0548b85f521da50591376b94f268f6ef512572f2075a7265"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 96.323924,
+          "forward_cuda_ms": 58.13071823120117,
+          "sample": 25
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 114.379577,
+          "forward_cuda_ms": 58.201663970947266,
+          "sample": 25
+        }
+      },
+      "S": 224
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 25,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 3,
+      "offers": [
+        32,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        64,
+        128
+      ],
+      "group_q": [
+        32,
+        64,
+        128
+      ],
+      "total_actual_q": 224,
+      "grants": [
+        [
+          "case-0",
+          25,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          25,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          25,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        68,
+        427
+      ],
+      "visible_qk": {
+        "sliding_attention": 117888,
+        "full_attention": 117888
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "09b26b23d244afedd293aea743ffaac8fbc0b4409b8ef575c55fd73d9a1dd6b0",
+        "aea0a3103ff1144d21bc60b6362ec9d1fbb97bceffaa4d03b70b29c4db6ffc8b"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 1,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 111.266785,
+          "forward_cuda_ms": 57.92512130737305,
+          "sample": 26
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 107.443662,
+          "forward_cuda_ms": 57.66988754272461,
+          "sample": 26
+        }
+      },
+      "S": 224
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 26,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 3,
+      "offers": [
+        32,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        64,
+        128
+      ],
+      "group_q": [
+        32,
+        64,
+        128
+      ],
+      "total_actual_q": 224,
+      "grants": [
+        [
+          "case-0",
+          26,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          26,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          26,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        68,
+        427
+      ],
+      "visible_qk": {
+        "sliding_attention": 117888,
+        "full_attention": 117888
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "42cc5ad58cfbb041ba06c839a0e07b2c7466ebba79418b888d5bd73702d6aa12",
+        "52140279c8a7dc957cf663317f46f849e6f771011230ccc8c4ea8637e98b9bf5"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 1,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 106.725731,
+          "forward_cuda_ms": 58.688926696777344,
+          "sample": 27
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 436.294693,
+          "forward_cuda_ms": 57.57651138305664,
+          "sample": 27
+        }
+      },
+      "S": 224
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 27,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 3,
+      "offers": [
+        32,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        35,
+        128
+      ],
+      "group_q": [
+        32,
+        35,
+        128
+      ],
+      "total_actual_q": 195,
+      "grants": [
+        [
+          "case-0",
+          27,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          27,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          27,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        68,
+        427
+      ],
+      "visible_qk": {
+        "sliding_attention": 108492,
+        "full_attention": 108492
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "e02086bdcd3981e0279d4bc3d75da219916f1c52c4d8f1596a7208c06e99fc2a",
+        "8292e7717e452274f2593f98fd0728732abd8a065eb137e76af75aabc4610f0a"
+      ],
+      "encoder_F": [
+        1,
+        1
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 156.072629,
+          "forward_cuda_ms": 54.764190673828125,
+          "sample": 28
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 432.47342,
+          "forward_cuda_ms": 79.07030487060547,
+          "sample": 28
+        }
+      },
+      "S": 195
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 28,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 3,
+      "offers": [
+        32,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        64,
+        80
+      ],
+      "group_q": [
+        32,
+        64,
+        80
+      ],
+      "total_actual_q": 176,
+      "grants": [
+        [
+          "case-0",
+          28,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          28,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          28,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        324,
+        427
+      ],
+      "visible_qk": {
+        "sliding_attention": 89200,
+        "full_attention": 89200
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "e8ede3eb1cf814624f382e3ba78363c544f678e57495046f63733cea62f0cc31",
+        "ff88d9556028f9f8cfa49a4ed396c546dc5c41211aff95b75d00592b164527af"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 147.332482,
+          "forward_cuda_ms": 92.37455749511719,
+          "sample": 29
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 115.891578,
+          "forward_cuda_ms": 65.64608001708984,
+          "sample": 29
+        }
+      },
+      "S": 176
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 29,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 3,
+      "offers": [
+        32,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        64,
+        50
+      ],
+      "group_q": [
+        32,
+        64,
+        50
+      ],
+      "total_actual_q": 146,
+      "grants": [
+        [
+          "case-0",
+          29,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          29,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          29,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        324,
+        427
+      ],
+      "visible_qk": {
+        "sliding_attention": 68710,
+        "full_attention": 68710
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": true,
+      "post_work_hash": [
+        "2b5e398cb57b20280289b0157501aac921c8e5108b22a4f16fe3412b56d8f88e",
+        "2b5e398cb57b20280289b0157501aac921c8e5108b22a4f16fe3412b56d8f88e"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 3,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 125.046346,
+          "forward_cuda_ms": 77.13219451904297,
+          "sample": 30
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 107.207792,
+          "forward_cuda_ms": 53.30521774291992,
+          "sample": 30
+        }
+      },
+      "S": 146
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 30,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 3,
+      "offers": [
+        32,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        64,
+        37
+      ],
+      "group_q": [
+        32,
+        64,
+        37
+      ],
+      "total_actual_q": 133,
+      "grants": [
+        [
+          "case-0",
+          30,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          30,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          30,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        324,
+        427
+      ],
+      "visible_qk": {
+        "sliding_attention": 63927,
+        "full_attention": 63927
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": true,
+      "post_work_hash": [
+        "b1c7eac443a0f956ec2eb5a5a25db226327b41378b2297c0ae685303900847cf",
+        "b1c7eac443a0f956ec2eb5a5a25db226327b41378b2297c0ae685303900847cf"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 128.838588,
+          "forward_cuda_ms": 79.60009765625,
+          "sample": 31
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 106.316811,
+          "forward_cuda_ms": 53.045631408691406,
+          "sample": 31
+        }
+      },
+      "S": 133
+    },
+    {
+      "kind": "pair",
+      "cohort": 0,
+      "wave": 31,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 3,
+      "offers": [
+        32,
+        64,
+        128
+      ],
+      "actual_q": [
+        32,
+        64,
+        128
+      ],
+      "group_q": [
+        32,
+        64,
+        128
+      ],
+      "total_actual_q": 224,
+      "grants": [
+        [
+          "case-0",
+          31,
+          true,
+          false
+        ],
+        [
+          "case-62",
+          31,
+          true,
+          false
+        ],
+        [
+          "case-15",
+          31,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        48,
+        324,
+        427
+      ],
+      "visible_qk": {
+        "sliding_attention": 126080,
+        "full_attention": 126080
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": true,
+      "post_work_hash": [
+        "ddce118236d0f7e32507541f790ed32858652f62b5230153548c23a260d5aa23",
+        "ddce118236d0f7e32507541f790ed32858652f62b5230153548c23a260d5aa23"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 3,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 99.849246,
+          "forward_cuda_ms": 58.68259048461914,
+          "sample": 32
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 111.792335,
+          "forward_cuda_ms": 57.6517448425293,
+          "sample": 32
+        }
+      },
+      "S": 224
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 0,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 12,
+      "offers": [
+        512,
+        512,
+        512,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        512,
+        512,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        256,
+        256,
+        256,
+        256,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 2624,
+      "grants": [
+        [
+          "case-30",
+          0,
+          true,
+          true
+        ],
+        [
+          "case-40",
+          0,
+          true,
+          true
+        ],
+        [
+          "case-50",
+          0,
+          true,
+          true
+        ],
+        [
+          "case-70",
+          0,
+          true,
+          false
+        ],
+        [
+          "case-80",
+          0,
+          true,
+          false
+        ],
+        [
+          "case-9",
+          0,
+          true,
+          false
+        ],
+        [
+          "case-19",
+          0,
+          true,
+          false
+        ],
+        [
+          "case-29",
+          0,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          0,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          0,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          0,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          0,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        70,
+        68,
+        85,
+        157,
+        311,
+        46,
+        73,
+        139,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 1062560,
+        "full_attention": 1062560
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "f2898163e9771c839937d1fdc08ec174cdcd7ef019be95b46677fffd10736a95",
+        "2896ca6b2cc17a6867402d41a5c4240c129048a542f320e94e2b86e2c6669986"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 4,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 569.241064,
+          "forward_cuda_ms": 276.9839782714844,
+          "sample": 33
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 25375.48249,
+          "forward_cuda_ms": 241.69786071777344,
+          "sample": 33
+        }
+      },
+      "S": 2624
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 1,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 12,
+      "offers": [
+        512,
+        32,
+        512,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        32,
+        512,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        32,
+        256,
+        256,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 2144,
+      "grants": [
+        [
+          "case-30",
+          1,
+          true,
+          true
+        ],
+        [
+          "case-40",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-50",
+          1,
+          true,
+          true
+        ],
+        [
+          "case-70",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-80",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-9",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-19",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-29",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          1,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          1,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        70,
+        68,
+        85,
+        157,
+        311,
+        46,
+        73,
+        139,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 834336,
+        "full_attention": 834336
+      },
+      "parked": 1,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "7d31ebf383872467ce4859492d39a0e33a7a9df7c6edda1936009a3c4993c662",
+        "63a0d5785b4f1baf204cdb5047efb3e3781ad81dac0de30a58ced6adf511689b"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 8,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 456.962008,
+          "forward_cuda_ms": 205.9303436279297,
+          "sample": 34
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 403.050518,
+          "forward_cuda_ms": 176.053955078125,
+          "sample": 34
+        }
+      },
+      "S": 2144
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 2,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 12,
+      "offers": [
+        512,
+        512,
+        512,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        512,
+        512,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        256,
+        256,
+        256,
+        256,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 2624,
+      "grants": [
+        [
+          "case-30",
+          2,
+          true,
+          true
+        ],
+        [
+          "case-40",
+          2,
+          true,
+          true
+        ],
+        [
+          "case-50",
+          2,
+          true,
+          true
+        ],
+        [
+          "case-70",
+          2,
+          true,
+          false
+        ],
+        [
+          "case-80",
+          2,
+          true,
+          false
+        ],
+        [
+          "case-9",
+          2,
+          true,
+          false
+        ],
+        [
+          "case-19",
+          2,
+          true,
+          false
+        ],
+        [
+          "case-29",
+          2,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          2,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          2,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          2,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          2,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        70,
+        68,
+        85,
+        157,
+        311,
+        46,
+        73,
+        139,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 1121952,
+        "full_attention": 1121952
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "d84b0f9510df3f2cc7fb80a340eaa5f612866c73b83cac6130af9c4f8246a6f2",
+        "518470390891d224147067878a8ac3fae8e97a91ae4f740125ffa8c37ef63be5"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 4,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 617.368081,
+          "forward_cuda_ms": 307.029541015625,
+          "sample": 35
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 501.346392,
+          "forward_cuda_ms": 209.28866577148438,
+          "sample": 35
+        }
+      },
+      "S": 2624
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 3,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 12,
+      "offers": [
+        512,
+        64,
+        512,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        64,
+        512,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        64,
+        256,
+        256,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 2176,
+      "grants": [
+        [
+          "case-30",
+          3,
+          true,
+          true
+        ],
+        [
+          "case-40",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-50",
+          3,
+          true,
+          true
+        ],
+        [
+          "case-70",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-80",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-9",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-19",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-29",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          3,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          3,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        70,
+        68,
+        85,
+        157,
+        311,
+        46,
+        73,
+        139,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 899296,
+        "full_attention": 899296
+      },
+      "parked": 1,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "086e4fbc2d3992a9addfed218649dc3bce95282362c2e56c300bfff1ca79fcca",
+        "40199c860b49352e938e75d9e3aa3468749170c62070a16a22cb6c4c6a4d115e"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 9,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 408.225081,
+          "forward_cuda_ms": 180.9530487060547,
+          "sample": 36
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 754.027836,
+          "forward_cuda_ms": 184.40342712402344,
+          "sample": 36
+        }
+      },
+      "S": 2176
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 4,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 11,
+      "offers": [
+        512,
+        128,
+        512,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        128,
+        512,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        128,
+        256,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 1984,
+      "grants": [
+        [
+          "case-30",
+          4,
+          true,
+          true
+        ],
+        [
+          "case-40",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-50",
+          4,
+          true,
+          true
+        ],
+        [
+          "case-80",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-9",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-19",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-29",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          4,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          4,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        70,
+        68,
+        85,
+        311,
+        46,
+        73,
+        139,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 828960,
+        "full_attention": 828960
+      },
+      "parked": 1,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "bb491d5a062f24ae6d5258da544dd1c8c71b2671f1ee7beb9273aeadc7e6e77a",
+        "481eae72aa5feb4c25e083b6ff54cdde0983da375c03305783ad4363c2ede023"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 4,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 408.798232,
+          "forward_cuda_ms": 179.65097045898438,
+          "sample": 37
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 401.189066,
+          "forward_cuda_ms": 181.7006378173828,
+          "sample": 37
+        }
+      },
+      "S": 1984
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 5,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 11,
+      "offers": [
+        512,
+        256,
+        512,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        256,
+        512,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        256,
+        256,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 2112,
+      "grants": [
+        [
+          "case-30",
+          5,
+          true,
+          true
+        ],
+        [
+          "case-40",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-50",
+          5,
+          true,
+          true
+        ],
+        [
+          "case-80",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-9",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-19",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-29",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          5,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          5,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        70,
+        68,
+        85,
+        311,
+        46,
+        73,
+        139,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 877984,
+        "full_attention": 877984
+      },
+      "parked": 1,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "505d889c4b7dec19d445e524e2ce573e977ff1651b9e205b711433e42f8c7c47",
+        "3b58c4deebfe09e639a253136c0c0f023400d523632297062ea464ef73431e4d"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 6,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 411.954194,
+          "forward_cuda_ms": 175.5711669921875,
+          "sample": 38
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 410.210223,
+          "forward_cuda_ms": 176.8009033203125,
+          "sample": 38
+        }
+      },
+      "S": 2112
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 6,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 11,
+      "offers": [
+        512,
+        512,
+        512,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        512,
+        512,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        256,
+        256,
+        256,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 2368,
+      "grants": [
+        [
+          "case-30",
+          6,
+          true,
+          true
+        ],
+        [
+          "case-40",
+          6,
+          true,
+          true
+        ],
+        [
+          "case-50",
+          6,
+          true,
+          true
+        ],
+        [
+          "case-80",
+          6,
+          true,
+          false
+        ],
+        [
+          "case-9",
+          6,
+          true,
+          false
+        ],
+        [
+          "case-19",
+          6,
+          true,
+          false
+        ],
+        [
+          "case-29",
+          6,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          6,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          6,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          6,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          6,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        70,
+        68,
+        85,
+        311,
+        46,
+        73,
+        139,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 1036704,
+        "full_attention": 1036704
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "be0f8837d37e5119178bac685729837a45471dff3177d5156fb27a1e48fa0cc9",
+        "0d7f83c2fd809feaeb56c9d59111655e62fd2f96e75dd6faa13f3d80b35dfdcc"
+      ],
+      "encoder_F": [
+        1,
+        1
+      ],
+      "same_events": 6,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 492.685886,
+          "forward_cuda_ms": 193.19485473632812,
+          "sample": 39
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 506.785827,
+          "forward_cuda_ms": 197.53868103027344,
+          "sample": 39
+        }
+      },
+      "S": 2368
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 7,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 10,
+      "offers": [
+        512,
+        512,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        512,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        256,
+        256,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 1856,
+      "grants": [
+        [
+          "case-40",
+          7,
+          true,
+          true
+        ],
+        [
+          "case-50",
+          7,
+          true,
+          true
+        ],
+        [
+          "case-80",
+          7,
+          true,
+          false
+        ],
+        [
+          "case-9",
+          7,
+          true,
+          false
+        ],
+        [
+          "case-19",
+          7,
+          true,
+          false
+        ],
+        [
+          "case-29",
+          7,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          7,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          7,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          7,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          7,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        68,
+        85,
+        567,
+        46,
+        73,
+        139,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 869792,
+        "full_attention": 869792
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "764b8325e83861a6f3e0731ee837563d309c35c45190d37dcbbdcfdc9eb75ee2",
+        "91aca58cfe0630e301798f584d36ccd78312eadad5e4a7d138e8e49dfc633e94"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 4,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 386.326875,
+          "forward_cuda_ms": 175.69888305664062,
+          "sample": 40
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 390.218308,
+          "forward_cuda_ms": 175.81887817382812,
+          "sample": 40
+        }
+      },
+      "S": 1856
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 8,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 10,
+      "offers": [
+        512,
+        512,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        512,
+        256,
+        128,
+        128,
+        112,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        256,
+        256,
+        256,
+        128,
+        128,
+        112,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 1840,
+      "grants": [
+        [
+          "case-40",
+          8,
+          true,
+          true
+        ],
+        [
+          "case-50",
+          8,
+          true,
+          true
+        ],
+        [
+          "case-80",
+          8,
+          true,
+          false
+        ],
+        [
+          "case-9",
+          8,
+          true,
+          false
+        ],
+        [
+          "case-19",
+          8,
+          true,
+          false
+        ],
+        [
+          "case-29",
+          8,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          8,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          8,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          8,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          8,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        68,
+        85,
+        567,
+        46,
+        73,
+        139,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 865520,
+        "full_attention": 865520
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "58b4676ea0d5f143b9fe22e509b8b86af720e6cb72c34d2dfcb7fd65a748bac9",
+        "48429cbf9160077b325bccda3783e3e84cebd247f6a2a793b5a0982f8fca4854"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 4,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 383.244932,
+          "forward_cuda_ms": 159.16680908203125,
+          "sample": 41
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 369.663252,
+          "forward_cuda_ms": 157.86767578125,
+          "sample": 41
+        }
+      },
+      "S": 1840
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 9,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 10,
+      "offers": [
+        512,
+        512,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        512,
+        256,
+        128,
+        128,
+        101,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        256,
+        256,
+        256,
+        128,
+        128,
+        101,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 1829,
+      "grants": [
+        [
+          "case-40",
+          9,
+          true,
+          true
+        ],
+        [
+          "case-50",
+          9,
+          true,
+          true
+        ],
+        [
+          "case-80",
+          9,
+          true,
+          false
+        ],
+        [
+          "case-9",
+          9,
+          true,
+          false
+        ],
+        [
+          "case-19",
+          9,
+          true,
+          false
+        ],
+        [
+          "case-29",
+          9,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          9,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          9,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          9,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          9,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        68,
+        85,
+        567,
+        46,
+        73,
+        139,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 861175,
+        "full_attention": 861175
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "750ebe23fdb16bbdaed038fba76b9bc07cb58390c7ad130696e1f2a6e9a8893c",
+        "ccd2acd32b19dba6c211f2c71f6aac145743d61914ec137fc235e8c938bce8d9"
+      ],
+      "encoder_F": [
+        1,
+        1
+      ],
+      "same_events": 6,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 407.508961,
+          "forward_cuda_ms": 157.05612182617188,
+          "sample": 42
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 420.698761,
+          "forward_cuda_ms": 161.3362579345703,
+          "sample": 42
+        }
+      },
+      "S": 1829
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 10,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 10,
+      "offers": [
+        512,
+        512,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        512,
+        256,
+        109,
+        101,
+        79,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        256,
+        256,
+        256,
+        109,
+        101,
+        79,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 1761,
+      "grants": [
+        [
+          "case-40",
+          10,
+          true,
+          true
+        ],
+        [
+          "case-50",
+          10,
+          true,
+          true
+        ],
+        [
+          "case-80",
+          10,
+          true,
+          false
+        ],
+        [
+          "case-9",
+          10,
+          true,
+          false
+        ],
+        [
+          "case-19",
+          10,
+          true,
+          false
+        ],
+        [
+          "case-29",
+          10,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          10,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          10,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          10,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          10,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        68,
+        341,
+        567,
+        46,
+        73,
+        139,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 970984,
+        "full_attention": 970984
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "38d3c25c8dddc1c8faa989aff16ae3312fdd1336364c8c12f8e948087d907975",
+        "59a6cec34f113c0f0f4fa58aa29f3c6782362300a6da98e569f16503da7c9d27"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 6,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 651.030956,
+          "forward_cuda_ms": 441.45831298828125,
+          "sample": 43
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 720.597449,
+          "forward_cuda_ms": 166.13865661621094,
+          "sample": 43
+        }
+      },
+      "S": 1761
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 11,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 10,
+      "offers": [
+        512,
+        512,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        512,
+        256,
+        128,
+        81,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        256,
+        256,
+        256,
+        128,
+        81,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 1809,
+      "grants": [
+        [
+          "case-40",
+          11,
+          true,
+          true
+        ],
+        [
+          "case-50",
+          11,
+          true,
+          true
+        ],
+        [
+          "case-80",
+          11,
+          true,
+          false
+        ],
+        [
+          "case-9",
+          11,
+          true,
+          false
+        ],
+        [
+          "case-19",
+          11,
+          true,
+          false
+        ],
+        [
+          "case-29",
+          11,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          11,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          11,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          11,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          11,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        68,
+        341,
+        567,
+        46,
+        73,
+        139,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 989497,
+        "full_attention": 989497
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "2107a8c17e8d4efc29a95c3f1d9c1de1c1f554539b151f7b45e694ff8d88d268",
+        "261ffab4fed1584e6a1f1ecd537dd2f0d04fde0998f8eff5f099d51e73d4fb7d"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 8,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 366.86634,
+          "forward_cuda_ms": 157.74021911621094,
+          "sample": 44
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 369.420902,
+          "forward_cuda_ms": 160.41334533691406,
+          "sample": 44
+        }
+      },
+      "S": 1809
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 12,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 9,
+      "offers": [
+        512,
+        256,
+        128,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        256,
+        128,
+        75,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        256,
+        128,
+        75,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 1291,
+      "grants": [
+        [
+          "case-50",
+          12,
+          true,
+          true
+        ],
+        [
+          "case-80",
+          12,
+          true,
+          false
+        ],
+        [
+          "case-9",
+          12,
+          true,
+          false
+        ],
+        [
+          "case-19",
+          12,
+          true,
+          false
+        ],
+        [
+          "case-29",
+          12,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          12,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          12,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          12,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          12,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        341,
+        567,
+        46,
+        73,
+        139,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 758147,
+        "full_attention": 758147
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "731f9ca20fb8fd6afe3c31baa4a377aca0add41eae3215c4a28c169096caf00a",
+        "bc7fe12a3a39944f414f517468f3c0e7574f4436fc349140c7367ca9d32367e3"
+      ],
+      "encoder_F": [
+        1,
+        1
+      ],
+      "same_events": 7,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 342.195961,
+          "forward_cuda_ms": 127.85164642333984,
+          "sample": 45
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 353.92524,
+          "forward_cuda_ms": 123.13629150390625,
+          "sample": 45
+        }
+      },
+      "S": 1291
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 13,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 8,
+      "offers": [
+        512,
+        256,
+        128,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        256,
+        65,
+        25,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        256,
+        65,
+        25,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 1050,
+      "grants": [
+        [
+          "case-50",
+          13,
+          true,
+          true
+        ],
+        [
+          "case-80",
+          13,
+          false,
+          false
+        ],
+        [
+          "case-19",
+          13,
+          true,
+          false
+        ],
+        [
+          "case-29",
+          13,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          13,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          13,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          13,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          13,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        341,
+        823,
+        73,
+        139,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 741052,
+        "full_attention": 741052
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "dfc9fc9f1a19b981f8d309ec9a393c35e4d8123411d64baa9f7930375c8657b8",
+        "11ef45edbfc55489c5b4f5e1cf92d102b0f6fcc3aba51fe4bb1f749adc29f4b1"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 5,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 319.887454,
+          "forward_cuda_ms": 144.23904418945312,
+          "sample": 46
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 310.202577,
+          "forward_cuda_ms": 135.425048828125,
+          "sample": 46
+        }
+      },
+      "S": 1050
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 14,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 7,
+      "offers": [
+        512,
+        256,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        256,
+        54,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        256,
+        54,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 1014,
+      "grants": [
+        [
+          "case-50",
+          14,
+          true,
+          true
+        ],
+        [
+          "case-80",
+          14,
+          false,
+          false
+        ],
+        [
+          "case-19",
+          14,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          14,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          14,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          14,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          14,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        341,
+        823,
+        73,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 729606,
+        "full_attention": 729606
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "54ddac354a39f119af933d7adb97149a51dd35338206e8b8e94a66daeb4f11fb",
+        "cd29fc3c497399e487e4f4a1f7f1ebf6a1ca82808b7f697bfef93dc0337f604d"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 5,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 282.392996,
+          "forward_cuda_ms": 122.6102066040039,
+          "sample": 47
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 271.000957,
+          "forward_cuda_ms": 110.266845703125,
+          "sample": 47
+        }
+      },
+      "S": 1014
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 15,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 7,
+      "offers": [
+        512,
+        256,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        256,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        256,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 1088,
+      "grants": [
+        [
+          "case-50",
+          15,
+          true,
+          true
+        ],
+        [
+          "case-80",
+          15,
+          false,
+          false
+        ],
+        [
+          "case-19",
+          15,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          15,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          15,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          15,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          15,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        341,
+        823,
+        73,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 753952,
+        "full_attention": 753952
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "d93e7010f72f01f918ecc3525ef46da42af0ece678062d7f9a54d7588499edbe",
+        "07548cec482aa1274acd61718b13d94edde00317cb7acc1ad1b4eef26cf7af38"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 5,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 249.334471,
+          "forward_cuda_ms": 114.2938232421875,
+          "sample": 48
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 274.318139,
+          "forward_cuda_ms": 121.23350524902344,
+          "sample": 48
+        }
+      },
+      "S": 1088
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 16,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 6,
+      "offers": [
+        512,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 832,
+      "grants": [
+        [
+          "case-50",
+          16,
+          true,
+          true
+        ],
+        [
+          "case-19",
+          16,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          16,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          16,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          16,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          16,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        341,
+        73,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 477728,
+        "full_attention": 477728
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "5aed31748affbf7af5b80831e5566d7f75bc7265a841c42ef8915d75f3b5717c",
+        "a2d20a9869c322f68503840dbec6387b9377fed1e8c4755352467bef05348e31"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 3,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 226.755563,
+          "forward_cuda_ms": 96.8457260131836,
+          "sample": 49
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 217.428885,
+          "forward_cuda_ms": 100.81263732910156,
+          "sample": 49
+        }
+      },
+      "S": 832
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 17,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 6,
+      "offers": [
+        512,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        512,
+        6,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        256,
+        6,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 710,
+      "grants": [
+        [
+          "case-50",
+          17,
+          true,
+          true
+        ],
+        [
+          "case-19",
+          17,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          17,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          17,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          17,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          17,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        341,
+        73,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 437590,
+        "full_attention": 437590
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "e5d57e6ae188a61953579fb9d288ac8759e157c8ffcc72f2f9b04fe5875d0f28",
+        "35c9f8ef36c4d6291ada00de79fc9109b1e361cf5af1242a5fc0411274bbe40f"
+      ],
+      "encoder_F": [
+        2,
+        2
+      ],
+      "same_events": 4,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 487.199102,
+          "forward_cuda_ms": 89.97132873535156,
+          "sample": 50
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 490.703774,
+          "forward_cuda_ms": 107.18972778320312,
+          "sample": 50
+        }
+      },
+      "S": 710
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 18,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 6,
+      "offers": [
+        512,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        256,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 576,
+      "grants": [
+        [
+          "case-50",
+          18,
+          false,
+          true
+        ],
+        [
+          "case-19",
+          18,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          18,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          18,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          18,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          18,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        597,
+        329,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 341280,
+        "full_attention": 341280
+      },
+      "parked": 0,
+      "head_only_2b": 1,
+      "same_post_work": true,
+      "post_work_hash": [
+        "392e81365ceef76979beee3f184af175c011339b706a21ad12913c927772f02c",
+        "392e81365ceef76979beee3f184af175c011339b706a21ad12913c927772f02c"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 4,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 535.299488,
+          "forward_cuda_ms": 440.1021423339844,
+          "sample": 51
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 216.749465,
+          "forward_cuda_ms": 114.14393615722656,
+          "sample": 51
+        }
+      },
+      "S": 576
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 19,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 6,
+      "offers": [
+        512,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        256,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 576,
+      "grants": [
+        [
+          "case-50",
+          19,
+          false,
+          true
+        ],
+        [
+          "case-19",
+          19,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          19,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          19,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          19,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          19,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        597,
+        329,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 341280,
+        "full_attention": 341280
+      },
+      "parked": 0,
+      "head_only_2b": 1,
+      "same_post_work": false,
+      "post_work_hash": [
+        "cd9b4d4f92608a22b8f1f67d56a4ee2d5b6d6994d78e5ecd85d923842dc1299d",
+        "f110d005774aef9ec0a7ccdfe001da53e77302639cb9b1002bf9a580bcd2702b"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 3,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 192.841527,
+          "forward_cuda_ms": 84.70918273925781,
+          "sample": 52
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 178.413737,
+          "forward_cuda_ms": 84.16671752929688,
+          "sample": 52
+        }
+      },
+      "S": 576
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 20,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 6,
+      "offers": [
+        512,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        256,
+        128,
+        37,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        128,
+        37,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 549,
+      "grants": [
+        [
+          "case-50",
+          20,
+          false,
+          true
+        ],
+        [
+          "case-19",
+          20,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          20,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          20,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          20,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          20,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        597,
+        329,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 349429,
+        "full_attention": 349429
+      },
+      "parked": 0,
+      "head_only_2b": 1,
+      "same_post_work": true,
+      "post_work_hash": [
+        "da018907e1d09a584b6b11b245ad816b971d6a1cda63d89da4befbe934d8fe50",
+        "da018907e1d09a584b6b11b245ad816b971d6a1cda63d89da4befbe934d8fe50"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 5,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 188.734724,
+          "forward_cuda_ms": 84.56829071044922,
+          "sample": 53
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 192.348237,
+          "forward_cuda_ms": 98.96575927734375,
+          "sample": 53
+        }
+      },
+      "S": 549
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 21,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 6,
+      "offers": [
+        512,
+        128,
+        64,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        256,
+        128,
+        21,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        256,
+        128,
+        21,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 533,
+      "grants": [
+        [
+          "case-50",
+          21,
+          false,
+          true
+        ],
+        [
+          "case-19",
+          21,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          21,
+          true,
+          false
+        ],
+        [
+          "case-49",
+          21,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          21,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          21,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        597,
+        329,
+        49,
+        74,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 344549,
+        "full_attention": 344549
+      },
+      "parked": 0,
+      "head_only_2b": 1,
+      "same_post_work": false,
+      "post_work_hash": [
+        "34fd7b938e8911384715c60c1d93c9bb43048a5af1745117a7202e054f12f8cc",
+        "e353e017f4abd8297ed2a5473694425612a0dd73cf71becb0390cbea17519415"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 5,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 163.973705,
+          "forward_cuda_ms": 81.80429077148438,
+          "sample": 54
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 184.187781,
+          "forward_cuda_ms": 91.52655792236328,
+          "sample": 54
+        }
+      },
+      "S": 533
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 22,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 4,
+      "offers": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        128,
+        16,
+        32,
+        32
+      ],
+      "group_q": [
+        128,
+        16,
+        32,
+        32
+      ],
+      "total_actual_q": 208,
+      "grants": [
+        [
+          "case-19",
+          22,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          22,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          22,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          22,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        329,
+        49,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 103536,
+        "full_attention": 103536
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": true,
+      "post_work_hash": [
+        "367d2122b3279de5ff3732ca1232a2892e5878b901bd256a7f9c9c6c094c1741",
+        "367d2122b3279de5ff3732ca1232a2892e5878b901bd256a7f9c9c6c094c1741"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 3,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 112.538726,
+          "forward_cuda_ms": 57.07497787475586,
+          "sample": 55
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 138.753585,
+          "forward_cuda_ms": 78.94528198242188,
+          "sample": 55
+        }
+      },
+      "S": 208
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 23,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 4,
+      "offers": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 256,
+      "grants": [
+        [
+          "case-19",
+          23,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          23,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          23,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          23,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        329,
+        49,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 118176,
+        "full_attention": 118176
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "27ea61ecd77d78072127069eace6204ff53acfb2ef5bf874ff0f9b320d3dab1a",
+        "12d42f34caf524e9555b213920e41aaa2fc654f1f8769c979e2b810f32cbfaa6"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 3,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 118.503141,
+          "forward_cuda_ms": 60.7410888671875,
+          "sample": 56
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 123.313854,
+          "forward_cuda_ms": 62.198143005371094,
+          "sample": 56
+        }
+      },
+      "S": 256
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 24,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 4,
+      "offers": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 256,
+      "grants": [
+        [
+          "case-19",
+          24,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          24,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          24,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          24,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        329,
+        49,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 118176,
+        "full_attention": 118176
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "02d990a1edaa7fa8ce57f0155f3ac58ace9f2705f4cc2918bbc7f5d7baea15a2",
+        "90f6bb12695092af7d147af3b3daaf7aed22dafa7bd92b2bc2dc07ceb9540773"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 118.21043,
+          "forward_cuda_ms": 59.74611282348633,
+          "sample": 57
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 115.489708,
+          "forward_cuda_ms": 60.339454650878906,
+          "sample": 57
+        }
+      },
+      "S": 256
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 25,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 4,
+      "offers": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 256,
+      "grants": [
+        [
+          "case-19",
+          25,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          25,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          25,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          25,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        329,
+        49,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 118176,
+        "full_attention": 118176
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": true,
+      "post_work_hash": [
+        "2c1fb0ef4a225cd0bdddd83430a074318c768b7a86fbc9638c5a2730bab07d99",
+        "2c1fb0ef4a225cd0bdddd83430a074318c768b7a86fbc9638c5a2730bab07d99"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 3,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 118.13036,
+          "forward_cuda_ms": 59.833824157714844,
+          "sample": 58
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 121.441102,
+          "forward_cuda_ms": 59.729888916015625,
+          "sample": 58
+        }
+      },
+      "S": 256
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 26,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 4,
+      "offers": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "actual_q": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "group_q": [
+        128,
+        64,
+        32,
+        32
+      ],
+      "total_actual_q": 256,
+      "grants": [
+        [
+          "case-19",
+          26,
+          true,
+          false
+        ],
+        [
+          "case-39",
+          26,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          26,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          26,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        329,
+        49,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 118176,
+        "full_attention": 118176
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "7edcce10269c1bbfdbba9a49679e18106bc57f2f0ded925524cb56251543fba1",
+        "fbb09871487bfd8af6fd78dc770addd3137475652796a4d2f451a9bd00501c5b"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 2,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 122.887524,
+          "forward_cuda_ms": 60.12160110473633,
+          "sample": 59
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 118.56846,
+          "forward_cuda_ms": 59.90534210205078,
+          "sample": 59
+        }
+      },
+      "S": 256
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 27,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 3,
+      "offers": [
+        128,
+        32,
+        32
+      ],
+      "actual_q": [
+        128,
+        32,
+        32
+      ],
+      "group_q": [
+        128,
+        32,
+        32
+      ],
+      "total_actual_q": 192,
+      "grants": [
+        [
+          "case-19",
+          27,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          27,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          27,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        329,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 98656,
+        "full_attention": 98656
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "aacd764a19aa044566268c3ade51b69b622060dc9dfff8e46f484213cfa89d85",
+        "b6cbfe285f5178143912fbfa744f2355a73d85f06ab15efe6759c5a51827653a"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 1,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 103.079149,
+          "forward_cuda_ms": 54.30937576293945,
+          "sample": 60
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 121.898073,
+          "forward_cuda_ms": 72.0766372680664,
+          "sample": 60
+        }
+      },
+      "S": 192
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 28,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 3,
+      "offers": [
+        128,
+        32,
+        32
+      ],
+      "actual_q": [
+        128,
+        32,
+        32
+      ],
+      "group_q": [
+        128,
+        32,
+        32
+      ],
+      "total_actual_q": 192,
+      "grants": [
+        [
+          "case-19",
+          28,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          28,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          28,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        329,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 98656,
+        "full_attention": 98656
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "c376bf400d3826fe8ddd54b1b95840cde4713bab6b141567f30e497aff92bf71",
+        "3cf1e035a6d2364562c1a37f82f7c576d64f0f5c929f377c69eb641e65a8788b"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 1,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 109.293683,
+          "forward_cuda_ms": 54.53849411010742,
+          "sample": 61
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 100.304387,
+          "forward_cuda_ms": 54.295169830322266,
+          "sample": 61
+        }
+      },
+      "S": 192
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 29,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 3,
+      "offers": [
+        128,
+        32,
+        32
+      ],
+      "actual_q": [
+        128,
+        32,
+        32
+      ],
+      "group_q": [
+        128,
+        32,
+        32
+      ],
+      "total_actual_q": 192,
+      "grants": [
+        [
+          "case-19",
+          29,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          29,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          29,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        329,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 98656,
+        "full_attention": 98656
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "9274fcdda1b1d43d8c45b74040109aa72719c988b4766e7f5544bb7d53e8721c",
+        "3e34d01f3abc0b4f3fd5995dd593f856f724adc66fa2492d3e75ecac31aa3fd3"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 1,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 110.198534,
+          "forward_cuda_ms": 55.0503044128418,
+          "sample": 62
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 102.345108,
+          "forward_cuda_ms": 54.74796676635742,
+          "sample": 62
+        }
+      },
+      "S": 192
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 30,
+      "order": [
+        "sgl_fa3",
+        "flashinfer_fa2"
+      ],
+      "n": 3,
+      "offers": [
+        128,
+        32,
+        32
+      ],
+      "actual_q": [
+        114,
+        32,
+        32
+      ],
+      "group_q": [
+        114,
+        32,
+        32
+      ],
+      "total_actual_q": 178,
+      "grants": [
+        [
+          "case-19",
+          30,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          30,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          30,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        329,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 90466,
+        "full_attention": 90466
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": true,
+      "post_work_hash": [
+        "072a85b69eab24200532583496ad41703fe18151ee1e97fada902f62e341a95c",
+        "072a85b69eab24200532583496ad41703fe18151ee1e97fada902f62e341a95c"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 3,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 100.830227,
+          "forward_cuda_ms": 54.64771270751953,
+          "sample": 63
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 125.964926,
+          "forward_cuda_ms": 76.07206726074219,
+          "sample": 63
+        }
+      },
+      "S": 178
+    },
+    {
+      "kind": "pair",
+      "cohort": 1,
+      "wave": 31,
+      "order": [
+        "flashinfer_fa2",
+        "sgl_fa3"
+      ],
+      "n": 3,
+      "offers": [
+        128,
+        32,
+        32
+      ],
+      "actual_q": [
+        88,
+        32,
+        32
+      ],
+      "group_q": [
+        88,
+        32,
+        32
+      ],
+      "total_actual_q": 152,
+      "grants": [
+        [
+          "case-19",
+          31,
+          true,
+          false
+        ],
+        [
+          "case-59",
+          31,
+          true,
+          false
+        ],
+        [
+          "case-69",
+          31,
+          true,
+          false
+        ]
+      ],
+      "prefix_len": [
+        329,
+        78,
+        153
+      ],
+      "visible_qk": {
+        "sliding_attention": 75256,
+        "full_attention": 75256
+      },
+      "parked": 0,
+      "head_only_2b": 0,
+      "same_post_work": false,
+      "post_work_hash": [
+        "923ae1f2a0ed43eef08ad9461aa2dc12be9b56eda587362afec67940f3499670",
+        "aff611b5a61a372a82c65f02d539fb02188408d55889334c5859a29755f2f003"
+      ],
+      "encoder_F": [
+        0,
+        0
+      ],
+      "same_events": 0,
+      "timing": {
+        "flashinfer_fa2": {
+          "iteration_wall_ms": 130.732579,
+          "forward_cuda_ms": 75.14787292480469,
+          "sample": 64
+        },
+        "sgl_fa3": {
+          "iteration_wall_ms": 96.221284,
+          "forward_cuda_ms": 52.513633728027344,
+          "sample": 64
+        }
+      },
+      "S": 152
+    }
+  ]
+}

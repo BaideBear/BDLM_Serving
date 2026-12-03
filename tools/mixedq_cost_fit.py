@@ -568,6 +568,66 @@ def compare_gemma_dynamic_replay(receipts):
                 compared=dict(all=timing(pairs), mixed=timing(mixed)))
 
 
+def compare_gemma_live_waves(path, *, warmup=4):
+    """Reduce same-state serving iterations and validate Q-only on a different cohort."""
+    raw = path.read_bytes()
+    meta, *pairs, terminal = list(map(json.loads, raw.splitlines()))
+    if (meta["schema"] != "mixedq-gemma-live-wave-paired-v1" or
+            terminal != {"kind":"terminal", "status":"pass"} or not pairs):
+        raise ValueError("unsealed same-state Gemma replay")
+    routes = ("flashinfer_fa2", "sgl_fa3")
+    for p in pairs:
+        n, actual = p["n"], p["actual_q"]
+        if (p["kind"] != "pair" or len(actual) != n or len(p["offers"]) != n or
+                any(not 0 < q <= offered for q, offered in zip(actual, p["offers"], strict=True))
+                or sum(actual) != sum(p["group_q"]) or set(p["order"]) != set(routes)):
+            raise ValueError("same-state replay did not reconcile its physical row count")
+        p["S"] = sum(actual)
+        for r in routes:
+            timing = p["timing"][r]
+            cuda, wall = (timing[f] for f in ("forward_cuda_ms", "iteration_wall_ms"))
+            if not math.isfinite(cuda) or not math.isfinite(wall) or not 0 < cuda <= wall:
+                raise ValueError("unsealed same-state forward or wall timing")
+    kept = [p for p in pairs if p["wave"] >= warmup]
+    compatible = [p for p in kept if p["same_post_work"]]
+    mixed = [p for p in kept if len(set(p["actual_q"])) > 1]
+
+    def describe(samples):
+        values = sorted(samples)
+        return (dict(count=len(values), median=median(values), p95=values[math.ceil(.95*len(values))-1])
+                if values else dict(count=0))
+
+    def timing(rows):
+        stats = {}
+        for field in TIMING_FIELDS:
+            xy = [(p["timing"][routes[0]][field], p["timing"][routes[1]][field]) for p in rows]
+            stats[field] = dict(fa2=describe(a for a,_ in xy), fa3=describe(b for _,b in xy),
+                                ratio_fa3_fa2=describe(b/a for a,b in xy))
+        return stats
+
+    profiles = {}
+    for left in sorted({r["cohort"] for r in kept}):
+        by_route = {}
+        for route in routes:
+            train, test = [], []
+            for p in kept:
+                row = dict(S=p["S"], n=p["n"], **{f:p["timing"][route][f] for f in TIMING_FIELDS})
+                (train if p["cohort"] == left else test).append(row)
+            by_route[route] = dict(summarize_profile(train, test), model="gemma", route=route,
+                                   expert_backend=meta["experts"], display_points=train, holdout_display_points=test)
+        profiles[str(left)] = by_route
+    return dict(schema="mixedq-gemma-live-wave-cost-v1", meta=meta,
+                source=f"{path.parent.name}/{path.name}", sha256=hashlib.sha256(raw).hexdigest(),
+                warmup_per_cohort=warmup, total_pairs=len(pairs), kept_pairs=len(kept),
+                unmatched_post_work=len(kept)-len(compatible), park_waves=sum(bool(p["parked"]) for p in pairs),
+                five_actual_tiers=sum(set(p["actual_q"]) == {32,64,128,256,512} for p in pairs),
+                compared=dict(all_same_input=timing(kept), mixed_same_input=timing(mixed),
+                              same_post_work=timing(compatible),
+                              mixed_same_post_work=timing([p for p in mixed if p["same_post_work"]]),
+                              by_first_arm={route: timing([p for p in kept if p["order"][0]==route]) for route in routes}),
+                holdout_by_train_cohort=profiles, observations=pairs)
+
+
 def refit_service_curve(points, field, baseline, *, extra=None):
     import numpy as np
 
@@ -713,7 +773,7 @@ def paired_profile(path):
     return summary
 
 
-def draw_profile(sources, out, title):
+def draw_profile(sources, out, title, *, wall_label="Iteration wall time (ms)"):
     import matplotlib
 
     matplotlib.use("Agg")
@@ -751,7 +811,7 @@ def draw_profile(sources, out, title):
                 if "support" in fit:
                     xs=np.linspace(*fit["support"],300)
                     ax.plot(xs,[predict_segments(fit,x) for x in xs],color=color,lw=1.5,label=label)
-            ax.set_ylabel("Full CUDA forward (ms)" if not j else "Iteration wall time (ms)")
+            ax.set_ylabel("Full CUDA forward (ms)" if not j else wall_label)
             if not j:
                 ax.set_title(labels[family],loc="left")
             if j:
@@ -792,12 +852,22 @@ def main():
                    help="compare completed registered HTTP arrivals with one Gemma full-layer route change")
     p.add_argument("--gemma-sliding-dynamic", nargs=2, type=Path, metavar=("FA2_RECEIPT", "FA3_RECEIPT"),
                    help="compare legal dynamic replay waves with different sliding attention routes")
+    p.add_argument("--gemma-live-wave-paired", type=Path, help="evaluate one sealed same-state Gemma replay")
     feature_ab = p.add_mutually_exclusive_group()
     feature_ab.add_argument("--service-active-ab", nargs=2, action="append", type=Path, metavar=("TRAIN_TRACE", "TEST_TRACE"),
                             help="compare actual total Q with total Q plus active requests")
     feature_ab.add_argument("--service-visible-ab", nargs=2, action="append", type=Path, metavar=("TRAIN_TRACE", "TEST_TRACE"),
                             help="compare actual total Q with total Q plus observed visible QK pairs")
     args = p.parse_args()
+    if args.gemma_live_wave_paired:
+        result = compare_gemma_live_waves(args.gemma_live_wave_paired)
+        if args.plot_paired:
+            profile = result["holdout_by_train_cohort"].get("0", {})
+            draw_profile([(r, r["display_points"]) for r in profile.values()], args.plot_paired,
+                         "Same-state Gemma decoder iteration\nTraining circles · independent cohort crosses",
+                         wall_label="Decoder tick wall (ms)")
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return
     if args.gemma_sliding_dynamic:
         if any((args.table, args.runtime_test, args.attention_path_table, args.timed_service, args.service_holdout,
                 args.paired_profile, args.service_plan_ab, args.service_plan_repeat, args.gemma_service_full_ab,

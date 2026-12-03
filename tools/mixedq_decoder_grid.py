@@ -1361,7 +1361,7 @@ class GemmaFixture:
             self.bank.release_request(f"grid-{i}", slots.start, slots.stop)
 
 
-def gemma_resident_memory_floor(runner, prefix, canvas_rows, tiers):
+def gemma_resident_memory_floor(runner, prefix, canvas_rows, tiers, *, capture_kv=False):
     """Count simultaneous weight, packed KV and full FP32 output bytes for this fixture."""
     import torch
 
@@ -1379,12 +1379,15 @@ def gemma_resident_memory_floor(runner, prefix, canvas_rows, tiers):
     kv_per_request = (prefix + canvas_rows) * kv_per_slot
     vocab = runner.model.hf_model.config.text_config.vocab_size
     max_device = torch.cuda.get_device_properties(bank.device).total_memory
+    snapshot = canvas_rows * kv_per_slot if capture_kv else 0
     conditions = {}
     for q in tiers:
         logits = 4 * q * vocab
         request_bytes = kv_per_request + logits
         conditions[q] = dict(kv_per_request_bytes=kv_per_request, logits_per_request_bytes=logits,
-                             first_impossible_n=(max_device-weights)//request_bytes+1)
+                             first_impossible_n=(max_device-weights)//request_bytes+1,
+                             snapshot_per_request_bytes=snapshot,
+                             first_impossible_n_with_snapshot=(max_device-weights)//(request_bytes+snapshot)+1)
     return dict(device_total_bytes=max_device, resident_weight_storage_bytes=weights, weight_storages=len(storages),
                 kv_slot_bytes=kv_per_slot, canvas_rows=canvas_rows, full_vocab=vocab, tiers=conditions)
 
@@ -1468,7 +1471,7 @@ def run_gemma(args, count, report, out):
                 options = fixture_options(args, 256)
                 if args.gemma_logit_storage:
                     report["resident_memory_floor"] = gemma_resident_memory_floor(
-                        runner, args.prefix, options["canvas_rows"], args.uniform_q)
+                        runner, args.prefix, options["canvas_rows"], args.uniform_q, capture_kv=options["capture_kv"])
                 prefixes = [row["prefix"] for row in args.anchor_prefixes] if args.anchor_prefixes else args.prefix
                 fixture = GemmaFixture(runner, prefixes, count, **options)
                 if args.gemma_head_replay:
