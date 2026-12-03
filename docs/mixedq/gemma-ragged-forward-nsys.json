@@ -1,0 +1,3371 @@
+{
+  "run": "gemma-ragged-forward-nsys-h4-1796256738",
+  "receipt_sha256": "4919674438aa210584476fdaa6da273a6653123447acc02513921e1041852849",
+  "sqlite_sha256": "fca95d09946668deac89ec5c2e02e30cc315894c608851730f962872935d91c8",
+  "model": "gemma",
+  "case": "anchor-n32-q64",
+  "timing_scope": "nsys_diagnostic",
+  "geometry_trace_sha256": "ac1f2dd05d295af8fa11727b4603b2ff54ad585440bebfbb5b941b95e6845d21",
+  "samples": [
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 0,
+      "event_ms": 273.705078125,
+      "host_submit_ms": 278.625462,
+      "gpu_span_ms": 273.702132,
+      "gpu_active_ms": 135.660285,
+      "gpu_internal_gap_ms": 138.041847,
+      "largest_gpu_gap_ms": 122.189155,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.785065
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.671742000000044
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5661610000000008
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3204099999999999
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.23512000000000005
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.729305
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 0,
+      "event_ms": 559.1376342773438,
+      "host_submit_ms": 569.437054,
+      "gpu_span_ms": 559.135195,
+      "gpu_active_ms": 133.471054,
+      "gpu_internal_gap_ms": 425.664141,
+      "largest_gpu_gap_ms": 409.185003,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.69081499999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          40.011865999999934
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5647710000000001
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.33206
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.24006000000000005
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.633455
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 0,
+      "event_ms": 277.8740539550781,
+      "host_submit_ms": 277.915222,
+      "gpu_span_ms": 277.871067,
+      "gpu_active_ms": 133.157159,
+      "gpu_internal_gap_ms": 144.713908,
+      "largest_gpu_gap_ms": 127.912779,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          40.01342
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          35.69891399999996
+        ],
+        [
+          "cuLaunchKernelEx",
+          4.149465
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.33525099999999997
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.172941
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        39.95304
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 0,
+      "event_ms": 276.1579895019531,
+      "host_submit_ms": 279.671393,
+      "gpu_span_ms": 276.15516,
+      "gpu_active_ms": 135.125561,
+      "gpu_internal_gap_ms": 141.029599,
+      "largest_gpu_gap_ms": 124.249702,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.385364
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.26851000000001
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.780533999999998
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32725
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.18205000000000002
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.322614
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 0,
+      "event_ms": 575.4121704101562,
+      "host_submit_ms": 579.198202,
+      "gpu_span_ms": 575.40978,
+      "gpu_active_ms": 138.607134,
+      "gpu_internal_gap_ms": 436.802646,
+      "largest_gpu_gap_ms": 420.166269,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.491423999999995
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          40.93678100000006
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7105339999999982
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3206100000000001
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.17890999999999999
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.436804
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 0,
+      "event_ms": 277.09222412109375,
+      "host_submit_ms": 282.780275,
+      "gpu_span_ms": 277.089401,
+      "gpu_active_ms": 135.042257,
+      "gpu_internal_gap_ms": 142.047144,
+      "largest_gpu_gap_ms": 125.154312,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          46.442225
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.53919300000002
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7588330000000005
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3275
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.17962999999999998
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        46.383445
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 0,
+      "event_ms": 289.3598327636719,
+      "host_submit_ms": 292.778953,
+      "gpu_span_ms": 289.356621,
+      "gpu_active_ms": 140.61937,
+      "gpu_internal_gap_ms": 148.737251,
+      "largest_gpu_gap_ms": 131.82677,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.76247599999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          43.067014999999934
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.6716419999999994
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32603000000000015
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.23479000000000005
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.703525
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 0,
+      "event_ms": 589.9193725585938,
+      "host_submit_ms": 596.716036,
+      "gpu_span_ms": 589.916875,
+      "gpu_active_ms": 135.208275,
+      "gpu_internal_gap_ms": 454.7086,
+      "largest_gpu_gap_ms": 438.427162,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          46.875686000000016
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.01908499999996
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5944819999999984
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3289099999999999
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.23318000000000005
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        46.819716
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 1,
+      "event_ms": 286.2215881347656,
+      "host_submit_ms": 288.52362,
+      "gpu_span_ms": 286.218696,
+      "gpu_active_ms": 139.700351,
+      "gpu_internal_gap_ms": 146.518345,
+      "largest_gpu_gap_ms": 130.20504,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.894383999999995
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.32017099999998
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.1963939999999984
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3213000000000001
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.16507000000000002
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.833914
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 1,
+      "event_ms": 275.4177551269531,
+      "host_submit_ms": 282.194335,
+      "gpu_span_ms": 275.414775,
+      "gpu_active_ms": 135.538486,
+      "gpu_internal_gap_ms": 139.876289,
+      "largest_gpu_gap_ms": 123.846469,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          47.375996
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.438750000000006
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5855219999999994
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.31941
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22719999999999999
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        47.318276
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 1,
+      "event_ms": 574.0912475585938,
+      "host_submit_ms": 578.840191,
+      "gpu_span_ms": 574.088787,
+      "gpu_active_ms": 135.161591,
+      "gpu_internal_gap_ms": 438.927196,
+      "largest_gpu_gap_ms": 422.501025,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.234524
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.66998200000003
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.763371000000001
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32501
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.22088000000000002
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.173104
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 1,
+      "event_ms": 274.8737487792969,
+      "host_submit_ms": 280.612704,
+      "gpu_span_ms": 274.870806,
+      "gpu_active_ms": 133.265323,
+      "gpu_internal_gap_ms": 141.605483,
+      "largest_gpu_gap_ms": 124.900743,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.165844
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          36.205516
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7375970000000005
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3387599999999999
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.186821
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.107494
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 1,
+      "event_ms": 286.37042236328125,
+      "host_submit_ms": 288.23534,
+      "gpu_span_ms": 286.367432,
+      "gpu_active_ms": 140.470433,
+      "gpu_internal_gap_ms": 145.896999,
+      "largest_gpu_gap_ms": 129.739663,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.132184
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          43.92693100000003
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.6863300000000003
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32914000000000015
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22212199999999999
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.075864
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 1,
+      "event_ms": 570.2919921875,
+      "host_submit_ms": 578.183821,
+      "gpu_span_ms": 570.289453,
+      "gpu_active_ms": 133.281503,
+      "gpu_internal_gap_ms": 437.00795,
+      "largest_gpu_gap_ms": 420.672097,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          47.075925999999995
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          40.188550000000035
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5667500000000003
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3245809999999999
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.230441
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        47.021606
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 1,
+      "event_ms": 275.42901611328125,
+      "host_submit_ms": 278.687403,
+      "gpu_span_ms": 275.42603,
+      "gpu_active_ms": 134.834518,
+      "gpu_internal_gap_ms": 140.591512,
+      "largest_gpu_gap_ms": 124.295551,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.02924300000001
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.71766300000005
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7679949999999995
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32409999999999994
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.17878999999999995
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.958063
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 1,
+      "event_ms": 276.456787109375,
+      "host_submit_ms": 282.194986,
+      "gpu_span_ms": 276.45384,
+      "gpu_active_ms": 135.557731,
+      "gpu_internal_gap_ms": 140.896109,
+      "largest_gpu_gap_ms": 125.066113,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.606375
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.02635299999999
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.6608700000000003
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32054099999999996
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.23302000000000006
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.541725
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 2,
+      "event_ms": 580.5166015625,
+      "host_submit_ms": 584.358946,
+      "gpu_span_ms": 580.514259,
+      "gpu_active_ms": 139.460491,
+      "gpu_internal_gap_ms": 441.053768,
+      "largest_gpu_gap_ms": 424.273594,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.572194
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.464185
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.6958720000000014
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3255900000000001
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.17637000000000003
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.505144
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 2,
+      "event_ms": 276.277099609375,
+      "host_submit_ms": 281.139105,
+      "gpu_span_ms": 276.273936,
+      "gpu_active_ms": 134.82762,
+      "gpu_internal_gap_ms": 141.446316,
+      "largest_gpu_gap_ms": 125.165313,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.290045000000006
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.78784000000007
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7408740000000016
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.31990999999999997
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.17173
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.231055
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 2,
+      "event_ms": 275.1336975097656,
+      "host_submit_ms": 280.003113,
+      "gpu_span_ms": 275.13099,
+      "gpu_active_ms": 133.413717,
+      "gpu_internal_gap_ms": 141.717273,
+      "largest_gpu_gap_ms": 125.327233,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.878933999999994
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          37.94191399999999
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7849049999999997
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32001100000000016
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.17285999999999999
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.817764
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 2,
+      "event_ms": 568.9863891601562,
+      "host_submit_ms": 573.601217,
+      "gpu_span_ms": 568.983838,
+      "gpu_active_ms": 135.25004,
+      "gpu_internal_gap_ms": 433.733798,
+      "largest_gpu_gap_ms": 417.726126,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.54316399999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.21674099999991
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5944310000000006
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32415
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22337099999999996
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.486724
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 2,
+      "event_ms": 280.9138488769531,
+      "host_submit_ms": 285.146607,
+      "gpu_span_ms": 280.911065,
+      "gpu_active_ms": 135.759771,
+      "gpu_internal_gap_ms": 145.151294,
+      "largest_gpu_gap_ms": 129.345416,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.509134999999986
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          40.330938999999915
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.568452000000002
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.33254
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22082
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.451344
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 2,
+      "event_ms": 274.3599548339844,
+      "host_submit_ms": 279.705324,
+      "gpu_span_ms": 274.357133,
+      "gpu_active_ms": 133.577373,
+      "gpu_internal_gap_ms": 140.77976,
+      "largest_gpu_gap_ms": 124.585952,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.75145400000001
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          39.590604000000084
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.556221000000001
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3288
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.23169999999999996
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.684854
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 2,
+      "event_ms": 571.2900390625,
+      "host_submit_ms": 573.884438,
+      "gpu_span_ms": 571.287953,
+      "gpu_active_ms": 140.322976,
+      "gpu_internal_gap_ms": 430.964977,
+      "largest_gpu_gap_ms": 414.316756,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.06528399999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          43.479904000000026
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.6672410000000002
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32985
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.219792
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.008944
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 2,
+      "event_ms": 275.8988037109375,
+      "host_submit_ms": 281.653985,
+      "gpu_span_ms": 275.896076,
+      "gpu_active_ms": 134.893009,
+      "gpu_internal_gap_ms": 141.003067,
+      "largest_gpu_gap_ms": 124.464571,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          46.059566
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          36.77952500000008
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7250319999999975
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3210299999999999
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.18979
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        46.001006
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 3,
+      "event_ms": 277.7177429199219,
+      "host_submit_ms": 282.251686,
+      "gpu_span_ms": 277.714769,
+      "gpu_active_ms": 135.629741,
+      "gpu_internal_gap_ms": 142.085028,
+      "largest_gpu_gap_ms": 126.08499,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.825104
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          40.878641999999964
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.560462
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32188
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22215000000000001
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.768044
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 3,
+      "event_ms": 599.7313232421875,
+      "host_submit_ms": 603.622961,
+      "gpu_span_ms": 599.728954,
+      "gpu_active_ms": 138.969073,
+      "gpu_internal_gap_ms": 460.759881,
+      "largest_gpu_gap_ms": 443.905792,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.295165000000004
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.04067899999993
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.691673999999998
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3231700000000001
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.17822100000000002
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.236655
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 3,
+      "event_ms": 276.0412292480469,
+      "host_submit_ms": 282.933666,
+      "gpu_span_ms": 276.038316,
+      "gpu_active_ms": 133.562657,
+      "gpu_internal_gap_ms": 142.475659,
+      "largest_gpu_gap_ms": 126.01523,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          46.18279499999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          39.97977800000004
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.534151
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32510999999999995
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.23060999999999998
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        46.127365
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 3,
+      "event_ms": 277.940185546875,
+      "host_submit_ms": 281.836325,
+      "gpu_span_ms": 277.937328,
+      "gpu_active_ms": 135.655501,
+      "gpu_internal_gap_ms": 142.281827,
+      "largest_gpu_gap_ms": 125.733662,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          43.898144
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.20024599999995
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5700419999999997
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32454999999999995
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22218
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.839734
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 3,
+      "event_ms": 577.7593383789062,
+      "host_submit_ms": 581.004804,
+      "gpu_span_ms": 577.757294,
+      "gpu_active_ms": 140.319504,
+      "gpu_internal_gap_ms": 437.43779,
+      "largest_gpu_gap_ms": 420.846833,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.684195
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          42.14512399999997
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.6726499999999997
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3260100000000001
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22726000000000005
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.626585
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 3,
+      "event_ms": 276.924072265625,
+      "host_submit_ms": 282.576505,
+      "gpu_span_ms": 276.92123,
+      "gpu_active_ms": 135.085032,
+      "gpu_internal_gap_ms": 141.836198,
+      "largest_gpu_gap_ms": 125.473821,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.98799499999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          37.693820999999986
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.757244
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32242
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.20019000000000003
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.929345
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 3,
+      "event_ms": 277.8767395019531,
+      "host_submit_ms": 282.633955,
+      "gpu_span_ms": 277.873328,
+      "gpu_active_ms": 135.144393,
+      "gpu_internal_gap_ms": 142.728935,
+      "largest_gpu_gap_ms": 126.141726,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.17909399999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.75701999999992
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7964219999999984
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32371000000000005
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.18120999999999998
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.118874
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 3,
+      "event_ms": 573.4884643554688,
+      "host_submit_ms": 579.922102,
+      "gpu_span_ms": 573.485861,
+      "gpu_active_ms": 132.802187,
+      "gpu_internal_gap_ms": 440.683674,
+      "largest_gpu_gap_ms": 423.872374,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.31307399999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          36.95205900000002
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.704223000000003
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.33233999999999997
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.18399999999999997
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.253484
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 4,
+      "event_ms": 278.81689453125,
+      "host_submit_ms": 283.042526,
+      "gpu_span_ms": 278.813939,
+      "gpu_active_ms": 135.485263,
+      "gpu_internal_gap_ms": 143.328676,
+      "largest_gpu_gap_ms": 126.760992,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.00724400000001
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          40.75632199999996
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5863900000000013
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32556999999999997
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22730999999999996
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.950434
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 4,
+      "event_ms": 277.6189880371094,
+      "host_submit_ms": 281.142905,
+      "gpu_span_ms": 277.616048,
+      "gpu_active_ms": 135.396194,
+      "gpu_internal_gap_ms": 142.219854,
+      "largest_gpu_gap_ms": 125.839934,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.243793
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.98649099999999
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.779872999999999
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32260999999999995
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.1869
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.183553
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 4,
+      "event_ms": 563.2982177734375,
+      "host_submit_ms": 570.087065,
+      "gpu_span_ms": 563.295984,
+      "gpu_active_ms": 133.185578,
+      "gpu_internal_gap_ms": 430.110406,
+      "largest_gpu_gap_ms": 411.741855,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.229495
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          37.087381000000015
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7879229999999984
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.31972000000000006
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.19338999999999998
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.169925
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 4,
+      "event_ms": 290.44671630859375,
+      "host_submit_ms": 292.019143,
+      "gpu_span_ms": 290.444009,
+      "gpu_active_ms": 140.647076,
+      "gpu_internal_gap_ms": 149.796933,
+      "largest_gpu_gap_ms": 133.568397,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaLaunchKernel_v7000",
+          44.37807299999998
+        ],
+        [
+          "cudaStreamSynchronize_v3020",
+          43.52666299999999
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.7035420000000003
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3209899999999999
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.23803
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.467753
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 4,
+      "event_ms": 278.1481018066406,
+      "host_submit_ms": 284.613727,
+      "gpu_span_ms": 278.145009,
+      "gpu_active_ms": 135.550672,
+      "gpu_internal_gap_ms": 142.594337,
+      "largest_gpu_gap_ms": 126.670143,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          46.691604999999996
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.51971500000003
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5951610000000003
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32758000000000004
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22349000000000002
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        46.634685
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 4,
+      "event_ms": 578.49853515625,
+      "host_submit_ms": 582.500344,
+      "gpu_span_ms": 578.496175,
+      "gpu_active_ms": 139.116667,
+      "gpu_internal_gap_ms": 439.379508,
+      "largest_gpu_gap_ms": 422.704853,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.22249500000001
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.26820200000006
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7411200000000027
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3209009999999999
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.19269999999999998
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.161695
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 4,
+      "event_ms": 276.7047119140625,
+      "host_submit_ms": 287.499679,
+      "gpu_span_ms": 276.701998,
+      "gpu_active_ms": 133.641848,
+      "gpu_internal_gap_ms": 143.06015,
+      "largest_gpu_gap_ms": 126.369951,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.837725000000006
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.25484099999999
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5502
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3378
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.21968000000000004
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.779975
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 4,
+      "event_ms": 277.440185546875,
+      "host_submit_ms": 276.281211,
+      "gpu_span_ms": 277.437455,
+      "gpu_active_ms": 135.216734,
+      "gpu_internal_gap_ms": 142.220721,
+      "largest_gpu_gap_ms": 125.880318,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          39.35274999999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.62948900000001
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.772403000000001
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3251299999999999
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.17316
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        39.29204
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 5,
+      "event_ms": 568.1786499023438,
+      "host_submit_ms": 574.175459,
+      "gpu_span_ms": 568.176314,
+      "gpu_active_ms": 135.465724,
+      "gpu_internal_gap_ms": 432.71059,
+      "largest_gpu_gap_ms": 416.489704,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.114053999999996
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          40.57699400000008
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5747500000000008
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.332661
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.23099000000000003
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.057714
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 5,
+      "event_ms": 289.6275329589844,
+      "host_submit_ms": 291.657032,
+      "gpu_span_ms": 289.624552,
+      "gpu_active_ms": 139.839907,
+      "gpu_internal_gap_ms": 149.784645,
+      "largest_gpu_gap_ms": 132.99022,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          43.96103300000001
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          40.940905
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7127719999999993
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3226109999999999
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.19201000000000001
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.899113
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 5,
+      "event_ms": 278.86322021484375,
+      "host_submit_ms": 285.377867,
+      "gpu_span_ms": 278.86037,
+      "gpu_active_ms": 135.202852,
+      "gpu_internal_gap_ms": 143.657518,
+      "largest_gpu_gap_ms": 126.855584,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          46.565545
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.46075900000002
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.756632000000001
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32553000000000004
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.17121000000000003
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        46.506725
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 5,
+      "event_ms": 565.1043090820312,
+      "host_submit_ms": 570.055525,
+      "gpu_span_ms": 565.101971,
+      "gpu_active_ms": 135.193129,
+      "gpu_internal_gap_ms": 429.908842,
+      "largest_gpu_gap_ms": 413.021121,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.603954
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.70424400000003
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.788891000000001
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3232499999999999
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.17110000000000003
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.541364
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 5,
+      "event_ms": 277.0443420410156,
+      "host_submit_ms": 283.181506,
+      "gpu_span_ms": 277.041422,
+      "gpu_active_ms": 133.643526,
+      "gpu_internal_gap_ms": 143.397896,
+      "largest_gpu_gap_ms": 126.948672,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.67651399999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          39.41273599999994
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.532542
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32750999999999997
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.21614099999999997
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.616524
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 5,
+      "event_ms": 544.8429565429688,
+      "host_submit_ms": 588.139919,
+      "gpu_span_ms": 278.944883,
+      "gpu_active_ms": 133.268947,
+      "gpu_internal_gap_ms": 145.675936,
+      "largest_gpu_gap_ms": 128.275106,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          43.077583
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          37.02972899999994
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.786434000000001
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32509999999999994
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.17185999999999998
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.018343
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 5,
+      "event_ms": 293.03265380859375,
+      "host_submit_ms": 256.690106,
+      "gpu_span_ms": 293.029839,
+      "gpu_active_ms": 140.344481,
+      "gpu_internal_gap_ms": 152.685358,
+      "largest_gpu_gap_ms": 135.877746,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaLaunchKernel_v7000",
+          43.93404500000011
+        ],
+        [
+          "cudaStreamSynchronize_v3020",
+          4.429323999999999
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.6949899999999989
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.336951
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22529000000000002
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        4.372614
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 5,
+      "event_ms": 279.8870544433594,
+      "host_submit_ms": 287.53939,
+      "gpu_span_ms": 279.884244,
+      "gpu_active_ms": 135.720835,
+      "gpu_internal_gap_ms": 144.163409,
+      "largest_gpu_gap_ms": 128.020035,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.526315000000004
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.05975300000005
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5520120000000006
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.33307
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.23734999999999992
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.465195
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 6,
+      "event_ms": 279.57763671875,
+      "host_submit_ms": 283.224926,
+      "gpu_span_ms": 279.574804,
+      "gpu_active_ms": 133.465725,
+      "gpu_internal_gap_ms": 146.109079,
+      "largest_gpu_gap_ms": 128.932932,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          42.442763
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          37.11284600000006
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.713315000000001
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32511
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.18336999999999998
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        42.382493
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 6,
+      "event_ms": 586.7568969726562,
+      "host_submit_ms": 591.838272,
+      "gpu_span_ms": 586.754528,
+      "gpu_active_ms": 133.6753,
+      "gpu_internal_gap_ms": 453.079228,
+      "largest_gpu_gap_ms": 436.644528,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          43.709684
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          39.607952000000125
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5307699999999993
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.31877000000000005
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22268000000000004
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.650924
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 6,
+      "event_ms": 290.3432312011719,
+      "host_submit_ms": 292.702583,
+      "gpu_span_ms": 290.34033,
+      "gpu_active_ms": 140.746027,
+      "gpu_internal_gap_ms": 149.594303,
+      "largest_gpu_gap_ms": 133.27614,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          43.859384000000006
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          43.80916699999997
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.6729530000000001
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.33304
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22925000000000006
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.801734
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 6,
+      "event_ms": 280.8614807128906,
+      "host_submit_ms": 287.342999,
+      "gpu_span_ms": 280.858615,
+      "gpu_active_ms": 135.782261,
+      "gpu_internal_gap_ms": 145.076354,
+      "largest_gpu_gap_ms": 128.461475,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          46.307345000000005
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          40.703356000000035
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.6198109999999992
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.33701
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22815999999999997
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        46.246815
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 6,
+      "event_ms": 581.708251953125,
+      "host_submit_ms": 586.738798,
+      "gpu_span_ms": 581.706018,
+      "gpu_active_ms": 135.094145,
+      "gpu_internal_gap_ms": 446.611873,
+      "largest_gpu_gap_ms": 430.007413,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.493854
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.85367499999997
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.789331000000002
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.332122
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.19729000000000002
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.433914
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 6,
+      "event_ms": 279.7839660644531,
+      "host_submit_ms": 284.036587,
+      "gpu_span_ms": 279.781125,
+      "gpu_active_ms": 135.157112,
+      "gpu_internal_gap_ms": 144.624013,
+      "largest_gpu_gap_ms": 127.949689,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.158464
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.49539099999994
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7838720000000006
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32861000000000007
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.185451
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.095784
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 6,
+      "event_ms": 289.0403137207031,
+      "host_submit_ms": 292.570393,
+      "gpu_span_ms": 289.037433,
+      "gpu_active_ms": 139.3865,
+      "gpu_internal_gap_ms": 149.650933,
+      "largest_gpu_gap_ms": 133.07898,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.666064000000006
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.19016100000002
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.724615000000001
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32899100000000003
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.17707000000000003
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.606674
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 6,
+      "event_ms": 565.8286743164062,
+      "host_submit_ms": 572.314007,
+      "gpu_span_ms": 565.82636,
+      "gpu_active_ms": 135.404219,
+      "gpu_internal_gap_ms": 430.422141,
+      "largest_gpu_gap_ms": 414.210187,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.673674
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          40.85624900000009
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.6013909999999998
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32444100000000003
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22646100000000002
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.620884
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 7,
+      "event_ms": 279.7965087890625,
+      "host_submit_ms": 284.086097,
+      "gpu_span_ms": 279.793829,
+      "gpu_active_ms": 135.215255,
+      "gpu_internal_gap_ms": 144.578574,
+      "largest_gpu_gap_ms": 127.843352,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          43.904004
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.74654700000002
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.748551999999999
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3237
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.18514100000000003
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.845554
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 7,
+      "event_ms": 291.71405029296875,
+      "host_submit_ms": 294.771025,
+      "gpu_span_ms": 291.711135,
+      "gpu_active_ms": 139.776438,
+      "gpu_internal_gap_ms": 151.934697,
+      "largest_gpu_gap_ms": 134.811943,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.35006400000001
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.26335899999995
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.6787449999999984
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3310199999999999
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.18314999999999998
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.289624
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 7,
+      "event_ms": 569.152587890625,
+      "host_submit_ms": 575.84036,
+      "gpu_span_ms": 569.150526,
+      "gpu_active_ms": 135.063185,
+      "gpu_internal_gap_ms": 434.087341,
+      "largest_gpu_gap_ms": 416.531857,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.861444000000006
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          37.90866699999996
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7679730000000005
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32878999999999997
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.18301999999999996
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.804024
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 7,
+      "event_ms": 278.8087463378906,
+      "host_submit_ms": 283.918257,
+      "gpu_span_ms": 278.805859,
+      "gpu_active_ms": 133.330792,
+      "gpu_internal_gap_ms": 145.475067,
+      "largest_gpu_gap_ms": 128.54953,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          43.821554
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          36.232387999999965
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.554113000000001
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32851
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.17278000000000004
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.763954
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 7,
+      "event_ms": 295.368408203125,
+      "host_submit_ms": 299.783389,
+      "gpu_span_ms": 295.36567,
+      "gpu_active_ms": 135.754205,
+      "gpu_internal_gap_ms": 159.611465,
+      "largest_gpu_gap_ms": 142.788441,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          43.22799299999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          37.30571000000005
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.6169020000000007
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3490800000000001
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22527999999999998
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.170183
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 7,
+      "event_ms": 587.9960327148438,
+      "host_submit_ms": 593.276023,
+      "gpu_span_ms": 587.994063,
+      "gpu_active_ms": 133.377666,
+      "gpu_internal_gap_ms": 454.616397,
+      "largest_gpu_gap_ms": 438.395546,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          43.238533000000004
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          39.74630600000006
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5434119999999991
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3218099999999999
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22905999999999996
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.180813
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 7,
+      "event_ms": 290.5054931640625,
+      "host_submit_ms": 295.901516,
+      "gpu_span_ms": 290.502681,
+      "gpu_active_ms": 140.763187,
+      "gpu_internal_gap_ms": 149.739494,
+      "largest_gpu_gap_ms": 133.154193,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaLaunchKernel_v7000",
+          43.89277599999997
+        ],
+        [
+          "cudaStreamSynchronize_v3020",
+          42.85031300000001
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.6763619999999992
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.33618
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22532000000000002
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        42.795443
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 7,
+      "event_ms": 278.3800354003906,
+      "host_submit_ms": 280.688554,
+      "gpu_span_ms": 278.377245,
+      "gpu_active_ms": 135.809699,
+      "gpu_internal_gap_ms": 142.567546,
+      "largest_gpu_gap_ms": 126.745282,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          42.010572
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.39785499999986
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5839800000000006
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32194999999999996
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.21827999999999997
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        41.954142
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 8,
+      "event_ms": 570.1629638671875,
+      "host_submit_ms": 576.04,
+      "gpu_span_ms": 570.160441,
+      "gpu_active_ms": 133.322883,
+      "gpu_internal_gap_ms": 436.837558,
+      "largest_gpu_gap_ms": 420.313922,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.187282999999994
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          37.56552900000008
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.798442999999999
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3185010000000001
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.1795
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.129193
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 8,
+      "event_ms": 293.95263671875,
+      "host_submit_ms": 295.948746,
+      "gpu_span_ms": 293.949761,
+      "gpu_active_ms": 140.749052,
+      "gpu_internal_gap_ms": 153.200709,
+      "largest_gpu_gap_ms": 136.940569,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaLaunchKernel_v7000",
+          44.58630099999998
+        ],
+        [
+          "cudaStreamSynchronize_v3020",
+          43.336273
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.714922
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32592999999999994
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22388
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.281463
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 8,
+      "event_ms": 280.2258605957031,
+      "host_submit_ms": 286.063409,
+      "gpu_span_ms": 280.223074,
+      "gpu_active_ms": 134.974538,
+      "gpu_internal_gap_ms": 145.248536,
+      "largest_gpu_gap_ms": 128.889319,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.569813999999994
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.75305699999993
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.740470999999999
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32298999999999983
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.16785
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.508994
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 8,
+      "event_ms": 571.6288452148438,
+      "host_submit_ms": 576.86676,
+      "gpu_span_ms": 571.626653,
+      "gpu_active_ms": 135.053774,
+      "gpu_internal_gap_ms": 436.572879,
+      "largest_gpu_gap_ms": 419.890466,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.28681399999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          38.291579
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7676319999999985
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3354399999999999
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.18576
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.226654
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 8,
+      "event_ms": 281.8173522949219,
+      "host_submit_ms": 285.832458,
+      "gpu_span_ms": 281.814501,
+      "gpu_active_ms": 135.647776,
+      "gpu_internal_gap_ms": 146.166725,
+      "largest_gpu_gap_ms": 129.985898,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          43.695243999999995
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          40.58968799999994
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5294800000000002
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32712
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22153999999999993
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.637584
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 8,
+      "event_ms": 279.4370422363281,
+      "host_submit_ms": 284.460437,
+      "gpu_span_ms": 279.434272,
+      "gpu_active_ms": 135.590067,
+      "gpu_internal_gap_ms": 143.844205,
+      "largest_gpu_gap_ms": 127.795077,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.47619399999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          40.807391000000024
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.6088709999999995
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32599
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22770999999999997
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.423184
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 8,
+      "event_ms": 590.431396484375,
+      "host_submit_ms": 594.153693,
+      "gpu_span_ms": 590.429256,
+      "gpu_active_ms": 139.299976,
+      "gpu_internal_gap_ms": 451.12928,
+      "largest_gpu_gap_ms": 434.127682,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          44.202314
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.108036
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.701362
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32113000000000014
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.178152
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        44.140404
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 8,
+      "event_ms": 279.534912109375,
+      "host_submit_ms": 286.411099,
+      "gpu_span_ms": 279.532096,
+      "gpu_active_ms": 133.499126,
+      "gpu_internal_gap_ms": 146.03297,
+      "largest_gpu_gap_ms": 129.842634,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.110784
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          39.766817999999915
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5419900000000006
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3214200000000001
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.23250999999999994
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.052464
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 9,
+      "event_ms": 295.0008544921875,
+      "host_submit_ms": 296.985217,
+      "gpu_span_ms": 294.998211,
+      "gpu_active_ms": 139.831027,
+      "gpu_internal_gap_ms": 155.167184,
+      "largest_gpu_gap_ms": 137.703643,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          43.063853
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.24289799999991
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.676401
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3238199999999999
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.16879999999999998
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.004013
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 9,
+      "event_ms": 597.4840698242188,
+      "host_submit_ms": 604.683961,
+      "gpu_span_ms": 597.48204,
+      "gpu_active_ms": 135.356813,
+      "gpu_internal_gap_ms": 462.125227,
+      "largest_gpu_gap_ms": 446.004541,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.570465999999996
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          41.01141399999999
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5658710000000005
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3317000000000001
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.228291
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.512985
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 9,
+      "event_ms": 282.1746520996094,
+      "host_submit_ms": 286.809179,
+      "gpu_span_ms": 282.17175,
+      "gpu_active_ms": 133.416604,
+      "gpu_internal_gap_ms": 148.755146,
+      "largest_gpu_gap_ms": 131.677389,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          42.98271300000001
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          37.66771400000007
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7511240000000003
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32687999999999995
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.17038999999999999
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        42.922533
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 9,
+      "event_ms": 280.5728759765625,
+      "host_submit_ms": 284.742687,
+      "gpu_span_ms": 280.569954,
+      "gpu_active_ms": 134.979327,
+      "gpu_internal_gap_ms": 145.590627,
+      "largest_gpu_gap_ms": 128.995335,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          43.30413300000001
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          37.203048000000024
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.7810710000000007
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.33255000000000007
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.19246100000000002
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.242843
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "uniform",
+      "repeat": 9,
+      "event_ms": 580.5853271484375,
+      "host_submit_ms": 586.346508,
+      "gpu_span_ms": 580.583185,
+      "gpu_active_ms": 133.658779,
+      "gpu_internal_gap_ms": 446.924406,
+      "largest_gpu_gap_ms": 430.362617,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          43.663643
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          39.76516800000002
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.545041
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3247699999999999
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22206999999999993
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.606623
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "one_big",
+      "repeat": 9,
+      "event_ms": 281.99639892578125,
+      "host_submit_ms": 285.705678,
+      "gpu_span_ms": 281.993381,
+      "gpu_active_ms": 135.71446,
+      "gpu_internal_gap_ms": 146.278921,
+      "largest_gpu_gap_ms": 130.138378,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          42.57337299999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          40.94116100000002
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.5442610000000008
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.3285
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.21207
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        42.516383
+      ]
+    },
+    {
+      "route": "sgl_fa3+sglang_triton@sglang_fused_tanh",
+      "arm": "five_tiers",
+      "repeat": 9,
+      "event_ms": 291.97247314453125,
+      "host_submit_ms": 295.726636,
+      "gpu_span_ms": 291.969501,
+      "gpu_active_ms": 140.806279,
+      "gpu_internal_gap_ms": 151.163222,
+      "largest_gpu_gap_ms": 134.50866,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4352,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          43.997494
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          43.513247
+        ],
+        [
+          "cuLaunchKernelEx",
+          1.6904700000000001
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.33001999999999987
+        ],
+        [
+          "cudaLaunchKernelExC_v11060",
+          0.22054
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        43.943144
+      ]
+    },
+    {
+      "route": "flashinfer_fa2+sglang_triton@sglang_fused_tanh",
+      "arm": "broad",
+      "repeat": 9,
+      "event_ms": 594.8344116210938,
+      "host_submit_ms": 601.306279,
+      "gpu_span_ms": 594.831826,
+      "gpu_active_ms": 134.758598,
+      "gpu_internal_gap_ms": 460.073228,
+      "largest_gpu_gap_ms": 442.89951,
+      "largest_gpu_gap_edges": [
+        "MEMCPY",
+        "MEMCPY"
+      ],
+      "gpu_activities": 4308,
+      "slowest_host_cuda_calls": [
+        [
+          "cudaStreamSynchronize_v3020",
+          45.20704499999999
+        ],
+        [
+          "cudaLaunchKernel_v7000",
+          37.698115999999935
+        ],
+        [
+          "cuLaunchKernelEx",
+          3.704014999999999
+        ],
+        [
+          "cudaMemsetAsync_v3020",
+          0.32611000000000007
+        ],
+        [
+          "cudaMemcpyAsync_v3020",
+          0.22578999999999996
+        ]
+      ],
+      "longest_host_cuda_call": [
+        "cudaStreamSynchronize_v3020",
+        45.144245
+      ]
+    }
+  ]
+}

@@ -274,6 +274,32 @@ FA3 的**配对比**在本轮通过筛查，但也出现相近的尾部绝对时
 `python -m tools.mixedq_plot_uniform_cost --ragged docs/mixedq/decoder-ragged-paired.csv docs/mixedq/decoder-ragged-matched.png`
 可复画。[完整逐臂表](decoder-ragged-paired.csv)。
 
+#### Gemma 长尾发生在何处
+
+在 H800-4 固定同一 32×Q64 锚点与原 cohort 的 48 请求驻留夹具。两条路由各测
+均匀、单大请求、宽混合和合法双块四个 arm，各交错重复 10 次。Nsight Systems 捕获
+CUDA API、NVTX 和 GPU 活动，结果与无插桩性能表分开归档。按 400 ms 将观察到的
+两个相距较远的时延簇分开，下表只含 uniform 和严格混合的 60 次调用。
+
+| 组 | 次数 | CUDA Event 中位 (ms) | 主机提交区间中位 (ms) | GPU 活动并集中位 (ms) | 最长 GPU 活动间隔中位 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 较快 | 40 | 277.91 | 282.99 | 135.15 | 126.71 |
+| 较慢 | 20 | 570.96 | 578.51 | 134.91 | 420.49 |
+
+同一 FA3 宽分布的重复 1 和 9 分别为 276.5 和 597.5 ms，GPU 实际活动为
+135.6 和 135.4 ms。最长空档都在第一条 GPU 活动后的约 0.17 ms 开始，分别持续
+125.07／446.00 ms。空档前是 1 byte D2H，空档后是 16 KiB H2D；两个空档内均未观察
+到完整落在其内的 CUDA API。另有一个 FA2 均匀样本在首末 GPU 活动跨度之外出现
+约 266 ms 的 Event 延迟。主要失速来自提交区间内 GPU 活动之间或端点外的等待；
+现有捕获尚未区分 Python 检查、GPU 前向前的元数据构建和主机线程被调度出去的时间。
+相关代码路径从 `packed_payload()` 的位置校验，经过 canonical plan 复核和 encoder/KV
+ownership 核对，直到首次提交写槽索引。这些主机阶段可以分别做 NVTX 分解。
+
+原始目录 `gemma-ragged-forward-nsys-h4-1796256738` 的 `forward.nsys-rep`、
+`forward.sqlite` 和 `gemma.jsonl` 留在 n164。[80 次紧凑摘要](gemma-ragged-forward-nsys.json)
+含同一采样编号下的主机提交、GPU 活动、最长空档与原始文件 SHA。用
+`python -m tools.mixedq_nsys_forward forward.sqlite gemma.jsonl` 从导出的 SQLite 复算。
+
 ### LLaDA 长前缀的三路完整前向配对
 
 H800-4，同一模型、相同 BF16 驻留 KV 和 32 槽对齐的地址。96 请求各有 8,192 个

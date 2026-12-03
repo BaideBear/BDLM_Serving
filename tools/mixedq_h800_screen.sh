@@ -193,6 +193,7 @@ for backend in "$@"; do
       read -r -a selected <<< "$DECODER_ONLY"
       args+=(--only "${selected[@]}")
     fi
+    if [[ ${DECODER_NVTX_FORWARD:-} == 1 ]]; then args+=(--nvtx-forward); fi
     if [[ ${DECODER_COMPARE_LLADA_OPTIMUS:-} == 1 ]]; then
       args+=(--compare-llada-optimus)
     fi
@@ -400,6 +401,11 @@ for backend in "$@"; do
     profiler=(nsys profile --sample=none --cpuctxsw=none --trace=cuda,nvtx
               --capture-range=cudaProfilerApi --capture-range-end=stop
               -o "$RESULT_DIR/$backend")
+  fi
+  if [[ $entry == tools.mixedq_decoder_grid && ${DECODER_NVTX_FORWARD:-} == 1 ]]; then
+    profiler=(nsys profile --sample=none --cpuctxsw=none --trace=cuda,nvtx,osrt
+              --capture-range=cudaProfilerApi --capture-range-end=stop
+              -o "$RESULT_DIR/forward")
   fi
   if timeout --kill-after=10s "${BACKEND_TIMEOUT:-180}s" "${profiler[@]}" "$MIXEDQ_PY" -m "$entry" \
       "${args[@]}" >"$RESULT_DIR/$backend.log" 2>&1; then

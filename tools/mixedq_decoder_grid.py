@@ -717,7 +717,7 @@ class TimedCellOOM(RuntimeError):
         self.phase = phase
 
 
-def time_cell(arms, *, rounds, warmup, repeats, seed):
+def time_cell(arms, *, rounds, warmup, repeats, seed, nvtx_label=None):
     import torch
 
     rng = random.Random(seed)
@@ -744,9 +744,12 @@ def time_cell(arms, *, rounds, warmup, repeats, seed):
                         invoke()
                     else:
                         begin, end = events[len(seen)]
-                        begin.record(stream)
-                        invoke()
-                        end.record(stream)
+                        region = (torch.cuda.nvtx.range(f"mixedq-forward|{nvtx_label}|{rep-warmup}|{'|'.join(arm)}")
+                                  if nvtx_label else nullcontext())
+                        with region:
+                            begin.record(stream)
+                            invoke()
+                            end.record(stream)
                         seen.append((arm, begin, end))
                 except torch.OutOfMemoryError as exc:
                     raise TimedCellOOM(arm, phase, str(exc)) from None
@@ -978,7 +981,10 @@ def bench(fixture, width, routes, args, report, out):
                     record.update(status="unsupported", error=str(exc))
         if arms:
             try:
-                samples = time_cell(arms, rounds=args.rounds, warmup=args.warmup, repeats=args.repeats, seed=args.seed)
+                capture = torch.cuda.profiler.profile() if args.nvtx_forward else nullcontext()
+                with capture:
+                    samples = time_cell(arms, rounds=args.rounds, warmup=args.warmup, repeats=args.repeats,
+                                        seed=args.seed, nvtx_label=name if args.nvtx_forward else None)
             except TimedCellOOM as exc:
                 samples = {}
                 for route, kind in arms:
@@ -1474,6 +1480,8 @@ def main():
                    help="measure strict and legal dual-block mixes at registered uniform N:Q cells")
     p.add_argument("--anchor-prefix-trace", type=Path,
                    help="derive short unequal resident lengths for B/4 and B/2 matched cells from a timed service trace")
+    p.add_argument("--nvtx-forward", action="store_true",
+                   help="capture one matched anchor's interleaved forward calls under Nsight Systems")
     p.add_argument("--uniform-backend", choices=("flashinfer_fa2", "sgl_fa3"),
                    help="isolate one attention backend for a fresh-process capacity probe")
     p.add_argument("--uniform-serial-audit", action="store_true",
@@ -1542,12 +1550,17 @@ def main():
                                    or len(args.uniform_q or ()) != 1 or len(args.batch_sizes or ()) != 1):
         p.error("Gemma head replay requires one storage cell and one attention backend")
     if args.match_at:
-        if args.uniform_q or args.profile_trace or args.only or args.batch_sizes:
+        if args.uniform_q or args.profile_trace or args.batch_sizes:
             p.error("--match-at selects its own geometry")
         for n, q in args.match_at:
             if q not in (width//4, width//2, width) or n < (8 if q == width else 4) or n*q > args.max_rows:
                 p.error("--match-at requires a legal B/4, B/2 or B anchor and sufficient rows")
         args.match_at = list(dict.fromkeys(args.match_at))
+        valid_cases = {f"anchor-n{n}-q{q}" for n, q in args.match_at}
+        if args.only and set(args.only) - valid_cases:
+            p.error("unknown matched anchor case")
+    if args.nvtx_forward and (not args.match_at or len(args.only or ()) != 1 or args.rounds != 1):
+        p.error("Nsight diagnostics require one explicit --only matched anchor and one round")
     if args.anchor_prefix_trace and (not args.match_at or any(q == width for _, q in args.match_at)):
         p.error("--anchor-prefix-trace requires B/4 or B/2 matched anchors")
     if args.uniform_q:
@@ -1570,6 +1583,8 @@ def main():
     elif args.match_at:
         count = max(n for n, _ in args.match_at)
         report.update(suite="registered_decoder_anchors", anchor_cells=args.match_at)
+        if args.nvtx_forward:
+            report["timing_instrumentation"] = "nsys_diagnostic"
         if args.anchor_prefix_trace:
             observed, source = observed_profiles(args.anchor_prefix_trace, width)
             args.anchor_prefixes, support = anchor_prefix_cohort(observed, width, count, args.seed)
