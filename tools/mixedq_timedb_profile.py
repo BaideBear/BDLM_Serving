@@ -560,9 +560,9 @@ def run(args):
             emit(outfile, prompt)
     previous, failures = defaultdict(list), defaultdict(dict)
     if args.prior_profile:
-        from tools.mixedq_timedb import load_run, validate_continuation
+        from tools.mixedq_timedb import load_continuation_base, validate_continuation
 
-        old_env, old_shapes, old_records, old_sha = load_run(args.prior_profile)
+        old_env, old_shapes, old_records, old_sha, interrupted = load_continuation_base(args.prior_profile)
         validate_continuation(args.prior_profile, old_env, args.out, environment)
         for case in old_shapes:
             previous[case["target_n"]].append(case)
@@ -571,7 +571,8 @@ def run(args):
                 phase, total = row["target_phase"], row["quoted_S"]
                 boundaries = failures[row["target_n"]]
                 boundaries[phase] = min(total, boundaries.get(phase, total))
-        print(args.model, "reusing", len(old_shapes), "sealed prior cases", old_sha, flush=True)
+        print(args.model, "reusing", len(old_shapes), "prior cases",
+              "interrupted" if interrupted else "complete", old_sha, flush=True)
     if not spread:
         with (args.out/"shape_manifest.jsonl").open("x") as outfile:
             for case in cases:

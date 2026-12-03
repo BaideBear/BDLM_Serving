@@ -94,15 +94,24 @@ def validate_continuation(base, base_env, run, env):
         raise ValueError("runtime source receipts differ outside the sampling scripts")
 
 
+def load_continuation_base(profile):
+    """Re-use completed and attempted cases from a guarded original run."""
+    interrupted = not (profile/"terminal.json").exists()
+    env, shapes, records, digest = load_run(profile, interrupted=interrupted)
+    if env.get("prior_profile"):
+        raise ValueError("a continuation must reference the original spread run")
+    attempted = {row["case_id"] for row in records if row["status"] != "interrupted"}
+    return (env, [row for row in shapes if row["case_id"] in attempted],
+            [row for row in records if row["case_id"] in attempted], digest, interrupted)
+
+
 def load_campaign(run, *, interrupted=False):
     env, shapes, records, raw_sha = load_run(run, interrupted=interrupted)
     sources = [dict(run=run.parent.name, config_hash=env["config_hash"], raw_sha256=raw_sha)]
     if not env.get("prior_profile"):
         return env, shapes, records, sources
     prior = Path(env["prior_profile"])
-    old_env, old_shapes, old_records, old_sha = load_run(prior)
-    if old_env.get("prior_profile"):
-        raise ValueError("a continuation must reference the original sealed spread run")
+    old_env, old_shapes, old_records, old_sha, old_interrupted = load_continuation_base(prior)
     validate_continuation(prior, old_env, run, env)
     combined = old_shapes+shapes
     keys = {(r["target_n"], r["quoted_S"], r["target_phase"]) for r in combined}
@@ -112,7 +121,8 @@ def load_campaign(run, *, interrupted=False):
     shapes = [dict(r, case_id=f'prior-{r["case_id"]}') for r in old_shapes]+shapes
     records = [dict(r, case_id=f'prior-{r["case_id"]}', config_hash=env["config_hash"])
                for r in old_records]+records
-    sources.insert(0, dict(run=prior.parent.name, config_hash=old_env["config_hash"], raw_sha256=old_sha))
+    sources.insert(0, dict(run=prior.parent.name, config_hash=old_env["config_hash"], raw_sha256=old_sha,
+                           status="interrupted" if old_interrupted else "complete"))
     return env, shapes, records, sources
 
 

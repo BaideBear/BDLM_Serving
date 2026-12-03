@@ -185,6 +185,10 @@ LLaDA 100 个向量均完成有效重复，形成 100 个坐标，其中当前�
 实算总 Q 上限为 8,192。Batch=2 有 14 个实算坐标，低于名义 15 个的一个名额给了后续 Batch。
 [LLaDA 数据库](timedb/spread-200/llada21/timedb.json) · [各 Batch 选择记录](timedb/spread-200/llada21/selection_manifest.jsonl)
 
+Gemma 的先导在 Batch 24 出现反复超时和 OOM 后由正式续采接管。交接保留
+83 个已尝试的配置，其中 75 个形成可查坐标，5 个慢轮停止、3 个 OOM。
+[Gemma 先导数据库](timedb/spread-200/gemma/timedb.json) · [失败回执](timedb/spread-200/gemma/capacity.csv)
+
 ```bash
 python -m tools.mixedq_timedb_profile gemma --checkpoint "$CHECKPOINT" \
   --prompt-length 256 --write-input-manifest "$GEMMA_INPUTS_256"
@@ -216,9 +220,10 @@ Gemma 使用 `1, 2, 4, 8, 16, 24, 32`，继续复用 256-token 输入清单。
 | 模型 | 续采目录 |
 | --- | --- |
 | LLaDA | `timedb-per-batch200-llada21-p32-h0-1796307973` |
-| Gemma | `timedb-per-batch200-gemma-p256-h4-1796307973` |
+| Gemma | `timedb-per-batch200-gemma-p256-recovery-h4-1796308490` |
 
 续跑通过 `TIMEDB_PER_BATCH_CASE_LIMIT=200` 启用。将 `TIMEDB_PRIOR_PROFILE` 指向先导运行的
 `profile` 目录，`TIMEDB_INPUT_MANIFEST` 指向其中的 `input_manifest.jsonl`。
 LLaDA 使用 `TIMEDB_REQUEST_COUNTS="1 2 4 8 12 16 24 32 48 64 96 128 192 256"`。
-聚合表保存两次运行各自的原始文件指纹。
+聚合表保存两次运行各自的原始文件指纹。Gemma 的先导交接保留已尝试的配置和失败回执，
+排队后尚未执行的配置由续采重新分配。中止的先导回执需要原 guard 确认已恢复占卡。

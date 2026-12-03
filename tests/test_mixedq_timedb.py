@@ -218,3 +218,16 @@ def test_campaign_validates_and_combines_sealed_attempts_without_recasing_the_ra
     duplicate = write_run("duplicate", 4, prior=initial)
     with pytest.raises(ValueError, match="repeats a coordinate"):
         load_campaign(duplicate)
+
+    (initial/"terminal.json").unlink()
+    (tmp_path/"initial.outer.exit").write_text("130\n")
+    (tmp_path/"initial.guard.log").write_text("restored holder 10\n")
+    shape_file = initial/"shape_manifest.jsonl"
+    missed = dict(json.loads(shape_file.read_text()), case_id="S-001", target_S=16, quoted_S=16,
+                  quoted_q=[16], q_offers=[16])
+    shape_file.write_text(shape_file.read_text()+json.dumps(missed)+"\n")
+    (initial/"raw_iterations.jsonl").write_bytes(saved+b'{"case_id":')
+    _, shapes, rows, sources = load_campaign(added)
+    assert [r["case_id"] for r in shapes] == ["prior-S-000", "S-000"]
+    assert [r["S"] for r in rows] == [4, 8]
+    assert sources[0]["status"] == "interrupted"
