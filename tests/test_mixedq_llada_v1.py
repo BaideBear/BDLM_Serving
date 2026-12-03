@@ -85,6 +85,30 @@ def _oracle_generic(torch, rows, inputs, keys, end, step):
     )
 
 
+def test_runtime_spawn_uses_paid_full_head_and_same_block():
+    from tools.mixedq_scheduler32 import successor_offer
+
+    m = _modules()
+    for q, successor in ((4, None), (32, "spawn")):
+        spec = m.RequestSpec("gate", PROMPT, q, 96)
+        state = m.FrozenState(spec, MASK, (EOS,), VOCAB, observe_spawn=True)
+        state.finish_prefill(len(PROMPT))
+        assert successor_offer(state) is None
+        call = state.select(q)
+        logits = _oracle(m.torch, call.rows, call.inputs,
+                         lambda row, _old: (_other(row), .95 if row < B+26 else .25))
+        state.finish(call, logits)
+        assert successor_offer(state) == successor
+        assert state.spawn_fired is (True if successor else None)
+        if successor:
+            first_head = state.head
+            for _ in range(2):
+                call = state.select(32)
+                state.finish(call, _oracle_generic(m.torch, call.rows, call.inputs, None, None, None))
+            assert state.head > first_head
+            assert successor_offer(state) is None
+
+
 def _oracle_cross_block(torch, rows, inputs, keys, end, step):
     """Force one dirty-but-sampled block into a two-block dense joint.
 

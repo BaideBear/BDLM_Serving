@@ -47,10 +47,12 @@ class _Capture:
 
 
 class _Payment:
-    def __init__(self, call, logits, *, prefill=False):
+    def __init__(self, call, logits, *, prefill=False, gate_rows=()):
         self.call, self.logits = call, logits
         self.sampling = ((), "prefill") if prefill else None
         self.used = False
+        self.gate_rows = gate_rows
+        self.spawn_fired = None
 
     def project(self, rows, inputs, clean, end):
         c = self.call
@@ -67,11 +69,15 @@ class _Payment:
         scores = logits[select].float()
         token = scores.argmax(-1, keepdim=True)
         conf = scores.softmax(-1).gather(-1, token)
+        if self.gate_rows:
+            observed = [sampled.index(p) for p in self.gate_rows]
+            accepted = int((conf[observed] >= .50).sum().item())
+            self.spawn_fired = 5*accepted >= 4*len(observed)
         return select_edits(sampled, old_ids, token.T, conf.T, mask_id)
 
 
 class FrozenState:
-    def __init__(self, spec, mask_id, eos_ids, vocab_size):
+    def __init__(self, spec, mask_id, eos_ids, vocab_size, *, observe_spawn=False):
         if (not spec.request_id or not spec.prompt_ids or mask_id in spec.prompt_ids
                 or type(spec.q) is not int or spec.q not in q_tiers() or spec.max_new_tokens < 1
                 or not eos_ids or mask_id in eos_ids or any(type(t) is not int or
@@ -81,6 +87,8 @@ class FrozenState:
         self.origin = len(spec.prompt_ids)
         self.ctrl = None
         self.last_event = None
+        self.observe_spawn = observe_spawn
+        self.spawn_fired = None
 
     @property
     def ids(self):
@@ -146,8 +154,15 @@ class FrozenState:
         if (call.request_id != self.spec.request_id or call.revision != self.ctrl.version
                 or self.ctrl.done or self.ctrl.failed):
             raise InvalidBudgetVector("projection quote has no matching live state revision")
+        head_start = self.head
+        gate_rows = ()
+        if self.observe_spawn:
+            head = self.ctrl.block(head_start)
+            full = set(range(head.start, head.start+head.size))
+            if full.issubset(call.rows) and head.masks.issubset(call.sampled):
+                gate_rows = tuple(sorted(head.masks))
         self.ctrl.q = call.requested_q
-        self.ctrl.backend = payment = _Payment(call, logits)
+        self.ctrl.backend = payment = _Payment(call, logits, gate_rows=gate_rows)
         try:
             self.last_event = event = self.ctrl.step()
             if (not payment.used or event["rows"] != list(call.rows)
@@ -156,6 +171,7 @@ class FrozenState:
         finally:
             # Do not pin a previous full-vocabulary batch via a sliced logits tensor.
             self.ctrl.backend = None
+        self.spawn_fired = payment.spawn_fired if self.head == head_start else None
         return {p: new for p, _, new in event["updates"]}, bool(event["retired"])
 
     @property

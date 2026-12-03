@@ -18,7 +18,7 @@ from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
 
 B, CAP, WARMUP, MEASURED = 32, 512, 8, 32
 OFFERS = (4, 8, 16, B, 2*B)
-TAIL, MANDATORY = 1, 2
+TAIL, CLOSING = 1, 2
 ATLAS_SHA = "a69be8496244f7fbfe4eb0f2c18cc6380fa67580291051a1471cca1a151fe766"
 
 
@@ -27,9 +27,32 @@ def elapsed(start):
 
 
 def phase(flags):
-    if flags & MANDATORY:
-        return "special"
+    if flags & CLOSING:
+        return "closing"
     return "joint" if flags & TAIL else "head"
+
+
+def successor_offer(state):
+    controller = state.ctrl
+    if controller.eos_stop is not None:
+        return "eos_debt" if state.ready_budget().may_execute_2b else None
+    if not state.ready_budget().may_execute_2b:
+        return None
+    tail = state.head+B
+    if tail in controller.early_resident:
+        return "resident"
+    if state.spawn_fired is True and controller._cold_full(tail):
+        return "spawn"
+    return None
+
+
+def settles_head(state, head, call):
+    if call.sampled:
+        return False
+    if call.phase == "paid_eos":
+        return state.dirty.issubset(call.rows)
+    return not head.masks and head.dirty.union(
+        set(range(head.start, head.start+head.size))-head.resident).issubset(call.rows)
 
 
 class BudgetPolicy:
@@ -59,16 +82,17 @@ class BudgetPolicy:
             state = live.state
             head = state.ctrl.block(state.head)
             mud = len(head.masks), head.size-len(head.resident), len(head.dirty)
+            successor = successor_offer(state)
             quoted = {}
             for q in OFFERS:
-                if q == 2*B and not state.ready_budget().may_execute_2b:
+                if q == 2*B and successor is None:
                     continue
                 try:
                     call = state.select(q)
                 except InvalidBudgetVector:
                     continue
                 tail = any(row >= state.head+B for row in call.rows)
-                flags = (TAIL if tail else 0) | (MANDATORY if not call.sampled else 0)
+                flags = (TAIL if tail else 0) | (CLOSING if settles_head(state, head, call) else 0)
                 quoted[q] = call, flags
             default_q = B if B in quoted else 2*B
             if default_q not in quoted:
@@ -89,7 +113,8 @@ class BudgetPolicy:
                 raise RuntimeError("response corpus has no prediction for a mandatory fallback")
             menus.append(tuple(predicted.values()))
             traces.append(dict(rid=state.spec.request_id, revision=default.revision, M=mud[0], U=mud[1], D=mud[2],
-                               k=int(2*B in quoted and bool(quoted[2*B][0].sampled)),
+                               k=int(2*B in quoted and successor in {"resident", "spawn"}),
+                               successor_offer=successor, paid_spawn_fired=state.spawn_fired,
                                alternatives=[[a.offer, a.rows, a.gain, phase(a.flags)] for a in predicted.values()]))
         preview_ms = elapsed(start)
         start = perf_counter_ns()
@@ -153,7 +178,7 @@ def run_window(runner, config, bind, prompts, special, n, policy):
         for offset, (index, prompt) in islice(queue, gap):
             rid = f"fifo-{offset:04d}-task-{index:03d}"
             spec = RequestSpec(rid, prompt, B, CAP)
-            driver.admit(FrozenState(spec, 156895, (156892,), driver.vocab))
+            driver.admit(FrozenState(spec, 156895, (156892,), driver.vocab, observe_spawn=True))
             admitted.append((rid, len(prompt)))
             if len(admitted) % 16 == 0:
                 driver.prefill()
@@ -199,7 +224,8 @@ def run_window(runner, config, bind, prompts, special, n, policy):
                 m2t = sum(before_id == state.mask_id and after_id != state.mask_id
                           for _, before_id, after_id in event["updates"])
                 row.update(actual_rows=bill["actual_q"], m2t=m2t, committed=committed, tail_q=bill["tail_q"],
-                           paid_phase=bill["phase"], retired=event["retired"], new_context=bill["block_start"])
+                           paid_phase=bill["phase"], retired=event["retired"], block_start=bill["block_start"],
+                           visible_k=[g["read_count"] for g in bill["groups"]])
                 new_tokens += committed
                 retired += len(event["retired"])
                 if state.done:
