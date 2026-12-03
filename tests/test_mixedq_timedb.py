@@ -83,6 +83,19 @@ def test_a_real_tail_with_head_writeback_has_a_distinct_cost_table():
     assert table["excluded_phase_repeats"] == {"special": 1}
 
 
+def test_closing_is_only_calibrated_with_an_explicit_replay_table():
+    cfg = dict(CONFIG, calibration="live_fifo_phase_replay")
+    row = dict(record("closing", 2, 8, 20), config_hash=fingerprint(cfg),
+               context="live_fifo", phase="closing", service_eligible=False)
+    ordinary = build_timedb(cfg, [row], min_repeats=1)
+    assert ordinary["excluded_phase_repeats"] == {"closing": 1}
+    closing = TimeDB(build_timedb(cfg, [row], min_repeats=1, phases={"closing"}))
+    kwargs = dict(config_hash=closing.config_hash, context="live_fifo", phase="closing")
+    assert closing.lookup(2, 16, **kwargs)["iter"]["p50_ms"] == 22
+    assert closing.lookup(2, 17, **kwargs)["status"] == "unsupported"
+    assert closing.lookup(2, 16, online=True, **kwargs)["status"] == "unsupported"
+
+
 def test_case_with_a_real_failure_cannot_enter_the_table_from_its_earlier_repeats():
     good = dict(record("a", 2, 8, 20), phase="joint_writeback")
     failure = dict(config_hash=KEY, case_id="a", split="train", target_n=2, target_S=32,

@@ -1,5 +1,6 @@
 """Measure isolated decoder waves on recorded LLaDA FIFO states."""
 
+from collections import Counter, defaultdict
 from copy import copy, deepcopy
 from hashlib import sha256
 import json
@@ -7,7 +8,7 @@ from pathlib import Path
 from random import Random
 from statistics import median
 
-from bdlm_serving.runtime.mixedq_timedb import fingerprint
+from bdlm_serving.runtime.mixedq_timedb import TimeDB, build_timedb, fingerprint, percentiles
 
 
 def read_rows(path):
@@ -165,3 +166,121 @@ class LivePhaseReplay:
                           iter_p50_ms=median(r["iteration_wall_ms"] for r in measured),
                           fwd_p50_ms=median(r["forward_cuda_ms"] for r in measured))
         print(f"phase replay n={self.n} wave={round_id} shapes={len(shapes)}", flush=True)
+
+
+def compare(probes, legacy):
+    """Fit only reported training waves and score intact, non-overlapping holdout waves."""
+    config = dict(legacy.config, calibration="live_fifo_phase_replay", phase_key="predecision",
+                  timing_excludes=["prefill", "admission", "request_release", "DP", "restore"])
+    key = fingerprint(config)
+    rows = []
+    for probe in probes:
+        n, total = probe["n"], probe["S"]
+        case_id = f'n{n}-{probe["case_id"]}'
+        for repeat, obs in enumerate(probe["observations"]):
+            rows.append(dict(config_hash=key, case_id=case_id, repeat_id=repeat, split=probe["split"],
+                             context="live_fifo", phase=probe["prospective_phase"], status="measured",
+                             warmup=obs["warmup"], n_executed=n, S=total, S_phys=total,
+                             q_offers=probe["offers"], actual_q=probe["actual_q"], S_nom=sum(probe["offers"]),
+                             state_ids=[f'n{n}-r{probe["round"]}-{i}' for i in range(n)],
+                             physical_f=1, semantic_check="pass", service_eligible=False, encoder_calls=0,
+                             admission_count=0, transition_sha256=probe["transition_sha256"],
+                             T_iter_ms=obs["iteration_wall_ms"], T_fwd_ms=obs["forward_cuda_ms"]))
+    table = build_timedb(config, rows, phases={"head", "joint", "closing"})
+    candidate = TimeDB(table)
+    holdout = defaultdict(list)
+    for probe in probes:
+        if probe["split"] != "holdout":
+            continue
+        n, total, phase = (probe[k] for k in ("n", "S", "prospective_phase"))
+        for label, db, context in (("legacy", legacy, "prompt32"), ("candidate", candidate, "live_fifo")):
+            guess = db.lookup(n, total, config_hash=db.config_hash, context=context, phase=phase)
+            holdout[n, phase, label].append(dict(case_id=probe["case_id"], status=guess["status"],
+                reason=guess.get("reason"), iter_actual_ms=probe["iter_p50_ms"],
+                fwd_actual_ms=probe["fwd_p50_ms"], iter_pred_ms=guess.get("iter", {}).get("p50_ms"),
+                fwd_pred_ms=guess.get("fwd", {}).get("p50_ms")))
+
+    report = []
+    for (n, phase, label), records in sorted(holdout.items()):
+        errs = {}
+        for clock in ("iter", "fwd"):
+            errors = [100*abs(row[f"{clock}_pred_ms"]/row[f"{clock}_actual_ms"]-1) for row in records
+                      if row[f"{clock}_pred_ms"] is not None]
+            if errors:
+                stats = percentiles(errors)
+                errs[clock] = {"p50_pct": stats["p50_ms"], "p95_pct": stats["p95_ms"], "count": stats["count"]}
+        report.append(dict(n=n, phase=phase, table=label, holdout_cases=len(records),
+                           coverage=dict(Counter(r["status"] for r in records)), errors=errs, cases=records))
+    return table, report
+
+
+def reachable_phases(requests):
+    """Return per-phase bitsets of physically reachable row totals."""
+    phase_rank = {"head": 0, "joint": 1, "closing": 2}
+    reachable = {0: 1}
+    for req in requests:
+        next_phases = defaultdict(int)
+        for _, rows, _, phase in req["alternatives"]:
+            for prior, bits in reachable.items():
+                next_phases[max(prior, phase_rank[phase])] |= bits << rows
+        reachable = next_phases
+    return {phase: reachable[rank] for phase, rank in phase_rank.items() if rank in reachable}
+
+
+def historic_coverage(root, candidate):
+    stats = []
+    for n in (32, 64):
+        rounds = read_rows(root/f"n{n}"/"rounds.jsonl")
+        failed = [r for r in rounds if r["fallback_reason"]]
+        recovery = 0
+        phases = Counter()
+        for row in failed:
+            reachable = reachable_phases(row["requests"])
+            phases[",".join(sorted(reachable))] += 1
+            mask = reachable.get("closing", 0)
+            while mask:
+                lowest = mask & -mask
+                q = lowest.bit_length()-1
+                if candidate.lookup(n, q, config_hash=candidate.config_hash, context="live_fifo",
+                                    phase="closing")["status"] != "unsupported":
+                    recovery += 1
+                    break
+                mask ^= lowest
+        stats.append(dict(n=n, historical_fallbacks=len(failed), feasible_phases=dict(phases),
+                          fallback_rounds_with_calibrated_closing_shape=recovery,
+                          observed_phases=dict(Counter(r["observed_phase"] for r in rounds))))
+    return stats
+
+
+def main():
+    from argparse import ArgumentParser
+
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path, help="guarded replay output with n32 and n64")
+    parser.add_argument("--legacy", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--reference", type=Path, required=True, help="original read-only FIFO traces")
+    args = parser.parse_args()
+    probes = []
+    sources = {}
+    for n in (32, 64):
+        folder = args.root/f"n{n}"
+        receipt = json.loads((folder/"summary.json").read_text())
+        records = read_rows(folder/"phase-probes.jsonl")
+        if (receipt["status"] != "complete" or not receipt["replay_equal"]
+                or receipt["n_target"] != n or receipt["probes"] != len(records)):
+            raise ValueError("unsealed or unreconciled LLaDA replay")
+        probes.extend(records)
+        sources[str(n)] = receipt["source_trace_sha256"]
+        reference = args.reference/f"n{n}"/"rounds.jsonl"
+        if sha256(reference.read_bytes()).hexdigest() != sources[str(n)]:
+            raise ValueError("coverage audit must use the same original FIFO trace as the probes")
+    table, results = compare(probes, TimeDB(json.loads(args.legacy.read_text())))
+    args.out.mkdir()
+    report = dict(sources=sources, results=results, historical=historic_coverage(args.reference, TimeDB(table)))
+    for path, result in (("timedb.json", table), ("holdout.json", report)):
+        (args.out/path).write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")
+
+
+if __name__ == "__main__":
+    main()

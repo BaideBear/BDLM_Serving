@@ -23,10 +23,13 @@ def percentiles(values):
     return {"p50_ms": median(values), "p95_ms": values[ceil(.95*len(values))-1], "count": len(values)}
 
 
-def build_timedb(config, rows, *, min_repeats=10):
+def build_timedb(config, rows, *, min_repeats=10, phases=CALIBRATED_PHASES):
     """Use whole cases as units and keep within-case jitter separate from case medians."""
     if type(min_repeats) is not int or min_repeats < 1:
         raise ValueError("min_repeats must be positive")
+    phases = frozenset(phases)
+    if not phases or not phases <= CALIBRATED_PHASES | {"closing"}:
+        raise ValueError("invalid TimeDB calibration phases")
     config_hash = fingerprint(config)
     cases, failures, seen = defaultdict(list), [], set()
     excluded = Counter()
@@ -42,7 +45,7 @@ def build_timedb(config, rows, *, min_repeats=10):
             continue
         if row["warmup"]:
             continue
-        if row["phase"] not in CALIBRATED_PHASES or row["encoder_calls"] or row["admission_count"]:
+        if row["phase"] not in phases or row["encoder_calls"] or row["admission_count"]:
             excluded[row["phase"]] += 1
             continue
         n, total = row["n_executed"], row["S"]
