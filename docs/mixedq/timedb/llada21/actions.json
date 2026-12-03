@@ -1,0 +1,374 @@
+{
+  "scope": "oracle-shape, time-only; no TPF or scheduler",
+  "config_hash": "b5a80c8b9525eb93487123b51ba64d496b12033532a03fecb8ddca90bbdcd6a8",
+  "source_config_hash": "a8ef9b9e234874594f189bfb3faed06a79c30cfc42e8895e0d8276b76a6dd02b",
+  "source_raw_sha256": "23d56edf6eee65caa9c3fc1f4587809631ea1c2f6ea6bf1a3eec97464b58cc20",
+  "results": [
+    {
+      "n": 4,
+      "status": "measured",
+      "candidates": 5,
+      "timing": {
+        "fwd": {
+          "best": "V-004",
+          "predicted": "V-002",
+          "best_ms": 13.420239925384521,
+          "chosen_ms": 13.436192035675049,
+          "relative_time_regret": 0.001188660588724133
+        },
+        "iter": {
+          "best": "V-004",
+          "predicted": "V-004",
+          "best_ms": 17.843504,
+          "chosen_ms": 17.843504,
+          "relative_time_regret": 0.0
+        }
+      },
+      "observations": [
+        {
+          "case_id": "V-001",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 4,
+          "S": 32,
+          "T_fwd_ms": 15.621903896331787,
+          "T_iter_ms": 19.95139,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              4,
+              32
+            ]
+          ],
+          "pred_fwd_ms": 15.470943927764893,
+          "pred_iter_ms": 19.674214999999997
+        },
+        {
+          "case_id": "V-003",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 4,
+          "S": 128,
+          "T_fwd_ms": 13.605472087860107,
+          "T_iter_ms": 18.344943999999998,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              4,
+              128
+            ]
+          ],
+          "pred_fwd_ms": 13.533023834228516,
+          "pred_iter_ms": 18.250914
+        },
+        {
+          "case_id": "V-004",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 4,
+          "S": 60,
+          "T_fwd_ms": 13.420239925384521,
+          "T_iter_ms": 17.843504,
+          "lookup_status": "interpolated",
+          "reason": null,
+          "matched_cells": [
+            [
+              4,
+              48
+            ],
+            [
+              4,
+              64
+            ]
+          ],
+          "pred_fwd_ms": 13.458252191543579,
+          "pred_iter_ms": 17.827590875
+        },
+        {
+          "case_id": "V-002",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 4,
+          "S": 64,
+          "T_fwd_ms": 13.436192035675049,
+          "T_iter_ms": 17.8602435,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              4,
+              64
+            ]
+          ],
+          "pred_fwd_ms": 13.444000244140625,
+          "pred_iter_ms": 17.8410285
+        },
+        {
+          "case_id": "V-000",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 4,
+          "S": 16,
+          "T_fwd_ms": 15.4716477394104,
+          "T_iter_ms": 19.627715000000002,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              4,
+              16
+            ]
+          ],
+          "pred_fwd_ms": 15.362271785736084,
+          "pred_iter_ms": 19.493185
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "status": "measured",
+      "candidates": 5,
+      "timing": {
+        "fwd": {
+          "best": "V-006",
+          "predicted": "V-006",
+          "best_ms": 13.628880023956299,
+          "chosen_ms": 13.628880023956299,
+          "relative_time_regret": 0.0
+        },
+        "iter": {
+          "best": "V-006",
+          "predicted": "V-006",
+          "best_ms": 21.059736,
+          "chosen_ms": 21.059736,
+          "relative_time_regret": 0.0
+        }
+      },
+      "observations": [
+        {
+          "case_id": "V-006",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 8,
+          "S": 64,
+          "T_fwd_ms": 13.628880023956299,
+          "T_iter_ms": 21.059736,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              8,
+              64
+            ]
+          ],
+          "pred_fwd_ms": 13.687135696411133,
+          "pred_iter_ms": 21.013446000000002
+        },
+        {
+          "case_id": "V-005",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 8,
+          "S": 32,
+          "T_fwd_ms": 15.60700798034668,
+          "T_iter_ms": 22.7823125,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              8,
+              32
+            ]
+          ],
+          "pred_fwd_ms": 15.62937593460083,
+          "pred_iter_ms": 22.7619075
+        },
+        {
+          "case_id": "V-007",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 8,
+          "S": 128,
+          "T_fwd_ms": 13.67241621017456,
+          "T_iter_ms": 21.4245365,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              8,
+              128
+            ]
+          ],
+          "pred_fwd_ms": 13.727904081344604,
+          "pred_iter_ms": 21.401251000000002
+        },
+        {
+          "case_id": "V-008",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 8,
+          "S": 256,
+          "T_fwd_ms": 14.097856044769287,
+          "T_iter_ms": 22.391782,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              8,
+              256
+            ]
+          ],
+          "pred_fwd_ms": 14.147823810577393,
+          "pred_iter_ms": 22.492307
+        },
+        {
+          "case_id": "V-009",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 8,
+          "S": 120,
+          "T_fwd_ms": 13.74019193649292,
+          "T_iter_ms": 21.414201,
+          "lookup_status": "interpolated",
+          "reason": null,
+          "matched_cells": [
+            [
+              8,
+              96
+            ],
+            [
+              8,
+              128
+            ]
+          ],
+          "pred_fwd_ms": 13.702824056148529,
+          "pred_iter_ms": 21.336966125000004
+        }
+      ]
+    },
+    {
+      "n": 16,
+      "status": "measured",
+      "candidates": 5,
+      "timing": {
+        "fwd": {
+          "best": "V-010",
+          "predicted": "V-011",
+          "best_ms": 13.919968128204346,
+          "chosen_ms": 13.991968154907227,
+          "relative_time_regret": 0.0051724275544133835
+        },
+        "iter": {
+          "best": "V-010",
+          "predicted": "V-010",
+          "best_ms": 26.992051,
+          "chosen_ms": 26.992051,
+          "relative_time_regret": 0.0
+        }
+      },
+      "observations": [
+        {
+          "case_id": "V-011",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 16,
+          "S": 128,
+          "T_fwd_ms": 13.991968154907227,
+          "T_iter_ms": 27.347701,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              16,
+              128
+            ]
+          ],
+          "pred_fwd_ms": 13.889071941375732,
+          "pred_iter_ms": 27.165045499999998
+        },
+        {
+          "case_id": "V-014",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 16,
+          "S": 240,
+          "T_fwd_ms": 14.305312156677246,
+          "T_iter_ms": 28.3552465,
+          "lookup_status": "interpolated",
+          "reason": null,
+          "matched_cells": [
+            [
+              16,
+              192
+            ],
+            [
+              16,
+              256
+            ]
+          ],
+          "pred_fwd_ms": 14.342624306678772,
+          "pred_iter_ms": 28.328101375000003
+        },
+        {
+          "case_id": "V-012",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 16,
+          "S": 256,
+          "T_fwd_ms": 14.391791820526123,
+          "T_iter_ms": 28.506936500000002,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              16,
+              256
+            ]
+          ],
+          "pred_fwd_ms": 14.368784427642822,
+          "pred_iter_ms": 28.4363215
+        },
+        {
+          "case_id": "V-013",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 16,
+          "S": 512,
+          "T_fwd_ms": 16.858943939208984,
+          "T_iter_ms": 32.2837145,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              16,
+              512
+            ]
+          ],
+          "pred_fwd_ms": 16.88004779815674,
+          "pred_iter_ms": 32.404615
+        },
+        {
+          "case_id": "V-010",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 16,
+          "S": 64,
+          "T_fwd_ms": 13.919968128204346,
+          "T_iter_ms": 26.992051,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              16,
+              64
+            ]
+          ],
+          "pred_fwd_ms": 13.908607959747314,
+          "pred_iter_ms": 26.913925
+        }
+      ]
+    }
+  ]
+}

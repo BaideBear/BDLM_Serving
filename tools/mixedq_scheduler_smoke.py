@@ -374,6 +374,23 @@ def exercise(proc, base, trace, args):
 def workload_inputs(args):
     from tools.mixedq_live_workload import make_arrivals, registered_tasks
 
+    if getattr(args, "timedb_inputs", None):
+        from dataclasses import replace
+        from bdlm_serving.runtime.mixedq_timedb import fingerprint
+
+        rows = [json.loads(line) for line in args.timedb_inputs.read_text().splitlines()]
+        if (not rows or len({r["prompt_sha256"] for r in rows}) != len(rows)
+                or any(r["split"] != "service" or r["prompt_sha256"] != fingerprint(r["token_ids"])
+                       or r["prompt_len"] != len(r["token_ids"]) for r in rows)):
+            raise ValueError("HTTP TimeDB workload needs unique fixed inputs from the service split")
+        tasks = {i: dict(dataset="timedb-service") for i in range(len(rows))}
+        arrivals = make_arrivals(tasks, args.family, args.profile, limit=args.limit,
+                                 interval_ms=args.interval_ms, start=args.workload_start)
+        arrivals = [replace(a, cap=rows[a.index]["cap"]) for a in arrivals]
+        prompts = {a.index: rows[a.index]["token_ids"] for a in arrivals}
+        seeds = {a.index: rows[a.index]["seed"] for a in arrivals} if args.family == "gemma" else None
+        return arrivals, prompts, seeds
+
     tasks = registered_tasks(args.frozen_corpus, args.extension_corpus)
     arrivals = make_arrivals(tasks, args.family, args.profile, limit=args.limit, interval_ms=args.interval_ms,
                              start=getattr(args,"workload_start",0))
@@ -461,6 +478,8 @@ def registered_workload(proc, base, trace, args):
     if receipt["timed_iterations"]:
         with trace.with_suffix(".profile.json").open("x") as fp:
             json.dump(receipt, fp, allow_nan=False)
+    if getattr(args, "timedb_inputs", None):
+        receipt["service_input_sha256"] = hashlib.sha256(args.timedb_inputs.read_bytes()).hexdigest()
     if call(base, "/flush_cache", {}, timeout=90)[0] != 200:
         raise RuntimeError("SGLang pools were not idle after the registered workload")
     return dict(receipt, status="pass")
@@ -522,6 +541,7 @@ def main():
     mode.add_argument("--budget-check", choices=("fixed", "external", "dynamic"))
     parser.add_argument("--frozen-corpus", type=Path)
     parser.add_argument("--extension-corpus", type=Path)
+    parser.add_argument("--timedb-inputs", type=Path, help="independent token-ID manifest for TimeDB service validation")
     parser.add_argument("--max-active", type=int, default=16)
     parser.add_argument("--kv-slots", type=int, default=32768)
     parser.add_argument("--limit", type=int)
@@ -546,9 +566,11 @@ def main():
         args.fixed_tiers = GEMMA_TIERS
     if args.queue_check and args.family != "gemma":
         parser.error("queue check requires the Gemma service")
-    if args.profile and (not args.frozen_corpus or not args.extension_corpus
-                         or min(args.max_active, args.kv_slots) <= 0):
-        parser.error("registered arrivals require both corpora and positive capacity limits")
+    if args.timedb_inputs and (not args.profile or args.frozen_corpus or args.extension_corpus):
+        parser.error("TimeDB service inputs replace both corpora in a registered arrival profile")
+    if args.profile and (min(args.max_active, args.kv_slots) <= 0
+                         or not (args.timedb_inputs or (args.frozen_corpus and args.extension_corpus))):
+        parser.error("registered arrivals require an input source and positive capacity limits")
     if args.fixed90 and (not args.frozen_corpus or args.limit or min(args.max_active, args.kv_slots) <= 0):
         parser.error("fixed90 requires the registered frozen90 corpus and all cases")
     with args.out.open("x") as fp:

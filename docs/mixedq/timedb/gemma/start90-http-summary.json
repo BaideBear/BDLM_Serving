@@ -1,0 +1,39 @@
+{
+  "source": "../gemma-http-index-heldout-h4-1796278667/start90/flashinfer_fa2.jsonl",
+  "source_sha256": "b9094836bf73c84f0aa8a787dadc715b64e60a3058378cf7491491de778a5fda",
+  "excluded": {},
+  "prompt_lengths": {
+    "requests": 90,
+    "min": 43,
+    "median": 97.5,
+    "max": 354,
+    "matching_calibration": 0
+  },
+  "phases": {
+    "admission": 45,
+    "closing": 27,
+    "encoder": 16,
+    "special": 67,
+    "head": 30
+  },
+  "contexts": {
+    "prompt130": 1,
+    "mixed_prompt_lengths": 144,
+    "prompt78": 40
+  },
+  "scope": "oracle actual shape; context transfer is not enabled",
+  "lookup_counts": {
+    "unsupported": 185
+  },
+  "errors": {
+    "fwd": {
+      "count": 0
+    },
+    "iter": {
+      "count": 0
+    }
+  },
+  "unsupported_reasons": {
+    "context_or_phase_uncovered": 185
+  }
+}

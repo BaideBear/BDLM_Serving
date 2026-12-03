@@ -1,0 +1,257 @@
+{
+  "scope": "oracle-shape, time-only; no TPF or scheduler",
+  "config_hash": "0fbee397c8c73319e711bf5c069b25d9e8eccd47d2423c7954b404c02855006e",
+  "source_config_hash": "8bdf1af55b48d62de5428ed892a2104a3cc8cf34b9ca9b8ebc8f9e4e9893a01f",
+  "source_raw_sha256": "c1dc58635354374da2f06fa8fc09a500cdb6750d2883883b94091bafc343948d",
+  "results": [
+    {
+      "n": 4,
+      "status": "measured",
+      "candidates": 5,
+      "timing": {
+        "fwd": {
+          "best": "V-000",
+          "predicted": "V-000",
+          "best_ms": 46.9244327545166,
+          "chosen_ms": 46.9244327545166,
+          "relative_time_regret": 0.0
+        },
+        "iter": {
+          "best": "V-000",
+          "predicted": "V-000",
+          "best_ms": 92.948926,
+          "chosen_ms": 92.948926,
+          "relative_time_regret": 0.0
+        }
+      },
+      "observations": [
+        {
+          "case_id": "V-000",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 4,
+          "S": 128,
+          "T_fwd_ms": 46.9244327545166,
+          "T_iter_ms": 92.948926,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              4,
+              128
+            ]
+          ],
+          "pred_fwd_ms": 46.400943756103516,
+          "pred_iter_ms": 94.5413375
+        },
+        {
+          "case_id": "V-001",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 4,
+          "S": 256,
+          "T_fwd_ms": 47.55556678771973,
+          "T_iter_ms": 103.225719,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              4,
+              256
+            ]
+          ],
+          "pred_fwd_ms": 54.60211181640625,
+          "pred_iter_ms": 109.4258835
+        },
+        {
+          "case_id": "V-004",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 4,
+          "S": 480,
+          "T_fwd_ms": 59.69432067871094,
+          "T_iter_ms": 129.209004,
+          "lookup_status": "interpolated",
+          "reason": null,
+          "matched_cells": [
+            [
+              4,
+              384
+            ],
+            [
+              4,
+              512
+            ]
+          ],
+          "pred_fwd_ms": 67.92793846130371,
+          "pred_iter_ms": 131.2453515
+        },
+        {
+          "case_id": "V-002",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 4,
+          "S": 512,
+          "T_fwd_ms": 59.7814884185791,
+          "T_iter_ms": 125.663336,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              4,
+              512
+            ]
+          ],
+          "pred_fwd_ms": 69.69454193115234,
+          "pred_iter_ms": 134.671853
+        },
+        {
+          "case_id": "V-003",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 4,
+          "S": 1024,
+          "T_fwd_ms": 89.27746963500977,
+          "T_iter_ms": 186.1202365,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              4,
+              1024
+            ]
+          ],
+          "pred_fwd_ms": 95.490478515625,
+          "pred_iter_ms": 191.090706
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "status": "measured",
+      "candidates": 5,
+      "timing": {
+        "fwd": {
+          "best": "V-005",
+          "predicted": "V-005",
+          "best_ms": 49.33198356628418,
+          "chosen_ms": 49.33198356628418,
+          "relative_time_regret": 0.0
+        },
+        "iter": {
+          "best": "V-005",
+          "predicted": "V-005",
+          "best_ms": 149.34774449999998,
+          "chosen_ms": 149.34774449999998,
+          "relative_time_regret": 0.0
+        }
+      },
+      "observations": [
+        {
+          "case_id": "V-005",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 8,
+          "S": 256,
+          "T_fwd_ms": 49.33198356628418,
+          "T_iter_ms": 149.34774449999998,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              8,
+              256
+            ]
+          ],
+          "pred_fwd_ms": 55.98681640625,
+          "pred_iter_ms": 148.158168
+        },
+        {
+          "case_id": "V-006",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 8,
+          "S": 512,
+          "T_fwd_ms": 62.329647064208984,
+          "T_iter_ms": 159.532592,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              8,
+              512
+            ]
+          ],
+          "pred_fwd_ms": 70.53865814208984,
+          "pred_iter_ms": 177.13595049999998
+        },
+        {
+          "case_id": "V-009",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 8,
+          "S": 960,
+          "T_fwd_ms": 86.265869140625,
+          "T_iter_ms": 213.4055975,
+          "lookup_status": "interpolated",
+          "reason": null,
+          "matched_cells": [
+            [
+              8,
+              768
+            ],
+            [
+              8,
+              1024
+            ]
+          ],
+          "pred_fwd_ms": 95.22948265075684,
+          "pred_iter_ms": 219.12511537499998
+        },
+        {
+          "case_id": "V-007",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 8,
+          "S": 1024,
+          "T_fwd_ms": 89.24785614013672,
+          "T_iter_ms": 214.15396800000002,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              8,
+              1024
+            ]
+          ],
+          "pred_fwd_ms": 98.75046157836914,
+          "pred_iter_ms": 226.12489
+        },
+        {
+          "case_id": "V-008",
+          "context": "prompt32",
+          "phase": "head",
+          "n": 8,
+          "S": 2048,
+          "T_fwd_ms": 155.42069244384766,
+          "T_iter_ms": 345.3634535,
+          "lookup_status": "exact",
+          "reason": null,
+          "matched_cells": [
+            [
+              8,
+              2048
+            ]
+          ],
+          "pred_fwd_ms": 161.04630279541016,
+          "pred_iter_ms": 355.018231
+        }
+      ]
+    },
+    {
+      "n": 16,
+      "status": "unsupported",
+      "candidates": 5
+    }
+  ]
+}

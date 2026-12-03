@@ -1,0 +1,69 @@
+case_id,stage,split,target_n,target_S,target_phase,repeats,exact_repeats,observed_S,observed_phase,statuses,failures
+A-024,A,train,8,512,head,10,10,512,head,measured,
+B-046,B,train,24,1152,head,10,10,1152,head,measured,
+D-066,D,holdout,20,1824,head,10,10,1824,head,measured,
+A-051,A,train,32,2048,head,10,10,2048,head,measured,
+D-063,D,holdout,3,160,head,10,10,160,head,measured,
+B-020,B,train,4,384,head,10,10,384,head,measured,
+B-055,B,train,32,1536,head,10,10,1536,head,measured,
+D-065,D,holdout,12,1536,head,10,10,1536,head,measured,
+C-062,C,holdout,32,4096,head,0,0,,,discontinuity measured,"one wave took 55268.257 ms, over the high-load stop limit"
+A-016,A,train,4,512,head,10,10,512,head,measured,
+A-036,A,train,16,8192,joint,0,0,,,precheck_capacity,registered profiling row envelope 6144
+D-064,D,holdout,6,448,head,10,10,448,head,measured,
+A-052,A,train,32,4096,head,10,0,4036,head,measured,
+B-021,B,train,4,768,head,10,10,768,head,measured,
+A-005,A,train,2,64,head,10,10,64,head,measured,
+A-015,A,train,4,256,head,10,10,256,head,measured,
+B-010,B,train,2,96,head,10,10,96,head,measured,
+B-039,B,train,16,3072,head,10,10,3072,head,measured,
+D-067,D,holdout,28,4192,head,0,0,,,discontinuity measured,"one wave took 40844.002 ms, over the high-load stop limit"
+A-025,A,train,8,1024,head,10,10,1024,head,measured,
+B-049,B,train,24,9216,joint,0,0,,,precheck_capacity,registered profiling row envelope 6144
+A-026,A,train,8,2048,head,10,10,2048,head,measured,
+A-053,A,train,32,8192,head,0,0,,,precheck_capacity,registered profiling row envelope 6144
+B-048,B,train,24,4608,head,0,0,,,discontinuity measured,"one wave took 32304.096 ms, over the high-load stop limit"
+A-003,A,train,1,256,head,10,10,256,head,measured,
+A-033,A,train,16,1024,head,10,10,1024,head,measured,
+A-008,A,train,2,512,head,10,10,512,head,measured,
+A-001,A,train,1,64,head,10,10,64,head,measured,
+A-041,A,train,24,768,head,10,10,768,head,measured,
+B-056,B,train,32,3072,head,10,10,3072,head,measured,
+B-019,B,train,4,192,head,10,10,192,head,measured,
+A-007,A,train,2,256,head,10,10,256,head,measured,
+B-058,B,train,32,12288,joint,0,0,,,precheck_capacity,registered profiling row envelope 6144
+A-014,A,train,4,128,head,10,10,128,head,measured,
+A-002,A,train,1,128,head,10,10,128,head,measured,
+C-059,C,train,8,1024,head,10,10,1024,head,measured,
+B-037,B,train,16,768,head,10,10,768,head,measured,
+C-060,C,holdout,8,1024,head,10,10,1024,head,measured,
+A-000,A,train,1,32,head,10,10,32,head,measured,
+B-029,B,train,8,768,head,10,10,768,head,measured,
+A-027,A,train,8,4096,joint,10,0,4096,joint_writeback,measured,
+A-045,A,train,24,12288,joint,0,0,,,precheck_capacity,registered profiling row envelope 6144
+B-040,B,train,16,6144,joint,0,0,,,discontinuity measured,"one wave took 99590.189 ms, over the high-load stop limit"
+B-031,B,train,8,3072,joint,10,0,3072,joint_writeback,measured,
+B-012,B,train,2,384,head,10,10,384,head,measured,
+B-047,B,train,24,2304,head,10,10,2304,head,measured,
+B-030,B,train,8,1536,head,10,10,1536,head,measured,
+B-028,B,train,8,384,head,10,10,384,head,measured,
+A-004,A,train,1,512,joint,10,0,512,joint_writeback,measured,
+A-009,A,train,2,1024,joint,10,0,1024,joint_writeback,measured,
+A-006,A,train,2,128,head,10,10,128,head,measured,
+C-061,C,train,32,4096,head,10,10,4096,head,measured,
+A-032,A,train,16,512,head,10,10,512,head,measured,
+A-044,A,train,24,6144,head,0,0,,,oom,"CUDA out of memory. Tried to allocate 6.00 GiB. GPU 0 has a total capacity of 79.20 GiB of which 5.24 GiB is free. Including non-PyTorch memory, this process has 73.96 GiB memory in use. Of the allocated memory 67.94 GiB is allocated by PyTorch, and 5.36 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)"
+A-043,A,train,24,3072,head,10,10,3072,head,measured,
+B-057,B,train,32,6144,head,0,0,,,oom,"CUDA out of memory. Tried to allocate 5.94 GiB. GPU 0 has a total capacity of 79.20 GiB of which 508.62 MiB is free. Including non-PyTorch memory, this process has 78.70 GiB memory in use. Of the allocated memory 70.32 GiB is allocated by PyTorch, and 7.73 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)"
+A-017,A,train,4,1024,head,10,10,1024,head,measured,
+A-023,A,train,8,256,head,10,10,256,head,measured,
+B-038,B,train,16,1536,head,10,10,1536,head,measured,
+A-035,A,train,16,4096,head,0,0,,,discontinuity measured,"one wave took 18621.505 ms, over the high-load stop limit"
+A-054,A,train,32,16384,joint,0,0,,,precheck_capacity,registered profiling row envelope 6144
+A-018,A,train,4,2048,joint,10,0,2048,joint_writeback,measured,
+A-050,A,train,32,1024,head,10,10,1024,head,measured,
+A-042,A,train,24,1536,head,10,10,1536,head,measured,
+A-034,A,train,16,2048,head,10,10,2048,head,measured,
+B-011,B,train,2,192,head,10,10,192,head,measured,
+B-022,B,train,4,1536,joint,10,0,1536,joint_writeback,measured,
+B-013,B,train,2,768,joint,10,0,768,joint_writeback,measured,

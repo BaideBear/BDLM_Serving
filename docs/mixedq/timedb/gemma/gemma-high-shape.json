@@ -1,0 +1,80 @@
+{
+  "source": "timedb-v1-grid-gemma-h4-1796301538",
+  "case_id": "A-036",
+  "raw_sha256": "13b7633304c85a481016a5b537c43130ea973b6f61e38d12a47b71bb902dddbc",
+  "config_hash": "208cf12b44a787e1b4ffbf5cdd845fc6ddad91405b52f6aa9d8ab39b9571cdf1",
+  "guard_exit": 1,
+  "results": [
+    {
+      "target_n": 16,
+      "target_S": 8192,
+      "S": 8192,
+      "q_offers": [
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512
+      ],
+      "actual_q": [
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512
+      ],
+      "phase": "joint_writeback",
+      "status": "measured",
+      "warmup": true,
+      "T_fwd_ms": 4856.4541015625,
+      "T_iter_ms": 90740.406699
+    },
+    {
+      "target_n": 16,
+      "target_S": 8192,
+      "q_offers": [
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512
+      ],
+      "phase": "joint",
+      "status": "oom",
+      "reason": "CUDA out of memory. Tried to allocate 8.00 GiB. GPU 0 has a total capacity of 79.20 GiB of which 7.50 GiB is free. Including non-PyTorch memory, this process has 71.70 GiB memory in use. Of the allocated memory 69.45 GiB is allocated by PyTorch, and 1.60 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)"
+    }
+  ]
+}

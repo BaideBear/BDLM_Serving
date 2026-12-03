@@ -1,0 +1,33 @@
+{
+  "source": "../llada-http-pressure-holdout-h0-1796275177/start0/flashinfer_fa2:single.jsonl",
+  "source_sha256": "ca584f55e626a923b903985351a7eac7ae4bc84cf4c679850103c7118874bfec",
+  "excluded": {},
+  "prompt_lengths": {
+    "requests": 90,
+    "min": 42,
+    "median": 106.0,
+    "max": 458,
+    "matching_calibration": 0
+  },
+  "phases": {
+    "admission": 7,
+    "closing": 53,
+    "joint": 81,
+    "head": 230
+  },
+  "scope": "oracle actual shape; context transfer is not enabled",
+  "lookup_counts": {
+    "unsupported": 371
+  },
+  "errors": {
+    "fwd": {
+      "count": 0
+    },
+    "iter": {
+      "count": 0
+    }
+  },
+  "unsupported_reasons": {
+    "context_or_phase_uncovered": 371
+  }
+}

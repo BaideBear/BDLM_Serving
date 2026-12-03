@@ -1,0 +1,3 @@
+case_id,target_n,target_S,phase,context,status,reason
+A-072,256,16384,joint,prompt32,precheck_capacity,registered runtime row envelope 8192
+B-076,256,12288,joint,prompt32,precheck_capacity,registered runtime row envelope 8192

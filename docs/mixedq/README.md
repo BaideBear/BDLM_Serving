@@ -4,6 +4,8 @@
 
 [P0–P5 验收与证据索引](validation-status.md)。
 
+[Mixed-Q 整轮时延数据库](timedb.md)记录固定长度整模型 profiling、二维查询和独立留出。
+
 **动态 batch workload。** 已从两模型各 180 题的封存轨迹构建低压、持续、突发三类准入回放。
 输入、预算、实际 F/Q 和终止都源自逐请求记录，到达时钟为显式假设。
 LLaDA 在 pinned SGLang 的真实等待队列上通过 FA2/FA3 混批、活跃取消与槽位回收验收。

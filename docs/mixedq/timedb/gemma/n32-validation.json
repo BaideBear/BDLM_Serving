@@ -1,0 +1,220 @@
+{
+  "run": "timedb-n32-grid-gemma-h0-1796302951",
+  "config_hash": "1262717eab915befd624cf431a674ae9876eb94b70b4d9b83aebf3d1a5138b54",
+  "source_raw_sha256": "766ff954009d87cc3feee68c7d3505eebc7dfc04f2bc4826ae82f534282b8494",
+  "prepared_in_batches": 8,
+  "preparation": [
+    "gemma anchor holdout 32 145.449",
+    "gemma anchor train 32 6.267"
+  ],
+  "cells": [
+    {
+      "n": 32,
+      "S": 1024,
+      "phase": "head",
+      "fwd": {
+        "p50_ms": 105.84676742553711,
+        "p95_ms": 106.15238189697266,
+        "count": 10,
+        "case_p50_range_ms": [
+          105.84676742553711,
+          105.84676742553711
+        ],
+        "minimax_relative_error": 0.0
+      },
+      "iter": {
+        "p50_ms": 461.27275199999997,
+        "p95_ms": 768.498566,
+        "count": 10,
+        "case_p50_range_ms": [
+          461.27275199999997,
+          461.27275199999997
+        ],
+        "minimax_relative_error": 0.0
+      },
+      "composition_count": 1
+    },
+    {
+      "n": 32,
+      "S": 1536,
+      "phase": "head",
+      "fwd": {
+        "p50_ms": 133.32984161376953,
+        "p95_ms": 134.03817749023438,
+        "count": 10,
+        "case_p50_range_ms": [
+          133.32984161376953,
+          133.32984161376953
+        ],
+        "minimax_relative_error": 0.0
+      },
+      "iter": {
+        "p50_ms": 500.612612,
+        "p95_ms": 785.79331,
+        "count": 10,
+        "case_p50_range_ms": [
+          500.612612,
+          500.612612
+        ],
+        "minimax_relative_error": 0.0
+      },
+      "composition_count": 1
+    },
+    {
+      "n": 32,
+      "S": 2048,
+      "phase": "head",
+      "fwd": {
+        "p50_ms": 169.18550872802734,
+        "p95_ms": 169.582275390625,
+        "count": 10,
+        "case_p50_range_ms": [
+          169.18550872802734,
+          169.18550872802734
+        ],
+        "minimax_relative_error": 0.0
+      },
+      "iter": {
+        "p50_ms": 548.8946085,
+        "p95_ms": 844.552345,
+        "count": 10,
+        "case_p50_range_ms": [
+          548.8946085,
+          548.8946085
+        ],
+        "minimax_relative_error": 0.0
+      },
+      "composition_count": 1
+    },
+    {
+      "n": 32,
+      "S": 3072,
+      "phase": "head",
+      "fwd": {
+        "p50_ms": 240.3965606689453,
+        "p95_ms": 241.5602264404297,
+        "count": 10,
+        "case_p50_range_ms": [
+          240.3965606689453,
+          240.3965606689453
+        ],
+        "minimax_relative_error": 0.0
+      },
+      "iter": {
+        "p50_ms": 684.3081275,
+        "p95_ms": 1010.197191,
+        "count": 10,
+        "case_p50_range_ms": [
+          684.3081275,
+          684.3081275
+        ],
+        "minimax_relative_error": 0.0
+      },
+      "composition_count": 1
+    },
+    {
+      "n": 32,
+      "S": 4036,
+      "phase": "head",
+      "fwd": {
+        "p50_ms": 305.4011535644531,
+        "p95_ms": 306.1117858886719,
+        "count": 10,
+        "case_p50_range_ms": [
+          305.4011535644531,
+          305.4011535644531
+        ],
+        "minimax_relative_error": 0.0
+      },
+      "iter": {
+        "p50_ms": 798.6080395,
+        "p95_ms": 1133.269485,
+        "count": 10,
+        "case_p50_range_ms": [
+          798.6080395,
+          798.6080395
+        ],
+        "minimax_relative_error": 0.0
+      },
+      "composition_count": 1
+    },
+    {
+      "n": 32,
+      "S": 4096,
+      "phase": "head",
+      "fwd": {
+        "p50_ms": 313.6352081298828,
+        "p95_ms": 315.38848876953125,
+        "count": 10,
+        "case_p50_range_ms": [
+          313.6352081298828,
+          313.6352081298828
+        ],
+        "minimax_relative_error": 0.0
+      },
+      "iter": {
+        "p50_ms": 832.0101995,
+        "p95_ms": 843.292114,
+        "count": 10,
+        "case_p50_range_ms": [
+          832.0101995,
+          832.0101995
+        ],
+        "minimax_relative_error": 0.0
+      },
+      "composition_count": 1
+    }
+  ],
+  "failures": [
+    {
+      "case_id": "B-057",
+      "target_n": 32,
+      "target_S": 6144,
+      "phase": "head",
+      "context": "prompt32",
+      "status": "precheck_capacity",
+      "reason": "registered profiling row envelope 4096"
+    },
+    {
+      "case_id": "A-053",
+      "target_n": 32,
+      "target_S": 8192,
+      "phase": "head",
+      "context": "prompt32",
+      "status": "precheck_capacity",
+      "reason": "registered profiling row envelope 4096"
+    },
+    {
+      "case_id": "B-058",
+      "target_n": 32,
+      "target_S": 12288,
+      "phase": "joint",
+      "context": "prompt32",
+      "status": "precheck_capacity",
+      "reason": "registered profiling row envelope 4096"
+    },
+    {
+      "case_id": "A-054",
+      "target_n": 32,
+      "target_S": 16384,
+      "phase": "joint",
+      "context": "prompt32",
+      "status": "precheck_capacity",
+      "reason": "registered profiling row envelope 4096"
+    }
+  ],
+  "holdout": {
+    "total_registered": 1,
+    "measured_holdout_cases": 0,
+    "lookup_counts": {},
+    "errors": {
+      "fwd": {
+        "count": 0
+      },
+      "iter": {
+        "count": 0
+      }
+    },
+    "independent_service_validation": "pending"
+  }
+}

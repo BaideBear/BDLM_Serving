@@ -116,10 +116,15 @@ export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
 case "$entry" in
   tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_gemma_decision_audit|tools.mixedq_gemma_wave_replay|tools.mixedq_workload|tools.mixedq_scheduler_smoke|tools.mixedq_decoder_grid|tools.mixedq_attention_path|integrations.sglang.gemma_runner_probe) ;;
-  tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_llada_decision_audit|tools.mixedq_device_roof|tools.mixedq_shape_grid) ;;
+  tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_llada_decision_audit|tools.mixedq_device_roof|tools.mixedq_shape_grid|tools.mixedq_timedb_profile) ;;
   *) exit 2 ;;
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
+if [[ $entry == tools.mixedq_timedb_profile ]]; then
+  sha256sum tools/{mixedq_llada_runner,mixedq_gemma_wave_replay,mixedq_gemma_decision_audit}.py \
+    integrations/sglang/{*.patch,gemma_cohort.py,gemma_entry.py,gemma_expert_groups.py,gemma_fixed.py,gemma_runner.py} \
+    >> "$RESULT_DIR/code.sha256"
+fi
 if [[ $entry == tools.mixedq_decoder_grid && ${DECODER_COMPARE_KV_PARTITION:-} == 1 ]]; then
   sha256sum tools/mixedq_attention_path.py tools/mixedq_gemma_load_grid.py >> "$RESULT_DIR/code.sha256"
 fi
@@ -319,9 +324,13 @@ for backend in "$@"; do
     esac
     if [[ ${SCHEDULER_QUEUE_CHECK:-0} == 1 ]]; then args+=(--queue-check); fi
     if [[ -n ${WORKLOAD_PROFILE:-} ]]; then
-      args+=(--profile "$WORKLOAD_PROFILE" --frozen-corpus "${WORKLOAD_CORPUS:?}"
-             --extension-corpus "${WORKLOAD_EXTENSION:?}" --max-active "${WORKLOAD_ACTIVE:-16}"
+      args+=(--profile "$WORKLOAD_PROFILE" --max-active "${WORKLOAD_ACTIVE:-16}"
              --kv-slots "${WORKLOAD_KV_SLOTS:-32768}")
+      if [[ -n ${WORKLOAD_TIMEDB_INPUTS:-} ]]; then
+        args+=(--timedb-inputs "$WORKLOAD_TIMEDB_INPUTS")
+      else
+        args+=(--frozen-corpus "${WORKLOAD_CORPUS:?}" --extension-corpus "${WORKLOAD_EXTENSION:?}")
+      fi
       if [[ -n ${WORKLOAD_LIMIT:-} ]]; then args+=(--limit "$WORKLOAD_LIMIT"); fi
       if [[ -n ${WORKLOAD_START:-} ]]; then args+=(--workload-start "$WORKLOAD_START"); fi
       if [[ -n ${WORKLOAD_INTERVAL_MS:-} ]]; then args+=(--interval-ms "$WORKLOAD_INTERVAL_MS"); fi
@@ -419,6 +428,22 @@ for backend in "$@"; do
       for pair in "${pairs[@]}"; do args+=(--pair-id "$pair"); done
     else
       args+=(--limit "${GRID_LIMIT:?}")
+    fi
+  elif [[ $entry == tools.mixedq_timedb_profile ]]; then
+    read -r source_digest _ < <(sha256sum "$RESULT_DIR/code.sha256")
+    args=("$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
+          --out "$RESULT_DIR/profile" --project-sources "$source_digest"
+          --suite "${TIMEDB_SUITE:-smoke}" --seed "${TIMEDB_SEED:-20261203}"
+          --warmup "${TIMEDB_WARMUP:-3}" --repeats "${TIMEDB_REPEATS:-10}")
+    if [[ ${TIMEDB_DENSE:-0} == 1 ]]; then args+=(--dense); fi
+    if [[ ${TIMEDB_SETTLE_GEMMA_HEAD:-0} == 1 ]]; then args+=(--settle-gemma-head); fi
+    if [[ ${TIMEDB_REUSE_COHORT:-0} == 1 ]]; then args+=(--reuse-cohort); fi
+    if [[ -n ${TIMEDB_PROFILE_ROW_LIMIT:-} ]]; then args+=(--profile-row-limit "$TIMEDB_PROFILE_ROW_LIMIT"); fi
+    if [[ -n ${TIMEDB_HIGH_LOAD_ABORT_MS:-} ]]; then args+=(--high-load-abort-ms "$TIMEDB_HIGH_LOAD_ABORT_MS"); fi
+    if [[ -n ${TIMEDB_PREPARE_BATCH:-} ]]; then args+=(--prepare-batch "$TIMEDB_PREPARE_BATCH"); fi
+    if [[ -n ${TIMEDB_REQUEST_COUNTS:-} ]]; then
+      read -r -a request_counts <<< "$TIMEDB_REQUEST_COUNTS"
+      args+=(--requests "${request_counts[@]}")
     fi
   elif [[ $entry == tools.mixedq_gemma_wave_replay ]]; then
     [[ "$backend" == waves ]]

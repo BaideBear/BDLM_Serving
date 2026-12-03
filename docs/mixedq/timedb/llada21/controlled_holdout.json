@@ -1,0 +1,27 @@
+{
+  "total_registered": 9,
+  "measured_holdout_cases": 9,
+  "lookup_counts": {
+    "exact": 3,
+    "interpolated": 6
+  },
+  "errors": {
+    "fwd": {
+      "count": 9,
+      "median_relative": 0.004460401262885725,
+      "p95_relative": 0.08291162099747341,
+      "median_signed_relative": 0.004019543130619632,
+      "median_absolute_ms": 0.23299312591552734,
+      "p95_absolute_ms": 1.1036040782928467
+    },
+    "iter": {
+      "count": 9,
+      "median_relative": 0.005668300832019467,
+      "p95_relative": 0.06870657413919012,
+      "median_signed_relative": -0.00023204724850961548,
+      "median_absolute_ms": 0.4684999999999988,
+      "p95_absolute_ms": 1.5342880000000036
+    }
+  },
+  "independent_service_validation": "pending"
+}
