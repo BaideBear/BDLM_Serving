@@ -121,7 +121,7 @@ case "$entry" in
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
 if [[ $entry == tools.mixedq_timedb_profile ]]; then
-  sha256sum tools/{mixedq_llada_runner,mixedq_gemma_wave_replay,mixedq_gemma_decision_audit}.py \
+  sha256sum tools/{mixedq_llada_runner,mixedq_gemma_wave_replay,mixedq_gemma_decision_audit,mixedq_timedb_spread}.py \
     integrations/sglang/{*.patch,gemma_cohort.py,gemma_entry.py,gemma_expert_groups.py,gemma_fixed.py,gemma_runner.py} \
     >> "$RESULT_DIR/code.sha256"
 fi
@@ -430,8 +430,11 @@ for backend in "$@"; do
     args=("$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
           --out "$RESULT_DIR/profile" --project-sources "$source_digest"
           --suite "${TIMEDB_SUITE:-smoke}" --seed "${TIMEDB_SEED:-20261203}"
+          --case-limit "${TIMEDB_CASE_LIMIT:-100}" --prompt-length "${TIMEDB_PROMPT_LENGTH:-32}"
           --warmup "${TIMEDB_WARMUP:-3}" --repeats "${TIMEDB_REPEATS:-10}")
     if [[ -n ${TIMEDB_INPUT_MANIFEST:-} ]]; then args+=(--input-manifest "$TIMEDB_INPUT_MANIFEST"); fi
+    if [[ -n ${TIMEDB_PER_BATCH_CASE_LIMIT:-} ]]; then args+=(--per-batch-case-limit "$TIMEDB_PER_BATCH_CASE_LIMIT"); fi
+    if [[ -n ${TIMEDB_PRIOR_PROFILE:-} ]]; then args+=(--prior-profile "$TIMEDB_PRIOR_PROFILE"); fi
     if [[ ${TIMEDB_DENSE:-0} == 1 ]]; then args+=(--dense); fi
     if [[ ${TIMEDB_SETTLE_GEMMA_HEAD:-0} == 1 ]]; then args+=(--settle-gemma-head); fi
     if [[ ${TIMEDB_REUSE_COHORT:-0} == 1 ]]; then args+=(--reuse-cohort); fi

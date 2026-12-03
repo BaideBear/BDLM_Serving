@@ -1,9 +1,12 @@
 import json
+from hashlib import sha256
 
 import pytest
 
 from bdlm_serving.runtime.mixedq_timedb import TimeDB, build_timedb, fingerprint
-from tools.mixedq_timedb_profile import COUNTS, classify, fixed_inputs, read_fixed_inputs, shape_manifest
+from tools.mixedq_timedb_profile import COUNTS, classify, fixed_inputs, read_fixed_inputs, shape_manifest, spread_counts
+from tools.mixedq_timedb_spread import DRAIN, TAIL, Quote, quotas, select_cases
+from tools.mixedq_timedb import load_campaign
 
 
 CONFIG = {"model": "llada21", "backend": "flashinfer_fa2"}
@@ -84,7 +87,8 @@ def test_case_with_a_real_failure_cannot_enter_the_table_from_its_earlier_repeat
     assert table["failures"][0]["observed_S"] == 16
 
 
-def test_registered_input_manifest_preserves_exact_tokens_and_rejects_changed_content(tmp_path):
+@pytest.mark.parametrize("length", [32, 256])
+def test_registered_input_manifest_preserves_exact_tokens_and_rejects_changed_content(tmp_path, length):
     class Tokenizer:
         bos_token_id = 10
         all_special_ids = (10, 2048)
@@ -96,19 +100,19 @@ def test_registered_input_manifest_preserves_exact_tokens_and_rejects_changed_co
             return {f"token{i}": i for i in range(1024, 2200)}
 
     tokenizer = Tokenizer()
-    pools = fixed_inputs(tokenizer, "gemma", 123)
+    pools = fixed_inputs(tokenizer, "gemma", 123, length)
     all_prompts = pools["train"] + pools["holdout"]
     assert len({r["prompt_sha256"] for r in all_prompts}) == 64
-    assert all(len(r["token_ids"]) == 32 and r["token_ids"][0] == 10
+    assert all(len(r["token_ids"]) == length and r["token_ids"][0] == 10
                and {2048, 2049}.isdisjoint(r["token_ids"]) for r in all_prompts)
     path = tmp_path / "input_manifest.jsonl"
     cases = shape_manifest("gemma", "grid", 123)
     path.write_text("".join(json.dumps(row)+"\n" for row in all_prompts))
-    assert read_fixed_inputs(path, cases) == pools
+    assert read_fixed_inputs(path, cases, length) == pools
     all_prompts[0]["token_ids"][-1] = 10000
     path.write_text("".join(json.dumps(row)+"\n" for row in all_prompts))
     with pytest.raises(ValueError, match="invalid or duplicate"):
-        read_fixed_inputs(path, cases)
+        read_fixed_inputs(path, cases, length)
 
 
 @pytest.mark.parametrize("model, targets", [("llada21", 45), ("gemma", 35)])
@@ -122,3 +126,95 @@ def test_grid_has_all_uniform_cells_and_independent_same_total_compositions(mode
         assert any(r["stage"]=="C" and r["split"]=="train"
                    and (r["target_n"],r["target_S"]) == (row["target_n"],row["target_S"])
                    and sorted(r["q_offers"]) != sorted(row["q_offers"]) for r in rows)
+
+
+def test_spread_quotas_use_the_global_ceiling_and_cover_each_batch():
+    for counts in COUNTS.values():
+        allocation = quotas(counts, 100, (4, 8, 16, 32, 64))
+        assert tuple(allocation) == counts
+        assert sum(allocation.values()) == 100
+        assert allocation[1] == 5
+        assert all(0 < budget <= 30 for budget in allocation.values())
+
+
+def test_spread_preserves_actual_coordinates_with_clips_and_a_nominal_limit():
+    tiers = (4, 8, 16, 32, 64)
+    first = [Quote(4, 4), Quote(8, 7, DRAIN), Quote(16, 8), Quote(64, 40, TAIL)]
+    second = [Quote(4, 4), Quote(8, 8), Quote(16, 16), Quote(64, 40, TAIL)]
+    cases, counts = select_cases([first, second], tiers, 72, 30)
+    by_key = {(r["quoted_S"], r["target_phase"]): r for r in cases}
+    assert len(by_key) == len(cases) == sum(counts.values())
+    assert by_key[8, "head"]["q_offers"] == [4, 4]
+    assert (15, "special") not in by_key
+    assert by_key[47, "joint_writeback"]["quoted_q"] == [7, 40]
+    assert all(r["target_S"] <= 72 and sum(r["quoted_q"]) == r["quoted_S"] for r in cases)
+
+
+def test_spread_keeps_window_endpoints_and_distributes_remaining_points():
+    tiers = (4, 8, 16, 32, 64)
+    quotes = [[Quote(q, q, TAIL if q == tiers[-1] else 0) for q in tiers]]*8
+    cases, eligible = select_cases(quotes, tiers, 512, 20)
+    coordinates = {(r["quoted_S"], r["target_phase"]) for r in cases}
+    assert len(coordinates) == 20 < sum(eligible.values())
+    assert {(32, "head"), (256, "head"), (92, "joint"), (512, "joint")} <= coordinates
+    assert (128, "head") in coordinates
+
+
+def test_continuation_counts_prior_attempts_and_avoids_failed_region():
+    tiers = (4, 8, 16, 32, 64)
+    quotes = [[Quote(q, q, TAIL if q == tiers[-1] else 0) for q in tiers]]*16
+    prior, _ = select_cases(quotes, tiers, 1024, 12)
+    extra, _ = select_cases(quotes, tiers, 1024, 200, previous=prior, blocked={"joint": 640})
+    all_coordinates = {(r["quoted_S"], r["target_phase"]) for r in prior+extra}
+    assert len(all_coordinates) == len(prior)+len(extra) == 200
+    assert all(r["quoted_S"] < 640 for r in extra if r["target_phase"] == "joint")
+    changed = dict(prior[0], quoted_q=[0]*16)
+    with pytest.raises(ValueError, match="same decoder plan"):
+        select_cases(quotes, tiers, 1024, 200, previous=[changed])
+
+
+def test_llada_spread_supports_registered_midpoint_batches():
+    expanded = (*COUNTS["llada21"], 12, 24, 48, 96, 192)
+    counts = spread_counts("llada21", expanded)
+    assert counts == (1, 2, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256)
+    with pytest.raises(ValueError, match="outside the registered grid"):
+        spread_counts("llada21", [257])
+
+
+def test_campaign_validates_and_combines_sealed_attempts_without_recasing_the_raw_file(tmp_path):
+    def write_run(name, q, prior=None):
+        run = tmp_path / name / "profile"
+        run.mkdir(parents=True)
+        source = ("1"*64+"  bdlm_serving/runtime/model.py\n"
+                  + str(q%10)*64+"  tools/mixedq_timedb_profile.py\n").encode()
+        (run.parent/"code.sha256").write_bytes(source)
+        config = dict(CONFIG, prompt_length=1, project_sources=sha256(source).hexdigest())
+        key = fingerprint(config)
+        env = dict(config=config, config_hash=key, ambient="test", seed=1, warmup=0, repeats=1,
+                   profile_row_limit=128, high_load_abort_ms=0, suite="spread",
+                   per_batch_case_limit=200, prior_profile=str(prior) if prior else None)
+        (run/"environment.json").write_text(json.dumps(env))
+        (run/"terminal.json").write_text(json.dumps(dict(status="complete", config_hash=key)))
+        ids = [101]
+        prompt = fingerprint(ids)
+        (run/"input_manifest.jsonl").write_text(json.dumps(dict(prompt_sha256=prompt, split="train",token_ids=ids))+"\n")
+        case = dict(case_id="S-000", stage="spread", split="train", target_n=1, target_S=q,
+                    target_phase="head", q_offers=[q], quoted_S=q, quoted_q=[q], quoted_tail=False)
+        (run/"shape_manifest.jsonl").write_text(json.dumps(case)+"\n")
+        raw = dict(record("S-000",1,q,20), config_hash=key, target_n=1, target_S=q, state_ids=[prompt+":1"])
+        (run/"raw_iterations.jsonl").write_text(json.dumps(raw)+"\n")
+        return run
+
+    initial = write_run("initial", 4)
+    added = write_run("added", 8, prior=initial)
+    saved = (initial/"raw_iterations.jsonl").read_bytes()
+    env, shapes, rows, sources = load_campaign(added)
+    assert [r["case_id"] for r in shapes] == ["prior-S-000", "S-000"]
+    assert [r["S"] for r in rows] == [4, 8]
+    assert all(r["config_hash"] == env["config_hash"] for r in rows)
+    assert sources[0]["raw_sha256"] == sha256(saved).hexdigest()
+    assert (initial/"raw_iterations.jsonl").read_bytes() == saved
+
+    duplicate = write_run("duplicate", 4, prior=initial)
+    with pytest.raises(ValueError, match="repeats a coordinate"):
+        load_campaign(duplicate)

@@ -73,6 +73,49 @@ def load_run(run, *, interrupted=False):
     return environment, shape_list, records, sha256(raw_bytes).hexdigest()
 
 
+def validate_continuation(base, base_env, run, env):
+    """Allow sampler-only source changes while requiring the same physical runtime and inputs."""
+    for key in ("seed", "warmup", "repeats", "profile_row_limit", "high_load_abort_ms", "suite"):
+        if env[key] != base_env[key]:
+            raise ValueError(f"continuation differs from the sealed run in {key}")
+    def runtime(environment):
+        return {key: value for key, value in environment["config"].items() if key != "project_sources"}
+    if (runtime(env) != runtime(base_env)
+            or (base/"input_manifest.jsonl").read_bytes() != (run/"input_manifest.jsonl").read_bytes()):
+        raise ValueError("continuation requires the same runtime, GPU, and exact input manifest")
+    sampler_files = {"tools/mixedq_timedb_profile.py", "tools/mixedq_timedb_spread.py"}
+    def sources(profile, environment):
+        data = (profile.parent/"code.sha256").read_bytes()
+        if sha256(data).hexdigest() != environment["config"]["project_sources"]:
+            raise ValueError("continuation has an invalid guarded source manifest")
+        entries = dict(line.split(maxsplit=1)[::-1] for line in data.decode().splitlines())
+        return {name: digest for name, digest in entries.items() if name not in sampler_files}
+    if sources(base, base_env) != sources(run, env):
+        raise ValueError("runtime source receipts differ outside the sampling scripts")
+
+
+def load_campaign(run, *, interrupted=False):
+    env, shapes, records, raw_sha = load_run(run, interrupted=interrupted)
+    sources = [dict(run=run.parent.name, config_hash=env["config_hash"], raw_sha256=raw_sha)]
+    if not env.get("prior_profile"):
+        return env, shapes, records, sources
+    prior = Path(env["prior_profile"])
+    old_env, old_shapes, old_records, old_sha = load_run(prior)
+    if old_env.get("prior_profile"):
+        raise ValueError("a continuation must reference the original sealed spread run")
+    validate_continuation(prior, old_env, run, env)
+    combined = old_shapes+shapes
+    keys = {(r["target_n"], r["quoted_S"], r["target_phase"]) for r in combined}
+    if (len(keys) != len(combined) or any(n > env["per_batch_case_limit"]
+            for n in Counter(r["target_n"] for r in combined).values())):
+        raise ValueError("campaign repeats a coordinate or exceeds the per-batch ceiling")
+    shapes = [dict(r, case_id=f'prior-{r["case_id"]}') for r in old_shapes]+shapes
+    records = [dict(r, case_id=f'prior-{r["case_id"]}', config_hash=env["config_hash"])
+               for r in old_records]+records
+    sources.insert(0, dict(run=prior.parent.name, config_hash=old_env["config_hash"], raw_sha256=old_sha))
+    return env, shapes, records, sources
+
+
 def coverage(shapes, records):
     by_case = defaultdict(list)
     for r in records:
@@ -210,9 +253,11 @@ def main():
                                   source_config_hash=env["config_hash"], source_raw_sha256=source_hash,
                                   results=result))
         return
-    env, shapes, records, raw_sha = load_run(args.run, interrupted=args.interrupted)
+    env, shapes, records, sources = load_campaign(args.run, interrupted=args.interrupted)
     database = build_timedb(env["config"], records, min_repeats=args.min_repeats)
-    database["source_raw_sha256"] = raw_sha
+    database["source_raw_sha256"] = sources[-1]["raw_sha256"]
+    if len(sources) > 1:
+        database["source_runs"] = sources
     database["source_status"] = "interrupted" if args.interrupted else "complete"
     held = controlled_holdout(TimeDB(database), records, args.min_repeats)
     args.out.mkdir()

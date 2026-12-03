@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 from copy import deepcopy
@@ -13,6 +14,7 @@ from random import Random
 from time import perf_counter
 
 from bdlm_serving.runtime.mixedq_timedb import fingerprint
+from tools.mixedq_timedb_spread import DRAIN, TAIL, Quote, quotas, select_cases
 
 
 TIERS = {"llada21": (4, 8, 16, 32, 64), "gemma": (32, 64, 128, 256, 512)}
@@ -21,6 +23,15 @@ ODD_COUNTS = {"llada21": (3, 12, 24, 48, 96, 192), "gemma": (3, 6, 12, 20, 28)}
 VERIFIED_SERVICE_N = {"llada21": 64, "gemma": 24}
 CAP, PROMPT = 512, 32
 ROW_LIMIT = 8192
+
+
+def spread_counts(model, requests):
+    if not requests:
+        return COUNTS[model]
+    supported = set(COUNTS[model]) | set(ODD_COUNTS[model])
+    if set(requests)-supported:
+        raise ValueError("spread requested a batch size outside the registered grid")
+    return tuple(sorted(set(requests)))
 
 
 def shape_manifest(model, suite, seed, dense=False):
@@ -68,11 +79,11 @@ def shape_manifest(model, suite, seed, dense=False):
     return cases
 
 
-def fixed_inputs(tokenizer, model, seed):
+def fixed_inputs(tokenizer, model, seed, prompt_length=PROMPT):
     # Use ordinary vocabulary IDs, excluding added/reserved/special entries.
     excluded = set(tokenizer.all_special_ids) | set(tokenizer.get_added_vocab().values())
     universe = sorted({i for i in tokenizer.get_vocab().values() if 1024 <= i < 8192} - excluded)
-    if len(universe) < PROMPT:
+    if len(universe) < prompt_length:
         raise ValueError("checkpoint tokenizer does not supply an audited ordinary token pool")
     bos = tokenizer.bos_token_id
     out = {}
@@ -80,7 +91,7 @@ def fixed_inputs(tokenizer, model, seed):
         rng = Random(seed+shift)
         prompts = []
         for i in range(max(COUNTS[model])):
-            ids = rng.sample(universe, PROMPT-int(bos is not None))
+            ids = rng.sample(universe, prompt_length-int(bos is not None))
             if bos is not None:
                 ids.insert(0, bos)
             prompts.append(dict(prompt_id=f"{split}-{i:03}", split=split, token_ids=ids,
@@ -92,7 +103,7 @@ def fixed_inputs(tokenizer, model, seed):
     return out
 
 
-def read_fixed_inputs(path, cases):
+def read_fixed_inputs(path, cases, prompt_length=PROMPT):
     """Replay the registered token lists in their original order."""
     pools = {"train": [], "holdout": []}
     ids, digests = set(), set()
@@ -100,7 +111,7 @@ def read_fixed_inputs(path, cases):
         row = json.loads(line)
         tokens = row["token_ids"]
         if (row["split"] not in pools or row["prompt_id"] in ids or row["prompt_sha256"] in digests
-                or len(tokens) != PROMPT or row["prompt_len"] != PROMPT or row["cap"] != CAP
+                or len(tokens) != prompt_length or row["prompt_len"] != prompt_length or row["cap"] != CAP
                 or any(type(token) is not int or token < 0 for token in tokens)
                 or type(row["seed"]) is not int or row["seed"] < 0
                 or row["prompt_sha256"] != fingerprint(tokens)):
@@ -145,8 +156,9 @@ class IllegalState(ValueError):
 
 
 @contextmanager
-def llada_case(runner, config, bind, inputs):
+def llada_case(runner, config, bind, inputs, *, quote=False):
     import torch
+    from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
     from bdlm_serving.runtime.mixedq_request_srt import _Driver
@@ -160,7 +172,7 @@ def llada_case(runner, config, bind, inputs):
         for i, row in enumerate(inputs, 1):
             spec = RequestSpec(row["prompt_id"], tuple(row["token_ids"]), 32, CAP)
             driver.admit(FrozenState(spec, MASK_ID, (156892,), driver.vocab))
-            driver.reserve(driver.live[-1], PROMPT+CAP)
+            driver.reserve(driver.live[-1], row["prompt_len"]+CAP)
             if i % 16 == 0 or i == len(inputs):
                 driver.prefill()
         driver.decode(one_wave=True)
@@ -172,6 +184,19 @@ def llada_case(runner, config, bind, inputs):
         buffers = [t for layer in range(driver.layers) for t in runner.token_to_kv_pool.get_kv_buffer(layer)]
         initial_kv = [t.index_select(0, slots) for t in buffers]
         timer = driver.decoder_timing = WaveTiming(runner.device)
+
+        quotes = []
+        if quote:
+            for state, _ in bases:
+                options = []
+                for offer in TIERS["llada21"]:
+                    try:
+                        call = state.select(offer, permit_head_only_2b=True)
+                    except InvalidBudgetVector:
+                        continue
+                    tail = any(p >= state.head+32 for p in call.rows)
+                    options.append(Quote(offer, len(call.rows), TAIL if tail else 0))
+                quotes.append(options)
 
         def execute(offers):
             for live, (state, kv_ids) in zip(driver.live, bases, strict=True):
@@ -205,7 +230,7 @@ def llada_case(runner, config, bind, inputs):
                                        any(live.state.done or live.state.last_event["retired"]
                                            for live in driver.live)))
 
-        yield execute
+        yield execute, quotes
     finally:
         torch.cuda.synchronize(runner.device)
         for live in driver.live:
@@ -214,8 +239,52 @@ def llada_case(runner, config, bind, inputs):
             raise RuntimeError("LLaDA case leaked SGLang slots")
 
 
+def gemma_quotes(live):
+    from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
+    from bdlm_serving.runtime.mixedq_gemma_dynamic import B, DynamicGemmaRequest
+
+    class Quoted(Exception):
+        pass
+
+    class PlanningRequest(DynamicGemmaRequest):
+        def _apply(self, states, positions, sample, prefix, cold, offer, route):
+            flags = TAIL if len(states) == 2 else 0
+            for canvas in states:
+                start = self.origin+B*canvas.ordinal
+                active = [p for p in positions if start <= p < start+B]
+                if active and (not canvas.can_sample or not any(p in sample for p in active)):
+                    flags |= DRAIN
+            raise Quoted(Quote(offer, len(positions), flags))
+
+        def _project(self, states, positions):
+            # Terminal verification reaches this boundary without an ordinary decoding offer.
+            raise Quoted(None)
+
+    quotes = []
+    for request, _, _ in live:
+        if request.request_rng is not None:
+            raise IllegalState("TimeDB quotes require request-local restartable canvas RNG")
+        options = []
+        for offer in TIERS["gemma"]:
+            preview = object.__new__(PlanningRequest)
+            preview.__dict__.update(request.__dict__)
+            preview.stop_observer, preview.single_b_observer = deepcopy(
+                (request.stop_observer, request.single_b_observer))
+            try:
+                preview.step(offer)
+            except InvalidBudgetVector:
+                continue
+            except Quoted as captured:
+                if captured.args[0] is not None:
+                    options.append(captured.args[0])
+            else:
+                raise RuntimeError("Gemma quote escaped the frozen projection boundary")
+        quotes.append(options)
+    return quotes
+
+
 @contextmanager
-def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0):
+def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, quote=False):
     import torch
     from bdlm_serving.runtime.mixedq_gemma_packed import GemmaPackedDecoder
     from bdlm_serving.runtime.mixedq_timing import WaveTiming
@@ -224,7 +293,8 @@ def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0):
     from tools.mixedq_gemma_wave_replay import EXPERTS, fork_live, profile, restore_shadow
 
     bank = runner.model._packed_decoder
-    needed = 1+len(inputs)*(PROMPT+CAP)
+    span = inputs[0]["prompt_len"]+CAP
+    needed = 1+len(inputs)*span
     if prepare_batch and bank._capacity < needed:
         if bank._canvas or any(bank._encoder):
             raise RuntimeError("Gemma arena cannot grow while it has live owners")
@@ -242,10 +312,10 @@ def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0):
             rid = entry["prompt_id"]
             ids = torch.tensor([entry["token_ids"]], dtype=torch.long, device=bank.device)
             data = dict(input_ids=ids, attention_mask=torch.ones_like(ids))
-            first = 1+i*(PROMPT+CAP)
+            first = 1+i*span
             lane = _Exchange()
             req, adapter = open_fixed_runner_request(runner, data, request_id=rid, q=256,
-                seed=entry["seed"], cap=CAP, slots=tuple(range(first, first+PROMPT+CAP)), exchange=lane, dynamic=True)
+                seed=entry["seed"], cap=CAP, slots=tuple(range(first, first+span)), exchange=lane, dynamic=True)
             live.append((req, adapter, lane))
         with ThreadPoolExecutor(max_workers=len(live)) as executor:
             step = prepare_batch or len(live)
@@ -277,6 +347,8 @@ def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0):
                                          dtype=torch.long, device=bank.device)
                     resident.append((layer, slots, tuple(t.index_select(0, slots) for t in layer)))
 
+            quotes = gemma_quotes(live) if quote else []
+
             def execute(offers):
                 if reuse_cohort:
                     bank._canvas = canvas_tags.copy()
@@ -305,12 +377,12 @@ def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0):
                                                for e,(req,_,_) in zip(events, peers, strict=True)),
                                            extra={"expert_calls": bill["expert_calls"]}))
 
-            yield execute
+            yield execute, quotes
     finally:
         timer.stream.synchronize()
         for i,(req,adapter,_) in enumerate(live):
-            first = 1+i*(PROMPT+CAP)
-            bank.release_request(adapter.rid, first, first+PROMPT+CAP)
+            first = 1+i*span
+            bank.release_request(adapter.rid, first, first+span)
         if bank._canvas or any(bank._encoder):
             raise RuntimeError("Gemma case retained packed KV ownership")
 
@@ -329,15 +401,17 @@ def profile_cases(args, cases, prompts, config_hash, open_case, raw):
             profile_group(args, members, prompts, config_hash, open_case, raw, resources)
 
 
-def profile_group(args, cases, prompts, config_hash, open_case, raw, resources):
+def profile_group(args, cases, prompts, config_hash, open_case, raw, resources, execute=None, blocked=None):
     import torch
     from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
 
-    execute = None
     for case in cases:
         n, total, offers = case["target_n"], case["target_S"], case["q_offers"]
         base = dict(case, config_hash=config_hash, model_id=args.model, run_id=args.out.name,
-                    seed=args.seed, context=f"prompt{PROMPT}", phase=case["target_phase"])
+                    seed=args.seed, context=f"prompt{args.prompt_length}", phase=case["target_phase"])
+        if blocked is not None and case["quoted_S"] >= blocked.get(case["target_phase"], ROW_LIMIT+1):
+            emit(raw, dict(base, status="boundary_skip", reason="above a measured slow or OOM boundary"))
+            continue
         if total > args.profile_row_limit:
             emit(raw, dict(base, status="precheck_capacity",
                            reason=f"registered profiling row envelope {args.profile_row_limit}"))
@@ -348,7 +422,7 @@ def profile_group(args, cases, prompts, config_hash, open_case, raw, resources):
         case_start = perf_counter()
         try:
             if execute is None:
-                execute = resources.enter_context(open_case(inputs))
+                execute, _ = resources.enter_context(open_case(inputs))
                 print(args.model, "anchor", case["split"], n, round(perf_counter()-case_start, 3), flush=True)
             for i in range(args.warmup+args.repeats):
                 result = execute(offers)
@@ -356,12 +430,16 @@ def profile_group(args, cases, prompts, config_hash, open_case, raw, resources):
                 if (len(actual) != n or any(not 0 < r <= q for r,q in zip(actual,offers,strict=True))
                         or result["S_phys"] != sum(actual)):
                     raise RuntimeError("real decoder output differs from the registered budget or row count")
+                if "quoted_q" in case and (case["quoted_q"] != actual
+                        or case["quoted_tail"] != ("tail" in result["group_kinds"])):
+                    raise RuntimeError("executed projection differs from the selection quote")
                 result["T_fwd_ms"] = result.pop("forward_cuda_ms")
                 result["T_iter_ms"] = result.pop("iteration_wall_ms")
                 row = dict(base, **{k:v for k,v in result.items() if k != "phase"})
                 row["phase"] = result["phase"]
                 emit(raw, dict(row, state_ids=state_ids, repeat_id=i, warmup=i<args.warmup,
-                         n_active=n, n_executed=len(actual), prompt_len=[PROMPT]*n, S_nom=total, S=sum(actual),
+                         n_active=n, n_executed=len(actual), prompt_len=[args.prompt_length]*n,
+                         S_nom=total, S=sum(actual),
                          physical_f=1, q_histogram=sorted((q,actual.count(q)) for q in set(actual)),
                          service_eligible=n <= VERIFIED_SERVICE_N[args.model] and row["phase"] in {"head","joint"},
                          full_offer=actual==offers, semantic_check="pass", status="measured"))
@@ -369,11 +447,15 @@ def profile_group(args, cases, prompts, config_hash, open_case, raw, resources):
                     emit(raw, dict(base, observed_S=sum(actual), observed_phase=row["phase"],
                                    status="discontinuity",
                                    reason=f'one wave took {row["T_iter_ms"]:.3f} ms, over the high-load stop limit'))
+                    if blocked is not None:
+                        blocked[case["target_phase"]] = case["quoted_S"]
                     break
         except (torch.OutOfMemoryError, IllegalState, InvalidBudgetVector) as exc:
             status = "oom" if isinstance(exc, torch.OutOfMemoryError) else "illegal_state"
             emit(raw, dict(base, status=status, reason=str(exc)))
             if status == "oom":
+                if blocked is not None:
+                    blocked[case["target_phase"]] = case["quoted_S"]
                 resources.close()
                 execute = None
                 torch.cuda.empty_cache()
@@ -381,6 +463,48 @@ def profile_group(args, cases, prompts, config_hash, open_case, raw, resources):
             emit(raw, dict(base, status="measurement_failure", reason=f"{type(exc).__name__}: {exc}"))
             raise
         print(args.model, case["case_id"], n, total, round(perf_counter()-case_start, 3), flush=True)
+
+
+def profile_spread(args, counts, prompts, config_hash, open_case, raw, previous, failures):
+    import torch
+
+    per_batch = args.per_batch_case_limit
+    allocated = dict.fromkeys(counts, per_batch) if per_batch else quotas(counts, args.case_limit, TIERS[args.model])
+    unused, registered = 0, 0
+    with (args.out/"shape_manifest.jsonl").open("x") as manifest, (args.out/"selection_manifest.jsonl").open("x") as coverage:
+        for n, budget in allocated.items():
+            limit = budget if per_batch else min(30, budget+unused)
+            if not limit:
+                continue
+            existing = previous[n]
+            blocked = failures[n].copy() if per_batch else None
+            with ExitStack() as resources:
+                start = perf_counter()
+                try:
+                    execute, quotes = resources.enter_context(open_case(prompts["train"][:n]))
+                except (IllegalState, torch.OutOfMemoryError) as exc:
+                    unused += budget
+                    status = "oom" if isinstance(exc, torch.OutOfMemoryError) else "illegal_state"
+                    emit(coverage, dict(n=n, limit=limit, selected=0, status=status, reason=str(exc)))
+                    print(args.model, "spread anchor unavailable", n, status, str(exc), flush=True)
+                    if status == "oom":
+                        torch.cuda.empty_cache()
+                    continue
+                anchor_s = perf_counter()-start
+                cases, reachable = select_cases(quotes, TIERS[args.model], args.profile_row_limit, limit,
+                                                 previous=existing, blocked=blocked)
+                if not per_batch and registered+len(cases) > args.case_limit:
+                    raise RuntimeError("spread profile exceeded its registered case ceiling")
+                unused += budget-len(cases)
+                emit(coverage, dict(n=n, limit=limit, prior_attempts=len(existing), selected=len(cases),
+                                    reachable=reachable, known_boundary=blocked,
+                                    setup_s=anchor_s, plan_s=perf_counter()-start-anchor_s))
+                for case in cases:
+                    case["case_id"] = f"S-{registered:03}"
+                    registered += 1
+                    emit(manifest, case)
+                print(args.model, "spread anchor", n, len(cases), reachable, round(anchor_s, 3), flush=True)
+                profile_group(args, cases, prompts, config_hash, open_case, raw, resources, execute, blocked)
 
 
 def run(args):
@@ -392,18 +516,21 @@ def run(args):
         raise RuntimeError("requires one authorized H800 through the GPU holder guard")
     if os.environ.get("SGLANG_MOE_CONFIG_DIR"):
         raise ValueError("TimeDB uses the pinned SGLang default expert tiles")
-    cases = shape_manifest(args.model, args.suite, args.seed, args.dense)
-    if args.requests:
+    spread = args.suite == "spread"
+    counts = spread_counts(args.model, args.requests) if spread else ()
+    cases = [] if spread else shape_manifest(args.model, args.suite, args.seed, args.dense)
+    if args.requests and not spread:
         cases = [c for c in cases if c["target_n"] in args.requests]
         if not cases:
             raise ValueError("no cases have the requested concurrency")
     if args.input_manifest:
-        prompts = read_fixed_inputs(args.input_manifest, cases)
+        registered = [dict(target_n=max(counts), split="train")] if spread else cases
+        prompts = read_fixed_inputs(args.input_manifest, registered, args.prompt_length)
     else:
         from transformers import AutoTokenizer
 
         tokenizer = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True, trust_remote_code=False)
-        prompts = fixed_inputs(tokenizer, args.model, args.seed)
+        prompts = fixed_inputs(tokenizer, args.model, args.seed, args.prompt_length)
     runtime = dict(model=args.model, checkpoint_config=fingerprint(json.loads((args.checkpoint/"config.json").read_text())),
                    upstream=srt.PIN, project_sources=args.project_sources, GPU=str(torch.cuda.get_device_properties(0).uuid),
                    cuda=torch.version.cuda, torch=str(torch.__version__), flashinfer=version("flashinfer-python"),
@@ -411,7 +538,7 @@ def run(args):
                    dtype="bf16", runtime_row_limit=ROW_LIMIT, conditioning="native",
                    decoder_attention="flashinfer_fa2", full="sglang_triton" if args.model=="gemma" else None,
                    experts="sglang_fused_tanh" if args.model=="gemma" else "sglang_FusedMoE",
-                   prompt_length=PROMPT, cap=CAP, snapshot="separate-fixed-warm-head-v1",
+                   prompt_length=args.prompt_length, cap=CAP, snapshot="separate-fixed-warm-head-v1",
                    gemma_settled_head=args.settle_gemma_head if args.model=="gemma" else None,
                    gemma_reused_resident_snapshot=args.reuse_cohort if args.model=="gemma" else None,
                    gemma_prepare_batch=args.prepare_batch or None,
@@ -420,27 +547,52 @@ def run(args):
                    gemma_preparation="reuse_canonical_and_share_encoder" if args.model=="gemma" else None)
     config_hash = fingerprint(runtime)
     args.out.mkdir()
-    (args.out/"environment.json").write_text(json.dumps(dict(config=runtime, config_hash=config_hash,
-                  seed=args.seed, warmup=args.warmup, repeats=args.repeats,
-                  profile_row_limit=args.profile_row_limit, high_load_abort_ms=args.high_load_abort_ms), indent=2)+"\n")
+    environment = dict(config=runtime, config_hash=config_hash, seed=args.seed, warmup=args.warmup,
+                       repeats=args.repeats, profile_row_limit=args.profile_row_limit,
+                       high_load_abort_ms=args.high_load_abort_ms, suite=args.suite,
+                       case_limit=args.case_limit if spread and not args.per_batch_case_limit else None,
+                       per_batch_case_limit=args.per_batch_case_limit,
+                       requested_batches=list(counts) if spread else None,
+                       prior_profile=str(args.prior_profile.resolve()) if args.prior_profile else None)
+    (args.out/"environment.json").write_text(json.dumps(environment, indent=2)+"\n")
     with (args.out/"input_manifest.jsonl").open("x") as outfile:
         for prompt in prompts["train"]+prompts["holdout"]:
             emit(outfile, prompt)
-    with (args.out/"shape_manifest.jsonl").open("x") as outfile:
-        for case in cases:
-            emit(outfile, case)
+    previous, failures = defaultdict(list), defaultdict(dict)
+    if args.prior_profile:
+        from tools.mixedq_timedb import load_run, validate_continuation
+
+        old_env, old_shapes, old_records, old_sha = load_run(args.prior_profile)
+        validate_continuation(args.prior_profile, old_env, args.out, environment)
+        for case in old_shapes:
+            previous[case["target_n"]].append(case)
+        for row in old_records:
+            if row["status"] in ("discontinuity", "oom"):
+                phase, total = row["target_phase"], row["quoted_S"]
+                boundaries = failures[row["target_n"]]
+                boundaries[phase] = min(total, boundaries.get(phase, total))
+        print(args.model, "reusing", len(old_shapes), "sealed prior cases", old_sha, flush=True)
+    if not spread:
+        with (args.out/"shape_manifest.jsonl").open("x") as outfile:
+            for case in cases:
+                emit(outfile, case)
     with torch.inference_mode(), (args.out/"raw_iterations.jsonl").open("x") as raw:
+        def profile(open_case):
+            if spread:
+                profile_spread(args, counts, prompts, config_hash, open_case, raw, previous, failures)
+            else:
+                profile_cases(args, cases, prompts, config_hash, open_case, raw)
+
         if args.model == "llada21":
             config, _ = srt.check_checkpoint(args.checkpoint, srt.ROOT/"benchmarks/checkpoints/llada21.json")
             args.benchmark = False
-            limit = max(c["target_n"] for c in cases)
+            limit = max(counts) if spread else max(c["target_n"] for c in cases)
 
             def exercise(runner, config, _, bind):
-                profile_cases(args, cases, prompts, config_hash,
-                              lambda p: llada_case(runner, config, bind, p), raw)
+                profile(lambda p: llada_case(runner, config, bind, p, quote=spread))
 
             srt.run(args, config, {}, srt.check_checkout(args.checkout, require_transport=True),
-                    exercise_loaded=exercise, max_tokens=limit*(PROMPT+CAP)+32, max_requests=limit)
+                    exercise_loaded=exercise, max_tokens=limit*(args.prompt_length+CAP)+32, max_requests=limit)
         else:
             from bdlm_serving.runtime.mixedq_gemma_packed import GemmaAttentionRoute
             from integrations.sglang.gemma_expert_groups import install_expert_groups, validate_expert_backend
@@ -454,17 +606,16 @@ def run(args):
                 bank.reuse_canonical_plan = bank.share_encoder_requirements = True
                 validate_expert_backend(bank.model, "sglang_fused_tanh")
                 install_expert_groups(bank.model)
-                profile_cases(args, cases, prompts, config_hash,
-                              lambda p: gemma_case(runner, p, settle_head=args.settle_gemma_head,
-                                                   reuse_cohort=args.reuse_cohort,
-                                                   prepare_batch=args.prepare_batch), raw)
+                profile(lambda p: gemma_case(runner, p, settle_head=args.settle_gemma_head,
+                                             reuse_cohort=args.reuse_cohort,
+                                             prepare_batch=args.prepare_batch, quote=spread))
     (args.out/"terminal.json").write_text(json.dumps(dict(status="complete",config_hash=config_hash))+"\n")
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("model", choices=TIERS)
-    p.add_argument("--suite", choices=("smoke", "grid", "actions"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "grid", "actions", "spread"), default="smoke")
     p.add_argument("--dense", action="store_true")
     p.add_argument("--settle-gemma-head", action="store_true",
                    help="separate Gemma cohort that pays head debt below Q32 before taking the snapshot")
@@ -472,6 +623,12 @@ def main():
                    help="restore only Gemma's resident rows and reuse the same snapshot across grants")
     p.add_argument("--preview", action="store_true", help="print the deterministic target grid without launching CUDA")
     p.add_argument("--input-manifest", type=Path, help="replay the exact registered token IDs and sampler seeds")
+    p.add_argument("--write-input-manifest", type=Path, help="freeze tokenizer inputs before opening a GPU run")
+    p.add_argument("--prompt-length", type=int, default=PROMPT)
+    p.add_argument("--case-limit", type=int, default=100, help="maximum attempted spread cases on this model")
+    p.add_argument("--per-batch-case-limit", type=int, choices=range(1, 201), metavar="1..200",
+                   help="spread cases per fixed batch including configurations from a prior profile")
+    p.add_argument("--prior-profile", type=Path, help="sealed compatible spread profile to continue")
     for name in ("checkpoint", "checkout", "out"):
         p.add_argument(f"--{name}", type=Path)
     p.add_argument("--project-sources", help="SHA-256 of the GPU guard's source fingerprint list")
@@ -485,12 +642,36 @@ def main():
     p.add_argument("--high-load-abort-ms", type=int, default=0,
                    help="end a shape after one slow wave at a registered Q of at least 4096")
     args = p.parse_args()
-    if not 0 < args.profile_row_limit <= ROW_LIMIT or min(args.high_load_abort_ms, args.prepare_batch) < 0:
+    if (not 0 < args.profile_row_limit <= ROW_LIMIT or min(args.high_load_abort_ms, args.prepare_batch) < 0
+            or min(args.prompt_length, args.case_limit) < 1):
         p.error("invalid profiling safety envelope")
     if (args.settle_gemma_head or args.reuse_cohort or args.prepare_batch) and args.model != "gemma":
         p.error("these cohort options are only supported for Gemma")
-    if args.preview:
-        print(json.dumps(shape_manifest(args.model, args.suite, args.seed, args.dense), indent=2))
+    if (args.per_batch_case_limit or args.prior_profile) and args.suite != "spread":
+        p.error("continuations and per-batch ceilings apply to the spread suite")
+    if args.prior_profile and not args.per_batch_case_limit:
+        p.error("a prior profile requires an explicit per-batch ceiling")
+    if args.write_input_manifest:
+        if not args.checkpoint or args.preview or args.input_manifest:
+            p.error("writing a fixed manifest needs a checkpoint tokenizer")
+        from transformers import AutoTokenizer
+
+        tokenizer = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True, trust_remote_code=False)
+        prompts = fixed_inputs(tokenizer, args.model, args.seed, args.prompt_length)
+        with args.write_input_manifest.open("x") as outfile:
+            for row in prompts["train"]+prompts["holdout"]:
+                emit(outfile, row)
+    elif args.preview:
+        if args.suite == "spread":
+            try:
+                counts = spread_counts(args.model, args.requests)
+            except ValueError as exc:
+                p.error(str(exc))
+            plan = dict.fromkeys(counts, args.per_batch_case_limit) if args.per_batch_case_limit else quotas(
+                counts, args.case_limit, TIERS[args.model])
+            print(json.dumps(plan, indent=2))
+        else:
+            print(json.dumps(shape_manifest(args.model, args.suite, args.seed, args.dense), indent=2))
     else:
         if not all((args.checkpoint,args.checkout,args.out,args.project_sources)) or min(args.warmup,args.repeats)<1:
             p.error("GPU profiling requires checkpoint, checkout, out, source fingerprint and positive repeats")

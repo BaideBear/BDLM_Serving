@@ -167,3 +167,58 @@ n164 的 `/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201`，仓库
 | Gemma 主表 | `timedb-v2-grid-gemma-h4-1796302067` |
 | Gemma n=32 独立准备方式复核 | `timedb-n32-grid-gemma-h0-1796302951` |
 | Gemma 独立动作计时 | `timedb-gemma-followup-h4-1796302215/actions` |
+
+## 固定 Batch 加密采样
+
+### 先导采样
+
+`spread` 实验将 LLaDA 和 Gemma 各限制为最多 100 个预算向量，合计上限 200。
+单个 Batch 最多 30 个。先给小 Batch 分配足以覆盖其标准组合的名额，再平分剩余名额。
+LLaDA 使用既有 32-token 清单，Gemma 使用预先冻结的 256-token 清单。两者的生成上限仍为 512。
+
+每个 Batch 只准备一次初态。逐请求复用冻结选行流程，在 decoder 投影前记录真实计划行数
+和后块状态。动态规划枚举可达的实算总 Q 与阶段，保留各阶段可达上下界和全批同档锚点，再按
+对数横轴补空档。实测逐请求核对投影行数与双块状态，单轮实际阶段随回执保存。每批的
+候选数量、初态准备耗时和失败原因写入 `selection_manifest.jsonl`。
+
+LLaDA 100 个向量均完成有效重复，形成 100 个坐标，其中当前块 67 个、双块 33 个。
+实算总 Q 上限为 8,192。Batch=2 有 14 个实算坐标，低于名义 15 个的一个名额给了后续 Batch。
+[LLaDA 数据库](timedb/spread-200/llada21/timedb.json) · [各 Batch 选择记录](timedb/spread-200/llada21/selection_manifest.jsonl)
+
+```bash
+python -m tools.mixedq_timedb_profile gemma --checkpoint "$CHECKPOINT" \
+  --prompt-length 256 --write-input-manifest "$GEMMA_INPUTS_256"
+
+MIXEDQ_ENTRY=tools.mixedq_timedb_profile TIMEDB_SUITE=spread TIMEDB_CASE_LIMIT=100 \
+  TIMEDB_INPUT_MANIFEST="$LLADA_INPUTS" bash tools/mixedq_h800_screen.sh llada21
+
+MIXEDQ_ENTRY=tools.mixedq_timedb_profile TIMEDB_SUITE=spread TIMEDB_CASE_LIMIT=100 \
+  TIMEDB_PROMPT_LENGTH=256 TIMEDB_INPUT_MANIFEST="$GEMMA_INPUTS_256" \
+  TIMEDB_SETTLE_GEMMA_HEAD=1 TIMEDB_REUSE_COHORT=1 TIMEDB_PREPARE_BATCH=8 \
+  TIMEDB_PROFILE_ROW_LIMIT=6144 TIMEDB_HIGH_LOAD_ABORT_MS=8000 \
+  bash tools/mixedq_h800_screen.sh gemma
+```
+
+### 每个 Batch 最多 200 个配置
+
+正式续采按模型和固定 Batch 分别设定 200 个配置上限。LLaDA 的 Batch 档位是
+`1, 2, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256`。
+Gemma 使用 `1, 2, 4, 8, 16, 24, 32`，继续复用 256-token 输入清单。
+每个 Batch 的合法可达坐标少于上限时，测完可达坐标即结束。
+
+续采比较固定输入清单、GPU、模型和运行配置的指纹。恢复每个 Batch 的初态后重新核对
+先导样本的逐请求实算 Q，并将已有预算向量计入 200 的上限。正式续采沿用先导运行的
+高负载慢轮止损规则。同一 Batch 和执行阶段出现慢轮或 OOM 后，更高的实算总 Q
+登记为越过实测边界，其他执行阶段仍按原队列采样。
+
+本轮运行回执保存在 n164 的原始数据目录。
+
+| 模型 | 续采目录 |
+| --- | --- |
+| LLaDA | `timedb-per-batch200-llada21-p32-h0-1796307973` |
+| Gemma | `timedb-per-batch200-gemma-p256-h4-1796307973` |
+
+续跑通过 `TIMEDB_PER_BATCH_CASE_LIMIT=200` 启用。将 `TIMEDB_PRIOR_PROFILE` 指向先导运行的
+`profile` 目录，`TIMEDB_INPUT_MANIFEST` 指向其中的 `input_manifest.jsonl`。
+LLaDA 使用 `TIMEDB_REQUEST_COUNTS="1 2 4 8 12 16 24 32 48 64 96 128 192 256"`。
+聚合表保存两次运行各自的原始文件指纹。
