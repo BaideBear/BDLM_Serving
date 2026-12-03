@@ -374,6 +374,35 @@ H800-0、同一 FA2 与 SGLang 单计划路径、上限 64 个活跃请求。将
 源为 `llada-http-pressure-holdout-h0-1796275177/start{0,90}/flashinfer_fa2:single.jsonl`。
 [双向留出、拟合支持和分活跃数误差](workload/llada-http-pressure-holdout.json)。
 
+### 按真实 HTTP 批形状配对
+
+从已封存的 HTTP 轨迹登记完整的物理 decoder 波。每波保留请求成员、组内的实算 Q、
+两层型可见 K 和是否执行后块。两路在同一张卡上使用同一份重建的 token、KV 与物理布局，
+先预热两轮，再随机交错计时七对。Gemma 固定 SGLang 融合 MoE、Triton full、共享词表存储、
+计划复用和共享 encoder 需求表，仅交换 sliding attention 路由。LLaDA 使用原生 SGLang
+FusedMoE，同样只交换 attention 后端。
+
+| 模型 | 物理卡 | 完成形状 | 请求数 | 实算总 Q | FA3/FA2 完整前向比中位 / P95 | FA3/FA2 回放墙钟比中位 / P95 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| LLaDA 2.1-mini | H800-4 | 16 | 1–64 | 1–1,169 | 1.0058 / 1.0112 | 1.0059 / 1.0133 |
+| DiffusionGemma | H800-0 | 14 | 1–24 | 20–3,840 | 0.9989 / 1.0049 | 0.9995 / 1.0024 |
+
+先在每个形状内求七次配对的中位时间比，再按形状汇总。LLaDA 的 64 请求、Q1,169
+含五个双块请求，FA2／FA3 的完整前向为 29.05／29.13 ms，回放墙钟为 43.95／44.22 ms。
+Gemma 两个 24 请求、Q3,840 的波均含两个实际 Q512 请求，头块可见 K 为 101–475，
+完整前向分别为 280.09／279.42 ms 和 279.00／278.64 ms。在这些已执行的真实形状上，
+两后端的完整前向与回放墙钟接近。Gemma 的 20 请求、Q1,076 在 FA3 七次计时中有一次
+479.54 ms，同形状 FA3 中位数为 135.90 ms。散点保留这次长尾。
+
+![真实 HTTP 批形状的整模型时延与 Q 行吞吐](workload/exact-http-waves.png)
+
+这里复现的是 Q/K 几何。重建夹具未保存原有 token 内容、自条件化 logits 或采样推进，回放
+墙钟从构建计划到设备完成，HTTP 排队和生成期 encoder 另由线上测量。同一个源轨迹中没有
+实算总 Q 完全相同且并发数相差至少 55% 的可重放波，因此此图无法单独分解并发和 Q 的因果作用。
+源与原始回执指纹见 [逐波 Q/K 和 P50/P95](workload/exact-http-waves.json)。
+[420 条计时](workload/exact-http-waves.csv)可用 `python -m tools.mixedq_plot_q_saturation draw-exact` 重画。
+初次 Gemma 作业在 CLI 拒绝对轨迹使用共享词表的分支退出，修正参数验证后按原登记形状重跑。
+
 ### 从轻载到压力边界的同形状对照
 
 LLaDA 在 H800-4 测了 54 个配对，1–640 个请求，实际总 Q8–14,554；Gemma 在 H800-0

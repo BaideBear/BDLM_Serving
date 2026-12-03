@@ -233,17 +233,21 @@ def geometry(plan, qs, width):
     return record, layout
 
 
-def observed_profiles(trace, width):
+def observed_profiles(trace, width, *, turns=None):
     """Keep visible length, effective work and open-tail evidence from one service run."""
     raw = trace.read_bytes()
     validated = trace.with_suffix(".profile.json")
     receipt = json.loads((validated if validated.exists() else trace.with_suffix(".json")).read_text())
     digest = hashlib.sha256(raw).hexdigest()
     if (receipt.get("status") not in ("pass", "timing_validated") or receipt.get("trace_sha256") != digest
-            or not receipt.get("timed_iterations") or receipt.get("family") != ("gemma" if width == 256 else "llada21")):
-        raise ValueError("shape anchor must be a sealed, timed service trace")
+            or (turns is None and not receipt.get("timed_iterations"))
+            or receipt.get("family") != ("gemma" if width == 256 else "llada21")):
+        raise ValueError("expected a sealed service trace of the requested model (timed for random draws)")
     tiers = (width//8, width//4, width//2, width, 2*width)
     result = {q: [] for q in tiers}
+    selected = dict.fromkeys(turns or ())
+    if turns is not None and (not selected or len(selected) != len(turns)):
+        raise ValueError("exact replay requires distinct recorded decoder turns")
     rejected = 0
     waves = 0
     for line in raw.splitlines():
@@ -251,25 +255,49 @@ def observed_profiles(trace, width):
         if event["kind"] != "decoder":
             continue
         waves += 1
+        turn = event["turn"]
+        if turns is not None and turn not in selected:
+            continue
+        active = []
         for req in event["groups"]:
             groups = sorted(req["parts"], key=lambda p: p["kind"])
             kinds = [p["kind"] for p in groups]
             if kinds not in (["head"], ["head", "tail"]):
+                if turns is not None:
+                    raise ValueError(f"turn {turn} contains a tail-only group outside the replay geometry")
                 rejected += 1
                 continue
             prefix = groups[0]["prefix"] if width == 256 else req["prefix"]
             q = tuple(g["q"] for g in groups)
             k = tuple(g["k"] for g in groups)
             canvas = (k[0]-prefix,) if len(k) == 1 else (k[0]-prefix, k[1]-k[0])
-            if not all(0 < a <= b <= width for a, b in zip(q, canvas, strict=True)):
+            if not all(0 < a <= b <= width for a, b in zip(q, canvas)):
                 raise ValueError("observed block visibility cannot be reconstructed")
-            if sum(q) != req["q"] or (len(q) == 2 and req["offer"] != 2*width):
+            if (req["offer"] not in tiers or not sum(q) == req["q"] <= req["offer"]
+                    or (len(q) == 2 and req["offer"] != 2*width)):
                 raise ValueError("observed Q does not reconcile with the budget and tail permission")
             sliding = tuple(g["sliding_k"] for g in groups) if width == 256 else None
-            result[req["offer"]].append(dict(prefix=prefix, q=q, k=k, canvas=canvas, sliding=sliding,
-                                              offer=req["offer"], turn=event["turn"], rid=req["rid"]))
-    if waves != receipt["stats"]["waves"] or not all(result.values()):
-        raise ValueError("missing source waves or registered tiers")
+            state = dict(prefix=prefix, q=q, k=k, canvas=canvas, sliding=sliding,
+                         offer=req["offer"], turn=turn, rid=req["rid"])
+            if turns is None:
+                result[req["offer"]].append(state)
+            else:
+                active.append(state)
+        if turns is not None:
+            if selected[turn] is not None or not active or len({r["rid"] for r in active}) != len(active):
+                raise ValueError(f"ambiguous request membership in decoder turn {turn}")
+            selected[turn] = active
+    if waves != receipt["stats"]["waves"]:
+        raise ValueError("missing source waves")
+    source = dict(source_path=f"{trace.parent.name}/{trace.name}", trace_sha256=digest,
+                  source_status=receipt["status"], waves=waves)
+    if turns is not None:
+        missing = [turn for turn in turns if selected[turn] is None]
+        if missing:
+            raise ValueError(f"source trace has no decoder turns {missing}")
+        return [selected[turn] for turn in turns], dict(source, selected_turns=turns)
+    if not all(result.values()):
+        raise ValueError("missing registered tiers")
     dual = [row for row in result[2*width] if len(row["q"]) == 2]
     if not dual:
         raise ValueError("there is no observed open two-block state")
@@ -277,9 +305,7 @@ def observed_profiles(trace, width):
     # observed at the same offer is counted but cannot witness opening.
     omitted_head_only = len(result[2*width])-len(dual)
     result[2*width] = dual
-    return result, dict(source_path=f"{trace.parent.name}/{trace.name}", trace_sha256=digest,
-                        source_status=receipt["status"],
-                        waves=waves, rejected_tail_only=rejected, q2b_head_only_omitted=omitted_head_only,
+    return result, dict(source, rejected_tail_only=rejected, q2b_head_only_omitted=omitted_head_only,
                         states={q: len(v) for q,v in result.items()})
 
 
@@ -300,6 +326,25 @@ def sample_profiles(observations, n, seed):
         cut = sorted(s["k"][0] for s in choices)[math.ceil(.90*len(choices))-1]
         states.append(rng.choice([s for s in choices if s["k"][0] <= cut]))
     return states
+
+
+def cross_concurrency_profiles(observations, width, cells, max_rows):
+    """Vary n at fixed total Q and QK work using the same four prefix proportions."""
+    tiers = (width//8, width//4, width//2, width)
+    if any(n < 4 or n % 4 or q not in tiers or n*q > max_rows for n, q in cells):
+        raise ValueError("cross-n needs four-way balanced batches with single-block tiers within the row limit")
+    strata = Counter(n*q for n, q in set(cells))
+    if any(count < 2 for count in strata.values()):
+        raise ValueError("each cross-n total Q needs at least two distinct request counts")
+    fully_visible = {s["prefix"]: s for rows in observations.values() for s in rows
+                     if s["canvas"] == (width,) and s["sliding"] in (None, s["k"])}
+    prefixes = sorted(fully_visible)
+    short = prefixes[:math.ceil(len(prefixes)*.9)]
+    if len(short) < 4:
+        raise ValueError("need four distinct observed short prefixes with full head visibility")
+    motif = [fully_visible[short[(len(short)-1)*i//3]] for i in range(4)]
+    draws = [[dict(s, q=(q,), offer=q) for s in motif] * (n//4) for n, q in cells]
+    return draws, [s["prefix"] for s in motif]
 
 
 def anchor_prefix_cohort(observations, width, count, seed, *, equal_prefix_groups=False):
@@ -547,11 +592,15 @@ def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_con
     bench_clock = WaveTiming(fixture.runner.device)
     stream = torch.cuda.current_stream(fixture.runner.device)
     rng = random.Random(args.seed)
-    for n in args.batch_sizes:
+    full_draw = args.trace_turns is not None or args.profile_cross_n is not None
+    batch_sizes = [len(profiles)] if full_draw else args.batch_sizes
+    for n in batch_sizes:
         active = profiles[:n]
         qs = [sum(s["q"]) for s in active]
         receipt = reconstruct(active, fixture.slots[:n], width, seed=args.seed, max_rows=args.max_rows)
         row = dict(report, n=n, S=sum(qs), actual_q=qs, source_states=active)
+        if args.trace_turns is not None:
+            row["source_turn"] = active[0]["turn"]
         if row["S"] > args.max_rows:
             print(json.dumps(dict(row, status="planner_limit")), file=out, flush=True)
             continue
@@ -1257,7 +1306,7 @@ def run_llada(args, count, report, out):
             source_states = profiles or args.anchor_prefixes
             prefix = [row["prefix"] for row in source_states] if source_states else args.prefix
             receipt["phase"] = "resident_fixture"
-            fixture = LLaDAFixture(runner, config, bind, prefix, count, **options)
+            fixture = LLaDAFixture(runner, config, bind, prefix, len(profiles) if profiles else count, **options)
             receipt["resident_slot_budget"] = fixture.resident_slot_budget
             try:
                 receipt["phase"] = "decoder_grid"
@@ -1520,9 +1569,12 @@ def run_gemma(args, count, report, out):
     with open_gemma_runner(args.checkpoint, route=GemmaAttentionRoute("flashinfer_fa2")) as runner:
         with torch.inference_mode():
             if args.profile_draws:
-                runner.model._packed_decoder._reserve(max(sum(r["prefix"]+512 for r in rows) for rows in args.profile_draws))
+                canvas_rows = 256 if args.profile_cross_n else 512
+                runner.model._packed_decoder._reserve(max(
+                    sum(r["prefix"]+canvas_rows for r in rows) for rows in args.profile_draws))
                 for index, profiles in enumerate(args.profile_draws):
-                    fixture = GemmaFixture(runner, [r["prefix"] for r in profiles], count)
+                    fixture = GemmaFixture(runner, [r["prefix"] for r in profiles], len(profiles),
+                                           canvas_rows=canvas_rows)
                     try:
                         replay_bench(fixture, profiles, 256, replay_routes, args, dict(report, draw=index), out)
                     finally:
@@ -1566,6 +1618,11 @@ def main():
     p.add_argument("--repeats", type=int, default=6)
     p.add_argument("--seed", type=int, default=20261202)
     p.add_argument("--profile-trace", type=Path, help="sealed server wave trace used for ragged physical shape draws")
+    trace_selection = p.add_mutually_exclusive_group()
+    trace_selection.add_argument("--trace-turns", nargs="+", type=int,
+                                 help="replay complete decoder waves by turn")
+    trace_selection.add_argument("--profile-cross-n", nargs="+", type=parse_anchor,
+                                 help="use N:Q head-only cells with matched total Q and visible pair counts")
     p.add_argument("--compare-attention-metadata", metavar="MODULE",
                    help="pair current and archived GroupedAttention in the same full trace replay")
     p.add_argument("--gemma-full-buckets", action="store_true",
@@ -1621,6 +1678,9 @@ def main():
     p.add_argument("--compare-llada-optimus", action="store_true",
                    help="compare the native Optimus callable on 32-slot-aligned LLaDA snapshots")
     args = p.parse_args()
+    if (args.trace_turns or args.profile_cross_n) and (not args.profile_trace or args.batch_sizes or args.only
+                                                      or args.uniform_q or args.match_at):
+        p.error("registered trace selections require --profile-trace without a second grid or batch-size selector")
     if args.prefix < 32 or args.prefix % 32 or min(args.rounds,args.warmup,args.repeats,args.max_rows) < 1:
         p.error("aligned positive prefix and positive timing repetitions required")
     aligned_metadata = args.compare_attention_metadata and args.match_at and args.model == "gemma"
@@ -1659,8 +1719,9 @@ def main():
         p.error("standalone layer attribution requires the LLaDA serial audit")
     if args.compare_kv_partition and (not args.serial_layer_audit or args.compare_llada_optimus):
         p.error("KV partition comparison requires a standalone LLaDA layer audit with FA2/FA3")
-    if args.gemma_logit_storage and (args.model != "gemma" or not args.uniform_q):
-        p.error("Gemma storage comparison requires the uniform Gemma decoder grid")
+    if args.gemma_logit_storage and (args.model != "gemma" or not (
+            args.uniform_q or args.gemma_logit_storage == "shared" and args.profile_trace)):
+        p.error("Gemma storage requires the uniform grid or the shared policy in a trace replay")
     if args.gemma_head_replay and (args.gemma_logit_storage != "compare" or not args.uniform_backend
                                    or len(args.uniform_q or ()) != 1 or len(args.batch_sizes or ()) != 1):
         p.error("Gemma head replay requires one storage cell and one attention backend")
@@ -1720,6 +1781,18 @@ def main():
                           trace_prefix_states=args.anchor_prefixes)
             if args.anchor_histograms:
                 report.update(anchor_histogram_quota=args.anchor_histograms, histogram_template_group_limit=8)
+    elif args.trace_turns is not None:
+        args.profile_draws, source = observed_profiles(args.profile_trace, width, turns=args.trace_turns)
+        count = max(map(len, args.profile_draws))
+        report.update(prefix="ragged", suite="exact_trace_wave_geometry", source=source,
+                      split="complete observed waves; original token contents, slot addresses and KV reconstructed")
+    elif args.profile_cross_n is not None:
+        observed, source = observed_profiles(args.profile_trace, width)
+        cells = list(dict.fromkeys(args.profile_cross_n))
+        args.profile_draws, motif = cross_concurrency_profiles(observed, width, cells, args.max_rows)
+        count = max(map(len, args.profile_draws))
+        report.update(prefix="ragged", suite="trace_conditioned_cross_n", source=source,
+                      cross_n_cells=cells, common_prefix_motif=motif)
     elif args.profile_trace:
         if not args.batch_sizes or args.only or args.shape_draws < 1 or min(args.batch_sizes) < 1:
             p.error("profile trace needs positive batch sizes/draws and no fixed grid selector")

@@ -1,0 +1,2485 @@
+{
+  "schema": "mixedq-exact-http-wave-timings-v1",
+  "scope": "complete HTTP Q/K geometry, reconstructed tokens and resident K/V, same snapshot within each timing pair",
+  "gemma_pilot_failed_before_model": "decoder-http-exact-wave-gemma-h0-1796278481/gemma.log",
+  "models": [
+    {
+      "model": "llada21",
+      "gpu": "H800-4",
+      "profiles": "decoder-http-exact-wave-llada21-h4-1796278481/llada21.jsonl",
+      "profiles_sha256": "17b346c131e55ca8be00cf2cdf754e499db3b04e35cb3c444222756768407225",
+      "source": {
+        "source_path": "llada-http-pressure-h0-1796274299/flashinfer_fa2:single.jsonl",
+        "trace_sha256": "c4a73372cd7abd5cb8e1ae130f1938b39614122f508a4d4cd6dc43413d055ea8",
+        "source_status": "timing_validated",
+        "waves": 420,
+        "selected_turns": [
+          6568,
+          6559,
+          6149,
+          6519,
+          6447,
+          6365,
+          6366,
+          6305,
+          6306,
+          6266,
+          6267,
+          6245,
+          6236,
+          6226,
+          6173,
+          6157
+        ]
+      },
+      "status_counts": {
+        "measured": 16
+      },
+      "n_range": [
+        1,
+        64
+      ],
+      "S_range": [
+        1,
+        1169
+      ],
+      "forward_fa3_over_fa2": {
+        "p50": 1.0058488009643343,
+        "p95": 1.0111567648717898,
+        "minimum": 0.9993791136597385,
+        "maximum": 1.0111567648717898
+      },
+      "wall_fa3_over_fa2": {
+        "p50": 1.0059440762124578,
+        "p95": 1.0132734453880807,
+        "minimum": 0.9918403482668696,
+        "maximum": 1.0132734453880807
+      },
+      "points": [
+        {
+          "turn": 6568,
+          "draw": 0,
+          "n": 1,
+          "S": 1,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 604,
+              "unique_slots": 604
+            }
+          },
+          "physical_q_histogram": [
+            [
+              1,
+              1
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            604,
+            604
+          ],
+          "sha256": "9bb721f44bb9888eb4feff4c8a1c24c44f59dd87de1112c9a9522f71a17438a0",
+          "top1_different": 0,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 14.3821439743042,
+              "p95": 15.69638442993164,
+              "minimum": 14.297151565551758,
+              "maximum": 15.69638442993164
+            },
+            "replay_wall_ms": {
+              "p50": 15.523792,
+              "p95": 16.861853,
+              "minimum": 15.441612,
+              "maximum": 16.861853
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 14.526080131530762,
+              "p95": 14.658592224121094,
+              "minimum": 14.46828842163086,
+              "maximum": 14.658592224121094
+            },
+            "replay_wall_ms": {
+              "p50": 15.507032,
+              "p95": 15.706292,
+              "minimum": 15.442771,
+              "maximum": 15.706292
+            }
+          },
+          "forward_fa3_over_fa2": 1.0101137702933713,
+          "wall_fa3_over_fa2": 0.9980172370255928,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6559,
+          "draw": 1,
+          "n": 1,
+          "S": 4,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 2352,
+              "unique_slots": 588
+            }
+          },
+          "physical_q_histogram": [
+            [
+              4,
+              1
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            588,
+            588
+          ],
+          "sha256": "ecad1ae65934ad5501ef8b4ee6ccd5ff02006a97db43d2f13e84203fd0e21f96",
+          "top1_different": 0,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 15.105664253234863,
+              "p95": 15.164416313171387,
+              "minimum": 14.999903678894043,
+              "maximum": 15.164416313171387
+            },
+            "replay_wall_ms": {
+              "p50": 16.272003,
+              "p95": 16.334462,
+              "minimum": 16.178302,
+              "maximum": 16.334462
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 15.253472328186035,
+              "p95": 15.29043197631836,
+              "minimum": 15.220928192138672,
+              "maximum": 15.29043197631836
+            },
+            "replay_wall_ms": {
+              "p50": 16.251953,
+              "p95": 16.289172,
+              "minimum": 16.223983,
+              "maximum": 16.289172
+            }
+          },
+          "forward_fa3_over_fa2": 1.0100684417161836,
+          "wall_fa3_over_fa2": 0.9987678222527367,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6149,
+          "draw": 2,
+          "n": 1,
+          "S": 16,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 1808,
+              "unique_slots": 113
+            }
+          },
+          "physical_q_histogram": [
+            [
+              16,
+              1
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            113,
+            113
+          ],
+          "sha256": "5ddc98a256a95d31498a6b4dbbcd3b51d8eda8a47744c6c5a23e2e127b123285",
+          "top1_different": 0,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 15.014944076538086,
+              "p95": 15.065919876098633,
+              "minimum": 14.991392135620117,
+              "maximum": 15.065919876098633
+            },
+            "replay_wall_ms": {
+              "p50": 15.774082,
+              "p95": 15.825722,
+              "minimum": 15.765772,
+              "maximum": 15.825722
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 15.068703651428223,
+              "p95": 15.086400032043457,
+              "minimum": 15.037055969238281,
+              "maximum": 15.086400032043457
+            },
+            "replay_wall_ms": {
+              "p50": 15.672442,
+              "p95": 15.690412,
+              "minimum": 15.644032,
+              "maximum": 15.690412
+            }
+          },
+          "forward_fa3_over_fa2": 1.002765643291097,
+          "wall_fa3_over_fa2": 0.9918403482668696,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6519,
+          "draw": 3,
+          "n": 4,
+          "S": 13,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 7096,
+              "unique_slots": 2230
+            }
+          },
+          "physical_q_histogram": [
+            [
+              1,
+              1
+            ],
+            [
+              4,
+              3
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            516,
+            608
+          ],
+          "sha256": "74541bd3e6001db581fbfb7d4d9fcb490d0d9883f93834fd12d3de28bdddae97",
+          "top1_different": 0,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 15.110048294067383,
+              "p95": 15.196703910827637,
+              "minimum": 15.056447982788086,
+              "maximum": 15.196703910827637
+            },
+            "replay_wall_ms": {
+              "p50": 17.788213,
+              "p95": 17.858474,
+              "minimum": 17.710073,
+              "maximum": 17.858474
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 15.24563217163086,
+              "p95": 15.312159538269043,
+              "minimum": 15.212960243225098,
+              "maximum": 15.312159538269043
+            },
+            "replay_wall_ms": {
+              "p50": 17.718103,
+              "p95": 17.799094,
+              "minimum": 17.676714,
+              "maximum": 17.799094
+            }
+          },
+          "forward_fa3_over_fa2": 1.0111401734476055,
+          "wall_fa3_over_fa2": 0.9979644302491523,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6447,
+          "draw": 4,
+          "n": 8,
+          "S": 48,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 26837,
+              "unique_slots": 4091
+            }
+          },
+          "physical_q_histogram": [
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              8,
+              1
+            ],
+            [
+              23,
+              1
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            401,
+            656
+          ],
+          "sha256": "b33aaec9943848c8e6ac3a929628b8c6a29f9f3c8eaaf2b5a73347b2a7739c0e",
+          "top1_different": 7,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 13.272416114807129,
+              "p95": 13.31497573852539,
+              "minimum": 13.204256057739258,
+              "maximum": 13.31497573852539
+            },
+            "replay_wall_ms": {
+              "p50": 17.818224,
+              "p95": 17.838124,
+              "minimum": 17.752004,
+              "maximum": 17.838124
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 13.401344299316406,
+              "p95": 13.416383743286133,
+              "minimum": 13.368063926696777,
+              "maximum": 13.416383743286133
+            },
+            "replay_wall_ms": {
+              "p50": 17.756654,
+              "p95": 17.822324,
+              "minimum": 17.736984,
+              "maximum": 17.822324
+            }
+          },
+          "forward_fa3_over_fa2": 1.0101694632582798,
+          "wall_fa3_over_fa2": 0.9970196738527509,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6365,
+          "draw": 5,
+          "n": 16,
+          "S": 134,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 66572,
+              "unique_slots": 7403
+            }
+          },
+          "physical_q_histogram": [
+            [
+              1,
+              1
+            ],
+            [
+              4,
+              10
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              8,
+              1
+            ],
+            [
+              16,
+              1
+            ],
+            [
+              32,
+              2
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            272,
+            787
+          ],
+          "sha256": "ab01e3db0aab276a43050f419dda788b95c6885befcd488e723cedd3f426473b",
+          "top1_different": 16,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 13.875359535217285,
+              "p95": 14.837056159973145,
+              "minimum": 13.86854362487793,
+              "maximum": 14.837056159973145
+            },
+            "replay_wall_ms": {
+              "p50": 21.781046,
+              "p95": 22.623128,
+              "minimum": 21.567356,
+              "maximum": 22.623128
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 14.016960144042969,
+              "p95": 14.031871795654297,
+              "minimum": 14.003744125366211,
+              "maximum": 14.031871795654297
+            },
+            "replay_wall_ms": {
+              "p50": 21.743517,
+              "p95": 21.839067,
+              "minimum": 21.717256,
+              "maximum": 21.839067
+            }
+          },
+          "forward_fa3_over_fa2": 1.0092619989985727,
+          "wall_fa3_over_fa2": 1.0002355258787847,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6366,
+          "draw": 6,
+          "n": 16,
+          "S": 148,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 75096,
+              "unique_slots": 7447
+            }
+          },
+          "physical_q_histogram": [
+            [
+              4,
+              11
+            ],
+            [
+              8,
+              1
+            ],
+            [
+              16,
+              2
+            ],
+            [
+              32,
+              2
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            276,
+            790
+          ],
+          "sha256": "ec856850d2f8ba5978d3e08261c2ef13db6bffa3a254245c707bc51a1784d644",
+          "top1_different": 17,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 13.807583808898926,
+              "p95": 13.832832336425781,
+              "minimum": 13.784480094909668,
+              "maximum": 13.832832336425781
+            },
+            "replay_wall_ms": {
+              "p50": 21.770117,
+              "p95": 21.846066,
+              "minimum": 21.661377,
+              "maximum": 21.846066
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 13.951744079589844,
+              "p95": 15.041760444641113,
+              "minimum": 13.92563247680664,
+              "maximum": 15.041760444641113
+            },
+            "replay_wall_ms": {
+              "p50": 21.843557,
+              "p95": 23.046838,
+              "minimum": 21.803787,
+              "maximum": 23.046838
+            }
+          },
+          "forward_fa3_over_fa2": 1.0111567648717898,
+          "wall_fa3_over_fa2": 1.0034308497285522,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6305,
+          "draw": 7,
+          "n": 32,
+          "S": 276,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 117952,
+              "unique_slots": 12751
+            }
+          },
+          "physical_q_histogram": [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              14
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              8,
+              6
+            ],
+            [
+              16,
+              4
+            ],
+            [
+              32,
+              3
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            184,
+            840
+          ],
+          "sha256": "8bcf484df5b51af740a986100f6096803c858df970b8a34822cdf0cd6005e354",
+          "top1_different": 24,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 18.08246421813965,
+              "p95": 18.10588836669922,
+              "minimum": 18.029247283935547,
+              "maximum": 18.10588836669922
+            },
+            "replay_wall_ms": {
+              "p50": 31.234074,
+              "p95": 31.402434,
+              "minimum": 31.206554,
+              "maximum": 31.402434
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 18.069887161254883,
+              "p95": 18.14575958251953,
+              "minimum": 18.02262306213379,
+              "maximum": 18.14575958251953
+            },
+            "replay_wall_ms": {
+              "p50": 31.432774,
+              "p95": 31.577674,
+              "minimum": 31.340804,
+              "maximum": 31.577674
+            }
+          },
+          "forward_fa3_over_fa2": 1.0004423855105982,
+          "wall_fa3_over_fa2": 1.006086115150157,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6306,
+          "draw": 8,
+          "n": 32,
+          "S": 330,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 135676,
+              "unique_slots": 12894
+            }
+          },
+          "physical_q_histogram": [
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              10
+            ],
+            [
+              7,
+              1
+            ],
+            [
+              8,
+              6
+            ],
+            [
+              16,
+              4
+            ],
+            [
+              32,
+              5
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            185,
+            840
+          ],
+          "sha256": "7c603983cae1c8964f35275874dbc4782479a8271c8e230efa25dd25300ac514",
+          "top1_different": 35,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 18.627519607543945,
+              "p95": 18.655071258544922,
+              "minimum": 18.582656860351562,
+              "maximum": 18.655071258544922
+            },
+            "replay_wall_ms": {
+              "p50": 32.162464,
+              "p95": 32.204605,
+              "minimum": 31.884554,
+              "maximum": 32.204605
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 18.662912368774414,
+              "p95": 18.85875129699707,
+              "minimum": 18.625375747680664,
+              "maximum": 18.85875129699707
+            },
+            "replay_wall_ms": {
+              "p50": 32.377164,
+              "p95": 32.755105,
+              "minimum": 32.174384,
+              "maximum": 32.755105
+            }
+          },
+          "forward_fa3_over_fa2": 1.0015180283134646,
+          "wall_fa3_over_fa2": 1.0075177566616487,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6266,
+          "draw": 9,
+          "n": 48,
+          "S": 507,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 183312,
+              "unique_slots": 16553
+            }
+          },
+          "physical_q_histogram": [
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              14
+            ],
+            [
+              7,
+              1
+            ],
+            [
+              8,
+              9
+            ],
+            [
+              11,
+              1
+            ],
+            [
+              12,
+              1
+            ],
+            [
+              16,
+              7
+            ],
+            [
+              32,
+              7
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            112,
+            703
+          ],
+          "sha256": "78bd91c195b3b0a98ae73b24e2fd5f6c58b1c31e17fb8470e5df22e26247d89c",
+          "top1_different": 56,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 21.528160095214844,
+              "p95": 21.57548713684082,
+              "minimum": 21.490463256835938,
+              "maximum": 21.57548713684082
+            },
+            "replay_wall_ms": {
+              "p50": 38.860839,
+              "p95": 38.89141,
+              "minimum": 38.695809,
+              "maximum": 38.89141
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 21.515071868896484,
+              "p95": 21.555904388427734,
+              "minimum": 21.492895126342773,
+              "maximum": 21.555904388427734
+            },
+            "replay_wall_ms": {
+              "p50": 39.140619,
+              "p95": 39.49008,
+              "minimum": 38.98234,
+              "maximum": 39.49008
+            }
+          },
+          "forward_fa3_over_fa2": 0.9993791136597385,
+          "wall_fa3_over_fa2": 1.0072961222185335,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6267,
+          "draw": 10,
+          "n": 48,
+          "S": 555,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 199488,
+              "unique_slots": 16714
+            }
+          },
+          "physical_q_histogram": [
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              13
+            ],
+            [
+              7,
+              1
+            ],
+            [
+              8,
+              8
+            ],
+            [
+              9,
+              1
+            ],
+            [
+              10,
+              1
+            ],
+            [
+              16,
+              9
+            ],
+            [
+              32,
+              8
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            112,
+            704
+          ],
+          "sha256": "702e152af618d8072e3ce06476229b3bf4492c8aa84dd6ee25350b07cf2ce7bf",
+          "top1_different": 65,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 21.977855682373047,
+              "p95": 22.031904220581055,
+              "minimum": 21.93084716796875,
+              "maximum": 22.031904220581055
+            },
+            "replay_wall_ms": {
+              "p50": 39.6718,
+              "p95": 39.765201,
+              "minimum": 39.466961,
+              "maximum": 39.765201
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 22.014015197753906,
+              "p95": 22.166240692138672,
+              "minimum": 21.964576721191406,
+              "maximum": 22.166240692138672
+            },
+            "replay_wall_ms": {
+              "p50": 39.82402,
+              "p95": 40.09103,
+              "minimum": 39.75607,
+              "maximum": 40.09103
+            }
+          },
+          "forward_fa3_over_fa2": 1.0018144604792383,
+          "wall_fa3_over_fa2": 1.0060758775755072,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6245,
+          "draw": 11,
+          "n": 64,
+          "S": 727,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 240848,
+              "unique_slots": 19225
+            }
+          },
+          "physical_q_histogram": [
+            [
+              1,
+              7
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              14
+            ],
+            [
+              7,
+              4
+            ],
+            [
+              8,
+              15
+            ],
+            [
+              11,
+              1
+            ],
+            [
+              12,
+              1
+            ],
+            [
+              15,
+              1
+            ],
+            [
+              16,
+              10
+            ],
+            [
+              24,
+              1
+            ],
+            [
+              32,
+              5
+            ],
+            [
+              64,
+              2
+            ]
+          ],
+          "dual": 2,
+          "head_visible_keys": [
+            69,
+            634
+          ],
+          "sha256": "96012a22b11c093df6ae73ff1435ab32082ef71e086216ae3f53ece4254fe5d4",
+          "top1_different": 77,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 24.396032333374023,
+              "p95": 24.44723129272461,
+              "minimum": 24.309471130371094,
+              "maximum": 24.44723129272461
+            },
+            "replay_wall_ms": {
+              "p50": 45.426805,
+              "p95": 45.566135,
+              "minimum": 45.226464,
+              "maximum": 45.566135
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 24.55695915222168,
+              "p95": 24.600000381469727,
+              "minimum": 24.532575607299805,
+              "maximum": 24.600000381469727
+            },
+            "replay_wall_ms": {
+              "p50": 45.944285,
+              "p95": 52.18053,
+              "minimum": 45.777025,
+              "maximum": 52.18053
+            }
+          },
+          "forward_fa3_over_fa2": 1.0071386131419326,
+          "wall_fa3_over_fa2": 1.0132734453880807,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6236,
+          "draw": 12,
+          "n": 64,
+          "S": 879,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 267976,
+              "unique_slots": 19143
+            }
+          },
+          "physical_q_histogram": [
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              10
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              1
+            ],
+            [
+              8,
+              14
+            ],
+            [
+              10,
+              1
+            ],
+            [
+              11,
+              1
+            ],
+            [
+              12,
+              1
+            ],
+            [
+              16,
+              11
+            ],
+            [
+              32,
+              11
+            ],
+            [
+              64,
+              2
+            ]
+          ],
+          "dual": 2,
+          "head_visible_keys": [
+            96,
+            607
+          ],
+          "sha256": "7d68aee36ed87e310e243965601477958acca7492689dd0ac660d9beb9546bc5",
+          "top1_different": 105,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 25.86832046508789,
+              "p95": 25.912063598632812,
+              "minimum": 25.811071395874023,
+              "maximum": 25.912063598632812
+            },
+            "replay_wall_ms": {
+              "p50": 47.143636,
+              "p95": 47.198996,
+              "minimum": 47.022735,
+              "maximum": 47.198996
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 26.01785659790039,
+              "p95": 26.042879104614258,
+              "minimum": 26.01148796081543,
+              "maximum": 26.042879104614258
+            },
+            "replay_wall_ms": {
+              "p50": 47.560816,
+              "p95": 47.643197,
+              "minimum": 47.491556,
+              "maximum": 47.643197
+            }
+          },
+          "forward_fa3_over_fa2": 1.0060536432718439,
+          "wall_fa3_over_fa2": 1.009970092126713,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6226,
+          "draw": 13,
+          "n": 64,
+          "S": 929,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 261228,
+              "unique_slots": 17720
+            }
+          },
+          "physical_q_histogram": [
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              13
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              8,
+              17
+            ],
+            [
+              10,
+              1
+            ],
+            [
+              12,
+              1
+            ],
+            [
+              14,
+              1
+            ],
+            [
+              16,
+              15
+            ],
+            [
+              32,
+              10
+            ],
+            [
+              64,
+              2
+            ]
+          ],
+          "dual": 2,
+          "head_visible_keys": [
+            64,
+            574
+          ],
+          "sha256": "50ac6508aa5e95869b2a9b6398c51dea50ddd273c9ac681e14493fe00b08c8be",
+          "top1_different": 127,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 26.4453125,
+              "p95": 26.480384826660156,
+              "minimum": 26.42697525024414,
+              "maximum": 26.480384826660156
+            },
+            "replay_wall_ms": {
+              "p50": 46.482395,
+              "p95": 46.651556,
+              "minimum": 46.253995,
+              "maximum": 46.651556
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 26.593856811523438,
+              "p95": 26.679584503173828,
+              "minimum": 26.56380844116211,
+              "maximum": 26.679584503173828
+            },
+            "replay_wall_ms": {
+              "p50": 46.944276,
+              "p95": 47.242266,
+              "minimum": 46.787405,
+              "maximum": 47.242266
+            }
+          },
+          "forward_fa3_over_fa2": 1.0056439586568247,
+          "wall_fa3_over_fa2": 1.0099366867821677,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6173,
+          "draw": 14,
+          "n": 64,
+          "S": 1003,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 241472,
+              "unique_slots": 13260
+            }
+          },
+          "physical_q_histogram": [
+            [
+              1,
+              3
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              10
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              8,
+              18
+            ],
+            [
+              9,
+              1
+            ],
+            [
+              11,
+              1
+            ],
+            [
+              16,
+              10
+            ],
+            [
+              29,
+              1
+            ],
+            [
+              32,
+              10
+            ],
+            [
+              64,
+              4
+            ]
+          ],
+          "dual": 4,
+          "head_visible_keys": [
+            96,
+            480
+          ],
+          "sha256": "e791a77271a4da6fe8e90c94ec6f157cc4e4c47ca8a1a8202af08e5b1b573771",
+          "top1_different": 115,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 27.345216751098633,
+              "p95": 27.375520706176758,
+              "minimum": 27.271135330200195,
+              "maximum": 27.375520706176758
+            },
+            "replay_wall_ms": {
+              "p50": 43.978393,
+              "p95": 44.141854,
+              "minimum": 43.811913,
+              "maximum": 44.141854
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 27.40265655517578,
+              "p95": 27.508991241455078,
+              "minimum": 27.33964729309082,
+              "maximum": 27.508991241455078
+            },
+            "replay_wall_ms": {
+              "p50": 44.341464,
+              "p95": 44.963685,
+              "minimum": 44.180334,
+              "maximum": 44.963685
+            }
+          },
+          "forward_fa3_over_fa2": 1.0026966315346624,
+          "wall_fa3_over_fa2": 1.0084091511822368,
+          "fa3_first": 5
+        },
+        {
+          "turn": 6157,
+          "draw": 15,
+          "n": 64,
+          "S": 1169,
+          "status": "measured",
+          "work": {
+            "decoder": {
+              "qk_pairs_per_head": 230092,
+              "unique_slots": 10635
+            }
+          },
+          "physical_q_histogram": [
+            [
+              1,
+              2
+            ],
+            [
+              4,
+              12
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              8,
+              14
+            ],
+            [
+              10,
+              1
+            ],
+            [
+              16,
+              10
+            ],
+            [
+              31,
+              1
+            ],
+            [
+              32,
+              15
+            ],
+            [
+              54,
+              2
+            ],
+            [
+              64,
+              3
+            ]
+          ],
+          "dual": 5,
+          "head_visible_keys": [
+            64,
+            392
+          ],
+          "sha256": "b55085185ccd8c42079e0422e9968543f2e8bca171ae78faaaa5c22208b05e5a",
+          "top1_different": 148,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 29.048255920410156,
+              "p95": 29.085983276367188,
+              "minimum": 28.987808227539062,
+              "maximum": 29.085983276367188
+            },
+            "replay_wall_ms": {
+              "p50": 43.951974,
+              "p95": 43.999264,
+              "minimum": 43.842674,
+              "maximum": 43.999264
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 29.128704071044922,
+              "p95": 29.251712799072266,
+              "minimum": 29.059072494506836,
+              "maximum": 29.251712799072266
+            },
+            "replay_wall_ms": {
+              "p50": 44.221114,
+              "p95": 44.491114,
+              "minimum": 44.056574,
+              "maximum": 44.491114
+            }
+          },
+          "forward_fa3_over_fa2": 1.0025377291238788,
+          "wall_fa3_over_fa2": 1.0058122748494085,
+          "fa3_first": 5
+        }
+      ]
+    },
+    {
+      "model": "gemma",
+      "gpu": "H800-0",
+      "profiles": "decoder-http-exact-wave-gemma-h0-1796278576/gemma.jsonl",
+      "profiles_sha256": "5d0c3a6c74efc84cc4f00b9b1f37945436f18b48f9f89024e80b51b25d828d56",
+      "source": {
+        "source_path": "gemma-http-index-slots-h0-1796277774/flashinfer_fa2.jsonl",
+        "trace_sha256": "14ed497d17a62e1f0291897e01791a7c33638e75c395c0486952d5ced6636d96",
+        "source_status": "pass",
+        "waves": 129,
+        "selected_turns": [
+          4432,
+          4428,
+          4306,
+          4416,
+          4390,
+          4384,
+          4373,
+          4374,
+          4349,
+          4362,
+          4323,
+          4326,
+          4307,
+          4308
+        ]
+      },
+      "status_counts": {
+        "measured": 14
+      },
+      "n_range": [
+        1,
+        24
+      ],
+      "S_range": [
+        20,
+        3840
+      ],
+      "forward_fa3_over_fa2": {
+        "p50": 0.9988861335992427,
+        "p95": 1.0048758666421362,
+        "minimum": 0.9956217835343968,
+        "maximum": 1.0048758666421362
+      },
+      "wall_fa3_over_fa2": {
+        "p50": 0.9994765236322052,
+        "p95": 1.0024366146364072,
+        "minimum": 0.992701734394118,
+        "maximum": 1.0024366146364072
+      },
+      "points": [
+        {
+          "turn": 4432,
+          "draw": 0,
+          "n": 1,
+          "S": 20,
+          "status": "measured",
+          "work": {
+            "sliding_attention": {
+              "qk_pairs_per_head": 16580,
+              "unique_slots": 829
+            },
+            "full_attention": {
+              "qk_pairs_per_head": 16580,
+              "unique_slots": 829
+            }
+          },
+          "physical_q_histogram": [
+            [
+              20,
+              1
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            829,
+            829
+          ],
+          "sha256": "106729fc9fe6fc069352eebd1ed594b5927df38c8765d3548e73b90185239ad2",
+          "top1_different": 0,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 52.493953704833984,
+              "p95": 52.7611198425293,
+              "minimum": 52.341217041015625,
+              "maximum": 52.7611198425293
+            },
+            "replay_wall_ms": {
+              "p50": 57.545134,
+              "p95": 57.786574,
+              "minimum": 57.385864,
+              "maximum": 57.786574
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 52.61929702758789,
+              "p95": 52.646209716796875,
+              "minimum": 52.5052490234375,
+              "maximum": 52.646209716796875
+            },
+            "replay_wall_ms": {
+              "p50": 57.653704,
+              "p95": 57.696514,
+              "minimum": 57.533514,
+              "maximum": 57.696514
+            }
+          },
+          "forward_fa3_over_fa2": 1.0023877668551828,
+          "wall_fa3_over_fa2": 1.0024366146364072,
+          "fa3_first": 5
+        },
+        {
+          "turn": 4428,
+          "draw": 1,
+          "n": 1,
+          "S": 32,
+          "status": "measured",
+          "work": {
+            "sliding_attention": {
+              "qk_pairs_per_head": 26528,
+              "unique_slots": 829
+            },
+            "full_attention": {
+              "qk_pairs_per_head": 26528,
+              "unique_slots": 829
+            }
+          },
+          "physical_q_histogram": [
+            [
+              32,
+              1
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            829,
+            829
+          ],
+          "sha256": "91b98955f723a1ef14af9d60826aea2b4ade4195c01cdb9b1d9f3dc971ddb798",
+          "top1_different": 0,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 52.69859313964844,
+              "p95": 52.806976318359375,
+              "minimum": 52.55596923828125,
+              "maximum": 52.806976318359375
+            },
+            "replay_wall_ms": {
+              "p50": 57.831925,
+              "p95": 57.950344,
+              "minimum": 57.712244,
+              "maximum": 57.950344
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 52.52521514892578,
+              "p95": 52.712223052978516,
+              "minimum": 52.417022705078125,
+              "maximum": 52.712223052978516
+            },
+            "replay_wall_ms": {
+              "p50": 57.676864,
+              "p95": 57.862684,
+              "minimum": 57.575184,
+              "maximum": 57.862684
+            }
+          },
+          "forward_fa3_over_fa2": 0.9965106584504272,
+          "wall_fa3_over_fa2": 0.9977718446413832,
+          "fa3_first": 5
+        },
+        {
+          "turn": 4306,
+          "draw": 2,
+          "n": 1,
+          "S": 128,
+          "status": "measured",
+          "work": {
+            "sliding_attention": {
+              "qk_pairs_per_head": 27392,
+              "unique_slots": 214
+            },
+            "full_attention": {
+              "qk_pairs_per_head": 27392,
+              "unique_slots": 214
+            }
+          },
+          "physical_q_histogram": [
+            [
+              128,
+              1
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            214,
+            214
+          ],
+          "sha256": "eb5cb412963d7a0109c66356042e87ef6999ae8bbd30738c02c58f1172390a41",
+          "top1_different": 19,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 46.18531036376953,
+              "p95": 49.29155349731445,
+              "minimum": 45.99923324584961,
+              "maximum": 49.29155349731445
+            },
+            "replay_wall_ms": {
+              "p50": 49.276228,
+              "p95": 52.30421,
+              "minimum": 49.046787,
+              "maximum": 52.30421
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 45.92348861694336,
+              "p95": 46.31711959838867,
+              "minimum": 45.81379318237305,
+              "maximum": 46.31711959838867
+            },
+            "replay_wall_ms": {
+              "p50": 48.916597,
+              "p95": 49.336387,
+              "minimum": 48.845327,
+              "maximum": 49.336387
+            }
+          },
+          "forward_fa3_over_fa2": 0.9956217835343968,
+          "wall_fa3_over_fa2": 0.992701734394118,
+          "fa3_first": 5
+        },
+        {
+          "turn": 4416,
+          "draw": 3,
+          "n": 4,
+          "S": 134,
+          "status": "measured",
+          "work": {
+            "sliding_attention": {
+              "qk_pairs_per_head": 98790,
+              "unique_slots": 2880
+            },
+            "full_attention": {
+              "qk_pairs_per_head": 98790,
+              "unique_slots": 2880
+            }
+          },
+          "physical_q_histogram": [
+            [
+              32,
+              3
+            ],
+            [
+              38,
+              1
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            560,
+            1105
+          ],
+          "sha256": "9c98e5bbbe0b45291e825f10acd8d351f5ba90fc68721a8a33fc5b44ee8e1a73",
+          "top1_different": 8,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 60.56028747558594,
+              "p95": 63.62742233276367,
+              "minimum": 60.4881591796875,
+              "maximum": 63.62742233276367
+            },
+            "replay_wall_ms": {
+              "p50": 78.22194,
+              "p95": 82.430623,
+              "minimum": 78.03746,
+              "maximum": 82.430623
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 60.46966552734375,
+              "p95": 60.767967224121094,
+              "minimum": 60.26851272583008,
+              "maximum": 60.767967224121094
+            },
+            "replay_wall_ms": {
+              "p50": 78.07304,
+              "p95": 79.36029,
+              "minimum": 77.841929,
+              "maximum": 79.36029
+            }
+          },
+          "forward_fa3_over_fa2": 0.9963492840169731,
+          "wall_fa3_over_fa2": 0.9984498342206423,
+          "fa3_first": 5
+        },
+        {
+          "turn": 4390,
+          "draw": 4,
+          "n": 8,
+          "S": 329,
+          "status": "measured",
+          "work": {
+            "sliding_attention": {
+              "qk_pairs_per_head": 194195,
+              "unique_slots": 4533
+            },
+            "full_attention": {
+              "qk_pairs_per_head": 194195,
+              "unique_slots": 4533
+            }
+          },
+          "physical_q_histogram": [
+            [
+              14,
+              1
+            ],
+            [
+              19,
+              1
+            ],
+            [
+              32,
+              4
+            ],
+            [
+              40,
+              1
+            ],
+            [
+              128,
+              1
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            304,
+            886
+          ],
+          "sha256": "6fdfada191a36a81ed800db393243a1032ea7f54b9c2554370597e4cd491fe10",
+          "top1_different": 15,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 75.35209655761719,
+              "p95": 76.10562896728516,
+              "minimum": 75.2022705078125,
+              "maximum": 76.10562896728516
+            },
+            "replay_wall_ms": {
+              "p50": 105.413371,
+              "p95": 106.173751,
+              "minimum": 105.35918,
+              "maximum": 106.173751
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 75.71676635742188,
+              "p95": 77.29459381103516,
+              "minimum": 75.50150299072266,
+              "maximum": 77.29459381103516
+            },
+            "replay_wall_ms": {
+              "p50": 105.812961,
+              "p95": 112.248246,
+              "minimum": 105.500651,
+              "maximum": 112.248246
+            }
+          },
+          "forward_fa3_over_fa2": 1.0048758666421362,
+          "wall_fa3_over_fa2": 1.0020232427705758,
+          "fa3_first": 5
+        },
+        {
+          "turn": 4384,
+          "draw": 5,
+          "n": 12,
+          "S": 617,
+          "status": "measured",
+          "work": {
+            "sliding_attention": {
+              "qk_pairs_per_head": 339411,
+              "unique_slots": 6348
+            },
+            "full_attention": {
+              "qk_pairs_per_head": 339411,
+              "unique_slots": 6348
+            }
+          },
+          "physical_q_histogram": [
+            [
+              32,
+              6
+            ],
+            [
+              53,
+              1
+            ],
+            [
+              64,
+              4
+            ],
+            [
+              116,
+              1
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            304,
+            849
+          ],
+          "sha256": "104249748d8a7f058e4eb33703e77d2490049383c3ef8e6bc698d3cd1aedf1b9",
+          "top1_different": 37,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 96.64396667480469,
+              "p95": 96.90201568603516,
+              "minimum": 96.17142486572266,
+              "maximum": 96.90201568603516
+            },
+            "replay_wall_ms": {
+              "p50": 140.017917,
+              "p95": 140.700618,
+              "minimum": 139.705117,
+              "maximum": 140.700618
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 96.78851318359375,
+              "p95": 98.34294128417969,
+              "minimum": 96.21417236328125,
+              "maximum": 98.34294128417969
+            },
+            "replay_wall_ms": {
+              "p50": 140.328567,
+              "p95": 142.165788,
+              "minimum": 139.628176,
+              "maximum": 142.165788
+            }
+          },
+          "forward_fa3_over_fa2": 1.0017774086037787,
+          "wall_fa3_over_fa2": 1.0005281466942548,
+          "fa3_first": 5
+        },
+        {
+          "turn": 4373,
+          "draw": 6,
+          "n": 20,
+          "S": 959,
+          "status": "measured",
+          "work": {
+            "sliding_attention": {
+              "qk_pairs_per_head": 473729,
+              "unique_slots": 9398
+            },
+            "full_attention": {
+              "qk_pairs_per_head": 473729,
+              "unique_slots": 9398
+            }
+          },
+          "physical_q_histogram": [
+            [
+              9,
+              1
+            ],
+            [
+              25,
+              1
+            ],
+            [
+              32,
+              10
+            ],
+            [
+              38,
+              1
+            ],
+            [
+              64,
+              5
+            ],
+            [
+              119,
+              1
+            ],
+            [
+              128,
+              1
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            268,
+            849
+          ],
+          "sha256": "019caa4f4222d41aecb1b2e659f269c1428f839bf2544db586ecfcfb183c6eae",
+          "top1_different": 51,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 124.5297622680664,
+              "p95": 126.58595275878906,
+              "minimum": 124.05625915527344,
+              "maximum": 126.58595275878906
+            },
+            "replay_wall_ms": {
+              "p50": 190.987966,
+              "p95": 192.869127,
+              "minimum": 190.424945,
+              "maximum": 192.869127
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 124.07772827148438,
+              "p95": 132.1201934814453,
+              "minimum": 123.64848327636719,
+              "maximum": 132.1201934814453
+            },
+            "replay_wall_ms": {
+              "p50": 190.826675,
+              "p95": 201.170994,
+              "minimum": 189.734275,
+              "maximum": 201.170994
+            }
+          },
+          "forward_fa3_over_fa2": 0.9989407001315039,
+          "wall_fa3_over_fa2": 0.9993590384987796,
+          "fa3_first": 5
+        },
+        {
+          "turn": 4374,
+          "draw": 7,
+          "n": 20,
+          "S": 1076,
+          "status": "measured",
+          "work": {
+            "sliding_attention": {
+              "qk_pairs_per_head": 536934,
+              "unique_slots": 9782
+            },
+            "full_attention": {
+              "qk_pairs_per_head": 536934,
+              "unique_slots": 9782
+            }
+          },
+          "physical_q_histogram": [
+            [
+              29,
+              1
+            ],
+            [
+              32,
+              9
+            ],
+            [
+              36,
+              1
+            ],
+            [
+              64,
+              6
+            ],
+            [
+              83,
+              1
+            ],
+            [
+              128,
+              2
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            300,
+            849
+          ],
+          "sha256": "d4befbf0784d8ff387b2f31d0d15c828b6a3d1da79ce92a34d4b8085605ced2f",
+          "top1_different": 79,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 135.93299865722656,
+              "p95": 144.12310791015625,
+              "minimum": 135.47779846191406,
+              "maximum": 144.12310791015625
+            },
+            "replay_wall_ms": {
+              "p50": 206.014437,
+              "p95": 215.365105,
+              "minimum": 205.447447,
+              "maximum": 215.365105
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 135.898681640625,
+              "p95": 479.5400390625,
+              "minimum": 135.58831787109375,
+              "maximum": 479.5400390625
+            },
+            "replay_wall_ms": {
+              "p50": 206.640807,
+              "p95": 549.357789,
+              "minimum": 205.621837,
+              "maximum": 549.357789
+            }
+          },
+          "forward_fa3_over_fa2": 0.9997475446216846,
+          "wall_fa3_over_fa2": 1.0013272913565818,
+          "fa3_first": 5
+        },
+        {
+          "turn": 4349,
+          "draw": 8,
+          "n": 24,
+          "S": 1807,
+          "status": "measured",
+          "work": {
+            "sliding_attention": {
+              "qk_pairs_per_head": 727638,
+              "unique_slots": 8953
+            },
+            "full_attention": {
+              "qk_pairs_per_head": 727638,
+              "unique_slots": 8953
+            }
+          },
+          "physical_q_histogram": [
+            [
+              11,
+              1
+            ],
+            [
+              32,
+              7
+            ],
+            [
+              40,
+              1
+            ],
+            [
+              60,
+              1
+            ],
+            [
+              64,
+              9
+            ],
+            [
+              128,
+              3
+            ],
+            [
+              256,
+              2
+            ]
+          ],
+          "dual": 0,
+          "head_visible_keys": [
+            166,
+            663
+          ],
+          "sha256": "f90c79574fb0d418ad8106d3a24ed519339b0dd26f28d4ebf8ebe9ee17b083c1",
+          "top1_different": 135,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 166.33139038085938,
+              "p95": 166.5503387451172,
+              "minimum": 165.94467163085938,
+              "maximum": 166.5503387451172
+            },
+            "replay_wall_ms": {
+              "p50": 239.047033,
+              "p95": 240.825774,
+              "minimum": 238.937152,
+              "maximum": 240.825774
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 166.214111328125,
+              "p95": 172.50320434570312,
+              "minimum": 165.87100219726562,
+              "maximum": 172.50320434570312
+            },
+            "replay_wall_ms": {
+              "p50": 239.172312,
+              "p95": 248.232509,
+              "minimum": 238.494712,
+              "maximum": 248.232509
+            }
+          },
+          "forward_fa3_over_fa2": 0.9980433952324208,
+          "wall_fa3_over_fa2": 0.9995940087656306,
+          "fa3_first": 5
+        },
+        {
+          "turn": 4362,
+          "draw": 9,
+          "n": 24,
+          "S": 2125,
+          "status": "measured",
+          "work": {
+            "sliding_attention": {
+              "qk_pairs_per_head": 838256,
+              "unique_slots": 9113
+            },
+            "full_attention": {
+              "qk_pairs_per_head": 838256,
+              "unique_slots": 9113
+            }
+          },
+          "physical_q_histogram": [
+            [
+              8,
+              1
+            ],
+            [
+              32,
+              10
+            ],
+            [
+              64,
+              5
+            ],
+            [
+              69,
+              1
+            ],
+            [
+              128,
+              5
+            ],
+            [
+              256,
+              1
+            ],
+            [
+              512,
+              1
+            ]
+          ],
+          "dual": 1,
+          "head_visible_keys": [
+            108,
+            630
+          ],
+          "sha256": "c3afa53912ece5dcd2fc9726998ed86bf5b3ce24768bdc7397b46e78211bd4dc",
+          "top1_different": 156,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 188.55792236328125,
+              "p95": 188.93136596679688,
+              "minimum": 188.21463012695312,
+              "maximum": 188.93136596679688
+            },
+            "replay_wall_ms": {
+              "p50": 267.797055,
+              "p95": 268.253904,
+              "minimum": 267.350444,
+              "maximum": 268.253904
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 188.87744140625,
+              "p95": 189.1926727294922,
+              "minimum": 188.31532287597656,
+              "maximum": 189.1926727294922
+            },
+            "replay_wall_ms": {
+              "p50": 268.254964,
+              "p95": 269.032466,
+              "minimum": 267.605524,
+              "maximum": 269.032466
+            }
+          },
+          "forward_fa3_over_fa2": 1.0016421617128661,
+          "wall_fa3_over_fa2": 1.0007771367068705,
+          "fa3_first": 5
+        },
+        {
+          "turn": 4323,
+          "draw": 10,
+          "n": 24,
+          "S": 2636,
+          "status": "measured",
+          "work": {
+            "sliding_attention": {
+              "qk_pairs_per_head": 1273884,
+              "unique_slots": 8815
+            },
+            "full_attention": {
+              "qk_pairs_per_head": 1273884,
+              "unique_slots": 8815
+            }
+          },
+          "physical_q_histogram": [
+            [
+              12,
+              1
+            ],
+            [
+              32,
+              8
+            ],
+            [
+              64,
+              7
+            ],
+            [
+              128,
+              5
+            ],
+            [
+              256,
+              1
+            ],
+            [
+              512,
+              2
+            ]
+          ],
+          "dual": 2,
+          "head_visible_keys": [
+            125,
+            731
+          ],
+          "sha256": "43d42f0646550ef409a0ad58f782c6a9ac623bb33835f9a6f2d7bacfb32f6822",
+          "top1_different": 202,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 217.15005493164062,
+              "p95": 217.46461486816406,
+              "minimum": 216.83558654785156,
+              "maximum": 217.46461486816406
+            },
+            "replay_wall_ms": {
+              "p50": 303.860602,
+              "p95": 304.319843,
+              "minimum": 303.133501,
+              "maximum": 304.319843
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 216.8720245361328,
+              "p95": 222.58729553222656,
+              "minimum": 216.5062713623047,
+              "maximum": 222.58729553222656
+            },
+            "replay_wall_ms": {
+              "p50": 303.504562,
+              "p95": 311.460327,
+              "minimum": 302.525801,
+              "maximum": 311.460327
+            }
+          },
+          "forward_fa3_over_fa2": 0.9988315670669816,
+          "wall_fa3_over_fa2": 0.9998881735753262,
+          "fa3_first": 5
+        },
+        {
+          "turn": 4326,
+          "draw": 11,
+          "n": 24,
+          "S": 2871,
+          "status": "measured",
+          "work": {
+            "sliding_attention": {
+              "qk_pairs_per_head": 1388740,
+              "unique_slots": 9373
+            },
+            "full_attention": {
+              "qk_pairs_per_head": 1388740,
+              "unique_slots": 9373
+            }
+          },
+          "physical_q_histogram": [
+            [
+              32,
+              8
+            ],
+            [
+              58,
+              1
+            ],
+            [
+              64,
+              6
+            ],
+            [
+              125,
+              1
+            ],
+            [
+              128,
+              4
+            ],
+            [
+              256,
+              2
+            ],
+            [
+              512,
+              2
+            ]
+          ],
+          "dual": 2,
+          "head_visible_keys": [
+            189,
+            731
+          ],
+          "sha256": "7411e0f24847619c8e47d58cbfa209cf9264cba88ee3b98ef7bb1d1f4314c335",
+          "top1_different": 240,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 232.97836303710938,
+              "p95": 237.07241821289062,
+              "minimum": 232.82777404785156,
+              "maximum": 237.07241821289062
+            },
+            "replay_wall_ms": {
+              "p50": 324.906018,
+              "p95": 332.907074,
+              "minimum": 323.945777,
+              "maximum": 332.907074
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 233.00930786132812,
+              "p95": 238.78134155273438,
+              "minimum": 232.26284790039062,
+              "maximum": 238.78134155273438
+            },
+            "replay_wall_ms": {
+              "p50": 324.813338,
+              "p95": 332.344853,
+              "minimum": 323.181717,
+              "maximum": 332.344853
+            }
+          },
+          "forward_fa3_over_fa2": 0.9986643451557456,
+          "wall_fa3_over_fa2": 0.9989847641073685,
+          "fa3_first": 5
+        },
+        {
+          "turn": 4307,
+          "draw": 12,
+          "n": 24,
+          "S": 3840,
+          "status": "measured",
+          "work": {
+            "sliding_attention": {
+              "qk_pairs_per_head": 1312000,
+              "unique_slots": 6287
+            },
+            "full_attention": {
+              "qk_pairs_per_head": 1312000,
+              "unique_slots": 6287
+            }
+          },
+          "physical_q_histogram": [
+            [
+              32,
+              4
+            ],
+            [
+              64,
+              6
+            ],
+            [
+              128,
+              6
+            ],
+            [
+              256,
+              6
+            ],
+            [
+              512,
+              2
+            ]
+          ],
+          "dual": 2,
+          "head_visible_keys": [
+            101,
+            475
+          ],
+          "sha256": "dafcc5b1cdb00d38d3e8669a5f9b8ad5df4a5861d284a065792de50f68415759",
+          "top1_different": 422,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 280.09417724609375,
+              "p95": 283.55169677734375,
+              "minimum": 279.3757019042969,
+              "maximum": 283.55169677734375
+            },
+            "replay_wall_ms": {
+              "p50": 360.798305,
+              "p95": 366.87911,
+              "minimum": 360.072735,
+              "maximum": 366.87911
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 279.4212341308594,
+              "p95": 280.20733642578125,
+              "minimum": 278.8314208984375,
+              "maximum": 280.20733642578125
+            },
+            "replay_wall_ms": {
+              "p50": 359.972404,
+              "p95": 361.217556,
+              "minimum": 359.631814,
+              "maximum": 361.217556
+            }
+          },
+          "forward_fa3_over_fa2": 0.998012205799755,
+          "wall_fa3_over_fa2": 0.9979725160864362,
+          "fa3_first": 5
+        },
+        {
+          "turn": 4308,
+          "draw": 13,
+          "n": 24,
+          "S": 3840,
+          "status": "measured",
+          "work": {
+            "sliding_attention": {
+              "qk_pairs_per_head": 1328384,
+              "unique_slots": 6415
+            },
+            "full_attention": {
+              "qk_pairs_per_head": 1328384,
+              "unique_slots": 6415
+            }
+          },
+          "physical_q_histogram": [
+            [
+              32,
+              4
+            ],
+            [
+              64,
+              6
+            ],
+            [
+              128,
+              6
+            ],
+            [
+              256,
+              6
+            ],
+            [
+              512,
+              2
+            ]
+          ],
+          "dual": 2,
+          "head_visible_keys": [
+            101,
+            475
+          ],
+          "sha256": "33ec22918606956fe4c3771d04fac67fd9301c3489e15f188ceec2e01eae1215",
+          "top1_different": 448,
+          "fa2": {
+            "forward_cuda_ms": {
+              "p50": 279.0032958984375,
+              "p95": 279.3111877441406,
+              "minimum": 278.5149230957031,
+              "maximum": 279.3111877441406
+            },
+            "replay_wall_ms": {
+              "p50": 360.326875,
+              "p95": 360.847315,
+              "minimum": 359.813614,
+              "maximum": 360.847315
+            }
+          },
+          "fa3": {
+            "forward_cuda_ms": {
+              "p50": 278.642822265625,
+              "p95": 282.1852111816406,
+              "minimum": 278.1699523925781,
+              "maximum": 282.1852111816406
+            },
+            "replay_wall_ms": {
+              "p50": 360.162185,
+              "p95": 365.936659,
+              "minimum": 358.961704,
+              "maximum": 365.936659
+            }
+          },
+          "forward_fa3_over_fa2": 0.9992656450637531,
+          "wall_fa3_over_fa2": 0.9992289536642388,
+          "fa3_first": 5
+        }
+      ]
+    }
+  ]
+}

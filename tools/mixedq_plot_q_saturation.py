@@ -7,6 +7,7 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+from statistics import median
 import sys
 
 
@@ -108,11 +109,66 @@ def draw(data, model, output, *, light, high, zoom, band, note, experts=None):
     plt.close(fig)
 
 
+def draw_exact_waves(data, output):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    with data.open() as fp:
+        rows = list(csv.DictReader(fp))
+    fig, axes = plt.subplots(2, 2, figsize=(10.8, 6.6), layout="constrained")
+    fig.suptitle("Actual HTTP wave geometries · full model replay on H800\n"
+                 "Dots show repeat timings, open markers show shape medians · compute-bound unconfirmed",
+                 fontsize=14)
+    for col, (model, title) in enumerate(MODELS.items()):
+        model_rows = [r for r in rows if r["model"] == model]
+        if not model_rows:
+            raise ValueError(f"{data}: no {model} timings")
+        axes[0, col].set_title(title, loc="left")
+        for backend, label, color, marker in (
+            ("flashinfer_fa2", "FA2", "#176c82", "o"), ("sgl_fa3", "FA3", "#b6522d", "^"),
+        ):
+            shapes = {}
+            for r in model_rows:
+                if r["backend"] == backend:
+                    key = int(r["total_q"]), int(r["requests"]), int(r["draw"])
+                    shapes.setdefault(key, []).append(float(r["forward_cuda_ms"]))
+            if not shapes:
+                raise ValueError(f"{data}: no {model} {label} timings")
+            totals, times, rates = [], [], []
+            for (q, _, _), repeats in sorted(shapes.items()):
+                mid = median(repeats)
+                axes[0, col].scatter([q] * len(repeats), repeats, color=color, s=13, alpha=.24)
+                axes[1, col].scatter([q] * len(repeats), [q / t for t in repeats], color=color, s=13, alpha=.24)
+                totals.append(q)
+                times.append(mid)
+                rates.append(q / mid)
+            for ax, values in zip(axes[:, col], (times, rates)):
+                ax.plot(totals, values, color=color, alpha=.9, ls="none", marker=marker,
+                        markersize=5, markerfacecolor="none", label=label)
+        busiest = max(model_rows, key=lambda row: (int(row["requests"]), int(row["total_q"])))
+        axes[0, col].legend(frameon=False, loc="upper left")
+        axes[1, col].text(.03, .92, f'Highest measured concurrency: {busiest["requests"]} requests',
+                         transform=axes[1, col].transAxes, va="top", fontsize=9)
+        for ax in axes[:, col]:
+            ax.set_xscale("log")
+            ax.set_xlabel("Actual total Q rows (log scale)")
+            ax.grid(alpha=.2)
+    axes[0, 0].set_ylabel("Full CUDA forward (ms)")
+    axes[1, 0].set_ylabel("Throughput (kQ rows/s)")
+    fig.savefig(output, dpi=150)
+    plt.close(fig)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
     export = modes.add_parser("extract", help="emit compact per-repeat CSV from sealed cluster data")
     export.add_argument("traces", nargs="+", type=Path)
+    exact = modes.add_parser("draw-exact", help="draw complete observed-wave replays for both models")
+    exact.add_argument("csv", type=Path)
+    exact.add_argument("output", type=Path)
     plot = modes.add_parser("draw")
     plot.add_argument("csv", type=Path)
     plot.add_argument("model", choices=MODELS)
@@ -126,6 +182,9 @@ def main():
     args = parser.parse_args()
     if args.mode == "extract":
         extract(args.traces)
+        return
+    if args.mode == "draw-exact":
+        draw_exact_waves(args.csv, args.output)
         return
     if not 0 < args.light < args.high or args.zoom < args.light or (args.band and not 0 <= args.band[0] < args.band[1]):
         plot.error("invalid display intervals")

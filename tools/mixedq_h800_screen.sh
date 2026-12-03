@@ -266,9 +266,20 @@ for backend in "$@"; do
       fi
     fi
     if [[ -n ${DECODER_PROFILE_TRACE:-} ]]; then
-      read -r -a counts <<< "${DECODER_BATCH_SIZES:?}"
-      args+=(--profile-trace "$DECODER_PROFILE_TRACE" --batch-sizes "${counts[@]}"
-             --shape-draws "${DECODER_SHAPE_DRAWS:-3}")
+      args+=(--profile-trace "$DECODER_PROFILE_TRACE")
+      if [[ -n ${DECODER_TRACE_TURNS:-} ]]; then
+        read -r -a turns <<< "$DECODER_TRACE_TURNS"
+        args+=(--trace-turns "${turns[@]}")
+      elif [[ -n ${DECODER_TRACE_CROSS_N:-} ]]; then
+        read -r -a cells <<< "$DECODER_TRACE_CROSS_N"
+        args+=(--profile-cross-n "${cells[@]}")
+      else
+        read -r -a counts <<< "${DECODER_BATCH_SIZES:?}"
+        args+=(--batch-sizes "${counts[@]}" --shape-draws "${DECODER_SHAPE_DRAWS:-3}")
+      fi
+      if [[ ${DECODER_GEMMA_LOGIT_STORAGE:-} == shared ]]; then
+        args+=(--gemma-logit-storage shared)
+      fi
       if [[ ${DECODER_COMPARE_PLAN_REUSE:-} == 1 ]]; then
         args+=(--compare-plan-reuse)
       fi
