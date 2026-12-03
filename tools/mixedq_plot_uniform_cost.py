@@ -52,18 +52,20 @@ def draw(table, out):
     plt.close(fig)
 
 
-def draw_mixed(table, out, *, ragged=False):
+def draw_mixed(table, out, *, ragged=False, inlet=False):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    ragged = ragged or inlet
     prefix = "ragged" if ragged else "512"
     with table.open(newline="") as f:
         rows = [r for r in csv.DictReader(f) if r["prefix"] == prefix and r["status"] == "measured"]
     fig, axes = plt.subplots(2, 2, figsize=(10.8, 6.7), layout="constrained", sharex="col",
                              gridspec_kw=dict(height_ratios=(1.15, 1)))
     gemma_gpu = "H800-4" if ragged else "H800-0"
-    for i, (model, title) in enumerate((("llada21", "LLaDA 2.1 · H800-4"),
+    llada_gpu = "H800-0" if inlet else "H800-4"
+    for i, (model, title) in enumerate((("llada21", f"LLaDA 2.1 · {llada_gpu}"),
                                         ("gemma", f"DiffusionGemma · {gemma_gpu}"))):
         source = [r for r in rows if r["model"] == model and r["match"] == "strict"]
         labels = {"flashinfer_fa2": "FA2", "sgl_fa3": "FA3", "sglang_triton": "Triton",
@@ -98,10 +100,15 @@ def draw_mixed(table, out, *, ragged=False):
         for ax in axes[:,i]:
             ax.grid(True, alpha=.2)
         axes[0,i].legend(frameon=False, loc="upper left", fontsize=8)
+        if inlet:
+            span = (6144, 8192) if i == 0 else (1536, 2048)
+            for ax in axes[:,i]:
+                ax.axvspan(*span, color="#e4cc9e", alpha=.42, zorder=0)
     title = ("Full decoder cost on short, unequal resident prefixes" if ragged
              else "Full decoder cost at a 512-token resident prefix")
     fig.suptitle(title, fontsize=14)
-    fig.supxlabel("Circle: uniform (bar to P95)   Triangle: broad mix   Cross: one big request   Dashed: 1.10×", fontsize=9)
+    key = "Circle: uniform (bar to P95)   Triangle: broad mix   Cross: one big request   Dashed: 1.10×"
+    fig.supxlabel(key + ("   Shaded: measured 2B inlet reference" if inlet else ""), fontsize=9)
     fig.savefig(out, dpi=160)
     plt.close(fig)
 
@@ -205,6 +212,7 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--mixed", action="store_true", help="plot the strict decoder-matched CSV schema")
     mode.add_argument("--ragged", action="store_true", help="plot strict matched cases with trace-derived uneven prefixes")
+    mode.add_argument("--inlet", action="store_true", help="show strict matched points near the measured 2B inlet")
     mode.add_argument("--attention-path", action="store_true", help="plot the three Triton tile routes on both prefix families")
     mode.add_argument("--plateau", action="store_true", help="plot repeated two-block timings and measured Q throughput")
     args = parser.parse_args()
@@ -212,7 +220,7 @@ if __name__ == "__main__":
         draw_attention_path(args.table, args.out)
     elif args.plateau:
         draw_plateau(args.table, args.out)
-    elif args.mixed or args.ragged:
-        draw_mixed(args.table, args.out, ragged=args.ragged)
+    elif args.mixed or args.ragged or args.inlet:
+        draw_mixed(args.table, args.out, ragged=args.ragged, inlet=args.inlet)
     else:
         draw(args.table, args.out)

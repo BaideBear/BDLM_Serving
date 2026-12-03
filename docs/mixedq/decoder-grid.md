@@ -274,6 +274,34 @@ FA3 的**配对比**在本轮通过筛查，但也出现相近的尾部绝对时
 `python -m tools.mixedq_plot_uniform_cost --ragged docs/mixedq/decoder-ragged-paired.csv docs/mixedq/decoder-ragged-matched.png`
 可复画。[完整逐臂表](decoder-ragged-paired.csv)。
 
+#### 双块吞吐入口附近的严格混合补测
+
+LLaDA 在 H800-0 测 9 个均匀锚点，实算总 Q 为 4,608–10,240，覆盖 288–1,024 请求。
+DiffusionGemma 在 H800-4 测 13 个锚点，实算总 Q 为 1,024–3,072，覆盖 10–40 请求。
+仍使用上节的已见证短不等长前缀、同请求数、同实际总 Q 和同逐层可见工作量。单大请求、宽混合与各自均匀臂配对。
+Gemma 开启计划复用与 encoder 需求表共享，固定 SGLang 融合 experts、full Triton 及原始词表投影。
+每个形状三轮，每轮两次预热、五次随机交错的完整前向 CUDA Event 计时。
+
+| 模型与路由 | 严格混合形状 | 相对本路均匀中位 / P95 | 相对最快合法均匀中位 / P95 |
+| --- | ---: | ---: | ---: |
+| LLaDA FA2 | 18 | 1.0042 / 1.0151 | 1.0058 / 1.0151 |
+| LLaDA FA3 | 18 | 1.0002 / 1.0172 | 1.0069 / 1.0172 |
+| LLaDA 原版 Optimus | 18 | 1.0043 / 1.0156 | 1.0697 / 1.0837 |
+| Gemma FA2 sliding | 26 | 1.0065 / 1.0130 | 1.0101 / 1.0172 |
+| Gemma FA3 sliding | 26 | 1.0088 / 1.0134 | 1.0088 / 1.0134 |
+
+每格先求形状内逐轮配对比的中位，再按形状汇总中位与 P95。Gemma 在 16×Q128、实际总 Q2,048 的宽混合
+前向中位为 160.67／160.32 ms。绝对时延仍可见长尾，例如 FA2 严格混合子组的最慢形状 P95 为 527.26 ms。
+49 个含合法后块的附加臂改变了实际可见工作量，保留账单和绝对时延。
+Gemma 采用当前服务的 resident 物理地址，Optimus 候选的原生页 ABI 另有单独对照。
+
+![吞吐入口附近严格配对的完整前向时延与组批开销](decoder-inlet-paired.png)
+
+原始 `llada-matched-inlet-h0-1796268198/llada21.jsonl` 的 SHA-256 为
+`186de4baf6643ebc1b215254f6ad01548750b4ff180e3bb4612bd17e9d3c47de`，Gemma 原始
+`gemma-matched-inlet-h4-1796268202/gemma.jsonl` 为 `547b2c4614007870e124910c63401e1226b119180d8f6ba1590bed030bc0b022`。
+[逐臂数值和组批形状](decoder-inlet-paired.csv) · [画图脚本](../../tools/mixedq_plot_uniform_cost.py)。
+
 #### Gemma 长尾发生在何处
 
 在 H800-4 固定同一 32×Q64 锚点与原 cohort 的 48 请求驻留夹具。两条路由各测

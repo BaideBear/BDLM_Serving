@@ -676,6 +676,31 @@ forward，CUDA events 包含 CPU 未及时提交工作导致的流空档。
 阴影表示观察到的 90% 入口。图中完整前向使用各模型指定的 SGLang 执行路径，主要用于同列后端对比。
 [550 个计时观测](decoder-2b-observations.csv) · [逐臂状态与签名](gemma-logit-storage.csv)。
 
+#### Gemma 实际解码状态的同槽位决策对拍
+
+H800-4 使用冻结题的真实请求，初始各为 4 和 8 请求，固定给 Q512，生成上限 768。
+从同一 live 状态重放 FA2／FA3 的组批与单请求，并用 Transformers BF16 SDPA、原生 grouped experts、
+同一 encoder KV 和相同块掩码独立重建当前 canvas KV，作为整模型决策对照。
+组批的 FA2 先执行并推进真实请求，完成同状态旁路计算后恢复其写槽。冻结采样使用相同的请求私有 RNG 状态，
+真实 FA2 的变更位置、token、接收标记和随机状态均与复算核对。
+
+| 实际 Q512 的 37 个状态 | FA2 | FA3 |
+| --- | ---: | ---: |
+| 组批与各自单请求的离散决策完全一致 | 20/37 | 20/37 |
+| 组批与 Transformers 的离散决策完全一致 | 17/37 | 19/37 |
+| 组批完成整块验证时的 256 行草稿与 Transformers 一致 | 14/15 | 14/15 |
+| 整块验证的 EOS 有无及位置与 Transformers 一致 | 15/15 | 15/15 |
+
+FA2 和 FA3 组批的离散决策直接比较有 18/37 一致。15 次 Q512 验证有 10 次出现 EOS，
+一次两条批路径的草稿各有一个非 EOS token 与 Transformers 不同。对照也有 T2T 样本。另有 4 个实际
+Q256 的单块状态，单列在摘要中，其中一次验证出现 EOS。报告有意多捕获验证阶段，当前样本只回答同状态
+下的决策差异和结束边界，不用来估计全请求质量。标准 HF experts 与融合 experts 执行存在差异，
+对照不能单独给 attention 归因。正式容量参考仍待验收。
+
+已封存 `gemma-frozen-decision-sealed-h4-1796268896/decision.json`，SHA-256
+`cd1b1ddd771b0365daa46942979b534113596b8daa57b2c211f25bf93a926702`。
+[逐状态摘要](gemma-q512-frozen-decision-audit.json) · [审计工具](../../tools/mixedq_gemma_decision_audit.py)。
+
 ### Gemma 原生 Transformers 的边界
 
 在 H800-0，Gemma 原生 Transformers B256 完整 forward 以相同的 512-token

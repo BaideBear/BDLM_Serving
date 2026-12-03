@@ -496,6 +496,78 @@ def compare_gemma_service_routes(direct_path, candidate_path):
                 equal_output_lengths=sum(responses_a[k][1]==responses_b[k][1] for k in responses_a))
 
 
+def compare_gemma_dynamic_replay(receipts):
+    """Compare recorded physical geometry under one registered external budget trace."""
+    def load(path, route):
+        trace = path.with_suffix(".jsonl")
+        raw = trace.read_bytes()
+        data = json.loads(path.read_bytes())
+        sha = hashlib.sha256(raw).hexdigest()
+        if (data["family"], data["mode"], data["backend"], data["status"], data["trace_sha256"]) != (
+                "gemma", "dynamic", route, "pass", sha):
+            raise ValueError(f"unsealed dynamic {route} receipt")
+        waves = [r for r in map(json.loads, raw.splitlines()) if r["kind"] == "decoder"]
+        if len(waves) != data["physical_waves"] or waves[-1]["pool"] != data["pool"]:
+            raise ValueError(f"physical waves or lease recovery differ from receipt: {path}")
+        keys = ("expert_backend", "backend", "logit_storage",
+                "canonical_plan_reused", "encoder_requirements_shared")
+        policy = {tuple(w.get(k) for k in keys) for w in waves}
+        if len(policy) != 1:
+            raise ValueError(f"dynamic replay changed runtime policy: {path}")
+        source, _, code_sha = _service_code_receipt(trace)
+        identity = dict(gpu=(path.parent/"gpu.uuid").read_text().strip(), code_sha256=code_sha,
+                        budget_trace_sha256=data["budget_trace_sha256"], policy=dict(zip(keys, next(iter(policy)))))
+        summary = dict(route=route, source=f"{path.parent.name}/{path.name}", trace_sha256=sha,
+                       receipt_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                       waves=len(waves), mixed_waves=data["mixed_waves"], pool=data["pool"],
+                       F=sum(r["F"] for r in data["requests"].values()), Q=sum(r["Q"] for r in data["requests"].values()))
+        return identity, source, data["requests"], waves, summary
+
+    a, source_a, requests_a, waves_a, fa2 = load(receipts[0], "flashinfer_fa2")
+    b, source_b, requests_b, waves_b, fa3 = load(receipts[1], "sgl_fa3")
+    policy_a, policy_b = a["policy"], b["policy"]
+    route_a, route_b = (p.pop("backend") for p in (policy_a, policy_b))
+    if (a != b or source_a != source_b or route_a != "flashinfer_fa2/sglang_triton"
+            or route_b != "sgl_fa3/sglang_triton" or requests_a.keys() != requests_b.keys()):
+        raise ValueError("dynamic replays must retain one device, source and policy except sliding attention")
+
+    def indexed(waves):
+        result = defaultdict(list)
+        for wave in waves[8:]:
+            if not wave["admitted"]:
+                key = json.dumps(wave["groups"], sort_keys=True, separators=(",", ":"))
+                result[key].append(wave)
+        return result
+
+    x, y = indexed(waves_a), indexed(waves_b)
+    pairs = [(l, r) for key in sorted(x.keys() & y.keys()) for l, r in zip(x[key], y[key])]
+    mixed = [(l, r) for l, r in pairs if len({g["offer"] for g in l["groups"]}) > 1]
+
+    def describe(samples):
+        values = sorted(samples)
+        if not values:
+            return dict(count=0)
+        return dict(count=len(values), median=median(values), p95=values[math.ceil(.95*len(values))-1])
+
+    def timing(pairs):
+        result = {}
+        for field in ("forward_cuda_ms", "iteration_wall_ms"):
+            values = [(l["timing"][field], r["timing"][field]) for l, r in pairs]
+            if any(not (math.isfinite(x) and math.isfinite(y) and min(x, y) > 0) for x, y in values):
+                raise ValueError("invalid paired runtime clocks")
+            result[field] = dict(fa2=describe(x for x,_ in values), fa3=describe(y for _,y in values),
+                                 ratio_fa3_fa2=describe(y/x for x,y in values))
+        return result
+
+    fields = ("F", "Q", "finish", "output_sha256", "wave_sha256", "encoder_F")
+    exact = {k: sum(requests_a[r][k] == requests_b[r][k] for r in requests_a) for k in fields}
+    return dict(schema="mixedq-gemma-sliding-dynamic-v1", identity=dict(a, full_attention="sglang_triton"),
+                fa2=fa2, fa3=fa3,
+                requests=len(requests_a), exact_request_fields=exact,
+                same_ordered_geometry=[r["groups"] for r in waves_a] == [r["groups"] for r in waves_b],
+                compared=dict(all=timing(pairs), mixed=timing(mixed)))
+
+
 def refit_service_curve(points, field, baseline, *, extra=None):
     import numpy as np
 
@@ -718,12 +790,21 @@ def main():
     p.add_argument("--service-plan-repeat", nargs=2, action="append", type=Path, metavar=("DUAL_TRACE", "REPEAT_TRACE"))
     p.add_argument("--gemma-service-full-ab", nargs=2, action="append", type=Path, metavar=("DIRECT", "CANDIDATE"),
                    help="compare completed registered HTTP arrivals with one Gemma full-layer route change")
+    p.add_argument("--gemma-sliding-dynamic", nargs=2, type=Path, metavar=("FA2_RECEIPT", "FA3_RECEIPT"),
+                   help="compare legal dynamic replay waves with different sliding attention routes")
     feature_ab = p.add_mutually_exclusive_group()
     feature_ab.add_argument("--service-active-ab", nargs=2, action="append", type=Path, metavar=("TRAIN_TRACE", "TEST_TRACE"),
                             help="compare actual total Q with total Q plus active requests")
     feature_ab.add_argument("--service-visible-ab", nargs=2, action="append", type=Path, metavar=("TRAIN_TRACE", "TEST_TRACE"),
                             help="compare actual total Q with total Q plus observed visible QK pairs")
     args = p.parse_args()
+    if args.gemma_sliding_dynamic:
+        if any((args.table, args.runtime_test, args.attention_path_table, args.timed_service, args.service_holdout,
+                args.paired_profile, args.service_plan_ab, args.service_plan_repeat, args.gemma_service_full_ab,
+                args.service_active_ab, args.service_visible_ab, args.plot_archive, args.plot_service, args.plot_paired)):
+            p.error("select one input mode for the Gemma sliding replay")
+        print(json.dumps(compare_gemma_dynamic_replay(args.gemma_sliding_dynamic), indent=2, allow_nan=False))
+        return
     if args.gemma_service_full_ab:
         if any((args.table, args.runtime_test, args.attention_path_table, args.timed_service, args.service_holdout,
                 args.paired_profile, args.service_plan_ab, args.service_plan_repeat, args.service_active_ab,

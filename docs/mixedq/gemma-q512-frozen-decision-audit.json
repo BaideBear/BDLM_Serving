@@ -1,0 +1,3700 @@
+{
+  "schema": "mixedq-gemma-decision-audit-v1",
+  "experts": "sglang_fused_tanh",
+  "seed_cases": [
+    0,
+    10,
+    20,
+    31,
+    62,
+    5,
+    15,
+    25
+  ],
+  "corpus_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+  "sglang": "5c8bd8b51b53b9b39eb1edec582ee43b21002106",
+  "checkpoint_config_sha256": "13b11d2fe87302cc2332c64eb9eb4ac305d9b8a123ffe9c5cb5b1920fc70c506",
+  "transformers": "5.12.0",
+  "cap": 768,
+  "gpu_uuid": "d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+  "cohorts": [
+    {
+      "n": 4,
+      "waves": [
+        {
+          "tick": 0,
+          "n": 4,
+          "S": 2048,
+          "id": "case-0",
+          "origin": 48,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 0,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 13,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 4,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 60,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 13,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 13,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 4,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 54
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 13,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 4,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 64
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 13,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 4,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 60,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 13,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 13,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 6,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 1,
+          "n": 4,
+          "S": 2048,
+          "id": "case-20",
+          "origin": 145,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 227,
+              "t2t": 0,
+              "revoked": 5,
+              "sampled_token_diff": 23,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 31,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 217,
+              "t2t": 0,
+              "revoked": 4,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 223,
+              "t2t": 0,
+              "revoked": 6,
+              "sampled_token_diff": 12,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 34
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 216,
+              "t2t": 0,
+              "revoked": 6,
+              "sampled_token_diff": 19,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 30
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 199,
+              "t2t": 0,
+              "revoked": 8,
+              "sampled_token_diff": 34,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 48,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 199,
+              "t2t": 0,
+              "revoked": 8,
+              "sampled_token_diff": 37,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 216,
+              "t2t": 0,
+              "revoked": 6,
+              "sampled_token_diff": 13,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 2,
+          "n": 4,
+          "S": 2048,
+          "id": "case-31",
+          "origin": 83,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 118,
+              "t2t": 0,
+              "revoked": 11,
+              "sampled_token_diff": 26,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 33,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 122,
+              "t2t": 0,
+              "revoked": 5,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 136,
+              "t2t": 0,
+              "revoked": 3,
+              "sampled_token_diff": 24,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 37
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 113,
+              "t2t": 0,
+              "revoked": 11,
+              "sampled_token_diff": 25,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 38
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 121,
+              "t2t": 0,
+              "revoked": 4,
+              "sampled_token_diff": 24,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 17,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 121,
+              "t2t": 0,
+              "revoked": 4,
+              "sampled_token_diff": 26,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 113,
+              "t2t": 0,
+              "revoked": 11,
+              "sampled_token_diff": 39,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 3,
+          "n": 4,
+          "S": 2048,
+          "id": "case-0",
+          "origin": 48,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 79,
+              "t2t": 0,
+              "revoked": 3,
+              "sampled_token_diff": 12,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 111,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 79,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 82,
+              "t2t": 0,
+              "revoked": 3,
+              "sampled_token_diff": 9,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 83
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 79,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 6,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 77
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 80,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 10,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 73,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 80,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 8,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 79,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 7,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 4,
+          "n": 4,
+          "S": 2048,
+          "id": "case-20",
+          "origin": 145,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 256,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 3,
+              "t2t": 1,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 3,
+              "t2t": 1,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 3,
+              "t2t": 1,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 3,
+              "t2t": 1,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 3,
+              "t2t": 1,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 3,
+              "t2t": 1,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 3,
+              "t2t": 1,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 5,
+          "n": 4,
+          "S": 2048,
+          "id": "case-20",
+          "origin": 145,
+          "ordinal": 0,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 241,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 241,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 241,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 241,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 241,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 241
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 241
+            }
+          }
+        },
+        {
+          "tick": 6,
+          "n": 3,
+          "S": 1536,
+          "id": "case-0",
+          "origin": 48,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 112,
+              "t2t": 0,
+              "revoked": 5,
+              "sampled_token_diff": 10,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 107,
+              "t2t": 0,
+              "revoked": 4,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 104,
+              "t2t": 1,
+              "revoked": 4,
+              "sampled_token_diff": 8,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 108,
+              "t2t": 1,
+              "revoked": 5,
+              "sampled_token_diff": 7,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 107,
+              "t2t": 0,
+              "revoked": 6,
+              "sampled_token_diff": 6,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 107,
+              "t2t": 0,
+              "revoked": 6,
+              "sampled_token_diff": 10,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 108,
+              "t2t": 1,
+              "revoked": 5,
+              "sampled_token_diff": 7,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 7,
+          "n": 3,
+          "S": 1536,
+          "id": "case-31",
+          "origin": 83,
+          "ordinal": 0,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 253,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 253,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 253,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 253,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 253,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 253
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 253
+            }
+          }
+        },
+        {
+          "tick": 8,
+          "n": 2,
+          "S": 1024,
+          "id": "case-10",
+          "origin": 66,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 88,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 3,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 31,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 87,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 87,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 4,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 27
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 90,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 5,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 36
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 86,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 3,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 27,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 86,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 6,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 90,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 7,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 9,
+          "n": 2,
+          "S": 1024,
+          "id": "case-0",
+          "origin": 48,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 4,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 6,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 4,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 4,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 3,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 3,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 3,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 4,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 10,
+          "n": 2,
+          "S": 1024,
+          "id": "case-10",
+          "origin": 66,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 33,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 11,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 34,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 34,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 8
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 33,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 4
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 34,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 5,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 34,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 33,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 11,
+          "n": 2,
+          "S": 1024,
+          "id": "case-10",
+          "origin": 66,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 10,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 11,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 10,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 9,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 3
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 11,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 5,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 11,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 9,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 12,
+          "n": 2,
+          "S": 1024,
+          "id": "case-0",
+          "origin": 48,
+          "ordinal": 0,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 13,
+          "n": 2,
+          "S": 1024,
+          "id": "case-0",
+          "origin": 48,
+          "ordinal": 1,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 256,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 136,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 136,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 136,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 136,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 136,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 136
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 136
+            }
+          }
+        },
+        {
+          "tick": 14,
+          "n": 1,
+          "S": 512,
+          "id": "case-10",
+          "origin": 66,
+          "ordinal": 1,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 256,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 18,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 4,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 18,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 18,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 4,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 18,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 18,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 18,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 18,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 15,
+          "n": 1,
+          "S": 512,
+          "id": "case-10",
+          "origin": 66,
+          "ordinal": 1,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 256,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 52,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 52,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 52,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 52,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 52,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 52,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 52,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 16,
+          "n": 1,
+          "S": 512,
+          "id": "case-10",
+          "origin": 66,
+          "ordinal": 1,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 256,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 1,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 1,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 1,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 1,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 1,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 1,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 1,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 17,
+          "n": 1,
+          "S": 512,
+          "id": "case-10",
+          "origin": 66,
+          "ordinal": 1,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 73,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 73,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 73,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 73,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 73,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 73
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 73
+            }
+          }
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "waves": [
+        {
+          "tick": 0,
+          "n": 8,
+          "S": 4096,
+          "id": "case-0",
+          "origin": 48,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 0,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 13,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 4,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 60,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 13,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 13,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 4,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 54
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 13,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 4,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 64
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 13,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 4,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 60,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 13,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 13,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 6,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 1,
+          "n": 8,
+          "S": 4096,
+          "id": "case-62",
+          "origin": 68,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 3,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 72,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 4,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 4,
+              "t2t": 0,
+              "revoked": 2,
+              "sampled_token_diff": 3,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 87
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 4,
+              "t2t": 0,
+              "revoked": 2,
+              "sampled_token_diff": 3,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 86
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 3,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 76,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 3,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 4,
+              "t2t": 0,
+              "revoked": 2,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 2,
+          "n": 8,
+          "S": 4096,
+          "id": "case-25",
+          "origin": 151,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 256,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 59,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 51,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 59,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 59,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 29
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 59,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 54
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 59,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 28,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 59,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 59,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 3,
+          "n": 8,
+          "S": 4096,
+          "id": "case-0",
+          "origin": 48,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 79,
+              "t2t": 0,
+              "revoked": 3,
+              "sampled_token_diff": 12,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 111,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 79,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 82,
+              "t2t": 0,
+              "revoked": 3,
+              "sampled_token_diff": 9,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 83
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 79,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 6,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 77
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 80,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 10,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 73,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 80,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 8,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 79,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 7,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 4,
+          "n": 8,
+          "S": 4096,
+          "id": "case-62",
+          "origin": 68,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 54,
+              "t2t": 0,
+              "revoked": 2,
+              "sampled_token_diff": 5,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 85,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 56,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 54,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 6,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 85
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 54,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 10,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 89
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 56,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 4,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 72,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 56,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 3,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 54,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 6,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 5,
+          "n": 8,
+          "S": 4096,
+          "id": "case-20",
+          "origin": 145,
+          "ordinal": 0,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 241,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 241,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 241,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 241,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 241,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 241
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 241
+            }
+          }
+        },
+        {
+          "tick": 6,
+          "n": 7,
+          "S": 3584,
+          "id": "case-25",
+          "origin": 151,
+          "ordinal": 0,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 223,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 223,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 223,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 223,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 223,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 223
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 223
+            }
+          }
+        },
+        {
+          "tick": 7,
+          "n": 6,
+          "S": 3072,
+          "id": "case-31",
+          "origin": 83,
+          "ordinal": 0,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 253,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 253,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 253,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 253,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 253,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 253
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 253
+            }
+          }
+        },
+        {
+          "tick": 8,
+          "n": 5,
+          "S": 2560,
+          "id": "case-5",
+          "origin": 72,
+          "ordinal": 0,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 4,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 11
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 27
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 27,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 9,
+          "n": 5,
+          "S": 2560,
+          "id": "case-0",
+          "origin": 48,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 5,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 7,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 7,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 7,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 4,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 6,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 3,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 6,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 7,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 10,
+          "n": 5,
+          "S": 2560,
+          "id": "case-62",
+          "origin": 68,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 512,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 62,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 62,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 63,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 64,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 8,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 63,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 8,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 63,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 8,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 64,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 9,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 11,
+          "n": 5,
+          "S": 2560,
+          "id": "case-62",
+          "origin": 68,
+          "ordinal": 0,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 12,
+          "n": 5,
+          "S": 2560,
+          "id": "case-0",
+          "origin": 48,
+          "ordinal": 0,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 256,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 29,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 28,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 30,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 30,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 30,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 30,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 1,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 30,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 13,
+          "n": 5,
+          "S": 2560,
+          "id": "case-15",
+          "origin": 171,
+          "ordinal": 1,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 12,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 13
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 17
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 13,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 14,
+          "n": 5,
+          "S": 2304,
+          "id": "case-0",
+          "origin": 48,
+          "ordinal": 0,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 15,
+          "n": 4,
+          "S": 1792,
+          "id": "case-0",
+          "origin": 48,
+          "ordinal": 1,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 256,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 136,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 136,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 136,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 136,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 136,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 136
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 136
+            }
+          }
+        },
+        {
+          "tick": 16,
+          "n": 3,
+          "S": 1280,
+          "id": "case-62",
+          "origin": 68,
+          "ordinal": 1,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 1,
+              "verified_eos_end": 251,
+              "top1_diff_vs_hf": 1,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 251,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 251,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 251,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 1,
+              "verified_eos_end": 251,
+              "top1_diff_vs_hf": 1,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 251
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 251
+            }
+          }
+        },
+        {
+          "tick": 17,
+          "n": 2,
+          "S": 768,
+          "id": "case-15",
+          "origin": 171,
+          "ordinal": 2,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 256,
+          "conditional_rows": 256,
+          "sampled": 256,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 22,
+              "t2t": 0,
+              "revoked": 8,
+              "sampled_token_diff": 8,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": false
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 20,
+              "t2t": 0,
+              "revoked": 8,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 18,
+              "t2t": 0,
+              "revoked": 9,
+              "sampled_token_diff": 3,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": false,
+              "m2t": 20,
+              "t2t": 0,
+              "revoked": 8,
+              "sampled_token_diff": 6,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": false,
+              "m2t": 19,
+              "t2t": 0,
+              "revoked": 7,
+              "sampled_token_diff": 4,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": false
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 19,
+              "t2t": 0,
+              "revoked": 7,
+              "sampled_token_diff": 6,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 20,
+              "t2t": 0,
+              "revoked": 8,
+              "sampled_token_diff": 7,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 18,
+          "n": 2,
+          "S": 768,
+          "id": "case-10",
+          "origin": 66,
+          "ordinal": 1,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 256,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": false,
+              "m2t": 19,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 19,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": false,
+              "m2t": 19,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 19,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 19,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": false,
+              "m2t": 19,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": false,
+              "m2t": 19,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 2,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 19,
+          "n": 2,
+          "S": 768,
+          "id": "case-15",
+          "origin": 171,
+          "ordinal": 2,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 256,
+          "conditional_rows": 256,
+          "sampled": 256,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 56,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 56,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 56,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 56,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 56,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 56,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 56,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 20,
+          "n": 2,
+          "S": 768,
+          "id": "case-15",
+          "origin": 171,
+          "ordinal": 2,
+          "route": "s_full_sample",
+          "offer": 512,
+          "q": 256,
+          "conditional_rows": 256,
+          "sampled": 256,
+          "verified": null,
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 2,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 2,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 2,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 2,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 1
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 2,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 2,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 2,
+              "t2t": 0,
+              "revoked": 1,
+              "sampled_token_diff": 0,
+              "verify_token_diff": null,
+              "verified_eos_end": null
+            }
+          }
+        },
+        {
+          "tick": 21,
+          "n": 2,
+          "S": 768,
+          "id": "case-10",
+          "origin": 66,
+          "ordinal": 1,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 512,
+          "conditional_rows": 512,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 72,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 72,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 72,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 72,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 72,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 72
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 72
+            }
+          }
+        },
+        {
+          "tick": 22,
+          "n": 1,
+          "S": 256,
+          "id": "case-15",
+          "origin": 171,
+          "ordinal": 2,
+          "route": "s_full_verify",
+          "offer": 512,
+          "q": 256,
+          "conditional_rows": 256,
+          "sampled": 0,
+          "verified": [
+            0,
+            256
+          ],
+          "arms": {
+            "flashinfer_fa2/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 238,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            },
+            "transformers": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 238,
+              "top1_diff_vs_hf": 0
+            },
+            "flashinfer_fa2/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 238,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 238,
+              "top1_diff_vs_hf": 0
+            },
+            "sgl_fa3/batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 238,
+              "top1_diff_vs_hf": 0,
+              "exact_vs_solo": true
+            }
+          },
+          "fa3_vs_fa2": {
+            "batch": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 238
+            },
+            "solo": {
+              "exact": true,
+              "m2t": 0,
+              "t2t": 0,
+              "revoked": 0,
+              "sampled_token_diff": 0,
+              "verify_token_diff": 0,
+              "verified_eos_end": 238
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "256": {
+      "states": 4,
+      "verifies": 1,
+      "eos": 1
+    },
+    "512": {
+      "states": 37,
+      "verifies": 15,
+      "eos": 10
+    }
+  }
+}

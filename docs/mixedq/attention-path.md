@@ -396,9 +396,28 @@ SGLang checkout。突发组和 700 ms 错峰组分别取预登记的 60 条，�
 单次发射保留为显式路由。原始 `gemma-compact-http-timed-dynamic-h0-1796264153/{direct,compact}`。
 [逐波对齐与时延摘要](gemma-triton-q-tiles-timed-dynamic.json)。
 
-复现先设 `BDLM_MIXEDQ_GEMMA_FULL=sglang_triton_compact`，用 `prepare-upstream.sh` 将补丁
+复现单次发射先设 `BDLM_MIXEDQ_GEMMA_FULL=sglang_triton_compact`，用 `prepare-upstream.sh` 将补丁
 0006 应用到单独的 pinned checkout。单层用 `ATTENTION_PATH_FULL_COMPACT=1`，整模型用
-`DECODER_GEMMA_FULL_COMPACT=1`。真实服务显式选择 full 路由即可使用；历史默认是直接 Triton。
+`DECODER_GEMMA_FULL_COMPACT=1`。真实服务显式选择 full 路由即可使用。
+
+#### 固定 full 和 experts，交换 sliding 后端的真实 HTTP 对照
+
+H800-0 上两臂均使用直接 full Triton、融合 experts、原词表投影和两项主机优化。输入为同一
+组七请求及已登记的外部预算轨迹。两个服务均通过合法换档、七条回包和归还 4,096 个 KV 槽检查。
+
+| Sliding 后端 | 物理 decoder 波 | 混合波 | 按请求累计 decoder F | 实际 decoder Q |
+| --- | ---: | ---: | ---: | ---: |
+| FA2 | 491 | 36 | 528 | 98,954 |
+| FA3 | 610 | 27 | 638 | 105,360 |
+
+七条输出只有两条的 token 摘要相同，结束回执有四条相同。按相同请求顺序、实际 Q、可见范围、
+换档状态和槽位匹配，剔除前八波及带准入的波后，只剩 10 对几何一致的波，均为单预算形状。
+它们的完整 CUDA 前向中位数为 52.98／54.42 ms，整轮墙钟中位数为 71.30／196.43 ms。
+两臂的实际轨迹和总工作量分叉，这 10 对只说明共有几何上的观测，当前数据不足以给出混合波的后端时延比。
+
+原始 `gemma-fast-sliding-dynamic-h0-1796268988`。在集群用
+`python -m tools.mixedq_cost_fit --gemma-sliding-dynamic FA2_RECEIPT FA3_RECEIPT` 核验和复算。
+[服务紧凑摘要](gemma-fast-sliding-dynamic.json)。
 
 ## KV 分片与批大小相关的数值差异
 
