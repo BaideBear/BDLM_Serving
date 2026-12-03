@@ -61,6 +61,34 @@ full attention 固定 Triton。这轮证实可组出真实 24 路物理批，90 
 两个不同 GPU 上的完成波数仅记录故障前的覆盖。原始日志在 n164，来源和 SHA-256 见
 [准入和显存回执](workload/gemma-row-admission.json)。
 
+### 复用 SGLang 槽位分配器
+
+Gemma 的 packed decoder 已使用按层型分配的常驻 K/V。原服务还在同一设备分配了一套
+SGLang 通用 MHA K/V，每张卡的启动日志为 K、V 各 3.28 GiB。实验路径继续使用
+SGLang 的 request pool、page-one allocator 与物理槽 ID，通用 MHA 位置只保留槽位元数据。
+所有 K/V 张量读写由原 packed decoder 执行。误入通用池的 K/V 张量读写接口会直接报错。
+
+在 28,672 槽的两次启动中，日志的 SGLang 内存池初始化后可用显存均从 23.64
+增至 30.39 GiB。该时间点在 Gemma scheduler 分配 packed K/V 之前。
+实验路径用 `BDLM_MIXEDQ_GEMMA_INDEX_POOL=1` 显式启用，准备固定 SGLang checkout 时
+使用同一个配置加载配套补丁。
+
+同一批 90 个注册请求端到端通过。两路执行相同的预算注册表，full 层走 Triton，
+每波均执行 30 次 SGLang fused experts。两路均以 24 个请求槽、28,672 个 KV 槽完全回收结束，
+并通过 `/flush_cache`。实算最多 3,840 Q，24 路最大波的五档直方图和头块可见 K 范围
+与此前同一登记输入一致。
+
+| Sliding 路由 | 物理卡 | HTTP 完成 / EOS / 到 cap | Decoder 波 / 24 路波 | 每波实算 Q P50 / P95 / 最大 | 首次到达至全部完成 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| FlashInfer FA2 | H800-0 | 90 / 89 / 1 | 129 / 60 | 1,612 / 3,351 / 3,840 | 177.45 s |
+| SGLang FA3 | H800-4 | 90 / 89 / 1 | 139 / 65 | 1,530 / 3,360 / 3,840 | 176.90 s |
+
+这轮只量了 HTTP 墙钟。设备不同，批次组成随开放式到达变化，后端速度比较沿用
+[同卡同形状完整前向](fa2-fa3-saturation.md#gemma-复用计划与共享-encoder-需求表后的完整前向)。
+本轮的 90 个服务请求用于验收动态组批、结束和资源回收。质量仍使用
+[五档冻结评分](precision-baseline.md#diffusiongemma-sglang-http-五档冻结-90-题回归)。
+[槽位池验收汇总与原始回执指纹](workload/gemma-index-slots.json)。
+
 ## 两个路由的 H800 验收
 
 | 实际 sliding / full 路由 | GPU | 执行过的预算 | 物理 decoder 波 | EOS 完成 | 活跃取消 | 最后可用请求行 / KV 槽 |

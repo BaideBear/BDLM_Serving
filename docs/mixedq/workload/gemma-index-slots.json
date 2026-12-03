@@ -1,0 +1,276 @@
+{
+  "schema": "mixedq-gemma-index-slots-v1",
+  "checkpoint": "diffusiongemma-cd40195",
+  "sglang": "5c8bd8b51b53b9b39eb1edec582ee43b21002106",
+  "config": {
+    "max_active": 24,
+    "kv_slots": 28672,
+    "work_items": 90,
+    "profile": "burst",
+    "interval_ms": 160,
+    "query_rows_limit": 8192,
+    "logit_storage": "shared",
+    "full_attention": "sglang_triton",
+    "experts": "sglang_fused_tanh",
+    "allocator": "expandable_segments",
+    "profile_cuda_events": false
+  },
+  "results": [
+    {
+      "gpu": 0,
+      "backend": "flashinfer_fa2",
+      "terminal": 0,
+      "receipt": "gemma-http-index-slots-h0-1796277774/flashinfer_fa2.json",
+      "receipt_sha256": "a4a7e38bd5d5d0dce4f845e536f4ce2443ea75736e942cf1cd45bb8002175e73",
+      "server_log_sha256": "1608c750f9734a81c6700236c7a24e76319774a75aabb6fc8579cb782862c6c3",
+      "guard_log_sha256": "fe114f20aa14252d6bd02ebc760e3a7c99821321d1bd59a11e3633ed2d1234e0",
+      "code_hashes_sha256": "8d1d080c2508de9e903b827a056267a597550788f91c1ccb3cf2130812deefa4",
+      "slot_index_active": true,
+      "reported_free_at_pool_init_gib": 30.39,
+      "waves": 129,
+      "waves_with_24": 60,
+      "trace_sha256": "14ed497d17a62e1f0291897e01791a7c33638e75c395c0486952d5ced6636d96",
+      "complete_requests": 90,
+      "pool": {
+        "request_rows": 24,
+        "kv_slots": 28672
+      },
+      "peak_queue": 66,
+      "peak_simultaneous_requests": 24,
+      "manifest_sha256": "1b86ff4982797e6b36a3a31e4381ef668e10fc8edd201aafc57a77ca6e38074c",
+      "http_sha256": "d36117fd20221002d15dbe41a38d38611ef00712ae5dacfe5d30dd32b0158497",
+      "http_wall_ms": 177446.209221,
+      "http_latency_ms": {
+        "p50": 140487.120124,
+        "p90": 167510.351031,
+        "p95": 174202.183645,
+        "max": 176989.817353
+      },
+      "ended": {
+        "stop": 89,
+        "length": 1
+      },
+      "actual_total_q": {
+        "p50": 1612,
+        "p90": 2896,
+        "p95": 3351,
+        "max": 3840
+      },
+      "encoder_f": 37,
+      "encoder_q": 9472,
+      "dual_requests": 76,
+      "full_2b_requests": 76,
+      "five_paid_tier_waves": 47,
+      "decoder_admission": {
+        "peak_reserved_query_rows": 3840,
+        "mixed_active_counts": {
+          "3": 6,
+          "4": 2,
+          "5": 5,
+          "6": 4,
+          "7": 13,
+          "8": 3,
+          "9": 2,
+          "10": 1,
+          "11": 1,
+          "12": 4,
+          "13": 2,
+          "14": 1,
+          "15": 1,
+          "18": 2,
+          "20": 3,
+          "21": 1,
+          "22": 4,
+          "23": 1,
+          "24": 60
+        },
+        "largest_mixed_wave": {
+          "turn": 4307,
+          "physical_forward": 2,
+          "active": 24,
+          "actual_q": 3840,
+          "reserved_q": 3840,
+          "paid_histogram": [
+            [
+              32,
+              4
+            ],
+            [
+              64,
+              6
+            ],
+            [
+              128,
+              6
+            ],
+            [
+              256,
+              6
+            ],
+            [
+              512,
+              2
+            ]
+          ],
+          "offered_histogram": [
+            [
+              32,
+              4
+            ],
+            [
+              64,
+              6
+            ],
+            [
+              128,
+              6
+            ],
+            [
+              256,
+              6
+            ],
+            [
+              512,
+              2
+            ]
+          ],
+          "visible_head_k": [
+            101,
+            475
+          ],
+          "dual_requests": 2
+        }
+      },
+      "distinct_context_phase_shapes": 127
+    },
+    {
+      "gpu": 4,
+      "backend": "sgl_fa3",
+      "terminal": 0,
+      "receipt": "gemma-http-index-slots-h4-1796277774/sgl_fa3.json",
+      "receipt_sha256": "e54e7af131e28ca6b06dd2ecf76b88fce824a7a66b747f05d6508e3318b1fcce",
+      "server_log_sha256": "95bb2a7eb61d04f2f0862fa4e93b49dab0a690e3e6dc203cfa4dccafffab8c1a",
+      "guard_log_sha256": "4a21af2e3f6011c335b28396b36ea5bd11630867ace48d3320cf74b615e4ce2f",
+      "code_hashes_sha256": "8d1d080c2508de9e903b827a056267a597550788f91c1ccb3cf2130812deefa4",
+      "slot_index_active": true,
+      "reported_free_at_pool_init_gib": 30.39,
+      "waves": 139,
+      "waves_with_24": 65,
+      "trace_sha256": "b10f886b2f5203ca0189a732f5f2e4ab9bbe81c66008c47c4e1609bcd324ac35",
+      "complete_requests": 90,
+      "pool": {
+        "request_rows": 24,
+        "kv_slots": 28672
+      },
+      "peak_queue": 66,
+      "peak_simultaneous_requests": 24,
+      "manifest_sha256": "1b86ff4982797e6b36a3a31e4381ef668e10fc8edd201aafc57a77ca6e38074c",
+      "http_sha256": "264edec8ff5b715d41887093843b387b0b0eb2e11c62efdc91955e8e65e4548b",
+      "http_wall_ms": 176895.25715,
+      "http_latency_ms": {
+        "p50": 132788.88571,
+        "p90": 164196.705372,
+        "p95": 170633.290663,
+        "max": 176716.561384
+      },
+      "ended": {
+        "stop": 89,
+        "length": 1
+      },
+      "actual_total_q": {
+        "p50": 1530,
+        "p90": 3071,
+        "p95": 3360,
+        "max": 3840
+      },
+      "encoder_f": 39,
+      "encoder_q": 9984,
+      "dual_requests": 76,
+      "full_2b_requests": 76,
+      "five_paid_tier_waves": 45,
+      "decoder_admission": {
+        "peak_reserved_query_rows": 3840,
+        "mixed_active_counts": {
+          "2": 1,
+          "3": 9,
+          "4": 15,
+          "5": 4,
+          "6": 11,
+          "7": 1,
+          "8": 4,
+          "9": 2,
+          "11": 3,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "23": 3,
+          "24": 65
+        },
+        "largest_mixed_wave": {
+          "turn": 5621,
+          "physical_forward": 2,
+          "active": 24,
+          "actual_q": 3840,
+          "reserved_q": 3840,
+          "paid_histogram": [
+            [
+              32,
+              4
+            ],
+            [
+              64,
+              6
+            ],
+            [
+              128,
+              6
+            ],
+            [
+              256,
+              6
+            ],
+            [
+              512,
+              2
+            ]
+          ],
+          "offered_histogram": [
+            [
+              32,
+              4
+            ],
+            [
+              64,
+              6
+            ],
+            [
+              128,
+              6
+            ],
+            [
+              256,
+              6
+            ],
+            [
+              512,
+              2
+            ]
+          ],
+          "visible_head_k": [
+            101,
+            475
+          ],
+          "dual_requests": 2
+        }
+      },
+      "distinct_context_phase_shapes": 137
+    }
+  ]
+}

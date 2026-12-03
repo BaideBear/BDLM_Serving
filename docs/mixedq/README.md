@@ -13,6 +13,7 @@ LLaDA 两后端与 Gemma FA2 sliding / Triton full 均完成 180 题突发回放
 
 **Gemma 的真实 HTTP 服务。** 两个 sliding 路由均通过 pinned SGLang 的 tokenizer、等待
 队列、实际 KV 槽租约、异形组批、活跃取消和回收试验，full 层保持 Triton。
+启用仅保留 SGLang 槽位元数据的配置后，最多 24 活跃请求的压力回放两路各完成 90 请求。
 [实现与 H800 回执](gemma-service.md)。
 
 **完整 decoder 配对。** LLaDA 在 H800-4 用修正的同初态 KV 夹具重测 11 个高负载锚点。

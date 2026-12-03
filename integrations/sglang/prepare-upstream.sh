@@ -21,6 +21,9 @@ fi
 if [[ ${BDLM_MIXEDQ_GEMMA_FULL:-} == sglang_triton_compact ]]; then
     patches+=("$here/0006-bdlm-gemma-compact-q-tiles.patch")
 fi
+if [[ ${BDLM_MIXEDQ_GEMMA_INDEX_POOL:-} == 1 ]]; then
+    patches+=("$here/0007-bdlm-gemma-slot-index-pool.patch")
+fi
 tag=v0.5.6.post2
 pin=5c8bd8b51b53b9b39eb1edec582ee43b21002106
 branch=bdlm-mixedq-transport

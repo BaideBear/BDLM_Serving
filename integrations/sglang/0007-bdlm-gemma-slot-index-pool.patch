@@ -1,0 +1,14 @@
+diff --git a/python/sglang/srt/model_executor/model_runner.py b/python/sglang/srt/model_executor/model_runner.py
+--- a/python/sglang/srt/model_executor/model_runner.py
++++ b/python/sglang/srt/model_executor/model_runner.py
+@@ -1968,6 +1968,10 @@
+                             self.server_args.speculative_algorithm is not None
+                         ),
+                     )
++                elif os.environ.get("BDLM_MIXEDQ_GEMMA_INDEX_POOL") == "1":
++                    from integrations.sglang.gemma_slot_index_pool import make_slot_index_pool
++
++                    self.token_to_kv_pool = make_slot_index_pool(self)
+                 else:
+                     self.token_to_kv_pool = MHATokenToKVPool(
+                         self.max_total_num_tokens,

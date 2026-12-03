@@ -95,6 +95,9 @@ def run(args):
     if gemma:
         subprocess.run(["git", "-C", str(args.checkout), "apply", "--reverse", "--check",
                         str(patch.with_name("0004-bdlm-gemma-service.patch"))], check=True)
+        if os.environ.get("BDLM_MIXEDQ_GEMMA_INDEX_POOL") == "1":
+            subprocess.run(["git", "-C", str(args.checkout), "apply", "--reverse", "--check",
+                            str(patch.with_name("0007-bdlm-gemma-slot-index-pool.patch"))], check=True)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]

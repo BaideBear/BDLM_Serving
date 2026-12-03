@@ -146,6 +146,10 @@ if [[ $entry == tools.mixedq_scheduler_smoke ]]; then
       sha256sum integrations/sglang/0005-bdlm-gemma-moe-tanh.patch \
         "${SGLANG_CHECKOUT:?}/python/sglang/srt/layers/moe/fused_moe_triton/fused_moe.py" >> "$RESULT_DIR/code.sha256"
     fi
+    if [[ ${BDLM_MIXEDQ_GEMMA_INDEX_POOL:-} == 1 ]]; then
+      sha256sum integrations/sglang/{0007-bdlm-gemma-slot-index-pool.patch,gemma_slot_index_pool.py} \
+        "${SGLANG_CHECKOUT:?}/python/sglang/srt/model_executor/model_runner.py" >> "$RESULT_DIR/code.sha256"
+    fi
   fi
   if [[ ${WORKLOAD_FIXED90:-} == 1 ]]; then
     sha256sum tools/mixedq_frozen_eval.py bdlm_serving/evaluation/{frozen90,scoring}.py >> "$RESULT_DIR/code.sha256"
