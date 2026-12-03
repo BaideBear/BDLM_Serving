@@ -219,8 +219,18 @@ Gemma 使用 `1, 2, 4, 8, 16, 24, 32`，继续复用 256-token 输入清单。
 
 | 模型 | 续采目录 |
 | --- | --- |
-| LLaDA | `timedb-per-batch200-llada21-p32-h0-1796307973` |
+| LLaDA | `timedb-per-batch200-llada21-p32-h0-1796307973`（已封存） |
 | Gemma | `timedb-per-batch200-gemma-p256-recovery-h4-1796308490` |
+
+LLaDA 在 H800-0 合并先导和续采后，共有 **2,187 个实测配置**。各配置均得到至少 10 次
+有效重复，包含 1,342 个单块配置和 845 个双块配置。固定 Batch `1 / 2 / 4 / 8` 分别
+测到 `4 / 14 / 48 / 121` 个可达配置，`12–256` 范围内登记的十个 Batch 各完成 200 个。
+Batch 256 的实际总 Q 为 1,024–8,192，Batch 32 和 64 分别为 128–1,760 与 256–3,456。
+整张表用于 32-token 固定输入的受控查询。文件包含先导与续采各自的原始记录指纹。
+[LLaDA TimeDB](timedb/per-batch-200/llada21/timedb.json) ·
+[逐配置覆盖](timedb/per-batch-200/llada21/coverage.csv) ·
+[采样选择](timedb/per-batch-200/llada21/selection_manifest.jsonl) ·
+[封存回执](timedb/per-batch-200/llada21/terminal.json)。
 
 续跑通过 `TIMEDB_PER_BATCH_CASE_LIMIT=200` 启用。将 `TIMEDB_PRIOR_PROFILE` 指向先导运行的
 `profile` 目录，`TIMEDB_INPUT_MANIFEST` 指向其中的 `input_manifest.jsonl`。

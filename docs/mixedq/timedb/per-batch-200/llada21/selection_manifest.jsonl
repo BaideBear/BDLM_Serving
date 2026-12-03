@@ -1,0 +1,14 @@
+{"n":1,"limit":200,"prior_attempts":4,"selected":0,"reachable":{"head":4},"known_boundary":{},"setup_s":1.6746338494122028,"plan_s":0.0004919320344924927}
+{"n":2,"limit":200,"prior_attempts":14,"selected":0,"reachable":{"head":10,"joint":4},"known_boundary":{},"setup_s":0.6162282787263393,"plan_s":0.0001829788088798523}
+{"n":4,"limit":200,"prior_attempts":14,"selected":34,"reachable":{"head":24,"joint":24},"known_boundary":{},"setup_s":0.9339065179228783,"plan_s":0.0010892599821090698}
+{"n":8,"limit":200,"prior_attempts":12,"selected":109,"reachable":{"head":52,"joint":69},"known_boundary":{},"setup_s":0.0888555757701397,"plan_s":0.0020834095776081085}
+{"n":12,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":80,"joint":129},"known_boundary":{},"setup_s":2.1890799328684807,"plan_s":0.01035524532198906}
+{"n":16,"limit":200,"prior_attempts":12,"selected":188,"reachable":{"head":108,"joint":189},"known_boundary":{},"setup_s":1.22007542476058,"plan_s":0.008899476379156113}
+{"n":24,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":164,"joint":293},"known_boundary":{},"setup_s":0.1492658406496048,"plan_s":0.017041075974702835}
+{"n":32,"limit":200,"prior_attempts":11,"selected":189,"reachable":{"head":220,"joint":389},"known_boundary":{},"setup_s":0.1330980733036995,"plan_s":0.026455868035554886}
+{"n":48,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":332,"joint":565},"known_boundary":{},"setup_s":0.18916349858045578,"plan_s":0.052740227431058884}
+{"n":64,"limit":200,"prior_attempts":11,"selected":189,"reachable":{"head":444,"joint":781},"known_boundary":{},"setup_s":0.23992083221673965,"plan_s":0.08540307357907295}
+{"n":96,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":668,"joint":1149},"known_boundary":{},"setup_s":0.3549627736210823,"plan_s":0.4310889281332493}
+{"n":128,"limit":200,"prior_attempts":11,"selected":189,"reachable":{"head":892,"joint":1565},"known_boundary":{},"setup_s":0.4662395752966404,"plan_s":0.5815269239246845}
+{"n":192,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":1340,"joint":1842},"known_boundary":{},"setup_s":0.6903766952455044,"plan_s":0.6656569577753544}
+{"n":256,"limit":200,"prior_attempts":11,"selected":189,"reachable":{"head":1788,"joint":1778},"known_boundary":{},"setup_s":1.198269572108984,"plan_s":1.0672135390341282}
