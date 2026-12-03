@@ -33,27 +33,24 @@ class GemmaConditioningRows:
 def _chunked_conditioning(logits, embedding, rows):
     """Compute native soft embeddings with bounded FP32 softmax temporaries."""
     weight = embedding.weight
-    scaled = embedding.embed_scale.to(weight.dtype)
     sparse = isinstance(logits, GemmaConditioningRows)
     values = logits.values if sparse else logits
-    signal = weight.new_empty((1, len(values), weight.shape[1]))
+    probs = weight.new_empty((1, len(values), weight.shape[0]))
     for start in range(0, len(values), rows):
         stop = min(start + rows, len(values))
         block = values[start:stop]
         if sparse:
             first = next((row for row in block if row is not None), None)
             if first is None:
-                signal[:, start:stop].zero_()
+                probs[:, start:stop].zero_()
                 continue
             zero = torch.zeros_like(first)
-            missing = torch.tensor([row is None for row in block], device=weight.device)
             block = torch.stack([zero if row is None else row for row in block])
-        probs = block[None].softmax(dim=-1, dtype=torch.float32).to(weight.dtype)
-        projected = torch.matmul(probs, weight) * scaled
-        if sparse:
-            projected.masked_fill_(missing[None, :, None], 0)
-        signal[:, start:stop].copy_(projected)
-        del block, probs
+        probs[:, start:stop].copy_(block[None].softmax(dim=-1, dtype=torch.float32))
+    signal = torch.matmul(probs, weight) * embedding.embed_scale.to(weight.dtype)
+    if sparse:
+        missing = torch.tensor([row is None for row in values], dtype=torch.bool, device=weight.device)
+        signal.masked_fill_(missing[None, :, None], 0)
     return signal
 
 
