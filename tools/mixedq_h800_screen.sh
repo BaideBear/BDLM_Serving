@@ -439,6 +439,7 @@ for backend in "$@"; do
           --corpus "${WORKLOAD_CORPUS:?}" --atlas "${SCHEDULER_TPF_ATLAS:?}"
           --timedb "${SCHEDULER_TIMEDB:?}" --out "$RESULT_DIR/n$backend")
     if [[ -n ${SCHEDULER_PHASE_REPLAY:-} ]]; then args+=(--phase-replay "$SCHEDULER_PHASE_REPLAY/n$backend"); fi
+    if [[ -n ${SCHEDULER_CLOSING_TIMEDB:-} ]]; then args+=(--closing-timedb "$SCHEDULER_CLOSING_TIMEDB"); fi
   elif [[ $entry == tools.mixedq_scheduler32_native ]]; then
     args=(--count "$backend" --checkpoint "${CHECKPOINT:?}" --corpus "${WORKLOAD_CORPUS:?}"
           --out "$RESULT_DIR/n$backend")

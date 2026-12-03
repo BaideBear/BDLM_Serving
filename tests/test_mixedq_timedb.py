@@ -96,6 +96,21 @@ def test_closing_is_only_calibrated_with_an_explicit_replay_table():
     assert closing.lookup(2, 16, online=True, **kwargs)["status"] == "unsupported"
 
 
+def test_fifo_pilot_uses_the_new_table_only_for_closing():
+    from tools.mixedq_scheduler32 import BudgetPolicy, CLOSING, TAIL
+
+    old = TimeDB(build_timedb(CONFIG, [record("head", 2, 8, 20),
+                                     dict(record("joint", 2, 8, 30), phase="joint")], min_repeats=1))
+    row = dict(record("close", 2, 8, 40), context="live_fifo", phase="closing")
+    new = TimeDB(build_timedb(CONFIG, [row], min_repeats=1, phases={"closing"}))
+    policy = BudgetPolicy(None, old, new)
+    policy.n = 2
+    assert policy.lookup(16, 0)["time_ms"] == 22
+    assert policy.lookup(16, TAIL)["time_ms"] == 32
+    assert policy.lookup(16, CLOSING | TAIL)["time_ms"] == 42
+    assert policy.lookup(17, CLOSING)["status"] == "unsupported"
+
+
 def test_case_with_a_real_failure_cannot_enter_the_table_from_its_earlier_repeats():
     good = dict(record("a", 2, 8, 20), phase="joint_writeback")
     failure = dict(config_hash=KEY, case_id="a", split="train", target_n=2, target_S=32,

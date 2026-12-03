@@ -56,8 +56,8 @@ def settles_head(state, head, call):
 
 
 class BudgetPolicy:
-    def __init__(self, atlas, db):
-        self.atlas, self.db = atlas, db
+    def __init__(self, atlas, db, closing_db=None):
+        self.atlas, self.db, self.closing_db = atlas, db, closing_db
         self.n = None
         self.costs = {}
 
@@ -65,12 +65,13 @@ class BudgetPolicy:
         key = self.n, rows, flags
         if key not in self.costs:
             band = phase(flags)
-            cell = self.db.lookup(self.n, rows, config_hash=self.db.config_hash,
-                                  context="prompt32", phase=band, online=False)
+            use_closing = band == "closing" and self.closing_db is not None
+            db, context = (self.closing_db, "live_fifo") if use_closing else (self.db, "prompt32")
+            cell = db.lookup(self.n, rows, config_hash=db.config_hash, context=context, phase=band, online=False)
             status, anchors = cell["status"], cell["matched_cells"]
             if status == "interpolated":
                 status = "interp_S" if all(n == self.n for n, _ in anchors) else "interp_nS"
-            self.costs[key] = dict(status=status, phase=band, anchors=anchors,
+            self.costs[key] = dict(status=status, phase=band, context=context, anchors=anchors,
                                    time_ms=cell.get("iter", {}).get("p50_ms"), reason=cell.get("reason"))
         return self.costs[key]
 
@@ -286,11 +287,23 @@ def main():
     parser.add_argument("--seed", type=int, default=20261203)
     parser.add_argument("--phase-replay", type=Path,
                         help="reproduce a sealed FIFO run and time isolated waves; excludes any probe time from output")
+    parser.add_argument("--closing-timedb", type=Path,
+                        help="use a separate validated candidate table for closing actions in this pilot")
     args = parser.parse_args()
+    if args.phase_replay and args.closing_timedb:
+        parser.error("do not change the lookup table during historical replay")
     args.benchmark = False
     atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
     atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=ATLAS_SHA)
     db = TimeDB(json.loads(db_bytes))
+    closing_db = None
+    if args.closing_timedb:
+        closing_bytes = args.closing_timedb.read_bytes()
+        closing_db = TimeDB(json.loads(closing_bytes))
+        if (closing_db.config.get("calibration") != "live_fifo_phase_replay"
+                or closing_db.config.get("phase_key") != "predecision"
+                or any(closing_db.config.get(k) != value for k, value in db.config.items())):
+            raise ValueError("closing table does not match the configured LLaDA runtime")
     checkpoint_config = fingerprint(json.loads((args.checkpoint/"config.json").read_text()))
     import torch
 
@@ -312,6 +325,9 @@ def main():
                timedb_config_hash=db.config_hash, timedb_sha256=sha256(db_bytes).hexdigest(),
                timing_scope="experimental transfer from fixed P32 to registered variable-length contexts",
                prompt_order=[[i, len(p)] for i, p in prompts], queue_sha256=fingerprint(prompts))
+    if closing_db is not None:
+        env.update(closing_timedb_sha256=sha256(closing_bytes).hexdigest(),
+                   closing_timedb_config_hash=closing_db.config_hash)
 
     def measure(runner, cfg, report, bind):
         if args.phase_replay:
@@ -334,7 +350,8 @@ def main():
                  excludes=["prefill", "admission", "request release", "DP", "KV checkpoint restore"]))
             dump(args.out/"environment.json", env)
             return
-        rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count, BudgetPolicy(atlas, db))
+        policy = BudgetPolicy(atlas, db, closing_db)
+        rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count, policy)
         args.out.mkdir()
         with (args.out/"rounds.jsonl").open("x") as file:
             for row in rounds:
