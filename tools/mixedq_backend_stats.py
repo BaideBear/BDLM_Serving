@@ -320,6 +320,50 @@ def metadata_rows(paths):
     return rows
 
 
+def gemma_host_rows(paths):
+    """Join each host-metadata candidate to its exact same-backend control."""
+    variants = {"gemma_canonical_plan_validation": "reuse-canonical",
+                "gemma_encoder_requirements": "share-encoder"}
+    rows = []
+    for path in sorted(paths):
+        raw = path.read_bytes()
+        source = dict(run=path.parent.name, receipt=path.name, sha256=hashlib.sha256(raw).hexdigest())
+        for record in map(json.loads, raw.splitlines()):
+            comparison = record.get("comparison")
+            common = dict(source, comparison=comparison, gpu=record["gpu_uuid"], case=record.get("case"))
+            if record.get("status") == "failed":
+                rows.append(dict(common, candidate_status="run_failed", error=record["error"]))
+                continue
+            variant = variants[comparison]
+            for label, candidate in record["arms"].items():
+                route, arm = label.rsplit("/", 1)
+                if not route.endswith("#"+variant):
+                    continue
+                backend = route.rsplit("#", 1)[0]
+                control = record["arms"][f"{backend}/{arm}"]
+                work = record["geometry"][arm]
+                row = dict(common, route=backend, arm=arm, match=record["shape_matches"][arm],
+                           n=work["n"], S=work["S"], control_status=control["status"],
+                           candidate_status=candidate["status"], error=candidate.get("error") or control.get("error"))
+                if control["status"] == candidate["status"] == "measured":
+                    base, changed = control["samples_ms"], candidate["samples_ms"]
+                    if (len(base) != record["repeats"] * record["rounds"] or len(changed) != len(base)
+                            or min(base) <= 0 or min(changed) <= 0 or work["S"] != sum(work["actual_q"])):
+                        raise ValueError(f"unsealed Gemma host timing: {path} {label}")
+                    for field in ("logits_sha256", "selected_kv_sha256"):
+                        if not control.get(field) or control[field] != candidate.get(field):
+                            raise ValueError(f"Gemma host A/B changed {field}: {path} {label}")
+                    row.update(repeats=len(base), bitwise_logits_and_kv=True, control_p50_ms=median(base),
+                               control_p95_ms=p95(base), candidate_p50_ms=median(changed),
+                               candidate_p95_ms=p95(changed),
+                               paired_median_speedup=median(a/b for a, b in zip(base, changed)),
+                               candidate_faster=sum(b<a for a, b in zip(base, changed)))
+                rows.append(row)
+    if not rows:
+        raise ValueError("no Gemma host A/B receipts")
+    return rows
+
+
 def gemma_layout_audit(path):
     raw = path.read_bytes()
     seal = json.loads(path.with_suffix(".json").read_text())
@@ -372,6 +416,7 @@ if __name__ == "__main__":
     mode.add_argument("--gemma-paired-glob", nargs="+", help="read Gemma uniform/mixed receipt patterns relative to root")
     mode.add_argument("--decoder-glob", nargs="+", help="read full-model decoder grid JSONL receipts")
     mode.add_argument("--metadata-glob", nargs="+", help="read full-model attention metadata A/B receipts")
+    mode.add_argument("--gemma-host-glob", nargs="+", help="read bitwise Gemma host-metadata A/B receipts")
     mode.add_argument("--gemma-layout-audit", type=Path, help="reduce the actual full-layer address check")
     args = parser.parse_args()
     if args.gemma_layout_audit:
@@ -384,6 +429,11 @@ if __name__ == "__main__":
                   "same_kv_backing kv_writes_sha256 "
                   "legacy_p50_ms backend_owned_p50_ms legacy_p95_ms backend_owned_p95_ms "
                   "paired_saved_p50_ms paired_new_over_old_p50 pairs_faster").split()
+    elif args.gemma_host_glob:
+        result = gemma_host_rows({path for pattern in args.gemma_host_glob for path in args.root.glob(pattern)})
+        fields = ("run receipt sha256 comparison gpu case arm match route n S control_status candidate_status "
+                  "repeats bitwise_logits_and_kv control_p50_ms control_p95_ms candidate_p50_ms candidate_p95_ms "
+                  "paired_median_speedup candidate_faster error").split()
     elif args.decoder_glob:
         result = decoder_rows({path for pattern in args.decoder_glob for path in args.root.glob(pattern)})
         fields = ("model gpu run receipt sha256 suite prefix case match arm route n S Q_hist work status planner_row_limit "
