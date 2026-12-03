@@ -126,7 +126,7 @@ if [[ $entry == tools.mixedq_timedb_profile ]]; then
     >> "$RESULT_DIR/code.sha256"
 fi
 if [[ $entry == tools.mixedq_scheduler32 ]]; then
-  sha256sum tools/mixedq_llada_runner.py bdlm_serving/methods/t2t/mud_response.py \
+  sha256sum tools/{mixedq_llada_runner,mixedq_llada_timedb_replay}.py bdlm_serving/methods/t2t/mud_response.py \
     experiments/t2t/serving_slots/ordered_p/{llada_open32,llada_fixed_request,llada_v5_2b,llada_fixed_eos,llada_combined_request}.py \
     >> "$RESULT_DIR/code.sha256"
 fi
@@ -438,6 +438,7 @@ for backend in "$@"; do
     args=(--count "$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
           --corpus "${WORKLOAD_CORPUS:?}" --atlas "${SCHEDULER_TPF_ATLAS:?}"
           --timedb "${SCHEDULER_TIMEDB:?}" --out "$RESULT_DIR/n$backend")
+    if [[ -n ${SCHEDULER_PHASE_REPLAY:-} ]]; then args+=(--phase-replay "$SCHEDULER_PHASE_REPLAY/n$backend"); fi
   elif [[ $entry == tools.mixedq_scheduler32_native ]]; then
     args=(--count "$backend" --checkpoint "${CHECKPOINT:?}" --corpus "${WORKLOAD_CORPUS:?}"
           --out "$RESULT_DIR/n$backend")

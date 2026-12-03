@@ -152,7 +152,7 @@ def inventory(ready):
             for live in ready]
 
 
-def run_window(runner, config, bind, prompts, special, n, policy):
+def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wave=None):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -203,6 +203,8 @@ def run_window(runner, config, bind, prompts, special, n, policy):
             ready = tuple(driver.live)
             inputs = [len(live.state.tokens) for live in ready]
             chosen, selection = policy.choose(ready)
+            if inspect_wave is not None:
+                inspect_wave(driver, ready, chosen, i-WARMUP, timer)
 
             def budget_source(wave, states):
                 return BudgetVector(wave, tuple(BudgetGrant(s.rid, s.revision, row["offer"])
@@ -282,6 +284,8 @@ def main():
         parser.add_argument(f"--{flag}", type=Path, required=True)
     parser.add_argument("--count", type=int, choices=(1, 32, 64), required=True)
     parser.add_argument("--seed", type=int, default=20261203)
+    parser.add_argument("--phase-replay", type=Path,
+                        help="reproduce a sealed FIFO run and time isolated waves; excludes any probe time from output")
     args = parser.parse_args()
     args.benchmark = False
     atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
@@ -310,6 +314,26 @@ def main():
                prompt_order=[[i, len(p)] for i, p in prompts], queue_sha256=fingerprint(prompts))
 
     def measure(runner, cfg, report, bind):
+        if args.phase_replay:
+            from tools.mixedq_llada_timedb_replay import LivePhaseReplay
+
+            replay = LivePhaseReplay(args.phase_replay, db)
+            for key in ("seed", "queue_sha256", "timedb_sha256", "atlas_export_sha256"):
+                if replay.environment[key] != env[key]:
+                    raise ValueError(f"phase replay source has a different {key}")
+            rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count, replay,
+                                         inspect_wave=replay.measure)
+            replay.verify(summary["warmup"], rounds)
+            args.out.mkdir()
+            with (args.out/"phase-probes.jsonl").open("x") as output:
+                for record in replay.cases:
+                    print(json.dumps(record, allow_nan=False), file=output)
+            dump(args.out/"summary.json", dict(status="complete", replay_equal=True, n_target=args.count,
+                 probes=len(replay.cases), states=len(replay.probes),
+                 source_trace_sha256=replay.trace_sha256, time_scope="isolated decoder through KV and sampling ledger",
+                 excludes=["prefill", "admission", "request release", "DP", "KV checkpoint restore"]))
+            dump(args.out/"environment.json", env)
+            return
         rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count, BudgetPolicy(atlas, db))
         args.out.mkdir()
         with (args.out/"rounds.jsonl").open("x") as file:
