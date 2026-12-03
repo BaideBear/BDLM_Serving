@@ -1,0 +1,130 @@
+{
+  "baseline": {
+    "cases_sha256": "8acf3de4f43a819ac70de2e16554eadf9a8f3f382a6cce3ca711449aa0dd7f90",
+    "combination_hit_waves": 0,
+    "receipt_sha256": "0f63cd70ccde31ed0be12057462532dacf4baea86e277ba18f87569be85fc55c",
+    "score_sha256": "5ba085985f3092e307b68b8fac472010a38184dca6422d75f09296106e1ca731",
+    "score_summary": {
+      "full90": {
+        "cases": 90,
+        "correct": 85,
+        "mean_tpf": 8.355226754676913,
+        "pooled_tpf": 8.193193449334698,
+        "token_efficiency": 0.1384665282823041
+      },
+      "original30": {
+        "cases": 30,
+        "correct": 28,
+        "mean_tpf": 8.166519742866926,
+        "pooled_tpf": 7.963957055214724,
+        "token_efficiency": 0.13459743895484472
+      }
+    },
+    "source": "gemma-fused-fixed90-h4-1796237122/q64",
+    "stats": {
+      "decoder_F": 3826,
+      "decoder_Q": 231240,
+      "encoder_F": 82,
+      "encoder_Q": 20992,
+      "finished": {
+        "eos": 90
+      },
+      "peak_allocated_bytes": 70222198784,
+      "physical_decoder_waves": 849,
+      "requests": 90,
+      "wall_ms": 234567.397641
+    },
+    "trace_sha256": "e76e81357eecc7bdcdedaa23331effa5349e997f4b9d518d3223bcd40ba42a77"
+  },
+  "budget": 64,
+  "combined": {
+    "cases_sha256": "c89d0e26b41d44b385316dd9f32e022a8f81673e6db72b63774286e6c3775f4d",
+    "combination_hit_waves": 813,
+    "receipt_sha256": "054694ef5ee02c354395d83e5d5b5a349c26087d309f2458a5c8302c77d14f24",
+    "score_sha256": "ce066ead4b677db74947cc3ab4a4674d939f56712ca9f22035a58ab3e9721d24",
+    "score_summary": {
+      "full90": {
+        "cases": 90,
+        "correct": 85,
+        "mean_tpf": 8.304529063405903,
+        "pooled_tpf": 8.097623966942148,
+        "token_efficiency": 0.13681665852125952
+      },
+      "original30": {
+        "cases": 30,
+        "correct": 29,
+        "mean_tpf": 8.135996328282008,
+        "pooled_tpf": 7.857142857142857,
+        "token_efficiency": 0.13300050704005617
+      }
+    },
+    "source": "gemma-host-combined-q64-frozen90-h4-1796258941",
+    "stats": {
+      "decoder_F": 3794,
+      "decoder_Q": 229168,
+      "encoder_F": 78,
+      "encoder_Q": 19968,
+      "finished": {
+        "eos": 90
+      },
+      "peak_allocated_bytes": 70611513856,
+      "physical_decoder_waves": 813,
+      "requests": 90,
+      "wall_ms": 168699.65649899998
+    },
+    "trace_sha256": "4025f00bbe086117aa778d5011346cd29df93e8b2275e6635717c479217ed453"
+  },
+  "paired": {
+    "full90": {
+      "exact_output_ids": 33,
+      "exact_output_ids_despite_different_geometry": 5,
+      "exact_token_and_forward_bills": 32,
+      "fixed_indices": [
+        16
+      ],
+      "regressed_indices": [
+        57
+      ],
+      "same_cohort_geometry_sequence": 28
+    },
+    "original30": {
+      "exact_output_ids": 10,
+      "exact_output_ids_despite_different_geometry": 2,
+      "exact_token_and_forward_bills": 9,
+      "fixed_indices": [
+        16
+      ],
+      "regressed_indices": [],
+      "same_cohort_geometry_sequence": 8
+    }
+  },
+  "scoring": {
+    "checkpoint_audit_sha256": "56a6bf5eec2dff161fd2d48fbfe3cc65d5146105701f225b7b765b483523d8b9",
+    "scorer": {
+      "math_verify": "0.8.0",
+      "source_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354"
+    }
+  },
+  "setup": {
+    "cache_flush": 200,
+    "cap": 2048,
+    "checkpoint": {
+      "manifest_sha256": "ceb951734eb354728d7ba984093739119addbeda981b554af46d5dc105071f53",
+      "validation": "registered size and all non-weight content"
+    },
+    "consecutive_cohort_size": 15,
+    "execution_path": "sglang_http",
+    "family": "gemma",
+    "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+    "kv_slots": 32768,
+    "max_active": 6,
+    "mode": "fixed90-uniform",
+    "packed_attention_by_layer_type": {
+      "full_attention": "sglang_triton",
+      "sliding_attention": "flashinfer_fa2"
+    },
+    "samples_sha256": "bc9e457ddebd1eb0062c495f13f31cfc86b18e3cebbd90c3da08674f7ab65aed",
+    "status": "pass"
+  },
+  "wall_reduction": 0.28080518351833816
+}
