@@ -289,9 +289,13 @@ def main():
                         help="reproduce a sealed FIFO run and time isolated waves; excludes any probe time from output")
     parser.add_argument("--closing-timedb", type=Path,
                         help="use a separate validated candidate table for closing actions in this pilot")
+    parser.add_argument("--paired-closing", action="store_true",
+                        help="run base/candidate/candidate/base in one loaded model process")
     args = parser.parse_args()
     if args.phase_replay and args.closing_timedb:
         parser.error("do not change the lookup table during historical replay")
+    if args.paired_closing and args.closing_timedb is None:
+        parser.error("paired closing measurements need the candidate table")
     args.benchmark = False
     atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
     atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=ATLAS_SHA)
@@ -350,14 +354,29 @@ def main():
                  excludes=["prefill", "admission", "request release", "DP", "KV checkpoint restore"]))
             dump(args.out/"environment.json", env)
             return
-        policy = BudgetPolicy(atlas, db, closing_db)
-        rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count, policy)
-        args.out.mkdir()
-        with (args.out/"rounds.jsonl").open("x") as file:
-            for row in rounds:
-                print(json.dumps(row, allow_nan=False), file=file)
-        dump(args.out/"environment.json", {**env, **report})
-        dump(args.out/"summary.json", summary)
+        def window(path, candidate):
+            rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
+                                         BudgetPolicy(atlas, db, candidate))
+            path.mkdir()
+            with (path/"rounds.jsonl").open("x") as file:
+                for row in rounds:
+                    print(json.dumps(row, allow_nan=False), file=file)
+            metadata = {**env, **report}
+            if candidate is None:
+                metadata.pop("closing_timedb_sha256", None)
+                metadata.pop("closing_timedb_config_hash", None)
+            dump(path/"environment.json", metadata)
+            dump(path/"summary.json", summary)
+
+        if args.paired_closing:
+            args.out.mkdir()
+            arms = ("base", "candidate", "candidate", "base")
+            for i, label in enumerate(arms, 1):
+                print(f"paired closing {i}/4 {label}", flush=True)
+                window(args.out/f"{i}-{label}", closing_db if label == "candidate" else None)
+            dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
+        else:
+            window(args.out, closing_db)
 
     srt.run(args, config, {}, srt.check_checkout(args.checkout, require_transport=True), exercise_loaded=measure,
             max_requests=args.count, max_tokens=args.count*(max(len(p) for _, p in prompts)+CAP)+B)
