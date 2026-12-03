@@ -50,31 +50,38 @@ def draw(table, out):
     plt.close(fig)
 
 
-def draw_mixed(table, out):
+def draw_mixed(table, out, *, ragged=False):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    prefix = "ragged" if ragged else "512"
     with table.open(newline="") as f:
-        rows = [r for r in csv.DictReader(f) if r["prefix"] == "512" and r["status"] == "measured"]
+        rows = [r for r in csv.DictReader(f) if r["prefix"] == prefix and r["status"] == "measured"]
     fig, axes = plt.subplots(2, 2, figsize=(10.8, 6.7), layout="constrained", sharex="col",
                              gridspec_kw=dict(height_ratios=(1.15, 1)))
-    for i, (model, title) in enumerate((("llada21", "LLaDA 2.1 · H800-4"), ("gemma", "DiffusionGemma · H800-0"))):
+    gemma_gpu = "H800-4" if ragged else "H800-0"
+    for i, (model, title) in enumerate((("llada21", "LLaDA 2.1 · H800-4"),
+                                        ("gemma", f"DiffusionGemma · {gemma_gpu}"))):
         source = [r for r in rows if r["model"] == model and r["match"] == "strict"]
         labels = {"flashinfer_fa2": "FA2", "sgl_fa3": "FA3", "sglang_triton": "Triton",
                   "optimus_native_ragged_paged": "Optimus"}
+        ragged_colors = {"flashinfer_fa2": "#2468a1", "sgl_fa3": "#ca6d3e",
+                         "optimus_native_ragged_paged": "#309279"}
         for j, route in enumerate(sorted({r["route"] for r in source})):
-            color = ("#2468a1", "#309279", "#ca6d3e", "#923881")[j]
-            tag = " + ".join(labels[k] for k in route.split("+"))
-            for arm, marker in (("uniform", "o"), ("mixed", "^"), ("one_big", "x")):
+            color = (ragged_colors[route.partition("+")[0]] if ragged
+                     else ("#2468a1", "#309279", "#ca6d3e", "#923881")[j])
+            tag = " + ".join(labels[k] for k in route.partition("@")[0].split("+"))
+            broad = "broad" if ragged else "mixed"
+            for arm, marker in (("uniform", "o"), (broad, "^"), ("one_big", "x")):
                 part = sorted([r for r in source if (r["route"], r["arm"]) == (route, arm)],
                               key=lambda r: int(r["S"]))
                 if not part:
                     continue
                 xs = [int(r["S"]) for r in part]
-                if arm != "one_big":
+                if ragged or arm != "one_big":
                     axes[0,i].plot(xs, [float(r["median_ms"]) for r in part],
-                                   linestyle="-" if arm == "uniform" else "None", marker=marker,
+                                   linestyle="-" if arm == "uniform" and not ragged else "None", marker=marker,
                                    lw=1, color=color, ms=4, label=tag if arm == "uniform" else None)
                     if arm == "uniform":
                         axes[0,i].vlines(xs, [float(r["median_ms"]) for r in part],
@@ -89,7 +96,9 @@ def draw_mixed(table, out):
         for ax in axes[:,i]:
             ax.grid(True, alpha=.2)
         axes[0,i].legend(frameon=False, loc="upper left", fontsize=8)
-    fig.suptitle("Full decoder cost at a 512-token resident prefix", fontsize=14)
+    title = ("Full decoder cost on short, unequal resident prefixes" if ragged
+             else "Full decoder cost at a 512-token resident prefix")
+    fig.suptitle(title, fontsize=14)
     fig.supxlabel("Circle: uniform (bar to P95)   Triangle: broad mix   Cross: one big request   Dashed: 1.10×", fontsize=9)
     fig.savefig(out, dpi=160)
     plt.close(fig)
@@ -99,6 +108,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("table", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--mixed", action="store_true", help="plot the strict decoder-matched CSV schema")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--mixed", action="store_true", help="plot the strict decoder-matched CSV schema")
+    mode.add_argument("--ragged", action="store_true", help="plot strict matched cases with trace-derived uneven prefixes")
     args = parser.parse_args()
-    (draw_mixed if args.mixed else draw)(args.table, args.out)
+    if args.mixed or args.ragged:
+        draw_mixed(args.table, args.out, ragged=args.ragged)
+    else:
+        draw(args.table, args.out)

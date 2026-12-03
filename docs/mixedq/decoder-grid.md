@@ -249,6 +249,31 @@ Gemma `ac1f2dd05d295af8fa11727b4603b2ff54ad585440bebfbb5b941b95e6845d21`。
 原始 `decoder-ragged-strict-h4-1796256128/h4-llada/llada21.jsonl`，SHA-256
 `65511c163c4e3926684fd012beb4cb01a738a76122f6320ce3e643ed636d01b5`。
 
+**Gemma，H800-4。** 前缀长 40–346 token，有 32 种长度。覆盖 4、16、24、32、48
+请求的 Q64 与 Q128 均匀锚点。两臂固定 SGLang 整批融合专家、标准词表投影和 full Triton，
+交换 sliding FA2／FA3。共 68 个已计时 arm，其中 36 个为严格混合臂、20 个为
+均匀臂、12 个为含后块的附加臂。配对计时方法与 LLaDA 相同。
+
+| Sliding 路由 | 混合／自身均匀的中位 / 最大 | 混合／最快合法均匀的中位 / 最大 |
+| --- | ---: | ---: |
+| FlashInfer FA2 | 0.9995 / 1.8645 | 1.0028 / 1.4792 |
+| SGLang FA3 | 1.0016 / 1.0152 | 1.0016 / 1.0154 |
+
+Gemma FA2 的最坏点为 24×Q128 的宽分布。均匀与宽混合中位为 327.11／608.83 ms，
+但两臂的各次值分别落在约 326–327 或 609–633 ms 的两簇。反方向的例子为
+32×Q64，均匀与宽混合中位为 569.94／284.49 ms，长尾这次出现在均匀臂。
+FA3 的**配对比**在本轮通过筛查，但也出现相近的尾部绝对时延。保留每档全部失败和
+高延迟样本，硬件原因有待独立诊断。原始
+`decoder-ragged-strict-h4-1796256128/h4-gemma/gemma.jsonl`，SHA-256
+`e807d1eb0ae42afac9fe12ccd72728116c0e72c0afbcb2fe125d6932d68acce8`。
+
+![短而不等长的 KV 下，完整 decoder 延迟及混合／均匀比](decoder-ragged-matched.png)
+
+上图上排点是各臂完整前向中位，均匀圆点竖线延伸至该形状 P95。下排是逐配对比值的
+中位，不直接除以上排的两个独立中位。保留不同并发数在同一实际总 Q 处的重叠点。
+`python -m tools.mixedq_plot_uniform_cost --ragged docs/mixedq/decoder-ragged-paired.csv docs/mixedq/decoder-ragged-matched.png`
+可复画。[完整逐臂表](decoder-ragged-paired.csv)。
+
 ### LLaDA 长前缀的三路完整前向配对
 
 H800-4，同一模型、相同 BF16 驻留 KV 和 32 槽对齐的地址。96 请求各有 8,192 个
