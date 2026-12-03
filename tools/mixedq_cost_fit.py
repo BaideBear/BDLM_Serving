@@ -813,7 +813,15 @@ def paired_profile(path):
         points = {}
         for name in routes:
             points[name] = {f:median(s[f] for s in r["samples"][name]) for f in TIMING_FIELDS}
-        summary["points"].append(dict(S=r["S"], n=r["n"], draw=r["draw"], routes=points,
+        trace_state = {}
+        if "source_states" in r:
+            states = r["source_states"]
+            if [sum(s["q"]) for s in states] != r["actual_q"] or len(states) != r["n"] or sum(r["actual_q"]) != r["S"]:
+                raise ValueError("paired replay source state does not reconcile its physical rows")
+            trace_state = dict(open_tail_requests=sum(len(s["q"]) == 2 for s in states),
+                               full_2b_requests=sum(s["q"] == [r["B"], r["B"]] for s in states),
+                               q_histogram=sorted(Counter(r["actual_q"]).items()))
+        summary["points"].append(dict(S=r["S"], n=r["n"], draw=r["draw"], routes=points, **trace_state,
             layout_sha256=r["layout_sha256"], top1_different=r["top1_different"],
             paired={f:median(x[f]/y[f] for x,y in zip(av,bv,strict=True)) for f in TIMING_FIELDS}))
     heldout = max(r["draw"] for r in summary["points"])

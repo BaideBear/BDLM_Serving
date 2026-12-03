@@ -4,7 +4,7 @@ import json
 import pytest
 
 from tools.mixedq_workload import Request, Step, describe, physical_geometry, simulate, trace_request
-from tools.mixedq_live_workload import arrival_digest, make_arrivals, summarize
+from tools.mixedq_live_workload import Arrival, arrival_digest, audit_http_coverage, make_arrivals, physical_shape, summarize
 
 
 def test_replay_preserves_per_request_order_and_defers_admission():
@@ -120,3 +120,43 @@ def test_online_geometry_export_requires_a_sealed_server_trace(tmp_path):
     trace_file.write_text(raw + raw)
     with pytest.raises(ValueError, match="trace digest mismatch"):
         physical_geometry(receipt)
+
+
+def test_http_coverage_deduplicates_physical_work_and_counts_dual_groups(tmp_path):
+    one = dict(rid="workload-001", offer=512, q=32, route="s_full_sample",
+               parts=[dict(kind="head", q=32, k=320, sliding_k=300, prefix=64)])
+    two = dict(rid="workload-002", offer=512, q=512, route="s_full_sample",
+               parts=[dict(kind="head", q=256, k=368, sliding_k=352, prefix=112),
+                      dict(kind="tail", q=256, k=624, sliding_k=608, prefix=112)])
+    same_work = [two, dict(one, offer=32, route="sparse")]
+    shape, counts = physical_shape([one, two], 256)
+    assert physical_shape(same_work, 256)[0] == shape
+    assert counts["head_only_2b_offers"] == counts["dual_requests"] == counts["full_2b_requests"] == 1
+    with pytest.raises(ValueError, match="ineligible offer"):
+        physical_shape([dict(two, offer=256)], 256)
+
+    arrivals = [Arrival(i, "gsm8k", 0, 512, 1024) for i in (1, 2)]
+    rids = [a.rid for a in arrivals]
+    responses = [dict(rid=rid, status=200, prompt=64, output=1, finish={"type": "stop"},
+                      sent_ms=0, sent_ns=0, latency_ms=30) for rid in rids]
+    rows = [dict(kind="prefill", requests=[dict(rid=rid, q=64) for rid in rids])]
+    rows.extend(dict(kind="decoder", backend="fa2/triton", groups=groups, finished=finished,
+                     monotonic_ns=1_000_000, turn=turn)
+                for turn, (groups, finished) in enumerate((([one, two], []), ([two, one], rids)), start=1))
+    raw = "\n".join(map(json.dumps, rows)).encode()
+    path = tmp_path / "decode.json"
+    path.with_suffix(".jsonl").write_bytes(raw)
+    (tmp_path / "gpu.uuid").write_text("h800-uuid\n")
+    path.with_suffix(".http.json").write_text(json.dumps(dict(arrivals=[vars(a) for a in arrivals],
+                                                               responses=responses)))
+    path.write_text(json.dumps(dict(status="pass", mode="registered-arrivals", family="gemma", max_active=2,
+        kv_slots=4096, trace_sha256=hashlib.sha256(raw).hexdigest(), stats=summarize(arrivals, responses, rows))))
+    witnesses = tmp_path / "witnesses.jsonl"
+    summary = audit_http_coverage([path], witness_path=witnesses)
+    assert summary["models"]["gemma"] == dict(waves=2, distinct_shapes=1, distinct_context_phase_shapes=1,
+                                             distinct_paid_histograms=1, distinct_dual_shapes=1)
+    assert summary["sources"][0]["dual_requests"] == 2
+    assert summary["witness_index"]["entries"] == 1
+    assert json.loads(witnesses.read_bytes())["turn"] == 1
+    with pytest.raises(ValueError, match="duplicate HTTP source"):
+        audit_http_coverage([path, path])

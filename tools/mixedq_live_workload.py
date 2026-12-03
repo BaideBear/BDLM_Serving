@@ -3,13 +3,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
+from itertools import combinations
 from random import Random
 import time
 
-from tools.mixedq_workload import MODELS, envelope
+from tools.mixedq_workload import MODELS, envelope, require
 
 
 @dataclass(frozen=True)
@@ -162,3 +164,203 @@ def summarize(arrivals, responses, trace):
                 first_decoder_receipt_ms=envelope((first[rid]-r["sent_ns"])/1e6 for rid, r in received.items()),
                 latency_ms=envelope(r["latency_ms"] for r in responses),
                 wall_ms=max(r["sent_ms"]+r["latency_ms"] for r in responses))
+
+
+def physical_shape(groups, width):
+    """Canonicalize executed rows and context, independent of request order and grants."""
+    descriptors, counts = [], Counter()
+    allowed = {width // 8, width // 4, width // 2, width, 2 * width}
+    for group in groups:
+        paid = group["q"]
+        offer = group["offer"]
+        parts = group["parts"]
+        kinds = tuple(sorted(part["kind"] for part in parts))
+        require(kinds in (("head",), ("tail",), ("head", "tail")), "invalid physical block groups")
+        require(offer in allowed and 0 < paid <= 2 * width and sum(p["q"] for p in parts) == paid,
+                "physical request rows did not reconcile")
+        spans = []
+        for part in parts:
+            q, k = part["q"], part["k"]
+            sliding = part.get("sliding_k", -1) if width == 256 else k
+            prefix = part.get("prefix", group.get("prefix", -1))
+            require(0 < q <= width and k > 0 and (sliding == -1 or 0 < sliding <= k) and prefix >= -1,
+                    "invalid row or recorded visible range in physical group")
+            counts["unrecorded_sliding_parts"] += sliding == -1
+            counts["unrecorded_prefix_parts"] += prefix == -1
+            spans.append((part["kind"], q, k, sliding, prefix))
+        if "tail" in kinds:
+            require(offer == 2 * width, "physical tail executed under an ineligible offer")
+        phase = group.get("phase", group.get("route", "unrecorded"))
+        require(isinstance(phase, str), "invalid decoder phase")
+        # Gemma's sampling route labels can change with the grant alone.
+        if width == 256 and phase in ("s_full_sample", "dense_single", "sparse"):
+            phase = "sample"
+        descriptors.append((paid, phase, tuple(sorted(spans))))
+        counts["dual_requests"] += kinds == ("head", "tail")
+        counts["tail_only_requests"] += kinds == ("tail",)
+        counts["full_2b_requests"] += kinds == ("head", "tail") and paid == 2 * width
+        counts["partial_2b_requests"] += kinds == ("head", "tail") and paid < 2 * width
+        counts["head_only_2b_offers"] += offer == 2 * width and kinds == ("head",)
+        counts["offers_2b"] += offer == 2 * width
+        counts["above_offer_requests"] += paid > offer
+        counts["unrecorded_phase_requests"] += phase == "unrecorded"
+    return tuple(sorted(descriptors)), counts
+
+
+def distinct_histograms(waves):
+    return len({tuple(sorted(Counter(req[0] for req in w["shape"]).items())) for w in waves})
+
+
+def distinct_shapes(waves):
+    return dict(distinct_shapes=len({w["common_shape"] for w in waves}),
+                distinct_context_phase_shapes=len({w["shape"] for w in waves if w["context_recorded"]}),
+                distinct_paid_histograms=distinct_histograms(waves))
+
+
+def coverage_summary(waves):
+    """Report physical shape coverage independently of timing eligibility."""
+    counts = Counter()
+    kernels, iterations = [], []
+    for wave in waves:
+        counts.update(wave["counts"])
+        if wave["clock_scope"] == "steady":
+            forward, wall = wave["timing"]
+            kernels.append(forward)
+            iterations.append(wall)
+    clock_scopes = Counter(w["clock_scope"] for w in waves)
+    observed = [w["timing"] for w in waves if w["timing"] is not None]
+    return dict(waves=len(waves), **distinct_shapes(waves),
+                active=envelope(len(w["shape"]) for w in waves),
+                actual_total_q=envelope(w["total_q"] for w in waves),
+                dual_waves=sum(w["counts"]["dual_requests"] > 0 for w in waves),
+                tail_only_waves=sum(w["counts"]["tail_only_requests"] > 0 for w in waves),
+                max_dual_requests=max((w["counts"]["dual_requests"] for w in waves), default=0),
+                five_paid_tier_waves=sum(w["five_paid_tiers"] for w in waves),
+                five_offer_tier_waves=sum(w["five_offer_tiers"] for w in waves),
+                **counts, timing_eligibility=dict(clock_scopes),
+                all_measured_forward_cuda_ms=envelope(forward for forward, _ in observed),
+                all_measured_iteration_wall_ms=envelope(wall for _, wall in observed),
+                forward_cuda_ms=envelope(kernels), iteration_wall_ms=envelope(iterations))
+
+
+def audit_http_coverage(receipts, *, witness_path=None):
+    """Audit distinct completed HTTP shapes across sealed runs. Keep identities on the benchmark host."""
+    outputs, by_model, by_manifest = [], defaultdict(list), defaultdict(list)
+    seen_source = set()
+    witnesses = {}
+    for path in receipts:
+        raw_receipt = path.read_bytes()
+        receipt = json.loads(raw_receipt)
+        raw_trace = path.with_suffix(".jsonl").read_bytes()
+        digest = hashlib.sha256(raw_trace).hexdigest()
+        require(receipt["status"] == "pass" and receipt["mode"] == "registered-arrivals"
+                and digest == receipt["trace_sha256"], f"unsealed registered HTTP trace: {path}")
+        require(digest not in seen_source, f"duplicate HTTP source: {path}")
+        seen_source.add(digest)
+        stats = receipt["stats"]
+        family = receipt.get("family")
+        if family is None:
+            offered = {int(q) for q in stats["by_budget"]}
+            family, = (model for model, b in MODELS.items() if offered == {b//8, b//4, b//2, b, 2*b})
+        width = MODELS[family]
+        tiers = {width // 8, width // 4, width // 2, width, 2 * width}
+        records = list(map(json.loads, raw_trace.splitlines()))
+        http_raw = path.with_suffix(".http.json").read_bytes()
+        http = json.loads(http_raw)
+        arrivals = [Arrival(**item) for item in http["arrivals"]]
+        http_check = summarize(arrivals, http["responses"], records)
+        require(all(http_check[key] == stats[key] for key in ("requests", "manifest_sha256", "waves",
+                    "total_decoder_q", "finished", "dual_group_requests", "output_tokens")),
+                f"registered HTTP inputs and responses did not reconcile: {path}")
+        waves, retired, routes, experts = [], [], set(), set()
+        for record in records:
+            if record["kind"] != "decoder":
+                continue
+            groups = record["groups"]
+            require(0 < len(groups) <= receipt["max_active"] and len({g["rid"] for g in groups}) == len(groups),
+                    "invalid batch size or repeated wave owner")
+            shape, counts = physical_shape(groups, width)
+            common_geometry = tuple(sorted((q, tuple(part[:3] for part in parts)) for q, _, parts in shape))
+            if witness_path is not None and (family, common_geometry) not in witnesses:
+                witnesses[family, common_geometry] = dict(
+                    model=family, trace=f"{path.parent.name}/{path.with_suffix('.jsonl').name}",
+                    trace_sha256=digest, turn=record["turn"], active=len(shape),
+                    total_q=sum(request[0] for request in shape),
+                    shape_sha256=hashlib.sha256(json.dumps((family, common_geometry),
+                                                          separators=(",", ":")).encode()).hexdigest())
+            context_recorded = not any(counts[k] for k in ("unrecorded_prefix_parts", "unrecorded_sliding_parts",
+                                                            "unrecorded_phase_requests"))
+            retired.extend(record["finished"])
+            routes.add(record["backend"])
+            experts.add(record.get("expert_backend") or "not_recorded")
+            timing = record.get("timing")
+            times = None
+            scope = "untimed"
+            if timing:
+                forward, wall = timing["forward_cuda_ms"], timing["iteration_wall_ms"]
+                require(timing["sample"] == len(waves) + 1 and 0 < forward <= wall < math.inf,
+                        "invalid physical wall or CUDA timing")
+                times = (forward, wall)
+                if "phase_device_ms" in timing:
+                    scope = "detailed"
+                elif len(waves) < 8:
+                    scope = "startup"
+                else:
+                    scope = "admission" if record["admitted"] else "steady"
+            elif receipt.get("timed_iterations"):
+                raise ValueError(f"missing declared timing: {path}")
+            waves.append(dict(shape=shape, counts=counts, total_q=sum(s[0] for s in shape),
+                              five_paid_tiers=tiers <= {s[0] for s in shape},
+                              five_offer_tiers=tiers <= {g["offer"] for g in groups},
+                              timing=times, clock_scope=scope, common_shape=common_geometry,
+                              context_recorded=context_recorded))
+        require(len(waves) == stats["waves"] and sum(w["total_q"] for w in waves) == stats["total_decoder_q"]
+                and len(retired) == len(set(retired)) == stats["requests"]
+                and len(routes) == len(experts) == 1, f"incomplete wave or retirement receipt: {path}")
+        bands = ((1, 6), (7, 7), (8, 16), (17, 23), (24, 64), (65, 95), (96, math.inf))
+        by_active = {str(lo) if lo == hi else f"{lo}-{hi}" if math.isfinite(hi) else f"{lo}+": coverage_summary(chunk)
+                     for lo, hi in bands
+                     if (chunk := [w for w in waves if lo <= len(w["shape"]) <= hi])}
+        info = dict(model=family, source=f"{path.parent.name}/{path.name}", trace_sha256=digest,
+                            receipt_sha256=hashlib.sha256(raw_receipt).hexdigest(),
+                            http_sha256=hashlib.sha256(http_raw).hexdigest(), raw_routes=sorted(routes),
+                            expert_backend=next(iter(experts)), gpu_uuid=(path.parent / "gpu.uuid").read_text().strip(),
+                            max_active=receipt["max_active"], kv_slots=receipt["kv_slots"],
+                            requests=stats["requests"], manifest_sha256=stats["manifest_sha256"],
+                            ended=stats["finished"], http_wall_ms=stats["wall_ms"], http_latency_ms=stats["latency_ms"],
+                            output_tokens=stats["output_tokens"], total_decoder_q=stats["total_decoder_q"],
+                            group_visible_k=stats["group_visible_k"], first_decoder_receipt_ms=stats["first_decoder_receipt_ms"],
+                            encoder_f=stats.get("generation_encoder_f"), encoder_q=stats.get("generation_encoder_q"),
+                            **coverage_summary(waves), by_active=by_active)
+        outputs.append(info)
+        key = tuple(info[k] for k in ("model", "gpu_uuid", "manifest_sha256", "max_active", "kv_slots", "expert_backend"))
+        by_manifest[key].append((info["source"], {w["common_shape"] for w in waves}))
+        by_model[family].extend(waves)
+    overlaps = [
+        dict(sources=[left, right], distinct_by_source=[len(a), len(b)],
+             shared_shapes=len(a & b))
+        for group in by_manifest.values()
+        for (left, a), (right, b) in combinations(group, 2)
+    ]
+    summary = dict(schema="mixedq-http-shape-coverage-v1", sources=outputs, common_geometry=overlaps, models={
+        family: dict(waves=len(waves), **distinct_shapes(waves),
+                     distinct_dual_shapes=len({w["common_shape"] for w in waves if w["counts"]["dual_requests"]}))
+        for family, waves in sorted(by_model.items())})
+    if witness_path is not None:
+        payload = "".join(json.dumps(w, separators=(",", ":")) + "\n" for w in witnesses.values()).encode()
+        with witness_path.open("xb") as out:
+            out.write(payload)
+        summary["witness_index"] = dict(file=witness_path.name, entries=len(witnesses),
+                                        sha256=hashlib.sha256(payload).hexdigest())
+    return summary
+
+
+if __name__ == "__main__":
+    import argparse
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description="Audit distinct physical shapes in sealed SGLang HTTP runs.")
+    parser.add_argument("receipts", type=Path, nargs="+")
+    parser.add_argument("--witnesses", type=Path, help="write one sealed trace locator per distinct model shape")
+    args = parser.parse_args()
+    print(json.dumps(audit_http_coverage(args.receipts, witness_path=args.witnesses), indent=2, allow_nan=False))

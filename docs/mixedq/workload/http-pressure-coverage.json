@@ -1,0 +1,1982 @@
+{
+  "schema": "mixedq-http-shape-coverage-v1",
+  "sources": [
+    {
+      "model": "llada21",
+      "source": "llada-registered-burst-fixed-h4-1796216440/flashinfer_fa2.json",
+      "trace_sha256": "3515a7b9cf07130e75de0ec8dbd2bb9fd94b20819b716fed54526bb22bab69ef",
+      "receipt_sha256": "ef0e24bf77c2d48f2942b9114f30c4b3d7c3bca2baa0a62e6c3c0e1284588bfe",
+      "http_sha256": "240e9cb18a62b79834a8056b5914031bd4dce1512b958caa46ff6d04ab914ff5",
+      "raw_routes": [
+        "flashinfer_fa2"
+      ],
+      "expert_backend": "not_recorded",
+      "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "max_active": 16,
+      "kv_slots": 32768,
+      "requests": 180,
+      "manifest_sha256": "4c533bdaf9b6ab034f55463ff010a9a1aec61940f25ed87ed01ff5728c47a005",
+      "ended": {
+        "stop": 157,
+        "length": 23
+      },
+      "http_wall_ms": 55035.758909000004,
+      "http_latency_ms": {
+        "p50": 24706.02064,
+        "p90": 38137.342117,
+        "p95": 41680.23936,
+        "max": 47972.50802
+      },
+      "output_tokens": 32648,
+      "total_decoder_q": 143181,
+      "group_visible_k": {
+        "p50": 296,
+        "p90": 543,
+        "p95": 596,
+        "max": 848
+      },
+      "first_decoder_receipt_ms": {
+        "p50": 20131.76959,
+        "p90": 36068.868858,
+        "p95": 36720.576726,
+        "max": 38198.794933
+      },
+      "encoder_f": null,
+      "encoder_q": null,
+      "waves": 960,
+      "distinct_shapes": 941,
+      "distinct_context_phase_shapes": 0,
+      "distinct_paid_histograms": 742,
+      "active": {
+        "p50": 16,
+        "p90": 16,
+        "p95": 16,
+        "max": 16
+      },
+      "actual_total_q": {
+        "p50": 159,
+        "p90": 266,
+        "p95": 290,
+        "max": 350
+      },
+      "dual_waves": 287,
+      "tail_only_waves": 0,
+      "max_dual_requests": 3,
+      "five_paid_tier_waves": 217,
+      "five_offer_tier_waves": 292,
+      "unrecorded_sliding_parts": 0,
+      "unrecorded_prefix_parts": 12309,
+      "dual_requests": 397,
+      "tail_only_requests": 0,
+      "full_2b_requests": 351,
+      "partial_2b_requests": 46,
+      "head_only_2b_offers": 25,
+      "offers_2b": 422,
+      "above_offer_requests": 0,
+      "unrecorded_phase_requests": 11912,
+      "timing_eligibility": {
+        "untimed": 960
+      },
+      "all_measured_forward_cuda_ms": {},
+      "all_measured_iteration_wall_ms": {},
+      "forward_cuda_ms": {},
+      "iteration_wall_ms": {},
+      "by_active": {
+        "1-6": {
+          "waves": 231,
+          "distinct_shapes": 212,
+          "distinct_context_phase_shapes": 0,
+          "distinct_paid_histograms": 34,
+          "active": {
+            "p50": 3,
+            "p90": 6,
+            "p95": 6,
+            "max": 6
+          },
+          "actual_total_q": {
+            "p50": 12,
+            "p90": 48,
+            "p95": 54,
+            "max": 56
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 672,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 672,
+          "timing_eligibility": {
+            "untimed": 231
+          },
+          "all_measured_forward_cuda_ms": {},
+          "all_measured_iteration_wall_ms": {},
+          "forward_cuda_ms": {},
+          "iteration_wall_ms": {}
+        },
+        "7": {
+          "waves": 14,
+          "distinct_shapes": 14,
+          "distinct_context_phase_shapes": 0,
+          "distinct_paid_histograms": 9,
+          "active": {
+            "p50": 7,
+            "p90": 7,
+            "p95": 7,
+            "max": 7
+          },
+          "actual_total_q": {
+            "p50": 79,
+            "p90": 88,
+            "p95": 88,
+            "max": 88
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 98,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 98,
+          "timing_eligibility": {
+            "untimed": 14
+          },
+          "all_measured_forward_cuda_ms": {},
+          "all_measured_iteration_wall_ms": {},
+          "forward_cuda_ms": {},
+          "iteration_wall_ms": {}
+        },
+        "8-16": {
+          "waves": 715,
+          "distinct_shapes": 715,
+          "distinct_context_phase_shapes": 0,
+          "distinct_paid_histograms": 699,
+          "active": {
+            "p50": 16,
+            "p90": 16,
+            "p95": 16,
+            "max": 16
+          },
+          "actual_total_q": {
+            "p50": 182,
+            "p90": 278,
+            "p95": 301,
+            "max": 350
+          },
+          "dual_waves": 287,
+          "tail_only_waves": 0,
+          "max_dual_requests": 3,
+          "five_paid_tier_waves": 217,
+          "five_offer_tier_waves": 292,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 11539,
+          "dual_requests": 397,
+          "tail_only_requests": 0,
+          "full_2b_requests": 351,
+          "partial_2b_requests": 46,
+          "head_only_2b_offers": 25,
+          "offers_2b": 422,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 11142,
+          "timing_eligibility": {
+            "untimed": 715
+          },
+          "all_measured_forward_cuda_ms": {},
+          "all_measured_iteration_wall_ms": {},
+          "forward_cuda_ms": {},
+          "iteration_wall_ms": {}
+        }
+      }
+    },
+    {
+      "model": "llada21",
+      "source": "llada-registered-burst-fixed-h4-1796216440/sgl_fa3.json",
+      "trace_sha256": "5fcd3ca5b0683d4c2e97cb9a0d101cbeed46b717b553e645805292cca0beacf5",
+      "receipt_sha256": "08e5e489f9442189676ffb433a8a852d02e593859a889a07aba65ebaba6d2dd1",
+      "http_sha256": "6d41776fd29c8716f504f1abd447e55235f8136bff19f77111d5191fefb3d327",
+      "raw_routes": [
+        "sgl_fa3"
+      ],
+      "expert_backend": "not_recorded",
+      "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "max_active": 16,
+      "kv_slots": 32768,
+      "requests": 180,
+      "manifest_sha256": "4c533bdaf9b6ab034f55463ff010a9a1aec61940f25ed87ed01ff5728c47a005",
+      "ended": {
+        "stop": 159,
+        "length": 21
+      },
+      "http_wall_ms": 53782.567021999996,
+      "http_latency_ms": {
+        "p50": 24286.615279,
+        "p90": 38550.532082,
+        "p95": 41215.498575,
+        "max": 46723.573027
+      },
+      "output_tokens": 32179,
+      "total_decoder_q": 141498,
+      "group_visible_k": {
+        "p50": 288,
+        "p90": 528,
+        "p95": 590,
+        "max": 852
+      },
+      "first_decoder_receipt_ms": {
+        "p50": 19350.686433,
+        "p90": 34647.650674,
+        "p95": 36392.258725,
+        "max": 37874.587686
+      },
+      "encoder_f": null,
+      "encoder_q": null,
+      "waves": 938,
+      "distinct_shapes": 924,
+      "distinct_context_phase_shapes": 0,
+      "distinct_paid_histograms": 722,
+      "active": {
+        "p50": 16,
+        "p90": 16,
+        "p95": 16,
+        "max": 16
+      },
+      "actual_total_q": {
+        "p50": 165,
+        "p90": 269,
+        "p95": 294,
+        "max": 349
+      },
+      "dual_waves": 268,
+      "tail_only_waves": 0,
+      "max_dual_requests": 3,
+      "five_paid_tier_waves": 185,
+      "five_offer_tier_waves": 251,
+      "unrecorded_sliding_parts": 0,
+      "unrecorded_prefix_parts": 12023,
+      "dual_requests": 378,
+      "tail_only_requests": 0,
+      "full_2b_requests": 332,
+      "partial_2b_requests": 46,
+      "head_only_2b_offers": 18,
+      "offers_2b": 396,
+      "above_offer_requests": 0,
+      "unrecorded_phase_requests": 11645,
+      "timing_eligibility": {
+        "untimed": 938
+      },
+      "all_measured_forward_cuda_ms": {},
+      "all_measured_iteration_wall_ms": {},
+      "forward_cuda_ms": {},
+      "iteration_wall_ms": {},
+      "by_active": {
+        "1-6": {
+          "waves": 220,
+          "distinct_shapes": 206,
+          "distinct_context_phase_shapes": 0,
+          "distinct_paid_histograms": 31,
+          "active": {
+            "p50": 3,
+            "p90": 4,
+            "p95": 4,
+            "max": 6
+          },
+          "actual_total_q": {
+            "p50": 12,
+            "p90": 43,
+            "p95": 44,
+            "max": 68
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 612,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 612,
+          "timing_eligibility": {
+            "untimed": 220
+          },
+          "all_measured_forward_cuda_ms": {},
+          "all_measured_iteration_wall_ms": {},
+          "forward_cuda_ms": {},
+          "iteration_wall_ms": {}
+        },
+        "7": {
+          "waves": 1,
+          "distinct_shapes": 1,
+          "distinct_context_phase_shapes": 0,
+          "distinct_paid_histograms": 1,
+          "active": {
+            "p50": 7,
+            "p90": 7,
+            "p95": 7,
+            "max": 7
+          },
+          "actual_total_q": {
+            "p50": 61,
+            "p90": 61,
+            "p95": 61,
+            "max": 61
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 7,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 7,
+          "timing_eligibility": {
+            "untimed": 1
+          },
+          "all_measured_forward_cuda_ms": {},
+          "all_measured_iteration_wall_ms": {},
+          "forward_cuda_ms": {},
+          "iteration_wall_ms": {}
+        },
+        "8-16": {
+          "waves": 717,
+          "distinct_shapes": 717,
+          "distinct_context_phase_shapes": 0,
+          "distinct_paid_histograms": 690,
+          "active": {
+            "p50": 16,
+            "p90": 16,
+            "p95": 16,
+            "max": 16
+          },
+          "actual_total_q": {
+            "p50": 182,
+            "p90": 282,
+            "p95": 304,
+            "max": 349
+          },
+          "dual_waves": 268,
+          "tail_only_waves": 0,
+          "max_dual_requests": 3,
+          "five_paid_tier_waves": 185,
+          "five_offer_tier_waves": 251,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 11404,
+          "dual_requests": 378,
+          "tail_only_requests": 0,
+          "full_2b_requests": 332,
+          "partial_2b_requests": 46,
+          "head_only_2b_offers": 18,
+          "offers_2b": 396,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 11026,
+          "timing_eligibility": {
+            "untimed": 717
+          },
+          "all_measured_forward_cuda_ms": {},
+          "all_measured_iteration_wall_ms": {},
+          "forward_cuda_ms": {},
+          "iteration_wall_ms": {}
+        }
+      }
+    },
+    {
+      "model": "gemma",
+      "source": "gemma-http-burst180-h0-1796221444/flashinfer_fa2.json",
+      "trace_sha256": "0b34ae8c28ca99c6a41ef5a25e9feca54faf85c1e070cb558a63231c245d24cc",
+      "receipt_sha256": "b3cdf4fdbe1f339a8990273daa5cfa883238f2c148160be14ae6459779f21f19",
+      "http_sha256": "dfc82b0d8b32998ad78be0a1d5e5504400a19d87f360bfebe8015aae46a21fdf",
+      "raw_routes": [
+        "flashinfer_fa2/sglang_triton"
+      ],
+      "expert_backend": "not_recorded",
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "max_active": 6,
+      "kv_slots": 8192,
+      "requests": 180,
+      "manifest_sha256": "609ee983d7b89008d594d2b592257581fe739beaf04a0edf9861f295d13bf9ec",
+      "ended": {
+        "stop": 177,
+        "length": 3
+      },
+      "http_wall_ms": 323685.383242,
+      "http_latency_ms": {
+        "p50": 166685.156801,
+        "p90": 284289.162045,
+        "p95": 293634.938876,
+        "max": 316625.602096
+      },
+      "output_tokens": 35646,
+      "total_decoder_q": 392586,
+      "group_visible_k": {
+        "p50": 376,
+        "p90": 823,
+        "p95": 939,
+        "max": 1335
+      },
+      "first_decoder_receipt_ms": {
+        "p50": 159522.443496,
+        "p90": 276862.080079,
+        "p95": 288275.533247,
+        "max": 302543.230642
+      },
+      "encoder_f": 79,
+      "encoder_q": 20224,
+      "waves": 751,
+      "distinct_shapes": 646,
+      "distinct_context_phase_shapes": 0,
+      "distinct_paid_histograms": 356,
+      "active": {
+        "p50": 6,
+        "p90": 6,
+        "p95": 6,
+        "max": 6
+      },
+      "actual_total_q": {
+        "p50": 512,
+        "p90": 960,
+        "p95": 1024,
+        "max": 1440
+      },
+      "dual_waves": 134,
+      "tail_only_waves": 0,
+      "max_dual_requests": 2,
+      "five_paid_tier_waves": 36,
+      "five_offer_tier_waves": 48,
+      "unrecorded_sliding_parts": 0,
+      "unrecorded_prefix_parts": 4204,
+      "dual_requests": 139,
+      "tail_only_requests": 0,
+      "full_2b_requests": 139,
+      "partial_2b_requests": 0,
+      "head_only_2b_offers": 10,
+      "offers_2b": 149,
+      "above_offer_requests": 0,
+      "unrecorded_phase_requests": 0,
+      "timing_eligibility": {
+        "untimed": 751
+      },
+      "all_measured_forward_cuda_ms": {},
+      "all_measured_iteration_wall_ms": {},
+      "forward_cuda_ms": {},
+      "iteration_wall_ms": {},
+      "by_active": {
+        "1-6": {
+          "waves": 751,
+          "distinct_shapes": 646,
+          "distinct_context_phase_shapes": 0,
+          "distinct_paid_histograms": 356,
+          "active": {
+            "p50": 6,
+            "p90": 6,
+            "p95": 6,
+            "max": 6
+          },
+          "actual_total_q": {
+            "p50": 512,
+            "p90": 960,
+            "p95": 1024,
+            "max": 1440
+          },
+          "dual_waves": 134,
+          "tail_only_waves": 0,
+          "max_dual_requests": 2,
+          "five_paid_tier_waves": 36,
+          "five_offer_tier_waves": 48,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 4204,
+          "dual_requests": 139,
+          "tail_only_requests": 0,
+          "full_2b_requests": 139,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 10,
+          "offers_2b": 149,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "untimed": 751
+          },
+          "all_measured_forward_cuda_ms": {},
+          "all_measured_iteration_wall_ms": {},
+          "forward_cuda_ms": {},
+          "iteration_wall_ms": {}
+        }
+      }
+    },
+    {
+      "model": "llada21",
+      "source": "llada-http-pressure-h0-1796274299/flashinfer_fa2:single.json",
+      "trace_sha256": "c4a73372cd7abd5cb8e1ae130f1938b39614122f508a4d4cd6dc43413d055ea8",
+      "receipt_sha256": "5d7e772f766e01baa6b1a6145d968049cbb028a28b408f12a13d72bc673822df",
+      "http_sha256": "3008117d8838262f8b1f9b2084845b5e9369e4ebd93ff214fe63ea887872e620",
+      "raw_routes": [
+        "flashinfer_fa2"
+      ],
+      "expert_backend": "not_recorded",
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "max_active": 64,
+      "kv_slots": 65536,
+      "requests": 180,
+      "manifest_sha256": "1a1e4af4285201bc79ee08e3f9348f216158d3ddbb2533ea9bef51973694262f",
+      "ended": {
+        "stop": 156,
+        "length": 24
+      },
+      "http_wall_ms": 51653.470358,
+      "http_latency_ms": {
+        "p50": 18959.496885,
+        "p90": 39483.053333,
+        "p95": 44331.691642,
+        "max": 50295.277162
+      },
+      "output_tokens": 32492,
+      "total_decoder_q": 145008,
+      "group_visible_k": {
+        "p50": 292,
+        "p90": 544,
+        "p95": 584,
+        "max": 848
+      },
+      "first_decoder_receipt_ms": {
+        "p50": 6246.185646,
+        "p90": 20550.606989,
+        "p95": 23715.441334,
+        "max": 24835.876028
+      },
+      "encoder_f": null,
+      "encoder_q": null,
+      "waves": 420,
+      "distinct_shapes": 418,
+      "distinct_context_phase_shapes": 418,
+      "distinct_paid_histograms": 306,
+      "active": {
+        "p50": 17,
+        "p90": 64,
+        "p95": 64,
+        "max": 64
+      },
+      "actual_total_q": {
+        "p50": 158,
+        "p90": 936,
+        "p95": 1011,
+        "max": 1169
+      },
+      "dual_waves": 113,
+      "tail_only_waves": 0,
+      "max_dual_requests": 5,
+      "five_paid_tier_waves": 111,
+      "five_offer_tier_waves": 118,
+      "unrecorded_sliding_parts": 0,
+      "unrecorded_prefix_parts": 0,
+      "dual_requests": 371,
+      "tail_only_requests": 0,
+      "full_2b_requests": 325,
+      "partial_2b_requests": 46,
+      "head_only_2b_offers": 15,
+      "offers_2b": 386,
+      "above_offer_requests": 0,
+      "unrecorded_phase_requests": 0,
+      "timing_eligibility": {
+        "startup": 8,
+        "admission": 61,
+        "steady": 351
+      },
+      "all_measured_forward_cuda_ms": {
+        "p50": 31.419584274291992,
+        "p90": 44.36956787109375,
+        "p95": 46.51023864746094,
+        "max": 1903.967529296875
+      },
+      "all_measured_iteration_wall_ms": {
+        "p50": 65.947621,
+        "p90": 137.072434,
+        "p95": 353.25421,
+        "max": 1963.339837
+      },
+      "forward_cuda_ms": {
+        "p50": 25.897504806518555,
+        "p90": 43.0148811340332,
+        "p95": 44.917633056640625,
+        "max": 337.41888427734375
+      },
+      "iteration_wall_ms": {
+        "p50": 55.064502,
+        "p90": 134.591073,
+        "p95": 325.303469,
+        "max": 1527.482396
+      },
+      "by_active": {
+        "1-6": {
+          "waves": 113,
+          "distinct_shapes": 111,
+          "distinct_context_phase_shapes": 111,
+          "distinct_paid_histograms": 21,
+          "active": {
+            "p50": 4,
+            "p90": 5,
+            "p95": 5,
+            "max": 6
+          },
+          "actual_total_q": {
+            "p50": 16,
+            "p90": 20,
+            "p95": 20,
+            "max": 24
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "startup": 1,
+            "steady": 112
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 17.462976455688477,
+            "p90": 23.51366424560547,
+            "p95": 26.247392654418945,
+            "max": 215.61561584472656
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 28.260691,
+            "p90": 33.801406,
+            "p95": 36.589968,
+            "max": 1527.482396
+          },
+          "forward_cuda_ms": {
+            "p50": 17.45884895324707,
+            "p90": 23.44611167907715,
+            "p95": 26.026208877563477,
+            "max": 67.66867065429688
+          },
+          "iteration_wall_ms": {
+            "p50": 28.173282,
+            "p90": 33.597725,
+            "p95": 36.122247,
+            "max": 1527.482396
+          }
+        },
+        "7": {
+          "waves": 9,
+          "distinct_shapes": 9,
+          "distinct_context_phase_shapes": 9,
+          "distinct_paid_histograms": 4,
+          "active": {
+            "p50": 7,
+            "p90": 7,
+            "p95": 7,
+            "max": 7
+          },
+          "actual_total_q": {
+            "p50": 51,
+            "p90": 51,
+            "p95": 51,
+            "max": 51
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "steady": 9
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 16.09903907775879,
+            "p90": 337.41888427734375,
+            "p95": 337.41888427734375,
+            "max": 337.41888427734375
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 31.547824,
+            "p90": 353.25421,
+            "p95": 353.25421,
+            "max": 353.25421
+          },
+          "forward_cuda_ms": {
+            "p50": 16.09903907775879,
+            "p90": 337.41888427734375,
+            "p95": 337.41888427734375,
+            "max": 337.41888427734375
+          },
+          "iteration_wall_ms": {
+            "p50": 31.547824,
+            "p90": 353.25421,
+            "p95": 353.25421,
+            "max": 353.25421
+          }
+        },
+        "8-16": {
+          "waves": 83,
+          "distinct_shapes": 83,
+          "distinct_context_phase_shapes": 83,
+          "distinct_paid_histograms": 68,
+          "active": {
+            "p50": 12,
+            "p90": 14,
+            "p95": 15,
+            "max": 16
+          },
+          "actual_total_q": {
+            "p50": 80,
+            "p90": 125,
+            "p95": 131,
+            "max": 148
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "steady": 83
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 17.73561668395996,
+            "p90": 33.460479736328125,
+            "p95": 33.68159866333008,
+            "max": 52.48944091796875
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 44.752914,
+            "p90": 61.572217,
+            "p95": 63.592779,
+            "max": 365.339589
+          },
+          "forward_cuda_ms": {
+            "p50": 17.73561668395996,
+            "p90": 33.460479736328125,
+            "p95": 33.68159866333008,
+            "max": 52.48944091796875
+          },
+          "iteration_wall_ms": {
+            "p50": 44.752914,
+            "p90": 61.572217,
+            "p95": 63.592779,
+            "max": 365.339589
+          }
+        },
+        "17-23": {
+          "waves": 36,
+          "distinct_shapes": 36,
+          "distinct_context_phase_shapes": 36,
+          "distinct_paid_histograms": 36,
+          "active": {
+            "p50": 19,
+            "p90": 23,
+            "p95": 23,
+            "max": 23
+          },
+          "actual_total_q": {
+            "p50": 192,
+            "p90": 248,
+            "p95": 249,
+            "max": 253
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "steady": 36
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 30.8939208984375,
+            "p90": 35.00425720214844,
+            "p95": 42.587711334228516,
+            "max": 116.99030303955078
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 68.866513,
+            "p90": 90.400569,
+            "p95": 325.303469,
+            "max": 371.730874
+          },
+          "forward_cuda_ms": {
+            "p50": 30.8939208984375,
+            "p90": 35.00425720214844,
+            "p95": 42.587711334228516,
+            "max": 116.99030303955078
+          },
+          "iteration_wall_ms": {
+            "p50": 68.866513,
+            "p90": 90.400569,
+            "p95": 325.303469,
+            "max": 371.730874
+          }
+        },
+        "24-64": {
+          "waves": 179,
+          "distinct_shapes": 179,
+          "distinct_context_phase_shapes": 179,
+          "distinct_paid_histograms": 177,
+          "active": {
+            "p50": 64,
+            "p90": 64,
+            "p95": 64,
+            "max": 64
+          },
+          "actual_total_q": {
+            "p50": 841,
+            "p90": 1022,
+            "p95": 1093,
+            "max": 1169
+          },
+          "dual_waves": 113,
+          "tail_only_waves": 0,
+          "max_dual_requests": 5,
+          "five_paid_tier_waves": 111,
+          "five_offer_tier_waves": 118,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 371,
+          "tail_only_requests": 0,
+          "full_2b_requests": 325,
+          "partial_2b_requests": 46,
+          "head_only_2b_offers": 15,
+          "offers_2b": 386,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "startup": 7,
+            "admission": 61,
+            "steady": 111
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 42.78947067260742,
+            "p90": 46.41263961791992,
+            "p95": 49.530399322509766,
+            "max": 1903.967529296875
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 124.233305,
+            "p90": 353.600779,
+            "p95": 413.393586,
+            "max": 1963.339837
+          },
+          "forward_cuda_ms": {
+            "p50": 38.837886810302734,
+            "p90": 45.06825637817383,
+            "p95": 48.95635223388672,
+            "max": 272.1056213378906
+          },
+          "iteration_wall_ms": {
+            "p50": 116.295659,
+            "p90": 353.600779,
+            "p95": 414.897717,
+            "max": 469.514219
+          }
+        }
+      }
+    },
+    {
+      "model": "llada21",
+      "source": "llada-http-pressure-h0-1796274299/sgl_fa3:single.json",
+      "trace_sha256": "ba6cbba2153ae95e50f2e82f6c253d80710c34b0fc6c2f9729445e66d4ae5bc1",
+      "receipt_sha256": "1a720a3f4f00a04f5a82f6dfe364f01f9ce11848af4b21c8a20846bb0f3ebac2",
+      "http_sha256": "d2d60854fae6b6bf45816971cca61be5903196d5f4f39e42575df9b85ec56502",
+      "raw_routes": [
+        "sgl_fa3"
+      ],
+      "expert_backend": "not_recorded",
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "max_active": 64,
+      "kv_slots": 65536,
+      "requests": 180,
+      "manifest_sha256": "1a1e4af4285201bc79ee08e3f9348f216158d3ddbb2533ea9bef51973694262f",
+      "ended": {
+        "stop": 157,
+        "length": 23
+      },
+      "http_wall_ms": 49396.221646,
+      "http_latency_ms": {
+        "p50": 16733.377686,
+        "p90": 37316.03588,
+        "p95": 43046.695612,
+        "max": 48454.151338
+      },
+      "output_tokens": 32524,
+      "total_decoder_q": 142549,
+      "group_visible_k": {
+        "p50": 288,
+        "p90": 532,
+        "p95": 584,
+        "max": 844
+      },
+      "first_decoder_receipt_ms": {
+        "p50": 1790.601896,
+        "p90": 17454.978197,
+        "p95": 20659.463101,
+        "max": 22251.078106
+      },
+      "encoder_f": null,
+      "encoder_q": null,
+      "waves": 411,
+      "distinct_shapes": 406,
+      "distinct_context_phase_shapes": 406,
+      "distinct_paid_histograms": 299,
+      "active": {
+        "p50": 15,
+        "p90": 64,
+        "p95": 64,
+        "max": 64
+      },
+      "actual_total_q": {
+        "p50": 132,
+        "p90": 957,
+        "p95": 1032,
+        "max": 1176
+      },
+      "dual_waves": 109,
+      "tail_only_waves": 0,
+      "max_dual_requests": 5,
+      "five_paid_tier_waves": 107,
+      "five_offer_tier_waves": 111,
+      "unrecorded_sliding_parts": 0,
+      "unrecorded_prefix_parts": 0,
+      "dual_requests": 354,
+      "tail_only_requests": 0,
+      "full_2b_requests": 310,
+      "partial_2b_requests": 44,
+      "head_only_2b_offers": 18,
+      "offers_2b": 372,
+      "above_offer_requests": 0,
+      "unrecorded_phase_requests": 0,
+      "timing_eligibility": {
+        "startup": 8,
+        "admission": 61,
+        "steady": 342
+      },
+      "all_measured_forward_cuda_ms": {
+        "p50": 31.063840866088867,
+        "p90": 44.802398681640625,
+        "p95": 47.37052917480469,
+        "max": 1317.8321533203125
+      },
+      "all_measured_iteration_wall_ms": {
+        "p50": 60.534396,
+        "p90": 140.001787,
+        "p95": 323.603327,
+        "max": 1329.356505
+      },
+      "forward_cuda_ms": {
+        "p50": 25.3057918548584,
+        "p90": 43.54438400268555,
+        "p95": 46.089088439941406,
+        "max": 1317.8321533203125
+      },
+      "iteration_wall_ms": {
+        "p50": 45.085735,
+        "p90": 135.057143,
+        "p95": 280.665564,
+        "max": 1329.356505
+      },
+      "by_active": {
+        "1-6": {
+          "waves": 93,
+          "distinct_shapes": 88,
+          "distinct_context_phase_shapes": 88,
+          "distinct_paid_histograms": 19,
+          "active": {
+            "p50": 4,
+            "p90": 5,
+            "p95": 5,
+            "max": 6
+          },
+          "actual_total_q": {
+            "p50": 14,
+            "p90": 20,
+            "p95": 20,
+            "max": 21
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "startup": 1,
+            "steady": 92
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 17.859968185424805,
+            "p90": 26.409503936767578,
+            "p95": 27.2458553314209,
+            "max": 1317.8321533203125
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 28.590071,
+            "p90": 34.196046,
+            "p95": 37.121538,
+            "max": 1329.356505
+          },
+          "forward_cuda_ms": {
+            "p50": 17.85558319091797,
+            "p90": 24.022783279418945,
+            "p95": 26.60691261291504,
+            "max": 1317.8321533203125
+          },
+          "iteration_wall_ms": {
+            "p50": 28.582192,
+            "p90": 34.125286,
+            "p95": 35.484427,
+            "max": 1329.356505
+          }
+        },
+        "7": {
+          "waves": 14,
+          "distinct_shapes": 14,
+          "distinct_context_phase_shapes": 14,
+          "distinct_paid_histograms": 7,
+          "active": {
+            "p50": 7,
+            "p90": 7,
+            "p95": 7,
+            "max": 7
+          },
+          "actual_total_q": {
+            "p50": 30,
+            "p90": 32,
+            "p95": 32,
+            "max": 32
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "steady": 14
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 19.25212860107422,
+            "p90": 27.21958351135254,
+            "p95": 27.232576370239258,
+            "max": 27.232576370239258
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 34.806757,
+            "p90": 43.095443,
+            "p95": 43.885173,
+            "max": 43.885173
+          },
+          "forward_cuda_ms": {
+            "p50": 19.25212860107422,
+            "p90": 27.21958351135254,
+            "p95": 27.232576370239258,
+            "max": 27.232576370239258
+          },
+          "iteration_wall_ms": {
+            "p50": 34.806757,
+            "p90": 43.095443,
+            "p95": 43.885173,
+            "max": 43.885173
+          }
+        },
+        "8-16": {
+          "waves": 103,
+          "distinct_shapes": 103,
+          "distinct_context_phase_shapes": 103,
+          "distinct_paid_histograms": 73,
+          "active": {
+            "p50": 11,
+            "p90": 14,
+            "p95": 15,
+            "max": 16
+          },
+          "actual_total_q": {
+            "p50": 78,
+            "p90": 127,
+            "p95": 132,
+            "max": 146
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "steady": 103
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 17.2969913482666,
+            "p90": 33.69561767578125,
+            "p95": 34.102943420410156,
+            "max": 296.3549499511719
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 42.909533,
+            "p90": 59.512935,
+            "p95": 63.749069,
+            "max": 323.603327
+          },
+          "forward_cuda_ms": {
+            "p50": 17.2969913482666,
+            "p90": 33.69561767578125,
+            "p95": 34.102943420410156,
+            "max": 296.3549499511719
+          },
+          "iteration_wall_ms": {
+            "p50": 42.909533,
+            "p90": 59.512935,
+            "p95": 63.749069,
+            "max": 323.603327
+          }
+        },
+        "17-23": {
+          "waves": 18,
+          "distinct_shapes": 18,
+          "distinct_context_phase_shapes": 18,
+          "distinct_paid_histograms": 18,
+          "active": {
+            "p50": 19,
+            "p90": 21,
+            "p95": 22,
+            "max": 22
+          },
+          "actual_total_q": {
+            "p50": 181,
+            "p90": 208,
+            "p95": 216,
+            "max": 216
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "steady": 18
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 28.506528854370117,
+            "p90": 32.5840950012207,
+            "p95": 240.25733947753906,
+            "max": 240.25733947753906
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 63.859798,
+            "p90": 280.665564,
+            "p95": 335.224065,
+            "max": 335.224065
+          },
+          "forward_cuda_ms": {
+            "p50": 28.506528854370117,
+            "p90": 32.5840950012207,
+            "p95": 240.25733947753906,
+            "max": 240.25733947753906
+          },
+          "iteration_wall_ms": {
+            "p50": 63.859798,
+            "p90": 280.665564,
+            "p95": 335.224065,
+            "max": 335.224065
+          }
+        },
+        "24-64": {
+          "waves": 183,
+          "distinct_shapes": 183,
+          "distinct_context_phase_shapes": 183,
+          "distinct_paid_histograms": 182,
+          "active": {
+            "p50": 64,
+            "p90": 64,
+            "p95": 64,
+            "max": 64
+          },
+          "actual_total_q": {
+            "p50": 829,
+            "p90": 1040,
+            "p95": 1077,
+            "max": 1176
+          },
+          "dual_waves": 109,
+          "tail_only_waves": 0,
+          "max_dual_requests": 5,
+          "five_paid_tier_waves": 107,
+          "five_offer_tier_waves": 111,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 354,
+          "tail_only_requests": 0,
+          "full_2b_requests": 310,
+          "partial_2b_requests": 44,
+          "head_only_2b_offers": 18,
+          "offers_2b": 372,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "startup": 7,
+            "admission": 61,
+            "steady": 115
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 42.64051055908203,
+            "p90": 46.67212677001953,
+            "p95": 47.92582321166992,
+            "max": 989.2988891601562
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 122.514093,
+            "p90": 272.563548,
+            "p95": 394.093281,
+            "max": 1174.761036
+          },
+          "forward_cuda_ms": {
+            "p50": 38.94627380371094,
+            "p90": 46.089088439941406,
+            "p95": 47.968929290771484,
+            "max": 989.2988891601562
+          },
+          "iteration_wall_ms": {
+            "p50": 115.325118,
+            "p90": 345.454824,
+            "p95": 390.069287,
+            "max": 1174.761036
+          }
+        }
+      }
+    },
+    {
+      "model": "gemma",
+      "source": "gemma-http-pressure-h4-1796274572/flashinfer_fa2.json",
+      "trace_sha256": "ec95f8ea9c562d8e9fe22d50bc5c0dfb92bc4e85fdd590356549bcc9ecd07a2c",
+      "receipt_sha256": "41039792f00d08093f20e69f0e34cb34f8ecfbfde27f0ada6ca6c658bbd90124",
+      "http_sha256": "133e46a8ea4d396291b3c4e281591f19de7d142f8f003745d0b4b824567ad9e9",
+      "raw_routes": [
+        "flashinfer_fa2/sglang_triton"
+      ],
+      "expert_backend": "sglang_fused_tanh",
+      "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "max_active": 16,
+      "kv_slots": 32768,
+      "requests": 90,
+      "manifest_sha256": "1b86ff4982797e6b36a3a31e4381ef668e10fc8edd201aafc57a77ca6e38074c",
+      "ended": {
+        "stop": 89,
+        "length": 1
+      },
+      "http_wall_ms": 185513.485806,
+      "http_latency_ms": {
+        "p50": 143843.350334,
+        "p90": 178211.475045,
+        "p95": 181992.162069,
+        "max": 184570.513336
+      },
+      "output_tokens": 17993,
+      "total_decoder_q": 202214,
+      "group_visible_k": {
+        "p50": 376,
+        "p90": 758,
+        "p95": 919,
+        "max": 1243
+      },
+      "first_decoder_receipt_ms": {
+        "p50": 131486.762946,
+        "p90": 160450.357824,
+        "p95": 168371.435727,
+        "max": 173715.984094
+      },
+      "encoder_f": 42,
+      "encoder_q": 10752,
+      "waves": 163,
+      "distinct_shapes": 155,
+      "distinct_context_phase_shapes": 159,
+      "distinct_paid_histograms": 148,
+      "active": {
+        "p50": 16,
+        "p90": 16,
+        "p95": 16,
+        "max": 16
+      },
+      "actual_total_q": {
+        "p50": 1345,
+        "p90": 2101,
+        "p95": 2328,
+        "max": 2592
+      },
+      "dual_waves": 67,
+      "tail_only_waves": 0,
+      "max_dual_requests": 2,
+      "five_paid_tier_waves": 45,
+      "five_offer_tier_waves": 47,
+      "unrecorded_sliding_parts": 0,
+      "unrecorded_prefix_parts": 0,
+      "dual_requests": 83,
+      "tail_only_requests": 0,
+      "full_2b_requests": 83,
+      "partial_2b_requests": 0,
+      "head_only_2b_offers": 0,
+      "offers_2b": 83,
+      "above_offer_requests": 0,
+      "unrecorded_phase_requests": 0,
+      "timing_eligibility": {
+        "startup": 8,
+        "admission": 59,
+        "steady": 96
+      },
+      "all_measured_forward_cuda_ms": {
+        "p50": 153.6688690185547,
+        "p90": 267.8168029785156,
+        "p95": 466.36163330078125,
+        "max": 3301.14794921875
+      },
+      "all_measured_iteration_wall_ms": {
+        "p50": 426.661235,
+        "p90": 819.311695,
+        "p95": 1032.696128,
+        "max": 38694.388211
+      },
+      "forward_cuda_ms": {
+        "p50": 144.31341552734375,
+        "p90": 188.74024963378906,
+        "p95": 415.41900634765625,
+        "max": 641.373046875
+      },
+      "iteration_wall_ms": {
+        "p50": 409.569353,
+        "p90": 583.709886,
+        "p95": 849.024698,
+        "max": 1032.696128
+      },
+      "by_active": {
+        "1-6": {
+          "waves": 23,
+          "distinct_shapes": 15,
+          "distinct_context_phase_shapes": 19,
+          "distinct_paid_histograms": 14,
+          "active": {
+            "p50": 3,
+            "p90": 5,
+            "p95": 6,
+            "max": 6
+          },
+          "actual_total_q": {
+            "p50": 160,
+            "p90": 296,
+            "p95": 350,
+            "max": 352
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "startup": 1,
+            "steady": 22
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 88.9408950805664,
+            "p90": 228.45689392089844,
+            "p95": 415.41900634765625,
+            "max": 1202.2613525390625
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 161.748363,
+            "p90": 250.464981,
+            "p95": 478.727095,
+            "max": 1351.655041
+          },
+          "forward_cuda_ms": {
+            "p50": 72.40278625488281,
+            "p90": 162.99769592285156,
+            "p95": 228.45689392089844,
+            "max": 415.41900634765625
+          },
+          "iteration_wall_ms": {
+            "p50": 159.155312,
+            "p90": 211.733582,
+            "p95": 250.464981,
+            "max": 478.727095
+          }
+        },
+        "7": {
+          "waves": 6,
+          "distinct_shapes": 6,
+          "distinct_context_phase_shapes": 6,
+          "distinct_paid_histograms": 6,
+          "active": {
+            "p50": 7,
+            "p90": 7,
+            "p95": 7,
+            "max": 7
+          },
+          "actual_total_q": {
+            "p50": 395,
+            "p90": 416,
+            "p95": 416,
+            "max": 416
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "steady": 6
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 100.54745483398438,
+            "p90": 126.00166320800781,
+            "p95": 126.00166320800781,
+            "max": 126.00166320800781
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 232.889648,
+            "p90": 274.325469,
+            "p95": 274.325469,
+            "max": 274.325469
+          },
+          "forward_cuda_ms": {
+            "p50": 100.54745483398438,
+            "p90": 126.00166320800781,
+            "p95": 126.00166320800781,
+            "max": 126.00166320800781
+          },
+          "iteration_wall_ms": {
+            "p50": 232.889648,
+            "p90": 274.325469,
+            "p95": 274.325469,
+            "max": 274.325469
+          }
+        },
+        "8-16": {
+          "waves": 134,
+          "distinct_shapes": 134,
+          "distinct_context_phase_shapes": 134,
+          "distinct_paid_histograms": 128,
+          "active": {
+            "p50": 16,
+            "p90": 16,
+            "p95": 16,
+            "max": 16
+          },
+          "actual_total_q": {
+            "p50": 1386,
+            "p90": 2170,
+            "p95": 2400,
+            "max": 2592
+          },
+          "dual_waves": 67,
+          "tail_only_waves": 0,
+          "max_dual_requests": 2,
+          "five_paid_tier_waves": 45,
+          "five_offer_tier_waves": 47,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 83,
+          "tail_only_requests": 0,
+          "full_2b_requests": 83,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 83,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "startup": 7,
+            "admission": 59,
+            "steady": 68
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 155.7763214111328,
+            "p90": 283.19805908203125,
+            "p95": 467.4657287597656,
+            "max": 3301.14794921875
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 439.063395,
+            "p90": 856.593723,
+            "p95": 1108.746636,
+            "max": 38694.388211
+          },
+          "forward_cuda_ms": {
+            "p50": 153.21484375,
+            "p90": 200.25634765625,
+            "p95": 430.4002380371094,
+            "max": 641.373046875
+          },
+          "iteration_wall_ms": {
+            "p50": 426.661235,
+            "p90": 772.42129,
+            "p95": 885.591116,
+            "max": 1032.696128
+          }
+        }
+      }
+    },
+    {
+      "model": "gemma",
+      "source": "gemma-http-pressure-h4-1796274572/sgl_fa3.json",
+      "trace_sha256": "73a049f651e508c39bb19fb3f90e4e46259bda1a40450f18ddd1e954470f248d",
+      "receipt_sha256": "610b89e61e5f88606b7c7a734d82da02d243db9bad0c79be816febd150d313f5",
+      "http_sha256": "f20aa563f12e5b93e353a386654aadb15afbd75b337fb706983ddea8778f372d",
+      "raw_routes": [
+        "sgl_fa3/sglang_triton"
+      ],
+      "expert_backend": "sglang_fused_tanh",
+      "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "max_active": 16,
+      "kv_slots": 32768,
+      "requests": 90,
+      "manifest_sha256": "1b86ff4982797e6b36a3a31e4381ef668e10fc8edd201aafc57a77ca6e38074c",
+      "ended": {
+        "stop": 89,
+        "length": 1
+      },
+      "http_wall_ms": 206032.11141,
+      "http_latency_ms": {
+        "p50": 165351.135783,
+        "p90": 196763.004828,
+        "p95": 201568.309815,
+        "max": 204903.916399
+      },
+      "output_tokens": 17916,
+      "total_decoder_q": 194678,
+      "group_visible_k": {
+        "p50": 372,
+        "p90": 733,
+        "p95": 863,
+        "max": 1243
+      },
+      "first_decoder_receipt_ms": {
+        "p50": 152181.209245,
+        "p90": 182707.458085,
+        "p95": 188092.164773,
+        "max": 190685.542602
+      },
+      "encoder_f": 41,
+      "encoder_q": 10496,
+      "waves": 178,
+      "distinct_shapes": 158,
+      "distinct_context_phase_shapes": 167,
+      "distinct_paid_histograms": 140,
+      "active": {
+        "p50": 16,
+        "p90": 16,
+        "p95": 16,
+        "max": 16
+      },
+      "actual_total_q": {
+        "p50": 1291,
+        "p90": 2038,
+        "p95": 2399,
+        "max": 2592
+      },
+      "dual_waves": 62,
+      "tail_only_waves": 0,
+      "max_dual_requests": 2,
+      "five_paid_tier_waves": 48,
+      "five_offer_tier_waves": 50,
+      "unrecorded_sliding_parts": 0,
+      "unrecorded_prefix_parts": 0,
+      "dual_requests": 76,
+      "tail_only_requests": 0,
+      "full_2b_requests": 76,
+      "partial_2b_requests": 0,
+      "head_only_2b_offers": 0,
+      "offers_2b": 76,
+      "above_offer_requests": 0,
+      "unrecorded_phase_requests": 0,
+      "timing_eligibility": {
+        "startup": 8,
+        "admission": 52,
+        "steady": 118
+      },
+      "all_measured_forward_cuda_ms": {
+        "p50": 148.43641662597656,
+        "p90": 205.7689666748047,
+        "p95": 427.344482421875,
+        "max": 2235.86474609375
+      },
+      "all_measured_iteration_wall_ms": {
+        "p50": 408.418222,
+        "p90": 772.256209,
+        "p95": 1575.416762,
+        "max": 47965.596315
+      },
+      "forward_cuda_ms": {
+        "p50": 127.68841552734375,
+        "p90": 170.12889099121094,
+        "p95": 208.65927124023438,
+        "max": 477.1172790527344
+      },
+      "iteration_wall_ms": {
+        "p50": 351.783799,
+        "p90": 506.068796,
+        "p95": 705.962889,
+        "max": 10324.164157
+      },
+      "by_active": {
+        "1-6": {
+          "waves": 44,
+          "distinct_shapes": 24,
+          "distinct_context_phase_shapes": 33,
+          "distinct_paid_histograms": 19,
+          "active": {
+            "p50": 2,
+            "p90": 5,
+            "p95": 6,
+            "max": 6
+          },
+          "actual_total_q": {
+            "p50": 96,
+            "p90": 267,
+            "p95": 320,
+            "max": 321
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "startup": 1,
+            "steady": 43
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 55.40041732788086,
+            "p90": 99.65398406982422,
+            "p95": 103.86863708496094,
+            "max": 467.13641357421875
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 93.901462,
+            "p90": 229.635025,
+            "p95": 506.068796,
+            "max": 751.670003
+          },
+          "forward_cuda_ms": {
+            "p50": 55.40041732788086,
+            "p90": 95.95216369628906,
+            "p95": 103.0099868774414,
+            "max": 410.8348083496094
+          },
+          "iteration_wall_ms": {
+            "p50": 93.901462,
+            "p90": 217.343275,
+            "p95": 274.615329,
+            "max": 751.670003
+          }
+        },
+        "7": {
+          "waves": 8,
+          "distinct_shapes": 8,
+          "distinct_context_phase_shapes": 8,
+          "distinct_paid_histograms": 8,
+          "active": {
+            "p50": 7,
+            "p90": 7,
+            "p95": 7,
+            "max": 7
+          },
+          "actual_total_q": {
+            "p50": 363,
+            "p90": 401,
+            "p95": 401,
+            "max": 401
+          },
+          "dual_waves": 0,
+          "tail_only_waves": 0,
+          "max_dual_requests": 0,
+          "five_paid_tier_waves": 0,
+          "five_offer_tier_waves": 0,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 0,
+          "tail_only_requests": 0,
+          "full_2b_requests": 0,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 0,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "steady": 8
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 101.07484436035156,
+            "p90": 118.46595001220703,
+            "p95": 118.46595001220703,
+            "max": 118.46595001220703
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 226.574073,
+            "p90": 289.977751,
+            "p95": 289.977751,
+            "max": 289.977751
+          },
+          "forward_cuda_ms": {
+            "p50": 101.07484436035156,
+            "p90": 118.46595001220703,
+            "p95": 118.46595001220703,
+            "max": 118.46595001220703
+          },
+          "iteration_wall_ms": {
+            "p50": 226.574073,
+            "p90": 289.977751,
+            "p95": 289.977751,
+            "max": 289.977751
+          }
+        },
+        "8-16": {
+          "waves": 126,
+          "distinct_shapes": 126,
+          "distinct_context_phase_shapes": 126,
+          "distinct_paid_histograms": 113,
+          "active": {
+            "p50": 16,
+            "p90": 16,
+            "p95": 16,
+            "max": 16
+          },
+          "actual_total_q": {
+            "p50": 1448,
+            "p90": 2208,
+            "p95": 2400,
+            "max": 2592
+          },
+          "dual_waves": 62,
+          "tail_only_waves": 0,
+          "max_dual_requests": 2,
+          "five_paid_tier_waves": 48,
+          "five_offer_tier_waves": 50,
+          "unrecorded_sliding_parts": 0,
+          "unrecorded_prefix_parts": 0,
+          "dual_requests": 76,
+          "tail_only_requests": 0,
+          "full_2b_requests": 76,
+          "partial_2b_requests": 0,
+          "head_only_2b_offers": 0,
+          "offers_2b": 76,
+          "above_offer_requests": 0,
+          "unrecorded_phase_requests": 0,
+          "timing_eligibility": {
+            "startup": 7,
+            "admission": 52,
+            "steady": 67
+          },
+          "all_measured_forward_cuda_ms": {
+            "p50": 156.49542236328125,
+            "p90": 210.4344024658203,
+            "p95": 477.1172790527344,
+            "max": 2235.86474609375
+          },
+          "all_measured_iteration_wall_ms": {
+            "p50": 428.767897,
+            "p90": 1127.87237,
+            "p95": 6087.512964,
+            "max": 47965.596315
+          },
+          "forward_cuda_ms": {
+            "p50": 150.2935333251953,
+            "p90": 187.6952362060547,
+            "p95": 209.0469512939453,
+            "max": 477.1172790527344
+          },
+          "iteration_wall_ms": {
+            "p50": 414.728176,
+            "p90": 667.279019,
+            "p95": 896.817394,
+            "max": 10324.164157
+          }
+        }
+      }
+    }
+  ],
+  "common_geometry": [
+    {
+      "sources": [
+        "llada-registered-burst-fixed-h4-1796216440/flashinfer_fa2.json",
+        "llada-registered-burst-fixed-h4-1796216440/sgl_fa3.json"
+      ],
+      "distinct_by_source": [
+        941,
+        924
+      ],
+      "shared_shapes": 10
+    },
+    {
+      "sources": [
+        "llada-http-pressure-h0-1796274299/flashinfer_fa2:single.json",
+        "llada-http-pressure-h0-1796274299/sgl_fa3:single.json"
+      ],
+      "distinct_by_source": [
+        418,
+        406
+      ],
+      "shared_shapes": 8
+    },
+    {
+      "sources": [
+        "gemma-http-pressure-h4-1796274572/flashinfer_fa2.json",
+        "gemma-http-pressure-h4-1796274572/sgl_fa3.json"
+      ],
+      "distinct_by_source": [
+        155,
+        158
+      ],
+      "shared_shapes": 3
+    }
+  ],
+  "models": {
+    "gemma": {
+      "waves": 1092,
+      "distinct_shapes": 955,
+      "distinct_context_phase_shapes": 326,
+      "distinct_paid_histograms": 634,
+      "distinct_dual_shapes": 249
+    },
+    "llada21": {
+      "waves": 2729,
+      "distinct_shapes": 2655,
+      "distinct_context_phase_shapes": 816,
+      "distinct_paid_histograms": 1988,
+      "distinct_dual_shapes": 775
+    }
+  },
+  "witness_index": {
+    "file": "http-pressure-shape-witnesses-1796274572.jsonl",
+    "entries": 3610,
+    "sha256": "3396bfeb7737b141d76d217ecbf4c398c1362ff056bbe658933fae7b374c90e5"
+  }
+}
