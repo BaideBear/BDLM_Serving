@@ -205,6 +205,8 @@ MIXEDQ_ENTRY=tools.mixedq_timedb_profile TIMEDB_SUITE=spread TIMEDB_CASE_LIMIT=1
 
 ### 每个 Batch 最多 200 个配置
 
+[Gemma 首次执行长尾的定位与复测](gemma-timedb-tail.md)。
+
 正式续采按模型和固定 Batch 分别设定 200 个配置上限。LLaDA 的 Batch 档位是
 `1, 2, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256`。
 Gemma 使用 `1, 2, 4, 8, 16, 24, 32`，继续复用 256-token 输入清单。
