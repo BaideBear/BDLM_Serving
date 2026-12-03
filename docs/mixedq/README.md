@@ -4,7 +4,7 @@
 
 [P0–P5 验收与证据索引](validation-status.md)。
 
-[Mixed-Q 整轮时延数据库](timedb.md)记录固定长度整模型 profiling、二维查询和独立留出。
+[Mixed-Q 整轮时延数据库](timedb.md)记录固定输入和长度的整模型 profiling、二维查询和受控留出。
 
 **动态 batch workload。** 已从两模型各 180 题的封存轨迹构建低压、持续、突发三类准入回放。
 输入、预算、实际 F/Q 和终止都源自逐请求记录，到达时钟为显式假设。

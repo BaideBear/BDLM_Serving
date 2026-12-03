@@ -68,7 +68,7 @@ def shape_manifest(model, suite, seed, dense=False):
     return cases
 
 
-def fixed_inputs(tokenizer, model, seed, splits=(("train", 0), ("holdout", 1))):
+def fixed_inputs(tokenizer, model, seed):
     # Use ordinary vocabulary IDs, excluding added/reserved/special entries.
     excluded = set(tokenizer.all_special_ids) | set(tokenizer.get_added_vocab().values())
     universe = sorted({i for i in tokenizer.get_vocab().values() if 1024 <= i < 8192} - excluded)
@@ -76,7 +76,7 @@ def fixed_inputs(tokenizer, model, seed, splits=(("train", 0), ("holdout", 1))):
         raise ValueError("checkpoint tokenizer does not supply an audited ordinary token pool")
     bos = tokenizer.bos_token_id
     out = {}
-    for split, shift in splits:
+    for split, shift in (("train", 0), ("holdout", 1)):
         rng = Random(seed+shift)
         prompts = []
         for i in range(max(COUNTS[model])):
@@ -90,6 +90,27 @@ def fixed_inputs(tokenizer, model, seed, splits=(("train", 0), ("holdout", 1))):
     if len({p["prompt_sha256"] for pool in out.values() for p in pool}) != sum(map(len, out.values())):
         raise ValueError("fixed profiling prompts are not independent")
     return out
+
+
+def read_fixed_inputs(path, cases):
+    """Replay the registered token lists in their original order."""
+    pools = {"train": [], "holdout": []}
+    ids, digests = set(), set()
+    for line in path.read_text().splitlines():
+        row = json.loads(line)
+        tokens = row["token_ids"]
+        if (row["split"] not in pools or row["prompt_id"] in ids or row["prompt_sha256"] in digests
+                or len(tokens) != PROMPT or row["prompt_len"] != PROMPT or row["cap"] != CAP
+                or any(type(token) is not int or token < 0 for token in tokens)
+                or type(row["seed"]) is not int or row["seed"] < 0
+                or row["prompt_sha256"] != fingerprint(tokens)):
+            raise ValueError("fixed input manifest has invalid or duplicate registered inputs")
+        ids.add(row["prompt_id"])
+        digests.add(row["prompt_sha256"])
+        pools[row["split"]].append(row)
+    if any(len(pools[c["split"]]) < c["target_n"] for c in cases):
+        raise ValueError("fixed input manifest does not cover the registered case sizes")
+    return pools
 
 
 def emit(file, value):
@@ -365,20 +386,24 @@ def profile_group(args, cases, prompts, config_hash, open_case, raw, resources):
 def run(args):
     import torch
     from importlib.metadata import version
-    from transformers import AutoTokenizer
     from tools import mixedq_llada_runner as srt
 
     if torch.cuda.device_count() != 1 or "H800" not in torch.cuda.get_device_name():
         raise RuntimeError("requires one authorized H800 through the GPU holder guard")
     if os.environ.get("SGLANG_MOE_CONFIG_DIR"):
         raise ValueError("TimeDB uses the pinned SGLang default expert tiles")
-    tok = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True, trust_remote_code=False)
-    prompts = fixed_inputs(tok, args.model, args.seed)
     cases = shape_manifest(args.model, args.suite, args.seed, args.dense)
     if args.requests:
         cases = [c for c in cases if c["target_n"] in args.requests]
         if not cases:
             raise ValueError("no cases have the requested concurrency")
+    if args.input_manifest:
+        prompts = read_fixed_inputs(args.input_manifest, cases)
+    else:
+        from transformers import AutoTokenizer
+
+        tokenizer = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True, trust_remote_code=False)
+        prompts = fixed_inputs(tokenizer, args.model, args.seed)
     runtime = dict(model=args.model, checkpoint_config=fingerprint(json.loads((args.checkpoint/"config.json").read_text())),
                    upstream=srt.PIN, project_sources=args.project_sources, GPU=str(torch.cuda.get_device_properties(0).uuid),
                    cuda=torch.version.cuda, torch=str(torch.__version__), flashinfer=version("flashinfer-python"),
@@ -446,8 +471,7 @@ def main():
     p.add_argument("--reuse-cohort", action="store_true",
                    help="restore only Gemma's resident rows and reuse the same snapshot across grants")
     p.add_argument("--preview", action="store_true", help="print the deterministic target grid without launching CUDA")
-    p.add_argument("--service-inputs-out", type=Path,
-                   help="write a third independent fixed-input cohort without launching CUDA")
+    p.add_argument("--input-manifest", type=Path, help="replay the exact registered token IDs and sampler seeds")
     for name in ("checkpoint", "checkout", "out"):
         p.add_argument(f"--{name}", type=Path)
     p.add_argument("--project-sources", help="SHA-256 of the GPU guard's source fingerprint list")
@@ -465,17 +489,7 @@ def main():
         p.error("invalid profiling safety envelope")
     if (args.settle_gemma_head or args.reuse_cohort or args.prepare_batch) and args.model != "gemma":
         p.error("these cohort options are only supported for Gemma")
-    if args.service_inputs_out:
-        if args.preview or not args.checkpoint:
-            p.error("service input generation needs the checkpoint tokenizer")
-        from transformers import AutoTokenizer
-
-        tokenizer = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True, trust_remote_code=False)
-        pools = fixed_inputs(tokenizer, args.model, args.seed, (("service", 1000),))
-        with args.service_inputs_out.open("x") as file:
-            for row in pools["service"]:
-                emit(file, row)
-    elif args.preview:
+    if args.preview:
         print(json.dumps(shape_manifest(args.model, args.suite, args.seed, args.dense), indent=2))
     else:
         if not all((args.checkpoint,args.checkout,args.out,args.project_sources)) or min(args.warmup,args.repeats)<1:

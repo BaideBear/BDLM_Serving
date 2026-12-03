@@ -1,7 +1,9 @@
+import json
+
 import pytest
 
 from bdlm_serving.runtime.mixedq_timedb import TimeDB, build_timedb, fingerprint
-from tools.mixedq_timedb_profile import COUNTS, classify, fixed_inputs, shape_manifest
+from tools.mixedq_timedb_profile import COUNTS, classify, fixed_inputs, read_fixed_inputs, shape_manifest
 
 
 CONFIG = {"model": "llada21", "backend": "flashinfer_fa2"}
@@ -82,7 +84,7 @@ def test_case_with_a_real_failure_cannot_enter_the_table_from_its_earlier_repeat
     assert table["failures"][0]["observed_S"] == 16
 
 
-def test_service_inputs_use_an_independent_token_cohort():
+def test_registered_input_manifest_preserves_exact_tokens_and_rejects_changed_content(tmp_path):
     class Tokenizer:
         bos_token_id = 10
         all_special_ids = (10, 2048)
@@ -95,11 +97,18 @@ def test_service_inputs_use_an_independent_token_cohort():
 
     tokenizer = Tokenizer()
     pools = fixed_inputs(tokenizer, "gemma", 123)
-    service = fixed_inputs(tokenizer, "gemma", 123, (("service", 1000),))["service"]
-    all_prompts = pools["train"] + pools["holdout"] + service
-    assert len({r["prompt_sha256"] for r in all_prompts}) == 96
+    all_prompts = pools["train"] + pools["holdout"]
+    assert len({r["prompt_sha256"] for r in all_prompts}) == 64
     assert all(len(r["token_ids"]) == 32 and r["token_ids"][0] == 10
                and {2048, 2049}.isdisjoint(r["token_ids"]) for r in all_prompts)
+    path = tmp_path / "input_manifest.jsonl"
+    cases = shape_manifest("gemma", "grid", 123)
+    path.write_text("".join(json.dumps(row)+"\n" for row in all_prompts))
+    assert read_fixed_inputs(path, cases) == pools
+    all_prompts[0]["token_ids"][-1] = 10000
+    path.write_text("".join(json.dumps(row)+"\n" for row in all_prompts))
+    with pytest.raises(ValueError, match="invalid or duplicate"):
+        read_fixed_inputs(path, cases)
 
 
 @pytest.mark.parametrize("model, targets", [("llada21", 45), ("gemma", 35)])

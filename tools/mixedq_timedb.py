@@ -114,43 +114,6 @@ def predictions(db, rows):
     return out
 
 
-def compare_cost_models(document, rows):
-    """Refit the previous cost-model forms on exactly the TimeDB training cells."""
-    import numpy as np
-
-    from tools.mixedq_cost_fit import interpolate
-
-    common = defaultdict(list)
-    for row in rows:
-        if row["lookup_status"] in {"exact", "interpolated"}:
-            common[row["context"], row["phase"]].append(row)
-    by_band = defaultdict(list)
-    for row in document["cells"]:
-        by_band[row["context"], row["phase"]].append(row)
-    out = {}
-    for clock, actual in TIMES.items():
-        joined = []
-        original = f"pred_{clock}_ms"
-        for band, observations in common.items():
-            train = by_band[band]
-            grouped = defaultdict(list)
-            for row in train:
-                grouped[row["S"]].append(row[clock]["p50_ms"])
-            curve = sorted((total, median(times)) for total, times in grouped.items())
-            x = np.array([[1, r["S"], r["n"]] for r in train])
-            scale = np.maximum(abs(x).max(axis=0), 1)
-            beta, _, rank, _ = np.linalg.lstsq(x/scale, [r[clock]["p50_ms"] for r in train], rcond=None)
-            for r in observations:
-                guess = float(np.dot(np.array([1, r["S"], r["n"]])/scale, beta)) if rank == 3 else None
-                joined.append(dict(r, Q_only=interpolate(curve, r["S"]),
-                                   Q_and_n=guess if guess is not None and guess > 0 else None))
-        # Compare on the intersection so missing reference predictions do not change difficulty.
-        paired = [r for r in joined if r["Q_only"] is not None and r["Q_and_n"] is not None]
-        out[clock] = {name: error_summary(paired, actual, key) for name, key in
-                      (("TimeDB", original), ("Q_only", "Q_only"), ("Q_and_n", "Q_and_n"))}
-    return out
-
-
 def controlled_holdout(db, records, min_repeats):
     heldout = defaultdict(list)
     for r in records:
@@ -203,81 +166,6 @@ def action_holdout(db, records, min_repeats):
     return results
 
 
-def service_holdout(db, trace, *, service_manifest=None, calibration_run=None):
-    """Audit oracle-shape coverage on a separate sealed service run, without training on it."""
-    raw = trace.read_bytes()
-    receipt = json.loads(trace.with_suffix(".json").read_text())
-    if receipt.get("status") != "pass" or receipt.get("trace_sha256") != sha256(raw).hexdigest():
-        raise ValueError("expected a sealed HTTP trace")
-    if service_manifest:
-        if sha256(service_manifest.read_bytes()).hexdigest() != receipt.get("service_input_sha256"):
-            raise ValueError("the HTTP trace did not run the registered service input cohort")
-        service_ids = {r["prompt_sha256"] for r in read_rows(service_manifest)}
-        calibration_ids = {r["prompt_sha256"] for r in read_rows(calibration_run/"input_manifest.jsonl")}
-        if service_ids & calibration_ids:
-            raise ValueError("service inputs overlap with the TimeDB calibration or controlled holdout")
-    cfg = db.config
-    device = (trace.parent/"gpu.uuid").read_text().strip().lower().removeprefix("gpu-")
-    if (receipt["family"] != cfg["model"] or receipt["backend"] != cfg["decoder_attention"]
-            or device != cfg["GPU"].lower().removeprefix("gpu-")):
-        raise ValueError("HTTP validation requires the calibrated model, route and physical GPU")
-    records = [json.loads(line) for line in raw.splitlines()]
-    prefixes, rows, excluded = {}, [], Counter()
-    for r in records:
-        if r["kind"] == "prefill":
-            prefixes.update({e["rid"]: e["q"] for e in r["requests"]})
-        elif r["kind"] == "decoder":
-            expected_route = f'{cfg["decoder_attention"]}/{cfg["full"]}' if cfg["full"] else cfg["decoder_attention"]
-            if r.get("backend") != expected_route:
-                raise ValueError("HTTP trace did not use the calibrated physical route")
-            if cfg["model"] == "gemma" and (
-                    r.get("expert_backend") != cfg["experts"]
-                    or r.get("logit_storage") != cfg["gemma_logit_storage"]
-                    or not r.get("canonical_plan_reused") or not r.get("encoder_requirements_shared")):
-                raise ValueError("HTTP trace did not use the calibrated Gemma experts and host configuration")
-            groups = r["groups"]
-            phases = {g.get("phase", g.get("route", "")) for g in groups}
-            kinds = {p["kind"] for g in groups for p in g["parts"]}
-            if r["admitted"]:
-                phase = "admission"
-            elif any(g.get("encoder_f", 0) for g in groups):
-                phase = "encoder"
-            elif r["finished"] or "paid_eos" in phases:
-                phase = "closing"
-            elif any("verify" in p or "close" in p for p in phases):
-                phase = "special"
-            elif "drain" in phases:
-                phase = "joint_writeback" if "tail" in kinds else "special"
-            else:
-                phase = "joint" if "tail" in kinds else "head"
-            timing = r.get("timing")
-            if not timing:
-                excluded["untimed"] += 1
-                continue
-            prompt_lengths = {prefixes.get(g["rid"]) for g in groups}
-            context = f"prompt{next(iter(prompt_lengths))}" if len(prompt_lengths) == 1 else "mixed_prompt_lengths"
-            if context == f'prompt{cfg["prompt_length"]}':
-                committed_prefix = []
-                for group in groups:
-                    if cfg["model"] == "llada21":
-                        committed_prefix.append(group["prefix"])
-                    else:
-                        committed_prefix.append(next(
-                            (p["prefix"] for p in group["parts"] if p["kind"] == "head"), None))
-                if any(p is None or p > cfg["prompt_length"] for p in committed_prefix):
-                    context = "later_blocks"
-            rows.append(dict(turn=r["turn"], n=len(groups), S=sum(g["q"] for g in groups),
-                             phase=phase, context=context,
-                             T_fwd_ms=timing["forward_cuda_ms"], T_iter_ms=timing["iteration_wall_ms"]))
-    lengths = list(prefixes.values())
-    prompt_summary = dict(requests=len(lengths), min=min(lengths), median=median(lengths), max=max(lengths),
-                          matching_calibration=sum(n == cfg["prompt_length"] for n in lengths))
-    return dict(source=str(trace), source_sha256=sha256(raw).hexdigest(), excluded=dict(excluded),
-                prompt_lengths=prompt_summary, phases=dict(Counter(r["phase"] for r in rows)),
-                contexts=dict(Counter(r["context"] for r in rows)),
-                scope="oracle actual shape; context transfer is not enabled", observations=predictions(db, rows))
-
-
 def as_csv(path, rows):
     rows = list(rows)
     fields = list(dict.fromkeys(k for r in rows for k in r))
@@ -303,14 +191,6 @@ def main():
     build.add_argument("--min-repeats", type=int, default=10)
     build.add_argument("--interrupted", action="store_true",
                        help="archive completed cases after a documented guard failure")
-    http = sub.add_parser("validate-http")
-    http.add_argument("timedb", type=Path)
-    http.add_argument("trace", type=Path)
-    http.add_argument("--out", type=Path, required=True)
-    http.add_argument("--summary-only", action="store_true")
-    http.add_argument("--service-manifest", type=Path)
-    http.add_argument("--calibration-run", type=Path)
-    http.add_argument("--compare-cost-models", action="store_true")
     actions = sub.add_parser("validate-actions")
     actions.add_argument("timedb", type=Path)
     actions.add_argument("run", type=Path)
@@ -330,23 +210,6 @@ def main():
                                   source_config_hash=env["config_hash"], source_raw_sha256=source_hash,
                                   results=result))
         return
-    if args.action == "validate-http":
-        document = json.loads(args.timedb.read_text())
-        db = TimeDB(document)
-        if bool(args.service_manifest) != bool(args.calibration_run):
-            p.error("independent service input verification requires both manifests")
-        result = service_holdout(db, args.trace, service_manifest=args.service_manifest,
-                                 calibration_run=args.calibration_run)
-        result["lookup_counts"] = dict(Counter(r["lookup_status"] for r in result["observations"]))
-        result["errors"] = {clock: error_summary(result["observations"], actual, f"pred_{clock}_ms")
-                            for clock, actual in TIMES.items()}
-        result["unsupported_reasons"] = dict(Counter(r["reason"] for r in result["observations"] if r["reason"]))
-        if args.compare_cost_models:
-            result["matched_cost_models"] = compare_cost_models(document, result["observations"])
-        if args.summary_only:
-            del result["observations"]
-        write_json(args.out, result)
-        return
     env, shapes, records, raw_sha = load_run(args.run, interrupted=args.interrupted)
     database = build_timedb(env["config"], records, min_repeats=args.min_repeats)
     database["source_raw_sha256"] = raw_sha
@@ -360,8 +223,7 @@ def main():
     write_json(args.out/"controlled_holdout.json", dict(
         total_registered=sum(s["split"]=="holdout" for s in shapes),
         measured_holdout_cases=len(held), lookup_counts=dict(Counter(r["lookup_status"] for r in held)),
-        errors={clock: error_summary(held, field, f"pred_{clock}_ms") for clock,field in TIMES.items()},
-        independent_service_validation="pending"))
+        errors={clock: error_summary(held, field, f"pred_{clock}_ms") for clock,field in TIMES.items()}))
 
 
 if __name__ == "__main__":

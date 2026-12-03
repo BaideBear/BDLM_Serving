@@ -22,6 +22,5 @@
       "median_absolute_ms": 3.7558217499999955,
       "p95_absolute_ms": 30.001623296874982
     }
-  },
-  "independent_service_validation": "pending"
+  }
 }

@@ -324,13 +324,9 @@ for backend in "$@"; do
     esac
     if [[ ${SCHEDULER_QUEUE_CHECK:-0} == 1 ]]; then args+=(--queue-check); fi
     if [[ -n ${WORKLOAD_PROFILE:-} ]]; then
-      args+=(--profile "$WORKLOAD_PROFILE" --max-active "${WORKLOAD_ACTIVE:-16}"
+      args+=(--profile "$WORKLOAD_PROFILE" --frozen-corpus "${WORKLOAD_CORPUS:?}"
+             --extension-corpus "${WORKLOAD_EXTENSION:?}" --max-active "${WORKLOAD_ACTIVE:-16}"
              --kv-slots "${WORKLOAD_KV_SLOTS:-32768}")
-      if [[ -n ${WORKLOAD_TIMEDB_INPUTS:-} ]]; then
-        args+=(--timedb-inputs "$WORKLOAD_TIMEDB_INPUTS")
-      else
-        args+=(--frozen-corpus "${WORKLOAD_CORPUS:?}" --extension-corpus "${WORKLOAD_EXTENSION:?}")
-      fi
       if [[ -n ${WORKLOAD_LIMIT:-} ]]; then args+=(--limit "$WORKLOAD_LIMIT"); fi
       if [[ -n ${WORKLOAD_START:-} ]]; then args+=(--workload-start "$WORKLOAD_START"); fi
       if [[ -n ${WORKLOAD_INTERVAL_MS:-} ]]; then args+=(--interval-ms "$WORKLOAD_INTERVAL_MS"); fi
@@ -435,6 +431,7 @@ for backend in "$@"; do
           --out "$RESULT_DIR/profile" --project-sources "$source_digest"
           --suite "${TIMEDB_SUITE:-smoke}" --seed "${TIMEDB_SEED:-20261203}"
           --warmup "${TIMEDB_WARMUP:-3}" --repeats "${TIMEDB_REPEATS:-10}")
+    if [[ -n ${TIMEDB_INPUT_MANIFEST:-} ]]; then args+=(--input-manifest "$TIMEDB_INPUT_MANIFEST"); fi
     if [[ ${TIMEDB_DENSE:-0} == 1 ]]; then args+=(--dense); fi
     if [[ ${TIMEDB_SETTLE_GEMMA_HEAD:-0} == 1 ]]; then args+=(--settle-gemma-head); fi
     if [[ ${TIMEDB_REUSE_COHORT:-0} == 1 ]]; then args+=(--reuse-cohort); fi

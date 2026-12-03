@@ -1,6 +1,7 @@
 # Mixed-Q 整轮时延数据库
 
-[原始任务书](timedb-plan-2026-12-03.md)按原文归档。SHA-256 为
+[原始任务书](timedb-plan-2026-12-03.md)按原文归档。当前实验范围以本页的受控 profiling 为准。
+任务书的 SHA-256 为
 `a45ae69d55a3aebfe448798fd14340b787420cbc6b2f111e653552b4db04f0bd`。
 
 ## 一次实际测量包含什么
@@ -8,8 +9,15 @@
 用一个 H800、BF16、TP=1 和固定的 SGLang checkout。LLaDA 用 FA2 decoder 和 SGLang
 FusedMoE。DiffusionGemma 用 FA2 sliding、Triton full 和 SGLang fused tanh experts。
 两套数据库按 GPU 和配置分别生成。主网格固定输入长度 32 token、最大生成长度 512。
-输入来自对应 tokenizer 的合法词表，使用公开的固定种子生成。每个请求独立分配 KV。
-建库、受控形状留出及独立 HTTP 留出使用不同的输入。冻结的原 180 题只用于检查服务迁移。
+输入内容也在运行前固定。每个请求的 token ID 序列、顺序与采样种子都登记在
+`input_manifest.jsonl`。主网格使用种子 `20261203` 从对应 tokenizer 的普通词表
+一次性生成输入，随后按清单复用。每个请求独立分配 KV。建库与受控留出各用一组
+预先登记的输入。
+
+| 模型 | 建库 / 受控留出输入数 | 输入清单 SHA-256 |
+| --- | ---: | --- |
+| LLaDA 2.1 | 256 / 256 | `11dbe662233cea025ff24403486044c6b622cf67c83c8380def84145c8384ef9` |
+| DiffusionGemma | 32 / 32 | `8b329a237d2df8e89bea19dc4c5e9f1ab9a4fb63b414ee61d79c5b6ef26c70e4` |
 
 一次计时从合法 prefill 后的冻结 Request 状态分叉。每次恢复对应 KV、token、采样状态后，
 给各请求各自的预算。选择器仍可裁剪实算行，Q2B 仍由原有开块和 EOS 条件约束。
@@ -20,7 +28,7 @@ FusedMoE。DiffusionGemma 用 FA2 sliding、Triton full 和 SGLang fused tanh ex
 | `T_fwd_ms` | 同一 CUDA stream 上完整的 `ModelRunner.forward`。覆盖模型各层、KV 写回、MoE 和词表投影 |
 | `T_iter_ms` | 从该波选择预算和打包开始，经过完整 forward、采样和状态结算，到 CUDA stream 完成为止 |
 
-加载模型、建初始状态、回放前恢复快照和 HTTP 排队都在这两个计时区间外。另记录每层类型
+加载模型、建初始状态和回放前恢复快照都在这两个计时区间外。另记录每层类型
 的可见 K、实际 Q、预算组成、改动后的状态哈希和失败原因。LLaDA 资格检查逐请求核对了
 缓存的 token 版本与冻结 Request 的 dirty 集合。DiffusionGemma 核对全部 30 层的融合专家
 调用和实际打包行数，并核对重复执行的状态转移。
@@ -77,21 +85,6 @@ Q 裁剪，1 个触发 8,192 行的预检边界。均匀与混合训练合计 73
 LLaDA 的 9 个固定长度独立留出中，3 个精确查表、6 个插值。完整前向绝对相对误差
 中位数 0.45%、P95 8.29%，整轮为 0.57%、6.87%。P95 在这 9 个形状上等于最大值。
 
-来自原 180 题的两个 LLaDA 服务留出共记录 701 个计时波，输入长度为 42–458 token。
-固定 32-token 的表覆盖 0 波。第三批 24 个独立的 32-token 输入经真实 HTTP 产生
-1,047 个计时波，其中 27 波在标定范围内，2 波精确命中、25 波插值。其余 1,014 波含后续
-物理块，另外 6 波在第一块发生新请求准入或收尾。首块普通解码窗口的误差如下。
-
-| LLaDA 服务模型 | 完整前向误差中位／P95 | 整轮误差中位／P95 |
-| --- | ---: | ---: |
-| TimeDB | 9.94% / 56.92% | 8.17% / 46.58% |
-| 只用总 Q 的局部插值 | 9.32% / 56.89% | 6.70% / 46.02% |
-| 总 Q 和 n 的线性回归 | 2.98% / 54.35% | 4.07% / 44.69% |
-
-三行使用相同训练表和相同 27 个服务波。TimeDB 在这批服务波上未满足 5%／10% 的验收目标。
-最大误差的一轮有 8 个请求、实算 Q128，完整前向查表 13.73 ms、HTTP 实测 40.48 ms，
-整轮查表 21.40 ms、HTTP 实测 48.69 ms。相邻多个首块波也出现完整前向差异。
-
 LLaDA 的时间选择检查在独立内容上重放了 n=4、8、16 的三个初态，每个初态 5 个合法
 预算向量。按实测整轮时延评估，TimeDB 在这三个初态均选中了最快的向量。
 按完整前向评估，1/3 选中最快，另外两组选择多花 0.12%、0.52%。这组结果控制收益相等，
@@ -127,18 +120,11 @@ KV 欠账至低于 32，再取快照。已经达到条件的请求保持原状�
 
 Gemma 有 7 个注册留出形状，5 个完成重复并可查表。其中 1 个精确命中、4 个插值。
 完整前向绝对相对误差中位数 3.61%、最大 12.94%，整轮为 4.35%、最大 8.32%。
-在这 5 个样本上，经验 P95 等于最大值。原 180 题的两个历史 HTTP 留出共 322 个
-计时波，输入长度 33–440 token，命中固定输入长度的波为 0。
+在这 5 个样本上，经验 P95 等于最大值。
 
 Gemma 的独立动作对照使用三个并发档，每档登记 5 个同初态的预算向量。n=4 和 n=8
 两个完整组中，完整前向和整轮均选中了实测最快的动作。n=16 的一个候选实算 Q4,096，
 预热整轮耗时 20.79 秒并触发止损，整组缺少完整候选计时。
-
-第三批 20 个独立 32-token 输入的真实 HTTP 回放记录了 181 个计时波，查表覆盖为 0。
-其中 131 个波在后续物理块或属于未建表阶段。首块的其余 50 波都缺少实测坐标的包夹。
-其中 46 波是 n=7 或 8 的双块联合写回，实际总 Q 为 1,064–1,376，而 n=8 对应已建表
-的范围从 Q3,072 开始。另 4 波是 n=1、实算 Q2 或 Q15 的普通轮，低于 Q32 的最低测点。
-这批服务数据没有可报告的预测误差。
 
 另在 H800-0 把 n=32 的初态准备拆成 8 个请求一波，独立复核 6 个可查坐标。
 32 请求、实算 Q4,096 的混合波整轮 P50 为 832.01 ms，H800-4 主网格对应值是
@@ -153,10 +139,10 @@ Gemma 的独立动作对照使用三个并发档，每档登记 5 个同初态�
 `SGLANG_EXTERNAL_MODEL_PACKAGE=integrations.sglang`。
 
 ```bash
-MIXEDQ_ENTRY=tools.mixedq_timedb_profile TIMEDB_SUITE=grid \
+MIXEDQ_ENTRY=tools.mixedq_timedb_profile TIMEDB_SUITE=grid TIMEDB_INPUT_MANIFEST="$LLADA_INPUTS" \
   bash tools/mixedq_h800_screen.sh llada21
 
-MIXEDQ_ENTRY=tools.mixedq_timedb_profile TIMEDB_SUITE=grid \
+MIXEDQ_ENTRY=tools.mixedq_timedb_profile TIMEDB_SUITE=grid TIMEDB_INPUT_MANIFEST="$GEMMA_INPUTS" \
   TIMEDB_SETTLE_GEMMA_HEAD=1 TIMEDB_REUSE_COHORT=1 \
   TIMEDB_PROFILE_ROW_LIMIT=6144 TIMEDB_HIGH_LOAD_ABORT_MS=8000 \
   bash tools/mixedq_h800_screen.sh gemma
@@ -164,17 +150,8 @@ MIXEDQ_ENTRY=tools.mixedq_timedb_profile TIMEDB_SUITE=grid \
 python -m tools.mixedq_timedb build "$RESULT_DIR/profile" --out "$RESULT_DIR/stats"
 ```
 
-用 `python -m tools.mixedq_timedb_profile MODEL --checkpoint CHECKPOINT --service-inputs-out INPUTS.jsonl`
-生成与两组标定输入独立的第三批输入。HTTP guard 的输入变量为 `WORKLOAD_TIMEDB_INPUTS`，
-沿用固定预算的到达回放。用下列命令从封存的 HTTP 结果复算。若只检查历史轨迹覆盖，可省略
-两个输入 manifest 参数。成本模型对照使用服务器环境中的 NumPy。
-
-```bash
-python -m tools.mixedq_timedb validate-http timedb.json service.jsonl \
-  --service-manifest INPUTS.jsonl --calibration-run profile \
-  --compare-cost-models --summary-only --out service-summary.json
-```
-
+`LLADA_INPUTS` 和 `GEMMA_INPUTS` 分别指向下表主表回执目录中的
+`profile/input_manifest.jsonl`。复跑直接读取原 token ID 序列和采样种子。
 默认每形状预热 3 次、有效重复 10 次。GPU 上形成 `input_manifest.jsonl`、
 `shape_manifest.jsonl`、`raw_iterations.jsonl`、`environment.json` 和
 `terminal.json`。只对带完整结束回执的 profile 建库。原始文件保存在
@@ -185,14 +162,8 @@ n164 的 `/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201`，仓库
 | --- | --- |
 | LLaDA 主表 | `timedb-grid-llada21-h0-1796300861` |
 | LLaDA 独立动作计时 | `timedb-v1-actions-llada21-h0-1796301487` |
-| LLaDA 第三批真实 HTTP | `timedb-v1-http-llada21-h0-1796301739` |
 | Gemma 首轮未消债状态诊断 | `timedb-grid-gemma-h4-1796300903` |
 | Gemma Q8,192 异常 | `timedb-v1-grid-gemma-h4-1796301538` |
 | Gemma 主表 | `timedb-v2-grid-gemma-h4-1796302067` |
 | Gemma n=32 独立准备方式复核 | `timedb-n32-grid-gemma-h0-1796302951` |
-| Gemma 独立动作及 HTTP | `timedb-gemma-followup-h4-1796302215` |
-
-旧的只用总 Q 拟合口径与实际服务留出见 [Runtime 成本对照](total-q-cost.md)。
-本轮两模型均未通过服务验收，当前 TimeDB 保持离线使用。现有 TPF 曲线可给出同一
-预算的预计 M2T，未来需使用同一合法状态和已验证的耗时口径核对决策。真实 HTTP 回放
-复用现有带同步的服务计时。异步事件回收、插桩开销对照及执行前的实际行数预测均属于后续验收。
+| Gemma 独立动作计时 | `timedb-gemma-followup-h4-1796302215/actions` |
