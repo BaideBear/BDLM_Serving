@@ -441,6 +441,7 @@ def profile_group(args, cases, prompts, config_hash, open_case, raw, resources, 
         anchor = "settled-head" if args.settle_gemma_head else "first-warm-head"
         state_ids = [f'{r["prompt_sha256"]}:{anchor}:n{n}' for r in inputs]
         case_start = perf_counter()
+        consecutive_slow = 0
         try:
             if execute is None:
                 execute, _ = resources.enter_context(open_case(inputs))
@@ -472,10 +473,15 @@ def profile_group(args, cases, prompts, config_hash, open_case, raw, resources, 
                          physical_f=1, q_histogram=sorted((q,actual.count(q)) for q in set(actual)),
                          service_eligible=n <= VERIFIED_SERVICE_N[args.model] and row["phase"] in {"head","joint"},
                          full_offer=actual==offers, semantic_check="pass", status="measured"))
-                if args.high_load_abort_ms and total >= 4096 and row["T_iter_ms"] > args.high_load_abort_ms:
+                # First-use allocator stalls are recorded, but do not establish a
+                # sustained capacity boundary for a different shape.
+                slow = (i >= args.warmup and args.high_load_abort_ms and total >= 4096
+                        and row["T_iter_ms"] > args.high_load_abort_ms)
+                consecutive_slow = consecutive_slow+1 if slow else 0
+                if consecutive_slow == 2:
                     emit(raw, dict(base, observed_S=sum(actual), observed_phase=row["phase"],
                                    status="discontinuity",
-                                   reason=f'one wave took {row["T_iter_ms"]:.3f} ms, over the high-load stop limit'))
+                                   reason=f'two consecutive measured waves exceeded {args.high_load_abort_ms} ms'))
                     if blocked is not None:
                         blocked[case["target_phase"]] = case["quoted_S"]
                     break
@@ -693,7 +699,7 @@ def main():
                    help="cap requests per untimed Gemma Q256 anchor preparation wave")
     p.add_argument("--requests", type=int, nargs="+", help="profile only these registered request counts")
     p.add_argument("--high-load-abort-ms", type=int, default=0,
-                   help="end a shape after one slow wave at a registered Q of at least 4096")
+                   help="end a high-Q shape after two consecutive slow post-warmup waves")
     args = p.parse_args()
     if (not 0 < args.profile_row_limit <= ROW_LIMIT or min(args.high_load_abort_ms, args.prepare_batch) < 0
             or min(args.prompt_length, args.case_limit) < 1):
