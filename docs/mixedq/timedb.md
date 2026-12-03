@@ -232,6 +232,10 @@ Batch 256 的实际总 Q 为 1,024–8,192，Batch 32 和 64 分别为 128–1,7
 [采样选择](timedb/per-batch-200/llada21/selection_manifest.jsonl) ·
 [封存回执](timedb/per-batch-200/llada21/terminal.json)。
 
+固定 Batch 切片由 `python -m tools.mixedq_timedb_slices docs/mixedq/timedb/per-batch-200 报告.html` 生成。
+单模型可加 `--model llada21` 或 `--model gemma`。绘图需要 Matplotlib；缺少中文字体时可通过
+`--font` 指定字体文件。
+
 续跑通过 `TIMEDB_PER_BATCH_CASE_LIMIT=200` 启用。将 `TIMEDB_PRIOR_PROFILE` 指向先导运行的
 `profile` 目录，`TIMEDB_INPUT_MANIFEST` 指向其中的 `input_manifest.jsonl`。
 LLaDA 使用 `TIMEDB_REQUEST_COUNTS="1 2 4 8 12 16 24 32 48 64 96 128 192 256"`。
