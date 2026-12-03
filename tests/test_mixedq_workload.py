@@ -4,7 +4,9 @@ import json
 import pytest
 
 from tools.mixedq_workload import Request, Step, describe, physical_geometry, simulate, trace_request
-from tools.mixedq_live_workload import Arrival, arrival_digest, audit_http_coverage, make_arrivals, physical_shape, summarize
+from tools.mixedq_live_workload import (
+    Arrival, arrival_digest, audit_http_coverage, gemma_admission_coverage, make_arrivals, physical_shape, summarize,
+)
 
 
 def test_replay_preserves_per_request_order_and_defers_admission():
@@ -160,3 +162,20 @@ def test_http_coverage_deduplicates_physical_work_and_counts_dual_groups(tmp_pat
     assert json.loads(witnesses.read_bytes())["turn"] == 1
     with pytest.raises(ValueError, match="duplicate HTTP source"):
         audit_http_coverage([path, path])
+
+
+def test_admission_witness_requires_one_physically_mixed_wave_at_the_measured_size():
+    small = dict(rid="small", q=32, offer=32, query_upper_bound=512, parts=[dict(kind="head", k=300)])
+    large = dict(rid="large", q=256, offer=256, query_upper_bound=256, parts=[dict(kind="head", k=720)])
+    first = dict(turn=9, physical_f=1, query_capacity=8192, groups=[small, large],
+                 admitted=["small", "large"], finished=["large"],
+                 reserved_query_rows=768, remaining_reserved_query_rows=512)
+    last = dict(turn=10, physical_f=2, query_capacity=8192, groups=[small], admitted=[], finished=["small"],
+                reserved_query_rows=512, remaining_reserved_query_rows=0)
+    summary = gemma_admission_coverage([first, last])
+    assert summary["mixed_active_counts"] == {2: 1}
+    assert summary["largest_mixed_wave"]["actual_q"] == 288
+    assert summary["largest_mixed_wave"]["reserved_q"] == 768
+    assert summary["largest_mixed_wave"]["physical_forward"] == 1
+    with pytest.raises(ValueError, match="retirement ledger"):
+        gemma_admission_coverage([first, dict(last, groups=[dict(small, query_upper_bound=32)])])

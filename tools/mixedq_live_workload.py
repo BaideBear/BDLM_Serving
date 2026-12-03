@@ -217,6 +217,46 @@ def distinct_shapes(waves):
                 distinct_paid_histograms=distinct_histograms(waves))
 
 
+def gemma_admission_coverage(decoder_waves):
+    """Reconcile FIFO admission and retirement with the observed decoder bounds."""
+    from bdlm_serving.runtime.mixedq_gemma import GEMMA_MAX_QUERY_ROWS
+
+    live, witness = {}, None
+    peak, mixed_sizes = 0, Counter()
+    for row in decoder_waves:
+        groups = row["groups"]
+        reserved = {g["rid"]: g["query_upper_bound"] for g in groups}
+        finished = set(row["finished"])
+        paid = sum(g["q"] for g in groups)
+        total = sum(reserved.values())
+        require(len(reserved) == len(groups)
+                and set(row["admitted"]) == reserved.keys() - live.keys()
+                and all(reserved.get(rid) == bound for rid, bound in live.items())
+                and finished <= reserved.keys(), "Gemma admission or retirement ledger changed")
+        live = {rid: bound for rid, bound in reserved.items() if rid not in finished}
+        require(row["query_capacity"] == GEMMA_MAX_QUERY_ROWS
+                and row["reserved_query_rows"] == total
+                and row["remaining_reserved_query_rows"] == sum(live.values())
+                and 0 < paid <= total <= GEMMA_MAX_QUERY_ROWS
+                and all(0 < g["q"] <= g["offer"] <= g["query_upper_bound"] for g in groups),
+                "Gemma service did not reconcile its decoder row bound")
+        peak = max(peak, total)
+        histogram = Counter(g["q"] for g in groups)
+        head_k = {p["k"] for g in groups for p in g["parts"] if p["kind"] == "head"}
+        if len(histogram) > 1 and len(head_k) > 1:
+            n = len(groups)
+            mixed_sizes[n] += 1
+            if witness is None or (n, paid) > (witness["active"], witness["actual_q"]):
+                witness = dict(turn=row["turn"], physical_forward=row["physical_f"], active=n, actual_q=paid,
+                               reserved_q=total, paid_histogram=sorted(histogram.items()),
+                               offered_histogram=sorted(Counter(g["offer"] for g in groups).items()),
+                               visible_head_k=[min(head_k), max(head_k)],
+                               dual_requests=sum(len(g["parts"]) == 2 for g in groups))
+    require(not live, "Gemma requests were still reserved after the final wave")
+    return dict(peak_reserved_query_rows=peak, mixed_active_counts=dict(sorted(mixed_sizes.items())),
+                largest_mixed_wave=witness)
+
+
 def coverage_summary(waves):
     """Report physical shape coverage independently of timing eligibility."""
     counts = Counter()
@@ -332,6 +372,9 @@ def audit_http_coverage(receipts, *, witness_path=None):
                             group_visible_k=stats["group_visible_k"], first_decoder_receipt_ms=stats["first_decoder_receipt_ms"],
                             encoder_f=stats.get("generation_encoder_f"), encoder_q=stats.get("generation_encoder_q"),
                             **coverage_summary(waves), by_active=by_active)
+        decoder = [row for row in records if row["kind"] == "decoder"]
+        if family == "gemma" and any("query_capacity" in row for row in decoder):
+            info["decoder_admission"] = gemma_admission_coverage(decoder)
         outputs.append(info)
         key = tuple(info[k] for k in ("model", "gpu_uuid", "manifest_sha256", "max_active", "kv_slots", "expert_backend"))
         by_manifest[key].append((info["source"], {w["common_shape"] for w in waves}))

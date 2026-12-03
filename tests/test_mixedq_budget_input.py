@@ -30,5 +30,9 @@ def test_replay_indexes_each_request_revision_and_requires_explicit_2b_head_only
     assert grants[1].permit_head_only_2b
     ready = tuple(replace(r, revision=r.revision+1) for r in READY)
     assert [g.q for g in align_vector(10, ready, source(10, ready), TIERS)] == [16, 64]
+    assert source.max_offer("a") == 32
+    assert source.max_offer("b") == 64
     with pytest.raises(InvalidBudgetVector, match="no external budget trace"):
         source(10, (replace(READY[0], rid="missing"),))
+    with pytest.raises(InvalidBudgetVector, match="no external budget trace"):
+        source.max_offer("missing")

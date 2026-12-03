@@ -232,6 +232,9 @@ def exercise_budget(proc, base, trace, args):
             raise RuntimeError("Gemma decoder did not report the selected logit storage in every wave")
         runtime_evidence["logit_storage"] = expected_storage
     if args.family == "gemma":
+        from tools.mixedq_live_workload import gemma_admission_coverage
+
+        runtime_evidence["decoder_admission"] = gemma_admission_coverage(rows)
         for env, field in (
             ("BDLM_MIXEDQ_GEMMA_REUSE_CANONICAL", "canonical_plan_reused"),
             ("BDLM_MIXEDQ_GEMMA_SHARE_ENCODER_REQUIREMENTS", "encoder_requirements_shared"),
@@ -253,7 +256,7 @@ def exercise_budget(proc, base, trace, args):
             raise RuntimeError(f"external offer or physical Q differs for {rid}")
         if external and [g["budget_state"]["revision"] for g in calls] != list(range(len(calls))):
             raise RuntimeError(f"external budget revisions do not reconcile for {rid}")
-        groups = [dict(g, budget_state=None) for g in calls]
+        groups = [dict({k: v for k, v in g.items() if k != "query_upper_bound"}, budget_state=None) for g in calls]
         requests[rid] = dict(output, F=len(calls), Q=sum(g["q"] for g in calls),
                              wave_sha256=hashlib.sha256(json.dumps(groups, sort_keys=True).encode()).hexdigest(),
                              encoder_F=sum(g.get("encoder_f", 0) for g in calls))
@@ -391,7 +394,7 @@ def workload_inputs(args):
 
 
 def workload_receipt(trace, args, arrivals, prompts, responses):
-    from tools.mixedq_live_workload import summarize
+    from tools.mixedq_live_workload import gemma_admission_coverage, summarize
 
     rows = read_trace(trace)
     stats = summarize(arrivals, responses, rows)
@@ -405,6 +408,7 @@ def workload_receipt(trace, args, arrivals, prompts, responses):
                 or dec[-1]["pool"] != {"request_rows": args.max_active, "kv_slots": args.kv_slots}):
             raise RuntimeError("Gemma service lost physical waves or SGLang leases")
         stats.update(peak_queue=max(len(row["queued"]) for row in dec),
+                     **gemma_admission_coverage(dec),
                      five_tier_waves=sum(len({g["offer"] for g in row["groups"]}) == 5 for row in dec),
                      generation_encoder_f=sum(g["encoder_f"] for row in dec for g in row["groups"]),
                      generation_encoder_q=sum(g["encoder_q"] for row in dec for g in row["groups"]))
@@ -444,7 +448,8 @@ def registered_workload(proc, base, trace, args):
     from tools.mixedq_live_workload import run_http
 
     arrivals, prompts, seeds = workload_inputs(args)
-    wait_for(proc, lambda: call(base, "/health", timeout=2)[0] == 200, 220)
+    startup_timeout = 480 if args.family == "gemma" else 220
+    wait_for(proc, lambda: call(base, "/health", timeout=2)[0] == 200, startup_timeout)
     responses = run_http(base, call, arrivals, prompts, seeds=seeds, capture_output=bool(args.llada_plan),
                          timeout=900 if seeds is not None else 300)
     with args.out.with_suffix(".http.json").open("x") as fp:

@@ -108,3 +108,11 @@ class BudgetTrace:
             q = prefix[item.revision] if item.revision < len(prefix) else after
             grants.append(BudgetGrant(item.rid, item.revision, q, permit and q == self.max_q))
         return BudgetVector(wave, tuple(grants))
+
+    def max_offer(self, rid):
+        """A registered request's decoder row bound across all revisions."""
+        try:
+            prefix, after, _ = self.requests[rid]
+        except KeyError as exc:
+            raise InvalidBudgetVector(f"no external budget trace for request {rid!r}") from exc
+        return max((*prefix, after))

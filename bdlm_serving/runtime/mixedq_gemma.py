@@ -72,12 +72,14 @@ from .mixedq_plan import (
 
 
 GEMMA_MODEL_ID = "diffusiongemma26b"
+GEMMA_DYNAMIC_CONTRACT = "gemma-dynamic-v1"
 GEMMA_BLOCK = 256
 GEMMA_TIERS = (32, 64, 128, 256, 512)
 GEMMA_TIER_LABELS = ("B/8", "B/4", "B/2", "B", "2B")
 GEMMA_SPARSE = "sparse"
 GEMMA_DENSE_REFERENCE = "dense_reference"
 GEMMA_BLOCK_CAUSAL = "block_causal"
+GEMMA_MAX_QUERY_ROWS = 8192
 GEMMA_MAX_WRITE_ROWS = 65536
 
 _LAYER_TYPES = ("sliding_attention", "full_attention")
@@ -958,7 +960,7 @@ class GemmaReceipt:
 
     requests: Tuple[GemmaRequestReceipt, ...]
     block_size: int = GEMMA_BLOCK
-    max_query_rows: int = 8192
+    max_query_rows: int = GEMMA_MAX_QUERY_ROWS
     max_groups: int = 2048
     max_resident_per_request: int = 65536
 
@@ -2035,6 +2037,8 @@ __all__ = [
     "GEMMA_BLOCK",
     "GEMMA_BLOCK_CAUSAL",
     "GEMMA_DENSE_REFERENCE",
+    "GEMMA_DYNAMIC_CONTRACT",
+    "GEMMA_MAX_QUERY_ROWS",
     "GEMMA_MAX_WRITE_ROWS",
     "GEMMA_MODEL_ID",
     "GEMMA_SPARSE",

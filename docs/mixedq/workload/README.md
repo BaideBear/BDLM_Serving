@@ -364,7 +364,7 @@ FA2／FA3 的完整前向中位为 39.39／39.43 ms。十个形状的同形状 F
 
 H800-4，90 个注册到达请求，32,768 个 KV 槽。两路都启用 SGLang 融合 MoE、计划复用和
 encoder 需求表共享，full attention 固定 Triton。24 槽的两次尝试在服务启动校验中被拒绝。
-该服务当前将活跃请求限制为 16，对应满档时最多 8,192 个 query 行。
+该轮服务将活跃请求限制为 16，对应满档时最多 8,192 个 query 行。
 16 槽复测两路均达到 16 个实际活跃请求。
 
 | 实测项 | FA2 sliding | FA3 sliding |
@@ -384,6 +384,8 @@ encoder 需求表共享，full attention 固定 Triton。24 槽的两次尝试�
 Gemma 16 槽只有 3 种。因此此处仅报告各臂绝对服务成本、工作量和形状交集。Gemma 单波时间
 沿用前述筛选范围。源为 `gemma-http-pressure-h4-1796274572/{flashinfer_fa2,sgl_fa3}.json`。
 24 槽早期拒绝保存在 `gemma-http-pressure-h4-1796274195/{flashinfer_fa2,sgl_fa3}.server.log`。
+随后启用按实际 decoder 行数上界准入，FA2 和 FA3 均执行 24 请求五档混合波。
+完整压力回放在自条件化的 FP32 softmax 显存分配处失败。[24 槽准入与回执](../gemma-service.md#24-活跃槽与-decoder-行数准入)。
 
 七份封存 HTTP 回执按模型合并后，LLaDA 的共同长度几何有 2,655 种，其中 775 种含双块。
 Gemma 为 955 种，其中 249 种含双块。仅计 prefix、层型可见范围和执行阶段俱全的来源，

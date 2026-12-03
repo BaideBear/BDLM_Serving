@@ -1,0 +1,262 @@
+{
+  "schema": "mixedq-gemma-row-admission-v1",
+  "columns": {
+    "decoder_q_limit": 8192,
+    "max_running_requests": 24
+  },
+  "dynamic": {
+    "source": "gemma-dynamic-row-credit-h0-1796275963/sgl_fa3:budget-dynamic.json",
+    "receipt_sha256": "51c2bbe9d68c7b0e27b153a8c7a405c8d036d9ea0286b48287481d93c8d6d19c",
+    "trace_sha256": "95c4425ccad36c5eb2aa4e01efdc3d8fdd0686ed624bcbe00bedbf6714d6e1b9",
+    "requests": 7,
+    "physical_waves": 610,
+    "mixed_waves": 27,
+    "pool": {
+      "request_rows": 4,
+      "kv_slots": 4096
+    },
+    "switch": [
+      {
+        "offer": 512,
+        "actual_q": 512,
+        "epoch": 1,
+        "parked": null,
+        "route": "s_full_sample",
+        "withheld_dirty": 0
+      },
+      {
+        "offer": 32,
+        "actual_q": 32,
+        "epoch": 1,
+        "parked": 1,
+        "route": "drain",
+        "withheld_dirty": 224
+      },
+      {
+        "offer": 512,
+        "actual_q": 512,
+        "epoch": 1,
+        "parked": null,
+        "route": "s_full_sample",
+        "withheld_dirty": 0
+      },
+      {
+        "offer": 64,
+        "actual_q": 64,
+        "epoch": 1,
+        "parked": 1,
+        "route": "drain",
+        "withheld_dirty": 192
+      },
+      {
+        "offer": 128,
+        "actual_q": 128,
+        "epoch": 1,
+        "parked": 1,
+        "route": "drain",
+        "withheld_dirty": 64
+      },
+      {
+        "offer": 256,
+        "actual_q": 256,
+        "epoch": 1,
+        "parked": 1,
+        "route": "dense_single",
+        "withheld_dirty": 0
+      }
+    ],
+    "peak_reserved_query_rows": 768,
+    "mixed_active_counts": {
+      "2": 2
+    },
+    "largest_mixed_wave": {
+      "turn": 6961,
+      "physical_forward": 567,
+      "active": 2,
+      "actual_q": 384,
+      "reserved_q": 768,
+      "paid_histogram": [
+        [
+          128,
+          1
+        ],
+        [
+          256,
+          1
+        ]
+      ],
+      "offered_histogram": [
+        [
+          128,
+          1
+        ],
+        [
+          256,
+          1
+        ]
+      ],
+      "visible_head_k": [
+        204,
+        268
+      ],
+      "dual_requests": 0
+    }
+  },
+  "attempts": [
+    {
+      "receipt": "gemma-http-row-credit-h4-1796275964/flashinfer_fa2.json",
+      "receipt_sha256": "83785a3308d51470d569123ebf791bbeffd70fcf6b55290f4a88f380918dbb2e",
+      "log_sha256": "8af824e2b4b16585e50b9bb342ea40bc25c1f82762cb85f271244280e1e2baa1",
+      "terminal": 1,
+      "reason": "out of memory during FP32 self-conditioning softmax",
+      "config": {
+        "storage": "baseline",
+        "kv_slots": 32768,
+        "allocator": "default",
+        "startup_timeout_s": 220
+      },
+      "trace_sha256": "38b3b6a773888c4034bea0a035c25471816de8484c180cfb51feeb4db9c2ffc4",
+      "decoder_waves": 2,
+      "waves_with_24": 1,
+      "one_actual_wave": {
+        "turn": 5646,
+        "physical_forward": 2,
+        "reserved_q": 3840,
+        "actual_q": 3840,
+        "q_histogram": {
+          "128": 6,
+          "64": 6,
+          "256": 6,
+          "32": 4,
+          "512": 2
+        },
+        "head_k_range": [
+          101,
+          475
+        ],
+        "mixed_q_and_k": true
+      }
+    },
+    {
+      "receipt": "gemma-http-row-credit-h4-1796275964/sgl_fa3.json",
+      "receipt_sha256": "83785a3308d51470d569123ebf791bbeffd70fcf6b55290f4a88f380918dbb2e",
+      "log_sha256": "411d18975b984e95a0774bf96169ef513f71ac29c1cc6f68c02a27551f14558a",
+      "terminal": 1,
+      "reason": "cuBLAS handle allocation during encoder RoPE",
+      "config": {
+        "storage": "baseline",
+        "kv_slots": 32768,
+        "allocator": "default",
+        "startup_timeout_s": 220
+      },
+      "trace_sha256": "376ca2602b67192d7bf83082831568f25962a6414462d785d06c4764e51ba41b",
+      "decoder_waves": 52,
+      "waves_with_24": 51,
+      "one_actual_wave": {
+        "turn": 6986,
+        "physical_forward": 2,
+        "reserved_q": 3840,
+        "actual_q": 3840,
+        "q_histogram": {
+          "128": 6,
+          "64": 6,
+          "256": 6,
+          "32": 4,
+          "512": 2
+        },
+        "head_k_range": [
+          101,
+          475
+        ],
+        "mixed_q_and_k": true
+      }
+    },
+    {
+      "receipt": "gemma-http-row-credit-memory-h0-1796276335/flashinfer_fa2.json",
+      "receipt_sha256": "4f5188d5f61cf096af728ce854d82c7e1acfa962290f3978127fd59d708512c8",
+      "log_sha256": "8fd693f56e0625427e72069525d840060b8b91d5d79a5788cf19d4b74c36e281",
+      "terminal": 1,
+      "reason": "startup health timeout",
+      "config": {
+        "storage": "shared",
+        "kv_slots": 28672,
+        "allocator": "expandable_segments",
+        "startup_timeout_s": 220
+      },
+      "trace_sha256": null,
+      "decoder_waves": 0,
+      "waves_with_24": 0,
+      "one_actual_wave": null
+    }
+  ],
+  "retest": [
+    {
+      "receipt": "gemma-http-row-credit-retest-h0-1796277007/flashinfer_fa2.json",
+      "receipt_sha256": "83785a3308d51470d569123ebf791bbeffd70fcf6b55290f4a88f380918dbb2e",
+      "log_sha256": "9f4517e723420c683d27ef5ad58025ac5a5ad2e4a16e640a9bc79f382ca618be",
+      "terminal": 1,
+      "reason": "out of memory during FP32 self-conditioning softmax",
+      "config": {
+        "storage": "shared",
+        "kv_slots": 28672,
+        "allocator": "expandable_segments",
+        "startup_timeout_s": 480
+      },
+      "trace_sha256": "1baaba4790caac67c84cece70d4ecc495294a46f1ababcf014d8b6a673317302",
+      "decoder_waves": 22,
+      "waves_with_24": 21,
+      "one_actual_wave": {
+        "turn": 5674,
+        "physical_forward": 2,
+        "reserved_q": 3840,
+        "actual_q": 3840,
+        "q_histogram": {
+          "128": 6,
+          "64": 6,
+          "256": 6,
+          "32": 4,
+          "512": 2
+        },
+        "head_k_range": [
+          101,
+          475
+        ],
+        "mixed_q_and_k": true
+      }
+    },
+    {
+      "receipt": "gemma-http-row-credit-retest-h4-1796277007/sgl_fa3.json",
+      "receipt_sha256": "83785a3308d51470d569123ebf791bbeffd70fcf6b55290f4a88f380918dbb2e",
+      "log_sha256": "e335d321823f78cde40ce75350ce0b440db607313fe6cc2a02518ee6b16cd0b3",
+      "terminal": 1,
+      "reason": "out of memory during FP32 self-conditioning softmax",
+      "config": {
+        "storage": "shared",
+        "kv_slots": 28672,
+        "allocator": "expandable_segments",
+        "startup_timeout_s": 480
+      },
+      "trace_sha256": "b85eb1e8ed8d213740e127023173ea3c573463d1f0047f3cd08320622fe120d0",
+      "decoder_waves": 53,
+      "waves_with_24": 52,
+      "one_actual_wave": {
+        "turn": 5412,
+        "physical_forward": 2,
+        "reserved_q": 3840,
+        "actual_q": 3840,
+        "q_histogram": {
+          "128": 6,
+          "64": 6,
+          "256": 6,
+          "32": 4,
+          "512": 2
+        },
+        "head_k_range": [
+          101,
+          475
+        ],
+        "mixed_q_and_k": true
+      }
+    }
+  ]
+}

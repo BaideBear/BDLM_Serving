@@ -5,9 +5,7 @@ from experiments.t2t.serving_slots.ordered_p.gemma_combined_request import (
 )
 
 from .mixedq_budget_input import InvalidBudgetVector
-
-
-CONTRACT = "gemma-dynamic-v1"
+from .mixedq_gemma import GEMMA_DYNAMIC_CONTRACT as CONTRACT
 
 
 def projected_visibility(req, states, positions):

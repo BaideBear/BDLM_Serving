@@ -13,7 +13,9 @@ import time
 import torch
 
 from bdlm_serving.runtime.mixedq_budget_input import BudgetTrace, InvalidBudgetVector, ReadyBudget, align_vector
-from bdlm_serving.runtime.mixedq_gemma_dynamic import CONTRACT
+from bdlm_serving.runtime.mixedq_gemma import (
+    GEMMA_BLOCK, GEMMA_DYNAMIC_CONTRACT, GEMMA_MAX_QUERY_ROWS, GEMMA_TIERS,
+)
 from bdlm_serving.runtime.mixedq_scheduler import BUDGET_FIELD, reject_ingress, request_controls
 from bdlm_serving.runtime.mixedq_timing import WaveTiming
 from .gemma_cohort import _Exchange, _tick
@@ -23,7 +25,7 @@ from .gemma_fixed import open_fixed_runner_request
 
 
 SEED_FIELD = "bdlm_seed"
-TIERS = (32, 64, 128, 256, 512)
+TIERS = GEMMA_TIERS
 CAPS = range(256, 2049, 256)
 
 
@@ -41,6 +43,7 @@ class _Live:
     adapter: object
     lane: _Exchange
     lease: torch.Tensor
+    query_upper_bound: int
 
 
 class GemmaScheduler:
@@ -58,7 +61,7 @@ class GemmaScheduler:
                 or scheduler.enable_overlap or scheduler.enable_pdmux or scheduler.require_mlp_sync
                 or not scheduler.spec_algorithm.is_none() or scheduler.dllm_config is not None
                 or args.disaggregation_mode != "null" or scheduler.enable_priority_scheduling
-                or scheduler.enable_hierarchical_cache or not 1 <= scheduler.max_running_requests <= 16):
+                or scheduler.enable_hierarchical_cache or scheduler.max_running_requests < 1):
             raise ValueError("Gemma requires TP1 eager text service, standard page-one allocation and private KV")
         self.model = self.runner.model.hf_model
         self.expert_backend = os.environ.get("BDLM_MIXEDQ_GEMMA_EXPERTS", "hf_grouped")
@@ -86,9 +89,9 @@ class GemmaScheduler:
             raise ValueError("external budget replay requires an execution trace")
         self.budget_source = BudgetTrace.from_file(budget_path, TIERS) if budget_path else None
         contract = self.budget_source.request_contract if self.budget_source else None
-        if contract not in (None, CONTRACT):
+        if contract not in (None, GEMMA_DYNAMIC_CONTRACT):
             raise ValueError(f"unsupported DiffusionGemma request contract {contract!r}")
-        self.dynamic = contract == CONTRACT
+        self.dynamic = contract == GEMMA_DYNAMIC_CONTRACT
         self.decoder_wave = 0
         self.timing = WaveTiming.from_environment(trace, self.model.device)
         self.audit = os.environ.get("BDLM_MIXEDQ_FROZEN90") == "1"
@@ -149,7 +152,7 @@ class GemmaScheduler:
             raise ValueError("Gemma request ID is already active")
         return q, seed, cap
 
-    def _open(self, req, q, seed, cap):
+    def _open(self, req, q, seed, cap, query_upper_bound):
         n = len(req.origin_input_ids)
         row, = self.requests.alloc(1)
         lease = None
@@ -167,7 +170,7 @@ class GemmaScheduler:
                 request_id=req.rid, q=q, seed=seed, cap=cap, exchange=lane, slots=lease.tolist(),
                 dynamic=self.dynamic,
             )
-            return _Live(req, frozen, adapter, lane, lease)
+            return _Live(req, frozen, adapter, lane, lease, query_upper_bound)
         except BaseException:
             if lease is not None:
                 self.requests.req_to_token[row, :n+cap].zero_()
@@ -181,6 +184,7 @@ class GemmaScheduler:
 
         queue = self.scheduler.waiting_queue
         prompt_room = self.scheduler.max_prefill_tokens
+        query_room = GEMMA_MAX_QUERY_ROWS - sum(x.query_upper_bound for x in self.live.values())
         added = []
         while queue and len(self.live) < self.scheduler.max_running_requests:
             req = queue[0]
@@ -189,6 +193,7 @@ class GemmaScheduler:
             if not req.finished():
                 try:
                     q, seed, cap = self._controls(req)
+                    query_upper_bound = self.budget_source.max_offer(req.rid) if self.dynamic else q
                 except ValueError as exc:
                     req.finished_reason = FINISH_ABORT(str(exc), status_code=HTTPStatus.BAD_REQUEST)
             if req.finished():
@@ -196,14 +201,16 @@ class GemmaScheduler:
                 self.scheduler.stream_output([req], False)
                 continue
             n = len(req.origin_input_ids)
-            if n + cap > self.kv.available_size() or n > prompt_room:
+            if n + cap > self.kv.available_size() or n > prompt_room or query_upper_bound > query_room:
                 break
-            self.live[req.rid] = self._open(req, q, seed, cap)
+            self.live[req.rid] = self._open(req, q, seed, cap, query_upper_bound)
             queue.pop(0)
             prompt_room -= n
+            query_room -= query_upper_bound
             row = dict(rid=req.rid, q=n)
             if self.trace:
                 row["prompt_ids_sha256"] = hashlib.sha256(json.dumps(req.origin_input_ids).encode()).hexdigest()
+                row["query_upper_bound"] = query_upper_bound
                 if self.audit:
                     row.update(seed=seed, cap=cap)
             added.append(row)
@@ -275,15 +282,18 @@ class GemmaScheduler:
             if self.timing:
                 self.timing.begin()
             live = tuple(self.live.values())
+            reserved_rows = sum(x.query_upper_bound for x in live)
             budgets = ()
             if self.budget_source:
                 ready = tuple(ReadyBudget(x.srt.rid, x.frozen.tick, x.frozen.fixed_q,
                                           x.frozen.tail is not None
-                                          or x.frozen.ordinal+1 < x.frozen.max_new_tokens//256)
+                                          or x.frozen.ordinal+1 < x.frozen.max_new_tokens//GEMMA_BLOCK)
                               for x in live)
                 vector = self.budget_source(self.decoder_wave, ready)
                 budgets = align_vector(self.decoder_wave, ready, vector, TIERS)
                 for x, state, grant in zip(live, ready, budgets, strict=True):
+                    if grant.q > x.query_upper_bound:
+                        raise InvalidBudgetVector(f"Q grant for {grant.rid!r} exceeds its admitted row bound")
                     if self.dynamic:
                         x.frozen.validate_offer(grant.q)
                     elif grant.q != state.initial_q:
@@ -304,12 +314,14 @@ class GemmaScheduler:
             for i, (x, event) in enumerate(zip(live, events, strict=True)):
                 req, state = x.srt, x.frozen
                 call = x.adapter.calls.pop()
-                if x.adapter.calls or call["actual_q"] != event["decoder_Q"]:
+                if (x.adapter.calls or call["actual_q"] != event["decoder_Q"]
+                        or call["actual_q"] > x.query_upper_bound):
                     raise RuntimeError("Gemma packed and request bills diverged")
                 if self.trace:
                     parts = bill["plan_observation"][req.rid]
                     groups.append(dict(rid=req.rid, offer=event["offer"], q=event["decoder_Q"], parts=parts,
                                        k=[p["k"] for p in parts], epoch=call["epoch"], route=event["route"],
+                                       query_upper_bound=x.query_upper_bound,
                                        encoder_f=event["encoder_F"], encoder_q=event["encoder_Q"]))
                     if budgets:
                         grant = budgets[i]
@@ -319,7 +331,7 @@ class GemmaScheduler:
                             next_revision=state.tick, permit_head_only_2b=grant.permit_head_only_2b)
                         if self.dynamic:
                             groups[-1]["budget_state"].update(
-                                contract=CONTRACT, physical_plan_q=call["physical_plan_q"],
+                                contract=GEMMA_DYNAMIC_CONTRACT, physical_plan_q=call["physical_plan_q"],
                                 parked_successor=event["parked_successor"], projection_writes=call["writes"],
                                 withheld_dirty=call["withheld_dirty"], visible_canvas=call["visible_canvas"],
                                 epoch_refresh=event["epoch_refresh"], promoted=event["promoted"])
@@ -347,6 +359,8 @@ class GemmaScheduler:
                              peak_allocated_bytes=torch.cuda.max_memory_allocated())
             self._record(kind="decoder", groups=groups, admitted=[x["rid"] for x in added],
                          finished=[r.rid for r in finished], pool=self._pool(),
+                         query_capacity=GEMMA_MAX_QUERY_ROWS, reserved_query_rows=reserved_rows,
+                         remaining_reserved_query_rows=sum(x.query_upper_bound for x in self.live.values()),
                          queued=[r.rid for r in self.scheduler.waiting_queue],
                          expert_backend=self.expert_backend, expert_calls=bill["expert_calls"],
                          logit_storage=self.bank.logit_storage,
