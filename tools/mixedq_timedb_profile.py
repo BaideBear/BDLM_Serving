@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from copy import deepcopy
 from itertools import groupby
 import json
@@ -284,10 +284,10 @@ def gemma_quotes(live):
 
 
 @contextmanager
-def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, quote=False):
+def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, quote=False, detail=False):
     import torch
     from bdlm_serving.runtime.mixedq_gemma_packed import GemmaPackedDecoder
-    from bdlm_serving.runtime.mixedq_timing import WaveTiming
+    from bdlm_serving.runtime.mixedq_timing import WaveTiming, capture_host_nvtx, host_nvtx
     from integrations.sglang.gemma_cohort import _Exchange, _tick
     from integrations.sglang.gemma_fixed import open_fixed_runner_request
     from tools.mixedq_gemma_wave_replay import EXPERTS, fork_live, profile, restore_shadow
@@ -305,7 +305,7 @@ def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, qu
     shadow = bank if reuse_cohort else GemmaPackedDecoder(
         bank.model, route=bank.route, logit_storage=bank.logit_storage,
         reuse_canonical_plan=True, share_encoder_requirements=True)
-    timer = WaveTiming(bank.device)
+    timer = WaveTiming(bank.device, detail=detail)
     live = []
     try:
         for i, entry in enumerate(inputs):
@@ -360,7 +360,9 @@ def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, qu
                     restore_shadow(bank, shadow)
                 peers = [fork_live(item) for item in live]
                 timer.stream.synchronize()
-                events, bill, plan, timing = profile(runner, shadow, peers, executor, timer, tuple(offers))
+                with capture_host_nvtx() if detail else nullcontext():
+                    with host_nvtx("timedb|decoder-wave"):
+                        events, bill, plan, timing = profile(runner, shadow, peers, executor, timer, tuple(offers))
                 if bill["expert_calls"] != 30 or plan.flat_size != sum(bill["actual_q"]):
                     raise RuntimeError("Gemma did not execute all packed rows with SGLang fused experts")
                 reads = {layer.layer_type: layer.layer_index for layer in plan.groups[0].layer_reads}
@@ -401,9 +403,17 @@ def profile_cases(args, cases, prompts, config_hash, open_case, raw):
             profile_group(args, members, prompts, config_hash, open_case, raw, resources)
 
 
+def profile_replay(args, cases, prompts, config_hash, open_case, raw):
+    """Preserve the registered order and keep each fixed batch resident."""
+    for _, group in groupby(cases, key=lambda c: (c["target_n"], c["split"])):
+        with ExitStack() as resources:
+            profile_group(args, group, prompts, config_hash, open_case, raw, resources, blocked={})
+
+
 def profile_group(args, cases, prompts, config_hash, open_case, raw, resources, execute=None, blocked=None):
     import torch
     from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
+    from bdlm_serving.runtime.mixedq_timing import capture_host_nvtx, host_nvtx
 
     for case in cases:
         n, total, offers = case["target_n"], case["target_S"], case["q_offers"]
@@ -425,7 +435,15 @@ def profile_group(args, cases, prompts, config_hash, open_case, raw, resources, 
                 execute, _ = resources.enter_context(open_case(inputs))
                 print(args.model, "anchor", case["split"], n, round(perf_counter()-case_start, 3), flush=True)
             for i in range(args.warmup+args.repeats):
-                result = execute(offers)
+                old_memory = torch.cuda.memory_stats() if args.profile_detail else None
+                with capture_host_nvtx() if args.profile_detail else nullcontext():
+                    with host_nvtx(f"timedb|{case['case_id']}|n={n}|Q={case.get('quoted_S', total)}|r={i}"):
+                        result = execute(offers)
+                if old_memory is not None:
+                    memory = torch.cuda.memory_stats()
+                    result["cuda_allocator_delta"] = {k: memory[k]-old_memory[k] for k in (
+                        "num_alloc_retries", "num_ooms", "num_device_alloc", "num_device_free",
+                        "reserved_bytes.all.current", "allocated_bytes.all.current") if k in memory}
                 actual = result["actual_q"]
                 if (len(actual) != n or any(not 0 < r <= q for r,q in zip(actual,offers,strict=True))
                         or result["S_phys"] != sum(actual)):
@@ -519,6 +537,13 @@ def run(args):
     spread = args.suite == "spread"
     counts = spread_counts(args.model, args.requests) if spread else ()
     cases = [] if spread else shape_manifest(args.model, args.suite, args.seed, args.dense)
+    if args.shape_manifest:
+        cases = [json.loads(line) for line in args.shape_manifest.read_text().splitlines()]
+        if not cases or len({c["case_id"] for c in cases}) != len(cases) or any(
+            c["target_n"] != len(c["q_offers"]) or sum(c["q_offers"]) != c["target_S"]
+            or not set(c["q_offers"]).issubset(TIERS[args.model]) or "quoted_S" not in c for c in cases
+        ):
+            raise ValueError("invalid registered replay shapes")
     if args.requests and not spread:
         cases = [c for c in cases if c["target_n"] in args.requests]
         if not cases:
@@ -579,7 +604,10 @@ def run(args):
                 emit(outfile, case)
     with torch.inference_mode(), (args.out/"raw_iterations.jsonl").open("x") as raw:
         def profile(open_case):
-            if spread:
+            if args.shape_manifest:
+                with torch.cuda.profiler.profile() if args.nsys_capture else nullcontext():
+                    profile_replay(args, cases, prompts, config_hash, open_case, raw)
+            elif spread:
                 profile_spread(args, counts, prompts, config_hash, open_case, raw, previous, failures)
             else:
                 profile_cases(args, cases, prompts, config_hash, open_case, raw)
@@ -609,7 +637,8 @@ def run(args):
                 install_expert_groups(bank.model)
                 profile(lambda p: gemma_case(runner, p, settle_head=args.settle_gemma_head,
                                              reuse_cohort=args.reuse_cohort,
-                                             prepare_batch=args.prepare_batch, quote=spread))
+                                             prepare_batch=args.prepare_batch, quote=spread,
+                                             detail=args.profile_detail))
     (args.out/"terminal.json").write_text(json.dumps(dict(status="complete",config_hash=config_hash))+"\n")
 
 
@@ -624,6 +653,9 @@ def main():
                    help="restore only Gemma's resident rows and reuse the same snapshot across grants")
     p.add_argument("--preview", action="store_true", help="print the deterministic target grid without launching CUDA")
     p.add_argument("--input-manifest", type=Path, help="replay the exact registered token IDs and sampler seeds")
+    p.add_argument("--shape-manifest", type=Path, help="replay registered shapes in their original order")
+    p.add_argument("--profile-detail", action="store_true", help="add host phases and NVTX to a Gemma shape replay")
+    p.add_argument("--nsys-capture", action="store_true", help="bracket a detailed shape replay with CUDA profiler API")
     p.add_argument("--write-input-manifest", type=Path, help="freeze tokenizer inputs before opening a GPU run")
     p.add_argument("--prompt-length", type=int, default=PROMPT)
     p.add_argument("--case-limit", type=int, default=100, help="maximum attempted spread cases on this model")
@@ -652,6 +684,12 @@ def main():
         p.error("continuations and per-batch ceilings apply to the spread suite")
     if args.prior_profile and not args.per_batch_case_limit:
         p.error("a prior profile requires an explicit per-batch ceiling")
+    if args.shape_manifest and (args.suite != "smoke" or not args.input_manifest or not args.reuse_cohort):
+        p.error("shape replay needs frozen inputs, a resident Gemma cohort, and the default suite")
+    if args.profile_detail and not args.shape_manifest:
+        p.error("detailed timing is only available for exact shape replay")
+    if args.nsys_capture and not args.profile_detail:
+        p.error("CUDA profiler capture needs detailed shape replay")
     if args.write_input_manifest:
         if not args.checkpoint or args.preview or args.input_manifest:
             p.error("writing a fixed manifest needs a checkpoint tokenizer")

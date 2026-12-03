@@ -449,6 +449,9 @@ for backend in "$@"; do
           --case-limit "${TIMEDB_CASE_LIMIT:-100}" --prompt-length "${TIMEDB_PROMPT_LENGTH:-32}"
           --warmup "${TIMEDB_WARMUP:-3}" --repeats "${TIMEDB_REPEATS:-10}")
     if [[ -n ${TIMEDB_INPUT_MANIFEST:-} ]]; then args+=(--input-manifest "$TIMEDB_INPUT_MANIFEST"); fi
+    if [[ -n ${TIMEDB_SHAPE_MANIFEST:-} ]]; then args+=(--shape-manifest "$TIMEDB_SHAPE_MANIFEST"); fi
+    if [[ ${TIMEDB_DETAIL:-0} == 1 ]]; then args+=(--profile-detail); fi
+    if [[ ${TIMEDB_NSYS:-0} == 1 ]]; then args+=(--nsys-capture); fi
     if [[ -n ${TIMEDB_PER_BATCH_CASE_LIMIT:-} ]]; then args+=(--per-batch-case-limit "$TIMEDB_PER_BATCH_CASE_LIMIT"); fi
     if [[ -n ${TIMEDB_PRIOR_PROFILE:-} ]]; then args+=(--prior-profile "$TIMEDB_PRIOR_PROFILE"); fi
     if [[ ${TIMEDB_DENSE:-0} == 1 ]]; then args+=(--dense); fi
@@ -505,6 +508,10 @@ for backend in "$@"; do
     fi
   fi
   profiler=()
+  if [[ $entry == tools.mixedq_timedb_profile && ${TIMEDB_NSYS:-0} == 1 ]]; then
+    profiler=(nsys profile --sample=none --cpuctxsw=none --trace=cuda,nvtx,osrt --cuda-memory-usage=true
+              --capture-range=cudaProfilerApi --capture-range-end=stop -o "$RESULT_DIR/$backend")
+  fi
   if [[ $entry == integrations.sglang.gemma_runner_probe && $backend == cohort-profile ]]; then
     profiler=(nsys profile --sample=none --cpuctxsw=none --trace=cuda,nvtx
               --capture-range=cudaProfilerApi --capture-range-end=stop
