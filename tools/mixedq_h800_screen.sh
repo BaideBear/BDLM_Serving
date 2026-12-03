@@ -456,6 +456,7 @@ for backend in "$@"; do
     if [[ -n ${TIMEDB_CONDITIONING_WORKSPACE_ROWS:-} ]]; then
       args+=(--conditioning-workspace-rows "$TIMEDB_CONDITIONING_WORKSPACE_ROWS")
     fi
+    if [[ -n ${TIMEDB_SNAPSHOT_STORAGE:-} ]]; then args+=(--snapshot-storage "$TIMEDB_SNAPSHOT_STORAGE"); fi
     if [[ -n ${TIMEDB_PER_BATCH_CASE_LIMIT:-} ]]; then args+=(--per-batch-case-limit "$TIMEDB_PER_BATCH_CASE_LIMIT"); fi
     if [[ -n ${TIMEDB_PRIOR_PROFILE:-} ]]; then args+=(--prior-profile "$TIMEDB_PRIOR_PROFILE"); fi
     if [[ ${TIMEDB_DENSE:-0} == 1 ]]; then args+=(--dense); fi

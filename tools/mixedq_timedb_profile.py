@@ -286,7 +286,7 @@ def gemma_quotes(live):
 
 @contextmanager
 def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, quote=False, detail=False,
-               logit_workspace_rows=0, conditioning_workspace_rows=0):
+               logit_workspace_rows=0, conditioning_workspace_rows=0, snapshot_storage="cuda"):
     import torch
     from bdlm_serving.runtime.mixedq_gemma_packed import GemmaPackedDecoder
     from bdlm_serving.runtime.mixedq_timing import WaveTiming, capture_host_nvtx, host_nvtx
@@ -341,13 +341,20 @@ def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, qu
                 raise IllegalState("Gemma head debt did not settle below the minimum grant")
 
             resident = []
+            restore_buffers = {}
             if reuse_cohort:
                 canvas_tags = bank._canvas.copy()
                 encoder_tags = [tags.copy() for tags in bank._encoder]
                 for layer, tags in zip(bank._slabs, encoder_tags, strict=True):
                     slots = torch.tensor(sorted(canvas_tags.keys() | tags.keys()),
                                          dtype=torch.long, device=bank.device)
-                    resident.append((layer, slots, tuple(t.index_select(0, slots) for t in layer)))
+                    state = tuple(t.index_select(0, slots).to(snapshot_storage) for t in layer)
+                    resident.append((layer, slots, state))
+                    if snapshot_storage == "cpu":
+                        for t in state:
+                            key = t.shape, t.dtype
+                            if key not in restore_buffers:
+                                restore_buffers[key] = torch.empty(t.shape, dtype=t.dtype, device=bank.device)
 
             quotes = gemma_quotes(live) if quote else []
             conditioning_workspace = None
@@ -362,6 +369,10 @@ def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, qu
                     bank._encoder = [tags.copy() for tags in encoder_tags]
                     for layer, slots, snapshot in resident:
                         for output, saved in zip(layer, snapshot, strict=True):
+                            if restore_buffers:
+                                staged = restore_buffers[saved.shape, saved.dtype]
+                                staged.copy_(saved)
+                                saved = staged
                             output.index_copy_(0, slots, saved)
                 else:
                     restore_shadow(bank, shadow)
@@ -598,6 +609,8 @@ def run(args):
         runtime["gemma_logit_workspace_rows"] = args.logit_workspace_rows
     if args.conditioning_workspace_rows:
         runtime["gemma_conditioning_workspace_rows"] = args.conditioning_workspace_rows
+    if args.snapshot_storage != "cuda":
+        runtime["gemma_snapshot_storage"] = args.snapshot_storage
     config_hash = fingerprint(runtime)
     args.out.mkdir()
     environment = dict(config=runtime, config_hash=config_hash, seed=args.seed, warmup=args.warmup,
@@ -667,7 +680,8 @@ def run(args):
                     return gemma_case(runner, prompts, settle_head=args.settle_gemma_head,
                                       reuse_cohort=args.reuse_cohort, prepare_batch=args.prepare_batch, quote=spread,
                                       detail=args.profile_detail, logit_workspace_rows=args.logit_workspace_rows,
-                                      conditioning_workspace_rows=conditioning_rows)
+                                      conditioning_workspace_rows=conditioning_rows,
+                                      snapshot_storage=args.snapshot_storage)
 
                 profile(open_case)
     (args.out/"terminal.json").write_text(json.dumps(dict(status="complete",config_hash=config_hash))+"\n")
@@ -690,6 +704,8 @@ def main():
     p.add_argument("--logit-workspace-rows", type=int, default=0, help="reserve a fixed Gemma logits workspace")
     p.add_argument("--conditioning-workspace-rows", type=int, default=0,
                    help="reserve batch-owned self-conditioning rows for discarded Gemma replay forks")
+    p.add_argument("--snapshot-storage", choices=("cuda", "cpu"), default="cuda",
+                   help="host-store the replay KV checkpoint and restore before each timed wave")
     p.add_argument("--write-input-manifest", type=Path, help="freeze tokenizer inputs before opening a GPU run")
     p.add_argument("--prompt-length", type=int, default=PROMPT)
     p.add_argument("--case-limit", type=int, default=100, help="maximum attempted spread cases on this model")
@@ -729,6 +745,8 @@ def main():
     if args.conditioning_workspace_rows and (
             not args.shape_manifest or not 0 < args.conditioning_workspace_rows <= ROW_LIMIT):
         p.error("the conditioning workspace needs an exact Gemma shape replay and valid row capacity")
+    if args.snapshot_storage == "cpu" and not args.shape_manifest:
+        p.error("host snapshot storage requires an exact Gemma shape replay")
     if args.write_input_manifest:
         if not args.checkpoint or args.preview or args.input_manifest:
             p.error("writing a fixed manifest needs a checkpoint tokenizer")
