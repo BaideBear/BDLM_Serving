@@ -280,8 +280,9 @@ def read_service_profile(trace):
     if any("phase_device_ms" in w["timing"] for w in waves):
         raise ValueError("detailed CUDA event traces are for phase diagnosis, not runtime fitting")
     expert_paths = {w.get("expert_backend") for w in waves}
-    if len(expert_paths) != 1:
-        raise ValueError("missing service waves or mixed expert backends")
+    physical_paths = {w.get("backend") for w in waves}
+    if len(expert_paths) != 1 or len(physical_paths) != 1:
+        raise ValueError("missing service waves or mixed attention/expert backends")
     if [w["timing"]["sample"] for w in waves] != list(range(1,sealed["stats"]["waves"]+1)):
         raise ValueError("missing physical service samples")
     points = []
@@ -299,6 +300,7 @@ def read_service_profile(trace):
                            encoder_q=sum(g.get("encoder_q",0) for g in groups),
                            **{f:sample[f] for f in TIMING_FIELDS}))
     summary = dict(model=sealed["family"], route=sealed["backend"], expert_backend=next(iter(expert_paths)),
+                  physical_route=next(iter(physical_paths)),
                   trace=f"{trace.parent.name}/{trace.name}", trace_sha256=digest,
                   gpu_uuid=(trace.parent/"gpu.uuid").read_text().strip(),
                   throughput=sealed["stats"], status=sealed["status"], service_postcheck=sealed.get("service_postcheck"),
@@ -392,9 +394,13 @@ def compare_service_plans(dual, comparison, *, comparison_mode="single"):
                 shared_shapes=summaries, exact_ids=exact_ids, changed_finish_metadata=term_changes)
 
 
+def service_profile_key(summary):
+    return summary["model"], summary["route"], summary["expert_backend"], summary["physical_route"]
+
+
 def service_profile(trace, holdouts):
     summary, points = read_service_profile(trace)
-    key = summary["model"], summary["route"], summary["expert_backend"]
+    key = service_profile_key(summary)
     if key in holdouts:
         other, test = holdouts[key]
         if summary["gpu_uuid"] != other["gpu_uuid"] or set().union(*(r["rids"] for r in points)) & set().union(
@@ -441,6 +447,53 @@ def _service_code_receipt(trace):
     if not runtime:
         raise ValueError("no runtime source fingerprint in the service receipt")
     return runtime, files, hashlib.sha256(raw).hexdigest()
+
+
+def compare_gemma_service_routes(direct_path, candidate_path):
+    """Compare one registered arrival trace between two full-layer routes."""
+    def read(trace):
+        summary, points = read_service_profile(trace)
+        ids, route, http_digest, settings = _service_manifest(trace, points, summary)
+        manifest = json.loads(trace.with_suffix(".http.json").read_bytes())
+        receipt = json.loads(trace.with_suffix(".json").read_bytes())
+        if (summary["model"], receipt["status"], route) != ("gemma", "pass", summary["physical_route"]):
+            raise ValueError("expected a completed Gemma HTTP service receipt")
+        source, _, code_digest = _service_code_receipt(trace)
+        # The guard emits these extra checksums only when the compact route is selected.
+        source = {path: value for path, value in source.items() if not path.endswith((
+            "/0006-bdlm-gemma-compact-q-tiles.patch", "/triton_ops/extend_attention.py"))}
+        decoder = [wave for wave in map(json.loads, trace.read_bytes().splitlines()) if wave["kind"] == "decoder"]
+        path_flags = {(w.get("logit_storage"), w.get("canonical_plan_reused"),
+                       w.get("encoder_requirements_shared")) for w in decoder}
+        if len(path_flags) != 1 or decoder[-1]["pool"] != dict(
+                request_rows=settings["max_active"], kv_slots=settings["kv_slots"]):
+            raise ValueError("inconsistent execution path or SGLang lease recovery")
+        matching = defaultdict(list)
+        for w in decoder[8:]:
+            if not w["admitted"]:
+                encoded = json.dumps(w["groups"], separators=(",", ":"), sort_keys=True).encode()
+                matching[hashlib.sha256(encoded).hexdigest()].append(w["timing"])
+        responses = {r["rid"]: (r["finish"], r["output"]) for r in manifest["responses"]}
+        identity = (ids, manifest["arrivals"], summary["gpu_uuid"], summary["expert_backend"], settings,
+                    source, path_flags, route.partition("/")[0])
+        return identity, matching, responses, dict(summary, http_manifest_sha256=http_digest,
+                                                   code_receipt_sha256=code_digest)
+
+    a, before, responses_a, direct = read(direct_path)
+    b, after, responses_b, candidate = read(candidate_path)
+    if a != b or direct["physical_route"] == candidate["physical_route"]:
+        raise ValueError("A/B must retain one device, source, arrival trace and execution policy except full attention")
+    shared = before.keys() & after.keys()
+    timings = {}
+    for field in TIMING_FIELDS:
+        ratios = sorted(median(w[field] for w in after[k]) / median(w[field] for w in before[k]) for k in shared)
+        if ratios:
+            timings[field] = dict(median=median(ratios), p95=ratios[math.ceil(.95*len(ratios))-1], max=ratios[-1])
+    return dict(direct=direct, candidate=candidate, shared_geometry=len(shared),
+                shared_direct_waves=sum(len(before[k]) for k in shared),
+                shared_candidate_waves=sum(len(after[k]) for k in shared), matched_timing_ratio=timings,
+                equal_finish_counts=sum(responses_a[k][0]==responses_b[k][0] for k in responses_a),
+                equal_output_lengths=sum(responses_a[k][1]==responses_b[k][1] for k in responses_a))
 
 
 def refit_service_curve(points, field, baseline, *, extra=None):
@@ -612,6 +665,9 @@ def draw_profile(sources, out, title):
                 color = colors[k % len(colors)]
                 fit=arm["fits"][field]
                 label="FA2" if arm["route"].startswith("flashinfer") else "FA3"
+                full = (arm.get("physical_route") or "").partition("/")[2]
+                if full:
+                    label += " / " + {"sglang_triton": "direct full", "sglang_triton_compact": "compact full"}.get(full, full)
                 if arm.get("expert_backend") in expert_names:
                     label += " + " + expert_names[arm["expert_backend"]]
                 ax.scatter([r["S"] for r in points],[r[field] for r in points],c=color,s=10,alpha=.28,
@@ -660,12 +716,23 @@ def main():
     p.add_argument("--plot-archive", type=Path, help="redraw from an archived compact profile JSON")
     p.add_argument("--service-plan-ab", nargs=2, action="append", type=Path, metavar=("DUAL_TRACE", "SINGLE_TRACE"))
     p.add_argument("--service-plan-repeat", nargs=2, action="append", type=Path, metavar=("DUAL_TRACE", "REPEAT_TRACE"))
+    p.add_argument("--gemma-service-full-ab", nargs=2, action="append", type=Path, metavar=("DIRECT", "CANDIDATE"),
+                   help="compare completed registered HTTP arrivals with one Gemma full-layer route change")
     feature_ab = p.add_mutually_exclusive_group()
     feature_ab.add_argument("--service-active-ab", nargs=2, action="append", type=Path, metavar=("TRAIN_TRACE", "TEST_TRACE"),
                             help="compare actual total Q with total Q plus active requests")
     feature_ab.add_argument("--service-visible-ab", nargs=2, action="append", type=Path, metavar=("TRAIN_TRACE", "TEST_TRACE"),
                             help="compare actual total Q with total Q plus observed visible QK pairs")
     args = p.parse_args()
+    if args.gemma_service_full_ab:
+        if any((args.table, args.runtime_test, args.attention_path_table, args.timed_service, args.service_holdout,
+                args.paired_profile, args.service_plan_ab, args.service_plan_repeat, args.service_active_ab,
+                args.service_visible_ab, args.plot_archive, args.plot_service, args.plot_paired)):
+            p.error("select one input mode for the Gemma route comparison")
+        result = dict(schema="mixedq-gemma-service-full-ab-v1",
+                      profiles=[compare_gemma_service_routes(*paths) for paths in args.gemma_service_full_ab])
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return
     if args.service_active_ab or args.service_visible_ab:
         if args.table or args.runtime_test or args.timed_service or args.paired_profile or args.service_plan_ab:
             p.error("select one fitting input mode")
@@ -694,11 +761,11 @@ def main():
         if args.table or args.runtime_test:
             p.error("select one fitting input mode")
         holdout_profiles = [read_service_profile(path) for path in args.service_holdout]
-        holdouts = {(arm["model"], arm["route"], arm["expert_backend"]):(arm, pts) for arm,pts in holdout_profiles}
+        holdouts = {service_profile_key(arm):(arm, pts) for arm,pts in holdout_profiles}
         if len(holdouts) != len(holdout_profiles):
             p.error("one service holdout per model, attention route and expert backend")
         services = [service_profile(path, holdouts) for path in args.timed_service]
-        if holdouts.keys() - {(arm["model"], arm["route"], arm["expert_backend"]) for arm in services}:
+        if holdouts.keys() - {service_profile_key(arm) for arm in services}:
             p.error("a supplied holdout does not match a training model, attention route and expert backend")
         pairings = [paired_profile(path) for path in args.paired_profile]
         result = dict(schema="mixedq-profile-v1", service=services, paired=pairings)

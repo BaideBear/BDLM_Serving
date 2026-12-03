@@ -64,6 +64,22 @@ python3 -m bdlm_serving.runtime.mixedq_capacity manifest.json uniform_sweep.json
 
 从同范围、同 S、可比工作量的合法候选选 `S_ref`：优先计数器支持的平台起点，其次明确标名的经验平台，最后只能用观测高效点或最大已测合法点作探索锚；不自动把某后端的锚当作最强共同基线。`--ref-s` 必须是当前 stratum 已测合格 S。A3 审计保留所有计划比例（含可选 3.0）、实际比例和 signed rounding gap；同 S 的锚去重并保留候选 `(n,q)`。范围内只找最近的**已测**锚（并列选较小 S），不是证明所有中间 shape 已试过。范围外标 `above_observed_range`、`below_observed_range` 或 `beyond_proven_upper`，不偷偷钳到末点。不要用 rounded target 代替混合对照中所要求的实际工作匹配。
 
+### 两模型的第一组平台入口补点
+
+现有结果按同一配置复核。LLaDA 的 P512 Q64 高位约 79–81 千行/s，但高端记录使用过不同
+快照策略。Gemma 的 P512 Q512 约 7.2–7.5 千行/s 的局部平台来自融合 experts、共享词表的
+FA3 路径。另一路 FA2 在 n=36 出现回落。两模型均已有容量失败回执，优先定位经验平台入口。
+
+| 模型及固定 Q | 优先配对 `n` | 需要随同采集的证据 |
+| --- | --- | --- |
+| LLaDA P512 Q64 | 64、96、128、160、256、416 | 同一合法双块和物理槽位，FA2/FA3 共用配置；入口附近和一个平台点对拍首、中、尾请求，并记录阈值附近和状态推进的差异。 |
+| Gemma P512 Q512 | 8、12、16、20、24、28、36、40 | 固定融合 experts、词表策略和 full 路由，再比较 sliding FA2/FA3；入口附近和最高可重复点恢复相同 encoder epoch、KV 和写槽对拍。 |
+
+已有完全同设置的点可以复用，跨配置结果单列。逐层或同状态的数值对拍用于定位误差，
+任务质量另核对同题、同参数的 Transformers 原生结果与冻结评分。绝对顶部预算的同 `n`、
+同总 Q 批中所有请求都必须满 2B，因此用这些点定位均匀平台，再用允许重分预算的较低
+档位和合法 `n` 构造其附近的严格混合对照。显存失败、经验区间和 compute-bound 分开登记。
+
 ## Mixed 参照
 
 每个统一/混合 arm 分别保存 `stratum`、`pair_id`、`n`、`nominal_q` 和 `actual_q` **向量**，以及 `s_phys`、`visible_pairs`、`unique_kv_bytes`、合法/正确性引用、逐次 `samples_ms`、对应 `round_ids` 和 `timing_evidence`。证据应能复核预热、两臂随机交错的实际顺序和等价快照恢复。还要记录每行/组可见 key 数分布、Head/Tail/slot 写回语义；完整 Decoder 附 MoE route/负载等实际工作差异。等量计数不证明真实语义等价，另给 `work_match_evidence` 指向匹配检查。

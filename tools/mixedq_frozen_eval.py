@@ -192,7 +192,8 @@ def collect_gemma_http(proc, base, trace, args, *, call, wait_for, read_trace):
     capacity = {"request_rows": args.max_active, "kv_slots": args.kv_slots}
     identity = gemma_identity(args.checkpoint)
     corpus_sha = hashlib.sha256(args.frozen_corpus.read_bytes()).hexdigest()
-    routes = {"sliding_attention": args.backend, "full_attention": "sglang_triton"}
+    routes = {"sliding_attention": args.backend, "full_attention": args.gemma_full_backend}
+    physical_route = f"{args.backend}/{args.gemma_full_backend}"
     gpu = (args.out.parent/"gpu.uuid").read_text().strip()
     wait_for(proc, lambda: call(base, "/health", timeout=2)[0] == 200, 280)
     source = dict(family="gemma", cap=CAP, mode="fixed90-uniform", samples_sha256=corpus_sha,
@@ -210,7 +211,7 @@ def collect_gemma_http(proc, base, trace, args, *, call, wait_for, read_trace):
                 rows = read_trace(trace)
                 cohort_trace = rows[count:]
                 count = len(rows)
-                if any(r["backend"] != f"{args.backend}/sglang_triton" for r in cohort_trace):
+                if any(r["backend"] != physical_route for r in cohort_trace):
                     raise ValueError("Gemma request trace changed its observed attention route")
                 output, stats, physical = gemma_http_group(tasks, arrivals, prompts, responses, cohort_trace,
                     capacity=capacity, first_wave=physical, special=special, eos=eos)
