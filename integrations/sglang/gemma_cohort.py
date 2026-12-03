@@ -7,6 +7,7 @@ import time
 import torch
 
 from bdlm_serving.runtime.mixedq_gemma import GemmaReceipt, build_plan, is_canonical_plan
+from bdlm_serving.runtime.mixedq_gemma_packed import GemmaConditioningRows
 from .gemma_expert_groups import expert_groups, install_expert_groups
 from .gemma_fixed import open_fixed_runner_request
 from .gemma_runner import GemmaForwardPayload, make_forward_batch
@@ -49,7 +50,18 @@ def pack_wave(submissions):
     caches = {k: v for p in payloads for k, v in p.encoder_caches.items()}
     ref = next((p.conditioning for p in payloads if p.conditioning is not None), None)
     sc = mask = None
-    if ref is not None:
+    if isinstance(ref, GemmaConditioningRows):
+        borrowed = []
+        for payload in payloads:
+            rows = payload.conditioning
+            if rows is None:
+                borrowed.extend((None,)*payload.plan.flat_size)
+            elif isinstance(rows, GemmaConditioningRows) and payload.conditioning_mask is None:
+                borrowed.extend(rows.values)
+            else:
+                raise ValueError("cannot mix dense and borrowed Gemma conditioning")
+        sc = GemmaConditioningRows(tuple(borrowed))
+    elif ref is not None:
         lengths = [p.plan.flat_size for p in payloads]
         sc = torch.cat([p.conditioning if p.conditioning is not None else
                         ref.new_zeros((n, ref.shape[1])) for p, n in zip(payloads, lengths)])

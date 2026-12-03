@@ -16,22 +16,44 @@ from .mixedq_gemma import GEMMA_SPARSE, GemmaArchitecture, GemmaMixedQPlan, buil
 from .mixedq_timing import detailed_forward, host_nvtx
 
 
-__all__ = ["GemmaAttentionRoute", "GemmaPackedDecoder", "PackedGemmaDecoder"]
+__all__ = ["GemmaAttentionRoute", "GemmaConditioningRows", "GemmaPackedDecoder", "PackedGemmaDecoder"]
 
 _ATTENTION_ALIAS = "bdlm_gemma_packed_indexed"
 _ATTENTION_LOCK = RLock()
 _I32_MAX = 2**31 - 1
 
 
+@dataclass(frozen=True)
+class GemmaConditioningRows:
+    """Borrowed sampler signals in packed Q order, with None for cold rows."""
+
+    values: tuple[torch.Tensor | None, ...]
+
+
 def _chunked_conditioning(logits, embedding, rows):
     """Compute native soft embeddings with bounded FP32 softmax temporaries."""
     weight = embedding.weight
     scaled = embedding.embed_scale.to(weight.dtype)
-    signal = weight.new_empty((1, logits.shape[0], weight.shape[1]))
-    for start in range(0, logits.shape[0], rows):
-        stop = min(start + rows, logits.shape[0])
-        probs = logits[None, start:stop].softmax(dim=-1, dtype=torch.float32).to(weight.dtype)
-        signal[:, start:stop].copy_(torch.matmul(probs, weight) * scaled)
+    sparse = isinstance(logits, GemmaConditioningRows)
+    values = logits.values if sparse else logits
+    signal = weight.new_empty((1, len(values), weight.shape[1]))
+    for start in range(0, len(values), rows):
+        stop = min(start + rows, len(values))
+        block = values[start:stop]
+        if sparse:
+            first = next((row for row in block if row is not None), None)
+            if first is None:
+                signal[:, start:stop].zero_()
+                continue
+            zero = torch.zeros_like(first)
+            missing = torch.tensor([row is None for row in block], device=weight.device)
+            block = torch.stack([zero if row is None else row for row in block])
+        probs = block[None].softmax(dim=-1, dtype=torch.float32).to(weight.dtype)
+        projected = torch.matmul(probs, weight) * scaled
+        if sparse:
+            projected.masked_fill_(missing[None, :, None], 0)
+        signal[:, start:stop].copy_(projected)
+        del block, probs
     return signal
 
 
@@ -350,7 +372,15 @@ class GemmaPackedDecoder:
         if (not isinstance(input_ids, torch.Tensor) or input_ids.shape != (q,)
                 or input_ids.dtype != torch.long or input_ids.device != self.device):
             raise ValueError("input_ids must be int64 [packed Q] on the model device")
-        if conditioning is not None and (
+        if isinstance(conditioning, GemmaConditioningRows):
+            if (not self.conditioning_chunk_rows or conditioning_mask is not None
+                    or len(conditioning.values) != q or any(
+                        row is not None and (not isinstance(row, torch.Tensor)
+                            or row.shape != (self.architecture.vocab_size,)
+                            or row.dtype != self.dtype or row.device != self.device)
+                        for row in conditioning.values)):
+                raise ValueError("invalid borrowed Gemma conditioning rows")
+        elif conditioning is not None and (
             not isinstance(conditioning, torch.Tensor) or not conditioning.is_floating_point()
             or conditioning.shape != (q, self.architecture.vocab_size)
             or conditioning.device != self.device
@@ -450,10 +480,11 @@ class GemmaPackedDecoder:
                 attn.config = configs[id(original)]
                 stack.callback(setattr, attn, "config", original)
             chunked_signal = None
-            if conditioning is not None and self.conditioning_chunk_rows and plan.flat_size > self.conditioning_chunk_rows:
+            chunk_rows = self.conditioning_chunk_rows
+            if conditioning is not None and chunk_rows and (
+                    isinstance(conditioning, GemmaConditioningRows) or plan.flat_size > chunk_rows):
                 with host_nvtx("conditioning_projection"):
-                    chunked_signal = _chunked_conditioning(
-                        conditioning, self.decoder.embed_tokens, self.conditioning_chunk_rows)
+                    chunked_signal = _chunked_conditioning(conditioning, self.decoder.embed_tokens, chunk_rows)
             if conditioning_mask is not None or chunked_signal is not None:
                 def prepare_conditioning(_module, args):
                     signal = args[1] if chunked_signal is None else chunked_signal

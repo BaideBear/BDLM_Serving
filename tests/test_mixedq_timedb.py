@@ -123,7 +123,7 @@ def test_only_consecutive_measured_slow_waves_stop_higher_q(measured_ms, stops):
 
 def test_chunked_gemma_conditioning_preserves_native_bf16_soft_embeddings():
     torch = pytest.importorskip("torch")
-    from bdlm_serving.runtime.mixedq_gemma_packed import _chunked_conditioning
+    from bdlm_serving.runtime.mixedq_gemma_packed import GemmaConditioningRows, _chunked_conditioning
 
     rng = torch.Generator().manual_seed(20261204)
     embedding = SimpleNamespace(weight=torch.randn(257, 80, generator=rng).bfloat16(),
@@ -132,6 +132,10 @@ def test_chunked_gemma_conditioning_preserves_native_bf16_soft_embeddings():
     expected = (scores[None].softmax(dim=-1, dtype=torch.float32).bfloat16() @ embedding.weight
                 * embedding.embed_scale.bfloat16())
     assert torch.equal(_chunked_conditioning(scores, embedding, rows=8), expected)
+    cold = set(range(16, 24)) | {0, 4, 36}
+    borrowed = GemmaConditioningRows(tuple(None if i in cold else scores[i] for i in range(len(scores))))
+    expected[:, sorted(cold)] = 0
+    assert torch.equal(_chunked_conditioning(borrowed, embedding, rows=8), expected)
 
 
 @pytest.mark.parametrize("length", [32, 256])

@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 import torch
 
 from bdlm_serving.runtime.mixedq_gemma import GEMMA_SPARSE, GemmaMixedQPlan
+from bdlm_serving.runtime.mixedq_gemma_packed import GemmaConditioningRows
 from .gemma_entry import ARCH, DiffusionGemmaForBlockDiffusion, resolve_hf_class, resolve_srt_entry
 
 if TYPE_CHECKING:
@@ -33,7 +34,7 @@ class GemmaForwardPayload:
 
     plan: GemmaMixedQPlan
     encoder_caches: Mapping[str, object] = field(default_factory=dict, repr=False)
-    conditioning: torch.Tensor | None = field(default=None, repr=False)
+    conditioning: torch.Tensor | GemmaConditioningRows | None = field(default=None, repr=False)
     conditioning_mask: torch.Tensor | None = field(default=None, repr=False)
 
     def __post_init__(self):

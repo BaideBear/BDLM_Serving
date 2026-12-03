@@ -4,6 +4,7 @@ from __future__ import annotations
 import torch
 
 from bdlm_serving.runtime.mixedq_gemma import GemmaRequestReceipt, GemmaReceipt, build_plan
+from bdlm_serving.runtime.mixedq_gemma_packed import GemmaConditioningRows
 from bdlm_serving.runtime.mixedq_plan import ResidentSlot, TailState, WriteSlot
 from .gemma_runner import GemmaForwardPayload, make_forward_batch
 
@@ -87,10 +88,14 @@ class FixedRequestForward:
         valid = [h is not None for h in histories]
         sc = mask = None
         if any(valid):
-            zero = None if all(valid) else torch.zeros_like(next(h for h in histories if h is not None))
-            sc = torch.stack([h if h is not None else zero for h in histories])
-            if not all(valid):
-                mask = torch.tensor(valid, dtype=torch.bool, device=inputs.device)
+            bank = getattr(getattr(self.runner, "model", None), "_packed_decoder", None)
+            if getattr(bank, "conditioning_chunk_rows", 0):
+                sc = GemmaConditioningRows(tuple(histories))
+            else:
+                zero = None if all(valid) else torch.zeros_like(next(h for h in histories if h is not None))
+                sc = torch.stack([h if h is not None else zero for h in histories])
+                if not all(valid):
+                    mask = torch.tensor(valid, dtype=torch.bool, device=inputs.device)
         payload = GemmaForwardPayload(plan, {self.rid: req.cache} if new else {}, sc, mask)
         if self.exchange is None:
             batch = make_forward_batch(payload, inputs)
