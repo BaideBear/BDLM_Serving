@@ -161,6 +161,45 @@ def draw_exact_waves(data, output):
     plt.close(fig)
 
 
+def draw_cross_concurrency(paths, output):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import ScalarFormatter
+
+    fig, axes = plt.subplots(2, len(paths), figsize=(10.8, 6.3), layout="constrained", squeeze=False)
+    fig.suptitle("Same total Q and visible QK work · different numbers of requests\n"
+                 "Medians of seven same-shape timing pairs on H800", fontsize=14)
+    fields = (("forward_cuda_ms", "Full CUDA forward (ms)"),
+              ("iteration_wall_ms", "Replayed iteration wall (ms)"))
+    for col, (model, path) in enumerate(zip(MODELS, paths)):
+        series = json.loads(path.read_text())["by_q"]
+        axes[0, col].set_title(MODELS[model], loc="left")
+        all_counts = sorted({r["n"] for points in series.values() for r in points if r["status"] == "measured"})
+        colors = ("#176c82", "#b6522d", "#5a55a0", "#567333")
+        for index, (q, points) in enumerate(series.items()):
+            color = colors[index % len(colors)]
+            valid = sorted((r for r in points if r["status"] == "measured"), key=lambda r: r["n"])
+            counts = [r["n"] for r in valid]
+            for row, (field, _) in enumerate(fields):
+                for route, label, line, marker in (("fa2", "FA2", "-", "o"), ("fa3", "FA3", "--", "^")):
+                    axes[row, col].plot(counts, [r[route][field]["p50"] for r in valid], line,
+                                        color=color, marker=marker, markersize=4, lw=1.3,
+                                        markerfacecolor="white", label=f"Q{q} {label}")
+        for row, (_, label) in enumerate(fields):
+            ax = axes[row, col]
+            ax.set_xscale("log", base=2)
+            ax.set_xticks(all_counts)
+            ax.xaxis.set_major_formatter(ScalarFormatter())
+            ax.set_xlabel("Requests in the physical batch")
+            ax.set_ylabel(label)
+            ax.grid(alpha=.25)
+        axes[0, col].legend(frameon=False, ncol=2, loc="upper left", fontsize=8)
+    fig.savefig(output, dpi=150)
+    plt.close(fig)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
@@ -169,6 +208,10 @@ def main():
     exact = modes.add_parser("draw-exact", help="draw complete observed-wave replays for both models")
     exact.add_argument("csv", type=Path)
     exact.add_argument("output", type=Path)
+    cross = modes.add_parser("draw-cross-n", help="compare fixed-Q workload latency across concurrency")
+    cross.add_argument("llada", type=Path)
+    cross.add_argument("gemma", type=Path)
+    cross.add_argument("output", type=Path)
     plot = modes.add_parser("draw")
     plot.add_argument("csv", type=Path)
     plot.add_argument("model", choices=MODELS)
@@ -185,6 +228,9 @@ def main():
         return
     if args.mode == "draw-exact":
         draw_exact_waves(args.csv, args.output)
+        return
+    if args.mode == "draw-cross-n":
+        draw_cross_concurrency((args.llada, args.gemma), args.output)
         return
     if not 0 < args.light < args.high or args.zoom < args.light or (args.band and not 0 <= args.band[0] < args.band[1]):
         plot.error("invalid display intervals")

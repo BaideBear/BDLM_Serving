@@ -1,0 +1,235 @@
+{
+  "schema": "mixedq-llada-cross-n-v1",
+  "run": "decoder-ragged-cross-n-llada21-h0-1796279233/llada21.jsonl",
+  "sha256": "6c5362f19f2d7c5b9b403f96da8b4e4bd4db52c4ff43500a84d6e36b54f1973f",
+  "source": {
+    "source_path": "llada-http-pressure-h0-1796274299/flashinfer_fa2:single.jsonl",
+    "trace_sha256": "c4a73372cd7abd5cb8e1ae130f1938b39614122f508a4d4cd6dc43413d055ea8",
+    "source_status": "timing_validated",
+    "waves": 420,
+    "rejected_tail_only": 0,
+    "q2b_head_only_omitted": 15,
+    "states": {
+      "4": 3862,
+      "8": 2982,
+      "16": 2429,
+      "32": 2011,
+      "64": 371
+    }
+  },
+  "prefix_motif": [
+    32,
+    256,
+    480,
+    736
+  ],
+  "by_q": {
+    "1024": [
+      {
+        "total_q": 1024,
+        "n": 32,
+        "q_per_request": 32,
+        "status": "measured",
+        "qk_pairs_per_head": 417792,
+        "unique_visible_slots": 13056,
+        "fa2": {
+          "forward_cuda_ms": {
+            "p50": 28.109376907348633,
+            "p95": 28.123327255249023
+          },
+          "iteration_wall_ms": {
+            "p50": 42.656443,
+            "p95": 42.689773
+          }
+        },
+        "fa3": {
+          "forward_cuda_ms": {
+            "p50": 27.810880661010742,
+            "p95": 28.10620880126953
+          },
+          "iteration_wall_ms": {
+            "p50": 42.454632,
+            "p95": 42.970993
+          }
+        },
+        "layout_sha256": "d638b29cff0010917a016f2c58966ca6b48663bac66ed8975fae4d11b511a7a6"
+      },
+      {
+        "total_q": 1024,
+        "n": 64,
+        "q_per_request": 16,
+        "status": "measured",
+        "qk_pairs_per_head": 417792,
+        "unique_visible_slots": 26112,
+        "fa2": {
+          "forward_cuda_ms": {
+            "p50": 27.95929527282715,
+            "p95": 28.082719802856445
+          },
+          "iteration_wall_ms": {
+            "p50": 54.705142,
+            "p95": 56.692553
+          }
+        },
+        "fa3": {
+          "forward_cuda_ms": {
+            "p50": 28.15001678466797,
+            "p95": 28.19308853149414
+          },
+          "iteration_wall_ms": {
+            "p50": 55.355422,
+            "p95": 55.524033
+          }
+        },
+        "layout_sha256": "32710a74295661e35cd0c880f1a27cb9bbc1b57f9c569ad9a611cdfe93d7eaad"
+      },
+      {
+        "total_q": 1024,
+        "n": 128,
+        "q_per_request": 8,
+        "status": "measured",
+        "qk_pairs_per_head": 417792,
+        "unique_visible_slots": 52224,
+        "fa2": {
+          "forward_cuda_ms": {
+            "p50": 28.900192260742188,
+            "p95": 29.021215438842773
+          },
+          "iteration_wall_ms": {
+            "p50": 80.847081,
+            "p95": 82.952743
+          }
+        },
+        "fa3": {
+          "forward_cuda_ms": {
+            "p50": 29.15500831604004,
+            "p95": 29.18886375427246
+          },
+          "iteration_wall_ms": {
+            "p50": 82.894783,
+            "p95": 83.956675
+          }
+        },
+        "layout_sha256": "aa65d81bbd4905cbbe59312bff4f0bc81c9c606162fdf6b5136bfdf5cbad429c"
+      },
+      {
+        "total_q": 1024,
+        "n": 256,
+        "q_per_request": 4,
+        "status": "measured",
+        "qk_pairs_per_head": 417792,
+        "unique_visible_slots": 104448,
+        "fa2": {
+          "forward_cuda_ms": {
+            "p50": 29.692127227783203,
+            "p95": 29.901248931884766
+          },
+          "iteration_wall_ms": {
+            "p50": 134.954193,
+            "p95": 136.776794
+          }
+        },
+        "fa3": {
+          "forward_cuda_ms": {
+            "p50": 30.07459259033203,
+            "p95": 30.270143508911133
+          },
+          "iteration_wall_ms": {
+            "p50": 138.338415,
+            "p95": 138.748656
+          }
+        },
+        "layout_sha256": "e6ebfaeca4ddf27c94acd3d27e7aecb0f4b318e22c048ebac687a35c4356f8e7"
+      }
+    ],
+    "8192": [
+      {
+        "total_q": 8192,
+        "n": 256,
+        "q_per_request": 32,
+        "status": "measured",
+        "qk_pairs_per_head": 3342336,
+        "unique_visible_slots": 104448,
+        "fa2": {
+          "forward_cuda_ms": {
+            "p50": 103.42156982421875,
+            "p95": 103.79363250732422
+          },
+          "iteration_wall_ms": {
+            "p50": 220.662818,
+            "p95": 221.050959
+          }
+        },
+        "fa3": {
+          "forward_cuda_ms": {
+            "p50": 103.36966705322266,
+            "p95": 103.67279815673828
+          },
+          "iteration_wall_ms": {
+            "p50": 222.11654,
+            "p95": 222.566549
+          }
+        },
+        "layout_sha256": "18ebb49b931e9de37d742ec70522c9b150033b23c0275d612a31b6b66550c1ba"
+      },
+      {
+        "total_q": 8192,
+        "n": 512,
+        "q_per_request": 16,
+        "status": "measured",
+        "qk_pairs_per_head": 3342336,
+        "unique_visible_slots": 208896,
+        "fa2": {
+          "forward_cuda_ms": {
+            "p50": 105.39507293701172,
+            "p95": 105.62947082519531
+          },
+          "iteration_wall_ms": {
+            "p50": 327.55814,
+            "p95": 329.692851
+          }
+        },
+        "fa3": {
+          "forward_cuda_ms": {
+            "p50": 106.1217269897461,
+            "p95": 106.60787200927734
+          },
+          "iteration_wall_ms": {
+            "p50": 334.245125,
+            "p95": 339.516699
+          }
+        },
+        "layout_sha256": "0f264532e2c349d0890f1979e148cb90b5c5c4e506fa2c35ca0ad68b8e1c0702"
+      },
+      {
+        "total_q": 8192,
+        "n": 1024,
+        "q_per_request": 8,
+        "status": "measured",
+        "qk_pairs_per_head": 3342336,
+        "unique_visible_slots": 417792,
+        "fa2": {
+          "forward_cuda_ms": {
+            "p50": 110.58902740478516,
+            "p95": 110.68211364746094
+          },
+          "iteration_wall_ms": {
+            "p50": 551.422321,
+            "p95": 563.66118
+          }
+        },
+        "fa3": {
+          "forward_cuda_ms": {
+            "p50": 111.10950469970703,
+            "p95": 111.91161346435547
+          },
+          "iteration_wall_ms": {
+            "p50": 565.784622,
+            "p95": 577.13583
+          }
+        },
+        "layout_sha256": "75d5c30557931a729a29569fa309e94ce6e5bd868a65f3534abf37666775dfba"
+      }
+    ]
+  }
+}
