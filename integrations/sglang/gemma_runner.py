@@ -107,7 +107,8 @@ def packed_payload(batch, input_ids, positions) -> GemmaForwardPayload:
     return payload
 
 
-def load_model_runner(runner, *, encoder_capacity=None, canvas_capacity=None, route=None, logit_storage="baseline"):
+def load_model_runner(runner, *, encoder_capacity=None, canvas_capacity=None, route=None, logit_storage="baseline",
+                      reuse_canonical_plan=False):
     """Specialize weight loading while leaving the worker's runner and TP lifecycle intact."""
     from sglang.srt.model_loader.utils import get_model_architecture
     from sglang.srt.utils.common import get_available_gpu_memory
@@ -119,7 +120,7 @@ def load_model_runner(runner, *, encoder_capacity=None, canvas_capacity=None, ro
     before = get_available_gpu_memory(runner.device, runner.gpu_id)
     runner.model = entry.load_weights(checkpoint, device=f"cuda:{runner.gpu_id}", route=route,
                                       encoder_capacity=encoder_capacity, canvas_capacity=canvas_capacity,
-                                      logit_storage=logit_storage)
+                                      logit_storage=logit_storage, reuse_canonical_plan=reuse_canonical_plan)
     runner.dtype = runner.model_config.dtype
     runner.sliding_window_size = None
     runner.weight_load_mem_usage = before - get_available_gpu_memory(runner.device, runner.gpu_id)
@@ -131,7 +132,10 @@ def load_service_model(runner):
     route = GemmaAttentionRoute(os.environ.get("BDLM_MIXEDQ_GEMMA_SLIDING", "flashinfer_fa2"),
                                 os.environ.get("BDLM_MIXEDQ_GEMMA_FULL", "sglang_triton"))
     logit_storage = os.environ.get("BDLM_MIXEDQ_GEMMA_LOGIT_STORAGE", "baseline")
-    load_model_runner(runner, route=route, logit_storage=logit_storage)
+    reuse = os.environ.get("BDLM_MIXEDQ_GEMMA_REUSE_CANONICAL", "0")
+    if reuse not in ("0", "1"):
+        raise ValueError("BDLM_MIXEDQ_GEMMA_REUSE_CANONICAL must be 0 or 1")
+    load_model_runner(runner, route=route, logit_storage=logit_storage, reuse_canonical_plan=reuse == "1")
 
 
 @contextmanager

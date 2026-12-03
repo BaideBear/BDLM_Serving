@@ -105,7 +105,7 @@ class DiffusionGemmaForBlockDiffusion(nn.Module):
 
     @classmethod
     def load_weights(cls, checkpoint, *, device, encoder_capacity=None, canvas_capacity=None, route=None,
-                     logit_storage="baseline"):
+                     logit_storage="baseline", reuse_canonical_plan=False):
         """Explicit ModelRunner loader for original local HF safetensors.
 
         This intentionally takes a checkpoint directory, not the stock SRT
@@ -115,7 +115,8 @@ class DiffusionGemmaForBlockDiffusion(nn.Module):
 
         entry = cls.from_checkpoint(checkpoint, device=device, experts_implementation="grouped_mm")
         entry._packed_decoder = PackedGemmaDecoder(
-            entry.hf_model, encoder_capacity=encoder_capacity, canvas_capacity=canvas_capacity, logit_storage=logit_storage,
+            entry.hf_model, encoder_capacity=encoder_capacity, canvas_capacity=canvas_capacity,
+            logit_storage=logit_storage, reuse_canonical_plan=reuse_canonical_plan,
             **({"route": route} if route is not None else {}),
         )
         return entry
@@ -131,8 +132,10 @@ class DiffusionGemmaForBlockDiffusion(nn.Module):
         if self._packed_decoder is None:
             raise RuntimeError("Gemma P0 ForwardBatch requires open_gemma_runner; use encode_text/open_canvas")
         from .gemma_runner import packed_payload
+        from bdlm_serving.runtime.mixedq_timing import host_nvtx
 
-        payload = packed_payload(forward_batch, input_ids, positions)
+        with host_nvtx("payload_validation"):
+            payload = packed_payload(forward_batch, input_ids, positions)
         from sglang.srt.layers.logits_processor import LogitsProcessorOutput
 
         logits = self._packed_decoder.project(

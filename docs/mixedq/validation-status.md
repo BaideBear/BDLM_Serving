@@ -19,6 +19,8 @@ Gemma 短不等长 KV 上的 32×Q64 诊断，在 60 次严格范围调用复现
 快慢两簇 GPU 活动并集均约 135 ms，主要差额落在第一批 GPU 活动之间的主机区间。
 Nsight Systems 的时间线支持此形状的开销定位，Tensor Core 与 HBM 计数仍待开放。
 [完整时间线诊断](decoder-grid.md#gemma-长尾发生在何处)。
+同形状再次插桩时，慢组的 encoder 需求构造中位从 19.13 增至 312.17 ms，
+canonical 重建稳定在约 84 ms。[主机阶段分解](decoder-grid.md#gemma-前向准备阶段拆分)。
 
 两模型 B1/C1 已归档 [逐臂结果](decoder-seeds.csv)。Gemma 前缀 2,048 的异常已复查，
 同进程先 OOM 再成功的实测见 [容量](h800-capacity.md)。H800-0 的长前缀小批五档到 8 请求，

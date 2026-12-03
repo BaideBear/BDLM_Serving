@@ -7,12 +7,13 @@ from copy import copy
 from dataclasses import dataclass
 from math import isfinite
 from threading import RLock
+from types import MappingProxyType
 
 import torch
 
 from .mixedq_backends import GroupedAttention
-from .mixedq_gemma import GEMMA_SPARSE, GemmaArchitecture, GemmaMixedQPlan, build_plan
-from .mixedq_timing import detailed_forward
+from .mixedq_gemma import GEMMA_SPARSE, GemmaArchitecture, GemmaMixedQPlan, build_plan, is_canonical_plan
+from .mixedq_timing import detailed_forward, host_nvtx
 
 
 __all__ = ["GemmaAttentionRoute", "GemmaPackedDecoder", "PackedGemmaDecoder"]
@@ -56,13 +57,15 @@ class GemmaPackedDecoder:
     """
 
     def __init__(self, model, *, encoder_capacity=None, canvas_capacity=None, route=GemmaAttentionRoute(),
-                 logit_storage="baseline"):
+                 logit_storage="baseline", reuse_canonical_plan=False):
         if not isinstance(route, GemmaAttentionRoute):
             raise TypeError("expected an explicit GemmaAttentionRoute")
         if logit_storage not in ("baseline", "shared"):
             raise ValueError("unknown Gemma logit storage policy")
         self.route = route
         self.logit_storage = logit_storage
+        self.reuse_canonical_plan = reuse_canonical_plan
+        self.share_encoder_requirements = False
         if (encoder_capacity is None) != (canvas_capacity is None):
             raise ValueError("specify both slot capacities or neither")
         self._capacity_limit = None
@@ -123,7 +126,8 @@ class GemmaPackedDecoder:
         # A plan is public and can be reconstructed with inconsistent derived
         # fields. Check its groups, row order and every physical slot against
         # the receipt before creating any GPU indices.
-        if plan != build_plan(plan.receipt, arch, group_order=plan.group_permutation):
+        if not (self.reuse_canonical_plan and is_canonical_plan(plan)) and plan != build_plan(
+                plan.receipt, arch, group_order=plan.group_permutation):
             raise ValueError("plan metadata differs from its canonical receipt projection")
         if tuple(zip(plan.writes.request_ids, plan.writes.positions)) != tuple(
             zip(plan.flat_request_ids, plan.flat_positions)
@@ -210,8 +214,10 @@ class GemmaPackedDecoder:
                 del self._canvas[slot]
 
     def _encoder_reads(self, plan):
-        required = [{} for _ in self.layers]
         epochs = {r.request_id: r.kv_epoch for r in plan.receipt.requests}
+        if self.share_encoder_requirements:
+            return self._shared_encoder_reads(plan, epochs)
+        required = [{} for _ in self.layers]
         for group in plan.groups:
             owner = group.request_id
             for read in group.layer_reads:
@@ -219,6 +225,26 @@ class GemmaPackedDecoder:
                     required[read.layer_index].setdefault(slot, set()).add(
                         (owner, pos, epochs[owner])
                     )
+        return required
+
+    def _shared_encoder_reads(self, plan, epochs):
+        required = []
+        by_layout = {}
+        for layer in self.layers:
+            layout = tuple((group.layer_reads[layer.index].encoder_positions,
+                            group.layer_reads[layer.index].encoder_slots) for group in plan.groups)
+            requirements = by_layout.get(layout)
+            if requirements is None:
+                owners = {}
+                for group, (positions, slots) in zip(plan.groups, layout):
+                    owner = group.request_id
+                    for pos, slot in zip(positions, slots):
+                        owners.setdefault(slot, set()).add((owner, pos, epochs[owner]))
+                requirements = MappingProxyType({slot: frozenset(tags) for slot, tags in owners.items()})
+                by_layout[layout] = requirements
+            # Share immutable requirements. Live banks and every comparison
+            # against their current (owner, position, epoch) stay per layer.
+            required.append(requirements)
         return required
 
     def _load_encoder(self, plan, caches_by_request, required, needed, *, refresh):
@@ -316,19 +342,20 @@ class GemmaPackedDecoder:
             ALL_ATTENTION_FUNCTIONS,
         )
 
-        for index, (owners, resident) in enumerate(zip(required, self._encoder)):
-            if any(not tags.issubset(resident.get(slot, ())) for slot, tags in owners.items()):
-                raise ValueError(f"unloaded or stale encoder slots at layer {index}; call load_encoder")
-        epochs = {r.request_id: r.kv_epoch for r in plan.receipt.requests}
-        for group in plan.groups:
-            # The host plan guarantees identical canvas residents in all layers.
-            read = group.layer_reads[0]
-            for slot, pos in zip(read.resident_slots, read.resident_positions):
-                if self._canvas.get(slot) != (group.request_id, pos, epochs[group.request_id]):
-                    raise ValueError(f"unwritten or stale canvas slot {slot} for {group.request_id!r}:{pos}")
+        with host_nvtx("live_kv_validation"):
+            for index, (owners, resident) in enumerate(zip(required, self._encoder)):
+                if any(not tags.issubset(resident.get(slot, ())) for slot, tags in owners.items()):
+                    raise ValueError(f"unloaded or stale encoder slots at layer {index}; call load_encoder")
+            epochs = {r.request_id: r.kv_epoch for r in plan.receipt.requests}
+            for group in plan.groups:
+                # The host plan guarantees identical canvas residents in all layers.
+                read = group.layer_reads[0]
+                for slot, pos in zip(read.resident_slots, read.resident_positions):
+                    if self._canvas.get(slot) != (group.request_id, pos, epochs[group.request_id]):
+                        raise ValueError(f"unwritten or stale canvas slot {slot} for {group.request_id!r}:{pos}")
 
         timing = detailed_forward()
-        with timing.device_interval("metadata_prepare") if timing else nullcontext():
+        with host_nvtx("attention_metadata"), timing.device_interval("metadata_prepare") if timing else nullcontext():
             self._reserve(needed)
             dst = self._indices(plan.writes.slots)
             positions = self._indices(plan.flat_positions)[None, :]
@@ -425,10 +452,13 @@ class GemmaPackedDecoder:
     @torch.inference_mode()
     def project(self, plan, input_ids, caches_by_request, *, conditioning=None, conditioning_mask=None):
         """Harness entry: import missing encoder K/V, then execute one packed wave."""
-        needed = self._check_plan(plan)
-        self._validate_inputs(plan, input_ids, conditioning, conditioning_mask)
-        required = self._encoder_reads(plan)
-        self._load_encoder(plan, caches_by_request, required, needed, refresh=False)
+        with host_nvtx("canonical_plan_validation"):
+            needed = self._check_plan(plan)
+            self._validate_inputs(plan, input_ids, conditioning, conditioning_mask)
+        with host_nvtx("encoder_requirements"):
+            required = self._encoder_reads(plan)
+        with host_nvtx("encoder_residency_or_import"):
+            self._load_encoder(plan, caches_by_request, required, needed, refresh=False)
         return self._forward(plan, input_ids, conditioning, conditioning_mask, required, needed)
 
 

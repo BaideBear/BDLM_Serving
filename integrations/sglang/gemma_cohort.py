@@ -6,7 +6,7 @@ import time
 
 import torch
 
-from bdlm_serving.runtime.mixedq_gemma import GemmaReceipt, build_plan
+from bdlm_serving.runtime.mixedq_gemma import GemmaReceipt, build_plan, is_canonical_plan
 from .gemma_expert_groups import expert_groups, install_expert_groups
 from .gemma_fixed import open_fixed_runner_request
 from .gemma_runner import GemmaForwardPayload, make_forward_batch
@@ -110,6 +110,8 @@ def _tick(runner, active, executor, stream, observe_plan=None, *, validate_logit
                     group_q=list(stats.group_qlens), expert_calls=stats.expert_group_calls)
         if observation is not None:
             bill["plan_observation"] = observation
+            bill["canonical_plan_reused"] = (runner.model._packed_decoder.reuse_canonical_plan
+                                              and is_canonical_plan(payload.plan))
         return events, bill
     finally:
         for lane in lanes:

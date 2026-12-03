@@ -58,6 +58,29 @@ def summarize(database, receipt):
             raise ValueError("NVTX forwards do not reconcile with measured samples")
         starts = {thread: [start for start, _, _ in series] for thread, series in regions.items()}
 
+        def enclosing_forward(thread, start, end):
+            if thread not in starts:
+                return None
+            index = bisect_right(starts[thread], start)-1
+            if index < 0:
+                return None
+            _, region_end, key = regions[thread][index]
+            return key if end <= region_end else None
+
+        for start, end, thread, phase in db.execute(
+            "SELECT n.start,n.end,n.globalTid,COALESCE(n.text,s.value) FROM NVTX_EVENTS n "
+            "LEFT JOIN StringIds s ON n.textId=s.id "
+            "WHERE n.end > n.start AND COALESCE(n.text,s.value) LIKE 'mixedq-host|%'"
+        ):
+            key = enclosing_forward(thread, start, end)
+            if key is None:
+                raise ValueError(f"unexpected host NVTX phase outside a forward: {phase}")
+            name = phase.split("|", 1)[1]
+            phases = records[key].setdefault("host_phases_ms", {})
+            if name in phases:
+                raise ValueError(f"duplicate host phase in one forward: {phase}")
+            phases[name] = (end-start)/1e6
+
         correlations = {}
         api_totals = defaultdict(lambda: defaultdict(float))
         api_max = {}
@@ -67,20 +90,16 @@ def summarize(database, receipt):
             for start, end, thread, corr, name_id in db.execute(
                 f"SELECT start,end,globalTid,correlationId,nameId FROM {table}"
             ):
-                if thread not in starts:
+                key = enclosing_forward(thread, start, end)
+                if key is None:
                     continue
-                idx = bisect_right(starts[thread], start)-1
-                if idx < 0:
-                    continue
-                _, region_end, key = regions[thread][idx]
-                if end <= region_end:
-                    owner = correlations.setdefault(corr, key)
-                    if owner != key:
-                        raise ValueError(f"ambiguous CUDA correlation: {corr}")
-                    name, duration = names[name_id], (end-start)/1e6
-                    api_totals[key][name] += duration
-                    if duration > api_max.get(key, ("", 0))[1]:
-                        api_max[key] = name, duration
+                owner = correlations.setdefault(corr, key)
+                if owner != key:
+                    raise ValueError(f"ambiguous CUDA correlation: {corr}")
+                name, duration = names[name_id], (end-start)/1e6
+                api_totals[key][name] += duration
+                if duration > api_max.get(key, ("", 0))[1]:
+                    api_max[key] = name, duration
 
         workloads = defaultdict(list)
         for kind in ("KERNEL", "MEMCPY", "MEMSET"):

@@ -1,15 +1,33 @@
 """Opt-in timing of one synchronous decoder iteration and its physical forward."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
 import os
 import time
 
 
 _active_forward = ContextVar("mixedq_detail_forward", default=None)
+_host_nvtx = ContextVar("mixedq_host_nvtx", default=False)
 
 
 def detailed_forward():
     return _active_forward.get()
+
+
+@contextmanager
+def capture_host_nvtx():
+    token = _host_nvtx.set(True)
+    try:
+        yield
+    finally:
+        _host_nvtx.reset(token)
+
+
+def host_nvtx(phase):
+    if not _host_nvtx.get():
+        return nullcontext()
+    import torch
+
+    return torch.cuda.nvtx.range(f"mixedq-host|{phase}")
 
 
 class WaveTiming:

@@ -54,6 +54,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, fields
 from typing import Any, Mapping, Sequence, Tuple
+from weakref import WeakValueDictionary
 
 from .mixedq_plan import (
     CrossRequestAlias,
@@ -1588,6 +1589,27 @@ class GemmaMixedQPlan:
         return tuple(restored)
 
 
+_CANONICAL_PLANS = WeakValueDictionary()
+
+
+def is_canonical_plan(plan: GemmaMixedQPlan) -> bool:
+    """Check provenance of this exact, still-live default-architecture plan."""
+    return type(plan) is GemmaMixedQPlan and _CANONICAL_PLANS.get(id(plan)) is plan
+
+
+def _receipt_is_immutable(receipt: GemmaReceipt) -> bool:
+    # Numeric and boolean leaf types and tuple containers were checked by
+    # validation. Subclasses can define extra mutable state or custom equality.
+    return type(receipt) is GemmaReceipt and all(
+        type(request) is GemmaRequestReceipt
+        and all(type(value) is str for value in (
+            request.request_id, request.model_id, request.required_next_op))
+        and all(type(slot) is WriteSlot for slot in request.writes)
+        and all(type(slot) is ResidentSlot for slot in request.resident)
+        for request in receipt.requests
+    )
+
+
 def _validate_group_order(order: Sequence[int], size: int) -> Tuple[int, ...]:
     try:
         result = tuple(order)
@@ -1773,6 +1795,7 @@ def build_plan(
     while a tail group sees head plus tail.  Same-block rows are bidirectional.
     """
 
+    uses_default_architecture = architecture is None
     architecture = architecture or known_architecture()
     checks = validate_receipt(receipt)
     for check in checks:
@@ -1970,7 +1993,7 @@ def build_plan(
             uninitialized_rows=len(holes),
         ))
 
-    return GemmaMixedQPlan(
+    plan = GemmaMixedQPlan(
         receipt=receipt,
         requests=tuple(request_plans),
         checks=checks,
@@ -1988,6 +2011,9 @@ def build_plan(
         architecture=architecture,
         mode=mode,
     )
+    if uses_default_architecture and _receipt_is_immutable(receipt):
+        _CANONICAL_PLANS[id(plan)] = plan
+    return plan
 
 
 def mixedq_field_compatibility() -> dict[str, tuple[str, ...]]:

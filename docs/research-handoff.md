@@ -4,6 +4,12 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 3 日，Gemma 主机阶段定位。** 相同 32×Q64 的 Nsight 分解显示，前向快慢组
+中的 encoder 需求构造中位为 19.13／312.17 ms；重复 canonical 重建均约 84 ms。
+分别对照原始构建对象复用与相同 encoder 读集共享。两路仍逐层核对实时 KV epoch，
+独立对照要求完整 logits 与已写 KV 逐位相同。
+[阶段分解与源证据](mixedq/decoder-grid.md#gemma-前向准备阶段拆分)。
+
 **12 月 3 日，短而不等长 KV 的完整前向对照。** 使用封存 HTTP 轨迹的真实前缀长度，
 重建同一驻留初态，并在同实际总 Q 与每层型有效 QK 的前提下改变预算分布。
 LLaDA 的 FA2／FA3／Optimus 已完成 10 个锚点、各 18 个严格混合臂。576 请求、Q9,216

@@ -194,6 +194,12 @@ for backend in "$@"; do
       args+=(--only "${selected[@]}")
     fi
     if [[ ${DECODER_NVTX_FORWARD:-} == 1 ]]; then args+=(--nvtx-forward); fi
+    if [[ ${DECODER_COMPARE_GEMMA_PLAN_VALIDATION:-} == 1 ]]; then
+      args+=(--compare-gemma-plan-validation)
+    fi
+    if [[ ${DECODER_COMPARE_GEMMA_ENCODER_REQUIREMENTS:-} == 1 ]]; then
+      args+=(--compare-gemma-encoder-requirements)
+    fi
     if [[ ${DECODER_COMPARE_LLADA_OPTIMUS:-} == 1 ]]; then
       args+=(--compare-llada-optimus)
     fi

@@ -5,6 +5,8 @@ preconditions enforced by ``GemmaPackedDecoder`` and that encoder residency
 tags use the plan's request/position/epoch tuple rather than a wall clock.
 """
 
+from copy import copy
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -12,7 +14,8 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from bdlm_serving.runtime.mixedq_gemma import known_architecture, known_config
+from bdlm_serving.runtime.mixedq_gemma import build_plan, is_canonical_plan, known_architecture, known_config
+from bdlm_serving.runtime import mixedq_gemma_packed
 from bdlm_serving.runtime.mixedq_gemma_packed import PackedGemmaDecoder
 from integrations.sglang.gemma_runner import open_gemma_runner
 from tools.mixedq_gemma_packed_fixture import fixture
@@ -202,6 +205,47 @@ def test_encoder_residency_tags_use_plan_epoch_not_wall_clock():
             ):
                 tags = required[layer_read.layer_index][slot]
                 assert (group.request_id, position, epochs[group.request_id]) in tags
+
+
+def test_encoder_requirements_share_exact_layouts_without_sharing_live_banks():
+    decoder = PackedGemmaDecoder(_native_model())
+    plan = fixture((15, 1040))[0]
+    control = decoder._encoder_reads(plan)
+    decoder.share_encoder_requirements = True
+    shared = decoder._encoder_reads(plan)
+    sliding = decoder.architecture.sliding_layer_indices
+    full = decoder.architecture.full_layer_indices
+    assert shared == control
+    assert all(shared[i] is shared[sliding[0]] for i in sliding)
+    assert all(shared[i] is shared[full[0]] for i in full)
+    assert shared[sliding[0]] is not shared[full[0]]
+    assert decoder._encoder[sliding[0]] is not decoder._encoder[sliding[1]]
+    assert type(next(iter(shared[sliding[0]].values()))) is frozenset
+
+
+def test_canonical_plan_fast_path_requires_original_builder_identity(monkeypatch):
+    decoder = PackedGemmaDecoder(_native_model(), reuse_canonical_plan=True)
+    original = build_plan(fixture((15, 19))[0].receipt)
+    copied = copy(original)
+    replaced = replace(original)
+    forged = replace(original, flat_positions=(original.flat_positions[0]+1, *original.flat_positions[1:]))
+    explicit_arch = build_plan(original.receipt, original.architecture)
+    rebuilds = []
+
+    def rebuild(*args, **kwargs):
+        rebuilds.append(args[0])
+        return build_plan(*args, **kwargs)
+
+    monkeypatch.setattr(mixedq_gemma_packed, "build_plan", rebuild)
+    assert is_canonical_plan(original)
+    bound = decoder._check_plan(original)
+    assert not rebuilds
+    for plan in (copied, replaced, explicit_arch):
+        assert not is_canonical_plan(plan)
+        assert decoder._check_plan(plan) == bound
+    assert len(rebuilds) == 3
+    with pytest.raises(ValueError, match="canonical receipt"):
+        decoder._check_plan(forged)
 
 
 def test_encoder_reuse_is_keyed_by_request_position_epoch_and_requires_refresh():

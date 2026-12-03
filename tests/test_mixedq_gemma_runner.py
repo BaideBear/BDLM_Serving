@@ -183,10 +183,11 @@ def test_explicit_load_weights_uses_native_checkpoint_and_propagates_errors(monk
 
     monkeypatch.setattr(entry.EntryClass, "from_checkpoint", load)
     monkeypatch.setattr(mixedq_gemma_packed, "PackedGemmaDecoder", create)
-    option = {} if policy == "baseline" else {"logit_storage": policy}
+    option = {} if policy == "baseline" else {"logit_storage": policy, "reuse_canonical_plan": True}
     loaded = entry.EntryClass.load_weights("good", device="cuda:0", encoder_capacity=31, canvas_capacity=61, **option)
     assert loaded is model
-    assert model._packed_decoder == (native, {"encoder_capacity": 31, "canvas_capacity": 61, "logit_storage": policy})
+    assert model._packed_decoder == (native, {"encoder_capacity": 31, "canvas_capacity": 61,
+                                               "logit_storage": policy, "reuse_canonical_plan": policy == "shared"})
     with pytest.raises(OSError, match="missing safetensors"):
         entry.EntryClass.load_weights("bad", device="cuda:0")
     assert calls == [(name, {"device": "cuda:0", "experts_implementation": "grouped_mm"})

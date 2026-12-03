@@ -20,6 +20,7 @@ from unittest.mock import patch
 from bdlm_serving.runtime.mixedq_plan import (
     MixedQReceipt, RequestReceipt, ResidentSlot, TailState, WriteSlot, build_plan,
 )
+from bdlm_serving.runtime.mixedq_timing import capture_host_nvtx
 
 
 def workload(width, suite):
@@ -748,7 +749,8 @@ def time_cell(arms, *, rounds, warmup, repeats, seed, nvtx_label=None):
                                   if nvtx_label else nullcontext())
                         with region:
                             begin.record(stream)
-                            invoke()
+                            with capture_host_nvtx() if nvtx_label else nullcontext():
+                                invoke()
                             end.record(stream)
                         seen.append((arm, begin, end))
                 except torch.OutOfMemoryError as exc:
@@ -883,6 +885,7 @@ def check_serial_requests(fixture, width, qs, route, sampled_logits, restore, *,
 def bench(fixture, width, routes, args, report, out):
     import torch
 
+    compare_host = args.compare_gemma_plan_validation or args.compare_gemma_encoder_requirements
     if args.uniform_q:
         cases = uniform_workload(args.uniform_q, args.batch_sizes)
     elif args.match_at:
@@ -939,10 +942,11 @@ def bench(fixture, width, routes, args, report, out):
                             torch.isfinite(x).all().item() for x in logits.split(64)):
                         raise RuntimeError("incomplete or nonfinite decoder output")
                     best = logits.argmax(dim=-1).cpu()
-                    if args.gemma_full_buckets:
+                    if args.gemma_full_buckets or compare_host:
                         evidence = full_logits_digest(logits), fixture.write_digest(plans[kind])
-                        if evidence != full_digests.setdefault(kind, evidence):
-                            raise RuntimeError("Triton Q buckets changed Gemma logits or written KV")
+                        digest_key = (route.partition("#")[0], kind) if compare_host else kind
+                        if evidence != full_digests.setdefault(digest_key, evidence):
+                            raise RuntimeError("Gemma matched implementation changed logits or written KV")
                         record["logits_sha256"], record["selected_kv_sha256"] = evidence
                     if args.gemma_logit_storage:
                         evidence = full_logits_digest(logits), fixture.write_digest(plans[kind])
@@ -1317,9 +1321,13 @@ class GemmaFixture:
         return digest.hexdigest()
 
     def bind_plan(self, plan, qs, route):
+        from bdlm_serving.runtime.mixedq_gemma import is_canonical_plan
         from bdlm_serving.runtime.mixedq_gemma_packed import GemmaAttentionRoute
         from integrations.sglang.gemma_runner import GemmaForwardPayload, make_forward_batch
 
+        route, _, plan_policy = route.partition("#")
+        if plan_policy == "reuse-canonical" and not is_canonical_plan(plan):
+            raise ValueError("canonical plan A/B did not reach the intended fast path")
         route, _, logits_storage = route.partition("~")
         attention, _, expert_backend = route.partition("@")
         selected = GemmaAttentionRoute(*attention.split("+"))
@@ -1335,7 +1343,11 @@ class GemmaFixture:
             self.bank.route = selected
             projection = (patch.object(self.bank, "_project_logits", apply_shared_storage)
                           if logits_storage == "shared" else nullcontext())
-            with projection:
+            validation = (patch.object(self.bank, "reuse_canonical_plan", True)
+                          if plan_policy == "reuse-canonical" else nullcontext())
+            ownership = (patch.object(self.bank, "share_encoder_requirements", True)
+                         if plan_policy == "share-encoder" else nullcontext())
+            with projection, validation, ownership:
                 return self.call(batch, qs, return_logits=return_logits, expert_backend=expert_backend or "hf_grouped")
 
         return forward
@@ -1412,6 +1424,12 @@ def run_gemma(args, count, report, out):
     elif args.match_at and args.profile_gemma_experts:
         routes = replay_routes
         report["comparison"] = "gemma_sliding_attention_with_fixed_experts"
+    if args.compare_gemma_plan_validation:
+        routes = tuple(candidate for route in routes for candidate in (route, f"{route}#reuse-canonical"))
+        report["comparison"] = "gemma_canonical_plan_validation"
+    if args.compare_gemma_encoder_requirements:
+        routes = tuple(candidate for route in routes for candidate in (route, f"{route}#share-encoder"))
+        report["comparison"] = "gemma_encoder_requirements"
     if args.gemma_logit_storage:
         if args.gemma_logit_storage == "shared":
             replay_routes = tuple(f"{route}~shared" for route in replay_routes)
@@ -1482,6 +1500,11 @@ def main():
                    help="derive short unequal resident lengths for B/4 and B/2 matched cells from a timed service trace")
     p.add_argument("--nvtx-forward", action="store_true",
                    help="capture one matched anchor's interleaved forward calls under Nsight Systems")
+    host_variants = p.add_mutually_exclusive_group()
+    host_variants.add_argument("--compare-gemma-plan-validation", action="store_true",
+                               help="compare canonical plan revalidation and reuse with bitwise logits and KV")
+    host_variants.add_argument("--compare-gemma-encoder-requirements", action="store_true",
+                               help="compare independent and shared encoder requirements with bitwise logits and KV")
     p.add_argument("--uniform-backend", choices=("flashinfer_fa2", "sgl_fa3"),
                    help="isolate one attention backend for a fresh-process capacity probe")
     p.add_argument("--uniform-serial-audit", action="store_true",
@@ -1561,6 +1584,10 @@ def main():
             p.error("unknown matched anchor case")
     if args.nvtx_forward and (not args.match_at or len(args.only or ()) != 1 or args.rounds != 1):
         p.error("Nsight diagnostics require one explicit --only matched anchor and one round")
+    if (args.compare_gemma_plan_validation or args.compare_gemma_encoder_requirements) and (
+            args.model != "gemma" or not args.match_at or not args.profile_gemma_experts
+            or args.compare_attention_metadata or args.gemma_full_buckets):
+        p.error("Gemma host A/B requires matched anchors and one fixed expert backend")
     if args.anchor_prefix_trace and (not args.match_at or any(q == width for _, q in args.match_at)):
         p.error("--anchor-prefix-trace requires B/4 or B/2 matched anchors")
     if args.uniform_q:
