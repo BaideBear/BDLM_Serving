@@ -323,11 +323,11 @@ def main():
                     raise ValueError(f"phase replay source has a different {key}")
             rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count, replay,
                                          inspect_wave=replay.measure)
-            replay.verify(summary["warmup"], rounds)
             args.out.mkdir()
             with (args.out/"phase-probes.jsonl").open("x") as output:
                 for record in replay.cases:
                     print(json.dumps(record, allow_nan=False), file=output)
+            replay.verify(summary["warmup"], rounds)
             dump(args.out/"summary.json", dict(status="complete", replay_equal=True, n_target=args.count,
                  probes=len(replay.cases), states=len(replay.probes),
                  source_trace_sha256=replay.trace_sha256, time_scope="isolated decoder through KV and sampling ledger",

@@ -74,12 +74,15 @@ class LivePhaseReplay:
 
     def verify(self, warmup, rounds):
         for a, b in zip(warmup+rounds, self.waves, strict=True):
-            if any(a[k] != b[k] for k in ("round", "n_actual", "actual_Q", "M2T", "committed", "admitted", "observed_phase")):
-                raise RuntimeError(f"replay changed the recorded FIFO path at round {b['round']}")
+            keys = ("round", "n_actual", "actual_Q", "M2T", "committed", "admitted", "observed_phase")
+            changed = [k for k in keys if fingerprint(a[k]) != fingerprint(b[k])]
+            if changed:
+                raise RuntimeError(f"replay changed {changed} at round {b['round']}")
             for c, d in zip(a["requests"], b["requests"], strict=True):
                 keys = ("actual_rows", "m2t", "committed", "paid_phase", "retired", "tail_q", "visible_k")
-                if any(c[k] != d[k] for k in keys):
-                    raise RuntimeError(f"replay altered a recorded request at round {b['round']}")
+                changed = [k for k in keys if fingerprint(c[k]) != fingerprint(d[k])]
+                if changed:
+                    raise RuntimeError(f"replay changed request {changed} at round {b['round']}")
 
     def measure(self, driver, ready, chosen, round_id, timer):
         if round_id not in self.probes:
