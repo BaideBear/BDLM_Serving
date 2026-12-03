@@ -80,12 +80,13 @@ def check_checkout(path, *, require_transport=False):
     scheduler = patch.with_name("0003-bdlm-mixedq-scheduler.patch")
     gemma = patch.with_name("0004-bdlm-gemma-service.patch")
     gemma_moe = patch.with_name("0005-bdlm-gemma-moe-tanh.patch")
+    gemma_compact = patch.with_name("0006-bdlm-gemma-compact-q-tiles.patch")
     if require_transport or subprocess.run(
         [*git, "apply", "--reverse", "--check", str(transport)],
         capture_output=True,
     ).returncode == 0:
         patches = [patch, transport]
-        for optional in (scheduler, gemma, gemma_moe):
+        for optional in (scheduler, gemma, gemma_moe, gemma_compact):
             if subprocess.run([*git, "apply", "--reverse", "--check", str(optional)],
                               capture_output=True).returncode == 0:
                 patches.append(optional)

@@ -440,7 +440,7 @@ def summarize_attention_path(files, output):
               "backend", "status", "scope", "wall_p50_us", "wall_p95_us",
               "cuda_p50_us", "cuda_p95_us", "oracle_max_row_rel_l2", "writes_exact", "baseline_bitwise",
               "match", "distribution", "own_uniform_paired_ratio", "fastest_uniform_paired_ratio",
-              "direct_triton_paired_ratio", "error")
+              "direct_triton_paired_ratio", "rectangular_per_head", "compact_per_head", "bucket_launches", "error")
     writer = csv.DictWriter(output, fields, lineterminator="\n")
     writer.writeheader()
     for path in files:
@@ -454,6 +454,8 @@ def summarize_attention_path(files, output):
                         visible_prefix_min=min(r["visible_prefix"]), visible_prefix_max=max(r["visible_prefix"]),
                         tail_groups=len(r["groups"])-r["n"], reverse_q=r["reverse_q"],
                         match=r.get("match"), distribution=r.get("distribution"))
+            for key in ("rectangular_per_head", "compact_per_head", "bucket_launches"):
+                case[key] = r.get("q_tiles", {}).get(key)
             for name, arm in r["arms"].items():
                 entry = dict(**source, **case, backend=name, status=arm["status"])
                 if arm["status"] != "measured":
@@ -475,7 +477,7 @@ def summarize_attention_path(files, output):
                             raise ValueError("unpaired attention path measurements")
                         return median(a[column]/b[column] for a, b in zip(samples, other))
 
-                    if name == "sglang_triton_bucketed":
+                    if name in ("sglang_triton_bucketed", "sglang_triton_compact"):
                         direct = r["arms"]["sglang_triton"].get(scope)
                         if direct:
                             ratios["direct_triton_paired_ratio"] = share(direct)

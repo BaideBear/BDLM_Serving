@@ -62,17 +62,29 @@ class GroupedAttention:
 
         if backend == "sglang_triton_bucketed":
             return self._prepare_triton_buckets(hq, hkv, dim, dtype, scale)
-        if backend == "sglang_triton":
+        if backend in ("sglang_triton", "sglang_triton_compact"):
             from sglang.srt.layers.attention.triton_ops.extend_attention import extend_attention_fwd_unified
 
             qptr = i32([0, *accumulate(self.qlens)])
             kptr, indices = csr()
             zeros = torch.zeros(len(self.qlens), dtype=torch.int32, device=self.device)
+            launch = {}
+            if backend == "sglang_triton_compact":
+                from sglang.srt.layers.attention.triton_ops.extend_attention import (
+                    _get_block_sizes_for_extend_attention,
+                )
+
+                _, _, _, tile, _, _ = _get_block_sizes_for_extend_attention(dim, dim)
+                counts = tuple((q + tile - 1) // tile for q in self.qlens)
+                launch["q_tile_map"] = None
+                if min(counts) != max(counts):
+                    launch["q_tile_map"] = i32([value for i, count in enumerate(counts)
+                                                for j in range(count) for value in (i, j)])
 
             def run(q, k, v):
                 out = torch.empty_like(q)
                 extend_attention_fwd_unified(q, out, k, v, qptr, kptr, indices, zeros,
-                                             self.max_q, sm_scale=scale, is_causal=False)
+                                             self.max_q, sm_scale=scale, is_causal=False, **launch)
                 return out
         elif backend == "optimus_native_ragged_paged":
             from .mixedq_optimus import (

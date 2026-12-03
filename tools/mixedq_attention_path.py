@@ -134,15 +134,19 @@ def optimus_prepare_phases(prepare, baseline, iterations=5):
 
 
 def prepare_case(layer, label, budgets, prefixes, *, baseline=None, resident=None, matched=False,
-                 measure_optimus_phases=False, full_buckets=False):
+                 measure_optimus_phases=False, full_buckets=False, full_compact=False, include_optimus=False):
     import torch
 
     from bdlm_serving.runtime.mixedq_backends import GroupedAttention
     from bdlm_serving.runtime.mixedq_optimus import native_page_block_ids
 
     block, hq, hkv, dim, scale, backends = LAYERS[layer]
-    if full_buckets:
+    if full_buckets or full_compact:
         backends = ("sglang_triton", "sglang_triton_bucketed")
+    if full_compact:
+        backends += ("sglang_triton_compact",)
+    if include_optimus:
+        backends += (OPTIMUS,)
     groups, reads, writes, slots = geometry(budgets, prefixes, block)
     device, dtype = torch.device("cuda"), torch.bfloat16
     if resident is None:
@@ -205,10 +209,10 @@ def prepare_case(layer, label, budgets, prefixes, *, baseline=None, resident=Non
                     not torch.equal(v.index_select(0, dst), vn)):
                 raise RuntimeError(f"post-write oracle or slot check failed, relative L2={error}")
             arms[backend] = dict(status="measured", max_row_rel_l2=error, writes_exact=True)
-            if backend == "sglang_triton_bucketed":
+            if backend in ("sglang_triton_bucketed", "sglang_triton_compact"):
                 unbucketed = path(backend="sglang_triton")
                 if not torch.equal(actual, unbucketed):
-                    raise RuntimeError("Triton buckets changed the output")
+                    raise RuntimeError(f"{backend} changed the output")
                 arms[backend]["baseline_bitwise"] = True
             if baseline is not None:
                 baseline_output = path(backend=backend, metadata=baseline)
@@ -236,6 +240,13 @@ def prepare_case(layer, label, budgets, prefixes, *, baseline=None, resident=Non
     row = dict(layer=layer, shape=label, n=len(budgets), Q=budgets, visible_prefix=prefixes,
                groups=groups, read_intervals=[(r.start, r.stop) for r in reads], write_slots=writes,
                reverse_q=reverse, work=visible_work(groups, reads, hq, hkv, dim), arms=arms)
+    if full_compact:
+        from sglang.srt.layers.attention.triton_ops.extend_attention import _get_block_sizes_for_extend_attention
+
+        _, _, _, tile, _, _ = _get_block_sizes_for_extend_attention(dim, dim)
+        tiles = tuple((q + tile - 1) // tile for q in groups)
+        row["q_tiles"] = dict(width=tile, rectangular_per_head=len(tiles)*max(tiles),
+                              compact_per_head=sum(tiles), bucket_launches=len(set(tiles)))
     return row, calls, resident
 
 
@@ -269,7 +280,8 @@ def measure(cases, warm, repeat, rng):
         row.update(warm=warm, repeat=repeat)
 
 
-def run_cases(layer, prefix, warm, repeat, rng, baseline, matched, optimus_phases, full_buckets):
+def run_cases(layer, prefix, warm, repeat, rng, baseline, matched, optimus_phases, full_buckets,
+              full_compact=False, include_optimus=False):
     groups = ((label, prefixes, {"single": budgets}) for label, budgets, prefixes in fixtures(layer, prefix))
     if matched:
         groups = matched_fixtures(layer, prefix)
@@ -278,7 +290,8 @@ def run_cases(layer, prefix, warm, repeat, rng, baseline, matched, optimus_phase
         for shape, budgets in budgets_by_arm.items():
             row, calls, resident = prepare_case(layer, label, budgets, prefixes, baseline=baseline,
                                                 resident=resident, matched=matched,
-                                                measure_optimus_phases=optimus_phases, full_buckets=full_buckets)
+                                                measure_optimus_phases=optimus_phases, full_buckets=full_buckets,
+                                                full_compact=full_compact, include_optimus=include_optimus)
             cases[shape] = row, calls
         if matched:
             reference, _ = cases["uniform"]
@@ -393,15 +406,19 @@ def main():
     p.add_argument("--matched", action="store_true", help="interleave strict uniform, broad and skew shapes")
     p.add_argument("--optimus-phases", action="store_true", help="measure source and metadata preparation separately")
     p.add_argument("--full-buckets", action="store_true", help="pair direct and Q-bucketed SGLang Triton for Gemma full")
+    p.add_argument("--full-compact", action="store_true", help="add the single-launch Q tile map to the full Triton comparison")
+    p.add_argument("--include-optimus", action="store_true", help="run the pinned Optimus kernel on the same compatible layouts")
     p.add_argument("--kv-partition-invariance", action="store_true", help="compare batch and standalone under fixed KV partition")
     a = p.parse_args()
     if a.prefix < 1 or a.warm < 1 or a.repeat < 1:
         p.error("prefix, warm and repeat must be positive")
     if a.optimus_phases and (a.baseline_module is None or OPTIMUS not in LAYERS[a.layer][-1]):
         p.error("Optimus phase attribution requires an Optimus baseline module")
-    if a.full_buckets and (a.layer != "full" or a.baseline_module is not None):
-        p.error("Q buckets require the Gemma full layer and direct Triton control")
-    if a.kv_partition_invariance and (a.layer == "full" or a.baseline_module or a.matched or a.full_buckets):
+    if (a.full_buckets or a.full_compact) and (a.layer != "full" or a.baseline_module is not None):
+        p.error("Q tile alternatives require the Gemma full layer and direct Triton control")
+    if a.include_optimus and not (a.full_compact and a.matched):
+        p.error("this Optimus comparison requires matched full compact tile shapes")
+    if a.kv_partition_invariance and (a.layer == "full" or a.baseline_module or a.matched):
         p.error("KV partition isolation requires an FA2/FA3 layer with no other experiment mode")
 
     import torch
@@ -416,7 +433,7 @@ def main():
     with torch.inference_mode(), a.out.open("w") as output:
         cases = (partition_cases(a.layer, a.prefix, a.warm, a.repeat, rng) if a.kv_partition_invariance else
                  run_cases(a.layer, a.prefix, a.warm, a.repeat, rng, baseline, a.matched,
-                           a.optimus_phases, a.full_buckets))
+                           a.optimus_phases, a.full_buckets, a.full_compact, a.include_optimus))
         for row in cases:
             print(json.dumps(dict(seed=seed, **row), allow_nan=False), file=output, flush=True)
             print(a.layer, row["shape"], row.get("distribution"),

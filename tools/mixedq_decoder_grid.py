@@ -943,7 +943,7 @@ def bench(fixture, width, routes, args, report, out):
                             torch.isfinite(x).all().item() for x in logits.split(64)):
                         raise RuntimeError("incomplete or nonfinite decoder output")
                     best = logits.argmax(dim=-1).cpu()
-                    if args.gemma_full_buckets or compare_host:
+                    if args.gemma_full_buckets or args.gemma_full_compact or compare_host:
                         evidence = full_logits_digest(logits), fixture.write_digest(plans[kind])
                         digest_key = (route.partition("#")[0], kind) if compare_host else kind
                         if evidence != full_digests.setdefault(digest_key, evidence):
@@ -1417,17 +1417,24 @@ def run_gemma(args, count, report, out):
         replay_routes = tuple(f"{route}@{args.profile_gemma_experts}" for route in replay_routes)
         report["expert_backend"] = args.profile_gemma_experts
     if args.profile_gemma_combined_host:
-        replay_routes = tuple(f"{route}#reuse-and-share" for route in replay_routes)
         report["gemma_host_path"] = "reuse_and_share"
-    if (args.compare_attention_metadata and args.match_at) or args.gemma_full_buckets:
+    if (args.compare_attention_metadata and args.match_at) or args.gemma_full_buckets or args.gemma_full_compact:
         suffix = f"@{args.profile_gemma_experts}" if args.profile_gemma_experts else ""
-        candidate = "sglang_triton_bucketed" if args.gemma_full_buckets else "optimus_native_ragged_paged"
-        routes = tuple(f"{args.moe_sliding_backend}+{backend}{suffix}" for backend in ("sglang_triton", candidate))
-        if args.gemma_full_buckets:
+        if args.gemma_full_compact:
+            full_routes = ("sglang_triton", "sglang_triton_bucketed", "sglang_triton_compact")
+            report.update(comparison="gemma_full_triton_compact_q_tiles", expert_backend=args.profile_gemma_experts)
+        elif args.gemma_full_buckets:
+            full_routes = ("sglang_triton", "sglang_triton_bucketed")
             report.update(comparison="gemma_full_triton_q_buckets", expert_backend=args.profile_gemma_experts)
+        else:
+            full_routes = ("sglang_triton", "optimus_native_ragged_paged")
+        routes = tuple(f"{args.moe_sliding_backend}+{backend}{suffix}" for backend in full_routes)
     elif args.match_at and args.profile_gemma_experts:
         routes = replay_routes
         report["comparison"] = "gemma_sliding_attention_with_fixed_experts"
+    if args.profile_gemma_combined_host:
+        routes = tuple(f"{route}#reuse-and-share" for route in routes)
+        replay_routes = tuple(f"{route}#reuse-and-share" for route in replay_routes)
     if args.compare_gemma_plan_validation:
         routes = tuple(candidate for route in routes for candidate in (route, f"{route}#reuse-canonical"))
         report["comparison"] = "gemma_canonical_plan_validation"
@@ -1498,6 +1505,8 @@ def main():
                    help="pair current and archived GroupedAttention in the same full trace replay")
     p.add_argument("--gemma-full-buckets", action="store_true",
                    help="compare direct and Q-bucketed SGLang Triton on matched Gemma anchors")
+    p.add_argument("--gemma-full-compact", action="store_true",
+                   help="add single-launch Q tile mapping to the matched full Triton comparison")
     p.add_argument("--batch-sizes", nargs="+", type=int)
     p.add_argument("--uniform-q", nargs="+", type=int,
                    help="fixed full-decoder Q tiers with independently resident requests")
@@ -1515,7 +1524,7 @@ def main():
     host_variants.add_argument("--compare-gemma-combined-host", action="store_true",
                                help="compare the combined Gemma host candidate with bitwise logits and KV")
     host_variants.add_argument("--profile-gemma-combined-host", action="store_true",
-                               help="enable both Gemma host optimizations on both trace replay arms")
+                               help="enable both Gemma host optimizations on every timed Gemma arm")
     p.add_argument("--uniform-backend", choices=("flashinfer_fa2", "sgl_fa3"),
                    help="isolate one attention backend for a fresh-process capacity probe")
     p.add_argument("--uniform-serial-audit", action="store_true",
@@ -1551,8 +1560,9 @@ def main():
     if args.compare_attention_metadata and (not (args.profile_trace or aligned_metadata) or args.compare_plan_reuse
             or args.compare_gemma_moe or args.profile_llada_moe or args.llada_moe_config):
         p.error("metadata comparison requires trace replay or matched Gemma pages with fixed MoE")
-    if args.gemma_full_buckets and (not args.match_at or args.model != "gemma" or args.compare_attention_metadata):
-        p.error("Gemma full Q buckets require their own matched Gemma anchors")
+    if (args.gemma_full_buckets or args.gemma_full_compact) and (
+            not args.match_at or args.model != "gemma" or args.compare_attention_metadata):
+        p.error("Gemma full Q tile alternatives require their own matched Gemma anchors")
     if args.compare_plan_reuse and (not args.profile_trace or args.model != "llada21"):
         p.error("plan reuse comparison requires LLaDA trace replay")
     if args.compare_gemma_moe and (not args.profile_trace or args.model != "gemma"):
@@ -1560,9 +1570,9 @@ def main():
     if args.profile_gemma_experts and (not (args.profile_trace or args.match_at or args.gemma_logit_storage)
                                        or args.model != "gemma" or args.compare_gemma_moe):
         p.error("pinned Gemma experts require a Gemma attention comparison")
-    if args.profile_gemma_combined_host and (args.model != "gemma" or not args.profile_trace
+    if args.profile_gemma_combined_host and (args.model != "gemma" or not (args.profile_trace or args.match_at)
             or not args.profile_gemma_experts or args.compare_attention_metadata or args.compare_gemma_moe):
-        p.error("combined Gemma host profiling requires trace replay and one fixed expert backend")
+        p.error("combined Gemma host profiling requires a trace or matched anchors and one expert backend")
     if args.gemma_moe_layer_check and not args.compare_gemma_moe:
         p.error("the isolated layer check requires Gemma expert backend comparison")
     if args.profile_llada_moe and (not args.profile_trace or args.model != "llada21" or args.compare_plan_reuse):
@@ -1601,7 +1611,7 @@ def main():
     if (args.compare_gemma_plan_validation or args.compare_gemma_encoder_requirements
             or args.compare_gemma_combined_host) and (
             args.model != "gemma" or not args.match_at or not args.profile_gemma_experts
-            or args.compare_attention_metadata or args.gemma_full_buckets):
+            or args.compare_attention_metadata or args.gemma_full_buckets or args.gemma_full_compact):
         p.error("Gemma host A/B requires matched anchors and one fixed expert backend")
     if args.anchor_prefix_trace and (not args.match_at or any(q == width for _, q in args.match_at)):
         p.error("--anchor-prefix-trace requires B/4 or B/2 matched anchors")

@@ -1,0 +1,87 @@
+{
+  "device": "H800-4",
+  "physical_wave_geometry_exact": true,
+  "requests_exact": 7,
+  "excluded_trace_fields": [
+    "backend",
+    "monotonic_ns",
+    "turn"
+  ],
+  "budget_trace_sha256": "608ceec077555abd208dad8995da11b0e09c121623439c06b587fb83a19c85e9",
+  "request_decoder_F": 638,
+  "request_decoder_Q": 105360,
+  "switch": [
+    {
+      "offer": 512,
+      "actual_q": 512,
+      "epoch": 1,
+      "parked": null,
+      "route": "s_full_sample",
+      "withheld_dirty": 0
+    },
+    {
+      "offer": 32,
+      "actual_q": 32,
+      "epoch": 1,
+      "parked": 1,
+      "route": "drain",
+      "withheld_dirty": 224
+    },
+    {
+      "offer": 512,
+      "actual_q": 512,
+      "epoch": 1,
+      "parked": null,
+      "route": "s_full_sample",
+      "withheld_dirty": 0
+    },
+    {
+      "offer": 64,
+      "actual_q": 64,
+      "epoch": 1,
+      "parked": 1,
+      "route": "drain",
+      "withheld_dirty": 192
+    },
+    {
+      "offer": 128,
+      "actual_q": 128,
+      "epoch": 1,
+      "parked": 1,
+      "route": "drain",
+      "withheld_dirty": 64
+    },
+    {
+      "offer": 256,
+      "actual_q": 256,
+      "epoch": 1,
+      "parked": 1,
+      "route": "dense_single",
+      "withheld_dirty": 0
+    }
+  ],
+  "direct": {
+    "receipt": "gemma-host-combined-http-h4-1796258563/sgl_fa3:budget-dynamic.json",
+    "receipt_sha256": "78f1b109be0c8de2b8492d5f1c7766612292f0a802c794d1cf0bf348fcc9a4cc",
+    "trace_sha256": "588d3dae237ba3d822d629a9b5d20c3e9a0f8d3e69b9486ffefc0c73de87f3e0",
+    "route": "sgl_fa3/sglang_triton",
+    "physical_waves": 610,
+    "mixed_waves": 27,
+    "pool": {
+      "request_rows": 4,
+      "kv_slots": 4096
+    }
+  },
+  "compact": {
+    "receipt": "gemma-compact-dynamic-http-h4-1796261852/sgl_fa3:budget-dynamic.json",
+    "receipt_sha256": "aea2927880e7f19167381d002daff4084fed755ca2cc51326e0c5238cf409eff",
+    "trace_sha256": "5afc5162ce0d846d34d2897863c541ac16315daf16d3a21e2057a3f6b1bfd718",
+    "route": "sgl_fa3/sglang_triton_compact",
+    "physical_waves": 610,
+    "mixed_waves": 27,
+    "pool": {
+      "request_rows": 4,
+      "kv_slots": 4096
+    }
+  }
+}

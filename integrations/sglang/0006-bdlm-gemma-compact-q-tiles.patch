@@ -1,0 +1,62 @@
+--- a/python/sglang/srt/layers/attention/triton_ops/extend_attention.py
++++ b/python/sglang/srt/layers/attention/triton_ops/extend_attention.py
+@@ -717,14 +717,21 @@
+     IS_CAUSAL: tl.constexpr,
+     USE_CUSTOM_MASK: tl.constexpr,
+     HAS_SINK: tl.constexpr,
++    q_tile_map,
++    USE_Q_TILE_MAP: tl.constexpr,
+ ):
+     """
+     Unified 1-stage kernel for deterministic extend attention.
+     Both prefix and extend KV are accessed through the unified kv_indices.
+     """
+-    cur_seq = tl.program_id(0)
+     cur_head = tl.program_id(1)
+-    cur_block_m = tl.program_id(2)
++    if USE_Q_TILE_MAP:
++        tile_offset = 2 * tl.program_id(0)
++        cur_seq = tl.load(q_tile_map + tile_offset)
++        cur_block_m = tl.load(q_tile_map + tile_offset + 1)
++    else:
++        cur_seq = tl.program_id(0)
++        cur_block_m = tl.program_id(2)
+     cur_kv_head = cur_head // kv_group_num
+ 
+     # Load sequence information
+@@ -951,6 +958,7 @@
+     sinks=None,
+     window_start_pos=None,
+     xai_temperature_len=-1,
++    q_tile_map=None,
+ ):
+     """
+     Unified 1-stage extend attention for deterministic inference.
+@@ -975,6 +983,7 @@
+         window_start_pos: Absolute position of first key in sliding window [batch_size]
+                          (None if sliding window not used)
+         xai_temperature_len: XAI temperature length
++        q_tile_map: Optional flat int32 pairs of sequence and tile indices
+     """
+     Lq, Lv = q.shape[-1], v_buffer.shape[-1]
+ 
+@@ -997,6 +1006,10 @@
+         window_start_pos = torch.zeros(batch_size, dtype=torch.int32, device=q.device)
+ 
+     grid = (batch_size, head_num, triton.cdiv(max_len_extend, BLOCK_M))
++    if q_tile_map is not None:
++        if not q_tile_map.numel() or q_tile_map.numel() % 2:
++            raise ValueError("expected nonempty sequence/tile pairs")
++        grid = (q_tile_map.numel() // 2, head_num)
+     num_stages = 1
+ 
+     extra_kargs = {}
+@@ -1039,6 +1052,8 @@
+         IS_CAUSAL=is_causal,
+         USE_CUSTOM_MASK=USE_CUSTOM_MASK,
+         HAS_SINK=HAS_SINK,
++        q_tile_map=q_tile_map,
++        USE_Q_TILE_MAP=q_tile_map is not None,
+         num_warps=num_warps,
+         num_stages=num_stages,
+         **extra_kargs,

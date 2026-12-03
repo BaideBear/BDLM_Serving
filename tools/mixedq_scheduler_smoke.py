@@ -500,7 +500,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("backend", choices=("flashinfer_fa2", "sgl_fa3"))
     parser.add_argument("--family", choices=("llada21", "gemma"), default="llada21")
-    parser.add_argument("--gemma-full-backend", choices=("sglang_triton", "sglang_triton_bucketed"),
+    parser.add_argument("--gemma-full-backend", choices=("sglang_triton", "sglang_triton_bucketed", "sglang_triton_compact"),
                         default="sglang_triton")
     parser.add_argument("--checkpoint", required=True, type=Path)
     parser.add_argument("--checkout", required=True, type=Path)

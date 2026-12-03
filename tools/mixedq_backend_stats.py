@@ -227,7 +227,8 @@ def decoder_rows(paths):
             if x.get("status") == "failed":
                 rows.append(dict(info, status="run_failed", error=x["error"]))
                 continue
-            if x.get("comparison") == "gemma_full_triton_q_buckets":
+            compare_tiles = x.get("comparison") in ("gemma_full_triton_q_buckets", "gemma_full_triton_compact_q_tiles")
+            if compare_tiles:
                 evidence = {}
                 for key, value in x["arms"].items():
                     if value["status"] != "measured":
@@ -235,7 +236,7 @@ def decoder_rows(paths):
                     kind = key.rsplit("/", 1)[1]
                     digests = value["logits_sha256"], value["selected_kv_sha256"]
                     if digests != evidence.setdefault(kind, digests):
-                        raise ValueError(f"Triton bucket receipt has inconsistent logits or KV: {path} {kind}")
+                        raise ValueError(f"Triton tile receipt has inconsistent logits or KV: {path} {kind}")
             uniform = {key.rsplit("/", 1)[0]: value["samples_ms"] for key, value in x["arms"].items()
                        if key.endswith("/uniform") and value["status"] == "measured"}
             best = min(uniform, key=lambda route: median(uniform[route])) if uniform else None
@@ -261,6 +262,12 @@ def decoder_rows(paths):
                             row["over_own_uniform"] = round(median(t/u for t, u in zip(ts, uniform[route])), 6)
                         if best:
                             row["over_fastest_uniform"] = round(median(t/u for t, u in zip(ts, uniform[best])), 6)
+                    if compare_tiles:
+                        direct_route = route.replace("sglang_triton_bucketed", "sglang_triton")
+                        direct_route = direct_route.replace("sglang_triton_compact", "sglang_triton")
+                        direct = x["arms"].get(f"{direct_route}/{kind}")
+                        if direct and direct["status"] == "measured":
+                            row["over_direct_triton"] = round(median(t/u for t, u in zip(ts, direct["samples_ms"])), 6)
                 rows.append(row)
     if not rows:
         raise ValueError("no decoder receipts")
@@ -439,7 +446,7 @@ if __name__ == "__main__":
         result = decoder_rows({path for pattern in args.decoder_glob for path in args.root.glob(pattern)})
         fields = ("model gpu run receipt sha256 suite prefix case match arm route n S Q_hist work status planner_row_limit "
                   "rounds warmup_per_round repeat median_ms p95_ms mean_ms std_ms prepare_wall_ms "
-                  "top1_different_from_first_route best_uniform_route over_own_uniform over_fastest_uniform error").split()
+                  "top1_different_from_first_route best_uniform_route over_own_uniform over_fastest_uniform over_direct_triton error").split()
     elif args.uniform_glob:
         result = uniform_rows({path for pattern in args.uniform_glob for path in args.root.glob(pattern)})
         fields = ("run receipt sha256 gpu layer backend status prefix n q S shape visible_K tail_open_requests "

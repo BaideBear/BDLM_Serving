@@ -4,6 +4,15 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 3 日，Gemma full 单次发射。** 复用 pinned unified extend 的算术、CSR 和原行序，仅
+构建每组真实 Q tile 映射。H800-4 的 P512/P2048 严格混合路径中位/P95 为
+1.018/1.052 和 0.987/1.037，均通过局部筛查。对齐页的四路实测显示 P2048 纯算子 Optimus
+更快，计入建表/写回后单次发射更快。H800-0 整模型 21 形状三路完整 logits/写槽一致，
+严格混合的时间比中位 0.989，48 请求仍有长尾。H800-4 七请求 610 波行为相同，候选为显式路由。
+LLaDA 同轮补测 P512 的小预算边界，Q4/Q8 到 1,280 请求，Q16 到 1,152。
+[单次发射与 Optimus](mixedq/attention-path.md#gemma-full-按真实-q-tile-单次发射) ·
+[LLaDA 容量](mixedq/h800-capacity.md#q4q8q16-高并发补点)。
+
 **12 月 3 日，Gemma 主机阶段定位。** 相同 32×Q64 的 Nsight 分解显示，前向快慢组
 中的 encoder 需求构造中位为 19.13／312.17 ms；重复 canonical 重建均约 84 ms。
 分别对照原始构建对象复用与相同 encoder 读集共享。两路仍逐层核对实时 KV epoch，

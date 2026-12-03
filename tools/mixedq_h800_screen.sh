@@ -155,6 +155,11 @@ if [[ $entry == tools.mixedq_decoder_grid && " $* " == *" gemma "* ]]; then
       "${SGLANG_CHECKOUT:?}/python/sglang/srt/layers/moe/fused_moe_triton/fused_moe.py" >> "$RESULT_DIR/code.sha256"
   fi
 fi
+if [[ ${ATTENTION_PATH_FULL_COMPACT:-} == 1 || ${DECODER_GEMMA_FULL_COMPACT:-} == 1 ||
+      ${GEMMA_FULL_BACKEND:-} == sglang_triton_compact ]]; then
+  sha256sum integrations/sglang/0006-bdlm-gemma-compact-q-tiles.patch \
+    "${SGLANG_CHECKOUT:?}/python/sglang/srt/layers/attention/triton_ops/extend_attention.py" >> "$RESULT_DIR/code.sha256"
+fi
 if [[ $entry == tools.mixedq_gemma_reference && " $* " == *" registered-projection"* ]]; then
   sha256sum integrations/sglang/gemma_entry.py \
     experiments/t2t/serving_slots/{gemma_strict_project,gemma_wave_kv}.py >> "$RESULT_DIR/code.sha256"
@@ -235,9 +240,12 @@ for backend in "$@"; do
       if [[ -n ${DECODER_ANCHOR_PREFIX_TRACE:-} ]]; then
         args+=(--anchor-prefix-trace "$DECODER_ANCHOR_PREFIX_TRACE")
       fi
-      if [[ -n ${ATTENTION_PATH_BASELINE:-} || ${DECODER_GEMMA_FULL_BUCKETS:-} == 1 ]]; then
+      if [[ -n ${ATTENTION_PATH_BASELINE:-} || ${DECODER_GEMMA_FULL_BUCKETS:-} == 1 ||
+            ${DECODER_GEMMA_FULL_COMPACT:-} == 1 ]]; then
         args+=(--moe-sliding-backend "${GEMMA_SLIDING_BACKEND:-sgl_fa3}")
-        if [[ ${DECODER_GEMMA_FULL_BUCKETS:-} == 1 ]]; then
+        if [[ ${DECODER_GEMMA_FULL_COMPACT:-} == 1 ]]; then
+          args+=(--gemma-full-compact)
+        elif [[ ${DECODER_GEMMA_FULL_BUCKETS:-} == 1 ]]; then
           args+=(--gemma-full-buckets)
         else
           args+=(--compare-attention-metadata "$ATTENTION_PATH_BASELINE")
@@ -311,6 +319,8 @@ for backend in "$@"; do
     if [[ ${ATTENTION_PATH_MATCHED:-} == 1 ]]; then args+=(--matched); fi
     if [[ ${ATTENTION_PATH_OPTIMUS_PHASES:-} == 1 ]]; then args+=(--optimus-phases); fi
     if [[ ${ATTENTION_PATH_FULL_BUCKETS:-} == 1 ]]; then args+=(--full-buckets); fi
+    if [[ ${ATTENTION_PATH_FULL_COMPACT:-} == 1 ]]; then args+=(--full-compact); fi
+    if [[ ${ATTENTION_PATH_INCLUDE_OPTIMUS:-} == 1 ]]; then args+=(--include-optimus); fi
     if [[ -n ${ATTENTION_PATH_BASELINE:-} ]]; then
       args+=(--baseline-module "$ATTENTION_PATH_BASELINE")
     fi

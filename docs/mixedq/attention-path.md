@@ -271,6 +271,95 @@ SGLang fused tanh。输出 ID、结束条件、逐请求 F/Q、预算轨迹及�
 `DECODER_GEMMA_EXPERTS=sglang_fused_tanh`。H800 原始完整前向回执在
 `gemma-triton-buckets-restored-h0-1796246070/gemma.jsonl`，原始 HTTP 回执路径记录于聚合 JSON。
 
+## Gemma full 按真实 Q tile 单次发射
+
+复用 pinned SGLang unified extend 的 KV CSR、算术和原 Q 行顺序。异形组批时，为每个可见组
+列出实际存在的 `(组号, 组内 tile)`，送进一次 Triton 调用。每个 head 发射的 tile 数由
+`组数 × ceil(max(group_Q)/32)` 改为 `Σ ceil(group_Q/32)`。同一 tile 档仍走矩形网格。
+请求预算 512 对应各自有合法 KV 读集的头、尾组。写槽、读地址和输出位置沿用原计划。
+映射构造开销计入每波建表路径。
+
+H800-4、P512/P2048 各 36 个形状，三路共用 Q 和 KV，组内重新分配 Q 后精确匹配可见对数、
+读地址和实际总 Q。每臂 6 次预热、30 次随机交错计时。两档中直接、分桶和单次发射的
+72 个形状均通过独立算子参考与写槽验证，两个候选的输出也与直接路径逐位一致。
+
+| 前缀族 | 后端 | Attention GPU（混合／自身均匀） | 建表＋写回＋attention 墙钟（混合／自身均匀） |
+| --- | --- | ---: | ---: |
+| P512 | 直接 Triton | 1.843 / 3.518 | 1.354 / 1.842 |
+| P512 | Q 分桶 | 1.262 / 1.657 | 1.403 / 1.646 |
+| P512 | 单次发射 | **1.011 / 1.075** | **1.018 / 1.052** |
+| P2048 | 直接 Triton | 1.911 / 3.684 | 1.453 / 2.032 |
+| P2048 | Q 分桶 | 1.022 / 1.601 | 1.231 / 1.548 |
+| P2048 | 单次发射 | **0.960 / 1.040** | **0.987 / 1.037** |
+
+数值为 24 个严格混合点的跨 case 中位/P95。单次发射与同场三路中最快合法均匀比较，
+每波路径中位/P95 为 P512 1.020/1.052、P2048 0.990/1.048。至少 32 请求的 12 个混合点，
+相对自身均匀的每波路径最差比为 1.052 和 0.981。48 请求的 Q64 偏斜点，每个查询头的
+发射 tile 从 384 减为 96，完整 attention 路径从 6.98 降到 3.49 ms（P512），从 16.94
+降到 8.02 ms（P2048）。
+
+![两档前缀下三个 Triton 路由的严格混合／均匀时延比](gemma-triton-q-tiles-attention.png)
+
+原始回执 `gemma-full-compact-attn-h4-1796261635/p{512,2048}/full.jsonl`。
+两份 SHA-256 按前缀升序为 `9c20ed1d872bb8741a7fa62eb38e5d08b4982ce7d1e3bfd774b592e415381b22`
+与 `9a6fdfd1ddbeb9ba9e06f074b33c3206bd30ef5900885ed9a00b392df940471e`。
+绘图用 `python -m tools.mixedq_plot_uniform_cost --attention-path CSV PNG`。
+[逐臂三段计时与 tile 数](gemma-triton-q-tiles-attention.csv)。
+
+### 对齐页上的同卡 Optimus 对照
+
+H800-4 用同样的两档 72 个形状再跑四路。原版 Optimus 使用已审核 callable 的热态路径，
+物理页首对齐，四路读取同一驻留地址。全部输出通过算子参考与写槽核对。表中比较单次
+发射的混合臂和原版 Optimus 的同形状混合臂，按 30 次配对取每形状中位，再报跨形状中位/P95。
+
+| 前缀族 | 纯 attention GPU | 每波建表＋写回＋attention 墙钟 |
+| --- | ---: | ---: |
+| P512 | 0.831 / 1.120 | **0.649 / 0.727** |
+| P2048 | 1.456 / 1.700 | **0.744 / 0.851** |
+
+P2048 的纯算子优势在 Optimus。48 请求的 Q64 偏斜点，单次发射与 Optimus 的纯算子
+为 2.98 / 1.75 ms，计入写回和各自建表后为 8.17 / 11.10 ms。单次发射相对 Optimus
+均匀臂的每波路径中位/P95 为 P512 0.648/0.725、P2048 0.745/0.850；纯算子比为
+0.826/1.109 和 1.449/1.694。将原版 Optimus 纳入时，P2048 纯算子的最快均匀门槛未过。
+原版 Optimus 只能覆盖这些页 ABI 可表达的几何。真实服务仍沿用现有的 page-one 驻留地址。
+
+原始 `gemma-full-compact-optimus-h4-1796262123/p{512,2048}/full.jsonl`，SHA-256 按前缀升序为
+`6400cfd317d7e6b8e9b725a2815ffa81e1d62a5b54e5d23098abd4f770c343a6` 与
+`bee2496d05f811257c01e7fb18d693f103be4a975fc05feaa32eb5e8a3529286`。
+复现额外打开 `ATTENTION_PATH_INCLUDE_OPTIMUS=1`。
+[四路逐臂明细](gemma-triton-q-tiles-optimus.csv)。
+
+### 完整 decoder 对照
+
+H800-0，trace 前缀长 40–346，固定 FA3 sliding、融合 MoE、标准词表和两项主机优化。
+同一进程测三路，各臂两次预热及八次交错计时。21 个输入形状的完整词表 logits 和实际
+写槽摘要在三路间一致。严格的 11 个混合形状，单次发射的完整 CUDA 前向相对自身均匀的
+中位/最差为 **1.000/1.001**，相对同形状直接 Triton **0.989/0.996**。分桶相对直接路径的
+中位为 0.996。四个有后块的附加形状可见工作量增加，单列结果。
+
+32×Q64 的单大请求偏斜，完整前向从 171.71 降到 169.61 ms。48×Q128 的宽分布中位从
+447.71 降到 441.13 ms，候选 P95 为 742.27 ms，直接路径 P95 为 448.60 ms。该尾部也出现在
+带合法后块的 48 请求形状。因此保留完整时延分布，并将候选作为显式路由。
+
+原始 `gemma-fast-ragged-compact-h0-1796261769/gemma.jsonl` SHA-256
+`c7943ed6886b1e87d0afe73c1466d82521c9d0aa803c389ca87699e3ace5e3f3`。
+同配置的独立分桶复跑 `gemma-fast-ragged-buckets-h0-1796261366/gemma.jsonl` SHA-256
+`a9cdd55c51e71aa4893125f364bff7230e7e03f2becacfb090fd17d1f22911f3`。
+[完整 decoder 的时延和比值](gemma-triton-q-tiles-decoder.csv)。
+
+### 混合预算的真实服务验证
+
+H800-4 启用 `sglang_triton_compact` 后重放七条外部换档请求，sliding 固定 SGLang FA3，
+专家固定 SGLang fused MoE，且始终启用两项主机优化。两臂各有 610 个 decoder 波、27 个混合波，
+七条请求在输出 ID、结束条件、逐请求 F/Q 与 encoder F 上完全相同。比较按物理波顺序对齐，
+预算、组和可见范围逐波相同。Q512→Q32→Q512 在同一 epoch 发生，降到 Q32 时暂挂 224 行
+dirty KV。最终均归还 4 个请求行与 4,096 个 KV 槽。此对照验收了服务行为。
+[同卡逐波对账摘要](gemma-triton-q-tiles-http.json)。
+
+复现先设 `BDLM_MIXEDQ_GEMMA_FULL=sglang_triton_compact`，用 `prepare-upstream.sh` 将补丁
+0006 应用到单独的 pinned checkout。单层用 `ATTENTION_PATH_FULL_COMPACT=1`，整模型用
+`DECODER_GEMMA_FULL_COMPACT=1`。真实服务显式选择 full 路由即可使用；历史默认是直接 Triton。
+
 ## KV 分片与批大小相关的数值差异
 
 在 H800-0 上，从同一批 BF16 张量重放整批 attention，再用同一个 Q 切片和同一组

@@ -104,6 +104,46 @@ def draw_mixed(table, out, *, ragged=False):
     plt.close(fig)
 
 
+def draw_attention_path(table, out):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    with table.open(newline="") as f:
+        rows = [r for r in csv.DictReader(f) if r["own_uniform_paired_ratio"]]
+    routes = {"sglang_triton": ("Direct", "#a74831"),
+              "sglang_triton_bucketed": ("Q buckets", "#82723b"),
+              "sglang_triton_compact": ("Single-launch tiles", "#166985")}
+    fig, axes = plt.subplots(2, 2, figsize=(9.4, 5.8), layout="constrained", sharex="col", sharey="row")
+    for col, (run, title) in enumerate((("p512", "Prefix family P512"), ("p2048", "Prefix family P2048"))):
+        axes[0, col].set_title(title, loc="left")
+        for row, (scope, label) in enumerate((("attn", "Attention GPU"), ("rebuild", "Build + write + attention"))):
+            ax = axes[row, col]
+            for backend, (route, color) in routes.items():
+                for dist, marker in (("broad", "o"), ("skew", "x")):
+                    part = [r for r in rows if (r["run"], r["scope"], r["backend"], r["distribution"]) ==
+                            (run, scope, backend, dist)]
+                    ax.scatter([int(r["actual_S"]) for r in part],
+                               [float(r["own_uniform_paired_ratio"]) for r in part], color=color,
+                               marker=marker, s=21, lw=0.7, alpha=.82, label=route if dist == "broad" else None)
+            ax.axhline(1, color="#999999", lw=.7)
+            ax.axhline(1.10, color="#777777", lw=.9, ls="--")
+            ax.set(xscale="log")
+            ax.grid(axis="y", alpha=.2)
+            if not col:
+                ax.set_ylabel(label + "\nMixed / own uniform")
+            if row:
+                ticks = (512, 1024, 2048, 4096, 6144)
+                ax.set_xticks(ticks, [f"{q:,}" for q in ticks])
+                ax.set_xlabel("Actual total Q rows")
+    axes[0, 1].legend(loc="upper right", frameon=False, fontsize=8)
+    fig.suptitle("Gemma full attention · strictly matched on H800-4", fontsize=14)
+    fig.supxlabel("Circle: broad mix    Cross: skew    Dashed: 1.10 screening bound", fontsize=9)
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("table", type=Path)
@@ -111,8 +151,11 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--mixed", action="store_true", help="plot the strict decoder-matched CSV schema")
     mode.add_argument("--ragged", action="store_true", help="plot strict matched cases with trace-derived uneven prefixes")
+    mode.add_argument("--attention-path", action="store_true", help="plot the three Triton tile routes on both prefix families")
     args = parser.parse_args()
-    if args.mixed or args.ragged:
+    if args.attention_path:
+        draw_attention_path(args.table, args.out)
+    elif args.mixed or args.ragged:
         draw_mixed(args.table, args.out, ragged=args.ragged)
     else:
         draw(args.table, args.out)
