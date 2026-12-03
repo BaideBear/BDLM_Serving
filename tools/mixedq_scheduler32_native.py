@@ -185,13 +185,14 @@ def main():
     args = parser.parse_args()
     prompts, special = workload(args.corpus, args.checkpoint, args.seed)
     config, identity = checkpoint_info(args.checkpoint)
-    model, native = load_native(args, config, identity)
+    model, native = load_native(args, config, identity, stage_on_cpu=True)
     mask = install_llada_rectangular_mask(model)
     with torch.inference_mode():
         qualification = qualify(model, prompts[0][1], args.seed)
         summary = run(model, prompts, special, args.count, args.seed, args.out)
     dump(args.out/"environment.json", dict(method="native", framework="Transformers cached SerialKernel",
-         native=native, mask=mask, cap=CAP, seed=args.seed, warmup_decoder_F=WARMUP, decoder_F=MEASURED,
+         native=native, checkpoint_staging="cpu_then_cuda", mask=mask,
+         cap=CAP, seed=args.seed, warmup_decoder_F=WARMUP, decoder_F=MEASURED,
          qualification=qualification,
          queue_sha256=fingerprint(prompts), prompt_order=[[i, len(p)] for i, p in prompts],
          fifo="cyclic registered90 with unique ids", rng="temperature zero checkpoint sampler",
