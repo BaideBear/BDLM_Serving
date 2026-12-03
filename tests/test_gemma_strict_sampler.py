@@ -172,3 +172,22 @@ def test_real_tiny_decoder_starts_and_finishes_b256_under_q32():
         assert torch.equal(s.ids, frozen_ids) and torch.equal(s.rng.get_state(), rng)
     assert (s.age, s.sample_q, s.close_calls, s.close_q) == (9, 288, 8, 256)
     assert all(widths[j] == [32]*17 for j in range(3))
+def test_replay_conditioning_store_preserves_sampler_results():
+    import torch
+
+    from experiments.t2t.serving_slots.gemma_strict_sampler import SelectedRowSampler
+    from tools.mixedq_gemma_wave_replay import ReplayConditioningWorkspace
+
+    reference = SelectedRowSampler(cap=4, vocab_size=11, seed=31)
+    replica = SelectedRowSampler(cap=4, vocab_size=11, seed=31)
+    store = ReplayConditioningWorkspace(4, 11, torch.bfloat16, "cpu")
+    replica.sc_writer = store.store
+    rows = (1, 2, 5)
+    logits = torch.linspace(-2., 2., len(rows)*11).reshape(1, len(rows), 11)
+    assert replica.consume(rows, logits) == reference.consume(rows, logits)
+    assert torch.equal(replica.ids, reference.ids)
+    assert torch.equal(replica.accepted, reference.accepted)
+    assert torch.equal(replica.rng.get_state(), reference.rng.get_state())
+    assert set(replica.sc) == set(reference.sc)
+    assert all(torch.equal(replica.sc[i], reference.sc[i]) for i in rows)
+    assert store.offset == len(rows)

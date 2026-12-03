@@ -285,13 +285,13 @@ def gemma_quotes(live):
 
 @contextmanager
 def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, quote=False, detail=False,
-               logit_workspace_rows=0):
+               logit_workspace_rows=0, conditioning_workspace_rows=0):
     import torch
     from bdlm_serving.runtime.mixedq_gemma_packed import GemmaPackedDecoder
     from bdlm_serving.runtime.mixedq_timing import WaveTiming, capture_host_nvtx, host_nvtx
     from integrations.sglang.gemma_cohort import _Exchange, _tick
     from integrations.sglang.gemma_fixed import open_fixed_runner_request
-    from tools.mixedq_gemma_wave_replay import EXPERTS, fork_live, profile, restore_shadow
+    from tools.mixedq_gemma_wave_replay import EXPERTS, ReplayConditioningWorkspace, fork_live, profile, restore_shadow
 
     bank = runner.model._packed_decoder
     span = inputs[0]["prompt_len"]+CAP
@@ -349,6 +349,11 @@ def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, qu
                     resident.append((layer, slots, tuple(t.index_select(0, slots) for t in layer)))
 
             quotes = gemma_quotes(live) if quote else []
+            conditioning_workspace = None
+            if conditioning_workspace_rows:
+                sampler = live[0][0].sampler
+                conditioning_workspace = ReplayConditioningWorkspace(
+                    conditioning_workspace_rows, sampler.vocab, sampler.dtype, bank.device)
 
             def execute(offers):
                 if reuse_cohort:
@@ -360,6 +365,10 @@ def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, qu
                 else:
                     restore_shadow(bank, shadow)
                 peers = [fork_live(item) for item in live]
+                if conditioning_workspace is not None:
+                    conditioning_workspace.begin()
+                    for peer, _, _ in peers:
+                        peer.replay_sc_writer = conditioning_workspace.store
                 timer.stream.synchronize()
                 with capture_host_nvtx() if detail else nullcontext():
                     with host_nvtx("timedb|decoder-wave"):
@@ -574,6 +583,8 @@ def run(args):
                    gemma_preparation="reuse_canonical_and_share_encoder" if args.model=="gemma" else None)
     if args.logit_workspace_rows:
         runtime["gemma_logit_workspace_rows"] = args.logit_workspace_rows
+    if args.conditioning_workspace_rows:
+        runtime["gemma_conditioning_workspace_rows"] = args.conditioning_workspace_rows
     config_hash = fingerprint(runtime)
     args.out.mkdir()
     environment = dict(config=runtime, config_hash=config_hash, seed=args.seed, warmup=args.warmup,
@@ -643,7 +654,8 @@ def run(args):
                                              reuse_cohort=args.reuse_cohort,
                                              prepare_batch=args.prepare_batch, quote=spread,
                                              detail=args.profile_detail,
-                                             logit_workspace_rows=args.logit_workspace_rows))
+                                             logit_workspace_rows=args.logit_workspace_rows,
+                                             conditioning_workspace_rows=args.conditioning_workspace_rows))
     (args.out/"terminal.json").write_text(json.dumps(dict(status="complete",config_hash=config_hash))+"\n")
 
 
@@ -662,6 +674,8 @@ def main():
     p.add_argument("--profile-detail", action="store_true", help="add host phases and NVTX to a Gemma shape replay")
     p.add_argument("--nsys-capture", action="store_true", help="bracket a detailed shape replay with CUDA profiler API")
     p.add_argument("--logit-workspace-rows", type=int, default=0, help="reserve a fixed Gemma logits workspace")
+    p.add_argument("--conditioning-workspace-rows", type=int, default=0,
+                   help="reserve batch-owned self-conditioning rows for discarded Gemma replay forks")
     p.add_argument("--write-input-manifest", type=Path, help="freeze tokenizer inputs before opening a GPU run")
     p.add_argument("--prompt-length", type=int, default=PROMPT)
     p.add_argument("--case-limit", type=int, default=100, help="maximum attempted spread cases on this model")
@@ -698,6 +712,9 @@ def main():
         p.error("CUDA profiler capture needs detailed shape replay")
     if args.logit_workspace_rows and (not args.shape_manifest or not 0 < args.logit_workspace_rows <= ROW_LIMIT):
         p.error("the fixed logits workspace needs an exact Gemma shape replay and valid row capacity")
+    if args.conditioning_workspace_rows and (
+            not args.shape_manifest or not 0 < args.conditioning_workspace_rows <= ROW_LIMIT):
+        p.error("the conditioning workspace needs an exact Gemma shape replay and valid row capacity")
     if args.write_input_manifest:
         if not args.checkpoint or args.preview or args.input_manifest:
             p.error("writing a fixed manifest needs a checkpoint tokenizer")

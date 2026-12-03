@@ -73,6 +73,7 @@ class SelectedRowSampler:
         self.ids = torch.randint(vocab_size, (1, self.block), generator=self.rng, device=device)
         self.accepted = torch.zeros_like(self.ids, dtype=torch.bool)
         self.sc = {}
+        self.sc_writer = None
         self.temp = LinearTemperatureScheduleLogitsProcessor(0.4, 0.8, self.steps)
         self.age = self.close_calls = 0
         self.sample_q = self.close_q = 0
@@ -141,8 +142,11 @@ class SelectedRowSampler:
                           positions(old & ~accepted))
         self.accepted.index_copy_(1, idx, accepted)
         self.ids.index_copy_(1, idx, new_ids)
-        for row, signal in zip(rows, scores[0].to(self.dtype).unbind(), strict=True):
-            self.sc[row] = signal.clone()
+        if self.sc_writer is None:
+            for row, signal in zip(rows, scores[0].to(self.dtype).unbind(), strict=True):
+                self.sc[row] = signal.clone()
+        else:
+            self.sc.update(zip(rows, self.sc_writer(scores[0]).unbind(), strict=True))
         self.age += 1
         self.sample_q += len(rows)
         if on_scores is not None:

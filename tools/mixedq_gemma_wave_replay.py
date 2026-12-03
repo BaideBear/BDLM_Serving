@@ -38,7 +38,31 @@ CAP = 768
 
 class ReplayRequest(DynamicGemmaRequest):
     def _project(self, states, positions):
+        writer = getattr(self, "replay_sc_writer", None)
+        if writer is not None:
+            for state in states:
+                state.sampler.sc_writer = writer
         return self.adapter.project(self, states, positions)
+
+
+class ReplayConditioningWorkspace:
+    """A single-wave store owned exclusively by discarded replay forks."""
+
+    def __init__(self, rows, vocab, dtype, device):
+        self.storage = torch.empty((rows, vocab), dtype=dtype, device=device)
+        self.offset = 0
+
+    def begin(self):
+        self.offset = 0
+
+    def store(self, scores):
+        end = self.offset+scores.shape[0]
+        if scores.shape[1:] != self.storage.shape[1:] or end > self.storage.shape[0]:
+            raise ValueError("sampled rows exceed the reserved Gemma conditioning workspace")
+        out = self.storage[self.offset:end]
+        out.copy_(scores)
+        self.offset = end
+        return out
 
 
 def fork_live(item):
