@@ -23,6 +23,18 @@ _ATTENTION_LOCK = RLock()
 _I32_MAX = 2**31 - 1
 
 
+def _chunked_conditioning(logits, embedding, rows):
+    """Compute native soft embeddings with bounded FP32 softmax temporaries."""
+    weight = embedding.weight
+    scaled = embedding.embed_scale.to(weight.dtype)
+    signal = weight.new_empty((1, logits.shape[0], weight.shape[1]))
+    for start in range(0, logits.shape[0], rows):
+        stop = min(start + rows, logits.shape[0])
+        probs = logits[None, start:stop].softmax(dim=-1, dtype=torch.float32).to(weight.dtype)
+        signal[:, start:stop].copy_(torch.matmul(probs, weight) * scaled)
+    return signal
+
+
 @dataclass(frozen=True)
 class GemmaAttentionRoute:
     sliding: str = "sglang_triton"
@@ -57,14 +69,18 @@ class GemmaPackedDecoder:
     """
 
     def __init__(self, model, *, encoder_capacity=None, canvas_capacity=None, route=GemmaAttentionRoute(),
-                 logit_storage="baseline", reuse_canonical_plan=False, share_encoder_requirements=False):
+                 logit_storage="baseline", reuse_canonical_plan=False, share_encoder_requirements=False,
+                 conditioning_chunk_rows=0):
         if not isinstance(route, GemmaAttentionRoute):
             raise TypeError("expected an explicit GemmaAttentionRoute")
         if logit_storage not in ("baseline", "shared"):
             raise ValueError("unknown Gemma logit storage policy")
+        if type(conditioning_chunk_rows) is not int or conditioning_chunk_rows < 0:
+            raise ValueError("invalid Gemma self-conditioning chunk size")
         self.route = route
         self.logit_storage = logit_storage
         self._shared_logit_workspace = None
+        self.conditioning_chunk_rows = conditioning_chunk_rows
         self.reuse_canonical_plan = reuse_canonical_plan
         self.share_encoder_requirements = share_encoder_requirements
         if (encoder_capacity is None) != (canvas_capacity is None):
@@ -433,11 +449,19 @@ class GemmaPackedDecoder:
                     configs[id(original)] = scoped
                 attn.config = configs[id(original)]
                 stack.callback(setattr, attn, "config", original)
-            if conditioning_mask is not None:
-                def mask_conditioning(_module, args):
-                    return args[0], args[1].masked_fill(~conditioning_mask[None, :, None], 0)
+            chunked_signal = None
+            if conditioning is not None and self.conditioning_chunk_rows and plan.flat_size > self.conditioning_chunk_rows:
+                with host_nvtx("conditioning_projection"):
+                    chunked_signal = _chunked_conditioning(
+                        conditioning, self.decoder.embed_tokens, self.conditioning_chunk_rows)
+            if conditioning_mask is not None or chunked_signal is not None:
+                def prepare_conditioning(_module, args):
+                    signal = args[1] if chunked_signal is None else chunked_signal
+                    if conditioning_mask is not None:
+                        signal = signal.masked_fill(~conditioning_mask[None, :, None], 0)
+                    return args[0], signal
 
-                hook = self.decoder.self_conditioning.register_forward_pre_hook(mask_conditioning)
+                hook = self.decoder.self_conditioning.register_forward_pre_hook(prepare_conditioning)
                 stack.callback(hook.remove)
 
             for slot in plan.writes.slots:
@@ -449,7 +473,8 @@ class GemmaPackedDecoder:
                 decoder_position_ids=positions,
                 decoder_attention_mask=dict.fromkeys(self.architecture.layer_types),
                 past_key_values=None,
-                self_conditioning_logits=None if conditioning is None else conditioning[None, :, :],
+                self_conditioning_logits=(None if conditioning is None or chunked_signal is not None
+                                          else conditioning[None, :, :]),
             )
         if (visited != len(self.layers)
                 or output.last_hidden_state.shape != (1, plan.flat_size, self.architecture.hidden_size)):

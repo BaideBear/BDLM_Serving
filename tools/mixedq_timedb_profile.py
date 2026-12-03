@@ -306,7 +306,8 @@ def gemma_case(runner, inputs, *, settle_head, reuse_cohort, prepare_batch=0, qu
     bank._reserve(needed)
     shadow = bank if reuse_cohort else GemmaPackedDecoder(
         bank.model, route=bank.route, logit_storage=bank.logit_storage,
-        reuse_canonical_plan=True, share_encoder_requirements=True)
+        reuse_canonical_plan=True, share_encoder_requirements=True,
+        conditioning_chunk_rows=bank.conditioning_chunk_rows)
     timer = WaveTiming(bank.device, detail=detail)
     live = []
     try:
@@ -505,7 +506,13 @@ def profile_group(args, cases, prompts, config_hash, open_case, raw, resources, 
                     break
         except (torch.OutOfMemoryError, IllegalState, InvalidBudgetVector) as exc:
             status = "oom" if isinstance(exc, torch.OutOfMemoryError) else "illegal_state"
-            emit(raw, dict(base, status=status, reason=str(exc)))
+            failure = dict(base, status=status, reason=str(exc))
+            if status == "oom":
+                from traceback import extract_tb
+
+                frame = extract_tb(exc.__traceback__)[-1]
+                failure["allocation_site"] = f"{Path(frame.filename).name}:{frame.lineno}:{frame.name}"
+            emit(raw, failure)
             if status == "oom":
                 if blocked is not None:
                     blocked[case["target_phase"]] = case["quoted_S"]
@@ -609,6 +616,8 @@ def run(args):
         runtime["gemma_logit_workspace_rows"] = args.logit_workspace_rows
     if args.conditioning_workspace_rows:
         runtime["gemma_conditioning_workspace_rows"] = args.conditioning_workspace_rows
+    if args.conditioning_chunk_rows:
+        runtime["gemma_conditioning_chunk_rows"] = args.conditioning_chunk_rows
     if args.snapshot_storage != "cuda":
         runtime["gemma_snapshot_storage"] = args.snapshot_storage
     config_hash = fingerprint(runtime)
@@ -674,6 +683,7 @@ def run(args):
                 bank = runner.model._packed_decoder
                 bank.logit_storage = "shared"
                 bank.reuse_canonical_plan = bank.share_encoder_requirements = True
+                bank.conditioning_chunk_rows = args.conditioning_chunk_rows
                 validate_expert_backend(bank.model, "sglang_fused_tanh")
                 install_expert_groups(bank.model)
                 def open_case(prompts, *, conditioning_rows=args.conditioning_workspace_rows):
@@ -704,6 +714,8 @@ def main():
     p.add_argument("--logit-workspace-rows", type=int, default=0, help="reserve a fixed Gemma logits workspace")
     p.add_argument("--conditioning-workspace-rows", type=int, default=0,
                    help="reserve batch-owned self-conditioning rows for discarded Gemma replay forks")
+    p.add_argument("--conditioning-chunk-rows", type=int, default=0,
+                   help="bound the temporary vocabulary tensor in Gemma self-conditioning")
     p.add_argument("--snapshot-storage", choices=("cuda", "cpu"), default="cuda",
                    help="host-store the replay KV checkpoint and restore before each timed wave")
     p.add_argument("--write-input-manifest", type=Path, help="freeze tokenizer inputs before opening a GPU run")
@@ -745,6 +757,8 @@ def main():
     if args.conditioning_workspace_rows and (
             not args.shape_manifest or not 0 < args.conditioning_workspace_rows <= ROW_LIMIT):
         p.error("the conditioning workspace needs an exact Gemma shape replay and valid row capacity")
+    if args.conditioning_chunk_rows and (not args.shape_manifest or not 0 < args.conditioning_chunk_rows <= ROW_LIMIT):
+        p.error("conditioning chunks need an exact Gemma shape replay and valid row capacity")
     if args.snapshot_storage == "cpu" and not args.shape_manifest:
         p.error("host snapshot storage requires an exact Gemma shape replay")
     if args.write_input_manifest:
