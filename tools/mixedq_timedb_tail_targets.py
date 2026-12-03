@@ -32,7 +32,8 @@ def collect(sources, threshold_ms, *, include_unmeasured):
             if slow:
                 reasons.append("first_shape_long_tail" if all(r["repeat_id"] == 0 for r in slow)
                                else "repeated_long_tail")
-            if include_unmeasured and sum(not r["warmup"] for r in measured) < 10 and not reasons:
+            if (include_unmeasured and index == len(sources)-1
+                    and sum(not r["warmup"] for r in measured) < 10 and not reasons):
                 reasons.append("no_complete_timing")
             if not reasons or "quoted_S" not in case:
                 continue
@@ -55,11 +56,18 @@ def main():
     parser.add_argument("source", type=Path, nargs="+")
     parser.add_argument("--over-ms", type=float, default=5000)
     parser.add_argument("--include-unmeasured", action="store_true")
+    parser.add_argument("--workspace-bucket", type=int, default=0)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    if args.over_ms <= 0:
-        parser.error("--over-ms must be positive")
+    if args.over_ms <= 0 or args.workspace_bucket < 0:
+        parser.error("--over-ms must be positive and --workspace-bucket nonnegative")
     selected = collect(args.source, args.over_ms, include_unmeasured=args.include_unmeasured)
+    if args.workspace_bucket:
+        width = args.workspace_bucket
+        for case in selected:
+            rows = case["quoted_S"]
+            case["replay_conditioning_capacity"] = (rows+width-1)//width*width
+        selected.sort(key=lambda c: (c["target_n"], c["split"], c["replay_conditioning_capacity"], c["quoted_S"]))
     with args.out.open("x") as output:
         for case in selected:
             print(json.dumps(case, allow_nan=False, separators=(",", ":")), file=output)

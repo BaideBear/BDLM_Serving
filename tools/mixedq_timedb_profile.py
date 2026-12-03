@@ -6,6 +6,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager, nullcontext
 from copy import deepcopy
+from functools import partial
 from itertools import groupby
 import json
 import os
@@ -416,9 +417,15 @@ def profile_cases(args, cases, prompts, config_hash, open_case, raw):
 
 def profile_replay(args, cases, prompts, config_hash, open_case, raw):
     """Preserve the registered order and keep each fixed batch resident."""
-    for _, group in groupby(cases, key=lambda c: (c["target_n"], c["split"])):
+    for (_, _, capacity), group in groupby(cases, key=lambda c: (
+        c["target_n"], c["split"], c.get("replay_conditioning_capacity")
+    )):
+        if capacity is not None and (not args.conditioning_workspace_rows
+                                     or not 0 < capacity <= args.conditioning_workspace_rows):
+            raise ValueError("conditioning bucket exceeds the registered row ceiling")
+        factory = partial(open_case, conditioning_rows=capacity) if capacity is not None else open_case
         with ExitStack() as resources:
-            profile_group(args, group, prompts, config_hash, open_case, raw, resources, blocked={})
+            profile_group(args, group, prompts, config_hash, factory, raw, resources, blocked={})
 
 
 def profile_group(args, cases, prompts, config_hash, open_case, raw, resources, execute=None, blocked=None):
@@ -656,12 +663,13 @@ def run(args):
                 bank.reuse_canonical_plan = bank.share_encoder_requirements = True
                 validate_expert_backend(bank.model, "sglang_fused_tanh")
                 install_expert_groups(bank.model)
-                profile(lambda p: gemma_case(runner, p, settle_head=args.settle_gemma_head,
-                                             reuse_cohort=args.reuse_cohort,
-                                             prepare_batch=args.prepare_batch, quote=spread,
-                                             detail=args.profile_detail,
-                                             logit_workspace_rows=args.logit_workspace_rows,
-                                             conditioning_workspace_rows=args.conditioning_workspace_rows))
+                def open_case(prompts, *, conditioning_rows=args.conditioning_workspace_rows):
+                    return gemma_case(runner, prompts, settle_head=args.settle_gemma_head,
+                                      reuse_cohort=args.reuse_cohort, prepare_batch=args.prepare_batch, quote=spread,
+                                      detail=args.profile_detail, logit_workspace_rows=args.logit_workspace_rows,
+                                      conditioning_workspace_rows=conditioning_rows)
+
+                profile(open_case)
     (args.out/"terminal.json").write_text(json.dumps(dict(status="complete",config_hash=config_hash))+"\n")
 
 
