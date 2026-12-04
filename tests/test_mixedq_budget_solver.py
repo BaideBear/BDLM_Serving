@@ -1,8 +1,12 @@
 from itertools import product
 from math import isclose
+from os import environ
 from random import Random
 
+import pytest
+
 from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_priced
+from bdlm_serving.runtime.mixedq_native_planner import NativePricePlanner
 from bdlm_serving.methods.t2t.mud_response import MUDResponse
 
 
@@ -113,6 +117,35 @@ def test_price_can_consider_more_rows_when_a_faster_cell_has_lower_gain():
     assert solve_priced(menus, row_limit=3, lookup=None) == (None, {"over_capacity": 1})
     assert solve_priced(menus, row_limit=4, lookup=lambda *_: {"status": "unsupported"}) == (
         None, {"unsupported": 1})
+
+
+@pytest.mark.skipif(not environ.get("MIXEDQ_NATIVE_PRICE_TEST"), reason="native price library was not built")
+def test_native_price_preserves_ordered_candidates_and_time_support():
+    planner = NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"])
+    rng = Random(20261205)
+
+    def timing(rows, flags):
+        if (rows+flags) % 7 < 2:
+            return {"status": "unsupported"}
+        return {"status": "exact", "time_ms": 1 + rows/73 + flags/7}
+
+    # Exhaustive auditing also compares ties and duplicate vectors before they are reduced.
+    tied = ((Action(4, 1, 0.), Action(8, 4, 0.1), Action(16, 4, 0.1, 1)),)
+    for f in range(4):
+        for n in (1, 2, 7, 33, 256, 512):
+            random_menus = tuple(tuple(Action(j, rng.choice((1, 4, 8, 16, 32, 64)),
+                                              rng.choice((0., 0.1, 0.1, 1., 4., rng.random())),
+                                              rng.choice((f, 0, 3)))
+                                       for j in range(rng.randint(1, 5))) for _ in range(n))
+            for menus in (tied*n, random_menus):
+                floor = sum(min(a.rows for a in menu) for menu in menus)
+                cap = sum(max(a.rows for a in menu) for menu in menus)
+                for limit in (max(1, floor-1), floor, (floor+cap)//2, cap):
+                    assert planner.solve(menus, row_limit=limit, lookup=timing, audit=True) == solve_priced(
+                        menus, row_limit=limit, lookup=timing, pack_records=True)
+    bigger = ((Action(128, 128, 1.0),),)
+    assert planner.solve(bigger, row_limit=128, lookup=timing) == solve_priced(
+        bigger, row_limit=128, lookup=timing)
 
 
 def test_tpf_2b_uses_only_paired_states_with_no_nearby_witness():

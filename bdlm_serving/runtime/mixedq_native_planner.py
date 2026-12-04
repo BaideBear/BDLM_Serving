@@ -1,0 +1,80 @@
+"""Optional native price-vector generation for LLaDA's five-budget scheduler."""
+import ctypes as C
+from math import isfinite
+from pathlib import Path
+from struct import Struct
+
+import numpy as np
+
+from .mixedq_budget_solver import _numpy_price_vectors, _rank_price_vectors, solve_priced
+
+
+_LANES = 5
+_MAX_VECTORS = 4*(14+3)
+_RECORD = Struct("=dii")
+_DTYPE = np.dtype([("gain", np.float64), ("rows", np.int32), ("flags", np.int32)])
+
+
+class NativePricePlanner:
+    def __init__(self, library):
+        handle = C.CDLL(str(Path(library).resolve(strict=True)))
+        abi = handle.bdlm_price_candidate_abi
+        abi.argtypes = ()
+        abi.restype = C.c_int
+        if abi() != 1:
+            raise ValueError("native price planner ABI mismatch")
+        self.search = handle.bdlm_price_candidates
+        self.search.argtypes = (C.c_char_p, C.c_size_t, C.c_int, C.c_int64, C.POINTER(C.c_uint8), C.c_size_t)
+        self.search.restype = C.c_int
+        self.packed_menus = {}
+
+    def _pack_menu(self, menu):
+        identity = id(menu)
+        hit = self.packed_menus.get(identity)
+        if hit is not None:
+            return hit[1:]
+        if (not 1 <= len(menu) <= _LANES
+                or any(not 1 <= a.rows <= 64 or not 0 <= a.flags <= 3
+                       or not isfinite(a.gain) or a.gain < 0 for a in menu)):
+            return None, None
+        ordered = tuple(sorted(menu, key=lambda a: a.rows))
+        record = b"".join(_RECORD.pack(a.gain, a.rows, a.flags) for a in ordered)
+        record = record.ljust(_LANES*_RECORD.size, b"\0")
+        if len(self.packed_menus) < 8192:
+            self.packed_menus[identity] = (menu, ordered, record)
+        return ordered, record
+
+    def solve(self, menus, *, row_limit, lookup, audit=False):
+        if 1 <= len(menus) <= 512 and 1 <= row_limit <= (1 << 63)-1:
+            ordered, records = zip(*(self._pack_menu(menu) for menu in menus), strict=True)
+            if None not in records:
+                return self._solve(ordered, records, row_limit, lookup, audit)
+        return solve_priced(menus, row_limit=row_limit, lookup=lookup, pack_records=True)
+
+    def _solve(self, menus, records, row_limit, lookup, audit):
+        n = len(menus)
+        packed = b"".join(records)
+        output = (C.c_uint8*(_MAX_VECTORS*n))()
+        count = self.search(packed, len(packed), n, row_limit, output, len(output))
+        if count == -2:
+            return None, {"over_capacity": 1}
+        if not 0 <= count <= _MAX_VECTORS:
+            raise RuntimeError(f"native price candidate generator returned {count}")
+        vectors = np.frombuffer(output, dtype=np.uint8, count=count*n).reshape(count, n)
+        records = np.frombuffer(packed, dtype=_DTYPE).reshape(n, _LANES)
+        if audit:
+            width = max(map(len, menus))
+            rows, gains, flags = (records[k][:, :width] for k in ("rows", "gain", "flags"))
+            expected = list(_numpy_price_vectors(rows, gains, flags, rows > 0, row_limit))
+            if len(expected) != count or (count and not np.array_equal(vectors, expected)):
+                raise RuntimeError("native and NumPy price candidate order or choice changed")
+        picked = records[np.arange(n), vectors]
+        totals = picked["rows"].sum(axis=1)
+        flags = np.bitwise_or.reduce(picked["flags"], axis=1)
+        gains = picked["gain"].sum(axis=1)
+        candidates = {}
+        for total, flag, gain, vector in zip(totals, flags, gains, vectors, strict=True):
+            key, value = (int(total), int(flag)), float(gain)
+            if key not in candidates or value > candidates[key][0]:
+                candidates[key] = value, vector
+        return _rank_price_vectors(menus, candidates, lookup)

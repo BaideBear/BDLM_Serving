@@ -282,11 +282,13 @@ class FrozenState:
 
     def ready_budget(self):
         c = self.ctrl
+        return ReadyBudget(self.spec.request_id, c.version, self.spec.q, self.may_execute_2b())
+
+    def may_execute_2b(self):
+        c = self.ctrl
         if c.eos_stop is None:
-            may_execute_2b = c.head+2*B <= c.end and not c.eos_in(c.head)
-        else:
-            may_execute_2b = any(p >= c.head+B for p in c.dirty)
-        return ReadyBudget(self.spec.request_id, c.version, self.spec.q, may_execute_2b)
+            return c.head+2*B <= c.end and not c.eos_in(c.head)
+        return any(p >= c.head+B for p in c.dirty)
 
     def paid_head_for_planning(self):
         if self._paid_head is not None:
@@ -378,7 +380,37 @@ class FrozenState:
         anchor = min(head.masks)
         return len(head.masks-head.dirty), sum(p < anchor for p in head.resident-head.dirty)
 
-    def quote_budget_usage(self, offers, *, head, direct_joint=False):
+    def counted_budget_state(self, head, joint):
+        """Numeric inputs shared by the menu cache key and count-only quoting."""
+        self._validate_usage_state()
+        return self._counted_budget_state(head, joint)
+
+    def _counted_budget_state(self, head, joint):
+        has_mask = bool(head.masks)
+        dirty_count = len(head.dirty)
+        required_count = mask_count = prefix_count = 0
+        if has_mask:
+            anchor = min(head.masks)
+            mask_count = len(head.masks-head.dirty)
+            prefix_count = sum(p < anchor for p in head.resident-head.dirty)
+        else:
+            required_count = head.size-len(head.resident)+len(head.dirty & head.resident)
+        usage_2b = self._joint_budget_usage(head, has_mask, dirty_count) if joint else None
+        return dirty_count, required_count, mask_count, prefix_count, usage_2b
+
+    def _joint_budget_usage(self, head, has_mask, dirty_count):
+        ctrl = self.ctrl
+        split = ctrl.head+B
+        if split+B > ctrl.end or ctrl.eos_in(ctrl.head):
+            return None
+        # CombinedRequest can resample a MASK-free physical block once.
+        head_sample = has_mask or (bool(dirty_count) and head.start not in ctrl.resampled_blocks)
+        tail_sample = (not head_sample and (ctrl.mask_id in ctrl.ids[split:split+B]
+                       or (split not in ctrl.resampled_blocks and any(split <= p < split+B for p in ctrl.dirty))))
+        sampled = head_sample or tail_sample
+        return BudgetUsage(head.size+B, sampled, True, not sampled, not head_sample)
+
+    def quote_budget_usage(self, offers, *, head, direct_joint=False, counts=None):
         """Summarize candidate costs without expanding the ordinary offers into row lists."""
         self._validate_usage_state()
         ctrl = self.ctrl
@@ -392,35 +424,21 @@ class FrozenState:
                 for q, call in self.quote_budgets(offers, head=head).items()
             }
         has_mask = bool(head.masks)
-        dirty_count = len(head.dirty)
-        if has_mask:
-            mask_count = len(head.masks-head.dirty)
-            anchor = min(head.masks)
-            prefix_count = sum(p < anchor for p in head.resident-head.dirty)
-            required = frozenset()
-        else:
-            required = head.dirty | (set(range(head.start, head.start+head.size))-head.resident)
+        if counts is None:
+            counts = self._counted_budget_state(head, direct_joint and 2*B in offers)
+        dirty_count, required_count, mask_count, prefix_count, usage_2b = counts
         quoted = {}
         for q in offers:
             if q == 2*B:
                 if direct_joint:
-                    split = ctrl.head+B
-                    if split+B > ctrl.end or ctrl.eos_in(ctrl.head):
-                        continue
-                    # A legal joint call pays the two full valid spans.
-                    # CombinedRequest samples MASK blocks and may resample
-                    # paid edits once on a MASK-free physical block.
-                    head_sample = has_mask or (bool(head.dirty) and head.start not in ctrl.resampled_blocks)
-                    tail_sample = (ctrl.mask_id in ctrl.ids[split:split+B]
-                                   or (split not in ctrl.resampled_blocks
-                                       and any(split <= p < split+B for p in ctrl.dirty)))
-                    sampled = head_sample or tail_sample
-                    quoted[q] = BudgetUsage(head.size+B, sampled, True, not sampled, not head_sample)
+                    if usage_2b is not None:
+                        quoted[q] = usage_2b
                     continue
                 try:
                     call = self.quote_budget(q)
                 except InvalidBudgetVector:
                     continue
+                required = head.dirty | (set(range(head.start, head.start+head.size))-head.resident)
                 pays_head = (not has_mask and required.issubset(call.rows)
                              and all(r >= ctrl.head+B for r in call.sampled))
                 quoted[q] = BudgetUsage(len(call.rows), bool(call.sampled), True,
@@ -435,7 +453,7 @@ class FrozenState:
                 quoted[q] = BudgetUsage(paid+drawn, bool(drawn), False, False, False)
             else:
                 paid = min(q, dirty_count)
-                pays_head = len(required) == paid
+                pays_head = required_count == paid
                 quoted[q] = BudgetUsage(paid, False, False, pays_head, pays_head)
         return quoted
 

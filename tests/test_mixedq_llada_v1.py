@@ -601,7 +601,8 @@ def test_shared_menu_eos_acceptance_uses_each_offer_actual_tail_debt():
     assert _snapshot(frozen.ctrl) == before
 
 
-def test_ordinary_menu_reuse_accounts_for_prefix_capacity_and_preserves_live_rows():
+@pytest.mark.parametrize("counted", (False, True))
+def test_ordinary_menu_reuse_accounts_for_prefix_capacity_and_preserves_live_rows(counted):
     from tools.mixedq_scheduler32 import BudgetPolicy
 
     m = _modules()
@@ -609,7 +610,7 @@ def test_ordinary_menu_reuse_accounts_for_prefix_capacity_and_preserves_live_row
                          lookup=lambda *_args, **_kw: {"status": "unsupported", "matched_cells": []})
     atlas = SimpleNamespace(estimate=lambda *_args: {"m2t": 1.})
     options = dict(rows_only=True, shared_quote_menu=True, quote_usage=True, price_search=True)
-    cached = BudgetPolicy(atlas, db, **options, reuse_menu=True)
+    cached = BudgetPolicy(atlas, db, **options, reuse_menu=True, batch_planner=counted, counted_menu=counted)
     control = BudgetPolicy(atlas, db, **options)
     requests = []
     for start in (0, 8, 11):

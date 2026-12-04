@@ -15,6 +15,8 @@ from time import perf_counter_ns, thread_time_ns
 from bdlm_serving.methods.t2t.mud_response import MUDResponse
 from bdlm_serving.runtime.mixedq_budget_input import BudgetGrant, BudgetVector, InvalidBudgetVector
 from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_priced
+from bdlm_serving.runtime.mixedq_gain_table import GainTable
+from bdlm_serving.runtime.mixedq_native_planner import NativePricePlanner
 from bdlm_serving.runtime.mixedq_prefix_cost import ClosingPrefixCost
 from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
 
@@ -58,6 +60,9 @@ PAID_PREFIX_ORDER = ("paid_full_visibility", "paid_prefix_visibility", "paid_pre
 DIRECT_TRANSPORT_ORDER = ("native_transport", "direct_transport", "direct_transport", "native_transport")
 READ_PREFIX_ORDER = ("validate_full_read", "validate_read_suffix", "validate_read_suffix", "validate_full_read")
 BATCH_PLANNER_ORDER = ("object_planner", "batch_planner", "batch_planner", "object_planner")
+NATIVE_PLANNER_ORDER = ("numpy_price", "native_price", "native_price", "numpy_price")
+COUNTED_MENU_ORDER = ("ordinary_menu", "counted_menu", "counted_menu", "ordinary_menu")
+GAIN_TABLE_ORDER = ("online_gains", "table_gains", "table_gains", "online_gains")
 PRICE_ORDER = ("exact_dp_price_reference", "resource_price", "resource_price", "exact_dp_price_reference")
 KV_LEASE_ORDER = ("sequential_kv_leases", "batched_kv_leases", "batched_kv_leases", "sequential_kv_leases")
 TRANSPORT_CHECK_ORDER = ("per_field_transport", "batched_transport", "batched_transport", "per_field_transport")
@@ -78,13 +83,15 @@ def phase(flags):
 def successor_offer(state):
     controller = state.ctrl
     if controller.eos_stop is not None:
-        return "eos_debt" if state.ready_budget().may_execute_2b else None
-    if not state.ready_budget().may_execute_2b:
-        return None
+        return "eos_debt" if state.may_execute_2b() else None
     tail = state.head+B
-    if tail in controller.early_resident:
+    resident = tail in controller.early_resident
+    spawn = state.spawn_fired is True
+    if not (resident or spawn) or not state.may_execute_2b():
+        return None
+    if resident:
         return "resident"
-    if state.spawn_fired is True and controller._cold_full(tail):
+    if spawn and controller._cold_full(tail):
         return "spawn"
     return None
 
@@ -122,7 +129,8 @@ class BudgetPolicy:
     def __init__(self, atlas, db, closing_db=None, prefix_cost=None, *, trace_alternatives=True,
                  rows_only=False, bound_rows=True, row_target=None, head_close_bonus=0., delay_early_spawn=False,
                  shared_quote_menu=False, profile_quotes=False, price_search=False, quote_usage=False,
-                 reuse_menu=False, batch_planner=False):
+                 reuse_menu=False, batch_planner=False, native_price=None, counted_menu=False,
+                 gain_table=None):
         if shared_quote_menu and not rows_only:
             raise ValueError("the shared menu produces rows-only quotes")
         if quote_usage and not shared_quote_menu:
@@ -131,6 +139,8 @@ class BudgetPolicy:
             raise ValueError("menu reuse requires count-only quotes")
         if batch_planner and not (quote_usage and price_search):
             raise ValueError("batch planner requires count-only menus and price scheduling")
+        if counted_menu and not (batch_planner and reuse_menu):
+            raise ValueError("reusable counted menus require count-only batched planning")
         self.atlas, self.db, self.closing_db = atlas, db, closing_db
         self.prefix_cost = prefix_cost
         self.prefix_rows = None
@@ -148,6 +158,9 @@ class BudgetPolicy:
         self.quote_usage = quote_usage
         self.request_menus = {} if reuse_menu else None
         self.batch_planner = batch_planner
+        self.native_price = native_price
+        self.counted_menu = counted_menu
+        self.gain_table = gain_table
 
     def lookup(self, rows, flags):
         key = self.n, rows, flags
@@ -171,11 +184,11 @@ class BudgetPolicy:
                             prefix_adjustment_ms=adjustment, prefix_clipped=clipped)
         return baseline
 
-    def request_menu(self, state, head, mud, successor):
+    def request_menu(self, state, head, mud, successor, *, counts=None):
         start = perf_counter_ns() if self.profile_quotes else 0
         offers = OFFERS if successor is not None else OFFERS[:-1]
         if self.quote_usage:
-            quoted_calls = state.quote_budget_usage(offers, head=head, direct_joint=self.batch_planner)
+            quoted_calls = state.quote_budget_usage(offers, head=head, direct_joint=self.batch_planner, counts=counts)
         elif self.shared_quote_menu:
             quoted_calls = state.quote_budgets(offers, head=head)
         else:
@@ -203,9 +216,15 @@ class BudgetPolicy:
             if (mandatory and q != default_q) or (defer_spawn and q == 2*B):
                 continue
             # A paid writeback has deterministic zero M2T from the quote.
-            estimate = self.atlas.estimate(*mud, q) if sampled else {"m2t": 0.0}
-            if estimate is not None:
-                predicted[q] = Action(q, rows, estimate["m2t"], flags_q)
+            gain = 0.
+            if sampled:
+                if self.gain_table is not None:
+                    gain = self.gain_table.get(*mud, q)
+                else:
+                    estimate = self.atlas.estimate(*mud, q)
+                    gain = estimate["m2t"] if estimate is not None else None
+            if gain is not None:
+                predicted[q] = Action(q, rows, gain, flags_q)
         if not predicted:
             raise RuntimeError("response corpus has no prediction for a mandatory fallback")
         safe = predicted.get(default_q) or Action(default_q, default_rows, 0., flags)
@@ -243,16 +262,25 @@ class BudgetPolicy:
                     raise RuntimeError("retirement and next-wave head snapshots differ")
             mud = len(head.masks), head.size-len(head.resident), len(head.dirty)
             successor = successor_offer(state)
-            if cache is not None and successor is None and head.masks and state.ctrl.eos_stop is None:
+            counts = None
+            key = None
+            if self.counted_menu and state.ctrl.eos_stop is None:
+                counts = state.counted_budget_state(head, successor is not None)
+                law = state.ctrl.law
+                dirty, required, mask, prefix, joint = counts
+                key = (head.size, mud, dirty, required, mask, min(prefix, OFFERS[2]*law.num//law.den),
+                       joint, successor, law)
+            elif cache is not None and successor is None and head.masks and state.ctrl.eos_stop is None:
                 mask, prefix = state.ordinary_quote_counts(head)
                 law = state.ctrl.law
                 # No ordinary sparse offer can consume more prefix than the largest sparse tier.
                 prefix = min(prefix, OFFERS[2]*law.num//law.den)
                 key = head.size, mud, mask, prefix, law
+            if key is not None:
                 reuse_attempts += 1
                 cached = cache.get(key)
                 if cached is None:
-                    cached, cost = self.request_menu(state, head, mud, successor)
+                    cached, cost = self.request_menu(state, head, mud, successor, counts=counts)
                     quote_time += cost
                     if len(cache) < 8192:
                         cache[key] = cached
@@ -284,8 +312,15 @@ class BudgetPolicy:
             row_limit = min(physical_limit, max(minimum, self.row_target))
         price_fallback = False
         if self.price_search:
-            best, coverage = solve_priced(menus, row_limit=row_limit, lookup=self.lookup,
-                                          pack_records=self.batch_planner)
+            if self.native_price is None:
+                best, coverage = solve_priced(menus, row_limit=row_limit, lookup=self.lookup,
+                                              pack_records=self.batch_planner)
+            else:
+                best, coverage = self.native_price.solve(menus, row_limit=row_limit, lookup=self.lookup,
+                                                         audit=audit_menu_reuse)
+                if audit_menu_reuse and (best, coverage) != solve_priced(
+                        menus, row_limit=row_limit, lookup=self.lookup, pack_records=self.batch_planner):
+                    raise RuntimeError("native price search changed the decision or TimeDB coverage")
             price_fallback = best is None and "over_capacity" not in coverage
         if not self.price_search or price_fallback:
             best, coverage = solve(menus, row_limit=row_limit, lookup=self.lookup, bound_rows=self.bound_rows)
@@ -608,6 +643,13 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     got = state.quote_budgets(offers, head=head)
                     if list(got.items()) != list(expected.items()):
                         raise RuntimeError("shared quote menu changed a legal offer, row, or sampler decision")
+                    if policy.gain_table is not None:
+                        mud = len(head.masks), head.size-len(head.resident), len(head.dirty)
+                        for q, call in got.items():
+                            if call.sampled:
+                                estimate = policy.atlas.estimate(*mud, q)
+                                if policy.gain_table.get(*mud, q) != (None if estimate is None else estimate["m2t"]):
+                                    raise RuntimeError("materialized M2T estimate differs from the frozen atlas")
                     if policy.quote_usage:
                         split = state.head+B
                         required = head.dirty | (set(range(head.start, head.start+head.size))-head.resident)
@@ -649,9 +691,9 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 prefill_q.append(pending_q)
                 prefill_ms += elapsed(prefill_start)
 
-            def budget_source(wave, states):
-                return BudgetVector(wave, tuple(BudgetGrant(s.rid, s.revision, row["offer"])
-                                                for s, row in zip(states, chosen, strict=True)))
+            def budget_source(wave, _states):
+                return BudgetVector(wave, tuple(BudgetGrant(row["rid"], row["revision"], row["offer"])
+                                                for row in chosen))
 
             driver.decoder_timing = timer
             timer.begin()
@@ -668,6 +710,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 if settlement is None or settlement["paid_requests"] != len(ready):
                     raise RuntimeError("settlement timing missed paid requests")
                 timing["settlement_profile"] = settlement
+                timing["budget_vector_ms"] = driver.decoder_budget_vector_ms
             if profile_decoder_plan:
                 details = driver.decoder_plan_profile
                 if details is None or details["groups"] < len(ready):
@@ -899,6 +942,12 @@ def main():
                         help="compare full and suffix-only read map checks with an identical validated prefix")
     parser.add_argument("--paired-batch-planner", action="store_true",
                         help="compare choice latency with reused retirement state and batched price inputs")
+    parser.add_argument("--paired-native-planner", type=Path, metavar="LIBRARY",
+                        help="compare NumPy with native price search on the same live request states")
+    parser.add_argument("--paired-counted-menu", type=Path, metavar="LIBRARY",
+                        help="compare ordinary and count-state menu reuse with the same native price search")
+    parser.add_argument("--paired-gain-table", type=Path, metavar="TABLE",
+                        help="compare online and materialized M2T gains using native price and counted menus")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
     parser.add_argument("--paired-price-solver", action="store_true",
@@ -933,7 +982,10 @@ def main():
                         help="measure soft actual-Q targets against two uncapped windows with identical warmup")
     args = parser.parse_args()
     projection_comparison = args.paired_projection_prefix or args.paired_projection_rows
-    plan_comparison = args.paired_read_prefix or args.paired_batch_planner
+    price_library = args.paired_native_planner or args.paired_counted_menu
+    if args.paired_gain_table and not args.paired_counted_menu:
+        parser.error("gain-table comparison requires --paired-counted-menu LIBRARY")
+    plan_comparison = args.paired_read_prefix or args.paired_batch_planner or bool(price_library)
     settlement_comparison = args.paired_paid_prefix or args.paired_direct_transport or plan_comparison
     width_order = ()
     if args.paired_prefill_width is not None:
@@ -1026,6 +1078,9 @@ def main():
                    (args.paired_direct_transport, DIRECT_TRANSPORT_ORDER),
                    (args.paired_read_prefix, READ_PREFIX_ORDER),
                    (args.paired_batch_planner, BATCH_PLANNER_ORDER),
+                   (args.paired_native_planner, NATIVE_PLANNER_ORDER),
+                   (args.paired_counted_menu and not args.paired_gain_table, COUNTED_MENU_ORDER),
+                   (args.paired_gain_table, GAIN_TABLE_ORDER),
                    (args.paired_price_solver, PRICE_ORDER), (args.paired_kv_leases, KV_LEASE_ORDER),
                    (args.paired_transport_checks, TRANSPORT_CHECK_ORDER), (args.paired_slot_checks, SLOT_CHECK_ORDER),
                    (args.paired_live_prefill, LIVE_PREFILL_ORDER))
@@ -1052,6 +1107,8 @@ def main():
     args.benchmark = False
     atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
     atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=ATLAS_SHA)
+    gain_table = (GainTable(args.paired_gain_table, atlas_sha256=sha256(atlas_bytes).hexdigest(),
+                            block_size=B, offers=OFFERS) if args.paired_gain_table else None)
     db = TimeDB(json.loads(db_bytes))
     if args.row_cap_sweep and max(args.row_cap_sweep) >= db.config["runtime_row_limit"]:
         parser.error("sweep targets must be below the runtime physical row limit")
@@ -1176,7 +1233,8 @@ def main():
                    prefill_backend="sglang_triton", batch_transport_checks=False, setwise_slot_checks=False,
                    mixed_probe=None, mixed_prefill=False, quote_usage=False, reuse_menu=False,
                    reuse_projection_prefix=False, direct_projection_rows=False, reuse_paid_prefix=False,
-                   direct_transport=False, reuse_read_prefix=False, batch_planner=False):
+                   direct_transport=False, reuse_read_prefix=False, batch_planner=False, native_price=False,
+                   counted_menu=False, use_gain_table=False):
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
@@ -1189,14 +1247,18 @@ def main():
                                         head_close_bonus=head_close_bonus, delay_early_spawn=delay_early_spawn,
                                         shared_quote_menu=shared_quote_menu,
                                         profile_quotes=any((args.paired_quote_menu, args.paired_quote_usage,
-                                                            args.paired_menu_reuse, args.paired_batch_planner)),
+                                                            args.paired_menu_reuse, args.paired_batch_planner,
+                                                            price_library)),
                                         price_search=price_search, quote_usage=quote_usage, reuse_menu=reuse_menu,
-                                        batch_planner=batch_planner))
+                                        batch_planner=batch_planner,
+                                        native_price=NativePricePlanner(price_library) if native_price else None,
+                                        counted_menu=counted_menu, gain_table=gain_table if use_gain_table else None))
             warmup_policy = None
             if args.paired_price_solver or priced_runtime_pair:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
                                              rows_only=rows_only, bound_rows=bound_rows,
-                                             shared_quote_menu=shared_quote_menu)
+                                             shared_quote_menu=shared_quote_menu,
+                                             gain_table=gain_table if use_gain_table else None)
                 warmup_policy.costs = policy.costs
             elif args.row_cap_sweep or row_target is not None:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
@@ -1251,7 +1313,8 @@ def main():
                                              host_edit_selection=host_edit_selection,
                                              reuse_read_ownership=reuse_read_ownership,
                                              audit_quotes=any((args.paired_quote_menu, args.paired_quote_usage,
-                                                               args.paired_menu_reuse, args.paired_batch_planner)),
+                                                               args.paired_menu_reuse, args.paired_batch_planner,
+                                                               price_library)),
                                              audit_price=args.paired_price_solver,
                                              compare_menu_reuse=(args.paired_menu_reuse or projection_comparison
                                                                  or settlement_comparison),
@@ -1324,6 +1387,12 @@ def main():
                                 reuse_paid_prefix=reuse_paid_prefix, direct_transport=direct_transport)
             if plan_comparison:
                 metadata.update(reuse_read_prefix=reuse_read_prefix, batch_planner=batch_planner)
+            if price_library:
+                metadata["native_price"] = native_price
+            if args.paired_counted_menu:
+                metadata["counted_menu"] = counted_menu
+            if gain_table is not None:
+                metadata["gain_table"] = use_gain_table
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
             if args.paired_transport_checks:
@@ -1377,6 +1446,8 @@ def main():
             if args.complete_first_cycle:
                 arms = arms[:2]
             for i, label in enumerate(arms, 1):
+                if gain_table is not None:
+                    atlas.estimate.cache_clear()
                 print(f"paired scheduler {i}/{len(arms)} {label}", flush=True)
                 path = args.out/f"{i}-{label}"
                 fixed = label in {"fixed", "fixed_rows"}
@@ -1400,7 +1471,9 @@ def main():
                            prefill_width=(32 if label in (*LIVE_PREFILL_ORDER, *QUOTE_USAGE_ORDER, *MENU_REUSE_ORDER,
                                                          *PROJECTION_ORDER, *PROJECTION_ROWS_ORDER,
                                                          *PAID_PREFIX_ORDER, *DIRECT_TRANSPORT_ORDER,
-                                                         *READ_PREFIX_ORDER, *BATCH_PLANNER_ORDER) else
+                                                         *READ_PREFIX_ORDER, *BATCH_PLANNER_ORDER,
+                                                         *NATIVE_PLANNER_ORDER, *COUNTED_MENU_ORDER,
+                                                         *GAIN_TABLE_ORDER) else
                                           int(label.rsplit("_", 1)[1]) if label in width_order else 16),
                            row_target=(args.price_row_target if args.paired_price_solver or priced_runtime_pair
                                        else args.early_spawn_row_target),
@@ -1424,8 +1497,13 @@ def main():
                            reuse_paid_prefix=(label == "paid_prefix_visibility" or args.paired_direct_transport
                                               or plan_comparison),
                            direct_transport=label == "direct_transport" or plan_comparison,
-                           reuse_read_prefix=label == "validate_read_suffix" or args.paired_batch_planner,
-                           batch_planner=label == "batch_planner")
+                           reuse_read_prefix=label == "validate_read_suffix" or args.paired_batch_planner
+                           or bool(price_library),
+                           batch_planner=label == "batch_planner" or label in (
+                               *NATIVE_PLANNER_ORDER, *COUNTED_MENU_ORDER, *GAIN_TABLE_ORDER),
+                           native_price=label == "native_price" or label in (*COUNTED_MENU_ORDER, *GAIN_TABLE_ORDER),
+                           counted_menu=label == "counted_menu" or label in GAIN_TABLE_ORDER,
+                           use_gain_table=label == "table_gains")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

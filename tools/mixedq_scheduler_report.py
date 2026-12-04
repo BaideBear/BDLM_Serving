@@ -15,7 +15,8 @@ from tools.mixedq_scheduler32 import (
     PREFILL_WIDTH_ORDERS, LIVE_PREFILL_ORDER, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER,
     READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, PRICE_ORDER, KV_LEASE_ORDER, PREFILL_ATTN_ORDER, SPAWN_ORDER,
     TRANSPORT_CHECK_ORDER, SLOT_CHECK_ORDER, PROJECTION_ORDER, PROJECTION_ROWS_ORDER, PAID_PREFIX_ORDER,
-    DIRECT_TRANSPORT_ORDER, READ_PREFIX_ORDER, BATCH_PLANNER_ORDER,
+    DIRECT_TRANSPORT_ORDER, READ_PREFIX_ORDER, BATCH_PLANNER_ORDER, NATIVE_PLANNER_ORDER, COUNTED_MENU_ORDER,
+    GAIN_TABLE_ORDER,
 )
 
 
@@ -30,10 +31,14 @@ STRICT_RUNTIME_PAIRS = {
     DIRECT_TRANSPORT_ORDER: ("direct_transport", "direct_transport"),
     READ_PREFIX_ORDER: ("reuse_read_prefix", "validate_read_suffix"),
     BATCH_PLANNER_ORDER: ("batch_planner", "batch_planner"),
+    NATIVE_PLANNER_ORDER: ("native_price", "native_price"),
+    COUNTED_MENU_ORDER: ("counted_menu", "counted_menu"),
+    GAIN_TABLE_ORDER: ("gain_table", "table_gains"),
 }
 STRICT_RUNTIME_MODES = {mode: flag for order, (flag, _) in STRICT_RUNTIME_PAIRS.items() for mode in order}
 PROJECTION_MODES = frozenset((*PROJECTION_ORDER, *PROJECTION_ROWS_ORDER))
-PLAN_MODES = frozenset((*READ_PREFIX_ORDER, *BATCH_PLANNER_ORDER))
+PLAN_PRICE_MODES = frozenset((*NATIVE_PLANNER_ORDER, *COUNTED_MENU_ORDER, *GAIN_TABLE_ORDER))
+PLAN_MODES = frozenset((*READ_PREFIX_ORDER, *BATCH_PLANNER_ORDER, *PLAN_PRICE_MODES))
 SETTLEMENT_MODES = frozenset((*PAID_PREFIX_ORDER, *DIRECT_TRANSPORT_ORDER, *PLAN_MODES))
 PREFILL_WIDTH_MODES = {mode for order in PREFILL_WIDTH_ORDERS.values() for mode in order}
 
@@ -365,8 +370,9 @@ def summarize_settlement(path, waves, summary, env, mode):
 def summarize_plan_phases(path, waves, env, mode):
     fields = ("receipt_ms", "validate_ms", "read_maps_ms", "pack_ms", "visibility_check_ms")
     records = [wave["decoder_plan_profile"] for wave in waves]
-    if (env.get("reuse_read_prefix") != (mode == "validate_read_suffix" or mode in BATCH_PLANNER_ORDER)
-            or env.get("batch_planner", False) != (mode == "batch_planner")
+    paid_head = mode == "batch_planner" or mode in PLAN_PRICE_MODES
+    if (env.get("reuse_read_prefix") != (mode != "validate_full_read")
+            or env.get("batch_planner", False) != paid_head
             or not env.get("committed_prefix") or not env.get("setwise_slot_checks")
             or any(not w["n_actual"] <= r["groups"] <= 2*w["n_actual"]
                    or not 0 <= r["prefix_groups"] <= r["groups"]
@@ -375,7 +381,7 @@ def summarize_plan_phases(path, waves, env, mode):
                    for r, w in zip(records, waves, strict=True))):
         raise ValueError(f"{path}: planner phases or attention group accounting changed")
     paid_head_hits = [w.get("paid_head_hits", 0) for w in waves]
-    if (bool(sum(paid_head_hits)) != (mode == "batch_planner")
+    if (bool(sum(paid_head_hits)) != paid_head
             or any(not 0 <= h <= w["n_actual"] for h, w in zip(paid_head_hits, waves, strict=True))):
         raise ValueError(f"{path}: retirement-state reuse coverage is inconsistent")
     return dict(plan_phases=dict(
@@ -385,6 +391,12 @@ def summarize_plan_phases(path, waves, env, mode):
         planner_ms=quantile_ms([w["planner_ms"] for w in waves]),
         planner_preview_ms=quantile_ms([w["preview_ms"] for w in waves]),
         planner_solver_ms=quantile_ms([w["solver_ms"] for w in waves]),
+        **(dict(quote_ms=quantile_ms([w["quote_ms"] for w in waves]),
+                menu_reuse={k: sum(w["menu_reuse"][k] for w in waves) for k in ("eligible", "hits")})
+           if all("quote_ms" in w and "menu_reuse" in w for w in waves) else {}),
+        **(dict(validated_budget_ms=quantile_ms([w["planner_ms"]+w["budget_vector_ms"] for w in waves]),
+                budget_vector_ms=quantile_ms([w["budget_vector_ms"] for w in waves]))
+           if all("budget_vector_ms" in w for w in waves) else {}),
         decoder_prepare_from_planning_ms=quantile_ms([
             w["planner_ms"] + sum(w["phase_wall_ms"][k] for k in
                 ("selected_grants", "selection_and_reserve", "receipt_and_validation_plan", "worker_and_bind"))
@@ -445,11 +457,11 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             if (len(matches) != 1 or any(r["active"] != [r["n"]]*2 or r[flag] != (r["mode"] == candidate)
                                          for r in group)):
                 raise ValueError(f"{path}: runtime comparison changed startup, physical work or settings")
-        if order in (PROJECTION_ORDER, PROJECTION_ROWS_ORDER, PAID_PREFIX_ORDER, DIRECT_TRANSPORT_ORDER,
-                     READ_PREFIX_ORDER, BATCH_PLANNER_ORDER):
+        if order in (PROJECTION_ORDER, PROJECTION_ROWS_ORDER, PAID_PREFIX_ORDER, DIRECT_TRANSPORT_ORDER) or (
+                order[0] in PLAN_MODES):
             if len({r["scheduled_ledger_sha256"] for r in group}) != 1:
                 raise ValueError(f"{path}: request revisions or grants changed")
-        if order in (READ_PREFIX_ORDER, BATCH_PLANNER_ORDER):
+        if order[0] in PLAN_MODES:
             exposure = {(r["plan_phases"]["groups"], r["plan_phases"]["prefix_groups"]) for r in group}
             if len(exposure) != 1 or not group[0]["plan_phases"]["prefix_groups"]:
                 raise ValueError(f"{path}: committed-prefix group exposure changed or was empty")

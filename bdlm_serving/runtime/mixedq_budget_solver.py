@@ -167,23 +167,8 @@ def _pack_price_inputs(menus, width):
     return packed["rows"], packed["gains"], packed["flags"], packed["rows"] > 0
 
 
-def solve_priced(menus, *, row_limit, lookup, pack_records=False):
-    """Try common row prices, then score the legal vectors with the original TimeDB."""
-    _check_menus(menus)
-    menus = tuple(tuple(sorted(menu, key=lambda a: a.rows)) for menu in menus)
-    if sum(menu[0].rows for menu in menus) > row_limit:
-        return None, {"over_capacity": 1}
-    width = max(map(len, menus))
-    if pack_records:
-        rows, gains, flags, allowed = _pack_price_inputs(menus, width)
-    else:
-        rows = np.zeros((len(menus), width), dtype=np.int64)
-        gains = np.zeros(rows.shape, dtype=np.float64)
-        flags = np.zeros_like(rows)
-        allowed = np.zeros_like(rows, dtype=bool)
-        for i, menu in enumerate(menus):
-            for j, action in enumerate(menu):
-                rows[i, j], gains[i, j], flags[i, j], allowed[i, j] = action.rows, action.gain, action.flags, True
+def _numpy_price_vectors(rows, gains, flags, allowed, row_limit):
+    width = rows.shape[1]
     scale = max(1., float(gains.max()))
     normalized = gains/scale
     left, right = np.triu_indices(width, 1)
@@ -193,23 +178,17 @@ def solve_priced(menus, *, row_limit, lookup, pack_records=False):
     prices = np.unique(np.r_[-2., slopes, 0., 2.])
     probes = np.unique(np.r_[np.linspace(0, len(prices)-1, min(len(prices), 13), dtype=int),
                              np.searchsorted(prices, 0.)])
-    request = np.arange(len(menus))
     full_flags = int(np.bitwise_or.reduce(flags.ravel()))
-    candidates = {}
     # The unrestricted search and per-phase restrictions can expose different
     # choices when two vectors pay different TimeDB costs at the same total Q.
     for mask in sorted({full_flags, *np.unique(flags)}):
         eligible = allowed & ((flags & ~mask) == 0)
         if not eligible.any(axis=1).all():
             continue
-        for picks in _price_candidates(rows, normalized, eligible, prices, probes, row_limit):
-            total = int(rows[request, picks].sum())
-            batch_flags = int(np.bitwise_or.reduce(flags[request, picks]))
-            value = float(gains[request, picks].sum())
-            key = total, batch_flags
-            if key not in candidates or value > candidates[key][0]:
-                candidates[key] = value, picks
+        yield from _price_candidates(rows, normalized, eligible, prices, probes, row_limit)
 
+
+def _rank_price_vectors(menus, candidates, lookup):
     best = None
     coverage = Counter()
     for (total, batch_flags), (value, picks) in candidates.items():
@@ -230,3 +209,32 @@ def solve_priced(menus, *, row_limit, lookup, pack_records=False):
     actions = tuple(menu[j] for menu, j in zip(menus, picks, strict=True))
     return Decision(actions, total, batch_flags, value, timing["time_ms"],
                     dict(coverage), timing), dict(coverage)
+
+
+def solve_priced(menus, *, row_limit, lookup, pack_records=False):
+    """Try common row prices, then score the legal vectors with the original TimeDB."""
+    _check_menus(menus)
+    menus = tuple(tuple(sorted(menu, key=lambda a: a.rows)) for menu in menus)
+    if sum(menu[0].rows for menu in menus) > row_limit:
+        return None, {"over_capacity": 1}
+    width = max(map(len, menus))
+    if pack_records:
+        rows, gains, flags, allowed = _pack_price_inputs(menus, width)
+    else:
+        rows = np.zeros((len(menus), width), dtype=np.int64)
+        gains = np.zeros(rows.shape, dtype=np.float64)
+        flags = np.zeros_like(rows)
+        allowed = np.zeros_like(rows, dtype=bool)
+        for i, menu in enumerate(menus):
+            for j, action in enumerate(menu):
+                rows[i, j], gains[i, j], flags[i, j], allowed[i, j] = action.rows, action.gain, action.flags, True
+    request = np.arange(len(menus))
+    candidates = {}
+    for picks in _numpy_price_vectors(rows, gains, flags, allowed, row_limit):
+        total = int(rows[request, picks].sum())
+        batch_flags = int(np.bitwise_or.reduce(flags[request, picks]))
+        value = float(gains[request, picks].sum())
+        key = total, batch_flags
+        if key not in candidates or value > candidates[key][0]:
+            candidates[key] = value, picks
+    return _rank_price_vectors(menus, candidates, lookup)

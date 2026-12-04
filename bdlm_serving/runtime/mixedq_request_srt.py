@@ -574,12 +574,16 @@ class _Driver:
             raise ValueError("mixed prefill requires an explicit decoder roster")
         while ready := eligible if eligible is not None else [r for r in self.live if not r.released]:
             profile = [] if self.profile_projection else None
-            start = perf_counter_ns() if profile is not None else 0
+            measure_grants = getattr(self, "decoder_timing_selected", False)
+            time_vector = profile is not None or measure_grants
+            start = perf_counter_ns() if time_vector else 0
             if budget_source is not None:
                 states = tuple(r.state.ready_budget() for r in ready)
                 vector = budget_source(self.decoder_wave, states)
                 grants = align_vector(self.decoder_wave, states, vector, q_tiers())
-            aligned = perf_counter_ns() if profile is not None else 0
+            aligned = perf_counter_ns() if time_vector else 0
+            if measure_grants:
+                self.decoder_budget_vector_ms = (aligned-start)/1e6
             options = (dict(reuse_prefix=self.reuse_projection_prefix, projection_profile=profile,
                             direct_rows=self.direct_projection_rows)
                        if self.reuse_projection_prefix or profile is not None else {})
