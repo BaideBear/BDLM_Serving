@@ -1,0 +1,92 @@
+[
+  {
+    "status": "complete",
+    "method": "Optimus-IBS LLaDA2.1 T2T",
+    "model": "llada21-mini",
+    "seed": 20261204,
+    "cohort": "extension90",
+    "cap": 512,
+    "n_target": 128,
+    "fifo_backlog": 32,
+    "prefill_row_limit": 32768,
+    "physical_decoder_F": 32,
+    "prefill_batches": 32,
+    "actual_n_hist": {
+      "128": 32
+    },
+    "chunks": {
+      "8": 32
+    },
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "m2t": 8540,
+    "committed": 7664,
+    "tpf": 266.875,
+    "committed_tps": 2440.7090919005336,
+    "wall_ms": 3140.071066,
+    "actual_q": 37117,
+    "artifacts_sha256": {
+      "fwd_llada_mini_tp1.json": "1f8c2cd7eee5b06238d079d971909ab8c14637409f562ac9ec36ab54357ee4e5",
+      "unmask_llada_mini_sharegpt.json": "cc9924ed93126e40be7e62bcde9cdba9b8935d6896bb4e1dd2ceaeaf6232e821"
+    },
+    "window_boundaries": "after completed decoder waves 8 and 40",
+    "source": "optimus-elastic-t2t-prefill-limit-1204-h0-n128/elastic",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "rounds_sha256": "26aed90a814902f3cc8320d3247ec1b6c9fe0ed6db4ccd80c2efa4a9b332b736"
+  },
+  {
+    "status": "complete",
+    "method": "Optimus-IBS LLaDA2.1 T2T",
+    "model": "llada21-mini",
+    "seed": 20261204,
+    "cohort": "extension90",
+    "cap": 512,
+    "n_target": 256,
+    "fifo_backlog": 32,
+    "prefill_row_limit": 32768,
+    "physical_decoder_F": 32,
+    "prefill_batches": 20,
+    "actual_n_hist": {
+      "194": 1,
+      "168": 2,
+      "164": 1,
+      "203": 1,
+      "175": 1,
+      "160": 1,
+      "173": 1,
+      "159": 1,
+      "172": 1,
+      "187": 1,
+      "170": 2,
+      "176": 2,
+      "169": 1,
+      "166": 1,
+      "188": 1,
+      "183": 1,
+      "171": 2,
+      "177": 1,
+      "167": 2,
+      "163": 3,
+      "180": 1,
+      "162": 3,
+      "156": 1
+    },
+    "chunks": {
+      "8": 32
+    },
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "m2t": 11549,
+    "committed": 10132,
+    "tpf": 360.90625,
+    "committed_tps": 3693.666946488793,
+    "wall_ms": 2743.073522,
+    "actual_q": 48218,
+    "artifacts_sha256": {
+      "fwd_llada_mini_tp1.json": "1f8c2cd7eee5b06238d079d971909ab8c14637409f562ac9ec36ab54357ee4e5",
+      "unmask_llada_mini_sharegpt.json": "cc9924ed93126e40be7e62bcde9cdba9b8935d6896bb4e1dd2ceaeaf6232e821"
+    },
+    "window_boundaries": "after completed decoder waves 8 and 40",
+    "source": "optimus-elastic-t2t-prefill-limit-1204-h0-n256/elastic",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "rounds_sha256": "09e3070f6b731631cc7fa00f118f0f8448fdaa6af2f15e05d440a77bca4990a4"
+  }
+]
