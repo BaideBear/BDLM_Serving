@@ -141,6 +141,7 @@ def main():
     parser.add_argument("--unmask-concurrency", type=int, default=32)
     parser.add_argument("--elastic-corpus", type=Path, help="run the original elastic scheduler on the frozen FIFO")
     parser.add_argument("--elastic-concurrency", type=int)
+    parser.add_argument("--elastic-prefill-rows", type=int, default=8192)
     parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="extension90")
     parser.add_argument("--seed", type=int, default=20261204)
     parser.add_argument("--output-length", type=int, default=512)
@@ -158,12 +159,12 @@ def main():
     os.chdir(source)
     sys.path.insert(0, str(source))
     if args.elastic_corpus is not None:
-        if not args.elastic_concurrency or args.elastic_concurrency < 1:
-            parser.error("elastic evaluation needs positive concurrency")
+        if not args.elastic_concurrency or min(args.elastic_concurrency, args.elastic_prefill_rows) < 1:
+            parser.error("elastic evaluation needs positive concurrency and prefill capacity")
         from integrations.optimus.fifo import run
         os.environ["OPTIMUS_LLADA21_T2T"] = "1"
         asyncio.run(run(checkpoint, source, args.elastic_corpus.resolve(strict=True), args.seed,
-                        args.cohort, args.elastic_concurrency, out))
+                        args.cohort, args.elastic_concurrency, out, prefill_rows=args.elastic_prefill_rows))
         return
     if args.qualify_t2t is not None:
         os.environ["OPTIMUS_LLADA21_T2T"] = "1"

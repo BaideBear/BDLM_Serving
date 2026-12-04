@@ -14,7 +14,7 @@ from bdlm_serving.runtime.mixedq_timedb import fingerprint
 SCENARIO = "dataset_sharegpt.model_llada_mini.tp_1"
 
 
-async def run(checkpoint, source, corpus, seed, cohort, concurrency, out):
+async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *, prefill_rows=8192):
     from lmdeploy.messages import GenerationConfig, PytorchEngineConfig
     from lmdeploy.pytorch.engine import Engine
     from lmdeploy.pytorch.engine.engine_loop import EngineLoop
@@ -81,9 +81,10 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out):
                 cutoff.set()
         return result
 
+    prefill_rows = max(prefill_rows, 32*concurrency)
     config = PytorchEngineConfig(
         tp=1, max_batch_size=concurrency, eager_mode=True, enable_prefix_caching=False,
-        cache_max_entry_count=.9, max_prefill_token_num=max(8192, 32*concurrency),
+        cache_max_entry_count=.9, max_prefill_token_num=prefill_rows,
         dllm_block_length=32, dllm_denoising_steps=32, dllm_confidence_threshold=.9,
         dllm_enable_delayed_cache=True, dllm_chunked_decode_enabled=True,
         dllm_chunked_decode_use_scheduler=True, dllm_chunk_size=32, scenario_name=SCENARIO,
@@ -145,7 +146,7 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out):
     committed = sum(r["committed"] for r in rows)
     report = dict(status="complete", method="Optimus-IBS LLaDA2.1 T2T",
                   model="llada21-mini", seed=seed, cohort=cohort, cap=CAP, n_target=concurrency,
-                  fifo_backlog=suppliers-concurrency,
+                  fifo_backlog=suppliers-concurrency, prefill_row_limit=prefill_rows,
                   physical_decoder_F=len(rows), prefill_batches=prefills,
                   actual_n_hist=dict(Counter(r["actual_n"] for r in rows)),
                   chunks=dict(Counter(r["chunk"] for r in rows)), queue_sha256=fingerprint(prompts),

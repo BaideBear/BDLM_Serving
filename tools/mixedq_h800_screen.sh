@@ -443,6 +443,7 @@ for backend in "$@"; do
       args+=(--qualify-t2t "${OPTIMUS_T2T_CHUNK:-8}")
     elif [[ $backend == elastic ]]; then
       args+=(--elastic-corpus "${WORKLOAD_CORPUS:?}" --elastic-concurrency "${OPTIMUS_ELASTIC_N:?}"
+             --elastic-prefill-rows "${OPTIMUS_PREFILL_ROWS:-8192}"
              --cohort "${SCHEDULER_COHORT:-extension90}" --seed "${SCHEDULER_SEED:-20261204}")
     else
       read -r -a optimus_chunks <<< "${OPTIMUS_CHUNKS:?}"
