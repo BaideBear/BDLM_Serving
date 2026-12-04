@@ -213,6 +213,9 @@ fi
 failed=0
 for backend in "$@"; do
   args=("$backend" --out "$RESULT_DIR/$backend.json")
+  if [[ $entry == tools.mixedq_srt_layer && ${SRT_LAYER_REUSE_READ_OWNERSHIP:-0} == 1 ]]; then
+    args+=(--reuse-read-ownership)
+  fi
   if [[ $entry == tools.mixedq_decoder_grid ]]; then
     decoder_rounds=3
     if [[ -n ${DECODER_PROFILE_TRACE:-} || -n ${DECODER_UNIFORM_Q:-} || -n ${DECODER_OPTIMUS_SHAPES:-} ]]; then decoder_rounds=1; fi
@@ -454,6 +457,7 @@ for backend in "$@"; do
       if [[ -n ${OPTIMUS_FIFO_BACKLOG:-} ]]; then args+=(--elastic-backlog "$OPTIMUS_FIFO_BACKLOG"); fi
       if [[ ${OPTIMUS_ADMISSION_TRACE:-0} == 1 ]]; then args+=(--elastic-admission-trace); fi
       if [[ ${OPTIMUS_FORWARD_PROFILE:-0} == 1 ]]; then args+=(--elastic-forward-profile); fi
+      if [[ ${OPTIMUS_PLANNER_PROFILE:-0} == 1 ]]; then args+=(--elastic-planner-profile); fi
       if [[ -n ${OPTIMUS_FRAMEWORK_SHAPE_ROUNDS:-} ]]; then
         read -r -a framework_shape_rounds <<< "$OPTIMUS_FRAMEWORK_SHAPE_ROUNDS"
         args+=(--framework-shape-rounds "${framework_shape_rounds[@]}")
@@ -507,6 +511,11 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_COMPLETE_FIRST_CYCLE:-0} == 1 ]]; then args+=(--complete-first-cycle); fi
     if [[ ${SCHEDULER_PAIRED_REQUEST_METADATA:-0} == 1 ]]; then args+=(--paired-request-metadata); fi
     if [[ ${SCHEDULER_PAIRED_HOST_EDITS:-0} == 1 ]]; then args+=(--paired-host-edits); fi
+    if [[ ${SCHEDULER_PAIRED_READ_OWNERSHIP:-0} == 1 ]]; then args+=(--paired-read-ownership); fi
+    if [[ ${SCHEDULER_PAIRED_QUOTE_MENU:-0} == 1 ]]; then args+=(--paired-quote-menu); fi
+    if [[ ${SCHEDULER_USE_SHARED_QUOTE_MENU:-0} == 1 ]]; then args+=(--use-shared-quote-menu); fi
+    if [[ ${SCHEDULER_USE_READ_OWNERSHIP:-0} == 1 ]]; then args+=(--use-read-ownership); fi
+    if [[ ${SCHEDULER_USE_HOST_EDITS:-0} == 1 ]]; then args+=(--use-host-edits); fi
     if [[ ${SCHEDULER_PAIRED_EARLY_SPAWN:-0} == 1 ]]; then args+=(--paired-early-spawn); fi
     if [[ -n ${SCHEDULER_EARLY_SPAWN_ROW_TARGET:-} ]]; then
       args+=(--early-spawn-row-target "$SCHEDULER_EARLY_SPAWN_ROW_TARGET")

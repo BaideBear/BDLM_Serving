@@ -6,9 +6,10 @@ from struct import pack, unpack
 
 import torch
 
+from bdlm_serving.methods.t2t.budget_family import ranked_mask_and_prefix
 from experiments.t2t.serving_slots.ordered_p.llada_combined_request import CombinedRequest
 from experiments.t2t.serving_slots.ordered_p.llada_fixed_request import select_edits
-from experiments.t2t.serving_slots.ordered_p.llada_open32 import B, Law, Request
+from experiments.t2t.serving_slots.ordered_p.llada_open32 import B, NONCONVERGENT, Law, Request
 
 from .mixedq_budget_input import InvalidBudgetVector, ReadyBudget
 from .mixedq_plan import q_tiers
@@ -215,6 +216,54 @@ class FrozenState:
     def quote_budget(self, offer):
         """Run the frozen row and sample selection without materializing inputs or KV keys."""
         return self._quote(offer, permit_head_only_2b=False, build_projection=False)
+
+    def quote_budgets(self, offers, *, head):
+        """Build a revision-local menu, sharing ordered head rows across ordinary offers."""
+        ctrl = self.ctrl
+        if not ctrl or ctrl.done or ctrl.failed:
+            raise RuntimeError("Cannot quote an inactive request")
+        offers, tiers = tuple(offers), q_tiers()
+        if any(type(q) is not int or q not in tiers for q in offers):
+            raise InvalidBudgetVector("unregistered LLaDA offer in menu")
+        revision, split = ctrl.version, ctrl.head+B
+        quoted = {}
+        if ctrl.eos_stop is not None:
+            debt = tuple(sorted(ctrl.dirty))
+            if not debt:
+                raise RuntimeError("Invalid EOS settlement grant or debt")
+            for q in offers:
+                rows = debt[:q]
+                if (rows[-1] >= split) == (q == 2*B):
+                    quoted[q] = BudgetQuote(rows, (), "paid_eos", revision)
+            return quoted
+        if ctrl.pending is not None:
+            raise RuntimeError("Unexpected external grant/OPEN")
+        if ctrl.stall >= 8*B+2:
+            raise RuntimeError(NONCONVERGENT)
+        dirty = tuple(sorted(head.dirty))
+        span = tuple(range(head.start, head.start+head.size))
+        masks = tuple(sorted(head.masks-head.dirty))
+        anchor = min(head.masks, default=head.start)
+        prefix = tuple(sorted((p for p in head.resident-head.dirty if p < anchor), reverse=True))
+        for q in offers:
+            if q == 2*B:
+                # Delegate the dense joint's one-shot resample to the frozen controller.
+                try:
+                    quoted[q] = self.quote_budget(q)
+                except InvalidBudgetVector:
+                    continue
+            elif q == B and head.masks:
+                quoted[q] = BudgetQuote(span, span, "ordinary", revision)
+            else:
+                paid = dirty[:q]
+                room = q-len(paid)
+                sampled = ()
+                if room and head.masks:
+                    mask, refresh = ranked_mask_and_prefix(room, B, masks, prefix, True, ctrl.law)
+                    sampled = tuple(sorted((*mask, *refresh)))
+                rows = tuple(sorted((*paid, *sampled))) if sampled else paid
+                quoted[q] = BudgetQuote(rows, sampled, "ordinary", revision)
+        return quoted
 
     def _quote(self, offer, *, permit_head_only_2b, build_projection):
         if not self.ctrl or self.ctrl.done or self.ctrl.failed:

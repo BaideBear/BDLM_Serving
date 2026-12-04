@@ -42,6 +42,9 @@ REQUEST_METADATA_ORDER = ("original_metadata", "ordered_visibility", "indexed_gr
                           "shared_joint_reads", "shared_joint_reads", "indexed_group_trace",
                           "ordered_visibility", "original_metadata")
 HOST_EDIT_ORDER = ("tensor_edits", "host_scalar_edits", "host_scalar_edits", "tensor_edits")
+READ_OWNERSHIP_ORDER = ("rebuilt_read_ownership", "shared_read_ownership",
+                        "shared_read_ownership", "rebuilt_read_ownership")
+QUOTE_MENU_ORDER = ("separate_quotes", "shared_menu", "shared_menu", "separate_quotes")
 SPAWN_ORDER = ("original_spawn", "delay_early_spawn", "delay_early_spawn", "original_spawn")
 
 
@@ -88,9 +91,22 @@ def distinct_head_settlements(head, block_end, candidates):
     return retiring if len(retiring) < len(candidates) else frozenset()
 
 
+def quote_menu(offers, quote):
+    accepted = {}
+    for q in offers:
+        try:
+            accepted[q] = quote(q)
+        except InvalidBudgetVector:
+            continue
+    return accepted
+
+
 class BudgetPolicy:
     def __init__(self, atlas, db, closing_db=None, prefix_cost=None, *, trace_alternatives=True,
-                 rows_only=False, bound_rows=True, row_target=None, head_close_bonus=0., delay_early_spawn=False):
+                 rows_only=False, bound_rows=True, row_target=None, head_close_bonus=0., delay_early_spawn=False,
+                 shared_quote_menu=False, profile_quotes=False):
+        if shared_quote_menu and not rows_only:
+            raise ValueError("the shared menu produces rows-only quotes")
         self.atlas, self.db, self.closing_db = atlas, db, closing_db
         self.prefix_cost = prefix_cost
         self.prefix_rows = None
@@ -102,6 +118,8 @@ class BudgetPolicy:
         self.row_target = row_target
         self.head_close_bonus = head_close_bonus
         self.delay_early_spawn = delay_early_spawn
+        self.shared_quote_menu = shared_quote_menu
+        self.profile_quotes = profile_quotes
 
     def lookup(self, rows, flags):
         key = self.n, rows, flags
@@ -131,20 +149,22 @@ class BudgetPolicy:
         if self.prefix_cost is not None:
             self.prefix_rows = sum(live.state.head for live in ready)
         menus, fallback, traces, rewarded = [], [], [], []
+        quote_time = 0.
         for live in ready:
             state = live.state
             head = state.ctrl.block(state.head)
             mud = len(head.masks), head.size-len(head.resident), len(head.dirty)
             successor = successor_offer(state)
-            quote = state.quote_budget if self.rows_only else state.select
+            offers = OFFERS if successor is not None else OFFERS[:-1]
+            quote_start = perf_counter_ns() if self.profile_quotes else 0
+            if self.shared_quote_menu:
+                quoted_calls = state.quote_budgets(offers, head=head)
+            else:
+                quoted_calls = quote_menu(offers, state.quote_budget if self.rows_only else state.select)
+            if self.profile_quotes:
+                quote_time += elapsed(quote_start)
             quoted = {}
-            for q in OFFERS:
-                if q == 2*B and successor is None:
-                    continue
-                try:
-                    call = quote(q)
-                except InvalidBudgetVector:
-                    continue
+            for q, call in quoted_calls.items():
                 tail = any(row >= state.head+B for row in call.rows)
                 flags = (TAIL if tail else 0) | (CLOSING if settles_head(state, head, call) else 0)
                 quoted[q] = call, flags
@@ -208,6 +228,7 @@ class BudgetPolicy:
                 bonus = self.head_close_bonus if best is not None and action.offer in base else 0.
                 item.update(head_close_offers=sorted(base), head_close_bonus=bonus, adjusted_gain=action.gain)
         return traces, dict(preview_ms=preview_ms, solver_ms=solver_ms, coverage=coverage,
+                            **({"quote_ms": quote_time} if self.profile_quotes else {}),
                             prefix_rows=self.prefix_rows,
                             gain_policy="head_close" if self.head_close_bonus else "m2t",
                             predicted_iter=best.time_receipt if best else None,
@@ -332,7 +353,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False,
                audit_tail_delivery=False, prefill_kv_only=False, prefill_width=16, complete_first_cycle=False,
                reuse_ordered_visibility=False, index_trace_groups=False, audit_request_metadata=False,
-               share_joint_reads=False, host_edit_selection=False):
+               share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
+               audit_quotes=False):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -348,7 +370,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      use_committed_prefix=use_committed_prefix, reduce_logit_extrema=reduce_logit_extrema,
                      prefill_kv_only=prefill_kv_only, reuse_ordered_visibility=reuse_ordered_visibility,
                      index_trace_groups=index_trace_groups, share_joint_reads=share_joint_reads,
-                     host_edit_selection=host_edit_selection)
+                     host_edit_selection=host_edit_selection, reuse_read_ownership=reuse_read_ownership)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -391,6 +413,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     tail_audit_ms = 0.
     quality_targets, quality_results = {}, {}
     followup = Counter()
+    audited_quotes = Counter()
     try:
         torch.cuda.reset_peak_memory_stats(runner.device)
         tick = perf_counter_ns()
@@ -427,6 +450,16 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             if gc_events is not None:
                 prefill_thread_ms = (thread_time_ns()-thread_start)/1e6
             ready = tuple(driver.live)
+            if audit_quotes and i < WARMUP:
+                for live in ready:
+                    state = live.state
+                    offers = OFFERS if successor_offer(state) is not None else OFFERS[:-1]
+                    expected = quote_menu(offers, state.quote_budget)
+                    got = state.quote_budgets(offers, head=state.ctrl.block(state.head))
+                    if list(got.items()) != list(expected.items()):
+                        raise RuntimeError("shared quote menu changed a legal offer, row, or sampler decision")
+                    audited_quotes.update(call.phase for call in got.values())
+                    audited_quotes["states"] += 1
             inputs = [len(live.state.tokens) for live in ready]
             chooser = warmup_policy if i < WARMUP and warmup_policy is not None else policy
             chosen, selection = chooser.choose(ready)
@@ -524,6 +557,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                         M2T=sum(r["M2T"] for r in rounds), actual_Q=sum(r["actual_Q"] for r in rounds),
                         forward_cuda_ms=sum(r["forward_cuda_ms"] for r in rounds),
                         preview_ms=sum(r["preview_ms"] for r in rounds), solver_ms=sum(r["solver_ms"] for r in rounds),
+                        **({"quote_audit": dict(audited_quotes), "quote_ms": sum(r["quote_ms"] for r in rounds)}
+                           if audit_quotes else {}),
                         active_hist=dict(Counter(r["n_actual"] for r in rounds)),
                         timing_status=dict(Counter(r["predicted_iter"]["status"] if r["predicted_iter"]
                                                   else "fallback" if r["fallback_reason"]
@@ -613,6 +648,16 @@ def main():
                         help="compare ordered KV, group indexing, and joint-read reuse independently")
     parser.add_argument("--paired-host-edits", action="store_true",
                         help="compare CPU tensor and scalar edit selection with the same batched scores")
+    parser.add_argument("--paired-read-ownership", action="store_true",
+                        help="compare shared and separately built decoder read ownership operands")
+    parser.add_argument("--paired-quote-menu", action="store_true",
+                        help="compare separate frozen quotes against one revision-local shared menu")
+    parser.add_argument("--use-shared-quote-menu", action="store_true",
+                        help="use revision-local rows-only menus for normal dynamic budget selection")
+    parser.add_argument("--use-read-ownership", action="store_true",
+                        help="reuse checked read ownership operands in every arm")
+    parser.add_argument("--use-host-edits", action="store_true",
+                        help="use scalar edit selection with batched scores in every arm")
     parser.add_argument("--paired-early-spawn", action="store_true",
                         help="defer an optional first Q64 offer when the current head still has more than B/4 MASKs")
     parser.add_argument("--early-spawn-row-target", type=int,
@@ -648,8 +693,15 @@ def main():
         parser.error("the boundary probe manifest requires a sealed replay without detailed diagnostic rounds")
     if args.paired_sampling and args.batch_frozen_sampling:
         parser.error("the sampling comparison chooses the sampler separately for each arm")
-    if args.paired_host_edits and not args.batch_frozen_sampling:
-        parser.error("the host edit comparison requires batched frozen sampling in both arms")
+    if (args.paired_host_edits or args.use_host_edits) and not args.batch_frozen_sampling:
+        parser.error("host edit selection requires batched frozen sampling")
+    if args.paired_host_edits and args.use_host_edits:
+        parser.error("the host edit comparison selects its implementation separately per arm")
+    if args.paired_read_ownership and args.use_read_ownership:
+        parser.error("the read ownership comparison selects its implementation separately per arm")
+    if args.use_shared_quote_menu and (args.paired_quote_menu or args.paired_preview or args.paired_light_fixed
+                                       or args.phase_replay):
+        parser.error("shared quote menus require a live comparison without a separately chosen preview mode")
     if args.use_committed_prefix and (args.paired_resident_metadata or args.paired_committed_prefix):
         parser.error("the KV metadata comparison chooses the prefix implementation separately for each arm")
     if args.paired_closing and args.closing_timedb is None:
@@ -667,7 +719,8 @@ def main():
                    (args.prior_closing_timedb, TIME_ORDER), (args.paired_logit_check, LOGIT_ORDER),
                    (args.paired_head_close, HEAD_CLOSE_ORDER), (args.paired_prefill_kv, PREFILL_ORDER),
                    (args.paired_early_spawn, SPAWN_ORDER), (args.paired_prefill_width, PREFILL_WIDTH_ORDER),
-                   (args.paired_request_metadata, REQUEST_METADATA_ORDER), (args.paired_host_edits, HOST_EDIT_ORDER))
+                   (args.paired_request_metadata, REQUEST_METADATA_ORDER), (args.paired_host_edits, HOST_EDIT_ORDER),
+                   (args.paired_read_ownership, READ_OWNERSHIP_ORDER), (args.paired_quote_menu, QUOTE_MENU_ORDER))
                    if enable]
     if comparisons and (len(comparisons) != 1 or args.paired_gc or args.paired_closing
                         or args.phase_replay or args.closing_timedb is None):
@@ -744,7 +797,8 @@ def main():
                    closing_timedb_config_hash=closing_db.config_hash)
     if prefix_cost is not None:
         env.update(closing_prefix_cost_sha256=sha256(prefix_bytes).hexdigest())
-    audit_addresses = args.paired_request_metadata or args.paired_host_edits
+    audit_addresses = (args.paired_request_metadata or args.paired_host_edits
+                       or args.paired_read_ownership or args.paired_quote_menu)
     if args.profile_host:
         env.update(host_timing="thread CPU time and Python GC event phase")
 
@@ -796,12 +850,18 @@ def main():
                    reduce_logit_extrema=args.use_logit_extrema, head_close_bonus=0.,
                    prefill_kv_only=args.use_prefill_kv_only,
                    delay_early_spawn=False, prefill_width=16, reuse_ordered_visibility=False,
-                   index_trace_groups=False, share_joint_reads=False, host_edit_selection=False):
+                   index_trace_groups=False, share_joint_reads=False, host_edit_selection=False,
+                   reuse_read_ownership=False, shared_quote_menu=False):
+            host_edit_selection = args.use_host_edits or host_edit_selection
+            reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
+            shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
+            rows_only = rows_only or shared_quote_menu
             trace_alternatives = not (comparisons or args.row_cap_sweep)
             policy = (FixedBlockPolicy(db, rows_only=rows_only) if fixed_block
                       else BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=trace_alternatives,
                                         rows_only=rows_only, bound_rows=bound_rows, row_target=row_target,
-                                        head_close_bonus=head_close_bonus, delay_early_spawn=delay_early_spawn))
+                                        head_close_bonus=head_close_bonus, delay_early_spawn=delay_early_spawn,
+                                        shared_quote_menu=shared_quote_menu, profile_quotes=args.paired_quote_menu))
             warmup_policy = None
             if args.row_cap_sweep or row_target is not None:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
@@ -847,7 +907,9 @@ def main():
                                              reuse_ordered_visibility=reuse_ordered_visibility,
                                              index_trace_groups=index_trace_groups,
                                              audit_request_metadata=audit_addresses, share_joint_reads=share_joint_reads,
-                                             host_edit_selection=host_edit_selection)
+                                             host_edit_selection=host_edit_selection,
+                                             reuse_read_ownership=reuse_read_ownership,
+                                             audit_quotes=args.paired_quote_menu)
             path.mkdir()
             if args.complete_first_cycle:
                 dump(path/"quality.json", summary.pop("quality"))
@@ -871,6 +933,8 @@ def main():
             metadata["index_trace_groups"] = index_trace_groups
             metadata["share_joint_reads"] = share_joint_reads
             metadata["host_edit_selection"] = host_edit_selection
+            metadata["reuse_read_ownership"] = reuse_read_ownership
+            metadata["shared_quote_menu"] = shared_quote_menu
             metadata["max_prefill_q"] = runner.server_args.max_prefill_tokens
             metadata["delay_early_spawn"] = delay_early_spawn
             metadata["head_close_bonus"] = head_close_bonus
@@ -915,7 +979,8 @@ def main():
                 rows_only = label in {"rows_preview", "fixed_rows", "dynamic_rows",
                                       *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
                                       *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *SPAWN_ORDER,
-                                      *REQUEST_METADATA_ORDER, *HOST_EDIT_ORDER}
+                                      *REQUEST_METADATA_ORDER, *HOST_EDIT_ORDER, *READ_OWNERSHIP_ORDER,
+                                      *QUOTE_MENU_ORDER}
                 candidate = prior_closing if label == "prior_time" else closing_db
                 with compare_gc(True) as boundary:
                     window(path, None if fixed else candidate, None if fixed else prefix_cost,
@@ -932,7 +997,9 @@ def main():
                            reuse_ordered_visibility=label == "ordered_visibility",
                            index_trace_groups=label == "indexed_group_trace",
                            share_joint_reads=label == "shared_joint_reads",
-                           host_edit_selection=label == "host_scalar_edits")
+                           host_edit_selection=label == "host_scalar_edits",
+                           reuse_read_ownership=label == "shared_read_ownership",
+                           shared_quote_menu=label == "shared_menu")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

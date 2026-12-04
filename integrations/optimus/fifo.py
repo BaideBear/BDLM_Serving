@@ -16,10 +16,11 @@ SCENARIO = "dataset_sharegpt.model_llada_mini.tp_1"
 
 async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
               prefill_rows=8192, backlog=None, trace_admission=False, profile_forward=False,
-              framework_shape_rounds=()):
+              framework_shape_rounds=(), profile_planner=False):
     from lmdeploy.messages import GenerationConfig, PytorchEngineConfig
     from lmdeploy.pytorch.engine import Engine
     from lmdeploy.pytorch.engine.engine_loop import EngineLoop
+    from lmdeploy.pytorch.engine.inputs_maker import InputsMakerAsync
     from lmdeploy.pytorch.paging.scheduler import Scheduler
     from scheduler.scheduler import (ChunkedDecodeScheduler, ESTIMATOR_CONFIG_DIR,
                                      _resolve_estimator_artifact_paths)
@@ -40,6 +41,8 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
     admission = []
     prefill_forward_ms = []
     forward_shapes = []
+    planning_rows = deque()
+    current_plan = None
     cutoff = asyncio.Event()
     waves = 0
     start = finish = None
@@ -47,6 +50,8 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
     original_schedule = ChunkedDecodeScheduler.schedule
     original_outputs = EngineLoop._make_infer_outputs
     original_admission = Scheduler.schedule
+    original_inputs = InputsMakerAsync.create_model_inputs
+    original_filler = InputsMakerAsync._resolve_processing_buffer_filler
 
     def queue_state(scheduler):
         return dict(waiting=scheduler.num_waiting(), ready=scheduler.num_ready(),
@@ -66,9 +71,39 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
         return result
 
     def schedule(scheduler, batch_size):
+        timestamp = perf_counter_ns() if current_plan is not None else 0
         chunk = original_schedule(scheduler, batch_size)
+        if current_plan is not None:
+            current_plan["chunk_selection_ms"] = (perf_counter_ns()-timestamp)/1e6
         decisions.append((batch_size, chunk))
         return chunk
+
+    def resolve_filler(maker, *args, **kwargs):
+        kind, fill = original_filler(maker, *args, **kwargs)
+
+        def measured_fill(*inputs, **options):
+            timestamp = perf_counter_ns()
+            result = fill(*inputs, **options)
+            if current_plan is not None:
+                current_plan["physical_rows_ms"] = (perf_counter_ns()-timestamp)/1e6
+                current_plan["selected_physical_q"] = result[0]
+            return result
+
+        return kind, measured_fill
+
+    def create_inputs(maker, messages, is_prefill):
+        nonlocal current_plan
+        if is_prefill or cutoff.is_set():
+            return original_inputs(maker, messages, is_prefill)
+        current_plan = dict(n=len(messages))
+        timestamp = perf_counter_ns()
+        try:
+            result = original_inputs(maker, messages, is_prefill)
+            current_plan["model_inputs_wall_ms"] = (perf_counter_ns()-timestamp)/1e6
+            planning_rows.append(current_plan)
+            return result
+        finally:
+            current_plan = None
 
     def observed(loop, batched_outputs, running, model_inputs):
         nonlocal waves, start, finish, prefills
@@ -92,10 +127,14 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
             return result
         q, n = map(int, batched_outputs.decode_forward_tokens.tolist())
         offers_n, chunk = decisions.popleft()
+        planner = planning_rows.popleft() if profile_planner else None
         m2t = int(batched_outputs.decode_unmasked_token_counts.item())
         confirmed = batched_outputs.extra_outputs.t2t_confirmed.tolist()
         if offers_n != n or n != len(running) or n > concurrency or not 0 <= m2t <= q:
             raise RuntimeError("physical Optimus decode does not reconcile with its elastic decision")
+        if planner is not None and (planner["n"] != n or planner.get("selected_physical_q") != q
+                                   or "chunk_selection_ms" not in planner):
+            raise RuntimeError("Optimus planning profile differs from the physical decode")
         delivered = 0
         for msg, old, ready in zip(running, before, confirmed, strict=True):
             if msg.num_new_tokens < old or (msg.num_new_tokens > old and not ready):
@@ -111,6 +150,8 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
                              task_indices=[active[msg.session_id] for msg in running]))
             if profile_forward:
                 rows[-1]["forward_profile_ms"] = forward_ms
+            if planner is not None:
+                rows[-1]["planner"] = planner
             if waves-WARMUP in framework_shape_rounds:
                 trace = batched_outputs.dllm_step_trace
                 if (trace is None or len(trace.sequences) != n or sum(record.seq_length) != q
@@ -145,6 +186,9 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
     EngineLoop._make_infer_outputs = observed
     if trace_admission:
         Scheduler.schedule = observed_admission
+    if profile_planner:
+        InputsMakerAsync.create_model_inputs = create_inputs
+        InputsMakerAsync._resolve_processing_buffer_filler = resolve_filler
     engine = None
     tasks = []
     done = None
@@ -191,6 +235,9 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
                 engine.close()
             ChunkedDecodeScheduler.schedule = original_schedule
             EngineLoop._make_infer_outputs = original_outputs
+            if profile_planner:
+                InputsMakerAsync.create_model_inputs = original_inputs
+                InputsMakerAsync._resolve_processing_buffer_filler = original_filler
             if trace_admission:
                 Scheduler.schedule = original_admission
                 with (out/"admission.jsonl").open("x") as stream:
@@ -219,6 +266,12 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
             decoder_ms=sum(row["forward_profile_ms"] for row in rows),
             prefill_ms=sum(prefill_forward_ms), prefill_count=len(prefill_forward_ms),
         )
+    if profile_planner:
+        report["planner_scope"] = {
+            "chunk_selection_ms": "original ChunkedDecodeScheduler.schedule",
+            "physical_rows_ms": "original full-batch delayed-cache buffer fill",
+            "model_inputs_wall_ms": "original create_model_inputs, includes both stages",
+        }
     if framework_shape_rounds:
         if [r["round"] for r in forward_shapes] != sorted(framework_shape_rounds):
             raise RuntimeError("missing registered framework comparison shapes")

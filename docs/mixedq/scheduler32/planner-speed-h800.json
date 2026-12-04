@@ -1,0 +1,1049 @@
+{
+  "sglang_quote_menu": {
+    "source": "scheduler32-shared-quotes-1204-h0-run/n256",
+    "windows": [
+      {
+        "mode": "separate_quotes",
+        "position": 1,
+        "source": "scheduler32-shared-quotes-1204-h0-run/n256/1-separate_quotes",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": true,
+        "prefill_width": 16,
+        "reuse_ordered_visibility": false,
+        "index_trace_groups": false,
+        "share_joint_reads": false,
+        "host_edit_selection": true,
+        "reuse_read_ownership": true,
+        "shared_quote_menu": false,
+        "max_prefill_q": 16384,
+        "delay_early_spawn": false,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "legal_row_floor_range": null,
+        "row_target_hits": null,
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "timedb_source_gpu": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 1948.511922401259,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 15090.814614,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "max_prefill_group_q": 2745,
+        "initial_prefill_ms": 2328.600287,
+        "initial_prefill_f": 16,
+        "max_initial_prefill_group_q": 2630,
+        "initial_prefill_peak_allocated_bytes": 42944693248,
+        "window_peak_allocated_bytes": 48625007104,
+        "forward_cuda_ms": 2781.5755920410156,
+        "prefill_ms": 3749.311331,
+        "phase_wall_ms": {
+          "selection_and_reserve": 727.069585,
+          "receipt_and_validation_plan": 816.2239720000001,
+          "native_plan_and_prepare": 1643.2458840000002,
+          "worker_and_bind": 454.33808700000003,
+          "model_submit": 882.9700739999998,
+          "logit_checks_and_kv_ledger": 1998.085944,
+          "sample_and_commit": 1850.358411,
+          "final_bookkeeping": 93.05973299999998,
+          "stream_wait": 0.5665299999999999
+        },
+        "preview_ms": 1774.019703,
+        "solver_ms": 1034.904821,
+        "quote_ms": 1188.254222,
+        "quote_audit": {
+          "ordinary": 6536,
+          "states": 2048,
+          "paid_eos": 1656,
+          "dense_joint": 311
+        },
+        "fallback": 0,
+        "q64_offers": 1390,
+        "early_spawn_taken": 133,
+        "early_spawn_deferred": 0,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 279.376174,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          21.337798211336217,
+          26.38654072395176
+        ],
+        "rounds_sha256": "c4105e74218dfec73fc3e7e28f1483f06dc82e3a9462d28b4d827ac9eaf124ff",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "decoder_metadata_sha256": "0877c59d4be792cb303c048a141dd010d408f6c78859fb7ce0ce4abf358fbadf",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      },
+      {
+        "mode": "shared_menu",
+        "position": 2,
+        "source": "scheduler32-shared-quotes-1204-h0-run/n256/2-shared_menu",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": true,
+        "prefill_width": 16,
+        "reuse_ordered_visibility": false,
+        "index_trace_groups": false,
+        "share_joint_reads": false,
+        "host_edit_selection": true,
+        "reuse_read_ownership": true,
+        "shared_quote_menu": true,
+        "max_prefill_q": 16384,
+        "delay_early_spawn": false,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "legal_row_floor_range": null,
+        "row_target_hits": null,
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "timedb_source_gpu": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 2251.8072461234924,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 13017.709001,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "max_prefill_group_q": 2745,
+        "initial_prefill_ms": 738.419513,
+        "initial_prefill_f": 16,
+        "max_initial_prefill_group_q": 2630,
+        "initial_prefill_peak_allocated_bytes": 42944761856,
+        "window_peak_allocated_bytes": 48624715776,
+        "forward_cuda_ms": 2525.745407104492,
+        "prefill_ms": 3249.490906,
+        "phase_wall_ms": {
+          "selection_and_reserve": 715.968305,
+          "receipt_and_validation_plan": 826.0155699999999,
+          "native_plan_and_prepare": 1687.2393870000003,
+          "worker_and_bind": 459.4764299999999,
+          "model_submit": 496.17986899999994,
+          "logit_checks_and_kv_ledger": 2126.4868010000005,
+          "sample_and_commit": 1846.037347,
+          "final_bookkeeping": 101.417261,
+          "stream_wait": 0.5138799999999999
+        },
+        "preview_ms": 387.903926,
+        "solver_ms": 1057.4283560000001,
+        "quote_ms": 184.071178,
+        "quote_audit": {
+          "ordinary": 6536,
+          "states": 2048,
+          "paid_eos": 1656,
+          "dense_joint": 311
+        },
+        "fallback": 0,
+        "q64_offers": 1390,
+        "early_spawn_taken": 133,
+        "early_spawn_deferred": 0,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 282.274846,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          20.37891286603595,
+          25.843681947625445
+        ],
+        "rounds_sha256": "fa87c3e7e67503a4bcda6590bddcc0492805d6694cf4b0ad2032f6499e6b1b69",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "decoder_metadata_sha256": "0877c59d4be792cb303c048a141dd010d408f6c78859fb7ce0ce4abf358fbadf",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      },
+      {
+        "mode": "shared_menu",
+        "position": 3,
+        "source": "scheduler32-shared-quotes-1204-h0-run/n256/3-shared_menu",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": true,
+        "prefill_width": 16,
+        "reuse_ordered_visibility": false,
+        "index_trace_groups": false,
+        "share_joint_reads": false,
+        "host_edit_selection": true,
+        "reuse_read_ownership": true,
+        "shared_quote_menu": true,
+        "max_prefill_q": 16384,
+        "delay_early_spawn": false,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "legal_row_floor_range": null,
+        "row_target_hits": null,
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "timedb_source_gpu": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 2238.142873881789,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 13100.183105,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "max_prefill_group_q": 2745,
+        "initial_prefill_ms": 740.805125,
+        "initial_prefill_f": 16,
+        "max_initial_prefill_group_q": 2630,
+        "initial_prefill_peak_allocated_bytes": 42944761856,
+        "window_peak_allocated_bytes": 48624715776,
+        "forward_cuda_ms": 2533.3559646606445,
+        "prefill_ms": 3253.306219,
+        "phase_wall_ms": {
+          "selection_and_reserve": 715.5552059999999,
+          "receipt_and_validation_plan": 835.189467,
+          "native_plan_and_prepare": 1721.6494209999998,
+          "worker_and_bind": 460.929182,
+          "model_submit": 499.005101,
+          "logit_checks_and_kv_ledger": 2130.948126,
+          "sample_and_commit": 1856.4361290000004,
+          "final_bookkeeping": 107.15323799999999,
+          "stream_wait": 0.5812309999999999
+        },
+        "preview_ms": 388.992488,
+        "solver_ms": 1065.186933,
+        "quote_ms": 184.253807,
+        "quote_audit": {
+          "ordinary": 6536,
+          "states": 2048,
+          "paid_eos": 1656,
+          "dense_joint": 311
+        },
+        "fallback": 0,
+        "q64_offers": 1390,
+        "early_spawn_taken": 133,
+        "early_spawn_deferred": 0,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 281.000174,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          18.982940992994312,
+          24.80312276368228
+        ],
+        "rounds_sha256": "9afa580f4caef368ab65f51e0f264268d18ff42911c08c49148eaf5102baad4f",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "decoder_metadata_sha256": "0877c59d4be792cb303c048a141dd010d408f6c78859fb7ce0ce4abf358fbadf",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      },
+      {
+        "mode": "separate_quotes",
+        "position": 4,
+        "source": "scheduler32-shared-quotes-1204-h0-run/n256/4-separate_quotes",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": true,
+        "prefill_width": 16,
+        "reuse_ordered_visibility": false,
+        "index_trace_groups": false,
+        "share_joint_reads": false,
+        "host_edit_selection": true,
+        "reuse_read_ownership": true,
+        "shared_quote_menu": false,
+        "max_prefill_q": 16384,
+        "delay_early_spawn": false,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "legal_row_floor_range": null,
+        "row_target_hits": null,
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "timedb_source_gpu": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 2088.191637659353,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 14065.225331,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "max_prefill_group_q": 2745,
+        "initial_prefill_ms": 739.514194,
+        "initial_prefill_f": 16,
+        "max_initial_prefill_group_q": 2630,
+        "initial_prefill_peak_allocated_bytes": 42944761856,
+        "window_peak_allocated_bytes": 48624715776,
+        "forward_cuda_ms": 2533.917137145996,
+        "prefill_ms": 3246.053291,
+        "phase_wall_ms": {
+          "selection_and_reserve": 725.4742829999999,
+          "receipt_and_validation_plan": 830.1219649999999,
+          "native_plan_and_prepare": 1720.7229239999997,
+          "worker_and_bind": 459.7525450000001,
+          "model_submit": 495.409398,
+          "logit_checks_and_kv_ledger": 2134.735464,
+          "sample_and_commit": 1848.982766,
+          "final_bookkeeping": 102.98345999999998,
+          "stream_wait": 0.4924909999999999
+        },
+        "preview_ms": 1377.09763,
+        "solver_ms": 1060.143821,
+        "quote_ms": 1162.127303,
+        "quote_audit": {
+          "ordinary": 6536,
+          "states": 2048,
+          "paid_eos": 1656,
+          "dense_joint": 311
+        },
+        "fallback": 0,
+        "q64_offers": 1390,
+        "early_spawn_taken": 133,
+        "early_spawn_deferred": 0,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 276.849151,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          19.359376943129135,
+          24.766290135640638
+        ],
+        "rounds_sha256": "618716e9cc8a65790172b7be0b89a818176f0e6a83f51a2cfa4a40ac453828d1",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "decoder_metadata_sha256": "0877c59d4be792cb303c048a141dd010d408f6c78859fb7ce0ce4abf358fbadf",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      }
+    ],
+    "timings": [
+      {
+        "arm": "1-separate_quotes",
+        "metrics": {
+          "quote_ms": {
+            "mean_ms": 37.1329444375,
+            "p50_ms": 37.110609999999994,
+            "p95_ms": 38.85403100000003
+          },
+          "preview_ms": {
+            "mean_ms": 55.43811571875,
+            "p50_ms": 53.873560999999995,
+            "p95_ms": 67.800391
+          },
+          "solver_ms": {
+            "mean_ms": 32.34077565625,
+            "p50_ms": 31.408759,
+            "p95_ms": 36.619837
+          },
+          "planning_ms": {
+            "mean_ms": 87.778891375,
+            "p50_ms": 86.55711149999999,
+            "p95_ms": 104.96606
+          }
+        }
+      },
+      {
+        "arm": "2-shared_menu",
+        "metrics": {
+          "quote_ms": {
+            "mean_ms": 5.7522243125,
+            "p50_ms": 5.6974829999999965,
+            "p95_ms": 6.490143000000001
+          },
+          "preview_ms": {
+            "mean_ms": 12.1219976875,
+            "p50_ms": 12.088149,
+            "p95_ms": 12.92659
+          },
+          "solver_ms": {
+            "mean_ms": 33.044636125000004,
+            "p50_ms": 32.953435,
+            "p95_ms": 36.249458
+          },
+          "planning_ms": {
+            "mean_ms": 45.1666338125,
+            "p50_ms": 44.869119000000005,
+            "p95_ms": 48.088367
+          }
+        }
+      },
+      {
+        "arm": "3-shared_menu",
+        "metrics": {
+          "quote_ms": {
+            "mean_ms": 5.75793146875,
+            "p50_ms": 5.754700499999998,
+            "p95_ms": 6.484854000000001
+          },
+          "preview_ms": {
+            "mean_ms": 12.15601525,
+            "p50_ms": 12.113693999999999,
+            "p95_ms": 12.90761
+          },
+          "solver_ms": {
+            "mean_ms": 33.28709165625,
+            "p50_ms": 33.01672,
+            "p95_ms": 36.632068
+          },
+          "planning_ms": {
+            "mean_ms": 45.44310690625,
+            "p50_ms": 45.082179499999995,
+            "p95_ms": 48.639747
+          }
+        }
+      },
+      {
+        "arm": "4-separate_quotes",
+        "metrics": {
+          "quote_ms": {
+            "mean_ms": 36.31647821875,
+            "p50_ms": 36.06491700000001,
+            "p95_ms": 38.64602699999999
+          },
+          "preview_ms": {
+            "mean_ms": 43.0343009375,
+            "p50_ms": 42.7916225,
+            "p95_ms": 45.441044
+          },
+          "solver_ms": {
+            "mean_ms": 33.12949440625,
+            "p50_ms": 32.82517,
+            "p95_ms": 38.018069
+          },
+          "planning_ms": {
+            "mean_ms": 76.16379534375,
+            "p50_ms": 75.781913,
+            "p95_ms": 80.680712
+          }
+        }
+      }
+    ]
+  },
+  "sglang_ownership_reuse": {
+    "source": "scheduler32-read-ownership-1204-h0-run/n256",
+    "windows": [
+      {
+        "mode": "rebuilt_read_ownership",
+        "position": 1,
+        "source": "scheduler32-read-ownership-1204-h0-run/n256/1-rebuilt_read_ownership",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": true,
+        "prefill_width": 16,
+        "reuse_ordered_visibility": false,
+        "index_trace_groups": false,
+        "share_joint_reads": false,
+        "host_edit_selection": true,
+        "reuse_read_ownership": false,
+        "max_prefill_q": 16384,
+        "delay_early_spawn": false,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "legal_row_floor_range": null,
+        "row_target_hits": null,
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "timedb_source_gpu": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 1763.5779020377358,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 16702.652643,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "max_prefill_group_q": 2745,
+        "initial_prefill_ms": 2385.52609,
+        "initial_prefill_f": 16,
+        "max_initial_prefill_group_q": 2630,
+        "initial_prefill_peak_allocated_bytes": 42944693248,
+        "window_peak_allocated_bytes": 48623991808,
+        "forward_cuda_ms": 4145.463691711426,
+        "prefill_ms": 3702.357416,
+        "phase_wall_ms": {
+          "selection_and_reserve": 727.803292,
+          "receipt_and_validation_plan": 840.8689840000001,
+          "native_plan_and_prepare": 1642.985499,
+          "worker_and_bind": 787.1511219999999,
+          "model_submit": 2224.872829,
+          "logit_checks_and_kv_ledger": 2017.7134969999997,
+          "sample_and_commit": 1834.0256419999998,
+          "final_bookkeeping": 89.69846499999998,
+          "stream_wait": 0.5293810000000001
+        },
+        "preview_ms": 1755.054896,
+        "solver_ms": 1018.101551,
+        "fallback": 0,
+        "q64_offers": 1390,
+        "early_spawn_taken": 133,
+        "early_spawn_deferred": 0,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 279.302033,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          9.312252182543592,
+          16.605279473349874
+        ],
+        "rounds_sha256": "e1ad6929c24c373088f8f031a52ce1d954e9a121fef7cbb7791aa79e151f4a34",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "decoder_metadata_sha256": "0877c59d4be792cb303c048a141dd010d408f6c78859fb7ce0ce4abf358fbadf",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      },
+      {
+        "mode": "shared_read_ownership",
+        "position": 2,
+        "source": "scheduler32-read-ownership-1204-h0-run/n256/2-shared_read_ownership",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": true,
+        "prefill_width": 16,
+        "reuse_ordered_visibility": false,
+        "index_trace_groups": false,
+        "share_joint_reads": false,
+        "host_edit_selection": true,
+        "reuse_read_ownership": true,
+        "max_prefill_q": 16384,
+        "delay_early_spawn": false,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "legal_row_floor_range": null,
+        "row_target_hits": null,
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "timedb_source_gpu": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 2096.5178125856846,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 14009.504688,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "max_prefill_group_q": 2745,
+        "initial_prefill_ms": 744.498078,
+        "initial_prefill_f": 16,
+        "max_initial_prefill_group_q": 2630,
+        "initial_prefill_peak_allocated_bytes": 42944761856,
+        "window_peak_allocated_bytes": 48624715776,
+        "forward_cuda_ms": 2540.8602752685547,
+        "prefill_ms": 3256.264195,
+        "phase_wall_ms": {
+          "selection_and_reserve": 719.6496970000002,
+          "receipt_and_validation_plan": 850.5890410000001,
+          "native_plan_and_prepare": 1682.6250509999998,
+          "worker_and_bind": 455.828249,
+          "model_submit": 496.76559999999995,
+          "logit_checks_and_kv_ledger": 2140.5917049999994,
+          "sample_and_commit": 1838.6220799999999,
+          "final_bookkeeping": 97.654795,
+          "stream_wait": 0.518341
+        },
+        "preview_ms": 1368.667942,
+        "solver_ms": 1039.567195,
+        "fallback": 0,
+        "q64_offers": 1390,
+        "early_spawn_taken": 133,
+        "early_spawn_deferred": 0,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 275.611241,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          19.768679742925876,
+          25.267845120772257
+        ],
+        "rounds_sha256": "4c83271137aacffe3d535271a4c5b83632e8f5146283ddc8c98e7f54daf05f45",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "decoder_metadata_sha256": "0877c59d4be792cb303c048a141dd010d408f6c78859fb7ce0ce4abf358fbadf",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      },
+      {
+        "mode": "shared_read_ownership",
+        "position": 3,
+        "source": "scheduler32-read-ownership-1204-h0-run/n256/3-shared_read_ownership",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": true,
+        "prefill_width": 16,
+        "reuse_ordered_visibility": false,
+        "index_trace_groups": false,
+        "share_joint_reads": false,
+        "host_edit_selection": true,
+        "reuse_read_ownership": true,
+        "max_prefill_q": 16384,
+        "delay_early_spawn": false,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "legal_row_floor_range": null,
+        "row_target_hits": null,
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "timedb_source_gpu": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 2087.2969391077445,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 14072.639146,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "max_prefill_group_q": 2745,
+        "initial_prefill_ms": 739.662334,
+        "initial_prefill_f": 16,
+        "max_initial_prefill_group_q": 2630,
+        "initial_prefill_peak_allocated_bytes": 42944761856,
+        "window_peak_allocated_bytes": 48624715776,
+        "forward_cuda_ms": 2537.529556274414,
+        "prefill_ms": 3258.039816,
+        "phase_wall_ms": {
+          "selection_and_reserve": 720.319194,
+          "receipt_and_validation_plan": 859.8762,
+          "native_plan_and_prepare": 1717.2708710000002,
+          "worker_and_bind": 456.2990290000001,
+          "model_submit": 497.91532800000016,
+          "logit_checks_and_kv_ledger": 2136.9594210000005,
+          "sample_and_commit": 1842.969425,
+          "final_bookkeeping": 100.377727,
+          "stream_wait": 0.5226299999999999
+        },
+        "preview_ms": 1369.337605,
+        "solver_ms": 1051.101663,
+        "fallback": 0,
+        "q64_offers": 1390,
+        "early_spawn_taken": 133,
+        "early_spawn_deferred": 0,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 275.58292,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          19.171303627896435,
+          24.931496653504702
+        ],
+        "rounds_sha256": "10f48773c14141a5a346f82b7d7ed2c0a1325ffaf6380f57260b118a5b6fc7d3",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "decoder_metadata_sha256": "0877c59d4be792cb303c048a141dd010d408f6c78859fb7ce0ce4abf358fbadf",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      },
+      {
+        "mode": "rebuilt_read_ownership",
+        "position": 4,
+        "source": "scheduler32-read-ownership-1204-h0-run/n256/4-rebuilt_read_ownership",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": true,
+        "prefill_width": 16,
+        "reuse_ordered_visibility": false,
+        "index_trace_groups": false,
+        "share_joint_reads": false,
+        "host_edit_selection": true,
+        "reuse_read_ownership": false,
+        "max_prefill_q": 16384,
+        "delay_early_spawn": false,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "legal_row_floor_range": null,
+        "row_target_hits": null,
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "timedb_source_gpu": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 1971.5096210549311,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 14916.53264,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "max_prefill_group_q": 2745,
+        "initial_prefill_ms": 740.174045,
+        "initial_prefill_f": 16,
+        "max_initial_prefill_group_q": 2630,
+        "initial_prefill_peak_allocated_bytes": 42944761856,
+        "window_peak_allocated_bytes": 48623700480,
+        "forward_cuda_ms": 3060.343116760254,
+        "prefill_ms": 3253.999112,
+        "phase_wall_ms": {
+          "selection_and_reserve": 718.688917,
+          "receipt_and_validation_plan": 852.4734609999999,
+          "native_plan_and_prepare": 1717.6017700000002,
+          "worker_and_bind": 802.637733,
+          "model_submit": 1016.2080259999999,
+          "logit_checks_and_kv_ledger": 2140.3711020000005,
+          "sample_and_commit": 1837.7976650000003,
+          "final_bookkeeping": 98.80430500000001,
+          "stream_wait": 0.5285899999999999
+        },
+        "preview_ms": 1367.991545,
+        "solver_ms": 1048.380348,
+        "fallback": 0,
+        "q64_offers": 1390,
+        "early_spawn_taken": 133,
+        "early_spawn_deferred": 0,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 274.364569,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          7.774611019675643,
+          13.593490115480204
+        ],
+        "rounds_sha256": "67f678708d002c439c3e665516528069245db36db0c22a4cfa032b02a90adb59",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "decoder_metadata_sha256": "0877c59d4be792cb303c048a141dd010d408f6c78859fb7ce0ce4abf358fbadf",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      }
+    ],
+    "http_and_layer": {
+      "sources": [
+        "llada-host-edits-service-1204-h4-scalar",
+        "llada-read-ownership-service-1204-h4-scalar"
+      ],
+      "requests": 2,
+      "mixed_waves": 3,
+      "physical_waves": 25,
+      "pool": {
+        "request_rows": 4,
+        "kv_slots": 2048
+      },
+      "all_non_timing_receipts_equal": true,
+      "sha256": [
+        "d959c5356b584ae64a2493ccef64bf674435f5dfcf997d877de4c46db5ec474e",
+        "e70b9d37c1af310ebd1c5a7fab77287345d1fb30867ee1829762a6ca4ef7e469"
+      ],
+      "one_layer_negative_test": true,
+      "layer_source": "llada-read-ownership-service-1204-h4-layer/flashinfer_fa2.json"
+    }
+  },
+  "optimus_native": {
+    "source": "optimus-planner-1204-h4-prof0/elastic",
+    "scope": {
+      "chunk_selection_ms": "original ChunkedDecodeScheduler.schedule",
+      "physical_rows_ms": "original full-batch delayed-cache buffer fill",
+      "model_inputs_wall_ms": "original create_model_inputs, includes both stages"
+    },
+    "samples": 32,
+    "active": {
+      "256": 32
+    },
+    "chunks": {
+      "8": 32
+    },
+    "actual_q": 73275,
+    "committed": 15340,
+    "committed_tps": 4108.058027350132,
+    "tpf": 531,
+    "metrics": {
+      "chunk_selection_ms": {
+        "p50_ms": 0.14853,
+        "p95_ms": 0.24367,
+        "min_ms": 0.122441,
+        "max_ms": 0.27786,
+        "mean_ms": 0.1757495625
+      },
+      "physical_rows_ms": {
+        "p50_ms": 4.952313999999999,
+        "p95_ms": 9.034707,
+        "min_ms": 4.632894,
+        "max_ms": 10.296968,
+        "mean_ms": 6.37539825
+      },
+      "model_inputs_wall_ms": {
+        "p50_ms": 13.9318855,
+        "p95_ms": 21.387116,
+        "min_ms": 11.457998,
+        "max_ms": 22.339337,
+        "mean_ms": 14.66720553125
+      }
+    },
+    "sha256": "c1a9ec3e76f7bc3b98e24ddb8d7d0e6f5b9d29e1948d051739452ac4fa688a22"
+  }
+}

@@ -20,7 +20,7 @@ from bdlm_serving.runtime.mixedq_plan import (
 from bdlm_serving.runtime.mixedq_srt import bind
 
 
-def fixture(budgets, prefix, backend, check_holes=False):
+def fixture(budgets, prefix, backend, check_holes=False, *, reuse_read_ownership=False):
     hq, hkv, dim, block = 16, 4, 128, 32
     device, dtype = "cuda", torch.bfloat16
     stride = prefix + 2 * block
@@ -93,7 +93,7 @@ def fixture(budgets, prefix, backend, check_holes=False):
         j = all_pos[0]
         req_pool.write((req_ids[0], j), 0)
         try:
-            bind(fb, plan, backend)
+            bind(fb, plan, backend, reuse_read_ownership=reuse_read_ownership)
         except ValueError as exc:
             if "request-to-token ownership" not in str(exc):
                 raise
@@ -101,7 +101,7 @@ def fixture(budgets, prefix, backend, check_holes=False):
             raise AssertionError("stale physical slot accepted")
         req_pool.write((req_ids[0], j), all_slots[0])
         start = time.monotonic()
-    bind(fb, plan, backend)
+    bind(fb, plan, backend, reuse_read_ownership=reuse_read_ownership)
     dispatch.init_forward_metadata(fb)
     torch.cuda.synchronize()
     prep_ms = 1e3 * (time.monotonic() - start)
@@ -149,21 +149,25 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--warmup", type=int, default=30)
     parser.add_argument("--repeat", type=int, default=100)
+    parser.add_argument("--reuse-read-ownership", action="store_true")
     args = parser.parse_args()
     if args.out.exists() or min(args.warmup, args.repeat) < 1:
         parser.error("fresh output and positive sample counts required")
     torch.backends.cuda.matmul.allow_tf32 = False
     rec = dict(backend=args.backend, gpu=torch.cuda.get_device_name(), dtype="BF16",
                scope="synthetic projections through real eager SRT RadixAttention + MHA pool, not ModelRunner",
-               warmup=args.warmup, repeat=args.repeat, cases=[])
+               warmup=args.warmup, repeat=args.repeat, cases=[],
+               reuse_read_ownership=args.reuse_read_ownership)
     try:
         with torch.inference_mode():
-            _, rec["dual_correctness"] = fixture([4, 16, 64], 37, args.backend, check_holes=True)
+            _, rec["dual_correctness"] = fixture([4, 16, 64], 37, args.backend, check_holes=True,
+                                                 reuse_read_ownership=args.reuse_read_ownership)
             for prefix in (128, 512, 2048):
                 for n in (4, 16, 32):
                     rows, runs = {}, {}
                     for s, qs in (("uniform", [16]*n), ("mixed", [32,16,8,8]*(n//4))):
-                        runs[s], rows[s] = fixture(qs, prefix, args.backend)
+                        runs[s], rows[s] = fixture(qs, prefix, args.backend,
+                                                   reuse_read_ownership=args.reuse_read_ownership)
                     assert all(rows["uniform"][k] == rows["mixed"][k] for k in ("n", "S", "K", "P"))
                     for s, times in timed_pair(runs, args.warmup, args.repeat).items():
                         rows[s].update(us=times, median_us=statistics.median(times),

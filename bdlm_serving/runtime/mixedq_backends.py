@@ -49,7 +49,7 @@ class GroupedAttention:
 
         return run
 
-    def prepare(self, backend, hq, hkv, dim, dtype, *, scale=None):
+    def prepare(self, backend, hq, hkv, dim, dtype, *, scale=None, read_indices=None):
         """Prepare outside the timed attention call. No implicit backend substitution."""
         import torch
 
@@ -57,8 +57,12 @@ class GroupedAttention:
             return torch.tensor(values, device=self.device, dtype=torch.int32)
 
         def csr():
-            return (i32([0, *accumulate(map(len, self.reads))]),
-                    i32([slot for group in self.reads for slot in group]))
+            indptr = [0, *accumulate(map(len, self.reads))]
+            indices = (i32([slot for group in self.reads for slot in group])
+                       if read_indices is None else read_indices.to(torch.int32))
+            if indices.device != self.device or indices.shape != (indptr[-1],):
+                raise ValueError("prepared read indices differ in shape or device")
+            return i32(indptr), indices
 
         if backend == "sglang_triton_bucketed":
             return self._prepare_triton_buckets(hq, hkv, dim, dtype, scale)

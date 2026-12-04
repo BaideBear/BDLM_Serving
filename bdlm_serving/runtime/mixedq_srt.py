@@ -5,14 +5,16 @@ from .mixedq_backends import GroupedAttention
 from .mixedq_timing import detailed_forward
 
 
-def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None):
+def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
+         reuse_read_ownership=False):
     """Validate the physical layout once, before the first model layer runs."""
     return _bind_layout(
         forward_batch, backend, hq, hkv, dim, scale,
         [r.actual_q for r in plan.requests], plan.request_order_positions,
         plan.restore_request_order(plan.writes.slots), plan.group_qlens, plan.group_read_slots,
         [(g.request_index, g.read.positions) for g in plan.groups],
-        plan.flat_to_request_order, plan.request_order_to_flat)
+        plan.flat_to_request_order, plan.request_order_to_flat,
+        ownership_plan=plan if reuse_read_ownership else None)
 
 
 def bind_prompt(fb, jobs, backend, *, hq=16, hkv=4, dim=128):
@@ -35,7 +37,7 @@ def bind_prompt(fb, jobs, backend, *, hq=16, hkv=4, dim=128):
 
 
 def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
-                 qlens, reads, groups, pack, restore):
+                 qlens, reads, groups, pack, restore, *, ownership_plan=None):
     import torch
     from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
     from sglang.srt.mem_cache.memory_pool import MHATokenToKVPool
@@ -74,19 +76,26 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
         raise ValueError("invalid request rows in the SGLang request-to-token pool")
     # Validate physical ownership before writes. Host receipt validity alone cannot
     # prove this: a stale receipt can be internally consistent after pool reuse.
-    owner_rows, positions, addresses = [], [], []
-    for (req, group_positions), slots in zip(groups, reads, strict=True):
-        if max(group_positions) >= table.shape[1]:
-            raise ValueError("absolute position outside request-to-token table")
-        owner_rows.extend([owners[req]] * len(group_positions))
-        positions.extend(group_positions)
-        addresses.extend(slots)
-    if not torch.equal(table[owner_rows, positions],
-                       torch.tensor(addresses, dtype=table.dtype, device=device)):
+    ownership = None
+    if ownership_plan is None:
+        owner_rows, positions, addresses = [], [], []
+        for (req, group_positions), slots in zip(groups, reads, strict=True):
+            if max(group_positions) >= table.shape[1]:
+                raise ValueError("absolute position outside request-to-token table")
+            owner_rows.extend([owners[req]] * len(group_positions))
+            positions.extend(group_positions)
+            addresses.extend(slots)
+        matches = torch.equal(table[owner_rows, positions],
+                              torch.tensor(addresses, dtype=table.dtype, device=device))
+    else:
+        ownership = PreparedReadOwnership(ownership_plan, owners, table)
+        matches = ownership.matches(table)
+    if not matches:
         raise ValueError("receipt does not match SGLang request-to-token ownership")
     result = PreparedMixedQ()
     result.device, result.rows, result.pool = device, rows, pool
     result.backend = backend
+    result.read_ownership = ownership
     result.hq, result.hkv, result.dim = hq, hkv, dim
     result.scale = float(dim ** -0.5 if scale is None else scale)
     def perm(order):
@@ -96,7 +105,8 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     result.to_groups = perm(pack)
     result.to_request = perm(restore)
     result.op = GroupedAttention(qlens, reads, device).prepare(
-        backend, hq, hkv, dim, torch.bfloat16, scale=result.scale)
+        backend, hq, hkv, dim, torch.bfloat16, scale=result.scale,
+        read_indices=ownership.slots if ownership is not None else None)
     fb.bdlm_mixedq = result
     try:
         fb.validate_bdlm_mixedq()
@@ -104,6 +114,32 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
         fb.bdlm_mixedq = None
         raise
     return result
+
+
+class PreparedReadOwnership:
+    """GPU operands for two independent checks against the live request table."""
+
+    def __init__(self, plan, owners, table):
+        import torch
+
+        self.plan, self.owners = plan, tuple(owners)
+        self.shape = table.shape
+        rows, positions, slots = [], [], []
+        for group in plan.groups:
+            if group.read.positions[-1] >= table.shape[1]:
+                raise ValueError("absolute position outside request-to-token table")
+            rows.extend([self.owners[group.request_index]] * group.read.kv_len)
+            positions.extend(group.read.positions)
+            slots.extend(group.read.slots)
+        self._indices = torch.tensor((rows, positions), dtype=torch.long, device=table.device)
+        self.slots = table.new_tensor(slots)
+
+    def matches(self, table):
+        import torch
+
+        return (table.shape == self.shape and table.device == self.slots.device
+                and table.dtype == self.slots.dtype
+                and torch.equal(table[self._indices[0], self._indices[1]], self.slots))
 
 
 class PreparedMixedQ:

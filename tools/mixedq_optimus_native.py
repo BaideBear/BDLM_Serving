@@ -146,6 +146,8 @@ def main():
     parser.add_argument("--elastic-admission-trace", action="store_true")
     parser.add_argument("--elastic-forward-profile", action="store_true",
                         help="use native synchronized forward attribution in an independent diagnostic window")
+    parser.add_argument("--elastic-planner-profile", action="store_true",
+                        help="time the original chunk choice, physical row fill, and complete model inputs")
     parser.add_argument("--framework-shape-rounds", nargs="+", type=int, default=(),
                         help="archive exact inputs of selected native IBS decoder shapes for framework replay")
     parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="extension90")
@@ -153,8 +155,8 @@ def main():
     parser.add_argument("--output-length", type=int, default=512)
     parser.add_argument("--repeats", type=int, default=2)
     args = parser.parse_args()
-    if args.framework_shape_rounds and args.elastic_corpus is None:
-        parser.error("framework shapes require the elastic benchmark")
+    if (args.framework_shape_rounds or args.elastic_planner_profile) and args.elastic_corpus is None:
+        parser.error("framework or planner diagnostics require the elastic benchmark")
 
     source = args.source.resolve(strict=True)
     if (source/"upstream.commit").read_text().strip() != UPSTREAM:
@@ -183,7 +185,8 @@ def main():
                         args.cohort, args.elastic_concurrency, out, prefill_rows=args.elastic_prefill_rows,
                         backlog=args.elastic_backlog, trace_admission=args.elastic_admission_trace,
                         profile_forward=args.elastic_forward_profile,
-                        framework_shape_rounds=args.framework_shape_rounds))
+                        framework_shape_rounds=args.framework_shape_rounds,
+                        profile_planner=args.elastic_planner_profile))
         return
     if args.qualify_t2t is not None:
         os.environ["OPTIMUS_LLADA21_T2T"] = "1"

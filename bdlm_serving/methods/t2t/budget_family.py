@@ -22,6 +22,15 @@ class Plan:
     drain_only: bool
 
 
+def ranked_mask_and_prefix(room, b, candidates, prefix, has_mask, law):
+    """Split free rows between an ordered MASK list and a ranked clean prefix."""
+    cap = min(room, b)*law.num//law.den
+    # Leave at least one clean unresolved row whenever there is one.
+    n = min(len(prefix), cap, room-bool(candidates))
+    picked_prefix = tuple(sorted(prefix[:n])) if has_mask else ()
+    return candidates[:room-len(picked_prefix)], picked_prefix
+
+
 def choose(q, b, mandatory, unresolved, prefix, *, law=Law(), cold=()):
     """Plan one call on the adapter's eligible physical blocks, using absolute IDs.
 
@@ -43,12 +52,6 @@ def choose(q, b, mandatory, unresolved, prefix, *, law=Law(), cold=()):
     if room and cold:
         c = ordered(cold)[:room]
     elif room and (mask or dirty) and not cold:
-        candidates = ordered(mask-dirty)
-        cap = min(room, b)*law.num//law.den
-        # Leave at least one clean unresolved row whenever there is one.
-        n = min(len(prefix), cap, room-bool(candidates))
-        if mask:  # No discretionary projection when only outstanding writes remain.
-            p = ordered(prefix[:n])
-        m = candidates[:room-len(p)]
+        m, p = ranked_mask_and_prefix(room, b, ordered(mask-dirty), prefix, bool(mask), law)
     return Plan(ordered((*d, *c, *m, *p)), d, c, m, p, bool(d) and not (c or m or p)
                 and (not room or not mask))

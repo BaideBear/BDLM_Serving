@@ -192,7 +192,7 @@ class _Driver:
                  *, single_schedule_plan=False, batch_frozen_sampling=False,
                  reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False,
                  prefill_kv_only=False, reuse_ordered_visibility=False, index_trace_groups=False,
-                 share_joint_reads=False, host_edit_selection=False):
+                 share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -220,6 +220,9 @@ class _Driver:
         if host_edit_selection and not batch_frozen_sampling:
             raise ValueError("host edit selection requires the batched frozen sampler")
         self.host_edit_selection = host_edit_selection
+        if reuse_read_ownership and not (schedule_transport and frozen):
+            raise ValueError("KV ownership reuse requires the frozen SGLang transport")
+        self.reuse_read_ownership = reuse_read_ownership
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
         self.frozen = frozen
@@ -287,9 +290,9 @@ class _Driver:
             )
             tokens = {(live.state.spec.request_id, p): live.state.ids[p]
                       for live, positions, _, _ in jobs for p in positions}
+            bind_options = {"reuse_read_ownership": True} if self.reuse_read_ownership else {}
             descriptor = batch_owner.prepare_for_bdlm_mixedq(
-                receipt, tokens, bind=partial(self.bind, backend=self.backend),
-            )
+                receipt, tokens, bind=partial(self.bind, backend=self.backend, **bind_options))
             if plan is None:
                 plan = descriptor.plan
                 _check_decoder_visibility(plan, selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility)

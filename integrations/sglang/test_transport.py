@@ -246,6 +246,25 @@ class TransportTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ownership changed"):
             step.begin_forward(forward)
 
+    def test_prepared_ownership_rereads_a_visible_unselected_slot_at_launch(self):
+        from bdlm_serving.runtime.mixedq_srt import PreparedReadOwnership
+
+        def prepare_ownership(fb, plan):
+            self.bind_cpu(fb, plan)
+            owners = fb.req_pool_indices.tolist()
+            self.adapter.read_ownership = PreparedReadOwnership(
+                plan, owners, self.pool.req_to_token)
+            self.assertTrue(self.adapter.read_ownership.matches(self.pool.req_to_token))
+
+        self.bind.side_effect = prepare_ownership
+        batch, step = self.prepared()
+        forward = ForwardBatch.init_new(batch.get_model_worker_batch(), self.runner)
+        self.pool.write((0, 62), 99)
+        with self.assertRaisesRegex(ValueError, "ownership changed"):
+            step.begin_forward(forward)
+        self.pool.write((0, 62), 1062)
+        step.begin_forward(forward)
+
     def test_missing_inputs_or_adapter_never_fall_back(self):
         batch = self.schedule()
         wrong = {**self.tokens, ("short", 128): 123}

@@ -98,7 +98,8 @@ class _QueueDriver(_Driver):
                          reuse_ordered_visibility=os.environ.get("BDLM_MIXEDQ_ORDERED_VISIBILITY") == "1",
                          index_trace_groups=os.environ.get("BDLM_MIXEDQ_INDEX_TRACE_GROUPS") == "1",
                          share_joint_reads=os.environ.get("BDLM_MIXEDQ_SHARE_JOINT_READS") == "1",
-                         host_edit_selection=os.environ.get("BDLM_MIXEDQ_HOST_EDIT_SELECTION") == "1")
+                         host_edit_selection=os.environ.get("BDLM_MIXEDQ_HOST_EDIT_SELECTION") == "1",
+                         reuse_read_ownership=os.environ.get("BDLM_MIXEDQ_REUSE_READ_OWNERSHIP") == "1")
 
     def forward(self, jobs, *, selected=None):
         from sglang.srt.managers.schedule_batch import ScheduleBatch
@@ -278,6 +279,7 @@ class MixedQScheduler:
                          index_trace_groups=self.driver.index_trace_groups,
                          share_joint_reads=self.driver.share_joint_reads,
                          host_edit_selection=self.driver.host_edit_selection,
+                         reuse_read_ownership=self.driver.reuse_read_ownership,
                          groups=[dict(rid=e["request_id"], offer=e["requested_q"], q=e["actual_q"],
                                       prefix=e["block_start"], phase=e["phase"],
                                       k=[g["read_count"] for g in e["groups"]],

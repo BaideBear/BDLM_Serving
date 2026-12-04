@@ -138,14 +138,21 @@ class MixedQTransport:
         # The P0 binder checks ownership at construction. Recheck before launch:
         # a lease can remain live even if the allocator has remapped its KV.
         table = self._pool.req_to_token
-        owners, positions, slots = [], [], []
-        for group in self.plan.groups:
-            owners.extend([self._rows[group.request_index]] * group.read.kv_len)
-            positions.extend(group.read.positions)
-            slots.extend(group.read.slots)
-        _require(max(positions) < table.shape[1] and max(owners) < table.shape[0] and
-                 self._tensor_matches(table[owners, positions], tuple(slots)),
-                 "request-to-token ownership changed after binding")
+        ownership = getattr(self._adapter, "read_ownership", None)
+        if ownership is None:
+            owners, positions, slots = [], [], []
+            for group in self.plan.groups:
+                owners.extend([self._rows[group.request_index]] * group.read.kv_len)
+                positions.extend(group.read.positions)
+                slots.extend(group.read.slots)
+            matches = (max(positions) < table.shape[1] and max(owners) < table.shape[0]
+                       and self._tensor_matches(table[owners, positions], tuple(slots)))
+        else:
+            from .mixedq_srt import PreparedReadOwnership
+
+            matches = (isinstance(ownership, PreparedReadOwnership) and ownership.plan is self.plan
+                       and ownership.owners == self._rows and ownership.matches(table))
+        _require(matches, "request-to-token ownership changed after binding")
         self._stage = "used"
 
 

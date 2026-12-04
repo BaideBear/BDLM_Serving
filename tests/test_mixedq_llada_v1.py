@@ -299,6 +299,8 @@ def _assert_projection_matches(p, before, event):
 
 
 def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200):
+    from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
+
     torch = m.torch
     ref, frozen, backend = _make_pair(m, q, prompt, cap, oracle)
 
@@ -326,6 +328,16 @@ def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200):
         first = frozen.select()
         second = frozen.select()
         assert first == second
+        offers = (4, 8, 16, 32, 64)
+        expected = {}
+        for offer in offers:
+            try:
+                expected[offer] = frozen.quote_budget(offer)
+            except InvalidBudgetVector:
+                continue
+        head = frozen.ctrl.block(frozen.head)
+        for _ in range(2):
+            assert list(frozen.quote_budgets(offers, head=head).items()) == list(expected.items())
         assert _snapshot(frozen.ctrl) == before
 
         backend.step_index = step
@@ -548,6 +560,26 @@ def test_external_eos_with_parked_debt_rejects_unsupported_low_offer_before_comm
         paid.rows, paid.sampled, paid.phase, paid.revision)
     frozen.finish(paid, oracle(paid.rows, paid.inputs, paid.keys, paid.end, 1))
     assert frozen.done and frozen.tokens == [EOS] and not frozen.dirty
+
+
+def test_shared_menu_eos_acceptance_uses_each_offer_actual_tail_debt():
+    m = _modules()
+
+    def emit(rows, inputs, keys, end, step):
+        del keys, end, step
+        return _oracle(m.torch, rows, inputs,
+                       lambda r, old: (EOS if r == B else _other(r) if r < B+6 or r == 2*B else old, .95))
+
+    _, frozen, _ = _make_pair(m, 64, PROMPT, 96, emit)
+    first = frozen.select(64)
+    frozen.finish(first, emit(first.rows, first.inputs, first.keys, first.end, 0))
+    before = _snapshot(frozen.ctrl)
+    menu = frozen.quote_budgets((4, 8, 16, 32, 64), head=frozen.ctrl.block(frozen.head))
+    assert list(menu) == [4, 64]
+    assert menu[4].rows == tuple(range(B, B+4))
+    assert menu[64].rows == (*range(B, B+6), 2*B)
+    assert all(call.phase == "paid_eos" and not call.sampled for call in menu.values())
+    assert _snapshot(frozen.ctrl) == before
 
 
 def test_bad_external_quote_in_second_request_does_not_reserve_or_consume_first_request(monkeypatch):

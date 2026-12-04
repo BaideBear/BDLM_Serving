@@ -12,7 +12,8 @@ from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from tools.mixedq_scheduler32 import (
     B, CAP, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
     RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER, PREFILL_ORDER,
-    PREFILL_WIDTH_ORDER, PREFILL_QUALITY_ORDER, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER, SPAWN_ORDER,
+    PREFILL_WIDTH_ORDER, PREFILL_QUALITY_ORDER, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER,
+    READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, SPAWN_ORDER,
 )
 
 
@@ -75,7 +76,7 @@ def read_window(path, mode, position=None):
     if mode in {"pilot", "dynamic", "dynamic_rows",
                 *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
                 *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *REQUEST_METADATA_ORDER,
-                *HOST_EDIT_ORDER,
+                *HOST_EDIT_ORDER, *READ_OWNERSHIP_ORDER, *QUOTE_MENU_ORDER,
                 *SPAWN_ORDER}:
         for wave in waves:
             offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
@@ -123,6 +124,8 @@ def read_window(path, mode, position=None):
                 index_trace_groups=env.get("index_trace_groups"),
                 share_joint_reads=env.get("share_joint_reads"),
                 host_edit_selection=env.get("host_edit_selection"),
+                reuse_read_ownership=env.get("reuse_read_ownership"),
+                shared_quote_menu=env.get("shared_quote_menu"),
                 max_prefill_q=env.get("max_prefill_q"),
                 delay_early_spawn=env.get("delay_early_spawn"),
                 closing_timedb_sha256=env.get("closing_timedb_sha256"),
@@ -150,6 +153,7 @@ def read_window(path, mode, position=None):
                 forward_cuda_ms=summary["forward_cuda_ms"], prefill_ms=sum(w["prefill_ms"] for w in waves),
                 phase_wall_ms=dict(phases),
                 preview_ms=summary.get("preview_ms"), solver_ms=summary.get("solver_ms"),
+                quote_ms=summary.get("quote_ms"), quote_audit=summary.get("quote_audit"),
                 fallback=sum(bool(w.get("fallback_reason")) for w in waves),
                 q64_offers=sum(r["offer"] == 2*B for w in waves for r in w["requests"]),
                 early_spawn_taken=sum(r["offer"] == 2*B and r["M"] > B//4 and r.get("successor_offer") == "spawn"
@@ -180,7 +184,8 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
         receipt = load_json(path/"summary.json")
         order = tuple(receipt["order"])
         matching = order in (PREVIEW_ORDER, SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER,
-                             LOGIT_ORDER, PREFILL_ORDER, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER)
+                             LOGIT_ORDER, PREFILL_ORDER, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER,
+                             READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER)
         if receipt["status"] != "complete" or (
                 not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER, TIME_ORDER, HEAD_CLOSE_ORDER,
                                                SPAWN_ORDER, PREFILL_WIDTH_ORDER)):
@@ -196,7 +201,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             raise ValueError(f"{path}: comparison is not reproducible under the recorded protocol")
         result.extend(group)
         if order in (SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER, LOGIT_ORDER, PREFILL_ORDER,
-                     REQUEST_METADATA_ORDER, HOST_EDIT_ORDER):
+                     REQUEST_METADATA_ORDER, HOST_EDIT_ORDER, READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER):
             sample_steps = {r["sample_steps_sha256"] for r in group}
             if len(sample_steps) != 1 or None in sample_steps:
                 raise ValueError(f"{path}: frozen token updates or spawn observations changed")
@@ -208,7 +213,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             work = {(r["prefill_Q"], r["prefill_F"], r["warmup_sample_steps_sha256"]) for r in group}
             if len(work) != 1 or any(r["prefill_kv_only"] != (r["mode"] == "prefill_kv_only") for r in group):
                 raise ValueError(f"{path}: prefill ablation changed the prefill work or flags")
-        if order in (REQUEST_METADATA_ORDER, HOST_EDIT_ORDER):
+        if order in (REQUEST_METADATA_ORDER, HOST_EDIT_ORDER, READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER):
             hashes = {r["decoder_metadata_sha256"] for r in group}
             if len(hashes) != 1 or None in hashes:
                 raise ValueError(f"{path}: full runtime metadata changed")
@@ -221,6 +226,16 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             if any(r["host_edit_selection"] != (r["mode"] == "host_scalar_edits")
                    or r["frozen_sampling"] != "batched" for r in group):
                 raise ValueError(f"{path}: host edits comparison changed its sampler or mode")
+        if order == READ_OWNERSHIP_ORDER:
+            if (len({r["host_edit_selection"] for r in group}) != 1
+                    or any(r["reuse_read_ownership"] != (r["mode"] == "shared_read_ownership") for r in group)):
+                raise ValueError(f"{path}: ownership comparison changed its sampler or mode")
+        if order == QUOTE_MENU_ORDER:
+            if (any(r["shared_quote_menu"] != (r["mode"] == "shared_menu")
+                    or not r["quote_audit"] or r["quote_audit"]["states"] != WARMUP*r["n"]
+                    or not 0 < r["quote_ms"] <= r["preview_ms"] for r in group)
+                    or len({fingerprint(r["quote_audit"]) for r in group}) != 1):
+                raise ValueError(f"{path}: shared quote menu audit or timing differs from the protocol")
         if order == PREFILL_WIDTH_ORDER:
             if any(not r["prefill_kv_only"] or r["prefill_width"] != int(r["mode"].split("_")[-1])
                    or max(r["max_initial_prefill_group_q"] or 0, r["max_prefill_group_q"] or 0) > r["max_prefill_q"]

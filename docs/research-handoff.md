@@ -141,6 +141,13 @@ query ID、位置和 K 长度。原版同步模型前向 48.90–51.85 ms，SGLa
 79.36 → 57.86 ms/轮，吞吐 1,880.78 → 1,959.61 token/s。真实 HTTP 回执一致。
 [框架诊断和验证范围](mixedq/scheduler-32round.md#原版-optimus-与-sglang-的同形状完整模型前向)。
 
+原版 Optimus 在 H800-4 的 256 并发满批中，选公共 chunk、全批选行和完整
+模型输入准备 P50 为 0.15、4.95、13.93 ms。SGLang 用每请求一个 revision
+菜单，规划 P50 由 75.78 降至 45.08 ms，整轮交付由 2,088.19 升至
+2,238.14 token/s，实际执行完全对拍。精确 DP 余 33.02 ms P50。波内 KV 索引
+复用的独立 ABBA 将 worker 绑定从 25.08 降至 14.26 ms/轮，真实 HTTP 与所有权
+拒绝检查通过。[原版规划分解与候选加速](mixedq/scheduler-32round.md#原版-optimus-的规划时间与-sglang-合并报价)。
+
 **12 月 3 日，固定输入 Mixed-Q 时延数据库。** 按实算 Q 和请求数聚合完整 ModelRunner forward
 与整轮墙钟。本轮采用固定 token ID 清单、32-token 输入和预登记的请求配置做受控回放。
 测量保存阶段、重复状态校验及容量回执。[任务书与实验结果](mixedq/timedb.md)。
