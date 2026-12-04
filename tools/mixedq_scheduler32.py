@@ -14,7 +14,7 @@ from time import perf_counter_ns, thread_time_ns
 
 from bdlm_serving.methods.t2t.mud_response import MUDResponse
 from bdlm_serving.runtime.mixedq_budget_input import BudgetGrant, BudgetVector, InvalidBudgetVector
-from bdlm_serving.runtime.mixedq_budget_solver import Action, solve
+from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_priced
 from bdlm_serving.runtime.mixedq_prefix_cost import ClosingPrefixCost
 from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
 
@@ -45,6 +45,7 @@ HOST_EDIT_ORDER = ("tensor_edits", "host_scalar_edits", "host_scalar_edits", "te
 READ_OWNERSHIP_ORDER = ("rebuilt_read_ownership", "shared_read_ownership",
                         "shared_read_ownership", "rebuilt_read_ownership")
 QUOTE_MENU_ORDER = ("separate_quotes", "shared_menu", "shared_menu", "separate_quotes")
+PRICE_ORDER = ("exact_dp_price_reference", "resource_price", "resource_price", "exact_dp_price_reference")
 SPAWN_ORDER = ("original_spawn", "delay_early_spawn", "delay_early_spawn", "original_spawn")
 
 
@@ -104,7 +105,7 @@ def quote_menu(offers, quote):
 class BudgetPolicy:
     def __init__(self, atlas, db, closing_db=None, prefix_cost=None, *, trace_alternatives=True,
                  rows_only=False, bound_rows=True, row_target=None, head_close_bonus=0., delay_early_spawn=False,
-                 shared_quote_menu=False, profile_quotes=False):
+                 shared_quote_menu=False, profile_quotes=False, price_search=False):
         if shared_quote_menu and not rows_only:
             raise ValueError("the shared menu produces rows-only quotes")
         self.atlas, self.db, self.closing_db = atlas, db, closing_db
@@ -120,6 +121,7 @@ class BudgetPolicy:
         self.delay_early_spawn = delay_early_spawn
         self.shared_quote_menu = shared_quote_menu
         self.profile_quotes = profile_quotes
+        self.price_search = price_search
 
     def lookup(self, rows, flags):
         key = self.n, rows, flags
@@ -143,7 +145,7 @@ class BudgetPolicy:
                             prefix_adjustment_ms=adjustment, prefix_clipped=clipped)
         return baseline
 
-    def choose(self, ready):
+    def choose(self, ready, *, audit_price=False, audit_row_target=None):
         start = perf_counter_ns()
         self.n = len(ready)
         if self.prefix_cost is not None:
@@ -207,8 +209,38 @@ class BudgetPolicy:
         if self.row_target is not None:
             minimum = sum(min(action.rows for action in menu) for menu in menus)
             row_limit = min(physical_limit, max(minimum, self.row_target))
-        best, coverage = solve(menus, row_limit=row_limit, lookup=self.lookup, bound_rows=self.bound_rows)
+        price_fallback = False
+        if self.price_search:
+            best, coverage = solve_priced(menus, row_limit=row_limit, lookup=self.lookup)
+            price_fallback = best is None and "over_capacity" not in coverage
+        if not self.price_search or price_fallback:
+            best, coverage = solve(menus, row_limit=row_limit, lookup=self.lookup, bound_rows=self.bound_rows)
         solver_ms = elapsed(start)
+        shadow = {}
+        if audit_price:
+            audit_limit = row_limit
+            if audit_row_target is not None:
+                floor = sum(min(a.rows for a in menu) for menu in menus)
+                audit_limit = min(physical_limit, max(floor, audit_row_target))
+            reference = best
+            exact_ms = solver_ms
+            if audit_limit != row_limit or self.price_search:
+                tick = perf_counter_ns()
+                reference, _ = solve(menus, row_limit=audit_limit, lookup=self.lookup, bound_rows=self.bound_rows)
+                exact_ms = elapsed(tick)
+            tick = perf_counter_ns()
+            trial, trial_coverage = solve_priced(menus, row_limit=audit_limit, lookup=self.lookup)
+            trial_ms = elapsed(tick)
+            ref_score = reference.gain/reference.time_ms if reference else None
+            trial_score = trial.gain/trial.time_ms if trial else None
+            if trial_score is not None and (ref_score is None or trial_score-ref_score > 1e-9*max(1., ref_score)):
+                raise RuntimeError("price audit exceeded the exact DP objective on the same menu")
+            shadow["price_audit"] = dict(
+                menu_sha256=fingerprint([[(a.offer, a.rows, a.gain, a.flags) for a in menu] for menu in menus]),
+                row_limit=audit_limit, exact_objective=ref_score, price_objective=trial_score,
+                exact_Q=reference.rows if reference else None, price_Q=trial.rows if trial else None,
+                exact_flags=reference.flags if reference else None, price_flags=trial.flags if trial else None,
+                exact_ms=exact_ms, price_ms=trial_ms, price_coverage=trial_coverage)
         actions = fallback if best is None else best.actions
         fallback_reason = None if best else "no_supported_runtime"
         if best is None and sum(a.rows for a in actions) > row_limit:
@@ -229,6 +261,8 @@ class BudgetPolicy:
                 item.update(head_close_offers=sorted(base), head_close_bonus=bonus, adjusted_gain=action.gain)
         return traces, dict(preview_ms=preview_ms, solver_ms=solver_ms, coverage=coverage,
                             **({"quote_ms": quote_time} if self.profile_quotes else {}),
+                            solver="price" if self.price_search else "dp", price_fallback=price_fallback,
+                            **shadow,
                             prefix_rows=self.prefix_rows,
                             gain_policy="head_close" if self.head_close_bonus else "m2t",
                             predicted_iter=best.time_receipt if best else None,
@@ -354,7 +388,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                audit_tail_delivery=False, prefill_kv_only=False, prefill_width=16, complete_first_cycle=False,
                reuse_ordered_visibility=False, index_trace_groups=False, audit_request_metadata=False,
                share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
-               audit_quotes=False):
+               audit_quotes=False, audit_price=False):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -462,7 +496,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     audited_quotes["states"] += 1
             inputs = [len(live.state.tokens) for live in ready]
             chooser = warmup_policy if i < WARMUP and warmup_policy is not None else policy
-            chosen, selection = chooser.choose(ready)
+            if audit_price and i < WARMUP:
+                chosen, selection = chooser.choose(ready, audit_price=True, audit_row_target=policy.row_target)
+            else:
+                chosen, selection = chooser.choose(ready)
             if chooser is not policy and chooser.costs is not policy.costs:
                 policy.choose(ready)  # Prime the alternate time table without advancing this warmup state.
             if inspect_wave is not None:
@@ -654,6 +691,12 @@ def main():
                         help="compare separate frozen quotes against one revision-local shared menu")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
+    parser.add_argument("--paired-price-solver", action="store_true",
+                        help="compare fast price search and exact DP on the same FIFO and startup states")
+    parser.add_argument("--price-row-target", type=int,
+                        help="use a common physical row target in the price comparison")
+    parser.add_argument("--use-price-solver", action="store_true",
+                        help="use resource-price search with exact DP fallback for dynamic budgets")
     parser.add_argument("--use-read-ownership", action="store_true",
                         help="reuse checked read ownership operands in every arm")
     parser.add_argument("--use-host-edits", action="store_true",
@@ -677,14 +720,18 @@ def main():
         parser.error("tail delivery auditing requires continuous request execution")
     if args.early_spawn_row_target is not None and (not args.paired_early_spawn or args.early_spawn_row_target < 1):
         parser.error("a positive shared target requires the early-spawn comparison")
+    if args.price_row_target is not None and (not args.paired_price_solver or args.price_row_target < 1):
+        parser.error("a positive price target requires the paired price comparison")
+    if args.paired_price_solver and args.use_price_solver:
+        parser.error("the price comparison selects its solver separately per arm")
     if args.use_prefill_kv_only and (args.phase_replay or args.paired_prefill_kv):
         parser.error("select the prefill route separately for each comparison arm or historical replay")
     if args.paired_prefill_width and not args.use_prefill_kv_only:
         parser.error("the wider prompt prefill comparison requires the KV-only prefill route")
     if args.complete_first_cycle and (
             args.cohort != "extension90" or args.count < 90
-            or not (args.paired_prefill_width or len(args.row_cap_sweep or ()) == 1)):
-        parser.error("complete-first-cycle requires extension90, at least 90 active slots, and a width or one-target Q comparison")
+            or not (args.paired_prefill_width or args.paired_price_solver or len(args.row_cap_sweep or ()) == 1)):
+        parser.error("complete-first-cycle requires extension90, at least 90 active slots, and a width, price or one-target Q comparison")
     if args.phase_replay and args.closing_timedb:
         parser.error("do not change the lookup table during historical replay")
     if args.defer_probe_gen2 and not args.phase_replay:
@@ -720,7 +767,8 @@ def main():
                    (args.paired_head_close, HEAD_CLOSE_ORDER), (args.paired_prefill_kv, PREFILL_ORDER),
                    (args.paired_early_spawn, SPAWN_ORDER), (args.paired_prefill_width, PREFILL_WIDTH_ORDER),
                    (args.paired_request_metadata, REQUEST_METADATA_ORDER), (args.paired_host_edits, HOST_EDIT_ORDER),
-                   (args.paired_read_ownership, READ_OWNERSHIP_ORDER), (args.paired_quote_menu, QUOTE_MENU_ORDER))
+                   (args.paired_read_ownership, READ_OWNERSHIP_ORDER), (args.paired_quote_menu, QUOTE_MENU_ORDER),
+                   (args.paired_price_solver, PRICE_ORDER))
                    if enable]
     if comparisons and (len(comparisons) != 1 or args.paired_gc or args.paired_closing
                         or args.phase_replay or args.closing_timedb is None):
@@ -732,8 +780,8 @@ def main():
         parser.error("row targets must be distinct positive integers in a separate drift-checked run with a closing table")
     if args.probe_rounds and not args.phase_replay:
         parser.error("detailed probes require an archived replay")
-    if args.probe_other_h800 and not (args.probe_rounds or args.row_cap_sweep):
-        parser.error("cross-card TimeDB use requires a detailed replay or a controlled row sweep")
+    if args.probe_other_h800 and not (args.probe_rounds or args.row_cap_sweep or args.paired_price_solver):
+        parser.error("cross-card TimeDB use requires detailed replay, a controlled row sweep, or paired price validation")
     args.benchmark = False
     atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
     atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=ATLAS_SHA)
@@ -742,6 +790,8 @@ def main():
         parser.error("sweep targets must be below the runtime physical row limit")
     if args.early_spawn_row_target is not None and args.early_spawn_row_target >= db.config["runtime_row_limit"]:
         parser.error("the shared target must be below the runtime physical row limit")
+    if args.price_row_target is not None and args.price_row_target >= db.config["runtime_row_limit"]:
+        parser.error("the price target must be below the runtime physical row limit")
     def read_closing(path):
         if path is None:
             return None, None
@@ -798,7 +848,7 @@ def main():
     if prefix_cost is not None:
         env.update(closing_prefix_cost_sha256=sha256(prefix_bytes).hexdigest())
     audit_addresses = (args.paired_request_metadata or args.paired_host_edits
-                       or args.paired_read_ownership or args.paired_quote_menu)
+                       or args.paired_read_ownership or args.paired_quote_menu or args.paired_price_solver)
     if args.profile_host:
         env.update(host_timing="thread CPU time and Python GC event phase")
 
@@ -851,19 +901,26 @@ def main():
                    prefill_kv_only=args.use_prefill_kv_only,
                    delay_early_spawn=False, prefill_width=16, reuse_ordered_visibility=False,
                    index_trace_groups=False, share_joint_reads=False, host_edit_selection=False,
-                   reuse_read_ownership=False, shared_quote_menu=False):
+                   reuse_read_ownership=False, shared_quote_menu=False, price_search=False):
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
             rows_only = rows_only or shared_quote_menu
+            price_search = price_search or (args.use_price_solver and not fixed_block)
             trace_alternatives = not (comparisons or args.row_cap_sweep)
             policy = (FixedBlockPolicy(db, rows_only=rows_only) if fixed_block
                       else BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=trace_alternatives,
                                         rows_only=rows_only, bound_rows=bound_rows, row_target=row_target,
                                         head_close_bonus=head_close_bonus, delay_early_spawn=delay_early_spawn,
-                                        shared_quote_menu=shared_quote_menu, profile_quotes=args.paired_quote_menu))
+                                        shared_quote_menu=shared_quote_menu, profile_quotes=args.paired_quote_menu,
+                                        price_search=price_search))
             warmup_policy = None
-            if args.row_cap_sweep or row_target is not None:
+            if args.paired_price_solver:
+                warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
+                                             rows_only=rows_only, bound_rows=bound_rows,
+                                             shared_quote_menu=shared_quote_menu)
+                warmup_policy.costs = policy.costs
+            elif args.row_cap_sweep or row_target is not None:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
                                              rows_only=rows_only, bound_rows=bound_rows)
                 warmup_policy.costs = policy.costs
@@ -909,7 +966,7 @@ def main():
                                              audit_request_metadata=audit_addresses, share_joint_reads=share_joint_reads,
                                              host_edit_selection=host_edit_selection,
                                              reuse_read_ownership=reuse_read_ownership,
-                                             audit_quotes=args.paired_quote_menu)
+                                             audit_quotes=args.paired_quote_menu, audit_price=args.paired_price_solver)
             path.mkdir()
             if args.complete_first_cycle:
                 dump(path/"quality.json", summary.pop("quality"))
@@ -935,6 +992,7 @@ def main():
             metadata["host_edit_selection"] = host_edit_selection
             metadata["reuse_read_ownership"] = reuse_read_ownership
             metadata["shared_quote_menu"] = shared_quote_menu
+            metadata["budget_solver"] = "price" if price_search else "dp" if not fixed_block else "fixed"
             metadata["max_prefill_q"] = runner.server_args.max_prefill_tokens
             metadata["delay_early_spawn"] = delay_early_spawn
             metadata["head_close_bonus"] = head_close_bonus
@@ -971,7 +1029,7 @@ def main():
             args.out.mkdir()
             arms, = comparisons
             if args.complete_first_cycle:
-                arms = PREFILL_QUALITY_ORDER
+                arms = PRICE_ORDER[:2] if args.paired_price_solver else PREFILL_QUALITY_ORDER
             for i, label in enumerate(arms, 1):
                 print(f"paired scheduler {i}/{len(arms)} {label}", flush=True)
                 path = args.out/f"{i}-{label}"
@@ -980,7 +1038,7 @@ def main():
                                       *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
                                       *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *SPAWN_ORDER,
                                       *REQUEST_METADATA_ORDER, *HOST_EDIT_ORDER, *READ_OWNERSHIP_ORDER,
-                                      *QUOTE_MENU_ORDER}
+                                      *QUOTE_MENU_ORDER, *PRICE_ORDER}
                 candidate = prior_closing if label == "prior_time" else closing_db
                 with compare_gc(True) as boundary:
                     window(path, None if fixed else candidate, None if fixed else prefix_cost,
@@ -992,14 +1050,15 @@ def main():
                            head_close_bonus=1. if label == "reward_head_close" else 0.,
                            prefill_kv_only=args.use_prefill_kv_only or label == "prefill_kv_only",
                            prefill_width=32 if label == "prefill_width_32" else 16,
-                           row_target=args.early_spawn_row_target,
+                           row_target=args.price_row_target if args.paired_price_solver else args.early_spawn_row_target,
                            delay_early_spawn=label == "delay_early_spawn",
                            reuse_ordered_visibility=label == "ordered_visibility",
                            index_trace_groups=label == "indexed_group_trace",
                            share_joint_reads=label == "shared_joint_reads",
                            host_edit_selection=label == "host_scalar_edits",
                            reuse_read_ownership=label == "shared_read_ownership",
-                           shared_quote_menu=label == "shared_menu")
+                           shared_quote_menu=label == "shared_menu" or args.paired_price_solver,
+                           price_search=label == "resource_price")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

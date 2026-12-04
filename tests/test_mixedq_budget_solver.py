@@ -2,7 +2,7 @@ from itertools import product
 from math import isclose
 from random import Random
 
-from bdlm_serving.runtime.mixedq_budget_solver import Action, solve
+from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_priced
 from bdlm_serving.methods.t2t.mud_response import MUDResponse
 
 
@@ -74,6 +74,44 @@ def test_bounded_solver_matches_full_row_scan_with_ties_and_holes():
             return result, queries
 
         assert execute(True) == execute(False)
+
+
+def test_price_boundary_repair_selects_some_of_a_tied_group():
+    menus = ((Action(4, 2, 1.), Action(8, 5, 3.)),) * 4
+    charged = []
+
+    def lookup(rows, flags):
+        assert rows <= 14
+        charged.append((rows, flags))
+        return {"status": "exact", "time_ms": 2.} if rows == 14 else {"status": "unsupported"}
+
+    decision, coverage = solve_priced(menus, row_limit=14, lookup=lookup)
+    assert decision.rows == 14 and decision.gain == 8.
+    assert tuple(a.offer for a in decision.actions) == (8, 8, 4, 4)
+    assert len(charged) == len(set(charged))
+    assert coverage["exact"] == 1
+
+
+def test_price_compares_time_support_for_two_phases_at_the_same_cost():
+    menus = ((Action(4, 4, 3.), Action(8, 4, 4., 1)), (Action(4, 2, 0., 2),))
+
+    def lookup(rows, flags):
+        assert rows == 6
+        return {"status": "exact", "time_ms": 1.} if flags == 2 else {"status": "unsupported"}
+
+    decision, coverage = solve_priced(menus, row_limit=6, lookup=lookup)
+    assert decision.actions == (menus[0][0], menus[1][0])
+    assert decision.flags == 2 and coverage == {"exact": 1, "unsupported": 1}
+
+
+def test_price_can_consider_more_rows_when_a_faster_cell_has_lower_gain():
+    menus = ((Action(4, 4, 4.), Action(8, 8, 3.)),)
+    decision, _ = solve_priced(
+        menus, row_limit=8, lookup=lambda rows, _: {"status": "exact", "time_ms": 2. if rows == 4 else 1.})
+    assert decision.actions == (menus[0][1],)
+    assert solve_priced(menus, row_limit=3, lookup=None) == (None, {"over_capacity": 1})
+    assert solve_priced(menus, row_limit=4, lookup=lambda *_: {"status": "unsupported"}) == (
+        None, {"unsupported": 1})
 
 
 def test_tpf_2b_uses_only_paired_states_with_no_nearby_witness():

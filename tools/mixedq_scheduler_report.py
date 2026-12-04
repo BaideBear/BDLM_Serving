@@ -13,7 +13,7 @@ from tools.mixedq_scheduler32 import (
     B, CAP, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
     RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER, PREFILL_ORDER,
     PREFILL_WIDTH_ORDER, PREFILL_QUALITY_ORDER, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER,
-    READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, SPAWN_ORDER,
+    READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, PRICE_ORDER, SPAWN_ORDER,
 )
 
 
@@ -76,7 +76,7 @@ def read_window(path, mode, position=None):
     if mode in {"pilot", "dynamic", "dynamic_rows",
                 *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
                 *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *REQUEST_METADATA_ORDER,
-                *HOST_EDIT_ORDER, *READ_OWNERSHIP_ORDER, *QUOTE_MENU_ORDER,
+                *HOST_EDIT_ORDER, *READ_OWNERSHIP_ORDER, *QUOTE_MENU_ORDER, *PRICE_ORDER,
                 *SPAWN_ORDER}:
         for wave in waves:
             offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
@@ -126,6 +126,7 @@ def read_window(path, mode, position=None):
                 host_edit_selection=env.get("host_edit_selection"),
                 reuse_read_ownership=env.get("reuse_read_ownership"),
                 shared_quote_menu=env.get("shared_quote_menu"),
+                budget_solver=env.get("budget_solver"),
                 max_prefill_q=env.get("max_prefill_q"),
                 delay_early_spawn=env.get("delay_early_spawn"),
                 closing_timedb_sha256=env.get("closing_timedb_sha256"),
@@ -154,6 +155,11 @@ def read_window(path, mode, position=None):
                 phase_wall_ms=dict(phases),
                 preview_ms=summary.get("preview_ms"), solver_ms=summary.get("solver_ms"),
                 quote_ms=summary.get("quote_ms"), quote_audit=summary.get("quote_audit"),
+                **({"price_audits": [w["price_audit"] for w in summary["warmup"]],
+                    "price_fallback": sum(w.get("price_fallback", False) for w in waves),
+                    "solver_coverage": dict(sum((Counter(w["coverage"]) for w in waves), Counter())),
+                    "observed_solvers": sorted({w.get("solver", "") for w in waves})}
+                   if mode in PRICE_ORDER else {}),
                 fallback=sum(bool(w.get("fallback_reason")) for w in waves),
                 q64_offers=sum(r["offer"] == 2*B for w in waves for r in w["requests"]),
                 early_spawn_taken=sum(r["offer"] == 2*B and r["M"] > B//4 and r.get("successor_offer") == "spawn"
@@ -188,7 +194,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
                              READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER)
         if receipt["status"] != "complete" or (
                 not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER, TIME_ORDER, HEAD_CLOSE_ORDER,
-                                               SPAWN_ORDER, PREFILL_WIDTH_ORDER)):
+                                               SPAWN_ORDER, PREFILL_WIDTH_ORDER, PRICE_ORDER)):
             raise ValueError(f"{path}: incomplete comparison")
         group = [read_window(path/f"{i}-{mode}", mode, i) for i, mode in enumerate(order, 1)]
         identity = {(r["cohort"], r["seed"], r["queue_sha256"], r["n"]) for r in group}
@@ -236,6 +242,19 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
                     or not 0 < r["quote_ms"] <= r["preview_ms"] for r in group)
                     or len({fingerprint(r["quote_audit"]) for r in group}) != 1):
                 raise ValueError(f"{path}: shared quote menu audit or timing differs from the protocol")
+        if order == PRICE_ORDER:
+            starts = {(r["warmup_sample_steps_sha256"], r["start_inventory_sha256"], r["closing_timedb_sha256"])
+                      for r in group}
+            settings = {tuple(r[k] for k in ("row_target", "gpu_uuid", "host_edit_selection", "reuse_read_ownership"))
+                        for r in group}
+            audits = {fingerprint([{k: v for k, v in audit.items() if k not in ("exact_ms", "price_ms")}
+                                   for audit in r["price_audits"]]) for r in group}
+            if (len(starts) != 1 or None in next(iter(starts)) or len(settings) != 1 or len(audits) != 1
+                    or any(not r["shared_quote_menu"] or r["active"] != [r["n"]]*2
+                           or len(r["price_audits"]) != WARMUP
+                           or r["budget_solver"] != ("price" if r["mode"] == "resource_price" else "dp")
+                           or r["observed_solvers"] != [r["budget_solver"]] for r in group)):
+                raise ValueError(f"{path}: price comparison changed common startup, audit, or solver settings")
         if order == PREFILL_WIDTH_ORDER:
             if any(not r["prefill_kv_only"] or r["prefill_width"] != int(r["mode"].split("_")[-1])
                    or max(r["max_initial_prefill_group_q"] or 0, r["max_prefill_group_q"] or 0) > r["max_prefill_q"]
@@ -286,7 +305,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
     return result
 
 
-def score_registered_quality(root, baseline, corpus, checkpoint, *, row_caps=False):
+def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="prefill"):
     from transformers import AutoTokenizer
     from bdlm_serving.evaluation import scoring
     from bdlm_serving.evaluation.response_extension import load_tasks
@@ -296,7 +315,7 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, row_caps=Fal
     if (current["status"] != "complete" or prior["status"] != "complete"
             or current["n_target"] != prior["n_target"]):
         raise ValueError("find complete quality and short-window comparisons at the same concurrency")
-    if row_caps:
+    if comparison == "row-cap":
         targets = current["row_targets"]
         if (not current.get("complete_first_cycle") or len(targets) != 2 or targets[0] is not None
                 or targets[1] is None or targets[1] not in prior["row_targets"][1:-1]):
@@ -307,11 +326,13 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, row_caps=Fal
                 ("capped", f"2-q{targets[1]}", measured[cap_index]))
         suffixes = ("uncapped", "capped")
     else:
-        if tuple(current["order"]) != PREFILL_QUALITY_ORDER or tuple(prior["order"]) != PREFILL_WIDTH_ORDER:
-            raise ValueError("find the two width quality arms and the original width ABBA")
+        quality_order, performance_order, suffixes = (
+            (PRICE_ORDER[:2], PRICE_ORDER, ("dp", "price")) if comparison == "price"
+            else (PREFILL_QUALITY_ORDER, PREFILL_WIDTH_ORDER, ("16", "32")))
+        if tuple(current["order"]) != quality_order or tuple(prior["order"]) != performance_order:
+            raise ValueError("find the two quality arms and the matching performance ABBA")
         arms = tuple((mode, f"{pos}-{mode}", read_window(baseline/f"{base_pos}-{mode}", mode, base_pos))
-                     for pos, (mode, base_pos) in enumerate(zip(PREFILL_QUALITY_ORDER, (4, 3), strict=True), 1))
-        suffixes = ("16", "32")
+                     for pos, (mode, base_pos) in enumerate(zip(quality_order, (4, 3), strict=True), 1))
     tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False)
     checkpoint_key = fingerprint(load_json(checkpoint/"config.json"))
     corpus_key = sha256(corpus.read_bytes()).hexdigest()
@@ -321,6 +342,8 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, row_caps=Fal
     keys = ("cohort", "n", "seed", "queue_sha256", "gpu_uuid", "closing_timedb_sha256", "frozen_sampling",
             "bounded_dp_rows", "committed_prefix", "reduce_logit_extrema", "prefill_kv_only", "prefill_width",
             "row_target")
+    if comparison == "price":
+        keys += ("budget_solver", "shared_quote_menu", "reuse_read_ownership", "host_edit_selection")
     for pos, (label, dirname, base) in enumerate(arms, 1):
         path = root/dirname
         window = read_window(path, base["mode"], pos)
@@ -605,7 +628,7 @@ def main():
     q_render = commands.add_parser("row-sweep-plot")
     q_render.add_argument("summary", type=Path)
     q_render.add_argument("--out", type=Path, required=True)
-    for comparison in ("prefill-quality", "row-cap-quality"):
+    for comparison in ("prefill-quality", "row-cap-quality", "price-quality"):
         quality = commands.add_parser(comparison)
         for name in ("current", "baseline", "corpus", "checkpoint"):
             quality.add_argument(name, type=Path)
@@ -621,9 +644,9 @@ def main():
         print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-sweep-plot":
         plot_row_sweep(load_json(args.summary), args.out)
-    elif args.command in ("prefill-quality", "row-cap-quality"):
+    elif args.command in ("prefill-quality", "row-cap-quality", "price-quality"):
         print(json.dumps(score_registered_quality(args.current, args.baseline, args.corpus, args.checkpoint,
-                                                  row_caps=args.command == "row-cap-quality"),
+                                                  comparison=args.command.removesuffix("-quality")),
                          ensure_ascii=False, allow_nan=False, indent=2))
     else:
         args.out.mkdir(parents=True, exist_ok=True)

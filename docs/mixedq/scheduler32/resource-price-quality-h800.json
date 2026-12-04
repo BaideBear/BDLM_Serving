@@ -1,0 +1,5158 @@
+[
+  {
+    "gpu": 0,
+    "target_Q": null,
+    "source": "price-quality-1204-h0-run/n256",
+    "cohort": "extension90",
+    "corpus_sha256": "316dad3b6584e48322e4ae9dd78dd1f87b00ab6cfa03f0d622880da7a73a9818",
+    "scoring": "registered shared scorer",
+    "scorer_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "runs": [
+      {
+        "window": {
+          "mode": "exact_dp_price_reference",
+          "position": 1,
+          "source": "price-quality-1204-h0-run/n256/1-exact_dp_price_reference",
+          "cohort": "extension90",
+          "seed": 20261204,
+          "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+          "frozen_sampling": "batched",
+          "bounded_dp_rows": true,
+          "reuse_committed_residents": false,
+          "committed_prefix": true,
+          "reduce_logit_extrema": true,
+          "cuda_bf16_logit_check": null,
+          "head_close_bonus": 0,
+          "prefill_kv_only": true,
+          "prefill_width": 16,
+          "reuse_ordered_visibility": false,
+          "index_trace_groups": false,
+          "share_joint_reads": false,
+          "host_edit_selection": true,
+          "reuse_read_ownership": true,
+          "shared_quote_menu": true,
+          "budget_solver": "dp",
+          "max_prefill_q": 16384,
+          "delay_early_spawn": false,
+          "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+          "warmup_closing_timedb_sha256": null,
+          "row_target": null,
+          "physical_q_range": [
+            5931,
+            5936
+          ],
+          "legal_row_floor_range": null,
+          "row_target_hits": null,
+          "row_target_overruns": 0,
+          "max_target_overrun": 0,
+          "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+          "timedb_source_gpu": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+          "decoder_F": 32,
+          "tpf": 1397.96875,
+          "n": 256,
+          "active": [
+            256,
+            256
+          ],
+          "actual_Q": 189934,
+          "M2T": 44735,
+          "committed": 29949,
+          "completed": 940,
+          "inventory": {
+            "before": {
+              "decoded_pending": 4027,
+              "debt": 1311
+            },
+            "after": {
+              "decoded_pending": 4426,
+              "debt": 1319
+            }
+          },
+          "admitted": 970,
+          "wall_ms": 14709.442732,
+          "prefill_Q": 130007,
+          "prefill_F": 77,
+          "max_prefill_group_q": 2745,
+          "initial_prefill_ms": 2434.622638,
+          "initial_prefill_f": 16,
+          "max_initial_prefill_group_q": 2630,
+          "initial_prefill_peak_allocated_bytes": 42944693248,
+          "window_peak_allocated_bytes": 48625007104,
+          "forward_cuda_ms": 3018.149559020996,
+          "prefill_ms": 4157.465921,
+          "phase_wall_ms": {
+            "selection_and_reserve": 717.255839,
+            "receipt_and_validation_plan": 818.798683,
+            "native_plan_and_prepare": 1651.0686609999996,
+            "worker_and_bind": 449.26054100000005,
+            "model_submit": 1117.484842,
+            "logit_checks_and_kv_ledger": 1996.9407990000002,
+            "sample_and_commit": 1853.7415780000003,
+            "final_bookkeeping": 94.72721500000003,
+            "stream_wait": 0.5400510000000001
+          },
+          "preview_ms": 768.379167,
+          "solver_ms": 1021.136507,
+          "quote_ms": null,
+          "quote_audit": null,
+          "price_audits": [
+            {
+              "menu_sha256": "bb0ce61b8424c75d15f067cfc43caab01e27380bba18b06ec0ae81472c034c99",
+              "row_limit": 8192,
+              "exact_objective": 7.490331633555043,
+              "price_objective": 7.49033163355505,
+              "exact_Q": 4208,
+              "price_Q": 4208,
+              "exact_flags": 0,
+              "price_flags": 0,
+              "exact_ms": 33.028485,
+              "price_ms": 1.415941,
+              "price_coverage": {
+                "interp_S": 12,
+                "unsupported": 1
+              }
+            },
+            {
+              "menu_sha256": "6e1c8d3db996b31e003a8c71e8442fd3c84c30696e67689337f08817446872c7",
+              "row_limit": 8192,
+              "exact_objective": 3.336474336554037,
+              "price_objective": 3.3364743365540357,
+              "exact_Q": 5936,
+              "price_Q": 5936,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 42.284582,
+              "price_ms": 1.278101,
+              "price_coverage": {
+                "interp_S": 21,
+                "exact": 2
+              }
+            },
+            {
+              "menu_sha256": "49e2f1db5957f3fd9695a6f3567b220169770d2098967218b60b0ea282ab059a",
+              "row_limit": 8192,
+              "exact_objective": 5.530210115717086,
+              "price_objective": 5.359588215414742,
+              "exact_Q": 3963,
+              "price_Q": 5535,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 53.826081,
+              "price_ms": 1.443461,
+              "price_coverage": {
+                "interp_S": 19,
+                "unsupported": 2
+              }
+            },
+            {
+              "menu_sha256": "9e6ae81ccdd1e2e3a58ea5c019886fc1682cbf47fd718e74febb422460e3e9d6",
+              "row_limit": 8192,
+              "exact_objective": 3.805943771097408,
+              "price_objective": 3.7547494011611398,
+              "exact_Q": 5936,
+              "price_Q": 5513,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 22.991647,
+              "price_ms": 1.286781,
+              "price_coverage": {
+                "interp_S": 24
+              }
+            },
+            {
+              "menu_sha256": "6b1cdc0cf50b463153609e134e64a346ea55dd0885baff4d0fa8dcfc994eec81",
+              "row_limit": 8192,
+              "exact_objective": 5.4989759025087865,
+              "price_objective": 5.457955422637991,
+              "exact_Q": 5936,
+              "price_Q": 5727,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 36.516778,
+              "price_ms": 1.512261,
+              "price_coverage": {
+                "interp_S": 24,
+                "unsupported": 1
+              }
+            },
+            {
+              "menu_sha256": "f8061fc09d9d321e8cd5950bf25ed590552739ad11706907847bffa5871ed99d",
+              "row_limit": 8192,
+              "exact_objective": 4.1161452316242295,
+              "price_objective": 4.095599323084709,
+              "exact_Q": 5936,
+              "price_Q": 5813,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 26.18404,
+              "price_ms": 1.375361,
+              "price_coverage": {
+                "interp_S": 24,
+                "unsupported": 1
+              }
+            },
+            {
+              "menu_sha256": "de8e031ef027ed7f7d8f243a571b11668cedd12fa0a58627b71f2d4cfaed6c95",
+              "row_limit": 8192,
+              "exact_objective": 4.9258617150621395,
+              "price_objective": 4.910461936490973,
+              "exact_Q": 5935,
+              "price_Q": 5840,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 31.441994,
+              "price_ms": 1.395671,
+              "price_coverage": {
+                "interp_S": 21,
+                "exact": 1,
+                "unsupported": 2
+              }
+            },
+            {
+              "menu_sha256": "6d7b0f4422d6f0ed860b43c80f9ee50990ec288ef493e8429bb664404101ba78",
+              "row_limit": 8192,
+              "exact_objective": 4.277981435847113,
+              "price_objective": 4.276789149302617,
+              "exact_Q": 5936,
+              "price_Q": 5928,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 34.195537,
+              "price_ms": 1.403171,
+              "price_coverage": {
+                "interp_S": 24,
+                "unsupported": 1
+              }
+            }
+          ],
+          "price_fallback": 0,
+          "solver_coverage": {
+            "unsupported": 41937,
+            "exact": 780,
+            "interp_S": 325003
+          },
+          "observed_solvers": [
+            "dp"
+          ],
+          "fallback": 0,
+          "q64_offers": 1390,
+          "early_spawn_taken": 133,
+          "early_spawn_deferred": 0,
+          "distinct_head_close": 0,
+          "selected_head_close": 0,
+          "retired_blocks": 999,
+          "gen2": 0,
+          "closing_error_pct": [
+            32,
+            21.3234492959057,
+            28.326170081279287
+          ],
+          "mud_offers": [
+            [
+              "0 < M ≤ 8",
+              4,
+              21
+            ],
+            [
+              "0 < M ≤ 8",
+              8,
+              1
+            ],
+            [
+              "0 < M ≤ 8",
+              16,
+              1352
+            ],
+            [
+              "0 < M ≤ 8",
+              32,
+              268
+            ],
+            [
+              "0 < M ≤ 8",
+              64,
+              630
+            ],
+            [
+              "8 < M ≤ 16",
+              8,
+              71
+            ],
+            [
+              "8 < M ≤ 16",
+              16,
+              587
+            ],
+            [
+              "8 < M ≤ 16",
+              32,
+              380
+            ],
+            [
+              "8 < M ≤ 16",
+              64,
+              168
+            ],
+            [
+              "M = 0, D > 0",
+              32,
+              1225
+            ],
+            [
+              "M = 0, D > 0",
+              64,
+              535
+            ],
+            [
+              "M > 16",
+              4,
+              10
+            ],
+            [
+              "M > 16",
+              8,
+              152
+            ],
+            [
+              "M > 16",
+              16,
+              801
+            ],
+            [
+              "M > 16",
+              32,
+              572
+            ],
+            [
+              "M > 16",
+              64,
+              57
+            ],
+            [
+              "U > 0",
+              32,
+              1362
+            ]
+          ],
+          "rounds_sha256": "2a840ebf5b3132185076ad654e04288775699d482ad9e2ed35bac4d3c41d70c3",
+          "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+          "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+          "decoder_metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+          "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+          "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd",
+          "after_followup_gc_ms": 272.498488
+        },
+        "baseline_rounds_sha256": "77d11112bdaafc62c3c1b8bf975a85ed9c9ec7d477ed094c0ba3ee07b81de7bd",
+        "differing_short_window_fields": [],
+        "full_result_sha256": "9528b4215366d11de97a63d0fb2c7672109696e2e49800223b62e9da33abb442",
+        "followup": {
+          "decoder_F": 55,
+          "prefill_Q": 190488,
+          "fallback_rounds": 0
+        },
+        "followup_ms": 23703.556145,
+        "stops": {
+          "eos": 89,
+          "max_new_tokens": 1
+        },
+        "total_decoder_F": 868,
+        "total_decoder_Q": 20620
+      },
+      {
+        "window": {
+          "mode": "resource_price",
+          "position": 2,
+          "source": "price-quality-1204-h0-run/n256/2-resource_price",
+          "cohort": "extension90",
+          "seed": 20261204,
+          "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+          "frozen_sampling": "batched",
+          "bounded_dp_rows": true,
+          "reuse_committed_residents": false,
+          "committed_prefix": true,
+          "reduce_logit_extrema": true,
+          "cuda_bf16_logit_check": null,
+          "head_close_bonus": 0,
+          "prefill_kv_only": true,
+          "prefill_width": 16,
+          "reuse_ordered_visibility": false,
+          "index_trace_groups": false,
+          "share_joint_reads": false,
+          "host_edit_selection": true,
+          "reuse_read_ownership": true,
+          "shared_quote_menu": true,
+          "budget_solver": "price",
+          "max_prefill_q": 16384,
+          "delay_early_spawn": false,
+          "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+          "warmup_closing_timedb_sha256": null,
+          "row_target": null,
+          "physical_q_range": [
+            5537,
+            5998
+          ],
+          "legal_row_floor_range": null,
+          "row_target_hits": null,
+          "row_target_overruns": 0,
+          "max_target_overrun": 0,
+          "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+          "timedb_source_gpu": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+          "decoder_F": 32,
+          "tpf": 1398.90625,
+          "n": 256,
+          "active": [
+            256,
+            256
+          ],
+          "actual_Q": 185615,
+          "M2T": 44765,
+          "committed": 29541,
+          "completed": 937,
+          "inventory": {
+            "before": {
+              "decoded_pending": 4027,
+              "debt": 1311
+            },
+            "after": {
+              "decoded_pending": 4565,
+              "debt": 1319
+            }
+          },
+          "admitted": 964,
+          "wall_ms": 13158.920379,
+          "prefill_Q": 129102,
+          "prefill_F": 74,
+          "max_prefill_group_q": 2630,
+          "initial_prefill_ms": 738.648983,
+          "initial_prefill_f": 16,
+          "max_initial_prefill_group_q": 2630,
+          "initial_prefill_peak_allocated_bytes": 42944761856,
+          "window_peak_allocated_bytes": 48645830144,
+          "forward_cuda_ms": 3565.730941772461,
+          "prefill_ms": 3361.585868,
+          "phase_wall_ms": {
+            "selection_and_reserve": 711.249503,
+            "receipt_and_validation_plan": 828.348665,
+            "native_plan_and_prepare": 1702.324407,
+            "worker_and_bind": 448.9265160000001,
+            "model_submit": 1733.6762310000001,
+            "logit_checks_and_kv_ledger": 1927.3536299999996,
+            "sample_and_commit": 1826.4616710000005,
+            "final_bookkeeping": 100.11713699999999,
+            "stream_wait": 0.51616
+          },
+          "preview_ms": 411.190516,
+          "solver_ms": 48.085482,
+          "quote_ms": null,
+          "quote_audit": null,
+          "price_audits": [
+            {
+              "menu_sha256": "bb0ce61b8424c75d15f067cfc43caab01e27380bba18b06ec0ae81472c034c99",
+              "row_limit": 8192,
+              "exact_objective": 7.490331633555043,
+              "price_objective": 7.49033163355505,
+              "exact_Q": 4208,
+              "price_Q": 4208,
+              "exact_flags": 0,
+              "price_flags": 0,
+              "exact_ms": 33.051715,
+              "price_ms": 1.258511,
+              "price_coverage": {
+                "interp_S": 12,
+                "unsupported": 1
+              }
+            },
+            {
+              "menu_sha256": "6e1c8d3db996b31e003a8c71e8442fd3c84c30696e67689337f08817446872c7",
+              "row_limit": 8192,
+              "exact_objective": 3.336474336554037,
+              "price_objective": 3.3364743365540357,
+              "exact_Q": 5936,
+              "price_Q": 5936,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 43.111082,
+              "price_ms": 1.358011,
+              "price_coverage": {
+                "interp_S": 21,
+                "exact": 2
+              }
+            },
+            {
+              "menu_sha256": "49e2f1db5957f3fd9695a6f3567b220169770d2098967218b60b0ea282ab059a",
+              "row_limit": 8192,
+              "exact_objective": 5.530210115717086,
+              "price_objective": 5.359588215414742,
+              "exact_Q": 3963,
+              "price_Q": 5535,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 52.72633,
+              "price_ms": 1.565042,
+              "price_coverage": {
+                "interp_S": 19,
+                "unsupported": 2
+              }
+            },
+            {
+              "menu_sha256": "9e6ae81ccdd1e2e3a58ea5c019886fc1682cbf47fd718e74febb422460e3e9d6",
+              "row_limit": 8192,
+              "exact_objective": 3.805943771097408,
+              "price_objective": 3.7547494011611398,
+              "exact_Q": 5936,
+              "price_Q": 5513,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 24.650258,
+              "price_ms": 1.386261,
+              "price_coverage": {
+                "interp_S": 24
+              }
+            },
+            {
+              "menu_sha256": "6b1cdc0cf50b463153609e134e64a346ea55dd0885baff4d0fa8dcfc994eec81",
+              "row_limit": 8192,
+              "exact_objective": 5.4989759025087865,
+              "price_objective": 5.457955422637991,
+              "exact_Q": 5936,
+              "price_Q": 5727,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 38.064009,
+              "price_ms": 1.506641,
+              "price_coverage": {
+                "interp_S": 24,
+                "unsupported": 1
+              }
+            },
+            {
+              "menu_sha256": "f8061fc09d9d321e8cd5950bf25ed590552739ad11706907847bffa5871ed99d",
+              "row_limit": 8192,
+              "exact_objective": 4.1161452316242295,
+              "price_objective": 4.095599323084709,
+              "exact_Q": 5936,
+              "price_Q": 5813,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 28.531491,
+              "price_ms": 1.542082,
+              "price_coverage": {
+                "interp_S": 24,
+                "unsupported": 1
+              }
+            },
+            {
+              "menu_sha256": "de8e031ef027ed7f7d8f243a571b11668cedd12fa0a58627b71f2d4cfaed6c95",
+              "row_limit": 8192,
+              "exact_objective": 4.9258617150621395,
+              "price_objective": 4.910461936490973,
+              "exact_Q": 5935,
+              "price_Q": 5840,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 33.408405,
+              "price_ms": 1.500391,
+              "price_coverage": {
+                "interp_S": 21,
+                "exact": 1,
+                "unsupported": 2
+              }
+            },
+            {
+              "menu_sha256": "6d7b0f4422d6f0ed860b43c80f9ee50990ec288ef493e8429bb664404101ba78",
+              "row_limit": 8192,
+              "exact_objective": 4.277981435847113,
+              "price_objective": 4.276789149302617,
+              "exact_Q": 5936,
+              "price_Q": 5928,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 33.318376,
+              "price_ms": 1.448021,
+              "price_coverage": {
+                "interp_S": 24,
+                "unsupported": 1
+              }
+            }
+          ],
+          "price_fallback": 0,
+          "solver_coverage": {
+            "interp_S": 703,
+            "unsupported": 55
+          },
+          "observed_solvers": [
+            "price"
+          ],
+          "fallback": 0,
+          "q64_offers": 1338,
+          "early_spawn_taken": 107,
+          "early_spawn_deferred": 0,
+          "distinct_head_close": 0,
+          "selected_head_close": 0,
+          "retired_blocks": 992,
+          "gen2": 0,
+          "closing_error_pct": [
+            32,
+            20.811214961808446,
+            27.451993760927177
+          ],
+          "mud_offers": [
+            [
+              "0 < M ≤ 8",
+              4,
+              16
+            ],
+            [
+              "0 < M ≤ 8",
+              16,
+              1411
+            ],
+            [
+              "0 < M ≤ 8",
+              32,
+              256
+            ],
+            [
+              "0 < M ≤ 8",
+              64,
+              623
+            ],
+            [
+              "8 < M ≤ 16",
+              4,
+              1
+            ],
+            [
+              "8 < M ≤ 16",
+              8,
+              98
+            ],
+            [
+              "8 < M ≤ 16",
+              16,
+              557
+            ],
+            [
+              "8 < M ≤ 16",
+              32,
+              401
+            ],
+            [
+              "8 < M ≤ 16",
+              64,
+              142
+            ],
+            [
+              "M = 0, D > 0",
+              32,
+              1217
+            ],
+            [
+              "M = 0, D > 0",
+              64,
+              529
+            ],
+            [
+              "M > 16",
+              4,
+              8
+            ],
+            [
+              "M > 16",
+              8,
+              153
+            ],
+            [
+              "M > 16",
+              16,
+              896
+            ],
+            [
+              "M > 16",
+              32,
+              479
+            ],
+            [
+              "M > 16",
+              64,
+              44
+            ],
+            [
+              "U > 0",
+              32,
+              1361
+            ]
+          ],
+          "rounds_sha256": "2ed52c9bc9ea41db5458f4bfaec326c101dd290b9e5dde814b65bfb7b30ff017",
+          "transition_sha256": "0ca1ec6fea3711a66e27e44902410abbb2ca8ba3a3185863385a6ca5ab798bb5",
+          "sample_steps_sha256": "d22f140d40d5cec48e2dc3f7e7676081e6f42fe20354e0fc22de6c43ae0fbb70",
+          "decoder_metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+          "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+          "completed_sha256": "f7b49a1092dac2079067b3b2504e40bd35cda17b06b2fbf2b14da58802ef8278",
+          "after_followup_gc_ms": 270.972187
+        },
+        "baseline_rounds_sha256": "58b9e1b01c8308d0ecd8257fc0be142531d7b3018f169807be3cfe1a8b75aa9c",
+        "differing_short_window_fields": [],
+        "full_result_sha256": "4a3f91ce2778666d087b2f9749e145255f8cec287da2aa49e5db075057097adc",
+        "followup": {
+          "decoder_F": 75,
+          "prefill_Q": 259587,
+          "fallback_rounds": 0
+        },
+        "followup_ms": 29785.095105,
+        "stops": {
+          "eos": 89,
+          "max_new_tokens": 1
+        },
+        "total_decoder_F": 876,
+        "total_decoder_Q": 19300
+      }
+    ],
+    "groups": [
+      {
+        "dataset": "mbpp",
+        "n": 30,
+        "same_ids": 23,
+        "correct_dp": 21,
+        "correct_price": 21,
+        "wins_price": 0,
+        "losses_price": 0,
+        "timeouts_dp": 0,
+        "timeouts_price": 0
+      },
+      {
+        "dataset": "mmlu",
+        "n": 60,
+        "same_ids": 59,
+        "correct_dp": 35,
+        "correct_price": 35,
+        "wins_price": 0,
+        "losses_price": 0,
+        "timeouts_dp": 0,
+        "timeouts_price": 0
+      },
+      {
+        "dataset": "all",
+        "n": 90,
+        "same_ids": 82,
+        "correct_dp": 56,
+        "correct_price": 56,
+        "wins_price": 0,
+        "losses_price": 0,
+        "timeouts_dp": 0,
+        "timeouts_price": 0
+      }
+    ],
+    "cases": {
+      "exact_dp_price_reference": {
+        "90": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 30,
+          "decoder_Q": 466,
+          "completed_wave": 30,
+          "output_tokens": 102,
+          "output_sha256": "0ae7bd2d5a3029b9cc0988b431963e63245b49c995fd12aaf28d2bd0c28c2b26"
+        },
+        "91": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 7,
+          "decoder_Q": 199,
+          "completed_wave": 7,
+          "output_tokens": 59,
+          "output_sha256": "fd81c96161a55a848774691342229188b44b57018c698537a7d867ff65ef2602"
+        },
+        "92": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 113,
+          "completed_wave": 5,
+          "output_tokens": 23,
+          "output_sha256": "e52e95dc32b57fe303039ca300cea183b6f4c8008785438d9c2fe914f0956e27"
+        },
+        "93": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 7,
+          "decoder_Q": 126,
+          "completed_wave": 7,
+          "output_tokens": 23,
+          "output_sha256": "1ab2bde17b8bb3b7fc3ef28030d5ccae76006901dda33e35babe6faac7e78cec"
+        },
+        "94": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 8,
+          "decoder_Q": 400,
+          "completed_wave": 8,
+          "output_tokens": 27,
+          "output_sha256": "d22c3cd68d61c1fb45e73245474c9585802e731fe01224c67941bf36fe2c4236"
+        },
+        "95": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 13,
+          "decoder_Q": 618,
+          "completed_wave": 13,
+          "output_tokens": 117,
+          "output_sha256": "47c776b6a52254dd08717213365d82b3746032c21285ef6446e500c10e315988"
+        },
+        "96": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 202,
+          "completed_wave": 6,
+          "output_tokens": 36,
+          "output_sha256": "23c192490f994a489187e44dfdf2b8b5393f281917afcf6cf7a40b204a762c00"
+        },
+        "97": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 30,
+          "decoder_Q": 612,
+          "completed_wave": 30,
+          "output_tokens": 141,
+          "output_sha256": "fa031d8c2ebd6265421bc2fd8047571f0b0dcb8866ae00c67ec6facb90893f0a"
+        },
+        "98": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 60,
+          "completed_wave": 3,
+          "output_tokens": 20,
+          "output_sha256": "9969926309135cdf172b9266b6db998569cebfa00eb1988e2d832971a068fd95"
+        },
+        "99": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 22,
+          "decoder_Q": 885,
+          "completed_wave": 22,
+          "output_tokens": 131,
+          "output_sha256": "d9b2dde03c0b90abbbeaee5616b616e2ffb27685394722ee5a6418324d6ca424"
+        },
+        "100": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 66,
+          "decoder_Q": 2170,
+          "completed_wave": 66,
+          "output_tokens": 322,
+          "output_sha256": "8680262d5ad0c4dd35b9b407cf4cb750b6191c0fe64994e152c99a6893bea764"
+        },
+        "101": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 68,
+          "completed_wave": 4,
+          "output_tokens": 20,
+          "output_sha256": "72056a581af1b79d83b148bcecbe6a347517adf1cb995a749019f5439c7cf5ef"
+        },
+        "102": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 16,
+          "decoder_Q": 405,
+          "completed_wave": 16,
+          "output_tokens": 67,
+          "output_sha256": "8761722513db5e09fa52bb9e7f12ed2f7918535e5ae836c60899dcd5cf5399bf"
+        },
+        "103": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 17,
+          "decoder_Q": 291,
+          "completed_wave": 17,
+          "output_tokens": 63,
+          "output_sha256": "a075774ab278c94e328c311e2043a8140485a3a51d2ff4671ad1c72adda6d683"
+        },
+        "104": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 23,
+          "decoder_Q": 438,
+          "completed_wave": 23,
+          "output_tokens": 99,
+          "output_sha256": "a3a75c70835eae70902b4f1e02ed71c5c3a338e14a3b12c887602a9df8baa309"
+        },
+        "105": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 30,
+          "decoder_Q": 483,
+          "completed_wave": 30,
+          "output_tokens": 96,
+          "output_sha256": "45f8ca509991c9538b088ceeb2b76cb3e15e99e912f5e386b30ba36edc586951"
+        },
+        "106": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 14,
+          "decoder_Q": 232,
+          "completed_wave": 14,
+          "output_tokens": 32,
+          "output_sha256": "4aed3f0e5c98979a1f14b0db2bf969d189c37d780de3abb0522028c1d721367d"
+        },
+        "107": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 28,
+          "decoder_Q": 979,
+          "completed_wave": 28,
+          "output_tokens": 96,
+          "output_sha256": "4adf0c89acaa71cc0fe8d45869c446e7bab5a9833d7b99ebe8083b43f2dafe7c"
+        },
+        "108": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 114,
+          "completed_wave": 6,
+          "output_tokens": 25,
+          "output_sha256": "5b21313f549600e8241e541137d8f76eb0180e5eb39026f96b6aab7268d92054"
+        },
+        "109": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 29,
+          "decoder_Q": 700,
+          "completed_wave": 29,
+          "output_tokens": 131,
+          "output_sha256": "a48b441c09f2e1ab9170d0f67a2658e816c9cdd8b8c7121cb29cc60c5d26dd79"
+        },
+        "110": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 14,
+          "decoder_Q": 591,
+          "completed_wave": 14,
+          "output_tokens": 97,
+          "output_sha256": "e6f7eaca66b87a81f415e08e78313cafe651c5740cbb6103591982d3e9a33979"
+        },
+        "111": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 62,
+          "completed_wave": 2,
+          "output_tokens": 19,
+          "output_sha256": "95bccb473ca83a1d8be723406469595275ed0b42f179d15ef6ed0a21e4ca40e7"
+        },
+        "112": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 30,
+          "decoder_Q": 496,
+          "completed_wave": 30,
+          "output_tokens": 86,
+          "output_sha256": "4d94b7b81e14a9502d0807ac3026644b59df31c65dfc007428eec0b2f5a06a2f"
+        },
+        "113": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 8,
+          "decoder_Q": 159,
+          "completed_wave": 8,
+          "output_tokens": 51,
+          "output_sha256": "87de150ba537b866576495d267c973f4445d75859e10ae5e246adb386c74447a"
+        },
+        "114": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 69,
+          "decoder_Q": 1277,
+          "completed_wave": 69,
+          "output_tokens": 164,
+          "output_sha256": "5d5afb13fd946fa23e60545d64574241bc4e0ef3bb4ce1dbc59b1be621990274"
+        },
+        "115": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 94,
+          "decoder_Q": 2785,
+          "completed_wave": 94,
+          "output_tokens": 339,
+          "output_sha256": "40080f370b37580048adeffa2657af34bd25e13e45d3562794204e4d50a8e283"
+        },
+        "116": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 238,
+          "completed_wave": 5,
+          "output_tokens": 30,
+          "output_sha256": "54e8ca1f3000e74df688c58e3f183bea0b8719105beb15a8c907cb502f7cd274"
+        },
+        "117": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 20,
+          "decoder_Q": 350,
+          "completed_wave": 20,
+          "output_tokens": 94,
+          "output_sha256": "3c4b4bb45821aac966ea9a46c2c565ca8de444435b35f769b4334ac7843b7fc6"
+        },
+        "118": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 120,
+          "completed_wave": 5,
+          "output_tokens": 25,
+          "output_sha256": "9fdc392998768677049de8c188ce78ff24109aad54f20b30102922f51e0c9258"
+        },
+        "119": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 21,
+          "decoder_Q": 670,
+          "completed_wave": 21,
+          "output_tokens": 163,
+          "output_sha256": "b0464a627691fc8494a583419619d87297913b0ee6055a8f55e0d4ade3d72343"
+        },
+        "120": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 43,
+          "completed_wave": 4,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "121": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 28,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "122": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 62,
+          "completed_wave": 5,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "123": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "124": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 30,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "125": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "126": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 97,
+          "completed_wave": 6,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "127": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "128": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 34,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "129": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 43,
+          "completed_wave": 4,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "130": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "131": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 14,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "132": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 32,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "133": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "134": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "135": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 24,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "136": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "137": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "138": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 28,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "139": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 32,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "140": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "141": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 6,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "142": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 54,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "143": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 30,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "144": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 54,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "145": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "146": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 44,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "147": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "148": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "149": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 16,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "150": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 42,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "151": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 14,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "152": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 28,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "153": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 49,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "154": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 64,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "155": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 56,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "156": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 52,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "157": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "158": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 54,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "159": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 22,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "160": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "161": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "162": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 34,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "163": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 62,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "164": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 45,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "165": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "166": {
+          "correct": false,
+          "timeout": false,
+          "reason": "max_new_tokens",
+          "decoder_F": 95,
+          "decoder_Q": 2152,
+          "completed_wave": 95,
+          "output_tokens": 512,
+          "output_sha256": "01fe44dc0efff4a5f3c8b93b021e0acb279a4659cc0bcfede5b5012e11b2c616"
+        },
+        "167": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 38,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "168": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 57,
+          "completed_wave": 6,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "169": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 10,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "170": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "171": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 20,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "172": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 53,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "173": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 51,
+          "completed_wave": 4,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "174": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 32,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "175": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 46,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "176": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 35,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "177": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 17,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "178": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 19,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "179": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 16,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        }
+      },
+      "resource_price": {
+        "90": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 30,
+          "decoder_Q": 466,
+          "completed_wave": 30,
+          "output_tokens": 102,
+          "output_sha256": "0ae7bd2d5a3029b9cc0988b431963e63245b49c995fd12aaf28d2bd0c28c2b26"
+        },
+        "91": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 7,
+          "decoder_Q": 199,
+          "completed_wave": 7,
+          "output_tokens": 59,
+          "output_sha256": "fd81c96161a55a848774691342229188b44b57018c698537a7d867ff65ef2602"
+        },
+        "92": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 113,
+          "completed_wave": 5,
+          "output_tokens": 23,
+          "output_sha256": "e52e95dc32b57fe303039ca300cea183b6f4c8008785438d9c2fe914f0956e27"
+        },
+        "93": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 7,
+          "decoder_Q": 126,
+          "completed_wave": 7,
+          "output_tokens": 23,
+          "output_sha256": "1ab2bde17b8bb3b7fc3ef28030d5ccae76006901dda33e35babe6faac7e78cec"
+        },
+        "94": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 8,
+          "decoder_Q": 400,
+          "completed_wave": 8,
+          "output_tokens": 27,
+          "output_sha256": "d22c3cd68d61c1fb45e73245474c9585802e731fe01224c67941bf36fe2c4236"
+        },
+        "95": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 14,
+          "decoder_Q": 630,
+          "completed_wave": 14,
+          "output_tokens": 117,
+          "output_sha256": "47c776b6a52254dd08717213365d82b3746032c21285ef6446e500c10e315988"
+        },
+        "96": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 202,
+          "completed_wave": 6,
+          "output_tokens": 36,
+          "output_sha256": "23c192490f994a489187e44dfdf2b8b5393f281917afcf6cf7a40b204a762c00"
+        },
+        "97": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 30,
+          "decoder_Q": 636,
+          "completed_wave": 30,
+          "output_tokens": 141,
+          "output_sha256": "fa031d8c2ebd6265421bc2fd8047571f0b0dcb8866ae00c67ec6facb90893f0a"
+        },
+        "98": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 60,
+          "completed_wave": 3,
+          "output_tokens": 20,
+          "output_sha256": "9969926309135cdf172b9266b6db998569cebfa00eb1988e2d832971a068fd95"
+        },
+        "99": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 23,
+          "decoder_Q": 948,
+          "completed_wave": 23,
+          "output_tokens": 131,
+          "output_sha256": "5361fcdfcee4412a3a4218b5c56138c7cc5c6a09908635eecc4b254889e41863"
+        },
+        "100": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 59,
+          "decoder_Q": 1842,
+          "completed_wave": 59,
+          "output_tokens": 323,
+          "output_sha256": "151f2f2161399d9a2dfe3c72406d25efd70f5df24a09516b8a8f08f4a863376b"
+        },
+        "101": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 68,
+          "completed_wave": 4,
+          "output_tokens": 20,
+          "output_sha256": "72056a581af1b79d83b148bcecbe6a347517adf1cb995a749019f5439c7cf5ef"
+        },
+        "102": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 17,
+          "decoder_Q": 407,
+          "completed_wave": 17,
+          "output_tokens": 67,
+          "output_sha256": "8761722513db5e09fa52bb9e7f12ed2f7918535e5ae836c60899dcd5cf5399bf"
+        },
+        "103": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 17,
+          "decoder_Q": 291,
+          "completed_wave": 17,
+          "output_tokens": 63,
+          "output_sha256": "a075774ab278c94e328c311e2043a8140485a3a51d2ff4671ad1c72adda6d683"
+        },
+        "104": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 23,
+          "decoder_Q": 406,
+          "completed_wave": 23,
+          "output_tokens": 99,
+          "output_sha256": "a3a75c70835eae70902b4f1e02ed71c5c3a338e14a3b12c887602a9df8baa309"
+        },
+        "105": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 34,
+          "decoder_Q": 507,
+          "completed_wave": 34,
+          "output_tokens": 94,
+          "output_sha256": "5d4766bbfe50f05a5bafdfc1253e96bcf691a3762bcebbf83f4d2f9392b45861"
+        },
+        "106": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 14,
+          "decoder_Q": 232,
+          "completed_wave": 14,
+          "output_tokens": 32,
+          "output_sha256": "4aed3f0e5c98979a1f14b0db2bf969d189c37d780de3abb0522028c1d721367d"
+        },
+        "107": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 27,
+          "decoder_Q": 973,
+          "completed_wave": 27,
+          "output_tokens": 96,
+          "output_sha256": "4adf0c89acaa71cc0fe8d45869c446e7bab5a9833d7b99ebe8083b43f2dafe7c"
+        },
+        "108": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 114,
+          "completed_wave": 6,
+          "output_tokens": 25,
+          "output_sha256": "5b21313f549600e8241e541137d8f76eb0180e5eb39026f96b6aab7268d92054"
+        },
+        "109": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 31,
+          "decoder_Q": 773,
+          "completed_wave": 31,
+          "output_tokens": 138,
+          "output_sha256": "7037d6bc240233ef8f0d3e903fa870713009e170769dc8ce282fd089ba51f168"
+        },
+        "110": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 13,
+          "decoder_Q": 527,
+          "completed_wave": 13,
+          "output_tokens": 97,
+          "output_sha256": "e6f7eaca66b87a81f415e08e78313cafe651c5740cbb6103591982d3e9a33979"
+        },
+        "111": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 62,
+          "completed_wave": 2,
+          "output_tokens": 19,
+          "output_sha256": "95bccb473ca83a1d8be723406469595275ed0b42f179d15ef6ed0a21e4ca40e7"
+        },
+        "112": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 30,
+          "decoder_Q": 480,
+          "completed_wave": 30,
+          "output_tokens": 86,
+          "output_sha256": "4d94b7b81e14a9502d0807ac3026644b59df31c65dfc007428eec0b2f5a06a2f"
+        },
+        "113": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 8,
+          "decoder_Q": 159,
+          "completed_wave": 8,
+          "output_tokens": 51,
+          "output_sha256": "87de150ba537b866576495d267c973f4445d75859e10ae5e246adb386c74447a"
+        },
+        "114": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 66,
+          "decoder_Q": 1063,
+          "completed_wave": 66,
+          "output_tokens": 163,
+          "output_sha256": "e29d10b4332f1c7aac8fc46b36f592d474356f2b0ea2e14601526de4a20bf975"
+        },
+        "115": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 115,
+          "decoder_Q": 2026,
+          "completed_wave": 115,
+          "output_tokens": 359,
+          "output_sha256": "ea2cb8eff55647427e553bedbfaab51c0bb09e13e8ee8c1933498f0ce47a52e3"
+        },
+        "116": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 238,
+          "completed_wave": 5,
+          "output_tokens": 30,
+          "output_sha256": "54e8ca1f3000e74df688c58e3f183bea0b8719105beb15a8c907cb502f7cd274"
+        },
+        "117": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 19,
+          "decoder_Q": 346,
+          "completed_wave": 19,
+          "output_tokens": 94,
+          "output_sha256": "3c4b4bb45821aac966ea9a46c2c565ca8de444435b35f769b4334ac7843b7fc6"
+        },
+        "118": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 120,
+          "completed_wave": 5,
+          "output_tokens": 25,
+          "output_sha256": "9fdc392998768677049de8c188ce78ff24109aad54f20b30102922f51e0c9258"
+        },
+        "119": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 23,
+          "decoder_Q": 701,
+          "completed_wave": 23,
+          "output_tokens": 193,
+          "output_sha256": "890f46886a0b340144fa3f1aea1097f1acb970ad2d7948c4f174711934451043"
+        },
+        "120": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 43,
+          "completed_wave": 4,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "121": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 28,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "122": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 62,
+          "completed_wave": 5,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "123": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "124": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 30,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "125": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "126": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 97,
+          "completed_wave": 6,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "127": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "128": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 34,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "129": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 43,
+          "completed_wave": 4,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "130": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "131": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 14,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "132": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 32,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "133": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "134": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "135": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 24,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "136": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "137": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "138": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 28,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "139": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 32,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "140": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "141": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 6,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "142": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 54,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "143": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 30,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "144": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 54,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "145": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "146": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 44,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "147": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "148": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "149": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 16,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "150": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 42,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "151": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 14,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "152": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 28,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "153": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 49,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "154": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 64,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "155": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 56,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "156": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 52,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "157": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "158": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 54,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "159": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 22,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "160": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "161": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "162": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 34,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "163": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 62,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "164": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 45,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "165": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "166": {
+          "correct": false,
+          "timeout": false,
+          "reason": "max_new_tokens",
+          "decoder_F": 84,
+          "decoder_Q": 2026,
+          "completed_wave": 84,
+          "output_tokens": 512,
+          "output_sha256": "a2b09ce0045b2f56c67f1ff614da4e0500af9ca79aaf9158acfd629fcbfdd9ea"
+        },
+        "167": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 38,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "168": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 57,
+          "completed_wave": 6,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "169": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 10,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "170": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "171": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 20,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "172": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 53,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "173": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 51,
+          "completed_wave": 4,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "174": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 32,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "175": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 46,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "176": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 35,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "177": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 17,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "178": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 19,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "179": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 16,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        }
+      }
+    }
+  },
+  {
+    "gpu": 4,
+    "target_Q": 3963,
+    "source": "price-quality-cap3963-1204-h4-run/n256",
+    "cohort": "extension90",
+    "corpus_sha256": "316dad3b6584e48322e4ae9dd78dd1f87b00ab6cfa03f0d622880da7a73a9818",
+    "scoring": "registered shared scorer",
+    "scorer_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "runs": [
+      {
+        "window": {
+          "mode": "exact_dp_price_reference",
+          "position": 1,
+          "source": "price-quality-cap3963-1204-h4-run/n256/1-exact_dp_price_reference",
+          "cohort": "extension90",
+          "seed": 20261204,
+          "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+          "frozen_sampling": "batched",
+          "bounded_dp_rows": true,
+          "reuse_committed_residents": false,
+          "committed_prefix": true,
+          "reduce_logit_extrema": true,
+          "cuda_bf16_logit_check": null,
+          "head_close_bonus": 0,
+          "prefill_kv_only": true,
+          "prefill_width": 16,
+          "reuse_ordered_visibility": false,
+          "index_trace_groups": false,
+          "share_joint_reads": false,
+          "host_edit_selection": true,
+          "reuse_read_ownership": true,
+          "shared_quote_menu": true,
+          "budget_solver": "dp",
+          "max_prefill_q": 16384,
+          "delay_early_spawn": false,
+          "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+          "warmup_closing_timedb_sha256": null,
+          "row_target": 3963,
+          "physical_q_range": [
+            3963,
+            3963
+          ],
+          "legal_row_floor_range": [
+            1078,
+            1385
+          ],
+          "row_target_hits": 32,
+          "row_target_overruns": 0,
+          "max_target_overrun": 0,
+          "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+          "timedb_source_gpu": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+          "decoder_F": 32,
+          "tpf": 1189.6875,
+          "n": 256,
+          "active": [
+            256,
+            256
+          ],
+          "actual_Q": 126816,
+          "M2T": 38070,
+          "committed": 26178,
+          "completed": 803,
+          "inventory": {
+            "before": {
+              "decoded_pending": 4027,
+              "debt": 1311
+            },
+            "after": {
+              "decoded_pending": 4022,
+              "debt": 1412
+            }
+          },
+          "admitted": 828,
+          "wall_ms": 11466.531958,
+          "prefill_Q": 111053,
+          "prefill_F": 66,
+          "max_prefill_group_q": 2745,
+          "initial_prefill_ms": 1551.842914,
+          "initial_prefill_f": 16,
+          "max_initial_prefill_group_q": 2630,
+          "initial_prefill_peak_allocated_bytes": 42944693248,
+          "window_peak_allocated_bytes": 46753788416,
+          "forward_cuda_ms": 1874.7905960083008,
+          "prefill_ms": 3101.001833,
+          "phase_wall_ms": {
+            "selection_and_reserve": 679.4034609999999,
+            "receipt_and_validation_plan": 739.057712,
+            "native_plan_and_prepare": 1450.4019570000003,
+            "worker_and_bind": 394.57883300000003,
+            "model_submit": 477.41074300000014,
+            "logit_checks_and_kv_ledger": 1465.444506,
+            "sample_and_commit": 1563.7268929999998,
+            "final_bookkeeping": 78.83699899999999,
+            "stream_wait": 0.45635
+          },
+          "preview_ms": 780.518626,
+          "solver_ms": 676.981526,
+          "quote_ms": null,
+          "quote_audit": null,
+          "price_audits": [
+            {
+              "menu_sha256": "bb0ce61b8424c75d15f067cfc43caab01e27380bba18b06ec0ae81472c034c99",
+              "row_limit": 3963,
+              "exact_objective": 7.468746112974109,
+              "price_objective": 7.468746112974112,
+              "exact_Q": 3962,
+              "price_Q": 3962,
+              "exact_flags": 0,
+              "price_flags": 0,
+              "exact_ms": 10.713078,
+              "price_ms": 1.419491,
+              "price_coverage": {
+                "interp_S": 13,
+                "unsupported": 1
+              }
+            },
+            {
+              "menu_sha256": "6e1c8d3db996b31e003a8c71e8442fd3c84c30696e67689337f08817446872c7",
+              "row_limit": 3963,
+              "exact_objective": 2.0367490710311196,
+              "price_objective": 2.03674907103112,
+              "exact_Q": 3963,
+              "price_Q": 3963,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 10.534649,
+              "price_ms": 1.314171,
+              "price_coverage": {
+                "interp_S": 13,
+                "exact": 1
+              }
+            },
+            {
+              "menu_sha256": "49e2f1db5957f3fd9695a6f3567b220169770d2098967218b60b0ea282ab059a",
+              "row_limit": 3963,
+              "exact_objective": 5.530210115717086,
+              "price_objective": 5.4736310931919725,
+              "exact_Q": 3963,
+              "price_Q": 3956,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 22.963977,
+              "price_ms": 1.584692,
+              "price_coverage": {
+                "interp_S": 16,
+                "unsupported": 2
+              }
+            },
+            {
+              "menu_sha256": "9e6ae81ccdd1e2e3a58ea5c019886fc1682cbf47fd718e74febb422460e3e9d6",
+              "row_limit": 3963,
+              "exact_objective": 3.3140773298625827,
+              "price_objective": 3.2287565771844187,
+              "exact_Q": 3963,
+              "price_Q": 3947,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 15.627872,
+              "price_ms": 1.460971,
+              "price_coverage": {
+                "interp_S": 20
+              }
+            },
+            {
+              "menu_sha256": "6b1cdc0cf50b463153609e134e64a346ea55dd0885baff4d0fa8dcfc994eec81",
+              "row_limit": 3963,
+              "exact_objective": 5.053073614133129,
+              "price_objective": 5.02963307752159,
+              "exact_Q": 3963,
+              "price_Q": 3960,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 22.282607,
+              "price_ms": 1.554211,
+              "price_coverage": {
+                "interp_S": 20
+              }
+            },
+            {
+              "menu_sha256": "f8061fc09d9d321e8cd5950bf25ed590552739ad11706907847bffa5871ed99d",
+              "row_limit": 3963,
+              "exact_objective": 3.592025964066097,
+              "price_objective": 3.592025964066097,
+              "exact_Q": 3963,
+              "price_Q": 3963,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 18.203254,
+              "price_ms": 1.490781,
+              "price_coverage": {
+                "interp_S": 17,
+                "exact": 1
+              }
+            },
+            {
+              "menu_sha256": "de8e031ef027ed7f7d8f243a571b11668cedd12fa0a58627b71f2d4cfaed6c95",
+              "row_limit": 3963,
+              "exact_objective": 4.526290804657548,
+              "price_objective": 4.457510916439808,
+              "exact_Q": 3963,
+              "price_Q": 3953,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 21.915337,
+              "price_ms": 1.541101,
+              "price_coverage": {
+                "interp_S": 17,
+                "exact": 1,
+                "unsupported": 1
+              }
+            },
+            {
+              "menu_sha256": "6d7b0f4422d6f0ed860b43c80f9ee50990ec288ef493e8429bb664404101ba78",
+              "row_limit": 3963,
+              "exact_objective": 3.7713452937708913,
+              "price_objective": 3.7416157677049346,
+              "exact_Q": 3963,
+              "price_Q": 3958,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 19.776805,
+              "price_ms": 1.477061,
+              "price_coverage": {
+                "interp_S": 18
+              }
+            }
+          ],
+          "price_fallback": 0,
+          "solver_coverage": {
+            "unsupported": 1844,
+            "exact": 626,
+            "interp_S": 170486
+          },
+          "observed_solvers": [
+            "dp"
+          ],
+          "fallback": 0,
+          "q64_offers": 725,
+          "early_spawn_taken": 61,
+          "early_spawn_deferred": 0,
+          "distinct_head_close": 0,
+          "selected_head_close": 0,
+          "retired_blocks": 848,
+          "gen2": 0,
+          "closing_error_pct": [
+            32,
+            26.124813544105628,
+            33.19748930965395
+          ],
+          "mud_offers": [
+            [
+              "0 < M ≤ 8",
+              4,
+              321
+            ],
+            [
+              "0 < M ≤ 8",
+              8,
+              4
+            ],
+            [
+              "0 < M ≤ 8",
+              16,
+              1526
+            ],
+            [
+              "0 < M ≤ 8",
+              32,
+              105
+            ],
+            [
+              "0 < M ≤ 8",
+              64,
+              331
+            ],
+            [
+              "8 < M ≤ 16",
+              4,
+              227
+            ],
+            [
+              "8 < M ≤ 16",
+              8,
+              232
+            ],
+            [
+              "8 < M ≤ 16",
+              16,
+              535
+            ],
+            [
+              "8 < M ≤ 16",
+              32,
+              170
+            ],
+            [
+              "8 < M ≤ 16",
+              64,
+              63
+            ],
+            [
+              "M = 0, D > 0",
+              4,
+              64
+            ],
+            [
+              "M = 0, D > 0",
+              32,
+              1147
+            ],
+            [
+              "M = 0, D > 0",
+              64,
+              316
+            ],
+            [
+              "M > 16",
+              4,
+              541
+            ],
+            [
+              "M > 16",
+              8,
+              754
+            ],
+            [
+              "M > 16",
+              16,
+              389
+            ],
+            [
+              "M > 16",
+              32,
+              123
+            ],
+            [
+              "M > 16",
+              64,
+              15
+            ],
+            [
+              "U > 0",
+              4,
+              10
+            ],
+            [
+              "U > 0",
+              8,
+              27
+            ],
+            [
+              "U > 0",
+              16,
+              39
+            ],
+            [
+              "U > 0",
+              32,
+              1253
+            ]
+          ],
+          "rounds_sha256": "6c02f32aa01a6a358dafea8b9640dc3dd45dd1c07c9556788ef8fd9c27f83d00",
+          "transition_sha256": "0ebeff320ca6b2a4e913f3319946d7fe2c4a63a8de791ce9bbd4c77bd46f97db",
+          "sample_steps_sha256": "72ba599ec82f750f82b3ef4d8f0b828b47765825c260a411660afcfe319bb0a4",
+          "decoder_metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+          "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+          "completed_sha256": "d11e9e32fea300ac9cd1d5b88ea2511a1ce3e3a84e26c2a897d74a037ff35fab",
+          "after_followup_gc_ms": 274.064849
+        },
+        "baseline_rounds_sha256": "0dfdf3054d0b4dd02673a3d6ea90826d290808fc4339d411b9d55b18de45fa9b",
+        "differing_short_window_fields": [],
+        "full_result_sha256": "5213e420956901620bb922f5cd22bf9c49175cb600a107b65b7bd18bc198d36b",
+        "followup": {
+          "decoder_F": 108,
+          "prefill_Q": 329699,
+          "fallback_rounds": 0
+        },
+        "followup_ms": 40181.283526,
+        "stops": {
+          "eos": 89,
+          "max_new_tokens": 1
+        },
+        "total_decoder_F": 1044,
+        "total_decoder_Q": 17494
+      },
+      {
+        "window": {
+          "mode": "resource_price",
+          "position": 2,
+          "source": "price-quality-cap3963-1204-h4-run/n256/2-resource_price",
+          "cohort": "extension90",
+          "seed": 20261204,
+          "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+          "frozen_sampling": "batched",
+          "bounded_dp_rows": true,
+          "reuse_committed_residents": false,
+          "committed_prefix": true,
+          "reduce_logit_extrema": true,
+          "cuda_bf16_logit_check": null,
+          "head_close_bonus": 0,
+          "prefill_kv_only": true,
+          "prefill_width": 16,
+          "reuse_ordered_visibility": false,
+          "index_trace_groups": false,
+          "share_joint_reads": false,
+          "host_edit_selection": true,
+          "reuse_read_ownership": true,
+          "shared_quote_menu": true,
+          "budget_solver": "price",
+          "max_prefill_q": 16384,
+          "delay_early_spawn": false,
+          "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+          "warmup_closing_timedb_sha256": null,
+          "row_target": 3963,
+          "physical_q_range": [
+            3906,
+            3963
+          ],
+          "legal_row_floor_range": [
+            1085,
+            1385
+          ],
+          "row_target_hits": 1,
+          "row_target_overruns": 0,
+          "max_target_overrun": 0,
+          "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+          "timedb_source_gpu": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+          "decoder_F": 32,
+          "tpf": 1190.375,
+          "n": 256,
+          "active": [
+            256,
+            256
+          ],
+          "actual_Q": 126280,
+          "M2T": 38092,
+          "committed": 25925,
+          "completed": 801,
+          "inventory": {
+            "before": {
+              "decoded_pending": 4027,
+              "debt": 1311
+            },
+            "after": {
+              "decoded_pending": 4287,
+              "debt": 1483
+            }
+          },
+          "admitted": 830,
+          "wall_ms": 10437.846473,
+          "prefill_Q": 111232,
+          "prefill_F": 66,
+          "max_prefill_group_q": 2618,
+          "initial_prefill_ms": 733.67222,
+          "initial_prefill_f": 16,
+          "max_initial_prefill_group_q": 2630,
+          "initial_prefill_peak_allocated_bytes": 42944693760,
+          "window_peak_allocated_bytes": 46749623296,
+          "forward_cuda_ms": 1912.032314300537,
+          "prefill_ms": 2929.798155,
+          "phase_wall_ms": {
+            "selection_and_reserve": 676.4435350000001,
+            "receipt_and_validation_plan": 758.170857,
+            "native_plan_and_prepare": 1557.1461970000003,
+            "worker_and_bind": 406.4574100000001,
+            "model_submit": 534.659859,
+            "logit_checks_and_kv_ledger": 1445.7232860000001,
+            "sample_and_commit": 1569.324552,
+            "final_bookkeeping": 91.816713,
+            "stream_wait": 0.6708400000000001
+          },
+          "preview_ms": 359.880335,
+          "solver_ms": 51.409992,
+          "quote_ms": null,
+          "quote_audit": null,
+          "price_audits": [
+            {
+              "menu_sha256": "bb0ce61b8424c75d15f067cfc43caab01e27380bba18b06ec0ae81472c034c99",
+              "row_limit": 3963,
+              "exact_objective": 7.468746112974109,
+              "price_objective": 7.468746112974112,
+              "exact_Q": 3962,
+              "price_Q": 3962,
+              "exact_flags": 0,
+              "price_flags": 0,
+              "exact_ms": 11.624179,
+              "price_ms": 1.289771,
+              "price_coverage": {
+                "interp_S": 13,
+                "unsupported": 1
+              }
+            },
+            {
+              "menu_sha256": "6e1c8d3db996b31e003a8c71e8442fd3c84c30696e67689337f08817446872c7",
+              "row_limit": 3963,
+              "exact_objective": 2.0367490710311196,
+              "price_objective": 2.03674907103112,
+              "exact_Q": 3963,
+              "price_Q": 3963,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 10.986688,
+              "price_ms": 1.349301,
+              "price_coverage": {
+                "interp_S": 13,
+                "exact": 1
+              }
+            },
+            {
+              "menu_sha256": "49e2f1db5957f3fd9695a6f3567b220169770d2098967218b60b0ea282ab059a",
+              "row_limit": 3963,
+              "exact_objective": 5.530210115717086,
+              "price_objective": 5.4736310931919725,
+              "exact_Q": 3963,
+              "price_Q": 3956,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 24.126859,
+              "price_ms": 1.670971,
+              "price_coverage": {
+                "interp_S": 16,
+                "unsupported": 2
+              }
+            },
+            {
+              "menu_sha256": "9e6ae81ccdd1e2e3a58ea5c019886fc1682cbf47fd718e74febb422460e3e9d6",
+              "row_limit": 3963,
+              "exact_objective": 3.3140773298625827,
+              "price_objective": 3.2287565771844187,
+              "exact_Q": 3963,
+              "price_Q": 3947,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 16.355132,
+              "price_ms": 1.508361,
+              "price_coverage": {
+                "interp_S": 20
+              }
+            },
+            {
+              "menu_sha256": "6b1cdc0cf50b463153609e134e64a346ea55dd0885baff4d0fa8dcfc994eec81",
+              "row_limit": 3963,
+              "exact_objective": 5.053073614133129,
+              "price_objective": 5.02963307752159,
+              "exact_Q": 3963,
+              "price_Q": 3960,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 23.413928,
+              "price_ms": 1.591781,
+              "price_coverage": {
+                "interp_S": 20
+              }
+            },
+            {
+              "menu_sha256": "f8061fc09d9d321e8cd5950bf25ed590552739ad11706907847bffa5871ed99d",
+              "row_limit": 3963,
+              "exact_objective": 3.592025964066097,
+              "price_objective": 3.592025964066097,
+              "exact_Q": 3963,
+              "price_Q": 3963,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 19.450184,
+              "price_ms": 1.494702,
+              "price_coverage": {
+                "interp_S": 17,
+                "exact": 1
+              }
+            },
+            {
+              "menu_sha256": "de8e031ef027ed7f7d8f243a571b11668cedd12fa0a58627b71f2d4cfaed6c95",
+              "row_limit": 3963,
+              "exact_objective": 4.526290804657548,
+              "price_objective": 4.457510916439808,
+              "exact_Q": 3963,
+              "price_Q": 3953,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 23.262758,
+              "price_ms": 1.581391,
+              "price_coverage": {
+                "interp_S": 17,
+                "exact": 1,
+                "unsupported": 1
+              }
+            },
+            {
+              "menu_sha256": "6d7b0f4422d6f0ed860b43c80f9ee50990ec288ef493e8429bb664404101ba78",
+              "row_limit": 3963,
+              "exact_objective": 3.7713452937708913,
+              "price_objective": 3.7416157677049346,
+              "exact_Q": 3963,
+              "price_Q": 3958,
+              "exact_flags": 3,
+              "price_flags": 3,
+              "exact_ms": 20.890786,
+              "price_ms": 1.571631,
+              "price_coverage": {
+                "interp_S": 18
+              }
+            }
+          ],
+          "price_fallback": 0,
+          "solver_coverage": {
+            "interp_S": 532,
+            "unsupported": 21,
+            "exact": 4
+          },
+          "observed_solvers": [
+            "price"
+          ],
+          "fallback": 0,
+          "q64_offers": 718,
+          "early_spawn_taken": 56,
+          "early_spawn_deferred": 0,
+          "distinct_head_close": 0,
+          "selected_head_close": 0,
+          "retired_blocks": 845,
+          "gen2": 0,
+          "closing_error_pct": [
+            32,
+            25.27128143120723,
+            36.41274256852385
+          ],
+          "mud_offers": [
+            [
+              "0 < M ≤ 8",
+              4,
+              331
+            ],
+            [
+              "0 < M ≤ 8",
+              16,
+              1541
+            ],
+            [
+              "0 < M ≤ 8",
+              32,
+              106
+            ],
+            [
+              "0 < M ≤ 8",
+              64,
+              334
+            ],
+            [
+              "8 < M ≤ 16",
+              4,
+              240
+            ],
+            [
+              "8 < M ≤ 16",
+              8,
+              223
+            ],
+            [
+              "8 < M ≤ 16",
+              16,
+              518
+            ],
+            [
+              "8 < M ≤ 16",
+              32,
+              176
+            ],
+            [
+              "8 < M ≤ 16",
+              64,
+              55
+            ],
+            [
+              "M = 0, D > 0",
+              4,
+              67
+            ],
+            [
+              "M = 0, D > 0",
+              32,
+              1135
+            ],
+            [
+              "M = 0, D > 0",
+              64,
+              315
+            ],
+            [
+              "M > 16",
+              4,
+              548
+            ],
+            [
+              "M > 16",
+              8,
+              739
+            ],
+            [
+              "M > 16",
+              16,
+              392
+            ],
+            [
+              "M > 16",
+              32,
+              125
+            ],
+            [
+              "M > 16",
+              64,
+              14
+            ],
+            [
+              "U > 0",
+              4,
+              11
+            ],
+            [
+              "U > 0",
+              8,
+              31
+            ],
+            [
+              "U > 0",
+              16,
+              39
+            ],
+            [
+              "U > 0",
+              32,
+              1252
+            ]
+          ],
+          "rounds_sha256": "b583e9fffeb75e62f40e08e227cfe0c9e717683f5e9f831ab20d681bc7d072a1",
+          "transition_sha256": "15b9827f1ba158c01efb1e14197f2ccef8b4336fe2da1604abf6ceafa1a802c1",
+          "sample_steps_sha256": "641e5af05a114ce375487b4aa24edb13d90faca196a7209c02f5d72739de7a5a",
+          "decoder_metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+          "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+          "completed_sha256": "80d537dc1655e9b70b72b89ac5593dea5f217f8d5e2c6492ddccd3df63fdacde",
+          "after_followup_gc_ms": 274.60687
+        },
+        "baseline_rounds_sha256": "04873bc7c054d838b830b01f73e189ae29a0ed2c5a0d0e631121ce5b301ab07a",
+        "differing_short_window_fields": [],
+        "full_result_sha256": "ec2f740d34de39deb25f2bb2ab5b909adff4f20974cdb7789133e32d465797b4",
+        "followup": {
+          "decoder_F": 115,
+          "prefill_Q": 351642,
+          "fallback_rounds": 0
+        },
+        "followup_ms": 40697.63632,
+        "stops": {
+          "eos": 89,
+          "max_new_tokens": 1
+        },
+        "total_decoder_F": 1011,
+        "total_decoder_Q": 17171
+      }
+    ],
+    "groups": [
+      {
+        "dataset": "mbpp",
+        "n": 30,
+        "same_ids": 26,
+        "correct_dp": 21,
+        "correct_price": 21,
+        "wins_price": 0,
+        "losses_price": 0,
+        "timeouts_dp": 0,
+        "timeouts_price": 0
+      },
+      {
+        "dataset": "mmlu",
+        "n": 60,
+        "same_ids": 59,
+        "correct_dp": 35,
+        "correct_price": 35,
+        "wins_price": 0,
+        "losses_price": 0,
+        "timeouts_dp": 0,
+        "timeouts_price": 0
+      },
+      {
+        "dataset": "all",
+        "n": 90,
+        "same_ids": 85,
+        "correct_dp": 56,
+        "correct_price": 56,
+        "wins_price": 0,
+        "losses_price": 0,
+        "timeouts_dp": 0,
+        "timeouts_price": 0
+      }
+    ],
+    "cases": {
+      "exact_dp_price_reference": {
+        "90": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 27,
+          "decoder_Q": 424,
+          "completed_wave": 27,
+          "output_tokens": 101,
+          "output_sha256": "b0b429140fbcfaa973683e2f1d46d03fbae5070752322ec6caf7fbb9888dbe0f"
+        },
+        "91": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 7,
+          "decoder_Q": 199,
+          "completed_wave": 7,
+          "output_tokens": 59,
+          "output_sha256": "fd81c96161a55a848774691342229188b44b57018c698537a7d867ff65ef2602"
+        },
+        "92": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 113,
+          "completed_wave": 5,
+          "output_tokens": 23,
+          "output_sha256": "e52e95dc32b57fe303039ca300cea183b6f4c8008785438d9c2fe914f0956e27"
+        },
+        "93": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 7,
+          "decoder_Q": 126,
+          "completed_wave": 7,
+          "output_tokens": 23,
+          "output_sha256": "1ab2bde17b8bb3b7fc3ef28030d5ccae76006901dda33e35babe6faac7e78cec"
+        },
+        "94": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 8,
+          "decoder_Q": 400,
+          "completed_wave": 8,
+          "output_tokens": 27,
+          "output_sha256": "d22c3cd68d61c1fb45e73245474c9585802e731fe01224c67941bf36fe2c4236"
+        },
+        "95": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 21,
+          "decoder_Q": 514,
+          "completed_wave": 21,
+          "output_tokens": 117,
+          "output_sha256": "30b8571aea65bb1ffc8cba61ee22efd3c008d8b59556ef4beabf569b551f508b"
+        },
+        "96": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 202,
+          "completed_wave": 6,
+          "output_tokens": 36,
+          "output_sha256": "23c192490f994a489187e44dfdf2b8b5393f281917afcf6cf7a40b204a762c00"
+        },
+        "97": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 65,
+          "decoder_Q": 720,
+          "completed_wave": 65,
+          "output_tokens": 151,
+          "output_sha256": "3c9a7f3e80b9431f73bb58c1d88a23eb9c46ffcb29ba27186c354568440333cd"
+        },
+        "98": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 60,
+          "completed_wave": 3,
+          "output_tokens": 20,
+          "output_sha256": "9969926309135cdf172b9266b6db998569cebfa00eb1988e2d832971a068fd95"
+        },
+        "99": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 27,
+          "decoder_Q": 761,
+          "completed_wave": 27,
+          "output_tokens": 131,
+          "output_sha256": "5361fcdfcee4412a3a4218b5c56138c7cc5c6a09908635eecc4b254889e41863"
+        },
+        "100": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 36,
+          "decoder_Q": 932,
+          "completed_wave": 36,
+          "output_tokens": 231,
+          "output_sha256": "e47c04333a6d177a3470f64862cad20906536afd2facaca18277d1f5d2a29af3"
+        },
+        "101": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 68,
+          "completed_wave": 4,
+          "output_tokens": 20,
+          "output_sha256": "72056a581af1b79d83b148bcecbe6a347517adf1cb995a749019f5439c7cf5ef"
+        },
+        "102": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 17,
+          "decoder_Q": 388,
+          "completed_wave": 17,
+          "output_tokens": 67,
+          "output_sha256": "8761722513db5e09fa52bb9e7f12ed2f7918535e5ae836c60899dcd5cf5399bf"
+        },
+        "103": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 29,
+          "decoder_Q": 327,
+          "completed_wave": 29,
+          "output_tokens": 99,
+          "output_sha256": "fc8f64ed63f1c8a5e5519c66456d4adcc046e43be997420ae5d3798d5e63587b"
+        },
+        "104": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 28,
+          "decoder_Q": 321,
+          "completed_wave": 28,
+          "output_tokens": 92,
+          "output_sha256": "d784eeb4de78cb6d4b69dc7ddc7d057efe2bf666ca2afa7e7bda1c46a0d0437c"
+        },
+        "105": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 64,
+          "decoder_Q": 697,
+          "completed_wave": 64,
+          "output_tokens": 129,
+          "output_sha256": "e230e9a200a7e81abbaaf58018c35f35f7372e110192daa1ca1cb1c4b9a2f7e7"
+        },
+        "106": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 14,
+          "decoder_Q": 217,
+          "completed_wave": 14,
+          "output_tokens": 32,
+          "output_sha256": "0e13855a3dbddb7dea244f10b225c8b261ef592014457908a02df22f1cbf8c1b"
+        },
+        "107": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 25,
+          "decoder_Q": 822,
+          "completed_wave": 25,
+          "output_tokens": 97,
+          "output_sha256": "09a4b99a25f2bf8983d63d82a907f8d2fa0aa5dc7200ca3ecaddd53ecf77cb69"
+        },
+        "108": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 114,
+          "completed_wave": 6,
+          "output_tokens": 25,
+          "output_sha256": "5b21313f549600e8241e541137d8f76eb0180e5eb39026f96b6aab7268d92054"
+        },
+        "109": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 30,
+          "decoder_Q": 567,
+          "completed_wave": 30,
+          "output_tokens": 131,
+          "output_sha256": "a48b441c09f2e1ab9170d0f67a2658e816c9cdd8b8c7121cb29cc60c5d26dd79"
+        },
+        "110": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 17,
+          "decoder_Q": 370,
+          "completed_wave": 17,
+          "output_tokens": 97,
+          "output_sha256": "e6f7eaca66b87a81f415e08e78313cafe651c5740cbb6103591982d3e9a33979"
+        },
+        "111": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 62,
+          "completed_wave": 2,
+          "output_tokens": 19,
+          "output_sha256": "95bccb473ca83a1d8be723406469595275ed0b42f179d15ef6ed0a21e4ca40e7"
+        },
+        "112": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 32,
+          "decoder_Q": 378,
+          "completed_wave": 32,
+          "output_tokens": 70,
+          "output_sha256": "25b9a733ca6afe40b620c8f1051e099821692f72344d638b5bd732da9999109b"
+        },
+        "113": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 8,
+          "decoder_Q": 159,
+          "completed_wave": 8,
+          "output_tokens": 51,
+          "output_sha256": "87de150ba537b866576495d267c973f4445d75859e10ae5e246adb386c74447a"
+        },
+        "114": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 74,
+          "decoder_Q": 1299,
+          "completed_wave": 74,
+          "output_tokens": 169,
+          "output_sha256": "674866ddeee3311614b9fb8bdc0c4d4371d1eca19505a949d07317db4634f21f"
+        },
+        "115": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 132,
+          "decoder_Q": 1676,
+          "completed_wave": 132,
+          "output_tokens": 368,
+          "output_sha256": "570e29cfdd964c5a86cea5f200fd00ed17079f4ac6c085b76cc0368cb593749b"
+        },
+        "116": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 238,
+          "completed_wave": 5,
+          "output_tokens": 30,
+          "output_sha256": "54e8ca1f3000e74df688c58e3f183bea0b8719105beb15a8c907cb502f7cd274"
+        },
+        "117": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 20,
+          "decoder_Q": 331,
+          "completed_wave": 20,
+          "output_tokens": 94,
+          "output_sha256": "3c4b4bb45821aac966ea9a46c2c565ca8de444435b35f769b4334ac7843b7fc6"
+        },
+        "118": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 120,
+          "completed_wave": 5,
+          "output_tokens": 25,
+          "output_sha256": "9fdc392998768677049de8c188ce78ff24109aad54f20b30102922f51e0c9258"
+        },
+        "119": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 31,
+          "decoder_Q": 708,
+          "completed_wave": 31,
+          "output_tokens": 188,
+          "output_sha256": "0949e5ebf052c1bc561b29d8b8bf5df65f62ae0eee688e7e4aa450b64682dd19"
+        },
+        "120": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 43,
+          "completed_wave": 4,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "121": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 28,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "122": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 62,
+          "completed_wave": 5,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "123": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "124": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 30,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "125": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "126": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 97,
+          "completed_wave": 6,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "127": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "128": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 34,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "129": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 43,
+          "completed_wave": 4,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "130": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "131": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 14,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "132": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 32,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "133": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "134": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "135": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 24,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "136": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "137": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "138": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 28,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "139": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 32,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "140": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "141": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 6,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "142": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 54,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "143": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 30,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "144": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 54,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "145": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "146": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 44,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "147": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "148": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "149": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 16,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "150": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 42,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "151": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 14,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "152": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 28,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "153": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 49,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "154": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 64,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "155": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 56,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "156": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 52,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "157": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "158": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 54,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "159": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 22,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "160": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "161": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "162": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 34,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "163": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 62,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "164": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 45,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "165": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "166": {
+          "correct": false,
+          "timeout": false,
+          "reason": "max_new_tokens",
+          "decoder_F": 148,
+          "decoder_Q": 2022,
+          "completed_wave": 148,
+          "output_tokens": 512,
+          "output_sha256": "d4667c19918822c702ea85d435ea5e7d727c5cf6d5627833c68d6b7d7d0daae1"
+        },
+        "167": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 38,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "168": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 57,
+          "completed_wave": 6,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "169": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 10,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "170": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "171": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 20,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "172": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 53,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "173": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 51,
+          "completed_wave": 4,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "174": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 32,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "175": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 46,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "176": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 35,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "177": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 17,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "178": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 19,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "179": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 16,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        }
+      },
+      "resource_price": {
+        "90": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 27,
+          "decoder_Q": 424,
+          "completed_wave": 27,
+          "output_tokens": 101,
+          "output_sha256": "b0b429140fbcfaa973683e2f1d46d03fbae5070752322ec6caf7fbb9888dbe0f"
+        },
+        "91": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 7,
+          "decoder_Q": 199,
+          "completed_wave": 7,
+          "output_tokens": 59,
+          "output_sha256": "fd81c96161a55a848774691342229188b44b57018c698537a7d867ff65ef2602"
+        },
+        "92": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 113,
+          "completed_wave": 5,
+          "output_tokens": 23,
+          "output_sha256": "e52e95dc32b57fe303039ca300cea183b6f4c8008785438d9c2fe914f0956e27"
+        },
+        "93": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 7,
+          "decoder_Q": 126,
+          "completed_wave": 7,
+          "output_tokens": 23,
+          "output_sha256": "1ab2bde17b8bb3b7fc3ef28030d5ccae76006901dda33e35babe6faac7e78cec"
+        },
+        "94": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 8,
+          "decoder_Q": 400,
+          "completed_wave": 8,
+          "output_tokens": 27,
+          "output_sha256": "d22c3cd68d61c1fb45e73245474c9585802e731fe01224c67941bf36fe2c4236"
+        },
+        "95": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 21,
+          "decoder_Q": 517,
+          "completed_wave": 21,
+          "output_tokens": 117,
+          "output_sha256": "30b8571aea65bb1ffc8cba61ee22efd3c008d8b59556ef4beabf569b551f508b"
+        },
+        "96": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 202,
+          "completed_wave": 6,
+          "output_tokens": 36,
+          "output_sha256": "23c192490f994a489187e44dfdf2b8b5393f281917afcf6cf7a40b204a762c00"
+        },
+        "97": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 70,
+          "decoder_Q": 768,
+          "completed_wave": 70,
+          "output_tokens": 151,
+          "output_sha256": "396925d6b995dbe86dbc85e39be08cb78b392a9a90b93eb2c61a7c335289b26c"
+        },
+        "98": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 60,
+          "completed_wave": 3,
+          "output_tokens": 20,
+          "output_sha256": "9969926309135cdf172b9266b6db998569cebfa00eb1988e2d832971a068fd95"
+        },
+        "99": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 26,
+          "decoder_Q": 758,
+          "completed_wave": 26,
+          "output_tokens": 131,
+          "output_sha256": "5361fcdfcee4412a3a4218b5c56138c7cc5c6a09908635eecc4b254889e41863"
+        },
+        "100": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 35,
+          "decoder_Q": 897,
+          "completed_wave": 35,
+          "output_tokens": 231,
+          "output_sha256": "e47c04333a6d177a3470f64862cad20906536afd2facaca18277d1f5d2a29af3"
+        },
+        "101": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 68,
+          "completed_wave": 4,
+          "output_tokens": 20,
+          "output_sha256": "72056a581af1b79d83b148bcecbe6a347517adf1cb995a749019f5439c7cf5ef"
+        },
+        "102": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 17,
+          "decoder_Q": 388,
+          "completed_wave": 17,
+          "output_tokens": 67,
+          "output_sha256": "8761722513db5e09fa52bb9e7f12ed2f7918535e5ae836c60899dcd5cf5399bf"
+        },
+        "103": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 29,
+          "decoder_Q": 327,
+          "completed_wave": 29,
+          "output_tokens": 99,
+          "output_sha256": "fc8f64ed63f1c8a5e5519c66456d4adcc046e43be997420ae5d3798d5e63587b"
+        },
+        "104": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 25,
+          "decoder_Q": 311,
+          "completed_wave": 25,
+          "output_tokens": 92,
+          "output_sha256": "d784eeb4de78cb6d4b69dc7ddc7d057efe2bf666ca2afa7e7bda1c46a0d0437c"
+        },
+        "105": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 63,
+          "decoder_Q": 704,
+          "completed_wave": 63,
+          "output_tokens": 132,
+          "output_sha256": "d9e2ba4cd3d284301ac40127588f14deab58a5fdb5496efd6cb0e86870026b13"
+        },
+        "106": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 14,
+          "decoder_Q": 217,
+          "completed_wave": 14,
+          "output_tokens": 32,
+          "output_sha256": "0e13855a3dbddb7dea244f10b225c8b261ef592014457908a02df22f1cbf8c1b"
+        },
+        "107": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 25,
+          "decoder_Q": 822,
+          "completed_wave": 25,
+          "output_tokens": 97,
+          "output_sha256": "09a4b99a25f2bf8983d63d82a907f8d2fa0aa5dc7200ca3ecaddd53ecf77cb69"
+        },
+        "108": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 114,
+          "completed_wave": 6,
+          "output_tokens": 25,
+          "output_sha256": "5b21313f549600e8241e541137d8f76eb0180e5eb39026f96b6aab7268d92054"
+        },
+        "109": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 30,
+          "decoder_Q": 567,
+          "completed_wave": 30,
+          "output_tokens": 131,
+          "output_sha256": "a48b441c09f2e1ab9170d0f67a2658e816c9cdd8b8c7121cb29cc60c5d26dd79"
+        },
+        "110": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 17,
+          "decoder_Q": 370,
+          "completed_wave": 17,
+          "output_tokens": 97,
+          "output_sha256": "e6f7eaca66b87a81f415e08e78313cafe651c5740cbb6103591982d3e9a33979"
+        },
+        "111": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 62,
+          "completed_wave": 2,
+          "output_tokens": 19,
+          "output_sha256": "95bccb473ca83a1d8be723406469595275ed0b42f179d15ef6ed0a21e4ca40e7"
+        },
+        "112": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 32,
+          "decoder_Q": 378,
+          "completed_wave": 32,
+          "output_tokens": 70,
+          "output_sha256": "25b9a733ca6afe40b620c8f1051e099821692f72344d638b5bd732da9999109b"
+        },
+        "113": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 8,
+          "decoder_Q": 159,
+          "completed_wave": 8,
+          "output_tokens": 51,
+          "output_sha256": "87de150ba537b866576495d267c973f4445d75859e10ae5e246adb386c74447a"
+        },
+        "114": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 68,
+          "decoder_Q": 1101,
+          "completed_wave": 68,
+          "output_tokens": 171,
+          "output_sha256": "46f7fa3867f60169db46d165adcd2e69614598731716390343081330d2a99b2c"
+        },
+        "115": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 155,
+          "decoder_Q": 1729,
+          "completed_wave": 155,
+          "output_tokens": 391,
+          "output_sha256": "7c1bb8e38c37636e13b76a6bde55503438eabaf5dda74f83e0f5b9449e034918"
+        },
+        "116": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 238,
+          "completed_wave": 5,
+          "output_tokens": 30,
+          "output_sha256": "54e8ca1f3000e74df688c58e3f183bea0b8719105beb15a8c907cb502f7cd274"
+        },
+        "117": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 20,
+          "decoder_Q": 331,
+          "completed_wave": 20,
+          "output_tokens": 94,
+          "output_sha256": "3c4b4bb45821aac966ea9a46c2c565ca8de444435b35f769b4334ac7843b7fc6"
+        },
+        "118": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 120,
+          "completed_wave": 5,
+          "output_tokens": 25,
+          "output_sha256": "9fdc392998768677049de8c188ce78ff24109aad54f20b30102922f51e0c9258"
+        },
+        "119": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 29,
+          "decoder_Q": 668,
+          "completed_wave": 29,
+          "output_tokens": 188,
+          "output_sha256": "0949e5ebf052c1bc561b29d8b8bf5df65f62ae0eee688e7e4aa450b64682dd19"
+        },
+        "120": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 43,
+          "completed_wave": 4,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "121": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 28,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "122": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 5,
+          "decoder_Q": 62,
+          "completed_wave": 5,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "123": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "124": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 30,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "125": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "126": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 97,
+          "completed_wave": 6,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "127": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "128": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 34,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "129": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 43,
+          "completed_wave": 4,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "130": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "131": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 14,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "132": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 32,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "133": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "134": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "135": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 24,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "136": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "137": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "138": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 28,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "139": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 32,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "140": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "141": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 6,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "142": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 54,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "143": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 30,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "144": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 54,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "145": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "146": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 44,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "147": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "148": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 50,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "149": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 16,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "150": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 42,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "151": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 14,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "152": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 28,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "153": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 49,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "154": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 64,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "155": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 56,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "156": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 52,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "157": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "158": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 54,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "159": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 22,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "160": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "161": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 36,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "162": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 34,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "163": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 62,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "164": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 45,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "165": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 8,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "166": {
+          "correct": false,
+          "timeout": false,
+          "reason": "max_new_tokens",
+          "decoder_F": 101,
+          "decoder_Q": 1874,
+          "completed_wave": 101,
+          "output_tokens": 512,
+          "output_sha256": "d944c05d5ab98aeeb613e402ca4a0d45fc8916beb8edbae905ccecaa3c5a4ee2"
+        },
+        "167": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 38,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "168": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 6,
+          "decoder_Q": 57,
+          "completed_wave": 6,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "169": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 10,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "170": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 40,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "171": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 20,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "172": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 53,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "173": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 4,
+          "decoder_Q": 51,
+          "completed_wave": 4,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "174": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 32,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+        },
+        "175": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 46,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "176": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 35,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+        },
+        "177": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 17,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        },
+        "178": {
+          "correct": false,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 3,
+          "decoder_Q": 19,
+          "completed_wave": 3,
+          "output_tokens": 3,
+          "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+        },
+        "179": {
+          "correct": true,
+          "timeout": false,
+          "reason": "eos",
+          "decoder_F": 2,
+          "decoder_Q": 16,
+          "completed_wave": 2,
+          "output_tokens": 3,
+          "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+        }
+      }
+    }
+  }
+]
