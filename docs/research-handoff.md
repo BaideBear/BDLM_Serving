@@ -103,6 +103,13 @@ ABBA 使后块少算 8,256 Q，同量转到头块；总 EOS 截断上升，交�
 耗时降 13.37%、吞吐升 3.10%，实际交付与解码轨迹相同。H800-4 的 HTTP 对拍通过。
 [Q64 兑现、纯 KV prefill 与预算对照](mixedq/scheduler-32round.md#q64-后块解码的实际交付)。
 
+在每轮都实算 3,963 Q 的 256 并发 ABBA 中，延后 M>8 首次开块使 TPF 提高
+2.40%，窗口仅多交付 18 token，后块 EOS 截断增加 285；保留原开块策略。
+纯 KV prompt prefill 分组 16→32 后，窗口内物理 prefill 次数为 77→43，实测
+交付吞吐提高 7.49%。首个 decoder 波的 M2T 已分叉，H800-4 同槽探针确认第 3 层
+首次出现 BF16 KV 差异。32 分组须经完整请求评分再决定是否启用。
+[同实算 Q 与 prefill 分组回执](mixedq/scheduler-32round.md#同一实算-q-下再次比较首次开块)。
+
 **12 月 3 日，固定输入 Mixed-Q 时延数据库。** 按实算 Q 和请求数聚合完整 ModelRunner forward
 与整轮墙钟。本轮采用固定 token ID 清单、32-token 输入和预登记的请求配置做受控回放。
 测量保存阶段、重复状态校验及容量回执。[任务书与实验结果](mixedq/timedb.md)。

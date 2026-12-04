@@ -131,7 +131,8 @@ if [[ $entry == tools.mixedq_scheduler32 ]]; then
     experiments/t2t/serving_slots/ordered_p/{llada_open32,llada_fixed_request,llada_v5_2b,llada_fixed_eos,llada_combined_request}.py \
     >> "$RESULT_DIR/code.sha256"
 fi
-if [[ ${SCHEDULER_PAIRED_PREFILL_KV:-0} == 1 || ${BDLM_MIXEDQ_LLADA_PREFILL_KV_ONLY:-0} == 1 ]]; then
+if [[ ${SCHEDULER_PAIRED_PREFILL_KV:-0} == 1 || ${BDLM_MIXEDQ_LLADA_PREFILL_KV_ONLY:-0} == 1 ||
+      ${SCHEDULER_USE_PREFILL_KV_ONLY:-0} == 1 ]]; then
   sha256sum integrations/sglang/0008-bdlm-llada-prefill-kv-only.patch \
     "${SGLANG_CHECKOUT:?}/python/sglang/srt/models/llada2.py" >> "$RESULT_DIR/code.sha256"
 fi
@@ -497,7 +498,12 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_USE_LOGIT_EXTREMA:-0} == 1 ]]; then args+=(--use-logit-extrema); fi
     if [[ ${SCHEDULER_AUDIT_TAIL_DELIVERY:-0} == 1 ]]; then args+=(--audit-tail-delivery); fi
     if [[ ${SCHEDULER_PAIRED_PREFILL_KV:-0} == 1 ]]; then args+=(--paired-prefill-kv); fi
+    if [[ ${SCHEDULER_PAIRED_PREFILL_WIDTH:-0} == 1 ]]; then args+=(--paired-prefill-width); fi
     if [[ ${SCHEDULER_PAIRED_EARLY_SPAWN:-0} == 1 ]]; then args+=(--paired-early-spawn); fi
+    if [[ -n ${SCHEDULER_EARLY_SPAWN_ROW_TARGET:-} ]]; then
+      args+=(--early-spawn-row-target "$SCHEDULER_EARLY_SPAWN_ROW_TARGET")
+    fi
+    if [[ ${SCHEDULER_USE_PREFILL_KV_ONLY:-0} == 1 ]]; then args+=(--use-prefill-kv-only); fi
     if [[ ${SCHEDULER_BATCH_FROZEN_SAMPLING:-0} == 1 ]]; then args+=(--batch-frozen-sampling); fi
     if [[ ${SCHEDULER_USE_COMMITTED_PREFIX:-0} == 1 ]]; then args+=(--use-committed-prefix); fi
     if [[ -n ${SCHEDULER_ROW_CAP_SWEEP:-} ]]; then
@@ -559,6 +565,9 @@ for backend in "$@"; do
         args+=(--sglang-checkout "${SGLANG_CHECKOUT:?}" --corpus "${WORKLOAD_CORPUS:?}"
               --counts "${counts[@]}" --waves "${DECISION_AUDIT_WAVES:-2}");;
       compare) args+=(--capture "${DECISION_AUDIT_CAPTURE:-$RESULT_DIR/capture.json}");;
+      prefill-width)
+        args+=(--sglang-checkout "${SGLANG_CHECKOUT:?}" --corpus "${WORKLOAD_CORPUS:?}"
+               --window "${DECISION_AUDIT_WINDOW:?}");;
       *) exit 2;;
     esac
   elif [[ $entry == tools.mixedq_llada_hf_reference ]]; then

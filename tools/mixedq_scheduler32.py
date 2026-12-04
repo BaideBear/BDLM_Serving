@@ -36,6 +36,7 @@ TIME_ORDER = ("prior_time", "updated_time", "updated_time", "prior_time")
 LOGIT_ORDER = ("elementwise_logits", "extrema_logits", "extrema_logits", "elementwise_logits")
 HEAD_CLOSE_ORDER = ("raw_m2t", "reward_head_close", "reward_head_close", "raw_m2t")
 PREFILL_ORDER = ("prefill_full_logits", "prefill_kv_only", "prefill_kv_only", "prefill_full_logits")
+PREFILL_WIDTH_ORDER = ("prefill_width_16", "prefill_width_32", "prefill_width_32", "prefill_width_16")
 SPAWN_ORDER = ("original_spawn", "delay_early_spawn", "delay_early_spawn", "original_spawn")
 
 
@@ -177,6 +178,7 @@ class BudgetPolicy:
         start = perf_counter_ns()
         physical_limit = self.db.config["runtime_row_limit"]
         row_limit = physical_limit
+        minimum = None
         if self.row_target is not None:
             minimum = sum(min(action.rows for action in menu) for menu in menus)
             row_limit = min(physical_limit, max(minimum, self.row_target))
@@ -189,9 +191,9 @@ class BudgetPolicy:
             # The menu already excludes shorter alternatives for mandatory settlements.
             actions = []
             for menu, base in zip(menus, rewarded, strict=True):
-                minimum = min(menu, key=lambda a: (a.rows, -base.get(a.offer, a.gain), a.offer))
-                actions.append(Action(minimum.offer, minimum.rows, base.get(minimum.offer, minimum.gain),
-                                      minimum.flags))
+                cheapest = min(menu, key=lambda a: (a.rows, -base.get(a.offer, a.gain), a.offer))
+                actions.append(Action(cheapest.offer, cheapest.rows, base.get(cheapest.offer, cheapest.gain),
+                                      cheapest.flags))
             fallback_reason = "no_supported_runtime_use_minimum_legal_rows"
         if sum(a.rows for a in actions) > row_limit:
             raise RuntimeError("minimum legal FIFO wave exceeds the admitted row budget")
@@ -205,6 +207,7 @@ class BudgetPolicy:
                             gain_policy="head_close" if self.head_close_bonus else "m2t",
                             predicted_iter=best.time_receipt if best else None,
                             fallback_reason=fallback_reason, row_target=self.row_target,
+                            legal_row_floor=minimum,
                             soft_row_overrun=(max(0, sum(a.rows for a in actions)-self.row_target)
                                               if self.row_target is not None else 0))
 
@@ -322,7 +325,7 @@ def compare_gc(defer_gen2):
 def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wave=None,
                gc_events=None, batch_frozen_sampling=False, audit_samples=False, warmup_policy=None,
                reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False,
-               audit_tail_delivery=False, prefill_kv_only=False):
+               audit_tail_delivery=False, prefill_kv_only=False, prefill_width=16):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -344,40 +347,56 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         raise ValueError("FIFO cannot admit even one full head block per request under the row cap")
     queue = enumerate(cycle(prompts))
     timer = WaveTiming(runner.device, thread_phases=gc_events is not None)
+    max_prefill_q = runner.server_args.max_prefill_tokens
 
     def fill():
         admitted = []
-        # SGLang TimeDB already qualifies prompt prefill in cohorts of up to 16.
+        first_forward = len(report["prefill_waves"])
         gap = n-len(driver.live)
+        pending, pending_q = 0, 0
         for offset, (index, prompt) in islice(queue, gap):
+            prompt_q = len(prompt)
+            if prompt_q > max_prefill_q:
+                raise ValueError("a FIFO request exceeds the prompt prefill row limit")
+            if pending == prefill_width or pending_q+prompt_q > max_prefill_q:
+                driver.prefill()
+                pending, pending_q = 0, 0
             rid = f"fifo-{offset:04d}-task-{index:03d}"
             spec = RequestSpec(rid, prompt, B, CAP)
             driver.admit(FrozenState(spec, 156895, (156892,), driver.vocab, observe_spawn=True))
-            admitted.append((rid, len(prompt)))
-            if len(admitted) % 16 == 0:
-                driver.prefill()
-        if len(admitted) % 16:
+            admitted.append((rid, prompt_q))
+            pending += 1
+            pending_q += prompt_q
+        if pending:
             driver.prefill()
-        return admitted
+        groups = report["prefill_waves"][first_forward:]
+        group_q = [sum(len(r["positions"]) for r in group) for group in groups]
+        if (sum(group_q) != sum(length for _, length in admitted) or max(group_q, default=0) > max_prefill_q
+                or any(not 1 <= len(group) <= prefill_width for group in groups)):
+            raise RuntimeError("physical prompt prefill differs from the admitted FIFO")
+        return admitted, group_q
 
     rounds, warmup, completed = [], [], []
     sample_steps = [] if audit_samples else None
     tail_delivery = TailDelivery(B, special) if audit_tail_delivery else None
     tail_audit_ms = 0.
     try:
+        torch.cuda.reset_peak_memory_stats(runner.device)
         tick = perf_counter_ns()
-        initial = fill()
+        initial, initial_prefill_q = fill()
         timer.stream.synchronize()
         initial_ms = elapsed(tick)
+        initial_peak_bytes = torch.cuda.max_memory_allocated(runner.device)
         for i in range(WARMUP+MEASURED):
             if i == WARMUP:
+                torch.cuda.reset_peak_memory_stats(runner.device)
                 window_start = perf_counter_ns()
                 before = inventory(driver.live)
             start = perf_counter_ns()
             if gc_events is not None:
                 thread_start, gc_start = thread_time_ns(), len(gc_events)
             prefill_start = perf_counter_ns()
-            admitted = fill()
+            admitted, prefill_q = fill()
             prefill_ms = elapsed(prefill_start)
             if gc_events is not None:
                 prefill_thread_ms = (thread_time_ns()-thread_start)/1e6
@@ -434,7 +453,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             observed = classify({b["phase"] for b in paid}, 0, bool(retired or finished),
                                 any(b["tail_q"] for b in paid))
             saved = dict(round=i-WARMUP, n_actual=len(ready), decoder_F=1, prefill_ms=prefill_ms,
-                         prefill_F=(len(admitted)+15)//16, prefill_Q=sum(pl for _, pl in admitted),
+                         prefill_F=len(prefill_q), prefill_Q=sum(prefill_q), prefill_group_q=prefill_q,
                          actual_Q=sum(row["actual_rows"] for row in chosen), committed=new_tokens,
                          M2T=sum(row["m2t"] for row in chosen), admitted=admitted, completed=len(finished),
                          wall_ms=wall, observed_phase=observed, requests=chosen, **selection, **timing)
@@ -446,6 +465,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             (warmup if i < WARMUP else rounds).append(saved)
         timer.stream.synchronize()
         window_ms = elapsed(window_start)
+        window_peak_bytes = torch.cuda.max_memory_allocated(runner.device)
         after = inventory(driver.live)
         tail_receipt = tail_delivery.finish(driver.live) if tail_delivery is not None else None
     finally:
@@ -466,7 +486,9 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                                   else "fallback" if r["fallback_reason"]
                                                   else "not_applicable" for r in rounds)),
                         prefill_F=sum(r["prefill_F"] for r in rounds), prefill_Q=sum(r["prefill_Q"] for r in rounds),
-                        warmup=warmup, initial_prefill=dict(admitted=initial, wall_ms=initial_ms),
+                        warmup=warmup, initial_prefill=dict(admitted=initial, wall_ms=initial_ms,
+                                                           group_q=initial_prefill_q, peak_allocated_bytes=initial_peak_bytes),
+                        window_peak_allocated_bytes=window_peak_bytes,
                         inventory_before=before, inventory_after=after, completed=completed,
                         sample_steps_sha256=fingerprint(sample_steps) if audit_samples else None,
                         warmup_sample_steps_sha256=fingerprint(sample_steps[:WARMUP]) if audit_samples else None,
@@ -536,8 +558,14 @@ def main():
                         help="track whether real successor-block M2T positions are delivered")
     parser.add_argument("--paired-prefill-kv", action="store_true",
                         help="compare prompt prefill with full logits against the same KV path without logits")
+    parser.add_argument("--paired-prefill-width", action="store_true",
+                        help="compare 16 and 32 requests per physical KV-only prompt prefill")
     parser.add_argument("--paired-early-spawn", action="store_true",
                         help="defer an optional first Q64 offer when the current head still has more than B/4 MASKs")
+    parser.add_argument("--early-spawn-row-target", type=int,
+                        help="apply the same decoder row target to both early-spawn comparison arms")
+    parser.add_argument("--use-prefill-kv-only", action="store_true",
+                        help="use the validated prompt prefill that writes KV without vocabulary projection")
     parser.add_argument("--batch-frozen-sampling", action="store_true",
                         help="use the batched frozen sampler throughout a window or phase replay")
     parser.add_argument("--use-committed-prefix", action="store_true",
@@ -549,6 +577,12 @@ def main():
         parser.error("select the logit check separately for each comparison arm or historical replay")
     if args.audit_tail_delivery and args.phase_replay:
         parser.error("tail delivery auditing requires continuous request execution")
+    if args.early_spawn_row_target is not None and (not args.paired_early_spawn or args.early_spawn_row_target < 1):
+        parser.error("a positive shared target requires the early-spawn comparison")
+    if args.use_prefill_kv_only and (args.phase_replay or args.paired_prefill_kv):
+        parser.error("select the prefill route separately for each comparison arm or historical replay")
+    if args.paired_prefill_width and not args.use_prefill_kv_only:
+        parser.error("the wider prompt prefill comparison requires the KV-only prefill route")
     if args.phase_replay and args.closing_timedb:
         parser.error("do not change the lookup table during historical replay")
     if args.defer_probe_gen2 and not args.phase_replay:
@@ -573,7 +607,7 @@ def main():
                    (args.paired_resident_metadata, RESIDENT_ORDER), (args.paired_committed_prefix, PREFIX_ORDER),
                    (args.prior_closing_timedb, TIME_ORDER), (args.paired_logit_check, LOGIT_ORDER),
                    (args.paired_head_close, HEAD_CLOSE_ORDER), (args.paired_prefill_kv, PREFILL_ORDER),
-                   (args.paired_early_spawn, SPAWN_ORDER))
+                   (args.paired_early_spawn, SPAWN_ORDER), (args.paired_prefill_width, PREFILL_WIDTH_ORDER))
                    if enable]
     if comparisons and (len(comparisons) != 1 or args.paired_gc or args.paired_closing
                         or args.phase_replay or args.closing_timedb is None):
@@ -591,6 +625,8 @@ def main():
     db = TimeDB(json.loads(db_bytes))
     if args.row_cap_sweep and max(args.row_cap_sweep) >= db.config["runtime_row_limit"]:
         parser.error("sweep targets must be below the runtime physical row limit")
+    if args.early_spawn_row_target is not None and args.early_spawn_row_target >= db.config["runtime_row_limit"]:
+        parser.error("the shared target must be below the runtime physical row limit")
     def read_closing(path):
         if path is None:
             return None, None
@@ -692,15 +728,16 @@ def main():
         def window(path, candidate, correction=None, *, gc_mode=None, fixed_block=False, rows_only=False,
                    batch_frozen_sampling=args.batch_frozen_sampling, bound_rows=True, row_target=None,
                    reuse_committed_residents=False, use_committed_prefix=args.use_committed_prefix,
-                   reduce_logit_extrema=args.use_logit_extrema, head_close_bonus=0., prefill_kv_only=False,
-                   delay_early_spawn=False):
+                   reduce_logit_extrema=args.use_logit_extrema, head_close_bonus=0.,
+                   prefill_kv_only=args.use_prefill_kv_only,
+                   delay_early_spawn=False, prefill_width=16):
             trace_alternatives = not (comparisons or args.row_cap_sweep)
             policy = (FixedBlockPolicy(db, rows_only=rows_only) if fixed_block
                       else BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=trace_alternatives,
                                         rows_only=rows_only, bound_rows=bound_rows, row_target=row_target,
                                         head_close_bonus=head_close_bonus, delay_early_spawn=delay_early_spawn))
             warmup_policy = None
-            if args.row_cap_sweep:
+            if args.row_cap_sweep or row_target is not None:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
                                              rows_only=rows_only, bound_rows=bound_rows)
                 warmup_policy.costs = policy.costs
@@ -721,13 +758,15 @@ def main():
                                                             or args.paired_logit_check
                                                             or args.paired_head_close
                                                             or args.paired_prefill_kv
+                                                            or args.paired_prefill_width
                                                             or args.paired_early_spawn
                                                             or args.row_cap_sweep or prior_closing is not None),
                                              warmup_policy=warmup_policy,
                                              reuse_committed_residents=reuse_committed_residents,
                                              use_committed_prefix=use_committed_prefix,
                                              reduce_logit_extrema=reduce_logit_extrema,
-                                             audit_tail_delivery=args.audit_tail_delivery, prefill_kv_only=prefill_kv_only)
+                                             audit_tail_delivery=args.audit_tail_delivery, prefill_kv_only=prefill_kv_only,
+                                             prefill_width=prefill_width)
             path.mkdir()
             with (path/"rounds.jsonl").open("x") as file:
                 for row in rounds:
@@ -744,9 +783,11 @@ def main():
             metadata["reduce_logit_extrema"] = reduce_logit_extrema
             metadata["audit_tail_delivery"] = args.audit_tail_delivery
             metadata["prefill_kv_only"] = prefill_kv_only
+            metadata["prefill_width"] = prefill_width
+            metadata["max_prefill_q"] = runner.server_args.max_prefill_tokens
             metadata["delay_early_spawn"] = delay_early_spawn
             metadata["head_close_bonus"] = head_close_bonus
-            if args.row_cap_sweep:
+            if args.row_cap_sweep or row_target is not None:
                 metadata.update(row_target=row_target, warmup_row_target=None, candidate_preview="rows_only")
             if candidate is None:
                 metadata.pop("closing_timedb_sha256", None)
@@ -781,7 +822,7 @@ def main():
                 fixed = label in {"fixed", "fixed_rows"}
                 rows_only = label in {"rows_preview", "fixed_rows", "dynamic_rows",
                                       *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
-                                      *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *SPAWN_ORDER}
+                                      *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *SPAWN_ORDER}
                 candidate = prior_closing if label == "prior_time" else closing_db
                 with compare_gc(True) as boundary:
                     window(path, None if fixed else candidate, None if fixed else prefix_cost,
@@ -791,7 +832,9 @@ def main():
                            use_committed_prefix=args.use_committed_prefix or label == "committed_prefix",
                            reduce_logit_extrema=args.use_logit_extrema or label == "extrema_logits",
                            head_close_bonus=1. if label == "reward_head_close" else 0.,
-                           prefill_kv_only=label == "prefill_kv_only",
+                           prefill_kv_only=args.use_prefill_kv_only or label == "prefill_kv_only",
+                           prefill_width=32 if label == "prefill_width_32" else 16,
+                           row_target=args.early_spawn_row_target,
                            delay_early_spawn=label == "delay_early_spawn")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))

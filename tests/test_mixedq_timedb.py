@@ -398,3 +398,28 @@ def test_reward_only_when_funded_head_retirement_differs_between_legal_choices()
     assert not distinct_head_settlements(head, 8, {8: full, 64: tail_only_sampling})
     head.masks = {6}
     assert not distinct_head_settlements(head, 8, {4: partial, 8: full})
+
+
+def test_shared_target_reports_the_legal_floor_when_fallback_reduces_rows(monkeypatch):
+    from tools import mixedq_scheduler32 as scheduler
+
+    monkeypatch.setattr(scheduler, "successor_offer", lambda _state: None)
+    db = SimpleNamespace(config={"runtime_row_limit": 128}, config_hash="test",
+                         lookup=lambda *_args, **_kw: {"status": "unsupported", "matched_cells": []})
+    atlas = SimpleNamespace(estimate=lambda *_args: {"m2t": 1.})
+    block = SimpleNamespace(masks={0}, dirty=set(), resident=set(range(32)), size=32)
+
+    def request(rid):
+        def quote(q):
+            return SimpleNamespace(rows=tuple(range(q)), sampled=(0,), phase="normal", revision=0)
+
+        return SimpleNamespace(state=SimpleNamespace(spec=SimpleNamespace(request_id=rid), head=0,
+                               ctrl=SimpleNamespace(block=lambda _start: block), spawn_fired=False,
+                               quote_budget=quote))
+
+    policy = scheduler.BudgetPolicy(atlas, db, rows_only=True, row_target=2)
+    chosen, receipt = policy.choose([request("a"), request("b")])
+    assert [r["offer"] for r in chosen] == [4, 4]
+    assert receipt["legal_row_floor"] == 8
+    assert receipt["soft_row_overrun"] == 6
+    assert receipt["fallback_reason"] == "no_supported_runtime_use_minimum_legal_rows"

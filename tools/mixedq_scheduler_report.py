@@ -11,7 +11,8 @@ from statistics import median, quantiles
 from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from tools.mixedq_scheduler32 import (
     B, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
-    RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER, PREFILL_ORDER, SPAWN_ORDER,
+    RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER, PREFILL_ORDER,
+    PREFILL_WIDTH_ORDER, SPAWN_ORDER,
 )
 
 
@@ -51,9 +52,18 @@ def read_window(path, mode, position=None):
                        for key, field in (("actual_Q", "actual_rows"), ("M2T", "m2t"),
                                           ("committed", "committed")))):
             raise ValueError(f"{path}: physical wave and request ledgers disagree")
+        groups = wave.get("prefill_group_q")
+        if groups is not None and (len(groups) != wave["prefill_F"] or sum(groups) != wave["prefill_Q"]):
+            raise ValueError(f"{path}: physical prefill group ledger disagrees")
     counts = {key: sum(w[key] for w in waves) for key in ("actual_Q", "M2T", "committed")}
     if any(summary[k] != value for k, value in counts.items()):
         raise ValueError(f"{path}: summary differs from wave ledger")
+    target = env.get("row_target")
+    floors = [w["legal_row_floor"] for w in waves if w.get("legal_row_floor") is not None]
+    if target is not None and floors and (
+            len(floors) != len(waves) or any(w["actual_Q"] > max(target, floor)
+                                             for w, floor in zip(waves, floors, strict=True))):
+        raise ValueError(f"{path}: paid physical rows exceed the target and legal floor")
 
     offers, error = Counter(), []
     if mode in {"fixed", "fixed_rows"}:
@@ -64,7 +74,7 @@ def read_window(path, mode, position=None):
                     raise ValueError(f"{path}: unexpected fixed-block offer")
     if mode in {"pilot", "dynamic", "dynamic_rows",
                 *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
-                *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *SPAWN_ORDER}:
+                *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *SPAWN_ORDER}:
         for wave in waves:
             offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
             estimate = wave["predicted_iter"]
@@ -96,6 +106,7 @@ def read_window(path, mode, position=None):
     phases = Counter()
     for wave in waves:
         phases.update(wave.get("phase_wall_ms", {}))
+    initial = summary.get("initial_prefill", {})
     return dict(mode=mode, position=position, source="/".join(path.parts[-(2 if position is None else 3):]),
                 cohort=env.get("cohort"), seed=env["seed"], queue_sha256=env["queue_sha256"],
                 frozen_sampling=env.get("frozen_sampling"), bounded_dp_rows=env.get("bounded_dp_rows"),
@@ -105,11 +116,15 @@ def read_window(path, mode, position=None):
                 cuda_bf16_logit_check=env.get("cuda_bf16_logit_check"),
                 head_close_bonus=env.get("head_close_bonus"),
                 prefill_kv_only=env.get("prefill_kv_only"),
+                prefill_width=env.get("prefill_width"),
+                max_prefill_q=env.get("max_prefill_q"),
                 delay_early_spawn=env.get("delay_early_spawn"),
                 closing_timedb_sha256=env.get("closing_timedb_sha256"),
                 warmup_closing_timedb_sha256=env.get("warmup_closing_timedb_sha256"),
-                row_target=env.get("row_target"),
+                row_target=target,
                 physical_q_range=[min(w["actual_Q"] for w in waves), max(w["actual_Q"] for w in waves)],
+                legal_row_floor_range=[min(floors), max(floors)] if floors else None,
+                row_target_hits=sum(w["actual_Q"] == target for w in waves) if target is not None else None,
                 row_target_overruns=sum(w.get("soft_row_overrun", 0)>0 for w in waves),
                 max_target_overrun=max(w.get("soft_row_overrun", 0) for w in waves),
                 gpu_uuid=card, decoder_F=summary["decoder_F"], tpf=counts["M2T"]/summary["decoder_F"],
@@ -119,7 +134,12 @@ def read_window(path, mode, position=None):
                 **counts, completed=sum(w["completed"] for w in waves), inventory=inventory,
                 admitted=sum(len(w["admitted"]) for w in waves), wall_ms=summary["wall_ms"],
                 prefill_Q=summary.get("prefill_Q"), prefill_F=summary.get("prefill_F"),
-                initial_prefill_ms=summary.get("initial_prefill", {}).get("wall_ms"),
+                max_prefill_group_q=max((q for w in waves for q in w.get("prefill_group_q", ())), default=None),
+                initial_prefill_ms=initial.get("wall_ms"),
+                initial_prefill_f=len(initial["group_q"]) if "group_q" in initial else None,
+                max_initial_prefill_group_q=max(initial.get("group_q", ()), default=None),
+                initial_prefill_peak_allocated_bytes=initial.get("peak_allocated_bytes"),
+                window_peak_allocated_bytes=summary.get("window_peak_allocated_bytes"),
                 forward_cuda_ms=summary["forward_cuda_ms"], prefill_ms=sum(w["prefill_ms"] for w in waves),
                 phase_wall_ms=dict(phases),
                 preview_ms=summary.get("preview_ms"), solver_ms=summary.get("solver_ms"),
@@ -154,7 +174,8 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
         matching = order in (PREVIEW_ORDER, SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER,
                              LOGIT_ORDER, PREFILL_ORDER)
         if receipt["status"] != "complete" or (
-                not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER, TIME_ORDER, HEAD_CLOSE_ORDER, SPAWN_ORDER)):
+                not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER, TIME_ORDER, HEAD_CLOSE_ORDER,
+                                               SPAWN_ORDER, PREFILL_WIDTH_ORDER)):
             raise ValueError(f"{path}: incomplete comparison")
         group = [read_window(path/f"{i}-{mode}", mode, i) for i, mode in enumerate(order, 1)]
         identity = {(r["cohort"], r["seed"], r["queue_sha256"], r["n"]) for r in group}
@@ -178,6 +199,19 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             work = {(r["prefill_Q"], r["prefill_F"], r["warmup_sample_steps_sha256"]) for r in group}
             if len(work) != 1 or any(r["prefill_kv_only"] != (r["mode"] == "prefill_kv_only") for r in group):
                 raise ValueError(f"{path}: prefill ablation changed the prefill work or flags")
+        if order == PREFILL_WIDTH_ORDER:
+            if any(not r["prefill_kv_only"] or r["prefill_width"] != int(r["mode"].split("_")[-1])
+                   or max(r["max_initial_prefill_group_q"] or 0, r["max_prefill_group_q"] or 0) > r["max_prefill_q"]
+                   for r in group):
+                raise ValueError(f"{path}: invalid shared prefill route or group size")
+            paths = {(r["transition_sha256"], r["sample_steps_sha256"], r["completed_sha256"],
+                      r["warmup_sample_steps_sha256"]) for r in group}
+            exact = len(paths) == 1 and all(value is not None for value in next(iter(paths)))
+            if exact and len({(r["prefill_Q"], r["actual_Q"], r["closing_timedb_sha256"], r["max_prefill_q"])
+                              for r in group}) != 1:
+                raise ValueError(f"{path}: exact prefill-width pairing changed measured work")
+            for r in group:
+                r["prefill_width_trajectory_exact"] = exact
         if order == HEAD_CLOSE_ORDER:
             starts = {(r["warmup_sample_steps_sha256"], r["start_inventory_sha256"],
                        r["closing_timedb_sha256"]) for r in group}
@@ -187,7 +221,10 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
         if order == SPAWN_ORDER:
             starts = {(r["warmup_sample_steps_sha256"], r["start_inventory_sha256"],
                        r["closing_timedb_sha256"]) for r in group}
-            if (len(starts) != 1 or None in next(iter(starts))
+            shared = {(r["row_target"], r["prefill_kv_only"], r["reduce_logit_extrema"], r["gpu_uuid"])
+                      for r in group}
+            if (len(starts) != 1 or None in next(iter(starts)) or len(shared) != 1
+                    or any(r["row_target"] is not None and r["legal_row_floor_range"] is None for r in group)
                     or any(r["delay_early_spawn"] != (r["mode"] == "delay_early_spawn") for r in group)
                     or any(r["early_spawn_taken"] for r in group if r["delay_early_spawn"])):
                 raise ValueError(f"{path}: invalid early-spawn ablation settings or warmup")

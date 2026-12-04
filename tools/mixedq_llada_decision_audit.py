@@ -212,9 +212,108 @@ def compare(args):
     return output
 
 
+def compare_prefill_width(args):
+    """Replay the sealed first decoder wave using the same rows and KV slots."""
+    import torch
+    from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
+    from bdlm_serving.runtime.mixedq_request import RequestSpec
+    from bdlm_serving.runtime.mixedq_request_srt import _Driver
+    from bdlm_serving.runtime.mixedq_timedb import fingerprint
+    from tools.mixedq_scheduler32 import workload
+
+    env = json.loads((args.window/"environment.json").read_bytes())
+    sealed = json.loads((args.window/"summary.json").read_bytes())
+    prompts, _ = workload(args.corpus, args.checkpoint, env["seed"], env["cohort"])
+    first = sealed["warmup"][0]
+    admissions = sealed["initial_prefill"]["admitted"]
+    by_task = dict(prompts)
+    if (not env["prefill_kv_only"] or fingerprint(prompts) != env["queue_sha256"]
+            or first["round"] != -env["warmup_decoder_F"]
+            or [rid for rid, _ in admissions] != [r["rid"] for r in first["requests"]]):
+        raise ValueError("the probe needs the sealed KV-only admission and first budget vector")
+    specs = [RequestSpec(rid, by_task[int(rid.rsplit("-", 1)[1])], 32, env["cap"]) for rid, _ in admissions]
+    if [len(spec.prompt_ids) for spec in specs] != [length for _, length in admissions]:
+        raise ValueError("prefill probe prompt lengths differ from the source window")
+    config, _ = loader.check_checkpoint(args.checkpoint, loader.ROOT/"benchmarks/checkpoints/llada21.json")
+    result = dict(status="pass", widths=[16, 32], requests=len(specs), source_round=first["round"],
+                  sealed_summary_sha256=reference.sha256(args.window/"summary.json"))
+
+    def exercise(runner, cfg, _report, bind):
+        driver = _Driver(runner, cfg, bind, {}, schedule_transport=True, backend="flashinfer_fa2",
+                         prefill_backend="sglang_triton", audit_kv=False, frozen=True, single_schedule_plan=True,
+                         batch_frozen_sampling=True, use_committed_prefix=True, reduce_logit_extrema=True,
+                         prefill_kv_only=True)
+        capacity = driver.available()
+        samples, snapshots = {}, []
+        try:
+            for spec in specs:
+                driver.admit(FrozenState(spec, MASK_ID, (EOS,), driver.vocab, observe_spawn=True))
+                driver.reserve(driver.live[-1], len(spec.prompt_ids))
+            indices = torch.tensor([slot for live in driver.live[:32] for slot in live.slots], device=runner.device)
+            result["checked_prompt_rows"] = indices.numel()
+            for width in (16, 32):
+                jobs = []
+                for live, spec in zip(driver.live, specs, strict=True):
+                    live.state = FrozenState(spec, MASK_ID, (EOS,), driver.vocab, observe_spawn=True)
+                    live.kv_ids.clear()
+                    rows = tuple(range(len(spec.prompt_ids)))
+                    jobs.append((live, rows, len(rows), 0))
+                for start in range(0, len(jobs), width):
+                    driver.forward(jobs[start:start+width])
+                for live, _, end, _ in jobs:
+                    live.state.finish_prefill(end)
+
+                layers = []
+                for i in range(driver.layers):
+                    keys, values = (t.index_select(0, indices) for t in runner.token_to_kv_pool.get_kv_buffer(i))
+                    if width == 16:
+                        snapshots.append((keys, values))
+                    else:
+                        base_k, base_v = snapshots[i]
+                        layers.append(dict(layer=i, key_diff=int((base_k != keys).sum().item()),
+                                           value_diff=int((base_v != values).sum().item()),
+                                           elements_per_tensor=keys.numel()))
+                if width == 32:
+                    result["prompt_kv_comparison"] = layers
+
+                calls = [live.state.select(bill["offer"]) for live, bill in zip(driver.live, first["requests"], strict=True)]
+                selected = [(live, call, call.end) for live, call in zip(driver.live, calls, strict=True)]
+                paid = [len(call.rows) for call in calls]
+                if paid != [r["actual_rows"] for r in first["requests"]]:
+                    raise RuntimeError("the probe did not preserve each request's sealed first-wave Q")
+                decoder = []
+                for live, call, end in selected:
+                    driver.reserve(live, end)
+                    decoder.append((live, call.rows, end, end-len(call.rows)))
+                logits, plan = driver.forward(decoder, selected=selected)
+                scores = driver.sampled_scores(logits, calls, plan)
+                samples[width] = []
+                for i, (live, call, _) in enumerate(selected):
+                    left, right = plan.request_qo_indptr[i:i+2]
+                    live.state.finish(call, logits[left:right], sampled_scores=scores[i])
+                    updates = live.state.last_event["updates"]
+                    samples[width].append((updates, sum(prev == MASK_ID for _, prev, _ in updates)))
+                del logits
+            result.update(first_decoder_Q=sum(paid),
+                          update_requests_differ=sum(a[0] != b[0] for a, b in zip(samples[16], samples[32], strict=True)),
+                          m2t_requests_differ=sum(a[1] != b[1] for a, b in zip(samples[16], samples[32], strict=True)),
+                          gpu_uuid=str(torch.cuda.get_device_properties(0).uuid))
+        finally:
+            torch.cuda.synchronize(runner.device)
+            for live in driver.live:
+                driver.release(live)
+        reference.require(driver.available() == capacity, "prefill width probe leaked resident slots")
+
+    args.benchmark = False
+    loader.run(args, config, {}, loader.check_checkout(args.sglang_checkout, require_transport=True),
+               exercise_loaded=exercise, max_requests=len(specs),
+               max_tokens=sum(len(spec.prompt_ids)+spec.max_new_tokens for spec in specs))
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("capture", "compare"))
+    parser.add_argument("action", choices=("capture", "compare", "prefill-width"))
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--sglang-checkout", type=Path)
@@ -222,6 +321,7 @@ def main():
     parser.add_argument("--counts", nargs="+", type=int, default=(128, 416))
     parser.add_argument("--waves", type=int, default=2)
     parser.add_argument("--capture", type=Path)
+    parser.add_argument("--window", type=Path)
     args = parser.parse_args()
     if args.action == "capture" and (not args.sglang_checkout or not args.corpus or min(args.counts) < 1 or args.waves < 1):
         parser.error("capture requires the pinned checkout, registered corpus and positive counts/waves")
@@ -229,8 +329,10 @@ def main():
         parser.error("compare requires an existing capture")
     if args.action == "compare" and not args.capture.stat().st_size:
         raise SystemExit("SGLang capture failed before it sealed any results")
+    if args.action == "prefill-width" and not (args.sglang_checkout and args.corpus and args.window):
+        parser.error("prefill-width needs the pinned checkout, registered corpus and source window")
     with args.out.open("x") as dst:
-        result = capture(args) if args.action == "capture" else compare(args)
+        result = {"capture": capture, "compare": compare, "prefill-width": compare_prefill_width}[args.action](args)
         json.dump(result, dst, indent=2, allow_nan=False)
 
 
