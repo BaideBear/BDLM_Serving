@@ -20,6 +20,7 @@ from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
 
 
 B, CAP, WARMUP, MEASURED = 32, 512, 8, 32
+COUNTS = (1, 8, 32, 64, 128, 256)
 OFFERS = (4, 8, 16, B, 2*B)
 TAIL, CLOSING = 1, 2
 ATLAS_SHA = "a69be8496244f7fbfe4eb0f2c18cc6380fa67580291051a1471cca1a151fe766"
@@ -148,14 +149,20 @@ class BudgetPolicy:
         best, coverage = solve(menus, row_limit=row_limit, lookup=self.lookup)
         solver_ms = elapsed(start)
         actions = fallback if best is None else best.actions
+        fallback_reason = None if best else "no_supported_runtime"
+        if best is None and sum(a.rows for a in actions) > row_limit:
+            # Keep each request's mandatory payments while fitting the physical wave.
+            # The menu already excludes shorter alternatives for mandatory settlements.
+            actions = [min(menu, key=lambda a: (a.rows, -a.gain, a.offer)) for menu in menus]
+            fallback_reason = "no_supported_runtime_use_minimum_legal_rows"
         if sum(a.rows for a in actions) > row_limit:
-            raise RuntimeError("safe fallback has more rows than the admitted resource budget")
+            raise RuntimeError("minimum legal FIFO wave exceeds the admitted row budget")
         for item, action in zip(traces, actions, strict=True):
             item.update(offer=action.offer, quoted_rows=action.rows, predicted_m2t=action.gain)
         return traces, dict(preview_ms=preview_ms, solver_ms=solver_ms, coverage=coverage,
                             prefix_rows=self.prefix_rows,
                             predicted_iter=best.time_receipt if best else None,
-                            fallback_reason=None if best else "no_supported_runtime")
+                            fallback_reason=fallback_reason)
 
 
 class FixedBlockPolicy:
@@ -282,8 +289,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
-    if n*2*B > policy.db.config["runtime_row_limit"]:
-        raise ValueError("FIFO does not guarantee an all-request legal fallback under the row cap")
+    if n*B > policy.db.config["runtime_row_limit"]:
+        raise ValueError("FIFO cannot admit even one full head block per request under the row cap")
     queue = enumerate(cycle(prompts))
     timer = WaveTiming(runner.device, thread_phases=gc_events is not None)
 
@@ -408,7 +415,7 @@ def main():
     parser = ArgumentParser(description=__doc__)
     for flag in ("checkpoint", "checkout", "corpus", "atlas", "timedb", "out"):
         parser.add_argument(f"--{flag}", type=Path, required=True)
-    parser.add_argument("--count", type=int, choices=(1, 32, 64), required=True)
+    parser.add_argument("--count", type=int, choices=COUNTS, required=True)
     parser.add_argument("--seed", type=int, default=20261203)
     parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="frozen90")
     parser.add_argument("--phase-replay", type=Path,

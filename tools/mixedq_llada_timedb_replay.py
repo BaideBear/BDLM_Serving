@@ -98,7 +98,12 @@ class LivePhaseReplay:
         from tools.mixedq_scheduler32 import B, CLOSING, TAIL, phase, settles_head
         from tools.mixedq_timedb_profile import classify
 
-        shapes = vectors(chosen)
+        menus = [{row[0]: row[1] for row in req["alternatives"]} for req in chosen]
+        row_limit = self.db.config["runtime_row_limit"]
+        shapes = {tag: offers for tag, offers in vectors(chosen).items()
+                  if sum(rows[q] for rows, q in zip(menus, offers, strict=True)) <= row_limit}
+        if "recorded" not in shapes:
+            raise ValueError("the recorded decoder wave is outside the physical row cap")
         offers_by_request = tuple({q[i] for q in shapes.values()} for i in range(self.n))
         plans = [{q: live.state.select(q) for q in offers}
                  for live, offers in zip(ready, offers_by_request, strict=True)]

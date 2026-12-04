@@ -12,7 +12,7 @@ import torch
 from bdlm_serving.runtime.batch import ForwardBatcher
 from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from bdlm_serving.runtime.serial import SerialKernel, install_llada_rectangular_mask
-from tools.mixedq_scheduler32 import B, CAP, MEASURED, WARMUP, dump, elapsed, workload
+from tools.mixedq_scheduler32 import B, CAP, COUNTS, MEASURED, WARMUP, dump, elapsed, workload
 
 
 class BatchedNative(SerialKernel):
@@ -180,7 +180,7 @@ def main():
     parser = ArgumentParser(description=__doc__)
     for flag in ("checkpoint", "corpus", "out"):
         parser.add_argument(f"--{flag}", type=Path, required=True)
-    parser.add_argument("--count", choices=(1, 32, 64), required=True, type=int)
+    parser.add_argument("--count", choices=COUNTS, required=True, type=int)
     parser.add_argument("--seed", default=20261203, type=int)
     parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="frozen90")
     args = parser.parse_args()
