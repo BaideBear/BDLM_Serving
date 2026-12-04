@@ -122,6 +122,7 @@ def test_price_can_consider_more_rows_when_a_faster_cell_has_lower_gain():
 @pytest.mark.skipif(not environ.get("MIXEDQ_NATIVE_PRICE_TEST"), reason="native price library was not built")
 def test_native_price_preserves_ordered_candidates_and_time_support():
     planner = NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"])
+    grouped = NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"], group_equivalent=True)
     rng = Random(20261205)
 
     def timing(rows, flags):
@@ -141,8 +142,16 @@ def test_native_price_preserves_ordered_candidates_and_time_support():
                 floor = sum(min(a.rows for a in menu) for menu in menus)
                 cap = sum(max(a.rows for a in menu) for menu in menus)
                 for limit in (max(1, floor-1), floor, (floor+cap)//2, cap):
-                    assert planner.solve(menus, row_limit=limit, lookup=timing, audit=True) == solve_priced(
-                        menus, row_limit=limit, lookup=timing, pack_records=True)
+                    expected = solve_priced(menus, row_limit=limit, lookup=timing, pack_records=True)
+                    assert planner.solve(menus, row_limit=limit, lookup=timing, audit=True) == expected
+                    assert grouped.solve(menus, row_limit=limit, lookup=timing, audit=True) == expected
+    # The same numeric menu may carry different offers. Selected lane indices have to
+    # map back to the original requests, including per-request capacity repair.
+    alias = tuple(Action(a.offer+32, a.rows, a.gain, a.flags) for a in tied[0])
+    interleaved = (tied[0], (Action(4, 1, 0., 2),), alias, tied[0], alias)*33
+    for limit in (165, 260, 460, 560):
+        expected = solve_priced(interleaved, row_limit=limit, lookup=timing, pack_records=True)
+        assert grouped.solve(interleaved, row_limit=limit, lookup=timing, audit=True) == expected
     bigger = ((Action(128, 128, 1.0),),)
     assert planner.solve(bigger, row_limit=128, lookup=timing) == solve_priced(
         bigger, row_limit=128, lookup=timing)

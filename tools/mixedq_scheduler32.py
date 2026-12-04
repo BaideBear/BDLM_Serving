@@ -72,12 +72,17 @@ SAMPLED_LOGIT_ORDER = ("full_vocab_rows", "sampled_vocab_rows", "sampled_vocab_r
 PRIVATE_LAYOUT_ORDER = ("receipt_layout", "compiled_layout", "compiled_layout", "receipt_layout")
 BATCH_UPLOAD_ORDER = ("individual_uploads", "batched_uploads", "batched_uploads", "individual_uploads")
 PREWRITE_HEAD_ORDER = ("fresh_prewrite_head", "cached_prewrite_head", "cached_prewrite_head", "fresh_prewrite_head")
+LEDGER_PREFIX_ORDER = ("scan_ledger", "prefix_ledger", "prefix_ledger", "scan_ledger")
+DEVICE_OWNERSHIP_ORDER = ("separate_device_checks", "fused_device_checks", "fused_device_checks",
+                          "separate_device_checks")
+GROUPED_PRICE_ORDER = ("per_request_price", "grouped_price", "grouped_price", "per_request_price")
+POST_PREWRITE_MODES = frozenset((*LEDGER_PREFIX_ORDER, *DEVICE_OWNERSHIP_ORDER, *GROUPED_PRICE_ORDER))
 ORDERED_EXECUTION = frozenset(("ordered_budget", *COMPACT_STATE_ORDER, *SLOT_ENTRY_ORDER, *COMBINED_PLAN_ORDER,
                               *SAMPLED_LOGIT_ORDER, *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER,
-                              *PREWRITE_HEAD_ORDER))
+                              *PREWRITE_HEAD_ORDER, *POST_PREWRITE_MODES))
 STABLE_TABLE_ORDERS = frozenset((*ORDERED_BUDGET_ORDER, *COMPACT_STATE_ORDER, *SLOT_ENTRY_ORDER,
                                 *COMBINED_PLAN_ORDER, *SAMPLED_LOGIT_ORDER, *PRIVATE_LAYOUT_ORDER,
-                                *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER))
+                                *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER, *POST_PREWRITE_MODES))
 NATIVE_MENU_MODES = frozenset((*COUNTED_MENU_ORDER, *GAIN_TABLE_ORDER, *STABLE_TABLE_ORDERS))
 READY_GAIN_MODES = frozenset(("table_gains", *STABLE_TABLE_ORDERS))
 PRICE_ORDER = ("exact_dp_price_reference", "resource_price", "resource_price", "exact_dp_price_reference")
@@ -546,7 +551,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                direct_projection_rows=False, profile_settlement=False, reuse_paid_prefix=False, direct_transport=False,
                reuse_read_prefix=False, profile_decoder_plan=False, ordered_budget=False, reuse_slot_entries=False,
                sampled_vocab_rows=False, profile_vocab_rows=False, use_private_layout=False, batch_uploads=False,
-               reuse_prewrite_head=False,
+               reuse_prewrite_head=False, prefix_ledger=False, private_device_validation=False,
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
                profile_prefill=False, delayed_prefill=False, mixed_prefill=False):
     import torch
@@ -572,7 +577,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      reuse_paid_prefix=reuse_paid_prefix, direct_transport=direct_transport,
                      reuse_read_prefix=reuse_read_prefix, profile_decoder_plan=profile_decoder_plan,
                      reuse_slot_entries=reuse_slot_entries, use_sampled_logits=sampled_vocab_rows,
-                     use_private_layout=use_private_layout, batch_uploads=batch_uploads)
+                     use_private_layout=use_private_layout, batch_uploads=batch_uploads,
+                     prefix_ledger=prefix_ledger, private_device_validation=private_device_validation)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -1025,6 +1031,12 @@ def main():
                         help="compare individual and batched GPU transfers of decoder batch columns")
     parser.add_argument("--paired-prewrite-head", action="store_true",
                         help="reuse the current frozen head only before its paid projection")
+    parser.add_argument("--paired-prefix-ledger", action="store_true",
+                        help="compare full token-ledger scans with a bounded suffix scan")
+    parser.add_argument("--paired-device-ownership", action="store_true",
+                        help="combine GPU layout checks and validate each private read slot once")
+    parser.add_argument("--paired-grouped-price", action="store_true",
+                        help="compare per-request and shared evaluation of identical price menus")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
     parser.add_argument("--paired-price-solver", action="store_true",
@@ -1064,7 +1076,8 @@ def main():
         parser.error("gain-table comparison requires --paired-counted-menu LIBRARY")
     stable_gain_table = (args.paired_ordered_budget or args.paired_compact_state or args.paired_slot_entries
                          or args.paired_combined_plan or args.paired_sampled_logits or args.paired_private_layout
-                         or args.paired_batch_uploads or args.paired_prewrite_head)
+                         or args.paired_batch_uploads or args.paired_prewrite_head or args.paired_prefix_ledger
+                         or args.paired_device_ownership or args.paired_grouped_price)
     if stable_gain_table and not args.paired_gain_table:
         parser.error("the selected planner comparison requires --paired-gain-table TABLE")
     plan_comparison = args.paired_read_prefix or args.paired_batch_planner or bool(price_library)
@@ -1171,6 +1184,9 @@ def main():
                    (args.paired_private_layout, PRIVATE_LAYOUT_ORDER),
                    (args.paired_batch_uploads, BATCH_UPLOAD_ORDER),
                    (args.paired_prewrite_head, PREWRITE_HEAD_ORDER),
+                   (args.paired_prefix_ledger, LEDGER_PREFIX_ORDER),
+                   (args.paired_device_ownership, DEVICE_OWNERSHIP_ORDER),
+                   (args.paired_grouped_price, GROUPED_PRICE_ORDER),
                    (args.paired_price_solver, PRICE_ORDER), (args.paired_kv_leases, KV_LEASE_ORDER),
                    (args.paired_transport_checks, TRANSPORT_CHECK_ORDER), (args.paired_slot_checks, SLOT_CHECK_ORDER),
                    (args.paired_live_prefill, LIVE_PREFILL_ORDER))
@@ -1326,7 +1342,8 @@ def main():
                    direct_transport=False, reuse_read_prefix=False, batch_planner=False, native_price=False,
                    counted_menu=False, use_gain_table=False, ordered_budget=False, compact_state=False,
                    reuse_slot_entries=False, sampled_vocab_rows=False, use_private_layout=False, batch_uploads=False,
-                   reuse_prewrite_head=False):
+                   reuse_prewrite_head=False, prefix_ledger=False, private_device_validation=False,
+                   grouped_price=False):
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
@@ -1343,7 +1360,8 @@ def main():
                                                             price_library)),
                                         price_search=price_search, quote_usage=quote_usage, reuse_menu=reuse_menu,
                                         batch_planner=batch_planner,
-                                        native_price=NativePricePlanner(price_library) if native_price else None,
+                                        native_price=NativePricePlanner(price_library, group_equivalent=grouped_price)
+                                        if native_price else None,
                                         counted_menu=counted_menu, gain_table=gain_table if use_gain_table else None,
                                         compact_state=compact_state))
             warmup_policy = None
@@ -1421,11 +1439,12 @@ def main():
                                              ordered_budget=ordered_budget,
                                              reuse_slot_entries=reuse_slot_entries,
                                              sampled_vocab_rows=sampled_vocab_rows,
-                                             profile_vocab_rows=(args.paired_sampled_logits or args.paired_private_layout
-                                                                 or args.paired_batch_uploads or args.paired_prewrite_head),
+                                             profile_vocab_rows=sampled_vocab_rows or args.paired_sampled_logits,
                                              use_private_layout=use_private_layout,
                                              batch_uploads=batch_uploads,
                                              reuse_prewrite_head=reuse_prewrite_head,
+                                             prefix_ledger=prefix_ledger,
+                                             private_device_validation=private_device_validation,
                                              batch_kv_leases=batch_kv_leases, prefill_backend=prefill_backend,
                                              batch_transport_checks=batch_transport_checks,
                                              time_transport_checks=args.paired_transport_checks,
@@ -1502,13 +1521,21 @@ def main():
                 metadata["reuse_slot_entries"] = reuse_slot_entries
             if args.paired_sampled_logits:
                 metadata["sampled_vocab_rows"] = sampled_vocab_rows
-            if args.paired_private_layout or args.paired_batch_uploads or args.paired_prewrite_head:
+            if (args.paired_private_layout or args.paired_batch_uploads or args.paired_prewrite_head
+                    or args.paired_prefix_ledger or args.paired_device_ownership or args.paired_grouped_price):
                 metadata.update(use_private_layout=use_private_layout, sampled_vocab_rows=sampled_vocab_rows,
                                 compact_state=compact_state, reuse_slot_entries=reuse_slot_entries)
             if args.paired_batch_uploads:
                 metadata["batch_uploads"] = batch_uploads
-            if args.paired_prewrite_head:
+            if (args.paired_prewrite_head or args.paired_prefix_ledger or args.paired_device_ownership
+                    or args.paired_grouped_price):
                 metadata["reuse_prewrite_head"] = reuse_prewrite_head
+            if args.paired_prefix_ledger:
+                metadata["prefix_ledger"] = prefix_ledger
+            if args.paired_device_ownership:
+                metadata["private_device_validation"] = private_device_validation
+            if args.paired_grouped_price:
+                metadata["grouped_price"] = grouped_price
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
             if args.paired_transport_checks:
@@ -1621,14 +1648,21 @@ def main():
                            use_gain_table=label in READY_GAIN_MODES,
                            ordered_budget=label in ORDERED_EXECUTION,
                            compact_state=label in ("compact_state", "combined_plan", *SAMPLED_LOGIT_ORDER,
-                                                   *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER),
+                                                   *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER,
+                                                   *POST_PREWRITE_MODES),
                            reuse_slot_entries=label in ("reused_slot_entries", "combined_plan", *SAMPLED_LOGIT_ORDER,
-                                                        *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER),
+                                                        *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER,
+                                                        *POST_PREWRITE_MODES),
                            sampled_vocab_rows=label in ("sampled_vocab_rows", *PRIVATE_LAYOUT_ORDER,
-                                                        *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER),
-                           use_private_layout=label in ("compiled_layout", *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER),
+                                                        *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER,
+                                                        *POST_PREWRITE_MODES),
+                           use_private_layout=label in ("compiled_layout", *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER,
+                                                        *POST_PREWRITE_MODES),
                            batch_uploads=label == "batched_uploads",
-                           reuse_prewrite_head=label == "cached_prewrite_head")
+                           reuse_prewrite_head=label in ("cached_prewrite_head", *POST_PREWRITE_MODES),
+                           prefix_ledger=label == "prefix_ledger",
+                           private_device_validation=label == "fused_device_checks",
+                           grouped_price=label == "grouped_price")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

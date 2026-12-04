@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace {
@@ -28,10 +30,37 @@ struct Pick {
     std::int64_t rows = 0;
 };
 
-Pick choose(const std::vector<Menu>& menus, int flags, double price) {
+struct MenuGroups {
+    std::vector<Menu> menus;
+    std::vector<int> group_of_request;
+    std::vector<int> multiplicity;
+};
+
+MenuGroups group_equivalent_menus(const std::vector<Menu>& menus) {
+    MenuGroups groups;
+    groups.group_of_request.reserve(menus.size());
+    std::unordered_map<std::string_view, int> unique;
+    unique.reserve(menus.size());
+    for (const auto& menu : menus) {
+        const std::string_view key(reinterpret_cast<const char*>(menu.data()), sizeof(Menu));
+        const auto [it, inserted] = unique.try_emplace(key, static_cast<int>(groups.menus.size()));
+        if (inserted) {
+            groups.menus.push_back(menu);
+            groups.multiplicity.push_back(0);
+        }
+        groups.group_of_request.push_back(it->second);
+        ++groups.multiplicity[it->second];
+    }
+    return groups;
+}
+
+Pick choose(const std::vector<Menu>& menus, int flags, double price, const MenuGroups* groups) {
     Pick result;
-    for (std::size_t i = 0; i < menus.size(); ++i) {
-        const auto& menu = menus[i];
+    Pick group_pick;
+    auto& selected = groups ? group_pick : result;
+    const auto& distinct = groups ? groups->menus : menus;
+    for (std::size_t i = 0; i < distinct.size(); ++i) {
+        const auto& menu = distinct[i];
         auto best = -std::numeric_limits<double>::infinity();
         int winner = -1;
         for (int j = 0; j < kLanes && menu[j].rows; ++j) {
@@ -49,8 +78,13 @@ Pick choose(const std::vector<Menu>& menus, int flags, double price) {
             result.rows = -1;
             return result;
         }
-        result.lanes[i] = static_cast<std::uint8_t>(winner);
-        result.rows += menu[winner].rows;
+        selected.lanes[i] = static_cast<std::uint8_t>(winner);
+        result.rows += menu[winner].rows * (groups ? groups->multiplicity[i] : 1);
+    }
+    if (groups) {
+        for (std::size_t i = 0; i < menus.size(); ++i) {
+            result.lanes[i] = selected.lanes[groups->group_of_request[i]];
+        }
     }
     return result;
 }
@@ -79,13 +113,14 @@ class Output {
 };
 
 void search_mask(const std::vector<Menu>& menus, const std::vector<double>& prices,
-                 const std::vector<int>& probes, int flags, std::int64_t row_limit, Output& output) {
+                 const std::vector<int>& probes, int flags, std::int64_t row_limit, Output& output,
+                 const MenuGroups* groups) {
     int low = -1;
     int high = -1;
     Pick over;
     Pick under;
     for (int probe : probes) {
-        const auto pick = choose(menus, flags, prices[probe]);
+        const auto pick = choose(menus, flags, prices[probe], groups);
         if (pick.rows < 0) {
             return;
         }
@@ -105,7 +140,7 @@ void search_mask(const std::vector<Menu>& menus, const std::vector<double>& pric
     }
     while (high - low > 1) {
         const int mid = (low + high) / 2;
-        const auto pick = choose(menus, flags, prices[mid]);
+        const auto pick = choose(menus, flags, prices[mid], groups);
         if (pick.rows > row_limit) {
             low = mid;
             over = pick;
@@ -152,15 +187,9 @@ void search_mask(const std::vector<Menu>& menus, const std::vector<double>& pric
         }
     }
 }
-}  // namespace
-
-extern "C" int bdlm_price_candidate_abi() noexcept {
-    return 1;
-}
-
-extern "C" int bdlm_price_candidates(const void* input, std::size_t input_bytes, int requests,
-                                     std::int64_t row_limit, std::uint8_t* lanes,
-                                     std::size_t lane_bytes) noexcept {
+int price_candidates(const void* input, std::size_t input_bytes, int requests,
+                     std::int64_t row_limit, std::uint8_t* lanes, std::size_t lane_bytes,
+                     bool use_groups) noexcept {
     if (!input || !lanes || requests < 1 || requests > kMaxRequests
         || row_limit < 1 || input_bytes != static_cast<std::size_t>(requests) * sizeof(Menu)) {
         return -1;
@@ -198,12 +227,17 @@ extern "C" int bdlm_price_candidates(const void* input, std::size_t input_bytes,
             return -2;
         }
         masks[full_flags] = true;
-        std::vector<double> prices{-2., 0., 2.};
-        prices.reserve(static_cast<std::size_t>(requests) * 10 + 3);
         for (auto& menu : menus) {
             for (auto& action : menu) {
                 action.gain /= scale;
             }
+        }
+        auto groups = use_groups ? group_equivalent_menus(menus) : MenuGroups{};
+        const auto* grouped = !groups.menus.empty() && groups.menus.size() < menus.size() ? &groups : nullptr;
+        const auto& slope_menus = grouped ? grouped->menus : menus;
+        std::vector<double> prices{-2., 0., 2.};
+        prices.reserve(slope_menus.size() * 10 + 3);
+        for (const auto& menu : slope_menus) {
             for (int right = 1; right < kLanes && menu[right].rows; ++right) {
                 for (int left = 0; left < right; ++left) {
                     const auto rows = menu[right].rows - menu[left].rows;
@@ -229,11 +263,28 @@ extern "C" int bdlm_price_candidates(const void* input, std::size_t input_bytes,
         Output output(lanes, lane_bytes, menus.size());
         for (int flags = 0; flags <= kMaxFlag; ++flags) {
             if (masks[flags]) {
-                search_mask(menus, prices, probes, flags, row_limit, output);
+                search_mask(menus, prices, probes, flags, row_limit, output, grouped);
             }
         }
         return output.count();
     } catch (...) {
         return -4;
     }
+}
+}  // namespace
+
+extern "C" int bdlm_price_candidate_abi() noexcept {
+    return 1;
+}
+
+extern "C" int bdlm_price_candidates(const void* input, std::size_t input_bytes, int requests,
+                                     std::int64_t row_limit, std::uint8_t* lanes,
+                                     std::size_t lane_bytes) noexcept {
+    return price_candidates(input, input_bytes, requests, row_limit, lanes, lane_bytes, false);
+}
+
+extern "C" int bdlm_price_grouped_candidates(const void* input, std::size_t input_bytes, int requests,
+                                             std::int64_t row_limit, std::uint8_t* lanes,
+                                             std::size_t lane_bytes) noexcept {
+    return price_candidates(input, input_bytes, requests, row_limit, lanes, lane_bytes, true);
 }

@@ -18,6 +18,7 @@ from tools.mixedq_scheduler32 import (
     DIRECT_TRANSPORT_ORDER, READ_PREFIX_ORDER, BATCH_PLANNER_ORDER, NATIVE_PLANNER_ORDER, COUNTED_MENU_ORDER,
     GAIN_TABLE_ORDER, ORDERED_BUDGET_ORDER, COMPACT_STATE_ORDER, SLOT_ENTRY_ORDER, COMBINED_PLAN_ORDER,
     SAMPLED_LOGIT_ORDER, PRIVATE_LAYOUT_ORDER, BATCH_UPLOAD_ORDER, PREWRITE_HEAD_ORDER,
+    LEDGER_PREFIX_ORDER, DEVICE_OWNERSHIP_ORDER, GROUPED_PRICE_ORDER, POST_PREWRITE_MODES,
 )
 
 
@@ -43,13 +44,17 @@ STRICT_RUNTIME_PAIRS = {
     PRIVATE_LAYOUT_ORDER: ("use_private_layout", "compiled_layout"),
     BATCH_UPLOAD_ORDER: ("batch_uploads", "batched_uploads"),
     PREWRITE_HEAD_ORDER: ("reuse_prewrite_head", "cached_prewrite_head"),
+    LEDGER_PREFIX_ORDER: ("prefix_ledger", "prefix_ledger"),
+    DEVICE_OWNERSHIP_ORDER: ("private_device_validation", "fused_device_checks"),
+    GROUPED_PRICE_ORDER: ("grouped_price", "grouped_price"),
 }
 STRICT_RUNTIME_MODES = {mode: flag for order, (flag, _) in STRICT_RUNTIME_PAIRS.items() for mode in order}
 PROJECTION_MODES = frozenset((*PROJECTION_ORDER, *PROJECTION_ROWS_ORDER))
 PLAN_PRICE_MODES = frozenset((*NATIVE_PLANNER_ORDER, *COUNTED_MENU_ORDER, *GAIN_TABLE_ORDER, *ORDERED_BUDGET_ORDER,
                             *COMPACT_STATE_ORDER, *SLOT_ENTRY_ORDER, *COMBINED_PLAN_ORDER, *SAMPLED_LOGIT_ORDER,
-                            *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER))
-COMPILED_LAYOUT_MODES = frozenset(("compiled_layout", *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER))
+                            *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER, *POST_PREWRITE_MODES))
+COMPILED_LAYOUT_MODES = frozenset(("compiled_layout", *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER,
+                                   *POST_PREWRITE_MODES))
 PLAN_MODES = frozenset((*READ_PREFIX_ORDER, *BATCH_PLANNER_ORDER, *PLAN_PRICE_MODES))
 SETTLEMENT_MODES = frozenset((*PAID_PREFIX_ORDER, *DIRECT_TRANSPORT_ORDER, *PLAN_MODES))
 PREFILL_WIDTH_MODES = {mode for order in PREFILL_WIDTH_ORDERS.values() for mode in order}
@@ -366,9 +371,13 @@ def summarize_settlement(path, waves, summary, env, mode):
                    for r, w in zip(records, waves, strict=True))
             or bool(sum(r["paid_prefix_reused"] for r in records)) != enabled):
         raise ValueError(f"{path}: paid projection timing or request accounting changed")
+    ledger_rows = sum(r.get("prefix_ledger_rows", 0) for r in records)
+    if bool(ledger_rows) != (mode == "prefix_ledger"):
+        raise ValueError(f"{path}: unexpected contiguous-prefix ledger coverage")
     return dict(
         settlement=dict(reused_prefix=sum(r["paid_prefix_reused"] for r in records),
                         paid=sum(r["paid_requests"] for r in records),
+                        **({"prefix_ledger_rows": ledger_rows} if mode in LEDGER_PREFIX_ORDER else {}),
                         **{k: quantile_ms([r[k] for r in records]) for k in fields},
                         selected_ms=quantile_ms([w["phase_wall_ms"]["selected_grants"] for w in waves]),
                         reserve_ms=quantile_ms([w["phase_wall_ms"]["selection_and_reserve"] for w in waves]),
@@ -405,36 +414,48 @@ def summarize_plan_phases(path, waves, env, mode):
             or any(not 0 <= h <= w["n_actual"] for h, w in zip(paid_head_hits, waves, strict=True))):
         raise ValueError(f"{path}: retirement-state reuse coverage is inconsistent")
     if (bool(sum(compact_reads)) != (mode in ("compact_state", "combined_plan", *SAMPLED_LOGIT_ORDER,
-                                             *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER))
+                                             *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER,
+                                             *POST_PREWRITE_MODES))
             or any(not 0 <= c <= w["n_actual"]-h
                    for c, h, w in zip(compact_reads, paid_head_hits, waves, strict=True))):
         raise ValueError(f"{path}: compact read coverage is inconsistent")
     if mode in COMBINED_PLAN_ORDER and env.get("reuse_slot_entries") != (mode == "combined_plan"):
         raise ValueError(f"{path}: combined planner arm did not match its descriptor setting")
     vocab_rows = {}
-    if mode in (*SAMPLED_LOGIT_ORDER, *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER):
+    if mode in (*SAMPLED_LOGIT_ORDER, *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER,
+                *POST_PREWRITE_MODES):
         rows = [w["vocab_projection_rows"] for w in waves]
         compact_waves = sum(w["sampled_vocab_rows"] for w in waves)
         if (not env.get("reuse_slot_entries") or not env.get("compact_state")
                 or bool(compact_waves) != (mode in ("sampled_vocab_rows", *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER,
-                                                    *PREWRITE_HEAD_ORDER))
+                                                    *PREWRITE_HEAD_ORDER, *POST_PREWRITE_MODES))
                 or any(not 0 < n <= w["actual_Q"] or (n < w["actual_Q"]) != w["sampled_vocab_rows"]
                        for n, w in zip(rows, waves, strict=True))):
             raise ValueError(f"{path}: sampled vocabulary projection did not match the plan")
         vocab_rows = dict(vocab_projection_rows=sum(rows), sampled_vocab_waves=compact_waves)
     prewrite_hits = [w.get("prewrite_head_reused", 0) for w in waves]
-    if (bool(sum(prewrite_hits)) != (mode == "cached_prewrite_head")
+    if (bool(sum(prewrite_hits)) != (mode in ("cached_prewrite_head", *POST_PREWRITE_MODES))
             or any(not 0 <= h <= w["n_actual"] for h, w in zip(prewrite_hits, waves, strict=True))):
         raise ValueError(f"{path}: expected revision-local head reuse only in the candidate arm")
+    ownership = {}
+    if mode in DEVICE_OWNERSHIP_ORDER:
+        reads = [r["attention_read_rows"] for r in records]
+        checks = [r["ownership_rows"] for r in records]
+        if (any(not 0 < c <= a for c, a in zip(checks, reads, strict=True))
+                or (sum(checks) < sum(reads)) != (mode == "fused_device_checks")):
+            raise ValueError(f"{path}: ownership coverage does not match the device-check ablation")
+        ownership = dict(ownership_rows=sum(checks), attention_read_rows=sum(reads))
     return dict(plan_phases=dict(
         groups=sum(r["groups"] for r in records), prefix_groups=sum(r["prefix_groups"] for r in records),
         paid_head_hits=sum(paid_head_hits),
         **({"compact_state_reads": sum(compact_reads)}
            if mode in (*COMPACT_STATE_ORDER, *COMBINED_PLAN_ORDER, *SAMPLED_LOGIT_ORDER, *PRIVATE_LAYOUT_ORDER,
-                       *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER)
+                       *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER, *POST_PREWRITE_MODES)
            else {}),
         **vocab_rows,
-        **({"prewrite_head_reused": sum(prewrite_hits)} if mode in PREWRITE_HEAD_ORDER else {}),
+        **ownership,
+        **({"prewrite_head_reused": sum(prewrite_hits)} if mode in (*PREWRITE_HEAD_ORDER, *POST_PREWRITE_MODES)
+           else {}),
         **{k: quantile_ms([r[k] for r in records]) for k in fields},
         planner_ms=quantile_ms([w["planner_ms"] for w in waves]),
         planner_preview_ms=quantile_ms([w["preview_ms"] for w in waves]),

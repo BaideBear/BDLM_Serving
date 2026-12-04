@@ -831,6 +831,31 @@ def test_prewrite_head_is_reused_before_payment_without_hiding_new_dirty_rows():
     assert consumed >= 3
 
 
+def test_prefix_ledger_checks_token_values_dirty_debt_and_the_original_prompt():
+    from bdlm_serving.runtime.mixedq_request_srt import _Live, _check_kv_ledger, _committed_prefix
+
+    ids = [3, 4, 5, 6, 7, 8]
+    dirty = {4}
+    valid = set(range(6))
+    state = SimpleNamespace(head=4, origin=2, ids=ids, dirty=dirty, spec=SimpleNamespace(prompt_ids=(3, 4)),
+                            ctrl=SimpleNamespace(initialized=valid))
+    live = _Live(state, 1, slots=list(range(11, 17)), kv_ids=[3, 4, 5, 6, 9, 8])
+    prefix = _committed_prefix(live)
+    assert _check_kv_ledger(live, True) == ({4}, 0)
+    assert _check_kv_ledger(live, True, prefix) == ({4}, 4)
+    live.kv_ids[3] = 16
+    with pytest.raises(RuntimeError, match="dirty debt"):
+        _check_kv_ledger(live, True, prefix)
+    dirty.add(3)
+    assert _check_kv_ledger(live, True, prefix) == ({3, 4}, 0)
+    dirty.remove(3)
+    valid.remove(3)
+    assert _check_kv_ledger(live, True, prefix) == ({4}, 0)
+    ids[0] = live.kv_ids[0] = 17
+    with pytest.raises(RuntimeError, match="prompt"):
+        _check_kv_ledger(live, True, prefix)
+
+
 def test_bind_prompt_cross_block_read_ranges(monkeypatch):
     """``bind_prompt`` must read only prefix + current B32 block per query."""
     from bdlm_serving.runtime import mixedq_srt

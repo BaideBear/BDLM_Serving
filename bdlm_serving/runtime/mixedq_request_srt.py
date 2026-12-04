@@ -249,6 +249,25 @@ def _all_finite_logits(logits, *, reduce_extrema=False, hidden_extrema=()):
     return torch.isfinite(logits).all().item()
 
 
+def _check_kv_ledger(live, frozen, prefix=None):
+    """Compare the live token versions, scanning only the suffix of a proven clean prefix."""
+    state = live.state
+    cached, expected = live.kv_ids, state.ids
+    dirty = state.dirty
+    valid = state.ctrl.initialized if frozen else range(len(cached))
+    prefix_rows = 0
+    if (frozen and prefix is not None and prefix.position_set.issubset(valid)
+            and prefix.position_set.isdisjoint(dirty)):
+        size = len(prefix.positions)
+        if len(cached) >= size and cached[:size] == expected[:size]:
+            valid = valid.difference(prefix.position_set)
+            prefix_rows = size
+    debt = {p for p in valid if cached[p] != expected[p]}
+    if debt != dirty or tuple(cached[:state.origin]) != state.spec.prompt_ids:
+        raise RuntimeError("KV token versions diverged from prompt or dirty debt")
+    return debt, prefix_rows
+
+
 class _Driver:
     def __init__(self, runner, config, bind, report, schedule_transport=False,
                  backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None,
@@ -261,7 +280,8 @@ class _Driver:
                  profile_projection=False, direct_projection_rows=False, reuse_paid_prefix=False,
                  profile_settlement=False, direct_transport=False,
                  reuse_read_prefix=False, profile_decoder_plan=False, reuse_slot_entries=False,
-                 use_sampled_logits=False, use_private_layout=False, batch_uploads=False):
+                 use_sampled_logits=False, use_private_layout=False, batch_uploads=False,
+                 prefix_ledger=False, private_device_validation=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -315,6 +335,12 @@ class _Driver:
         if batch_uploads and not use_private_layout:
             raise ValueError("batched layout transfers require a compiled private decoder")
         self.batch_uploads = batch_uploads
+        if prefix_ledger and not use_private_layout:
+            raise ValueError("prefix ledger requires a compiled private decoder")
+        self.prefix_ledger = prefix_ledger
+        if private_device_validation and not use_private_layout:
+            raise ValueError("private device validation requires a compiled decoder layout")
+        self.private_device_validation = private_device_validation
         self.decoder_compact_logits = False
         self.decoder_vocab_rows = None
         self.decoder_plan_profile = None
@@ -575,7 +601,11 @@ class _Driver:
                 else:
                     from .mixedq_srt import bind_private_layout
 
-                    bind_private_layout(batch, layout, self.backend, **options)
+                    bound = bind_private_layout(batch, layout, self.backend,
+                                                device_validation=self.private_device_validation, **options)
+                    if self.decoder_plan_profile is not None and bound.read_ownership is not None:
+                        self.decoder_plan_profile.update(ownership_rows=bound.read_ownership.checked_rows,
+                                                         attention_read_rows=bound.read_ownership.slots.numel())
                 if self.use_sampled_logits:
                     from .mixedq_llada_v1 import sampled_decoder_rows
 
@@ -766,6 +796,7 @@ class _Driver:
                     groups_by_request[group.request_index].append(group)
             wave, finished = [], []
             sampled_offset = 0
+            prefix_ledger_rows = 0
             for i, (live, call, end) in enumerate(selected):
                 state = live.state
                 offset = plan.request_qo_indptr[i]
@@ -789,10 +820,9 @@ class _Driver:
                                  if call.sampled else ())
                     changed, retired = state.finish_call(call, proposals)
                 audit_start = perf_counter_ns() if payment_profile is not None else 0
-                valid = state.ctrl.initialized if self.frozen else range(len(live.kv_ids))
-                debt = {p for p in valid if live.kv_ids[p] != state.ids[p]}
-                if debt != state.dirty or tuple(live.kv_ids[:state.origin]) != state.spec.prompt_ids:
-                    raise RuntimeError("KV token versions diverged from prompt or dirty debt")
+                debt, prefix_rows = _check_kv_ledger(
+                    live, self.frozen, live.committed_prefix if self.prefix_ledger else None)
+                prefix_ledger_rows += prefix_rows
                 if payment_profile is not None:
                     commit_ns += audit_start-begin
                     audit_ns += perf_counter_ns()-audit_start
@@ -850,6 +880,8 @@ class _Driver:
                     scores_ms=score_ns/1e6, controller_ms=commit_ns/1e6, ledger_audit_ms=audit_ns/1e6,
                     bookkeeping_ms=(total_ns-score_ns-commit_ns-audit_ns)/1e6,
                     paid_prefix_reused=sum(payment_profile), paid_requests=len(payment_profile))
+                if self.prefix_ledger:
+                    self.decoder_settlement_profile["prefix_ledger_rows"] = prefix_ledger_rows
             if self.decoder_timing:
                 self.decoder_timing.mark("sample_and_commit")
             if one_wave:

@@ -16,14 +16,14 @@ _DTYPE = np.dtype([("gain", np.float64), ("rows", np.int32), ("flags", np.int32)
 
 
 class NativePricePlanner:
-    def __init__(self, library):
+    def __init__(self, library, *, group_equivalent=False):
         handle = C.CDLL(str(Path(library).resolve(strict=True)))
         abi = handle.bdlm_price_candidate_abi
         abi.argtypes = ()
         abi.restype = C.c_int
         if abi() != 1:
             raise ValueError("native price planner ABI mismatch")
-        self.search = handle.bdlm_price_candidates
+        self.search = handle.bdlm_price_grouped_candidates if group_equivalent else handle.bdlm_price_candidates
         self.search.argtypes = (C.c_char_p, C.c_size_t, C.c_int, C.c_int64, C.POINTER(C.c_uint8), C.c_size_t)
         self.search.restype = C.c_int
         self.packed_menus = {}

@@ -72,6 +72,43 @@ def test_decoder_logits_hook_preserves_unmarked_batches_and_checks_packed_rows()
     assert module(ids, hidden, None, batch) is hidden
 
 
+def test_private_device_validation_deduplicates_reads_but_rechecks_live_slots():
+    from bdlm_serving.runtime.mixedq_srt import PreparedReadOwnership, _check_private_device_columns
+
+    def group(index, kind, positions, slots):
+        return SimpleNamespace(request_index=index, kind=kind,
+                               read=SimpleNamespace(positions=positions, slots=slots, kv_len=len(slots)))
+
+    head = group(0, "head", (0, 2), (10, 12))
+    tail = group(0, "tail", (0, 2, 4), (10, 12, 14))
+    tail_only = group(1, "tail", (1, 6), (21, 26))
+    plan = SimpleNamespace(groups=(head, tail, tail_only))
+    table = torch.zeros((3, 7), dtype=torch.int32)
+    table[1, [0, 2, 4]] = torch.tensor([10, 12, 14], dtype=table.dtype)
+    table[2, [1, 6]] = torch.tensor([21, 26], dtype=table.dtype)
+    lengths, positions, writes, owners = [2, 1], (2, 4, 6), (12, 14, 26), (1, 2)
+    fb = SimpleNamespace(extend_seq_lens=torch.tensor(lengths, dtype=torch.int32),
+                         positions=torch.tensor(positions), out_cache_loc=torch.tensor(writes),
+                         req_pool_indices=torch.tensor(owners))
+    full = PreparedReadOwnership(plan, owners, table)
+    fused = PreparedReadOwnership(plan, owners, table, deduplicate=True)
+    assert full.checked_rows == 7 and fused.checked_rows == 5
+    assert torch.equal(full.slots, fused.slots)
+    assert _check_private_device_columns(fb, lengths, positions, writes, owners, table, fused)
+    table[1, 0] = 30  # Read-only, unselected by Q, present in both attention groups.
+    assert not _check_private_device_columns(fb, lengths, positions, writes, owners, table, fused)
+    assert not full.matches(table)
+    table[1, 0] = 10
+    table[1, 4] = 30  # Tail-exclusive key.
+    assert not _check_private_device_columns(fb, lengths, positions, writes, owners, table, fused)
+    table[1, 4] = 14
+    fb.req_pool_indices[0] = 0
+    assert not _check_private_device_columns(fb, lengths, positions, writes, owners, table, fused)
+    plan.groups = (group(0, "head", (0, 2), (11, 12)), tail, tail_only)
+    with pytest.raises(ValueError, match="physical read prefix"):
+        PreparedReadOwnership(plan, owners, table, deduplicate=True)
+
+
 def test_timing_only_keeps_matched_warm_cohorts(monkeypatch):
     monkeypatch.setattr(torch.cuda, "synchronize", lambda device: None)
     calls = []

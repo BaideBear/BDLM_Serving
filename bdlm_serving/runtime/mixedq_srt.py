@@ -17,14 +17,15 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
         ownership_plan=plan if reuse_read_ownership else None)
 
 
-def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=False):
+def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=False, device_validation=False):
     """Bind one canonical request-ordered layout and check live device ownership."""
     identity = tuple(range(layout.flat_size))
     return _bind_layout(
         forward_batch, backend, 16, 4, 128, None, [r.actual_q for r in layout.requests], layout.positions,
         layout.write_slots, tuple(len(g.query_positions) for g in layout.groups),
         tuple(g.read.slots for g in layout.groups), [(g.request_index, g.read.positions) for g in layout.groups],
-        identity, identity, ownership_plan=layout if reuse_read_ownership else None)
+        identity, identity, ownership_plan=layout if reuse_read_ownership or device_validation else None,
+        private_device_validation=device_validation)
 
 
 def _prompt_layout(jobs, *, request_offset=0):
@@ -109,7 +110,8 @@ def selective_decoder_logits(runner):
 
 
 def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
-                 qlens, reads, groups, pack, restore, *, ownership_plan=None, prompt_suffix=None):
+                 qlens, reads, groups, pack, restore, *, ownership_plan=None, prompt_suffix=None,
+                 private_device_validation=False):
     import torch
     from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
     from sglang.srt.mem_cache.memory_pool import MHATokenToKVPool
@@ -128,8 +130,7 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     device = fb.input_ids.device
     if device.type != "cuda" or fb.input_ids.shape != (rows,):
         raise ValueError("input_ids must contain exactly the real query rows on GPU")
-    if (fb.extend_seq_lens is None or fb.extend_seq_lens.tolist() != lengths or
-            fb.extend_num_tokens != rows):
+    if fb.extend_num_tokens != rows:
         raise ValueError("ForwardBatch extend lengths differ from the real row counts")
     # Slot zero is SRT's dummy row. Reject all bad addresses before any write.
     for slots in reads:
@@ -139,10 +140,15 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
         if (t is None or t.device != device or t.dtype not in (torch.int32, torch.int64)
                 or t.shape != (rows,) or tuple(t.tolist()) != values):
             raise ValueError(f"ForwardBatch {label} differs from the receipt")
-    check(fb.positions, positions, "absolute positions")
-    check(fb.out_cache_loc, writes, "write addresses")
     table = fb.req_to_token_pool.req_to_token
-    owners = fb.req_pool_indices.tolist()
+    if private_device_validation:
+        owners = ownership_plan.owners
+    else:
+        if fb.extend_seq_lens is None or fb.extend_seq_lens.tolist() != lengths:
+            raise ValueError("ForwardBatch extend lengths differ from the real row counts")
+        check(fb.positions, positions, "absolute positions")
+        check(fb.out_cache_loc, writes, "write addresses")
+        owners = fb.req_pool_indices.tolist()
     if (len(owners) != fb.batch_size or len(set(owners)) != len(owners)
             or min(owners) < 0 or max(owners) >= table.shape[0] or table.device != device):
         raise ValueError("invalid request rows in the SGLang request-to-token pool")
@@ -160,8 +166,9 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
         matches = torch.equal(table[owner_rows, positions],
                               torch.tensor(addresses, dtype=table.dtype, device=device))
     else:
-        ownership = PreparedReadOwnership(ownership_plan, owners, table)
-        matches = ownership.matches(table)
+        ownership = PreparedReadOwnership(ownership_plan, owners, table, deduplicate=private_device_validation)
+        matches = (_check_private_device_columns(fb, lengths, positions, writes, owners, table, ownership)
+                   if private_device_validation else ownership.matches(table))
     if not matches:
         raise ValueError("receipt does not match SGLang request-to-token ownership")
     result = PreparedMixedQ()
@@ -201,30 +208,74 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     return result
 
 
+def _check_private_device_columns(fb, lengths, positions, writes, owners, table, ownership):
+    """Check the actual device batch and the live slots in one synchronized decision."""
+    import torch
+
+    fields = (fb.extend_seq_lens, fb.positions, fb.out_cache_loc, fb.req_pool_indices)
+    expected = (lengths, positions, writes, owners)
+    if any(not isinstance(field, torch.Tensor) or field.shape != (len(values),)
+           or field.dtype not in (torch.int32, torch.int64) or field.device != table.device
+           for field, values in zip(fields, expected, strict=True)):
+        raise ValueError("invalid private ForwardBatch device column")
+    wanted = torch.tensor([value for values in expected for value in values], dtype=torch.int64, device=table.device)
+    return bool((torch.cat(fields).eq(wanted).all() & ownership.live_matches(table)).item())
+
+
+def _private_ownership_groups(groups):
+    """Cover each (request, position, slot) once, preserving the separate attention maps."""
+    maximal = []
+    for group in groups:
+        if maximal and maximal[-1].request_index == group.request_index:
+            head = maximal[-1]
+            n = head.read.kv_len
+            if (head.kind != "head" or group.kind != "tail" or head.read.positions != group.read.positions[:n]
+                    or head.read.slots != group.read.slots[:n]):
+                raise ValueError("private head and tail must share the same physical read prefix")
+            maximal[-1] = group
+        else:
+            if maximal and maximal[-1].request_index >= group.request_index:
+                raise ValueError("private ownership groups must be in request order")
+            maximal.append(group)
+    return maximal
+
+
 class PreparedReadOwnership:
     """GPU operands for two independent checks against the live request table."""
 
-    def __init__(self, plan, owners, table):
+    def __init__(self, plan, owners, table, *, deduplicate=False):
         import torch
 
         self.plan, self.owners = plan, tuple(owners)
         self.shape = table.shape
         rows, positions, slots = [], [], []
-        for group in plan.groups:
+        groups = _private_ownership_groups(plan.groups) if deduplicate else plan.groups
+        for group in groups:
             if group.read.positions[-1] >= table.shape[1]:
                 raise ValueError("absolute position outside request-to-token table")
             rows.extend([self.owners[group.request_index]] * group.read.kv_len)
             positions.extend(group.read.positions)
             slots.extend(group.read.slots)
         self._indices = torch.tensor((rows, positions), dtype=torch.long, device=table.device)
-        self.slots = table.new_tensor(slots)
+        self._checked_slots = table.new_tensor(slots)
+        if len(groups) == len(plan.groups):
+            self.slots = self._checked_slots
+        else:
+            self.slots = table.new_tensor([slot for group in plan.groups for slot in group.read.slots])
+
+    def live_matches(self, table):
+        return table[self._indices[0], self._indices[1]].eq(self._checked_slots).all()
+
+    @property
+    def checked_rows(self):
+        return self._checked_slots.numel()
 
     def matches(self, table):
         import torch
 
         return (table.shape == self.shape and table.device == self.slots.device
                 and table.dtype == self.slots.dtype
-                and torch.equal(table[self._indices[0], self._indices[1]], self.slots))
+                and torch.equal(table[self._indices[0], self._indices[1]], self._checked_slots))
 
 
 class PreparedMixedQ:
