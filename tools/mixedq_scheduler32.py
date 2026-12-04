@@ -203,18 +203,21 @@ def observe_gc(enabled):
 
 
 @contextmanager
-def compare_gc(freeze):
-    """Start each arm with a collected heap and optionally freeze the loaded model."""
-    if gc.get_freeze_count():
-        raise RuntimeError("GC comparison requires a fresh permanent generation")
-    gc.collect()
-    if freeze:
-        gc.freeze()
+def compare_gc(defer_gen2):
+    """Compare automatic generation-2 collection against deferral to a window boundary."""
+    thresholds = gc.get_threshold()
+    start = perf_counter_ns()
+    gc.collect(2)
+    receipt = {"pre_window_gc_ms": elapsed(start), "upstream_frozen_objects": gc.get_freeze_count()}
+    if defer_gen2:
+        gc.set_threshold(thresholds[0], thresholds[1], 2**31-1)
     try:
-        yield
+        yield receipt
     finally:
-        if freeze:
-            gc.unfreeze()
+        gc.set_threshold(*thresholds)
+        start = perf_counter_ns()
+        receipt["post_window_collected"] = gc.collect(2)
+        receipt["post_window_gc_ms"] = elapsed(start)
 
 
 def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wave=None, gc_events=None):
@@ -374,7 +377,7 @@ def main():
     parser.add_argument("--profile-host", action="store_true",
                         help="sample main-thread CPU time and garbage-collection intervals")
     parser.add_argument("--paired-gc", action="store_true",
-                        help="compare normal collection and freezing the idle loaded heap before admission")
+                        help="compare normal GC against deferring generation-2 GC to the window boundary")
     args = parser.parse_args()
     if args.phase_replay and args.closing_timedb:
         parser.error("do not change the lookup table during historical replay")
@@ -456,7 +459,7 @@ def main():
                  excludes=["prefill", "admission", "request release", "DP", "KV checkpoint restore"]))
             dump(args.out/"environment.json", env)
             return
-        def window(path, candidate, correction=None, *, freeze=None):
+        def window(path, candidate, correction=None, *, gc_mode=None):
             with observe_gc(args.profile_host) as events:
                 rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
                                              BudgetPolicy(atlas, db, candidate, correction), gc_events=events)
@@ -470,19 +473,20 @@ def main():
                 metadata.pop("closing_timedb_config_hash", None)
             if correction is None:
                 metadata.pop("closing_prefix_cost_sha256", None)
-            if freeze is not None:
-                metadata.update(gc_mode="freeze_loaded_heap" if freeze else "normal_collected_heap")
+            if gc_mode is not None:
+                metadata.update(gc_mode=gc_mode)
             dump(path/"environment.json", metadata)
             dump(path/"summary.json", summary)
 
         if args.paired_gc:
             args.out.mkdir()
-            arms = ("normal", "freeze", "freeze", "normal")
+            arms = ("normal", "defer", "defer", "normal")
             for i, label in enumerate(arms, 1):
-                freeze = label == "freeze"
                 print(f"paired GC {i}/4 {label}", flush=True)
-                with compare_gc(freeze):
-                    window(args.out/f"{i}-{label}", closing_db, prefix_cost, freeze=freeze)
+                path = args.out/f"{i}-{label}"
+                with compare_gc(label == "defer") as boundary:
+                    window(path, closing_db, prefix_cost, gc_mode=label)
+                dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_closing:
             args.out.mkdir()
