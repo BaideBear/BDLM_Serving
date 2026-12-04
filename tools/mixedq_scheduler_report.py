@@ -57,7 +57,7 @@ def read_window(path, mode, position=None):
                 if row["offer"] != B and (row["offer"] != 2*B or row["paid_phase"] != "paid_eos"
                                           or row["successor_offer"] != "eos_debt"):
                     raise ValueError(f"{path}: unexpected fixed-block offer")
-    if mode in {"dynamic", "dynamic_rows", *PREVIEW_ORDER}:
+    if mode in {"pilot", "dynamic", "dynamic_rows", *PREVIEW_ORDER}:
         for wave in waves:
             offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
             estimate = wave["predicted_iter"]
@@ -68,12 +68,16 @@ def read_window(path, mode, position=None):
     transitions = [[w["admitted"], [(r["rid"], r["offer"], r["actual_rows"], r["m2t"], r["committed"],
                                     r.get("retired"), r.get("tail_q"), r.get("visible_k"))
                                   for r in w["requests"]]] for w in waves]
-    boundary = {} if mode == "native" else load_json(path/"gc_boundary.json")
+    boundary = load_json(path/"gc_boundary.json") if position is not None else {}
+    card = (path.parents[0 if position is None else 1]/"gpu.uuid").read_text().strip()
     inventory = {s: {k: sum(r[k] for r in summary[f"inventory_{s}"] if k in r)
                      for k in ("decoded_pending", "debt")}
                  for s in ("before", "after")} if mode != "native" else None
-    return dict(mode=mode, position=position, source="/".join(path.parts[-(2 if mode == "native" else 3):]),
+    cleanup_ms = boundary.get("post_window_gc_ms", 0.)
+    return dict(mode=mode, position=position, source="/".join(path.parts[-(2 if position is None else 3):]),
                 cohort=env.get("cohort"), seed=env["seed"], queue_sha256=env["queue_sha256"],
+                gpu_uuid=card, decoder_F=summary["decoder_F"], tpf=counts["M2T"]/summary["decoder_F"],
+                committed_tps=1000*counts["committed"]/(summary["wall_ms"]+cleanup_ms),
                 n=summary["n_target"], active=[min(w["n_actual"] for w in waves),
                                               max(w["n_actual"] for w in waves)],
                 **counts, completed=sum(w["completed"] for w in waves), inventory=inventory,
@@ -82,7 +86,7 @@ def read_window(path, mode, position=None):
                 preview_ms=summary.get("preview_ms"), solver_ms=summary.get("solver_ms"),
                 fallback=sum(bool(w.get("fallback_reason")) for w in waves),
                 q64_offers=sum(r["offer"] == 2*B for w in waves for r in w["requests"]),
-                post_gc_ms=boundary.get("post_window_gc_ms", 0.),
+                post_gc_ms=cleanup_ms,
                 gen2=sum(event[1] == 2 for w in waves for event in w.get("gc_events_ms", ())),
                 closing_error_pct=[len(error), median(error), quantiles(error, n=100, method="inclusive")[94]]
                 if len(error) >= 2 else None,
@@ -92,8 +96,8 @@ def read_window(path, mode, position=None):
                 completed_sha256=sha256(json.dumps(summary["completed"]).encode()).hexdigest())
 
 
-def summarize(pair_paths, native_paths):
-    result = []
+def summarize(pair_paths, native_paths, *, pilot_paths=()):
+    result = [read_window(path, "pilot") for path in pilot_paths]
     for path in pair_paths:
         receipt = load_json(path/"summary.json")
         order = tuple(receipt["order"])
@@ -182,12 +186,18 @@ def main():
     extract = commands.add_parser("summarize")
     extract.add_argument("pairs", type=Path, nargs="+")
     extract.add_argument("--native", type=Path, nargs="*", default=())
+    boundary = commands.add_parser("pilot")
+    boundary.add_argument("windows", type=Path, nargs="+")
+    boundary.add_argument("--native", type=Path, nargs="*", default=())
     render = commands.add_parser("plot")
     render.add_argument("summary", type=Path)
     render.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "summarize":
         print(json.dumps(summarize(args.pairs, args.native), ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "pilot":
+        print(json.dumps(summarize((), args.native, pilot_paths=args.windows),
+                         ensure_ascii=False, allow_nan=False, indent=2))
     else:
         args.out.mkdir(parents=True, exist_ok=True)
         plot(load_json(args.summary), args.out)

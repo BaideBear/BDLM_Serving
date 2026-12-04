@@ -1,0 +1,96 @@
+{
+  "sources": {
+    "128": "a4693ea89d2a2362f3674074bffbe278cc4a17e1d019335546ea230f5c71e5c1",
+    "256": "cf19ae1ec2f38479b7a212a1a17531b8090d8addba1052cc00bafdfe84b2b455"
+  },
+  "results": [
+    {
+      "n": 128,
+      "phase": "closing",
+      "table": "candidate",
+      "holdout_cases": 12,
+      "coverage": {
+        "interpolated": 10,
+        "unsupported": 2
+      },
+      "errors": {
+        "iter": {
+          "p50_pct": 1.6210556774036877,
+          "p95_pct": 10.176255133376488,
+          "count": 10
+        },
+        "fwd": {
+          "p50_pct": 1.115276962094347,
+          "p95_pct": 4.285956810822277,
+          "count": 10
+        }
+      }
+    },
+    {
+      "n": 128,
+      "phase": "closing",
+      "table": "legacy",
+      "holdout_cases": 12,
+      "coverage": {
+        "unsupported": 12
+      },
+      "errors": {}
+    },
+    {
+      "n": 256,
+      "phase": "closing",
+      "table": "candidate",
+      "holdout_cases": 10,
+      "coverage": {
+        "unsupported": 1,
+        "interpolated": 9
+      },
+      "errors": {
+        "iter": {
+          "p50_pct": 3.453611064569284,
+          "p95_pct": 65.0200328371984,
+          "count": 9
+        },
+        "fwd": {
+          "p50_pct": 2.4936076049794753,
+          "p95_pct": 4.342596562964607,
+          "count": 9
+        }
+      }
+    },
+    {
+      "n": 256,
+      "phase": "closing",
+      "table": "legacy",
+      "holdout_cases": 10,
+      "coverage": {
+        "unsupported": 10
+      },
+      "errors": {}
+    }
+  ],
+  "historical": [
+    {
+      "n": 128,
+      "historical_fallbacks": 32,
+      "feasible_phases": {
+        "closing": 32
+      },
+      "fallback_rounds_with_calibrated_closing_shape": 32,
+      "observed_phases": {
+        "closing": 32
+      }
+    },
+    {
+      "n": 256,
+      "historical_fallbacks": 32,
+      "feasible_phases": {
+        "closing": 32
+      },
+      "fallback_rounds_with_calibrated_closing_shape": 32,
+      "observed_phases": {
+        "closing": 32
+      }
+    }
+  ]
+}

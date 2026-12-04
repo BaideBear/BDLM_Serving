@@ -116,7 +116,7 @@ export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
 case "$entry" in
   tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_gemma_decision_audit|tools.mixedq_gemma_wave_replay|tools.mixedq_workload|tools.mixedq_scheduler_smoke|tools.mixedq_decoder_grid|tools.mixedq_attention_path|integrations.sglang.gemma_runner_probe) ;;
-  tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_llada_decision_audit|tools.mixedq_device_roof|tools.mixedq_shape_grid|tools.mixedq_timedb_profile|tools.mixedq_scheduler32|tools.mixedq_scheduler32_native) ;;
+  tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_llada_decision_audit|tools.mixedq_device_roof|tools.mixedq_shape_grid|tools.mixedq_timedb_profile|tools.mixedq_scheduler32|tools.mixedq_scheduler32_native|tools.mixedq_optimus_native) ;;
   *) exit 2 ;;
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
@@ -436,6 +436,13 @@ for backend in "$@"; do
     else
       args+=(--limit "${GRID_LIMIT:?}")
     fi
+  elif [[ $entry == tools.mixedq_optimus_native ]]; then
+    [[ $backend == forward ]]
+    read -r -a optimus_batches <<< "${OPTIMUS_BATCHES:?}"
+    read -r -a optimus_chunks <<< "${OPTIMUS_CHUNKS:?}"
+    args=(--source "${OPTIMUS_NATIVE_SOURCE:?}" --checkpoint "${CHECKPOINT:?}"
+          --out "$RESULT_DIR/$backend" --batches "${optimus_batches[@]}" --chunks "${optimus_chunks[@]}"
+          --output-length "${OPTIMUS_OUTPUT_LENGTH:-512}" --repeats "${OPTIMUS_REPEATS:-2}")
   elif [[ $entry == tools.mixedq_scheduler32 ]]; then
     args=(--count "$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
           --corpus "${WORKLOAD_CORPUS:?}" --atlas "${SCHEDULER_TPF_ATLAS:?}"
