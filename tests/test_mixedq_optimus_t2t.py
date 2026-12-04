@@ -15,6 +15,10 @@ def test_selected_edits_use_ragged_request_offsets_and_exclude_prompt_and_mask()
     dense, values = selected_edits(inputs, proposals, lambda x: x, torch.tensor([2, 34]), mask_id=9)
     assert dense.tolist() == [3, 7]
     assert values.tolist() == [3, 1]
+    dense, values = selected_edits(inputs, proposals, lambda x: x, torch.tensor([2, 34]), mask_id=9,
+                                   edit_allowed=torch.tensor([False, True]))
+    assert dense.tolist() == [7]
+    assert values.tolist() == [1]
 
 
 def test_last_edit_blocks_delivery_even_when_the_old_head_was_complete():

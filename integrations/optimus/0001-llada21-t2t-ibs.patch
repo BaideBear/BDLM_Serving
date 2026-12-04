@@ -22,18 +22,19 @@ index 5599764..98a282e 100644
          target_steps = self.block_length
          prev_strategy = self.unmasking_strategy
 diff --git a/engine/lmdeploy/pytorch/engine/model_agent.py b/engine/lmdeploy/pytorch/engine/model_agent.py
-index 154015b..315b964 100644
+index 154015b..9210610 100644
 --- a/engine/lmdeploy/pytorch/engine/model_agent.py
 +++ b/engine/lmdeploy/pytorch/engine/model_agent.py
-@@ -702,6 +702,7 @@ class BaseModelAgent:
+@@ -702,6 +702,8 @@ class BaseModelAgent:
          return_logits: bool,
          sync_long_context: bool,
          return_routed_experts: bool,
 +        t2t_output_starts: torch.Tensor | None = None,
++        t2t_edit_allowed: torch.Tensor | None = None,
      ):
          """Model forward."""
          dist_config = get_dist_manager().current_config()
-@@ -843,6 +844,11 @@ class BaseModelAgent:
+@@ -843,6 +845,11 @@ class BaseModelAgent:
              await __forward(dummy_inputs)
  
          hidden_states, ret = self.spec_agent.update_main_model_outputs(ret, origin_inputs)
@@ -41,11 +42,11 @@ index 154015b..315b964 100644
 +            from integrations.optimus.t2t import selected_edits
 +            ret['t2t_edits'] = selected_edits(
 +                origin_inputs, hidden_states, self.get_logits, t2t_output_starts,
-+                self.agent_strategy.dllm_mask_token)
++                self.agent_strategy.dllm_mask_token, t2t_edit_allowed)
          mask_rows = origin_inputs.processing_mask_row_indices
          if mask_rows is not None:
              hidden_states = hidden_states.index_select(1, mask_rows)
-@@ -1021,11 +1027,14 @@ class BaseModelAgent:
+@@ -1021,11 +1028,15 @@ class BaseModelAgent:
              if enable_forward_profiling:
                  self.stream.synchronize()
              t0 = time.perf_counter()
@@ -57,10 +58,11 @@ index 154015b..315b964 100644
                  sync_long_context=sync_long_context,
                  return_routed_experts=return_routed_experts and self.need_output,
 +                t2t_output_starts=stopping_criteria.output_start_pos if use_t2t else None,
++                t2t_edit_allowed=stopping_criteria.t2t_edit_allowed if use_t2t else None,
              )
              if enable_forward_profiling:
                  self.stream.synchronize()
-@@ -1093,6 +1102,8 @@ class BaseModelAgent:
+@@ -1093,6 +1104,8 @@ class BaseModelAgent:
                  next_token_ids, logprobs = await self.async_sampling_logits(last_logits, sampling_inputs, inputs)
  
                  # post sampling
@@ -70,7 +72,7 @@ index 154015b..315b964 100644
                                                                                   extra_inputs)
                  # for router replay
 diff --git a/engine/lmdeploy/pytorch/strategies/dllm/model_agent.py b/engine/lmdeploy/pytorch/strategies/dllm/model_agent.py
-index 1ef5788..d969ba6 100644
+index 1ef5788..252924b 100644
 --- a/engine/lmdeploy/pytorch/strategies/dllm/model_agent.py
 +++ b/engine/lmdeploy/pytorch/strategies/dllm/model_agent.py
 @@ -1,6 +1,7 @@
@@ -100,7 +102,15 @@ index 1ef5788..d969ba6 100644
  
  
  def _check_stopwords_dllm(token_ids: torch.Tensor, stop_words: torch.Tensor, is_unmasked: torch.Tensor,
-@@ -98,6 +104,8 @@ class DLLMStoppingCriteria(StoppingCriteria):
+@@ -81,6 +87,7 @@ class DLLMStoppingCriteria(StoppingCriteria):
+     num_appendable_ids: torch.Tensor
+     output_start_pos: torch.Tensor
+     block_length: int
++    t2t_edit_allowed: Optional[torch.Tensor] = None
+ 
+     @record_function('stopping_criteria')
+     def step(self,
+@@ -98,6 +105,8 @@ class DLLMStoppingCriteria(StoppingCriteria):
          dllm_mask = extra_inputs.dllm_mask
          dllm_mask = dllm_mask.view(batch_size, row_width)[:, :block_length]
          is_unmasked = (dllm_mask == consts.DLLM_UNMASKED).all(dim=1)
@@ -109,7 +119,15 @@ index 1ef5788..d969ba6 100644
  
          # check stop by num_new_tokens
          num_appendable_ids -= is_unmasked * block_length
-@@ -130,6 +138,14 @@ class DLLMModelAgentStrategy(ModelAgentStrategy):
+@@ -120,6 +129,7 @@ class DLLMStoppingCriteria(StoppingCriteria):
+             num_appendable_ids=num_appendable_ids,
+             output_start_pos=output_start_pos,
+             block_length=block_length,
++            t2t_edit_allowed=self.t2t_edit_allowed,
+         )
+         return stopped, stop_pos, new_stopping
+ 
+@@ -130,6 +140,14 @@ class DLLMModelAgentStrategy(ModelAgentStrategy):
          block_size = dllm_config.block_length
          self.block_size = block_size
          self.dllm_mask_token = dllm_mask_token
@@ -124,16 +142,25 @@ index 1ef5788..d969ba6 100644
  
          self.unmasking_processor = UnmaskingProcessor(dllm_config=dllm_config)
          self._logits_buffer: torch.Tensor | None = None
-@@ -444,6 +460,8 @@ class DLLMModelAgentStrategy(ModelAgentStrategy):
+@@ -444,12 +462,17 @@ class DLLMModelAgentStrategy(ModelAgentStrategy):
  
          # output_start_pos
          pos = [seq.output_start_pos for seq in seqs]
 +        if self.llada21_t2t:
 +            pos = [seq.num_valid_ids - seq.num_new_tokens for seq in seqs]
          output_start_pos = torch.tensor(pos)
++        edit_allowed = (torch.tensor([seq.t2t_post_steps < 16 for seq in seqs], dtype=torch.bool)
++                        if self.llada21_t2t else None)
  
          return DLLMStoppingCriteria(
-@@ -483,7 +501,8 @@ class DLLMModelAgentStrategy(ModelAgentStrategy):
+             num_appendable_ids=num_appendable,
+             output_start_pos=output_start_pos,
+             block_length=block_size,
++            t2t_edit_allowed=edit_allowed,
+         )
+ 
+     def make_extra_inputs(self,
+@@ -483,7 +506,8 @@ class DLLMModelAgentStrategy(ModelAgentStrategy):
      def make_extra_outputs(self, extra_inputs: DLLMExtraInputs, **kwargs) -> DLLMExtraOutputs:
          """Create extra outputs."""
          dllm_mask = extra_inputs.dllm_mask
@@ -143,7 +170,7 @@ index 1ef5788..d969ba6 100644
  
      def update_inputs_for_next_step(self, model_inputs: 'ModelInputs', sampling_inputs: 'SamplingInputs',
                                      next_token_ids: torch.Tensor, model_metas: Any, extra_inputs: DLLMExtraInputs,
-@@ -514,6 +533,8 @@ class DLLMModelAgentStrategy(ModelAgentStrategy):
+@@ -514,6 +538,8 @@ class DLLMModelAgentStrategy(ModelAgentStrategy):
          input_ids = inputs.input_ids
          is_decoding = bool(getattr(inputs, 'is_decoding', False))
          input_ids = self.slice_outputs(input_ids.flatten(), inputs.seq_length, is_decoding=is_decoding)
@@ -152,7 +179,7 @@ index 1ef5788..d969ba6 100644
  
          # Chunk-size-0 AR mode is temporarily disabled. Always use the regular
          # delayed-cache unmasking path.
-@@ -535,6 +556,20 @@ class DLLMModelAgentStrategy(ModelAgentStrategy):
+@@ -535,6 +561,20 @@ class DLLMModelAgentStrategy(ModelAgentStrategy):
                  row_width=self._row_width(inputs))
          self._restore_cached_unprocessed(dllm_mask, cached_masks, inputs)
  
@@ -174,10 +201,18 @@ index 1ef5788..d969ba6 100644
          extra_inputs.last_unmasked_count = unmasked_count
          return next_token_ids, extra_inputs
 diff --git a/engine/lmdeploy/pytorch/strategies/dllm/sequence.py b/engine/lmdeploy/pytorch/strategies/dllm/sequence.py
-index 8d7f63d..ba190c5 100644
+index 8d7f63d..58097b1 100644
 --- a/engine/lmdeploy/pytorch/strategies/dllm/sequence.py
 +++ b/engine/lmdeploy/pytorch/strategies/dllm/sequence.py
-@@ -1236,7 +1236,8 @@ class SchedulerSequenceDLLM(SchedulerSequenceDefault):
+@@ -1227,6 +1227,7 @@ class SchedulerSequenceDLLM(SchedulerSequenceDefault):
+         self._num_token_ids = len(token_ids)
+         self._ensure_processing_window_suffix(extended_window_active=self.extended_window_enabled)
+         self.num_new_tokens = 0
++        self.t2t_post_steps = 0
+         # Save boundary block id exactly once per INPUTS update:
+         # boundary = block that contains the last prompt-valid token.
+         if self._num_valid_ids > 0:
+@@ -1236,7 +1237,8 @@ class SchedulerSequenceDLLM(SchedulerSequenceDefault):
                                   token_ids: np.ndarray,
                                   dllm_mask: np.ndarray,
                                   prev_mask_for_slide: Optional[np.ndarray] = None,
@@ -187,7 +222,7 @@ index 8d7f63d..ba190c5 100644
          """Update token ids for decode."""
          if extended_window_active is None:
              extended_window_active = self.extended_window_enabled
-@@ -1256,6 +1257,10 @@ class SchedulerSequenceDLLM(SchedulerSequenceDefault):
+@@ -1256,6 +1258,10 @@ class SchedulerSequenceDLLM(SchedulerSequenceDefault):
          block_uniform = bool(np.all(current_block_mask == first_state))
          is_unmasked = block_uniform and first_state == DLLM_UNMASKED
          is_cached = block_uniform and first_state == DLLM_CACHED
@@ -198,7 +233,7 @@ index 8d7f63d..ba190c5 100644
  
          if is_unmasked:
              num_new = dllm_block_length - self._num_valid_ids % dllm_block_length
-@@ -1301,12 +1306,18 @@ class SchedulerSequenceDLLM(SchedulerSequenceDefault):
+@@ -1301,12 +1307,21 @@ class SchedulerSequenceDLLM(SchedulerSequenceDefault):
                            model_meta: Optional[Dict[str, Any]],
                            track: bool = False,
                            enable_delayed_cache: bool = False,
@@ -211,6 +246,9 @@ index 8d7f63d..ba190c5 100644
              extended_window_active = self.extended_window_enabled
          # Freeze the pre-step window mask before any in-place history updates.
          prev_mask = self.get_dllm_mask_for_iteration(extended_window_active).copy()
++        if t2t_confirmed is not None:
++            fully_decoded = bool(np.all(prev_mask[:self.dllm_block_length] != DLLM_MASKED))
++            self.t2t_post_steps = self.t2t_post_steps + 1 if fully_decoded and not t2t_confirmed else 0
 +        if t2t_written is not None:
 +            if t2t_written[:self._delayed_cache_state.cached_prefix_len].any():
 +                raise RuntimeError('T2T attempted to change an already cached prefix')
@@ -218,7 +256,7 @@ index 8d7f63d..ba190c5 100644
          if track and model_meta is not None:
              processed_tokens = model_meta.get(consts.DLLM_META_PROCESSED_TOKENS)
              if processed_tokens is not None:
-@@ -1318,9 +1329,11 @@ class SchedulerSequenceDLLM(SchedulerSequenceDefault):
+@@ -1318,9 +1333,11 @@ class SchedulerSequenceDLLM(SchedulerSequenceDefault):
          self._update_token_ids_decode(token_ids,
                                        dllm_mask,
                                        prev_mask_for_slide=prev_mask,
@@ -232,7 +270,7 @@ index 8d7f63d..ba190c5 100644
          """Update token ids for prefill."""
          dllm_block_length = self.dllm_block_length
          keep_len = dllm_block_length
-@@ -1337,7 +1350,8 @@ class SchedulerSequenceDLLM(SchedulerSequenceDefault):
+@@ -1337,7 +1354,8 @@ class SchedulerSequenceDLLM(SchedulerSequenceDefault):
          # decoding update
          self._update_token_ids_decode(token_ids,
                                        dllm_mask,
@@ -242,7 +280,7 @@ index 8d7f63d..ba190c5 100644
  
      def update_token_ids(self,
                           token_ids: Tensor,
-@@ -1364,7 +1378,7 @@ class SchedulerSequenceDLLM(SchedulerSequenceDefault):
+@@ -1364,7 +1382,7 @@ class SchedulerSequenceDLLM(SchedulerSequenceDefault):
          if mode == UpdateTokenMode.INPUTS:
              self._update_token_ids_inputs(token_ids, dllm_mask)
          elif mode == UpdateTokenMode.PREFILL:
@@ -251,7 +289,7 @@ index 8d7f63d..ba190c5 100644
          else:
              self._update_token_ids_decode(token_ids,
                                            dllm_mask,
-@@ -1416,11 +1430,17 @@ class DLLMSequenceStrategy(SequenceStrategy):
+@@ -1416,11 +1434,17 @@ class DLLMSequenceStrategy(SequenceStrategy):
          if model_metas is None:
              model_metas = [None] * len(running)
          dllm_mask = batched_outputs.extra_outputs.dllm_mask
@@ -269,7 +307,7 @@ index 8d7f63d..ba190c5 100644
          stop_pos = stop_pos.tolist()
          is_decoding = model_inputs.is_decoding
          update_mode = UpdateTokenMode.DECODE if is_decoding else UpdateTokenMode.PREFILL
-@@ -1440,7 +1460,9 @@ class DLLMSequenceStrategy(SequenceStrategy):
+@@ -1440,7 +1464,9 @@ class DLLMSequenceStrategy(SequenceStrategy):
                                        model_meta=model_meta,
                                        track=track,
                                        enable_delayed_cache=enable_delayed_cache,
@@ -280,7 +318,7 @@ index 8d7f63d..ba190c5 100644
                  if stop:
                      msg.set_stop_pos(stop_pos[idx])
                      msg.state.finish()
-@@ -1453,7 +1475,8 @@ class DLLMSequenceStrategy(SequenceStrategy):
+@@ -1453,7 +1479,8 @@ class DLLMSequenceStrategy(SequenceStrategy):
                  model_meta = model_metas[idx]
                  mask = dllm_mask[idx]
                  # fill token

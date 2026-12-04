@@ -3,7 +3,7 @@
 import torch
 
 
-def selected_edits(inputs, hidden_states, get_logits, output_starts, mask_id):
+def selected_edits(inputs, hidden_states, get_logits, output_starts, mask_id, edit_allowed=None):
     """Use the original packed query order to locate editable generated tokens."""
     lengths = inputs.processing_q_lens
     positions = inputs.processing_indices
@@ -15,6 +15,8 @@ def selected_edits(inputs, hidden_states, get_logits, output_starts, mask_id):
                                   output_size=positions.numel())
     old = tokens[seq, positions]
     generated = inputs.history_lengths[seq] + positions >= output_starts[seq]
+    if edit_allowed is not None:
+        generated &= edit_allowed[seq]
     packed_rows = torch.nonzero(generated & (old != mask_id), as_tuple=True)[0]
     destinations, replacements = [], []
     for part in packed_rows.split(256):
@@ -23,7 +25,7 @@ def selected_edits(inputs, hidden_states, get_logits, output_starts, mask_id):
         logits = get_logits(hidden_states.index_select(1, part)).squeeze(0).float()
         proposal = logits.argmax(dim=-1)
         probability = logits.softmax(dim=-1).gather(-1, proposal.unsqueeze(-1)).squeeze(-1)
-        changed = (probability > .5) & (proposal != old[part])
+        changed = (probability > .5) & (proposal != old[part]) & (proposal != mask_id)
         dense = seq[part] * tokens.shape[1] + positions[part]
         destinations.append(dense[changed])
         replacements.append(proposal[changed])
