@@ -468,6 +468,7 @@ for backend in "$@"; do
           --timedb "${SCHEDULER_TIMEDB:?}" --out "$RESULT_DIR/n$backend")
     args+=(--cohort "${SCHEDULER_COHORT:-frozen90}" --seed "${SCHEDULER_SEED:-20261203}")
     if [[ -n ${SCHEDULER_PHASE_REPLAY:-} ]]; then args+=(--phase-replay "$SCHEDULER_PHASE_REPLAY/n$backend"); fi
+    if [[ -n ${SCHEDULER_PHASE_MANIFEST:-} ]]; then args+=(--phase-probe-manifest "$SCHEDULER_PHASE_MANIFEST/n$backend.json"); fi
     if [[ -n ${SCHEDULER_PROBE_ROUNDS:-} ]]; then
       read -r -a probe_rounds <<< "$SCHEDULER_PROBE_ROUNDS"
       args+=(--probe-rounds "${probe_rounds[@]}")
@@ -475,6 +476,7 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PROBE_OTHER_H800:-0} == 1 ]]; then args+=(--probe-other-h800); fi
     if [[ ${SCHEDULER_DEFER_PROBE_GEN2:-0} == 1 ]]; then args+=(--defer-probe-gen2); fi
     if [[ -n ${SCHEDULER_CLOSING_TIMEDB:-} ]]; then args+=(--closing-timedb "$SCHEDULER_CLOSING_TIMEDB"); fi
+    if [[ -n ${SCHEDULER_PRIOR_CLOSING_TIMEDB:-} ]]; then args+=(--prior-closing-timedb "$SCHEDULER_PRIOR_CLOSING_TIMEDB"); fi
     if [[ -n ${SCHEDULER_CLOSING_PREFIX_COST:-} ]]; then args+=(--closing-prefix-cost "$SCHEDULER_CLOSING_PREFIX_COST"); fi
     if [[ ${SCHEDULER_PAIRED_CLOSING:-0} == 1 ]]; then args+=(--paired-closing); fi
     if [[ ${SCHEDULER_PROFILE_HOST:-0} == 1 ]]; then args+=(--profile-host); fi
@@ -487,6 +489,7 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_RESIDENT_METADATA:-0} == 1 ]]; then args+=(--paired-resident-metadata); fi
     if [[ ${SCHEDULER_PAIRED_COMMITTED_PREFIX:-0} == 1 ]]; then args+=(--paired-committed-prefix); fi
     if [[ ${SCHEDULER_BATCH_FROZEN_SAMPLING:-0} == 1 ]]; then args+=(--batch-frozen-sampling); fi
+    if [[ ${SCHEDULER_USE_COMMITTED_PREFIX:-0} == 1 ]]; then args+=(--use-committed-prefix); fi
     if [[ -n ${SCHEDULER_ROW_CAP_SWEEP:-} ]]; then
       read -r -a row_targets <<< "$SCHEDULER_ROW_CAP_SWEEP"
       args+=(--row-cap-sweep "${row_targets[@]}")

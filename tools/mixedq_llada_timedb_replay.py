@@ -42,14 +42,53 @@ def vectors(requests):
     return shapes
 
 
+def boundary_vector(requests, target, limit):
+    """Use the smallest legal archived row total at or above the registered target."""
+    menus = [sorted(((a[0], a[1]) for a in request["alternatives"]),
+                    key=lambda a: (a[0] != request["offer"], abs(a[0]-request["offer"]), a[0]))
+             for request in requests]
+    mask = (1 << (limit+1))-1
+    suffixes = [1]
+    for menu in reversed(menus):
+        possible = 0
+        for _, rows in menu:
+            possible |= suffixes[-1] << rows
+        suffixes.append(possible & mask)
+    above = suffixes[-1] >> target
+    if not above:
+        raise ValueError(f"no legal closing anchor at or above Q{target} within {limit} rows")
+    remaining = target+(above & -above).bit_length()-1
+    offers = []
+    for menu, following in zip(menus, reversed(suffixes[:-1]), strict=True):
+        offer, rows = next((q, r) for q, r in menu if remaining >= r and (following >> (remaining-r)) & 1)
+        offers.append(offer)
+        remaining -= rows
+    return tuple(offers)
+
+
 class LivePhaseReplay:
-    def __init__(self, reference: Path, db, *, repeats=10, warmup=3, detail_rounds=(), defer_gen2=False):
+    def __init__(self, reference: Path, db, *, repeats=10, warmup=3, detail_rounds=(), defer_gen2=False,
+                 boundary_manifest=None):
         self.history = read_rows(reference/"rounds.jsonl")
         self.environment = json.loads((reference/"environment.json").read_text())
         self.summary = json.loads((reference/"summary.json").read_text())
         self.waves = self.summary["warmup"]+self.history
         self.db = db
         self.probes = probe_rounds(self.history)
+        self.trace_sha256 = sha256((reference/"rounds.jsonl").read_bytes()).hexdigest()
+        self.boundary_targets = {}
+        if boundary_manifest is not None:
+            if boundary_manifest["source_trace_sha256"] != self.trace_sha256:
+                raise ValueError("boundary manifest does not match the sealed source trace")
+            edges = boundary_manifest["waves"]
+            reserved = {r["round"] for r in self.history}
+            if (not edges or len({e["round"] for e in edges}) != len(edges)
+                    or any(e["round"] not in reserved or e["split"] not in {"train", "holdout"}
+                           or type(e["target"]) is not int or not 0 < e["target"] <= db.config["runtime_row_limit"]
+                           or e["split"] == "train" and self.probes.get(e["round"]) == "holdout" for e in edges)):
+                raise ValueError("invalid boundary targets or training entry from a reserved holdout")
+            self.probes = {e["round"]: e["split"] for e in edges}
+            self.boundary_targets = {e["round"]: e["target"] for e in edges}
         self.detail_rounds = frozenset(detail_rounds)
         if self.detail_rounds:
             if len(self.detail_rounds) > 4 or not self.detail_rounds <= self.probes.keys():
@@ -57,7 +96,6 @@ class LivePhaseReplay:
             self.probes = {i: split for i, split in self.probes.items() if i in self.detail_rounds}
         self.repeats, self.warmup = repeats, warmup
         self.defer_gen2 = defer_gen2
-        self.trace_sha256 = sha256((reference/"rounds.jsonl").read_bytes()).hexdigest()
         self.index = 0
         self.cases = []
         self.n = self.summary["n_target"]
@@ -102,10 +140,14 @@ class LivePhaseReplay:
 
         menus = [{row[0]: row[1] for row in req["alternatives"]} for req in chosen]
         row_limit = self.db.config["runtime_row_limit"]
-        shapes = {tag: offers for tag, offers in vectors(chosen).items()
-                  if sum(rows[q] for rows, q in zip(menus, offers, strict=True)) <= row_limit}
-        if "recorded" not in shapes:
-            raise ValueError("the recorded decoder wave is outside the physical row cap")
+        target = self.boundary_targets.get(round_id)
+        if target is not None:
+            shapes = {f"anchor{target}": boundary_vector(chosen, target, row_limit)}
+        else:
+            shapes = {tag: offers for tag, offers in vectors(chosen).items()
+                      if sum(rows[q] for rows, q in zip(menus, offers, strict=True)) <= row_limit}
+            if "recorded" not in shapes:
+                raise ValueError("the recorded decoder wave is outside the physical row cap")
         offers_by_request = tuple({q[i] for q in shapes.values()} for i in range(self.n))
         plans = [{q: live.state.select(q) for q in offers}
                  for live, offers in zip(ready, offers_by_request, strict=True)]
@@ -135,6 +177,8 @@ class LivePhaseReplay:
                 if settles_head(state, state.ctrl.block(state.head), call):
                     flags |= CLOSING
                     settling_requests += 1
+            if target is not None and phase(flags) != "closing":
+                raise ValueError("a designated closing anchor has a different prospective phase")
             self.cases.append(dict(case_id=f"r{round_id:02d}-{tag}", round=round_id,
                                    split=self.probes[round_id], n=self.n, prospective_phase=phase(flags),
                                    actual_q=[len(call.rows) for call in calls], offers=offers,
@@ -215,10 +259,10 @@ class LivePhaseReplay:
         print(f"phase replay n={self.n} wave={round_id} shapes={len(shapes)}", flush=True)
 
 
-def compare(probes, legacy, *, sampling="per_request", replay_gc="automatic", prior=None):
+def compare(probes, legacy, *, sampling="per_request", replay_gc="automatic", committed_prefix=False, prior=None):
     """Fit only reported training waves and score intact, non-overlapping holdout waves."""
     config = dict(legacy.config, calibration="live_fifo_phase_replay", phase_key="predecision",
-                  frozen_sampling=sampling, replay_gc=replay_gc,
+                  frozen_sampling=sampling, replay_gc=replay_gc, committed_prefix=committed_prefix,
                   timing_excludes=["prefill", "admission", "request_release", "DP", "restore"])
     key = fingerprint(config)
     rows = []
@@ -246,8 +290,8 @@ def compare(probes, legacy, *, sampling="per_request", replay_gc="automatic", pr
         n, total, phase = (probe[k] for k in ("n", "S", "prospective_phase"))
         for label, db, context in comparisons:
             guess = db.lookup(n, total, config_hash=db.config_hash, context=context, phase=phase)
-            holdout[n, phase, label].append(dict(case_id=probe["case_id"], status=guess["status"],
-                reason=guess.get("reason"), iter_actual_ms=probe["iter_p50_ms"],
+            holdout[n, phase, label].append(dict(case_id=probe["case_id"], S=total, status=guess["status"],
+                reason=guess.get("reason"), anchors=guess.get("matched_cells"), iter_actual_ms=probe["iter_p50_ms"],
                 fwd_actual_ms=probe["fwd_p50_ms"], iter_pred_ms=guess.get("iter", {}).get("p50_ms"),
                 fwd_pred_ms=guess.get("fwd", {}).get("p50_ms")))
 
@@ -263,6 +307,48 @@ def compare(probes, legacy, *, sampling="per_request", replay_gc="automatic", pr
         report.append(dict(n=n, phase=phase, table=label, holdout_cases=len(records),
                            coverage=dict(Counter(r["status"] for r in records)), errors=errs, cases=records))
     return table, report
+
+
+def compare_measured_choices(probes, references, prior, candidate):
+    """Compare the two tables on the same measured, supported candidates in each held-out wave."""
+    grouped = defaultdict(list)
+    for probe in probes:
+        if probe["split"] == "holdout":
+            grouped[probe["n"], probe["round"]].append(probe)
+
+    report = []
+    for (n, round_id), cases in sorted(grouped.items()):
+        requests = references[n][round_id]
+        menus = [{q: (rows, gain) for q, rows, gain, _ in req["alternatives"]} for req in requests]
+        common = []
+        for case in cases:
+            actions = [menu[q] for menu, q in zip(menus, case["offers"], strict=True)]
+            if [rows for rows, _ in actions] != list(case["actual_q"]):
+                raise ValueError("measured candidate differs from the sealed budget menu")
+            gain = sum(value for _, value in actions)
+            forecasts = [db.lookup(n, case["S"], config_hash=db.config_hash, context="live_fifo",
+                                   phase=case["prospective_phase"]).get("iter")
+                         for db in (prior, candidate)]
+            if all(time is not None for time in forecasts):
+                common.append(dict(case_id=case["case_id"], Q=case["S"], gain=gain,
+                                   real_ms=case["iter_p50_ms"],
+                                   prior_ms=forecasts[0]["p50_ms"], updated_ms=forecasts[1]["p50_ms"]))
+
+        row = dict(n=n, round=round_id, measured_cases=len(cases), common_cases=len(common))
+        if len(common) >= 2 and any(c["gain"] > 0 for c in common):
+            def best(clock):
+                return min(common, key=lambda c: (-c["gain"]/c[clock], c["Q"], c["case_id"]))
+
+            oracle = best("real_ms")
+            actual_best = oracle["gain"]/oracle["real_ms"]
+            for name in ("prior", "updated"):
+                pick = best(f"{name}_ms")
+                actual = pick["gain"]/pick["real_ms"]
+                row[name] = dict(chosen=pick["case_id"], Q=pick["Q"], measured_score=actual,
+                                 regret_pct=100*(actual_best-actual)/actual_best)
+            row["oracle"] = dict(chosen=oracle["case_id"], Q=oracle["Q"], measured_score=actual_best)
+        report.append(row)
+    return report
 
 
 def reachable_phases(requests):
@@ -367,6 +453,7 @@ def main():
     parser.add_argument("root", type=Path, help="guarded replay output indexed by concurrency")
     parser.add_argument("--legacy", type=Path, required=True)
     parser.add_argument("--prior-closing", type=Path, help="score an older closing TimeDB on the same holdout")
+    parser.add_argument("--supplemental-root", type=Path, help="merge declared training anchors and fresh holdout probes")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--reference", type=Path, required=True, help="original read-only FIFO traces")
     parser.add_argument("--counts", type=int, nargs="+", default=(32, 64),
@@ -375,6 +462,7 @@ def main():
     args = parser.parse_args()
     probes = []
     sources = {}
+    references = {}
     profiles = set()
     legacy = TimeDB(json.loads(args.legacy.read_text()))
     prior = TimeDB(json.loads(args.prior_closing.read_text())) if args.prior_closing else None
@@ -393,21 +481,39 @@ def main():
                 or receipt["n_target"] != n or receipt["probes"] != len(records) or receipt.get("detail_rounds")):
             raise ValueError("unsealed or unreconciled LLaDA replay")
         profiles.add((receipt.get("frozen_sampling", "per_request"), receipt.get("replay_gc", "automatic"),
-                      receipt["measured_gpu"]))
+                      receipt.get("committed_prefix", False), receipt["measured_gpu"]))
         probes.extend(records)
         sources[str(n)] = receipt["source_trace_sha256"]
         reference = args.reference/f"n{n}"/"rounds.jsonl"
         if sha256(reference.read_bytes()).hexdigest() != sources[str(n)]:
             raise ValueError("coverage audit must use the same original FIFO trace as the probes")
+        references[n] = {row["round"]: row["requests"] for row in read_rows(reference)}
+        if args.supplemental_root:
+            extra = args.supplemental_root/f"n{n}"
+            edge = json.loads((extra/"summary.json").read_text())
+            edge_rows = read_rows(extra/"phase-probes.jsonl")
+            keys = ("source_trace_sha256", "n_target", "frozen_sampling", "replay_gc", "committed_prefix", "measured_gpu")
+            if (edge["status"] != "complete" or not edge["replay_equal"] or not edge.get("boundary_targets")
+                    or edge.get("detail_rounds") or edge["probes"] != len(edge_rows)
+                    or any(edge.get(k) != receipt.get(k) for k in keys)):
+                raise ValueError("supplemental probes must use the same source and runtime profile")
+            split_by_round = {r["round"]: r["split"] for r in records}
+            if any(split_by_round.get(r["round"], r["split"]) != r["split"] for r in edge_rows):
+                raise ValueError("supplemental probes overlap training and held-out states")
+            probes.extend(edge_rows)
     if len(profiles) != 1:
-        raise ValueError("the closing TimeDB requires a single sampling, GC and GPU configuration")
-    (sampling, replay_gc, gpu), = profiles
+        raise ValueError("the closing TimeDB requires a single sampling, KV metadata, GC and GPU configuration")
+    (sampling, replay_gc, committed_prefix, gpu), = profiles
     if gpu != legacy.config["GPU"]:
         raise ValueError("closing profiles must be measured on the legacy TimeDB GPU")
-    table, results = compare(probes, legacy, sampling=sampling, replay_gc=replay_gc, prior=prior)
+    table, results = compare(probes, legacy, sampling=sampling, replay_gc=replay_gc,
+                             committed_prefix=committed_prefix, prior=prior)
     args.out.mkdir()
-    report = dict(sources=sources, results=results, frozen_sampling=sampling, replay_gc=replay_gc, gpu=gpu,
+    report = dict(sources=sources, results=results, frozen_sampling=sampling, replay_gc=replay_gc,
+                  committed_prefix=committed_prefix, gpu=gpu,
                   historical=historic_coverage(args.reference, TimeDB(table), args.counts))
+    if prior is not None:
+        report["common_candidate_regret"] = compare_measured_choices(probes, references, prior, TimeDB(table))
     for path, result in (("timedb.json", table), ("holdout.json", report)):
         (args.out/path).write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")
     if args.fit_prefix_cost:

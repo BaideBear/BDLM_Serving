@@ -352,3 +352,33 @@ def test_campaign_validates_and_combines_sealed_attempts_without_recasing_the_ra
     assert [r["case_id"] for r in shapes] == ["prior-S-000", "S-000"]
     assert [r["S"] for r in rows] == [4, 8]
     assert sources[0]["status"] == "interrupted"
+
+
+def test_boundary_anchor_uses_the_nearest_reachable_integer_total():
+    from tools.mixedq_llada_timedb_replay import boundary_vector
+
+    requests = [
+        dict(offer=4, alternatives=[(4, 3), (16, 7)]),
+        dict(offer=4, alternatives=[(4, 2), (8, 6)]),
+    ]
+    assert boundary_vector(requests, target=8, limit=10) == (4, 8)
+    with pytest.raises(ValueError, match="no legal closing anchor"):
+        boundary_vector(requests, target=10, limit=12)
+
+
+def test_table_choice_regret_uses_measured_time_on_the_same_supported_offers():
+    from tools.mixedq_llada_timedb_replay import compare_measured_choices
+
+    def lookup(times):
+        return SimpleNamespace(config_hash="test", lookup=lambda _n, rows, **_: {"iter": {"p50_ms": times[rows]}})
+
+    base = dict(n=1, round=7, split="holdout", prospective_phase="closing")
+    cases = [
+        dict(base, case_id="small", S=4, offers=[4], actual_q=[4], iter_p50_ms=2),
+        dict(base, case_id="large", S=8, offers=[8], actual_q=[8], iter_p50_ms=8),
+    ]
+    requests = {1: {7: [{"alternatives": [(4, 4, 1., "closing"), (8, 8, 2., "closing")]}]}}
+    report, = compare_measured_choices(cases, requests, lookup({4: 6, 8: 1}), lookup({4: 2, 8: 8}))
+    assert report["common_cases"] == 2
+    assert report["prior"]["chosen"] == "large" and report["prior"]["regret_pct"] == 50.
+    assert report["updated"]["chosen"] == report["oracle"]["chosen"] == "small"

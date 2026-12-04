@@ -32,6 +32,7 @@ SAMPLE_ORDER = ("request_sampling", "batch_sampling", "batch_sampling", "request
 SOLVER_ORDER = ("full_rows_dp", "bounded_rows_dp", "bounded_rows_dp", "full_rows_dp")
 RESIDENT_ORDER = ("rebuild_residents", "reuse_residents", "reuse_residents", "rebuild_residents")
 PREFIX_ORDER = ("reuse_residents", "committed_prefix", "committed_prefix", "reuse_residents")
+TIME_ORDER = ("prior_time", "updated_time", "updated_time", "prior_time")
 
 
 def elapsed(start):
@@ -348,6 +349,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             inputs = [len(live.state.tokens) for live in ready]
             chooser = warmup_policy if i < WARMUP and warmup_policy is not None else policy
             chosen, selection = chooser.choose(ready)
+            if chooser is not policy and chooser.costs is not policy.costs:
+                policy.choose(ready)  # Prime the alternate time table without advancing this warmup state.
             if inspect_wave is not None:
                 inspect_wave(driver, ready, chosen, i-WARMUP, timer)
 
@@ -443,6 +446,8 @@ def main():
     parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="frozen90")
     parser.add_argument("--phase-replay", type=Path,
                         help="reproduce a sealed FIFO run and time isolated waves; excludes any probe time from output")
+    parser.add_argument("--phase-probe-manifest", type=Path,
+                        help="profile only registered closing anchors from the sealed FIFO")
     parser.add_argument("--probe-rounds", nargs="+", type=int, default=(),
                         help="run detailed timing on up to four waves without building a TimeDB")
     parser.add_argument("--probe-other-h800", action="store_true",
@@ -451,6 +456,8 @@ def main():
                         help="collect generation 2 between candidate sweeps, outside replay timing")
     parser.add_argument("--closing-timedb", type=Path,
                         help="use a separate validated candidate table for closing actions in this pilot")
+    parser.add_argument("--prior-closing-timedb", type=Path,
+                        help="compare this prior closing table to --closing-timedb from the same warmup states")
     parser.add_argument("--paired-closing", action="store_true",
                         help="run base/candidate/candidate/base in one loaded model process")
     parser.add_argument("--closing-prefix-cost", type=Path,
@@ -475,6 +482,8 @@ def main():
                         help="compare reuse of slot objects vs a validated contiguous prefix")
     parser.add_argument("--batch-frozen-sampling", action="store_true",
                         help="use the batched frozen sampler throughout a window or phase replay")
+    parser.add_argument("--use-committed-prefix", action="store_true",
+                        help="use validated contiguous KV metadata throughout a window or phase replay")
     parser.add_argument("--row-cap-sweep", nargs="+", type=int,
                         help="measure soft actual-Q targets against two uncapped windows with identical warmup")
     args = parser.parse_args()
@@ -482,10 +491,16 @@ def main():
         parser.error("do not change the lookup table during historical replay")
     if args.defer_probe_gen2 and not args.phase_replay:
         parser.error("probe GC controls require historical replay")
+    if args.phase_probe_manifest and (not args.phase_replay or args.probe_rounds):
+        parser.error("the boundary probe manifest requires a sealed replay without detailed diagnostic rounds")
     if args.paired_sampling and args.batch_frozen_sampling:
         parser.error("the sampling comparison chooses the sampler separately for each arm")
+    if args.use_committed_prefix and (args.paired_resident_metadata or args.paired_committed_prefix):
+        parser.error("the KV metadata comparison chooses the prefix implementation separately for each arm")
     if args.paired_closing and args.closing_timedb is None:
         parser.error("paired closing measurements need the candidate table")
+    if args.prior_closing_timedb and (args.closing_timedb is None or args.closing_prefix_cost):
+        parser.error("the prior/updated table comparison needs both tables and no residual correction")
     if args.closing_prefix_cost and args.closing_timedb is None:
         parser.error("a prefix correction needs the matched closing TimeDB")
     if args.paired_gc and (not args.profile_host or args.paired_closing or args.phase_replay):
@@ -493,7 +508,8 @@ def main():
     comparisons = [order for enable, order in ((args.paired_fixed_block, FIXED_ORDER),
                    (args.paired_preview, PREVIEW_ORDER), (args.paired_light_fixed, LIGHT_FIXED_ORDER),
                    (args.paired_sampling, SAMPLE_ORDER), (args.paired_solver, SOLVER_ORDER),
-                   (args.paired_resident_metadata, RESIDENT_ORDER), (args.paired_committed_prefix, PREFIX_ORDER))
+                   (args.paired_resident_metadata, RESIDENT_ORDER), (args.paired_committed_prefix, PREFIX_ORDER),
+                   (args.prior_closing_timedb, TIME_ORDER))
                    if enable]
     if comparisons and (len(comparisons) != 1 or args.paired_gc or args.paired_closing
                         or args.phase_replay or args.closing_timedb is None):
@@ -511,22 +527,31 @@ def main():
     db = TimeDB(json.loads(db_bytes))
     if args.row_cap_sweep and max(args.row_cap_sweep) >= db.config["runtime_row_limit"]:
         parser.error("sweep targets must be below the runtime physical row limit")
-    closing_db = None
-    prefix_cost = None
-    if args.closing_timedb:
-        closing_bytes = args.closing_timedb.read_bytes()
-        closing_db = TimeDB(json.loads(closing_bytes))
-        if (closing_db.config.get("calibration") != "live_fifo_phase_replay"
-                or closing_db.config.get("phase_key") != "predecision"
-                or any(closing_db.config.get(k) != value for k, value in db.config.items())):
+    def read_closing(path):
+        if path is None:
+            return None, None
+        raw = path.read_bytes()
+        table = TimeDB(json.loads(raw))
+        if (table.config.get("calibration") != "live_fifo_phase_replay"
+                or table.config.get("phase_key") != "predecision"
+                or any(table.config.get(k) != value for k, value in db.config.items())):
             raise ValueError("closing table does not match the configured LLaDA runtime")
-        if closing_db.config.get("frozen_sampling") == "batched" and not args.batch_frozen_sampling:
+        if table.config.get("frozen_sampling") == "batched" and not args.batch_frozen_sampling:
             raise ValueError("the selected closing table requires batched frozen sampling")
-        if args.closing_prefix_cost:
-            prefix_bytes = args.closing_prefix_cost.read_bytes()
-            prefix_cost = ClosingPrefixCost(json.loads(prefix_bytes), timedb_sha256=sha256(closing_bytes).hexdigest())
-            if prefix_cost.n != args.count:
-                raise ValueError("prefix correction has a different calibrated concurrency")
+        if table.config.get("committed_prefix") and not args.use_committed_prefix:
+            raise ValueError("the selected closing table requires the committed-prefix implementation")
+        return table, sha256(raw).hexdigest()
+
+    closing_db, closing_sha = read_closing(args.closing_timedb)
+    prior_closing, prior_sha = read_closing(args.prior_closing_timedb)
+    if prior_closing is not None and prior_sha == closing_sha:
+        raise ValueError("the prior and updated closing tables are identical")
+    prefix_cost = None
+    if args.closing_prefix_cost:
+        prefix_bytes = args.closing_prefix_cost.read_bytes()
+        prefix_cost = ClosingPrefixCost(json.loads(prefix_bytes), timedb_sha256=closing_sha)
+        if prefix_cost.n != args.count:
+            raise ValueError("prefix correction has a different calibrated concurrency")
     checkpoint_config = fingerprint(json.loads((args.checkpoint/"config.json").read_text()))
     import torch
 
@@ -551,7 +576,7 @@ def main():
                prompt_order=[[i, len(p)] for i, p in prompts], queue_sha256=fingerprint(prompts))
     sampling = "batched" if args.batch_frozen_sampling else "per_request"
     if closing_db is not None:
-        env.update(closing_timedb_sha256=sha256(closing_bytes).hexdigest(),
+        env.update(closing_timedb_sha256=closing_sha,
                    closing_timedb_config_hash=closing_db.config_hash)
     if prefix_cost is not None:
         env.update(closing_prefix_cost_sha256=sha256(prefix_bytes).hexdigest())
@@ -563,12 +588,15 @@ def main():
             from tools.mixedq_llada_timedb_replay import LivePhaseReplay
 
             replay = LivePhaseReplay(args.phase_replay, db, detail_rounds=args.probe_rounds,
-                                     defer_gen2=args.defer_probe_gen2)
+                                     defer_gen2=args.defer_probe_gen2,
+                                     boundary_manifest=(json.loads(args.phase_probe_manifest.read_text())
+                                                        if args.phase_probe_manifest else None))
             for key in ("seed", "queue_sha256", "timedb_sha256", "atlas_export_sha256"):
                 if replay.environment[key] != env[key]:
                     raise ValueError(f"phase replay source has a different {key}")
             rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count, replay,
-                                         inspect_wave=replay.measure, batch_frozen_sampling=args.batch_frozen_sampling)
+                                         inspect_wave=replay.measure, batch_frozen_sampling=args.batch_frozen_sampling,
+                                         use_committed_prefix=args.use_committed_prefix)
             args.out.mkdir()
             with (args.out/"phase-probes.jsonl").open("x") as output:
                 for record in replay.cases:
@@ -576,15 +604,18 @@ def main():
             replay.verify(summary["warmup"], rounds)
             dump(args.out/"summary.json", dict(status="complete", replay_equal=True, n_target=args.count,
                  probes=len(replay.cases), states=len(replay.probes), detail_rounds=args.probe_rounds,
+                 boundary_targets=replay.boundary_targets,
                  measured_gpu=str(props.uuid), frozen_sampling=sampling,
+                 committed_prefix=args.use_committed_prefix,
                  replay_gc="between_sweeps" if args.defer_probe_gen2 else "automatic",
                  source_trace_sha256=replay.trace_sha256, time_scope="isolated decoder through KV and sampling ledger",
                  excludes=["prefill", "admission", "request release", "DP", "KV checkpoint restore"]))
-            dump(args.out/"environment.json", dict(env, frozen_sampling=sampling))
+            dump(args.out/"environment.json", dict(env, frozen_sampling=sampling,
+                                                   committed_prefix=args.use_committed_prefix))
             return
         def window(path, candidate, correction=None, *, gc_mode=None, fixed_block=False, rows_only=False,
                    batch_frozen_sampling=args.batch_frozen_sampling, bound_rows=True, row_target=None,
-                   reuse_committed_residents=False, use_committed_prefix=False):
+                   reuse_committed_residents=False, use_committed_prefix=args.use_committed_prefix):
             trace_alternatives = not (comparisons or args.row_cap_sweep)
             policy = (FixedBlockPolicy(db, rows_only=rows_only) if fixed_block
                       else BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=trace_alternatives,
@@ -594,12 +625,17 @@ def main():
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
                                              rows_only=rows_only, bound_rows=bound_rows)
                 warmup_policy.costs = policy.costs
+            elif prior_closing is not None:
+                warmup_policy = BudgetPolicy(atlas, db, prior_closing, trace_alternatives=False,
+                                             rows_only=rows_only, bound_rows=bound_rows)
+                if candidate is prior_closing:
+                    warmup_policy.costs = policy.costs
             with observe_gc(args.profile_host) as events:
                 rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
                                              policy, gc_events=events, batch_frozen_sampling=batch_frozen_sampling,
                                              audit_samples=(args.paired_sampling or args.paired_solver
                                                             or args.paired_resident_metadata or args.paired_committed_prefix
-                                                            or args.row_cap_sweep),
+                                                            or args.row_cap_sweep or prior_closing is not None),
                                              warmup_policy=warmup_policy,
                                              reuse_committed_residents=reuse_committed_residents,
                                              use_committed_prefix=use_committed_prefix)
@@ -621,6 +657,10 @@ def main():
             if candidate is None:
                 metadata.pop("closing_timedb_sha256", None)
                 metadata.pop("closing_timedb_config_hash", None)
+            elif prior_closing is not None:
+                metadata.update(closing_timedb_sha256=prior_sha if candidate is prior_closing else closing_sha,
+                                closing_timedb_config_hash=candidate.config_hash,
+                                warmup_closing_timedb_sha256=prior_sha, warmup_primes_alternate_table=True)
             if correction is None:
                 metadata.pop("closing_prefix_cost_sha256", None)
             if gc_mode is not None:
@@ -646,13 +686,14 @@ def main():
                 path = args.out/f"{i}-{label}"
                 fixed = label in {"fixed", "fixed_rows"}
                 rows_only = label in {"rows_preview", "fixed_rows", "dynamic_rows",
-                                      *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER}
+                                      *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER}
+                candidate = prior_closing if label == "prior_time" else closing_db
                 with compare_gc(True) as boundary:
-                    window(path, None if fixed else closing_db, None if fixed else prefix_cost,
+                    window(path, None if fixed else candidate, None if fixed else prefix_cost,
                            gc_mode="defer", fixed_block=fixed, rows_only=rows_only,
                            batch_frozen_sampling=args.batch_frozen_sampling or label == "batch_sampling",
                            bound_rows=label != "full_rows_dp", reuse_committed_residents=label == "reuse_residents",
-                           use_committed_prefix=label == "committed_prefix")
+                           use_committed_prefix=args.use_committed_prefix or label == "committed_prefix")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

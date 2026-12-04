@@ -11,7 +11,7 @@ from statistics import median, quantiles
 from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from tools.mixedq_scheduler32 import (
     B, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
-    RESIDENT_ORDER, PREFIX_ORDER,
+    RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER,
 )
 
 
@@ -63,7 +63,7 @@ def read_window(path, mode, position=None):
                                           or row["successor_offer"] != "eos_debt"):
                     raise ValueError(f"{path}: unexpected fixed-block offer")
     if mode in {"pilot", "dynamic", "dynamic_rows",
-                *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER}:
+                *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER}:
         for wave in waves:
             offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
             estimate = wave["predicted_iter"]
@@ -88,6 +88,8 @@ def read_window(path, mode, position=None):
                 frozen_sampling=env.get("frozen_sampling"), bounded_dp_rows=env.get("bounded_dp_rows"),
                 reuse_committed_residents=env.get("reuse_committed_residents"),
                 committed_prefix=env.get("committed_prefix"),
+                closing_timedb_sha256=env.get("closing_timedb_sha256"),
+                warmup_closing_timedb_sha256=env.get("warmup_closing_timedb_sha256"),
                 row_target=env.get("row_target"),
                 physical_q_range=[min(w["actual_Q"] for w in waves), max(w["actual_Q"] for w in waves)],
                 row_target_overruns=sum(w.get("soft_row_overrun", 0)>0 for w in waves),
@@ -122,7 +124,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
         receipt = load_json(path/"summary.json")
         order = tuple(receipt["order"])
         matching = order in (PREVIEW_ORDER, SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER)
-        if receipt["status"] != "complete" or (not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER)):
+        if receipt["status"] != "complete" or (not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER, TIME_ORDER)):
             raise ValueError(f"{path}: incomplete comparison")
         group = [read_window(path/f"{i}-{mode}", mode, i) for i, mode in enumerate(order, 1)]
         identity = {(r["cohort"], r["seed"], r["queue_sha256"], r["n"]) for r in group}
@@ -138,6 +140,16 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             sample_steps = {r["sample_steps_sha256"] for r in group}
             if len(sample_steps) != 1 or None in sample_steps:
                 raise ValueError(f"{path}: frozen token updates or spawn observations changed")
+        if order == TIME_ORDER:
+            starts = {(r["warmup_sample_steps_sha256"], r["start_inventory_sha256"],
+                       r["warmup_closing_timedb_sha256"]) for r in group}
+            tables = {(r["mode"], r["closing_timedb_sha256"]) for r in group}
+            if (len(starts) != 1 or None in next(iter(starts))
+                    or len(tables) != 2
+                    or len({r["closing_timedb_sha256"] for r in group}) != 2
+                    or any(r["closing_timedb_sha256"] is None for r in group)
+                    or ("prior_time", group[0]["warmup_closing_timedb_sha256"]) not in tables):
+                raise ValueError(f"{path}: table comparison needs two declared tables and identical warmup states")
     for path in native_paths:
         native = read_window(path, "native")
         matches = {row["cohort"] for row in result
