@@ -202,6 +202,21 @@ def observe_gc(enabled):
         gc.callbacks.remove(record)
 
 
+@contextmanager
+def compare_gc(freeze):
+    """Start each arm with a collected heap and optionally freeze the loaded model."""
+    if gc.get_freeze_count():
+        raise RuntimeError("GC comparison requires a fresh permanent generation")
+    gc.collect()
+    if freeze:
+        gc.freeze()
+    try:
+        yield
+    finally:
+        if freeze:
+            gc.unfreeze()
+
+
 def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wave=None, gc_events=None):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
@@ -358,6 +373,8 @@ def main():
                         help="bounded prefix correction calibrated for the closing TimeDB")
     parser.add_argument("--profile-host", action="store_true",
                         help="sample main-thread CPU time and garbage-collection intervals")
+    parser.add_argument("--paired-gc", action="store_true",
+                        help="compare normal collection and freezing the idle loaded heap before admission")
     args = parser.parse_args()
     if args.phase_replay and args.closing_timedb:
         parser.error("do not change the lookup table during historical replay")
@@ -365,6 +382,8 @@ def main():
         parser.error("paired closing measurements need the candidate table")
     if args.closing_prefix_cost and args.closing_timedb is None:
         parser.error("a prefix correction needs the matched closing TimeDB")
+    if args.paired_gc and (not args.profile_host or args.paired_closing or args.phase_replay):
+        parser.error("the GC comparison needs host timing and runs separately from other ablations")
     if (args.probe_rounds and not args.phase_replay) or (args.probe_other_h800 and not args.probe_rounds):
         parser.error("cross-card probes require explicit detailed replay rounds")
     args.benchmark = False
@@ -437,7 +456,7 @@ def main():
                  excludes=["prefill", "admission", "request release", "DP", "KV checkpoint restore"]))
             dump(args.out/"environment.json", env)
             return
-        def window(path, candidate, correction=None):
+        def window(path, candidate, correction=None, *, freeze=None):
             with observe_gc(args.profile_host) as events:
                 rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
                                              BudgetPolicy(atlas, db, candidate, correction), gc_events=events)
@@ -451,10 +470,21 @@ def main():
                 metadata.pop("closing_timedb_config_hash", None)
             if correction is None:
                 metadata.pop("closing_prefix_cost_sha256", None)
+            if freeze is not None:
+                metadata.update(gc_mode="freeze_loaded_heap" if freeze else "normal_collected_heap")
             dump(path/"environment.json", metadata)
             dump(path/"summary.json", summary)
 
-        if args.paired_closing:
+        if args.paired_gc:
+            args.out.mkdir()
+            arms = ("normal", "freeze", "freeze", "normal")
+            for i, label in enumerate(arms, 1):
+                freeze = label == "freeze"
+                print(f"paired GC {i}/4 {label}", flush=True)
+                with compare_gc(freeze):
+                    window(args.out/f"{i}-{label}", closing_db, prefix_cost, freeze=freeze)
+            dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
+        elif args.paired_closing:
             args.out.mkdir()
             arms = ("base", "candidate", "candidate", "base")
             for i, label in enumerate(arms, 1):
