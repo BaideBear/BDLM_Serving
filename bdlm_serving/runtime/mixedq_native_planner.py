@@ -8,7 +8,7 @@ from time import perf_counter_ns
 
 import numpy as np
 
-from .mixedq_budget_solver import _numpy_price_vectors, _rank_price_vectors, solve_priced
+from .mixedq_budget_solver import Action, _numpy_price_vectors, _rank_price_vectors, solve_priced
 
 
 _LANES = 5
@@ -18,7 +18,7 @@ _DTYPE = np.dtype([("gain", np.float64), ("rows", np.int32), ("flags", np.int32)
 NATIVE_QUOTE_FIELDS = 7
 
 
-def load_native_quote_state(library, *, live_head=False):
+def load_native_quote_state(library, *, live_head=False, numeric_menus=False):
     spec = spec_from_file_location("_mixedq_quote_state", Path(library).resolve(strict=True))
     if spec is None or spec.loader is None:
         raise ImportError("cannot load the native LLaDA quote extension")
@@ -26,11 +26,39 @@ def load_native_quote_state(library, *, live_head=False):
     spec.loader.exec_module(module)
     if getattr(module, "QUOTE_FIELDS", None) != NATIVE_QUOTE_FIELDS:
         raise ImportError("native LLaDA quote buffer ABI mismatch")
+    if numeric_menus:
+        if getattr(module, "NUMERIC_MENUS", None) != 1:
+            raise ImportError("native LLaDA numeric menu ABI mismatch")
+        return module.numeric_menus
     if live_head:
         if getattr(module, "LIVE_HEAD", None) != 1:
             raise ImportError("native LLaDA live-head quote ABI mismatch")
         return lambda ready, cache, scratch: module.cache_hits(ready, cache, scratch, True)
     return module.cache_hits
+
+
+class NumericPriceMenus:
+    """One reusable FIFO buffer shared by the native quote and price paths."""
+
+    def __init__(self, n):
+        self.n = n
+        self.rows = bytearray(n*_LANES*_RECORD.size)
+        self.offers = bytearray(n*_LANES)
+
+    def row_floor(self):
+        return int(np.frombuffer(self.rows, dtype=_DTYPE)["rows"][::_LANES].sum())
+
+    def set_menu(self, index, ordered, record):
+        start = index*_LANES
+        self.rows[start*_RECORD.size:(start+_LANES)*_RECORD.size] = record
+        self.offers[start:start+_LANES] = bytes(a.offer for a in ordered).ljust(_LANES, b"\0")
+
+    def actions(self, records, picks):
+        request = np.arange(self.n)
+        offers = np.frombuffer(self.offers, dtype=np.uint8).reshape(self.n, _LANES)[request, picks]
+        return tuple(Action(offer, rows, gain, flags)
+                     for offer, (gain, rows, flags) in zip(offers.tolist(), records[request, picks].tolist(),
+                                                          strict=True))
 
 
 class NativePricePlanner:
@@ -78,15 +106,19 @@ class NativePricePlanner:
         if 1 <= len(menus) <= 512 and 1 <= row_limit <= (1 << 63)-1:
             ordered, records = zip(*(self._pack_menu(menu) for menu in menus), strict=True)
             if None not in records:
-                return self._solve(ordered, records, row_limit, lookup, audit, start)
+                return self._solve(ordered, b"".join(records), len(ordered), row_limit, lookup, audit, start)
         return solve_priced(menus, row_limit=row_limit, lookup=lookup, pack_records=True)
 
-    def _solve(self, menus, records, row_limit, lookup, audit, start):
-        n = len(menus)
-        packed = b"".join(records)
+    def solve_numeric(self, batch, *, row_limit, lookup, audit=False):
+        self.profile_receipt = None
+        start = perf_counter_ns() if self.profile else 0
+        return self._solve(None, batch.rows, batch.n, row_limit, lookup, audit, start, batch=batch)
+
+    def _solve(self, menus, packed, n, row_limit, lookup, audit, start, *, batch=None):
         output = (C.c_uint8*(_MAX_VECTORS*n))()
+        data = (C.c_char*len(packed)).from_buffer(packed) if batch is not None else packed
         packed_at = perf_counter_ns() if self.profile else 0
-        count = self.search(packed, len(packed), n, row_limit, output, len(output))
+        count = self.search(data, len(packed), n, row_limit, output, len(output))
         searched_at = perf_counter_ns() if self.profile else 0
         if count == -2:
             return None, {"over_capacity": 1}
@@ -95,7 +127,7 @@ class NativePricePlanner:
         vectors = np.frombuffer(output, dtype=np.uint8, count=count*n).reshape(count, n)
         records = np.frombuffer(packed, dtype=_DTYPE).reshape(n, _LANES)
         if audit:
-            width = max(map(len, menus))
+            width = int((records["rows"] > 0).sum(axis=1).max())
             rows, gains, flags = (records[k][:, :width] for k in ("rows", "gain", "flags"))
             expected = list(_numpy_price_vectors(rows, gains, flags, rows > 0, row_limit))
             if self.unique_candidates:
@@ -113,7 +145,9 @@ class NativePricePlanner:
             if key not in candidates or value > candidates[key][0]:
                 candidates[key] = value, vector
         deduped_at = perf_counter_ns() if self.profile else 0
-        decision = _rank_price_vectors(menus, candidates, lookup)
+        decision = _rank_price_vectors(menus, candidates, lookup,
+                                       materialize=(None if batch is None else
+                                                    lambda picks: batch.actions(records, picks)))
         if self.profile:
             ranked_at = perf_counter_ns()
             self.profile_receipt = dict(

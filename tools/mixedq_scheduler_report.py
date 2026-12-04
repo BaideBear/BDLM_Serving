@@ -331,6 +331,21 @@ def quantile_ms(values):
     return dict(p50=median(values), p95=quantiles(values, n=100, method="inclusive")[94])
 
 
+def summarize_planner_gc(waves):
+    details = []
+    for wave in waves:
+        start = wave["planner_offset_ms"]
+        stop = start + wave["planner_ms"]
+        overlap = sum(max(0., min(stop, tick + duration) - max(start, tick))
+                      for tick, _, duration in wave["gc_events_ms"])
+        details.append(dict(round=wave["round"], choose_gc_ms=overlap,
+                            validated_ms=wave["planner_ms"]+wave["budget_vector_ms"]))
+    return dict(overlap_waves=sum(row["choose_gc_ms"] > 0 for row in details),
+                overlap_ms=sum(row["choose_gc_ms"] for row in details),
+                slowest=max(details, key=lambda row: row["validated_ms"]),
+                post_solver_ms=quantile_ms([w["planner_ms"]-w["preview_ms"]-w["solver_ms"] for w in waves]))
+
+
 def summarize_projection(path, waves, summary, env, mode):
     records = [wave["projection_profile"] for wave in waves]
     direct = mode == "direct_rows"
@@ -424,7 +439,8 @@ def summarize_plan_phases(path, waves, env, mode):
     expects_compact = mode in ("compact_state", "combined_plan", *SAMPLED_LOGIT_ORDER,
                                *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER,
                                *POST_PREWRITE_MODES)
-    if ((not env.get("native_live_quotes") and bool(sum(compact_reads)) != expects_compact)
+    if ((not (env.get("native_live_quotes") or env.get("native_numeric_menus"))
+         and bool(sum(compact_reads)) != expects_compact)
             or any(not 0 <= c <= w["n_actual"]-h
                    for c, h, w in zip(compact_reads, paid_head_hits, waves, strict=True))):
         raise ValueError(f"{path}: compact read coverage is inconsistent")
@@ -462,6 +478,12 @@ def summarize_plan_phases(path, waves, env, mode):
     if env.get("native_live_quotes") and (not sum(quote_hits)
             or any(not 0 <= count <= wave["n_actual"] for count, wave in zip(quote_hits, waves, strict=True))):
         raise ValueError(f"{path}: live-head native quote coverage is inconsistent")
+    numeric_hits = [w.get("numeric_menu_hits", 0) for w in waves]
+    numeric_fallbacks = [w.get("numeric_wave_fallback", False) for w in waves]
+    if env.get("native_numeric_menus") and (not sum(numeric_hits)
+            or any(not 0 <= hit <= wave["n_actual"] or (fallback and hit)
+                   for hit, fallback, wave in zip(numeric_hits, numeric_fallbacks, waves, strict=True))):
+        raise ValueError(f"{path}: numeric menu coverage is inconsistent")
     ordinary_hits = [w.get("ordinary_choice_reused", 0) for w in waves]
     paid_reuse_modes = (*JOINT_CHOICE_ORDER, *REUSED_PAYMENT_MODES)
     if mode in (*ORDINARY_CHOICE_ORDER, *paid_reuse_modes) and (
@@ -502,6 +524,12 @@ def summarize_plan_phases(path, waves, env, mode):
         paid_head_hits=sum(paid_head_hits),
         **({"native_quote_hits": sum(quote_hits)}
            if mode in NATIVE_QUOTE_ORDER or env.get("native_live_quotes") else {}),
+        **({"numeric_menu_hits": sum(numeric_hits), "numeric_wave_fallbacks": sum(numeric_fallbacks)}
+           if env.get("native_numeric_menus") else {}),
+        **({"planner_gc": summarize_planner_gc(waves)}
+           if (env.get("native_live_quotes") or env.get("native_numeric_menus")) and all(
+               all(k in wave for k in ("planner_offset_ms", "gc_events_ms", "budget_vector_ms"))
+               for wave in waves) else {}),
         **({"ordinary_choice_reused": sum(ordinary_hits)} if mode in (*ORDINARY_CHOICE_ORDER, *paid_reuse_modes) else {}),
         **({"terminal_quote_hits": sum(terminal_hits)} if mode in (*TERMINAL_QUOTE_ORDER, *paid_reuse_modes) else {}),
         **({"joint_choice_reused": sum(joint_hits)} if mode in paid_reuse_modes else {}),
@@ -981,6 +1009,12 @@ def _read_steady_arms(arms):
             entry["first_window_budget_ms"] = window["plan_phases"]["validated_budget_ms"]
             entry["native_live_quotes"] = bool(env.get("native_live_quotes"))
             entry["first_window_native_quote_hits"] = window["plan_phases"].get("native_quote_hits", 0)
+            if "planner_gc" in window["plan_phases"]:
+                entry["first_window_planner_gc"] = window["plan_phases"]["planner_gc"]
+            if env.get("native_numeric_menus"):
+                entry["native_numeric_menus"] = True
+                entry["first_window_numeric_menu_hits"] = window["plan_phases"]["numeric_menu_hits"]
+                entry["first_window_numeric_fallbacks"] = window["plan_phases"]["numeric_wave_fallbacks"]
         entries.append(entry)
     if len(common) != 1 or len(ledger) != 1:
         raise ValueError("GC comparison changed inputs or physical work")
@@ -1003,6 +1037,14 @@ def read_steady_native_quotes(control, candidate):
                                                 and entries[1]["first_window_native_quote_hits"] > 0):
         raise ValueError("expected control and live-head native cache comparison")
     return dict(scope="fixed contiguous tuned decoder waves with one native quote change", runs=entries)
+
+
+def read_steady_numeric_menus(control, candidate):
+    entries = _read_steady_arms(((control, True, "full"), (candidate, True, "full")))
+    if not (entries[0]["native_live_quotes"] and entries[0]["first_window_native_quote_hits"] > 0
+            and entries[1].get("native_numeric_menus") and not entries[1]["native_live_quotes"]):
+        raise ValueError("expected live-head cache and packed numeric menu arms")
+    return dict(scope="fixed contiguous tuned decoder waves with native numeric menus", runs=entries)
 
 
 def read_optimus(paths):
@@ -1228,6 +1270,9 @@ def main():
     steady_quotes = commands.add_parser("steady-native-quotes")
     for arm in ("control", "candidate"):
         steady_quotes.add_argument(arm, type=Path)
+    steady_numeric = commands.add_parser("steady-numeric-menus")
+    for arm in ("control", "candidate"):
+        steady_numeric.add_argument(arm, type=Path)
     args = parser.parse_args()
     if args.command == "summarize":
         print(json.dumps(summarize(args.pairs, args.native), ensure_ascii=False, allow_nan=False, indent=2))
@@ -1249,6 +1294,9 @@ def main():
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "steady-native-quotes":
         print(json.dumps(read_steady_native_quotes(args.control, args.candidate),
+                         ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "steady-numeric-menus":
+        print(json.dumps(read_steady_numeric_menus(args.control, args.candidate),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command in ("prefill-quality", "row-cap-quality", "price-quality", "live-prefill-quality", "decoder-moe-quality"):
         print(json.dumps(score_registered_quality(args.current, args.baseline, args.corpus, args.checkpoint,

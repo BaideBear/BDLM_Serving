@@ -754,6 +754,74 @@ def test_native_wave_quotes_reuse_only_current_ordinary_menu_entries():
     assert with_snapshot == expected and proof["paid_head_hits"] == 1
 
 
+@pytest.mark.skipif(not (environ.get("MIXEDQ_NATIVE_QUOTE_TEST") and environ.get("MIXEDQ_NATIVE_PRICE_TEST")),
+                    reason="native quote and price libraries were not built")
+def test_numeric_wave_preserves_frozen_menus_and_fallbacks():
+    import numpy as np
+
+    from bdlm_serving.runtime.mixedq_native_planner import NativePricePlanner, load_native_quote_state
+    from tools.mixedq_scheduler32 import BudgetPolicy, OFFERS
+
+    m = _modules()
+    gains = np.tile([0.25, -1., 2., 3., 4.], (B+1, B+1, B+1, 1))
+    gains.flags.writeable = False
+
+    def gain_value(masks, unresolved, dirty, q):
+        value = float(gains[masks, unresolved, dirty, OFFERS.index(q)])
+        return value if value >= 0 else None
+
+    table = SimpleNamespace(flat=memoryview(gains.reshape(-1)), get=gain_value)
+    unsupported = False
+
+    def lookup(*args, **kwargs):
+        return {"status": "unsupported", "matched_cells": []} if unsupported else {
+            "status": "exact", "matched_cells": [], "iter": {"p50_ms": 1. + args[1]/100}}
+
+    db = SimpleNamespace(config={"runtime_row_limit": 192}, config_hash="test", lookup=lookup)
+    native_quotes = load_native_quote_state(environ["MIXEDQ_NATIVE_QUOTE_TEST"], numeric_menus=True)
+    options = dict(rows_only=True, trace_alternatives=False, shared_quote_menu=True, quote_usage=True,
+                   price_search=True, reuse_menu=True, counted_menu=True, compact_state=True,
+                   batch_planner=True, terminal_counts=True, gain_table=table, row_target=64)
+    native = BudgetPolicy(None, db, **options, numeric_menus=native_quotes,
+                          native_price=NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"]))
+    reference = BudgetPolicy(None, db, **options)
+
+    def state(name, prompt, cap):
+        frozen = m.FrozenState(m.RequestSpec(name, prompt, B, cap), MASK, [EOS], VOCAB)
+        frozen.finish_prefill(len(prompt))
+        return SimpleNamespace(state=frozen)
+
+    cold = state("cold", PROMPT30, 39)
+    warm = state("warm", PROMPT, 2*B)
+    joint = state("joint", PROMPT, 2*B)
+    terminal = state("eos", PROMPT, 2*B)
+    warm.state.ctrl.initialized.update(range(B, 2*B))
+    warm.state.ctrl.ids[B:B+9] = [1]*9
+    warm.state.ctrl.dirty.update((B, B+9))
+    warm.state._paid_head = (0, B, warm.state.ctrl.block(B))
+    joint.state.ctrl.early_resident.add(2*B)
+    terminal.state.ctrl.eos_stop = B+1
+    terminal.state.ctrl.ids[B] = EOS
+    terminal.state.ctrl.initialized.update((B, 2*B))
+    terminal.state.ctrl.dirty.update((B, 2*B))
+    ready = (cold, warm, joint, terminal)
+    before = [_snapshot(live.state.ctrl) for live in ready]
+    for fifo in (ready, ready[::-1]):
+        expected, proof = reference.choose(fifo)
+        chosen, receipt = native.choose(fifo, audit_menu_reuse=True)
+        assert chosen == expected and receipt["coverage"] == proof["coverage"]
+        assert receipt["numeric_menu_hits"] == 2 and receipt["terminal_quote_hits"] == 1
+    assert [_snapshot(live.state.ctrl) for live in ready] == before
+
+    # An uncovered time table still goes through the existing safe fallback.
+    unsupported = True
+    native.costs.clear()
+    reference.costs.clear()
+    expected, _ = reference.choose(ready)
+    chosen, receipt = native.choose(ready)
+    assert chosen == expected and receipt["numeric_wave_fallback"]
+
+
 @pytest.mark.parametrize("invalidate", ("drop_resident", "dirty"))
 def test_projection_prefix_checks_live_visibility_after_it_is_cached(invalidate):
     m = _modules()

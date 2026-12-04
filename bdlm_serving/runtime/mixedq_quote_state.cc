@@ -3,13 +3,32 @@
 #include <Python.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 
 namespace {
 constexpr long kBlock = 32;
 constexpr long kStallLimit = 8 * kBlock + 2;
 constexpr Py_ssize_t kQuoteFields = 7;
+constexpr int kLanes = 5;
+constexpr int kGainCount = 33 * 33 * 33 * kLanes;
+
+// Matches the native price solver input. Offers are stored separately because
+// the price search uses paid rows, and multiple offers can pay the same rows.
+struct PriceRow {
+    double gain;
+    std::int32_t rows;
+    std::int32_t flags;
+};
+static_assert(sizeof(PriceRow) == 16);
+
+struct FlatOutput {
+    const char* gains;
+    char* rows;
+    char* offers;
+};
 
 struct Decref {
     void operator()(PyObject* p) const { Py_DECREF(p); }
@@ -92,8 +111,50 @@ void replace_field(PyObject* output, Py_ssize_t index, PyObject* value) {
     Py_DECREF(previous);
 }
 
+bool pack_ordinary(const FlatOutput& out, Py_ssize_t index, long size, int masks, int unresolved,
+                   int dirty, int required, int clean_masks, int prefix) {
+    if (masks < 0 || masks > size || unresolved < 0 || dirty < 0 || unresolved + dirty > kBlock) {
+        return false;
+    }
+    const std::array<int, 4> offers{4, 8, 16, 32};
+    std::array<PriceRow, kLanes> rows{};
+    std::array<unsigned char, kLanes> active{};
+    int used = 0;
+    const auto cell = ((masks * 33 + unresolved) * 33 + dirty) * kLanes;
+    for (int j = masks ? 0 : 3; j < 4; ++j) {
+        const int q = offers[j];
+        const int paid = std::min(q, dirty);
+        const int room = q - paid;
+        const int refresh = masks && room ? std::min({prefix, room / 8, room - (clean_masks > 0)}) : 0;
+        const int sampled = masks ? refresh + std::min(clean_masks, room - refresh) : 0;
+        const bool dense = q == kBlock && masks;
+        double gain = 0.;
+        if (dense || sampled) {
+            std::memcpy(&gain, out.gains + (cell + j) * sizeof(double), sizeof(double));
+            if (gain < 0.) {  // Missing atlas lane.
+                continue;
+            }
+        }
+        const int physical = dense ? static_cast<int>(size) : paid + sampled;
+        if (physical < 1) {
+            return false;
+        }
+        rows[used] = {gain, physical, !masks && paid == required ? 2 : 0};
+        active[used] = q;
+        ++used;
+    }
+    if (!used) {
+        return false;
+    }
+    // For a fixed ordinary state, paid + sampled is nondecreasing in the
+    // offer, and the full-head lane pays size. Equal rows retain offer order.
+    std::memcpy(out.rows + index * sizeof(rows), rows.data(), sizeof(rows));
+    std::memcpy(out.offers + index * sizeof(active), active.data(), sizeof(active));
+    return true;
+}
+
 PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_ssize_t offset, const Fields& f,
-                          bool allow_live_head) {
+                          bool allow_live_head, const FlatOutput* flat = nullptr) {
     const auto state = f.state.get(live);
     if (!state) {
         return nullptr;
@@ -245,6 +306,22 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
         }
     }
 
+    if (flat) {
+        if (!pack_ordinary(*flat, offset, size_value, mask_count, unresolved, dirty_count,
+                           required, mask_count - dirty_masks, prefix)) {
+            return no_hit();
+        }
+        const auto spec = f.spec.get(state.get());
+        if (!spec) {
+            return nullptr;
+        }
+        const auto rid = f.request_id.get(spec.get());
+        if (!rid) {
+            return nullptr;
+        }
+        return Py_BuildValue("(OOnnnnOOO)", rid.get(), revision.get(), mask_count, unresolved, dirty_count,
+                             Py_ssize_t{0}, Py_None, spawn.get(), current ? Py_True : Py_False);
+    }
     const Ref mud(Py_BuildValue("(nnn)", mask_count, unresolved, dirty_count));
     if (!mud) {
         return nullptr;
@@ -309,7 +386,41 @@ PyObject* cache_hits(PyObject*, PyObject* args) {
     Py_RETURN_NONE;
 }
 
+PyObject* numeric_menus(PyObject*, PyObject* args) {
+    PyObject *ready, *gains, *rows, *offers;
+    if (!PyArg_ParseTuple(args, "O!O!O!O!", &PyTuple_Type, &ready, &PyMemoryView_Type, &gains,
+                          &PyByteArray_Type, &rows, &PyByteArray_Type, &offers)) {
+        return nullptr;
+    }
+    const auto n = PyTuple_GET_SIZE(ready);
+    const auto* view = PyMemoryView_GET_BUFFER(gains);
+    if (n < 1 || n > 512 || view->itemsize != sizeof(double) || view->ndim != 1
+            || !view->readonly || !view->format || std::strcmp(view->format, "d")
+            || !PyBuffer_IsContiguous(view, 'C') || view->len != kGainCount * static_cast<Py_ssize_t>(sizeof(double))
+            || PyByteArray_GET_SIZE(rows) != n * kLanes * static_cast<Py_ssize_t>(sizeof(PriceRow))
+            || PyByteArray_GET_SIZE(offers) != n * kLanes) {
+        PyErr_SetString(PyExc_ValueError, "native numeric menu input does not match the LLaDA layout");
+        return nullptr;
+    }
+    const FlatOutput flat{static_cast<const char*>(view->buf), PyByteArray_AS_STRING(rows),
+                          PyByteArray_AS_STRING(offers)};
+    const Fields fields;
+    Ref result(PyList_New(n));
+    if (PyErr_Occurred() || !result) {
+        return nullptr;
+    }
+    for (Py_ssize_t index = 0; index < n; ++index) {
+        auto* item = cached_ordinary(PyTuple_GET_ITEM(ready, index), nullptr, nullptr, index, fields, true, &flat);
+        if (!item) {
+            return nullptr;
+        }
+        PyList_SET_ITEM(result.get(), index, item);
+    }
+    return result.release();
+}
+
 PyMethodDef methods[] = {{"cache_hits", cache_hits, METH_VARARGS, "Read ordinary revision-local cached quotes."},
+                        {"numeric_menus", numeric_menus, METH_VARARGS, "Pack exact ordinary menus into price records."},
                         {nullptr, nullptr, 0, nullptr}};
 PyModuleDef module = {PyModuleDef_HEAD_INIT, "_mixedq_quote_state", nullptr, -1, methods,
                       nullptr, nullptr, nullptr, nullptr};
@@ -318,7 +429,8 @@ PyModuleDef module = {PyModuleDef_HEAD_INIT, "_mixedq_quote_state", nullptr, -1,
 PyMODINIT_FUNC PyInit__mixedq_quote_state() {
     Ref result(PyModule_Create(&module));
     if (!result || PyModule_AddIntConstant(result.get(), "QUOTE_FIELDS", kQuoteFields) < 0
-            || PyModule_AddIntConstant(result.get(), "LIVE_HEAD", 1) < 0) {
+            || PyModule_AddIntConstant(result.get(), "LIVE_HEAD", 1) < 0
+            || PyModule_AddIntConstant(result.get(), "NUMERIC_MENUS", 1) < 0) {
         return nullptr;
     }
     return result.release();
