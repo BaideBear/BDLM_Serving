@@ -947,7 +947,7 @@ def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint, *, 
     from bdlm_serving.evaluation import scoring
     from bdlm_serving.evaluation.response_extension import load_tasks
 
-    if option not in ("packed_paid_head", "compact_decoder_audit", "unique_prompt_ownership"):
+    if option not in ("packed_paid_head", "compact_decoder_audit", "unique_prompt_ownership", "tuned_prefill_moe"):
         raise ValueError("unknown isolated runtime comparison")
     mode = "tuned_decoder_moe"
     tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False)
@@ -974,8 +974,8 @@ def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint, *, 
             raise ValueError("quality environment differs from the registered runtime comparison")
         if option != "packed_paid_head" and not env.get("packed_paid_head"):
             raise ValueError("the serving comparison requires the same packed paid-head planner")
-        if option == "unique_prompt_ownership" and not env.get("profile_prefill"):
-            raise ValueError("the prompt ownership comparison requires standalone prefill timings")
+        if option in ("unique_prompt_ownership", "tuned_prefill_moe") and not env.get("profile_prefill"):
+            raise ValueError("the prompt comparison requires standalone prefill timings")
         raw = (path/"quality.json").read_bytes()
         quality = json.loads(raw)
         refs, cases, completed, final_wave = _score_registered_cases(
@@ -993,7 +993,8 @@ def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint, *, 
                         window["row_target"], window["closing_timedb_sha256"],
                         window["plan_phases"]["decoder_moe_table_sha256"],
                         env["trace_retention"], meta["steady_windows"],
-                        bool(env.get("compact_decoder_audit")) if option != "compact_decoder_audit" else None))
+                        bool(env.get("compact_decoder_audit")) if option != "compact_decoder_audit" else None,
+                        bool(env.get("unique_prompt_ownership")) if option != "unique_prompt_ownership" else None))
         ledgers.add(tuple(window[k] for k in ("scheduled_ledger_sha256", "decoder_metadata_sha256",
                                              "warmup_sample_steps_sha256", "sample_steps_sha256", "completed_sha256"))
                     + tuple(tuple(b[k] for k in ("actual_Q", "M2T", "committed", "prefill_Q", "prefill_F"))
@@ -1008,12 +1009,17 @@ def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint, *, 
                             **({"steady_blocks": blocks,
                                 "first_window_planning_ms": window["plan_phases"]["validated_budget_ms"]}
                                if option != "packed_paid_head" else {})))
-    if len(identities) != 1 or len(ledgers) != 1:
-        raise ValueError("runtime quality comparison changed the registered inputs or short physical ledger")
+    if len(identities) != 1:
+        raise ValueError("runtime quality comparison changed the registered inputs")
+    if len(ledgers) != 1 and option != "tuned_prefill_moe":
+        raise ValueError("runtime quality comparison changed the short physical ledger")
     return dict(cohort="extension90", corpus_sha256=corpus_key,
                 scorer_sha256=sha256(Path(scoring.__file__).read_bytes()).hexdigest(),
                 tokenizer_sha256=sha256((checkpoint/"tokenizer.json").read_bytes()).hexdigest(), runs=results,
-                time_model_sha256=_matching_first_window_time_model(control, candidate), cases=outcomes,
+                time_model_sha256=_matching_first_window_time_model(control, candidate,
+                                                                   require_match=option != "tuned_prefill_moe"),
+                cases=outcomes,
+                **({"matched_physical_ledger": len(ledgers) == 1} if option == "tuned_prefill_moe" else {}),
                 groups=_quality_groups(tasks, outcomes["control"], outcomes["candidate"], "control", "candidate"))
 
 
@@ -1188,13 +1194,15 @@ def read_steady_numeric_menus(control, candidate):
     return dict(scope="fixed contiguous tuned decoder waves with native numeric menus", runs=entries)
 
 
-def _matching_first_window_time_model(control, candidate):
+def _matching_first_window_time_model(control, candidate, *, require_match=True):
     keys = ("coverage", "predicted_iter", "legal_row_floor", "price_fallback", "fallback_reason")
     timings = []
     for root in (control, candidate):
         source = root/"1-tuned_decoder_moe"/"rounds.jsonl"
         timings.append(fingerprint([[wave.get(k) for k in keys]
                                     for wave in map(json.loads, source.read_bytes().splitlines())]))
+    if not require_match:
+        return dict(zip(("control", "candidate"), timings, strict=True))
     if timings[0] != timings[1]:
         raise ValueError("numeric menu comparison changed first-window TimeDB decisions")
     return timings[0]
@@ -1515,6 +1523,9 @@ def main():
     prompt_quality = commands.add_parser("unique-prompt-ownership-quality")
     for name in ("control", "candidate", "corpus", "checkpoint"):
         prompt_quality.add_argument(name, type=Path)
+    prompt_moe_quality = commands.add_parser("tuned-prefill-moe-quality")
+    for name in ("control", "candidate", "corpus", "checkpoint"):
+        prompt_moe_quality.add_argument(name, type=Path)
     steady = commands.add_parser("steady-moe")
     steady.add_argument("current", type=Path)
     steady.add_argument("optimus", type=Path)
@@ -1577,7 +1588,8 @@ def main():
         print(json.dumps(score_registered_quality(args.current, args.baseline, args.corpus, args.checkpoint,
                                                   comparison=args.command.removesuffix("-quality")),
                          ensure_ascii=False, allow_nan=False, indent=2))
-    elif args.command in ("paid-head-quality", "compact-decoder-audit-quality", "unique-prompt-ownership-quality"):
+    elif args.command in ("paid-head-quality", "compact-decoder-audit-quality", "unique-prompt-ownership-quality",
+                          "tuned-prefill-moe-quality"):
         option = ("packed_paid_head" if args.command == "paid-head-quality"
                   else args.command.removesuffix("-quality").replace("-", "_"))
         print(json.dumps(score_isolated_paid_head_quality(args.control, args.candidate, args.corpus, args.checkpoint,

@@ -593,6 +593,7 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PACKED_PAID_HEAD:-0} == 1 ]]; then args+=(--packed-paid-head); fi
     if [[ ${SCHEDULER_COMPACT_DECODER_AUDIT:-0} == 1 ]]; then args+=(--compact-decoder-audit); fi
     if [[ ${SCHEDULER_UNIQUE_PROMPT_OWNERSHIP:-0} == 1 ]]; then args+=(--unique-prompt-ownership); fi
+    if [[ ${SCHEDULER_TUNE_PREFILL_MOE:-0} == 1 ]]; then args+=(--tune-prefill-moe); fi
     if [[ ${SCHEDULER_PAIRED_ORDINARY_CHOICE:-0} == 1 ]]; then args+=(--paired-ordinary-choice); fi
     if [[ ${SCHEDULER_PAIRED_TERMINAL_DEBT_COUNTS:-0} == 1 ]]; then args+=(--paired-terminal-debt-counts); fi
     if [[ ${SCHEDULER_PAIRED_JOINT_CHOICE:-0} == 1 ]]; then args+=(--paired-joint-choice); fi

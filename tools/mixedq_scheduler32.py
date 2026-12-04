@@ -829,7 +829,7 @@ def compare_gc(defer_gen2, freeze_startup=False):
         receipt["arm_elapsed_through_final_gc_ms"] = elapsed(arm_start)
 
 
-def _configured_decoder(forward, configs):
+def _configured_moe_forward(forward, configs):
     from tools.mixedq_decoder_grid import with_llada_moe_config
 
     called = {q: with_llada_moe_config(forward, config) for q, config in configs.items()}
@@ -858,7 +858,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                reuse_ordinary_choice=False, reuse_joint_choice=False, decoder_moe_configs=None,
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
                profile_prefill=False, delayed_prefill=False, mixed_prefill=False, budget_validator=None,
-               paid_block_factory=None, compact_decoder_audit=False, unique_prompt_ownership=False):
+               paid_block_factory=None, compact_decoder_audit=False, unique_prompt_ownership=False,
+               tune_prefill_moe=False):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -868,6 +869,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     from tools.mixedq_timedb_profile import classify
 
     report = {}
+    tuned_forward = (_configured_moe_forward(runner.forward, decoder_moe_configs)
+                     if decoder_moe_configs is not None else None)
     driver = _Driver(runner, config, bind, report, schedule_transport=True, backend="flashinfer_fa2",
                      prefill_backend=prefill_backend, audit_kv=False, frozen=True, single_schedule_plan=True,
                      batch_frozen_sampling=batch_frozen_sampling, reuse_committed_residents=reuse_committed_residents,
@@ -884,9 +887,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      reuse_slot_entries=reuse_slot_entries, use_sampled_logits=sampled_vocab_rows,
                      use_private_layout=use_private_layout, batch_uploads=batch_uploads,
                      prefix_ledger=prefix_ledger, private_device_validation=private_device_validation,
-                     unique_prompt_ownership=unique_prompt_ownership,
-                     decoder_forward=(_configured_decoder(runner.forward, decoder_moe_configs)
-                                      if decoder_moe_configs is not None else None))
+                     unique_prompt_ownership=unique_prompt_ownership, decoder_forward=tuned_forward,
+                     prefill_forward=tuned_forward if tune_prefill_moe else None)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -1220,6 +1222,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     if profile_prefill:
                         steady_counts["prefill_bind_ms"] += sum(
                             entry["phase_wall_ms"]["worker_and_bind"] for entry in prefill_profile)
+                        steady_counts["prefill_forward_cuda_ms"] += sum(
+                            entry["forward_cuda_ms"] for entry in prefill_profile)
             if following:
                 followup["decoder_F"] += 1
                 followup["prefill_Q"] += total_prompt_q
@@ -1487,6 +1491,8 @@ def main():
                         help="index traced groups and emit compact paid receipts after the first window")
     parser.add_argument("--unique-prompt-ownership", action="store_true",
                         help="check standalone full-prompt slots once instead of per attention group")
+    parser.add_argument("--tune-prefill-moe", action="store_true",
+                        help="use the registered row-count MoE tuning table in standalone KV-only prefill")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
     parser.add_argument("--paired-price-solver", action="store_true",
@@ -1593,6 +1599,9 @@ def main():
         parser.error("compact decoder audit requires an isolated tuned steady run")
     if args.unique_prompt_ownership and args.decoder_moe_arm != "tuned_decoder_moe":
         parser.error("the prompt ownership comparison requires an isolated tuned steady run")
+    if args.tune_prefill_moe and (args.decoder_moe_arm != "tuned_decoder_moe" or not args.use_prefill_kv_only
+                                 or not args.profile_prefill):
+        parser.error("prompt MoE tuning requires isolated KV-only prefill timing with a fixed decoder MoE route")
     if args.native_live_quotes and (args.decoder_moe_arm != "tuned_decoder_moe" or args.paired_native_quotes):
         parser.error("native live-head quotes require an isolated tuned decoder comparison")
     if args.native_numeric_menus and (args.decoder_moe_arm != "tuned_decoder_moe"
@@ -1987,7 +1996,8 @@ def main():
                                              mixed_prefill=mixed_prefill, budget_validator=budget_validator,
                                              paid_block_factory=paid_block_factory,
                                              compact_decoder_audit=args.compact_decoder_audit,
-                                             unique_prompt_ownership=args.unique_prompt_ownership)
+                                             unique_prompt_ownership=args.unique_prompt_ownership,
+                                             tune_prefill_moe=args.tune_prefill_moe)
             path.mkdir()
             if mixed_probe is not None:
                 if {r["round"] for r in mixed_probe.cases} != mixed_probe.rounds:
@@ -2098,6 +2108,8 @@ def main():
                     metadata["compact_decoder_audit"] = True
                 if args.unique_prompt_ownership:
                     metadata["unique_prompt_ownership"] = True
+                if args.tune_prefill_moe:
+                    metadata["tuned_prefill_moe"] = True
                 if args.native_live_quotes:
                     metadata["native_live_quotes"] = True
                 if args.native_numeric_menus:

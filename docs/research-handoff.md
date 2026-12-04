@@ -56,6 +56,11 @@ P95 为 1.04 / 1.13 ms。按逐波配对的中位数，规划与结算合计减�
 独立 Prefill 的专家分块。三种模型的独立审查还提出减少 Prefill 付款回执，以及缩小后续
 波的 Decoder 回执。后者仍需保留调度器消费的实付 Q 和头块位置，不能跳过收据验证。
 [独立 Prefill 槽位校验对照](mixedq/scheduler-32round.md#独立-prefill-的-kv-槽位校验去重)。
+独立 KV-only Prefill 只替换 SGLang 专家分块，两卡 128 波交付分别达 4,565.23 /
+4,365.37 token/s，较当期同卡对照提高 5.64% / 1.51%。同卡各 90 题逐题一致。
+后 96 波的完整 Prefill CUDA 均值在两卡均下降约 8.9 ms/波。与历史 Optimus 比较为
++3.98% / −0.27%，须看换序同期对照再判定是否稳定领先。
+[原生 Prefill 分块双卡对照](mixedq/scheduler-32round.md#独立-prefill-的-sglang-moe-分块)。
 
 **12 月 4 日，连续组批及运行时修正。** LLaDA 并发 32/64 已完成冻结题和独立题的 Native
 与 SGLang 32 轮对照。窗口回退主要来自收尾时延缺口；独立收尾表消除了已复测序列的回退。

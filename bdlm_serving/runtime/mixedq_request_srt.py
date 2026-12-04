@@ -282,7 +282,7 @@ class _Driver:
                  reuse_read_prefix=False, profile_decoder_plan=False, reuse_slot_entries=False,
                  use_sampled_logits=False, use_private_layout=False, batch_uploads=False,
                  prefix_ledger=False, private_device_validation=False, decoder_forward=None,
-                 unique_prompt_ownership=False):
+                 unique_prompt_ownership=False, prefill_forward=None):
         self.runner, self.bind, self.report = runner, bind, report
         self.decoder_forward = decoder_forward
         self.requests = runner.req_to_token_pool
@@ -353,6 +353,9 @@ class _Driver:
         if prefill_kv_only and not frozen:
             raise ValueError("KV-only prefill requires the frozen LLaDA request")
         self.prefill_kv_only = prefill_kv_only
+        if prefill_forward is not None and not prefill_kv_only:
+            raise ValueError("a specialized prompt forward requires standalone KV-only prefill")
+        self.prefill_forward = prefill_forward
         if prefill_max_requests is not None and (type(prefill_max_requests) is not int
                                                  or prefill_max_requests <= 0 or not frozen):
             raise ValueError("prefill request limit must be a positive integer on the frozen LLaDA path")
@@ -639,6 +642,8 @@ class _Driver:
         model_forward = self.runner.forward
         if selected is not None and self.decoder_forward is not None:
             model_forward = self.decoder_forward
+        elif kv_only and self.prefill_forward is not None:
+            model_forward = self.prefill_forward
         if timing:
             outputs, graph_used = timing.call(model_forward, batch)
             timing.mark("model_submit")
