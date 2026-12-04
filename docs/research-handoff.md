@@ -160,6 +160,17 @@ P50，反序交付较 DP 提升 7.31% / 6.38%，无回退。最大预测差距 6
 `SCHEDULER_USE_PRICE_SOLVER=1` 使用，支撑域仍由同一 TimeDB 决定。
 [换序、锚点与剩余框架开销](mixedq/scheduler-32round.md#价格法换-fifo-顺序的验证)。
 
+LLaDA 256 并发同卡对照将 native KV 槽位扩展和回收合并至每波。两卡的实际 Q、槽序、
+采样和完成输出一致，热态末对交付吞吐提高 0.81% 和 0.70%，补入 prefill 时间近似不变。
+保留为运行时实验开关。继续在价格法已降至毫秒级的基础上分别测试 prompt prefill 的
+attention 路由和 decoder 的回执准备，沿用 32 轮同卡协议。[KV 租约对照](mixedq/scheduler-32round.md#按波批量分配与回收-kv-槽位)。
+
+LLaDA prompt attention 的同卡对照中，H800-0 的 FA3 和 H800-4 的 FA2 对照各自 Triton
+末对，256 并发交付吞吐分别下降 0.73% 和 2.07%，TPF 也下降。新路由改变了后续请求轨迹，
+保留 Triton prefill 和 FA2 decoder。下一处待拆分的是 decoder 回执准备的 CPU 遍历和各
+交接点的设备回读，须保留发射前物理 KV 所有权检查。
+[Prefill 后端对照](mixedq/scheduler-32round.md#prompt-prefill-的-attention-后端)。
+
 **12 月 3 日，固定输入 Mixed-Q 时延数据库。** 按实算 Q 和请求数聚合完整 ModelRunner forward
 与整轮墙钟。本轮采用固定 token ID 清单、32-token 输入和预登记的请求配置做受控回放。
 测量保存阶段、重复状态校验及容量回执。[任务书与实验结果](mixedq/timedb.md)。

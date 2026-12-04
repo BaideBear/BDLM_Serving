@@ -507,6 +507,9 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_USE_LOGIT_EXTREMA:-0} == 1 ]]; then args+=(--use-logit-extrema); fi
     if [[ ${SCHEDULER_AUDIT_TAIL_DELIVERY:-0} == 1 ]]; then args+=(--audit-tail-delivery); fi
     if [[ ${SCHEDULER_PAIRED_PREFILL_KV:-0} == 1 ]]; then args+=(--paired-prefill-kv); fi
+    if [[ -n ${SCHEDULER_PAIRED_PREFILL_ATTENTION:-} ]]; then
+      args+=(--paired-prefill-attention "$SCHEDULER_PAIRED_PREFILL_ATTENTION")
+    fi
     if [[ ${SCHEDULER_PAIRED_PREFILL_WIDTH:-0} == 1 ]]; then args+=(--paired-prefill-width); fi
     if [[ ${SCHEDULER_COMPLETE_FIRST_CYCLE:-0} == 1 ]]; then args+=(--complete-first-cycle); fi
     if [[ ${SCHEDULER_PAIRED_REQUEST_METADATA:-0} == 1 ]]; then args+=(--paired-request-metadata); fi
@@ -515,6 +518,7 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_QUOTE_MENU:-0} == 1 ]]; then args+=(--paired-quote-menu); fi
     if [[ ${SCHEDULER_USE_SHARED_QUOTE_MENU:-0} == 1 ]]; then args+=(--use-shared-quote-menu); fi
     if [[ ${SCHEDULER_PAIRED_PRICE_SOLVER:-0} == 1 ]]; then args+=(--paired-price-solver); fi
+    if [[ ${SCHEDULER_PAIRED_KV_LEASES:-0} == 1 ]]; then args+=(--paired-kv-leases); fi
     if [[ ${SCHEDULER_USE_PRICE_SOLVER:-0} == 1 ]]; then args+=(--use-price-solver); fi
     if [[ -n ${SCHEDULER_PRICE_ROW_TARGET:-} ]]; then args+=(--price-row-target "$SCHEDULER_PRICE_ROW_TARGET"); fi
     if [[ ${SCHEDULER_USE_READ_OWNERSHIP:-0} == 1 ]]; then args+=(--use-read-ownership); fi

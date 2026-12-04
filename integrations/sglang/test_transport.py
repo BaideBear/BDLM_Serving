@@ -14,7 +14,9 @@ import torch
 from bdlm_serving.runtime.mixedq_plan import (
     MixedQReceipt, RequestReceipt, ResidentSlot, TailState, WriteSlot,
 )
+from bdlm_serving.runtime.mixedq_request_srt import _Driver, _Live
 from sglang.srt.managers.schedule_batch import ModelWorkerBatch, Req, ScheduleBatch
+from sglang.srt.mem_cache.allocator import TokenToKVPoolAllocator
 from sglang.srt.mem_cache.memory_pool import ReqToTokenPool
 from sglang.srt.model_executor import forward_batch_info
 from sglang.srt.model_executor.forward_batch_info import ForwardBatch, ForwardMode
@@ -75,6 +77,36 @@ class TransportTest(unittest.TestCase):
             self.assertEqual(self.pool.req_to_token[row, list(group.read.positions)].tolist(),
                              list(group.read.slots))
         fb.bdlm_mixedq = self.adapter
+
+    def test_batched_leases_preserve_row_addresses_and_allocator_order(self):
+        def trace(batched, need_sort):
+            pool = ReqToTokenPool(3, 32, "cpu", enable_memory_saver=False)
+            allocator = TokenToKVPoolAllocator(18, torch.bfloat16, "cpu", None, need_sort)
+            runner = SimpleNamespace(req_to_token_pool=pool, token_to_kv_pool_allocator=allocator)
+            driver = _Driver(runner, dict(vocab_size=128, num_hidden_layers=1), None, {},
+                             schedule_transport=True, frozen=True, batch_kv_leases=batched)
+            first, survivor = (_Live(None, row) for row in pool.alloc(2))
+            driver.reserve_wave([(first, (), 5, 0), (survivor, (), 7, 0)])
+            # Sorting may occur between two sequential allocations when the immediate free
+            # list is short. Its order must still agree even when released slots are lower.
+            driver.release_wave([first])
+            newest = _Live(None, pool.alloc(1)[0])
+            driver.reserve_wave([(survivor, (), 10, 0), (newest, (), 5, 0)])
+            driver.reserve_wave([(survivor, (), 6, 0), (newest, (), 7, 0)])  # parked survivor
+            addresses = pool.req_to_token.tolist()
+            leases = (survivor.slots, newest.slots)
+            if batched:
+                driver.release_wave([newest, survivor])
+            else:
+                driver.release(newest)
+                driver.release(survivor)
+            self.assertEqual(driver.available(), {"request_rows": 3, "kv_slots": 18})
+            self.assertFalse(pool.req_to_token.any().item())
+            return addresses, leases, allocator.alloc(18).tolist(), pool.free_slots
+
+        for need_sort in (False, True):
+            with self.subTest(need_sort=need_sort):
+                self.assertEqual(trace(True, need_sort), trace(False, need_sort))
 
     def schedule(self, reqs=None):
         return ScheduleBatch(

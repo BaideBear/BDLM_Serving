@@ -36,6 +36,7 @@ TIME_ORDER = ("prior_time", "updated_time", "updated_time", "prior_time")
 LOGIT_ORDER = ("elementwise_logits", "extrema_logits", "extrema_logits", "elementwise_logits")
 HEAD_CLOSE_ORDER = ("raw_m2t", "reward_head_close", "reward_head_close", "raw_m2t")
 PREFILL_ORDER = ("prefill_full_logits", "prefill_kv_only", "prefill_kv_only", "prefill_full_logits")
+PREFILL_ATTN_ORDER = ("prefill_triton", "prefill_alternate", "prefill_alternate", "prefill_triton")
 PREFILL_WIDTH_ORDER = ("prefill_width_16", "prefill_width_32", "prefill_width_32", "prefill_width_16")
 PREFILL_QUALITY_ORDER = ("prefill_width_16", "prefill_width_32")
 REQUEST_METADATA_ORDER = ("original_metadata", "ordered_visibility", "indexed_group_trace",
@@ -46,6 +47,7 @@ READ_OWNERSHIP_ORDER = ("rebuilt_read_ownership", "shared_read_ownership",
                         "shared_read_ownership", "rebuilt_read_ownership")
 QUOTE_MENU_ORDER = ("separate_quotes", "shared_menu", "shared_menu", "separate_quotes")
 PRICE_ORDER = ("exact_dp_price_reference", "resource_price", "resource_price", "exact_dp_price_reference")
+KV_LEASE_ORDER = ("sequential_kv_leases", "batched_kv_leases", "batched_kv_leases", "sequential_kv_leases")
 SPAWN_ORDER = ("original_spawn", "delay_early_spawn", "delay_early_spawn", "original_spawn")
 
 
@@ -388,7 +390,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                audit_tail_delivery=False, prefill_kv_only=False, prefill_width=16, complete_first_cycle=False,
                reuse_ordered_visibility=False, index_trace_groups=False, audit_request_metadata=False,
                share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
-               audit_quotes=False, audit_price=False):
+               audit_quotes=False, audit_price=False, batch_kv_leases=False, prefill_backend="sglang_triton"):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -399,12 +401,13 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
 
     report = {}
     driver = _Driver(runner, config, bind, report, schedule_transport=True, backend="flashinfer_fa2",
-                     prefill_backend="sglang_triton", audit_kv=False, frozen=True, single_schedule_plan=True,
+                     prefill_backend=prefill_backend, audit_kv=False, frozen=True, single_schedule_plan=True,
                      batch_frozen_sampling=batch_frozen_sampling, reuse_committed_residents=reuse_committed_residents,
                      use_committed_prefix=use_committed_prefix, reduce_logit_extrema=reduce_logit_extrema,
                      prefill_kv_only=prefill_kv_only, reuse_ordered_visibility=reuse_ordered_visibility,
                      index_trace_groups=index_trace_groups, share_joint_reads=share_joint_reads,
-                     host_edit_selection=host_edit_selection, reuse_read_ownership=reuse_read_ownership)
+                     host_edit_selection=host_edit_selection, reuse_read_ownership=reuse_read_ownership,
+                     batch_kv_leases=batch_kv_leases)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -679,6 +682,8 @@ def main():
                         help="compare prompt prefill with full logits against the same KV path without logits")
     parser.add_argument("--paired-prefill-width", action="store_true",
                         help="compare 16 and 32 requests per physical KV-only prompt prefill")
+    parser.add_argument("--paired-prefill-attention", choices=("sgl_fa3", "flashinfer_fa2"),
+                        help="compare KV-only Triton prefill against the selected backend with unchanged FA2 decode")
     parser.add_argument("--complete-first-cycle", action="store_true",
                         help="complete the first registered cycle after 32 rounds for the width or single-target Q comparison")
     parser.add_argument("--paired-request-metadata", action="store_true",
@@ -694,9 +699,11 @@ def main():
     parser.add_argument("--paired-price-solver", action="store_true",
                         help="compare fast price search and exact DP on the same FIFO and startup states")
     parser.add_argument("--price-row-target", type=int,
-                        help="use a common physical row target in the price comparison")
+                        help="use a common physical row target in a paired price or priced runtime comparison")
     parser.add_argument("--use-price-solver", action="store_true",
                         help="use resource-price search with exact DP fallback for dynamic budgets")
+    parser.add_argument("--paired-kv-leases", action="store_true",
+                        help="compare per-request and wave-batched native KV allocation and reclamation")
     parser.add_argument("--use-read-ownership", action="store_true",
                         help="reuse checked read ownership operands in every arm")
     parser.add_argument("--use-host-edits", action="store_true",
@@ -720,14 +727,16 @@ def main():
         parser.error("tail delivery auditing requires continuous request execution")
     if args.early_spawn_row_target is not None and (not args.paired_early_spawn or args.early_spawn_row_target < 1):
         parser.error("a positive shared target requires the early-spawn comparison")
-    if args.price_row_target is not None and (not args.paired_price_solver or args.price_row_target < 1):
-        parser.error("a positive price target requires the paired price comparison")
+    priced_runtime_pair = args.use_price_solver and (args.paired_kv_leases or args.paired_prefill_attention)
+    if args.price_row_target is not None and (args.price_row_target < 1 or not (
+            args.paired_price_solver or priced_runtime_pair)):
+        parser.error("a positive price target requires a paired price or priced runtime comparison")
     if args.paired_price_solver and args.use_price_solver:
         parser.error("the price comparison selects its solver separately per arm")
     if args.use_prefill_kv_only and (args.phase_replay or args.paired_prefill_kv):
         parser.error("select the prefill route separately for each comparison arm or historical replay")
-    if args.paired_prefill_width and not args.use_prefill_kv_only:
-        parser.error("the wider prompt prefill comparison requires the KV-only prefill route")
+    if (args.paired_prefill_width or args.paired_prefill_attention) and not args.use_prefill_kv_only:
+        parser.error("the prefill width and backend comparisons require the KV-only route")
     if args.complete_first_cycle and (
             args.cohort != "extension90" or args.count < 90
             or not (args.paired_prefill_width or args.paired_price_solver or len(args.row_cap_sweep or ()) == 1)):
@@ -766,9 +775,10 @@ def main():
                    (args.prior_closing_timedb, TIME_ORDER), (args.paired_logit_check, LOGIT_ORDER),
                    (args.paired_head_close, HEAD_CLOSE_ORDER), (args.paired_prefill_kv, PREFILL_ORDER),
                    (args.paired_early_spawn, SPAWN_ORDER), (args.paired_prefill_width, PREFILL_WIDTH_ORDER),
+                   (args.paired_prefill_attention, PREFILL_ATTN_ORDER),
                    (args.paired_request_metadata, REQUEST_METADATA_ORDER), (args.paired_host_edits, HOST_EDIT_ORDER),
                    (args.paired_read_ownership, READ_OWNERSHIP_ORDER), (args.paired_quote_menu, QUOTE_MENU_ORDER),
-                   (args.paired_price_solver, PRICE_ORDER))
+                   (args.paired_price_solver, PRICE_ORDER), (args.paired_kv_leases, KV_LEASE_ORDER))
                    if enable]
     if comparisons and (len(comparisons) != 1 or args.paired_gc or args.paired_closing
                         or args.phase_replay or args.closing_timedb is None):
@@ -780,8 +790,9 @@ def main():
         parser.error("row targets must be distinct positive integers in a separate drift-checked run with a closing table")
     if args.probe_rounds and not args.phase_replay:
         parser.error("detailed probes require an archived replay")
-    if args.probe_other_h800 and not (args.probe_rounds or args.row_cap_sweep or args.paired_price_solver):
-        parser.error("cross-card TimeDB use requires detailed replay, a controlled row sweep, or paired price validation")
+    if args.probe_other_h800 and not (args.probe_rounds or args.row_cap_sweep or args.paired_price_solver
+                                     or priced_runtime_pair):
+        parser.error("cross-card TimeDB use requires detailed replay, a controlled row sweep, or paired validation")
     args.benchmark = False
     atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
     atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=ATLAS_SHA)
@@ -848,7 +859,8 @@ def main():
     if prefix_cost is not None:
         env.update(closing_prefix_cost_sha256=sha256(prefix_bytes).hexdigest())
     audit_addresses = (args.paired_request_metadata or args.paired_host_edits
-                       or args.paired_read_ownership or args.paired_quote_menu or args.paired_price_solver)
+                       or args.paired_read_ownership or args.paired_quote_menu or args.paired_price_solver
+                       or args.paired_kv_leases or args.paired_prefill_attention)
     if args.profile_host:
         env.update(host_timing="thread CPU time and Python GC event phase")
 
@@ -901,7 +913,8 @@ def main():
                    prefill_kv_only=args.use_prefill_kv_only,
                    delay_early_spawn=False, prefill_width=16, reuse_ordered_visibility=False,
                    index_trace_groups=False, share_joint_reads=False, host_edit_selection=False,
-                   reuse_read_ownership=False, shared_quote_menu=False, price_search=False):
+                   reuse_read_ownership=False, shared_quote_menu=False, price_search=False, batch_kv_leases=False,
+                   prefill_backend="sglang_triton"):
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
@@ -915,7 +928,7 @@ def main():
                                         shared_quote_menu=shared_quote_menu, profile_quotes=args.paired_quote_menu,
                                         price_search=price_search))
             warmup_policy = None
-            if args.paired_price_solver:
+            if args.paired_price_solver or priced_runtime_pair:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
                                              rows_only=rows_only, bound_rows=bound_rows,
                                              shared_quote_menu=shared_quote_menu)
@@ -966,7 +979,8 @@ def main():
                                              audit_request_metadata=audit_addresses, share_joint_reads=share_joint_reads,
                                              host_edit_selection=host_edit_selection,
                                              reuse_read_ownership=reuse_read_ownership,
-                                             audit_quotes=args.paired_quote_menu, audit_price=args.paired_price_solver)
+                                             audit_quotes=args.paired_quote_menu, audit_price=args.paired_price_solver,
+                                             batch_kv_leases=batch_kv_leases, prefill_backend=prefill_backend)
             path.mkdir()
             if args.complete_first_cycle:
                 dump(path/"quality.json", summary.pop("quality"))
@@ -986,12 +1000,16 @@ def main():
             metadata["audit_tail_delivery"] = args.audit_tail_delivery
             metadata["prefill_kv_only"] = prefill_kv_only
             metadata["prefill_width"] = prefill_width
+            if args.paired_prefill_attention:
+                metadata.update(prefill_attention=prefill_backend, decoder_attention="flashinfer_fa2")
             metadata["reuse_ordered_visibility"] = reuse_ordered_visibility
             metadata["index_trace_groups"] = index_trace_groups
             metadata["share_joint_reads"] = share_joint_reads
             metadata["host_edit_selection"] = host_edit_selection
             metadata["reuse_read_ownership"] = reuse_read_ownership
             metadata["shared_quote_menu"] = shared_quote_menu
+            if args.paired_kv_leases:
+                metadata["batch_kv_leases"] = batch_kv_leases
             metadata["budget_solver"] = "price" if price_search else "dp" if not fixed_block else "fixed"
             metadata["max_prefill_q"] = runner.server_args.max_prefill_tokens
             metadata["delay_early_spawn"] = delay_early_spawn
@@ -1038,7 +1056,7 @@ def main():
                                       *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
                                       *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *SPAWN_ORDER,
                                       *REQUEST_METADATA_ORDER, *HOST_EDIT_ORDER, *READ_OWNERSHIP_ORDER,
-                                      *QUOTE_MENU_ORDER, *PRICE_ORDER}
+                                      *QUOTE_MENU_ORDER, *PRICE_ORDER, *KV_LEASE_ORDER, *PREFILL_ATTN_ORDER}
                 candidate = prior_closing if label == "prior_time" else closing_db
                 with compare_gc(True) as boundary:
                     window(path, None if fixed else candidate, None if fixed else prefix_cost,
@@ -1049,8 +1067,10 @@ def main():
                            reduce_logit_extrema=args.use_logit_extrema or label == "extrema_logits",
                            head_close_bonus=1. if label == "reward_head_close" else 0.,
                            prefill_kv_only=args.use_prefill_kv_only or label == "prefill_kv_only",
+                           prefill_backend=args.paired_prefill_attention if label == "prefill_alternate" else "sglang_triton",
                            prefill_width=32 if label == "prefill_width_32" else 16,
-                           row_target=args.price_row_target if args.paired_price_solver else args.early_spawn_row_target,
+                           row_target=(args.price_row_target if args.paired_price_solver or priced_runtime_pair
+                                       else args.early_spawn_row_target),
                            delay_early_spawn=label == "delay_early_spawn",
                            reuse_ordered_visibility=label == "ordered_visibility",
                            index_trace_groups=label == "indexed_group_trace",
@@ -1058,7 +1078,7 @@ def main():
                            host_edit_selection=label == "host_scalar_edits",
                            reuse_read_ownership=label == "shared_read_ownership",
                            shared_quote_menu=label == "shared_menu" or args.paired_price_solver,
-                           price_search=label == "resource_price")
+                           price_search=label == "resource_price", batch_kv_leases=label == "batched_kv_leases")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

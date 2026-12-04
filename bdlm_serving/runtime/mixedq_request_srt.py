@@ -192,7 +192,8 @@ class _Driver:
                  *, single_schedule_plan=False, batch_frozen_sampling=False,
                  reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False,
                  prefill_kv_only=False, reuse_ordered_visibility=False, index_trace_groups=False,
-                 share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False):
+                 share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
+                 batch_kv_leases=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -223,6 +224,12 @@ class _Driver:
         if reuse_read_ownership and not (schedule_transport and frozen):
             raise ValueError("KV ownership reuse requires the frozen SGLang transport")
         self.reuse_read_ownership = reuse_read_ownership
+        if batch_kv_leases:
+            from sglang.srt.mem_cache.allocator import TokenToKVPoolAllocator
+
+            if not (schedule_transport and frozen and type(self.allocator) is TokenToKVPoolAllocator):
+                raise ValueError("batched KV leases require the frozen page-size-one SGLang transport")
+        self.batch_kv_leases = batch_kv_leases
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
         self.frozen = frozen
@@ -251,6 +258,42 @@ class _Driver:
         live.slots.extend(allocation.tolist())
         self.requests.write((live.row, slice(start, end)), allocation.to(torch.int32))
 
+    def reserve_wave(self, jobs):
+        """Retain lease order while amortizing the slot download and table update."""
+        if not self.batch_kv_leases:
+            for live, _, end, _ in jobs:
+                self.reserve(live, end)
+            return
+        extensions = [(live, len(live.slots), end) for live, _, end, _ in jobs if end > len(live.slots)]
+        if not extensions:
+            return
+        table = self.requests.req_to_token
+        if any(end > table.shape[1] for _, _, end in extensions):
+            raise RuntimeError("Invalid KV extension")
+        lengths = [end - start for _, start, end in extensions]
+        total = sum(lengths)
+        if len(extensions) == 1 or (self.allocator.need_sort and total > len(self.allocator.free_pages)):
+            # A native sort in the middle of sequential allocations can change slot order.
+            for live, _, end in extensions:
+                self.reserve(live, end)
+            return
+        allocation = self.allocator.alloc(total)
+        if allocation is None:
+            raise RuntimeError("SGLang KV allocator exhausted")
+        # Record each independently reclaimable lease before a device transfer or write can fail.
+        for (live, _, _), lease in zip(extensions, allocation.split(lengths), strict=True):
+            live.allocations.append(lease)
+        host_slots = allocation.tolist()
+        offset = 0
+        owner_rows, positions = [], []
+        for (live, start, end), length in zip(extensions, lengths, strict=True):
+            live.slots.extend(host_slots[offset:offset+length])
+            offset += length
+            owner_rows.extend([live.row] * length)
+            positions.extend(range(start, end))
+        indices = torch.tensor((owner_rows, positions), device=table.device, dtype=torch.long)
+        self.requests.write((indices[0], indices[1]), allocation.to(table.dtype))
+
     def release(self, live):
         if not live.released:
             self.requests.req_to_token[live.row, :len(live.slots)].zero_()
@@ -261,6 +304,27 @@ class _Driver:
             live.committed_residents.clear()
             live.committed_prefix = None
             live.released = True
+
+    def release_wave(self, finished):
+        if not finished:
+            return
+        before = self.available()
+        slots = sum(len(live.slots) for live in finished)
+        if len(finished) > 1:
+            # The native allocator would otherwise concatenate the full free list for each lease.
+            if not self.allocator.is_not_in_free_group:
+                raise RuntimeError("Cannot reclaim wave leases inside another native free group")
+            self.allocator.free_group_begin()
+            try:
+                for live in finished:
+                    self.release(live)
+            finally:
+                self.allocator.free_group_end()
+        else:
+            self.release(finished[0])
+        if self.available() != {"request_rows": before["request_rows"] + len(finished),
+                                "kv_slots": before["kv_slots"] + slots}:
+            raise RuntimeError("Wave allocator reclaim did not match its ownership")
 
     def forward(self, jobs, *, selected=None):
         plan = None
@@ -382,8 +446,7 @@ class _Driver:
                 end := s.origin if self.frozen else min(s.cached_end + B, s.origin)
             )
         ]:
-            for live, _, end, _ in jobs:
-                self.reserve(live, end)
+            self.reserve_wave(jobs)
             # Legacy chunks by B. Frozen prefill groups Q by B in one model forward.
             self.forward(jobs)
             for live, _, end, _ in jobs:
@@ -416,11 +479,10 @@ class _Driver:
                           for r, g in zip(ready, grants)]
             selected = [(r, call, call.end if self.frozen else r.state.next_cached_end(call))
                         for r, call in zip(ready, quotes)]
-            for live, _, end in selected:
-                self.reserve(live, end)
+            jobs = [(r, call.rows, end, end - len(call.rows)) for r, call, end in selected]
+            self.reserve_wave(jobs)
             if self.decoder_timing:
                 self.decoder_timing.mark("selection_and_reserve")
-            jobs = [(r, call.rows, end, end - len(call.rows)) for r, call, end in selected]
             logits, plan = self.forward(jobs, selected=selected)
             sampled_scores = self.sampled_scores(logits, quotes, plan)
             # Preserve the historical tail/head trace order; the worker uses the
@@ -431,7 +493,7 @@ class _Driver:
                 groups_by_request = [[] for _ in selected]
                 for group in trace_groups:
                     groups_by_request[group.request_index].append(group)
-            wave = []
+            wave, finished = [], []
             for i, (live, call, end) in enumerate(selected):
                 state = live.state
                 offset = plan.request_qo_indptr[i]
@@ -483,16 +545,20 @@ class _Driver:
                         grant_rule="head_only_2b_permitted" if call.requested_q == 2*B and not tail_q else None)
                 if state.done:
                     slots = len(live.slots)
-                    before = self.available()
-                    self.release(live)
-                    after = self.available()
-                    if after != {"request_rows": before["request_rows"] + 1,
-                                 "kv_slots": before["kv_slots"] + slots}:
-                        raise RuntimeError("Per-request allocator reclaim did not match its ownership")
+                    if self.batch_kv_leases:
+                        finished.append(live)
+                    else:
+                        before = self.available()
+                        self.release(live)
+                        if self.available() != {"request_rows": before["request_rows"] + 1,
+                                                "kv_slots": before["kv_slots"] + slots}:
+                            raise RuntimeError("Per-request allocator reclaim did not match its ownership")
                     self.report["requests"][state.spec.request_id].update(
                         stop=state.stop_reason, output_ids=state.tokens,
                         pending_kv=len(debt), kv_slots_reclaimed=slots, request_rows_reclaimed=1,
                     )
+            if finished:
+                self.release_wave(finished)
             self.report["decoder_waves"].append(wave)
             self.decoder_wave += 1
             if self.decoder_timing:

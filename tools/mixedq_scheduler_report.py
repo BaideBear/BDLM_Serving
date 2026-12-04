@@ -13,7 +13,7 @@ from tools.mixedq_scheduler32 import (
     B, CAP, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
     RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER, PREFILL_ORDER,
     PREFILL_WIDTH_ORDER, PREFILL_QUALITY_ORDER, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER,
-    READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, PRICE_ORDER, SPAWN_ORDER,
+    READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, PRICE_ORDER, KV_LEASE_ORDER, PREFILL_ATTN_ORDER, SPAWN_ORDER,
 )
 
 
@@ -77,7 +77,7 @@ def read_window(path, mode, position=None):
                 *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
                 *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *REQUEST_METADATA_ORDER,
                 *HOST_EDIT_ORDER, *READ_OWNERSHIP_ORDER, *QUOTE_MENU_ORDER, *PRICE_ORDER,
-                *SPAWN_ORDER}:
+                *KV_LEASE_ORDER, *PREFILL_ATTN_ORDER, *SPAWN_ORDER}:
         for wave in waves:
             offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
             estimate = wave["predicted_iter"]
@@ -127,6 +127,11 @@ def read_window(path, mode, position=None):
                 reuse_read_ownership=env.get("reuse_read_ownership"),
                 shared_quote_menu=env.get("shared_quote_menu"),
                 budget_solver=env.get("budget_solver"),
+                **(dict(batch_kv_leases=env["batch_kv_leases"],
+                        prefill_bills_sha256=fingerprint([w["prefill_group_q"] for w in waves]))
+                   if mode in KV_LEASE_ORDER else {}),
+                **(dict(prefill_attention=env["prefill_attention"], decoder_attention=env["decoder_attention"])
+                   if mode in PREFILL_ATTN_ORDER else {}),
                 max_prefill_q=env.get("max_prefill_q"),
                 delay_early_spawn=env.get("delay_early_spawn"),
                 closing_timedb_sha256=env.get("closing_timedb_sha256"),
@@ -191,10 +196,10 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
         order = tuple(receipt["order"])
         matching = order in (PREVIEW_ORDER, SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER,
                              LOGIT_ORDER, PREFILL_ORDER, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER,
-                             READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER)
+                             READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, KV_LEASE_ORDER)
         if receipt["status"] != "complete" or (
                 not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER, TIME_ORDER, HEAD_CLOSE_ORDER,
-                                               SPAWN_ORDER, PREFILL_WIDTH_ORDER, PRICE_ORDER)):
+                                               SPAWN_ORDER, PREFILL_WIDTH_ORDER, PRICE_ORDER, PREFILL_ATTN_ORDER)):
             raise ValueError(f"{path}: incomplete comparison")
         group = [read_window(path/f"{i}-{mode}", mode, i) for i, mode in enumerate(order, 1)]
         identity = {(r["cohort"], r["seed"], r["queue_sha256"], r["n"]) for r in group}
@@ -207,7 +212,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             raise ValueError(f"{path}: comparison is not reproducible under the recorded protocol")
         result.extend(group)
         if order in (SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER, LOGIT_ORDER, PREFILL_ORDER,
-                     REQUEST_METADATA_ORDER, HOST_EDIT_ORDER, READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER):
+                     REQUEST_METADATA_ORDER, HOST_EDIT_ORDER, READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, KV_LEASE_ORDER):
             sample_steps = {r["sample_steps_sha256"] for r in group}
             if len(sample_steps) != 1 or None in sample_steps:
                 raise ValueError(f"{path}: frozen token updates or spawn observations changed")
@@ -219,10 +224,31 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             work = {(r["prefill_Q"], r["prefill_F"], r["warmup_sample_steps_sha256"]) for r in group}
             if len(work) != 1 or any(r["prefill_kv_only"] != (r["mode"] == "prefill_kv_only") for r in group):
                 raise ValueError(f"{path}: prefill ablation changed the prefill work or flags")
-        if order in (REQUEST_METADATA_ORDER, HOST_EDIT_ORDER, READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER):
+        if order in (REQUEST_METADATA_ORDER, HOST_EDIT_ORDER, READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, KV_LEASE_ORDER):
             hashes = {r["decoder_metadata_sha256"] for r in group}
             if len(hashes) != 1 or None in hashes:
                 raise ValueError(f"{path}: full runtime metadata changed")
+        if order == KV_LEASE_ORDER:
+            matches = {tuple(r[key] for key in ("row_target", "actual_Q", "prefill_Q", "gpu_uuid",
+                       "warmup_sample_steps_sha256", "start_inventory_sha256", "prefill_bills_sha256",
+                       "closing_timedb_sha256", "budget_solver")) for r in group}
+            if (len(matches) != 1 or any(r["active"] != [r["n"]]*2 or
+                    r["batch_kv_leases"] != (r["mode"] == "batched_kv_leases") for r in group)):
+                raise ValueError(f"{path}: KV lease comparison changed startup, physical work or settings")
+        if order == PREFILL_ATTN_ORDER:
+            alternate = {r["prefill_attention"] for r in group if r["mode"] == "prefill_alternate"}
+            settings = {tuple(r[key] for key in ("row_target", "prefill_width", "gpu_uuid", "budget_solver",
+                                                "closing_timedb_sha256")) for r in group}
+            same_arm = defaultdict(set)
+            for r in group:
+                same_arm[r["mode"]].add(tuple(r[k] for k in ("sample_steps_sha256", "warmup_sample_steps_sha256",
+                                                            "decoder_metadata_sha256")))
+            if (len(alternate) != 1 or not alternate <= {"flashinfer_fa2", "sgl_fa3"} or len(settings) != 1
+                    or any(len(values) != 1 or None in next(iter(values)) for values in same_arm.values())
+                    or any(r["active"] != [r["n"]]*2 or r["decoder_attention"] != "flashinfer_fa2"
+                           or not r["prefill_kv_only"] or (r["mode"] == "prefill_triton"
+                               and r["prefill_attention"] != "sglang_triton") for r in group)):
+                raise ValueError(f"{path}: prefill attention comparison changed routing or repeatability")
         if order == REQUEST_METADATA_ORDER:
             if any(r["reuse_ordered_visibility"] != (r["mode"] == "ordered_visibility")
                    or r["index_trace_groups"] != (r["mode"] == "indexed_group_trace")
