@@ -1,0 +1,1672 @@
+[
+  {
+    "mode": "fixed_rows",
+    "position": 1,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n128/1-fixed_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 628.0,
+    "committed_tps": 1044.8670832887008,
+    "n": 128,
+    "active": [
+      128,
+      128
+    ],
+    "actual_Q": 101816,
+    "M2T": 20096,
+    "committed": 13118,
+    "completed": 424,
+    "inventory": {
+      "before": {
+        "decoded_pending": 1802,
+        "debt": 725
+      },
+      "after": {
+        "decoded_pending": 2285,
+        "debt": 803
+      }
+    },
+    "admitted": 439,
+    "wall_ms": 12277.938058,
+    "forward_cuda_ms": 2072.162097930908,
+    "prefill_ms": 2574.719485,
+    "preview_ms": 192.226544,
+    "solver_ms": 0.0,
+    "fallback": 0,
+    "q64_offers": 0,
+    "post_gc_ms": 276.768861,
+    "gen2": 0,
+    "closing_error_pct": null,
+    "mud_offers": [],
+    "rounds_sha256": "cab9abad3b3332708e8a3fe0e5a28f8718f1b9f8815836d1ce178ecae390e96a",
+    "transition_sha256": "e3bbd8a606cbd8bba7ba70934a3a55a970d93b39f553519ed9650f0f792477fd",
+    "completed_sha256": "dcd93e2fda45a6b98ccf61a3afd678c79c1a498ba2c510bdf9c1c7dad1e7bbea"
+  },
+  {
+    "mode": "dynamic_rows",
+    "position": 2,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n128/2-dynamic_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 676.59375,
+    "committed_tps": 1279.9084454300867,
+    "n": 128,
+    "active": [
+      128,
+      128
+    ],
+    "actual_Q": 92857,
+    "M2T": 21651,
+    "committed": 14490,
+    "completed": 455,
+    "inventory": {
+      "before": {
+        "decoded_pending": 2083,
+        "debt": 753
+      },
+      "after": {
+        "decoded_pending": 2268,
+        "debt": 659
+      }
+    },
+    "admitted": 470,
+    "wall_ms": 10978.119975,
+    "forward_cuda_ms": 1812.095329284668,
+    "prefill_ms": 2190.079359,
+    "preview_ms": 1084.337317,
+    "solver_ms": 485.632422,
+    "fallback": 0,
+    "q64_offers": 707,
+    "post_gc_ms": 343.002291,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      14.632083385318552,
+      20.72529526649523
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        4,
+        27
+      ],
+      [
+        "0 < M ≤ 8",
+        8,
+        2
+      ],
+      [
+        "0 < M ≤ 8",
+        16,
+        686
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        130
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        344
+      ],
+      [
+        "8 < M ≤ 16",
+        4,
+        1
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        65
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        260
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        164
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        77
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        589
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        260
+      ],
+      [
+        "M > 16",
+        4,
+        20
+      ],
+      [
+        "M > 16",
+        8,
+        139
+      ],
+      [
+        "M > 16",
+        16,
+        413
+      ],
+      [
+        "M > 16",
+        32,
+        229
+      ],
+      [
+        "M > 16",
+        64,
+        26
+      ],
+      [
+        "U > 0",
+        4,
+        1
+      ],
+      [
+        "U > 0",
+        32,
+        663
+      ]
+    ],
+    "rounds_sha256": "88b4e8c46db3b428d0a63c67188867c07523cf8edace048128dfad8917097631",
+    "transition_sha256": "b028054f9737bd6b7b62ba94aaa4f5a08784e316cdb6eee507d8827e3e3ae678",
+    "completed_sha256": "8af4549cffe6f190fd1ec588ae0738b451e6a7febb7186ac4125f647504e4a50"
+  },
+  {
+    "mode": "dynamic_rows",
+    "position": 3,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n128/3-dynamic_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 676.59375,
+    "committed_tps": 1382.4202919433221,
+    "n": 128,
+    "active": [
+      128,
+      128
+    ],
+    "actual_Q": 92857,
+    "M2T": 21651,
+    "committed": 14490,
+    "completed": 455,
+    "inventory": {
+      "before": {
+        "decoded_pending": 2083,
+        "debt": 753
+      },
+      "after": {
+        "decoded_pending": 2268,
+        "debt": 659
+      }
+    },
+    "admitted": 470,
+    "wall_ms": 10224.968511,
+    "forward_cuda_ms": 1805.9642906188965,
+    "prefill_ms": 1864.784538,
+    "preview_ms": 692.611596,
+    "solver_ms": 489.782346,
+    "fallback": 0,
+    "q64_offers": 707,
+    "post_gc_ms": 256.648465,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      14.61918972204278,
+      17.93811730289985
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        4,
+        27
+      ],
+      [
+        "0 < M ≤ 8",
+        8,
+        2
+      ],
+      [
+        "0 < M ≤ 8",
+        16,
+        686
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        130
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        344
+      ],
+      [
+        "8 < M ≤ 16",
+        4,
+        1
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        65
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        260
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        164
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        77
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        589
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        260
+      ],
+      [
+        "M > 16",
+        4,
+        20
+      ],
+      [
+        "M > 16",
+        8,
+        139
+      ],
+      [
+        "M > 16",
+        16,
+        413
+      ],
+      [
+        "M > 16",
+        32,
+        229
+      ],
+      [
+        "M > 16",
+        64,
+        26
+      ],
+      [
+        "U > 0",
+        4,
+        1
+      ],
+      [
+        "U > 0",
+        32,
+        663
+      ]
+    ],
+    "rounds_sha256": "ef0c6064ab72ac5dfa31f4993f8a75f4c622c58076a90259b7a9ab9eac4fcdda",
+    "transition_sha256": "b028054f9737bd6b7b62ba94aaa4f5a08784e316cdb6eee507d8827e3e3ae678",
+    "completed_sha256": "8af4549cffe6f190fd1ec588ae0738b451e6a7febb7186ac4125f647504e4a50"
+  },
+  {
+    "mode": "fixed_rows",
+    "position": 4,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n128/4-fixed_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 628.0,
+    "committed_tps": 1395.7601438014117,
+    "n": 128,
+    "active": [
+      128,
+      128
+    ],
+    "actual_Q": 101816,
+    "M2T": 20096,
+    "committed": 13118,
+    "completed": 424,
+    "inventory": {
+      "before": {
+        "decoded_pending": 1802,
+        "debt": 725
+      },
+      "after": {
+        "decoded_pending": 2285,
+        "debt": 803
+      }
+    },
+    "admitted": 439,
+    "wall_ms": 9124.982842,
+    "forward_cuda_ms": 1839.8972778320312,
+    "prefill_ms": 1794.201469,
+    "preview_ms": 196.836318,
+    "solver_ms": 0.0,
+    "fallback": 0,
+    "q64_offers": 0,
+    "post_gc_ms": 273.480109,
+    "gen2": 0,
+    "closing_error_pct": null,
+    "mud_offers": [],
+    "rounds_sha256": "04d54c443ef822ec7764862a87f693035e31065348d538ff3d429aeaeaf82e03",
+    "transition_sha256": "e3bbd8a606cbd8bba7ba70934a3a55a970d93b39f553519ed9650f0f792477fd",
+    "completed_sha256": "dcd93e2fda45a6b98ccf61a3afd678c79c1a498ba2c510bdf9c1c7dad1e7bbea"
+  },
+  {
+    "mode": "dynamic_rows",
+    "position": 5,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n128/5-dynamic_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 676.59375,
+    "committed_tps": 1369.3418187217796,
+    "n": 128,
+    "active": [
+      128,
+      128
+    ],
+    "actual_Q": 92857,
+    "M2T": 21651,
+    "committed": 14490,
+    "completed": 455,
+    "inventory": {
+      "before": {
+        "decoded_pending": 2083,
+        "debt": 753
+      },
+      "after": {
+        "decoded_pending": 2268,
+        "debt": 659
+      }
+    },
+    "admitted": 470,
+    "wall_ms": 10321.735485,
+    "forward_cuda_ms": 1810.4295120239258,
+    "prefill_ms": 1859.831786,
+    "preview_ms": 684.573801,
+    "solver_ms": 487.554325,
+    "fallback": 0,
+    "q64_offers": 707,
+    "post_gc_ms": 259.990569,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      15.568775707990378,
+      22.85823930658229
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        4,
+        27
+      ],
+      [
+        "0 < M ≤ 8",
+        8,
+        2
+      ],
+      [
+        "0 < M ≤ 8",
+        16,
+        686
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        130
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        344
+      ],
+      [
+        "8 < M ≤ 16",
+        4,
+        1
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        65
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        260
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        164
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        77
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        589
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        260
+      ],
+      [
+        "M > 16",
+        4,
+        20
+      ],
+      [
+        "M > 16",
+        8,
+        139
+      ],
+      [
+        "M > 16",
+        16,
+        413
+      ],
+      [
+        "M > 16",
+        32,
+        229
+      ],
+      [
+        "M > 16",
+        64,
+        26
+      ],
+      [
+        "U > 0",
+        4,
+        1
+      ],
+      [
+        "U > 0",
+        32,
+        663
+      ]
+    ],
+    "rounds_sha256": "30e5b81b16053656f5997fe1b876c25fc042d7f283e5790bd772baab89e597a5",
+    "transition_sha256": "b028054f9737bd6b7b62ba94aaa4f5a08784e316cdb6eee507d8827e3e3ae678",
+    "completed_sha256": "8af4549cffe6f190fd1ec588ae0738b451e6a7febb7186ac4125f647504e4a50"
+  },
+  {
+    "mode": "fixed_rows",
+    "position": 6,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n128/6-fixed_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 628.0,
+    "committed_tps": 1409.2339532906572,
+    "n": 128,
+    "active": [
+      128,
+      128
+    ],
+    "actual_Q": 101816,
+    "M2T": 20096,
+    "committed": 13118,
+    "completed": 424,
+    "inventory": {
+      "before": {
+        "decoded_pending": 1802,
+        "debt": 725
+      },
+      "after": {
+        "decoded_pending": 2285,
+        "debt": 803
+      }
+    },
+    "admitted": 439,
+    "wall_ms": 9059.823992,
+    "forward_cuda_ms": 1834.5407943725586,
+    "prefill_ms": 1789.36578,
+    "preview_ms": 187.04121,
+    "solver_ms": 0.0,
+    "fallback": 0,
+    "q64_offers": 0,
+    "post_gc_ms": 248.77943,
+    "gen2": 0,
+    "closing_error_pct": null,
+    "mud_offers": [],
+    "rounds_sha256": "f1f7d35ef92521eee72a8d04a2994816036142587e5b91abc91e53a16c0e359d",
+    "transition_sha256": "e3bbd8a606cbd8bba7ba70934a3a55a970d93b39f553519ed9650f0f792477fd",
+    "completed_sha256": "dcd93e2fda45a6b98ccf61a3afd678c79c1a498ba2c510bdf9c1c7dad1e7bbea"
+  },
+  {
+    "mode": "fixed_rows",
+    "position": 7,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n128/7-fixed_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 628.0,
+    "committed_tps": 1404.7813624202845,
+    "n": 128,
+    "active": [
+      128,
+      128
+    ],
+    "actual_Q": 101816,
+    "M2T": 20096,
+    "committed": 13118,
+    "completed": 424,
+    "inventory": {
+      "before": {
+        "decoded_pending": 1802,
+        "debt": 725
+      },
+      "after": {
+        "decoded_pending": 2285,
+        "debt": 803
+      }
+    },
+    "admitted": 439,
+    "wall_ms": 9085.584691,
+    "forward_cuda_ms": 1835.3234825134277,
+    "prefill_ms": 1792.701511,
+    "preview_ms": 188.203956,
+    "solver_ms": 0.0,
+    "fallback": 0,
+    "q64_offers": 0,
+    "post_gc_ms": 252.523253,
+    "gen2": 0,
+    "closing_error_pct": null,
+    "mud_offers": [],
+    "rounds_sha256": "9f8f991b7cef7feb12d05109569a8b0e01873c1612ff199d345e3db3a72652cd",
+    "transition_sha256": "e3bbd8a606cbd8bba7ba70934a3a55a970d93b39f553519ed9650f0f792477fd",
+    "completed_sha256": "dcd93e2fda45a6b98ccf61a3afd678c79c1a498ba2c510bdf9c1c7dad1e7bbea"
+  },
+  {
+    "mode": "dynamic_rows",
+    "position": 8,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n128/8-dynamic_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 676.59375,
+    "committed_tps": 1379.292103286607,
+    "n": 128,
+    "active": [
+      128,
+      128
+    ],
+    "actual_Q": 92857,
+    "M2T": 21651,
+    "committed": 14490,
+    "completed": 455,
+    "inventory": {
+      "before": {
+        "decoded_pending": 2083,
+        "debt": 753
+      },
+      "after": {
+        "decoded_pending": 2268,
+        "debt": 659
+      }
+    },
+    "admitted": 470,
+    "wall_ms": 10250.16408,
+    "forward_cuda_ms": 1806.4961547851562,
+    "prefill_ms": 1858.249378,
+    "preview_ms": 684.548093,
+    "solver_ms": 490.233725,
+    "fallback": 0,
+    "q64_offers": 707,
+    "post_gc_ms": 255.224855,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      15.145835769781112,
+      17.450475101243867
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        4,
+        27
+      ],
+      [
+        "0 < M ≤ 8",
+        8,
+        2
+      ],
+      [
+        "0 < M ≤ 8",
+        16,
+        686
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        130
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        344
+      ],
+      [
+        "8 < M ≤ 16",
+        4,
+        1
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        65
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        260
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        164
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        77
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        589
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        260
+      ],
+      [
+        "M > 16",
+        4,
+        20
+      ],
+      [
+        "M > 16",
+        8,
+        139
+      ],
+      [
+        "M > 16",
+        16,
+        413
+      ],
+      [
+        "M > 16",
+        32,
+        229
+      ],
+      [
+        "M > 16",
+        64,
+        26
+      ],
+      [
+        "U > 0",
+        4,
+        1
+      ],
+      [
+        "U > 0",
+        32,
+        663
+      ]
+    ],
+    "rounds_sha256": "0deff9c6a3daad789ff594bd5084b3c2cf4f40ed3795ab96272ab7b9aa04137b",
+    "transition_sha256": "b028054f9737bd6b7b62ba94aaa4f5a08784e316cdb6eee507d8827e3e3ae678",
+    "completed_sha256": "8af4549cffe6f190fd1ec588ae0738b451e6a7febb7186ac4125f647504e4a50"
+  },
+  {
+    "mode": "fixed_rows",
+    "position": 1,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n256/1-fixed_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 1260.40625,
+    "committed_tps": 1261.469315641343,
+    "n": 256,
+    "active": [
+      256,
+      256
+    ],
+    "actual_Q": 203885,
+    "M2T": 40333,
+    "committed": 26634,
+    "completed": 850,
+    "inventory": {
+      "before": {
+        "decoded_pending": 3263,
+        "debt": 1085
+      },
+      "after": {
+        "decoded_pending": 3926,
+        "debt": 1392
+      }
+    },
+    "admitted": 872,
+    "wall_ms": 20838.973449,
+    "forward_cuda_ms": 4766.928329467773,
+    "prefill_ms": 4161.5041870000005,
+    "preview_ms": 372.162533,
+    "solver_ms": 0.0,
+    "fallback": 0,
+    "q64_offers": 0,
+    "post_gc_ms": 274.50087,
+    "gen2": 0,
+    "closing_error_pct": null,
+    "mud_offers": [],
+    "rounds_sha256": "b471cc447b6f0dfd376c1453c3150513b4789d7fbbc15b9f97ebd88547784ab9",
+    "transition_sha256": "cbc680ab7f557ec512bf23badf42399bd42ae1ef3ab74fedad0cce0a755b25a0",
+    "completed_sha256": "1bba7ba97cf2b962104c630a366d45259457f46d9165e7d23cd6cbb24e53519d"
+  },
+  {
+    "mode": "dynamic_rows",
+    "position": 2,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n256/2-dynamic_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 1188.34375,
+    "committed_tps": 1283.785882412302,
+    "n": 256,
+    "active": [
+      256,
+      256
+    ],
+    "actual_Q": 126816,
+    "M2T": 38027,
+    "committed": 25331,
+    "completed": 817,
+    "inventory": {
+      "before": {
+        "decoded_pending": 3925,
+        "debt": 1314
+      },
+      "after": {
+        "decoded_pending": 4292,
+        "debt": 1338
+      }
+    },
+    "admitted": 840,
+    "wall_ms": 19450.161959,
+    "forward_cuda_ms": 2366.7775955200195,
+    "prefill_ms": 4495.697642,
+    "preview_ms": 1704.6017219999999,
+    "solver_ms": 1173.429486,
+    "fallback": 0,
+    "q64_offers": 732,
+    "post_gc_ms": 281.321575,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      12.262490485802367,
+      14.985098191158782
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        4,
+        378
+      ],
+      [
+        "0 < M ≤ 8",
+        8,
+        5
+      ],
+      [
+        "0 < M ≤ 8",
+        16,
+        1548
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        101
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        329
+      ],
+      [
+        "8 < M ≤ 16",
+        4,
+        220
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        261
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        486
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        175
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        56
+      ],
+      [
+        "M = 0, D > 0",
+        4,
+        49
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        1139
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        334
+      ],
+      [
+        "M > 16",
+        4,
+        499
+      ],
+      [
+        "M > 16",
+        8,
+        763
+      ],
+      [
+        "M > 16",
+        16,
+        413
+      ],
+      [
+        "M > 16",
+        32,
+        120
+      ],
+      [
+        "M > 16",
+        64,
+        13
+      ],
+      [
+        "U > 0",
+        4,
+        10
+      ],
+      [
+        "U > 0",
+        8,
+        18
+      ],
+      [
+        "U > 0",
+        16,
+        23
+      ],
+      [
+        "U > 0",
+        32,
+        1252
+      ]
+    ],
+    "rounds_sha256": "d6fd415e06676556a7fac8aaad10e495e529317c698f42607e2b9b90bf3e3f90",
+    "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+    "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223"
+  },
+  {
+    "mode": "dynamic_rows",
+    "position": 3,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n256/3-dynamic_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 1188.34375,
+    "committed_tps": 1388.2049248332874,
+    "n": 256,
+    "active": [
+      256,
+      256
+    ],
+    "actual_Q": 126816,
+    "M2T": 38027,
+    "committed": 25331,
+    "completed": 817,
+    "inventory": {
+      "before": {
+        "decoded_pending": 3925,
+        "debt": 1314
+      },
+      "after": {
+        "decoded_pending": 4292,
+        "debt": 1338
+      }
+    },
+    "admitted": 840,
+    "wall_ms": 17969.169369,
+    "forward_cuda_ms": 2369.36043548584,
+    "prefill_ms": 3251.031967,
+    "preview_ms": 1331.816209,
+    "solver_ms": 1195.718173,
+    "fallback": 0,
+    "q64_offers": 732,
+    "post_gc_ms": 278.136592,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      13.014342503000371,
+      16.036852648344528
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        4,
+        378
+      ],
+      [
+        "0 < M ≤ 8",
+        8,
+        5
+      ],
+      [
+        "0 < M ≤ 8",
+        16,
+        1548
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        101
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        329
+      ],
+      [
+        "8 < M ≤ 16",
+        4,
+        220
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        261
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        486
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        175
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        56
+      ],
+      [
+        "M = 0, D > 0",
+        4,
+        49
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        1139
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        334
+      ],
+      [
+        "M > 16",
+        4,
+        499
+      ],
+      [
+        "M > 16",
+        8,
+        763
+      ],
+      [
+        "M > 16",
+        16,
+        413
+      ],
+      [
+        "M > 16",
+        32,
+        120
+      ],
+      [
+        "M > 16",
+        64,
+        13
+      ],
+      [
+        "U > 0",
+        4,
+        10
+      ],
+      [
+        "U > 0",
+        8,
+        18
+      ],
+      [
+        "U > 0",
+        16,
+        23
+      ],
+      [
+        "U > 0",
+        32,
+        1252
+      ]
+    ],
+    "rounds_sha256": "ee69b9a2471d99c711cd5fe1bd76921d112c68547cd0227f84b589ef6bcf22fb",
+    "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+    "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223"
+  },
+  {
+    "mode": "fixed_rows",
+    "position": 4,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n256/4-fixed_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 1260.40625,
+    "committed_tps": 1523.0007951114023,
+    "n": 256,
+    "active": [
+      256,
+      256
+    ],
+    "actual_Q": 203885,
+    "M2T": 40333,
+    "committed": 26634,
+    "completed": 850,
+    "inventory": {
+      "before": {
+        "decoded_pending": 3263,
+        "debt": 1085
+      },
+      "after": {
+        "decoded_pending": 3926,
+        "debt": 1392
+      }
+    },
+    "admitted": 872,
+    "wall_ms": 17210.682851,
+    "forward_cuda_ms": 3112.949249267578,
+    "prefill_ms": 3381.4785660000002,
+    "preview_ms": 368.639174,
+    "solver_ms": 0.0,
+    "fallback": 0,
+    "q64_offers": 0,
+    "post_gc_ms": 277.160941,
+    "gen2": 0,
+    "closing_error_pct": null,
+    "mud_offers": [],
+    "rounds_sha256": "f80b7465ad9b8217794c0ee3b5ac0da0ffe3fb99f357d38fa8e7fb188b25c43c",
+    "transition_sha256": "cbc680ab7f557ec512bf23badf42399bd42ae1ef3ab74fedad0cce0a755b25a0",
+    "completed_sha256": "1bba7ba97cf2b962104c630a366d45259457f46d9165e7d23cd6cbb24e53519d"
+  },
+  {
+    "mode": "dynamic_rows",
+    "position": 5,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n256/5-dynamic_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 1188.34375,
+    "committed_tps": 1381.9269418356855,
+    "n": 256,
+    "active": [
+      256,
+      256
+    ],
+    "actual_Q": 126816,
+    "M2T": 38027,
+    "committed": 25331,
+    "completed": 817,
+    "inventory": {
+      "before": {
+        "decoded_pending": 3925,
+        "debt": 1314
+      },
+      "after": {
+        "decoded_pending": 4292,
+        "debt": 1338
+      }
+    },
+    "admitted": 840,
+    "wall_ms": 18048.6246,
+    "forward_cuda_ms": 2365.5830154418945,
+    "prefill_ms": 3251.84649,
+    "preview_ms": 1329.379795,
+    "solver_ms": 1207.870822,
+    "fallback": 0,
+    "q64_offers": 732,
+    "post_gc_ms": 281.577405,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      13.698360401681155,
+      15.808206622384112
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        4,
+        378
+      ],
+      [
+        "0 < M ≤ 8",
+        8,
+        5
+      ],
+      [
+        "0 < M ≤ 8",
+        16,
+        1548
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        101
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        329
+      ],
+      [
+        "8 < M ≤ 16",
+        4,
+        220
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        261
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        486
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        175
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        56
+      ],
+      [
+        "M = 0, D > 0",
+        4,
+        49
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        1139
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        334
+      ],
+      [
+        "M > 16",
+        4,
+        499
+      ],
+      [
+        "M > 16",
+        8,
+        763
+      ],
+      [
+        "M > 16",
+        16,
+        413
+      ],
+      [
+        "M > 16",
+        32,
+        120
+      ],
+      [
+        "M > 16",
+        64,
+        13
+      ],
+      [
+        "U > 0",
+        4,
+        10
+      ],
+      [
+        "U > 0",
+        8,
+        18
+      ],
+      [
+        "U > 0",
+        16,
+        23
+      ],
+      [
+        "U > 0",
+        32,
+        1252
+      ]
+    ],
+    "rounds_sha256": "118a4a59e89f74373d9bdd25b512f80a521842abb293b8f18969f2c3d39aa4bd",
+    "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+    "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223"
+  },
+  {
+    "mode": "fixed_rows",
+    "position": 6,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n256/6-fixed_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 1260.40625,
+    "committed_tps": 1517.9282832682163,
+    "n": 256,
+    "active": [
+      256,
+      256
+    ],
+    "actual_Q": 203885,
+    "M2T": 40333,
+    "committed": 26634,
+    "completed": 850,
+    "inventory": {
+      "before": {
+        "decoded_pending": 3263,
+        "debt": 1085
+      },
+      "after": {
+        "decoded_pending": 3926,
+        "debt": 1392
+      }
+    },
+    "admitted": 872,
+    "wall_ms": 17295.263075,
+    "forward_cuda_ms": 3119.9334030151367,
+    "prefill_ms": 3380.97495,
+    "preview_ms": 370.295882,
+    "solver_ms": 0.0,
+    "fallback": 0,
+    "q64_offers": 0,
+    "post_gc_ms": 251.020431,
+    "gen2": 0,
+    "closing_error_pct": null,
+    "mud_offers": [],
+    "rounds_sha256": "28d2b41a07927fd27627745c177f1847704c03579ebb6dc44604b49127e7be8e",
+    "transition_sha256": "cbc680ab7f557ec512bf23badf42399bd42ae1ef3ab74fedad0cce0a755b25a0",
+    "completed_sha256": "1bba7ba97cf2b962104c630a366d45259457f46d9165e7d23cd6cbb24e53519d"
+  },
+  {
+    "mode": "fixed_rows",
+    "position": 7,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n256/7-fixed_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 1260.40625,
+    "committed_tps": 1517.161213816542,
+    "n": 256,
+    "active": [
+      256,
+      256
+    ],
+    "actual_Q": 203885,
+    "M2T": 40333,
+    "committed": 26634,
+    "completed": 850,
+    "inventory": {
+      "before": {
+        "decoded_pending": 3263,
+        "debt": 1085
+      },
+      "after": {
+        "decoded_pending": 3926,
+        "debt": 1392
+      }
+    },
+    "admitted": 872,
+    "wall_ms": 17276.452471,
+    "forward_cuda_ms": 3120.527000427246,
+    "prefill_ms": 3380.993836,
+    "preview_ms": 368.292051,
+    "solver_ms": 0.0,
+    "fallback": 0,
+    "q64_offers": 0,
+    "post_gc_ms": 278.702352,
+    "gen2": 0,
+    "closing_error_pct": null,
+    "mud_offers": [],
+    "rounds_sha256": "619ac26f201b24ae85d4823c11ce66511169b1451f806dfdcf19ed8642b5db15",
+    "transition_sha256": "cbc680ab7f557ec512bf23badf42399bd42ae1ef3ab74fedad0cce0a755b25a0",
+    "completed_sha256": "1bba7ba97cf2b962104c630a366d45259457f46d9165e7d23cd6cbb24e53519d"
+  },
+  {
+    "mode": "dynamic_rows",
+    "position": 8,
+    "source": "scheduler32-large-light-fixed-1204-h0-run/n256/8-dynamic_rows",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+    "decoder_F": 32,
+    "tpf": 1188.34375,
+    "committed_tps": 1381.2310978611501,
+    "n": 256,
+    "active": [
+      256,
+      256
+    ],
+    "actual_Q": 126816,
+    "M2T": 38027,
+    "committed": 25331,
+    "completed": 817,
+    "inventory": {
+      "before": {
+        "decoded_pending": 3925,
+        "debt": 1314
+      },
+      "after": {
+        "decoded_pending": 4292,
+        "debt": 1338
+      }
+    },
+    "admitted": 840,
+    "wall_ms": 18063.443011,
+    "forward_cuda_ms": 2372.650680541992,
+    "prefill_ms": 3250.349291,
+    "preview_ms": 1324.346067,
+    "solver_ms": 1200.29164,
+    "fallback": 0,
+    "q64_offers": 732,
+    "post_gc_ms": 275.993481,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      13.8201445955612,
+      15.863283393828436
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        4,
+        378
+      ],
+      [
+        "0 < M ≤ 8",
+        8,
+        5
+      ],
+      [
+        "0 < M ≤ 8",
+        16,
+        1548
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        101
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        329
+      ],
+      [
+        "8 < M ≤ 16",
+        4,
+        220
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        261
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        486
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        175
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        56
+      ],
+      [
+        "M = 0, D > 0",
+        4,
+        49
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        1139
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        334
+      ],
+      [
+        "M > 16",
+        4,
+        499
+      ],
+      [
+        "M > 16",
+        8,
+        763
+      ],
+      [
+        "M > 16",
+        16,
+        413
+      ],
+      [
+        "M > 16",
+        32,
+        120
+      ],
+      [
+        "M > 16",
+        64,
+        13
+      ],
+      [
+        "U > 0",
+        4,
+        10
+      ],
+      [
+        "U > 0",
+        8,
+        18
+      ],
+      [
+        "U > 0",
+        16,
+        23
+      ],
+      [
+        "U > 0",
+        32,
+        1252
+      ]
+    ],
+    "rounds_sha256": "ce133beaf500bc424ad99119e8b1a705c43f97751bd5096f0f6e654b9dec1363",
+    "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+    "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223"
+  },
+  {
+    "mode": "native",
+    "position": null,
+    "source": "scheduler32-large-1204-native-run/n128",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+    "decoder_F": 32,
+    "tpf": 686.5625,
+    "committed_tps": 249.69931826483858,
+    "n": 128,
+    "active": [
+      128,
+      128
+    ],
+    "actual_Q": 131072,
+    "M2T": 21970,
+    "committed": 14064,
+    "completed": 494,
+    "inventory": null,
+    "admitted": 481,
+    "wall_ms": 56323.742082,
+    "forward_cuda_ms": 35091.11557006836,
+    "prefill_ms": 18936.504417,
+    "preview_ms": null,
+    "solver_ms": null,
+    "fallback": 0,
+    "q64_offers": 0,
+    "post_gc_ms": 0.0,
+    "gen2": 0,
+    "closing_error_pct": null,
+    "mud_offers": [],
+    "rounds_sha256": "14ce246794ab47160311592870c42d946142f9a5fb5271031ff8dfb744ec8728",
+    "transition_sha256": "3c370e0d75cb9239a527945fc0f5030d542dcce577f9694ca6226d5a85b01feb",
+    "completed_sha256": "6ea98478e7bd5f1577a3bb9bf254197290fbd36f56ea418fa0eca3a624aa28de"
+  },
+  {
+    "mode": "native",
+    "position": null,
+    "source": "scheduler32-large-1204-native-run/n256",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+    "decoder_F": 32,
+    "tpf": 1373.3125,
+    "committed_tps": 335.4095969012716,
+    "n": 256,
+    "active": [
+      256,
+      256
+    ],
+    "actual_Q": 262144,
+    "M2T": 43946,
+    "committed": 27635,
+    "completed": 1015,
+    "inventory": null,
+    "admitted": 989,
+    "wall_ms": 82391.79873,
+    "forward_cuda_ms": 46810.42077636719,
+    "prefill_ms": 30984.028051,
+    "preview_ms": null,
+    "solver_ms": null,
+    "fallback": 0,
+    "q64_offers": 0,
+    "post_gc_ms": 0.0,
+    "gen2": 0,
+    "closing_error_pct": null,
+    "mud_offers": [],
+    "rounds_sha256": "f2cc5788a2d608386f663f07efc42203942ceaa2f0e423b71aad5c55df976a1c",
+    "transition_sha256": "9ade53d505975ef8212144565995677acf6cb361b75ad37c34c21f91b4abd087",
+    "completed_sha256": "860dd684f366962828a3f87119ea807aabda0bcef3ee28e7c9bf454f9a11eb1f"
+  }
+]

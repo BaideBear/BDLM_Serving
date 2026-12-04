@@ -1,0 +1,5 @@
+chunk_size,extended_window_chunk_size,bs,total_output_tokens,decode_time_sec,mean_tokens_per_fwd,mean_tokens_per_fwd_per_seq
+4,0,1,32,0.815558,4,4
+4,0,2,64,1.900772,8,4
+32,0,1,32,0.825025,32,32
+32,0,2,64,1.520819,64,32
