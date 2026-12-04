@@ -1,6 +1,7 @@
 """Optional native price-vector generation for LLaDA's five-budget scheduler."""
 import ctypes as C
 from importlib.util import module_from_spec, spec_from_file_location
+from functools import partial
 from math import isfinite
 from pathlib import Path
 from struct import Struct
@@ -18,6 +19,8 @@ _RECORD = Struct("=dii")
 _DTYPE = np.dtype([("gain", np.float64), ("rows", np.int32), ("flags", np.int32)])
 NATIVE_QUOTE_FIELDS = 7
 _NUMERIC_STATE_FIELDS = 9
+# Python position objects shared by batched quoting and paid-block capture.
+POSITION_KEYS = tuple(range(4096))
 
 
 def _load_quote_module(library):
@@ -38,8 +41,17 @@ def load_native_budget_validator(library):
     return module.validate_ordered_budget
 
 
+def load_native_paid_block(library):
+    from bdlm_serving.methods.t2t.unified_rows import Block
+
+    module = _load_quote_module(library)
+    if getattr(module, "PACKED_PAID_HEAD", None) != 1:
+        raise ImportError("native LLaDA paid block ABI mismatch")
+    return partial(module.snapshot_paid_block, POSITION_KEYS, Block)
+
+
 def load_native_quote_state(library, *, live_head=False, numeric_menus=False, numeric_columns=False,
-                            numeric_joint=False, numeric_eos=False, batched_quote=False):
+                            numeric_joint=False, numeric_eos=False, batched_quote=False, packed_paid_head=False):
     module = _load_quote_module(library)
     if numeric_menus:
         if getattr(module, "NUMERIC_MENUS", None) != 1:
@@ -52,6 +64,8 @@ def load_native_quote_state(library, *, live_head=False, numeric_menus=False, nu
             raise ImportError("native LLaDA EOS menu ABI mismatch")
         if batched_quote and getattr(module, "BATCHED_QUOTE", None) != 1:
             raise ImportError("native LLaDA batched quote ABI mismatch")
+        if packed_paid_head and getattr(module, "PACKED_PAID_HEAD", None) != 1:
+            raise ImportError("native LLaDA packed paid head ABI mismatch")
         return module.numeric_menus
     if live_head:
         if getattr(module, "LIVE_HEAD", None) != 1:

@@ -20,8 +20,8 @@ from bdlm_serving.runtime.mixedq_budget_input import BudgetGrant, BudgetVector, 
 from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_priced
 from bdlm_serving.runtime.mixedq_gain_table import GainTable
 from bdlm_serving.runtime.mixedq_native_planner import (
-    NATIVE_QUOTE_FIELDS, NativePricePlanner, NumericPriceMenus,
-    load_native_budget_validator, load_native_quote_state,
+    NATIVE_QUOTE_FIELDS, POSITION_KEYS, NativePricePlanner, NumericPriceMenus,
+    load_native_budget_validator, load_native_paid_block, load_native_quote_state,
 )
 from bdlm_serving.runtime.mixedq_prefix_cost import ClosingPrefixCost
 from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
@@ -189,7 +189,7 @@ class BudgetPolicy:
                  reuse_menu=False, batch_planner=False, native_price=None, counted_menu=False,
                  gain_table=None, compact_state=False, native_quote_state=None, terminal_counts=False,
                  numeric_menus=None, numeric_menu_columns=False, profile_numeric_quotes=False,
-                 numeric_joint_menu=False, numeric_eos_menu=False, batched_quote=False):
+                 numeric_joint_menu=False, numeric_eos_menu=False, batched_quote=False, packed_paid_head=False):
         if shared_quote_menu and not rows_only:
             raise ValueError("the shared menu produces rows-only quotes")
         if quote_usage and not shared_quote_menu:
@@ -216,6 +216,8 @@ class BudgetPolicy:
             raise ValueError("batching joint or EOS menus requires numeric state columns")
         if batched_quote and not (numeric_joint_menu and numeric_eos_menu):
             raise ValueError("the batched quote workspace requires both joint and EOS menus")
+        if packed_paid_head and not batched_quote:
+            raise ValueError("packed paid heads require the batched quote workspace")
         self.atlas, self.db, self.closing_db = atlas, db, closing_db
         self.prefix_cost = prefix_cost
         self.prefix_rows = None
@@ -245,9 +247,10 @@ class BudgetPolicy:
         self.profile_numeric_quotes = profile_numeric_quotes
         self.numeric_eos_menu = numeric_eos_menu
         self.batched_quote = batched_quote
+        self.packed_paid_head = packed_paid_head
         if batched_quote:
-            # Long, unusual request lengths remain valid via the native fallback.
-            self.numeric_quote_options = (None, True, tuple(range(4096)))
+            self.numeric_quote_options = (None, True, POSITION_KEYS, True) if packed_paid_head else (
+                None, True, POSITION_KEYS)
         elif numeric_eos_menu:
             self.numeric_quote_options = (_numeric_joint_quote if numeric_joint_menu else None, True)
         else:
@@ -369,7 +372,7 @@ class BudgetPolicy:
         columns = batch.state_columns
         split_quote = self.profile_numeric_quotes and not audit
         native_start = perf_counter_ns() if split_quote else 0
-        native_eos_hits = 0
+        native_eos_hits = packed_head_hits = 0
         if columns is None:
             states = self.numeric_menus(ready, self.gain_table.flat, batch.rows, batch.offers)
             hit_markers = states
@@ -377,7 +380,9 @@ class BudgetPolicy:
         else:
             hits = self.numeric_menus(ready, self.gain_table.flat, batch.rows, batch.offers, columns,
                                       *self.numeric_quote_options)
-            if self.numeric_eos_menu:
+            if self.packed_paid_head:
+                native_hits, native_eos_hits, packed_head_hits = hits
+            elif self.numeric_eos_menu:
                 native_hits, native_eos_hits = hits
             else:
                 native_hits = hits
@@ -460,6 +465,7 @@ class BudgetPolicy:
                             soft_row_overrun=(max(0, best.rows-self.row_target) if minimum is not None else 0),
                             **({"native_price_profile": self.native_price.profile_receipt}
                                if self.native_price.profile_receipt is not None else {}),
+                            **({"packed_paid_head_hits": packed_head_hits} if self.packed_paid_head else {}),
                             **quote_profile)
 
     def choose(self, ready, *, audit_price=False, audit_row_target=None, audit_menu_reuse=False):
@@ -851,7 +857,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                reuse_prewrite_head=False, prefix_ledger=False, private_device_validation=False,
                reuse_ordinary_choice=False, reuse_joint_choice=False, decoder_moe_configs=None,
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
-               profile_prefill=False, delayed_prefill=False, mixed_prefill=False, budget_validator=None):
+               profile_prefill=False, delayed_prefill=False, mixed_prefill=False, budget_validator=None,
+               paid_block_factory=None):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -921,6 +928,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                                     reuse_prewrite_head=reuse_prewrite_head,
                                                     reuse_ordinary_choice=reuse_ordinary_choice,
                                                     reuse_joint_choice=reuse_joint_choice,
+                                                    paid_block_factory=paid_block_factory,
                                                     retain_paid_history=trace_retention == "full")))
             admitted.append((rid, prompt_q))
             pending_q += prompt_q
@@ -1105,6 +1113,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                  prompt_jobs=deferred if run_mixed else (),
                                  ordered_budget_validator=budget_validator)
             timing = timer.finish()
+            if paid_block_factory is not None:
+                states = [live.state for live in ready]
+                timing["packed_heads_built"] = sum(s.packed_heads_built for s in states)
+                timing["packed_heads_published"] = sum(s._paid_head is not None and len(s._paid_head) == 4
+                                                       for s in states)
             if profile_vocab_rows:
                 timing["vocab_projection_rows"] = driver.decoder_vocab_rows
                 timing["sampled_vocab_rows"] = driver.decoder_compact_logits
@@ -1434,6 +1447,8 @@ def main():
                         help="profile a smaller price grid with the same cap bisection and repair")
     parser.add_argument("--native-budget-validator", action="store_true",
                         help="validate the frozen request roster and winning grants in one native call")
+    parser.add_argument("--packed-paid-head", action="store_true",
+                        help="build and reuse the native row-state snapshot during paid head settlement")
     parser.add_argument("--paired-ordinary-choice", action="store_true",
                         help="reuse the ordinary selected rows at payment, keeping frozen EOS and settlement")
     parser.add_argument("--paired-terminal-debt-counts", action="store_true",
@@ -1575,6 +1590,8 @@ def main():
         parser.error("bracket pricing requires the batched native planner")
     if args.native_budget_validator and not args.batched_quote:
         parser.error("the native validator requires the batched native planner")
+    if args.packed_paid_head and not args.batched_quote:
+        parser.error("packed paid heads require the batched native planner")
     if args.paired_live_prefill and (
             not args.use_prefill_kv_only or not args.use_price_solver or args.use_read_ownership
             or args.profile_prefill or args.audit_tail_delivery or args.count < 8):
@@ -1794,6 +1811,7 @@ def main():
             return
         budget_validator = (load_native_budget_validator(args.native_numeric_menus)
                             if args.native_budget_validator else None)
+        paid_block_factory = load_native_paid_block(args.native_numeric_menus) if args.packed_paid_head else None
 
         def window(path, candidate, correction=None, *, gc_mode=None, fixed_block=False, rows_only=False,
                    batch_frozen_sampling=args.batch_frozen_sampling, bound_rows=True, row_target=None,
@@ -1845,13 +1863,14 @@ def main():
                                                                                numeric_columns=args.numeric_menu_columns,
                                                                                numeric_joint=args.numeric_joint_menu,
                                                                                numeric_eos=args.numeric_eos_menu,
-                                                                               batched_quote=args.batched_quote)
+                                                                               batched_quote=args.batched_quote,
+                                                                               packed_paid_head=args.packed_paid_head)
                                                        if args.native_numeric_menus else None),
                                         numeric_menu_columns=args.numeric_menu_columns,
                                         profile_numeric_quotes=args.profile_numeric_quotes,
                                         numeric_joint_menu=args.numeric_joint_menu,
                                         numeric_eos_menu=args.numeric_eos_menu,
-                                        batched_quote=args.batched_quote))
+                                        batched_quote=args.batched_quote, packed_paid_head=args.packed_paid_head))
             warmup_policy = None
             if args.paired_price_solver or priced_runtime_pair:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
@@ -1942,7 +1961,8 @@ def main():
                                              time_transport_checks=args.paired_transport_checks,
                                              setwise_slot_checks=args.use_setwise_slot_checks or setwise_slot_checks,
                                              profile_prefill=args.profile_prefill, delayed_prefill=args.paired_live_prefill,
-                                             mixed_prefill=mixed_prefill, budget_validator=budget_validator)
+                                             mixed_prefill=mixed_prefill, budget_validator=budget_validator,
+                                             paid_block_factory=paid_block_factory)
             path.mkdir()
             if mixed_probe is not None:
                 if {r["round"] for r in mixed_probe.cases} != mixed_probe.rounds:
@@ -2061,6 +2081,8 @@ def main():
                         metadata["bracket_price"] = True
                     if args.native_budget_validator:
                         metadata["native_budget_validator"] = True
+                    if args.packed_paid_head:
+                        metadata["packed_paid_head"] = True
                     metadata["profile_numeric_price"] = args.profile_numeric_price
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases

@@ -35,6 +35,7 @@ struct FlatOutput {
     PyObject* position_keys;
     PyObject* resident_label;
     PyObject* spawn_label;
+    Py_ssize_t* packed_head_hits;
 };
 
 struct Decref {
@@ -49,13 +50,17 @@ struct Field {
     Ref get(PyObject* obj) const { return Ref(PyObject_GetAttr(obj, name.get())); }
 };
 
-struct Fields {
+struct HeadFields {
+    Field origin{"origin"}, end{"end"}, ids{"ids"}, mask_id{"mask_id"},
+          initialized{"initialized"}, dirty{"dirty"};
+};
+
+struct Fields : HeadFields {
     Field state{"state"}, ctrl{"ctrl"}, paid_head{"_paid_head"}, spawn{"spawn_fired"},
           spec{"spec"}, request_id{"request_id"}, version{"version"}, head{"head"},
           pending{"pending"}, stall{"stall"}, eos{"eos_stop"}, done{"done"}, failed{"failed"},
           early{"early_resident"}, law{"law"}, num{"num"}, den{"den"},
-          start{"start"}, size{"size"}, masks{"masks"}, dirty{"dirty"}, resident{"resident"},
-          origin{"origin"}, end{"end"}, ids{"ids"}, mask_id{"mask_id"}, initialized{"initialized"},
+          start{"start"}, size{"size"}, masks{"masks"}, resident{"resident"},
           eos_in{"eos_in"}, opened{"opened"}, resampled{"resampled_blocks"};
 };
 
@@ -65,6 +70,14 @@ struct HeadBits {
     std::uint32_t masks = 0, resident = 0, dirty = 0;
 };
 
+struct BlockSets {
+    Ref masks{PyFrozenSet_New(nullptr)};
+    Ref dirty{PyFrozenSet_New(nullptr)};
+    Ref resident{PyFrozenSet_New(nullptr)};
+};
+
+using PackedHead = std::array<std::uint32_t, 5>;
+
 PyObject* position_key(PyObject* positions, long pos, Ref& fallback) {
     if (positions && pos >= 0 && pos < PyTuple_GET_SIZE(positions)) {
         return PyTuple_GET_ITEM(positions, pos);
@@ -73,8 +86,9 @@ PyObject* position_key(PyObject* positions, long pos, Ref& fallback) {
     return fallback.get();
 }
 
-bool live_head_bits(PyObject* ctrl, long head, const Fields& fields, HeadBits& bits,
-                    PyObject* known_dirty = nullptr, PyObject* positions = nullptr) {
+bool live_head_bits(PyObject* ctrl, long head, const HeadFields& fields, HeadBits& bits,
+                    PyObject* known_dirty = nullptr, PyObject* positions = nullptr,
+                    BlockSets* block = nullptr) {
     const auto origin = fields.origin.get(ctrl);
     const auto end = fields.end.get(ctrl);
     const auto ids = fields.ids.get(ctrl);
@@ -114,6 +128,11 @@ bool live_head_bits(PyObject* ctrl, long head, const Fields& fields, HeadBits& b
         bits.masks |= token == mask ? bit : 0;
         bits.resident |= present ? bit : 0;
         bits.dirty |= pending ? bit : 0;
+        if (block && ((token == mask && PySet_Add(block->masks.get(), row) < 0)
+                      || (pending && PySet_Add(block->dirty.get(), row) < 0)
+                      || (present && PySet_Add(block->resident.get(), row) < 0))) {
+            return false;
+        }
     }
     return true;
 }
@@ -123,6 +142,61 @@ PyObject* no_hit() {
         return nullptr;
     }
     Py_RETURN_NONE;
+}
+
+bool unpack_head(PyObject* snapshot, long head, HeadBits& bits) {
+    if (PyTuple_GET_SIZE(snapshot) != 4) {
+        return false;
+    }
+    auto* const blob = PyTuple_GET_ITEM(snapshot, 3);
+    if (!PyBytes_CheckExact(blob) || PyBytes_GET_SIZE(blob) != sizeof(PackedHead)) {
+        return false;
+    }
+    PackedHead packed{};
+    std::memcpy(packed.data(), PyBytes_AS_STRING(blob), sizeof(packed));
+    const auto [start, size, masks, resident, dirty] = packed;
+    if (start < head || start - head >= kBlock || size < 1 || size > kBlock - (start - head)) {
+        return false;
+    }
+    if (size < kBlock && ((masks | resident | dirty) >> size)) {
+        return false;
+    }
+    bits = {static_cast<long>(start), static_cast<long>(size), masks, resident, dirty};
+    return true;
+}
+
+PyObject* snapshot_paid_block(PyObject*, PyObject* args) {
+    PyObject *ctrl, *positions, *block_factory;
+    long head;
+    if (!PyArg_ParseTuple(args, "O!OOl", &PyTuple_Type, &positions, &block_factory, &ctrl, &head)) {
+        return nullptr;
+    }
+    if (head < 0 || head > PY_SSIZE_T_MAX - kBlock) {
+        return no_hit();
+    }
+    const HeadFields fields;
+    BlockSets sets;
+    HeadBits bits;
+    if (!sets.masks || !sets.dirty || !sets.resident || PyErr_Occurred()) {
+        return nullptr;
+    }
+    if (!live_head_bits(ctrl, head, fields, bits, nullptr, positions, &sets)
+            || static_cast<unsigned long>(bits.start) > UINT32_MAX) {
+        return no_hit();
+    }
+    const Ref start(PyLong_FromLong(bits.start)), size(PyLong_FromLong(bits.size));
+    if (!start || !size) {
+        return nullptr;
+    }
+    PyObject* inputs[]{start.get(), size.get(), sets.masks.get(), sets.dirty.get(), sets.resident.get()};
+    const Ref block(PyObject_Vectorcall(block_factory, inputs, std::size(inputs), nullptr));
+    if (!block) {
+        return nullptr;
+    }
+    const PackedHead packed{static_cast<std::uint32_t>(bits.start), static_cast<std::uint32_t>(bits.size),
+                            bits.masks, bits.resident, bits.dirty};
+    const Ref blob(PyBytes_FromStringAndSize(reinterpret_cast<const char*>(packed.data()), sizeof(packed)));
+    return blob ? PyTuple_Pack(2, block.get(), blob.get()) : nullptr;
 }
 
 void replace_field(PyObject* output, Py_ssize_t index, PyObject* value) {
@@ -388,7 +462,8 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
     auto* const quote_joint = flat ? flat->quote_joint : nullptr;
     const bool quote_eos = flat && flat->eos_debt_label;
     auto* const positions = flat ? flat->position_keys : nullptr;
-    const bool has_paid = PyTuple_CheckExact(paid.get()) && PyTuple_GET_SIZE(paid.get()) == 3;
+    const bool has_paid = PyTuple_CheckExact(paid.get())
+                       && (PyTuple_GET_SIZE(paid.get()) == 3 || PyTuple_GET_SIZE(paid.get()) == 4);
     if ((!has_paid && !allow_live_head) || (!quote_joint && !quote_eos && !positions && spawn.get() == Py_True)
             || ctrl.get() == Py_None) {
         return no_hit();
@@ -453,9 +528,10 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
     constexpr long limit = 2;
     long span_start = aligned_head, size_value = 0, prefix = 0;
     Py_ssize_t mask_count = 0, unresolved = 0, dirty_count = 0, required = 0, dirty_masks = 0;
-    if (!current) {
-        HeadBits bits;
-        if (!live_head_bits(ctrl.get(), aligned_head, f, bits, nullptr, positions)) {
+    HeadBits bits;
+    const bool packed_head = current && flat && flat->packed_head_hits && unpack_head(paid.get(), aligned_head, bits);
+    if (!current || packed_head) {
+        if (!packed_head && !live_head_bits(ctrl.get(), aligned_head, f, bits, nullptr, positions)) {
             return no_hit();
         }
         span_start = bits.start;
@@ -608,6 +684,9 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
                                        dirty_count, joint_rows > 0, successor, spawn.get(), current)) {
                 return nullptr;
             }
+            if (packed_head) {
+                ++*flat->packed_head_hits;
+            }
             Py_RETURN_TRUE;
         }
         return Py_BuildValue("(OOnnnnOOO)", rid.get(), revision.get(), mask_count, unresolved, dirty_count,
@@ -682,10 +761,10 @@ PyObject* numeric_menus(PyObject*, PyObject* args) {
     PyObject* columns = nullptr;
     PyObject* quote_joint = nullptr;
     PyObject* positions = nullptr;
-    int quote_eos = 0;
-    if (!PyArg_ParseTuple(args, "O!O!O!O!|O!OpO!", &PyTuple_Type, &ready, &PyMemoryView_Type, &gains,
+    int quote_eos = 0, packed_heads = 0;
+    if (!PyArg_ParseTuple(args, "O!O!O!O!|O!OpO!p", &PyTuple_Type, &ready, &PyMemoryView_Type, &gains,
                           &PyByteArray_Type, &rows, &PyByteArray_Type, &offers, &PyTuple_Type, &columns,
-                          &quote_joint, &quote_eos, &PyTuple_Type, &positions)) {
+                          &quote_joint, &quote_eos, &PyTuple_Type, &positions, &packed_heads)) {
         return nullptr;
     }
     if (quote_joint == Py_None) {
@@ -730,9 +809,10 @@ PyObject* numeric_menus(PyObject*, PyObject* args) {
     if ((quote_eos && !eos_debt) || (positions && (!resident || !spawn))) {
         return nullptr;
     }
+    Py_ssize_t packed_head_hits = 0;
     const FlatOutput flat{static_cast<const char*>(view->buf), PyByteArray_AS_STRING(rows),
                           PyByteArray_AS_STRING(offers), columns, quote_joint, eos_debt.get(),
-                          positions, resident.get(), spawn.get()};
+                          positions, resident.get(), spawn.get(), packed_heads ? &packed_head_hits : nullptr};
     const Fields fields;
     Ref result(columns ? nullptr : PyList_New(n));
     if (PyErr_Occurred() || (!columns && !result)) {
@@ -754,6 +834,9 @@ PyObject* numeric_menus(PyObject*, PyObject* args) {
                 replace_field(PyTuple_GET_ITEM(columns, field), index, Py_None);
             }
         }
+    }
+    if (packed_heads) {
+        return Py_BuildValue("(nnn)", hits, terminal_hits, packed_head_hits);
     }
     if (quote_eos) {
         return Py_BuildValue("(nn)", hits, terminal_hits);
@@ -828,6 +911,7 @@ PyObject* validate_ordered_budget(PyObject*, PyObject* args) {
 
 PyMethodDef methods[] = {{"cache_hits", cache_hits, METH_VARARGS, "Read ordinary revision-local cached quotes."},
                         {"numeric_menus", numeric_menus, METH_VARARGS, "Pack exact ordinary menus into price records."},
+                        {"snapshot_paid_block", snapshot_paid_block, METH_VARARGS, "Build a paid Block and its packed row state."},
                         {"validate_ordered_budget", validate_ordered_budget, METH_VARARGS, "Validate a frozen FIFO budget vector."},
                         {nullptr, nullptr, 0, nullptr}};
 PyModuleDef module = {PyModuleDef_HEAD_INIT, "_mixedq_quote_state", nullptr, -1, methods,
@@ -843,6 +927,7 @@ PyMODINIT_FUNC PyInit__mixedq_quote_state() {
             || PyModule_AddIntConstant(result.get(), "NUMERIC_JOINT_MENU", 1) < 0
             || PyModule_AddIntConstant(result.get(), "NUMERIC_EOS_MENU", 1) < 0
             || PyModule_AddIntConstant(result.get(), "BATCHED_QUOTE", 1) < 0
+            || PyModule_AddIntConstant(result.get(), "PACKED_PAID_HEAD", 1) < 0
             || PyModule_AddIntConstant(result.get(), "ORDERED_BUDGET_VALIDATOR", 1) < 0) {
         return nullptr;
     }

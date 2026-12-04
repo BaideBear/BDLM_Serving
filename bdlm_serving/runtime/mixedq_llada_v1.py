@@ -88,14 +88,25 @@ class _Boundary(Request):
 
     def block(self, start):
         backend = self.backend
-        if type(backend) is _Capture or (type(backend) is _Payment and not backend.used):
+        paying = type(backend) is _Payment
+        if type(backend) is _Capture or (paying and not backend.used):
             snapshot = backend.prewrite_head
             if snapshot is not None and snapshot[0] == start and snapshot[1] == self.version:
-                if type(backend) is _Payment:
+                if paying:
                     backend.reused_prewrite_head = True
                 return snapshot[2]
+        observe = paying and backend.used and backend.observe_head
+        if (observe and backend.paid_block_factory is not None and start == self.head
+                and self.eos_stop is None):
+            result = backend.paid_block_factory(self, start)
+            if result is not None:
+                if backend.audit_paid_block and result[0] != super().block(start):
+                    raise RuntimeError("Native paid head differs from the frozen controller Block")
+                backend.packed_heads_built += 1
+                backend.next_head = (start, *result)
+                return result[0]
         block = super().block(start)
-        if type(backend) is _Payment and backend.used and backend.observe_head:
+        if observe:
             backend.next_head = (start, block)
         return block
 
@@ -273,7 +284,8 @@ def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=Fals
 
 class _Payment:
     def __init__(self, call, logits, *, prefill=False, gate_rows=(), sampled_scores=None, prefix=None,
-                 observe_head=False, prewrite_head=None, selected_choice=None):
+                 observe_head=False, prewrite_head=None, selected_choice=None, paid_block_factory=None,
+                 audit_paid_block=False):
         self.call, self.logits = call, logits
         self.sampling = ((), "prefill") if prefill else None
         self.used = False
@@ -284,6 +296,9 @@ class _Payment:
         self.reused_prefix = False
         self.observe_head = observe_head
         self.next_head = None
+        self.paid_block_factory = paid_block_factory
+        self.packed_heads_built = 0
+        self.audit_paid_block = audit_paid_block
         self.prewrite_head = prewrite_head
         self.selected_choice = selected_choice
         self.reused_prewrite_head = False
@@ -336,7 +351,7 @@ class _PaidEventCount:
 class FrozenState:
     def __init__(self, spec, mask_id, eos_ids, vocab_size, *, observe_spawn=False, observe_planning_head=False,
                  reuse_prewrite_head=False, reuse_ordinary_choice=False, reuse_joint_choice=False,
-                 retain_paid_history=True):
+                 retain_paid_history=True, paid_block_factory=None):
         if (not spec.request_id or not spec.prompt_ids or mask_id in spec.prompt_ids
                 or type(spec.q) is not int or spec.q not in q_tiers() or spec.max_new_tokens < 1
                 or not eos_ids or mask_id in eos_ids or any(type(t) is not int or
@@ -351,6 +366,8 @@ class FrozenState:
         self._projection_prefix = None
         self.observe_planning_head = observe_planning_head
         self._paid_head = None
+        self.paid_block_factory = paid_block_factory
+        self.packed_heads_built = 0
         self.reuse_prewrite_head = reuse_prewrite_head
         self.audit_prewrite_head = False
         self.reused_prewrite_head = False
@@ -400,10 +417,9 @@ class FrozenState:
         return any(p >= c.head+B for p in c.dirty)
 
     def paid_head_for_planning(self):
-        if self._paid_head is not None:
-            revision, start, head = self._paid_head
-            if revision == self.ctrl.version and start == self.head:
-                return head
+        snapshot = self._paid_head
+        if snapshot is not None and snapshot[0] == self.ctrl.version and snapshot[1] == self.head:
+            return snapshot[2]
         return None
 
     def select(self, offer=None, *, permit_head_only_2b=False, reuse_prefix=False, direct_rows=False,
@@ -705,7 +721,8 @@ class FrozenState:
                                                observe_head=self.observe_planning_head,
                                                prewrite_head=(head_start, call.revision, prewrite_head)
                                                if prewrite_head is not None else None,
-                                               selected_choice=choice)
+                                               selected_choice=choice, paid_block_factory=self.paid_block_factory,
+                                               audit_paid_block=self.audit_prewrite_head)
         try:
             self.last_event = event = self.ctrl.step()
             if (not payment.used or event["rows"] != list(call.rows)
@@ -720,8 +737,11 @@ class FrozenState:
         self.reused_ordinary_choice = type(choice) is OrdinaryCall
         self.reused_joint_choice = type(choice) is _JointChoice
         if self.observe_planning_head:
-            self._paid_head = ((self.ctrl.version, *payment.next_head) if payment.next_head is not None
-                               and not self.ctrl.done and self.ctrl.eos_stop is None else None)
+            snapshot = payment.next_head
+            self._paid_head = ((self.ctrl.version, *snapshot) if snapshot is not None and snapshot[0] == self.head
+                               and not self.ctrl.done and not self.ctrl.failed and self.ctrl.eos_stop is None else None)
+        if self.paid_block_factory is not None:
+            self.packed_heads_built = payment.packed_heads_built
         if payment_profile is not None:
             payment_profile.append(payment.reused_prefix)
         return {p: new for p, _, new in event["updates"]}, bool(event["retired"])

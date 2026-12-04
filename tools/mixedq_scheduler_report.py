@@ -519,6 +519,16 @@ def summarize_plan_phases(path, waves, env, mode):
             not 0 <= native <= min(terminal, all_native)
             for native, terminal, all_native in zip(native_eos_hits, terminal_hits, numeric_hits, strict=True)):
         raise ValueError(f"{path}: native EOS quote coverage is inconsistent")
+    packed_head_hits = [w.get("packed_paid_head_hits", 0) for w in waves]
+    if (bool(sum(packed_head_hits)) != bool(env.get("packed_paid_head"))
+            or any(not 0 <= hits <= min(paid, native - terminal)
+                   for hits, paid, native, terminal in zip(
+                       packed_head_hits, paid_head_hits, numeric_hits, native_eos_hits, strict=True))):
+        raise ValueError(f"{path}: packed paid-head coverage is inconsistent")
+    if env.get("packed_paid_head") and any(
+            not 0 <= w["packed_heads_published"] <= min(w["packed_heads_built"], w["n_actual"])
+            for w in waves):
+        raise ValueError(f"{path}: invalid packed paid-head settlement ledger")
     uses_terminal_counts = mode == "terminal_debt_counts" or mode in paid_reuse_modes
     if mode in (*TERMINAL_QUOTE_ORDER, *paid_reuse_modes) and (
             bool(sum(terminal_hits)) != uses_terminal_counts
@@ -554,6 +564,10 @@ def summarize_plan_phases(path, waves, env, mode):
         **({"numeric_menu_hits": sum(numeric_hits), "numeric_eos_hits": sum(native_eos_hits),
             "numeric_wave_fallbacks": sum(numeric_fallbacks)}
            if env.get("native_numeric_menus") else {}),
+        **({"packed_paid_head_hits": sum(packed_head_hits),
+            "packed_heads_built": sum(w["packed_heads_built"] for w in waves),
+            "packed_heads_published": sum(w["packed_heads_published"] for w in waves)}
+           if env.get("packed_paid_head") else {}),
         **({"planner_gc": summarize_planner_gc(waves)}
            if (env.get("native_live_quotes") or env.get("native_numeric_menus")) and all(
                all(k in wave for k in ("planner_offset_ms", "gc_events_ms", "budget_vector_ms"))
@@ -1050,6 +1064,10 @@ def _read_steady_arms(arms, *, allow_different_budgets=False):
                     entry["bracket_price"] = True
                 if env.get("native_budget_validator"):
                     entry["native_budget_validator"] = True
+                if env.get("packed_paid_head"):
+                    entry["packed_paid_head"] = True
+                    for key in ("packed_paid_head_hits", "packed_heads_built", "packed_heads_published"):
+                        entry[f"first_window_{key}"] = window["plan_phases"][key]
                 entry["first_window_numeric_menu_hits"] = window["plan_phases"]["numeric_menu_hits"]
                 entry["first_window_numeric_eos_hits"] = window["plan_phases"]["numeric_eos_hits"]
                 entry["first_window_numeric_fallbacks"] = window["plan_phases"]["numeric_wave_fallbacks"]
@@ -1176,6 +1194,19 @@ def read_steady_budget_validator(control, candidate):
             or [e.get("native_budget_validator", False) for e in entries] != [False, True]):
         raise ValueError("expected the same bracket price planner with native grant validation in the candidate")
     return dict(scope="fixed contiguous tuned decoder waves with native ordered budget validation",
+                time_model_sha256=_matching_first_window_time_model(control, candidate), runs=entries)
+
+
+def read_steady_paid_head(control, candidate):
+    entries = _read_steady_arms(((control, True, "full"), (candidate, True, "full")))
+    common = ("native_budget_validator", "bracket_price", "first_window_numeric_menu_hits",
+              "first_window_numeric_eos_hits", "first_window_numeric_fallbacks")
+    if ([e.get("packed_paid_head", False) for e in entries] != [False, True]
+            or any(entries[0].get(key) != entries[1].get(key) for key in common)
+            or entries[1]["first_window_packed_paid_head_hits"] == 0
+            or not all(e.get("batched_quote") and e.get("numeric_eos_menu") for e in entries)):
+        raise ValueError("expected the same price planner with a hit on the fused paid-head path")
+    return dict(scope="fixed contiguous tuned decoder waves with packed paid heads",
                 time_model_sha256=_matching_first_window_time_model(control, candidate), runs=entries)
 
 

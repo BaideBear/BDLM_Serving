@@ -756,11 +756,13 @@ def test_native_wave_quotes_reuse_only_current_ordinary_menu_entries():
 
 @pytest.mark.skipif(not (environ.get("MIXEDQ_NATIVE_QUOTE_TEST") and environ.get("MIXEDQ_NATIVE_PRICE_TEST")),
                     reason="native quote and price libraries were not built")
-@pytest.mark.parametrize("mode", ["rows", "columns", "joint", "eos", "batched"])
+@pytest.mark.parametrize("mode", ["rows", "columns", "joint", "eos", "batched", "packed"])
 def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
     import numpy as np
 
-    from bdlm_serving.runtime.mixedq_native_planner import NativePricePlanner, load_native_quote_state
+    from bdlm_serving.runtime.mixedq_native_planner import (
+        NativePricePlanner, load_native_paid_block, load_native_quote_state,
+    )
     from tools.mixedq_scheduler32 import BudgetPolicy, OFFERS
 
     m = _modules()
@@ -780,17 +782,19 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
 
     db = SimpleNamespace(config={"runtime_row_limit": 192}, config_hash="test", lookup=lookup)
     columns = mode != "rows"
-    joint_menu = mode in ("joint", "eos", "batched")
-    eos_menu = mode in ("eos", "batched")
-    batched_quote = mode == "batched"
+    joint_menu = mode in ("joint", "eos", "batched", "packed")
+    eos_menu = mode in ("eos", "batched", "packed")
+    batched_quote = mode in ("batched", "packed")
+    packed_head = mode == "packed"
     native_quotes = load_native_quote_state(environ["MIXEDQ_NATIVE_QUOTE_TEST"], numeric_menus=True,
                                            numeric_columns=columns, numeric_joint=joint_menu, numeric_eos=eos_menu,
-                                           batched_quote=batched_quote)
+                                           batched_quote=batched_quote, packed_paid_head=packed_head)
     options = dict(rows_only=True, trace_alternatives=False, shared_quote_menu=True, quote_usage=True,
                    price_search=True, reuse_menu=True, counted_menu=True, compact_state=True,
                    batch_planner=True, terminal_counts=True, gain_table=table, row_target=64)
     native = BudgetPolicy(None, db, **options, numeric_menus=native_quotes, numeric_menu_columns=columns,
                           numeric_joint_menu=joint_menu, numeric_eos_menu=eos_menu, batched_quote=batched_quote,
+                          packed_paid_head=packed_head,
                           native_price=NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"]))
     reference = BudgetPolicy(None, db, **options)
 
@@ -821,6 +825,11 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
     warm.state.ctrl.ids[B:B+9] = [1]*9
     warm.state.ctrl.dirty.update((B, B+9))
     warm.state._paid_head = (0, B, warm.state.ctrl.block(B))
+    if packed_head:
+        capture = load_native_paid_block(environ["MIXEDQ_NATIVE_QUOTE_TEST"])
+        block, snapshot = capture(warm.state.ctrl, B)
+        assert block == warm.state._paid_head[2]
+        warm.state._paid_head = (0, B, block, snapshot)
     joint.state.ctrl.early_resident.add(2*B)
     joint.state.ctrl.initialized.update(range(B, 3*B))
     joint.state.ctrl.ids[B:2*B] = [1]*B
@@ -840,6 +849,8 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
         assert receipt["numeric_menu_hits"] == expected_hits
         assert receipt["terminal_quote_hits"] == terminal_count
         assert receipt["numeric_eos_hits"] == terminal_count * eos_menu
+        if packed_head:
+            assert receipt["packed_paid_head_hits"] == 1
         terminal_grants = {row["rid"]: (row["offer"], row["quoted_rows"], row["successor_offer"])
                            for row in chosen if row["rid"].startswith("eos-")}
         if terminal_count:
@@ -848,6 +859,13 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
         retained.append((chosen, expected))
     assert [_snapshot(live.state.ctrl) for live in ready] == before
     assert all(chosen == expected for chosen, expected in retained)
+
+    if packed_head:
+        warm.state.ctrl.version += 1
+        expected, _ = reference.choose((warm,))
+        chosen, receipt = native.choose((warm,), audit_menu_reuse=True)
+        assert chosen == expected and receipt["packed_paid_head_hits"] == 0
+        assert receipt["numeric_menu_hits"] == 1
 
     if batched_quote:
         # Distinguish a stale open signal from a cold block, and a tail edit
@@ -869,6 +887,47 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
     chosen, receipt = native.choose(ready)
     assert chosen == expected and receipt["numeric_wave_fallback"]
     assert all(chosen == expected for chosen, expected in retained)
+
+
+@pytest.mark.skipif(not environ.get("MIXEDQ_NATIVE_QUOTE_TEST"), reason="native quote library was not built")
+@pytest.mark.parametrize("sample_eos", [False, True])
+def test_native_paid_block_follows_real_paid_retirement_and_eos(sample_eos):
+    from bdlm_serving.runtime.mixedq_native_planner import load_native_paid_block
+
+    m = _modules()
+    capture = load_native_paid_block(environ["MIXEDQ_NATIVE_QUOTE_TEST"])
+    spec = m.RequestSpec("paid-block", PROMPT30, 8, 40)
+    reference, packed = (
+        m.FrozenState(spec, MASK, [EOS], VOCAB, observe_planning_head=True, paid_block_factory=factory)
+        for factory in (None, capture)
+    )
+    for request in (reference, packed):
+        request.finish_prefill(len(PROMPT30))
+        assert request._paid_head is None
+    packed.audit_prewrite_head = True
+    packed_heads = set()
+    for _ in range(64):
+        expected, quoted = reference.select(), packed.select()
+        assert expected == quoted
+        scores = _oracle(m.torch, quoted.rows, quoted.inputs,
+                         lambda pos, token: (EOS if sample_eos and pos == 33 else 1, .99))
+        assert reference.finish(expected, scores) == packed.finish(quoted, scores)
+        assert _snapshot(reference.ctrl) == _snapshot(packed.ctrl)
+        old = reference._paid_head
+        new = packed._paid_head
+        if old is None:
+            assert new is None
+        else:
+            assert new[:3] == old
+            assert packed.paid_head_for_planning() == packed.ctrl.block(packed.head)
+            assert len(new) == 4
+            assert packed.packed_heads_built >= 1
+            packed_heads.add(packed.head)
+        if packed.done:
+            break
+    assert packed.done and packed.tokens == reference.tokens
+    assert {0, B} <= packed_heads
+    assert packed._paid_head is None
 
 
 @pytest.mark.parametrize("invalidate", ("drop_resident", "dirty"))
