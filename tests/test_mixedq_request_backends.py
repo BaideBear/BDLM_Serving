@@ -7,6 +7,39 @@ from tools import mixedq_gemma_operator_replay as gemma
 from tools import mixedq_request_smoke as llada
 
 
+def test_mixed_prompt_decode_keeps_physical_block_reads_and_decoder_permutation(monkeypatch):
+    from bdlm_serving.runtime import mixedq_srt
+    from tools.mixedq_llada_runner import make_plan
+
+    decoder = (tuple(range(1, 33)), tuple(range(41, 73)))
+    plan, _, _ = make_plan((4, 16), decoder)
+    slots = tuple(range(81, 114))
+    prompt = SimpleNamespace(state=SimpleNamespace(origin=33), slots=slots)
+
+    def capture(_fb, _backend, _hq, _hkv, _dim, _scale, lengths, positions, writes, qlens, reads,
+                groups, pack, restore, *, prompt_suffix):
+        assert lengths == [4, 16, 33]
+        assert positions == plan.request_order_positions + tuple(range(33))
+        assert writes == plan.restore_request_order(plan.writes.slots) + slots
+        assert qlens == (*plan.group_qlens, 32, 1)
+        assert reads == (*plan.group_read_slots, slots[:32], slots)
+        assert groups[-2:] == [(2, tuple(range(32))), (2, tuple(range(33)))]
+        assert pack == plan.flat_to_request_order + tuple(range(20, 53))
+        assert restore == plan.request_order_to_flat + tuple(range(20, 53))
+        assert prompt_suffix == (2, "sglang_triton")
+        return SimpleNamespace()
+
+    monkeypatch.setattr(mixedq_srt, "_bind_layout", capture)
+    jobs = ((prompt, tuple(range(33)), 33, 0),)
+    bound = mixedq_srt.bind_prompt_decode(None, plan, jobs, decoder_backend="flashinfer_fa2",
+                                          prompt_backend="sglang_triton")
+    assert bound.decoder_rows_for_probe_logits == 20
+    prompt.slots = (decoder[0][0], *slots[1:])
+    with pytest.raises(ValueError, match="separately owned"):
+        mixedq_srt.bind_prompt_decode(None, plan, jobs, decoder_backend="flashinfer_fa2",
+                                     prompt_backend="sglang_triton")
+
+
 def test_timing_only_keeps_matched_warm_cohorts(monkeypatch):
     monkeypatch.setattr(torch.cuda, "synchronize", lambda device: None)
     calls = []

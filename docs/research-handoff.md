@@ -190,6 +190,13 @@ LLaDA 256 并发下将 KV-only prefill 分组由 16 提到 32，热态末对的�
 prompt/decoder 共用模型前向的潜力。
 [阶段分解、完整质量和尾请求](mixedq/scheduler-32round.md#补位-prefill-的组批宽度与阶段分解)。
 
+真实 FIFO 的冻结 KV 对拍验证了单次原生前向共用模型主体，prompt 保留 Triton、
+decoder 保留 FA2，只有 decoder 行走原生词表投影。四个大快照的准备加前向少
+14.48–20.82 ms，写入和未选槽检查全部通过。每轮有 2–12 个 decoder 请求的采样决定
+改变，第二次同卡执行重现差异。下一步需要基于完全相同的延迟入场规则运行真实
+32 轮及完整质量对照，避免把冻结快照时延当成服务吞吐。
+[混合前向对拍](mixedq/scheduler-32round.md#冻结快照上的-prompt-与-decoder-混合前向)。
+
 **12 月 3 日，固定输入 Mixed-Q 时延数据库。** 按实算 Q 和请求数聚合完整 ModelRunner forward
 与整轮墙钟。本轮采用固定 token ID 清单、32-token 输入和预登记的请求配置做受控回放。
 测量保存阶段、重复状态校验及容量回执。[任务书与实验结果](mixedq/timedb.md)。

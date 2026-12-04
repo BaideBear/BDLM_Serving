@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 from random import Random
 from statistics import median
+from time import perf_counter_ns
 
 from bdlm_serving.runtime.mixedq_prefix_cost import ClosingPrefixCost, interpolate
 from bdlm_serving.runtime.mixedq_timedb import TimeDB, build_timedb, fingerprint, percentiles
@@ -16,6 +17,206 @@ from bdlm_serving.runtime.mixedq_timedb import TimeDB, build_timedb, fingerprint
 def read_rows(path):
     with path.open() as source:
         return [json.loads(line) for line in source]
+
+
+class MixedPrefillProbe:
+    """Replay prompt and decoder groups in the same physical slots without advancing the FIFO."""
+
+    def __init__(self, rounds):
+        self.rounds = frozenset(rounds)
+        self.cases = []
+
+    def measure(self, driver, ready, chosen, round_id, timer):
+        if round_id not in self.rounds:
+            return
+        fresh = {live.state.spec.request_id: live for live in ready if live.state.ctrl.version == 0}
+        decoder = [(live, live.state.select(r["offer"]), r["quoted_rows"])
+                   for live, r in zip(ready, chosen, strict=True) if live.state.spec.request_id not in fresh]
+        if not fresh or len(decoder) < 2:
+            raise RuntimeError(f"wave {round_id} needs replenished prompts and two existing decoders")
+        first_fresh = next(iter(fresh))
+        prefill = next(group for group in reversed(driver.report["prefill_waves"])
+                       if group[0]["request_id"] == first_fresh)
+        prompt_jobs = [(fresh[r["request_id"]], r["positions"], len(r["positions"]), 0) for r in prefill]
+        # Reserve in the same order as the impending real wave. Positions already allocated
+        # by this diagnostic are reused unchanged when that wave starts.
+        calls = [live.state.select(r["offer"]) for live, r in zip(ready, chosen, strict=True)]
+        driver.reserve_wave([(live, call.rows, call.end, call.end-len(call.rows))
+                             for live, call in zip(ready, calls, strict=True)])
+        if not self.cases:
+            small_q = sorted(decoder, key=lambda item: (len(item[1].rows), item[0].row))
+            ragged = next(job for job in prompt_jobs if job[2] > 32 and job[2] % 32)
+            self.cases.append(self._case(driver, (small_q[0], small_q[-1]), (ragged,), round_id, "two_decoders"))
+        self.cases.append(self._case(driver, decoder, prompt_jobs, round_id, "fifo"))
+
+    @staticmethod
+    def _case(driver, decoder, prompts, round_id, kind):
+        import torch
+        from bdlm_serving.runtime.mixedq_plan import build_plan
+        from bdlm_serving.runtime.mixedq_request_srt import _check_decoder_visibility, _decoder_receipt, _forward_batch
+        from bdlm_serving.runtime.mixedq_srt import bind, bind_prompt, bind_prompt_decode
+
+        if any(len(call.rows) != expected for _, call, expected in decoder):
+            raise RuntimeError("probe did not reproduce the quoted physical Q")
+        selected = [(live, call, call.end) for live, call, _ in decoder]
+        jobs = [(live, call.rows, end, end-len(call.rows)) for live, call, end in selected]
+        receipt = _decoder_receipt(selected, True, use_prefix=driver.use_committed_prefix,
+                                   setwise_slot_checks=driver.setwise_slot_checks)
+        reference_plan = build_plan(receipt)
+        _check_decoder_visibility(reference_plan, selected, True, reuse_ordered=driver.reuse_ordered_visibility)
+        decoder_slots = reference_plan.restore_request_order(reference_plan.writes.slots)
+        prompt_slots = tuple(live.slots[p] for live, positions, _, _ in prompts for p in positions)
+        paid = set((*decoder_slots, *prompt_slots))
+        if len(paid) != len(decoder_slots)+len(prompt_slots):
+            raise RuntimeError("the two routes must write disjoint physical slots")
+        device = driver.runner.device
+        slots = torch.tensor((*decoder_slots, *prompt_slots), dtype=torch.long, device=device)
+        untouched = torch.tensor(sorted({0, *(s for live in driver.live for s in live.slots)} - paid),
+                                 dtype=torch.long, device=device)
+        cache = [tensor for i in range(driver.layers) for tensor in driver.runner.token_to_kv_pool.get_kv_buffer(i)]
+        base = [t.index_select(0, slots) for t in cache]
+        resident = [t.index_select(0, untouched) for t in cache]
+        stream = torch.cuda.current_stream(device)
+        start, stop = (torch.cuda.Event(enable_timing=True) for _ in range(2))
+        decoder_rows = len(decoder_slots)
+        projections = []
+
+        def select_logit_rows(_module, args):
+            if len(args) < 4:
+                raise RuntimeError("unexpected native logits processor signature")
+            ids, hidden, lm_head, fb, *extras = args
+            rows = getattr(fb.bdlm_mixedq, "decoder_rows_for_probe_logits", None)
+            if rows is None:
+                return None
+            if rows != decoder_rows or not rows < ids.numel() == hidden.shape[0] or fb.bdlm_mixedq_transport is not None:
+                raise RuntimeError("invalid private mixed-forward logit selection")
+            projections.append(rows)
+            return ids[:rows], hidden[:rows], lm_head, fb, *extras
+
+        def restore():
+            for t, previous in zip(cache, base, strict=True):
+                t.index_copy_(0, slots, previous)
+            stream.synchronize()
+
+        def launch(batch):
+            start.record(stream)
+            output, graph_used = driver.runner.forward(batch)
+            stop.record(stream)
+            stop.synchronize()
+            if graph_used:
+                raise RuntimeError("mixed forward must execute the native eager model")
+            return output, start.elapsed_time(stop)
+
+        def run(mixed, *, audit=False):
+            # Restore discarded writes outside the latency window.
+            restore()
+            if audit:
+                for tensor in cache:
+                    tensor.index_fill_(0, slots, float("nan"))
+                stream.synchronize()
+            allocated = torch.cuda.memory_allocated(device)
+            torch.cuda.reset_peak_memory_stats(device)
+            t0 = perf_counter_ns()
+            plan = build_plan(receipt)
+            if mixed:
+                fb = _forward_batch(driver.runner, jobs+list(prompts))
+                bind_prompt_decode(fb, plan, prompts, decoder_backend=driver.backend, prompt_backend=driver.prefill_backend)
+                output, gpu_ms = launch(fb)
+            else:
+                fb = _forward_batch(driver.runner, prompts)
+                bind_prompt(fb, prompts, driver.prefill_backend)
+                fb.bdlm_prefill_kv_only = True
+                hidden, prompt_ms = launch(fb)
+                if not isinstance(hidden, torch.Tensor) or hidden.shape[0] != len(prompt_slots):
+                    raise RuntimeError("split control needs the registered KV-only prompt route")
+                del hidden
+                fb = _forward_batch(driver.runner, jobs)
+                bind(fb, plan, driver.backend)
+                output, decode_ms = launch(fb)
+                gpu_ms = prompt_ms + decode_ms
+            wall_ms = (perf_counter_ns()-t0)/1e6
+            logits = output.full_logits
+            if output.next_token_logits is not None or logits.shape != (decoder_rows, driver.vocab):
+                raise RuntimeError("the vocabulary projection must cover exactly the decoder rows")
+            return logits, dict(wall_ms=wall_ms, event_ms=gpu_ms,
+                                peak_extra_bytes=torch.cuda.max_memory_allocated(device)-allocated)
+
+        def audit_slots():
+            for tensor, previous in zip(cache, resident, strict=True):
+                if not torch.equal(tensor.index_select(0, untouched).view(torch.int16), previous.view(torch.int16)):
+                    raise RuntimeError("mixed-prefill probe wrote an unselected KV slot")
+            result = [t.index_select(0, slots) for t in cache]
+            if not torch.stack([torch.isfinite(t).all() for t in result]).all().item():
+                raise RuntimeError("not all selected K/V rows were written")
+            return result
+
+        def events(logits):
+            calls = [call for _, call, _ in selected]
+            scores = driver.sampled_scores(logits, calls, reference_plan)
+            result = []
+            indptr = reference_plan.request_qo_indptr
+            for i, (live, call, _) in enumerate(selected):
+                peer = deepcopy(live.state)
+                peer.finish(call, logits[indptr[i]:indptr[i+1]], sampled_scores=scores[i])
+                result.append(peer.last_event)
+            return result
+
+        handle = driver.runner.model.logits_processor.register_forward_pre_hook(select_logit_rows)
+        try:
+            baseline, _ = run(False, audit=True)
+            kv_a = audit_slots()
+            candidate, _ = run(True, audit=True)
+            kv_b = audit_slots()
+            if not projections or projections[-1] != decoder_rows:
+                raise RuntimeError("native logits module did not receive the decoder slice")
+            kv_drift = {}
+            for name, sl in (("decoder", slice(0, decoder_rows)), ("prompt", slice(decoder_rows, None))):
+                changed, peak, first = 0, 0., None
+                for i, (a, b) in enumerate(zip(kv_a, kv_b, strict=True)):
+                    a, b = a[sl], b[sl]
+                    different = (a.view(torch.int16) != b.view(torch.int16)).sum().item()
+                    changed += different
+                    if different:
+                        peak = max(peak, (a.float() - b.float()).abs().max().item())
+                        if first is None:
+                            first = i//2+1
+                kv_drift[name] = dict(different=changed, max_abs=peak, first_layer=first,
+                                      total=sum(t[sl].numel() for t in kv_a))
+            del kv_a, kv_b, resident
+            a_events, b_events = events(baseline), events(candidate)
+            decision_changes = sum(a != b for a, b in zip(a_events, b_events, strict=True))
+            top1_changed = 0
+            logits_peak = 0.
+            for a, b in zip(baseline.split(64), candidate.split(64), strict=True):
+                if not torch.isfinite(a).all().item() or not torch.isfinite(b).all().item():
+                    raise RuntimeError("nonfinite decoder logits")
+                top1_changed += (a.argmax(dim=-1) != b.argmax(dim=-1)).sum().item()
+                logits_peak = max(logits_peak, (a.float()-b.float()).abs().max().item())
+            del baseline, candidate
+            # Warm both paths again from the same resident state and verify decisions are reproducible.
+            for mixed, expected in ((False, a_events), (True, b_events)):
+                repeat, _ = run(mixed)
+                if events(repeat) != expected:
+                    raise RuntimeError("fixed-input forward did not reproduce its own sampling decisions")
+                del repeat
+            pairs = []
+            for i in range(8):
+                first = bool(i % 2)
+                output, a = run(first)
+                del output
+                output, b = run(not first)
+                del output
+                pairs.append(dict(order="mixed_first" if first else "split_first",
+                                  split=b if first else a, mixed=a if first else b))
+            return dict(round=round_id, kind=kind, prompt_q=[len(p) for _, p, _, _ in prompts],
+                        decoder_q=[len(call.rows) for _, call, _ in selected],
+                        tail_requests=sum(r.tail_q > 0 for r in reference_plan.requests),
+                        untouched_slots=untouched.numel(), kv=kv_drift, top1_changed=top1_changed,
+                        logits_max_abs=logits_peak, decision_changes=decision_changes,
+                        repeated_decisions_match=True, pairs=pairs)
+        finally:
+            handle.remove()
+            restore()
 
 
 def probe_rounds(rounds):

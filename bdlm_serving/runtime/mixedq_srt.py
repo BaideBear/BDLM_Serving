@@ -17,11 +17,10 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
         ownership_plan=plan if reuse_read_ownership else None)
 
 
-def bind_prompt(fb, jobs, backend, *, hq=16, hkv=4, dim=128):
-    """One physical prefill; group Q by prompt block, never expose future KV."""
+def _prompt_layout(jobs, *, request_offset=0):
     lengths, positions, writes, qlens, reads, groups = [], [], [], [], [], []
-    for i, (live, rows, end, prefix) in enumerate(jobs):
-        if not rows or rows != tuple(range(end)) or prefix or end != live.state.origin:
+    for i, (live, rows, end, prefix) in enumerate(jobs, request_offset):
+        if not rows or rows != tuple(range(end)) or prefix or end != live.state.origin or end > len(live.slots):
             raise ValueError("Expected a full unpadded prompt")
         lengths.append(end)
         positions.extend(rows)
@@ -31,13 +30,42 @@ def bind_prompt(fb, jobs, backend, *, hq=16, hkv=4, dim=128):
             qlens.append(stop - start)
             reads.append(tuple(live.slots[:stop]))
             groups.append((i, tuple(range(stop))))
+    return lengths, tuple(positions), tuple(writes), qlens, reads, groups
+
+
+def bind_prompt(fb, jobs, backend, *, hq=16, hkv=4, dim=128):
+    """One physical prefill; group Q by prompt block, never expose future KV."""
+    lengths, positions, writes, qlens, reads, groups = _prompt_layout(jobs)
     identity = tuple(range(len(positions)))
-    return _bind_layout(fb, backend, hq, hkv, dim, None, lengths, tuple(positions),
-                        tuple(writes), qlens, reads, groups, identity, identity)
+    return _bind_layout(fb, backend, hq, hkv, dim, None, lengths, positions,
+                        writes, qlens, reads, groups, identity, identity)
+
+
+def bind_prompt_decode(fb, plan, prompts, *, decoder_backend, prompt_backend):
+    """Bind old decoder rows followed by complete prompts for other requests."""
+    lengths, positions, writes, qlens, reads, groups = _prompt_layout(prompts, request_offset=len(plan.requests))
+    decoder_rows = plan.flat_size
+    decoder_writes = plan.restore_request_order(plan.writes.slots)
+    prompt_slots = set(writes)
+    if not decoder_rows or not positions or len(prompt_slots) != len(writes) or (
+            not prompt_slots.isdisjoint(decoder_writes)
+            or any(not prompt_slots.isdisjoint(slots) for slots in plan.group_read_slots)):
+        raise ValueError("mixed prefill requires separately owned prompt and decoder KV slots")
+    prompt_rows = tuple(range(decoder_rows, decoder_rows+len(positions)))
+    result = _bind_layout(
+        fb, decoder_backend, 16, 4, 128, None, [r.actual_q for r in plan.requests] + lengths,
+        plan.request_order_positions + positions, decoder_writes + writes,
+        (*plan.group_qlens, *qlens), (*plan.group_read_slots, *reads),
+        [(g.request_index, g.read.positions) for g in plan.groups] + groups,
+        plan.flat_to_request_order + prompt_rows, plan.request_order_to_flat + prompt_rows,
+        prompt_suffix=(len(plan.groups), prompt_backend),
+    )
+    result.decoder_rows_for_probe_logits = decoder_rows
+    return result
 
 
 def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
-                 qlens, reads, groups, pack, restore, *, ownership_plan=None):
+                 qlens, reads, groups, pack, restore, *, ownership_plan=None, prompt_suffix=None):
     import torch
     from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
     from sglang.srt.mem_cache.memory_pool import MHATokenToKVPool
@@ -104,9 +132,22 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
         return torch.tensor(order, dtype=torch.long, device=device)
     result.to_groups = perm(pack)
     result.to_request = perm(restore)
-    result.op = GroupedAttention(qlens, reads, device).prepare(
-        backend, hq, hkv, dim, torch.bfloat16, scale=result.scale,
-        read_indices=ownership.slots if ownership is not None else None)
+    if prompt_suffix is None:
+        result.op = GroupedAttention(qlens, reads, device).prepare(
+            backend, hq, hkv, dim, torch.bfloat16, scale=result.scale,
+            read_indices=ownership.slots if ownership is not None else None)
+    else:
+        offset, prompt_backend = prompt_suffix
+        decoder_rows = sum(qlens[:offset])
+        decoder = GroupedAttention(qlens[:offset], reads[:offset], device).prepare(
+            backend, hq, hkv, dim, torch.bfloat16, scale=result.scale)
+        prompt = GroupedAttention(qlens[offset:], reads[offset:], device).prepare(
+            prompt_backend, hq, hkv, dim, torch.bfloat16, scale=result.scale)
+
+        def run_mixed(q, k, v):
+            return torch.cat((decoder(q[:decoder_rows], k, v), prompt(q[decoder_rows:], k, v)), dim=0)
+
+        result.op = run_mixed
     fb.bdlm_mixedq = result
     try:
         fb.validate_bdlm_mixedq()

@@ -487,6 +487,10 @@ for backend in "$@"; do
       read -r -a probe_rounds <<< "$SCHEDULER_PROBE_ROUNDS"
       args+=(--probe-rounds "${probe_rounds[@]}")
     fi
+    if [[ -n ${SCHEDULER_MIXED_PREFILL_PROBE_ROUNDS:-} ]]; then
+      read -r -a mixed_rounds <<< "$SCHEDULER_MIXED_PREFILL_PROBE_ROUNDS"
+      args+=(--mixed-prefill-probe-rounds "${mixed_rounds[@]}")
+    fi
     if [[ ${SCHEDULER_PROBE_OTHER_H800:-0} == 1 ]]; then args+=(--probe-other-h800); fi
     if [[ ${SCHEDULER_DEFER_PROBE_GEN2:-0} == 1 ]]; then args+=(--defer-probe-gen2); fi
     if [[ -n ${SCHEDULER_CLOSING_TIMEDB:-} ]]; then args+=(--closing-timedb "$SCHEDULER_CLOSING_TIMEDB"); fi

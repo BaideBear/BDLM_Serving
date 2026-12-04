@@ -708,6 +708,8 @@ def main():
                         help="record prefill model CUDA event time plus slot, binding and accounting stages")
     parser.add_argument("--paired-prefill-attention", choices=("sgl_fa3", "flashinfer_fa2"),
                         help="compare KV-only Triton prefill against the selected backend with unchanged FA2 decode")
+    parser.add_argument("--mixed-prefill-probe-rounds", nargs="+", type=int,
+                        help="replay fixed prompt and old decoder groups from selected live FIFO waves")
     parser.add_argument("--complete-first-cycle", action="store_true",
                         help="complete the first registered cycle after 32 rounds for the width or single-target Q comparison")
     parser.add_argument("--paired-request-metadata", action="store_true",
@@ -769,7 +771,7 @@ def main():
         parser.error("a positive shared target requires the early-spawn comparison")
     priced_runtime_pair = args.use_price_solver and (
         args.paired_kv_leases or args.paired_prefill_attention or args.paired_transport_checks
-        or args.paired_slot_checks or width_order)
+        or args.paired_slot_checks or width_order or args.mixed_prefill_probe_rounds)
     if args.price_row_target is not None and (args.price_row_target < 1 or not (
             args.paired_price_solver or priced_runtime_pair)):
         parser.error("a positive price target requires a paired price or priced runtime comparison")
@@ -826,6 +828,12 @@ def main():
     if comparisons and (len(comparisons) != 1 or args.paired_gc or args.paired_closing
                         or args.phase_replay or args.closing_timedb is None):
         parser.error("the scheduler comparison needs the candidate table and a separate run")
+    if args.mixed_prefill_probe_rounds and (
+            comparisons or args.phase_replay or args.paired_gc or args.paired_closing or args.row_cap_sweep
+            or not args.use_prefill_kv_only or not args.use_price_solver or args.closing_timedb is None
+            or len(set(args.mixed_prefill_probe_rounds)) != len(args.mixed_prefill_probe_rounds)
+            or not all(0 <= r < MEASURED for r in args.mixed_prefill_probe_rounds)):
+        parser.error("select distinct measured waves in a dedicated live price run with KV-only prefill")
     if args.row_cap_sweep and (comparisons or args.phase_replay or args.paired_gc or args.paired_closing
                                or args.closing_timedb is None
                                or len(set(args.row_cap_sweep)) != len(args.row_cap_sweep)
@@ -958,7 +966,8 @@ def main():
                    delay_early_spawn=False, prefill_width=16, reuse_ordered_visibility=False,
                    index_trace_groups=False, share_joint_reads=False, host_edit_selection=False,
                    reuse_read_ownership=False, shared_quote_menu=False, price_search=False, batch_kv_leases=False,
-                   prefill_backend="sglang_triton", batch_transport_checks=False, setwise_slot_checks=False):
+                   prefill_backend="sglang_triton", batch_transport_checks=False, setwise_slot_checks=False,
+                   mixed_probe=None):
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
@@ -1002,7 +1011,8 @@ def main():
                 slots.clear()
             with observe_gc(args.profile_host) as events:
                 rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
-                                             policy, gc_events=events, batch_frozen_sampling=batch_frozen_sampling,
+                                             policy, inspect_wave=mixed_probe.measure if mixed_probe is not None else None,
+                                             gc_events=events, batch_frozen_sampling=batch_frozen_sampling,
                                              audit_samples=(args.paired_sampling or args.paired_solver
                                                             or args.paired_resident_metadata or args.paired_committed_prefix
                                                             or args.paired_logit_check
@@ -1030,6 +1040,17 @@ def main():
                                              setwise_slot_checks=args.use_setwise_slot_checks or setwise_slot_checks,
                                              profile_prefill=args.profile_prefill)
             path.mkdir()
+            if mixed_probe is not None:
+                if {r["round"] for r in mixed_probe.cases} != mixed_probe.rounds:
+                    raise RuntimeError("mixed prefill probe coverage is incomplete")
+                # The baseline FIFO was used to provide states. Its wall clock contains probes.
+                dump(path/"mixed-prefill-probes.json", dict(status="complete", gpu_uuid=str(props.uuid),
+                     seed=args.seed, n=summary["n_target"], cohort=args.cohort, row_target=row_target,
+                     queue_sha256=env["queue_sha256"], closing_timedb_sha256=closing_sha,
+                     allocator_restored=summary["allocator_restored"], prefill_width=prefill_width,
+                     scope="same-state preparation and model forward without admission, scoring or KV restore",
+                     cases=mixed_probe.cases))
+                return
             if args.complete_first_cycle:
                 dump(path/"quality.json", summary.pop("quality"))
             with (path/"rounds.jsonl").open("x") as file:
@@ -1084,7 +1105,13 @@ def main():
             dump(path/"environment.json", metadata)
             dump(path/"summary.json", summary)
 
-        if args.row_cap_sweep:
+        if args.mixed_prefill_probe_rounds:
+            from tools.mixedq_llada_timedb_replay import MixedPrefillProbe
+
+            with compare_gc(True):
+                window(args.out, closing_db, prefix_cost, rows_only=True, row_target=args.price_row_target,
+                       prefill_width=32, mixed_probe=MixedPrefillProbe(args.mixed_prefill_probe_rounds))
+        elif args.row_cap_sweep:
             args.out.mkdir()
             order = [None, *args.row_cap_sweep, None]
             if args.complete_first_cycle:
