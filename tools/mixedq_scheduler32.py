@@ -33,6 +33,8 @@ SOLVER_ORDER = ("full_rows_dp", "bounded_rows_dp", "bounded_rows_dp", "full_rows
 RESIDENT_ORDER = ("rebuild_residents", "reuse_residents", "reuse_residents", "rebuild_residents")
 PREFIX_ORDER = ("reuse_residents", "committed_prefix", "committed_prefix", "reuse_residents")
 TIME_ORDER = ("prior_time", "updated_time", "updated_time", "prior_time")
+LOGIT_ORDER = ("elementwise_logits", "extrema_logits", "extrema_logits", "elementwise_logits")
+HEAD_CLOSE_ORDER = ("raw_m2t", "reward_head_close", "reward_head_close", "raw_m2t")
 
 
 def elapsed(start):
@@ -68,9 +70,19 @@ def settles_head(state, head, call):
         set(range(head.start, head.start+head.size))-head.resident).issubset(call.rows)
 
 
+def distinct_head_settlements(head, block_end, candidates):
+    """Find choices that definitely retire the head when the legal menu can defer it."""
+    if head.masks or len(candidates) < 2:
+        return frozenset()
+    required = head.dirty | (set(range(head.start, head.start+head.size)) - head.resident)
+    retiring = frozenset(q for q, call in candidates.items() if required.issubset(call.rows)
+                         and all(row >= block_end for row in call.sampled))
+    return retiring if len(retiring) < len(candidates) else frozenset()
+
+
 class BudgetPolicy:
     def __init__(self, atlas, db, closing_db=None, prefix_cost=None, *, trace_alternatives=True,
-                 rows_only=False, bound_rows=True, row_target=None):
+                 rows_only=False, bound_rows=True, row_target=None, head_close_bonus=0.):
         self.atlas, self.db, self.closing_db = atlas, db, closing_db
         self.prefix_cost = prefix_cost
         self.prefix_rows = None
@@ -80,6 +92,7 @@ class BudgetPolicy:
         self.rows_only = rows_only
         self.bound_rows = bound_rows
         self.row_target = row_target
+        self.head_close_bonus = head_close_bonus
 
     def lookup(self, rows, flags):
         key = self.n, rows, flags
@@ -108,7 +121,7 @@ class BudgetPolicy:
         self.n = len(ready)
         if self.prefix_cost is not None:
             self.prefix_rows = sum(live.state.head for live in ready)
-        menus, fallback, traces = [], [], []
+        menus, fallback, traces, rewarded = [], [], [], []
         for live in ready:
             state = live.state
             head = state.ctrl.block(state.head)
@@ -143,7 +156,11 @@ class BudgetPolicy:
             fallback.append(Action(default_q, len(default.rows), safe_gain, flags))
             if not predicted:
                 raise RuntimeError("response corpus has no prediction for a mandatory fallback")
-            menus.append(tuple(predicted.values()))
+            eligible = (distinct_head_settlements(head, state.head+B, {q: quoted[q][0] for q in predicted})
+                        if self.head_close_bonus and not mandatory and not head.masks else frozenset())
+            rewarded.append({q: predicted[q].gain for q in eligible})
+            menus.append(tuple(Action(a.offer, a.rows, a.gain+self.head_close_bonus, a.flags)
+                               if a.offer in eligible else a for a in predicted.values()))
             alternatives = ([[a.offer, a.rows, a.gain, phase(a.flags)] for a in predicted.values()]
                             if self.trace_alternatives else None)
             traces.append(dict(rid=state.spec.request_id, revision=default.revision, M=mud[0], U=mud[1], D=mud[2],
@@ -164,14 +181,22 @@ class BudgetPolicy:
         if best is None and sum(a.rows for a in actions) > row_limit:
             # Keep each request's mandatory payments while fitting the physical wave.
             # The menu already excludes shorter alternatives for mandatory settlements.
-            actions = [min(menu, key=lambda a: (a.rows, -a.gain, a.offer)) for menu in menus]
+            actions = []
+            for menu, base in zip(menus, rewarded, strict=True):
+                minimum = min(menu, key=lambda a: (a.rows, -base.get(a.offer, a.gain), a.offer))
+                actions.append(Action(minimum.offer, minimum.rows, base.get(minimum.offer, minimum.gain),
+                                      minimum.flags))
             fallback_reason = "no_supported_runtime_use_minimum_legal_rows"
         if sum(a.rows for a in actions) > row_limit:
             raise RuntimeError("minimum legal FIFO wave exceeds the admitted row budget")
-        for item, action in zip(traces, actions, strict=True):
-            item.update(offer=action.offer, quoted_rows=action.rows, predicted_m2t=action.gain)
+        for item, action, base in zip(traces, actions, rewarded, strict=True):
+            item.update(offer=action.offer, quoted_rows=action.rows, predicted_m2t=base.get(action.offer, action.gain))
+            if self.head_close_bonus:
+                bonus = self.head_close_bonus if best is not None and action.offer in base else 0.
+                item.update(head_close_offers=sorted(base), head_close_bonus=bonus, adjusted_gain=action.gain)
         return traces, dict(preview_ms=preview_ms, solver_ms=solver_ms, coverage=coverage,
                             prefix_rows=self.prefix_rows,
+                            gain_policy="head_close" if self.head_close_bonus else "m2t",
                             predicted_iter=best.time_receipt if best else None,
                             fallback_reason=fallback_reason, row_target=self.row_target,
                             soft_row_overrun=(max(0, sum(a.rows for a in actions)-self.row_target)
@@ -290,7 +315,7 @@ def compare_gc(defer_gen2):
 
 def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wave=None,
                gc_events=None, batch_frozen_sampling=False, audit_samples=False, warmup_policy=None,
-               reuse_committed_residents=False, use_committed_prefix=False):
+               reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -302,7 +327,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     driver = _Driver(runner, config, bind, report, schedule_transport=True, backend="flashinfer_fa2",
                      prefill_backend="sglang_triton", audit_kv=False, frozen=True, single_schedule_plan=True,
                      batch_frozen_sampling=batch_frozen_sampling, reuse_committed_residents=reuse_committed_residents,
-                     use_committed_prefix=use_committed_prefix)
+                     use_committed_prefix=use_committed_prefix, reduce_logit_extrema=reduce_logit_extrema)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -376,6 +401,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 row.update(actual_rows=bill["actual_q"], m2t=m2t, committed=committed, tail_q=bill["tail_q"],
                            paid_phase=bill["phase"], retired=event["retired"], block_start=bill["block_start"],
                            visible_k=[g["read_count"] for g in bill["groups"]])
+                if row.get("head_close_bonus") and row["block_start"] not in row["retired"]:
+                    raise RuntimeError("a rewarded head settlement did not retire")
                 new_tokens += committed
                 retired += len(event["retired"])
                 if state.done:
@@ -480,6 +507,10 @@ def main():
                         help="compare rebuilding vs reusing clean committed KV descriptors")
     parser.add_argument("--paired-committed-prefix", action="store_true",
                         help="compare reuse of slot objects vs a validated contiguous prefix")
+    parser.add_argument("--paired-logit-check", action="store_true",
+                        help="compare elementwise vs extrema finiteness checks with the same decoder budget policy")
+    parser.add_argument("--paired-head-close", action="store_true",
+                        help="compare raw M2T to a one-token soft reward for definite head settlement")
     parser.add_argument("--batch-frozen-sampling", action="store_true",
                         help="use the batched frozen sampler throughout a window or phase replay")
     parser.add_argument("--use-committed-prefix", action="store_true",
@@ -509,7 +540,8 @@ def main():
                    (args.paired_preview, PREVIEW_ORDER), (args.paired_light_fixed, LIGHT_FIXED_ORDER),
                    (args.paired_sampling, SAMPLE_ORDER), (args.paired_solver, SOLVER_ORDER),
                    (args.paired_resident_metadata, RESIDENT_ORDER), (args.paired_committed_prefix, PREFIX_ORDER),
-                   (args.prior_closing_timedb, TIME_ORDER))
+                   (args.prior_closing_timedb, TIME_ORDER), (args.paired_logit_check, LOGIT_ORDER),
+                   (args.paired_head_close, HEAD_CLOSE_ORDER))
                    if enable]
     if comparisons and (len(comparisons) != 1 or args.paired_gc or args.paired_closing
                         or args.phase_replay or args.closing_timedb is None):
@@ -584,6 +616,18 @@ def main():
         env.update(host_timing="thread CPU time and Python GC event phase")
 
     def measure(runner, cfg, report, bind):
+        if args.paired_logit_check:
+            from bdlm_serving.runtime.mixedq_request_srt import _all_finite_logits
+
+            # Check CUDA bf16 reduction semantics outside the timed windows.
+            probe = torch.ones((3, 4097), dtype=torch.bfloat16, device=runner.device)[:, ::2]
+            if not _all_finite_logits(probe, reduce_extrema=True):
+                raise RuntimeError("Extrema reduction rejected finite logits")
+            for invalid in (float("nan"), float("inf"), -float("inf")):
+                probe[-1, -1] = invalid
+                if _all_finite_logits(probe, reduce_extrema=True):
+                    raise RuntimeError("Extrema reduction failed to detect nonfinite logits")
+            env["cuda_bf16_logit_check"] = "finite_and_nan_and_both_infinities"
         if args.phase_replay:
             from tools.mixedq_llada_timedb_replay import LivePhaseReplay
 
@@ -615,11 +659,13 @@ def main():
             return
         def window(path, candidate, correction=None, *, gc_mode=None, fixed_block=False, rows_only=False,
                    batch_frozen_sampling=args.batch_frozen_sampling, bound_rows=True, row_target=None,
-                   reuse_committed_residents=False, use_committed_prefix=args.use_committed_prefix):
+                   reuse_committed_residents=False, use_committed_prefix=args.use_committed_prefix,
+                   reduce_logit_extrema=False, head_close_bonus=0.):
             trace_alternatives = not (comparisons or args.row_cap_sweep)
             policy = (FixedBlockPolicy(db, rows_only=rows_only) if fixed_block
                       else BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=trace_alternatives,
-                                        rows_only=rows_only, bound_rows=bound_rows, row_target=row_target))
+                                        rows_only=rows_only, bound_rows=bound_rows, row_target=row_target,
+                                        head_close_bonus=head_close_bonus))
             warmup_policy = None
             if args.row_cap_sweep:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
@@ -630,15 +676,22 @@ def main():
                                              rows_only=rows_only, bound_rows=bound_rows)
                 if candidate is prior_closing:
                     warmup_policy.costs = policy.costs
+            elif head_close_bonus:
+                warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
+                                             rows_only=rows_only, bound_rows=bound_rows)
+                warmup_policy.costs = policy.costs
             with observe_gc(args.profile_host) as events:
                 rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
                                              policy, gc_events=events, batch_frozen_sampling=batch_frozen_sampling,
                                              audit_samples=(args.paired_sampling or args.paired_solver
                                                             or args.paired_resident_metadata or args.paired_committed_prefix
+                                                            or args.paired_logit_check
+                                                            or args.paired_head_close
                                                             or args.row_cap_sweep or prior_closing is not None),
                                              warmup_policy=warmup_policy,
                                              reuse_committed_residents=reuse_committed_residents,
-                                             use_committed_prefix=use_committed_prefix)
+                                             use_committed_prefix=use_committed_prefix,
+                                             reduce_logit_extrema=reduce_logit_extrema)
             path.mkdir()
             with (path/"rounds.jsonl").open("x") as file:
                 for row in rounds:
@@ -652,6 +705,8 @@ def main():
             metadata["bounded_dp_rows"] = bound_rows if not fixed_block else None
             metadata["reuse_committed_residents"] = reuse_committed_residents
             metadata["committed_prefix"] = use_committed_prefix
+            metadata["reduce_logit_extrema"] = reduce_logit_extrema
+            metadata["head_close_bonus"] = head_close_bonus
             if args.row_cap_sweep:
                 metadata.update(row_target=row_target, warmup_row_target=None, candidate_preview="rows_only")
             if candidate is None:
@@ -686,14 +741,17 @@ def main():
                 path = args.out/f"{i}-{label}"
                 fixed = label in {"fixed", "fixed_rows"}
                 rows_only = label in {"rows_preview", "fixed_rows", "dynamic_rows",
-                                      *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER}
+                                      *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
+                                      *LOGIT_ORDER, *HEAD_CLOSE_ORDER}
                 candidate = prior_closing if label == "prior_time" else closing_db
                 with compare_gc(True) as boundary:
                     window(path, None if fixed else candidate, None if fixed else prefix_cost,
                            gc_mode="defer", fixed_block=fixed, rows_only=rows_only,
                            batch_frozen_sampling=args.batch_frozen_sampling or label == "batch_sampling",
                            bound_rows=label != "full_rows_dp", reuse_committed_residents=label == "reuse_residents",
-                           use_committed_prefix=args.use_committed_prefix or label == "committed_prefix")
+                           use_committed_prefix=args.use_committed_prefix or label == "committed_prefix",
+                           reduce_logit_extrema=label == "extrema_logits",
+                           head_close_bonus=1. if label == "reward_head_close" else 0.)
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

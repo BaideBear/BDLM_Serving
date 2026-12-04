@@ -488,6 +488,8 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_SOLVER:-0} == 1 ]]; then args+=(--paired-solver); fi
     if [[ ${SCHEDULER_PAIRED_RESIDENT_METADATA:-0} == 1 ]]; then args+=(--paired-resident-metadata); fi
     if [[ ${SCHEDULER_PAIRED_COMMITTED_PREFIX:-0} == 1 ]]; then args+=(--paired-committed-prefix); fi
+    if [[ ${SCHEDULER_PAIRED_LOGIT_CHECK:-0} == 1 ]]; then args+=(--paired-logit-check); fi
+    if [[ ${SCHEDULER_PAIRED_HEAD_CLOSE:-0} == 1 ]]; then args+=(--paired-head-close); fi
     if [[ ${SCHEDULER_BATCH_FROZEN_SAMPLING:-0} == 1 ]]; then args+=(--batch-frozen-sampling); fi
     if [[ ${SCHEDULER_USE_COMMITTED_PREFIX:-0} == 1 ]]; then args+=(--use-committed-prefix); fi
     if [[ -n ${SCHEDULER_ROW_CAP_SWEEP:-} ]]; then

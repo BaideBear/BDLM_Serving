@@ -382,3 +382,19 @@ def test_table_choice_regret_uses_measured_time_on_the_same_supported_offers():
     assert report["common_cases"] == 2
     assert report["prior"]["chosen"] == "large" and report["prior"]["regret_pct"] == 50.
     assert report["updated"]["chosen"] == report["oracle"]["chosen"] == "small"
+
+
+def test_reward_only_when_funded_head_retirement_differs_between_legal_choices():
+    from tools.mixedq_scheduler32 import distinct_head_settlements
+
+    head = SimpleNamespace(start=0, size=8, masks=set(), dirty={0, 1, 2, 3, 4}, resident=set(range(8)))
+    partial = SimpleNamespace(rows=(0, 1, 2, 3), sampled=())
+    full = SimpleNamespace(rows=tuple(range(8)), sampled=())
+    tail_only_sampling = SimpleNamespace(rows=tuple(range(9)), sampled=(8,))
+    head_resample = SimpleNamespace(rows=tuple(range(9)), sampled=(0, 8))
+
+    assert distinct_head_settlements(head, 8, {4: partial, 8: full, 64: tail_only_sampling}) == {8, 64}
+    assert distinct_head_settlements(head, 8, {8: full, 64: head_resample}) == {8}
+    assert not distinct_head_settlements(head, 8, {8: full, 64: tail_only_sampling})
+    head.masks = {6}
+    assert not distinct_head_settlements(head, 8, {4: partial, 8: full})

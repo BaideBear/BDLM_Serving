@@ -169,11 +169,19 @@ def _decoder_plan(selected, frozen=False, **resident_options):
     return plan
 
 
+def _all_finite_logits(logits, *, reduce_extrema=False):
+    if reduce_extrema:
+        # aminmax propagates NaN and detects either sign of infinity without
+        # materializing a logits-sized boolean tensor.
+        return torch.isfinite(torch.stack(torch.aminmax(logits))).all().item()
+    return torch.isfinite(logits).all().item()
+
+
 class _Driver:
     def __init__(self, runner, config, bind, report, schedule_transport=False,
                  backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None,
                  *, single_schedule_plan=False, batch_frozen_sampling=False,
-                 reuse_committed_residents=False, use_committed_prefix=False):
+                 reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -191,6 +199,7 @@ class _Driver:
         self.batch_frozen_sampling = batch_frozen_sampling
         self.reuse_committed_residents = reuse_committed_residents
         self.use_committed_prefix = use_committed_prefix
+        self.reduce_logit_extrema = reduce_logit_extrema
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
         self.frozen = frozen
@@ -308,7 +317,8 @@ class _Driver:
         logits = outputs.full_logits
         if (not isinstance(logits, torch.Tensor)
                 or logits.shape != (batch.extend_num_tokens, self.vocab)
-                or logits.device != slots.device or not torch.isfinite(logits).all().item()):
+                or logits.device != slots.device
+                or not _all_finite_logits(logits, reduce_extrema=selected is not None and self.reduce_logit_extrema)):
             raise RuntimeError("Expected one finite full-logit row per physical input")
         if self.audit_kv:
             if not torch.stack([torch.isfinite(t[slots]).all() for t in buffers]).all().item():

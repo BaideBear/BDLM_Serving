@@ -11,7 +11,7 @@ from statistics import median, quantiles
 from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from tools.mixedq_scheduler32 import (
     B, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
-    RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER,
+    RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER,
 )
 
 
@@ -63,7 +63,8 @@ def read_window(path, mode, position=None):
                                           or row["successor_offer"] != "eos_debt"):
                     raise ValueError(f"{path}: unexpected fixed-block offer")
     if mode in {"pilot", "dynamic", "dynamic_rows",
-                *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER}:
+                *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
+                *LOGIT_ORDER, *HEAD_CLOSE_ORDER}:
         for wave in waves:
             offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
             estimate = wave["predicted_iter"]
@@ -88,6 +89,9 @@ def read_window(path, mode, position=None):
                 frozen_sampling=env.get("frozen_sampling"), bounded_dp_rows=env.get("bounded_dp_rows"),
                 reuse_committed_residents=env.get("reuse_committed_residents"),
                 committed_prefix=env.get("committed_prefix"),
+                reduce_logit_extrema=env.get("reduce_logit_extrema"),
+                cuda_bf16_logit_check=env.get("cuda_bf16_logit_check"),
+                head_close_bonus=env.get("head_close_bonus"),
                 closing_timedb_sha256=env.get("closing_timedb_sha256"),
                 warmup_closing_timedb_sha256=env.get("warmup_closing_timedb_sha256"),
                 row_target=env.get("row_target"),
@@ -105,6 +109,9 @@ def read_window(path, mode, position=None):
                 preview_ms=summary.get("preview_ms"), solver_ms=summary.get("solver_ms"),
                 fallback=sum(bool(w.get("fallback_reason")) for w in waves),
                 q64_offers=sum(r["offer"] == 2*B for w in waves for r in w["requests"]),
+                distinct_head_close=sum(bool(r.get("head_close_offers")) for w in waves for r in w["requests"]),
+                selected_head_close=sum(bool(r.get("head_close_bonus")) for w in waves for r in w["requests"]),
+                retired_blocks=sum(len(r.get("retired", ())) for w in waves for r in w["requests"]),
                 post_gc_ms=cleanup_ms,
                 gen2=sum(event[1] == 2 for w in waves for event in w.get("gc_events_ms", ())),
                 closing_error_pct=[len(error), median(error), quantiles(error, n=100, method="inclusive")[94]]
@@ -123,8 +130,9 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
     for path in pair_paths:
         receipt = load_json(path/"summary.json")
         order = tuple(receipt["order"])
-        matching = order in (PREVIEW_ORDER, SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER)
-        if receipt["status"] != "complete" or (not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER, TIME_ORDER)):
+        matching = order in (PREVIEW_ORDER, SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER, LOGIT_ORDER)
+        if receipt["status"] != "complete" or (
+                not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER, TIME_ORDER, HEAD_CLOSE_ORDER)):
             raise ValueError(f"{path}: incomplete comparison")
         group = [read_window(path/f"{i}-{mode}", mode, i) for i, mode in enumerate(order, 1)]
         identity = {(r["cohort"], r["seed"], r["queue_sha256"], r["n"]) for r in group}
@@ -136,10 +144,20 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
                 or (matching and len(set().union(*fingerprints.values())) != 1)):
             raise ValueError(f"{path}: comparison is not reproducible under the recorded protocol")
         result.extend(group)
-        if order in (SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER):
+        if order in (SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER, LOGIT_ORDER):
             sample_steps = {r["sample_steps_sha256"] for r in group}
             if len(sample_steps) != 1 or None in sample_steps:
                 raise ValueError(f"{path}: frozen token updates or spawn observations changed")
+        if order == LOGIT_ORDER and any(r["reduce_logit_extrema"] != (r["mode"] == "extrema_logits")
+                                        or r["cuda_bf16_logit_check"] != "finite_and_nan_and_both_infinities"
+                                        for r in group):
+            raise ValueError(f"{path}: finiteness-check settings or the CUDA bf16 preflight are missing")
+        if order == HEAD_CLOSE_ORDER:
+            starts = {(r["warmup_sample_steps_sha256"], r["start_inventory_sha256"],
+                       r["closing_timedb_sha256"]) for r in group}
+            if (len(starts) != 1 or None in next(iter(starts))
+                    or any(r["head_close_bonus"] != (r["mode"] == "reward_head_close") for r in group)):
+                raise ValueError(f"{path}: the settlement comparison needs the declared bonus and shared warmup")
         if order == TIME_ORDER:
             starts = {(r["warmup_sample_steps_sha256"], r["start_inventory_sha256"],
                        r["warmup_closing_timedb_sha256"]) for r in group}
