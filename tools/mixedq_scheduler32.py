@@ -188,7 +188,7 @@ class BudgetPolicy:
                  reuse_menu=False, batch_planner=False, native_price=None, counted_menu=False,
                  gain_table=None, compact_state=False, native_quote_state=None, terminal_counts=False,
                  numeric_menus=None, numeric_menu_columns=False, profile_numeric_quotes=False,
-                 numeric_joint_menu=False):
+                 numeric_joint_menu=False, numeric_eos_menu=False):
         if shared_quote_menu and not rows_only:
             raise ValueError("the shared menu produces rows-only quotes")
         if quote_usage and not shared_quote_menu:
@@ -211,8 +211,8 @@ class BudgetPolicy:
             raise ValueError("numeric menus require the frozen count-only price path and gain table")
         if numeric_menu_columns and numeric_menus is None:
             raise ValueError("numeric state columns require native numeric menus")
-        if numeric_joint_menu and not numeric_menu_columns:
-            raise ValueError("batching joint menus requires numeric state columns")
+        if (numeric_joint_menu or numeric_eos_menu) and not numeric_menu_columns:
+            raise ValueError("batching joint or EOS menus requires numeric state columns")
         self.atlas, self.db, self.closing_db = atlas, db, closing_db
         self.prefix_cost = prefix_cost
         self.prefix_rows = None
@@ -240,7 +240,11 @@ class BudgetPolicy:
         self.numeric_menus = numeric_menus
         self.numeric_menu_columns = numeric_menu_columns
         self.profile_numeric_quotes = profile_numeric_quotes
-        self.numeric_joint_quote = (_numeric_joint_quote,) if numeric_joint_menu else ()
+        self.numeric_eos_menu = numeric_eos_menu
+        if numeric_eos_menu:
+            self.numeric_quote_options = (_numeric_joint_quote if numeric_joint_menu else None, True)
+        else:
+            self.numeric_quote_options = (_numeric_joint_quote,) if numeric_joint_menu else ()
         self.numeric_scratch = None
 
     def lookup(self, rows, flags):
@@ -357,19 +361,24 @@ class BudgetPolicy:
         columns = batch.state_columns
         split_quote = self.profile_numeric_quotes and not audit
         native_start = perf_counter_ns() if split_quote else 0
+        native_eos_hits = 0
         if columns is None:
             states = self.numeric_menus(ready, self.gain_table.flat, batch.rows, batch.offers)
             hit_markers = states
             native_hits = sum(item is not None for item in states)
         else:
-            native_hits = self.numeric_menus(ready, self.gain_table.flat, batch.rows, batch.offers, columns,
-                                            *self.numeric_joint_quote)
+            hits = self.numeric_menus(ready, self.gain_table.flat, batch.rows, batch.offers, columns,
+                                      *self.numeric_quote_options)
+            if self.numeric_eos_menu:
+                native_hits, native_eos_hits = hits
+            else:
+                native_hits = hits
             hit_markers = columns[0]
         if split_quote:
             native_ns = perf_counter_ns() - native_start
             fallback_ns = [0, 0, 0]
             fallback_counts = [0, 0, 0]
-        terminal_hits = 0
+        terminal_hits = native_eos_hits
         checked = NumericPriceMenus(self.n) if audit else None
         for i, hit in enumerate(hit_markers):
             if hit is not None and not audit:
@@ -377,7 +386,7 @@ class BudgetPolicy:
             fallback_start = perf_counter_ns() if split_quote else 0
             state = ready[i].state
             terminal = state.ctrl.eos_stop is not None
-            terminal_hits += terminal
+            terminal_hits += terminal and hit is None
             menu, reference = self._numeric_reference_lane(state, audit=audit)
             ordered, record = self.native_price._pack_menu(menu)
             if record is None:
@@ -437,9 +446,12 @@ class BudgetPolicy:
                             price_fallback=False, numeric_menu_hits=native_hits, numeric_wave_fallback=False,
                             paid_head_hits=paid_head_hits,
                             terminal_quote_hits=terminal_hits,
+                            numeric_eos_hits=native_eos_hits,
                             prefix_rows=None, gain_policy="m2t", predicted_iter=best.time_receipt,
                             fallback_reason=None, row_target=self.row_target, legal_row_floor=minimum,
                             soft_row_overrun=(max(0, best.rows-self.row_target) if minimum is not None else 0),
+                            **({"native_price_profile": self.native_price.profile_receipt}
+                               if self.native_price.profile_receipt is not None else {}),
                             **quote_profile)
 
     def choose(self, ready, *, audit_price=False, audit_row_target=None, audit_menu_reuse=False):
@@ -1400,8 +1412,12 @@ def main():
                         help="reuse state columns and emit only the winning budget fields")
     parser.add_argument("--profile-numeric-quotes", action="store_true",
                         help="split native and controller quote timing by fallback cause")
+    parser.add_argument("--profile-numeric-price", action="store_true",
+                        help="split the numeric price solver's search, aggregation and ranking time")
     parser.add_argument("--numeric-joint-menu", action="store_true",
                         help="reuse native counts when the frozen controller supplies a joint quote")
+    parser.add_argument("--numeric-eos-menu", action="store_true",
+                        help="fill mandatory EOS payment offers in the numeric batch")
     parser.add_argument("--paired-ordinary-choice", action="store_true",
                         help="reuse the ordinary selected rows at payment, keeping frozen EOS and settlement")
     parser.add_argument("--paired-terminal-debt-counts", action="store_true",
@@ -1533,8 +1549,10 @@ def main():
         parser.error("numeric state columns require native numeric menus")
     if args.profile_numeric_quotes and not args.numeric_menu_columns:
         parser.error("quote profiling requires numeric state columns")
-    if args.numeric_joint_menu and not args.numeric_menu_columns:
-        parser.error("batching joint menus requires numeric state columns")
+    if args.profile_numeric_price and not args.native_numeric_menus:
+        parser.error("numeric price profiling requires native numeric menus")
+    if (args.numeric_joint_menu or args.numeric_eos_menu) and not args.numeric_menu_columns:
+        parser.error("batching joint or EOS menus requires numeric state columns")
     if args.paired_live_prefill and (
             not args.use_prefill_kv_only or not args.use_price_solver or args.use_read_ownership
             or args.profile_prefill or args.audit_tail_delivery or args.count < 8):
@@ -1787,7 +1805,8 @@ def main():
                                         batch_planner=batch_planner,
                                         native_price=NativePricePlanner(price_library, group_equivalent=grouped_price,
                                                                         unique_candidates=unique_price_vectors,
-                                                                        profile=args.paired_unique_price_vectors)
+                                                                        profile=(args.paired_unique_price_vectors
+                                                                                 or args.profile_numeric_price))
                                         if native_price else None,
                                         counted_menu=counted_menu, gain_table=gain_table if use_gain_table else None,
                                         compact_state=compact_state,
@@ -1798,11 +1817,13 @@ def main():
                                         terminal_counts=terminal_debt_counts,
                                         numeric_menus=(load_native_quote_state(args.native_numeric_menus, numeric_menus=True,
                                                                                numeric_columns=args.numeric_menu_columns,
-                                                                               numeric_joint=args.numeric_joint_menu)
+                                                                               numeric_joint=args.numeric_joint_menu,
+                                                                               numeric_eos=args.numeric_eos_menu)
                                                        if args.native_numeric_menus else None),
                                         numeric_menu_columns=args.numeric_menu_columns,
                                         profile_numeric_quotes=args.profile_numeric_quotes,
-                                        numeric_joint_menu=args.numeric_joint_menu))
+                                        numeric_joint_menu=args.numeric_joint_menu,
+                                        numeric_eos_menu=args.numeric_eos_menu))
             warmup_policy = None
             if args.paired_price_solver or priced_runtime_pair:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
@@ -2006,6 +2027,8 @@ def main():
                     metadata["native_numeric_menus"] = True
                     metadata["numeric_menu_columns"] = args.numeric_menu_columns
                     metadata["numeric_joint_menu"] = args.numeric_joint_menu
+                    metadata["numeric_eos_menu"] = args.numeric_eos_menu
+                    metadata["profile_numeric_price"] = args.profile_numeric_price
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
             if args.paired_transport_checks:

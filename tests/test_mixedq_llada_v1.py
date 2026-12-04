@@ -756,7 +756,7 @@ def test_native_wave_quotes_reuse_only_current_ordinary_menu_entries():
 
 @pytest.mark.skipif(not (environ.get("MIXEDQ_NATIVE_QUOTE_TEST") and environ.get("MIXEDQ_NATIVE_PRICE_TEST")),
                     reason="native quote and price libraries were not built")
-@pytest.mark.parametrize("mode", ["rows", "columns", "joint"])
+@pytest.mark.parametrize("mode", ["rows", "columns", "joint", "eos"])
 def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
     import numpy as np
 
@@ -779,14 +779,14 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
             "status": "exact", "matched_cells": [], "iter": {"p50_ms": 1. + args[1]/100}}
 
     db = SimpleNamespace(config={"runtime_row_limit": 192}, config_hash="test", lookup=lookup)
-    columns, joint_menu = mode != "rows", mode == "joint"
+    columns, joint_menu, eos_menu = mode != "rows", mode in ("joint", "eos"), mode == "eos"
     native_quotes = load_native_quote_state(environ["MIXEDQ_NATIVE_QUOTE_TEST"], numeric_menus=True,
-                                           numeric_columns=columns, numeric_joint=joint_menu)
+                                           numeric_columns=columns, numeric_joint=joint_menu, numeric_eos=eos_menu)
     options = dict(rows_only=True, trace_alternatives=False, shared_quote_menu=True, quote_usage=True,
                    price_search=True, reuse_menu=True, counted_menu=True, compact_state=True,
                    batch_planner=True, terminal_counts=True, gain_table=table, row_target=64)
     native = BudgetPolicy(None, db, **options, numeric_menus=native_quotes, numeric_menu_columns=columns,
-                          numeric_joint_menu=joint_menu,
+                          numeric_joint_menu=joint_menu, numeric_eos_menu=eos_menu,
                           native_price=NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"]))
     reference = BudgetPolicy(None, db, **options)
 
@@ -799,7 +799,20 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
     warm = state("warm", PROMPT, 2*B)
     joint = state("joint", PROMPT, 2*B)
     spawn = state("spawn", PROMPT30, 39)
-    terminal = state("eos", PROMPT, 2*B)
+    def terminal(name, prompt, debt):
+        live = state(name, prompt, 2*B)
+        ctrl = live.state.ctrl
+        eos_at = len(prompt)
+        ctrl.eos_stop = eos_at+1
+        ctrl.ids[eos_at] = EOS
+        ctrl.initialized.update(debt)
+        ctrl.dirty.update(debt)
+        return live
+
+    head_debt = terminal("eos-head", PROMPT30, (30, 31))
+    tail_debt = terminal("eos-tail", PROMPT, (2*B,))
+    full_head_debt = terminal("eos-both", PROMPT, (*range(B, 2*B), 2*B+1))
+    terminal_states = (head_debt, tail_debt, full_head_debt)
     warm.state.ctrl.initialized.update(range(B, 2*B))
     warm.state.ctrl.ids[B:B+9] = [1]*9
     warm.state.ctrl.dirty.update((B, B+9))
@@ -810,11 +823,7 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
     joint.state.ctrl.dirty.add(B)
     joint.state.ctrl.resampled_blocks.add(B)
     spawn.state.spawn_fired = True
-    terminal.state.ctrl.eos_stop = B+1
-    terminal.state.ctrl.ids[B] = EOS
-    terminal.state.ctrl.initialized.update((B, 2*B))
-    terminal.state.ctrl.dirty.update((B, 2*B))
-    ready = (cold, warm, joint, spawn, terminal)
+    ready = (cold, warm, joint, spawn, *terminal_states)
     before = [_snapshot(live.state.ctrl) for live in ready]
     retained = []
     for fifo, audit in ((ready, True), (ready[::-1], False), (ready[:3], True), (ready, False)):
@@ -822,9 +831,16 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
         chosen, receipt = native.choose(fifo, audit_menu_reuse=audit)
         assert chosen == expected and receipt["coverage"] == proof["coverage"]
         assert receipt["predicted_iter"] == proof["predicted_iter"]
-        expected_hits = 2 + sum(live in (joint, spawn) for live in fifo) * joint_menu
+        terminal_count = sum(live in terminal_states for live in fifo)
+        expected_hits = 2 + sum(live in (joint, spawn) for live in fifo) * joint_menu + terminal_count * eos_menu
         assert receipt["numeric_menu_hits"] == expected_hits
-        assert receipt["terminal_quote_hits"] == (terminal in fifo)
+        assert receipt["terminal_quote_hits"] == terminal_count
+        assert receipt["numeric_eos_hits"] == terminal_count * eos_menu
+        terminal_grants = {row["rid"]: (row["offer"], row["quoted_rows"], row["successor_offer"])
+                           for row in chosen if row["rid"].startswith("eos-")}
+        if terminal_count:
+            assert terminal_grants == {"eos-head": (B, 2, None), "eos-tail": (2*B, 1, "eos_debt"),
+                                       "eos-both": (B, B, "eos_debt")}
         retained.append((chosen, expected))
     assert [_snapshot(live.state.ctrl) for live in ready] == before
     assert all(chosen == expected for chosen, expected in retained)

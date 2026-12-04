@@ -1,0 +1,163 @@
+{
+  "source": "scheduler-eos-price-split-1796391916",
+  "runs": [
+    {
+      "gpu": 0,
+      "workload_sha256": "490e38930cd415e73c33a73daf34314d103fbe4c3a9c82f14e8248f2b7a8bc00",
+      "time_model_sha256": "d916554f254795ba94b915b5252724507b661dbd1114a3497a4a93dadac4bb64",
+      "original_rounds_sha256": "39870382ec7ab7c29e70cfa6e6600a9bfe8a115ec60cb3428c5a4d630e13b803",
+      "preview_ms": {
+        "p50": 0.6631705,
+        "p95": 0.72443805
+      },
+      "budget_ms": {
+        "p50": 1.360071,
+        "p95": 1.45442
+      },
+      "quote_split": {
+        "waves": 32,
+        "requests": 8192,
+        "visits": {
+          "native": 8192,
+          "eos": 0,
+          "joint": 0,
+          "other": 0
+        },
+        "per_wave_ms": {
+          "native": {
+            "p50": 0.6532055,
+            "p95": 0.71475055
+          },
+          "eos": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "joint": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "other": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "residual": {
+            "p50": 0.009635000000000005,
+            "p95": 0.010438499999999977
+          }
+        },
+        "summed_ms": {
+          "native": 20.836587,
+          "eos": 0.0,
+          "joint": 0.0,
+          "other": 0.0,
+          "residual": 0.30803999999999976
+        }
+      },
+      "solver_ms": {
+        "p50": 0.4580255,
+        "p95": 0.49050150000000003
+      },
+      "native_price_profile": {
+        "packed_ms": {
+          "p50": 0.06464500000000001,
+          "p95": 0.0718815
+        },
+        "candidate_ms": {
+          "p50": 0.1628405,
+          "p95": 0.168391
+        },
+        "aggregate_ms": {
+          "p50": 0.08704,
+          "p95": 0.098942
+        },
+        "rank_ms": {
+          "p50": 0.082705,
+          "p95": 0.10519795
+        },
+        "candidates": 617,
+        "scored_cells": 565
+      },
+      "exact_reference": "scheduler-numeric-eos-1796391781",
+      "manifest_sha256": "669ee119029186f0fe84455eea03ffd410cb7f0c00b52b1098cdabb017dff4ec"
+    },
+    {
+      "gpu": 4,
+      "workload_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+      "time_model_sha256": "bc0b1f6d6ab9edad3a7588380d849694e562acb5d59816989af04d7f3f93eebb",
+      "original_rounds_sha256": "eeab4c42b3a2cf9facfe31523d6025cae206075419bd38b74df1b7d0173f289f",
+      "preview_ms": {
+        "p50": 0.6477555,
+        "p95": 0.7358595
+      },
+      "budget_ms": {
+        "p50": 1.3405810000000002,
+        "p95": 1.4810899499999999
+      },
+      "quote_split": {
+        "waves": 32,
+        "requests": 8192,
+        "visits": {
+          "native": 8192,
+          "eos": 0,
+          "joint": 0,
+          "other": 0
+        },
+        "per_wave_ms": {
+          "native": {
+            "p50": 0.6375504999999999,
+            "p95": 0.726049
+          },
+          "eos": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "joint": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "other": {
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "residual": {
+            "p50": 0.009869999999999934,
+            "p95": 0.01132150000000003
+          }
+        },
+        "summed_ms": {
+          "native": 20.301253,
+          "eos": 0.0,
+          "joint": 0.0,
+          "other": 0.0,
+          "residual": 0.32059100000000024
+        }
+      },
+      "solver_ms": {
+        "p50": 0.45147550000000003,
+        "p95": 0.50831355
+      },
+      "native_price_profile": {
+        "packed_ms": {
+          "p50": 0.06376000000000001,
+          "p95": 0.0762375
+        },
+        "candidate_ms": {
+          "p50": 0.16108499999999998,
+          "p95": 0.1739745
+        },
+        "aggregate_ms": {
+          "p50": 0.085945,
+          "p95": 0.104512
+        },
+        "rank_ms": {
+          "p50": 0.08124,
+          "p95": 0.10287355
+        },
+        "candidates": 597,
+        "scored_cells": 549
+      },
+      "exact_reference": "scheduler-numeric-eos-1796391781",
+      "manifest_sha256": "669ee119029186f0fe84455eea03ffd410cb7f0c00b52b1098cdabb017dff4ec"
+    }
+  ]
+}

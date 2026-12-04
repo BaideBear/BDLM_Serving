@@ -514,6 +514,11 @@ def summarize_plan_phases(path, waves, env, mode):
                    for n, w in zip(ordinary_hits, waves, strict=True))):
         raise ValueError(f"{path}: prepared choice must pay only an ordinary frozen call")
     terminal_hits = [w.get("terminal_quote_hits", 0) for w in waves]
+    native_eos_hits = [w.get("numeric_eos_hits", 0) for w in waves]
+    if (not env.get("numeric_eos_menu") and any(native_eos_hits)) or any(
+            not 0 <= native <= min(terminal, all_native)
+            for native, terminal, all_native in zip(native_eos_hits, terminal_hits, numeric_hits, strict=True)):
+        raise ValueError(f"{path}: native EOS quote coverage is inconsistent")
     uses_terminal_counts = mode == "terminal_debt_counts" or mode in paid_reuse_modes
     if mode in (*TERMINAL_QUOTE_ORDER, *paid_reuse_modes) and (
             bool(sum(terminal_hits)) != uses_terminal_counts
@@ -529,7 +534,7 @@ def summarize_plan_phases(path, waves, env, mode):
                                              for n, w in zip(joint_hits, waves, strict=True))):
         raise ValueError(f"{path}: reuse spilled beyond a legal dense-joint payment")
     price_profile = {}
-    if mode in UNIQUE_PRICE_ORDER:
+    if mode in UNIQUE_PRICE_ORDER or env.get("profile_numeric_price"):
         detail = [wave["native_price_profile"] for wave in waves]
         keys = ("packed_ms", "candidate_ms", "aggregate_ms", "rank_ms")
         if any(not 0 < d["scored_cells"] <= d["candidates"] <= 68
@@ -546,7 +551,8 @@ def summarize_plan_phases(path, waves, env, mode):
         paid_head_hits=sum(paid_head_hits),
         **({"native_quote_hits": sum(quote_hits)}
            if mode in NATIVE_QUOTE_ORDER or env.get("native_live_quotes") else {}),
-        **({"numeric_menu_hits": sum(numeric_hits), "numeric_wave_fallbacks": sum(numeric_fallbacks)}
+        **({"numeric_menu_hits": sum(numeric_hits), "numeric_eos_hits": sum(native_eos_hits),
+            "numeric_wave_fallbacks": sum(numeric_fallbacks)}
            if env.get("native_numeric_menus") else {}),
         **({"planner_gc": summarize_planner_gc(waves)}
            if (env.get("native_live_quotes") or env.get("native_numeric_menus")) and all(
@@ -1037,7 +1043,9 @@ def _read_steady_arms(arms):
                 entry["native_numeric_menus"] = True
                 entry["numeric_menu_columns"] = bool(env.get("numeric_menu_columns"))
                 entry["numeric_joint_menu"] = bool(env.get("numeric_joint_menu"))
+                entry["numeric_eos_menu"] = bool(env.get("numeric_eos_menu"))
                 entry["first_window_numeric_menu_hits"] = window["plan_phases"]["numeric_menu_hits"]
+                entry["first_window_numeric_eos_hits"] = window["plan_phases"]["numeric_eos_hits"]
                 entry["first_window_numeric_fallbacks"] = window["plan_phases"]["numeric_wave_fallbacks"]
         entries.append(entry)
     if len(common) != 1 or len(ledger) != 1:
@@ -1086,7 +1094,7 @@ def _matching_first_window_time_model(control, candidate):
 def read_steady_numeric_columns(control, candidate):
     entries = _read_steady_arms(((control, True, "full"), (candidate, True, "full")))
     if (not all(entry.get("native_numeric_menus") and not entry["native_live_quotes"]
-                and not entry["numeric_joint_menu"] for entry in entries)
+                and not entry["numeric_joint_menu"] and not entry["numeric_eos_menu"] for entry in entries)
             or [entry["numeric_menu_columns"] for entry in entries] != [False, True]):
         raise ValueError("expected numeric menus with tuple state and reusable state columns")
     compare_counts = ("first_window_numeric_menu_hits", "first_window_numeric_fallbacks")
@@ -1098,13 +1106,28 @@ def read_steady_numeric_columns(control, candidate):
 
 def read_steady_numeric_joint(control, candidate):
     entries = _read_steady_arms(((control, True, "full"), (candidate, True, "full")))
-    if (not all(entry.get("numeric_menu_columns") and not entry["native_live_quotes"] for entry in entries)
+    if (not all(entry.get("numeric_menu_columns") and not entry["native_live_quotes"]
+                and not entry["numeric_eos_menu"] for entry in entries)
             or [entry["numeric_joint_menu"] for entry in entries] != [False, True]
             or entries[1]["first_window_numeric_menu_hits"] <= entries[0]["first_window_numeric_menu_hits"]):
         raise ValueError("expected numeric column arms with increased native joint coverage in the candidate")
     if any(b.get("numeric_fallback_rounds", 0) for entry in entries for b in entry["blocks"]):
         raise ValueError("numeric joint comparison has whole-wave fallbacks")
     return dict(scope="fixed contiguous tuned decoder waves with joint menus packed from native counts",
+                time_model_sha256=_matching_first_window_time_model(control, candidate), runs=entries)
+
+
+def read_steady_numeric_eos(control, candidate):
+    entries = _read_steady_arms(((control, True, "full"), (candidate, True, "full")))
+    base, eos = entries
+    added = eos["first_window_numeric_menu_hits"] - base["first_window_numeric_menu_hits"]
+    if (not all(e.get("numeric_menu_columns") and e["numeric_joint_menu"] for e in entries)
+            or [e["numeric_eos_menu"] for e in entries] != [False, True]
+            or not 0 < added == eos["first_window_numeric_eos_hits"]):
+        raise ValueError("expected numeric column arms differing only in native EOS coverage")
+    if any(b.get("numeric_fallback_rounds", 0) for e in entries for b in e["blocks"]):
+        raise ValueError("numeric EOS comparison has whole-wave fallbacks")
+    return dict(scope="fixed contiguous tuned decoder waves with native EOS payment menus",
                 time_model_sha256=_matching_first_window_time_model(control, candidate), runs=entries)
 
 
@@ -1340,6 +1363,9 @@ def main():
     steady_joint = commands.add_parser("steady-numeric-joint")
     for arm in ("control", "candidate"):
         steady_joint.add_argument(arm, type=Path)
+    steady_eos = commands.add_parser("steady-numeric-eos")
+    for arm in ("control", "candidate"):
+        steady_eos.add_argument(arm, type=Path)
     args = parser.parse_args()
     if args.command == "summarize":
         print(json.dumps(summarize(args.pairs, args.native), ensure_ascii=False, allow_nan=False, indent=2))
@@ -1370,6 +1396,9 @@ def main():
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "steady-numeric-joint":
         print(json.dumps(read_steady_numeric_joint(args.control, args.candidate),
+                         ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "steady-numeric-eos":
+        print(json.dumps(read_steady_numeric_eos(args.control, args.candidate),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command in ("prefill-quality", "row-cap-quality", "price-quality", "live-prefill-quality", "decoder-moe-quality"):
         print(json.dumps(score_registered_quality(args.current, args.baseline, args.corpus, args.checkpoint,

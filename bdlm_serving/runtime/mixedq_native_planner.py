@@ -21,7 +21,7 @@ _NUMERIC_STATE_FIELDS = 9
 
 
 def load_native_quote_state(library, *, live_head=False, numeric_menus=False, numeric_columns=False,
-                            numeric_joint=False):
+                            numeric_joint=False, numeric_eos=False):
     spec = spec_from_file_location("_mixedq_quote_state", Path(library).resolve(strict=True))
     if spec is None or spec.loader is None:
         raise ImportError("cannot load the native LLaDA quote extension")
@@ -36,6 +36,8 @@ def load_native_quote_state(library, *, live_head=False, numeric_menus=False, nu
             raise ImportError("native LLaDA numeric state column ABI mismatch")
         if numeric_joint and getattr(module, "NUMERIC_JOINT_MENU", None) != 1:
             raise ImportError("native LLaDA joint menu ABI mismatch")
+        if numeric_eos and getattr(module, "NUMERIC_EOS_MENU", None) != 1:
+            raise ImportError("native LLaDA EOS menu ABI mismatch")
         return module.numeric_menus
     if live_head:
         if getattr(module, "LIVE_HEAD", None) != 1:

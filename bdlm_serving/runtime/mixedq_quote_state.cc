@@ -31,6 +31,7 @@ struct FlatOutput {
     char* offers;
     PyObject* columns;
     PyObject* quote_joint;
+    PyObject* eos_debt_label;
 };
 
 struct Decref {
@@ -60,13 +61,15 @@ struct HeadBits {
     std::uint32_t masks = 0, resident = 0, dirty = 0;
 };
 
-bool live_head_bits(PyObject* ctrl, long head, const Fields& fields, HeadBits& bits) {
+bool live_head_bits(PyObject* ctrl, long head, const Fields& fields, HeadBits& bits,
+                    PyObject* known_dirty = nullptr) {
     const auto origin = fields.origin.get(ctrl);
     const auto end = fields.end.get(ctrl);
     const auto ids = fields.ids.get(ctrl);
     const auto mask_id = fields.mask_id.get(ctrl);
     const auto initialized = fields.initialized.get(ctrl);
-    const auto dirty = fields.dirty.get(ctrl);
+    const auto owned_dirty = known_dirty ? Ref() : fields.dirty.get(ctrl);
+    auto* const dirty = known_dirty ? known_dirty : owned_dirty.get();
     if (!origin || !end || !ids || !mask_id || !initialized || !dirty) {
         return false;
     }
@@ -79,7 +82,7 @@ bool live_head_bits(PyObject* ctrl, long head, const Fields& fields, HeadBits& b
     bits.start = first;
     bits.size = last - first;
     const long mask = PyLong_AsLong(mask_id.get());
-    const bool has_dirty = PySet_Size(dirty.get()) > 0;
+    const bool has_dirty = PySet_Size(dirty) > 0;
     if (PyErr_Occurred()) {
         return false;
     }
@@ -91,7 +94,7 @@ bool live_head_bits(PyObject* ctrl, long head, const Fields& fields, HeadBits& b
             return false;
         }
         const int present = PySet_Contains(initialized.get(), row.get());
-        const int pending = has_dirty ? PySet_Contains(dirty.get(), row.get()) : 0;
+        const int pending = has_dirty ? PySet_Contains(dirty, row.get()) : 0;
         if (present < 0 || pending < 0) {
             return false;
         }
@@ -114,6 +117,70 @@ void replace_field(PyObject* output, Py_ssize_t index, PyObject* value) {
     Py_INCREF(value);
     PyList_SET_ITEM(output, index, value);
     Py_DECREF(previous);
+}
+
+bool write_numeric_columns(PyObject* columns, Py_ssize_t index, PyObject* rid, PyObject* revision,
+                           Py_ssize_t masks, Py_ssize_t unresolved, Py_ssize_t dirty, bool has_joint,
+                           PyObject* successor, PyObject* spawn, bool current) {
+    const Ref m(PyLong_FromSsize_t(masks)), u(PyLong_FromSsize_t(unresolved)),
+              d(PyLong_FromSsize_t(dirty)), k(PyLong_FromLong(has_joint));
+    if (!m || !u || !d || !k) {
+        return false;
+    }
+    const std::array<PyObject*, kStateFields> values{
+        rid, revision, m.get(), u.get(), d.get(), k.get(), successor, spawn, current ? Py_True : Py_False};
+    for (Py_ssize_t field = 0; field < kStateFields; ++field) {
+        replace_field(PyTuple_GET_ITEM(columns, field), index, values[field]);
+    }
+    return true;
+}
+
+PyObject* pack_eos(const FlatOutput& out, Py_ssize_t index, const Fields& f, PyObject* state,
+                   PyObject* ctrl, PyObject* revision, PyObject* spawn, long head, bool current) {
+    const auto dirty = f.dirty.get(ctrl);
+    if (!dirty) {
+        return nullptr;
+    }
+    const auto total = PySet_Size(dirty.get());
+    HeadBits bits;
+    if (total < 1 || !live_head_bits(ctrl, head, f, bits, dirty.get())) {
+        return no_hit();
+    }
+    const auto head_dirty = __builtin_popcount(bits.dirty);
+    Py_ssize_t tail_dirty = 0;
+    if (total > head_dirty) {
+        const Ref rows(PyObject_GetIter(dirty.get()));
+        if (!rows) {
+            return nullptr;
+        }
+        while (Ref pos{PyIter_Next(rows.get())}) {
+            tail_dirty += PyLong_AsLong(pos.get()) >= head + kBlock;
+        }
+        if (PyErr_Occurred()) {
+            return nullptr;
+        }
+    }
+    // Same mandatory grant as terminal_budget_state. Seeing tail debt is
+    // independent of whether this particular grant reaches it.
+    const int offer = tail_dirty && total - tail_dirty < kBlock ? 2*kBlock : kBlock;
+    const int paid = static_cast<int>(std::min<Py_ssize_t>(offer, total));
+    std::array<PriceRow, kLanes> rows{};
+    std::array<unsigned char, kLanes> offers{};
+    rows[0] = {0., paid, (offer == 2*kBlock ? 1 : 0) | (paid == total ? 2 : 0)};
+    offers[0] = offer;
+    const auto spec = f.spec.get(state);
+    if (!spec) {
+        return nullptr;
+    }
+    const auto rid = f.request_id.get(spec.get());
+    if (!rid || !write_numeric_columns(out.columns, index, rid.get(), revision, __builtin_popcount(bits.masks),
+                                       bits.size - __builtin_popcount(bits.resident), head_dirty, false,
+                                       tail_dirty ? out.eos_debt_label : Py_None, spawn, current)) {
+        return nullptr;
+    }
+    std::memcpy(out.rows + index * sizeof(rows), rows.data(), sizeof(rows));
+    std::memcpy(out.offers + index * sizeof(offers), offers.data(), sizeof(offers));
+    Py_RETURN_FALSE;  // Native terminal quote, distinct from an ordinary hit or miss.
 }
 
 bool pack_menu(const FlatOutput& out, Py_ssize_t index, long size, int masks, int unresolved,
@@ -185,8 +252,10 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
         return nullptr;
     }
     auto* const quote_joint = flat ? flat->quote_joint : nullptr;
+    const bool quote_eos = flat && flat->eos_debt_label;
     const bool has_paid = PyTuple_CheckExact(paid.get()) && PyTuple_GET_SIZE(paid.get()) == 3;
-    if ((!has_paid && !allow_live_head) || (!quote_joint && spawn.get() == Py_True) || ctrl.get() == Py_None) {
+    if ((!has_paid && !allow_live_head) || (!quote_joint && !quote_eos && spawn.get() == Py_True)
+            || ctrl.get() == Py_None) {
         return no_hit();
     }
     const auto live_head = f.head.get(ctrl.get());
@@ -199,8 +268,9 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
     if (!live_head || !revision || !eos || !pending || !stall || !done || !failed) {
         return nullptr;
     }
-    if (eos.get() != Py_None || pending.get() != Py_None || done.get() != Py_False
-            || failed.get() != Py_False || PyLong_AsLong(stall.get()) >= kStallLimit) {
+    const bool terminal = eos.get() != Py_None;
+    if (done.get() != Py_False || failed.get() != Py_False
+            || (terminal ? !quote_eos : pending.get() != Py_None || PyLong_AsLong(stall.get()) >= kStallLimit)) {
         return no_hit();
     }
     const bool current = has_paid
@@ -209,10 +279,17 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
     if (PyErr_Occurred() || (!current && !allow_live_head)) {
         return no_hit();
     }
-    const auto early = f.early.get(ctrl.get());
     const long aligned_head = PyLong_AsLong(live_head.get());
-    if (!early || PyErr_Occurred() || aligned_head < 0 || aligned_head > PY_SSIZE_T_MAX - kBlock) {
+    if (PyErr_Occurred() || aligned_head < 0 || aligned_head > PY_SSIZE_T_MAX - kBlock) {
         return no_hit();
+    }
+    if (terminal) {
+        return pack_eos(*flat, offset, f, state.get(), ctrl.get(), revision.get(), spawn.get(), aligned_head,
+                        current);
+    }
+    const auto early = f.early.get(ctrl.get());
+    if (!early) {
+        return nullptr;
     }
     const Ref tail(PyLong_FromLong(aligned_head + kBlock));
     if (!tail) {
@@ -380,16 +457,9 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
             return nullptr;
         }
         if (flat->columns) {
-            const Ref m(PyLong_FromSsize_t(mask_count)), u(PyLong_FromSsize_t(unresolved)),
-                      d(PyLong_FromSsize_t(dirty_count)), k(PyLong_FromLong(joint_rows > 0));
-            if (!m || !u || !d || !k) {
+            if (!write_numeric_columns(flat->columns, offset, rid.get(), revision.get(), mask_count, unresolved,
+                                       dirty_count, joint_rows > 0, successor, spawn.get(), current)) {
                 return nullptr;
-            }
-            const std::array<PyObject*, kStateFields> values{
-                rid.get(), revision.get(), m.get(), u.get(), d.get(), k.get(),
-                successor, spawn.get(), current ? Py_True : Py_False};
-            for (Py_ssize_t field = 0; field < kStateFields; ++field) {
-                replace_field(PyTuple_GET_ITEM(flat->columns, field), offset, values[field]);
             }
             Py_RETURN_TRUE;
         }
@@ -464,10 +534,14 @@ PyObject* numeric_menus(PyObject*, PyObject* args) {
     PyObject *ready, *gains, *rows, *offers;
     PyObject* columns = nullptr;
     PyObject* quote_joint = nullptr;
-    if (!PyArg_ParseTuple(args, "O!O!O!O!|O!O", &PyTuple_Type, &ready, &PyMemoryView_Type, &gains,
+    int quote_eos = 0;
+    if (!PyArg_ParseTuple(args, "O!O!O!O!|O!Op", &PyTuple_Type, &ready, &PyMemoryView_Type, &gains,
                           &PyByteArray_Type, &rows, &PyByteArray_Type, &offers, &PyTuple_Type, &columns,
-                          &quote_joint)) {
+                          &quote_joint, &quote_eos)) {
         return nullptr;
+    }
+    if (quote_joint == Py_None) {
+        quote_joint = nullptr;
     }
     if (quote_joint && !PyCallable_Check(quote_joint)) {
         PyErr_SetString(PyExc_TypeError, "joint quote authority must be callable");
@@ -502,14 +576,18 @@ PyObject* numeric_menus(PyObject*, PyObject* args) {
             }
         }
     }
+    const Ref eos_debt(quote_eos ? PyUnicode_InternFromString("eos_debt") : nullptr);
+    if (quote_eos && !eos_debt) {
+        return nullptr;
+    }
     const FlatOutput flat{static_cast<const char*>(view->buf), PyByteArray_AS_STRING(rows),
-                          PyByteArray_AS_STRING(offers), columns, quote_joint};
+                          PyByteArray_AS_STRING(offers), columns, quote_joint, eos_debt.get()};
     const Fields fields;
     Ref result(columns ? nullptr : PyList_New(n));
     if (PyErr_Occurred() || (!columns && !result)) {
         return nullptr;
     }
-    Py_ssize_t hits = 0;
+    Py_ssize_t hits = 0, terminal_hits = 0;
     for (Py_ssize_t index = 0; index < n; ++index) {
         Ref item(cached_ordinary(PyTuple_GET_ITEM(ready, index), nullptr, nullptr, index, fields, true, &flat));
         if (!item) {
@@ -519,11 +597,15 @@ PyObject* numeric_menus(PyObject*, PyObject* args) {
             PyList_SET_ITEM(result.get(), index, item.release());
         } else if (item.get() != Py_None) {
             ++hits;
+            terminal_hits += item.get() == Py_False;
         } else if (PyList_GET_ITEM(PyTuple_GET_ITEM(columns, 0), index) != Py_None) {
             for (Py_ssize_t field = 0; field < kStateFields; ++field) {
                 replace_field(PyTuple_GET_ITEM(columns, field), index, Py_None);
             }
         }
+    }
+    if (quote_eos) {
+        return Py_BuildValue("(nn)", hits, terminal_hits);
     }
     return columns ? PyLong_FromSsize_t(hits) : result.release();
 }
@@ -541,7 +623,8 @@ PyMODINIT_FUNC PyInit__mixedq_quote_state() {
             || PyModule_AddIntConstant(result.get(), "LIVE_HEAD", 1) < 0
             || PyModule_AddIntConstant(result.get(), "NUMERIC_MENUS", 1) < 0
             || PyModule_AddIntConstant(result.get(), "NUMERIC_STATE_FIELDS", kStateFields) < 0
-            || PyModule_AddIntConstant(result.get(), "NUMERIC_JOINT_MENU", 1) < 0) {
+            || PyModule_AddIntConstant(result.get(), "NUMERIC_JOINT_MENU", 1) < 0
+            || PyModule_AddIntConstant(result.get(), "NUMERIC_EOS_MENU", 1) < 0) {
         return nullptr;
     }
     return result.release();
