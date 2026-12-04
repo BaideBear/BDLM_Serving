@@ -594,6 +594,32 @@ def test_shared_menu_eos_acceptance_uses_each_offer_actual_tail_debt():
     assert _snapshot(frozen.ctrl) == before
 
 
+def test_ordinary_menu_reuse_accounts_for_prefix_capacity_and_preserves_live_rows():
+    from tools.mixedq_scheduler32 import BudgetPolicy
+
+    m = _modules()
+    db = SimpleNamespace(config={"runtime_row_limit": 256}, config_hash="test",
+                         lookup=lambda *_args, **_kw: {"status": "unsupported", "matched_cells": []})
+    atlas = SimpleNamespace(estimate=lambda *_args: {"m2t": 1.})
+    options = dict(rows_only=True, shared_quote_menu=True, quote_usage=True, price_search=True)
+    cached = BudgetPolicy(atlas, db, **options, reuse_menu=True)
+    control = BudgetPolicy(atlas, db, **options)
+    requests = []
+    for start in (0, 8, 11):
+        state = m.FrozenState(m.RequestSpec(str(start), PROMPT, 16, B), MASK, [EOS], VOCAB)
+        state.finish_prefill(B)
+        state.ctrl.initialized.update(range(B, 2*B))
+        state.ctrl.ids[B:] = [MASK if start <= i < start+8 else 1 for i in range(B)]
+        requests.append(SimpleNamespace(state=state))
+
+    rows, proof = cached.choose(requests, audit_menu_reuse=True)
+    reference, _ = control.choose(requests)
+    assert rows == reference
+    assert proof["menu_reuse"] == {"eligible": 3, "hits": 1}
+    assert [next(q[1] for q in row["alternatives"] if q[0] == 16) for row in rows] == [8, 10, 10]
+    assert requests[1].state.select(16).rows != requests[2].state.select(16).rows
+
+
 def test_bad_external_quote_in_second_request_does_not_reserve_or_consume_first_request(monkeypatch):
     from bdlm_serving.runtime.mixedq_budget_input import BudgetGrant, BudgetVector, InvalidBudgetVector
     from bdlm_serving.runtime.mixedq_request_srt import _Driver

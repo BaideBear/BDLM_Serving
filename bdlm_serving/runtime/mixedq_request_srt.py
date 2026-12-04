@@ -252,6 +252,7 @@ class _Driver:
         self.prefill_backend = prefill_backend or backend
         self.frozen = frozen
         self.decoder_timing = None
+        self.decoder_timing_selected = False
         self.prefill_timing = None
         self.prefill_samples = []
         self.decoder_wave = 0
@@ -538,6 +539,8 @@ class _Driver:
             selected = [(r, call, call.end if self.frozen else r.state.next_cached_end(call))
                         for r, call in zip(ready, quotes)]
             jobs = [(r, call.rows, end, end - len(call.rows)) for r, call, end in selected]
+            if self.decoder_timing and self.decoder_timing_selected:
+                self.decoder_timing.mark("selected_grants")
             self.reserve_wave(jobs)
             if self.decoder_timing:
                 self.decoder_timing.mark("selection_and_reserve")

@@ -274,11 +274,26 @@ class FrozenState:
                 quoted[q] = BudgetQuote(rows, sampled, "ordinary", revision)
         return quoted
 
-    def quote_budget_usage(self, offers, *, head):
-        """Summarize candidate costs without expanding the ordinary offers into row lists."""
+    def _validate_usage_state(self):
         ctrl = self.ctrl
         if not ctrl or ctrl.done or ctrl.failed:
             raise RuntimeError("Cannot quote an inactive request")
+        if ctrl.eos_stop is None:
+            if ctrl.pending is not None:
+                raise RuntimeError("Unexpected external grant/OPEN")
+            if ctrl.stall >= 8*B+2:
+                raise RuntimeError(NONCONVERGENT)
+
+    def ordinary_quote_counts(self, head):
+        """Count the usable MASK and prefix positions in a head with live MASKs."""
+        self._validate_usage_state()
+        anchor = min(head.masks)
+        return len(head.masks-head.dirty), sum(p < anchor for p in head.resident-head.dirty)
+
+    def quote_budget_usage(self, offers, *, head):
+        """Summarize candidate costs without expanding the ordinary offers into row lists."""
+        self._validate_usage_state()
+        ctrl = self.ctrl
         offers, tiers = tuple(offers), q_tiers()
         if any(type(q) is not int or q not in tiers for q in offers):
             raise InvalidBudgetVector("unregistered LLaDA offer in menu")
@@ -288,10 +303,6 @@ class FrozenState:
                                len(call.rows) == len(ctrl.dirty), False)
                 for q, call in self.quote_budgets(offers, head=head).items()
             }
-        if ctrl.pending is not None:
-            raise RuntimeError("Unexpected external grant/OPEN")
-        if ctrl.stall >= 8*B+2:
-            raise RuntimeError(NONCONVERGENT)
         has_mask = bool(head.masks)
         dirty_count = len(head.dirty)
         if has_mask:
