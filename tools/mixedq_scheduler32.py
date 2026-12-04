@@ -298,6 +298,10 @@ def main():
     parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="frozen90")
     parser.add_argument("--phase-replay", type=Path,
                         help="reproduce a sealed FIFO run and time isolated waves; excludes any probe time from output")
+    parser.add_argument("--probe-rounds", nargs="+", type=int, default=(),
+                        help="run detailed timing on up to four waves without building a TimeDB")
+    parser.add_argument("--probe-other-h800", action="store_true",
+                        help="allow detailed replay of an archived trajectory on another H800")
     parser.add_argument("--closing-timedb", type=Path,
                         help="use a separate validated candidate table for closing actions in this pilot")
     parser.add_argument("--paired-closing", action="store_true",
@@ -307,6 +311,8 @@ def main():
         parser.error("do not change the lookup table during historical replay")
     if args.paired_closing and args.closing_timedb is None:
         parser.error("paired closing measurements need the candidate table")
+    if (args.probe_rounds and not args.phase_replay) or (args.probe_other_h800 and not args.probe_rounds):
+        parser.error("cross-card probes require explicit detailed replay rounds")
     args.benchmark = False
     atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
     atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=ATLAS_SHA)
@@ -331,7 +337,8 @@ def main():
         raise ValueError("mismatched LLaDA TimeDB configuration")
     prompts, special = workload(args.corpus, args.checkpoint, args.seed, args.cohort)
     config, _ = srt.check_checkpoint(args.checkpoint, srt.ROOT/"benchmarks/checkpoints/llada21.json")
-    if db.config["GPU"] != str(torch.cuda.get_device_properties(0).uuid):
+    props = torch.cuda.get_device_properties(0)
+    if db.config["GPU"] != str(props.uuid) and (not args.probe_other_h800 or "H800" not in props.name):
         raise ValueError("this pilot uses TimeDB from the same physical H800")
     env = dict(method="ours_v0", seed=args.seed, cohort=args.cohort, cap=CAP, warmup_decoder_F=WARMUP, decoder_F=MEASURED,
                fifo="cyclic registered90 with unique ids", arrival="replenish FIFO before the next wave",
@@ -348,7 +355,7 @@ def main():
         if args.phase_replay:
             from tools.mixedq_llada_timedb_replay import LivePhaseReplay
 
-            replay = LivePhaseReplay(args.phase_replay, db)
+            replay = LivePhaseReplay(args.phase_replay, db, detail_rounds=args.probe_rounds)
             for key in ("seed", "queue_sha256", "timedb_sha256", "atlas_export_sha256"):
                 if replay.environment[key] != env[key]:
                     raise ValueError(f"phase replay source has a different {key}")
@@ -360,7 +367,8 @@ def main():
                     print(json.dumps(record, allow_nan=False), file=output)
             replay.verify(summary["warmup"], rounds)
             dump(args.out/"summary.json", dict(status="complete", replay_equal=True, n_target=args.count,
-                 probes=len(replay.cases), states=len(replay.probes),
+                 probes=len(replay.cases), states=len(replay.probes), detail_rounds=args.probe_rounds,
+                 measured_gpu=str(props.uuid),
                  source_trace_sha256=replay.trace_sha256, time_scope="isolated decoder through KV and sampling ledger",
                  excludes=["prefill", "admission", "request release", "DP", "KV checkpoint restore"]))
             dump(args.out/"environment.json", env)

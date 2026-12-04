@@ -442,6 +442,11 @@ for backend in "$@"; do
           --timedb "${SCHEDULER_TIMEDB:?}" --out "$RESULT_DIR/n$backend")
     args+=(--cohort "${SCHEDULER_COHORT:-frozen90}" --seed "${SCHEDULER_SEED:-20261203}")
     if [[ -n ${SCHEDULER_PHASE_REPLAY:-} ]]; then args+=(--phase-replay "$SCHEDULER_PHASE_REPLAY/n$backend"); fi
+    if [[ -n ${SCHEDULER_PROBE_ROUNDS:-} ]]; then
+      read -r -a probe_rounds <<< "$SCHEDULER_PROBE_ROUNDS"
+      args+=(--probe-rounds "${probe_rounds[@]}")
+    fi
+    if [[ ${SCHEDULER_PROBE_OTHER_H800:-0} == 1 ]]; then args+=(--probe-other-h800); fi
     if [[ -n ${SCHEDULER_CLOSING_TIMEDB:-} ]]; then args+=(--closing-timedb "$SCHEDULER_CLOSING_TIMEDB"); fi
     if [[ ${SCHEDULER_PAIRED_CLOSING:-0} == 1 ]]; then args+=(--paired-closing); fi
   elif [[ $entry == tools.mixedq_scheduler32_native ]]; then

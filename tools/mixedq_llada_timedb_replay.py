@@ -41,13 +41,18 @@ def vectors(requests):
 
 
 class LivePhaseReplay:
-    def __init__(self, reference: Path, db, *, repeats=10, warmup=3):
+    def __init__(self, reference: Path, db, *, repeats=10, warmup=3, detail_rounds=()):
         self.history = read_rows(reference/"rounds.jsonl")
         self.environment = json.loads((reference/"environment.json").read_text())
         self.summary = json.loads((reference/"summary.json").read_text())
         self.waves = self.summary["warmup"]+self.history
         self.db = db
         self.probes = probe_rounds(self.history)
+        self.detail_rounds = frozenset(detail_rounds)
+        if self.detail_rounds:
+            if len(self.detail_rounds) > 4 or not self.detail_rounds <= self.probes.keys():
+                raise ValueError("detail requires at most four originally profiled rounds")
+            self.probes = {i: split for i, split in self.probes.items() if i in self.detail_rounds}
         self.repeats, self.warmup = repeats, warmup
         self.trace_sha256 = sha256((reference/"rounds.jsonl").read_bytes()).hexdigest()
         self.index = 0
@@ -113,15 +118,21 @@ class LivePhaseReplay:
         for tag, offers in shapes.items():
             calls = [options[q] for options, q in zip(plans, offers, strict=True)]
             flags = 0
+            tail_requests = settling_requests = 0
             for live, call in zip(ready, calls, strict=True):
                 state = live.state
                 if any(p >= state.head+B for p in call.rows):
                     flags |= TAIL
+                    tail_requests += 1
                 if settles_head(state, state.ctrl.block(state.head), call):
                     flags |= CLOSING
+                    settling_requests += 1
             self.cases.append(dict(case_id=f"r{round_id:02d}-{tag}", round=round_id,
                                    split=self.probes[round_id], n=self.n, prospective_phase=phase(flags),
                                    actual_q=[len(call.rows) for call in calls], offers=offers,
+                                   sampling_rows=sum(len(call.sampled) for call in calls),
+                                   sampling_requests=sum(bool(call.sampled) for call in calls),
+                                   settling_requests=settling_requests, tail_requests=tail_requests,
                                    observed_phase=None, transition_sha256=None, observations=[]))
 
         order = list(zip(shapes, self.cases[-len(shapes):], strict=True))
@@ -140,6 +151,8 @@ class LivePhaseReplay:
                     timer.begin()
                     quotes = [p.state.select(q) for p, q in zip(peers, shapes[tag], strict=True)]
                     selected = [(p, call, call.end) for p, call in zip(peers, quotes, strict=True)]
+                    if self.detail_rounds:
+                        timer.mark("selection")
                     jobs = [(p, call.rows, end, end-len(call.rows)) for p, call, end in selected]
                     logits, plan = driver.forward(jobs, selected=selected)
                     lengths = [len(call.rows) for _, call, _ in selected]
@@ -153,17 +166,24 @@ class LivePhaseReplay:
                         if {pos for pos in state.ctrl.initialized if p.kv_ids[pos] != state.ids[pos]} != state.dirty:
                             raise RuntimeError("probe left inconsistent resident token versions")
                         events.append(state.last_event)
+                    if self.detail_rounds:
+                        timer.mark("sample_and_commit")
                     clock = timer.finish()
                     del logits
                     observed = classify({c.phase for _, c, _ in selected}, 0,
                                         any(p.state.done or p.state.last_event["retired"] for p in peers),
                                         any(r.tail_q for r in plan.requests))
+                    visible_qk = sum(len(g.query_positions)*g.read.kv_len for g in plan.groups)
                     decision = fingerprint(events)
-                    if attempt and (record["observed_phase"], record["transition_sha256"]) != (observed, decision):
+                    if attempt and (record["observed_phase"], record["transition_sha256"], record["visible_qk"]) != (
+                            observed, decision, visible_qk):
                         raise RuntimeError("probe did not repeat the same decoder transition")
-                    record.update(observed_phase=observed, transition_sha256=decision)
-                    record["observations"].append(dict(warmup=attempt < self.warmup,
-                        iteration_wall_ms=clock["iteration_wall_ms"], forward_cuda_ms=clock["forward_cuda_ms"]))
+                    record.update(observed_phase=observed, transition_sha256=decision, visible_qk=visible_qk)
+                    obs = dict(warmup=attempt < self.warmup, iteration_wall_ms=clock["iteration_wall_ms"],
+                               forward_cuda_ms=clock["forward_cuda_ms"])
+                    if self.detail_rounds:
+                        obs["phase_wall_ms"] = clock["phase_wall_ms"]
+                    record["observations"].append(obs)
         finally:
             restore()
         for _, record in order:
@@ -274,7 +294,7 @@ def main():
         receipt = json.loads((folder/"summary.json").read_text())
         records = read_rows(folder/"phase-probes.jsonl")
         if (receipt["status"] != "complete" or not receipt["replay_equal"]
-                or receipt["n_target"] != n or receipt["probes"] != len(records)):
+                or receipt["n_target"] != n or receipt["probes"] != len(records) or receipt.get("detail_rounds")):
             raise ValueError("unsealed or unreconciled LLaDA replay")
         probes.extend(records)
         sources[str(n)] = receipt["source_trace_sha256"]
