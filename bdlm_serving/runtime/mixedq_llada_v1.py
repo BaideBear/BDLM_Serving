@@ -8,10 +8,12 @@ from typing import NamedTuple
 
 import torch
 
+from bdlm_serving.methods.t2t.active_coverage import OrdinaryCall
 from bdlm_serving.methods.t2t.budget_family import ranked_mask_and_prefix, ranked_prefix_count
 from experiments.t2t.serving_slots.ordered_p.llada_combined_request import CombinedRequest
 from experiments.t2t.serving_slots.ordered_p.llada_fixed_request import select_edits
-from experiments.t2t.serving_slots.ordered_p.llada_open32 import B, NONCONVERGENT, Law, Request
+from experiments.t2t.serving_slots.ordered_p.llada_open32 import B, NONCONVERGENT, Law, Request, ordinary
+from experiments.t2t.serving_slots.ordered_p.llada_v5_2b import FixedRequest
 
 from .mixedq_budget_input import InvalidBudgetVector, ReadyBudget
 from .mixedq_plan import q_tiers
@@ -49,6 +51,13 @@ class BudgetUsage(NamedTuple):
     tail: bool
     closes_head: bool
     pays_head: bool
+
+
+class _JointChoice(NamedTuple):
+    rows: tuple
+    sampled: tuple
+    head_rows: tuple
+    tail_rows: tuple
 
 
 class _Planned(Exception):
@@ -112,6 +121,54 @@ class _Controller(CombinedRequest, _Boundary):
     pass
 
 
+class _ReuseSelectedChoice(FixedRequest):
+    def _step(self, grant):
+        # PaidEOSRequest still wraps this method and checks the new EOS prefix.
+        payment = self.backend
+        if type(payment) is _Payment and payment.selected_choice is not None:
+            if grant != self.q or self.pending is not None:
+                raise RuntimeError("Unexpected external grant/OPEN")
+            if self.stall >= 8*B+2:
+                raise RuntimeError(NONCONVERGENT)
+            choice = payment.selected_choice
+            if type(choice) is _JointChoice:
+                if self.q != 2*B or self.head+2*B > self.end or self.eos_in(self.head):
+                    raise RuntimeError("Prepared joint projection has lost its authorization")
+                return self._call(choice.rows, choice.sampled, "dense_joint",
+                                  head_rows=choice.head_rows, tail_rows=choice.tail_rows)
+            return self._call(choice.rows, choice.sampled, "ordinary",
+                              head_rows=choice.rows, prefix=choice.optional_prefix)
+        return super()._step(grant)
+
+
+class _ReuseChoiceController(CombinedRequest, _ReuseSelectedChoice, _Boundary):
+    def _call(self, rows, sampled, phase, **kw):
+        backend = self.backend
+        if type(backend) is _Capture and backend.prepare_joint and phase == "dense_joint":
+            # Capture the input to CombinedRequest's one-shot resampling. The
+            # copied controller can preview it, but only payment changes the real ledger.
+            backend.selected_choice = None, _JointChoice(rows, sampled, kw["head_rows"], kw["tail_rows"])
+        return super()._call(rows, sampled, phase, **kw)
+
+
+def _ordinary_head_choice(q, head, law):
+    dirty = tuple(sorted(head.dirty))
+    if q == B and head.masks:
+        span = tuple(range(head.start, head.start+head.size))
+        return OrdinaryCall(span, span, dirty, (), True)
+    paid = dirty[:q]
+    room = q-len(paid)
+    if not room or not head.masks:
+        return OrdinaryCall(paid, (), paid, (), False)
+    masks = tuple(sorted(head.masks-head.dirty))
+    anchor = min(head.masks)
+    prefix = tuple(sorted((p for p in head.resident-head.dirty if p < anchor), reverse=True))
+    picked, refresh = ranked_mask_and_prefix(room, B, masks, prefix, True, law)
+    sampled = tuple(sorted((*picked, *refresh)))
+    rows = tuple(sorted((*paid, *sampled))) if sampled else paid
+    return OrdinaryCall(rows, sampled, paid, refresh, False)
+
+
 class _Capture:
     def __init__(self, prefix=None, profile=None, prefix_prepare_ns=0):
         self.prefix = prefix
@@ -119,6 +176,8 @@ class _Capture:
         self.reused_prefix = False
         self.direct_rows = False
         self.prewrite_head = None
+        self.prepare_joint = False
+        self.selected_choice = None
         self.prefix_prepare_ns = prefix_prepare_ns
         self.projection_start_ns = 0
 
@@ -214,7 +273,7 @@ def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=Fals
 
 class _Payment:
     def __init__(self, call, logits, *, prefill=False, gate_rows=(), sampled_scores=None, prefix=None,
-                 observe_head=False, prewrite_head=None):
+                 observe_head=False, prewrite_head=None, selected_choice=None):
         self.call, self.logits = call, logits
         self.sampling = ((), "prefill") if prefill else None
         self.used = False
@@ -226,6 +285,7 @@ class _Payment:
         self.observe_head = observe_head
         self.next_head = None
         self.prewrite_head = prewrite_head
+        self.selected_choice = selected_choice
         self.reused_prewrite_head = False
 
     def project(self, rows, inputs, clean, end):
@@ -260,7 +320,7 @@ class _Payment:
 
 class FrozenState:
     def __init__(self, spec, mask_id, eos_ids, vocab_size, *, observe_spawn=False, observe_planning_head=False,
-                 reuse_prewrite_head=False):
+                 reuse_prewrite_head=False, reuse_ordinary_choice=False, reuse_joint_choice=False):
         if (not spec.request_id or not spec.prompt_ids or mask_id in spec.prompt_ids
                 or type(spec.q) is not int or spec.q not in q_tiers() or spec.max_new_tokens < 1
                 or not eos_ids or mask_id in eos_ids or any(type(t) is not int or
@@ -278,6 +338,11 @@ class FrozenState:
         self.reuse_prewrite_head = reuse_prewrite_head
         self.audit_prewrite_head = False
         self.reused_prewrite_head = False
+        self.reuse_ordinary_choice = reuse_ordinary_choice
+        self.reuse_joint_choice = reuse_joint_choice
+        self.reused_ordinary_choice = False
+        self.reused_joint_choice = False
+        self._prepared_choice = None
 
     @property
     def ids(self):
@@ -298,9 +363,10 @@ class FrozenState:
         prepaid = _Payment(Projection(rows, (), "prefill", self.spec.prompt_ids,
                                       frozenset(rows), end, (), self.spec.request_id, -1, end),
                            None, prefill=True)
-        self.ctrl = _Controller(prepaid, self.spec.prompt_ids, offer=self.spec.q,
-                                cap=self.spec.max_new_tokens, law=Law(1, 8),
-                                mask_id=self.mask_id, eos_ids=self.eos_ids)
+        controller = _ReuseChoiceController if self.reuse_ordinary_choice or self.reuse_joint_choice else _Controller
+        self.ctrl = controller(prepaid, self.spec.prompt_ids, offer=self.spec.q,
+                               cap=self.spec.max_new_tokens, law=Law(1, 8),
+                               mask_id=self.mask_id, eos_ids=self.eos_ids)
         if not prepaid.used:
             raise RuntimeError("Frozen controller did not consume the prefill")
 
@@ -323,6 +389,8 @@ class FrozenState:
 
     def select(self, offer=None, *, permit_head_only_2b=False, reuse_prefix=False, direct_rows=False,
                projection_profile=None):
+        if self.reuse_ordinary_choice or self.reuse_joint_choice:
+            self._prepared_choice = None
         prefix = None
         prefix_prepare_ns = 0
         if reuse_prefix and self.head:
@@ -333,14 +401,19 @@ class FrozenState:
             if projection_profile is not None:
                 prefix_prepare_ns = perf_counter_ns()-start
         capture = _Capture(prefix, projection_profile, prefix_prepare_ns)
+        capture.prepare_joint = self.reuse_joint_choice
         if self.reuse_prewrite_head:
             head = self.paid_head_for_planning()
             if head is not None:
                 if self.audit_prewrite_head and head != self.ctrl.block(self.head):
                     raise RuntimeError("cached prewrite head differs from the live head")
                 capture.prewrite_head = (self.head, self.ctrl.version, head)
-        return self._quote(offer, permit_head_only_2b=permit_head_only_2b, capture=capture,
+        call = self._quote(offer, permit_head_only_2b=permit_head_only_2b, capture=capture,
                            direct_rows=direct_rows)
+        if capture.selected_choice is not None:
+            # Only the exact selected projection can authorize the shortcut.
+            self._prepared_choice = call, self.head, capture.selected_choice
+        return call
 
     def quote_budget(self, offer):
         """Run the frozen row and sample selection without materializing inputs or KV keys."""
@@ -414,6 +487,23 @@ class FrozenState:
         """Numeric inputs shared by the menu cache key and count-only quoting."""
         self._validate_usage_state()
         return self._counted_budget_state(head, joint)
+
+    def terminal_budget_state(self):
+        """Summarize the mandatory post-EOS grant without building a menu of rejected offers."""
+        self._validate_usage_state()
+        ctrl = self.ctrl
+        if ctrl.eos_stop is None or not ctrl.dirty:
+            raise RuntimeError("Invalid EOS settlement grant or debt")
+        split = ctrl.head+B
+        start, stop = max(ctrl.head, self.origin), min(split, ctrl.end)
+        span = range(start, stop)
+        dirty_total = len(ctrl.dirty)
+        tail = sum(p >= split for p in ctrl.dirty)
+        offer = 2*B if tail and dirty_total-tail < B else B
+        rows = min(offer, dirty_total)
+        mud = (ctrl.ids[start:stop].count(ctrl.mask_id), len(span)-len(ctrl.initialized.intersection(span)),
+               len(ctrl.dirty.intersection(span)))
+        return mud, offer, rows, bool(tail), rows == dirty_total
 
     def compact_budget_state(self, head, joint, prefix_limit):
         """Count the data needed by the numeric menu without materializing a new Block."""
@@ -529,9 +619,17 @@ class FrozenState:
         try:
             if direct_rows and capture.prefix and q <= B and self.ctrl.eos_stop is None:
                 head = capture.prewrite_head[2] if capture.prewrite_head is not None else self.ctrl.block(self.head)
-                call = self.quote_budgets((q,), head=head)[q]
-                capture.sampling = call.sampled, call.phase
+                if self.reuse_ordinary_choice:
+                    self._validate_usage_state()
+                    call = _ordinary_head_choice(q, head, self.ctrl.law)
+                    if self.audit_prewrite_head and call != ordinary(q, self.ctrl.block(self.head), self.ctrl.law):
+                        raise RuntimeError("prepared ordinary choice differs from the frozen selector")
+                    capture.selected_choice = head, call
+                else:
+                    call = self.quote_budgets((q,), head=head)[q]
+                capture.sampling = call.sampled, "ordinary"
                 capture.try_prefix(self.ctrl, call.rows, direct_rows=True)
+                capture.selected_choice = None
             # Joint one-shot resampling can modify its preview's ledger.
             # The real controller advances only on the paid path.
             preview = copy(self.ctrl)
@@ -557,12 +655,21 @@ class FrozenState:
         raise RuntimeError("Frozen step did not request a projection")
 
     def finish(self, call, logits, *, sampled_scores=None, reuse_paid_prefix=False, payment_profile=None):
+        prepared, self._prepared_choice = self._prepared_choice, None
+        self.reused_ordinary_choice = False
+        self.reused_joint_choice = False
         if (call.request_id != self.spec.request_id or call.revision != self.ctrl.version
                 or self.ctrl.done or self.ctrl.failed):
             raise InvalidBudgetVector("projection quote has no matching live state revision")
         head_start = self.head
+        choice = selected_head = None
+        if (prepared is not None and prepared[0] is call and prepared[1] == head_start
+                and self.ctrl.eos_stop is None):
+            selected_head, choice = prepared[2]
         gate_rows = ()
-        prewrite_head = self.paid_head_for_planning() if self.reuse_prewrite_head else None
+        prewrite_head = selected_head
+        if prewrite_head is None and self.reuse_prewrite_head:
+            prewrite_head = self.paid_head_for_planning()
         if self.observe_spawn:
             head = prewrite_head if prewrite_head is not None else self.ctrl.block(head_start)
             if self.reuse_prewrite_head:
@@ -578,7 +685,8 @@ class FrozenState:
                                                sampled_scores=sampled_scores, prefix=prefix,
                                                observe_head=self.observe_planning_head,
                                                prewrite_head=(head_start, call.revision, prewrite_head)
-                                               if prewrite_head is not None else None)
+                                               if prewrite_head is not None else None,
+                                               selected_choice=choice)
         try:
             self.last_event = event = self.ctrl.step()
             if (not payment.used or event["rows"] != list(call.rows)
@@ -590,6 +698,8 @@ class FrozenState:
         self.spawn_fired = payment.spawn_fired if self.head == head_start else None
         if self.reuse_prewrite_head:
             self.reused_prewrite_head = payment.reused_prewrite_head
+        self.reused_ordinary_choice = type(choice) is OrdinaryCall
+        self.reused_joint_choice = type(choice) is _JointChoice
         if self.observe_planning_head:
             self._paid_head = ((self.ctrl.version, *payment.next_head) if payment.next_head is not None
                                and not self.ctrl.done and self.ctrl.eos_stop is None else None)

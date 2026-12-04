@@ -18,7 +18,8 @@ from tools.mixedq_scheduler32 import (
     DIRECT_TRANSPORT_ORDER, READ_PREFIX_ORDER, BATCH_PLANNER_ORDER, NATIVE_PLANNER_ORDER, COUNTED_MENU_ORDER,
     GAIN_TABLE_ORDER, ORDERED_BUDGET_ORDER, COMPACT_STATE_ORDER, SLOT_ENTRY_ORDER, COMBINED_PLAN_ORDER,
     SAMPLED_LOGIT_ORDER, PRIVATE_LAYOUT_ORDER, BATCH_UPLOAD_ORDER, PREWRITE_HEAD_ORDER,
-    LEDGER_PREFIX_ORDER, DEVICE_OWNERSHIP_ORDER, GROUPED_PRICE_ORDER, NATIVE_QUOTE_ORDER, POST_PREWRITE_MODES,
+    LEDGER_PREFIX_ORDER, DEVICE_OWNERSHIP_ORDER, GROUPED_PRICE_ORDER, NATIVE_QUOTE_ORDER, ORDINARY_CHOICE_ORDER,
+    TERMINAL_QUOTE_ORDER, JOINT_CHOICE_ORDER, POST_PREWRITE_MODES,
 )
 
 
@@ -48,6 +49,9 @@ STRICT_RUNTIME_PAIRS = {
     DEVICE_OWNERSHIP_ORDER: ("private_device_validation", "fused_device_checks"),
     GROUPED_PRICE_ORDER: ("grouped_price", "grouped_price"),
     NATIVE_QUOTE_ORDER: ("native_quotes", "native_quotes"),
+    ORDINARY_CHOICE_ORDER: ("reuse_ordinary_choice", "reused_choice"),
+    TERMINAL_QUOTE_ORDER: ("terminal_debt_counts", "terminal_debt_counts"),
+    JOINT_CHOICE_ORDER: ("reuse_joint_choice", "reused_joint_choice"),
 }
 STRICT_RUNTIME_MODES = {mode: flag for order, (flag, _) in STRICT_RUNTIME_PAIRS.items() for mode in order}
 PROJECTION_MODES = frozenset((*PROJECTION_ORDER, *PROJECTION_ROWS_ORDER))
@@ -435,7 +439,8 @@ def summarize_plan_phases(path, waves, env, mode):
             raise ValueError(f"{path}: sampled vocabulary projection did not match the plan")
         vocab_rows = dict(vocab_projection_rows=sum(rows), sampled_vocab_waves=compact_waves)
     prewrite_hits = [w.get("prewrite_head_reused", 0) for w in waves]
-    if (bool(sum(prewrite_hits)) != (mode in ("cached_prewrite_head", *POST_PREWRITE_MODES))
+    expected_prewrite = mode in ("cached_prewrite_head", *POST_PREWRITE_MODES)
+    if ((mode != "reused_joint_choice" and bool(sum(prewrite_hits)) != expected_prewrite)
             or any(not 0 <= h <= w["n_actual"] for h, w in zip(prewrite_hits, waves, strict=True))):
         raise ValueError(f"{path}: expected revision-local head reuse only in the candidate arm")
     ownership = {}
@@ -450,10 +455,34 @@ def summarize_plan_phases(path, waves, env, mode):
     if mode in NATIVE_QUOTE_ORDER and (bool(sum(quote_hits)) != (mode == "native_quotes")
                                       or any(not 0 <= n <= h for n, h in zip(quote_hits, paid_head_hits, strict=True))):
         raise ValueError(f"{path}: native ordinary quote coverage is inconsistent")
+    ordinary_hits = [w.get("ordinary_choice_reused", 0) for w in waves]
+    if mode in (*ORDINARY_CHOICE_ORDER, *JOINT_CHOICE_ORDER) and (
+            bool(sum(ordinary_hits)) != (mode == "reused_choice" or mode in JOINT_CHOICE_ORDER)
+            or any(not 0 <= n <= sum(row["paid_phase"] == "ordinary" for row in w["requests"])
+                   for n, w in zip(ordinary_hits, waves, strict=True))):
+        raise ValueError(f"{path}: prepared choice must pay only an ordinary frozen call")
+    terminal_hits = [w.get("terminal_quote_hits", 0) for w in waves]
+    uses_terminal_counts = mode == "terminal_debt_counts" or mode in JOINT_CHOICE_ORDER
+    if mode in (*TERMINAL_QUOTE_ORDER, *JOINT_CHOICE_ORDER) and (
+            bool(sum(terminal_hits)) != uses_terminal_counts
+            or (uses_terminal_counts and any(
+                n != sum(row["paid_phase"] == "paid_eos" for row in w["requests"])
+                for n, w in zip(terminal_hits, waves, strict=True)))):
+        raise ValueError(f"{path}: terminal counts missed a mandatory EOS payment")
+    joint_hits = [w.get("joint_choice_reused", 0) for w in waves]
+    if mode in JOINT_CHOICE_ORDER and (env.get("reuse_ordinary_choice") is not True
+                                      or env.get("terminal_debt_counts") is not True
+                                      or bool(sum(joint_hits)) != (mode == "reused_joint_choice")
+                                      or any(not 0 <= n <= sum(r["paid_phase"] == "dense_joint" for r in w["requests"])
+                                             for n, w in zip(joint_hits, waves, strict=True))):
+        raise ValueError(f"{path}: reuse spilled beyond a legal dense-joint payment")
     return dict(plan_phases=dict(
         groups=sum(r["groups"] for r in records), prefix_groups=sum(r["prefix_groups"] for r in records),
         paid_head_hits=sum(paid_head_hits),
         **({"native_quote_hits": sum(quote_hits)} if mode in NATIVE_QUOTE_ORDER else {}),
+        **({"ordinary_choice_reused": sum(ordinary_hits)} if mode in (*ORDINARY_CHOICE_ORDER, *JOINT_CHOICE_ORDER) else {}),
+        **({"terminal_quote_hits": sum(terminal_hits)} if mode in (*TERMINAL_QUOTE_ORDER, *JOINT_CHOICE_ORDER) else {}),
+        **({"joint_choice_reused": sum(joint_hits)} if mode in JOINT_CHOICE_ORDER else {}),
         **({"compact_state_reads": sum(compact_reads)}
            if mode in (*COMPACT_STATE_ORDER, *COMBINED_PLAN_ORDER, *SAMPLED_LOGIT_ORDER, *PRIVATE_LAYOUT_ORDER,
                        *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER, *POST_PREWRITE_MODES)

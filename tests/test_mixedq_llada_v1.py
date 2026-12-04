@@ -271,7 +271,7 @@ def _snapshot(ctrl):
     )
 
 
-def _make_pair(m, q, prompt, cap, oracle):
+def _make_pair(m, q, prompt, cap, oracle, **state_options):
     backend = _ScriptedBackend(oracle, m.select_edits)
     ref = m.CombinedRequest(
         backend,
@@ -286,7 +286,7 @@ def _make_pair(m, q, prompt, cap, oracle):
     backend.step_index = 0
 
     spec = m.RequestSpec("frozen", tuple(prompt), q, cap)
-    frozen = m.FrozenState(spec, MASK, [EOS], VOCAB)
+    frozen = m.FrozenState(spec, MASK, [EOS], VOCAB, **state_options)
     frozen.finish_prefill(len(prompt))
     return ref, frozen, backend
 
@@ -303,12 +303,14 @@ def _assert_projection_matches(p, before, event):
     assert event["F"] == 1
 
 
-def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200):
+def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200, reuse_choice=False):
     from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
 
     torch = m.torch
-    ref, frozen, backend = _make_pair(m, q, prompt, cap, oracle)
+    ref, frozen, backend = _make_pair(m, q, prompt, cap, oracle, reuse_ordinary_choice=reuse_choice,
+                                      reuse_prewrite_head=reuse_choice, reuse_joint_choice=reuse_choice)
     frozen.observe_planning_head = True
+    frozen.audit_prewrite_head = reuse_choice
 
     # The frozen prefill is a paid projection of exactly the prompt; it must
     # reproduce the sealed controller's initial trace before any decode call.
@@ -335,7 +337,10 @@ def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200):
         second = frozen.select()
         assert first == second
         assert frozen.select(reuse_prefix=True) == first
-        assert frozen.select(reuse_prefix=True, direct_rows=True) == first
+        direct = frozen.select(reuse_prefix=True, direct_rows=True)
+        assert direct == first
+        if reuse_choice:
+            first = direct
         offers = (4, 8, 16, 32, 64)
         expected = {}
         for offer in offers:
@@ -381,6 +386,10 @@ def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200):
 
         _assert_projection_matches(first, before, event)
         changed, retired = frozen.finish(first, logits, reuse_paid_prefix=True)
+        assert frozen.reused_ordinary_choice == (
+            reuse_choice and q <= B and before["head"] >= B and event["phase"] == "ordinary"
+        )
+        assert frozen.reused_joint_choice == (reuse_choice and event["phase"] == "dense_joint")
         observed = frozen.paid_head_for_planning()
         if observed is not None:
             assert observed == frozen.ctrl.block(frozen.head)
@@ -413,12 +422,13 @@ def _bind_rows(rows):
 
 
 @pytest.mark.parametrize("q", [4, 8, 16, 32, 64])
-def test_frozen_matches_combined_on_all_five_offers(q):
+@pytest.mark.parametrize("reuse_choice", [False, True])
+def test_frozen_matches_combined_on_all_five_offers(q, reuse_choice):
     m = _modules()
     oracle = lambda rows, inputs, keys, end, step: _oracle_generic(
         m.torch, rows, inputs, keys, end, step
     )
-    ref, frozen, steps = _run_pair(m, q, PROMPT, 69, oracle)
+    ref, frozen, steps = _run_pair(m, q, PROMPT, 69, oracle, reuse_choice=reuse_choice)
 
     expected = [_other(r) for r in range(len(PROMPT), len(PROMPT) + 69)]
     assert steps > 0
@@ -429,13 +439,14 @@ def test_frozen_matches_combined_on_all_five_offers(q):
     assert any(row["phase"] == "dense_joint" for row in ref.records) == (q == 64)
 
 
-def test_cross_block_one_shot_resample_and_dirty():
+@pytest.mark.parametrize("reuse_choice", [False, True])
+def test_cross_block_one_shot_resample_and_dirty(reuse_choice):
     m = _modules()
     oracle = lambda rows, inputs, keys, end, step: _oracle_cross_block(
         m.torch, rows, inputs, keys, end, step
     )
     ref, frozen, steps = _run_pair(
-        m, 64, PROMPT, 200, oracle, stop_after=3
+        m, 64, PROMPT, 200, oracle, stop_after=3, reuse_choice=reuse_choice
     )
 
     assert steps == 3
@@ -464,12 +475,13 @@ def test_cross_block_one_shot_resample_and_dirty():
     assert ref.records == frozen.ctrl.records
 
 
-def test_eos_settlement_matches_reference():
+@pytest.mark.parametrize("reuse_choice", [False, True])
+def test_eos_settlement_matches_reference(reuse_choice):
     m = _modules()
     oracle = lambda rows, inputs, keys, end, step: _oracle_eos(
         m.torch, rows, inputs, keys, end, step
     )
-    ref, frozen, steps = _run_pair(m, 64, PROMPT, 200, oracle)
+    ref, frozen, steps = _run_pair(m, 64, PROMPT, 200, oracle, reuse_choice=reuse_choice)
 
     assert steps == 2
     assert ref.done and frozen.done
@@ -490,12 +502,13 @@ def test_eos_settlement_matches_reference():
     assert ref.records[1]["retired"] == []
 
 
-def test_clipped_cap_matches_reference():
+@pytest.mark.parametrize("reuse_choice", [False, True])
+def test_clipped_cap_matches_reference(reuse_choice):
     m = _modules()
     oracle = lambda rows, inputs, keys, end, step: _oracle_generic(
         m.torch, rows, inputs, keys, end, step
     )
-    ref, frozen, steps = _run_pair(m, 8, PROMPT30, 3, oracle)
+    ref, frozen, steps = _run_pair(m, 8, PROMPT30, 3, oracle, reuse_choice=reuse_choice)
 
     expected = [_other(r) for r in range(30, 33)]
     assert steps == 4
@@ -612,6 +625,31 @@ def test_shared_menu_eos_acceptance_uses_each_offer_actual_tail_debt():
     assert _snapshot(frozen.ctrl) == before
 
 
+@pytest.mark.parametrize("debt", ((32,), (32, 64), tuple(range(32, 64))+(64,), (64, 75)))
+def test_terminal_debt_counts_preserve_the_mandatory_grant(debt):
+    from tools.mixedq_scheduler32 import BudgetPolicy
+
+    m = _modules()
+    state = m.FrozenState(m.RequestSpec("terminal", PROMPT, B, 2*B), MASK, [EOS], VOCAB)
+    state.finish_prefill(B)
+    state.ctrl.eos_stop = B+1
+    state.ctrl.ids[B] = EOS
+    state.ctrl.initialized.update(debt)
+    state.ctrl.dirty.update(debt)
+    ready = (SimpleNamespace(state=state),)
+    db = SimpleNamespace(config={"runtime_row_limit": 256}, config_hash="test",
+                         lookup=lambda *_a, **_k: {"status": "exact", "matched_cells": [], "iter": {"p50_ms": 1.}})
+    options = dict(rows_only=True, shared_quote_menu=True, quote_usage=True, price_search=True)
+    reference = BudgetPolicy(None, db, **options)
+    candidate = BudgetPolicy(None, db, **options, terminal_counts=True)
+    before = _snapshot(state.ctrl)
+    expected, _ = reference.choose(ready)
+    planned, proof = candidate.choose(ready, audit_menu_reuse=True)
+    assert planned == expected
+    assert proof["terminal_quote_hits"] == 1
+    assert _snapshot(state.ctrl) == before
+
+
 @pytest.mark.parametrize("menu_mode", ("ordinary", "counted", "compact"))
 def test_ordinary_menu_reuse_accounts_for_prefix_capacity_and_preserves_live_rows(menu_mode):
     from tools.mixedq_scheduler32 import BudgetPolicy
@@ -707,22 +745,25 @@ def test_projection_prefix_checks_live_visibility_after_it_is_cached(invalidate)
     assert profile[0][1:] == (False, False)
 
 
-def test_paid_prefix_still_rejects_an_incorrect_visibility_receipt():
+@pytest.mark.parametrize("reuse_choice", [False, True])
+def test_paid_prefix_still_rejects_an_incorrect_visibility_receipt(reuse_choice):
     m = _modules()
-    state = m.FrozenState(m.RequestSpec("wrong-visible-prefix", PROMPT, 32, 2*B), MASK, [EOS], VOCAB)
+    state = m.FrozenState(m.RequestSpec("wrong-visible-prefix", PROMPT, 32, 2*B), MASK, [EOS], VOCAB,
+                          reuse_ordinary_choice=reuse_choice)
     state.finish_prefill(B)
-    call = state.select(32, reuse_prefix=True)
+    call = state.select(32, reuse_prefix=True, direct_rows=reuse_choice)
     logits = _oracle_generic(m.torch, call.rows, call.inputs, call.keys, call.end, 0)
     before = _snapshot(state.ctrl)
     with pytest.raises(RuntimeError, match="Paid projection differs"):
         state.finish(replace(call, keys=call.keys-{0}), logits, reuse_paid_prefix=True)
     assert state.ctrl.failed and _snapshot(state.ctrl) == {**before, "failed": True}
-    state = m.FrozenState(state.spec, MASK, [EOS], VOCAB)
+    state = m.FrozenState(state.spec, MASK, [EOS], VOCAB, reuse_ordinary_choice=reuse_choice)
     state.finish_prefill(B)
-    call = state.select(32, reuse_prefix=True)
+    call = state.select(32, reuse_prefix=True, direct_rows=reuse_choice)
     profile = []
     state.finish(call, logits, reuse_paid_prefix=True, payment_profile=profile)
     assert profile == [True]
+    assert state.reused_ordinary_choice == reuse_choice
 
 
 @pytest.mark.parametrize("reuse_prefix", (False, True))

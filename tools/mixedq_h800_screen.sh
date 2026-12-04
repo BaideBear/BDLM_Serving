@@ -564,6 +564,9 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_DEVICE_OWNERSHIP:-0} == 1 ]]; then args+=(--paired-device-ownership); fi
     if [[ ${SCHEDULER_PAIRED_GROUPED_PRICE:-0} == 1 ]]; then args+=(--paired-grouped-price); fi
     if [[ -n ${SCHEDULER_NATIVE_QUOTE_LIB:-} ]]; then args+=(--paired-native-quotes "$SCHEDULER_NATIVE_QUOTE_LIB"); fi
+    if [[ ${SCHEDULER_PAIRED_ORDINARY_CHOICE:-0} == 1 ]]; then args+=(--paired-ordinary-choice); fi
+    if [[ ${SCHEDULER_PAIRED_TERMINAL_DEBT_COUNTS:-0} == 1 ]]; then args+=(--paired-terminal-debt-counts); fi
+    if [[ ${SCHEDULER_PAIRED_JOINT_CHOICE:-0} == 1 ]]; then args+=(--paired-joint-choice); fi
     if [[ ${SCHEDULER_USE_SHARED_QUOTE_MENU:-0} == 1 ]]; then args+=(--use-shared-quote-menu); fi
     if [[ ${SCHEDULER_PAIRED_PRICE_SOLVER:-0} == 1 ]]; then args+=(--paired-price-solver); fi
     if [[ ${SCHEDULER_PAIRED_KV_LEASES:-0} == 1 ]]; then args+=(--paired-kv-leases); fi

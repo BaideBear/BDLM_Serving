@@ -3,6 +3,7 @@ from argparse import ArgumentParser
 from collections import Counter
 from contextlib import contextmanager, nullcontext
 import gc
+from functools import lru_cache
 from hashlib import sha256
 from itertools import count, cycle, islice
 from operator import itemgetter
@@ -77,8 +78,11 @@ DEVICE_OWNERSHIP_ORDER = ("separate_device_checks", "fused_device_checks", "fuse
                           "separate_device_checks")
 GROUPED_PRICE_ORDER = ("per_request_price", "grouped_price", "grouped_price", "per_request_price")
 NATIVE_QUOTE_ORDER = ("python_quotes", "native_quotes", "native_quotes", "python_quotes")
+ORDINARY_CHOICE_ORDER = ("recomputed_choice", "reused_choice", "reused_choice", "recomputed_choice")
+TERMINAL_QUOTE_ORDER = ("full_terminal_menu", "terminal_debt_counts", "terminal_debt_counts", "full_terminal_menu")
+JOINT_CHOICE_ORDER = ("recomputed_joint_choice", "reused_joint_choice", "reused_joint_choice", "recomputed_joint_choice")
 POST_PREWRITE_MODES = frozenset((*LEDGER_PREFIX_ORDER, *DEVICE_OWNERSHIP_ORDER, *GROUPED_PRICE_ORDER,
-                                *NATIVE_QUOTE_ORDER))
+                                *NATIVE_QUOTE_ORDER, *ORDINARY_CHOICE_ORDER, *TERMINAL_QUOTE_ORDER, *JOINT_CHOICE_ORDER))
 ORDERED_EXECUTION = frozenset(("ordered_budget", *COMPACT_STATE_ORDER, *SLOT_ENTRY_ORDER, *COMBINED_PLAN_ORDER,
                               *SAMPLED_LOGIT_ORDER, *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER,
                               *PREWRITE_HEAD_ORDER, *POST_PREWRITE_MODES))
@@ -149,12 +153,18 @@ def quote_menu(offers, quote):
     return accepted
 
 
+@lru_cache(maxsize=128)
+def _terminal_action(offer, rows, flags):
+    action = Action(offer, rows, 0., flags)
+    return (action,), action
+
+
 class BudgetPolicy:
     def __init__(self, atlas, db, closing_db=None, prefix_cost=None, *, trace_alternatives=True,
                  rows_only=False, bound_rows=True, row_target=None, head_close_bonus=0., delay_early_spawn=False,
                  shared_quote_menu=False, profile_quotes=False, price_search=False, quote_usage=False,
                  reuse_menu=False, batch_planner=False, native_price=None, counted_menu=False,
-                 gain_table=None, compact_state=False, native_quote_state=None):
+                 gain_table=None, compact_state=False, native_quote_state=None, terminal_counts=False):
         if shared_quote_menu and not rows_only:
             raise ValueError("the shared menu produces rows-only quotes")
         if quote_usage and not shared_quote_menu:
@@ -169,6 +179,8 @@ class BudgetPolicy:
             raise ValueError("compact state requires a count-only menu cache")
         if native_quote_state is not None and not compact_state:
             raise ValueError("native quote reads require the compact menu cache")
+        if terminal_counts and not quote_usage:
+            raise ValueError("terminal counts require the rows-only usage menu")
         self.atlas, self.db, self.closing_db = atlas, db, closing_db
         self.prefix_cost = prefix_cost
         self.prefix_rows = None
@@ -192,6 +204,7 @@ class BudgetPolicy:
         self.compact_state = compact_state
         self.native_quote_state = native_quote_state
         self.native_quote_scratch = [] if native_quote_state is not None else None
+        self.terminal_counts = terminal_counts
 
     def lookup(self, rows, flags):
         key = self.n, rows, flags
@@ -282,6 +295,7 @@ class BudgetPolicy:
         reuse_attempts = reuse_hits = 0
         paid_head_hits = compact_reads = 0
         native_hits = 0
+        terminal_hits = 0
         cache = self.request_menus
         precached = self.native_quote_scratch
         if precached is not None:
@@ -291,6 +305,26 @@ class BudgetPolicy:
             self.native_quote_state(ready, cache, precached)
         for i, live in enumerate(ready):
             state = live.state
+            if self.terminal_counts and state.ctrl.eos_stop is not None:
+                mud, q, rows, has_tail_debt, closes = state.terminal_budget_state()
+                successor = "eos_debt" if has_tail_debt else None
+                flags = (TAIL if q == 2*B else 0) | (CLOSING if closes else 0)
+                menu, safe = _terminal_action(q, rows, flags)
+                if audit_menu_reuse:
+                    head = state.ctrl.block(state.head)
+                    expected_mud = len(head.masks), head.size-len(head.resident), len(head.dirty)
+                    reference, _ = self.request_menu(state, head, expected_mud, successor_offer(state))
+                    if mud != expected_mud or (menu, safe, {}, 0, False) != reference:
+                        raise RuntimeError("terminal debt counts differ from the frozen Request")
+                terminal_hits += 1
+                menus.append(menu)
+                fallback.append(safe)
+                rewarded.append({})
+                traces.append(dict(rid=state.spec.request_id, revision=state.ctrl.version, M=mud[0], U=mud[1], D=mud[2],
+                                   k=0, successor_offer=successor, paid_spawn_fired=state.spawn_fired,
+                                   deferred_early_spawn=False,
+                                   alternatives=[[q, rows, 0., phase(flags)]] if self.trace_alternatives else None))
+                continue
             cached = precached[i * NATIVE_QUOTE_FIELDS] if precached is not None else None
             if cached is not None:
                 offset = i * NATIVE_QUOTE_FIELDS
@@ -462,6 +496,7 @@ class BudgetPolicy:
                             **({"paid_head_hits": paid_head_hits} if self.batch_planner else {}),
                             **({"compact_state_reads": compact_reads} if self.compact_state else {}),
                             **({"native_quote_hits": native_hits} if self.native_quote_state is not None else {}),
+                            **({"terminal_quote_hits": terminal_hits} if self.terminal_counts else {}),
                             solver="price" if self.price_search else "dp", price_fallback=price_fallback,
                             **shadow,
                             prefix_rows=self.prefix_rows,
@@ -595,6 +630,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                reuse_read_prefix=False, profile_decoder_plan=False, ordered_budget=False, reuse_slot_entries=False,
                sampled_vocab_rows=False, profile_vocab_rows=False, use_private_layout=False, batch_uploads=False,
                reuse_prewrite_head=False, prefix_ledger=False, private_device_validation=False,
+               reuse_ordinary_choice=False, reuse_joint_choice=False,
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
                profile_prefill=False, delayed_prefill=False, mixed_prefill=False):
     import torch
@@ -661,7 +697,9 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             spec = RequestSpec(rid, prompt, B, CAP)
             pending.append(driver.admit(FrozenState(spec, 156895, (156892,), driver.vocab, observe_spawn=True,
                                                     observe_planning_head=getattr(policy, "batch_planner", False),
-                                                    reuse_prewrite_head=reuse_prewrite_head)))
+                                                    reuse_prewrite_head=reuse_prewrite_head,
+                                                    reuse_ordinary_choice=reuse_ordinary_choice,
+                                                    reuse_joint_choice=reuse_joint_choice)))
             admitted.append((rid, prompt_q))
             pending_q += prompt_q
         if pending:
@@ -810,6 +848,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 timing["sampled_vocab_rows"] = driver.decoder_compact_logits
             if reuse_prewrite_head:
                 timing["prewrite_head_reused"] = sum(live.state.reused_prewrite_head for live in ready)
+            if reuse_ordinary_choice:
+                timing["ordinary_choice_reused"] = sum(live.state.reused_ordinary_choice for live in ready)
+            if reuse_joint_choice:
+                timing["joint_choice_reused"] = sum(live.state.reused_joint_choice for live in ready)
             if profile_projection:
                 projection = driver.decoder_projection_profile
                 if projection is None or projection["quoted_requests"] != len(ready):
@@ -1083,6 +1125,12 @@ def main():
                         help="compare per-request and shared evaluation of identical price menus")
     parser.add_argument("--paired-native-quotes", type=Path, metavar="EXTENSION",
                         help="read revision-local ordinary cache hits in one native call")
+    parser.add_argument("--paired-ordinary-choice", action="store_true",
+                        help="reuse the ordinary selected rows at payment, keeping frozen EOS and settlement")
+    parser.add_argument("--paired-terminal-debt-counts", action="store_true",
+                        help="quote the mandatory EOS payment from dirty counts")
+    parser.add_argument("--paired-joint-choice", action="store_true",
+                        help="reuse the dense-joint choice in both blocks, keeping paid one-shot resampling")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
     parser.add_argument("--paired-price-solver", action="store_true",
@@ -1123,7 +1171,8 @@ def main():
     stable_gain_table = (args.paired_ordered_budget or args.paired_compact_state or args.paired_slot_entries
                          or args.paired_combined_plan or args.paired_sampled_logits or args.paired_private_layout
                          or args.paired_batch_uploads or args.paired_prewrite_head or args.paired_prefix_ledger
-                         or args.paired_device_ownership or args.paired_grouped_price or args.paired_native_quotes)
+                         or args.paired_device_ownership or args.paired_grouped_price or args.paired_native_quotes
+                         or args.paired_ordinary_choice or args.paired_terminal_debt_counts or args.paired_joint_choice)
     if stable_gain_table and not args.paired_gain_table:
         parser.error("the selected planner comparison requires --paired-gain-table TABLE")
     plan_comparison = args.paired_read_prefix or args.paired_batch_planner or bool(price_library)
@@ -1234,6 +1283,9 @@ def main():
                    (args.paired_device_ownership, DEVICE_OWNERSHIP_ORDER),
                    (args.paired_grouped_price, GROUPED_PRICE_ORDER),
                    (args.paired_native_quotes, NATIVE_QUOTE_ORDER),
+                   (args.paired_ordinary_choice, ORDINARY_CHOICE_ORDER),
+                   (args.paired_terminal_debt_counts, TERMINAL_QUOTE_ORDER),
+                   (args.paired_joint_choice, JOINT_CHOICE_ORDER),
                    (args.paired_price_solver, PRICE_ORDER), (args.paired_kv_leases, KV_LEASE_ORDER),
                    (args.paired_transport_checks, TRANSPORT_CHECK_ORDER), (args.paired_slot_checks, SLOT_CHECK_ORDER),
                    (args.paired_live_prefill, LIVE_PREFILL_ORDER))
@@ -1390,7 +1442,8 @@ def main():
                    counted_menu=False, use_gain_table=False, ordered_budget=False, compact_state=False,
                    reuse_slot_entries=False, sampled_vocab_rows=False, use_private_layout=False, batch_uploads=False,
                    reuse_prewrite_head=False, prefix_ledger=False, private_device_validation=False,
-                   grouped_price=False, native_quotes=False):
+                   grouped_price=False, native_quotes=False, reuse_ordinary_choice=False, terminal_debt_counts=False,
+                   reuse_joint_choice=False):
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
@@ -1412,7 +1465,8 @@ def main():
                                         counted_menu=counted_menu, gain_table=gain_table if use_gain_table else None,
                                         compact_state=compact_state,
                                         native_quote_state=(load_native_quote_state(args.paired_native_quotes)
-                                                            if native_quotes else None)))
+                                                            if native_quotes else None),
+                                        terminal_counts=terminal_debt_counts))
             warmup_policy = None
             if args.paired_price_solver or priced_runtime_pair:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
@@ -1492,6 +1546,8 @@ def main():
                                              use_private_layout=use_private_layout,
                                              batch_uploads=batch_uploads,
                                              reuse_prewrite_head=reuse_prewrite_head,
+                                             reuse_ordinary_choice=reuse_ordinary_choice,
+                                             reuse_joint_choice=reuse_joint_choice,
                                              prefix_ledger=prefix_ledger,
                                              private_device_validation=private_device_validation,
                                              batch_kv_leases=batch_kv_leases, prefill_backend=prefill_backend,
@@ -1572,13 +1628,15 @@ def main():
                 metadata["sampled_vocab_rows"] = sampled_vocab_rows
             if (args.paired_private_layout or args.paired_batch_uploads or args.paired_prewrite_head
                     or args.paired_prefix_ledger or args.paired_device_ownership or args.paired_grouped_price
-                    or args.paired_native_quotes):
+                    or args.paired_native_quotes or args.paired_ordinary_choice or args.paired_terminal_debt_counts
+                    or args.paired_joint_choice):
                 metadata.update(use_private_layout=use_private_layout, sampled_vocab_rows=sampled_vocab_rows,
                                 compact_state=compact_state, reuse_slot_entries=reuse_slot_entries)
             if args.paired_batch_uploads:
                 metadata["batch_uploads"] = batch_uploads
             if (args.paired_prewrite_head or args.paired_prefix_ledger or args.paired_device_ownership
-                    or args.paired_grouped_price or args.paired_native_quotes):
+                    or args.paired_grouped_price or args.paired_native_quotes or args.paired_ordinary_choice
+                    or args.paired_terminal_debt_counts or args.paired_joint_choice):
                 metadata["reuse_prewrite_head"] = reuse_prewrite_head
             if args.paired_prefix_ledger:
                 metadata["prefix_ledger"] = prefix_ledger
@@ -1588,6 +1646,14 @@ def main():
                 metadata["grouped_price"] = grouped_price
             if args.paired_native_quotes:
                 metadata["native_quotes"] = native_quotes
+            if args.paired_ordinary_choice:
+                metadata["reuse_ordinary_choice"] = reuse_ordinary_choice
+            if args.paired_terminal_debt_counts:
+                metadata["terminal_debt_counts"] = terminal_debt_counts
+            if args.paired_joint_choice:
+                metadata["reuse_ordinary_choice"] = reuse_ordinary_choice
+                metadata["reuse_joint_choice"] = reuse_joint_choice
+                metadata["terminal_debt_counts"] = terminal_debt_counts
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
             if args.paired_transport_checks:
@@ -1715,7 +1781,10 @@ def main():
                            prefix_ledger=label == "prefix_ledger",
                            private_device_validation=label == "fused_device_checks",
                            grouped_price=label == "grouped_price",
-                           native_quotes=label == "native_quotes")
+                           native_quotes=label == "native_quotes",
+                           reuse_ordinary_choice=label == "reused_choice" or label in JOINT_CHOICE_ORDER,
+                           terminal_debt_counts=label == "terminal_debt_counts" or label in JOINT_CHOICE_ORDER,
+                           reuse_joint_choice=label == "reused_joint_choice")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:
