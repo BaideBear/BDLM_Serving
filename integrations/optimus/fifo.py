@@ -61,7 +61,7 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out):
         offers_n, chunk = decisions.popleft()
         m2t = int(batched_outputs.decode_unmasked_token_counts.item())
         confirmed = batched_outputs.extra_outputs.t2t_confirmed.tolist()
-        if offers_n != n or n != len(running) or not 0 <= m2t <= q:
+        if offers_n != n or n != len(running) or n > concurrency or not 0 <= m2t <= q:
             raise RuntimeError("physical Optimus decode does not reconcile with its elastic decision")
         delivered = 0
         for msg, old, ready in zip(running, before, confirmed, strict=True):
@@ -113,7 +113,11 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out):
 
     try:
         engine = Engine.from_pretrained(str(checkpoint), engine_config=config)
-        tasks = [asyncio.create_task(supply()) for _ in range(concurrency)]
+        # Keep a FIFO backlog behind the engine's own admission cap. Releasing a
+        # client only after its terminal notification leaves the native prefetch
+        # with nothing to admit during the intervening decoder steps.
+        suppliers = concurrency + min(concurrency, 32)
+        tasks = [asyncio.create_task(supply()) for _ in range(suppliers)]
         done = asyncio.create_task(cutoff.wait())
         completed, _ = await asyncio.wait([done, *tasks], return_when=asyncio.FIRST_COMPLETED)
         for task in completed:
@@ -141,6 +145,7 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out):
     committed = sum(r["committed"] for r in rows)
     report = dict(status="complete", method="Optimus-IBS LLaDA2.1 T2T",
                   model="llada21-mini", seed=seed, cohort=cohort, cap=CAP, n_target=concurrency,
+                  fifo_backlog=suppliers-concurrency,
                   physical_decoder_F=len(rows), prefill_batches=prefills,
                   actual_n_hist=dict(Counter(r["actual_n"] for r in rows)),
                   chunks=dict(Counter(r["chunk"] for r in rows)), queue_sha256=fingerprint(prompts),

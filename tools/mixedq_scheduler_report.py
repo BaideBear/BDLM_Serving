@@ -124,6 +124,30 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
     return result
 
 
+def read_optimus(paths):
+    output = []
+    for path in paths:
+        summary = load_json(path/"summary.json")
+        raw = (path/"rounds.jsonl").read_bytes()
+        rows = [json.loads(line) for line in raw.splitlines()]
+        if (summary["status"] != "complete" or summary["physical_decoder_F"] != MEASURED
+                or [row["round"] for row in rows] != list(range(1, MEASURED+1))):
+            raise ValueError(f"{path}: incomplete Optimus window")
+        for row in rows:
+            if (row["decoder_F"] != 1 or row["actual_n"] != len(row["request_ids"])
+                    or len(set(row["request_ids"])) != row["actual_n"]
+                    or not 1 <= row["chunk"] <= B or not 0 <= row["m2t"] <= row["actual_q"]):
+                raise ValueError(f"{path}: Optimus physical decoder ledger does not reconcile")
+        if (any(summary[k] != sum(r[k] for r in rows) for k in ("m2t", "actual_q", "committed"))
+                or summary["chunks"] != dict(Counter(str(row["chunk"]) for row in rows))
+                or summary["actual_n_hist"] != dict(Counter(str(row["actual_n"]) for row in rows))):
+            raise ValueError(f"{path}: Optimus summary differs from wave ledger")
+        output.append(dict(summary, source="/".join(path.parts[-2:]),
+                           gpu_uuid=(path.parent/"gpu.uuid").read_text().strip(),
+                           rounds_sha256=sha256(raw).hexdigest()))
+    return output
+
+
 def plot(records, out):
     import matplotlib
     matplotlib.use("Agg")
@@ -189,6 +213,8 @@ def main():
     boundary = commands.add_parser("pilot")
     boundary.add_argument("windows", type=Path, nargs="+")
     boundary.add_argument("--native", type=Path, nargs="*", default=())
+    optimus = commands.add_parser("optimus")
+    optimus.add_argument("windows", type=Path, nargs="+")
     render = commands.add_parser("plot")
     render.add_argument("summary", type=Path)
     render.add_argument("--out", type=Path, required=True)
@@ -198,6 +224,8 @@ def main():
     elif args.command == "pilot":
         print(json.dumps(summarize((), args.native, pilot_paths=args.windows),
                          ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "optimus":
+        print(json.dumps(read_optimus(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
     else:
         args.out.mkdir(parents=True, exist_ok=True)
         plot(load_json(args.summary), args.out)
