@@ -437,12 +437,27 @@ for backend in "$@"; do
       args+=(--limit "${GRID_LIMIT:?}")
     fi
   elif [[ $entry == tools.mixedq_optimus_native ]]; then
-    [[ $backend == forward ]]
-    read -r -a optimus_batches <<< "${OPTIMUS_BATCHES:?}"
-    read -r -a optimus_chunks <<< "${OPTIMUS_CHUNKS:?}"
     args=(--source "${OPTIMUS_NATIVE_SOURCE:?}" --checkpoint "${CHECKPOINT:?}"
-          --out "$RESULT_DIR/$backend" --batches "${optimus_batches[@]}" --chunks "${optimus_chunks[@]}"
-          --output-length "${OPTIMUS_OUTPUT_LENGTH:-512}" --repeats "${OPTIMUS_REPEATS:-2}")
+          --out "$RESULT_DIR/$backend")
+    if [[ $backend == t2t ]]; then
+      args+=(--qualify-t2t "${OPTIMUS_T2T_CHUNK:-8}")
+    elif [[ $backend == elastic ]]; then
+      args+=(--elastic-corpus "${WORKLOAD_CORPUS:?}" --elastic-concurrency "${OPTIMUS_ELASTIC_N:?}"
+             --cohort "${SCHEDULER_COHORT:-extension90}" --seed "${SCHEDULER_SEED:-20261204}")
+    else
+      read -r -a optimus_chunks <<< "${OPTIMUS_CHUNKS:?}"
+      args+=(--chunks "${optimus_chunks[@]}")
+      if [[ ${OPTIMUS_PROFILE_T2T:-0} == 1 ]]; then args+=(--profile-t2t); fi
+      if [[ $backend == unmask ]]; then
+        args+=(--unmask-dataset "${OPTIMUS_UNMASK_DATASET:?}" --unmask-count "${OPTIMUS_UNMASK_COUNT:-90}"
+               --unmask-concurrency "${OPTIMUS_UNMASK_CONCURRENCY:-32}")
+      else
+        [[ $backend == forward ]]
+        read -r -a optimus_batches <<< "${OPTIMUS_BATCHES:?}"
+        args+=(--batches "${optimus_batches[@]}" --output-length "${OPTIMUS_OUTPUT_LENGTH:-512}"
+               --repeats "${OPTIMUS_REPEATS:-2}")
+      fi
+    fi
   elif [[ $entry == tools.mixedq_scheduler32 ]]; then
     args=(--count "$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
           --corpus "${WORKLOAD_CORPUS:?}" --atlas "${SCHEDULER_TPF_ATLAS:?}"

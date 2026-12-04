@@ -1,0 +1,24 @@
+{
+  "status": "complete",
+  "chunk": 8,
+  "forwards": 128,
+  "edited": 5,
+  "t2t_refreshed": 5,
+  "two_request_waves": 30,
+  "mixed_q_waves": 14,
+  "delivered": [
+    48,
+    48,
+    64,
+    32
+  ],
+  "prompt_lengths": [
+    27,
+    30,
+    32,
+    36
+  ],
+  "source": "optimus-t2t-ibs-qualification-1204-h4-v2-run",
+  "waves_sha256": "9c017d4887b00b9d81e6057dc4a49cabdfdf57efd6bc79b793c3495c14db1451",
+  "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e"
+}

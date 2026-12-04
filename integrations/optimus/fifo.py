@@ -1,0 +1,151 @@
+"""Measure the original Optimus elastic scheduler with continuously replenished sessions."""
+
+import asyncio
+from collections import Counter, deque
+from hashlib import sha256
+from itertools import count, cycle
+import json
+from time import perf_counter_ns
+
+from tools.mixedq_scheduler32 import CAP, MEASURED, WARMUP, workload
+from bdlm_serving.runtime.mixedq_timedb import fingerprint
+
+
+SCENARIO = "dataset_sharegpt.model_llada_mini.tp_1"
+
+
+async def run(checkpoint, source, corpus, seed, cohort, concurrency, out):
+    from lmdeploy.messages import GenerationConfig, PytorchEngineConfig
+    from lmdeploy.pytorch.engine import Engine
+    from lmdeploy.pytorch.engine.engine_loop import EngineLoop
+    from scheduler.scheduler import (ChunkedDecodeScheduler, ESTIMATOR_CONFIG_DIR,
+                                     _resolve_estimator_artifact_paths)
+
+    required = ("fwd_llada_mini_tp1.json", "unmask_llada_mini_sharegpt.json")
+    loaded_artifacts = {name: sha256((ESTIMATOR_CONFIG_DIR/name).read_bytes()).hexdigest()
+                        for name in required}
+    if ESTIMATOR_CONFIG_DIR.resolve() != (source/"scheduler/estimator_configs").resolve():
+        raise RuntimeError("Optimus is importing a different scheduler snapshot")
+    actual_paths = _resolve_estimator_artifact_paths(SCENARIO, unmask_artifact_path="",
+                                                   forward_time_artifact_path="")
+    if set(map(str, actual_paths)) != {str(ESTIMATOR_CONFIG_DIR/name) for name in required}:
+        raise RuntimeError("Optimus did not resolve both registered LLaDA 2.1 artifacts")
+    prompts, special = workload(corpus, checkpoint, seed, cohort)
+    generator = zip(count(), cycle(prompts))
+    decisions, active = deque(), {}
+    rows = []
+    cutoff = asyncio.Event()
+    waves = 0
+    start = finish = None
+    prefills = 0
+    original_schedule = ChunkedDecodeScheduler.schedule
+    original_outputs = EngineLoop._make_infer_outputs
+
+    def schedule(scheduler, batch_size):
+        chunk = original_schedule(scheduler, batch_size)
+        decisions.append((batch_size, chunk))
+        return chunk
+
+    def observed(loop, batched_outputs, running, model_inputs):
+        nonlocal waves, start, finish, prefills
+        if cutoff.is_set():
+            return original_outputs(loop, batched_outputs, running, model_inputs)
+        before = [msg.num_new_tokens for msg in running]
+        result = original_outputs(loop, batched_outputs, running, model_inputs)
+        if not model_inputs.is_decoding:
+            if any(msg.num_new_tokens != old for msg, old in zip(running, before, strict=True)):
+                raise RuntimeError("Optimus delivered during unconfirmed T2T prefill")
+            prefills += start is not None
+            return result
+        q, n = map(int, batched_outputs.decode_forward_tokens.tolist())
+        offers_n, chunk = decisions.popleft()
+        m2t = int(batched_outputs.decode_unmasked_token_counts.item())
+        confirmed = batched_outputs.extra_outputs.t2t_confirmed.tolist()
+        if offers_n != n or n != len(running) or not 0 <= m2t <= q:
+            raise RuntimeError("physical Optimus decode does not reconcile with its elastic decision")
+        delivered = 0
+        for msg, old, ready in zip(running, before, confirmed, strict=True):
+            if msg.num_new_tokens < old or (msg.num_new_tokens > old and not ready):
+                raise RuntimeError("a decoded Optimus wave attempted unconfirmed delivery")
+            delivered += sum(int(t) not in special for t in msg.generated_ids[old:])
+        waves += 1
+        if waves == WARMUP:
+            start = perf_counter_ns()
+        elif waves > WARMUP:
+            rows.append(dict(round=waves-WARMUP, actual_n=n, decoder_F=1, chunk=chunk,
+                             actual_q=q, m2t=m2t, committed=delivered,
+                             request_ids=[msg.session_id for msg in running],
+                             task_indices=[active[msg.session_id] for msg in running]))
+            if waves == WARMUP+MEASURED:
+                finish = perf_counter_ns()
+                cutoff.set()
+        return result
+
+    config = PytorchEngineConfig(
+        tp=1, max_batch_size=concurrency, eager_mode=True, enable_prefix_caching=False,
+        cache_max_entry_count=.9, max_prefill_token_num=max(8192, 32*concurrency),
+        dllm_block_length=32, dllm_denoising_steps=32, dllm_confidence_threshold=.9,
+        dllm_enable_delayed_cache=True, dllm_chunked_decode_enabled=True,
+        dllm_chunked_decode_use_scheduler=True, dllm_chunk_size=32, scenario_name=SCENARIO,
+    )
+    ChunkedDecodeScheduler.schedule = schedule
+    EngineLoop._make_infer_outputs = observed
+    engine = None
+    tasks = []
+    done = None
+
+    async def supply():
+        client = engine.create_instance()
+        settings = GenerationConfig(max_new_tokens=CAP, stop_token_ids=[156892], temperature=1., top_k=1)
+        while not cutoff.is_set():
+            sid, (task, ids) = next(generator)
+            active[sid] = task
+            stream = client.async_stream_infer(sid, input_ids=list(ids), gen_config=settings,
+                                               sequence_start=True, sequence_end=True, stream_output=True)
+            try:
+                async for output in stream:
+                    if output.status.name not in {"SUCCESS", "FINISH"}:
+                        raise RuntimeError(f"Optimus session {sid} returned {output.status.name}")
+            finally:
+                await stream.aclose()
+                await client.async_end(sid)
+                active.pop(sid)
+
+    try:
+        engine = Engine.from_pretrained(str(checkpoint), engine_config=config)
+        tasks = [asyncio.create_task(supply()) for _ in range(concurrency)]
+        done = asyncio.create_task(cutoff.wait())
+        completed, _ = await asyncio.wait([done, *tasks], return_when=asyncio.FIRST_COMPLETED)
+        for task in completed:
+            task.result()
+        if not cutoff.is_set() or len(rows) != MEASURED:
+            raise RuntimeError("Optimus did not complete its measured decoder window")
+    finally:
+        for task in tasks:
+            task.cancel()
+        if done is not None:
+            done.cancel()
+        try:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        finally:
+            if engine is not None:
+                engine.close()
+            ChunkedDecodeScheduler.schedule = original_schedule
+            EngineLoop._make_infer_outputs = original_outputs
+            with (out/"rounds.jsonl").open("x") as stream:
+                for row in rows:
+                    print(json.dumps(row), file=stream)
+
+    wall = (finish-start)/1e9
+    m2t = sum(r["m2t"] for r in rows)
+    committed = sum(r["committed"] for r in rows)
+    report = dict(status="complete", method="Optimus-IBS LLaDA2.1 T2T",
+                  model="llada21-mini", seed=seed, cohort=cohort, cap=CAP, n_target=concurrency,
+                  physical_decoder_F=len(rows), prefill_batches=prefills,
+                  actual_n_hist=dict(Counter(r["actual_n"] for r in rows)),
+                  chunks=dict(Counter(r["chunk"] for r in rows)), queue_sha256=fingerprint(prompts),
+                  m2t=m2t, committed=committed, tpf=m2t/len(rows), committed_tps=committed/wall,
+                  wall_ms=1000*wall, actual_q=sum(r["actual_q"] for r in rows),
+                  artifacts_sha256=loaded_artifacts, window_boundaries="after completed decoder waves 8 and 40")
+    (out/"summary.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(report, flush=True)

@@ -31,6 +31,11 @@ SGLang 的 TPF 分别为 628.00、1,260.41，交付 784.59、897.38 token/s。32
 带 T2T 的弹性组批仍需编辑与 KV 确认资格及两项 H800 标定。
 [大并发 TPF 和交付吞吐](mixedq/scheduler-32round.md#并发-128-和-256-的同卡交叉对照)。
 
+**12 月 4 日，Optimus-IBS T2T。** H800-4 小批资格记录确认真实 5 次 T2T 和 5 次后续
+回写，客户端交付与确认账本一致。两项原版 H800 标定使用 T2T IBS，校准后才启动同卡
+32 轮 FIFO，独立 90 题保留为比较集。
+[兼容臂与小批验收](mixedq/scheduler-32round.md#llada-21-兼容臂的实机验收)。
+
 **12 月 3 日，固定输入 Mixed-Q 时延数据库。** 按实算 Q 和请求数聚合完整 ModelRunner forward
 与整轮墙钟。本轮采用固定 token ID 清单、32-token 输入和预登记的请求配置做受控回放。
 测量保存阶段、重复状态校验及容量回执。[任务书与实验结果](mixedq/timedb.md)。
