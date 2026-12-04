@@ -167,7 +167,7 @@ def _pack_price_inputs(menus, width):
     return packed["rows"], packed["gains"], packed["flags"], packed["rows"] > 0
 
 
-def _numpy_price_vectors(rows, gains, flags, allowed, row_limit):
+def _numpy_price_vectors(rows, gains, flags, allowed, row_limit, *, probes_per_mask=13):
     width = rows.shape[1]
     scale = max(1., float(gains.max()))
     normalized = gains/scale
@@ -176,7 +176,7 @@ def _numpy_price_vectors(rows, gains, flags, allowed, row_limit):
     pairs = (extra > 0) & allowed[:, right]
     slopes = (normalized[:, right]-normalized[:, left])[pairs]/extra[pairs]
     prices = np.unique(np.r_[-2., slopes, 0., 2.])
-    probes = np.unique(np.r_[np.linspace(0, len(prices)-1, min(len(prices), 13), dtype=int),
+    probes = np.unique(np.r_[np.linspace(0, len(prices)-1, min(len(prices), probes_per_mask), dtype=int),
                              np.searchsorted(prices, 0.)])
     full_flags = int(np.bitwise_or.reduce(flags.ravel()))
     # The unrestricted search and per-phase restrictions can expose different
@@ -217,7 +217,7 @@ def _rank_price_vectors(menus, candidates, lookup, *, materialize=None):
                     dict(coverage), timing), coverage
 
 
-def solve_priced(menus, *, row_limit, lookup, pack_records=False):
+def solve_priced(menus, *, row_limit, lookup, pack_records=False, probes_per_mask=13):
     """Try common row prices, then score the legal vectors with the original TimeDB."""
     _check_menus(menus)
     menus = tuple(tuple(sorted(menu, key=lambda a: a.rows)) for menu in menus)
@@ -236,7 +236,7 @@ def solve_priced(menus, *, row_limit, lookup, pack_records=False):
                 rows[i, j], gains[i, j], flags[i, j], allowed[i, j] = action.rows, action.gain, action.flags, True
     request = np.arange(len(menus))
     candidates = {}
-    for picks in _numpy_price_vectors(rows, gains, flags, allowed, row_limit):
+    for picks in _numpy_price_vectors(rows, gains, flags, allowed, row_limit, probes_per_mask=probes_per_mask):
         total = int(rows[request, picks].sum())
         batch_flags = int(np.bitwise_or.reduce(flags[request, picks]))
         value = float(gains[request, picks].sum())

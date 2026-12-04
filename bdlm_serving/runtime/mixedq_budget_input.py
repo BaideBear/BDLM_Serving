@@ -38,11 +38,15 @@ class OrderedBudgetVector:
     grants: tuple
 
 
-def validate_ordered_vector(wave, ready, vector, tiers):
+def validate_ordered_vector(wave, ready, vector, tiers, *, native_validator=None):
     """Check a synchronous planner's vector against the actual live decoder roster."""
     if (type(vector) is not OrderedBudgetVector or type(vector.wave) is not int or vector.wave != wave
             or type(vector.grants) is not tuple or len(vector.grants) != len(ready)):
         raise InvalidBudgetVector(f"expected an ordered budget vector for decoder wave {wave}")
+    if native_validator is not None:
+        offers = native_validator(ready, vector.grants, tiers)
+        if offers is not None:
+            return offers
     seen = set()
     offers = []
     max_q = tiers[-1]

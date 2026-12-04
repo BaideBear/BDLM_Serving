@@ -988,7 +988,7 @@ def read_steady_moe(root, optimus):
                      artifacts_sha256=baseline["artifacts_sha256"]), sglang=results)
 
 
-def _read_steady_arms(arms):
+def _read_steady_arms(arms, *, allow_different_budgets=False):
     entries = []
     common, ledger = set(), set()
     mode = "tuned_decoder_moe"
@@ -1046,11 +1046,15 @@ def _read_steady_arms(arms):
                 entry["numeric_eos_menu"] = bool(env.get("numeric_eos_menu"))
                 if env.get("batched_quote"):
                     entry["batched_quote"] = True
+                if env.get("bracket_price"):
+                    entry["bracket_price"] = True
+                if env.get("native_budget_validator"):
+                    entry["native_budget_validator"] = True
                 entry["first_window_numeric_menu_hits"] = window["plan_phases"]["numeric_menu_hits"]
                 entry["first_window_numeric_eos_hits"] = window["plan_phases"]["numeric_eos_hits"]
                 entry["first_window_numeric_fallbacks"] = window["plan_phases"]["numeric_wave_fallbacks"]
         entries.append(entry)
-    if len(common) != 1 or len(ledger) != 1:
+    if len(common) != 1 or (len(ledger) != 1 and not allow_different_budgets):
         raise ValueError("GC comparison changed inputs or physical work")
     return entries
 
@@ -1144,6 +1148,34 @@ def read_steady_batched_quote(control, candidate):
     if any(b.get("numeric_fallback_rounds", 0) for e in entries for b in e["blocks"]):
         raise ValueError("batched quote comparison has whole-wave fallbacks")
     return dict(scope="fixed contiguous tuned decoder waves with live batched quotes and reusable price workspace",
+                time_model_sha256=_matching_first_window_time_model(control, candidate), runs=entries)
+
+
+def read_steady_bracket_price(control, candidate):
+    arms = ((control, True, "full"), (candidate, True, "full"))
+    entries = _read_steady_arms(arms, allow_different_budgets=True)
+    if (not all(e.get("batched_quote") and e["numeric_joint_menu"] and e["numeric_eos_menu"] for e in entries)
+            or [e.get("bracket_price", False) for e in entries] != [False, True]
+            or any(e.get("native_budget_validator") for e in entries)):
+        raise ValueError("expected identical batched planners with bracket probes only in the candidate")
+    try:
+        _read_steady_arms(arms)
+    except ValueError as exc:
+        if str(exc) != "GC comparison changed inputs or physical work":
+            raise
+        matched = False
+    else:
+        matched = True
+    return dict(scope="fixed contiguous tuned decoder waves with sparse price probes",
+                matched_physical_ledger=matched, runs=entries)
+
+
+def read_steady_budget_validator(control, candidate):
+    entries = _read_steady_arms(((control, True, "full"), (candidate, True, "full")))
+    if (not all(e.get("batched_quote") and e.get("bracket_price") for e in entries)
+            or [e.get("native_budget_validator", False) for e in entries] != [False, True]):
+        raise ValueError("expected the same bracket price planner with native grant validation in the candidate")
+    return dict(scope="fixed contiguous tuned decoder waves with native ordered budget validation",
                 time_model_sha256=_matching_first_window_time_model(control, candidate), runs=entries)
 
 

@@ -588,6 +588,8 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_NUMERIC_JOINT_MENU:-0} == 1 ]]; then args+=(--numeric-joint-menu); fi
     if [[ ${SCHEDULER_NUMERIC_EOS_MENU:-0} == 1 ]]; then args+=(--numeric-eos-menu); fi
     if [[ ${SCHEDULER_BATCHED_QUOTE:-0} == 1 ]]; then args+=(--batched-quote); fi
+    if [[ ${SCHEDULER_BRACKET_PRICE:-0} == 1 ]]; then args+=(--bracket-price); fi
+    if [[ ${SCHEDULER_NATIVE_BUDGET_VALIDATOR:-0} == 1 ]]; then args+=(--native-budget-validator); fi
     if [[ ${SCHEDULER_PAIRED_ORDINARY_CHOICE:-0} == 1 ]]; then args+=(--paired-ordinary-choice); fi
     if [[ ${SCHEDULER_PAIRED_TERMINAL_DEBT_COUNTS:-0} == 1 ]]; then args+=(--paired-terminal-debt-counts); fi
     if [[ ${SCHEDULER_PAIRED_JOINT_CHOICE:-0} == 1 ]]; then args+=(--paired-joint-choice); fi

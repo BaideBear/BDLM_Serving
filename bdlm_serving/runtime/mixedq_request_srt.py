@@ -725,12 +725,14 @@ class _Driver:
                                       packed_logits=self.decoder_compact_logits)
 
     def decode(self, *, one_wave=False, budget_source=None, ordered_budget_source=None, eligible=None,
-               prompt_jobs=()):
+               prompt_jobs=(), ordered_budget_validator=None):
         external_budget = budget_source is not None or ordered_budget_source is not None
         if external_budget and not self.frozen:
             raise ValueError("external vectors require the frozen LLaDA request")
         if ordered_budget_source is not None and (not one_wave or budget_source is not None):
             raise ValueError("the ordered budget source requires one wave and exclusive control")
+        if ordered_budget_validator is not None and ordered_budget_source is None:
+            raise ValueError("the ordered budget validator requires an ordered budget source")
         if eligible is not None and (not one_wave or not self.frozen or not eligible):
             raise ValueError("an explicit decoder roster requires a single frozen wave")
         if prompt_jobs and eligible is None:
@@ -741,7 +743,8 @@ class _Driver:
             time_vector = profile is not None or measure_grants
             start = perf_counter_ns() if time_vector else 0
             if ordered_budget_source is not None:
-                offers = validate_ordered_vector(self.decoder_wave, ready, ordered_budget_source(), q_tiers())
+                offers = validate_ordered_vector(self.decoder_wave, ready, ordered_budget_source(), q_tiers(),
+                                                 native_validator=ordered_budget_validator)
             elif budget_source is not None:
                 states = tuple(r.state.ready_budget() for r in ready)
                 vector = budget_source(self.decoder_wave, states)

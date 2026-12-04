@@ -20,7 +20,8 @@ from bdlm_serving.runtime.mixedq_budget_input import BudgetGrant, BudgetVector, 
 from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_priced
 from bdlm_serving.runtime.mixedq_gain_table import GainTable
 from bdlm_serving.runtime.mixedq_native_planner import (
-    NATIVE_QUOTE_FIELDS, NativePricePlanner, NumericPriceMenus, load_native_quote_state,
+    NATIVE_QUOTE_FIELDS, NativePricePlanner, NumericPriceMenus,
+    load_native_budget_validator, load_native_quote_state,
 )
 from bdlm_serving.runtime.mixedq_prefix_cost import ClosingPrefixCost
 from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
@@ -629,7 +630,8 @@ class BudgetPolicy:
                 best, coverage = self.native_price.solve(menus, row_limit=row_limit, lookup=self.lookup,
                                                          audit=audit_menu_reuse)
                 if audit_menu_reuse and (best, coverage) != solve_priced(
-                        menus, row_limit=row_limit, lookup=self.lookup, pack_records=self.batch_planner):
+                        menus, row_limit=row_limit, lookup=self.lookup, pack_records=self.batch_planner,
+                        probes_per_mask=self.native_price.probes_per_mask):
                     raise RuntimeError("native price search changed the decision or TimeDB coverage")
             price_fallback = best is None and "over_capacity" not in coverage
         if not self.price_search or price_fallback:
@@ -849,7 +851,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                reuse_prewrite_head=False, prefix_ledger=False, private_device_validation=False,
                reuse_ordinary_choice=False, reuse_joint_choice=False, decoder_moe_configs=None,
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
-               profile_prefill=False, delayed_prefill=False, mixed_prefill=False):
+               profile_prefill=False, delayed_prefill=False, mixed_prefill=False, budget_validator=None):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -1100,7 +1102,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             paid = driver.decode(one_wave=True, budget_source=None if ordered_budget else budget_source,
                                  ordered_budget_source=ordered_budget_source if ordered_budget else None,
                                  eligible=previous,
-                                 prompt_jobs=deferred if run_mixed else ())
+                                 prompt_jobs=deferred if run_mixed else (),
+                                 ordered_budget_validator=budget_validator)
             timing = timer.finish()
             if profile_vocab_rows:
                 timing["vocab_projection_rows"] = driver.decoder_vocab_rows
@@ -1427,6 +1430,10 @@ def main():
                         help="fill mandatory EOS payment offers in the numeric batch")
     parser.add_argument("--batched-quote", action="store_true",
                         help="quote successor eligibility in the native batch and reuse price workspace")
+    parser.add_argument("--bracket-price", action="store_true",
+                        help="profile a smaller price grid with the same cap bisection and repair")
+    parser.add_argument("--native-budget-validator", action="store_true",
+                        help="validate the frozen request roster and winning grants in one native call")
     parser.add_argument("--paired-ordinary-choice", action="store_true",
                         help="reuse the ordinary selected rows at payment, keeping frozen EOS and settlement")
     parser.add_argument("--paired-terminal-debt-counts", action="store_true",
@@ -1564,6 +1571,10 @@ def main():
         parser.error("batching joint or EOS menus requires numeric state columns")
     if args.batched_quote and not (args.numeric_joint_menu and args.numeric_eos_menu):
         parser.error("the batched quote workspace requires both joint and EOS menus")
+    if args.bracket_price and not args.batched_quote:
+        parser.error("bracket pricing requires the batched native planner")
+    if args.native_budget_validator and not args.batched_quote:
+        parser.error("the native validator requires the batched native planner")
     if args.paired_live_prefill and (
             not args.use_prefill_kv_only or not args.use_price_solver or args.use_read_ownership
             or args.profile_prefill or args.audit_tail_delivery or args.count < 8):
@@ -1781,6 +1792,9 @@ def main():
             dump(args.out/"environment.json", dict(env, frozen_sampling=sampling,
                                                    committed_prefix=args.use_committed_prefix))
             return
+        budget_validator = (load_native_budget_validator(args.native_numeric_menus)
+                            if args.native_budget_validator else None)
+
         def window(path, candidate, correction=None, *, gc_mode=None, fixed_block=False, rows_only=False,
                    batch_frozen_sampling=args.batch_frozen_sampling, bound_rows=True, row_target=None,
                    reuse_committed_residents=False, use_committed_prefix=args.use_committed_prefix,
@@ -1815,6 +1829,7 @@ def main():
                                         price_search=price_search, quote_usage=quote_usage, reuse_menu=reuse_menu,
                                         batch_planner=batch_planner,
                                         native_price=NativePricePlanner(price_library, group_equivalent=grouped_price,
+                                                                        bracket_only=args.bracket_price,
                                                                         unique_candidates=unique_price_vectors,
                                                                         profile=(args.paired_unique_price_vectors
                                                                                  or args.profile_numeric_price))
@@ -1927,7 +1942,7 @@ def main():
                                              time_transport_checks=args.paired_transport_checks,
                                              setwise_slot_checks=args.use_setwise_slot_checks or setwise_slot_checks,
                                              profile_prefill=args.profile_prefill, delayed_prefill=args.paired_live_prefill,
-                                             mixed_prefill=mixed_prefill)
+                                             mixed_prefill=mixed_prefill, budget_validator=budget_validator)
             path.mkdir()
             if mixed_probe is not None:
                 if {r["round"] for r in mixed_probe.cases} != mixed_probe.rounds:
@@ -2042,6 +2057,10 @@ def main():
                     metadata["numeric_joint_menu"] = args.numeric_joint_menu
                     metadata["numeric_eos_menu"] = args.numeric_eos_menu
                     metadata["batched_quote"] = args.batched_quote
+                    if args.bracket_price:
+                        metadata["bracket_price"] = True
+                    if args.native_budget_validator:
+                        metadata["native_budget_validator"] = True
                     metadata["profile_numeric_price"] = args.profile_numeric_price
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases

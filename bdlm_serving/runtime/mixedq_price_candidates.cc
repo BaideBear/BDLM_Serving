@@ -206,7 +206,7 @@ void search_mask(const std::vector<Menu>& menus, const std::vector<double>& pric
 }
 int price_candidates(const void* input, std::size_t input_bytes, int requests,
                      std::int64_t row_limit, std::uint8_t* lanes, std::size_t lane_bytes,
-                     bool use_groups, bool unique_output) noexcept {
+                     bool use_groups, bool unique_output, int probe_count = 13) noexcept {
     if (!input || !lanes || requests < 1 || requests > kMaxRequests
         || row_limit < 1 || input_bytes != static_cast<std::size_t>(requests) * sizeof(Menu)) {
         return -1;
@@ -267,7 +267,7 @@ int price_candidates(const void* input, std::size_t input_bytes, int requests,
         std::sort(prices.begin(), prices.end());
         prices.erase(std::unique(prices.begin(), prices.end()), prices.end());
         const int last = static_cast<int>(prices.size()) - 1;
-        const int samples = std::min(last + 1, 13);
+        const int samples = std::min(last + 1, probe_count);
         const double step = static_cast<double>(last) / (samples - 1);
         std::vector<int> probes;
         for (int i = 0; i < samples - 1; ++i) {
@@ -310,4 +310,12 @@ extern "C" int bdlm_price_unique_candidates(const void* input, std::size_t input
                                             std::int64_t row_limit, std::uint8_t* lanes,
                                             std::size_t lane_bytes) noexcept {
     return price_candidates(input, input_bytes, requests, row_limit, lanes, lane_bytes, false, true);
+}
+
+extern "C" int bdlm_price_bracket_candidates(const void* input, std::size_t input_bytes, int requests,
+                                            std::int64_t row_limit, std::uint8_t* lanes,
+                                            std::size_t lane_bytes) noexcept {
+    // Keep both ends, the median and the zero-price probe; the existing exact
+    // bisection and repair still handle the legal row-cap boundary.
+    return price_candidates(input, input_bytes, requests, row_limit, lanes, lane_bytes, false, false, 3);
 }

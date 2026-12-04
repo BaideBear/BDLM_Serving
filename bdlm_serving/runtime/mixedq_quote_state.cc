@@ -761,8 +761,74 @@ PyObject* numeric_menus(PyObject*, PyObject* args) {
     return columns ? PyLong_FromSsize_t(hits) : result.release();
 }
 
+PyObject* validate_ordered_budget(PyObject*, PyObject* args) {
+    PyObject *ready, *grants, *tiers;
+    if (!PyArg_ParseTuple(args, "OO!O!", &ready, &PyTuple_Type, &grants, &PyTuple_Type, &tiers)) {
+        return nullptr;
+    }
+    if ((!PyTuple_CheckExact(ready) && !PyList_CheckExact(ready)) || !PyTuple_GET_SIZE(tiers)) {
+        return no_hit();
+    }
+    const Ref roster(PySequence_Fast(ready, "expected a frozen request roster"));
+    const Ref seen(PySet_New(nullptr));
+    const auto n = PyTuple_GET_SIZE(grants);
+    Ref offers(PyList_New(n));
+    const Field state_field("state"), spec_field("spec"), rid_field("request_id"),
+                ctrl_field("ctrl"), version_field("version"), joint_field("may_execute_2b");
+    if (!roster || !seen || !offers || PyErr_Occurred()) {
+        return nullptr;
+    }
+    if (PySequence_Fast_GET_SIZE(roster.get()) != n) {
+        return no_hit();
+    }
+    auto* const joint_tier = PyTuple_GET_ITEM(tiers, PyTuple_GET_SIZE(tiers)-1);
+    for (Py_ssize_t i = 0; i < n; ++i) {
+        auto* const item = PyTuple_GET_ITEM(grants, i);
+        if (!PyTuple_CheckExact(item) || PyTuple_GET_SIZE(item) != 3) {
+            return no_hit();
+        }
+        auto* const rid = PyTuple_GET_ITEM(item, 0);
+        auto* const revision = PyTuple_GET_ITEM(item, 1);
+        auto* const offer = PyTuple_GET_ITEM(item, 2);
+        if (!PyUnicode_CheckExact(rid) || !PyLong_CheckExact(revision) || !PyLong_CheckExact(offer)
+                || PySet_Contains(seen.get(), rid) != 0) {
+            return no_hit();
+        }
+        const auto state = state_field.get(PySequence_Fast_GET_ITEM(roster.get(), i));
+        const auto spec = state ? spec_field.get(state.get()) : Ref();
+        const auto ctrl = state ? ctrl_field.get(state.get()) : Ref();
+        const auto live_rid = spec ? rid_field.get(spec.get()) : Ref();
+        const auto live_revision = ctrl ? version_field.get(ctrl.get()) : Ref();
+        if (!live_rid || !live_revision) {
+            return nullptr;
+        }
+        if (PyObject_RichCompareBool(rid, live_rid.get(), Py_EQ) != 1
+                || PyObject_RichCompareBool(revision, live_revision.get(), Py_EQ) != 1
+                || PySequence_Contains(tiers, offer) != 1) {
+            return no_hit();
+        }
+        const int joint = PyObject_RichCompareBool(offer, joint_tier, Py_EQ);
+        if (joint < 0) {
+            return nullptr;
+        }
+        if (joint) {
+            const Ref allowed(PyObject_CallMethodNoArgs(state.get(), joint_field.name.get()));
+            if (!allowed || allowed.get() != Py_True) {
+                return no_hit();
+            }
+        }
+        if (PySet_Add(seen.get(), rid) < 0) {
+            return nullptr;
+        }
+        Py_INCREF(offer);
+        PyList_SET_ITEM(offers.get(), i, offer);
+    }
+    return offers.release();
+}
+
 PyMethodDef methods[] = {{"cache_hits", cache_hits, METH_VARARGS, "Read ordinary revision-local cached quotes."},
                         {"numeric_menus", numeric_menus, METH_VARARGS, "Pack exact ordinary menus into price records."},
+                        {"validate_ordered_budget", validate_ordered_budget, METH_VARARGS, "Validate a frozen FIFO budget vector."},
                         {nullptr, nullptr, 0, nullptr}};
 PyModuleDef module = {PyModuleDef_HEAD_INIT, "_mixedq_quote_state", nullptr, -1, methods,
                       nullptr, nullptr, nullptr, nullptr};
@@ -776,7 +842,8 @@ PyMODINIT_FUNC PyInit__mixedq_quote_state() {
             || PyModule_AddIntConstant(result.get(), "NUMERIC_STATE_FIELDS", kStateFields) < 0
             || PyModule_AddIntConstant(result.get(), "NUMERIC_JOINT_MENU", 1) < 0
             || PyModule_AddIntConstant(result.get(), "NUMERIC_EOS_MENU", 1) < 0
-            || PyModule_AddIntConstant(result.get(), "BATCHED_QUOTE", 1) < 0) {
+            || PyModule_AddIntConstant(result.get(), "BATCHED_QUOTE", 1) < 0
+            || PyModule_AddIntConstant(result.get(), "ORDERED_BUDGET_VALIDATOR", 1) < 0) {
         return nullptr;
     }
     return result.release();

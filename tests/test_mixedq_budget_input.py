@@ -1,4 +1,5 @@
 from dataclasses import replace
+from os import environ
 from types import SimpleNamespace
 
 import pytest
@@ -40,7 +41,15 @@ def test_replay_indexes_each_request_revision_and_requires_explicit_2b_head_only
         source.max_offer("missing")
 
 
-def test_ordered_budget_checks_generation_roster_revisions_and_live_2b():
+@pytest.mark.parametrize("native", [
+    False,
+    pytest.param(True, marks=pytest.mark.skipif(not environ.get("MIXEDQ_NATIVE_QUOTE_TEST"),
+                                               reason="native quote library was not built")),
+])
+def test_ordered_budget_checks_generation_roster_revisions_and_live_2b(native):
+    from bdlm_serving.runtime.mixedq_native_planner import load_native_budget_validator
+
+    validator = (load_native_budget_validator(environ["MIXEDQ_NATIVE_QUOTE_TEST"]) if native else None)
     def request(rid, revision, can_use_2b):
         return SimpleNamespace(state=SimpleNamespace(
             spec=SimpleNamespace(request_id=rid), ctrl=SimpleNamespace(version=revision), may_execute_2b=can_use_2b))
@@ -50,14 +59,16 @@ def test_ordered_budget_checks_generation_roster_revisions_and_live_2b():
 
     ready = (request("a", 1, lambda: True), request("b", 0, unexpected_2b))
     a, b = ("a", 1, 64), ("b", 0, 16)
-    assert validate_ordered_vector(5, ready, OrderedBudgetVector(5, (a, b)), TIERS) == [64, 16]
+    vector = OrderedBudgetVector(5, (a, b))
+    for roster in (ready, list(ready)):
+        assert validate_ordered_vector(5, roster, vector, TIERS, native_validator=validator) == [64, 16]
     for invalid in (OrderedBudgetVector(4, (a, b)), OrderedBudgetVector(5, (b, a)),
                     OrderedBudgetVector(5, (a,)), OrderedBudgetVector(5, (a, a)),
                     OrderedBudgetVector(5, (("a", True, 64), b)),
                     OrderedBudgetVector(5, (a, ("b", 0, 2))),
                     OrderedBudgetVector(5, (a, ["b", 0, 16]))):
         with pytest.raises(InvalidBudgetVector):
-            validate_ordered_vector(5, ready, invalid, TIERS)
+            validate_ordered_vector(5, ready, invalid, TIERS, native_validator=validator)
     ready[0].state.may_execute_2b = lambda: False
     with pytest.raises(InvalidBudgetVector, match="2B cannot execute"):
-        validate_ordered_vector(5, ready, OrderedBudgetVector(5, (a, b)), TIERS)
+        validate_ordered_vector(5, ready, vector, TIERS, native_validator=validator)

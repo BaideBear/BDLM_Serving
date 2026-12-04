@@ -124,6 +124,7 @@ def test_native_price_preserves_ordered_candidates_and_time_support():
     planner = NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"])
     grouped = NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"], group_equivalent=True)
     unique = NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"], unique_candidates=True, profile=True)
+    bracket = NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"], bracket_only=True)
     rng = Random(20261205)
 
     def timing(rows, flags):
@@ -147,6 +148,8 @@ def test_native_price_preserves_ordered_candidates_and_time_support():
                     assert planner.solve(menus, row_limit=limit, lookup=timing, audit=True) == expected
                     assert grouped.solve(menus, row_limit=limit, lookup=timing, audit=True) == expected
                     assert unique.solve(menus, row_limit=limit, lookup=timing, audit=True) == expected
+                    assert bracket.solve(menus, row_limit=limit, lookup=timing, audit=True) == solve_priced(
+                        menus, row_limit=limit, lookup=timing, pack_records=True, probes_per_mask=3)
     # The same numeric menu may carry different offers. Selected lane indices have to
     # map back to the original requests, including per-request capacity repair.
     alias = tuple(Action(a.offer+32, a.rows, a.gain, a.flags) for a in tied[0])

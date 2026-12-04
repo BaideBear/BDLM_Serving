@@ -20,8 +20,7 @@ NATIVE_QUOTE_FIELDS = 7
 _NUMERIC_STATE_FIELDS = 9
 
 
-def load_native_quote_state(library, *, live_head=False, numeric_menus=False, numeric_columns=False,
-                            numeric_joint=False, numeric_eos=False, batched_quote=False):
+def _load_quote_module(library):
     spec = spec_from_file_location("_mixedq_quote_state", Path(library).resolve(strict=True))
     if spec is None or spec.loader is None:
         raise ImportError("cannot load the native LLaDA quote extension")
@@ -29,6 +28,19 @@ def load_native_quote_state(library, *, live_head=False, numeric_menus=False, nu
     spec.loader.exec_module(module)
     if getattr(module, "QUOTE_FIELDS", None) != NATIVE_QUOTE_FIELDS:
         raise ImportError("native LLaDA quote buffer ABI mismatch")
+    return module
+
+
+def load_native_budget_validator(library):
+    module = _load_quote_module(library)
+    if getattr(module, "ORDERED_BUDGET_VALIDATOR", None) != 1:
+        raise ImportError("native LLaDA ordered budget validator ABI mismatch")
+    return module.validate_ordered_budget
+
+
+def load_native_quote_state(library, *, live_head=False, numeric_menus=False, numeric_columns=False,
+                            numeric_joint=False, numeric_eos=False, batched_quote=False):
+    module = _load_quote_module(library)
     if numeric_menus:
         if getattr(module, "NUMERIC_MENUS", None) != 1:
             raise ImportError("native LLaDA numeric menu ABI mismatch")
@@ -99,16 +111,18 @@ class NumericPriceMenus:
 
 
 class NativePricePlanner:
-    def __init__(self, library, *, group_equivalent=False, unique_candidates=False, profile=False):
+    def __init__(self, library, *, group_equivalent=False, unique_candidates=False, bracket_only=False, profile=False):
         handle = C.CDLL(str(Path(library).resolve(strict=True)))
         abi = handle.bdlm_price_candidate_abi
         abi.argtypes = ()
         abi.restype = C.c_int
         if abi() != 1:
             raise ValueError("native price planner ABI mismatch")
-        if group_equivalent and unique_candidates:
+        if sum((group_equivalent, unique_candidates, bracket_only)) > 1:
             raise ValueError("choose one native candidate ablation")
-        if unique_candidates:
+        if bracket_only:
+            self.search = handle.bdlm_price_bracket_candidates
+        elif unique_candidates:
             self.search = handle.bdlm_price_unique_candidates
         elif group_equivalent:
             self.search = handle.bdlm_price_grouped_candidates
@@ -118,6 +132,7 @@ class NativePricePlanner:
         self.search.restype = C.c_int
         self.packed_menus = {}
         self.unique_candidates = unique_candidates
+        self.probes_per_mask = 3 if bracket_only else 13
         self.profile = profile
         self.profile_receipt = None
 
@@ -169,7 +184,8 @@ class NativePricePlanner:
         if audit:
             width = int((records["rows"] > 0).sum(axis=1).max())
             rows, gains, flags = (records[k][:, :width] for k in ("rows", "gain", "flags"))
-            expected = list(_numpy_price_vectors(rows, gains, flags, rows > 0, row_limit))
+            expected = list(_numpy_price_vectors(rows, gains, flags, rows > 0, row_limit,
+                                                 probes_per_mask=self.probes_per_mask))
             if self.unique_candidates:
                 expected = [np.frombuffer(keys, dtype=np.uint8) for keys in
                             dict.fromkeys(np.asarray(v, dtype=np.uint8).tobytes() for v in expected)]
