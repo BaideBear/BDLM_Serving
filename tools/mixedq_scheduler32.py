@@ -132,14 +132,14 @@ class BudgetPolicy:
                             fallback_reason=None if best else "no_supported_runtime")
 
 
-def workload(corpus, checkpoint, seed):
+def workload(corpus, checkpoint, seed, cohort="frozen90"):
     from transformers import AutoTokenizer
-    from bdlm_serving.evaluation.frozen90 import load_tasks
+    from bdlm_serving.evaluation.response_extension import load_tasks
 
     tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False)
     if tokenizer.eos_token_id != 156892 or tokenizer.convert_tokens_to_ids("<|mask|>") != 156895:
         raise ValueError("tokenizer no longer matches the registered LLaDA decoder")
-    tasks = load_tasks(corpus)
+    tasks = list(load_tasks(corpus, cohort).values())
     Random(seed).shuffle(tasks)
     prompts = [(task["index"], tuple(tokenizer.apply_chat_template(
         [{"role": "user", "content": task["prompt"]}], tokenize=True, add_generation_prompt=True)))
@@ -148,9 +148,19 @@ def workload(corpus, checkpoint, seed):
 
 
 def inventory(ready):
-    return [dict(rid=live.state.spec.request_id, committed=len(live.state.tokens),
-                 revision=live.state.ctrl.version, head=live.state.head, debt=len(live.state.dirty))
-            for live in ready]
+    rows = []
+    for live in ready:
+        state = live.state
+        ctrl = state.ctrl
+        head = ctrl.block(ctrl.head)
+        tail = ctrl.block(ctrl.head+B) if ctrl.head+B in ctrl.early_resident else None
+        outstanding = head.size-len(head.masks)
+        if tail is not None:
+            outstanding += tail.size-len(tail.masks)
+        rows.append(dict(rid=state.spec.request_id, committed=len(state.tokens), revision=ctrl.version,
+                         head=state.head, debt=len(state.dirty), M=len(head.masks),
+                         U=head.size-len(head.resident), D=len(head.dirty), decoded_pending=outstanding))
+    return rows
 
 
 def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wave=None):
@@ -285,6 +295,7 @@ def main():
         parser.add_argument(f"--{flag}", type=Path, required=True)
     parser.add_argument("--count", type=int, choices=(1, 32, 64), required=True)
     parser.add_argument("--seed", type=int, default=20261203)
+    parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="frozen90")
     parser.add_argument("--phase-replay", type=Path,
                         help="reproduce a sealed FIFO run and time isolated waves; excludes any probe time from output")
     parser.add_argument("--closing-timedb", type=Path,
@@ -318,11 +329,11 @@ def main():
                        allocator=os.environ.get("PYTORCH_ALLOC_CONF"))
     if any(db.config.get(k) != v for k, v in expected_db.items()):
         raise ValueError("mismatched LLaDA TimeDB configuration")
-    prompts, special = workload(args.corpus, args.checkpoint, args.seed)
+    prompts, special = workload(args.corpus, args.checkpoint, args.seed, args.cohort)
     config, _ = srt.check_checkpoint(args.checkpoint, srt.ROOT/"benchmarks/checkpoints/llada21.json")
     if db.config["GPU"] != str(torch.cuda.get_device_properties(0).uuid):
         raise ValueError("this pilot uses TimeDB from the same physical H800")
-    env = dict(method="ours_v0", seed=args.seed, cap=CAP, warmup_decoder_F=WARMUP, decoder_F=MEASURED,
+    env = dict(method="ours_v0", seed=args.seed, cohort=args.cohort, cap=CAP, warmup_decoder_F=WARMUP, decoder_F=MEASURED,
                fifo="cyclic registered90 with unique ids", arrival="replenish FIFO before the next wave",
                accounting="synchronous SGLang ModelRunner; no HTTP or outside-window drain",
                atlas_index_sha256=ATLAS_SHA, atlas_export_sha256=sha256(atlas_bytes).hexdigest(),

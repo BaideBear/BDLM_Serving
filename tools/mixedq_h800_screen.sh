@@ -127,11 +127,13 @@ if [[ $entry == tools.mixedq_timedb_profile ]]; then
 fi
 if [[ $entry == tools.mixedq_scheduler32 ]]; then
   sha256sum tools/{mixedq_llada_runner,mixedq_llada_timedb_replay}.py bdlm_serving/methods/t2t/mud_response.py \
+    bdlm_serving/evaluation/response_extension.py benchmarks/response_extension/manifest.json \
     experiments/t2t/serving_slots/ordered_p/{llada_open32,llada_fixed_request,llada_v5_2b,llada_fixed_eos,llada_combined_request}.py \
     >> "$RESULT_DIR/code.sha256"
 fi
 if [[ $entry == tools.mixedq_scheduler32_native ]]; then
   sha256sum tools/{mixedq_scheduler32,mixedq_llada_hf_reference}.py bdlm_serving/runtime/{serial,batch}.py \
+    bdlm_serving/evaluation/response_extension.py benchmarks/response_extension/manifest.json \
     >> "$RESULT_DIR/code.sha256"
 fi
 if [[ $entry == tools.mixedq_decoder_grid && ${DECODER_COMPARE_KV_PARTITION:-} == 1 ]]; then
@@ -438,12 +440,14 @@ for backend in "$@"; do
     args=(--count "$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
           --corpus "${WORKLOAD_CORPUS:?}" --atlas "${SCHEDULER_TPF_ATLAS:?}"
           --timedb "${SCHEDULER_TIMEDB:?}" --out "$RESULT_DIR/n$backend")
+    args+=(--cohort "${SCHEDULER_COHORT:-frozen90}" --seed "${SCHEDULER_SEED:-20261203}")
     if [[ -n ${SCHEDULER_PHASE_REPLAY:-} ]]; then args+=(--phase-replay "$SCHEDULER_PHASE_REPLAY/n$backend"); fi
     if [[ -n ${SCHEDULER_CLOSING_TIMEDB:-} ]]; then args+=(--closing-timedb "$SCHEDULER_CLOSING_TIMEDB"); fi
     if [[ ${SCHEDULER_PAIRED_CLOSING:-0} == 1 ]]; then args+=(--paired-closing); fi
   elif [[ $entry == tools.mixedq_scheduler32_native ]]; then
     args=(--count "$backend" --checkpoint "${CHECKPOINT:?}" --corpus "${WORKLOAD_CORPUS:?}"
           --out "$RESULT_DIR/n$backend")
+    args+=(--cohort "${SCHEDULER_COHORT:-frozen90}" --seed "${SCHEDULER_SEED:-20261203}")
   elif [[ $entry == tools.mixedq_timedb_profile ]]; then
     read -r source_digest _ < <(sha256sum "$RESULT_DIR/code.sha256")
     args=("$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"

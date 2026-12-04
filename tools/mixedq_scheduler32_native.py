@@ -182,8 +182,9 @@ def main():
         parser.add_argument(f"--{flag}", type=Path, required=True)
     parser.add_argument("--count", choices=(1, 32, 64), required=True, type=int)
     parser.add_argument("--seed", default=20261203, type=int)
+    parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="frozen90")
     args = parser.parse_args()
-    prompts, special = workload(args.corpus, args.checkpoint, args.seed)
+    prompts, special = workload(args.corpus, args.checkpoint, args.seed, args.cohort)
     config, identity = checkpoint_info(args.checkpoint)
     model, native = load_native(args, config, identity, stage_on_cpu=True)
     mask = install_llada_rectangular_mask(model)
@@ -192,7 +193,7 @@ def main():
         summary = run(model, prompts, special, args.count, args.seed, args.out)
     dump(args.out/"environment.json", dict(method="native", framework="Transformers cached SerialKernel",
          native=native, checkpoint_staging="cpu_then_cuda", mask=mask,
-         cap=CAP, seed=args.seed, warmup_decoder_F=WARMUP, decoder_F=MEASURED,
+         cap=CAP, seed=args.seed, cohort=args.cohort, warmup_decoder_F=WARMUP, decoder_F=MEASURED,
          qualification=qualification,
          queue_sha256=fingerprint(prompts), prompt_order=[[i, len(p)] for i, p in prompts],
          fifo="cyclic registered90 with unique ids", rng="temperature zero checkpoint sampler",
