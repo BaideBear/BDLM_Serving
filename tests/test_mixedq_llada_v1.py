@@ -354,6 +354,12 @@ def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200):
         }
         assert frozen.quote_budget_usage(offers, head=head) == expected_usage
         assert frozen.quote_budget_usage(offers, head=head, direct_joint=True) == expected_usage
+        if frozen.ctrl.eos_stop is None:
+            dirty, required, masks, prefix, joint = frozen.counted_budget_state(head, True)
+            expected_state = (head.size, (len(head.masks), head.size-len(head.resident), len(head.dirty)),
+                              (dirty, required, masks, min(prefix, 2), joint))
+            for available in (None, head):
+                assert frozen.compact_budget_state(available, True, 2) == expected_state
         assert _snapshot(frozen.ctrl) == before
 
         backend.step_index = step
@@ -601,8 +607,8 @@ def test_shared_menu_eos_acceptance_uses_each_offer_actual_tail_debt():
     assert _snapshot(frozen.ctrl) == before
 
 
-@pytest.mark.parametrize("counted", (False, True))
-def test_ordinary_menu_reuse_accounts_for_prefix_capacity_and_preserves_live_rows(counted):
+@pytest.mark.parametrize("menu_mode", ("ordinary", "counted", "compact"))
+def test_ordinary_menu_reuse_accounts_for_prefix_capacity_and_preserves_live_rows(menu_mode):
     from tools.mixedq_scheduler32 import BudgetPolicy
 
     m = _modules()
@@ -610,7 +616,9 @@ def test_ordinary_menu_reuse_accounts_for_prefix_capacity_and_preserves_live_row
                          lookup=lambda *_args, **_kw: {"status": "unsupported", "matched_cells": []})
     atlas = SimpleNamespace(estimate=lambda *_args: {"m2t": 1.})
     options = dict(rows_only=True, shared_quote_menu=True, quote_usage=True, price_search=True)
-    cached = BudgetPolicy(atlas, db, **options, reuse_menu=True, batch_planner=counted, counted_menu=counted)
+    counted = menu_mode != "ordinary"
+    cached = BudgetPolicy(atlas, db, **options, reuse_menu=True, batch_planner=counted, counted_menu=counted,
+                          compact_state=menu_mode == "compact")
     control = BudgetPolicy(atlas, db, **options)
     requests = []
     for start in (0, 8, 11):
@@ -667,8 +675,12 @@ def test_paid_prefix_still_rejects_an_incorrect_visibility_receipt():
 
 
 @pytest.mark.parametrize("reuse_prefix", (False, True))
-def test_bad_external_quote_in_second_request_does_not_reserve_or_consume_first_request(monkeypatch, reuse_prefix):
-    from bdlm_serving.runtime.mixedq_budget_input import BudgetGrant, BudgetVector, InvalidBudgetVector
+@pytest.mark.parametrize("ordered", (False, True))
+def test_bad_external_quote_in_second_request_does_not_reserve_or_consume_first_request(
+        monkeypatch, reuse_prefix, ordered):
+    from bdlm_serving.runtime.mixedq_budget_input import (
+        BudgetGrant, BudgetVector, InvalidBudgetVector, OrderedBudgetVector,
+    )
     from bdlm_serving.runtime.mixedq_request_srt import _Driver
 
     m = _modules()
@@ -685,17 +697,44 @@ def test_bad_external_quote_in_second_request_does_not_reserve_or_consume_first_
     driver.direct_projection_rows = reuse_prefix
     driver.decoder_wave = 3
     driver.live = [SimpleNamespace(state=s, released=False) for s in (regular, settling)]
-    monkeypatch.setattr(driver, "reserve", lambda *args: pytest.fail("invalid vector reserved GPU rows"))
+    monkeypatch.setattr(driver, "reserve_wave", lambda *args: pytest.fail("invalid vector reserved GPU rows"))
     before = [_snapshot(x.state.ctrl) for x in driver.live]
 
     def invalid_vector(wave, ready):
         return BudgetVector(wave, (BudgetGrant(ready[0].rid, ready[0].revision, 16),
                                    BudgetGrant(ready[1].rid, ready[1].revision, 4)))
 
+    def ordered_vector():
+        return OrderedBudgetVector(3, ((regular.spec.request_id, regular.ctrl.version, 16),
+                                       (settling.spec.request_id, settling.ctrl.version, 4)))
+
     with pytest.raises(InvalidBudgetVector, match="settle parked EOS debt"):
-        driver.decode(one_wave=True, budget_source=invalid_vector)
+        driver.decode(one_wave=True, budget_source=None if ordered else invalid_vector,
+                      ordered_budget_source=ordered_vector if ordered else None)
     assert driver.decoder_wave == 3
     assert [_snapshot(x.state.ctrl) for x in driver.live] == before
+
+
+def test_reused_slot_entries_follow_live_dirty_prefix_and_slot_ownership():
+    from bdlm_serving.runtime.mixedq_request_srt import _Live, _committed_prefix, _resident_slots, _write_slots
+
+    state = SimpleNamespace(head=2, dirty={3}, ctrl=SimpleNamespace(initialized={0, 1, 2, 3, 4}))
+    live = _Live(state, 0, slots=[10, 11, 20, 21, 22])
+    prefix = _committed_prefix(live)
+    before = _resident_slots(live, True, False, prefix, reuse_slot_entries=True)
+    assert before == _resident_slots(live, True, False, prefix)
+    assert _resident_slots(live, True, False, prefix, reuse_slot_entries=True)[3] is before[3]
+    writes = _write_slots(live, (3, 4), True)
+    assert _write_slots(live, (3, 4), True)[1] is writes[1]
+    state.dirty.clear()
+    live.slots[4] = 23
+    after = _resident_slots(live, True, False, prefix, reuse_slot_entries=True)
+    assert after == _resident_slots(live, True, False, prefix)
+    assert not after[3].dirty and after[4].slot == 23
+    assert _write_slots(live, (3, 4), True) == _write_slots(live, (3, 4), False)
+    state.head = 4
+    prefix = _committed_prefix(live)
+    assert _resident_slots(live, True, False, prefix, reuse_slot_entries=True)[3].read_only
 
 
 def test_bind_prompt_cross_block_read_ranges(monkeypatch):

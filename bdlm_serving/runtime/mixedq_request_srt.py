@@ -12,7 +12,7 @@ from time import perf_counter_ns
 
 import torch
 
-from .mixedq_budget_input import align_vector
+from .mixedq_budget_input import align_vector, validate_ordered_vector
 from .mixedq_plan import (
     CommittedPrefix, CommittedRequestReceipt, MixedQReceipt, RequestReceipt, ResidentSlot,
     SetwiseJointReadPrefixReceipt, SetwiseJointReadReceipt, SetwiseReadPrefixReceipt,
@@ -34,6 +34,8 @@ class _Live:
     srt_req: object = None
     committed_residents: dict[int, ResidentSlot] = field(default_factory=dict)
     committed_prefix: CommittedPrefix | None = None
+    active_residents: dict[int, ResidentSlot] = field(default_factory=dict)
+    write_slots: dict[int, WriteSlot] = field(default_factory=dict)
 
 
 def _forward_batch(runner, jobs):
@@ -93,8 +95,21 @@ def _committed_prefix(live):
     return live.committed_prefix
 
 
-def _resident_slots(live, frozen, reuse_committed, prefix=None):
+def _resident_slots(live, frozen, reuse_committed, prefix=None, *, reuse_slot_entries=False):
     state = live.state
+    if reuse_slot_entries:
+        original = state.ctrl.initialized
+        active = sorted(original.difference(prefix.position_set) if prefix is not None else original)
+        head, dirty = state.head, state.dirty
+        cached, slots = live.active_residents, live.slots
+        resident = []
+        for p in active:
+            slot, is_dirty, read_only = slots[p], p in dirty, p < head
+            entry = cached.get(p)
+            if entry is None or entry.slot != slot or entry.dirty != is_dirty or entry.read_only != read_only:
+                cached[p] = entry = ResidentSlot(p, slot, 0, dirty=is_dirty, read_only=read_only)
+            resident.append(entry)
+        return (prefix.residents if prefix is not None else ()) + tuple(resident)
     if prefix is not None:
         dirty = state.dirty
         active = sorted(state.ctrl.initialized.difference(prefix.position_set))
@@ -123,8 +138,22 @@ def _resident_slots(live, frozen, reuse_committed, prefix=None):
     return tuple(resident)
 
 
+def _write_slots(live, positions, reuse_slot_entries):
+    slots = live.slots
+    if not reuse_slot_entries:
+        return tuple(WriteSlot(p, slots[p]) for p in positions)
+    writes, cached = [], live.write_slots
+    for p in positions:
+        slot = slots[p]
+        entry = cached.get(p)
+        if entry is None or entry.slot != slot:
+            cached[p] = entry = WriteSlot(p, slot)
+        writes.append(entry)
+    return tuple(writes)
+
+
 def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=False, share_joint_reads=False,
-                     setwise_slot_checks=False, reuse_read_prefix=False):
+                     setwise_slot_checks=False, reuse_read_prefix=False, reuse_slot_entries=False):
     receipts = []
     for live, call, end in selected:
         state = live.state
@@ -147,8 +176,8 @@ def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=Fals
             prefix_end=state.head,
             head_end=state.head + B,
             kv_epoch=0,  # No sharing, migration, or rebind within a request.
-            writes=tuple(WriteSlot(p, live.slots[p]) for p in call.rows),
-            resident=_resident_slots(live, frozen, reuse_committed, prefix),
+            writes=_write_slots(live, call.rows, reuse_slot_entries),
+            resident=_resident_slots(live, frozen, reuse_committed, prefix, reuse_slot_entries=reuse_slot_entries),
             # Legacy smoke admitted stale rows. v1 excludes unpaid dirty KV.
             allow_dirty_reads=not frozen,
             sampler_eligible=bool(call.sampled),
@@ -206,7 +235,7 @@ class _Driver:
                  setwise_slot_checks=False, prefill_max_requests=None, reuse_projection_prefix=False,
                  profile_projection=False, direct_projection_rows=False, reuse_paid_prefix=False,
                  profile_settlement=False, direct_transport=False,
-                 reuse_read_prefix=False, profile_decoder_plan=False):
+                 reuse_read_prefix=False, profile_decoder_plan=False, reuse_slot_entries=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -246,6 +275,9 @@ class _Driver:
             raise ValueError("decoder plan phase timing requires the synchronous direct transport")
         self.reuse_read_prefix = reuse_read_prefix
         self.profile_decoder_plan = profile_decoder_plan
+        if reuse_slot_entries and not (frozen and direct_transport and reuse_read_prefix):
+            raise ValueError("KV descriptor reuse requires private direct decoder receipts")
+        self.reuse_slot_entries = reuse_slot_entries
         self.decoder_plan_profile = None
         if setwise_slot_checks and not frozen:
             raise ValueError("setwise slot checks require frozen LLaDA receipts")
@@ -395,6 +427,8 @@ class _Driver:
                 options["setwise_slot_checks"] = True
             if self.reuse_read_prefix:
                 options["reuse_read_prefix"] = True
+            if self.reuse_slot_entries:
+                options["reuse_slot_entries"] = True
             if direct_decoder:
                 profile = {} if self.profile_decoder_plan else None
                 stamp = perf_counter_ns() if profile is not None else 0
@@ -565,9 +599,13 @@ class _Driver:
         return collect_sampled_scores(logits, calls, plan.request_qo_indptr,
                                       host_edit_selection=self.host_edit_selection)
 
-    def decode(self, *, one_wave=False, budget_source=None, eligible=None, prompt_jobs=()):
-        if budget_source is not None and not self.frozen:
+    def decode(self, *, one_wave=False, budget_source=None, ordered_budget_source=None, eligible=None,
+               prompt_jobs=()):
+        external_budget = budget_source is not None or ordered_budget_source is not None
+        if external_budget and not self.frozen:
             raise ValueError("external vectors require the frozen LLaDA request")
+        if ordered_budget_source is not None and (not one_wave or budget_source is not None):
+            raise ValueError("the ordered budget source requires one wave and exclusive control")
         if eligible is not None and (not one_wave or not self.frozen or not eligible):
             raise ValueError("an explicit decoder roster requires a single frozen wave")
         if prompt_jobs and eligible is None:
@@ -577,7 +615,9 @@ class _Driver:
             measure_grants = getattr(self, "decoder_timing_selected", False)
             time_vector = profile is not None or measure_grants
             start = perf_counter_ns() if time_vector else 0
-            if budget_source is not None:
+            if ordered_budget_source is not None:
+                offers = validate_ordered_vector(self.decoder_wave, ready, ordered_budget_source(), q_tiers())
+            elif budget_source is not None:
                 states = tuple(r.state.ready_budget() for r in ready)
                 vector = budget_source(self.decoder_wave, states)
                 grants = align_vector(self.decoder_wave, states, vector, q_tiers())
@@ -587,11 +627,13 @@ class _Driver:
             options = (dict(reuse_prefix=self.reuse_projection_prefix, projection_profile=profile,
                             direct_rows=self.direct_projection_rows)
                        if self.reuse_projection_prefix or profile is not None else {})
-            if budget_source is None:
-                quotes = [r.state.select(**options) for r in ready]
-            else:
+            if ordered_budget_source is not None:
+                quotes = [r.state.select(q, **options) for r, q in zip(ready, offers, strict=True)]
+            elif budget_source is not None:
                 quotes = [r.state.select(g.q, permit_head_only_2b=g.permit_head_only_2b, **options)
                           for r, g in zip(ready, grants)]
+            else:
+                quotes = [r.state.select(**options) for r in ready]
             if profile is not None:
                 after_quotes = perf_counter_ns()
                 projection_ns = sum(t for t, _, _ in profile)
@@ -636,7 +678,7 @@ class _Driver:
                 state = live.state
                 offset = plan.request_qo_indptr[i]
                 dirty_before = sorted(state.dirty)
-                if budget_source is not None:
+                if external_budget:
                     successor = state.head+B
                     resident_tail = successor in state.ctrl.early_resident
                     tail_slots = tuple(live.slots[successor:successor+B]) if resident_tail else ()
@@ -674,7 +716,7 @@ class _Driver:
                                             for g in request_groups],
                                     retired_blocks=state.last_event["retired"],
                                     promoted=state.last_event["promoted"])
-                if budget_source is not None:
+                if external_budget:
                     tail_q = plan.requests[i].tail_q
                     parked = resident_tail and not tail_q
                     if parked and (tuple(live.slots[successor:successor+B]) != tail_slots

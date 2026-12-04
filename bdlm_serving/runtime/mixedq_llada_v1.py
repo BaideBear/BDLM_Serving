@@ -385,6 +385,39 @@ class FrozenState:
         self._validate_usage_state()
         return self._counted_budget_state(head, joint)
 
+    def compact_budget_state(self, head, joint, prefix_limit):
+        """Count the data needed by the numeric menu without materializing a new Block."""
+        self._validate_usage_state()
+        ctrl = self.ctrl
+        if head is None:
+            start, end = max(ctrl.head, self.origin), min(ctrl.head+B, ctrl.end)
+            ids = ctrl.ids[start:end]
+            mask_count = ids.count(ctrl.mask_id)
+            anchor = start+ids.index(ctrl.mask_id) if mask_count else start
+            size = end-start
+            span = range(start, end)
+            resident, dirty = ctrl.initialized.intersection(span), ctrl.dirty.intersection(span)
+            dirty_masks = sum(ctrl.ids[p] == ctrl.mask_id for p in dirty) if mask_count else 0
+        else:
+            start, size = head.start, head.size
+            resident, dirty = head.resident, head.dirty
+            mask_count = len(head.masks)
+            anchor = min(head.masks, default=start)
+            dirty_masks = len(head.masks & dirty) if dirty else 0
+        unresolved = size-len(resident)
+        dirty_count = len(dirty)
+        prefix = 0
+        if mask_count and prefix_limit and resident:
+            for p in range(anchor-1, start-1, -1):
+                if p in resident and p not in dirty:
+                    prefix += 1
+                    if prefix == prefix_limit:
+                        break
+        required_count = 0 if mask_count else unresolved+len(dirty & resident)
+        usage_2b = self._joint_budget_usage(start, size, bool(mask_count), dirty_count) if joint else None
+        return size, (mask_count, unresolved, dirty_count), (
+            dirty_count, required_count, mask_count-dirty_masks, prefix, usage_2b)
+
     def _counted_budget_state(self, head, joint):
         has_mask = bool(head.masks)
         dirty_count = len(head.dirty)
@@ -395,20 +428,20 @@ class FrozenState:
             prefix_count = sum(p < anchor for p in head.resident-head.dirty)
         else:
             required_count = head.size-len(head.resident)+len(head.dirty & head.resident)
-        usage_2b = self._joint_budget_usage(head, has_mask, dirty_count) if joint else None
+        usage_2b = self._joint_budget_usage(head.start, head.size, has_mask, dirty_count) if joint else None
         return dirty_count, required_count, mask_count, prefix_count, usage_2b
 
-    def _joint_budget_usage(self, head, has_mask, dirty_count):
+    def _joint_budget_usage(self, start, size, has_mask, dirty_count):
         ctrl = self.ctrl
         split = ctrl.head+B
         if split+B > ctrl.end or ctrl.eos_in(ctrl.head):
             return None
         # CombinedRequest can resample a MASK-free physical block once.
-        head_sample = has_mask or (bool(dirty_count) and head.start not in ctrl.resampled_blocks)
+        head_sample = has_mask or (bool(dirty_count) and start not in ctrl.resampled_blocks)
         tail_sample = (not head_sample and (ctrl.mask_id in ctrl.ids[split:split+B]
                        or (split not in ctrl.resampled_blocks and any(split <= p < split+B for p in ctrl.dirty))))
         sampled = head_sample or tail_sample
-        return BudgetUsage(head.size+B, sampled, True, not sampled, not head_sample)
+        return BudgetUsage(size+B, sampled, True, not sampled, not head_sample)
 
     def quote_budget_usage(self, offers, *, head, direct_joint=False, counts=None):
         """Summarize candidate costs without expanding the ordinary offers into row lists."""

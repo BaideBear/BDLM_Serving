@@ -31,6 +31,39 @@ class BudgetVector:
     grants: tuple
 
 
+@dataclass(frozen=True)
+class OrderedBudgetVector:
+    """An in-process vector of (request ID, revision, Q) in decoder roster order."""
+    wave: int
+    grants: tuple
+
+
+def validate_ordered_vector(wave, ready, vector, tiers):
+    """Check a synchronous planner's vector against the actual live decoder roster."""
+    if (type(vector) is not OrderedBudgetVector or type(vector.wave) is not int or vector.wave != wave
+            or type(vector.grants) is not tuple or len(vector.grants) != len(ready)):
+        raise InvalidBudgetVector(f"expected an ordered budget vector for decoder wave {wave}")
+    seen = set()
+    offers = []
+    max_q = tiers[-1]
+    for live, grant in zip(ready, vector.grants, strict=True):
+        if type(grant) is not tuple or len(grant) != 3:
+            raise InvalidBudgetVector("malformed ordered budget grant")
+        rid, revision, q = grant
+        state = live.state
+        if type(rid) is not str or rid in seen:
+            raise InvalidBudgetVector("duplicate or malformed budget grant")
+        if rid != state.spec.request_id or type(revision) is not int or revision != state.ctrl.version:
+            raise InvalidBudgetVector(f"budget grant for {rid!r} has no matching live state revision or roster position")
+        if type(q) is not int or q not in tiers:
+            raise InvalidBudgetVector(f"invalid Q grant for {rid!r}")
+        if q == max_q and not state.may_execute_2b():
+            raise InvalidBudgetVector(f"2B cannot execute at the current revision of {rid!r}")
+        seen.add(rid)
+        offers.append(q)
+    return offers
+
+
 def align_vector(wave, ready, vector, tiers):
     """Reject the entire vector before any request enters a paid decoder step."""
     if (not isinstance(vector, BudgetVector) or type(vector.wave) is not int or vector.wave != wave
