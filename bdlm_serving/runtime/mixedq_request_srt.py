@@ -283,6 +283,13 @@ class _Driver:
                 for r, rows, _, prefix in jobs
             ])
 
+    def sampled_scores(self, logits, calls, plan):
+        if not self.batch_frozen_sampling:
+            return (None,) * len(calls)
+        from .mixedq_llada_v1 import collect_sampled_scores
+
+        return collect_sampled_scores(logits, calls, plan.request_qo_indptr)
+
     def decode(self, *, one_wave=False, budget_source=None):
         if budget_source is not None and not self.frozen:
             raise ValueError("external vectors require the frozen LLaDA request")
@@ -303,12 +310,7 @@ class _Driver:
                 self.decoder_timing.mark("selection_and_reserve")
             jobs = [(r, call.rows, end, end - len(call.rows)) for r, call, end in selected]
             logits, plan = self.forward(jobs, selected=selected)
-            if self.batch_frozen_sampling:
-                from .mixedq_llada_v1 import collect_sampled_scores
-
-                sampled_scores = collect_sampled_scores(logits, quotes, plan.request_qo_indptr)
-            else:
-                sampled_scores = (None,) * len(selected)
+            sampled_scores = self.sampled_scores(logits, quotes, plan)
             # Preserve the historical tail/head trace order; the worker uses the
             # canonical transport order in both modes.
             trace_groups = plan.groups[::-1] if self.single_schedule_plan else plan.groups

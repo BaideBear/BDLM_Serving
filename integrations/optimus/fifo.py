@@ -15,7 +15,7 @@ SCENARIO = "dataset_sharegpt.model_llada_mini.tp_1"
 
 
 async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
-              prefill_rows=8192, backlog=None, trace_admission=False):
+              prefill_rows=8192, backlog=None, trace_admission=False, profile_forward=False):
     from lmdeploy.messages import GenerationConfig, PytorchEngineConfig
     from lmdeploy.pytorch.engine import Engine
     from lmdeploy.pytorch.engine.engine_loop import EngineLoop
@@ -37,6 +37,7 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
     decisions, active = deque(), {}
     rows = []
     admission = []
+    prefill_forward_ms = []
     cutoff = asyncio.Event()
     waves = 0
     start = finish = None
@@ -73,10 +74,19 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
             return original_outputs(loop, batched_outputs, running, model_inputs)
         before = [msg.num_new_tokens for msg in running]
         result = original_outputs(loop, batched_outputs, running, model_inputs)
+        forward_ms = None
+        if profile_forward:
+            record = batched_outputs.forward_pass_record
+            phase = "decode" if model_inputs.is_decoding else "prefill"
+            if record is None or record.phase != phase or record.forward_time_sec <= 0:
+                raise RuntimeError("Optimus did not return its registered forward profile")
+            forward_ms = 1000*record.forward_time_sec
         if not model_inputs.is_decoding:
             if any(msg.num_new_tokens != old for msg, old in zip(running, before, strict=True)):
                 raise RuntimeError("Optimus delivered during unconfirmed T2T prefill")
             prefills += start is not None
+            if profile_forward and start is not None:
+                prefill_forward_ms.append(forward_ms)
             return result
         q, n = map(int, batched_outputs.decode_forward_tokens.tolist())
         offers_n, chunk = decisions.popleft()
@@ -97,6 +107,8 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
                              actual_q=q, m2t=m2t, committed=delivered,
                              request_ids=[msg.session_id for msg in running],
                              task_indices=[active[msg.session_id] for msg in running]))
+            if profile_forward:
+                rows[-1]["forward_profile_ms"] = forward_ms
             if waves == WARMUP+MEASURED:
                 finish = perf_counter_ns()
                 cutoff.set()
@@ -109,6 +121,7 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
         dllm_block_length=32, dllm_denoising_steps=32, dllm_confidence_threshold=.9,
         dllm_enable_delayed_cache=True, dllm_chunked_decode_enabled=True,
         dllm_chunked_decode_use_scheduler=True, dllm_chunk_size=32, scenario_name=SCENARIO,
+        enable_forward_pass_profiling=profile_forward,
     )
     ChunkedDecodeScheduler.schedule = schedule
     EngineLoop._make_infer_outputs = observed
@@ -182,5 +195,11 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
                   m2t=m2t, committed=committed, tpf=m2t/len(rows), committed_tps=committed/wall,
                   wall_ms=1000*wall, actual_q=sum(r["actual_q"] for r in rows),
                   artifacts_sha256=loaded_artifacts, window_boundaries="after completed decoder waves 8 and 40")
+    if profile_forward:
+        report["forward_profile"] = dict(
+            scope="stock synchronized model forward around _async_model_forward",
+            decoder_ms=sum(row["forward_profile_ms"] for row in rows),
+            prefill_ms=sum(prefill_forward_ms), prefill_count=len(prefill_forward_ms),
+        )
     (out/"summary.json").write_text(json.dumps(report, indent=2) + "\n")
     print(report, flush=True)

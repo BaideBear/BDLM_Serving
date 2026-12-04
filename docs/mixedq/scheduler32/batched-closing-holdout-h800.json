@@ -1,0 +1,274 @@
+{
+  "sources": {
+    "128": "a4693ea89d2a2362f3674074bffbe278cc4a17e1d019335546ea230f5c71e5c1",
+    "256": "cf19ae1ec2f38479b7a212a1a17531b8090d8addba1052cc00bafdfe84b2b455"
+  },
+  "results": [
+    {
+      "n": 128,
+      "phase": "closing",
+      "table": "candidate",
+      "holdout_cases": 12,
+      "coverage": {
+        "interpolated": 10,
+        "unsupported": 2
+      },
+      "errors": {
+        "iter": {
+          "p50_pct": 1.677333743435061,
+          "p95_pct": 11.095251973496135,
+          "count": 10
+        },
+        "fwd": {
+          "p50_pct": 1.1903944802232447,
+          "p95_pct": 4.600610327102251,
+          "count": 10
+        }
+      }
+    },
+    {
+      "n": 128,
+      "phase": "closing",
+      "table": "legacy",
+      "holdout_cases": 12,
+      "coverage": {
+        "unsupported": 12
+      },
+      "errors": {}
+    },
+    {
+      "n": 128,
+      "phase": "closing",
+      "table": "prior_closing",
+      "holdout_cases": 12,
+      "coverage": {
+        "interpolated": 10,
+        "unsupported": 2
+      },
+      "errors": {
+        "iter": {
+          "p50_pct": 15.646718423745565,
+          "p95_pct": 20.54562477181239,
+          "count": 10
+        },
+        "fwd": {
+          "p50_pct": 1.1961985236607187,
+          "p95_pct": 4.441294896513693,
+          "count": 10
+        }
+      }
+    },
+    {
+      "n": 256,
+      "phase": "closing",
+      "table": "candidate",
+      "holdout_cases": 10,
+      "coverage": {
+        "unsupported": 1,
+        "interpolated": 9
+      },
+      "errors": {
+        "iter": {
+          "p50_pct": 7.622440273503239,
+          "p95_pct": 12.762181703536758,
+          "count": 9
+        },
+        "fwd": {
+          "p50_pct": 3.0265337954353932,
+          "p95_pct": 4.255495623205441,
+          "count": 9
+        }
+      }
+    },
+    {
+      "n": 256,
+      "phase": "closing",
+      "table": "legacy",
+      "holdout_cases": 10,
+      "coverage": {
+        "unsupported": 10
+      },
+      "errors": {}
+    },
+    {
+      "n": 256,
+      "phase": "closing",
+      "table": "prior_closing",
+      "holdout_cases": 10,
+      "coverage": {
+        "unsupported": 1,
+        "interpolated": 9
+      },
+      "errors": {
+        "iter": {
+          "p50_pct": 24.3168928988738,
+          "p95_pct": 100.57766717488165,
+          "count": 9
+        },
+        "fwd": {
+          "p50_pct": 2.5027608609107688,
+          "p95_pct": 4.8914210061287156,
+          "count": 9
+        }
+      }
+    }
+  ],
+  "frozen_sampling": "batched",
+  "replay_gc": "between_sweeps",
+  "gpu": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+  "historical": [
+    {
+      "n": 128,
+      "historical_fallbacks": 32,
+      "feasible_phases": {
+        "closing": 32
+      },
+      "fallback_rounds_with_calibrated_closing_shape": 32,
+      "observed_phases": {
+        "closing": 32
+      }
+    },
+    {
+      "n": 256,
+      "historical_fallbacks": 32,
+      "feasible_phases": {
+        "closing": 32
+      },
+      "fallback_rounds_with_calibrated_closing_shape": 32,
+      "observed_phases": {
+        "closing": 32
+      }
+    }
+  ],
+  "calibrations": {
+    "128": {
+      "cases": 30,
+      "states": 5,
+      "samples": 390,
+      "paired_shapes_and_transitions_exact": true,
+      "old_probe_sha256": "66afcbd7202618d1e3908780a6d118c5d509c9459602fbb72e7c219062277faf",
+      "probe_sha256": "344088d28ea93335b64085da7b16f64de31c07740cfe82e5245b2094c6838b1b"
+    },
+    "256": {
+      "cases": 25,
+      "states": 5,
+      "samples": 325,
+      "paired_shapes_and_transitions_exact": true,
+      "old_probe_sha256": "6788acf94f2727dd4b3a7c2cd6e53a8cc8a1ca33d1b4f96e8bd82d1866372930",
+      "probe_sha256": "3c97f3cb53c23ff310f5e254464fb2dd392bc73a1cc0d8eeb09b8a5032cc309a"
+    }
+  },
+  "timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+  "same_state_timing": [
+    {
+      "n": 128,
+      "round": 15,
+      "case_id": "r15-small",
+      "S": 623,
+      "iter_p50_ms": 136.4787795,
+      "fwd_p50_ms": 34.105838775634766,
+      "sampling_rows": 208,
+      "visible_qk": 118884
+    },
+    {
+      "n": 128,
+      "round": 15,
+      "case_id": "r15-low_mid",
+      "S": 685,
+      "iter_p50_ms": 137.99510049999998,
+      "fwd_p50_ms": 35.06043243408203,
+      "sampling_rows": 226,
+      "visible_qk": 132736
+    },
+    {
+      "n": 128,
+      "round": 15,
+      "case_id": "r15-middle",
+      "S": 1069,
+      "iter_p50_ms": 146.5219265,
+      "fwd_p50_ms": 39.53423881530762,
+      "sampling_rows": 504,
+      "visible_qk": 213520
+    },
+    {
+      "n": 128,
+      "round": 15,
+      "case_id": "r15-high_mid",
+      "S": 1922,
+      "iter_p50_ms": 162.748444,
+      "fwd_p50_ms": 46.636240005493164,
+      "sampling_rows": 1435,
+      "visible_qk": 403408
+    },
+    {
+      "n": 128,
+      "round": 15,
+      "case_id": "r15-recorded",
+      "S": 3170,
+      "iter_p50_ms": 186.042592,
+      "fwd_p50_ms": 57.15158462524414,
+      "sampling_rows": 2921,
+      "visible_qk": 677760
+    },
+    {
+      "n": 128,
+      "round": 15,
+      "case_id": "r15-large",
+      "S": 4138,
+      "iter_p50_ms": 213.427643,
+      "fwd_p50_ms": 68.33683395385742,
+      "sampling_rows": 3759,
+      "visible_qk": 924320
+    },
+    {
+      "n": 256,
+      "round": 15,
+      "case_id": "r15-small",
+      "S": 1249,
+      "iter_p50_ms": 247.419038,
+      "fwd_p50_ms": 48.0123348236084,
+      "sampling_rows": 467,
+      "visible_qk": 231736
+    },
+    {
+      "n": 256,
+      "round": 15,
+      "case_id": "r15-low_mid",
+      "S": 1384,
+      "iter_p50_ms": 250.980792,
+      "fwd_p50_ms": 49.42059135437012,
+      "sampling_rows": 526,
+      "visible_qk": 261076
+    },
+    {
+      "n": 256,
+      "round": 15,
+      "case_id": "r15-middle",
+      "S": 2141,
+      "iter_p50_ms": 265.6091775,
+      "fwd_p50_ms": 55.6808967590332,
+      "sampling_rows": 1125,
+      "visible_qk": 421768
+    },
+    {
+      "n": 256,
+      "round": 15,
+      "case_id": "r15-high_mid",
+      "S": 4174,
+      "iter_p50_ms": 305.261878,
+      "fwd_p50_ms": 74.15470504760742,
+      "sampling_rows": 3338,
+      "visible_qk": 866416
+    },
+    {
+      "n": 256,
+      "round": 15,
+      "case_id": "r15-recorded",
+      "S": 6555,
+      "iter_p50_ms": 354.5886155,
+      "fwd_p50_ms": 98.91598129272461,
+      "sampling_rows": 6103,
+      "visible_qk": 1383296
+    }
+  ]
+}

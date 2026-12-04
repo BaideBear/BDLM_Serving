@@ -4,9 +4,11 @@ from argparse import ArgumentParser
 from collections import Counter, defaultdict
 from hashlib import sha256
 import json
+from math import isclose
 from pathlib import Path
 from statistics import median, quantiles
 
+from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from tools.mixedq_scheduler32 import (
     B, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
 )
@@ -81,6 +83,11 @@ def read_window(path, mode, position=None):
         phases.update(wave.get("phase_wall_ms", {}))
     return dict(mode=mode, position=position, source="/".join(path.parts[-(2 if position is None else 3):]),
                 cohort=env.get("cohort"), seed=env["seed"], queue_sha256=env["queue_sha256"],
+                frozen_sampling=env.get("frozen_sampling"), bounded_dp_rows=env.get("bounded_dp_rows"),
+                row_target=env.get("row_target"),
+                physical_q_range=[min(w["actual_Q"] for w in waves), max(w["actual_Q"] for w in waves)],
+                row_target_overruns=sum(w.get("soft_row_overrun", 0)>0 for w in waves),
+                max_target_overrun=max(w.get("soft_row_overrun", 0) for w in waves),
                 gpu_uuid=card, decoder_F=summary["decoder_F"], tpf=counts["M2T"]/summary["decoder_F"],
                 committed_tps=1000*counts["committed"]/(summary["wall_ms"]+cleanup_ms),
                 n=summary["n_target"], active=[min(w["n_actual"] for w in waves),
@@ -100,6 +107,8 @@ def read_window(path, mode, position=None):
                 rounds_sha256=sha256(raw).hexdigest(),
                 transition_sha256=sha256(json.dumps(transitions).encode()).hexdigest(),
                 sample_steps_sha256=summary.get("sample_steps_sha256"),
+                warmup_sample_steps_sha256=summary.get("warmup_sample_steps_sha256"),
+                start_inventory_sha256=fingerprint(summary["inventory_before"]) if mode != "native" else None,
                 completed_sha256=sha256(json.dumps(summary["completed"]).encode()).hexdigest())
 
 
@@ -154,6 +163,11 @@ def read_optimus(paths):
                 or summary["chunks"] != dict(Counter(str(row["chunk"]) for row in rows))
                 or summary["actual_n_hist"] != dict(Counter(str(row["actual_n"]) for row in rows))):
             raise ValueError(f"{path}: Optimus summary differs from wave ledger")
+        profile = summary.get("forward_profile")
+        if profile is not None and (
+                not isclose(profile["decoder_ms"], sum(r["forward_profile_ms"] for r in rows))
+                or profile["prefill_count"] != summary["prefill_batches"]):
+            raise ValueError(f"{path}: Optimus forward profile differs from its physical ledger")
         record = dict(summary, source="/".join(path.parts[-2:]),
                       gpu_uuid=(path.parent/"gpu.uuid").read_text().strip(),
                       rounds_sha256=sha256(raw).hexdigest())
@@ -161,6 +175,29 @@ def read_optimus(paths):
             record["admission"] = read_optimus_admission(path/"admission.jsonl", summary["n_target"])
         output.append(record)
     return output
+
+
+def read_row_sweep(paths):
+    windows = []
+    for path in paths:
+        receipt = load_json(path/"summary.json")
+        targets = receipt["row_targets"]
+        if receipt["status"] != "complete" or targets[0] is not None or targets[-1] is not None:
+            raise ValueError(f"{path}: incomplete Q sweep or missing uncapped controls")
+        group = [read_window(path/f"{i}-q{target if target is not None else 'uncapped'}", "dynamic_rows", i)
+                 for i, target in enumerate(targets, 1)]
+        n = receipt["n_target"]
+        starts = {(r["gpu_uuid"], r["queue_sha256"], r["warmup_sample_steps_sha256"],
+                   r["start_inventory_sha256"]) for r in group}
+        if (len(starts) != 1
+                or group[0]["warmup_sample_steps_sha256"] is None
+                or [r["row_target"] for r in group] != targets
+                or any(r["active"] != [n, n] or r["gen2"] for r in group)
+                or group[0]["transition_sha256"] != group[-1]["transition_sha256"]
+                or group[0]["completed_sha256"] != group[-1]["completed_sha256"]):
+            raise ValueError(f"{path}: Q sweep changed warmup state or uncapped controls")
+        windows.extend(group)
+    return windows
 
 
 def read_optimus_admission(path, cap):
@@ -259,6 +296,41 @@ def plot(records, out):
     plt.close(fig)
 
 
+def plot_row_sweep(data, out):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    counts = sorted({r["n"] for r in data["ours"]})
+    benchmarks = {r["n_target"]: r for r in data["optimus"]}
+    fig, axes = plt.subplots(len(counts), 2, squeeze=False, figsize=(10.2, 3.45*len(counts)),
+                             layout="constrained")
+    for n, panels in zip(counts, axes, strict=True):
+        runs = [r for r in data["ours"] if r["n"] == n]
+        sweep = sorted((r for r in runs if r["row_target"] is not None), key=lambda r: r["actual_Q"])
+        reference = benchmarks[n]
+        for ax, key, label in zip(panels, ("tpf", "committed_tps"),
+                                  ("TPF (MASK → token / forward)", "Delivered throughput (token/s)"), strict=True):
+            def point(row):
+                return row["actual_Q"]/row["decoder_F"], row[key]
+
+            x, y = zip(*(point(r) for r in sweep), strict=True)
+            ax.plot(x, y, marker="o", color="#076d70",
+                    label="SGLang dynamic, Q targets")
+            for r in runs:
+                if r["row_target"] is None:
+                    ax.scatter(*point(r), marker="D", s=38, c="#9a5120",
+                               label="SGLang uncapped" if r["position"] == 1 else None, zorder=3)
+            ax.scatter(reference["actual_q"]/reference["physical_decoder_F"], reference[key], marker="s",
+                       s=55, color="#5a547f", label="Optimus IBS + T2T", zorder=4)
+            ax.set(xlabel="Actual total Q rows / forward", ylabel=label, title=f"Batch {n}", ylim=(0, None))
+            ax.grid(True, alpha=.19)
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside upper center", ncols=3, frameon=False, fontsize=9)
+    fig.savefig(out, dpi=175)
+    plt.close(fig)
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -270,9 +342,14 @@ def main():
     boundary.add_argument("--native", type=Path, nargs="*", default=())
     optimus = commands.add_parser("optimus")
     optimus.add_argument("windows", type=Path, nargs="+")
+    sweep = commands.add_parser("row-sweep")
+    sweep.add_argument("windows", type=Path, nargs="+")
     render = commands.add_parser("plot")
     render.add_argument("summary", type=Path)
     render.add_argument("--out", type=Path, required=True)
+    q_render = commands.add_parser("row-sweep-plot")
+    q_render.add_argument("summary", type=Path)
+    q_render.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "summarize":
         print(json.dumps(summarize(args.pairs, args.native), ensure_ascii=False, allow_nan=False, indent=2))
@@ -281,6 +358,10 @@ def main():
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "optimus":
         print(json.dumps(read_optimus(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "row-sweep":
+        print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "row-sweep-plot":
+        plot_row_sweep(load_json(args.summary), args.out)
     else:
         args.out.mkdir(parents=True, exist_ok=True)
         plot(load_json(args.summary), args.out)

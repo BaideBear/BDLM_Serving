@@ -447,6 +447,7 @@ for backend in "$@"; do
              --cohort "${SCHEDULER_COHORT:-extension90}" --seed "${SCHEDULER_SEED:-20261204}")
       if [[ -n ${OPTIMUS_FIFO_BACKLOG:-} ]]; then args+=(--elastic-backlog "$OPTIMUS_FIFO_BACKLOG"); fi
       if [[ ${OPTIMUS_ADMISSION_TRACE:-0} == 1 ]]; then args+=(--elastic-admission-trace); fi
+      if [[ ${OPTIMUS_FORWARD_PROFILE:-0} == 1 ]]; then args+=(--elastic-forward-profile); fi
     else
       read -r -a optimus_chunks <<< "${OPTIMUS_CHUNKS:?}"
       args+=(--chunks "${optimus_chunks[@]}")
@@ -472,6 +473,7 @@ for backend in "$@"; do
       args+=(--probe-rounds "${probe_rounds[@]}")
     fi
     if [[ ${SCHEDULER_PROBE_OTHER_H800:-0} == 1 ]]; then args+=(--probe-other-h800); fi
+    if [[ ${SCHEDULER_DEFER_PROBE_GEN2:-0} == 1 ]]; then args+=(--defer-probe-gen2); fi
     if [[ -n ${SCHEDULER_CLOSING_TIMEDB:-} ]]; then args+=(--closing-timedb "$SCHEDULER_CLOSING_TIMEDB"); fi
     if [[ -n ${SCHEDULER_CLOSING_PREFIX_COST:-} ]]; then args+=(--closing-prefix-cost "$SCHEDULER_CLOSING_PREFIX_COST"); fi
     if [[ ${SCHEDULER_PAIRED_CLOSING:-0} == 1 ]]; then args+=(--paired-closing); fi
@@ -482,6 +484,11 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_LIGHT_FIXED:-0} == 1 ]]; then args+=(--paired-light-fixed); fi
     if [[ ${SCHEDULER_PAIRED_SAMPLING:-0} == 1 ]]; then args+=(--paired-sampling); fi
     if [[ ${SCHEDULER_PAIRED_SOLVER:-0} == 1 ]]; then args+=(--paired-solver); fi
+    if [[ ${SCHEDULER_BATCH_FROZEN_SAMPLING:-0} == 1 ]]; then args+=(--batch-frozen-sampling); fi
+    if [[ -n ${SCHEDULER_ROW_CAP_SWEEP:-} ]]; then
+      read -r -a row_targets <<< "$SCHEDULER_ROW_CAP_SWEEP"
+      args+=(--row-cap-sweep "${row_targets[@]}")
+    fi
   elif [[ $entry == tools.mixedq_scheduler32_native ]]; then
     args=(--count "$backend" --checkpoint "${CHECKPOINT:?}" --corpus "${WORKLOAD_CORPUS:?}"
           --out "$RESULT_DIR/n$backend")

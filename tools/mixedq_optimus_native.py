@@ -144,6 +144,8 @@ def main():
     parser.add_argument("--elastic-prefill-rows", type=int, default=8192)
     parser.add_argument("--elastic-backlog", type=int, help="client sessions queued beyond the engine cap")
     parser.add_argument("--elastic-admission-trace", action="store_true")
+    parser.add_argument("--elastic-forward-profile", action="store_true",
+                        help="use native synchronized forward attribution in an independent diagnostic window")
     parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="extension90")
     parser.add_argument("--seed", type=int, default=20261204)
     parser.add_argument("--output-length", type=int, default=512)
@@ -169,7 +171,8 @@ def main():
         os.environ["OPTIMUS_LLADA21_T2T"] = "1"
         asyncio.run(run(checkpoint, source, args.elastic_corpus.resolve(strict=True), args.seed,
                         args.cohort, args.elastic_concurrency, out, prefill_rows=args.elastic_prefill_rows,
-                        backlog=args.elastic_backlog, trace_admission=args.elastic_admission_trace))
+                        backlog=args.elastic_backlog, trace_admission=args.elastic_admission_trace,
+                        profile_forward=args.elastic_forward_profile))
         return
     if args.qualify_t2t is not None:
         os.environ["OPTIMUS_LLADA21_T2T"] = "1"

@@ -1,6 +1,7 @@
 """Measure isolated decoder waves on recorded LLaDA FIFO states."""
 
 from collections import Counter, defaultdict
+from contextlib import nullcontext
 from copy import copy, deepcopy
 from hashlib import sha256
 import json
@@ -42,7 +43,7 @@ def vectors(requests):
 
 
 class LivePhaseReplay:
-    def __init__(self, reference: Path, db, *, repeats=10, warmup=3, detail_rounds=()):
+    def __init__(self, reference: Path, db, *, repeats=10, warmup=3, detail_rounds=(), defer_gen2=False):
         self.history = read_rows(reference/"rounds.jsonl")
         self.environment = json.loads((reference/"environment.json").read_text())
         self.summary = json.loads((reference/"summary.json").read_text())
@@ -55,6 +56,7 @@ class LivePhaseReplay:
                 raise ValueError("detail requires at most four originally profiled rounds")
             self.probes = {i: split for i, split in self.probes.items() if i in self.detail_rounds}
         self.repeats, self.warmup = repeats, warmup
+        self.defer_gen2 = defer_gen2
         self.trace_sha256 = sha256((reference/"rounds.jsonl").read_bytes()).hexdigest()
         self.index = 0
         self.cases = []
@@ -95,7 +97,7 @@ class LivePhaseReplay:
             return
         import torch
 
-        from tools.mixedq_scheduler32 import B, CLOSING, TAIL, phase, settles_head
+        from tools.mixedq_scheduler32 import B, CLOSING, TAIL, compare_gc, observe_gc, phase, settles_head
         from tools.mixedq_timedb_profile import classify
 
         menus = [{row[0]: row[1] for row in req["alternatives"]} for req in chosen]
@@ -144,52 +146,65 @@ class LivePhaseReplay:
         order = list(zip(shapes, self.cases[-len(shapes):], strict=True))
         generator = Random(20261203+round_id)
         driver.decoder_timing = timer
+
+        def probe(attempt, tag, record, gc_events):
+            restore()
+            peers = [copy(live) for live in ready]
+            for peer in peers:
+                peer.state = deepcopy(peer.state)
+                peer.srt_req = copy(peer.srt_req)
+                peer.kv_ids = peer.kv_ids.copy()
+            gc_start = len(gc_events)
+            timer.begin()
+            quotes = [p.state.select(q) for p, q in zip(peers, shapes[tag], strict=True)]
+            selected = [(p, call, call.end) for p, call in zip(peers, quotes, strict=True)]
+            if self.detail_rounds:
+                timer.mark("selection")
+            jobs = [(p, call.rows, end, end-len(call.rows)) for p, call, end in selected]
+            logits, plan = driver.forward(jobs, selected=selected)
+            lengths = [len(call.rows) for _, call, _ in selected]
+            if lengths != record["actual_q"] or logits.shape[0] != sum(lengths):
+                raise RuntimeError("probe executed a different set of physical Q rows")
+            events = []
+            samples = driver.sampled_scores(logits, quotes, plan)
+            for (p, call, _), left, right, scores in zip(selected, plan.request_qo_indptr[:-1],
+                                                         plan.request_qo_indptr[1:], samples, strict=True):
+                state = p.state
+                state.finish(call, logits[left:right], sampled_scores=scores)
+                if {pos for pos in state.ctrl.initialized if p.kv_ids[pos] != state.ids[pos]} != state.dirty:
+                    raise RuntimeError("probe left inconsistent resident token versions")
+                events.append(state.last_event)
+            if self.detail_rounds:
+                timer.mark("sample_and_commit")
+            clock = timer.finish()
+            del logits
+            observed = classify({c.phase for _, c, _ in selected}, 0,
+                                any(p.state.done or p.state.last_event["retired"] for p in peers),
+                                any(r.tail_q for r in plan.requests))
+            visible_qk = sum(len(g.query_positions)*g.read.kv_len for g in plan.groups)
+            decision = fingerprint(events)
+            if attempt and (record["observed_phase"], record["transition_sha256"], record["visible_qk"]) != (
+                    observed, decision, visible_qk):
+                raise RuntimeError("probe did not repeat the same decoder transition")
+            record.update(observed_phase=observed, transition_sha256=decision, visible_qk=visible_qk)
+            obs = dict(warmup=attempt < self.warmup, iteration_wall_ms=clock["iteration_wall_ms"],
+                       forward_cuda_ms=clock["forward_cuda_ms"],
+                       gc_gen2_wall_ms=sum(duration for _, generation, duration in gc_events[gc_start:]
+                                           if generation == 2))
+            if self.defer_gen2 and obs["gc_gen2_wall_ms"]:
+                raise RuntimeError("generation-2 GC ran inside a deferred replay measurement")
+            if self.detail_rounds:
+                obs["phase_wall_ms"] = clock["phase_wall_ms"]
+            record["observations"].append(obs)
+
         try:
-            for attempt in range(self.warmup+self.repeats):
-                generator.shuffle(order)
-                for tag, record in order:
-                    restore()
-                    peers = [copy(live) for live in ready]
-                    for peer in peers:
-                        peer.state = deepcopy(peer.state)
-                        peer.srt_req = copy(peer.srt_req)
-                        peer.kv_ids = peer.kv_ids.copy()
-                    timer.begin()
-                    quotes = [p.state.select(q) for p, q in zip(peers, shapes[tag], strict=True)]
-                    selected = [(p, call, call.end) for p, call in zip(peers, quotes, strict=True)]
-                    if self.detail_rounds:
-                        timer.mark("selection")
-                    jobs = [(p, call.rows, end, end-len(call.rows)) for p, call, end in selected]
-                    logits, plan = driver.forward(jobs, selected=selected)
-                    lengths = [len(call.rows) for _, call, _ in selected]
-                    if lengths != record["actual_q"] or logits.shape[0] != sum(lengths):
-                        raise RuntimeError("probe executed a different set of physical Q rows")
-                    events = []
-                    for (p, call, _), left, right in zip(selected, plan.request_qo_indptr[:-1],
-                                                         plan.request_qo_indptr[1:], strict=True):
-                        state = p.state
-                        state.finish(call, logits[left:right])
-                        if {pos for pos in state.ctrl.initialized if p.kv_ids[pos] != state.ids[pos]} != state.dirty:
-                            raise RuntimeError("probe left inconsistent resident token versions")
-                        events.append(state.last_event)
-                    if self.detail_rounds:
-                        timer.mark("sample_and_commit")
-                    clock = timer.finish()
-                    del logits
-                    observed = classify({c.phase for _, c, _ in selected}, 0,
-                                        any(p.state.done or p.state.last_event["retired"] for p in peers),
-                                        any(r.tail_q for r in plan.requests))
-                    visible_qk = sum(len(g.query_positions)*g.read.kv_len for g in plan.groups)
-                    decision = fingerprint(events)
-                    if attempt and (record["observed_phase"], record["transition_sha256"], record["visible_qk"]) != (
-                            observed, decision, visible_qk):
-                        raise RuntimeError("probe did not repeat the same decoder transition")
-                    record.update(observed_phase=observed, transition_sha256=decision, visible_qk=visible_qk)
-                    obs = dict(warmup=attempt < self.warmup, iteration_wall_ms=clock["iteration_wall_ms"],
-                               forward_cuda_ms=clock["forward_cuda_ms"])
-                    if self.detail_rounds:
-                        obs["phase_wall_ms"] = clock["phase_wall_ms"]
-                    record["observations"].append(obs)
+            with observe_gc(True) as gc_events:
+                for attempt in range(self.warmup+self.repeats):
+                    generator.shuffle(order)
+                    # Align with the measured runtime, and collect between sweeps of the candidates.
+                    with compare_gc(True) if self.defer_gen2 else nullcontext():
+                        for tag, record in order:
+                            probe(attempt, tag, record, gc_events)
         finally:
             restore()
         for _, record in order:
@@ -200,9 +215,10 @@ class LivePhaseReplay:
         print(f"phase replay n={self.n} wave={round_id} shapes={len(shapes)}", flush=True)
 
 
-def compare(probes, legacy):
+def compare(probes, legacy, *, sampling="per_request", replay_gc="automatic", prior=None):
     """Fit only reported training waves and score intact, non-overlapping holdout waves."""
     config = dict(legacy.config, calibration="live_fifo_phase_replay", phase_key="predecision",
+                  frozen_sampling=sampling, replay_gc=replay_gc,
                   timing_excludes=["prefill", "admission", "request_release", "DP", "restore"])
     key = fingerprint(config)
     rows = []
@@ -220,12 +236,15 @@ def compare(probes, legacy):
                              T_iter_ms=obs["iteration_wall_ms"], T_fwd_ms=obs["forward_cuda_ms"]))
     table = build_timedb(config, rows, phases={"head", "joint", "closing"})
     candidate = TimeDB(table)
+    comparisons = [("legacy", legacy, "prompt32"), ("candidate", candidate, "live_fifo")]
+    if prior is not None:
+        comparisons.append(("prior_closing", prior, "live_fifo"))
     holdout = defaultdict(list)
     for probe in probes:
         if probe["split"] != "holdout":
             continue
         n, total, phase = (probe[k] for k in ("n", "S", "prospective_phase"))
-        for label, db, context in (("legacy", legacy, "prompt32"), ("candidate", candidate, "live_fifo")):
+        for label, db, context in comparisons:
             guess = db.lookup(n, total, config_hash=db.config_hash, context=context, phase=phase)
             holdout[n, phase, label].append(dict(case_id=probe["case_id"], status=guess["status"],
                 reason=guess.get("reason"), iter_actual_ms=probe["iter_p50_ms"],
@@ -347,6 +366,7 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="guarded replay output indexed by concurrency")
     parser.add_argument("--legacy", type=Path, required=True)
+    parser.add_argument("--prior-closing", type=Path, help="score an older closing TimeDB on the same holdout")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--reference", type=Path, required=True, help="original read-only FIFO traces")
     parser.add_argument("--counts", type=int, nargs="+", default=(32, 64),
@@ -355,6 +375,12 @@ def main():
     args = parser.parse_args()
     probes = []
     sources = {}
+    profiles = set()
+    legacy = TimeDB(json.loads(args.legacy.read_text()))
+    prior = TimeDB(json.loads(args.prior_closing.read_text())) if args.prior_closing else None
+    if prior is not None and (prior.config.get("calibration") != "live_fifo_phase_replay"
+                              or any(prior.config.get(k) != v for k, v in legacy.config.items())):
+        raise ValueError("prior closing table belongs to a different runtime")
     if len(set(args.counts)) != len(args.counts) or any(n < 1 for n in args.counts):
         parser.error("replay concurrency levels must be unique and positive")
     if args.fit_prefix_cost and 64 not in args.counts:
@@ -366,14 +392,21 @@ def main():
         if (receipt["status"] != "complete" or not receipt["replay_equal"]
                 or receipt["n_target"] != n or receipt["probes"] != len(records) or receipt.get("detail_rounds")):
             raise ValueError("unsealed or unreconciled LLaDA replay")
+        profiles.add((receipt.get("frozen_sampling", "per_request"), receipt.get("replay_gc", "automatic"),
+                      receipt["measured_gpu"]))
         probes.extend(records)
         sources[str(n)] = receipt["source_trace_sha256"]
         reference = args.reference/f"n{n}"/"rounds.jsonl"
         if sha256(reference.read_bytes()).hexdigest() != sources[str(n)]:
             raise ValueError("coverage audit must use the same original FIFO trace as the probes")
-    table, results = compare(probes, TimeDB(json.loads(args.legacy.read_text())))
+    if len(profiles) != 1:
+        raise ValueError("the closing TimeDB requires a single sampling, GC and GPU configuration")
+    (sampling, replay_gc, gpu), = profiles
+    if gpu != legacy.config["GPU"]:
+        raise ValueError("closing profiles must be measured on the legacy TimeDB GPU")
+    table, results = compare(probes, legacy, sampling=sampling, replay_gc=replay_gc, prior=prior)
     args.out.mkdir()
-    report = dict(sources=sources, results=results,
+    report = dict(sources=sources, results=results, frozen_sampling=sampling, replay_gc=replay_gc, gpu=gpu,
                   historical=historic_coverage(args.reference, TimeDB(table), args.counts))
     for path, result in (("timedb.json", table), ("holdout.json", report)):
         (args.out/path).write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")
