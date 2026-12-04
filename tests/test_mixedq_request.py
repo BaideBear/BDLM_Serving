@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 import torch
 
@@ -203,3 +205,64 @@ def test_prefill_request_cap_drains_same_ragged_fifo(monkeypatch):
         [("0", 7), ("1", 33)], [("2", 64)],
     ]
     assert [live.state.cached_end for live in driver.live] == list(sizes)
+
+
+@pytest.mark.parametrize("record_trace", [False, True])
+@pytest.mark.parametrize("failure", [None, "kv", "parked"])
+def test_decoder_receipt_compaction_preserves_billing_and_safety(monkeypatch, record_trace, failure):
+    from bdlm_serving.runtime.mixedq_budget_input import OrderedBudgetVector
+    from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
+
+    report = {}
+    runner = SimpleNamespace(req_to_token_pool=object(), token_to_kv_pool_allocator=object())
+    driver = _Driver(runner, dict(vocab_size=100, num_hidden_layers=1), None, report,
+                     frozen=True, index_trace_groups=True)
+    spec = RequestSpec("compact-audit", (1,) * 32, 4, 64)
+    request = FrozenState(spec, MASK, [EOS], 100)
+    request.finish_prefill(32)
+    request.ctrl.initialized.update(range(32, 96))
+    request.ctrl.early_resident.add(64)
+    live = _Live(request, 0, slots=list(range(1, 97)), kv_ids=list(request.ids))
+    driver.live = [live]
+    monkeypatch.setattr(driver, "reserve_wave", lambda _jobs: None)
+
+    def forward(jobs, selected):
+        _, rows, _, _ = jobs[0]
+        assert live is selected[0][0] and len(rows) == 4
+        if failure == "kv":
+            live.kv_ids[65] = 9
+        logits = torch.zeros((len(rows), 100))
+        logits[:, 7] = 20
+        read = SimpleNamespace(positions=selected[0][1].keys, kv_len=len(selected[0][1].keys))
+        return logits, SimpleNamespace(request_qo_indptr=(0, len(rows)),
+                                       groups=(SimpleNamespace(request_index=0, kind="head", read=read),),
+                                       requests=(SimpleNamespace(requested_q=4, block_start=32, head_q=4, tail_q=0),))
+
+    monkeypatch.setattr(driver, "forward", forward)
+    original_finish = request.finish
+
+    def finish(*args, **kwargs):
+        result = original_finish(*args, **kwargs)
+        if failure == "parked":
+            live.slots[64] = 999
+        return result
+
+    monkeypatch.setattr(request, "finish", finish)
+
+    def decode():
+        return driver.decode(one_wave=True, record_trace=record_trace,
+                             ordered_budget_source=lambda: OrderedBudgetVector(0, ((spec.request_id, 0, 4),)))
+
+    if failure is not None:
+        reason = "versions diverged" if failure == "kv" else "displaced or read parked successor"
+        with pytest.raises(RuntimeError, match=reason):
+            decode()
+    else:
+        bill, = decode()
+        minimal = dict(request_id=spec.request_id, requested_q=4, actual_q=4, block_start=32)
+        assert {k: bill[k] for k in minimal} == minimal
+        assert report["decoder_waves"] == ([[bill]] if record_trace else [])
+        if record_trace:
+            assert bill["budget_state"]["parked"] and bill["groups"][0]["kind"] == "head"
+        else:
+            assert bill == minimal

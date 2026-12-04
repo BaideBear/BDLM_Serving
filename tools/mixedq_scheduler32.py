@@ -858,7 +858,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                reuse_ordinary_choice=False, reuse_joint_choice=False, decoder_moe_configs=None,
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
                profile_prefill=False, delayed_prefill=False, mixed_prefill=False, budget_validator=None,
-               paid_block_factory=None):
+               paid_block_factory=None, compact_decoder_audit=False):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -1107,11 +1107,12 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 for live in ready:
                     live.state.audit_prewrite_head = i < WARMUP
             timer.begin()
+            record_decoder_trace = not (compact_decoder_audit and following and tail_delivery is None)
             paid = driver.decode(one_wave=True, budget_source=None if ordered_budget else budget_source,
                                  ordered_budget_source=ordered_budget_source if ordered_budget else None,
                                  eligible=previous,
                                  prompt_jobs=deferred if run_mixed else (),
-                                 ordered_budget_validator=budget_validator)
+                                 ordered_budget_validator=budget_validator, record_trace=record_decoder_trace)
             timing = timer.finish()
             if paid_block_factory is not None:
                 states = [live.state for live in ready]
@@ -1159,15 +1160,16 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 event = state.last_event
                 m2t = sum(before_id == state.mask_id and after_id != state.mask_id
                           for _, before_id, after_id in event["updates"])
-                row.update(actual_rows=bill["actual_q"], m2t=m2t, committed=committed, tail_q=bill["tail_q"],
-                           paid_phase=bill["phase"], retired=event["retired"], block_start=bill["block_start"],
-                           visible_k=[g["read_count"] for g in bill["groups"]])
+                row.update(actual_rows=bill["actual_q"], m2t=m2t, committed=committed)
+                if record_decoder_trace:
+                    row.update(tail_q=bill["tail_q"], paid_phase=bill["phase"], retired=event["retired"],
+                               block_start=bill["block_start"], visible_k=[g["read_count"] for g in bill["groups"]])
                 if tail_delivery is not None:
                     audit_start = perf_counter_ns()
                     tail_delivery.record(i-WARMUP, state, old, row)
                     if i >= WARMUP:
                         tail_audit_ms += elapsed(audit_start)
-                if row.get("head_close_bonus") and row["block_start"] not in row["retired"]:
+                if row.get("head_close_bonus") and bill["block_start"] not in event["retired"]:
                     raise RuntimeError("a rewarded head settlement did not retire")
                 new_tokens += committed
                 retired += len(event["retired"])
@@ -1206,6 +1208,14 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     fallback_rounds=bool(selection["fallback_reason"])))
                 if "numeric_wave_fallback" in selection:
                     steady_counts["numeric_fallback_rounds"] += selection["numeric_wave_fallback"]
+                if profile_settlement:
+                    steady_counts.update(detailed_decoder_waves=int(record_decoder_trace),
+                                         decoder_bookkeeping_ms=settlement["bookkeeping_ms"],
+                                         decoder_ledger_audit_ms=settlement["ledger_audit_ms"],
+                                         decoder_sample_commit_ms=timing["phase_wall_ms"]["sample_and_commit"],
+                                         decoder_layout_ms=timing["phase_wall_ms"]["receipt_and_validation_plan"],
+                                         decoder_bind_ms=timing["phase_wall_ms"]["worker_and_bind"],
+                                         standalone_prefill_wall_ms=prefill_ms)
             if following:
                 followup["decoder_F"] += 1
                 followup["prefill_Q"] += total_prompt_q
@@ -1469,6 +1479,8 @@ def main():
                         help="freeze preexisting process objects before an isolated single-arm benchmark")
     parser.add_argument("--trace-retention", choices=("full", "events", "packed"), default="full",
                         help="bound paid history or also compact the first-window trace in an isolated steady run")
+    parser.add_argument("--compact-decoder-audit", action="store_true",
+                        help="index traced groups and emit compact paid receipts after the first window")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
     parser.add_argument("--paired-price-solver", action="store_true",
@@ -1571,6 +1583,8 @@ def main():
         parser.error("startup GC freezing requires an isolated single-arm process")
     if args.trace_retention != "full" and args.decoder_moe_arm is None:
         parser.error("trace retention requires an isolated single-arm process")
+    if args.compact_decoder_audit and args.decoder_moe_arm != "tuned_decoder_moe":
+        parser.error("compact decoder audit requires an isolated tuned steady run")
     if args.native_live_quotes and (args.decoder_moe_arm != "tuned_decoder_moe" or args.paired_native_quotes):
         parser.error("native live-head quotes require an isolated tuned decoder comparison")
     if args.native_numeric_menus and (args.decoder_moe_arm != "tuned_decoder_moe"
@@ -1963,7 +1977,8 @@ def main():
                                              setwise_slot_checks=args.use_setwise_slot_checks or setwise_slot_checks,
                                              profile_prefill=args.profile_prefill, delayed_prefill=args.paired_live_prefill,
                                              mixed_prefill=mixed_prefill, budget_validator=budget_validator,
-                                             paid_block_factory=paid_block_factory)
+                                             paid_block_factory=paid_block_factory,
+                                             compact_decoder_audit=args.compact_decoder_audit)
             path.mkdir()
             if mixed_probe is not None:
                 if {r["round"] for r in mixed_probe.cases} != mixed_probe.rounds:
@@ -2070,6 +2085,8 @@ def main():
                 metadata["tuned_decoder_moe"] = tuned_decoder_moe
                 metadata["freeze_startup_gc"] = args.freeze_startup_gc
                 metadata["trace_retention"] = args.trace_retention
+                if args.compact_decoder_audit:
+                    metadata["compact_decoder_audit"] = True
                 if args.native_live_quotes:
                     metadata["native_live_quotes"] = True
                 if args.native_numeric_menus:
@@ -2175,7 +2192,7 @@ def main():
                                        else args.early_spawn_row_target),
                            delay_early_spawn=label == "delay_early_spawn",
                            reuse_ordered_visibility=label == "ordered_visibility",
-                           index_trace_groups=label == "indexed_group_trace",
+                           index_trace_groups=label == "indexed_group_trace" or args.compact_decoder_audit,
                            share_joint_reads=label == "shared_joint_reads",
                            host_edit_selection=label == "host_scalar_edits",
                            reuse_read_ownership=label == "shared_read_ownership",

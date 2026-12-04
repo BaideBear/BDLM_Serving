@@ -942,11 +942,13 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
                 runs=result, groups=_quality_groups(tasks, a, b, *suffixes), cases=outcomes)
 
 
-def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint):
+def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint, *, option="packed_paid_head"):
     from transformers import AutoTokenizer
     from bdlm_serving.evaluation import scoring
     from bdlm_serving.evaluation.response_extension import load_tasks
 
+    if option not in ("packed_paid_head", "compact_decoder_audit"):
+        raise ValueError("unknown isolated runtime comparison")
     mode = "tuned_decoder_moe"
     tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False)
     checkpoint_key = fingerprint(load_json(checkpoint/"config.json"))
@@ -959,7 +961,7 @@ def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint):
         if (meta.get("status") != "complete" or meta.get("order") != [mode]
                 or meta.get("decoder_moe_arm") != mode or not meta.get("complete_first_cycle")
                 or meta.get("steady_windows", 0) < 2):
-            raise ValueError("paid-head quality requires completed isolated tuned runs")
+            raise ValueError("runtime quality requires completed isolated tuned runs")
         path = root/f"1-{mode}"
         window = read_window(path, mode, 1)
         summary = load_json(path/"summary.json")
@@ -968,8 +970,10 @@ def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint):
                 or env["checkpoint_config_sha256"] != checkpoint_key or env["cap"] != CAP
                 or window["active"] != [window["n"]]*2 or not window["prefill_kv_only"]
                 or not all(env.get(k) for k in ("bracket_price", "native_budget_validator", "batched_quote"))
-                or bool(env.get("packed_paid_head")) != (label == "candidate")):
-            raise ValueError("quality environment differs from the registered paid-head comparison")
+                or bool(env.get(option)) != (label == "candidate")):
+            raise ValueError("quality environment differs from the registered runtime comparison")
+        if option == "compact_decoder_audit" and not env.get("packed_paid_head"):
+            raise ValueError("the compact audit comparison requires the same packed paid-head planner")
         raw = (path/"quality.json").read_bytes()
         quality = json.loads(raw)
         refs, cases, completed, final_wave = _score_registered_cases(
@@ -979,6 +983,10 @@ def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint):
         steady = _summarize_steady_blocks(blocks, window["n"], meta["steady_windows"])
         if steady["underfilled"] or any(w["fallback_rounds"] for w in blocks):
             raise ValueError("quality steady interval underfilled or fell back")
+        if option == "compact_decoder_audit":
+            expected_detailed = MEASURED if label == "candidate" else steady["decoder_F"]
+            if sum(b["detailed_decoder_waves"] for b in blocks) != expected_detailed:
+                raise ValueError("compact audit lost first-window receipts or kept follow-up receipts")
         identities.add((refs, window["gpu_uuid"], window["n"], window["seed"], window["queue_sha256"],
                         window["row_target"], window["closing_timedb_sha256"],
                         window["plan_phases"]["decoder_moe_table_sha256"],
@@ -993,9 +1001,12 @@ def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint):
                             quality_completed_at_wave=completed, stopped_at_wave=final_wave,
                             total_decoder_F=sum(case["decoder_F"] for case in cases.values()),
                             total_decoder_Q=sum(case["decoder_Q"] for case in cases.values()),
-                            stops=dict(Counter(case["reason"] for case in cases.values()))))
+                            stops=dict(Counter(case["reason"] for case in cases.values())),
+                            **({"steady_blocks": blocks,
+                                "first_window_planning_ms": window["plan_phases"]["validated_budget_ms"]}
+                               if option == "compact_decoder_audit" else {})))
     if len(identities) != 1 or len(ledgers) != 1:
-        raise ValueError("paid-head quality comparison changed the registered inputs or short physical ledger")
+        raise ValueError("runtime quality comparison changed the registered inputs or short physical ledger")
     return dict(cohort="extension90", corpus_sha256=corpus_key,
                 scorer_sha256=sha256(Path(scoring.__file__).read_bytes()).hexdigest(),
                 tokenizer_sha256=sha256((checkpoint/"tokenizer.json").read_bytes()).hexdigest(), runs=results,
@@ -1495,6 +1506,9 @@ def main():
     paid_quality = commands.add_parser("paid-head-quality")
     for name in ("control", "candidate", "corpus", "checkpoint"):
         paid_quality.add_argument(name, type=Path)
+    audit_quality = commands.add_parser("compact-decoder-audit-quality")
+    for name in ("control", "candidate", "corpus", "checkpoint"):
+        audit_quality.add_argument(name, type=Path)
     steady = commands.add_parser("steady-moe")
     steady.add_argument("current", type=Path)
     steady.add_argument("optimus", type=Path)
@@ -1557,8 +1571,10 @@ def main():
         print(json.dumps(score_registered_quality(args.current, args.baseline, args.corpus, args.checkpoint,
                                                   comparison=args.command.removesuffix("-quality")),
                          ensure_ascii=False, allow_nan=False, indent=2))
-    elif args.command == "paid-head-quality":
-        print(json.dumps(score_isolated_paid_head_quality(args.control, args.candidate, args.corpus, args.checkpoint),
+    elif args.command in ("paid-head-quality", "compact-decoder-audit-quality"):
+        option = "packed_paid_head" if args.command == "paid-head-quality" else "compact_decoder_audit"
+        print(json.dumps(score_isolated_paid_head_quality(args.control, args.candidate, args.corpus, args.checkpoint,
+                                                          option=option),
                          ensure_ascii=False, allow_nan=False, indent=2))
     else:
         args.out.mkdir(parents=True, exist_ok=True)

@@ -725,7 +725,7 @@ class _Driver:
                                       packed_logits=self.decoder_compact_logits)
 
     def decode(self, *, one_wave=False, budget_source=None, ordered_budget_source=None, eligible=None,
-               prompt_jobs=(), ordered_budget_validator=None):
+               prompt_jobs=(), ordered_budget_validator=None, record_trace=True):
         external_budget = budget_source is not None or ordered_budget_source is not None
         if external_budget and not self.frozen:
             raise ValueError("external vectors require the frozen LLaDA request")
@@ -737,6 +737,8 @@ class _Driver:
             raise ValueError("an explicit decoder roster requires a single frozen wave")
         if prompt_jobs and eligible is None:
             raise ValueError("mixed prefill requires an explicit decoder roster")
+        if not record_trace and (not one_wave or not self.frozen):
+            raise ValueError("compact decoder receipts require a single frozen wave")
         while ready := eligible if eligible is not None else [r for r in self.live if not r.released]:
             profile = [] if self.profile_projection else None
             measure_grants = getattr(self, "decoder_timing_selected", False)
@@ -795,19 +797,21 @@ class _Driver:
                                if self.reuse_paid_prefix or payment_profile is not None else {})
             # Preserve the historical tail/head trace order; the worker uses the
             # canonical transport order in both modes.
-            trace_groups = plan.groups[::-1] if self.single_schedule_plan else plan.groups
             groups_by_request = None
-            if self.frozen and self.index_trace_groups:
-                groups_by_request = [[] for _ in selected]
-                for group in trace_groups:
-                    groups_by_request[group.request_index].append(group)
+            if record_trace:
+                trace_groups = plan.groups[::-1] if self.single_schedule_plan else plan.groups
+                if self.frozen and self.index_trace_groups:
+                    groups_by_request = [[] for _ in selected]
+                    for group in trace_groups:
+                        groups_by_request[group.request_index].append(group)
             wave, finished = [], []
             sampled_offset = 0
             prefix_ledger_rows = 0
             for i, (live, call, end) in enumerate(selected):
                 state = live.state
                 offset = plan.request_qo_indptr[i]
-                dirty_before = sorted(state.dirty)
+                if record_trace:
+                    dirty_before = sorted(state.dirty)
                 if external_budget:
                     successor = state.head+B
                     resident_tail = successor in state.ctrl.early_resident
@@ -833,17 +837,16 @@ class _Driver:
                 if payment_profile is not None:
                     commit_ns += audit_start-begin
                     audit_ns += perf_counter_ns()-audit_start
-                wave.append(dict(
-                    request_id=state.spec.request_id, requested_q=call.requested_q if self.frozen else state.spec.q,
-                    positions=call.rows, actual_q=len(call.rows), read_kv=end,
-                    sampled=call.sampled, dirty_before=dirty_before,
-                    paid_dirty=call.paid_dirty, changed=changed,
-                    dirty_after=sorted(state.dirty), retired=retired,
-                ))
-                if self.frozen:
+                paid = dict(request_id=state.spec.request_id,
+                            requested_q=call.requested_q if self.frozen else state.spec.q, actual_q=len(call.rows))
+                if record_trace:
+                    paid.update(positions=call.rows, read_kv=end, sampled=call.sampled, dirty_before=dirty_before,
+                                paid_dirty=call.paid_dirty, changed=changed,
+                                dirty_after=sorted(state.dirty), retired=retired)
+                if self.frozen and record_trace:
                     request_groups = (groups_by_request[i] if groups_by_request is not None
                                       else (g for g in trace_groups if g.request_index == i))
-                    wave[-1].update(phase=call.phase, effective_offer=plan.requests[i].requested_q,
+                    paid.update(phase=call.phase, effective_offer=plan.requests[i].requested_q,
                                     block_start=plan.requests[i].block_start,
                                     head_q=plan.requests[i].head_q, tail_q=plan.requests[i].tail_q,
                                     groups=[dict(kind=g.kind, read_count=g.read.kv_len,
@@ -851,18 +854,22 @@ class _Driver:
                                             for g in request_groups],
                                     retired_blocks=state.last_event["retired"],
                                     promoted=state.last_event["promoted"])
+                elif self.frozen:
+                    paid["block_start"] = plan.requests[i].block_start
                 if external_budget:
                     tail_q = plan.requests[i].tail_q
                     parked = resident_tail and not tail_q
                     if parked and (tuple(live.slots[successor:successor+B]) != tail_slots
                                    or any(p >= successor for p in call.keys)):
                         raise RuntimeError("head-only execution displaced or read parked successor KV")
-                    wave[-1]["budget_state"] = dict(wave=self.decoder_wave, revision=call.revision,
-                        next_revision=state.ctrl.version, successor_resident=resident_tail, parked=parked,
-                        successor_slots=tail_slots, writes=[live.slots[p] for p in call.rows],
-                        visible_positions=(list(call.ordered_keys) if self.reuse_ordered_visibility else sorted(call.keys)),
-                        effective_q=plan.requests[i].requested_q,
-                        grant_rule="head_only_2b_permitted" if call.requested_q == 2*B and not tail_q else None)
+                    if record_trace:
+                        paid["budget_state"] = dict(wave=self.decoder_wave, revision=call.revision,
+                            next_revision=state.ctrl.version, successor_resident=resident_tail, parked=parked,
+                            successor_slots=tail_slots, writes=[live.slots[p] for p in call.rows],
+                            visible_positions=(list(call.ordered_keys) if self.reuse_ordered_visibility else sorted(call.keys)),
+                            effective_q=plan.requests[i].requested_q,
+                            grant_rule="head_only_2b_permitted" if call.requested_q == 2*B and not tail_q else None)
+                wave.append(paid)
                 if state.done:
                     slots = len(live.slots)
                     if self.batch_kv_leases:
@@ -879,7 +886,8 @@ class _Driver:
                     )
             if finished:
                 self.release_wave(finished)
-            self.report["decoder_waves"].append(wave)
+            if record_trace:
+                self.report["decoder_waves"].append(wave)
             self.decoder_wave += 1
             if payment_profile is not None:
                 total_ns = perf_counter_ns()-settlement_start
