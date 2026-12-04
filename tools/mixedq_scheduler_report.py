@@ -1,0 +1,197 @@
+"""Export compact 32-round scheduler evidence and render the review figures."""
+
+from argparse import ArgumentParser
+from collections import Counter, defaultdict
+from hashlib import sha256
+import json
+from pathlib import Path
+from statistics import median, quantiles
+
+from tools.mixedq_scheduler32 import B, MEASURED, OFFERS
+
+
+STAGES = ("U > 0", "M > 16", "8 < M ≤ 16", "0 < M ≤ 8", "M = 0, D > 0", "M = D = 0")
+FIXED_ORDER = ("fixed", "dynamic", "dynamic", "fixed")
+PREVIEW_ORDER = ("full_preview", "rows_preview", "rows_preview", "full_preview")
+
+
+def mud_stage(row):
+    if row["U"]:
+        return STAGES[0]
+    if row["M"] > 16:
+        return STAGES[1]
+    if row["M"] > 8:
+        return STAGES[2]
+    if row["M"]:
+        return STAGES[3]
+    return STAGES[4] if row["D"] else STAGES[5]
+
+
+def load_json(path):
+    return json.loads(path.read_bytes())
+
+
+def read_window(path, mode, position=None):
+    env = load_json(path/"environment.json")
+    summary = load_json(path/"summary.json")
+    raw = (path/"rounds.jsonl").read_bytes()
+    waves = [json.loads(row) for row in raw.splitlines()]
+    if (summary["status"] != "complete" or summary["decoder_F"] != MEASURED
+            or [w["round"] for w in waves] != list(range(MEASURED))):
+        raise ValueError(f"{path}: incomplete window")
+    if mode != "native" and not summary["allocator_restored"]:
+        raise ValueError(f"{path}: allocator did not recover")
+    for wave in waves:
+        requests = wave["requests"]
+        if (wave["n_actual"] != len(requests) or wave["decoder_F"] != 1
+                or any(wave[key] != sum(r[field] for r in requests)
+                       for key, field in (("actual_Q", "actual_rows"), ("M2T", "m2t"),
+                                          ("committed", "committed")))):
+            raise ValueError(f"{path}: physical wave and request ledgers disagree")
+    counts = {key: sum(w[key] for w in waves) for key in ("actual_Q", "M2T", "committed")}
+    if any(summary[k] != value for k, value in counts.items()):
+        raise ValueError(f"{path}: summary differs from wave ledger")
+
+    offers, error = Counter(), []
+    if mode == "fixed":
+        for wave in waves:
+            for row in wave["requests"]:
+                if row["offer"] != B and (row["offer"] != 2*B or row["paid_phase"] != "paid_eos"
+                                          or row["successor_offer"] != "eos_debt"):
+                    raise ValueError(f"{path}: unexpected fixed-block offer")
+    if mode in {"dynamic", *PREVIEW_ORDER}:
+        for wave in waves:
+            offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
+            estimate = wave["predicted_iter"]
+            if estimate and estimate["phase"] == "closing":
+                actual = wave["iteration_wall_ms"]
+                error.append(100*abs(estimate["time_ms"]-actual)/actual)
+
+    transitions = [[w["admitted"], [(r["rid"], r["offer"], r["actual_rows"], r["m2t"], r["committed"],
+                                    r.get("retired"), r.get("tail_q"), r.get("visible_k"))
+                                  for r in w["requests"]]] for w in waves]
+    boundary = {} if mode == "native" else load_json(path/"gc_boundary.json")
+    inventory = {s: {k: sum(r[k] for r in summary[f"inventory_{s}"] if k in r)
+                     for k in ("decoded_pending", "debt")}
+                 for s in ("before", "after")} if mode != "native" else None
+    return dict(mode=mode, position=position, source="/".join(path.parts[-(2 if mode == "native" else 3):]),
+                cohort=env.get("cohort"), seed=env["seed"], queue_sha256=env["queue_sha256"],
+                n=summary["n_target"], active=[min(w["n_actual"] for w in waves),
+                                              max(w["n_actual"] for w in waves)],
+                **counts, completed=sum(w["completed"] for w in waves), inventory=inventory,
+                admitted=sum(len(w["admitted"]) for w in waves), wall_ms=summary["wall_ms"],
+                forward_cuda_ms=summary["forward_cuda_ms"], prefill_ms=sum(w["prefill_ms"] for w in waves),
+                preview_ms=summary.get("preview_ms"), solver_ms=summary.get("solver_ms"),
+                fallback=sum(bool(w.get("fallback_reason")) for w in waves),
+                q64_offers=sum(r["offer"] == 2*B for w in waves for r in w["requests"]),
+                post_gc_ms=boundary.get("post_window_gc_ms", 0.),
+                gen2=sum(event[1] == 2 for w in waves for event in w.get("gc_events_ms", ())),
+                closing_error_pct=[len(error), median(error), quantiles(error, n=100, method="inclusive")[94]]
+                if len(error) >= 2 else None,
+                mud_offers=[[stage, offer, count] for (stage, offer), count in sorted(offers.items())],
+                rounds_sha256=sha256(raw).hexdigest(),
+                transition_sha256=sha256(json.dumps(transitions).encode()).hexdigest(),
+                completed_sha256=sha256(json.dumps(summary["completed"]).encode()).hexdigest())
+
+
+def summarize(pair_paths, native_paths):
+    result = []
+    for path in pair_paths:
+        receipt = load_json(path/"summary.json")
+        order = tuple(receipt["order"])
+        if receipt["status"] != "complete" or order not in (FIXED_ORDER, PREVIEW_ORDER):
+            raise ValueError(f"{path}: incomplete ABBA comparison")
+        group = [read_window(path/f"{i}-{mode}", mode, i) for i, mode in enumerate(order, 1)]
+        identity = {(r["cohort"], r["seed"], r["queue_sha256"], r["n"]) for r in group}
+        fingerprints = [(r["transition_sha256"], r["completed_sha256"]) for r in group]
+        if (len(identity) != 1 or any(r["gen2"] for r in group)
+                or fingerprints[0] != fingerprints[3] or fingerprints[1] != fingerprints[2]
+                or (order == PREVIEW_ORDER and len(set(fingerprints)) != 1)):
+            raise ValueError(f"{path}: comparison is not reproducible under the recorded protocol")
+        result.extend(group)
+    for path in native_paths:
+        native = read_window(path, "native")
+        matches = {row["cohort"] for row in result
+                   if all(native[k] == row[k] for k in ("seed", "queue_sha256", "n"))}
+        if len(matches) != 1 or (native["cohort"] is not None and native["cohort"] not in matches):
+            raise ValueError(f"{path}: Native queue and concurrency have no match")
+        native["cohort"] = matches.pop()
+        result.append(native)
+    return result
+
+
+def plot(records, out):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    cohorts = {"frozen90": "Original 90", "extension90": "Independent 90"}
+    palette = {"native": "#556275", "fixed": "#ae5818", "dynamic": "#007b70"}
+    labels = {"native": "Transformers Native", "fixed": "SGLang fixed B", "dynamic": "SGLang dynamic"}
+    fig, axes = plt.subplots(1, 2, figsize=(9.6, 4), sharey=True, layout="constrained")
+    for (cohort, title), ax in zip(cohorts.items(), axes, strict=True):
+        for mode, color in palette.items():
+            by_n = defaultdict(list)
+            for row in records:
+                if row["cohort"] == cohort and row["mode"] == mode:
+                    by_n[row["n"]].append(row)
+            points = []
+            for n, rows in sorted(by_n.items()):
+                rates = [1000*r["committed"]/(r["wall_ms"]+r["post_gc_ms"]) for r in rows]
+                points.append((n, rates[-1]))
+                ax.scatter([n]*len(rows), rates,
+                           color=color, alpha=.45, s=23)
+            if points:
+                ax.plot(*zip(*points), "o-", color=color, label=labels[mode])
+        ax.set(title=title, xlabel="Target concurrent requests", xticks=(32, 64), ylim=(0, None))
+        ax.grid(axis="y", alpha=.2)
+    axes[0].set_ylabel("Committed output tokens / second")
+    axes[0].legend(loc="best", frameon=False)
+    fig.suptitle("Late ABBA pair connected. Earlier windows shown as faint points.", fontsize=11)
+    fig.savefig(out/"committed-throughput.png", dpi=170)
+    plt.close(fig)
+
+    groups = defaultdict(Counter)
+    for row in records:
+        if row["mode"] == "dynamic":
+            for stage, offer, count in row["mud_offers"]:
+                groups[row["cohort"], row["n"]][stage, offer] += count
+    fig, grid = plt.subplots(len(cohorts), 2, figsize=(10.4, 6.5), layout="constrained")
+    for axes, (cohort, title) in zip(grid, cohorts.items(), strict=True):
+        for ax, n in zip(axes, (32, 64), strict=True):
+            count = groups[cohort, n]
+            totals = [sum(count[stage, o] for o in OFFERS) for stage in STAGES]
+            colors = ("#d7eafa", "#91c8ed", "#4499cd", "#166586", "#164057")
+            left = [0.] * len(STAGES)
+            for offer, color in zip(OFFERS, colors, strict=True):
+                parts = [100*count[stage, offer]/denom if denom else 0. for stage, denom in zip(STAGES, totals)]
+                ax.barh(range(len(STAGES)), parts, left=left, color=color, label=f"Q{offer}")
+                left = [a+b for a, b in zip(left, parts)]
+            ax.set(title=f"{title}, n={n}", xlabel="Share of requests in MUD stage (%)",
+                   xlim=(0, 100), yticks=range(len(STAGES)))
+            ax.set_yticklabels([f"{stage}  ({count:,})" for stage, count in zip(STAGES, totals)])
+            ax.invert_yaxis()
+    grid[0][0].legend(ncol=5, bbox_to_anchor=(0, 1.30), loc="upper left", frameon=False)
+    fig.savefig(out/"mud-budget-distribution.png", dpi=170)
+    plt.close(fig)
+
+
+def main():
+    parser = ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    extract = commands.add_parser("summarize")
+    extract.add_argument("pairs", type=Path, nargs="+")
+    extract.add_argument("--native", type=Path, nargs="*", default=())
+    render = commands.add_parser("plot")
+    render.add_argument("summary", type=Path)
+    render.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    if args.command == "summarize":
+        print(json.dumps(summarize(args.pairs, args.native), ensure_ascii=False, allow_nan=False, indent=2))
+    else:
+        args.out.mkdir(parents=True, exist_ok=True)
+        plot(load_json(args.summary), args.out)
+
+
+if __name__ == "__main__":
+    main()

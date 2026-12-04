@@ -1,0 +1,1018 @@
+[
+  {
+    "mode": "full_preview",
+    "position": 1,
+    "source": "scheduler32-preview-abba-h0-1204-extension90-n32/n32/1-full_preview",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "n": 32,
+    "active": [
+      32,
+      32
+    ],
+    "actual_Q": 27741,
+    "M2T": 5542,
+    "committed": 3564,
+    "completed": 121,
+    "inventory": {
+      "before": {
+        "decoded_pending": 568,
+        "debt": 212
+      },
+      "after": {
+        "decoded_pending": 581,
+        "debt": 181
+      }
+    },
+    "admitted": 121,
+    "wall_ms": 6494.912035,
+    "forward_cuda_ms": 1120.199966430664,
+    "prefill_ms": 3272.950006,
+    "preview_ms": 620.188344,
+    "solver_ms": 85.909994,
+    "fallback": 0,
+    "q64_offers": 221,
+    "post_gc_ms": 269.556586,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      5.542538825886979,
+      11.266294099601414
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        4,
+        3
+      ],
+      [
+        "0 < M ≤ 8",
+        8,
+        8
+      ],
+      [
+        "0 < M ≤ 8",
+        16,
+        121
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        53
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        112
+      ],
+      [
+        "8 < M ≤ 16",
+        4,
+        3
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        12
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        40
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        79
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        21
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        135
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        83
+      ],
+      [
+        "M > 16",
+        4,
+        6
+      ],
+      [
+        "M > 16",
+        8,
+        10
+      ],
+      [
+        "M > 16",
+        16,
+        69
+      ],
+      [
+        "M > 16",
+        32,
+        114
+      ],
+      [
+        "M > 16",
+        64,
+        5
+      ],
+      [
+        "U > 0",
+        32,
+        150
+      ]
+    ],
+    "rounds_sha256": "8c7fd3b970fe902719aac42c65ff98c2778c609533085ebe64161f338298f507",
+    "transition_sha256": "7b51153abe5f6719408df326de3e418f27cd59d0d459d116fe01fdf5a5df348e",
+    "completed_sha256": "629918a4c8d10e76b3e618595485c3be6a6ba81b0ee3dfb6eccba990882c1e7b"
+  },
+  {
+    "mode": "rows_preview",
+    "position": 2,
+    "source": "scheduler32-preview-abba-h0-1204-extension90-n32/n32/2-rows_preview",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "n": 32,
+    "active": [
+      32,
+      32
+    ],
+    "actual_Q": 27741,
+    "M2T": 5542,
+    "committed": 3564,
+    "completed": 121,
+    "inventory": {
+      "before": {
+        "decoded_pending": 568,
+        "debt": 212
+      },
+      "after": {
+        "decoded_pending": 581,
+        "debt": 181
+      }
+    },
+    "admitted": 121,
+    "wall_ms": 3563.167188,
+    "forward_cuda_ms": 1009.2667274475098,
+    "prefill_ms": 861.962967,
+    "preview_ms": 177.061632,
+    "solver_ms": 95.448297,
+    "fallback": 0,
+    "q64_offers": 221,
+    "post_gc_ms": 275.767161,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      5.708712535873248,
+      8.512972461494103
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        4,
+        3
+      ],
+      [
+        "0 < M ≤ 8",
+        8,
+        8
+      ],
+      [
+        "0 < M ≤ 8",
+        16,
+        121
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        53
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        112
+      ],
+      [
+        "8 < M ≤ 16",
+        4,
+        3
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        12
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        40
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        79
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        21
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        135
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        83
+      ],
+      [
+        "M > 16",
+        4,
+        6
+      ],
+      [
+        "M > 16",
+        8,
+        10
+      ],
+      [
+        "M > 16",
+        16,
+        69
+      ],
+      [
+        "M > 16",
+        32,
+        114
+      ],
+      [
+        "M > 16",
+        64,
+        5
+      ],
+      [
+        "U > 0",
+        32,
+        150
+      ]
+    ],
+    "rounds_sha256": "d023add98b7d1ad62da916b65a39cc85d3f1578e4df977e3b70875fca1cf6e3f",
+    "transition_sha256": "7b51153abe5f6719408df326de3e418f27cd59d0d459d116fe01fdf5a5df348e",
+    "completed_sha256": "629918a4c8d10e76b3e618595485c3be6a6ba81b0ee3dfb6eccba990882c1e7b"
+  },
+  {
+    "mode": "rows_preview",
+    "position": 3,
+    "source": "scheduler32-preview-abba-h0-1204-extension90-n32/n32/3-rows_preview",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "n": 32,
+    "active": [
+      32,
+      32
+    ],
+    "actual_Q": 27741,
+    "M2T": 5542,
+    "committed": 3564,
+    "completed": 121,
+    "inventory": {
+      "before": {
+        "decoded_pending": 568,
+        "debt": 212
+      },
+      "after": {
+        "decoded_pending": 581,
+        "debt": 181
+      }
+    },
+    "admitted": 121,
+    "wall_ms": 3570.045483,
+    "forward_cuda_ms": 1009.4702415466309,
+    "prefill_ms": 861.756819,
+    "preview_ms": 177.438002,
+    "solver_ms": 95.963854,
+    "fallback": 0,
+    "q64_offers": 221,
+    "post_gc_ms": 273.043128,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      5.5479782049104704,
+      8.928407236880082
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        4,
+        3
+      ],
+      [
+        "0 < M ≤ 8",
+        8,
+        8
+      ],
+      [
+        "0 < M ≤ 8",
+        16,
+        121
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        53
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        112
+      ],
+      [
+        "8 < M ≤ 16",
+        4,
+        3
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        12
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        40
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        79
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        21
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        135
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        83
+      ],
+      [
+        "M > 16",
+        4,
+        6
+      ],
+      [
+        "M > 16",
+        8,
+        10
+      ],
+      [
+        "M > 16",
+        16,
+        69
+      ],
+      [
+        "M > 16",
+        32,
+        114
+      ],
+      [
+        "M > 16",
+        64,
+        5
+      ],
+      [
+        "U > 0",
+        32,
+        150
+      ]
+    ],
+    "rounds_sha256": "8fa869f2cbe6ca2b0d88b2886ca443e2323e835182db789b5821da906f075370",
+    "transition_sha256": "7b51153abe5f6719408df326de3e418f27cd59d0d459d116fe01fdf5a5df348e",
+    "completed_sha256": "629918a4c8d10e76b3e618595485c3be6a6ba81b0ee3dfb6eccba990882c1e7b"
+  },
+  {
+    "mode": "full_preview",
+    "position": 4,
+    "source": "scheduler32-preview-abba-h0-1204-extension90-n32/n32/4-full_preview",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "n": 32,
+    "active": [
+      32,
+      32
+    ],
+    "actual_Q": 27741,
+    "M2T": 5542,
+    "committed": 3564,
+    "completed": 121,
+    "inventory": {
+      "before": {
+        "decoded_pending": 568,
+        "debt": 212
+      },
+      "after": {
+        "decoded_pending": 581,
+        "debt": 181
+      }
+    },
+    "admitted": 121,
+    "wall_ms": 3707.396999,
+    "forward_cuda_ms": 1010.35520362854,
+    "prefill_ms": 862.605437,
+    "preview_ms": 303.295822,
+    "solver_ms": 97.068827,
+    "fallback": 0,
+    "q64_offers": 221,
+    "post_gc_ms": 267.034733,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      5.867975361785126,
+      9.1791944752487
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        4,
+        3
+      ],
+      [
+        "0 < M ≤ 8",
+        8,
+        8
+      ],
+      [
+        "0 < M ≤ 8",
+        16,
+        121
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        53
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        112
+      ],
+      [
+        "8 < M ≤ 16",
+        4,
+        3
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        12
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        40
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        79
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        21
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        135
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        83
+      ],
+      [
+        "M > 16",
+        4,
+        6
+      ],
+      [
+        "M > 16",
+        8,
+        10
+      ],
+      [
+        "M > 16",
+        16,
+        69
+      ],
+      [
+        "M > 16",
+        32,
+        114
+      ],
+      [
+        "M > 16",
+        64,
+        5
+      ],
+      [
+        "U > 0",
+        32,
+        150
+      ]
+    ],
+    "rounds_sha256": "fb81f1fee0f07623c1bed163f7f4204080226154559196569f69fde81eaf954b",
+    "transition_sha256": "7b51153abe5f6719408df326de3e418f27cd59d0d459d116fe01fdf5a5df348e",
+    "completed_sha256": "629918a4c8d10e76b3e618595485c3be6a6ba81b0ee3dfb6eccba990882c1e7b"
+  },
+  {
+    "mode": "full_preview",
+    "position": 1,
+    "source": "scheduler32-preview-abba-h0-1204-extension90-n64/n64/1-full_preview",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "n": 64,
+    "active": [
+      64,
+      64
+    ],
+    "actual_Q": 48257,
+    "M2T": 11418,
+    "committed": 7576,
+    "completed": 247,
+    "inventory": {
+      "before": {
+        "decoded_pending": 1080,
+        "debt": 446
+      },
+      "after": {
+        "decoded_pending": 1105,
+        "debt": 383
+      }
+    },
+    "admitted": 255,
+    "wall_ms": 8109.420827,
+    "forward_cuda_ms": 1555.1465530395508,
+    "prefill_ms": 2356.283874,
+    "preview_ms": 911.606855,
+    "solver_ms": 270.254865,
+    "fallback": 0,
+    "q64_offers": 339,
+    "post_gc_ms": 273.127288,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      6.665330598903473,
+      50.845175516234306
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        16,
+        340
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        67
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        151
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        7
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        134
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        99
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        29
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        307
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        143
+      ],
+      [
+        "M > 16",
+        8,
+        10
+      ],
+      [
+        "M > 16",
+        16,
+        205
+      ],
+      [
+        "M > 16",
+        32,
+        192
+      ],
+      [
+        "M > 16",
+        64,
+        16
+      ],
+      [
+        "U > 0",
+        32,
+        348
+      ]
+    ],
+    "rounds_sha256": "5ae740ce11a94900ea964a50a02bc77f08415f5341a8669e49222a23053748ac",
+    "transition_sha256": "1f092758438bb31a0648cee8b77b989de14dc4dbad0f69686b9e92dce61e4422",
+    "completed_sha256": "fde96c0b833764025a6a544a7284d23a2faf1602f3db28ef05bc1a5a0e150028"
+  },
+  {
+    "mode": "rows_preview",
+    "position": 2,
+    "source": "scheduler32-preview-abba-h0-1204-extension90-n64/n64/2-rows_preview",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "n": 64,
+    "active": [
+      64,
+      64
+    ],
+    "actual_Q": 48257,
+    "M2T": 11418,
+    "committed": 7576,
+    "completed": 247,
+    "inventory": {
+      "before": {
+        "decoded_pending": 1080,
+        "debt": 446
+      },
+      "after": {
+        "decoded_pending": 1105,
+        "debt": 383
+      }
+    },
+    "admitted": 255,
+    "wall_ms": 5836.633943,
+    "forward_cuda_ms": 1274.1934967041016,
+    "prefill_ms": 1242.042833,
+    "preview_ms": 337.023867,
+    "solver_ms": 284.513357,
+    "fallback": 0,
+    "q64_offers": 339,
+    "post_gc_ms": 271.822607,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      4.5910412451686735,
+      6.387585911187741
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        16,
+        340
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        67
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        151
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        7
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        134
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        99
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        29
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        307
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        143
+      ],
+      [
+        "M > 16",
+        8,
+        10
+      ],
+      [
+        "M > 16",
+        16,
+        205
+      ],
+      [
+        "M > 16",
+        32,
+        192
+      ],
+      [
+        "M > 16",
+        64,
+        16
+      ],
+      [
+        "U > 0",
+        32,
+        348
+      ]
+    ],
+    "rounds_sha256": "b15e551ff61f49a63d77fa7fbe5ef405658c93685317d726bfc3bd69f4475a10",
+    "transition_sha256": "1f092758438bb31a0648cee8b77b989de14dc4dbad0f69686b9e92dce61e4422",
+    "completed_sha256": "fde96c0b833764025a6a544a7284d23a2faf1602f3db28ef05bc1a5a0e150028"
+  },
+  {
+    "mode": "rows_preview",
+    "position": 3,
+    "source": "scheduler32-preview-abba-h0-1204-extension90-n64/n64/3-rows_preview",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "n": 64,
+    "active": [
+      64,
+      64
+    ],
+    "actual_Q": 48257,
+    "M2T": 11418,
+    "committed": 7576,
+    "completed": 247,
+    "inventory": {
+      "before": {
+        "decoded_pending": 1080,
+        "debt": 446
+      },
+      "after": {
+        "decoded_pending": 1105,
+        "debt": 383
+      }
+    },
+    "admitted": 255,
+    "wall_ms": 5895.809748,
+    "forward_cuda_ms": 1275.649658203125,
+    "prefill_ms": 1243.357421,
+    "preview_ms": 338.284756,
+    "solver_ms": 290.397072,
+    "fallback": 0,
+    "q64_offers": 339,
+    "post_gc_ms": 273.854959,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      5.128209980808302,
+      10.815397550530324
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        16,
+        340
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        67
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        151
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        7
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        134
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        99
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        29
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        307
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        143
+      ],
+      [
+        "M > 16",
+        8,
+        10
+      ],
+      [
+        "M > 16",
+        16,
+        205
+      ],
+      [
+        "M > 16",
+        32,
+        192
+      ],
+      [
+        "M > 16",
+        64,
+        16
+      ],
+      [
+        "U > 0",
+        32,
+        348
+      ]
+    ],
+    "rounds_sha256": "092e411d02929b7a38d8bb6640bc650589b4c72ce75bc39b83ad4d64e5970c3d",
+    "transition_sha256": "1f092758438bb31a0648cee8b77b989de14dc4dbad0f69686b9e92dce61e4422",
+    "completed_sha256": "fde96c0b833764025a6a544a7284d23a2faf1602f3db28ef05bc1a5a0e150028"
+  },
+  {
+    "mode": "full_preview",
+    "position": 4,
+    "source": "scheduler32-preview-abba-h0-1204-extension90-n64/n64/4-full_preview",
+    "cohort": "extension90",
+    "seed": 20261204,
+    "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+    "n": 64,
+    "active": [
+      64,
+      64
+    ],
+    "actual_Q": 48257,
+    "M2T": 11418,
+    "committed": 7576,
+    "completed": 247,
+    "inventory": {
+      "before": {
+        "decoded_pending": 1080,
+        "debt": 446
+      },
+      "after": {
+        "decoded_pending": 1105,
+        "debt": 383
+      }
+    },
+    "admitted": 255,
+    "wall_ms": 6114.932146,
+    "forward_cuda_ms": 1274.5326042175293,
+    "prefill_ms": 1242.199885,
+    "preview_ms": 580.849275,
+    "solver_ms": 288.537171,
+    "fallback": 0,
+    "q64_offers": 339,
+    "post_gc_ms": 269.175105,
+    "gen2": 0,
+    "closing_error_pct": [
+      32,
+      5.160255719821132,
+      7.519867735784588
+    ],
+    "mud_offers": [
+      [
+        "0 < M ≤ 8",
+        16,
+        340
+      ],
+      [
+        "0 < M ≤ 8",
+        32,
+        67
+      ],
+      [
+        "0 < M ≤ 8",
+        64,
+        151
+      ],
+      [
+        "8 < M ≤ 16",
+        8,
+        7
+      ],
+      [
+        "8 < M ≤ 16",
+        16,
+        134
+      ],
+      [
+        "8 < M ≤ 16",
+        32,
+        99
+      ],
+      [
+        "8 < M ≤ 16",
+        64,
+        29
+      ],
+      [
+        "M = 0, D > 0",
+        32,
+        307
+      ],
+      [
+        "M = 0, D > 0",
+        64,
+        143
+      ],
+      [
+        "M > 16",
+        8,
+        10
+      ],
+      [
+        "M > 16",
+        16,
+        205
+      ],
+      [
+        "M > 16",
+        32,
+        192
+      ],
+      [
+        "M > 16",
+        64,
+        16
+      ],
+      [
+        "U > 0",
+        32,
+        348
+      ]
+    ],
+    "rounds_sha256": "bd69bd1037e0723c7ef94fecbd354382b20d929b2cb0e244cf4663f99d4e29ad",
+    "transition_sha256": "1f092758438bb31a0648cee8b77b989de14dc4dbad0f69686b9e92dce61e4422",
+    "completed_sha256": "fde96c0b833764025a6a544a7284d23a2faf1602f3db28ef05bc1a5a0e150028"
+  }
+]
