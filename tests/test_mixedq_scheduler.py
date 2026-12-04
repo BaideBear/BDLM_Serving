@@ -63,15 +63,19 @@ def test_live_scheduler_selects_opt_in_runtime_options(monkeypatch):
     monkeypatch.delenv("BDLM_MIXEDQ_PREFILL_MAX_REQUESTS", raising=False)
     monkeypatch.delenv("BDLM_MIXEDQ_REUSE_PROJECTION_PREFIX", raising=False)
     monkeypatch.delenv("BDLM_MIXEDQ_DIRECT_PROJECTION_ROWS", raising=False)
+    monkeypatch.delenv("BDLM_MIXEDQ_REUSE_PAID_PREFIX", raising=False)
     default = _QueueDriver(scheduler, "flashinfer_fa2", {})
     assert not default.setwise_slot_checks
     assert default.prefill_max_requests is None
     assert not default.reuse_projection_prefix and not default.direct_projection_rows
+    assert not default.reuse_paid_prefix
     monkeypatch.setenv("BDLM_MIXEDQ_SETWISE_SLOT_CHECKS", "1")
     monkeypatch.setenv("BDLM_MIXEDQ_PREFILL_MAX_REQUESTS", "32")
     monkeypatch.setenv("BDLM_MIXEDQ_REUSE_PROJECTION_PREFIX", "1")
     monkeypatch.setenv("BDLM_MIXEDQ_DIRECT_PROJECTION_ROWS", "1")
+    monkeypatch.setenv("BDLM_MIXEDQ_REUSE_PAID_PREFIX", "1")
     enabled = _QueueDriver(scheduler, "flashinfer_fa2", {})
     assert enabled.setwise_slot_checks
     assert enabled.prefill_max_requests == 32
     assert enabled.reuse_projection_prefix and enabled.direct_projection_rows
+    assert enabled.reuse_paid_prefix

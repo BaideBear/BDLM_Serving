@@ -54,6 +54,8 @@ QUOTE_USAGE_ORDER = ("materialized_rows", "row_counts", "row_counts", "materiali
 MENU_REUSE_ORDER = ("count_menu", "reuse_menu", "reuse_menu", "count_menu")
 PROJECTION_ORDER = ("full_visibility", "prefix_visibility", "prefix_visibility", "full_visibility")
 PROJECTION_ROWS_ORDER = ("preview_rows", "direct_rows", "direct_rows", "preview_rows")
+PAID_PREFIX_ORDER = ("paid_full_visibility", "paid_prefix_visibility", "paid_prefix_visibility", "paid_full_visibility")
+DIRECT_TRANSPORT_ORDER = ("native_transport", "direct_transport", "direct_transport", "native_transport")
 PRICE_ORDER = ("exact_dp_price_reference", "resource_price", "resource_price", "exact_dp_price_reference")
 KV_LEASE_ORDER = ("sequential_kv_leases", "batched_kv_leases", "batched_kv_leases", "sequential_kv_leases")
 TRANSPORT_CHECK_ORDER = ("per_field_transport", "batched_transport", "batched_transport", "per_field_transport")
@@ -451,7 +453,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
                audit_quotes=False, audit_price=False, batch_kv_leases=False, prefill_backend="sglang_triton",
                compare_menu_reuse=False, profile_projection=False, reuse_projection_prefix=False,
-               direct_projection_rows=False,
+               direct_projection_rows=False, profile_settlement=False, reuse_paid_prefix=False, direct_transport=False,
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
                profile_prefill=False, delayed_prefill=False, mixed_prefill=False):
     import torch
@@ -473,7 +475,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      batch_kv_leases=batch_kv_leases, batch_transport_checks=batch_transport_checks,
                      time_transport_checks=time_transport_checks, setwise_slot_checks=setwise_slot_checks,
                      profile_projection=profile_projection, reuse_projection_prefix=reuse_projection_prefix,
-                     direct_projection_rows=direct_projection_rows)
+                     direct_projection_rows=direct_projection_rows, profile_settlement=profile_settlement,
+                     reuse_paid_prefix=reuse_paid_prefix, direct_transport=direct_transport)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -643,6 +646,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 if projection is None or projection["quoted_requests"] != len(ready):
                     raise RuntimeError("projection timing missed selected requests")
                 timing["projection_profile"] = projection
+            if profile_settlement:
+                settlement = driver.decoder_settlement_profile
+                if settlement is None or settlement["paid_requests"] != len(ready):
+                    raise RuntimeError("settlement timing missed paid requests")
+                timing["settlement_profile"] = settlement
             if time_transport_checks:
                 checks = driver.transport_field_check_ms
                 if checks.keys() != {"schedule", "worker", "ready"}:
@@ -861,6 +869,10 @@ def main():
                         help="measure selected-row projection with full or prefix-reused visibility")
     parser.add_argument("--paired-projection-rows", action="store_true",
                         help="compare controller preview with direct ordinary selected-row calculation")
+    parser.add_argument("--paired-paid-prefix", action="store_true",
+                        help="reuse validated prefix visibility during paid controller settlement")
+    parser.add_argument("--paired-direct-transport", action="store_true",
+                        help="compare native handoffs with the inline decoder ForwardBatch")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
     parser.add_argument("--paired-price-solver", action="store_true",
@@ -895,6 +907,7 @@ def main():
                         help="measure soft actual-Q targets against two uncapped windows with identical warmup")
     args = parser.parse_args()
     projection_comparison = args.paired_projection_prefix or args.paired_projection_rows
+    settlement_comparison = args.paired_paid_prefix or args.paired_direct_transport
     width_order = ()
     if args.paired_prefill_width is not None:
         widths = tuple(args.paired_prefill_width or (16, 32))
@@ -914,10 +927,13 @@ def main():
     priced_runtime_pair = args.use_price_solver and (
         args.paired_kv_leases or args.paired_prefill_attention or args.paired_transport_checks
         or args.paired_slot_checks or width_order or args.mixed_prefill_probe_rounds
-        or args.paired_live_prefill or args.paired_quote_usage or args.paired_menu_reuse or projection_comparison)
-    if (args.paired_quote_usage or args.paired_menu_reuse or projection_comparison) and not (
+        or args.paired_live_prefill or args.paired_quote_usage or args.paired_menu_reuse
+        or projection_comparison or settlement_comparison)
+    if (args.paired_quote_usage or args.paired_menu_reuse or projection_comparison or settlement_comparison) and not (
             args.use_price_solver and args.use_shared_quote_menu and args.use_prefill_kv_only):
         parser.error("quote comparisons require shared menus, price scheduling and KV-only prefill")
+    if settlement_comparison and not (args.batch_frozen_sampling and args.use_host_edits):
+        parser.error("settlement comparisons require batched scores and host edit selection")
     if args.price_row_target is not None and (args.price_row_target < 1 or not (
             args.paired_price_solver or priced_runtime_pair)):
         parser.error("a positive price target requires a paired price or priced runtime comparison")
@@ -977,6 +993,8 @@ def main():
                    (args.paired_menu_reuse, MENU_REUSE_ORDER),
                    (args.paired_projection_prefix, PROJECTION_ORDER),
                    (args.paired_projection_rows, PROJECTION_ROWS_ORDER),
+                   (args.paired_paid_prefix, PAID_PREFIX_ORDER),
+                   (args.paired_direct_transport, DIRECT_TRANSPORT_ORDER),
                    (args.paired_price_solver, PRICE_ORDER), (args.paired_kv_leases, KV_LEASE_ORDER),
                    (args.paired_transport_checks, TRANSPORT_CHECK_ORDER), (args.paired_slot_checks, SLOT_CHECK_ORDER),
                    (args.paired_live_prefill, LIVE_PREFILL_ORDER))
@@ -1068,6 +1086,7 @@ def main():
     audit_addresses = (args.paired_request_metadata or args.paired_host_edits
                        or args.paired_read_ownership or args.paired_quote_menu or args.paired_price_solver
                        or args.paired_quote_usage or args.paired_menu_reuse or projection_comparison
+                       or settlement_comparison
                        or args.paired_kv_leases or args.paired_prefill_attention or args.paired_transport_checks
                        or args.paired_slot_checks or width_order or args.paired_live_prefill)
     if args.profile_host:
@@ -1125,7 +1144,8 @@ def main():
                    reuse_read_ownership=False, shared_quote_menu=False, price_search=False, batch_kv_leases=False,
                    prefill_backend="sglang_triton", batch_transport_checks=False, setwise_slot_checks=False,
                    mixed_probe=None, mixed_prefill=False, quote_usage=False, reuse_menu=False,
-                   reuse_projection_prefix=False, direct_projection_rows=False):
+                   reuse_projection_prefix=False, direct_projection_rows=False, reuse_paid_prefix=False,
+                   direct_transport=False):
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
@@ -1201,10 +1221,13 @@ def main():
                                              audit_quotes=any((args.paired_quote_menu, args.paired_quote_usage,
                                                                args.paired_menu_reuse)),
                                              audit_price=args.paired_price_solver,
-                                             compare_menu_reuse=args.paired_menu_reuse or projection_comparison,
+                                             compare_menu_reuse=(args.paired_menu_reuse or projection_comparison
+                                                                 or settlement_comparison),
                                              profile_projection=projection_comparison,
                                              reuse_projection_prefix=reuse_projection_prefix,
                                              direct_projection_rows=direct_projection_rows,
+                                             profile_settlement=settlement_comparison,
+                                             reuse_paid_prefix=reuse_paid_prefix, direct_transport=direct_transport,
                                              batch_kv_leases=batch_kv_leases, prefill_backend=prefill_backend,
                                              batch_transport_checks=batch_transport_checks,
                                              time_transport_checks=args.paired_transport_checks,
@@ -1260,6 +1283,11 @@ def main():
                 metadata.update(quote_usage=quote_usage, reuse_request_menu=reuse_menu,
                                 reuse_projection_prefix=reuse_projection_prefix,
                                 direct_projection_rows=direct_projection_rows)
+            if settlement_comparison:
+                metadata.update(quote_usage=quote_usage, reuse_request_menu=reuse_menu,
+                                reuse_projection_prefix=reuse_projection_prefix,
+                                direct_projection_rows=direct_projection_rows,
+                                reuse_paid_prefix=reuse_paid_prefix, direct_transport=direct_transport)
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
             if args.paired_transport_checks:
@@ -1334,7 +1362,8 @@ def main():
                            prefill_kv_only=args.use_prefill_kv_only or label == "prefill_kv_only",
                            prefill_backend=args.paired_prefill_attention if label == "prefill_alternate" else "sglang_triton",
                            prefill_width=(32 if label in (*LIVE_PREFILL_ORDER, *QUOTE_USAGE_ORDER, *MENU_REUSE_ORDER,
-                                                         *PROJECTION_ORDER, *PROJECTION_ROWS_ORDER) else
+                                                         *PROJECTION_ORDER, *PROJECTION_ROWS_ORDER,
+                                                         *PAID_PREFIX_ORDER, *DIRECT_TRANSPORT_ORDER) else
                                           int(label.rsplit("_", 1)[1]) if label in width_order else 16),
                            row_target=(args.price_row_target if args.paired_price_solver or priced_runtime_pair
                                        else args.early_spawn_row_target),
@@ -1349,10 +1378,14 @@ def main():
                            batch_transport_checks=label == "batched_transport",
                            setwise_slot_checks=label == "setwise_slot_checks",
                            mixed_prefill=label == "delayed_mixed",
-                           quote_usage=label == "row_counts" or args.paired_menu_reuse or projection_comparison,
-                           reuse_menu=label == "reuse_menu" or projection_comparison,
-                           reuse_projection_prefix=label == "prefix_visibility" or args.paired_projection_rows,
-                           direct_projection_rows=label == "direct_rows")
+                           quote_usage=(label == "row_counts" or args.paired_menu_reuse or projection_comparison
+                                        or settlement_comparison),
+                           reuse_menu=label == "reuse_menu" or projection_comparison or settlement_comparison,
+                           reuse_projection_prefix=(label == "prefix_visibility" or args.paired_projection_rows
+                                                    or settlement_comparison),
+                           direct_projection_rows=label == "direct_rows" or settlement_comparison,
+                           reuse_paid_prefix=label == "paid_prefix_visibility" or args.paired_direct_transport,
+                           direct_transport=label == "direct_transport")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

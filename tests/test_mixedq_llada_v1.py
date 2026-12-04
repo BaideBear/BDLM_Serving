@@ -367,7 +367,7 @@ def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200):
         assert torch.equal(logits, call.logits)
 
         _assert_projection_matches(first, before, event)
-        changed, retired = frozen.finish(first, logits)
+        changed, retired = frozen.finish(first, logits, reuse_paid_prefix=True)
 
         assert changed == {r: new for r, _, new in event["updates"]}
         assert retired == bool(event["retired"])
@@ -640,6 +640,24 @@ def test_projection_prefix_checks_live_visibility_after_it_is_cached(invalidate)
     assert 0 not in exact.keys
     assert state.select(reuse_prefix=True, direct_rows=True, projection_profile=profile) == exact
     assert profile[0][1:] == (False, False)
+
+
+def test_paid_prefix_still_rejects_an_incorrect_visibility_receipt():
+    m = _modules()
+    state = m.FrozenState(m.RequestSpec("wrong-visible-prefix", PROMPT, 32, 2*B), MASK, [EOS], VOCAB)
+    state.finish_prefill(B)
+    call = state.select(32, reuse_prefix=True)
+    logits = _oracle_generic(m.torch, call.rows, call.inputs, call.keys, call.end, 0)
+    before = _snapshot(state.ctrl)
+    with pytest.raises(RuntimeError, match="Paid projection differs"):
+        state.finish(replace(call, keys=call.keys-{0}), logits, reuse_paid_prefix=True)
+    assert state.ctrl.failed and _snapshot(state.ctrl) == {**before, "failed": True}
+    state = m.FrozenState(state.spec, MASK, [EOS], VOCAB)
+    state.finish_prefill(B)
+    call = state.select(32, reuse_prefix=True)
+    profile = []
+    state.finish(call, logits, reuse_paid_prefix=True, payment_profile=profile)
+    assert profile == [True]
 
 
 @pytest.mark.parametrize("reuse_prefix", (False, True))

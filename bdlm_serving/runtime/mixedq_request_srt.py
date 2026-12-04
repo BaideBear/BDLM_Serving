@@ -201,7 +201,8 @@ class _Driver:
                  share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
                  batch_kv_leases=False, batch_transport_checks=False, time_transport_checks=False,
                  setwise_slot_checks=False, prefill_max_requests=None, reuse_projection_prefix=False,
-                 profile_projection=False, direct_projection_rows=False):
+                 profile_projection=False, direct_projection_rows=False, reuse_paid_prefix=False,
+                 profile_settlement=False, direct_transport=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -224,9 +225,17 @@ class _Driver:
         self.reuse_projection_prefix = reuse_projection_prefix
         if direct_projection_rows and not reuse_projection_prefix:
             raise ValueError("direct row selection requires reusable prefix projection")
+        if (reuse_paid_prefix and not reuse_projection_prefix) or (profile_settlement and not frozen):
+            raise ValueError("paid projection options require frozen LLaDA and a selected prefix")
         self.direct_projection_rows = direct_projection_rows
+        self.reuse_paid_prefix = reuse_paid_prefix
         self.profile_projection = profile_projection
         self.decoder_projection_profile = None
+        self.profile_settlement = profile_settlement
+        self.decoder_settlement_profile = None
+        if direct_transport and not (frozen and single_schedule_plan):
+            raise ValueError("direct decoder transport requires the frozen single-plan path")
+        self.direct_transport = direct_transport
         if setwise_slot_checks and not frozen:
             raise ValueError("setwise slot checks require frozen LLaDA receipts")
         self.setwise_slot_checks = setwise_slot_checks
@@ -431,7 +440,8 @@ class _Driver:
                 bind_prompt_decode(batch, plan, prompt_jobs, decoder_backend=self.backend,
                                    prompt_backend=self.prefill_backend)
             elif plan is not None:
-                self.bind(batch, plan, self.backend)
+                options = {"reuse_read_ownership": True} if self.reuse_read_ownership else {}
+                self.bind(batch, plan, self.backend, **options)
         if timing:
             timing.mark("worker_and_bind")
         # Prove each K and V row is overwritten at every layer and the old
@@ -570,13 +580,20 @@ class _Driver:
             self.reserve_wave(jobs)
             if self.decoder_timing:
                 self.decoder_timing.mark("selection_and_reserve")
-            if eligible is None:
+            if eligible is None and not self.direct_transport:
                 logits, plan = self.forward(jobs, selected=selected)
             else:
                 logits, plan = self.forward(jobs, selected=selected, direct_decoder=True, prompt_jobs=prompt_jobs)
             if prompt_jobs:
                 self.settle_prompt_jobs(prompt_jobs)
+            payment_profile = [] if self.profile_settlement else None
+            settlement_start = perf_counter_ns() if payment_profile is not None else 0
             sampled_scores = self.sampled_scores(logits, quotes, plan)
+            if payment_profile is not None:
+                score_ns = perf_counter_ns()-settlement_start
+                commit_ns = audit_ns = 0
+            payment_options = (dict(reuse_paid_prefix=self.reuse_paid_prefix, payment_profile=payment_profile)
+                               if self.reuse_paid_prefix or payment_profile is not None else {})
             # Preserve the historical tail/head trace order; the worker uses the
             # canonical transport order in both modes.
             trace_groups = plan.groups[::-1] if self.single_schedule_plan else plan.groups
@@ -594,17 +611,22 @@ class _Driver:
                     successor = state.head+B
                     resident_tail = successor in state.ctrl.early_resident
                     tail_slots = tuple(live.slots[successor:successor+B]) if resident_tail else ()
+                begin = perf_counter_ns() if payment_profile is not None else 0
                 if self.frozen:
                     changed, retired = state.finish(call, logits[offset:offset+len(call.rows)],
-                                                    sampled_scores=sampled_scores[i])
+                                                    sampled_scores=sampled_scores[i], **payment_options)
                 else:
                     proposals = (ordinary_proposals(logits[[offset + call.rows.index(p) for p in call.sampled]])
                                  if call.sampled else ())
                     changed, retired = state.finish_call(call, proposals)
+                audit_start = perf_counter_ns() if payment_profile is not None else 0
                 valid = state.ctrl.initialized if self.frozen else range(len(live.kv_ids))
                 debt = {p for p in valid if live.kv_ids[p] != state.ids[p]}
                 if debt != state.dirty or tuple(live.kv_ids[:state.origin]) != state.spec.prompt_ids:
                     raise RuntimeError("KV token versions diverged from prompt or dirty debt")
+                if payment_profile is not None:
+                    commit_ns += audit_start-begin
+                    audit_ns += perf_counter_ns()-audit_start
                 wave.append(dict(
                     request_id=state.spec.request_id, requested_q=call.requested_q if self.frozen else state.spec.q,
                     positions=call.rows, actual_q=len(call.rows), read_kv=end,
@@ -653,6 +675,12 @@ class _Driver:
                 self.release_wave(finished)
             self.report["decoder_waves"].append(wave)
             self.decoder_wave += 1
+            if payment_profile is not None:
+                total_ns = perf_counter_ns()-settlement_start
+                self.decoder_settlement_profile = dict(
+                    scores_ms=score_ns/1e6, controller_ms=commit_ns/1e6, ledger_audit_ms=audit_ns/1e6,
+                    bookkeeping_ms=(total_ns-score_ns-commit_ns-audit_ns)/1e6,
+                    paid_prefix_reused=sum(payment_profile), paid_requests=len(payment_profile))
             if self.decoder_timing:
                 self.decoder_timing.mark("sample_and_commit")
             if one_wave:

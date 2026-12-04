@@ -14,7 +14,8 @@ from tools.mixedq_scheduler32 import (
     RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER, PREFILL_ORDER,
     PREFILL_WIDTH_ORDERS, LIVE_PREFILL_ORDER, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER,
     READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, PRICE_ORDER, KV_LEASE_ORDER, PREFILL_ATTN_ORDER, SPAWN_ORDER,
-    TRANSPORT_CHECK_ORDER, SLOT_CHECK_ORDER, PROJECTION_ORDER, PROJECTION_ROWS_ORDER,
+    TRANSPORT_CHECK_ORDER, SLOT_CHECK_ORDER, PROJECTION_ORDER, PROJECTION_ROWS_ORDER, PAID_PREFIX_ORDER,
+    DIRECT_TRANSPORT_ORDER,
 )
 
 
@@ -25,9 +26,12 @@ STRICT_RUNTIME_PAIRS = {
     SLOT_CHECK_ORDER: ("setwise_slot_checks", "setwise_slot_checks"),
     PROJECTION_ORDER: ("reuse_projection_prefix", "prefix_visibility"),
     PROJECTION_ROWS_ORDER: ("direct_projection_rows", "direct_rows"),
+    PAID_PREFIX_ORDER: ("reuse_paid_prefix", "paid_prefix_visibility"),
+    DIRECT_TRANSPORT_ORDER: ("direct_transport", "direct_transport"),
 }
 STRICT_RUNTIME_MODES = {mode: flag for order, (flag, _) in STRICT_RUNTIME_PAIRS.items() for mode in order}
 PROJECTION_MODES = frozenset((*PROJECTION_ORDER, *PROJECTION_ROWS_ORDER))
+SETTLEMENT_MODES = frozenset((*PAID_PREFIX_ORDER, *DIRECT_TRANSPORT_ORDER))
 PREFILL_WIDTH_MODES = {mode for order in PREFILL_WIDTH_ORDERS.values() for mode in order}
 
 
@@ -166,7 +170,7 @@ def read_window(path, mode, position=None):
     if not gpu_receipt.is_file():
         gpu_receipt = batch_root.parent/"gpu.uuid"
     card = gpu_receipt.read_text().strip()
-    if mode in PROJECTION_MODES and env["gpu_uuid"].removeprefix("GPU-") != card.removeprefix("GPU-"):
+    if mode in PROJECTION_MODES | SETTLEMENT_MODES and env["gpu_uuid"].removeprefix("GPU-") != card.removeprefix("GPU-"):
         raise ValueError(f"{path}: worker GPU does not match the guard receipt")
     inventory = {s: {k: sum(r[k] for r in summary[f"inventory_{s}"] if k in r)
                      for k in ("decoded_pending", "debt")}
@@ -222,6 +226,7 @@ def read_window(path, mode, position=None):
                    if mode not in SLOT_CHECK_ORDER and "setwise_slot_checks" in env else {}),
                 **(dict(transport_field_check_ms=dict(check_cost)) if mode in TRANSPORT_CHECK_ORDER else {}),
                 **(summarize_projection(path, waves, summary, env, mode) if mode in PROJECTION_MODES else {}),
+                **(summarize_settlement(path, waves, summary, env, mode) if mode in SETTLEMENT_MODES else {}),
                 **(dict(prefill_attention=env["prefill_attention"], decoder_attention=env["decoder_attention"])
                    if mode in PREFILL_ATTN_ORDER else {}),
                 **(summarize_live_prefill(path, waves, summary, env) if mode in LIVE_PREFILL_ORDER else {}),
@@ -282,10 +287,11 @@ def read_window(path, mode, position=None):
                 completed_sha256=sha256(json.dumps(summary["completed"]).encode()).hexdigest())
 
 
-def summarize_projection(path, waves, summary, env, mode):
-    def quantile_ms(values):
-        return dict(p50=median(values), p95=quantiles(values, n=100, method="inclusive")[94])
+def quantile_ms(values):
+    return dict(p50=median(values), p95=quantiles(values, n=100, method="inclusive")[94])
 
+
+def summarize_projection(path, waves, summary, env, mode):
     records = [wave["projection_profile"] for wave in waves]
     direct = mode == "direct_rows"
     prefix = mode != "full_visibility"
@@ -309,6 +315,42 @@ def summarize_projection(path, waves, summary, env, mode):
                            ("vector_ms", "rows_and_quote_ms", "visibility_and_inputs_ms")},
                         planner_ms=quantile_ms(planner), selected_ms=quantile_ms(selected),
                         planner_plus_selected_ms=quantile_ms([p+s for p, s in zip(planner, selected, strict=True)])),
+        scheduled_ledger_sha256=fingerprint([[w[k] for k in ("admitted", "prefill_group_q", "requests")]
+                                             for w in waves]),
+        inline_committed_tps=summary["committed_tps"],
+        price_fallback=sum(w.get("price_fallback", False) for w in waves),
+    )
+
+
+def summarize_settlement(path, waves, summary, env, mode):
+    fields = ("scores_ms", "controller_ms", "ledger_audit_ms", "bookkeeping_ms")
+    records = [w["settlement_profile"] for w in waves]
+    enabled = mode == "paid_prefix_visibility" or mode in DIRECT_TRANSPORT_ORDER
+    direct = mode == "direct_transport"
+    if (not all(env.get(k) for k in ("reuse_projection_prefix", "direct_projection_rows",
+                                      "reuse_request_menu", "quote_usage", "host_edit_selection"))
+            or env.get("reuse_paid_prefix") != enabled
+            or env.get("direct_transport", False) != direct
+            or any(("native_plan_and_prepare" in w["phase_wall_ms"]) == direct for w in waves)
+            or any(r["paid_requests"] != w["n_actual"]
+                   or not 0 <= r["paid_prefix_reused"] <= r["paid_requests"]
+                   or any(r[k] < 0 for k in fields)
+                   or sum(r[k] for k in fields) > w["phase_wall_ms"]["sample_and_commit"]
+                   for r, w in zip(records, waves, strict=True))
+            or bool(sum(r["paid_prefix_reused"] for r in records)) != enabled):
+        raise ValueError(f"{path}: paid projection timing or request accounting changed")
+    return dict(
+        settlement=dict(reused_prefix=sum(r["paid_prefix_reused"] for r in records),
+                        paid=sum(r["paid_requests"] for r in records),
+                        **{k: quantile_ms([r[k] for r in records]) for k in fields},
+                        selected_ms=quantile_ms([w["phase_wall_ms"]["selected_grants"] for w in waves]),
+                        reserve_ms=quantile_ms([w["phase_wall_ms"]["selection_and_reserve"] for w in waves]),
+                        sample_and_commit_ms=quantile_ms([w["phase_wall_ms"]["sample_and_commit"] for w in waves])),
+        decoder_prepare_ms=quantile_ms([
+            sum(w["phase_wall_ms"].get(k, 0) for k in
+                ("receipt_and_validation_plan", "native_plan_and_prepare", "worker_and_bind"))
+            for w in waves
+        ]),
         scheduled_ledger_sha256=fingerprint([[w[k] for k in ("admitted", "prefill_group_q", "requests")]
                                              for w in waves]),
         inline_committed_tps=summary["committed_tps"],
@@ -366,7 +408,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             if (len(matches) != 1 or any(r["active"] != [r["n"]]*2 or r[flag] != (r["mode"] == candidate)
                                          for r in group)):
                 raise ValueError(f"{path}: runtime comparison changed startup, physical work or settings")
-        if order in (PROJECTION_ORDER, PROJECTION_ROWS_ORDER):
+        if order in (PROJECTION_ORDER, PROJECTION_ROWS_ORDER, PAID_PREFIX_ORDER, DIRECT_TRANSPORT_ORDER):
             if len({r["scheduled_ledger_sha256"] for r in group}) != 1:
                 raise ValueError(f"{path}: request revisions or grants changed")
         if order == PREFILL_ATTN_ORDER:

@@ -55,6 +55,19 @@ class _Planned(Exception):
     pass
 
 
+def _bounded_visibility(ctrl, rows, prefix):
+    if (prefix is None or not rows or rows[0] < ctrl.head
+            or not prefix.issubset(ctrl.initialized) or not prefix.isdisjoint(ctrl.dirty)):
+        return None
+    if rows != tuple(sorted(set(rows))) or rows[-1] >= ctrl.end:
+        raise RuntimeError("Invalid physical query set")
+    upper = (rows[-1] // B + 1)*B
+    active = {p for p in range(ctrl.head, upper)
+              if p in ctrl.initialized and p not in ctrl.dirty}
+    active.update(rows)
+    return prefix.union(active), max(active)+1
+
+
 class _Boundary(Request):
     """After CombinedRequest adds one-shot resamples, before Request projects."""
 
@@ -65,9 +78,20 @@ class _Boundary(Request):
         return super()._call(rows, sampled, phase, **kw)
 
     def _project(self, rows, phase):
-        capture = self.backend
-        if type(capture) is _Capture:
-            capture.try_prefix(self, rows)
+        backend = self.backend
+        if type(backend) is _Capture:
+            backend.try_prefix(self, rows)
+        elif type(backend) is _Payment and backend.prefix is not None:
+            visibility = _bounded_visibility(self, rows, backend.prefix)
+            if visibility is not None:
+                keys, end = visibility
+                proof, logits = backend.project(rows, tuple(self.ids[p] for p in rows), keys, end)
+                if proof["q"] != len(rows) or proof["F"] != 1 or proof["visible_kv"] != end:
+                    raise RuntimeError("Physical query/forward accounting mismatch")
+                self.initialized.update(rows)
+                backend.reused_prefix = True
+                masked = [p for p in range(self.head, end) if p not in keys]
+                return dict(**proof, phase=phase, rows=list(rows), masked_kv=masked), logits
         return super()._project(rows, phase)
 
 
@@ -87,19 +111,13 @@ class _Capture:
     def try_prefix(self, ctrl, rows, *, direct_rows=False):
         if self.profile is not None:
             self.projection_start_ns = perf_counter_ns()
-        prefix = self.prefix
-        if (prefix is None or not rows or rows[0] < ctrl.head
-                or not prefix.issubset(ctrl.initialized) or not prefix.isdisjoint(ctrl.dirty)):
+        visibility = _bounded_visibility(ctrl, rows, self.prefix)
+        if visibility is None:
             return
-        if rows != tuple(sorted(set(rows))) or rows[-1] >= ctrl.end:
-            raise RuntimeError("Invalid physical query set")
-        upper = (rows[-1] // B + 1)*B
-        active = {p for p in range(ctrl.head, upper)
-                  if p in ctrl.initialized and p not in ctrl.dirty}
-        active.update(rows)
+        keys, end = visibility
         self.reused_prefix = True
         self.direct_rows = direct_rows
-        self.project(rows, tuple(ctrl.ids[p] for p in rows), prefix.union(active), max(active)+1)
+        self.project(rows, tuple(ctrl.ids[p] for p in rows), keys, end)
 
     def project(self, rows, inputs, clean, end):
         sampled, phase = self.sampling
@@ -170,13 +188,15 @@ def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=Fals
 
 
 class _Payment:
-    def __init__(self, call, logits, *, prefill=False, gate_rows=(), sampled_scores=None):
+    def __init__(self, call, logits, *, prefill=False, gate_rows=(), sampled_scores=None, prefix=None):
         self.call, self.logits = call, logits
         self.sampling = ((), "prefill") if prefill else None
         self.used = False
         self.gate_rows = gate_rows
         self.spawn_fired = None
         self.sampled_scores = sampled_scores
+        self.prefix = prefix
+        self.reused_prefix = False
 
     def project(self, rows, inputs, clean, end):
         c = self.call
@@ -421,7 +441,7 @@ class FrozenState:
                               self.spec.request_id, self.ctrl.version, q)
         raise RuntimeError("Frozen step did not request a projection")
 
-    def finish(self, call, logits, *, sampled_scores=None):
+    def finish(self, call, logits, *, sampled_scores=None, reuse_paid_prefix=False, payment_profile=None):
         if (call.request_id != self.spec.request_id or call.revision != self.ctrl.version
                 or self.ctrl.done or self.ctrl.failed):
             raise InvalidBudgetVector("projection quote has no matching live state revision")
@@ -433,8 +453,11 @@ class FrozenState:
             if full.issubset(call.rows) and head.masks.issubset(call.sampled):
                 gate_rows = tuple(sorted(head.masks))
         self.ctrl.q = call.requested_q
+        prefix = self._projection_prefix if reuse_paid_prefix else None
+        if prefix is not None and len(prefix) != head_start:
+            prefix = None
         self.ctrl.backend = payment = _Payment(call, logits, gate_rows=gate_rows,
-                                               sampled_scores=sampled_scores)
+                                               sampled_scores=sampled_scores, prefix=prefix)
         try:
             self.last_event = event = self.ctrl.step()
             if (not payment.used or event["rows"] != list(call.rows)
@@ -444,6 +467,8 @@ class FrozenState:
             # Do not pin a previous full-vocabulary batch via a sliced logits tensor.
             self.ctrl.backend = None
         self.spawn_fired = payment.spawn_fired if self.head == head_start else None
+        if payment_profile is not None:
+            payment_profile.append(payment.reused_prefix)
         return {p: new for p, _, new in event["updates"]}, bool(event["retired"])
 
     @property

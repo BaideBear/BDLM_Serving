@@ -529,6 +529,8 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_MENU_REUSE:-0} == 1 ]]; then args+=(--paired-menu-reuse); fi
     if [[ ${SCHEDULER_PAIRED_PROJECTION_PREFIX:-0} == 1 ]]; then args+=(--paired-projection-prefix); fi
     if [[ ${SCHEDULER_PAIRED_PROJECTION_ROWS:-0} == 1 ]]; then args+=(--paired-projection-rows); fi
+    if [[ ${SCHEDULER_PAIRED_PAID_PREFIX:-0} == 1 ]]; then args+=(--paired-paid-prefix); fi
+    if [[ ${SCHEDULER_PAIRED_DIRECT_TRANSPORT:-0} == 1 ]]; then args+=(--paired-direct-transport); fi
     if [[ ${SCHEDULER_USE_SHARED_QUOTE_MENU:-0} == 1 ]]; then args+=(--use-shared-quote-menu); fi
     if [[ ${SCHEDULER_PAIRED_PRICE_SOLVER:-0} == 1 ]]; then args+=(--paired-price-solver); fi
     if [[ ${SCHEDULER_PAIRED_KV_LEASES:-0} == 1 ]]; then args+=(--paired-kv-leases); fi
