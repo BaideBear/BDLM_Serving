@@ -782,6 +782,60 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
     return result
 
 
+def _score_registered_cases(quality, prompt_order, admitted, tokenizer, tasks, score_cache, steady_windows, score):
+    declared = [i for i, _ in prompt_order]
+    refs = {rid: i for (rid, _), i in zip(admitted[:90], declared, strict=True)}
+    rows = quality["requests"]
+    if (set(declared) != tasks.keys() or len(declared) != 90 or len(rows) != 90
+            or {r["rid"]: r["index"] for r in rows} != refs):
+        raise ValueError("quality receipt must cover exactly the first initial request for every registered question")
+    final_wave = WARMUP+MEASURED+quality["followup"].get("decoder_F", 0)
+    case_results = {}
+    eos = tokenizer.eos_token_id
+    for r in rows:
+        ids, index = r["output_ids"], r["index"]
+        completed_wave = r["after_round"]+WARMUP+1
+        if (not 0 < len(ids) <= CAP or r["decoder_Q"] <= 0
+                or not 0 < r["decoder_F"] <= completed_wave <= final_wave):
+            raise ValueError("invalid prompt completion")
+        valid_stop = (r["reason"] == "eos" and ids[-1] == eos and ids.count(eos) == 1) or (
+            r["reason"] == "max_new_tokens" and len(ids) == CAP and eos not in ids)
+        if not valid_stop:
+            raise ValueError("quality entry did not reach EOS or the exact cap")
+        text = tokenizer.decode(ids, skip_special_tokens=True)
+        key = index, text
+        if key not in score_cache:
+            scored = score(text, tasks[index])
+            score_cache[key] = bool(scored["correct"]), bool(scored.get("timeout"))
+        correct, timeout = score_cache[key]
+        case_results[index] = dict(correct=correct, timeout=timeout, reason=r["reason"], decoder_F=r["decoder_F"],
+                                   decoder_Q=r["decoder_Q"], completed_wave=completed_wave,
+                                   output_tokens=len(ids), output_sha256=fingerprint(ids))
+    completed = max(row["completed_wave"] for row in case_results.values())
+    declared_complete = quality.get("quality_completed_at_wave")
+    if declared_complete is not None and declared_complete != completed:
+        raise ValueError("registered 90th completion does not match the declared cutoff")
+    if ((steady_windows > 1 and declared_complete is None)
+            or final_wave != max(WARMUP+MEASURED*steady_windows, completed)):
+        raise ValueError("followup did not end at the completion of the registered cohort")
+    return tuple(refs.items()), case_results, completed, final_wave
+
+
+def _quality_groups(tasks, a, b, control, candidate):
+    groups = []
+    for dataset in ("mbpp", "mmlu", "all"):
+        indices = [i for i, item in tasks.items() if dataset == "all" or item["dataset"] == dataset]
+        groups.append(dict(dataset=dataset, n=len(indices),
+                           same_ids=sum(a[i]["output_sha256"] == b[i]["output_sha256"] for i in indices),
+                           **{f"correct_{control}": sum(a[i]["correct"] for i in indices),
+                              f"correct_{candidate}": sum(b[i]["correct"] for i in indices),
+                              f"wins_{candidate}": sum(b[i]["correct"] and not a[i]["correct"] for i in indices),
+                              f"losses_{candidate}": sum(a[i]["correct"] and not b[i]["correct"] for i in indices),
+                              f"timeouts_{control}": sum(a[i]["timeout"] for i in indices),
+                              f"timeouts_{candidate}": sum(b[i]["timeout"] for i in indices)}))
+    return groups
+
+
 def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="prefill"):
     from transformers import AutoTokenizer
     from bdlm_serving.evaluation import scoring
@@ -855,43 +909,11 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
                 or env["cap"] != CAP or not window["prefill_kv_only"]
                 or (comparison != "live-prefill" and window["active"] != [window["n"]]*2)):
             raise ValueError("quality environment differs from the registered prompt or performance arm")
-        declared = [i for i, _ in env["prompt_order"]]
-        refs = {rid: i for (rid, _), i in zip(summary["initial_prefill"]["admitted"][:90], declared, strict=True)}
+        refs, case_results, score_complete, final_wave = _score_registered_cases(
+            quality, env["prompt_order"], summary["initial_prefill"]["admitted"], tokenizer, tasks, score_cache,
+            current.get("steady_windows", 1), scoring.score)
         rows = quality["requests"]
-        if (set(declared) != tasks.keys() or len(declared) != 90 or len(rows) != 90
-                or {r["rid"]: r["index"] for r in rows} != refs):
-            raise ValueError("quality receipt must cover exactly the first initial request for every registered question")
-        identities.add(tuple(refs.items()))
-        final_wave = WARMUP+MEASURED+quality["followup"].get("decoder_F", 0)
-        case_results = {}
-        for r in rows:
-            ids, index = r["output_ids"], r["index"]
-            completed_wave = r["after_round"]+WARMUP+1
-            if (not 0 < len(ids) <= CAP or r["decoder_Q"] <= 0
-                    or not 0 < r["decoder_F"] <= completed_wave <= final_wave):
-                raise ValueError("invalid prompt completion")
-            eos = tokenizer.eos_token_id
-            valid_stop = (r["reason"] == "eos" and ids[-1] == eos and ids.count(eos) == 1) or (
-                r["reason"] == "max_new_tokens" and len(ids) == CAP and eos not in ids)
-            if not valid_stop:
-                raise ValueError("quality entry did not reach EOS or the exact cap")
-            text = tokenizer.decode(ids, skip_special_tokens=True)
-            key = index, text
-            if key not in score_cache:
-                scored = scoring.score(text, tasks[index])
-                score_cache[key] = bool(scored["correct"]), bool(scored.get("timeout"))
-            correct, timeout = score_cache[key]
-            case_results[index] = dict(correct=correct, timeout=timeout, reason=r["reason"], decoder_F=r["decoder_F"],
-                                       decoder_Q=r["decoder_Q"], completed_wave=completed_wave,
-                                       output_tokens=len(ids), output_sha256=fingerprint(ids))
-        score_complete = max(row["completed_wave"] for row in case_results.values())
-        declared_complete = quality.get("quality_completed_at_wave")
-        if declared_complete is not None and declared_complete != score_complete:
-            raise ValueError("registered 90th completion does not match the declared cutoff")
-        steady_windows = current.get("steady_windows", 1)
-        if ((steady_windows > 1 and declared_complete is None)
-                or final_wave != max(WARMUP+MEASURED*steady_windows, score_complete)):
-            raise ValueError("followup did not end at the completion of the registered cohort")
+        identities.add(refs)
         outcomes[label] = case_results
         replay_fields = ("M2T", "committed", "actual_Q", "prefill_Q", "prefill_F", "warmup_sample_steps_sha256",
                          "sample_steps_sha256", "transition_sha256", "completed_sha256")
@@ -914,22 +936,71 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
     if len(identities) != 1:
         raise ValueError("scored tickets differ between configurations")
     a, b = (outcomes[label] for label, _, _ in arms)
-    control, candidate = suffixes
-    groups = []
-    for dataset in ("mbpp", "mmlu", "all"):
-        indices = [i for i, item in tasks.items() if dataset == "all" or item["dataset"] == dataset]
-        groups.append(dict(dataset=dataset, n=len(indices),
-                           same_ids=sum(a[i]["output_sha256"] == b[i]["output_sha256"] for i in indices),
-                           **{f"correct_{control}": sum(a[i]["correct"] for i in indices),
-                              f"correct_{candidate}": sum(b[i]["correct"] for i in indices),
-                              f"wins_{candidate}": sum(b[i]["correct"] and not a[i]["correct"] for i in indices),
-                              f"losses_{candidate}": sum(a[i]["correct"] and not b[i]["correct"] for i in indices),
-                              f"timeouts_{control}": sum(a[i]["timeout"] for i in indices),
-                              f"timeouts_{candidate}": sum(b[i]["timeout"] for i in indices)}))
     return dict(cohort="extension90", corpus_sha256=corpus_key, scoring="registered shared scorer",
                 scorer_sha256=sha256(Path(scoring.__file__).read_bytes()).hexdigest(),
                 tokenizer_sha256=sha256((checkpoint/"tokenizer.json").read_bytes()).hexdigest(),
-                runs=result, groups=groups, cases=outcomes)
+                runs=result, groups=_quality_groups(tasks, a, b, *suffixes), cases=outcomes)
+
+
+def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint):
+    from transformers import AutoTokenizer
+    from bdlm_serving.evaluation import scoring
+    from bdlm_serving.evaluation.response_extension import load_tasks
+
+    mode = "tuned_decoder_moe"
+    tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False)
+    checkpoint_key = fingerprint(load_json(checkpoint/"config.json"))
+    corpus_key = sha256(corpus.read_bytes()).hexdigest()
+    tasks = load_tasks(corpus, "extension90")
+    results, outcomes, identities, ledgers = [], {}, set(), set()
+    score_cache = {}
+    for label, root in (("control", control), ("candidate", candidate)):
+        meta = load_json(root/"summary.json")
+        if (meta.get("status") != "complete" or meta.get("order") != [mode]
+                or meta.get("decoder_moe_arm") != mode or not meta.get("complete_first_cycle")
+                or meta.get("steady_windows", 0) < 2):
+            raise ValueError("paid-head quality requires completed isolated tuned runs")
+        path = root/f"1-{mode}"
+        window = read_window(path, mode, 1)
+        summary = load_json(path/"summary.json")
+        env = load_json(path/"environment.json")
+        if (window["cohort"] != "extension90" or env["corpus_sha256"] != corpus_key
+                or env["checkpoint_config_sha256"] != checkpoint_key or env["cap"] != CAP
+                or window["active"] != [window["n"]]*2 or not window["prefill_kv_only"]
+                or not all(env.get(k) for k in ("bracket_price", "native_budget_validator", "batched_quote"))
+                or bool(env.get("packed_paid_head")) != (label == "candidate")):
+            raise ValueError("quality environment differs from the registered paid-head comparison")
+        raw = (path/"quality.json").read_bytes()
+        quality = json.loads(raw)
+        refs, cases, completed, final_wave = _score_registered_cases(
+            quality, env["prompt_order"], summary["initial_prefill"]["admitted"], tokenizer, tasks, score_cache,
+            meta["steady_windows"], scoring.score)
+        blocks = summary["steady_windows"]
+        steady = _summarize_steady_blocks(blocks, window["n"], meta["steady_windows"])
+        if steady["underfilled"] or any(w["fallback_rounds"] for w in blocks):
+            raise ValueError("quality steady interval underfilled or fell back")
+        identities.add((refs, window["gpu_uuid"], window["n"], window["seed"], window["queue_sha256"],
+                        window["row_target"], window["closing_timedb_sha256"],
+                        window["plan_phases"]["decoder_moe_table_sha256"],
+                        env["trace_retention"], meta["steady_windows"]))
+        ledgers.add(tuple(window[k] for k in ("scheduled_ledger_sha256", "decoder_metadata_sha256",
+                                             "warmup_sample_steps_sha256", "sample_steps_sha256", "completed_sha256"))
+                    + tuple(tuple(b[k] for k in ("actual_Q", "M2T", "committed", "prefill_Q", "prefill_F"))
+                            for b in blocks))
+        outcomes[label] = cases
+        results.append(dict(arm=label, time_window=steady, raw_result_sha256=sha256(raw).hexdigest(),
+                            gpu_uuid=window["gpu_uuid"], seed=window["seed"], queue_sha256=window["queue_sha256"],
+                            quality_completed_at_wave=completed, stopped_at_wave=final_wave,
+                            total_decoder_F=sum(case["decoder_F"] for case in cases.values()),
+                            total_decoder_Q=sum(case["decoder_Q"] for case in cases.values()),
+                            stops=dict(Counter(case["reason"] for case in cases.values()))))
+    if len(identities) != 1 or len(ledgers) != 1:
+        raise ValueError("paid-head quality comparison changed the registered inputs or short physical ledger")
+    return dict(cohort="extension90", corpus_sha256=corpus_key,
+                scorer_sha256=sha256(Path(scoring.__file__).read_bytes()).hexdigest(),
+                tokenizer_sha256=sha256((checkpoint/"tokenizer.json").read_bytes()).hexdigest(), runs=results,
+                time_model_sha256=_matching_first_window_time_model(control, candidate), cases=outcomes,
+                groups=_quality_groups(tasks, outcomes["control"], outcomes["candidate"], "control", "candidate"))
 
 
 def _summarize_steady_blocks(blocks, n, expected):
@@ -1421,6 +1492,9 @@ def main():
         quality = commands.add_parser(comparison)
         for name in ("current", "baseline", "corpus", "checkpoint"):
             quality.add_argument(name, type=Path)
+    paid_quality = commands.add_parser("paid-head-quality")
+    for name in ("control", "candidate", "corpus", "checkpoint"):
+        paid_quality.add_argument(name, type=Path)
     steady = commands.add_parser("steady-moe")
     steady.add_argument("current", type=Path)
     steady.add_argument("optimus", type=Path)
@@ -1482,6 +1556,9 @@ def main():
     elif args.command in ("prefill-quality", "row-cap-quality", "price-quality", "live-prefill-quality", "decoder-moe-quality"):
         print(json.dumps(score_registered_quality(args.current, args.baseline, args.corpus, args.checkpoint,
                                                   comparison=args.command.removesuffix("-quality")),
+                         ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "paid-head-quality":
+        print(json.dumps(score_isolated_paid_head_quality(args.control, args.candidate, args.corpus, args.checkpoint),
                          ensure_ascii=False, allow_nan=False, indent=2))
     else:
         args.out.mkdir(parents=True, exist_ok=True)

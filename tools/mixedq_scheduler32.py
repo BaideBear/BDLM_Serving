@@ -1561,11 +1561,12 @@ def main():
         parser.error("complete-first-cycle requires extension90, at least 90 slots, and a supported quality comparison")
     if args.steady_windows < 1 or (args.steady_windows > 1 and args.paired_decoder_moe_config is None):
         parser.error("steady windows require the decoder MoE comparison")
-    if args.reverse_quality_order and not (args.complete_first_cycle and args.paired_decoder_moe_config is not None):
+    if args.reverse_quality_order and not (args.complete_first_cycle
+            and args.paired_decoder_moe_config is not None and args.decoder_moe_arm is None):
         parser.error("reversed order requires the full MoE quality comparison")
     if args.decoder_moe_arm is not None and (args.paired_decoder_moe_config is None
-            or args.complete_first_cycle or args.steady_windows < 2):
-        parser.error("a single MoE arm requires steady timing with no quality followup")
+            or args.steady_windows < 2):
+        parser.error("a single MoE arm requires steady timing")
     if args.freeze_startup_gc and args.decoder_moe_arm is None:
         parser.error("startup GC freezing requires an isolated single-arm process")
     if args.trace_retention != "full" and args.decoder_moe_arm is None:
@@ -2134,12 +2135,12 @@ def main():
         elif comparisons:
             args.out.mkdir()
             arms, = comparisons
-            if args.complete_first_cycle:
+            if args.decoder_moe_arm is not None:
+                arms = (args.decoder_moe_arm,)
+            elif args.complete_first_cycle:
                 arms = arms[:2]
                 if args.reverse_quality_order:
                     arms = arms[::-1]
-            elif args.decoder_moe_arm is not None:
-                arms = (args.decoder_moe_arm,)
             for i, label in enumerate(arms, 1):
                 if gain_table is not None:
                     atlas.estimate.cache_clear()
