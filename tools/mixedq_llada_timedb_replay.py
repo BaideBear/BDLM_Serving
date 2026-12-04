@@ -8,6 +8,7 @@ from pathlib import Path
 from random import Random
 from statistics import median
 
+from bdlm_serving.runtime.mixedq_prefix_cost import ClosingPrefixCost, interpolate
 from bdlm_serving.runtime.mixedq_timedb import TimeDB, build_timedb, fingerprint, percentiles
 
 
@@ -278,6 +279,63 @@ def historic_coverage(root, candidate):
     return stats
 
 
+def fit_prefix_cost(probes, reference, database_path):
+    """Fit the residual using only training waves and test the bounded adjustment."""
+    n = 64
+    database_bytes = database_path.read_bytes()
+    db = TimeDB(json.loads(database_bytes))
+    prefix_at_round = {r["round"]: sum(x["block_start"] for x in r["requests"]) for r in reference}
+    closing = [dict(r, prefix_rows=prefix_at_round[r["round"]]) for r in probes
+               if r["n"] == n and r["prospective_phase"] == "closing"]
+    train = [r for r in closing if r["split"] == "train"]
+
+    def grid(cases):
+        by_total = defaultdict(list)
+        for r in cases:
+            by_total[r["S"]].append(r)
+        axis = sorted(by_total)
+        return axis, {s: median(r["iter_p50_ms"] for r in group) for s, group in by_total.items()}, {
+            s: median(r["prefix_rows"] for r in group) for s, group in by_total.items()}
+
+    # Removing a whole wave keeps both the regression and its anchor curve
+    # independent of the correlated budget variants for that initial state.
+    training_residuals = []
+    for state in sorted({r["round"] for r in train}):
+        axis, walls, prefixes = grid([r for r in train if r["round"] != state])
+        for r in train:
+            if r["round"] != state:
+                continue
+            baseline = interpolate(walls, axis, r["S"])
+            if baseline is not None:
+                x = r["prefix_rows"]-interpolate(prefixes, axis, r["S"])
+                training_residuals.append((x, r["iter_p50_ms"]-baseline))
+    xx = sum(x*x for x, _ in training_residuals)
+    if not xx:
+        raise ValueError("no independent training variation for the prefix correction")
+    coefficient = sum(x*y for x, y in training_residuals)/xx
+    axis, _, prefixes = grid(train)
+    dataset_prefixes = [r["prefix_rows"] for r in train]
+    digest = sha256(database_bytes).hexdigest()
+    model = dict(feature="sum_committed_prefix_rows", n=n, timedb_sha256=digest,
+                 trained_prefix_bounds=[min(dataset_prefixes), max(dataset_prefixes)],
+                 coefficient_ms_per_row=coefficient, training_residuals=len(training_residuals),
+                 anchors=[dict(S=s, prefix_rows=prefixes[s]) for s in axis])
+    fit = ClosingPrefixCost(model, timedb_sha256=digest)
+    scores = []
+    for r in closing:
+        if r["split"] != "holdout":
+            continue
+        cell = db.lookup(n, r["S"], config_hash=db.config_hash, context="live_fifo", phase="closing")
+        entry = dict(case_id=r["case_id"], S=r["S"], prefix_rows=r["prefix_rows"],
+                     iter_actual_ms=r["iter_p50_ms"], status=cell["status"])
+        if cell["status"] != "unsupported":
+            baseline = cell["iter"]["p50_ms"]
+            adjustment, clipped = fit.correction(n, r["S"], r["prefix_rows"])
+            entry.update(base_ms=baseline, corrected_ms=baseline+adjustment, prefix_clipped=clipped)
+        scores.append(entry)
+    return model, scores
+
+
 def main():
     from argparse import ArgumentParser
 
@@ -286,6 +344,7 @@ def main():
     parser.add_argument("--legacy", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--reference", type=Path, required=True, help="original read-only FIFO traces")
+    parser.add_argument("--fit-prefix-cost", action="store_true", help="calibrate the optional n64 closing correction")
     args = parser.parse_args()
     probes = []
     sources = {}
@@ -306,6 +365,11 @@ def main():
     report = dict(sources=sources, results=results, historical=historic_coverage(args.reference, TimeDB(table)))
     for path, result in (("timedb.json", table), ("holdout.json", report)):
         (args.out/path).write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")
+    if args.fit_prefix_cost:
+        model, scores = fit_prefix_cost(probes, read_rows(args.reference/"n64"/"rounds.jsonl"),
+                                        args.out/"timedb.json")
+        for path, result in (("prefix-cost.json", model), ("prefix-holdout.json", scores)):
+            (args.out/path).write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ from time import perf_counter_ns
 from bdlm_serving.methods.t2t.mud_response import MUDResponse
 from bdlm_serving.runtime.mixedq_budget_input import BudgetGrant, BudgetVector, InvalidBudgetVector
 from bdlm_serving.runtime.mixedq_budget_solver import Action, solve
+from bdlm_serving.runtime.mixedq_prefix_cost import ClosingPrefixCost
 from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
 
 
@@ -56,8 +57,10 @@ def settles_head(state, head, call):
 
 
 class BudgetPolicy:
-    def __init__(self, atlas, db, closing_db=None):
+    def __init__(self, atlas, db, closing_db=None, prefix_cost=None):
         self.atlas, self.db, self.closing_db = atlas, db, closing_db
+        self.prefix_cost = prefix_cost
+        self.prefix_rows = None
         self.n = None
         self.costs = {}
 
@@ -73,11 +76,21 @@ class BudgetPolicy:
                 status = "interp_S" if all(n == self.n for n, _ in anchors) else "interp_nS"
             self.costs[key] = dict(status=status, phase=band, context=context, anchors=anchors,
                                    time_ms=cell.get("iter", {}).get("p50_ms"), reason=cell.get("reason"))
-        return self.costs[key]
+        baseline = self.costs[key]
+        if (self.prefix_cost is not None and baseline["context"] == "live_fifo"
+                and baseline["status"] != "unsupported"):
+            correction = self.prefix_cost.correction(self.n, rows, self.prefix_rows)
+            if correction is not None:
+                adjustment, clipped = correction
+                return dict(baseline, time_ms=baseline["time_ms"]+adjustment,
+                            prefix_adjustment_ms=adjustment, prefix_clipped=clipped)
+        return baseline
 
     def choose(self, ready):
         start = perf_counter_ns()
         self.n = len(ready)
+        if self.prefix_cost is not None:
+            self.prefix_rows = sum(live.state.head for live in ready)
         menus, fallback, traces = [], [], []
         for live in ready:
             state = live.state
@@ -128,6 +141,7 @@ class BudgetPolicy:
         for item, action in zip(traces, actions, strict=True):
             item.update(offer=action.offer, quoted_rows=action.rows, predicted_m2t=action.gain)
         return traces, dict(preview_ms=preview_ms, solver_ms=solver_ms, coverage=coverage,
+                            prefix_rows=self.prefix_rows,
                             predicted_iter=best.time_receipt if best else None,
                             fallback_reason=None if best else "no_supported_runtime")
 
@@ -306,11 +320,15 @@ def main():
                         help="use a separate validated candidate table for closing actions in this pilot")
     parser.add_argument("--paired-closing", action="store_true",
                         help="run base/candidate/candidate/base in one loaded model process")
+    parser.add_argument("--closing-prefix-cost", type=Path,
+                        help="bounded prefix correction calibrated for the closing TimeDB")
     args = parser.parse_args()
     if args.phase_replay and args.closing_timedb:
         parser.error("do not change the lookup table during historical replay")
     if args.paired_closing and args.closing_timedb is None:
         parser.error("paired closing measurements need the candidate table")
+    if args.closing_prefix_cost and args.closing_timedb is None:
+        parser.error("a prefix correction needs the matched closing TimeDB")
     if (args.probe_rounds and not args.phase_replay) or (args.probe_other_h800 and not args.probe_rounds):
         parser.error("cross-card probes require explicit detailed replay rounds")
     args.benchmark = False
@@ -318,6 +336,7 @@ def main():
     atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=ATLAS_SHA)
     db = TimeDB(json.loads(db_bytes))
     closing_db = None
+    prefix_cost = None
     if args.closing_timedb:
         closing_bytes = args.closing_timedb.read_bytes()
         closing_db = TimeDB(json.loads(closing_bytes))
@@ -325,6 +344,11 @@ def main():
                 or closing_db.config.get("phase_key") != "predecision"
                 or any(closing_db.config.get(k) != value for k, value in db.config.items())):
             raise ValueError("closing table does not match the configured LLaDA runtime")
+        if args.closing_prefix_cost:
+            prefix_bytes = args.closing_prefix_cost.read_bytes()
+            prefix_cost = ClosingPrefixCost(json.loads(prefix_bytes), timedb_sha256=sha256(closing_bytes).hexdigest())
+            if prefix_cost.n != args.count:
+                raise ValueError("prefix correction has a different calibrated concurrency")
     checkpoint_config = fingerprint(json.loads((args.checkpoint/"config.json").read_text()))
     import torch
 
@@ -350,6 +374,8 @@ def main():
     if closing_db is not None:
         env.update(closing_timedb_sha256=sha256(closing_bytes).hexdigest(),
                    closing_timedb_config_hash=closing_db.config_hash)
+    if prefix_cost is not None:
+        env.update(closing_prefix_cost_sha256=sha256(prefix_bytes).hexdigest())
 
     def measure(runner, cfg, report, bind):
         if args.phase_replay:
@@ -373,9 +399,9 @@ def main():
                  excludes=["prefill", "admission", "request release", "DP", "KV checkpoint restore"]))
             dump(args.out/"environment.json", env)
             return
-        def window(path, candidate):
+        def window(path, candidate, correction=None):
             rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
-                                         BudgetPolicy(atlas, db, candidate))
+                                         BudgetPolicy(atlas, db, candidate, correction))
             path.mkdir()
             with (path/"rounds.jsonl").open("x") as file:
                 for row in rounds:
@@ -384,6 +410,8 @@ def main():
             if candidate is None:
                 metadata.pop("closing_timedb_sha256", None)
                 metadata.pop("closing_timedb_config_hash", None)
+            if correction is None:
+                metadata.pop("closing_prefix_cost_sha256", None)
             dump(path/"environment.json", metadata)
             dump(path/"summary.json", summary)
 
@@ -392,10 +420,13 @@ def main():
             arms = ("base", "candidate", "candidate", "base")
             for i, label in enumerate(arms, 1):
                 print(f"paired closing {i}/4 {label}", flush=True)
-                window(args.out/f"{i}-{label}", closing_db if label == "candidate" else None)
+                if prefix_cost is not None:
+                    window(args.out/f"{i}-{label}", closing_db, prefix_cost if label == "candidate" else None)
+                else:
+                    window(args.out/f"{i}-{label}", closing_db if label == "candidate" else None)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         else:
-            window(args.out, closing_db)
+            window(args.out, closing_db, prefix_cost)
 
     srt.run(args, config, {}, srt.check_checkout(args.checkout, require_transport=True), exercise_loaded=measure,
             max_requests=args.count, max_tokens=args.count*(max(len(p) for _, p in prompts)+CAP)+B)

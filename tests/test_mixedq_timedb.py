@@ -97,6 +97,7 @@ def test_closing_is_only_calibrated_with_an_explicit_replay_table():
 
 
 def test_fifo_pilot_uses_the_new_table_only_for_closing():
+    from bdlm_serving.runtime.mixedq_prefix_cost import ClosingPrefixCost
     from tools.mixedq_scheduler32 import BudgetPolicy, CLOSING, TAIL
 
     old = TimeDB(build_timedb(CONFIG, [record("head", 2, 8, 20),
@@ -108,6 +109,17 @@ def test_fifo_pilot_uses_the_new_table_only_for_closing():
     assert policy.lookup(16, 0)["time_ms"] == 22
     assert policy.lookup(16, TAIL)["time_ms"] == 32
     assert policy.lookup(16, CLOSING | TAIL)["time_ms"] == 42
+    assert policy.lookup(17, CLOSING)["status"] == "unsupported"
+    model = dict(timedb_sha256="closing-table", feature="sum_committed_prefix_rows", n=2,
+                 coefficient_ms_per_row=.02, trained_prefix_bounds=[100, 200],
+                 anchors=[dict(S=16, prefix_rows=150)])
+    policy.prefix_cost = ClosingPrefixCost(model, timedb_sha256="closing-table")
+    policy.prefix_rows = 175
+    assert policy.lookup(16, CLOSING)["time_ms"] == 42.5
+    policy.prefix_rows = 300
+    assert policy.lookup(16, CLOSING)["time_ms"] == 43
+    assert policy.lookup(16, CLOSING)["prefix_clipped"]
+    assert policy.lookup(16, TAIL)["time_ms"] == 32
     assert policy.lookup(17, CLOSING)["status"] == "unsupported"
 
 

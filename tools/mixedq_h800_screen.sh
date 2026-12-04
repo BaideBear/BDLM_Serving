@@ -448,6 +448,7 @@ for backend in "$@"; do
     fi
     if [[ ${SCHEDULER_PROBE_OTHER_H800:-0} == 1 ]]; then args+=(--probe-other-h800); fi
     if [[ -n ${SCHEDULER_CLOSING_TIMEDB:-} ]]; then args+=(--closing-timedb "$SCHEDULER_CLOSING_TIMEDB"); fi
+    if [[ -n ${SCHEDULER_CLOSING_PREFIX_COST:-} ]]; then args+=(--closing-prefix-cost "$SCHEDULER_CLOSING_PREFIX_COST"); fi
     if [[ ${SCHEDULER_PAIRED_CLOSING:-0} == 1 ]]; then args+=(--paired-closing); fi
   elif [[ $entry == tools.mixedq_scheduler32_native ]]; then
     args=(--count "$backend" --checkpoint "${CHECKPOINT:?}" --corpus "${WORKLOAD_CORPUS:?}"
