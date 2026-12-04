@@ -1,5 +1,5 @@
 """Bind one validated LLaDA step to a patched, eager SGLang ForwardBatch."""
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 
 from .mixedq_backends import GroupedAttention
 from .mixedq_timing import detailed_forward
@@ -60,8 +60,29 @@ def bind_prompt_decode(fb, plan, prompts, *, decoder_backend, prompt_backend):
         plan.flat_to_request_order + prompt_rows, plan.request_order_to_flat + prompt_rows,
         prompt_suffix=(len(plan.groups), prompt_backend),
     )
-    result.decoder_rows_for_probe_logits = decoder_rows
+    result.decoder_logit_rows = decoder_rows
     return result
+
+
+@contextmanager
+def selective_decoder_logits(runner):
+    """Use the native logits module on decoder rows of tagged mixed batches."""
+    def select_rows(_module, args):
+        ids, hidden, lm_head, fb, *extras = args
+        rows = getattr(fb.bdlm_mixedq, "decoder_logit_rows", None)
+        if rows is None:
+            return None
+        if (not 0 < rows < ids.numel() == hidden.shape[0] == fb.extend_num_tokens
+                or fb.bdlm_mixedq_transport is not None
+                or not fb.forward_mode.is_dllm_extend()):
+            raise RuntimeError("invalid private mixed-forward logit selection")
+        return ids[:rows], hidden[:rows], lm_head, fb, *extras
+
+    handle = runner.model.logits_processor.register_forward_pre_hook(select_rows)
+    try:
+        yield
+    finally:
+        handle.remove()
 
 
 def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,

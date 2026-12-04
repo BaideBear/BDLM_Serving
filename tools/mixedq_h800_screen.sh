@@ -511,6 +511,7 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_USE_LOGIT_EXTREMA:-0} == 1 ]]; then args+=(--use-logit-extrema); fi
     if [[ ${SCHEDULER_AUDIT_TAIL_DELIVERY:-0} == 1 ]]; then args+=(--audit-tail-delivery); fi
     if [[ ${SCHEDULER_PAIRED_PREFILL_KV:-0} == 1 ]]; then args+=(--paired-prefill-kv); fi
+    if [[ ${SCHEDULER_PAIRED_LIVE_PREFILL:-0} == 1 ]]; then args+=(--paired-live-prefill); fi
     if [[ -n ${SCHEDULER_PAIRED_PREFILL_ATTENTION:-} ]]; then
       args+=(--paired-prefill-attention "$SCHEDULER_PAIRED_PREFILL_ATTENTION")
     fi

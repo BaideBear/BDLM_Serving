@@ -1,7 +1,7 @@
 """Measure 32 straight decoder waves on a closed-loop FIFO at fixed target concurrency."""
 from argparse import ArgumentParser
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import gc
 from hashlib import sha256
 from itertools import count, cycle, islice
@@ -42,6 +42,7 @@ PREFILL_WIDTH_ORDERS = {
     (lo, hi): (f"prefill_width_{lo}", f"prefill_width_{hi}", f"prefill_width_{hi}", f"prefill_width_{lo}")
     for lo in PREFILL_WIDTHS for hi in PREFILL_WIDTHS if lo < hi
 }
+LIVE_PREFILL_ORDER = ("delayed_split", "delayed_mixed", "delayed_mixed", "delayed_split")
 REQUEST_METADATA_ORDER = ("original_metadata", "ordered_visibility", "indexed_group_trace",
                           "shared_joint_reads", "shared_joint_reads", "indexed_group_trace",
                           "ordered_visibility", "original_metadata")
@@ -397,7 +398,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
                audit_quotes=False, audit_price=False, batch_kv_leases=False, prefill_backend="sglang_triton",
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
-               profile_prefill=False):
+               profile_prefill=False, delayed_prefill=False, mixed_prefill=False):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -427,36 +428,48 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         driver.prefill_timing = WaveTiming(runner.device)
     max_prefill_q = runner.server_args.max_prefill_tokens
 
-    def fill():
+    def fill(*, defer_first=False):
         admitted = []
         first_forward = len(report["prefill_waves"])
         gap = n-len(driver.live)
-        pending, pending_q = 0, 0
+        pending, pending_q = [], 0
+        deferred = []
+
+        def submit():
+            jobs = [(live, tuple(range(live.state.origin)), live.state.origin, 0) for live in pending]
+            if defer_first and not deferred:
+                driver.reserve_wave(jobs)
+                deferred.extend(jobs)
+            else:
+                driver.pay_prompt_jobs(jobs)
+            pending.clear()
+
         for offset, (index, prompt) in islice(queue, gap):
             prompt_q = len(prompt)
             if prompt_q > max_prefill_q:
                 raise ValueError("a FIFO request exceeds the prompt prefill row limit")
-            if pending == prefill_width or pending_q+prompt_q > max_prefill_q:
-                driver.prefill()
-                pending, pending_q = 0, 0
+            if len(pending) == prefill_width or pending_q+prompt_q > max_prefill_q:
+                submit()
+                pending_q = 0
             rid = f"fifo-{offset:04d}-task-{index:03d}"
             spec = RequestSpec(rid, prompt, B, CAP)
-            driver.admit(FrozenState(spec, 156895, (156892,), driver.vocab, observe_spawn=True))
+            pending.append(driver.admit(FrozenState(spec, 156895, (156892,), driver.vocab, observe_spawn=True)))
             admitted.append((rid, prompt_q))
-            pending += 1
             pending_q += prompt_q
         if pending:
-            driver.prefill()
+            submit()
         groups = report["prefill_waves"][first_forward:]
         group_q = [sum(len(r["positions"]) for r in group) for group in groups]
-        if (sum(group_q) != sum(length for _, length in admitted) or max(group_q, default=0) > max_prefill_q
+        deferred_q = sum(len(rows) for _, rows, _, _ in deferred)
+        if (sum(group_q)+deferred_q != sum(length for _, length in admitted)
+                or max((*group_q, deferred_q)) > max_prefill_q
                 or any(not 1 <= len(group) <= prefill_width for group in groups)):
             raise RuntimeError("physical prompt prefill differs from the admitted FIFO")
         profile, driver.prefill_samples = driver.prefill_samples, []
         if profile_prefill and [(v["requests"], v["q"]) for v in profile] != [
                 (len(group), q) for group, q in zip(groups, group_q, strict=True)]:
             raise RuntimeError("prefill timing differs from physical prompt groups")
-        return admitted, group_q, profile
+        return admitted, group_q, profile, deferred
 
     rounds, warmup, completed = [], [], []
     sample_steps = [] if audit_samples else None
@@ -468,7 +481,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     try:
         torch.cuda.reset_peak_memory_stats(runner.device)
         tick = perf_counter_ns()
-        initial, initial_prefill_q, initial_prefill_profile = fill()
+        initial, initial_prefill_q, initial_prefill_profile, _ = fill()
         timer.stream.synchronize()
         initial_ms = elapsed(tick)
         initial_peak_bytes = torch.cuda.max_memory_allocated(runner.device)
@@ -483,8 +496,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 window_ms = elapsed(window_start)
                 window_peak_bytes = torch.cuda.max_memory_allocated(runner.device)
                 after = inventory(driver.live)
+                decoder_metadata_hash = fingerprint(report["decoder_waves"]) if audit_request_metadata else None
                 tail_receipt = tail_delivery.finish(driver.live) if tail_delivery is not None else None
                 quality_start = perf_counter_ns()
+                quality_remaining = len(quality_targets)-len(quality_results)
             following = i >= WARMUP+MEASURED
             if following and len(quality_results) == len(quality_targets):
                 break
@@ -496,11 +511,16 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             if gc_events is not None:
                 thread_start, gc_start = thread_time_ns(), len(gc_events)
             prefill_start = perf_counter_ns()
-            admitted, prefill_q, prefill_profile = fill()
+            original_forwards = driver.physical_forwards
+            previous = tuple(driver.live) if delayed_prefill else None
+            first_prefill = len(report["prefill_waves"])
+            admitted, prefill_q, prefill_profile, deferred = fill(defer_first=delayed_prefill)
             prefill_ms = elapsed(prefill_start)
             if gc_events is not None:
                 prefill_thread_ms = (thread_time_ns()-thread_start)/1e6
-            ready = tuple(driver.live)
+            ready = tuple(driver.live) if previous is None else previous
+            if delayed_prefill and (not ready or len(ready)+len(admitted) != n):
+                raise RuntimeError("delayed admission changed the old decoder roster or lost a request")
             if audit_quotes and i < WARMUP:
                 for live in ready:
                     state = live.state
@@ -521,6 +541,15 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 policy.choose(ready)  # Prime the alternate time table without advancing this warmup state.
             if inspect_wave is not None:
                 inspect_wave(driver, ready, chosen, i-WARMUP, timer)
+            pending_q = sum(len(rows) for _, rows, _, _ in deferred)
+            run_mixed = bool(deferred and mixed_prefill and i >= WARMUP
+                             and pending_q+sum(row["quoted_rows"] for row in chosen) <= max_prefill_q)
+            mixed_q = pending_q if run_mixed else 0
+            if deferred and not run_mixed:
+                prefill_start = perf_counter_ns()
+                driver.pay_prompt_jobs(deferred)
+                prefill_q.append(pending_q)
+                prefill_ms += elapsed(prefill_start)
 
             def budget_source(wave, states):
                 return BudgetVector(wave, tuple(BudgetGrant(s.rid, s.revision, row["offer"])
@@ -528,7 +557,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
 
             driver.decoder_timing = timer
             timer.begin()
-            paid = driver.decode(one_wave=True, budget_source=budget_source)
+            paid = driver.decode(one_wave=True, budget_source=budget_source, eligible=previous,
+                                 prompt_jobs=deferred if run_mixed else ())
             timing = timer.finish()
             if time_transport_checks:
                 checks = driver.transport_field_check_ms
@@ -569,10 +599,22 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     finished.append(completion)
                     if target is not None:
                         quality_results[row["rid"]] = {**target, **completion}
-            driver.live[:] = [live for live in ready if not live.released]
+            driver.live[:] = [live for live in driver.live if not live.released]
+            total_prompt_q = sum(prefill_q)+mixed_q
+            if delayed_prefill:
+                paid_prompts = [(rc["request_id"], len(rc["positions"]))
+                                for group in report["prefill_waves"][first_prefill:] for rc in group]
+                if sorted(paid_prompts) != sorted(admitted):
+                    raise RuntimeError("every admitted request must pay exactly one full prefill this wave")
+                physical_forwards = driver.physical_forwards-original_forwards
+                if physical_forwards != 1+len(prefill_q):
+                    raise RuntimeError("physical forwards differ from the decoder and standalone prompt ledger")
             if following:
                 followup["decoder_F"] += 1
-                followup["prefill_Q"] += sum(prefill_q)
+                followup["prefill_Q"] += total_prompt_q
+                if delayed_prefill:
+                    followup["standalone_prefill_F"] += len(prefill_q)
+                    followup["mixed_F"] += run_mixed
                 followup["fallback_rounds"] += selection["fallback_reason"] is not None
                 driver.report["prefill_waves"].clear()
                 driver.report["decoder_waves"].clear()
@@ -590,10 +632,14 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             observed = classify({b["phase"] for b in paid}, 0, bool(retired or finished),
                                 any(b["tail_q"] for b in paid))
             saved = dict(round=i-WARMUP, n_actual=len(ready), decoder_F=1, prefill_ms=prefill_ms,
-                         prefill_F=len(prefill_q), prefill_Q=sum(prefill_q), prefill_group_q=prefill_q,
+                         prefill_F=len(prefill_q), prefill_Q=total_prompt_q, prefill_group_q=prefill_q,
                          actual_Q=sum(row["actual_rows"] for row in chosen), committed=new_tokens,
                          M2T=sum(row["m2t"] for row in chosen), admitted=admitted, completed=len(finished),
                          wall_ms=wall, observed_phase=observed, requests=chosen, **selection, **timing)
+            if delayed_prefill:
+                saved.update(mixed_prefill_q=mixed_q, mixed_F=int(run_mixed),
+                             physical_F=physical_forwards,
+                             split_row_limit=bool(deferred and mixed_prefill and i >= WARMUP and not run_mixed))
             if profile_prefill:
                 saved["prefill_profile"] = prefill_profile
             if gc_events is not None:
@@ -632,12 +678,13 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                         inventory_before=before, inventory_after=after, completed=completed,
                         sample_steps_sha256=fingerprint(sample_steps) if audit_samples else None,
                         warmup_sample_steps_sha256=fingerprint(sample_steps[:WARMUP]) if audit_samples else None,
-                        **({"decoder_metadata_sha256": fingerprint(driver.report["decoder_waves"])}
+                        **({"decoder_metadata_sha256": decoder_metadata_hash}
                            if audit_request_metadata else {}),
                         **({"tail_delivery": tail_receipt, "tail_audit_ms": tail_audit_ms}
                            if tail_receipt is not None else {}),
                         **({"quality": dict(requests=list(quality_results.values()), followup=dict(followup),
-                                             followup_ms=followup_ms)} if complete_first_cycle else {}),
+                                             followup_ms=followup_ms, remaining_at_window_end=quality_remaining)}
+                           if complete_first_cycle else {}),
                         allocator_restored=True, phase_support="timed prospectively; retirements observed after forward")
 
 
@@ -710,6 +757,8 @@ def main():
                         help="compare KV-only Triton prefill against the selected backend with unchanged FA2 decode")
     parser.add_argument("--mixed-prefill-probe-rounds", nargs="+", type=int,
                         help="replay fixed prompt and old decoder groups from selected live FIFO waves")
+    parser.add_argument("--paired-live-prefill", action="store_true",
+                        help="compare separate and mixed forwards with next-wave decode for new arrivals")
     parser.add_argument("--complete-first-cycle", action="store_true",
                         help="complete the first registered cycle after 32 rounds for the width or single-target Q comparison")
     parser.add_argument("--paired-request-metadata", action="store_true",
@@ -771,7 +820,7 @@ def main():
         parser.error("a positive shared target requires the early-spawn comparison")
     priced_runtime_pair = args.use_price_solver and (
         args.paired_kv_leases or args.paired_prefill_attention or args.paired_transport_checks
-        or args.paired_slot_checks or width_order or args.mixed_prefill_probe_rounds)
+        or args.paired_slot_checks or width_order or args.mixed_prefill_probe_rounds or args.paired_live_prefill)
     if args.price_row_target is not None and (args.price_row_target < 1 or not (
             args.paired_price_solver or priced_runtime_pair)):
         parser.error("a positive price target requires a paired price or priced runtime comparison")
@@ -783,8 +832,13 @@ def main():
         parser.error("the prefill width and backend comparisons require the KV-only route")
     if args.complete_first_cycle and (
             args.cohort != "extension90" or args.count < 90
-            or not (width_order or args.paired_price_solver or len(args.row_cap_sweep or ()) == 1)):
-        parser.error("complete-first-cycle requires extension90, at least 90 active slots, and a width, price or one-target Q comparison")
+            or not (width_order or args.paired_price_solver or args.paired_live_prefill
+                    or len(args.row_cap_sweep or ()) == 1)):
+        parser.error("complete-first-cycle requires extension90, at least 90 slots, and a supported quality comparison")
+    if args.paired_live_prefill and (
+            not args.use_prefill_kv_only or not args.use_price_solver or args.use_read_ownership
+            or args.profile_prefill or args.audit_tail_delivery or args.count < 8):
+        parser.error("live prefill requires price scheduling, KV-only prompt, and at least 8 slots on the common direct binder")
     if args.phase_replay and args.closing_timedb:
         parser.error("do not change the lookup table during historical replay")
     if args.defer_probe_gen2 and not args.phase_replay:
@@ -823,7 +877,8 @@ def main():
                    (args.paired_request_metadata, REQUEST_METADATA_ORDER), (args.paired_host_edits, HOST_EDIT_ORDER),
                    (args.paired_read_ownership, READ_OWNERSHIP_ORDER), (args.paired_quote_menu, QUOTE_MENU_ORDER),
                    (args.paired_price_solver, PRICE_ORDER), (args.paired_kv_leases, KV_LEASE_ORDER),
-                   (args.paired_transport_checks, TRANSPORT_CHECK_ORDER), (args.paired_slot_checks, SLOT_CHECK_ORDER))
+                   (args.paired_transport_checks, TRANSPORT_CHECK_ORDER), (args.paired_slot_checks, SLOT_CHECK_ORDER),
+                   (args.paired_live_prefill, LIVE_PREFILL_ORDER))
                    if enable]
     if comparisons and (len(comparisons) != 1 or args.paired_gc or args.paired_closing
                         or args.phase_replay or args.closing_timedb is None):
@@ -912,7 +967,7 @@ def main():
     audit_addresses = (args.paired_request_metadata or args.paired_host_edits
                        or args.paired_read_ownership or args.paired_quote_menu or args.paired_price_solver
                        or args.paired_kv_leases or args.paired_prefill_attention or args.paired_transport_checks
-                       or args.paired_slot_checks or width_order)
+                       or args.paired_slot_checks or width_order or args.paired_live_prefill)
     if args.profile_host:
         env.update(host_timing="thread CPU time and Python GC event phase")
 
@@ -967,7 +1022,7 @@ def main():
                    index_trace_groups=False, share_joint_reads=False, host_edit_selection=False,
                    reuse_read_ownership=False, shared_quote_menu=False, price_search=False, batch_kv_leases=False,
                    prefill_backend="sglang_triton", batch_transport_checks=False, setwise_slot_checks=False,
-                   mixed_probe=None):
+                   mixed_probe=None, mixed_prefill=False):
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
@@ -1009,7 +1064,10 @@ def main():
                     raise RuntimeError("metadata comparison requires both pools to be fully returned")
                 requests.clear()
                 slots.clear()
-            with observe_gc(args.profile_host) as events:
+            from bdlm_serving.runtime.mixedq_srt import selective_decoder_logits
+
+            projection = selective_decoder_logits(runner) if args.paired_live_prefill else nullcontext()
+            with observe_gc(args.profile_host) as events, projection:
                 rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
                                              policy, inspect_wave=mixed_probe.measure if mixed_probe is not None else None,
                                              gc_events=events, batch_frozen_sampling=batch_frozen_sampling,
@@ -1038,7 +1096,8 @@ def main():
                                              batch_transport_checks=batch_transport_checks,
                                              time_transport_checks=args.paired_transport_checks,
                                              setwise_slot_checks=args.use_setwise_slot_checks or setwise_slot_checks,
-                                             profile_prefill=args.profile_prefill)
+                                             profile_prefill=args.profile_prefill, delayed_prefill=args.paired_live_prefill,
+                                             mixed_prefill=mixed_prefill)
             path.mkdir()
             if mixed_probe is not None:
                 if {r["round"] for r in mixed_probe.cases} != mixed_probe.rounds:
@@ -1071,6 +1130,9 @@ def main():
             metadata["prefill_width"] = prefill_width
             if args.paired_prefill_attention:
                 metadata.update(prefill_attention=prefill_backend, decoder_attention="flashinfer_fa2")
+            if args.paired_live_prefill:
+                metadata.update(next_wave_admission=True, mixed_prefill=mixed_prefill,
+                                decoder_transport="direct", warmup_prefill="split")
             metadata["reuse_ordered_visibility"] = reuse_ordered_visibility
             metadata["index_trace_groups"] = index_trace_groups
             metadata["share_joint_reads"] = share_joint_reads
@@ -1128,7 +1190,7 @@ def main():
             args.out.mkdir()
             arms, = comparisons
             if args.complete_first_cycle:
-                arms = (PRICE_ORDER if args.paired_price_solver else width_order)[:2]
+                arms = arms[:2]
             for i, label in enumerate(arms, 1):
                 print(f"paired scheduler {i}/{len(arms)} {label}", flush=True)
                 path = args.out/f"{i}-{label}"
@@ -1138,7 +1200,7 @@ def main():
                                       *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *width_order, *SPAWN_ORDER,
                                       *REQUEST_METADATA_ORDER, *HOST_EDIT_ORDER, *READ_OWNERSHIP_ORDER,
                                       *QUOTE_MENU_ORDER, *PRICE_ORDER, *KV_LEASE_ORDER, *PREFILL_ATTN_ORDER,
-                                      *TRANSPORT_CHECK_ORDER, *SLOT_CHECK_ORDER}
+                                      *TRANSPORT_CHECK_ORDER, *SLOT_CHECK_ORDER, *LIVE_PREFILL_ORDER}
                 candidate = prior_closing if label == "prior_time" else closing_db
                 with compare_gc(True) as boundary:
                     window(path, None if fixed else candidate, None if fixed else prefix_cost,
@@ -1150,7 +1212,8 @@ def main():
                            head_close_bonus=1. if label == "reward_head_close" else 0.,
                            prefill_kv_only=args.use_prefill_kv_only or label == "prefill_kv_only",
                            prefill_backend=args.paired_prefill_attention if label == "prefill_alternate" else "sglang_triton",
-                           prefill_width=int(label.rsplit("_", 1)[1]) if label in width_order else 16,
+                           prefill_width=(32 if label in LIVE_PREFILL_ORDER else
+                                          int(label.rsplit("_", 1)[1]) if label in width_order else 16),
                            row_target=(args.price_row_target if args.paired_price_solver or priced_runtime_pair
                                        else args.early_spawn_row_target),
                            delay_early_spawn=label == "delay_early_spawn",
@@ -1162,7 +1225,8 @@ def main():
                            shared_quote_menu=label == "shared_menu" or args.paired_price_solver,
                            price_search=label == "resource_price", batch_kv_leases=label == "batched_kv_leases",
                            batch_transport_checks=label == "batched_transport",
-                           setwise_slot_checks=label == "setwise_slot_checks")
+                           setwise_slot_checks=label == "setwise_slot_checks",
+                           mixed_prefill=label == "delayed_mixed")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

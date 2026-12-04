@@ -1,7 +1,7 @@
 """Measure isolated decoder waves on recorded LLaDA FIFO states."""
 
 from collections import Counter, defaultdict
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from copy import copy, deepcopy
 from hashlib import sha256
 import json
@@ -54,7 +54,7 @@ class MixedPrefillProbe:
         import torch
         from bdlm_serving.runtime.mixedq_plan import build_plan
         from bdlm_serving.runtime.mixedq_request_srt import _check_decoder_visibility, _decoder_receipt, _forward_batch
-        from bdlm_serving.runtime.mixedq_srt import bind, bind_prompt, bind_prompt_decode
+        from bdlm_serving.runtime.mixedq_srt import bind, bind_prompt, bind_prompt_decode, selective_decoder_logits
 
         if any(len(call.rows) != expected for _, call, expected in decoder):
             raise RuntimeError("probe did not reproduce the quoted physical Q")
@@ -79,20 +79,6 @@ class MixedPrefillProbe:
         stream = torch.cuda.current_stream(device)
         start, stop = (torch.cuda.Event(enable_timing=True) for _ in range(2))
         decoder_rows = len(decoder_slots)
-        projections = []
-
-        def select_logit_rows(_module, args):
-            if len(args) < 4:
-                raise RuntimeError("unexpected native logits processor signature")
-            ids, hidden, lm_head, fb, *extras = args
-            rows = getattr(fb.bdlm_mixedq, "decoder_rows_for_probe_logits", None)
-            if rows is None:
-                return None
-            if rows != decoder_rows or not rows < ids.numel() == hidden.shape[0] or fb.bdlm_mixedq_transport is not None:
-                raise RuntimeError("invalid private mixed-forward logit selection")
-            projections.append(rows)
-            return ids[:rows], hidden[:rows], lm_head, fb, *extras
-
         def restore():
             for t, previous in zip(cache, base, strict=True):
                 t.index_copy_(0, slots, previous)
@@ -161,14 +147,13 @@ class MixedPrefillProbe:
                 result.append(peer.last_event)
             return result
 
-        handle = driver.runner.model.logits_processor.register_forward_pre_hook(select_logit_rows)
-        try:
+        with ExitStack() as stack:
+            stack.callback(restore)
+            stack.enter_context(selective_decoder_logits(driver.runner))
             baseline, _ = run(False, audit=True)
             kv_a = audit_slots()
             candidate, _ = run(True, audit=True)
             kv_b = audit_slots()
-            if not projections or projections[-1] != decoder_rows:
-                raise RuntimeError("native logits module did not receive the decoder slice")
             kv_drift = {}
             for name, sl in (("decoder", slice(0, decoder_rows)), ("prompt", slice(decoder_rows, None))):
                 changed, peak, first = 0, 0., None
@@ -214,9 +199,6 @@ class MixedPrefillProbe:
                         untouched_slots=untouched.numel(), kv=kv_drift, top1_changed=top1_changed,
                         logits_max_abs=logits_peak, decision_changes=decision_changes,
                         repeated_decisions_match=True, pairs=pairs)
-        finally:
-            handle.remove()
-            restore()
 
 
 def probe_rounds(rounds):

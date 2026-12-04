@@ -255,6 +255,7 @@ class _Driver:
         self.prefill_timing = None
         self.prefill_samples = []
         self.decoder_wave = 0
+        self.physical_forwards = 0
         report["request_protocol"] = "fixed_request_v1" if frozen else "legacy_head_smoke"
         report.update(decoder_backend=backend, kv_audit=audit_kv)
         report["prefill_backend"] = self.prefill_backend if frozen else "native"
@@ -346,8 +347,11 @@ class _Driver:
                                 "kv_slots": before["kv_slots"] + slots}:
             raise RuntimeError("Wave allocator reclaim did not match its ownership")
 
-    def forward(self, jobs, *, selected=None):
+    def forward(self, jobs, *, selected=None, direct_decoder=False, prompt_jobs=()):
+        if prompt_jobs and (not direct_decoder or selected is None or not self.frozen):
+            raise ValueError("mixed prefill requires direct frozen decoder jobs")
         plan = None
+        all_jobs = [*jobs, *prompt_jobs] if prompt_jobs else jobs
         kv_only = selected is None and self.prefill_kv_only
         timing = self.decoder_timing if selected is not None else self.prefill_timing
         if selected is not None:
@@ -358,12 +362,17 @@ class _Driver:
                 options["share_joint_reads"] = True
             if self.setwise_slot_checks:
                 options["setwise_slot_checks"] = True
-            plan = None if self.single_schedule_plan else _decoder_plan(
-                selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility, **options)
-            receipt = plan.receipt if plan is not None else _decoder_receipt(selected, self.frozen, **options)
+            if direct_decoder:
+                receipt = _decoder_receipt(selected, self.frozen, **options)
+                plan = build_plan(receipt)
+                _check_decoder_visibility(plan, selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility)
+            else:
+                plan = None if self.single_schedule_plan else _decoder_plan(
+                    selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility, **options)
+                receipt = plan.receipt if plan is not None else _decoder_receipt(selected, self.frozen, **options)
             if timing:
                 timing.mark("receipt_and_validation_plan")
-        if selected is not None and self.schedule_transport:
+        if selected is not None and self.schedule_transport and not direct_decoder:
             from sglang.srt.managers.schedule_batch import ScheduleBatch
             from sglang.srt.model_executor.forward_batch_info import ForwardBatch
 
@@ -399,12 +408,17 @@ class _Driver:
             if self.frozen and batch.seq_lens_cpu.tolist() != [end for _, _, end, _ in jobs]:
                 raise RuntimeError("Native sequence ends differ from the frozen projection")
         else:
-            batch = _forward_batch(self.runner, jobs)
+            batch = _forward_batch(self.runner, all_jobs)
             if self.frozen and plan is None:
                 from .mixedq_srt import bind_prompt
                 bind_prompt(batch, jobs, self.prefill_backend)
                 if kv_only:
                     batch.bdlm_prefill_kv_only = True
+            elif prompt_jobs:
+                from .mixedq_srt import bind_prompt_decode
+
+                bind_prompt_decode(batch, plan, prompt_jobs, decoder_backend=self.backend,
+                                   prompt_backend=self.prefill_backend)
             elif plan is not None:
                 self.bind(batch, plan, self.backend)
         if timing:
@@ -432,6 +446,7 @@ class _Driver:
             outputs, graph_used = self.runner.forward(batch)
         if graph_used:
             raise RuntimeError("Expected one eager DLLM forward")
+        self.physical_forwards += 1
         if kv_only:
             if (not isinstance(outputs, torch.Tensor) or outputs.ndim != 2
                     or outputs.shape != (batch.extend_num_tokens, self.runner.model.config.hidden_size)
@@ -443,7 +458,7 @@ class _Driver:
                 raise RuntimeError("Expected one eager DLLM forward with full logits")
             logits = outputs.full_logits
             if (not isinstance(logits, torch.Tensor)
-                    or logits.shape != (batch.extend_num_tokens, self.vocab)
+                    or logits.shape != (plan.flat_size if prompt_jobs else batch.extend_num_tokens, self.vocab)
                     or logits.device != slots.device
                     or not _all_finite_logits(logits, reduce_extrema=selected is not None and self.reduce_logit_extrema)):
                 raise RuntimeError("Expected one finite full-logit row per physical input")
@@ -455,7 +470,7 @@ class _Driver:
             if not all(torch.equal(t[untouched].view(torch.int16), old.view(torch.int16))
                        for t, old in zip(buffers, snapshots)):
                 raise RuntimeError("A model layer touched unselected resident K/V")
-        for live, positions, end, _ in jobs:
+        for live, positions, end, _ in all_jobs:
             live.kv_ids.extend([None] * (end - len(live.kv_ids)))
             for p in positions:
                 live.kv_ids[p] = live.state.ids[p]
@@ -463,8 +478,30 @@ class _Driver:
             timing.mark("logit_checks_and_kv_ledger")
         return logits, plan
 
-    def prefill(self):
+    def settle_prompt_jobs(self, jobs):
+        for live, _, end, _ in jobs:
+            live.state.finish_prefill(end)
+        self.report["prefill_waves"].append([
+            dict(request_id=live.state.spec.request_id, positions=rows,
+                 input_ids=[live.kv_ids[p] for p in rows], kv_prefix=prefix)
+            for live, rows, _, prefix in jobs
+        ])
+
+    def pay_prompt_jobs(self, jobs):
         timing = self.prefill_timing
+        if timing:
+            timing.begin()
+        self.reserve_wave(jobs)
+        if timing:
+            timing.mark("reserve_slots")
+        self.forward(jobs)
+        self.settle_prompt_jobs(jobs)
+        if timing:
+            timing.mark("settle_prompt")
+            self.prefill_samples.append(dict(requests=len(jobs), q=sum(len(rows) for _, rows, _, _ in jobs),
+                                             **timing.finish()))
+
+    def prefill(self):
         while jobs := list(islice((
             (live, tuple(range(s.cached_end, end)), end, s.cached_end)
             for live in self.live
@@ -472,24 +509,7 @@ class _Driver:
                 end := s.origin if self.frozen else min(s.cached_end + B, s.origin)
             )
         ), self.prefill_max_requests)):
-            if timing:
-                timing.begin()
-            self.reserve_wave(jobs)
-            if timing:
-                timing.mark("reserve_slots")
-            # Legacy chunks by B. Frozen prefill groups Q by B in one model forward.
-            self.forward(jobs)
-            for live, _, end, _ in jobs:
-                live.state.finish_prefill(end)
-            self.report["prefill_waves"].append([
-                dict(request_id=r.state.spec.request_id, positions=rows,
-                     input_ids=[r.kv_ids[p] for p in rows], kv_prefix=prefix)
-                for r, rows, _, prefix in jobs
-            ])
-            if timing:
-                timing.mark("settle_prompt")
-                self.prefill_samples.append(dict(requests=len(jobs), q=sum(len(rows) for _, rows, _, _ in jobs),
-                                                 **timing.finish()))
+            self.pay_prompt_jobs(jobs)
 
     def sampled_scores(self, logits, calls, plan):
         if not self.batch_frozen_sampling:
@@ -499,10 +519,14 @@ class _Driver:
         return collect_sampled_scores(logits, calls, plan.request_qo_indptr,
                                       host_edit_selection=self.host_edit_selection)
 
-    def decode(self, *, one_wave=False, budget_source=None):
+    def decode(self, *, one_wave=False, budget_source=None, eligible=None, prompt_jobs=()):
         if budget_source is not None and not self.frozen:
             raise ValueError("external vectors require the frozen LLaDA request")
-        while ready := [r for r in self.live if not r.released]:
+        if eligible is not None and (not one_wave or not self.frozen or not eligible):
+            raise ValueError("an explicit decoder roster requires a single frozen wave")
+        if prompt_jobs and eligible is None:
+            raise ValueError("mixed prefill requires an explicit decoder roster")
+        while ready := eligible if eligible is not None else [r for r in self.live if not r.released]:
             if budget_source is None:
                 quotes = [r.state.select() for r in ready]
             else:
@@ -517,7 +541,12 @@ class _Driver:
             self.reserve_wave(jobs)
             if self.decoder_timing:
                 self.decoder_timing.mark("selection_and_reserve")
-            logits, plan = self.forward(jobs, selected=selected)
+            if eligible is None:
+                logits, plan = self.forward(jobs, selected=selected)
+            else:
+                logits, plan = self.forward(jobs, selected=selected, direct_decoder=True, prompt_jobs=prompt_jobs)
+            if prompt_jobs:
+                self.settle_prompt_jobs(prompt_jobs)
             sampled_scores = self.sampled_scores(logits, quotes, plan)
             # Preserve the historical tail/head trace order; the worker uses the
             # canonical transport order in both modes.

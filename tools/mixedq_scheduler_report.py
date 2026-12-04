@@ -12,7 +12,7 @@ from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from tools.mixedq_scheduler32 import (
     B, CAP, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
     RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER, PREFILL_ORDER,
-    PREFILL_WIDTH_ORDERS, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER,
+    PREFILL_WIDTH_ORDERS, LIVE_PREFILL_ORDER, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER,
     READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, PRICE_ORDER, KV_LEASE_ORDER, PREFILL_ATTN_ORDER, SPAWN_ORDER,
     TRANSPORT_CHECK_ORDER, SLOT_CHECK_ORDER,
 )
@@ -70,6 +70,40 @@ def summarize_prefill(path, waves, env):
                 q_range=[min(v["q"] for v in records), max(v["q"] for v in records)] if records else None)
 
 
+def summarize_live_prefill(path, waves, summary, env):
+    if not env.get("next_wave_admission") or env["decoder_transport"] != "direct":
+        raise ValueError(f"{path}: live prefill arms need a common direct decoder and delayed admission")
+    last_admitted = set()
+    startup = []
+    for wave in summary["warmup"]+waves:
+        paid = [row["rid"] for row in wave["requests"]]
+        admitted = {rid for rid, _ in wave["admitted"]}
+        mixed = wave["mixed_F"]
+        if (len(admitted) != len(wave["admitted"]) or len(set(paid)) != len(paid)
+                or len(paid)+len(admitted) != summary["n_target"] or admitted.intersection(paid)
+                or not last_admitted.issubset(paid) or mixed not in (0, 1)
+                or mixed != int(wave["mixed_prefill_q"] > 0)
+                or (mixed and (wave["round"] < 0 or not env["mixed_prefill"]))
+                or wave["physical_F"] != wave["decoder_F"]+wave["prefill_F"]
+                or wave["prefill_Q"] != sum(q for _, q in wave["admitted"])):
+            raise ValueError(f"{path}: delayed residency or physical model ledger is inconsistent")
+        last_admitted = admitted
+        if wave["round"] < 0:
+            startup.append([wave["admitted"], [(row["rid"], row["revision"], row["offer"], row["actual_rows"])
+                                                for row in wave["requests"]]])
+    if env["mixed_prefill"] and not any(w["mixed_F"] for w in waves):
+        raise ValueError(f"{path}: mixed execution was not exercised")
+    return dict(mixed_prefill=env["mixed_prefill"], startup_schedule_sha256=fingerprint(startup),
+                active_mean=sum(w["n_actual"] for w in waves)/len(waves),
+                **{k: sum(w[k] for w in waves) for k in ("mixed_F", "mixed_prefill_q", "physical_F", "split_row_limit")},
+                selected_lookup=dict(Counter(w["predicted_iter"]["status"] if w["predicted_iter"] else "fallback"
+                                             for w in waves)),
+                chosen_phase=dict(Counter(w["predicted_iter"]["phase"] if w["predicted_iter"] else "fallback"
+                                          for w in waves)),
+                candidate_coverage=dict(sum((Counter(w["coverage"]) for w in waves), Counter())),
+                price_fallback=sum(w["price_fallback"] for w in waves))
+
+
 def read_window(path, mode, position=None):
     env = load_json(path/"environment.json")
     summary = load_json(path/"summary.json")
@@ -88,7 +122,8 @@ def read_window(path, mode, position=None):
                                           ("committed", "committed")))):
             raise ValueError(f"{path}: physical wave and request ledgers disagree")
         groups = wave.get("prefill_group_q")
-        if groups is not None and (len(groups) != wave["prefill_F"] or sum(groups) != wave["prefill_Q"]):
+        if groups is not None and (len(groups) != wave["prefill_F"]
+                                   or sum(groups)+wave.get("mixed_prefill_q", 0) != wave["prefill_Q"]):
             raise ValueError(f"{path}: physical prefill group ledger disagrees")
     counts = {key: sum(w[key] for w in waves) for key in ("actual_Q", "M2T", "committed")}
     if any(summary[k] != value for k, value in counts.items()):
@@ -111,11 +146,11 @@ def read_window(path, mode, position=None):
                 *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
                 *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_MODES, *REQUEST_METADATA_ORDER,
                 *HOST_EDIT_ORDER, *READ_OWNERSHIP_ORDER, *QUOTE_MENU_ORDER, *PRICE_ORDER,
-                *PREFILL_ATTN_ORDER, *STRICT_RUNTIME_MODES, *SPAWN_ORDER}:
+                *PREFILL_ATTN_ORDER, *STRICT_RUNTIME_MODES, *SPAWN_ORDER, *LIVE_PREFILL_ORDER}:
         for wave in waves:
             offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
             estimate = wave["predicted_iter"]
-            if estimate and estimate["phase"] == "closing":
+            if estimate and estimate["phase"] == "closing" and not wave.get("mixed_F"):
                 actual = wave["iteration_wall_ms"]
                 error.append(100*abs(estimate["time_ms"]-actual)/actual)
 
@@ -179,6 +214,7 @@ def read_window(path, mode, position=None):
                 **(dict(transport_field_check_ms=dict(check_cost)) if mode in TRANSPORT_CHECK_ORDER else {}),
                 **(dict(prefill_attention=env["prefill_attention"], decoder_attention=env["decoder_attention"])
                    if mode in PREFILL_ATTN_ORDER else {}),
+                **(summarize_live_prefill(path, waves, summary, env) if mode in LIVE_PREFILL_ORDER else {}),
                 max_prefill_q=env.get("max_prefill_q"),
                 delay_early_spawn=env.get("delay_early_spawn"),
                 closing_timedb_sha256=env.get("closing_timedb_sha256"),
@@ -246,7 +282,8 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
                              READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, *STRICT_RUNTIME_PAIRS)
         if receipt["status"] != "complete" or (
                 not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER, TIME_ORDER, HEAD_CLOSE_ORDER,
-                                               SPAWN_ORDER, *PREFILL_WIDTH_ORDERS.values(), PRICE_ORDER, PREFILL_ATTN_ORDER)):
+                                               SPAWN_ORDER, *PREFILL_WIDTH_ORDERS.values(), PRICE_ORDER,
+                                               PREFILL_ATTN_ORDER, LIVE_PREFILL_ORDER)):
             raise ValueError(f"{path}: incomplete comparison")
         group = [read_window(path/f"{i}-{mode}", mode, i) for i, mode in enumerate(order, 1)]
         identity = {(r["cohort"], r["seed"], r["queue_sha256"], r["n"]) for r in group}
@@ -354,6 +391,19 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
                     raise ValueError(f"{path}: profiled width comparison changed settings or repeatability")
             for r in group:
                 r["prefill_width_trajectory_exact"] = exact
+        if order == LIVE_PREFILL_ORDER:
+            shared = {(r["startup_schedule_sha256"], r["warmup_sample_steps_sha256"], r["start_inventory_sha256"],
+                       r["gpu_uuid"], r["row_target"], r["closing_timedb_sha256"], r["prefill_width"],
+                       r["budget_solver"], r["shared_quote_menu"], r["host_edit_selection"],
+                       r.get("setwise_slot_checks", False)) for r in group}
+            same_arm = defaultdict(set)
+            for r in group:
+                same_arm[r["mode"]].add((r["sample_steps_sha256"], r["decoder_metadata_sha256"], r["mixed_F"]))
+            if (len(shared) != 1 or any(r["warmup_sample_steps_sha256"] is None
+                                        or r["start_inventory_sha256"] is None for r in group)
+                    or any(r["mixed_prefill"] != (r["mode"] == "delayed_mixed") for r in group)
+                    or any(len(v) != 1 or None in next(iter(v)) for v in same_arm.values())):
+                raise ValueError(f"{path}: live prefills did not reproduce common startup and same-arm decisions")
         if order == HEAD_CLOSE_ORDER:
             starts = {(r["warmup_sample_steps_sha256"], r["start_inventory_sha256"],
                        r["closing_timedb_sha256"]) for r in group}
@@ -414,6 +464,8 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
     else:
         if comparison == "price":
             quality_order, performance_order, suffixes = PRICE_ORDER[:2], PRICE_ORDER, ("dp", "price")
+        elif comparison == "live-prefill":
+            quality_order, performance_order, suffixes = LIVE_PREFILL_ORDER[:2], LIVE_PREFILL_ORDER, ("split", "mixed")
         else:
             performance_order = tuple(prior["order"])
             if performance_order not in PREFILL_WIDTH_ORDERS.values():
@@ -433,8 +485,10 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
     keys = ("cohort", "n", "seed", "queue_sha256", "gpu_uuid", "closing_timedb_sha256", "frozen_sampling",
             "bounded_dp_rows", "committed_prefix", "reduce_logit_extrema", "prefill_kv_only", "prefill_width",
             "row_target")
-    if comparison in ("price", "prefill"):
+    if comparison in ("price", "prefill", "live-prefill"):
         keys += ("budget_solver", "shared_quote_menu", "reuse_read_ownership", "host_edit_selection")
+    if comparison == "live-prefill":
+        keys += ("startup_schedule_sha256", "mixed_prefill")
     for pos, (label, dirname, base) in enumerate(arms, 1):
         path = root/dirname
         window = read_window(path, base["mode"], pos)
@@ -443,10 +497,12 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
         raw = (path/"quality.json").read_bytes()
         quality = json.loads(raw)
         if (any(window[k] != base[k] for k in keys)
-                or (comparison == "prefill" and window.get("setwise_slot_checks") != base.get("setwise_slot_checks"))
+                or (comparison in ("prefill", "live-prefill")
+                    and window.get("setwise_slot_checks") != base.get("setwise_slot_checks"))
                 or window["cohort"] != "extension90"
                 or env["corpus_sha256"] != corpus_key or env["checkpoint_config_sha256"] != checkpoint_key
-                or env["cap"] != CAP or not window["prefill_kv_only"] or window["active"] != [window["n"]]*2):
+                or env["cap"] != CAP or not window["prefill_kv_only"]
+                or (comparison != "live-prefill" and window["active"] != [window["n"]]*2)):
             raise ValueError("quality environment differs from the registered prompt or performance arm")
         declared = [i for i, _ in env["prompt_order"]]
         refs = {rid: i for (rid, _), i in zip(summary["initial_prefill"]["admitted"][:90], declared, strict=True)}
@@ -482,6 +538,8 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
         outcomes[label] = case_results
         replay_fields = ("M2T", "committed", "actual_Q", "prefill_Q", "prefill_F", "warmup_sample_steps_sha256",
                          "sample_steps_sha256", "transition_sha256", "completed_sha256")
+        if comparison == "live-prefill":
+            replay_fields += ("mixed_F", "mixed_prefill_q", "physical_F")
         differing = [k for k in replay_fields if window[k] != base[k]]
         # GC is restored after the full followup in this run. Its cost must
         # not be charged to the initial 32 timed waves.
@@ -490,6 +548,7 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
         result.append(dict(window=window, baseline_rounds_sha256=base["rounds_sha256"],
                            differing_short_window_fields=differing, full_result_sha256=sha256(raw).hexdigest(),
                            followup=quality["followup"], followup_ms=quality["followup_ms"],
+                           remaining_at_window_end=quality.get("remaining_at_window_end"),
                            stops=dict(Counter(row["reason"] for row in rows)),
                            total_decoder_F=sum(row["decoder_F"] for row in rows),
                            total_decoder_Q=sum(row["decoder_Q"] for row in rows)))
@@ -721,7 +780,7 @@ def main():
     q_render = commands.add_parser("row-sweep-plot")
     q_render.add_argument("summary", type=Path)
     q_render.add_argument("--out", type=Path, required=True)
-    for comparison in ("prefill-quality", "row-cap-quality", "price-quality"):
+    for comparison in ("prefill-quality", "row-cap-quality", "price-quality", "live-prefill-quality"):
         quality = commands.add_parser(comparison)
         for name in ("current", "baseline", "corpus", "checkpoint"):
             quality.add_argument(name, type=Path)
@@ -737,7 +796,7 @@ def main():
         print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-sweep-plot":
         plot_row_sweep(load_json(args.summary), args.out)
-    elif args.command in ("prefill-quality", "row-cap-quality", "price-quality"):
+    elif args.command in ("prefill-quality", "row-cap-quality", "price-quality", "live-prefill-quality"):
         print(json.dumps(score_registered_quality(args.current, args.baseline, args.corpus, args.checkpoint,
                                                   comparison=args.command.removesuffix("-quality")),
                          ensure_ascii=False, allow_nan=False, indent=2))

@@ -33,11 +33,36 @@ def test_mixed_prompt_decode_keeps_physical_block_reads_and_decoder_permutation(
     jobs = ((prompt, tuple(range(33)), 33, 0),)
     bound = mixedq_srt.bind_prompt_decode(None, plan, jobs, decoder_backend="flashinfer_fa2",
                                           prompt_backend="sglang_triton")
-    assert bound.decoder_rows_for_probe_logits == 20
+    assert bound.decoder_logit_rows == 20
     prompt.slots = (decoder[0][0], *slots[1:])
     with pytest.raises(ValueError, match="separately owned"):
         mixedq_srt.bind_prompt_decode(None, plan, jobs, decoder_backend="flashinfer_fa2",
                                      prompt_backend="sglang_triton")
+
+
+def test_decoder_logits_hook_preserves_unmarked_batches_and_checks_packed_rows():
+    from bdlm_serving.runtime.mixedq_srt import selective_decoder_logits
+
+    class Logits(torch.nn.Module):
+        def forward(self, ids, hidden, _head, _batch):
+            assert ids.shape[0] == hidden.shape[0]
+            return hidden
+
+    module = Logits()
+    runner = SimpleNamespace(model=SimpleNamespace(logits_processor=module))
+    batch = SimpleNamespace(
+        bdlm_mixedq=None, bdlm_mixedq_transport=None, extend_num_tokens=5,
+        forward_mode=SimpleNamespace(is_dllm_extend=lambda: True),
+    )
+    ids, hidden = torch.arange(5), torch.arange(20).reshape(5, 4)
+    with selective_decoder_logits(runner):
+        assert module(ids, hidden, None, batch) is hidden
+        batch.bdlm_mixedq = SimpleNamespace(decoder_logit_rows=2)
+        assert torch.equal(module(ids, hidden, None, batch), hidden[:2])
+        batch.extend_num_tokens = 4
+        with pytest.raises(RuntimeError, match="mixed-forward logit selection"):
+            module(ids, hidden, None, batch)
+    assert module(ids, hidden, None, batch) is hidden
 
 
 def test_timing_only_keeps_matched_warm_cohorts(monkeypatch):
