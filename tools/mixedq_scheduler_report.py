@@ -947,7 +947,7 @@ def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint, *, 
     from bdlm_serving.evaluation import scoring
     from bdlm_serving.evaluation.response_extension import load_tasks
 
-    if option not in ("packed_paid_head", "compact_decoder_audit"):
+    if option not in ("packed_paid_head", "compact_decoder_audit", "unique_prompt_ownership"):
         raise ValueError("unknown isolated runtime comparison")
     mode = "tuned_decoder_moe"
     tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False)
@@ -972,8 +972,10 @@ def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint, *, 
                 or not all(env.get(k) for k in ("bracket_price", "native_budget_validator", "batched_quote"))
                 or bool(env.get(option)) != (label == "candidate")):
             raise ValueError("quality environment differs from the registered runtime comparison")
-        if option == "compact_decoder_audit" and not env.get("packed_paid_head"):
-            raise ValueError("the compact audit comparison requires the same packed paid-head planner")
+        if option != "packed_paid_head" and not env.get("packed_paid_head"):
+            raise ValueError("the serving comparison requires the same packed paid-head planner")
+        if option == "unique_prompt_ownership" and not env.get("profile_prefill"):
+            raise ValueError("the prompt ownership comparison requires standalone prefill timings")
         raw = (path/"quality.json").read_bytes()
         quality = json.loads(raw)
         refs, cases, completed, final_wave = _score_registered_cases(
@@ -990,7 +992,8 @@ def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint, *, 
         identities.add((refs, window["gpu_uuid"], window["n"], window["seed"], window["queue_sha256"],
                         window["row_target"], window["closing_timedb_sha256"],
                         window["plan_phases"]["decoder_moe_table_sha256"],
-                        env["trace_retention"], meta["steady_windows"]))
+                        env["trace_retention"], meta["steady_windows"],
+                        bool(env.get("compact_decoder_audit")) if option != "compact_decoder_audit" else None))
         ledgers.add(tuple(window[k] for k in ("scheduled_ledger_sha256", "decoder_metadata_sha256",
                                              "warmup_sample_steps_sha256", "sample_steps_sha256", "completed_sha256"))
                     + tuple(tuple(b[k] for k in ("actual_Q", "M2T", "committed", "prefill_Q", "prefill_F"))
@@ -1004,7 +1007,7 @@ def score_isolated_paid_head_quality(control, candidate, corpus, checkpoint, *, 
                             stops=dict(Counter(case["reason"] for case in cases.values())),
                             **({"steady_blocks": blocks,
                                 "first_window_planning_ms": window["plan_phases"]["validated_budget_ms"]}
-                               if option == "compact_decoder_audit" else {})))
+                               if option != "packed_paid_head" else {})))
     if len(identities) != 1 or len(ledgers) != 1:
         raise ValueError("runtime quality comparison changed the registered inputs or short physical ledger")
     return dict(cohort="extension90", corpus_sha256=corpus_key,
@@ -1509,6 +1512,9 @@ def main():
     audit_quality = commands.add_parser("compact-decoder-audit-quality")
     for name in ("control", "candidate", "corpus", "checkpoint"):
         audit_quality.add_argument(name, type=Path)
+    prompt_quality = commands.add_parser("unique-prompt-ownership-quality")
+    for name in ("control", "candidate", "corpus", "checkpoint"):
+        prompt_quality.add_argument(name, type=Path)
     steady = commands.add_parser("steady-moe")
     steady.add_argument("current", type=Path)
     steady.add_argument("optimus", type=Path)
@@ -1571,8 +1577,9 @@ def main():
         print(json.dumps(score_registered_quality(args.current, args.baseline, args.corpus, args.checkpoint,
                                                   comparison=args.command.removesuffix("-quality")),
                          ensure_ascii=False, allow_nan=False, indent=2))
-    elif args.command in ("paid-head-quality", "compact-decoder-audit-quality"):
-        option = "packed_paid_head" if args.command == "paid-head-quality" else "compact_decoder_audit"
+    elif args.command in ("paid-head-quality", "compact-decoder-audit-quality", "unique-prompt-ownership-quality"):
+        option = ("packed_paid_head" if args.command == "paid-head-quality"
+                  else args.command.removesuffix("-quality").replace("-", "_"))
         print(json.dumps(score_isolated_paid_head_quality(args.control, args.candidate, args.corpus, args.checkpoint,
                                                           option=option),
                          ensure_ascii=False, allow_nan=False, indent=2))

@@ -858,7 +858,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                reuse_ordinary_choice=False, reuse_joint_choice=False, decoder_moe_configs=None,
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
                profile_prefill=False, delayed_prefill=False, mixed_prefill=False, budget_validator=None,
-               paid_block_factory=None, compact_decoder_audit=False):
+               paid_block_factory=None, compact_decoder_audit=False, unique_prompt_ownership=False):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -884,6 +884,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      reuse_slot_entries=reuse_slot_entries, use_sampled_logits=sampled_vocab_rows,
                      use_private_layout=use_private_layout, batch_uploads=batch_uploads,
                      prefix_ledger=prefix_ledger, private_device_validation=private_device_validation,
+                     unique_prompt_ownership=unique_prompt_ownership,
                      decoder_forward=(_configured_decoder(runner.forward, decoder_moe_configs)
                                       if decoder_moe_configs is not None else None))
     capacity = driver.available()
@@ -1216,6 +1217,9 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                          decoder_layout_ms=timing["phase_wall_ms"]["receipt_and_validation_plan"],
                                          decoder_bind_ms=timing["phase_wall_ms"]["worker_and_bind"],
                                          standalone_prefill_wall_ms=prefill_ms)
+                    if profile_prefill:
+                        steady_counts["prefill_bind_ms"] += sum(
+                            entry["phase_wall_ms"]["worker_and_bind"] for entry in prefill_profile)
             if following:
                 followup["decoder_F"] += 1
                 followup["prefill_Q"] += total_prompt_q
@@ -1481,6 +1485,8 @@ def main():
                         help="bound paid history or also compact the first-window trace in an isolated steady run")
     parser.add_argument("--compact-decoder-audit", action="store_true",
                         help="index traced groups and emit compact paid receipts after the first window")
+    parser.add_argument("--unique-prompt-ownership", action="store_true",
+                        help="check standalone full-prompt slots once instead of per attention group")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
     parser.add_argument("--paired-price-solver", action="store_true",
@@ -1585,6 +1591,8 @@ def main():
         parser.error("trace retention requires an isolated single-arm process")
     if args.compact_decoder_audit and args.decoder_moe_arm != "tuned_decoder_moe":
         parser.error("compact decoder audit requires an isolated tuned steady run")
+    if args.unique_prompt_ownership and args.decoder_moe_arm != "tuned_decoder_moe":
+        parser.error("the prompt ownership comparison requires an isolated tuned steady run")
     if args.native_live_quotes and (args.decoder_moe_arm != "tuned_decoder_moe" or args.paired_native_quotes):
         parser.error("native live-head quotes require an isolated tuned decoder comparison")
     if args.native_numeric_menus and (args.decoder_moe_arm != "tuned_decoder_moe"
@@ -1978,7 +1986,8 @@ def main():
                                              profile_prefill=args.profile_prefill, delayed_prefill=args.paired_live_prefill,
                                              mixed_prefill=mixed_prefill, budget_validator=budget_validator,
                                              paid_block_factory=paid_block_factory,
-                                             compact_decoder_audit=args.compact_decoder_audit)
+                                             compact_decoder_audit=args.compact_decoder_audit,
+                                             unique_prompt_ownership=args.unique_prompt_ownership)
             path.mkdir()
             if mixed_probe is not None:
                 if {r["round"] for r in mixed_probe.cases} != mixed_probe.rounds:
@@ -2087,6 +2096,8 @@ def main():
                 metadata["trace_retention"] = args.trace_retention
                 if args.compact_decoder_audit:
                     metadata["compact_decoder_audit"] = True
+                if args.unique_prompt_ownership:
+                    metadata["unique_prompt_ownership"] = True
                 if args.native_live_quotes:
                     metadata["native_live_quotes"] = True
                 if args.native_numeric_menus:

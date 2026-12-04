@@ -281,7 +281,8 @@ class _Driver:
                  profile_settlement=False, direct_transport=False,
                  reuse_read_prefix=False, profile_decoder_plan=False, reuse_slot_entries=False,
                  use_sampled_logits=False, use_private_layout=False, batch_uploads=False,
-                 prefix_ledger=False, private_device_validation=False, decoder_forward=None):
+                 prefix_ledger=False, private_device_validation=False, decoder_forward=None,
+                 unique_prompt_ownership=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.decoder_forward = decoder_forward
         self.requests = runner.req_to_token_pool
@@ -378,6 +379,7 @@ class _Driver:
         self.batch_kv_leases = batch_kv_leases
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
+        self.unique_prompt_ownership = unique_prompt_ownership
         self.frozen = frozen
         self.decoder_timing = None
         self.decoder_timing_selected = False
@@ -587,7 +589,8 @@ class _Driver:
                 del reference_batch
             if self.frozen and plan is None:
                 from .mixedq_srt import bind_prompt
-                bind_prompt(batch, jobs, self.prefill_backend)
+                prompt_options = {"unique_ownership": True} if self.unique_prompt_ownership else {}
+                bind_prompt(batch, jobs, self.prefill_backend, **prompt_options)
                 if kv_only:
                     batch.bdlm_prefill_kv_only = True
             elif prompt_jobs:

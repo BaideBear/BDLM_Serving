@@ -109,6 +109,33 @@ def test_private_device_validation_deduplicates_reads_but_rechecks_live_slots():
         PreparedReadOwnership(plan, owners, table, deduplicate=True)
 
 
+def test_unique_prompt_ownership_checks_every_slot_and_rejects_real_device_drift():
+    from bdlm_serving.runtime.mixedq_srt import _check_prompt_device_ownership
+
+    owners, lengths = (3, 1), [35, 7]
+    positions = tuple(range(35)) + tuple(range(7))
+    writes = tuple(range(40, 75)) + tuple(range(85, 92))
+    table = torch.zeros((4, 40), dtype=torch.int32)
+    table[3, :35] = torch.tensor(writes[:35], dtype=torch.int32)
+    table[1, :7] = torch.tensor(writes[35:], dtype=torch.int32)
+    fb = SimpleNamespace(extend_seq_lens=torch.tensor(lengths, dtype=torch.int32),
+                         seq_lens=torch.tensor(lengths), positions=torch.tensor(positions),
+                         out_cache_loc=torch.tensor(writes), req_pool_indices=torch.tensor(owners))
+
+    def matches():
+        return _check_prompt_device_ownership(fb, lengths, positions, writes, owners, table)
+
+    assert matches()
+    table[3, 34] = 83  # The tail of a clipped prompt block.
+    assert not matches()
+    table[3, 34] = writes[34]
+    fb.positions[0] = 99  # Detect drift without indexing outside the table.
+    assert not matches()
+    fb.positions[0] = positions[0]
+    fb.req_pool_indices[1] = 99
+    assert not matches()
+
+
 def test_timing_only_keeps_matched_warm_cohorts(monkeypatch):
     monkeypatch.setattr(torch.cuda, "synchronize", lambda device: None)
     calls = []

@@ -44,12 +44,13 @@ def _prompt_layout(jobs, *, request_offset=0):
     return lengths, tuple(positions), tuple(writes), qlens, reads, groups
 
 
-def bind_prompt(fb, jobs, backend, *, hq=16, hkv=4, dim=128):
+def bind_prompt(fb, jobs, backend, *, hq=16, hkv=4, dim=128, unique_ownership=False):
     """One physical prefill; group Q by prompt block, never expose future KV."""
     lengths, positions, writes, qlens, reads, groups = _prompt_layout(jobs)
     identity = tuple(range(len(positions)))
+    ownership = {"prompt_owners": tuple(live.row for live, _, _, _ in jobs)} if unique_ownership else {}
     return _bind_layout(fb, backend, hq, hkv, dim, None, lengths, positions,
-                        writes, qlens, reads, groups, identity, identity)
+                        writes, qlens, reads, groups, identity, identity, **ownership)
 
 
 def bind_prompt_decode(fb, plan, prompts, *, decoder_backend, prompt_backend):
@@ -111,7 +112,7 @@ def selective_decoder_logits(runner):
 
 def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
                  qlens, reads, groups, pack, restore, *, ownership_plan=None, prompt_suffix=None,
-                 private_device_validation=False):
+                 private_device_validation=False, prompt_owners=None):
     import torch
     from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
     from sglang.srt.mem_cache.memory_pool import MHATokenToKVPool
@@ -133,15 +134,21 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     if fb.extend_num_tokens != rows:
         raise ValueError("ForwardBatch extend lengths differ from the real row counts")
     # Slot zero is SRT's dummy row. Reject all bad addresses before any write.
-    for slots in reads:
-        if min(slots) <= 0 or max(slots) > pool.size:
-            raise ValueError("an attention group references a dummy or out-of-pool slot")
+    if prompt_owners is None:
+        for slots in reads:
+            if min(slots) <= 0 or max(slots) > pool.size:
+                raise ValueError("an attention group references a dummy or out-of-pool slot")
+    elif len(set(writes)) != rows or min(writes) <= 0 or max(writes) > pool.size:
+        # Full prompt read groups are prefixes of these exact writes.
+        raise ValueError("prompt writes alias or reference a dummy or out-of-pool slot")
     def check(t, values, label):
         if (t is None or t.device != device or t.dtype not in (torch.int32, torch.int64)
                 or t.shape != (rows,) or tuple(t.tolist()) != values):
             raise ValueError(f"ForwardBatch {label} differs from the receipt")
     table = fb.req_to_token_pool.req_to_token
-    if private_device_validation:
+    if prompt_owners is not None:
+        owners = prompt_owners
+    elif private_device_validation:
         owners = ownership_plan.owners
     else:
         if fb.extend_seq_lens is None or fb.extend_seq_lens.tolist() != lengths:
@@ -155,7 +162,9 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     # Validate physical ownership before writes. Host receipt validity alone cannot
     # prove this: a stale receipt can be internally consistent after pool reuse.
     ownership = None
-    if ownership_plan is None:
+    if prompt_owners is not None:
+        matches = _check_prompt_device_ownership(fb, lengths, positions, writes, owners, table)
+    elif ownership_plan is None:
         owner_rows, positions, addresses = [], [], []
         for (req, group_positions), slots in zip(groups, reads, strict=True):
             if max(group_positions) >= table.shape[1]:
@@ -208,18 +217,37 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     return result
 
 
-def _check_private_device_columns(fb, lengths, positions, writes, owners, table, ownership):
-    """Check the actual device batch and the live slots in one synchronized decision."""
+def _device_columns_match(fields, expected, device):
     import torch
 
-    fields = (fb.extend_seq_lens, fb.positions, fb.out_cache_loc, fb.req_pool_indices)
-    expected = (lengths, positions, writes, owners)
     if any(not isinstance(field, torch.Tensor) or field.shape != (len(values),)
-           or field.dtype not in (torch.int32, torch.int64) or field.device != table.device
+           or field.dtype not in (torch.int32, torch.int64) or field.device != device
            for field, values in zip(fields, expected, strict=True)):
-        raise ValueError("invalid private ForwardBatch device column")
-    wanted = torch.tensor([value for values in expected for value in values], dtype=torch.int64, device=table.device)
-    return bool((torch.cat(fields).eq(wanted).all() & ownership.live_matches(table)).item())
+        raise ValueError("invalid ForwardBatch device column in the ownership check")
+    wanted = torch.tensor([value for values in expected for value in values], dtype=torch.int64, device=device)
+    return torch.cat(fields).eq(wanted).all()
+
+
+def _check_private_device_columns(fb, lengths, positions, writes, owners, table, ownership):
+    """Check the actual device batch and the live slots in one synchronized decision."""
+    match = _device_columns_match((fb.extend_seq_lens, fb.positions, fb.out_cache_loc, fb.req_pool_indices),
+                                  (lengths, positions, writes, owners), table.device)
+    return bool((match & ownership.live_matches(table)).item())
+
+
+def _check_prompt_device_ownership(fb, lengths, positions, writes, owners, table):
+    import torch
+
+    if max(lengths) > table.shape[1]:
+        raise ValueError("absolute prompt position outside request-to-token table")
+    match = _device_columns_match(
+        (fb.extend_seq_lens, fb.seq_lens, fb.positions, fb.out_cache_loc, fb.req_pool_indices),
+        (lengths, lengths, positions, writes, owners), table.device)
+    # Index with expected rows and positions even if device columns are corrupted.
+    rows = [owner for owner, length in zip(owners, lengths, strict=True) for _ in range(length)]
+    owner_rows, absolute_positions = torch.tensor((rows, positions), dtype=torch.long, device=table.device)
+    match = match & table[owner_rows, absolute_positions].eq(fb.out_cache_loc).all()
+    return bool(match.item())
 
 
 def _private_ownership_groups(groups):
