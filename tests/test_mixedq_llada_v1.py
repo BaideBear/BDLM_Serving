@@ -118,7 +118,7 @@ def test_runtime_spawn_uses_paid_full_head_and_same_block(batch_sampling):
 
 def test_batched_frozen_sampler_stages_only_sampled_rows_in_request_order():
     m = _modules()
-    from bdlm_serving.runtime.mixedq_llada_v1 import collect_sampled_scores
+    from bdlm_serving.runtime.mixedq_llada_v1 import collect_sampled_scores, sampled_decoder_rows
 
     calls = [SimpleNamespace(rows=tuple(range(32)), sampled=tuple(reversed(range(32))))
              for _ in range(5)]
@@ -129,6 +129,10 @@ def test_batched_frozen_sampler_stages_only_sampled_rows_in_request_order():
     logits = m.torch.stack([_logit_row(m.torch, i % VOCAB, .1 + i / 220) for i in range(ends[-1])])
     scores = collect_sampled_scores(logits, calls, ends)
     host = collect_sampled_scores(logits, calls, ends, host_edit_selection=True)
+    packed = logits[list(sampled_decoder_rows(calls, ends))]
+    assert collect_sampled_scores(packed, calls, ends, host_edit_selection=True, packed_logits=True) == host
+    with pytest.raises(ValueError, match="one row for each requested sample"):
+        collect_sampled_scores(packed[:-1], calls, ends, packed_logits=True)
     assert scores[1] is None
     assert host[1] is None
     for call, offset, pair, values in zip(calls, ends[:-1], scores, host, strict=True):

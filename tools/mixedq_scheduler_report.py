@@ -16,7 +16,8 @@ from tools.mixedq_scheduler32 import (
     READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, PRICE_ORDER, KV_LEASE_ORDER, PREFILL_ATTN_ORDER, SPAWN_ORDER,
     TRANSPORT_CHECK_ORDER, SLOT_CHECK_ORDER, PROJECTION_ORDER, PROJECTION_ROWS_ORDER, PAID_PREFIX_ORDER,
     DIRECT_TRANSPORT_ORDER, READ_PREFIX_ORDER, BATCH_PLANNER_ORDER, NATIVE_PLANNER_ORDER, COUNTED_MENU_ORDER,
-    GAIN_TABLE_ORDER, ORDERED_BUDGET_ORDER, COMPACT_STATE_ORDER, SLOT_ENTRY_ORDER,
+    GAIN_TABLE_ORDER, ORDERED_BUDGET_ORDER, COMPACT_STATE_ORDER, SLOT_ENTRY_ORDER, COMBINED_PLAN_ORDER,
+    SAMPLED_LOGIT_ORDER,
 )
 
 
@@ -37,11 +38,13 @@ STRICT_RUNTIME_PAIRS = {
     ORDERED_BUDGET_ORDER: ("ordered_budget", "ordered_budget"),
     COMPACT_STATE_ORDER: ("compact_state", "compact_state"),
     SLOT_ENTRY_ORDER: ("reuse_slot_entries", "reused_slot_entries"),
+    COMBINED_PLAN_ORDER: ("compact_state", "combined_plan"),
+    SAMPLED_LOGIT_ORDER: ("sampled_vocab_rows", "sampled_vocab_rows"),
 }
 STRICT_RUNTIME_MODES = {mode: flag for order, (flag, _) in STRICT_RUNTIME_PAIRS.items() for mode in order}
 PROJECTION_MODES = frozenset((*PROJECTION_ORDER, *PROJECTION_ROWS_ORDER))
 PLAN_PRICE_MODES = frozenset((*NATIVE_PLANNER_ORDER, *COUNTED_MENU_ORDER, *GAIN_TABLE_ORDER, *ORDERED_BUDGET_ORDER,
-                            *COMPACT_STATE_ORDER, *SLOT_ENTRY_ORDER))
+                            *COMPACT_STATE_ORDER, *SLOT_ENTRY_ORDER, *COMBINED_PLAN_ORDER, *SAMPLED_LOGIT_ORDER))
 PLAN_MODES = frozenset((*READ_PREFIX_ORDER, *BATCH_PLANNER_ORDER, *PLAN_PRICE_MODES))
 SETTLEMENT_MODES = frozenset((*PAID_PREFIX_ORDER, *DIRECT_TRANSPORT_ORDER, *PLAN_MODES))
 PREFILL_WIDTH_MODES = {mode for order in PREFILL_WIDTH_ORDERS.values() for mode in order}
@@ -389,14 +392,28 @@ def summarize_plan_phases(path, waves, env, mode):
     if (bool(sum(paid_head_hits)) != paid_head
             or any(not 0 <= h <= w["n_actual"] for h, w in zip(paid_head_hits, waves, strict=True))):
         raise ValueError(f"{path}: retirement-state reuse coverage is inconsistent")
-    if (bool(sum(compact_reads)) != (mode == "compact_state")
+    if (bool(sum(compact_reads)) != (mode in ("compact_state", "combined_plan", *SAMPLED_LOGIT_ORDER))
             or any(not 0 <= c <= w["n_actual"]-h
                    for c, h, w in zip(compact_reads, paid_head_hits, waves, strict=True))):
         raise ValueError(f"{path}: compact read coverage is inconsistent")
+    if mode in COMBINED_PLAN_ORDER and env.get("reuse_slot_entries") != (mode == "combined_plan"):
+        raise ValueError(f"{path}: combined planner arm did not match its descriptor setting")
+    vocab_rows = {}
+    if mode in SAMPLED_LOGIT_ORDER:
+        rows = [w["vocab_projection_rows"] for w in waves]
+        compact_waves = sum(w["sampled_vocab_rows"] for w in waves)
+        if (not env.get("reuse_slot_entries") or not env.get("compact_state")
+                or bool(compact_waves) != (mode == "sampled_vocab_rows")
+                or any(not 0 < n <= w["actual_Q"] or (n < w["actual_Q"]) != w["sampled_vocab_rows"]
+                       for n, w in zip(rows, waves, strict=True))):
+            raise ValueError(f"{path}: sampled vocabulary projection did not match the plan")
+        vocab_rows = dict(vocab_projection_rows=sum(rows), sampled_vocab_waves=compact_waves)
     return dict(plan_phases=dict(
         groups=sum(r["groups"] for r in records), prefix_groups=sum(r["prefix_groups"] for r in records),
         paid_head_hits=sum(paid_head_hits),
-        **({"compact_state_reads": sum(compact_reads)} if mode in COMPACT_STATE_ORDER else {}),
+        **({"compact_state_reads": sum(compact_reads)}
+           if mode in (*COMPACT_STATE_ORDER, *COMBINED_PLAN_ORDER, *SAMPLED_LOGIT_ORDER) else {}),
+        **vocab_rows,
         **{k: quantile_ms([r[k] for r in records]) for k in fields},
         planner_ms=quantile_ms([w["planner_ms"] for w in waves]),
         planner_preview_ms=quantile_ms([w["preview_ms"] for w in waves]),

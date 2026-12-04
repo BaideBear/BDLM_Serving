@@ -166,16 +166,27 @@ def _draft_confidence(scores):
     return draft, scores.softmax(-1).gather(-1, draft)
 
 
-def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=False):
+def sampled_decoder_rows(calls, qo_indptr):
+    return tuple(start+call.rows.index(p) for call, start in zip(calls, qo_indptr[:-1], strict=True)
+                 for p in call.sampled)
+
+
+def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=False, packed_logits=False):
     """Stage the sampled rows' FP32 confidence and top token once per decoder wave."""
-    rows = [start + call.rows.index(p) for call, start in zip(calls, qo_indptr[:-1], strict=True)
-            for p in call.sampled]
-    if not rows:
-        return (None,) * len(calls)
-    selected_rows = torch.tensor(rows, device=logits.device, dtype=torch.long)
+    if packed_logits:
+        if logits.shape[0] != sum(len(call.sampled) for call in calls):
+            raise ValueError("packed logits must have one row for each requested sample")
+        if not logits.shape[0]:
+            return (None,) * len(calls)
+        pieces = logits.split(128)
+    else:
+        rows = sampled_decoder_rows(calls, qo_indptr)
+        if not rows:
+            return (None,) * len(calls)
+        selected_rows = torch.tensor(rows, device=logits.device, dtype=torch.long)
+        pieces = (logits.index_select(0, indices) for indices in selected_rows.split(128))
     # Bound the temporary full-vocabulary FP32 tensors independently of physical batch size.
-    drafts, confidences = zip(*(_draft_confidence(logits.index_select(0, indices))
-                               for indices in selected_rows.split(128)))
+    drafts, confidences = zip(*(_draft_confidence(piece) for piece in pieces))
     drafts = torch.cat(drafts).cpu()
     confidences = torch.cat(confidences).cpu()
     if host_edit_selection:

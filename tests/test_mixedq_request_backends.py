@@ -62,6 +62,13 @@ def test_decoder_logits_hook_preserves_unmarked_batches_and_checks_packed_rows()
         batch.extend_num_tokens = 4
         with pytest.raises(RuntimeError, match="mixed-forward logit selection"):
             module(ids, hidden, None, batch)
+        batch.extend_num_tokens = 5
+        batch.bdlm_mixedq = SimpleNamespace(sampled_logit_rows=torch.tensor([3, 1]))
+        assert torch.equal(module(ids, hidden, None, batch), hidden[[3, 1]])
+        assert [value.item() for value in batch.bdlm_mixedq.decoder_hidden_extrema] == [0, 19]
+        batch.bdlm_mixedq.decoder_logit_rows = 2
+        with pytest.raises(RuntimeError, match="sampled decoder logit selection"):
+            module(ids, hidden, None, batch)
     assert module(ids, hidden, None, batch) is hidden
 
 

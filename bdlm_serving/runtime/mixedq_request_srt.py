@@ -216,7 +216,9 @@ def _decoder_plan(selected, frozen=False, *, reuse_ordered=False, **resident_opt
     return plan
 
 
-def _all_finite_logits(logits, *, reduce_extrema=False):
+def _all_finite_logits(logits, *, reduce_extrema=False, hidden_extrema=()):
+    if hidden_extrema:
+        return torch.isfinite(torch.stack((*hidden_extrema, *torch.aminmax(logits)))).all().item()
     if reduce_extrema:
         # aminmax propagates NaN and detects either sign of infinity without
         # materializing a logits-sized boolean tensor.
@@ -235,7 +237,8 @@ class _Driver:
                  setwise_slot_checks=False, prefill_max_requests=None, reuse_projection_prefix=False,
                  profile_projection=False, direct_projection_rows=False, reuse_paid_prefix=False,
                  profile_settlement=False, direct_transport=False,
-                 reuse_read_prefix=False, profile_decoder_plan=False, reuse_slot_entries=False):
+                 reuse_read_prefix=False, profile_decoder_plan=False, reuse_slot_entries=False,
+                 use_sampled_logits=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -278,6 +281,11 @@ class _Driver:
         if reuse_slot_entries and not (frozen and direct_transport and reuse_read_prefix):
             raise ValueError("KV descriptor reuse requires private direct decoder receipts")
         self.reuse_slot_entries = reuse_slot_entries
+        if use_sampled_logits and not (frozen and direct_transport and batch_frozen_sampling):
+            raise ValueError("sampled logits require the frozen direct decoder and batched sampling")
+        self.use_sampled_logits = use_sampled_logits
+        self.decoder_compact_logits = False
+        self.decoder_vocab_rows = None
         self.decoder_plan_profile = None
         if setwise_slot_checks and not frozen:
             raise ValueError("setwise slot checks require frozen LLaDA receipts")
@@ -414,6 +422,7 @@ class _Driver:
         if prompt_jobs and (not direct_decoder or selected is None or not self.frozen):
             raise ValueError("mixed prefill requires direct frozen decoder jobs")
         plan = None
+        compact_rows = None
         all_jobs = [*jobs, *prompt_jobs] if prompt_jobs else jobs
         kv_only = selected is None and self.prefill_kv_only
         timing = self.decoder_timing if selected is not None else self.prefill_timing
@@ -501,6 +510,14 @@ class _Driver:
             elif plan is not None:
                 options = {"reuse_read_ownership": True} if self.reuse_read_ownership else {}
                 self.bind(batch, plan, self.backend, **options)
+                if self.use_sampled_logits:
+                    from .mixedq_llada_v1 import sampled_decoder_rows
+
+                    rows = sampled_decoder_rows([call for _, call, _ in selected], plan.request_qo_indptr)
+                    if 0 < len(rows) < plan.flat_size:
+                        compact_rows = len(rows)
+                        batch.bdlm_mixedq.sampled_logit_rows = torch.tensor(
+                            rows, dtype=torch.long, device=batch.input_ids.device)
         if timing:
             timing.mark("worker_and_bind")
         # Prove each K and V row is overwritten at every layer and the old
@@ -537,11 +554,18 @@ class _Driver:
             if outputs.next_token_logits is not None:
                 raise RuntimeError("Expected one eager DLLM forward with full logits")
             logits = outputs.full_logits
+            expected_rows = (compact_rows if compact_rows is not None
+                             else plan.flat_size if prompt_jobs else batch.extend_num_tokens)
+            hidden_extrema = batch.bdlm_mixedq.decoder_hidden_extrema if compact_rows is not None else ()
             if (not isinstance(logits, torch.Tensor)
-                    or logits.shape != (plan.flat_size if prompt_jobs else batch.extend_num_tokens, self.vocab)
+                    or logits.shape != (expected_rows, self.vocab)
                     or logits.device != slots.device
-                    or not _all_finite_logits(logits, reduce_extrema=selected is not None and self.reduce_logit_extrema)):
-                raise RuntimeError("Expected one finite full-logit row per physical input")
+                    or not _all_finite_logits(logits, reduce_extrema=selected is not None and self.reduce_logit_extrema,
+                                              hidden_extrema=hidden_extrema)):
+                raise RuntimeError("Expected finite vocabulary logits for every requested row")
+            if selected is not None:
+                self.decoder_compact_logits = compact_rows is not None
+                self.decoder_vocab_rows = expected_rows
         if self.audit_kv:
             if not torch.stack([torch.isfinite(t[slots]).all() for t in buffers]).all().item():
                 raise RuntimeError("A model layer did not write every selected K/V row")
@@ -597,7 +621,8 @@ class _Driver:
         from .mixedq_llada_v1 import collect_sampled_scores
 
         return collect_sampled_scores(logits, calls, plan.request_qo_indptr,
-                                      host_edit_selection=self.host_edit_selection)
+                                      host_edit_selection=self.host_edit_selection,
+                                      packed_logits=self.decoder_compact_logits)
 
     def decode(self, *, one_wave=False, budget_source=None, ordered_budget_source=None, eligible=None,
                prompt_jobs=()):
@@ -674,6 +699,7 @@ class _Driver:
                 for group in trace_groups:
                     groups_by_request[group.request_index].append(group)
             wave, finished = [], []
+            sampled_offset = 0
             for i, (live, call, end) in enumerate(selected):
                 state = live.state
                 offset = plan.request_qo_indptr[i]
@@ -684,7 +710,13 @@ class _Driver:
                     tail_slots = tuple(live.slots[successor:successor+B]) if resident_tail else ()
                 begin = perf_counter_ns() if payment_profile is not None else 0
                 if self.frozen:
-                    changed, retired = state.finish(call, logits[offset:offset+len(call.rows)],
+                    if self.decoder_compact_logits:
+                        stop = sampled_offset+len(call.sampled)
+                        request_logits = logits[sampled_offset:stop]
+                        sampled_offset = stop
+                    else:
+                        request_logits = logits[offset:offset+len(call.rows)]
+                    changed, retired = state.finish(call, request_logits,
                                                     sampled_scores=sampled_scores[i], **payment_options)
                 else:
                     proposals = (ordinary_proposals(logits[[offset + call.rows.index(p) for p in call.sampled]])

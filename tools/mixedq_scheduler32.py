@@ -67,8 +67,12 @@ GAIN_TABLE_ORDER = ("online_gains", "table_gains", "table_gains", "online_gains"
 ORDERED_BUDGET_ORDER = ("mapped_budget", "ordered_budget", "ordered_budget", "mapped_budget")
 COMPACT_STATE_ORDER = ("block_state", "compact_state", "compact_state", "block_state")
 SLOT_ENTRY_ORDER = ("fresh_slot_entries", "reused_slot_entries", "reused_slot_entries", "fresh_slot_entries")
-ORDERED_EXECUTION = frozenset(("ordered_budget", *COMPACT_STATE_ORDER, *SLOT_ENTRY_ORDER))
-STABLE_TABLE_ORDERS = frozenset((*ORDERED_BUDGET_ORDER, *COMPACT_STATE_ORDER, *SLOT_ENTRY_ORDER))
+COMBINED_PLAN_ORDER = ("current_plan", "combined_plan", "combined_plan", "current_plan")
+SAMPLED_LOGIT_ORDER = ("full_vocab_rows", "sampled_vocab_rows", "sampled_vocab_rows", "full_vocab_rows")
+ORDERED_EXECUTION = frozenset(("ordered_budget", *COMPACT_STATE_ORDER, *SLOT_ENTRY_ORDER, *COMBINED_PLAN_ORDER,
+                              *SAMPLED_LOGIT_ORDER))
+STABLE_TABLE_ORDERS = frozenset((*ORDERED_BUDGET_ORDER, *COMPACT_STATE_ORDER, *SLOT_ENTRY_ORDER,
+                                *COMBINED_PLAN_ORDER, *SAMPLED_LOGIT_ORDER))
 NATIVE_MENU_MODES = frozenset((*COUNTED_MENU_ORDER, *GAIN_TABLE_ORDER, *STABLE_TABLE_ORDERS))
 READY_GAIN_MODES = frozenset(("table_gains", *STABLE_TABLE_ORDERS))
 PRICE_ORDER = ("exact_dp_price_reference", "resource_price", "resource_price", "exact_dp_price_reference")
@@ -536,6 +540,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                compare_menu_reuse=False, profile_projection=False, reuse_projection_prefix=False,
                direct_projection_rows=False, profile_settlement=False, reuse_paid_prefix=False, direct_transport=False,
                reuse_read_prefix=False, profile_decoder_plan=False, ordered_budget=False, reuse_slot_entries=False,
+               sampled_vocab_rows=False, profile_vocab_rows=False,
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
                profile_prefill=False, delayed_prefill=False, mixed_prefill=False):
     import torch
@@ -560,7 +565,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      direct_projection_rows=direct_projection_rows, profile_settlement=profile_settlement,
                      reuse_paid_prefix=reuse_paid_prefix, direct_transport=direct_transport,
                      reuse_read_prefix=reuse_read_prefix, profile_decoder_plan=profile_decoder_plan,
-                     reuse_slot_entries=reuse_slot_entries)
+                     reuse_slot_entries=reuse_slot_entries, use_sampled_logits=sampled_vocab_rows)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -739,6 +744,9 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                  eligible=previous,
                                  prompt_jobs=deferred if run_mixed else ())
             timing = timer.finish()
+            if profile_vocab_rows:
+                timing["vocab_projection_rows"] = driver.decoder_vocab_rows
+                timing["sampled_vocab_rows"] = driver.decoder_compact_logits
             if profile_projection:
                 projection = driver.decoder_projection_profile
                 if projection is None or projection["quoted_requests"] != len(ready):
@@ -993,6 +1001,10 @@ def main():
                         help="isolate compact menu inputs with ordered budgeting")
     parser.add_argument("--paired-slot-entries", action="store_true",
                         help="isolate immutable KV descriptor reuse on the direct decoder")
+    parser.add_argument("--paired-combined-plan", action="store_true",
+                        help="test compact state and KV descriptor reuse together")
+    parser.add_argument("--paired-sampled-logits", action="store_true",
+                        help="compare vocabulary projection on all physical rows or sampled rows only")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
     parser.add_argument("--paired-price-solver", action="store_true",
@@ -1030,9 +1042,10 @@ def main():
     price_library = args.paired_native_planner or args.paired_counted_menu
     if args.paired_gain_table and not args.paired_counted_menu:
         parser.error("gain-table comparison requires --paired-counted-menu LIBRARY")
-    stable_gain_table = args.paired_ordered_budget or args.paired_compact_state or args.paired_slot_entries
+    stable_gain_table = (args.paired_ordered_budget or args.paired_compact_state or args.paired_slot_entries
+                         or args.paired_combined_plan or args.paired_sampled_logits)
     if stable_gain_table and not args.paired_gain_table:
-        parser.error("ordered budget, compact state, and slot-entry comparisons require --paired-gain-table TABLE")
+        parser.error("the selected planner comparison requires --paired-gain-table TABLE")
     plan_comparison = args.paired_read_prefix or args.paired_batch_planner or bool(price_library)
     settlement_comparison = args.paired_paid_prefix or args.paired_direct_transport or plan_comparison
     width_order = ()
@@ -1132,6 +1145,8 @@ def main():
                    (args.paired_ordered_budget, ORDERED_BUDGET_ORDER),
                    (args.paired_compact_state, COMPACT_STATE_ORDER),
                    (args.paired_slot_entries, SLOT_ENTRY_ORDER),
+                   (args.paired_combined_plan, COMBINED_PLAN_ORDER),
+                   (args.paired_sampled_logits, SAMPLED_LOGIT_ORDER),
                    (args.paired_price_solver, PRICE_ORDER), (args.paired_kv_leases, KV_LEASE_ORDER),
                    (args.paired_transport_checks, TRANSPORT_CHECK_ORDER), (args.paired_slot_checks, SLOT_CHECK_ORDER),
                    (args.paired_live_prefill, LIVE_PREFILL_ORDER))
@@ -1286,7 +1301,7 @@ def main():
                    reuse_projection_prefix=False, direct_projection_rows=False, reuse_paid_prefix=False,
                    direct_transport=False, reuse_read_prefix=False, batch_planner=False, native_price=False,
                    counted_menu=False, use_gain_table=False, ordered_budget=False, compact_state=False,
-                   reuse_slot_entries=False):
+                   reuse_slot_entries=False, sampled_vocab_rows=False):
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
@@ -1338,7 +1353,7 @@ def main():
                 slots.clear()
             from bdlm_serving.runtime.mixedq_srt import selective_decoder_logits
 
-            projection = selective_decoder_logits(runner) if args.paired_live_prefill else nullcontext()
+            projection = selective_decoder_logits(runner) if args.paired_live_prefill or sampled_vocab_rows else nullcontext()
             with observe_gc(args.profile_host) as events, projection:
                 rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
                                              policy, inspect_wave=mixed_probe.measure if mixed_probe is not None else None,
@@ -1380,6 +1395,8 @@ def main():
                                              profile_decoder_plan=plan_comparison,
                                              ordered_budget=ordered_budget,
                                              reuse_slot_entries=reuse_slot_entries,
+                                             sampled_vocab_rows=sampled_vocab_rows,
+                                             profile_vocab_rows=args.paired_sampled_logits,
                                              batch_kv_leases=batch_kv_leases, prefill_backend=prefill_backend,
                                              batch_transport_checks=batch_transport_checks,
                                              time_transport_checks=args.paired_transport_checks,
@@ -1450,10 +1467,12 @@ def main():
                 metadata["gain_table"] = use_gain_table
             if args.paired_ordered_budget:
                 metadata["ordered_budget"] = ordered_budget
-            if args.paired_compact_state:
+            if args.paired_compact_state or args.paired_combined_plan or args.paired_sampled_logits:
                 metadata["compact_state"] = compact_state
-            if args.paired_slot_entries:
+            if args.paired_slot_entries or args.paired_combined_plan or args.paired_sampled_logits:
                 metadata["reuse_slot_entries"] = reuse_slot_entries
+            if args.paired_sampled_logits:
+                metadata["sampled_vocab_rows"] = sampled_vocab_rows
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
             if args.paired_transport_checks:
@@ -1565,8 +1584,9 @@ def main():
                            counted_menu=label in NATIVE_MENU_MODES and label != "ordinary_menu",
                            use_gain_table=label in READY_GAIN_MODES,
                            ordered_budget=label in ORDERED_EXECUTION,
-                           compact_state=label == "compact_state",
-                           reuse_slot_entries=label == "reused_slot_entries")
+                           compact_state=label in ("compact_state", "combined_plan", *SAMPLED_LOGIT_ORDER),
+                           reuse_slot_entries=label in ("reused_slot_entries", "combined_plan", *SAMPLED_LOGIT_ORDER),
+                           sampled_vocab_rows=label == "sampled_vocab_rows")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

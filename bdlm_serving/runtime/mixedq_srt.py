@@ -66,10 +66,23 @@ def bind_prompt_decode(fb, plan, prompts, *, decoder_backend, prompt_backend):
 
 @contextmanager
 def selective_decoder_logits(runner):
-    """Use the native logits module on decoder rows of tagged mixed batches."""
+    """Use the native logits module on the explicitly tagged request-order rows."""
     def select_rows(_module, args):
         ids, hidden, lm_head, fb, *extras = args
-        rows = getattr(fb.bdlm_mixedq, "decoder_logit_rows", None)
+        layout = fb.bdlm_mixedq
+        sampled = getattr(layout, "sampled_logit_rows", None)
+        if sampled is not None:
+            import torch
+
+            if (getattr(layout, "decoder_logit_rows", None) is not None
+                    or fb.bdlm_mixedq_transport is not None or not fb.forward_mode.is_dllm_extend()
+                    or not 0 < sampled.numel() < ids.numel() == hidden.shape[0] == fb.extend_num_tokens):
+                raise RuntimeError("invalid private sampled decoder logit selection")
+            # The retained logits are checked together with the extrema of all
+            # hidden rows, including rows that only paid for KV.
+            layout.decoder_hidden_extrema = torch.aminmax(hidden)
+            return ids.index_select(0, sampled), hidden.index_select(0, sampled), lm_head, fb, *extras
+        rows = getattr(layout, "decoder_logit_rows", None)
         if rows is None:
             return None
         if (not 0 < rows < ids.numel() == hidden.shape[0] == fb.extend_num_tokens
