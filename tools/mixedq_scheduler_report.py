@@ -1036,22 +1036,14 @@ def _summarize_steady_blocks(blocks, n, expected):
                 tpf=totals["M2T"]/(expected*MEASURED), **totals)
 
 
-def read_steady_moe(root, optimus):
-    current = load_json(root/"summary.json")
-    expected = current["steady_windows"]
-    order = tuple(current["order"])
-    if (current["status"] != "complete" or expected < 2
-            or order not in (DECODER_MOE_ORDER[:2], DECODER_MOE_ORDER[:2][::-1])):
-        raise ValueError("expected the two completed steady MoE arms")
-
+def _read_steady_optimus(optimus, expected, target):
     baseline = load_json(optimus/"summary.json")
     opt_blocks = baseline["steady_windows"]
     opt_rows = (optimus/"rounds.jsonl").read_bytes()
     opt_waves = [json.loads(line) for line in opt_rows.splitlines()]
-    target = baseline["n_target"]
     if (baseline["status"] != "complete" or baseline["physical_decoder_F"] != expected*MEASURED
             or [w["round"] for w in opt_waves] != list(range(1, 1+expected*MEASURED))
-            or any(w["decoder_F"] != 1 for w in opt_waves) or target != current["n_target"]):
+            or any(w["decoder_F"] != 1 for w in opt_waves) or target != baseline["n_target"]):
         raise ValueError("Optimus ran a different continuous window")
     for block in opt_blocks:
         rows = opt_waves[block["first_round"]:block["first_round"]+MEASURED]
@@ -1064,6 +1056,19 @@ def read_steady_moe(root, optimus):
     if not isclose(opt["wall_ms"], baseline["wall_ms"], abs_tol=.05):
         raise ValueError("Optimus blocks do not sum to continuous wall clock")
     opt_card = (optimus.parent/"gpu.uuid").read_text().strip().removeprefix("GPU-")
+    return baseline, opt_card, dict(**opt, blocks=opt_blocks, rounds_sha256=sha256(opt_rows).hexdigest(),
+                                   artifacts_sha256=baseline["artifacts_sha256"])
+
+
+def read_steady_moe(root, optimus):
+    current = load_json(root/"summary.json")
+    expected = current["steady_windows"]
+    order = tuple(current["order"])
+    if (current["status"] != "complete" or expected < 2
+            or order not in (DECODER_MOE_ORDER[:2], DECODER_MOE_ORDER[:2][::-1])):
+        raise ValueError("expected the two completed steady MoE arms")
+    target = current["n_target"]
+    baseline, opt_card, opt = _read_steady_optimus(optimus, expected, target)
     results = []
     for pos, mode in enumerate(order, 1):
         path = root/f"{pos}-{mode}"
@@ -1089,8 +1094,70 @@ def read_steady_moe(root, optimus):
     return dict(
         n=target, seed=baseline["seed"], cohort=baseline["cohort"], queue_sha256=baseline["queue_sha256"],
         gpu_uuid=opt_card, scope="fixed contiguous decoder waves after warmup, including inline GC and refill",
-        optimus=dict(**opt, blocks=opt_blocks, rounds_sha256=sha256(opt_rows).hexdigest(),
-                     artifacts_sha256=baseline["artifacts_sha256"]), sglang=results)
+        optimus=opt, sglang=results)
+
+
+def read_steady_row_targets(windows, optimus, corpus, checkpoint):
+    from transformers import AutoTokenizer
+    from bdlm_serving.evaluation import scoring
+    from bdlm_serving.evaluation.response_extension import load_tasks
+
+    mode = "tuned_decoder_moe"
+    first = load_json(windows[0]/"summary.json")
+    n, expected = first["n_target"], first["steady_windows"]
+    baseline, gpu, opt = _read_steady_optimus(optimus, expected, n)
+    tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False)
+    tasks, score_cache = load_tasks(corpus, "extension90"), {}
+    corpus_sha = sha256(corpus.read_bytes()).hexdigest()
+    checkpoint_key = fingerprint(load_json(checkpoint/"config.json"))
+    common, references, results, scored = set(), set(), [], []
+    for root in windows:
+        meta = load_json(root/"summary.json")
+        if (meta["status"] != "complete" or meta["order"] != [mode] or meta["n_target"] != n
+                or meta["steady_windows"] != expected or not meta["complete_first_cycle"] or expected < 2):
+            raise ValueError(f"{root}: expected complete registered quality and continuous windows")
+        path = root/f"1-{mode}"
+        env, summary = load_json(path/"environment.json"), load_json(path/"summary.json")
+        window = read_window(path, mode, 1)
+        if (window["gpu_uuid"].removeprefix("GPU-") != gpu or window["row_target"] is None
+                or any(env[k] != baseline[k] for k in ("cohort", "seed", "queue_sha256", "cap"))
+                or env["cohort"] != "extension90" or env["cap"] != CAP or env["corpus_sha256"] != corpus_sha
+                or env["checkpoint_config_sha256"] != checkpoint_key or env["budget_solver"] != "price"
+                or not all(env.get(k) for k in ("tuned_prefill_moe", "unique_prompt_ownership", "compact_decoder_audit"))):
+            raise ValueError(f"{path}: budget scan changed the cohort, hardware, or tuned runtime")
+        common.add(fingerprint({k: v for k, v in env.items() if k != "row_target"}))
+        blocks = summary["steady_windows"]
+        stats = _summarize_steady_blocks(blocks, n, expected)
+        if any(blocks[0][k] != window[k] for k in ("wall_ms", "M2T", "committed", "actual_Q")):
+            raise ValueError(f"{path}: first block does not match the physical ledger")
+        quality_raw = (path/"quality.json").read_bytes()
+        refs, cases, complete, final = _score_registered_cases(
+            json.loads(quality_raw), env["prompt_order"], summary["initial_prefill"]["admitted"],
+            tokenizer, tasks, score_cache, expected, scoring.score)
+        references.add(refs)
+        scored.append(cases)
+        first_window_keys = (
+            "active", "physical_q_range", "legal_row_floor_range", "row_target_hits", "row_target_overruns",
+            "max_target_overrun", "closing_error_pct", "inventory", "mud_offers", "rounds_sha256",
+            "transition_sha256", "decoder_metadata_sha256", "sample_steps_sha256", "warmup_sample_steps_sha256",
+        )
+        results.append(dict(
+            source=str(root.parent.name), target_Q=window["row_target"], blocks=blocks, **stats,
+            fallback_rounds=sum(b["fallback_rounds"] for b in blocks),
+            first_window={k: window[k] for k in first_window_keys},
+            first_window_planning_ms=window["plan_phases"]["validated_budget_ms"],
+            quality_completed_at_wave=complete, stopped_at_wave=final, quality_source_sha256=sha256(quality_raw).hexdigest(),
+            cases_sha256=fingerprint(cases), stops=dict(Counter(case["reason"] for case in cases.values())),
+            quality_total_Q=sum(case["decoder_Q"] for case in cases.values()),
+            quality_total_F=sum(case["decoder_F"] for case in cases.values())))
+    if len(common) != 1 or len(references) != 1:
+        raise ValueError("row targets do not share the same registered runtime and prompts")
+    for result, cases in zip(results, scored, strict=True):
+        result["quality_vs_first"] = _quality_groups(tasks, scored[0], cases, "first", "current")
+    return dict(n=n, gpu_uuid=gpu, seed=baseline["seed"], cohort=baseline["cohort"],
+                queue_sha256=baseline["queue_sha256"], corpus_sha256=corpus_sha,
+                config_sha256=common.pop(), scorer_sha256=sha256(Path(scoring.__file__).read_bytes()).hexdigest(),
+                optimus=opt, sglang=results)
 
 
 def _read_steady_arms(arms, *, allow_different_budgets=False):
@@ -1504,6 +1571,11 @@ def main():
     optimus.add_argument("windows", type=Path, nargs="+")
     sweep = commands.add_parser("row-sweep")
     sweep.add_argument("windows", type=Path, nargs="+")
+    row_targets = commands.add_parser("row-targets")
+    row_targets.add_argument("windows", type=Path, nargs="+")
+    row_targets.add_argument("--optimus", type=Path, required=True)
+    row_targets.add_argument("--corpus", type=Path, required=True)
+    row_targets.add_argument("--checkpoint", type=Path, required=True)
     render = commands.add_parser("plot")
     render.add_argument("summary", type=Path)
     render.add_argument("--out", type=Path, required=True)
@@ -1560,6 +1632,9 @@ def main():
         print(json.dumps(read_optimus(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-sweep":
         print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "row-targets":
+        print(json.dumps(read_steady_row_targets(args.windows, args.optimus, args.corpus, args.checkpoint),
+                         ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-sweep-plot":
         plot_row_sweep(load_json(args.summary), args.out)
     elif args.command == "steady-moe":

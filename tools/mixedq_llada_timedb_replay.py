@@ -19,12 +19,85 @@ def read_rows(path):
         return [json.loads(line) for line in source]
 
 
+class MixedLayerTrace:
+    """Compare actual native activations at named boundaries on two isolated inputs."""
+
+    def __init__(self, runner, decoder_rows, prompt_rows, n_layers, stack):
+        self.rows = {"decoder": decoder_rows, "prompt": prompt_rows}
+        self.route = None
+        self.refs = {part: {} for part in self.rows}
+        self.metrics = {part: {} for part in self.rows}
+        model = runner.model.model
+        self.watch(stack, model.word_embeddings, "embedding")
+        for i, block in enumerate(model.layers[:n_layers], 1):
+            attention = block.attention
+            mlp = block.mlp
+            for label, module, capture_input in (
+                ("qkv_input", attention.query_key_value, True),
+                ("qkv", attention.query_key_value, False),
+                ("rotary", attention.rotary_emb, False),
+                ("context", attention.attn, False),
+                ("attention_output", attention.dense, False),
+                ("mlp_input", mlp, True),
+                ("shared", getattr(mlp, "shared_experts", None), False),
+                ("gate", getattr(mlp, "gate", None), False),
+                ("topk", getattr(mlp, "topk", None), False),
+                ("experts", getattr(mlp, "experts", None), False),
+                ("mlp_output", mlp, False),
+                ("residual_output", block, False),
+            ):
+                if module is not None:
+                    self.watch(stack, module, f"{i}.{label}", capture_input=capture_input)
+
+    def watch(self, stack, module, name, *, capture_input=False):
+        def before(_module, args):
+            self.record(name, args[0])
+
+        def after(_module, _args, result):
+            self.record(name, result)
+
+        hook = module.register_forward_pre_hook(before) if capture_input else module.register_forward_hook(after)
+        stack.callback(hook.remove)
+
+    def record(self, stage, result):
+        import torch
+
+        outputs = (result,) if torch.is_tensor(result) else tuple(result)
+        for i, t in enumerate(outputs):
+            if not torch.is_tensor(t):
+                continue
+            label = stage if len(outputs) == 1 else f"{stage}.{i}"
+            if self.route != "mixed":
+                if t.ndim == 0 or t.shape[0] != self.rows[self.route] or label in self.refs[self.route]:
+                    raise RuntimeError(f"unexpected split model trace shape at {label}")
+                self.refs[self.route][label] = t.detach().clone()
+                continue
+            if t.shape[0] != sum(self.rows.values()):
+                raise RuntimeError(f"unexpected mixed model trace shape at {label}")
+            for part, values in zip(self.rows, t.split(tuple(self.rows.values())), strict=True):
+                ref = self.refs[part][label]
+                if ref.shape != values.shape or ref.dtype != values.dtype or label in self.metrics[part]:
+                    raise RuntimeError(f"unmatched activation at {label} for {part}")
+                neq = (values != ref).sum().item()
+                peak = (values.float()-ref.float()).abs().max().item() if neq else 0.
+                self.metrics[part][label] = dict(different=neq, total=values.numel(), max_abs=peak)
+
+    def summarize(self):
+        first = {}
+        for part, stages in self.metrics.items():
+            if stages.keys() != self.refs[part].keys():
+                raise RuntimeError(f"incomplete module trace for {part}")
+            first[part] = next((name for name, row in stages.items() if row["different"]), None)
+        return dict(first_difference=first, stages=self.metrics)
+
+
 class MixedPrefillProbe:
     """Replay prompt and decoder groups in the same physical slots without advancing the FIFO."""
 
-    def __init__(self, rounds):
+    def __init__(self, rounds, trace_layers=0):
         self.rounds = frozenset(rounds)
         self.cases = []
+        self.trace_layers = trace_layers
 
     def measure(self, driver, ready, chosen, round_id, timer):
         if round_id not in self.rounds:
@@ -47,10 +120,10 @@ class MixedPrefillProbe:
             small_q = sorted(decoder, key=lambda item: (len(item[1].rows), item[0].row))
             ragged = next(job for job in prompt_jobs if job[2] > 32 and job[2] % 32)
             self.cases.append(self._case(driver, (small_q[0], small_q[-1]), (ragged,), round_id, "two_decoders"))
-        self.cases.append(self._case(driver, decoder, prompt_jobs, round_id, "fifo"))
+        self.cases.append(self._case(driver, decoder, prompt_jobs, round_id, "fifo", trace_layers=self.trace_layers))
 
     @staticmethod
-    def _case(driver, decoder, prompts, round_id, kind):
+    def _case(driver, decoder, prompts, round_id, kind, *, trace_layers=0):
         import torch
         from bdlm_serving.runtime.mixedq_plan import build_plan
         from bdlm_serving.runtime.mixedq_request_srt import _check_decoder_visibility, _decoder_receipt, _forward_batch
@@ -93,7 +166,7 @@ class MixedPrefillProbe:
                 raise RuntimeError("mixed forward must execute the native eager model")
             return output, start.elapsed_time(stop)
 
-        def run(mixed, *, audit=False):
+        def run(mixed, *, audit=False, trace=None):
             # Restore discarded writes outside the latency window.
             restore()
             if audit:
@@ -105,10 +178,14 @@ class MixedPrefillProbe:
             t0 = perf_counter_ns()
             plan = build_plan(receipt)
             if mixed:
+                if trace is not None:
+                    trace.route = "mixed"
                 fb = _forward_batch(driver.runner, jobs+list(prompts))
                 bind_prompt_decode(fb, plan, prompts, decoder_backend=driver.backend, prompt_backend=driver.prefill_backend)
                 output, gpu_ms = launch(fb)
             else:
+                if trace is not None:
+                    trace.route = "prompt"
                 fb = _forward_batch(driver.runner, prompts)
                 bind_prompt(fb, prompts, driver.prefill_backend)
                 fb.bdlm_prefill_kv_only = True
@@ -116,6 +193,8 @@ class MixedPrefillProbe:
                 if not isinstance(hidden, torch.Tensor) or hidden.shape[0] != len(prompt_slots):
                     raise RuntimeError("split control needs the registered KV-only prompt route")
                 del hidden
+                if trace is not None:
+                    trace.route = "decoder"
                 fb = _forward_batch(driver.runner, jobs)
                 bind(fb, plan, driver.backend)
                 output, decode_ms = launch(fb)
@@ -193,12 +272,19 @@ class MixedPrefillProbe:
                 del output
                 pairs.append(dict(order="mixed_first" if first else "split_first",
                                   split=b if first else a, mixed=a if first else b))
+            detail = {}
+            if trace_layers:
+                with ExitStack() as hooks:
+                    trace = MixedLayerTrace(driver.runner, decoder_rows, len(prompt_slots), trace_layers, hooks)
+                    run(False, trace=trace)
+                    run(True, trace=trace)
+                    detail["layer_trace"] = trace.summarize()
             return dict(round=round_id, kind=kind, prompt_q=[len(p) for _, p, _, _ in prompts],
                         decoder_q=[len(call.rows) for _, call, _ in selected],
                         tail_requests=sum(r.tail_q > 0 for r in reference_plan.requests),
                         untouched_slots=untouched.numel(), kv=kv_drift, top1_changed=top1_changed,
                         logits_max_abs=logits_peak, decision_changes=decision_changes,
-                        repeated_decisions_match=True, pairs=pairs)
+                        repeated_decisions_match=True, pairs=pairs, **detail)
 
 
 def probe_rounds(rounds):

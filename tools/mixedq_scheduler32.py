@@ -1387,6 +1387,8 @@ def main():
                         help="compare KV-only Triton prefill against the selected backend with unchanged FA2 decode")
     parser.add_argument("--mixed-prefill-probe-rounds", nargs="+", type=int,
                         help="replay fixed prompt and old decoder groups from selected live FIFO waves")
+    parser.add_argument("--trace-mixed-layers", type=int, choices=range(1, 7),
+                        help="compare native model boundaries in the first N layers of mixed-prefill probes")
     parser.add_argument("--paired-live-prefill", action="store_true",
                         help="compare separate and mixed forwards with next-wave decode for new arrivals")
     parser.add_argument("--complete-first-cycle", action="store_true",
@@ -1540,6 +1542,8 @@ def main():
         parser.error("the selected planner comparison requires --paired-gain-table TABLE")
     plan_comparison = args.paired_read_prefix or args.paired_batch_planner or bool(price_library)
     settlement_comparison = args.paired_paid_prefix or args.paired_direct_transport or plan_comparison
+    if args.trace_mixed_layers and not args.mixed_prefill_probe_rounds:
+        parser.error("mixed layer tracing requires the fixed-state probe")
     width_order = ()
     if args.paired_prefill_width is not None:
         widths = tuple(args.paired_prefill_width or (16, 32))
@@ -2158,7 +2162,8 @@ def main():
 
             with compare_gc(True):
                 window(args.out, closing_db, prefix_cost, rows_only=True, row_target=args.price_row_target,
-                       prefill_width=32, mixed_probe=MixedPrefillProbe(args.mixed_prefill_probe_rounds))
+                       prefill_width=32, mixed_probe=MixedPrefillProbe(args.mixed_prefill_probe_rounds,
+                                                                     trace_layers=args.trace_mixed_layers or 0))
         elif args.row_cap_sweep:
             args.out.mkdir()
             order = [None, *args.row_cap_sweep, None]

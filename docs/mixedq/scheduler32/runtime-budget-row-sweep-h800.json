@@ -1,0 +1,528 @@
+{
+  "schema": "mixedq-runtime-budget-v1",
+  "source_archive": "docs/mixedq/scheduler32/current-runtime-q-tradeoff-h800.json",
+  "protocol": "Fixed current LLaDA Runtime, extension90, per arm 8 uncapped warmup waves and 32 measured waves, includes refill prefill and post-window GC",
+  "reference_label": "Optimus IBS + T2T, same card",
+  "selection_metric": "committed_tps",
+  "runtime_coordinate": "actual_Q_total, with actual_Q_per_wave shown for readability",
+  "interpolation": "local linear interpolation between measured actual-Q groups; no extrapolation",
+  "batches": {
+    "128": {
+      "n": 128,
+      "observations": [
+        {
+          "actual_Q_total": 36864,
+          "actual_Q_per_wave": 1152.0,
+          "repetitions": 1,
+          "row_targets": [
+            1152
+          ],
+          "control_windows": 0,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h4-run/n128/2-q1152"
+          ],
+          "wall_ms_total": 6661.737083,
+          "wall_ms_per_wave": 208.17928384375,
+          "forward_cuda_ms_total": 1280.5843544006348,
+          "forward_cuda_ms_per_wave": 40.018261075019836,
+          "q_per_forward_s": 28786.858025650203,
+          "tpf": 423.84375,
+          "committed": 9162.0,
+          "committed_per_wave": 286.3125,
+          "committed_tps": 1319.8368396954772,
+          "row_target_overruns": 0,
+          "fallback": 0
+        },
+        {
+          "actual_Q_total": 49151,
+          "actual_Q_per_wave": 1535.96875,
+          "repetitions": 1,
+          "row_targets": [
+            1536
+          ],
+          "control_windows": 0,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h4-run/n128/3-q1536"
+          ],
+          "wall_ms_total": 6794.384084,
+          "wall_ms_per_wave": 212.324502625,
+          "forward_cuda_ms_total": 1401.9561576843262,
+          "forward_cuda_ms_per_wave": 43.81112992763519,
+          "q_per_forward_s": 35058.87094300075,
+          "tpf": 525.65625,
+          "committed": 11540.0,
+          "committed_per_wave": 360.625,
+          "committed_tps": 1631.269931030771,
+          "row_target_overruns": 0,
+          "fallback": 0
+        },
+        {
+          "actual_Q_total": 57327,
+          "actual_Q_per_wave": 1791.46875,
+          "repetitions": 1,
+          "row_targets": [
+            1792
+          ],
+          "control_windows": 0,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h4-run/n128/4-q1792"
+          ],
+          "wall_ms_total": 7121.671383,
+          "wall_ms_per_wave": 222.55223071875,
+          "forward_cuda_ms_total": 1481.7490463256836,
+          "forward_cuda_ms_per_wave": 46.30465769767761,
+          "q_per_forward_s": 38688.73757142254,
+          "tpf": 562.03125,
+          "committed": 12382.0,
+          "committed_per_wave": 386.9375,
+          "committed_tps": 1673.332751621136,
+          "row_target_overruns": 0,
+          "fallback": 0
+        },
+        {
+          "actual_Q_total": 61413,
+          "actual_Q_per_wave": 1919.15625,
+          "repetitions": 1,
+          "row_targets": [
+            1920
+          ],
+          "control_windows": 0,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h4-run/n128/5-q1920"
+          ],
+          "wall_ms_total": 7160.917793,
+          "wall_ms_per_wave": 223.77868103125,
+          "forward_cuda_ms_total": 1517.234546661377,
+          "forward_cuda_ms_per_wave": 47.41357958316803,
+          "q_per_forward_s": 40476.93228125949,
+          "tpf": 579.1875,
+          "committed": 12553.0,
+          "committed_per_wave": 392.28125,
+          "committed_tps": 1687.4895172544243,
+          "row_target_overruns": 0,
+          "fallback": 0
+        },
+        {
+          "actual_Q_total": 64288,
+          "actual_Q_per_wave": 2009.0,
+          "repetitions": 2,
+          "row_targets": [
+            2009,
+            2304
+          ],
+          "control_windows": 0,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h4-run/n128/6-q2009",
+            "scheduler32-runtime-q-sweep-1204-h4-run/n128/7-q2304"
+          ],
+          "wall_ms_total": 7137.226914999999,
+          "wall_ms_per_wave": 223.03834109374998,
+          "forward_cuda_ms_total": 1527.7734050750732,
+          "forward_cuda_ms_per_wave": 47.74291890859604,
+          "q_per_forward_s": 42079.56037743126,
+          "tpf": 587.8125,
+          "committed": 12787.0,
+          "committed_per_wave": 399.59375,
+          "committed_tps": 1727.0888986017085,
+          "row_target_overruns": 0,
+          "fallback": 0
+        },
+        {
+          "actual_Q_total": 74753,
+          "actual_Q_per_wave": 2336.03125,
+          "repetitions": 1,
+          "row_targets": [
+            2560
+          ],
+          "control_windows": 0,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h4-run/n128/8-q2560"
+          ],
+          "wall_ms_total": 7598.084517,
+          "wall_ms_per_wave": 237.44014115625,
+          "forward_cuda_ms_total": 1633.7408905029297,
+          "forward_cuda_ms_per_wave": 51.05440282821655,
+          "q_per_forward_s": 45755.72566895114,
+          "tpf": 634.25,
+          "committed": 13485.0,
+          "committed_per_wave": 421.40625,
+          "committed_tps": 1718.2708339451765,
+          "row_target_overruns": 0,
+          "fallback": 0
+        },
+        {
+          "actual_Q_total": 92858,
+          "actual_Q_per_wave": 2901.8125,
+          "repetitions": 2,
+          "row_targets": [],
+          "control_windows": 2,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h4-run/n128/1-quncapped",
+            "scheduler32-runtime-q-sweep-1204-h4-run/n128/9-quncapped"
+          ],
+          "wall_ms_total": 10079.8736505,
+          "wall_ms_per_wave": 314.996051578125,
+          "forward_cuda_ms_total": 1801.4633388519287,
+          "forward_cuda_ms_per_wave": 56.29572933912277,
+          "q_per_forward_s": 51545.90778141357,
+          "tpf": 677.4375,
+          "committed": 14484.0,
+          "committed_per_wave": 452.625,
+          "committed_tps": 1454.340366608174,
+          "row_target_overruns": 0,
+          "fallback": 0
+        }
+      ],
+      "recommended": {
+        "threshold_ratio": 0.99,
+        "best_actual_Q_total": 64288,
+        "best_actual_Q_per_wave": 2009.0,
+        "best_committed_tps": 1727.0888986017085,
+        "required_committed_tps": 1709.8180096156914,
+        "recommended_actual_Q_total": 64288,
+        "recommended_actual_Q_per_wave": 2009.0,
+        "recommended_committed_tps": 1727.0888986017085,
+        "recommended_wall_ms_per_wave": 223.03834109374998,
+        "recommended_q_per_forward_s": 42079.56037743126,
+        "selection_note": "Robust median over repeated actual-Q groups; row_target is not the runtime cost coordinate."
+      },
+      "recommended_quality": {
+        "target": 2009,
+        "actual_Q_total": 64288,
+        "actual_Q_per_wave": 2009.0,
+        "stops": {
+          "eos": 89,
+          "max_new_tokens": 1
+        },
+        "groups": {
+          "mbpp": {
+            "dataset": "mbpp",
+            "n": 30,
+            "same_ids": 18,
+            "correct_uncapped": 21,
+            "correct_capped": 22,
+            "wins_capped": 2,
+            "losses_capped": 1,
+            "timeouts_uncapped": 0,
+            "timeouts_capped": 0
+          },
+          "mmlu": {
+            "dataset": "mmlu",
+            "n": 60,
+            "same_ids": 59,
+            "correct_uncapped": 35,
+            "correct_capped": 35,
+            "wins_capped": 0,
+            "losses_capped": 0,
+            "timeouts_uncapped": 0,
+            "timeouts_capped": 0
+          },
+          "all": {
+            "dataset": "all",
+            "n": 90,
+            "same_ids": 77,
+            "correct_uncapped": 56,
+            "correct_capped": 57,
+            "wins_capped": 2,
+            "losses_capped": 1,
+            "timeouts_uncapped": 0,
+            "timeouts_capped": 0
+          }
+        },
+        "all": {
+          "dataset": "all",
+          "n": 90,
+          "same_ids": 77,
+          "correct_uncapped": 56,
+          "correct_capped": 57,
+          "wins_capped": 2,
+          "losses_capped": 1,
+          "timeouts_uncapped": 0,
+          "timeouts_capped": 0
+        }
+      },
+      "optimus_reference": [
+        {
+          "source": "optimus-forward-attribution-n128-1204-h4-prof0/elastic",
+          "actual_Q_total": 37117,
+          "actual_Q_per_wave": 1159.90625,
+          "wall_ms_total": 3187.199012,
+          "wall_ms_per_wave": 99.599969125,
+          "tpf": 266.875,
+          "committed": 7664,
+          "committed_tps": 2404.6192193033976
+        }
+      ]
+    },
+    "256": {
+      "n": 256,
+      "observations": [
+        {
+          "actual_Q_total": 67168,
+          "actual_Q_per_wave": 2099.0,
+          "repetitions": 1,
+          "row_targets": [
+            2373
+          ],
+          "control_windows": 0,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h0-run/n256/2-q2373"
+          ],
+          "wall_ms_total": 12196.574395,
+          "wall_ms_per_wave": 381.14294984375,
+          "forward_cuda_ms_total": 1780.0756149291992,
+          "forward_cuda_ms_per_wave": 55.627362966537476,
+          "q_per_forward_s": 37733.2285419075,
+          "tpf": 792.65625,
+          "committed": 17892.0,
+          "committed_per_wave": 559.125,
+          "committed_tps": 1432.9424744924863,
+          "row_target_overruns": 0,
+          "fallback": 0
+        },
+        {
+          "actual_Q_total": 98304,
+          "actual_Q_per_wave": 3072.0,
+          "repetitions": 1,
+          "row_targets": [
+            3072
+          ],
+          "control_windows": 0,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h0-run/n256/3-q3072"
+          ],
+          "wall_ms_total": 12860.436662,
+          "wall_ms_per_wave": 401.8886456875,
+          "forward_cuda_ms_total": 2085.5347900390625,
+          "forward_cuda_ms_per_wave": 65.1729621887207,
+          "q_per_forward_s": 47136.111308005915,
+          "tpf": 1049.78125,
+          "committed": 22784.0,
+          "committed_per_wave": 712.0,
+          "committed_tps": 1732.955924648795,
+          "row_target_overruns": 0,
+          "fallback": 0
+        },
+        {
+          "actual_Q_total": 114686,
+          "actual_Q_per_wave": 3583.9375,
+          "repetitions": 1,
+          "row_targets": [
+            3584
+          ],
+          "control_windows": 0,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h0-run/n256/4-q3584"
+          ],
+          "wall_ms_total": 13410.630802,
+          "wall_ms_per_wave": 419.0822125625,
+          "forward_cuda_ms_total": 2228.97891998291,
+          "forward_cuda_ms_per_wave": 69.65559124946594,
+          "q_per_forward_s": 51452.25868752465,
+          "tpf": 1133.875,
+          "committed": 24267.0,
+          "committed_per_wave": 758.34375,
+          "committed_tps": 1771.2242053652699,
+          "row_target_overruns": 0,
+          "fallback": 0
+        },
+        {
+          "actual_Q_total": 122877,
+          "actual_Q_per_wave": 3839.90625,
+          "repetitions": 1,
+          "row_targets": [
+            3840
+          ],
+          "control_windows": 0,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h0-run/n256/5-q3840"
+          ],
+          "wall_ms_total": 13630.830139,
+          "wall_ms_per_wave": 425.96344184375,
+          "forward_cuda_ms_total": 2338.361053466797,
+          "forward_cuda_ms_per_wave": 73.0737829208374,
+          "q_per_forward_s": 52548.34355790589,
+          "tpf": 1178.15625,
+          "committed": 25457.0,
+          "committed_per_wave": 795.53125,
+          "committed_tps": 1830.1039339826891,
+          "row_target_overruns": 0,
+          "fallback": 0
+        },
+        {
+          "actual_Q_total": 126816,
+          "actual_Q_per_wave": 3963.0,
+          "repetitions": 2,
+          "row_targets": [
+            3963,
+            4352
+          ],
+          "control_windows": 0,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h0-run/n256/6-q3963",
+            "scheduler32-runtime-q-sweep-1204-h0-run/n256/7-q4352"
+          ],
+          "wall_ms_total": 13709.0369945,
+          "wall_ms_per_wave": 428.407406078125,
+          "forward_cuda_ms_total": 2380.9535942077637,
+          "forward_cuda_ms_per_wave": 74.40479981899261,
+          "q_per_forward_s": 53262.69366216463,
+          "tpf": 1189.6875,
+          "committed": 26178.0,
+          "committed_per_wave": 818.0625,
+          "committed_tps": 1870.5283162445517,
+          "row_target_overruns": 0,
+          "fallback": 0
+        },
+        {
+          "actual_Q_total": 130420,
+          "actual_Q_per_wave": 4075.625,
+          "repetitions": 1,
+          "row_targets": [
+            4864
+          ],
+          "control_windows": 0,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h0-run/n256/8-q4864"
+          ],
+          "wall_ms_total": 13965.381945,
+          "wall_ms_per_wave": 436.41818578125,
+          "forward_cuda_ms_total": 2420.974822998047,
+          "forward_cuda_ms_per_wave": 75.65546321868896,
+          "q_per_forward_s": 53870.861754147714,
+          "tpf": 1194.15625,
+          "committed": 25971.0,
+          "committed_per_wave": 811.59375,
+          "committed_tps": 1826.8801651882225,
+          "row_target_overruns": 0,
+          "fallback": 0
+        },
+        {
+          "actual_Q_total": 172027,
+          "actual_Q_per_wave": 5375.84375,
+          "repetitions": 1,
+          "row_targets": [
+            5376
+          ],
+          "control_windows": 0,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h0-run/n256/9-q5376"
+          ],
+          "wall_ms_total": 15299.637223,
+          "wall_ms_per_wave": 478.11366321875,
+          "forward_cuda_ms_total": 2857.066230773926,
+          "forward_cuda_ms_per_wave": 89.28331971168518,
+          "q_per_forward_s": 60211.064814343175,
+          "tpf": 1366.4375,
+          "committed": 28930.0,
+          "committed_per_wave": 904.0625,
+          "committed_tps": 1857.7283294039696,
+          "row_target_overruns": 0,
+          "fallback": 0
+        },
+        {
+          "actual_Q_total": 189934,
+          "actual_Q_per_wave": 5935.4375,
+          "repetitions": 2,
+          "row_targets": [],
+          "control_windows": 2,
+          "sources": [
+            "scheduler32-runtime-q-sweep-1204-h0-run/n256/1-quncapped",
+            "scheduler32-runtime-q-sweep-1204-h0-run/n256/10-quncapped"
+          ],
+          "wall_ms_total": 16514.1551095,
+          "wall_ms_per_wave": 516.067347171875,
+          "forward_cuda_ms_total": 3485.3751907348633,
+          "forward_cuda_ms_per_wave": 108.91797471046448,
+          "q_per_forward_s": 55333.92925263902,
+          "tpf": 1397.96875,
+          "committed": 29949.0,
+          "committed_per_wave": 935.90625,
+          "committed_tps": 1785.9568055051177,
+          "row_target_overruns": 0,
+          "fallback": 0
+        }
+      ],
+      "recommended": {
+        "threshold_ratio": 0.99,
+        "best_actual_Q_total": 126816,
+        "best_actual_Q_per_wave": 3963.0,
+        "best_committed_tps": 1870.5283162445517,
+        "required_committed_tps": 1851.8230330821061,
+        "recommended_actual_Q_total": 126816,
+        "recommended_actual_Q_per_wave": 3963.0,
+        "recommended_committed_tps": 1870.5283162445517,
+        "recommended_wall_ms_per_wave": 428.407406078125,
+        "recommended_q_per_forward_s": 53262.69366216463,
+        "selection_note": "Robust median over repeated actual-Q groups; row_target is not the runtime cost coordinate."
+      },
+      "recommended_quality": {
+        "target": 3963,
+        "actual_Q_total": 126816,
+        "actual_Q_per_wave": 3963.0,
+        "stops": {
+          "eos": 89,
+          "max_new_tokens": 1
+        },
+        "groups": {
+          "mbpp": {
+            "dataset": "mbpp",
+            "n": 30,
+            "same_ids": 16,
+            "correct_uncapped": 21,
+            "correct_capped": 21,
+            "wins_capped": 2,
+            "losses_capped": 2,
+            "timeouts_uncapped": 0,
+            "timeouts_capped": 0
+          },
+          "mmlu": {
+            "dataset": "mmlu",
+            "n": 60,
+            "same_ids": 59,
+            "correct_uncapped": 35,
+            "correct_capped": 35,
+            "wins_capped": 0,
+            "losses_capped": 0,
+            "timeouts_uncapped": 0,
+            "timeouts_capped": 0
+          },
+          "all": {
+            "dataset": "all",
+            "n": 90,
+            "same_ids": 75,
+            "correct_uncapped": 56,
+            "correct_capped": 56,
+            "wins_capped": 2,
+            "losses_capped": 2,
+            "timeouts_uncapped": 0,
+            "timeouts_capped": 0
+          }
+        },
+        "all": {
+          "dataset": "all",
+          "n": 90,
+          "same_ids": 75,
+          "correct_uncapped": 56,
+          "correct_capped": 56,
+          "wins_capped": 2,
+          "losses_capped": 2,
+          "timeouts_uncapped": 0,
+          "timeouts_capped": 0
+        }
+      },
+      "optimus_reference": [
+        {
+          "source": "optimus-elastic-admission-1204-v1-h0-cap8192-b256-t0/elastic",
+          "actual_Q_total": 73275,
+          "actual_Q_per_wave": 2289.84375,
+          "wall_ms_total": 3728.212885,
+          "wall_ms_per_wave": 116.50665265625,
+          "tpf": 531.0,
+          "committed": 15340,
+          "committed_tps": 4114.5719070170535
+        }
+      ]
+    }
+  }
+}
