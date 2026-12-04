@@ -85,10 +85,13 @@ def _oracle_generic(torch, rows, inputs, keys, end, step):
     )
 
 
-def test_runtime_spawn_uses_paid_full_head_and_same_block():
+@pytest.mark.parametrize("batch_sampling", [False, True])
+def test_runtime_spawn_uses_paid_full_head_and_same_block(batch_sampling):
     from tools.mixedq_scheduler32 import successor_offer
 
     m = _modules()
+    from bdlm_serving.runtime.mixedq_llada_v1 import collect_sampled_scores
+
     for q, successor in ((4, None), (32, "spawn")):
         spec = m.RequestSpec("gate", PROMPT, q, 96)
         state = m.FrozenState(spec, MASK, (EOS,), VOCAB, observe_spawn=True)
@@ -97,7 +100,8 @@ def test_runtime_spawn_uses_paid_full_head_and_same_block():
         call = state.select(q)
         logits = _oracle(m.torch, call.rows, call.inputs,
                          lambda row, _old: (_other(row), .95 if row < B+26 else .25))
-        state.finish(call, logits)
+        sampled = collect_sampled_scores(logits, [call], [0, len(call.rows)])[0] if batch_sampling else None
+        state.finish(call, logits, sampled_scores=sampled)
         assert successor_offer(state) == successor
         assert state.spawn_fired is (True if successor else None)
         if successor:
@@ -107,6 +111,28 @@ def test_runtime_spawn_uses_paid_full_head_and_same_block():
                 state.finish(call, _oracle_generic(m.torch, call.rows, call.inputs, None, None, None))
             assert state.head > first_head
             assert successor_offer(state) is None
+
+
+def test_batched_frozen_sampler_stages_only_sampled_rows_in_request_order():
+    m = _modules()
+    from bdlm_serving.runtime.mixedq_llada_v1 import collect_sampled_scores
+
+    calls = [SimpleNamespace(rows=tuple(range(32)), sampled=tuple(reversed(range(32))))
+             for _ in range(5)]
+    calls.insert(1, SimpleNamespace(rows=(50, 51), sampled=()))
+    ends = [0]
+    for call in calls:
+        ends.append(ends[-1] + len(call.rows))
+    logits = m.torch.stack([_logit_row(m.torch, i % VOCAB, .1 + i / 220) for i in range(ends[-1])])
+    scores = collect_sampled_scores(logits, calls, ends)
+    assert scores[1] is None
+    for call, offset, pair in zip(calls, ends[:-1], scores, strict=True):
+        if not call.sampled:
+            continue
+        original = logits[[offset + call.rows.index(p) for p in call.sampled]]
+        draft = original.argmax(-1, keepdim=True)
+        assert m.torch.equal(pair[0], draft)
+        assert m.torch.equal(pair[1], original.softmax(-1).gather(-1, draft))
 
 
 def _oracle_cross_block(torch, rows, inputs, keys, end, step):

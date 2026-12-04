@@ -1,0 +1,401 @@
+{
+  "windows": [
+    {
+      "n": 128,
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "mode": "request_sampling",
+      "position": 1,
+      "source": "scheduler32-batched-sampler-1204-h0-run/n128/1-request_sampling",
+      "seed": 20261204,
+      "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+      "decoder_F": 32,
+      "tpf": 676.59375,
+      "committed": 14490,
+      "committed_tps": 944.1421038406072,
+      "wall_ms": 15070.175088,
+      "post_gc_ms": 277.090902,
+      "forward_cuda_ms": 1802.0683250427246,
+      "prefill_ms": 4378.163948,
+      "phase_wall_ms": {
+        "selection_and_reserve": 360.007573,
+        "receipt_and_validation_plan": 1075.8665919999999,
+        "native_plan_and_prepare": 883.1381119999999,
+        "worker_and_bind": 407.43355499999996,
+        "model_submit": 736.33828,
+        "logit_checks_and_kv_ledger": 1256.219366,
+        "sample_and_commit": 4392.273644,
+        "final_bookkeeping": 60.646533999999996,
+        "stream_wait": 0.28528000000000003
+      },
+      "preview_ms": 1042.845136,
+      "solver_ms": 445.742198,
+      "actual_Q": 92857,
+      "M2T": 21651,
+      "fallback": 0,
+      "active": [
+        128,
+        128
+      ],
+      "rounds_sha256": "05aac4c273bbe2faa7d66d1633ab879c52b884abe5a75cd9def01c35f06f861c",
+      "transition_sha256": "b028054f9737bd6b7b62ba94aaa4f5a08784e316cdb6eee507d8827e3e3ae678",
+      "sample_steps_sha256": "9dd61d19e1cb350805fcf7e9a49a58d727b9210e1f45215e9502f3022f78d137",
+      "completed_sha256": "8af4549cffe6f190fd1ec588ae0738b451e6a7febb7186ac4125f647504e4a50"
+    },
+    {
+      "n": 128,
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "mode": "batch_sampling",
+      "position": 2,
+      "source": "scheduler32-batched-sampler-1204-h0-run/n128/2-batch_sampling",
+      "seed": 20261204,
+      "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+      "decoder_F": 32,
+      "tpf": 676.59375,
+      "committed": 14490,
+      "committed_tps": 1528.5611118403383,
+      "wall_ms": 9204.471182,
+      "post_gc_ms": 275.03205,
+      "forward_cuda_ms": 1803.8782424926758,
+      "prefill_ms": 1856.043784,
+      "phase_wall_ms": {
+        "selection_and_reserve": 362.81822600000004,
+        "receipt_and_validation_plan": 1116.2161219999998,
+        "native_plan_and_prepare": 924.233854,
+        "worker_and_bind": 419.59872900000005,
+        "model_submit": 743.0609390000001,
+        "logit_checks_and_kv_ledger": 1251.731263,
+        "sample_and_commit": 1256.0595010000004,
+        "final_bookkeeping": 81.44599099999999,
+        "stream_wait": 0.4533800000000001
+      },
+      "preview_ms": 683.293502,
+      "solver_ms": 479.177247,
+      "actual_Q": 92857,
+      "M2T": 21651,
+      "fallback": 0,
+      "active": [
+        128,
+        128
+      ],
+      "rounds_sha256": "18892279f63ee27598533fc754b132984208455889cba5779a056bf06ea12960",
+      "transition_sha256": "b028054f9737bd6b7b62ba94aaa4f5a08784e316cdb6eee507d8827e3e3ae678",
+      "sample_steps_sha256": "9dd61d19e1cb350805fcf7e9a49a58d727b9210e1f45215e9502f3022f78d137",
+      "completed_sha256": "8af4549cffe6f190fd1ec588ae0738b451e6a7febb7186ac4125f647504e4a50"
+    },
+    {
+      "n": 128,
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "mode": "batch_sampling",
+      "position": 3,
+      "source": "scheduler32-batched-sampler-1204-h0-run/n128/3-batch_sampling",
+      "seed": 20261204,
+      "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+      "decoder_F": 32,
+      "tpf": 676.59375,
+      "committed": 14490,
+      "committed_tps": 1527.9021253558903,
+      "wall_ms": 9205.738684,
+      "post_gc_ms": 277.853072,
+      "forward_cuda_ms": 1800.0666122436523,
+      "prefill_ms": 1853.368244,
+      "phase_wall_ms": {
+        "selection_and_reserve": 362.3548550000001,
+        "receipt_and_validation_plan": 1119.0552530000002,
+        "native_plan_and_prepare": 928.4097999999999,
+        "worker_and_bind": 419.574732,
+        "model_submit": 735.021288,
+        "logit_checks_and_kv_ledger": 1255.7450589999999,
+        "sample_and_commit": 1252.7393559999998,
+        "final_bookkeeping": 87.480567,
+        "stream_wait": 0.4537099999999999
+      },
+      "preview_ms": 680.348169,
+      "solver_ms": 480.932702,
+      "actual_Q": 92857,
+      "M2T": 21651,
+      "fallback": 0,
+      "active": [
+        128,
+        128
+      ],
+      "rounds_sha256": "720484c9837a42f3470c3e537723ee962743ccf16952173dfb92dc872b502f48",
+      "transition_sha256": "b028054f9737bd6b7b62ba94aaa4f5a08784e316cdb6eee507d8827e3e3ae678",
+      "sample_steps_sha256": "9dd61d19e1cb350805fcf7e9a49a58d727b9210e1f45215e9502f3022f78d137",
+      "completed_sha256": "8af4549cffe6f190fd1ec588ae0738b451e6a7febb7186ac4125f647504e4a50"
+    },
+    {
+      "n": 128,
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "mode": "request_sampling",
+      "position": 4,
+      "source": "scheduler32-batched-sampler-1204-h0-run/n128/4-request_sampling",
+      "seed": 20261204,
+      "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+      "decoder_F": 32,
+      "tpf": 676.59375,
+      "committed": 14490,
+      "committed_tps": 1377.648471618284,
+      "wall_ms": 10240.862883,
+      "post_gc_ms": 277.059721,
+      "forward_cuda_ms": 1801.5265579223633,
+      "prefill_ms": 1850.728645,
+      "phase_wall_ms": {
+        "selection_and_reserve": 366.11712300000005,
+        "receipt_and_validation_plan": 1139.3835600000002,
+        "native_plan_and_prepare": 946.1694659999999,
+        "worker_and_bind": 422.706154,
+        "model_submit": 749.391954,
+        "logit_checks_and_kv_ledger": 1243.154231,
+        "sample_and_commit": 2230.528861,
+        "final_bookkeeping": 91.781227,
+        "stream_wait": 0.29747999999999997
+      },
+      "preview_ms": 681.704048,
+      "solver_ms": 487.158013,
+      "actual_Q": 92857,
+      "M2T": 21651,
+      "fallback": 0,
+      "active": [
+        128,
+        128
+      ],
+      "rounds_sha256": "315713b22cd4b4a66626455506e1c59b960f12d71b7e405c109a1cfdf19cdc8f",
+      "transition_sha256": "b028054f9737bd6b7b62ba94aaa4f5a08784e316cdb6eee507d8827e3e3ae678",
+      "sample_steps_sha256": "9dd61d19e1cb350805fcf7e9a49a58d727b9210e1f45215e9502f3022f78d137",
+      "completed_sha256": "8af4549cffe6f190fd1ec588ae0738b451e6a7febb7186ac4125f647504e4a50"
+    },
+    {
+      "n": 256,
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "mode": "request_sampling",
+      "position": 1,
+      "source": "scheduler32-batched-sampler-1204-h0-run/n256/1-request_sampling",
+      "seed": 20261204,
+      "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+      "decoder_F": 32,
+      "tpf": 1188.34375,
+      "committed": 25331,
+      "committed_tps": 1333.9387151759422,
+      "wall_ms": 18713.975288,
+      "post_gc_ms": 275.65273,
+      "forward_cuda_ms": 2355.5197372436523,
+      "prefill_ms": 3950.541582,
+      "phase_wall_ms": {
+        "selection_and_reserve": 685.4230529999999,
+        "receipt_and_validation_plan": 2079.9913209999995,
+        "native_plan_and_prepare": 1570.360645,
+        "worker_and_bind": 698.3921989999999,
+        "model_submit": 950.3721569999996,
+        "logit_checks_and_kv_ledger": 1671.0471240000002,
+        "sample_and_commit": 4071.7002299999995,
+        "final_bookkeeping": 123.843479,
+        "stream_wait": 0.3698399999999999
+      },
+      "preview_ms": 1692.861269,
+      "solver_ms": 1152.544069,
+      "actual_Q": 126816,
+      "M2T": 38027,
+      "fallback": 0,
+      "active": [
+        256,
+        256
+      ],
+      "rounds_sha256": "d10e60061a64c2f5179b19e18e300f9ce13dbd7bf5882f7150412ef5866c9f3c",
+      "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+      "sample_steps_sha256": "b728e7ac26158bd1807f6f170994139fe1c4e3ea8889b677bde0c7fac410b64b",
+      "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223"
+    },
+    {
+      "n": 256,
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "mode": "batch_sampling",
+      "position": 2,
+      "source": "scheduler32-batched-sampler-1204-h0-run/n256/2-batch_sampling",
+      "seed": 20261204,
+      "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+      "decoder_F": 32,
+      "tpf": 1188.34375,
+      "committed": 25331,
+      "committed_tps": 1551.761271939343,
+      "wall_ms": 16051.545717,
+      "post_gc_ms": 272.485858,
+      "forward_cuda_ms": 2370.8063735961914,
+      "prefill_ms": 3255.107055,
+      "phase_wall_ms": {
+        "selection_and_reserve": 683.9578209999999,
+        "receipt_and_validation_plan": 2137.9358119999997,
+        "native_plan_and_prepare": 1655.5085599999998,
+        "worker_and_bind": 716.388958,
+        "model_submit": 965.483367,
+        "logit_checks_and_kv_ledger": 1671.1316539999998,
+        "sample_and_commit": 2233.4489369999997,
+        "final_bookkeeping": 159.68669000000003,
+        "stream_wait": 0.59095
+      },
+      "preview_ms": 1313.223623,
+      "solver_ms": 1197.790513,
+      "actual_Q": 126816,
+      "M2T": 38027,
+      "fallback": 0,
+      "active": [
+        256,
+        256
+      ],
+      "rounds_sha256": "55c20f5ec006d7f75ed5ce0344b59a5cc7caa2c858c323eff496381f7199ca77",
+      "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+      "sample_steps_sha256": "b728e7ac26158bd1807f6f170994139fe1c4e3ea8889b677bde0c7fac410b64b",
+      "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223"
+    },
+    {
+      "n": 256,
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "mode": "batch_sampling",
+      "position": 3,
+      "source": "scheduler32-batched-sampler-1204-h0-run/n256/3-batch_sampling",
+      "seed": 20261204,
+      "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+      "decoder_F": 32,
+      "tpf": 1188.34375,
+      "committed": 25331,
+      "committed_tps": 1550.6591169808491,
+      "wall_ms": 16059.559193,
+      "post_gc_ms": 276.07494,
+      "forward_cuda_ms": 2364.714714050293,
+      "prefill_ms": 3257.133035,
+      "phase_wall_ms": {
+        "selection_and_reserve": 683.1574749999999,
+        "receipt_and_validation_plan": 2146.102004,
+        "native_plan_and_prepare": 1669.463556,
+        "worker_and_bind": 716.8394160000001,
+        "model_submit": 954.1521090000001,
+        "logit_checks_and_kv_ledger": 1676.1147979999998,
+        "sample_and_commit": 2221.794414,
+        "final_bookkeeping": 164.21370599999997,
+        "stream_wait": 0.5899119999999999
+      },
+      "preview_ms": 1309.40906,
+      "solver_ms": 1200.448653,
+      "actual_Q": 126816,
+      "M2T": 38027,
+      "fallback": 0,
+      "active": [
+        256,
+        256
+      ],
+      "rounds_sha256": "61274080d11f985d3bd4befd409d2750e9b63a6e75a8146529e1323eac3cb038",
+      "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+      "sample_steps_sha256": "b728e7ac26158bd1807f6f170994139fe1c4e3ea8889b677bde0c7fac410b64b",
+      "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223"
+    },
+    {
+      "n": 256,
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "mode": "request_sampling",
+      "position": 4,
+      "source": "scheduler32-batched-sampler-1204-h0-run/n256/4-request_sampling",
+      "seed": 20261204,
+      "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+      "decoder_F": 32,
+      "tpf": 1188.34375,
+      "committed": 25331,
+      "committed_tps": 1390.4767553681056,
+      "wall_ms": 17941.593028,
+      "post_gc_ms": 275.899571,
+      "forward_cuda_ms": 2368.77645111084,
+      "prefill_ms": 3257.521277,
+      "phase_wall_ms": {
+        "selection_and_reserve": 690.1987239999999,
+        "receipt_and_validation_plan": 2147.29958,
+        "native_plan_and_prepare": 1687.5717140000002,
+        "worker_and_bind": 719.9206430000002,
+        "model_submit": 957.526877,
+        "logit_checks_and_kv_ledger": 1676.9122180000002,
+        "sample_and_commit": 4060.2104780000004,
+        "final_bookkeeping": 172.05538499999997,
+        "stream_wait": 0.32816999999999996
+      },
+      "preview_ms": 1309.055157,
+      "solver_ms": 1198.817325,
+      "actual_Q": 126816,
+      "M2T": 38027,
+      "fallback": 0,
+      "active": [
+        256,
+        256
+      ],
+      "rounds_sha256": "59cfc9b8a29d4b9257f9bf85ef50688b22772fe5044b77a8fe6e6c53dca109d5",
+      "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+      "sample_steps_sha256": "b728e7ac26158bd1807f6f170994139fe1c4e3ea8889b677bde0c7fac410b64b",
+      "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223"
+    }
+  ],
+  "service": {
+    "status": "pass",
+    "gpu": "H800-4",
+    "exact_outputs_and_requests": true,
+    "runs": [
+      {
+        "mode": "per_request",
+        "source": "llada-packed-sampler-service-1204-h4-0/flashinfer_fa2:budget-external.json",
+        "receipt_sha256": "bef99e8aa71745a9b3baef0802edd2fea18e048a21bb88a780f91b2db42a679e",
+        "trace_sha256": "56acd38744b00ba94c487293276e5443b486a27ae2930a054a91dcd47b968305",
+        "waves": 25,
+        "mixed_waves": 3,
+        "budget_trace_sha256": "39fd5f30dafc9d8afd040c061789de70e7e8f51db1e892e9f5154be2ba1760c2",
+        "pool": {
+          "request_rows": 4,
+          "kv_slots": 2048
+        },
+        "requests": {
+          "vector-switch": {
+            "F": 25,
+            "Q": 638,
+            "finish": {
+              "type": "stop",
+              "matched": 156892
+            }
+          },
+          "vector-late": {
+            "F": 4,
+            "Q": 31,
+            "finish": {
+              "type": "stop",
+              "matched": 156892
+            }
+          }
+        }
+      },
+      {
+        "mode": "batched",
+        "source": "llada-packed-sampler-service-1204-h4-1/flashinfer_fa2:budget-external.json",
+        "receipt_sha256": "ee056db9f0d30f643320fa524ea34a5c42cd1bb03b60e85885fcca3d5bded2b5",
+        "trace_sha256": "a6d5040efade5bd5dadd8f81cc7ec9646145134027bbf11bfeaf247255158995",
+        "waves": 25,
+        "mixed_waves": 3,
+        "budget_trace_sha256": "39fd5f30dafc9d8afd040c061789de70e7e8f51db1e892e9f5154be2ba1760c2",
+        "pool": {
+          "request_rows": 4,
+          "kv_slots": 2048
+        },
+        "requests": {
+          "vector-switch": {
+            "F": 25,
+            "Q": 638,
+            "finish": {
+              "type": "stop",
+              "matched": 156892
+            }
+          },
+          "vector-late": {
+            "F": 4,
+            "Q": 31,
+            "finish": {
+              "type": "stop",
+              "matched": 156892
+            }
+          }
+        }
+      }
+    ]
+  }
+}

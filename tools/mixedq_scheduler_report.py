@@ -7,7 +7,9 @@ import json
 from pathlib import Path
 from statistics import median, quantiles
 
-from tools.mixedq_scheduler32 import B, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER
+from tools.mixedq_scheduler32 import (
+    B, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
+)
 
 
 STAGES = ("U > 0", "M > 16", "8 < M ≤ 16", "0 < M ≤ 8", "M = 0, D > 0", "M = D = 0")
@@ -57,7 +59,7 @@ def read_window(path, mode, position=None):
                 if row["offer"] != B and (row["offer"] != 2*B or row["paid_phase"] != "paid_eos"
                                           or row["successor_offer"] != "eos_debt"):
                     raise ValueError(f"{path}: unexpected fixed-block offer")
-    if mode in {"pilot", "dynamic", "dynamic_rows", *PREVIEW_ORDER}:
+    if mode in {"pilot", "dynamic", "dynamic_rows", *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER}:
         for wave in waves:
             offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
             estimate = wave["predicted_iter"]
@@ -74,6 +76,9 @@ def read_window(path, mode, position=None):
                      for k in ("decoded_pending", "debt")}
                  for s in ("before", "after")} if mode != "native" else None
     cleanup_ms = boundary.get("post_window_gc_ms", 0.)
+    phases = Counter()
+    for wave in waves:
+        phases.update(wave.get("phase_wall_ms", {}))
     return dict(mode=mode, position=position, source="/".join(path.parts[-(2 if position is None else 3):]),
                 cohort=env.get("cohort"), seed=env["seed"], queue_sha256=env["queue_sha256"],
                 gpu_uuid=card, decoder_F=summary["decoder_F"], tpf=counts["M2T"]/summary["decoder_F"],
@@ -83,6 +88,7 @@ def read_window(path, mode, position=None):
                 **counts, completed=sum(w["completed"] for w in waves), inventory=inventory,
                 admitted=sum(len(w["admitted"]) for w in waves), wall_ms=summary["wall_ms"],
                 forward_cuda_ms=summary["forward_cuda_ms"], prefill_ms=sum(w["prefill_ms"] for w in waves),
+                phase_wall_ms=dict(phases),
                 preview_ms=summary.get("preview_ms"), solver_ms=summary.get("solver_ms"),
                 fallback=sum(bool(w.get("fallback_reason")) for w in waves),
                 q64_offers=sum(r["offer"] == 2*B for w in waves for r in w["requests"]),
@@ -93,6 +99,7 @@ def read_window(path, mode, position=None):
                 mud_offers=[[stage, offer, count] for (stage, offer), count in sorted(offers.items())],
                 rounds_sha256=sha256(raw).hexdigest(),
                 transition_sha256=sha256(json.dumps(transitions).encode()).hexdigest(),
+                sample_steps_sha256=summary.get("sample_steps_sha256"),
                 completed_sha256=sha256(json.dumps(summary["completed"]).encode()).hexdigest())
 
 
@@ -101,7 +108,8 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
     for path in pair_paths:
         receipt = load_json(path/"summary.json")
         order = tuple(receipt["order"])
-        if receipt["status"] != "complete" or order not in (FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER):
+        matching = order in (PREVIEW_ORDER, SAMPLE_ORDER, SOLVER_ORDER)
+        if receipt["status"] != "complete" or (not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER)):
             raise ValueError(f"{path}: incomplete comparison")
         group = [read_window(path/f"{i}-{mode}", mode, i) for i, mode in enumerate(order, 1)]
         identity = {(r["cohort"], r["seed"], r["queue_sha256"], r["n"]) for r in group}
@@ -110,9 +118,13 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             fingerprints[r["mode"]].add((r["transition_sha256"], r["completed_sha256"]))
         if (len(identity) != 1 or any(r["gen2"] for r in group)
                 or any(len(seen) != 1 for seen in fingerprints.values())
-                or (order == PREVIEW_ORDER and len(set().union(*fingerprints.values())) != 1)):
+                or (matching and len(set().union(*fingerprints.values())) != 1)):
             raise ValueError(f"{path}: comparison is not reproducible under the recorded protocol")
         result.extend(group)
+        if order in (SAMPLE_ORDER, SOLVER_ORDER):
+            sample_steps = {r["sample_steps_sha256"] for r in group}
+            if len(sample_steps) != 1 or None in sample_steps:
+                raise ValueError(f"{path}: frozen token updates or spawn observations changed")
     for path in native_paths:
         native = read_window(path, "native")
         matches = {row["cohort"] for row in result

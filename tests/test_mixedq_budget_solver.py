@@ -1,5 +1,6 @@
 from itertools import product
 from math import isclose
+from random import Random
 
 from bdlm_serving.runtime.mixedq_budget_solver import Action, solve
 from bdlm_serving.methods.t2t.mud_response import MUDResponse
@@ -41,6 +42,38 @@ def test_outside_time_support_has_no_optimal_offer():
     assert solve(menus, row_limit=4, lookup=None) == (None, {"over_capacity": 1})
     assert solve(menus, row_limit=5, lookup=lambda *_: {"status": "unsupported"}) == (
         None, {"unsupported": 1})
+
+
+def test_bounded_solver_preserves_tied_parent_after_pruning_a_phase():
+    menus = (
+        (Action(4, 3, 0., 2), Action(8, 1, 0., 1)),
+        (Action(4, 1, 0., 1), Action(8, 1, 0., 2)),
+        (Action(4, 1, 0., 2),),
+    )
+    decision, _ = solve(menus, row_limit=4, lookup=lambda *_: {"status": "exact", "time_ms": 1.})
+    assert tuple(a.offer for a in decision.actions) == (8, 8, 4)
+
+
+def test_bounded_solver_matches_full_row_scan_with_ties_and_holes():
+    rng = Random(12)
+    for _ in range(75):
+        menus = tuple(tuple(Action(2**i, rng.randint(1, 12), float(rng.randrange(4)), rng.randrange(4))
+                            for i in range(rng.randint(1, 5))) for _ in range(rng.randint(1, 7)))
+        limit = rng.randint(1, 60)
+
+        def execute(bound_rows):
+            queries = []
+
+            def lookup(rows, flags):
+                queries.append((rows, flags))
+                return {"status": "unsupported"} if rows % 4 == 0 else {
+                    "status": "exact", "time_ms": rows / 7 + (flags & 1),
+                }
+
+            result = solve(menus, row_limit=limit, lookup=lookup, bound_rows=bound_rows)
+            return result, queries
+
+        assert execute(True) == execute(False)
 
 
 def test_tpf_2b_uses_only_paired_states_with_no_nearby_witness():

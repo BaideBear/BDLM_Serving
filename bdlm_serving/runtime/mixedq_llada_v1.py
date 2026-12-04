@@ -2,6 +2,8 @@
 from copy import copy
 from dataclasses import dataclass
 
+import torch
+
 from experiments.t2t.serving_slots.ordered_p.llada_combined_request import CombinedRequest
 from experiments.t2t.serving_slots.ordered_p.llada_fixed_request import select_edits
 from experiments.t2t.serving_slots.ordered_p.llada_open32 import B, Law, Request
@@ -59,13 +61,41 @@ class _Capture:
 _ROWS_ONLY = object()
 
 
+def _draft_confidence(scores):
+    scores = scores.float()
+    draft = scores.argmax(-1, keepdim=True)
+    return draft, scores.softmax(-1).gather(-1, draft)
+
+
+def collect_sampled_scores(logits, calls, qo_indptr):
+    """Stage the sampled rows' FP32 confidence and top token once per decoder wave."""
+    rows = [start + call.rows.index(p) for call, start in zip(calls, qo_indptr[:-1], strict=True)
+            for p in call.sampled]
+    if not rows:
+        return (None,) * len(calls)
+    selected_rows = torch.tensor(rows, device=logits.device, dtype=torch.long)
+    # Bound the temporary full-vocabulary FP32 tensors independently of physical batch size.
+    drafts, confidences = zip(*(_draft_confidence(logits.index_select(0, indices))
+                               for indices in selected_rows.split(128)))
+    drafts = torch.cat(drafts).cpu()
+    confidences = torch.cat(confidences).cpu()
+    scores = []
+    start = 0
+    for call in calls:
+        end = start + len(call.sampled)
+        scores.append((drafts[start:end], confidences[start:end]) if end > start else None)
+        start = end
+    return scores
+
+
 class _Payment:
-    def __init__(self, call, logits, *, prefill=False, gate_rows=()):
+    def __init__(self, call, logits, *, prefill=False, gate_rows=(), sampled_scores=None):
         self.call, self.logits = call, logits
         self.sampling = ((), "prefill") if prefill else None
         self.used = False
         self.gate_rows = gate_rows
         self.spawn_fired = None
+        self.sampled_scores = sampled_scores
 
     def project(self, rows, inputs, clean, end):
         c = self.call
@@ -78,10 +108,12 @@ class _Payment:
     def sample(self, logits, rows, sampled, old_ids, mask_id):
         if not self.used or logits is not self.logits:
             raise RuntimeError("Sampler received unpaid logits")
-        select = [rows.index(p) for p in sampled]
-        scores = logits[select].float()
-        token = scores.argmax(-1, keepdim=True)
-        conf = scores.softmax(-1).gather(-1, token)
+        if self.sampled_scores is None:
+            token, conf = _draft_confidence(logits[[rows.index(p) for p in sampled]])
+        else:
+            if tuple(sampled) != self.call.sampled:
+                raise RuntimeError("Paid sampler rows differ from the frozen controller")
+            token, conf = self.sampled_scores
         if self.gate_rows:
             observed = [sampled.index(p) for p in self.gate_rows]
             accepted = int((conf[observed] >= .50).sum().item())
@@ -174,7 +206,7 @@ class FrozenState:
                               self.spec.request_id, self.ctrl.version, q)
         raise RuntimeError("Frozen step did not request a projection")
 
-    def finish(self, call, logits):
+    def finish(self, call, logits, *, sampled_scores=None):
         if (call.request_id != self.spec.request_id or call.revision != self.ctrl.version
                 or self.ctrl.done or self.ctrl.failed):
             raise InvalidBudgetVector("projection quote has no matching live state revision")
@@ -186,7 +218,8 @@ class FrozenState:
             if full.issubset(call.rows) and head.masks.issubset(call.sampled):
                 gate_rows = tuple(sorted(head.masks))
         self.ctrl.q = call.requested_q
-        self.ctrl.backend = payment = _Payment(call, logits, gate_rows=gate_rows)
+        self.ctrl.backend = payment = _Payment(call, logits, gate_rows=gate_rows,
+                                               sampled_scores=sampled_scores)
         try:
             self.last_event = event = self.ctrl.step()
             if (not payment.used or event["rows"] != list(call.rows)

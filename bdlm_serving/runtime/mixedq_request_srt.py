@@ -119,7 +119,7 @@ def _decoder_plan(selected, frozen=False):
 class _Driver:
     def __init__(self, runner, config, bind, report, schedule_transport=False,
                  backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None,
-                 *, single_schedule_plan=False):
+                 *, single_schedule_plan=False, batch_frozen_sampling=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -129,7 +129,10 @@ class _Driver:
         self.schedule_transport = schedule_transport
         if single_schedule_plan and not (schedule_transport and frozen):
             raise ValueError("single decoder plan requires frozen SGLang transport")
+        if batch_frozen_sampling and not frozen:
+            raise ValueError("batched scoring requires the frozen LLaDA sampler")
         self.single_schedule_plan = single_schedule_plan
+        self.batch_frozen_sampling = batch_frozen_sampling
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
         self.frozen = frozen
@@ -300,6 +303,12 @@ class _Driver:
                 self.decoder_timing.mark("selection_and_reserve")
             jobs = [(r, call.rows, end, end - len(call.rows)) for r, call, end in selected]
             logits, plan = self.forward(jobs, selected=selected)
+            if self.batch_frozen_sampling:
+                from .mixedq_llada_v1 import collect_sampled_scores
+
+                sampled_scores = collect_sampled_scores(logits, quotes, plan.request_qo_indptr)
+            else:
+                sampled_scores = (None,) * len(selected)
             # Preserve the historical tail/head trace order; the worker uses the
             # canonical transport order in both modes.
             trace_groups = plan.groups[::-1] if self.single_schedule_plan else plan.groups
@@ -313,7 +322,8 @@ class _Driver:
                     resident_tail = successor in state.ctrl.early_resident
                     tail_slots = tuple(live.slots[successor:successor+B]) if resident_tail else ()
                 if self.frozen:
-                    changed, retired = state.finish(call, logits[offset:offset+len(call.rows)])
+                    changed, retired = state.finish(call, logits[offset:offset+len(call.rows)],
+                                                    sampled_scores=sampled_scores[i])
                 else:
                     proposals = (ordinary_proposals(logits[[offset + call.rows.index(p) for p in call.sampled]])
                                  if call.sampled else ())

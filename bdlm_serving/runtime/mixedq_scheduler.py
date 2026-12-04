@@ -89,7 +89,8 @@ class _QueueDriver(_Driver):
         super().__init__(scheduler.tp_worker.model_runner, scheduler.model_config.hf_config.to_dict(),
                          bind, report, schedule_transport=True, backend=backend,
                          audit_kv=False, frozen=True, prefill_backend="sglang_triton",
-                         single_schedule_plan=os.environ.get("BDLM_MIXEDQ_SINGLE_PLAN", "1") == "1")
+                         single_schedule_plan=os.environ.get("BDLM_MIXEDQ_SINGLE_PLAN", "1") == "1",
+                         batch_frozen_sampling=os.environ.get("BDLM_MIXEDQ_BATCH_SAMPLING") == "1")
 
     def forward(self, jobs, *, selected=None):
         from sglang.srt.managers.schedule_batch import ScheduleBatch
@@ -260,6 +261,7 @@ class MixedQScheduler:
             self.report["decoder_waves"].clear()
             timing = self.timing.finish() if self.timing else None
             self._record(kind="decoder", admitted=admitted, finished=[r.rid for r in finished],
+                         frozen_sampling="batched" if self.driver.batch_frozen_sampling else "per_request",
                          groups=[dict(rid=e["request_id"], offer=e["requested_q"], q=e["actual_q"],
                                       prefix=e["block_start"], phase=e["phase"],
                                       k=[g["read_count"] for g in e["groups"]],

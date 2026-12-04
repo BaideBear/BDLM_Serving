@@ -480,6 +480,8 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_FIXED_BLOCK:-0} == 1 ]]; then args+=(--paired-fixed-block); fi
     if [[ ${SCHEDULER_PAIRED_PREVIEW:-0} == 1 ]]; then args+=(--paired-preview); fi
     if [[ ${SCHEDULER_PAIRED_LIGHT_FIXED:-0} == 1 ]]; then args+=(--paired-light-fixed); fi
+    if [[ ${SCHEDULER_PAIRED_SAMPLING:-0} == 1 ]]; then args+=(--paired-sampling); fi
+    if [[ ${SCHEDULER_PAIRED_SOLVER:-0} == 1 ]]; then args+=(--paired-solver); fi
   elif [[ $entry == tools.mixedq_scheduler32_native ]]; then
     args=(--count "$backend" --checkpoint "${CHECKPOINT:?}" --corpus "${WORKLOAD_CORPUS:?}"
           --out "$RESULT_DIR/n$backend")
