@@ -459,6 +459,8 @@ def test_committed_kv_descriptors_preserve_the_frozen_plan_after_head_moves():
         reused = _decoder_plan(selected, frozen=True, reuse_committed=True)
         repeated = _decoder_plan(selected, frozen=True, reuse_committed=True)
         prefix_plan = _decoder_plan(selected, frozen=True, use_prefix=True)
+        ordered_plan = _decoder_plan(selected, frozen=True, use_prefix=True, reuse_ordered=True)
+        assert ordered_plan == prefix_plan
         assert expected == reused == repeated
         assert expected == replace(prefix_plan, receipt=expected.receipt)
         assert prefix_plan.receipt.requests[0].resident == expected.receipt.requests[0].resident

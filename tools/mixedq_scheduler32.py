@@ -38,6 +38,9 @@ HEAD_CLOSE_ORDER = ("raw_m2t", "reward_head_close", "reward_head_close", "raw_m2
 PREFILL_ORDER = ("prefill_full_logits", "prefill_kv_only", "prefill_kv_only", "prefill_full_logits")
 PREFILL_WIDTH_ORDER = ("prefill_width_16", "prefill_width_32", "prefill_width_32", "prefill_width_16")
 PREFILL_QUALITY_ORDER = ("prefill_width_16", "prefill_width_32")
+REQUEST_METADATA_ORDER = ("original_metadata", "ordered_visibility", "indexed_group_trace",
+                          "shared_joint_reads", "shared_joint_reads", "indexed_group_trace",
+                          "ordered_visibility", "original_metadata")
 SPAWN_ORDER = ("original_spawn", "delay_early_spawn", "delay_early_spawn", "original_spawn")
 
 
@@ -326,7 +329,9 @@ def compare_gc(defer_gen2):
 def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wave=None,
                gc_events=None, batch_frozen_sampling=False, audit_samples=False, warmup_policy=None,
                reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False,
-               audit_tail_delivery=False, prefill_kv_only=False, prefill_width=16, complete_first_cycle=False):
+               audit_tail_delivery=False, prefill_kv_only=False, prefill_width=16, complete_first_cycle=False,
+               reuse_ordered_visibility=False, index_trace_groups=False, audit_request_metadata=False,
+               share_joint_reads=False):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -340,7 +345,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      prefill_backend="sglang_triton", audit_kv=False, frozen=True, single_schedule_plan=True,
                      batch_frozen_sampling=batch_frozen_sampling, reuse_committed_residents=reuse_committed_residents,
                      use_committed_prefix=use_committed_prefix, reduce_logit_extrema=reduce_logit_extrema,
-                     prefill_kv_only=prefill_kv_only)
+                     prefill_kv_only=prefill_kv_only, reuse_ordered_visibility=reuse_ordered_visibility,
+                     index_trace_groups=index_trace_groups, share_joint_reads=share_joint_reads)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -527,6 +533,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                         inventory_before=before, inventory_after=after, completed=completed,
                         sample_steps_sha256=fingerprint(sample_steps) if audit_samples else None,
                         warmup_sample_steps_sha256=fingerprint(sample_steps[:WARMUP]) if audit_samples else None,
+                        **({"decoder_metadata_sha256": fingerprint(driver.report["decoder_waves"])}
+                           if audit_request_metadata else {}),
                         **({"tail_delivery": tail_receipt, "tail_audit_ms": tail_audit_ms}
                            if tail_receipt is not None else {}),
                         **({"quality": dict(requests=list(quality_results.values()), followup=dict(followup),
@@ -556,7 +564,7 @@ def main():
     parser.add_argument("--probe-rounds", nargs="+", type=int, default=(),
                         help="run detailed timing on up to four waves without building a TimeDB")
     parser.add_argument("--probe-other-h800", action="store_true",
-                        help="allow detailed replay of an archived trajectory on another H800")
+                        help="allow a detailed replay or a controlled row sweep using the source H800 TimeDB")
     parser.add_argument("--defer-probe-gen2", action="store_true",
                         help="collect generation 2 between candidate sweeps, outside replay timing")
     parser.add_argument("--closing-timedb", type=Path,
@@ -599,6 +607,8 @@ def main():
                         help="compare 16 and 32 requests per physical KV-only prompt prefill")
     parser.add_argument("--complete-first-cycle", action="store_true",
                         help="score the first registered cycle after the normal 32-round prefill-width comparison")
+    parser.add_argument("--paired-request-metadata", action="store_true",
+                        help="compare ordered KV, group indexing, and joint-read reuse independently")
     parser.add_argument("--paired-early-spawn", action="store_true",
                         help="defer an optional first Q64 offer when the current head still has more than B/4 MASKs")
     parser.add_argument("--early-spawn-row-target", type=int,
@@ -648,7 +658,8 @@ def main():
                    (args.paired_resident_metadata, RESIDENT_ORDER), (args.paired_committed_prefix, PREFIX_ORDER),
                    (args.prior_closing_timedb, TIME_ORDER), (args.paired_logit_check, LOGIT_ORDER),
                    (args.paired_head_close, HEAD_CLOSE_ORDER), (args.paired_prefill_kv, PREFILL_ORDER),
-                   (args.paired_early_spawn, SPAWN_ORDER), (args.paired_prefill_width, PREFILL_WIDTH_ORDER))
+                   (args.paired_early_spawn, SPAWN_ORDER), (args.paired_prefill_width, PREFILL_WIDTH_ORDER),
+                   (args.paired_request_metadata, REQUEST_METADATA_ORDER))
                    if enable]
     if comparisons and (len(comparisons) != 1 or args.paired_gc or args.paired_closing
                         or args.phase_replay or args.closing_timedb is None):
@@ -658,8 +669,10 @@ def main():
                                or len(set(args.row_cap_sweep)) != len(args.row_cap_sweep)
                                or min(args.row_cap_sweep) <= 0):
         parser.error("row targets must be distinct positive integers in a separate drift-checked run with a closing table")
-    if (args.probe_rounds and not args.phase_replay) or (args.probe_other_h800 and not args.probe_rounds):
-        parser.error("cross-card probes require explicit detailed replay rounds")
+    if args.probe_rounds and not args.phase_replay:
+        parser.error("detailed probes require an archived replay")
+    if args.probe_other_h800 and not (args.probe_rounds or args.row_cap_sweep):
+        parser.error("cross-card TimeDB use requires a detailed replay or a controlled row sweep")
     args.benchmark = False
     atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
     atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=ATLAS_SHA)
@@ -714,6 +727,7 @@ def main():
                atlas_index_sha256=ATLAS_SHA, atlas_export_sha256=sha256(atlas_bytes).hexdigest(),
                corpus_sha256=sha256(args.corpus.read_bytes()).hexdigest(), checkpoint_config_sha256=checkpoint_config,
                timedb_config_hash=db.config_hash, timedb_sha256=sha256(db_bytes).hexdigest(),
+               timedb_source_gpu=db.config["GPU"],
                timing_scope="experimental transfer from fixed P32 to registered variable-length contexts",
                prompt_order=[[i, len(p)] for i, p in prompts], queue_sha256=fingerprint(prompts))
     sampling = "batched" if args.batch_frozen_sampling else "per_request"
@@ -772,7 +786,8 @@ def main():
                    reuse_committed_residents=False, use_committed_prefix=args.use_committed_prefix,
                    reduce_logit_extrema=args.use_logit_extrema, head_close_bonus=0.,
                    prefill_kv_only=args.use_prefill_kv_only,
-                   delay_early_spawn=False, prefill_width=16):
+                   delay_early_spawn=False, prefill_width=16, reuse_ordered_visibility=False,
+                   index_trace_groups=False, share_joint_reads=False):
             trace_alternatives = not (comparisons or args.row_cap_sweep)
             policy = (FixedBlockPolicy(db, rows_only=rows_only) if fixed_block
                       else BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=trace_alternatives,
@@ -792,6 +807,16 @@ def main():
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
                                              rows_only=rows_only, bound_rows=bound_rows)
                 warmup_policy.costs = policy.costs
+            if args.paired_request_metadata:
+                # These windows own the runner. Reset allocation order only
+                # when no request or KV lease survives the previous window.
+                requests = runner.req_to_token_pool
+                slots = runner.token_to_kv_pool_allocator
+                if (requests.available_size() != requests.size or slots.available_size() != slots.size
+                        or requests._bdlm_mixedq_leases):
+                    raise RuntimeError("metadata comparison requires both pools to be fully returned")
+                requests.clear()
+                slots.clear()
             with observe_gc(args.profile_host) as events:
                 rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
                                              policy, gc_events=events, batch_frozen_sampling=batch_frozen_sampling,
@@ -801,6 +826,7 @@ def main():
                                                             or args.paired_head_close
                                                             or args.paired_prefill_kv
                                                             or args.paired_prefill_width
+                                                            or args.paired_request_metadata
                                                             or args.paired_early_spawn
                                                             or args.row_cap_sweep or prior_closing is not None),
                                              warmup_policy=warmup_policy,
@@ -808,7 +834,11 @@ def main():
                                              use_committed_prefix=use_committed_prefix,
                                              reduce_logit_extrema=reduce_logit_extrema,
                                              audit_tail_delivery=args.audit_tail_delivery, prefill_kv_only=prefill_kv_only,
-                                             prefill_width=prefill_width, complete_first_cycle=args.complete_first_cycle)
+                                             prefill_width=prefill_width, complete_first_cycle=args.complete_first_cycle,
+                                             reuse_ordered_visibility=reuse_ordered_visibility,
+                                             index_trace_groups=index_trace_groups,
+                                             audit_request_metadata=args.paired_request_metadata,
+                                             share_joint_reads=share_joint_reads)
             path.mkdir()
             if args.complete_first_cycle:
                 dump(path/"quality.json", summary.pop("quality"))
@@ -828,6 +858,9 @@ def main():
             metadata["audit_tail_delivery"] = args.audit_tail_delivery
             metadata["prefill_kv_only"] = prefill_kv_only
             metadata["prefill_width"] = prefill_width
+            metadata["reuse_ordered_visibility"] = reuse_ordered_visibility
+            metadata["index_trace_groups"] = index_trace_groups
+            metadata["share_joint_reads"] = share_joint_reads
             metadata["max_prefill_q"] = runner.server_args.max_prefill_tokens
             metadata["delay_early_spawn"] = delay_early_spawn
             metadata["head_close_bonus"] = head_close_bonus
@@ -868,7 +901,8 @@ def main():
                 fixed = label in {"fixed", "fixed_rows"}
                 rows_only = label in {"rows_preview", "fixed_rows", "dynamic_rows",
                                       *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
-                                      *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *SPAWN_ORDER}
+                                      *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *SPAWN_ORDER,
+                                      *REQUEST_METADATA_ORDER}
                 candidate = prior_closing if label == "prior_time" else closing_db
                 with compare_gc(True) as boundary:
                     window(path, None if fixed else candidate, None if fixed else prefix_cost,
@@ -881,7 +915,10 @@ def main():
                            prefill_kv_only=args.use_prefill_kv_only or label == "prefill_kv_only",
                            prefill_width=32 if label == "prefill_width_32" else 16,
                            row_target=args.early_spawn_row_target,
-                           delay_early_spawn=label == "delay_early_spawn")
+                           delay_early_spawn=label == "delay_early_spawn",
+                           reuse_ordered_visibility=label == "ordered_visibility",
+                           index_trace_groups=label == "indexed_group_trace",
+                           share_joint_reads=label == "shared_joint_reads")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

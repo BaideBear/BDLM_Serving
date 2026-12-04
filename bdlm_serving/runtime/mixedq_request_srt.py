@@ -4,6 +4,7 @@ One compatible forward per wave; no scheduler, second model, or synthetic
 prefix. This smoke driver audits physical KV writes instead of benchmarking.
 """
 
+from bisect import bisect_left
 from dataclasses import dataclass, field
 from functools import partial
 from itertools import accumulate
@@ -12,7 +13,8 @@ import torch
 
 from .mixedq_budget_input import align_vector
 from .mixedq_plan import (
-    CommittedPrefix, CommittedRequestReceipt, MixedQReceipt, RequestReceipt, ResidentSlot, WriteSlot,
+    CommittedPrefix, CommittedRequestReceipt, MixedQReceipt, RequestReceipt, ResidentSlot, SharedJointReadReceipt,
+    WriteSlot,
     build_plan, q_tiers,
 )
 from .mixedq_request import B, RequestState, ordinary_proposals
@@ -118,7 +120,7 @@ def _resident_slots(live, frozen, reuse_committed, prefix=None):
     return tuple(resident)
 
 
-def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=False):
+def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=False, share_joint_reads=False):
     receipts = []
     for live, call, end in selected:
         state = live.state
@@ -148,24 +150,31 @@ def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=Fals
             sampler_eligible=bool(call.sampled),
             **prefix_option,
         ))
-    return MixedQReceipt(tuple(receipts))
+    receipt_class = SharedJointReadReceipt if share_joint_reads else MixedQReceipt
+    return receipt_class(tuple(receipts))
 
 
-def _check_decoder_visibility(plan, selected, frozen):
+def _check_decoder_visibility(plan, selected, frozen, *, reuse_ordered=False):
     for group in plan.groups:
         _, call, end = selected[group.request_index]
-        expected = (tuple(sorted(p for p in call.keys if p // B <= group.query_positions[0] // B))
-                    if frozen else tuple(range(end)))
+        if not frozen:
+            expected = tuple(range(end))
+        elif reuse_ordered:
+            end_of_block = (group.query_positions[0] // B + 1) * B
+            keys = call.ordered_keys
+            expected = keys[:bisect_left(keys, end_of_block)]
+        else:
+            expected = tuple(sorted(p for p in call.keys if p // B <= group.query_positions[0] // B))
         if group.read.positions != expected:
             raise RuntimeError("Decoder visibility differs from the request's projection")
 
 
-def _decoder_plan(selected, frozen=False, **resident_options):
+def _decoder_plan(selected, frozen=False, *, reuse_ordered=False, **resident_options):
     receipt = _decoder_receipt(selected, frozen, **resident_options)
     # Exercise the actual pack/restore path whenever two requests are live.
     n_groups = sum(len({p // B for p in r.query_positions}) for r in receipt.requests)
     plan = build_plan(receipt, group_order=tuple(reversed(range(n_groups))))
-    _check_decoder_visibility(plan, selected, frozen)
+    _check_decoder_visibility(plan, selected, frozen, reuse_ordered=reuse_ordered)
     return plan
 
 
@@ -182,7 +191,8 @@ class _Driver:
                  backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None,
                  *, single_schedule_plan=False, batch_frozen_sampling=False,
                  reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False,
-                 prefill_kv_only=False):
+                 prefill_kv_only=False, reuse_ordered_visibility=False, index_trace_groups=False,
+                 share_joint_reads=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -204,6 +214,9 @@ class _Driver:
         if prefill_kv_only and not frozen:
             raise ValueError("KV-only prefill requires the frozen LLaDA request")
         self.prefill_kv_only = prefill_kv_only
+        self.reuse_ordered_visibility = reuse_ordered_visibility
+        self.index_trace_groups = index_trace_groups
+        self.share_joint_reads = share_joint_reads
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
         self.frozen = frozen
@@ -251,7 +264,10 @@ class _Driver:
             options = {"reuse_committed": True} if self.reuse_committed_residents else {}
             if self.use_committed_prefix:
                 options["use_prefix"] = True
-            plan = None if self.single_schedule_plan else _decoder_plan(selected, self.frozen, **options)
+            if self.share_joint_reads:
+                options["share_joint_reads"] = True
+            plan = None if self.single_schedule_plan else _decoder_plan(
+                selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility, **options)
             receipt = plan.receipt if plan is not None else _decoder_receipt(selected, self.frozen, **options)
             if timing:
                 timing.mark("receipt_and_validation_plan")
@@ -273,7 +289,7 @@ class _Driver:
             )
             if plan is None:
                 plan = descriptor.plan
-                _check_decoder_visibility(plan, selected, self.frozen)
+                _check_decoder_visibility(plan, selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility)
                 expected_positions = tuple(p for _, positions, _, _ in jobs for p in positions)
                 expected_indptr = (0, *accumulate(len(positions) for _, positions, _, _ in jobs))
             else:
@@ -403,6 +419,11 @@ class _Driver:
             # Preserve the historical tail/head trace order; the worker uses the
             # canonical transport order in both modes.
             trace_groups = plan.groups[::-1] if self.single_schedule_plan else plan.groups
+            groups_by_request = None
+            if self.frozen and self.index_trace_groups:
+                groups_by_request = [[] for _ in selected]
+                for group in trace_groups:
+                    groups_by_request[group.request_index].append(group)
             wave = []
             for i, (live, call, end) in enumerate(selected):
                 state = live.state
@@ -431,12 +452,14 @@ class _Driver:
                     dirty_after=sorted(state.dirty), retired=retired,
                 ))
                 if self.frozen:
+                    request_groups = (groups_by_request[i] if groups_by_request is not None
+                                      else (g for g in trace_groups if g.request_index == i))
                     wave[-1].update(phase=call.phase, effective_offer=plan.requests[i].requested_q,
                                     block_start=plan.requests[i].block_start,
                                     head_q=plan.requests[i].head_q, tail_q=plan.requests[i].tail_q,
                                     groups=[dict(kind=g.kind, read_count=g.read.kv_len,
                                                  read_end=max(g.read.positions)+1)
-                                            for g in trace_groups if g.request_index == i],
+                                            for g in request_groups],
                                     retired_blocks=state.last_event["retired"],
                                     promoted=state.last_event["promoted"])
                 if budget_source is not None:
@@ -448,7 +471,8 @@ class _Driver:
                     wave[-1]["budget_state"] = dict(wave=self.decoder_wave, revision=call.revision,
                         next_revision=state.ctrl.version, successor_resident=resident_tail, parked=parked,
                         successor_slots=tail_slots, writes=[live.slots[p] for p in call.rows],
-                        visible_positions=sorted(call.keys), effective_q=plan.requests[i].requested_q,
+                        visible_positions=(list(call.ordered_keys) if self.reuse_ordered_visibility else sorted(call.keys)),
+                        effective_q=plan.requests[i].requested_q,
                         grant_rule="head_only_2b_permitted" if call.requested_q == 2*B and not tail_q else None)
                 if state.done:
                     slots = len(live.slots)

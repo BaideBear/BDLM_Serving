@@ -15,6 +15,7 @@ from bdlm_serving.runtime.mixedq_plan import (
     QLegalityError,
     RequestReceipt,
     ResidentSlot,
+    SharedJointReadReceipt,
     TailState,
     UnknownQLegality,
     WriteSlot,
@@ -177,6 +178,22 @@ def test_write_phase_shadows_stale_or_unpermitted_resident_at_the_same_position(
     assert read.excluded == ()
     slots = dict(zip(read.positions, read.slots))
     assert slots[6] == 1006 and slots[7] == 1007
+
+
+@pytest.mark.parametrize("allow_dirty", [False, True])
+def test_shared_joint_map_keeps_head_and_tail_slots_and_exclusions(allow_dirty):
+    raw = _request("same", 64, (5, 37), tail_state=TailState.OPEN, kv_epoch=2,
+                   omit={13, 43}, stale={5, 9, 42}, dirty={11, 37, 45},
+                   allow_dirty_reads=allow_dirty)
+    prefix = CommittedPrefix(raw.resident[:raw.block_start], epoch=raw.kv_epoch)
+    # The old path records excluded slots in resident order, which need not be sorted.
+    props = dict(vars(raw), resident=prefix.residents + raw.resident[raw.block_start:][::-1])
+    request = CommittedRequestReceipt(**props, committed_prefix=prefix)
+    ordinary = _receipt(request)
+    shared = SharedJointReadReceipt((request,))
+    assert dataclasses.replace(shared, requests=(request,)).__class__ is SharedJointReadReceipt
+    result = build_plan(shared, group_order=(1, 0))
+    assert dataclasses.replace(result, receipt=ordinary) == build_plan(ordinary, group_order=(1, 0))
 
 
 def test_stale_and_dirty_residents_are_filtered_but_permitted_dirty_is_read():

@@ -1,6 +1,7 @@
 """Split the sealed LLaDA controller at its projection boundary for SRT batching."""
 from copy import copy
 from dataclasses import dataclass
+from functools import cached_property
 
 import torch
 
@@ -24,6 +25,10 @@ class Projection:
     request_id: str
     revision: int
     requested_q: int
+
+    @cached_property
+    def ordered_keys(self):
+        return tuple(sorted(self.keys))
 
 
 @dataclass(frozen=True)

@@ -46,6 +46,7 @@ Scope and limitations
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Sequence, TypeVar
@@ -305,6 +306,10 @@ class MixedQReceipt:
             )
         for name in ("max_query_rows", "max_groups", "max_resident_per_request"):
             _need_int(name, getattr(self, name), minimum=1)
+
+
+class SharedJointReadReceipt(MixedQReceipt):
+    """Private LLaDA batch whose two-block requests resolve the larger read map once."""
 
 
 @dataclass(frozen=True)
@@ -875,16 +880,24 @@ def _base_groups(receipt: MixedQReceipt) -> tuple[_BaseGroup, ...]:
     for request_index, request in enumerate(receipt.requests):
         head = tuple(p for p in request.query_positions if p < request.head_end)
         tail = tuple(p for p in request.query_positions if p >= request.head_end)
+        if tail and (request.tail_state is not TailState.OPEN or request.tail_end is None):
+            raise MalformedReceipt("Tail group requires an open tail")
+        joint_read = None
+        if head and tail and isinstance(receipt, SharedJointReadReceipt):
+            joint_read = _resolve_read(request, request.tail_end)
         if head:
+            if joint_read is None:
+                head_read = _resolve_read(request, request.head_end)
+            else:
+                stop = bisect_left(joint_read.positions, request.head_end)
+                head_read = ReadMap(request.head_end, joint_read.positions[:stop], joint_read.slots[:stop],
+                                    tuple(slot for slot in joint_read.excluded if slot.position < request.head_end))
             groups.append(_BaseGroup(
-                request_index, request.request_id, "head", head,
-                _resolve_read(request, request.head_end)))
+                request_index, request.request_id, "head", head, head_read))
         if tail:
-            if request.tail_state is not TailState.OPEN or request.tail_end is None:
-                raise MalformedReceipt("Tail group requires an open tail")
             groups.append(_BaseGroup(
                 request_index, request.request_id, "tail", tail,
-                _resolve_read(request, request.tail_end)))
+                joint_read if joint_read is not None else _resolve_read(request, request.tail_end)))
     return tuple(groups)
 
 

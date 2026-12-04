@@ -12,7 +12,7 @@ from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from tools.mixedq_scheduler32 import (
     B, CAP, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
     RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER, PREFILL_ORDER,
-    PREFILL_WIDTH_ORDER, PREFILL_QUALITY_ORDER, SPAWN_ORDER,
+    PREFILL_WIDTH_ORDER, PREFILL_QUALITY_ORDER, REQUEST_METADATA_ORDER, SPAWN_ORDER,
 )
 
 
@@ -74,7 +74,8 @@ def read_window(path, mode, position=None):
                     raise ValueError(f"{path}: unexpected fixed-block offer")
     if mode in {"pilot", "dynamic", "dynamic_rows",
                 *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
-                *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *SPAWN_ORDER}:
+                *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *REQUEST_METADATA_ORDER,
+                *SPAWN_ORDER}:
         for wave in waves:
             offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
             estimate = wave["predicted_iter"]
@@ -117,6 +118,9 @@ def read_window(path, mode, position=None):
                 head_close_bonus=env.get("head_close_bonus"),
                 prefill_kv_only=env.get("prefill_kv_only"),
                 prefill_width=env.get("prefill_width"),
+                reuse_ordered_visibility=env.get("reuse_ordered_visibility"),
+                index_trace_groups=env.get("index_trace_groups"),
+                share_joint_reads=env.get("share_joint_reads"),
                 max_prefill_q=env.get("max_prefill_q"),
                 delay_early_spawn=env.get("delay_early_spawn"),
                 closing_timedb_sha256=env.get("closing_timedb_sha256"),
@@ -127,7 +131,8 @@ def read_window(path, mode, position=None):
                 row_target_hits=sum(w["actual_Q"] == target for w in waves) if target is not None else None,
                 row_target_overruns=sum(w.get("soft_row_overrun", 0)>0 for w in waves),
                 max_target_overrun=max(w.get("soft_row_overrun", 0) for w in waves),
-                gpu_uuid=card, decoder_F=summary["decoder_F"], tpf=counts["M2T"]/summary["decoder_F"],
+                gpu_uuid=card, timedb_source_gpu=env.get("timedb_source_gpu"),
+                decoder_F=summary["decoder_F"], tpf=counts["M2T"]/summary["decoder_F"],
                 committed_tps=1000*counts["committed"]/(summary["wall_ms"]+cleanup_ms),
                 n=summary["n_target"], active=[min(w["n_actual"] for w in waves),
                                               max(w["n_actual"] for w in waves)],
@@ -161,6 +166,7 @@ def read_window(path, mode, position=None):
                 rounds_sha256=sha256(raw).hexdigest(),
                 transition_sha256=sha256(json.dumps(transitions).encode()).hexdigest(),
                 sample_steps_sha256=summary.get("sample_steps_sha256"),
+                decoder_metadata_sha256=summary.get("decoder_metadata_sha256"),
                 warmup_sample_steps_sha256=summary.get("warmup_sample_steps_sha256"),
                 start_inventory_sha256=fingerprint(summary["inventory_before"]) if mode != "native" else None,
                 completed_sha256=sha256(json.dumps(summary["completed"]).encode()).hexdigest())
@@ -172,7 +178,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
         receipt = load_json(path/"summary.json")
         order = tuple(receipt["order"])
         matching = order in (PREVIEW_ORDER, SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER,
-                             LOGIT_ORDER, PREFILL_ORDER)
+                             LOGIT_ORDER, PREFILL_ORDER, REQUEST_METADATA_ORDER)
         if receipt["status"] != "complete" or (
                 not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER, TIME_ORDER, HEAD_CLOSE_ORDER,
                                                SPAWN_ORDER, PREFILL_WIDTH_ORDER)):
@@ -187,7 +193,8 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
                 or (matching and len(set().union(*fingerprints.values())) != 1)):
             raise ValueError(f"{path}: comparison is not reproducible under the recorded protocol")
         result.extend(group)
-        if order in (SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER, LOGIT_ORDER, PREFILL_ORDER):
+        if order in (SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER, LOGIT_ORDER, PREFILL_ORDER,
+                     REQUEST_METADATA_ORDER):
             sample_steps = {r["sample_steps_sha256"] for r in group}
             if len(sample_steps) != 1 or None in sample_steps:
                 raise ValueError(f"{path}: frozen token updates or spawn observations changed")
@@ -199,6 +206,13 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             work = {(r["prefill_Q"], r["prefill_F"], r["warmup_sample_steps_sha256"]) for r in group}
             if len(work) != 1 or any(r["prefill_kv_only"] != (r["mode"] == "prefill_kv_only") for r in group):
                 raise ValueError(f"{path}: prefill ablation changed the prefill work or flags")
+        if order == REQUEST_METADATA_ORDER:
+            hashes = {r["decoder_metadata_sha256"] for r in group}
+            if (len(hashes) != 1 or None in hashes
+                    or any(r["reuse_ordered_visibility"] != (r["mode"] == "ordered_visibility")
+                           or r["index_trace_groups"] != (r["mode"] == "indexed_group_trace")
+                           or r["share_joint_reads"] != (r["mode"] == "shared_joint_reads") for r in group)):
+                raise ValueError(f"{path}: runtime metadata or comparison settings changed")
         if order == PREFILL_WIDTH_ORDER:
             if any(not r["prefill_kv_only"] or r["prefill_width"] != int(r["mode"].split("_")[-1])
                    or max(r["max_initial_prefill_group_q"] or 0, r["max_prefill_group_q"] or 0) > r["max_prefill_q"]
@@ -499,6 +513,7 @@ def plot_row_sweep(data, out):
     benchmarks = {r["n_target"]: r for r in data["optimus"]}
     fig, axes = plt.subplots(len(counts), 2, squeeze=False, figsize=(10.2, 3.45*len(counts)),
                              layout="constrained")
+    batch_labels = data.get("batch_labels", {})
     for n, panels in zip(counts, axes, strict=True):
         runs = [r for r in data["ours"] if r["n"] == n]
         sweep = sorted((r for r in runs if r["row_target"] is not None), key=lambda r: r["actual_Q"])
@@ -516,8 +531,9 @@ def plot_row_sweep(data, out):
                     ax.scatter(*point(r), marker="D", s=38, c="#9a5120",
                                label="SGLang uncapped" if r["position"] == 1 else None, zorder=3)
             ax.scatter(reference["actual_q"]/reference["physical_decoder_F"], reference[key], marker="s",
-                       s=55, color="#5a547f", label="Optimus IBS + T2T", zorder=4)
-            ax.set(xlabel="Actual total Q rows / forward", ylabel=label, title=f"Batch {n}", ylim=(0, None))
+                       s=55, color="#5a547f", label=data.get("reference_label", "Optimus IBS + T2T"), zorder=4)
+            ax.set(xlabel="Actual total Q rows / forward", ylabel=label,
+                   title=batch_labels.get(str(n), f"Batch {n}"), ylim=(0, None))
             ax.grid(True, alpha=.19)
     handles, labels = axes[0][0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside upper center", ncols=3, frameon=False, fontsize=9)
