@@ -32,6 +32,9 @@ struct FlatOutput {
     PyObject* columns;
     PyObject* quote_joint;
     PyObject* eos_debt_label;
+    PyObject* position_keys;
+    PyObject* resident_label;
+    PyObject* spawn_label;
 };
 
 struct Decref {
@@ -52,7 +55,8 @@ struct Fields {
           pending{"pending"}, stall{"stall"}, eos{"eos_stop"}, done{"done"}, failed{"failed"},
           early{"early_resident"}, law{"law"}, num{"num"}, den{"den"},
           start{"start"}, size{"size"}, masks{"masks"}, dirty{"dirty"}, resident{"resident"},
-          origin{"origin"}, end{"end"}, ids{"ids"}, mask_id{"mask_id"}, initialized{"initialized"};
+          origin{"origin"}, end{"end"}, ids{"ids"}, mask_id{"mask_id"}, initialized{"initialized"},
+          eos_in{"eos_in"}, opened{"opened"}, resampled{"resampled_blocks"};
 };
 
 struct HeadBits {
@@ -61,8 +65,16 @@ struct HeadBits {
     std::uint32_t masks = 0, resident = 0, dirty = 0;
 };
 
+PyObject* position_key(PyObject* positions, long pos, Ref& fallback) {
+    if (positions && pos >= 0 && pos < PyTuple_GET_SIZE(positions)) {
+        return PyTuple_GET_ITEM(positions, pos);
+    }
+    fallback.reset(PyLong_FromLong(pos));
+    return fallback.get();
+}
+
 bool live_head_bits(PyObject* ctrl, long head, const Fields& fields, HeadBits& bits,
-                    PyObject* known_dirty = nullptr) {
+                    PyObject* known_dirty = nullptr, PyObject* positions = nullptr) {
     const auto origin = fields.origin.get(ctrl);
     const auto end = fields.end.get(ctrl);
     const auto ids = fields.ids.get(ctrl);
@@ -89,12 +101,13 @@ bool live_head_bits(PyObject* ctrl, long head, const Fields& fields, HeadBits& b
     for (long pos = first; pos < last; ++pos) {
         const std::uint32_t bit = std::uint32_t{1} << (pos - first);
         const long token = PyLong_AsLong(PyList_GET_ITEM(ids.get(), pos));
-        const Ref row(PyLong_FromLong(pos));
+        Ref owned_row;
+        auto* const row = position_key(positions, pos, owned_row);
         if (!row || PyErr_Occurred()) {
             return false;
         }
-        const int present = PySet_Contains(initialized.get(), row.get());
-        const int pending = has_dirty ? PySet_Contains(dirty, row.get()) : 0;
+        const int present = PySet_Contains(initialized.get(), row);
+        const int pending = has_dirty ? PySet_Contains(dirty, row) : 0;
         if (present < 0 || pending < 0) {
             return false;
         }
@@ -143,7 +156,7 @@ PyObject* pack_eos(const FlatOutput& out, Py_ssize_t index, const Fields& f, PyO
     }
     const auto total = PySet_Size(dirty.get());
     HeadBits bits;
-    if (total < 1 || !live_head_bits(ctrl, head, f, bits, dirty.get())) {
+    if (total < 1 || !live_head_bits(ctrl, head, f, bits, dirty.get(), out.position_keys)) {
         return no_hit();
     }
     const auto head_dirty = __builtin_popcount(bits.dirty);
@@ -181,6 +194,127 @@ PyObject* pack_eos(const FlatOutput& out, Py_ssize_t index, const Fields& f, PyO
     std::memcpy(out.rows + index * sizeof(rows), rows.data(), sizeof(rows));
     std::memcpy(out.offers + index * sizeof(offers), offers.data(), sizeof(offers));
     Py_RETURN_FALSE;  // Native terminal quote, distinct from an ordinary hit or miss.
+}
+
+struct JointQuote {
+    PyObject* successor = Py_None;
+    int rows = 0;
+    bool sampled = false;
+};
+
+// Read-only equivalent of successor_offer and _joint_budget_usage for the frozen
+// controller. The payment path continues to check authorization and selected rows.
+bool inline_joint_quote(const FlatOutput& out, const Fields& f, PyObject* ctrl,
+                        PyObject* head_key, PyObject* tail_key, long tail, long start,
+                        long size, bool has_mask, long head_dirty, bool resident, JointQuote& quote) {
+    const auto end = f.end.get(ctrl);
+    if (!end) {
+        return false;
+    }
+    const auto stop = PyLong_AsLong(end.get());
+    if (PyErr_Occurred()) {
+        return false;
+    }
+    if (stop < tail || stop - tail < kBlock) {
+        return true;
+    }
+    const Ref eos(PyObject_CallMethodOneArg(ctrl, f.eos_in.name.get(), head_key));
+    if (!eos || (eos.get() != Py_True && eos.get() != Py_False)) {
+        return false;
+    }
+    if (eos.get() == Py_True) {
+        return true;
+    }
+    const auto ids = f.ids.get(ctrl);
+    const auto mask = f.mask_id.get(ctrl);
+    if (!ids || !mask || !PyList_CheckExact(ids.get()) || tail+kBlock > PyList_GET_SIZE(ids.get())) {
+        return false;
+    }
+    const long mask_id = PyLong_AsLong(mask.get());
+    if (PyErr_Occurred()) {
+        return false;
+    }
+    auto tail_mask_at = [&](long pos) {
+        return PyLong_AsLong(PyList_GET_ITEM(ids.get(), pos)) == mask_id;
+    };
+    if (!resident) {
+        const auto opened = f.opened.get(ctrl);
+        const auto origin = f.origin.get(ctrl);
+        const auto initialized = f.initialized.get(ctrl);
+        if (!opened || !origin || !initialized) {
+            return false;
+        }
+        const long first = PyLong_AsLong(origin.get());
+        const int already_opened = PySet_Contains(opened.get(), tail_key);
+        if (PyErr_Occurred() || already_opened < 0) {
+            return false;
+        }
+        if (tail % kBlock || first > tail || already_opened) {
+            return true;
+        }
+        for (long pos = tail; pos < tail+kBlock; ++pos) {
+            Ref fallback;
+            auto* const key = position_key(out.position_keys, pos, fallback);
+            if (!key) {
+                return false;
+            }
+            const int initialized_row = PySet_Contains(initialized.get(), key);
+            const bool masked = tail_mask_at(pos);
+            if (initialized_row < 0 || PyErr_Occurred()) {
+                return false;
+            }
+            if (initialized_row || !masked) {
+                return true;
+            }
+        }
+        quote = {out.spawn_label, static_cast<int>(size+kBlock), true};
+        return true;
+    }
+    bool sampled = has_mask;
+    if (!sampled) {
+        const auto resampled = f.resampled.get(ctrl);
+        Ref fallback;
+        auto* const first = position_key(out.position_keys, start, fallback);
+        if (!resampled || !first) {
+            return false;
+        }
+        const int head_resampled = head_dirty ? PySet_Contains(resampled.get(), first) : 1;
+        if (head_resampled < 0) {
+            return false;
+        }
+        sampled = !head_resampled;
+        for (long pos = tail; !sampled && pos < tail+kBlock; ++pos) {
+            sampled = tail_mask_at(pos);
+        }
+        if (PyErr_Occurred()) {
+            return false;
+        }
+        if (!sampled) {
+            const int tail_resampled = PySet_Contains(resampled.get(), tail_key);
+            if (tail_resampled < 0) {
+                return false;
+            }
+            if (!tail_resampled) {
+                const auto dirty = f.dirty.get(ctrl);
+                const Ref rows(dirty ? PyObject_GetIter(dirty.get()) : nullptr);
+                if (!rows) {
+                    return false;
+                }
+                while (Ref p{PyIter_Next(rows.get())}) {
+                    const long pos = PyLong_AsLong(p.get());
+                    if (pos >= tail && pos < tail+kBlock) {
+                        sampled = true;
+                        break;
+                    }
+                }
+                if (PyErr_Occurred()) {
+                    return false;
+                }
+            }
+        }
+    }
+    quote = {out.resident_label, static_cast<int>(size+kBlock), sampled};
+    return true;
 }
 
 bool pack_menu(const FlatOutput& out, Py_ssize_t index, long size, int masks, int unresolved,
@@ -253,8 +387,9 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
     }
     auto* const quote_joint = flat ? flat->quote_joint : nullptr;
     const bool quote_eos = flat && flat->eos_debt_label;
+    auto* const positions = flat ? flat->position_keys : nullptr;
     const bool has_paid = PyTuple_CheckExact(paid.get()) && PyTuple_GET_SIZE(paid.get()) == 3;
-    if ((!has_paid && !allow_live_head) || (!quote_joint && !quote_eos && spawn.get() == Py_True)
+    if ((!has_paid && !allow_live_head) || (!quote_joint && !quote_eos && !positions && spawn.get() == Py_True)
             || ctrl.get() == Py_None) {
         return no_hit();
     }
@@ -291,13 +426,14 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
     if (!early) {
         return nullptr;
     }
-    const Ref tail(PyLong_FromLong(aligned_head + kBlock));
+    Ref owned_tail;
+    auto* const tail = position_key(positions, aligned_head+kBlock, owned_tail);
     if (!tail) {
         return nullptr;
     }
-    const int tail_resident = PySet_Contains(early.get(), tail.get());
+    const int tail_resident = PySet_Contains(early.get(), tail);
     const bool joint_possible = tail_resident == 1 || spawn.get() == Py_True;
-    if (tail_resident < 0 || (!quote_joint && joint_possible)) {
+    if (tail_resident < 0 || (!quote_joint && !positions && joint_possible)) {
         return no_hit();
     }
 
@@ -319,7 +455,7 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
     Py_ssize_t mask_count = 0, unresolved = 0, dirty_count = 0, required = 0, dirty_masks = 0;
     if (!current) {
         HeadBits bits;
-        if (!live_head_bits(ctrl.get(), aligned_head, f, bits)) {
+        if (!live_head_bits(ctrl.get(), aligned_head, f, bits, nullptr, positions)) {
             return no_hit();
         }
         span_start = bits.start;
@@ -396,12 +532,13 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
             }
         } else if (PySet_GET_SIZE(resident.get())) {
             for (long pos = anchor - 1; pos >= first && prefix < limit; --pos) {
-                const Ref row(PyLong_FromLong(pos));
+                Ref owned_row;
+                auto* const row = position_key(positions, pos, owned_row);
                 if (!row) {
                     return nullptr;
                 }
-                const int is_resident = PySet_Contains(resident.get(), row.get());
-                const int is_dirty = dirty_count ? PySet_Contains(dirty.get(), row.get()) : 0;
+                const int is_resident = PySet_Contains(resident.get(), row);
+                const int is_dirty = dirty_count ? PySet_Contains(dirty.get(), row) : 0;
                 if (is_resident < 0 || is_dirty < 0) {
                     return nullptr;
                 }
@@ -415,7 +552,17 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
         PyObject* successor = Py_None;
         int joint_rows = 0;
         bool joint_sampled = false, joint_closes = false;
-        if (joint_possible) {
+        if (joint_possible && positions) {
+            JointQuote inline_quote;
+            if (!inline_joint_quote(*flat, f, ctrl.get(), live_head.get(), tail, aligned_head+kBlock,
+                                    span_start, size_value, mask_count, dirty_count, tail_resident, inline_quote)) {
+                return no_hit();
+            }
+            successor = inline_quote.successor;
+            joint_rows = inline_quote.rows;
+            joint_sampled = inline_quote.sampled;
+            joint_closes = !joint_sampled;
+        } else if (joint_possible) {
             const Ref start(PyLong_FromLong(span_start)), size(PyLong_FromLong(size_value)),
                       debt(PyLong_FromSsize_t(dirty_count));
             if (!start || !size || !debt) {
@@ -534,10 +681,11 @@ PyObject* numeric_menus(PyObject*, PyObject* args) {
     PyObject *ready, *gains, *rows, *offers;
     PyObject* columns = nullptr;
     PyObject* quote_joint = nullptr;
+    PyObject* positions = nullptr;
     int quote_eos = 0;
-    if (!PyArg_ParseTuple(args, "O!O!O!O!|O!Op", &PyTuple_Type, &ready, &PyMemoryView_Type, &gains,
+    if (!PyArg_ParseTuple(args, "O!O!O!O!|O!OpO!", &PyTuple_Type, &ready, &PyMemoryView_Type, &gains,
                           &PyByteArray_Type, &rows, &PyByteArray_Type, &offers, &PyTuple_Type, &columns,
-                          &quote_joint, &quote_eos)) {
+                          &quote_joint, &quote_eos, &PyTuple_Type, &positions)) {
         return nullptr;
     }
     if (quote_joint == Py_None) {
@@ -577,11 +725,14 @@ PyObject* numeric_menus(PyObject*, PyObject* args) {
         }
     }
     const Ref eos_debt(quote_eos ? PyUnicode_InternFromString("eos_debt") : nullptr);
-    if (quote_eos && !eos_debt) {
+    const Ref resident(positions ? PyUnicode_InternFromString("resident") : nullptr),
+              spawn(positions ? PyUnicode_InternFromString("spawn") : nullptr);
+    if ((quote_eos && !eos_debt) || (positions && (!resident || !spawn))) {
         return nullptr;
     }
     const FlatOutput flat{static_cast<const char*>(view->buf), PyByteArray_AS_STRING(rows),
-                          PyByteArray_AS_STRING(offers), columns, quote_joint, eos_debt.get()};
+                          PyByteArray_AS_STRING(offers), columns, quote_joint, eos_debt.get(),
+                          positions, resident.get(), spawn.get()};
     const Fields fields;
     Ref result(columns ? nullptr : PyList_New(n));
     if (PyErr_Occurred() || (!columns && !result)) {
@@ -624,7 +775,8 @@ PyMODINIT_FUNC PyInit__mixedq_quote_state() {
             || PyModule_AddIntConstant(result.get(), "NUMERIC_MENUS", 1) < 0
             || PyModule_AddIntConstant(result.get(), "NUMERIC_STATE_FIELDS", kStateFields) < 0
             || PyModule_AddIntConstant(result.get(), "NUMERIC_JOINT_MENU", 1) < 0
-            || PyModule_AddIntConstant(result.get(), "NUMERIC_EOS_MENU", 1) < 0) {
+            || PyModule_AddIntConstant(result.get(), "NUMERIC_EOS_MENU", 1) < 0
+            || PyModule_AddIntConstant(result.get(), "BATCHED_QUOTE", 1) < 0) {
         return nullptr;
     }
     return result.release();

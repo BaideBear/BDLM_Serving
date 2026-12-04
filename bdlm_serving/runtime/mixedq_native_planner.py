@@ -21,7 +21,7 @@ _NUMERIC_STATE_FIELDS = 9
 
 
 def load_native_quote_state(library, *, live_head=False, numeric_menus=False, numeric_columns=False,
-                            numeric_joint=False, numeric_eos=False):
+                            numeric_joint=False, numeric_eos=False, batched_quote=False):
     spec = spec_from_file_location("_mixedq_quote_state", Path(library).resolve(strict=True))
     if spec is None or spec.loader is None:
         raise ImportError("cannot load the native LLaDA quote extension")
@@ -38,6 +38,8 @@ def load_native_quote_state(library, *, live_head=False, numeric_menus=False, nu
             raise ImportError("native LLaDA joint menu ABI mismatch")
         if numeric_eos and getattr(module, "NUMERIC_EOS_MENU", None) != 1:
             raise ImportError("native LLaDA EOS menu ABI mismatch")
+        if batched_quote and getattr(module, "BATCHED_QUOTE", None) != 1:
+            raise ImportError("native LLaDA batched quote ABI mismatch")
         return module.numeric_menus
     if live_head:
         if getattr(module, "LIVE_HEAD", None) != 1:
@@ -57,11 +59,15 @@ class NumericPriceChoice(NamedTuple):
 class NumericPriceMenus:
     """One reusable FIFO buffer shared by the native quote and price paths."""
 
-    def __init__(self, n, *, column_state=False):
+    def __init__(self, n, *, column_state=False, reuse_workspace=False):
         self.n = n
         self.rows = bytearray(n*_LANES*_RECORD.size)
         self.offers = bytearray(n*_LANES)
         self.state_columns = tuple([None]*n for _ in range(_NUMERIC_STATE_FIELDS)) if column_state else None
+        self.price_workspace = None
+        if reuse_workspace:
+            self.price_workspace = ((C.c_char*len(self.rows)).from_buffer(self.rows),
+                                    (C.c_uint8*(_MAX_VECTORS*n))())
 
     def row_floor(self):
         return int(np.frombuffer(self.rows, dtype=_DTYPE)["rows"][::_LANES].sum())
@@ -146,8 +152,11 @@ class NativePricePlanner:
         return self._solve(None, batch.rows, batch.n, row_limit, lookup, audit, start, batch=batch)
 
     def _solve(self, menus, packed, n, row_limit, lookup, audit, start, *, batch=None):
-        output = (C.c_uint8*(_MAX_VECTORS*n))()
-        data = (C.c_char*len(packed)).from_buffer(packed) if batch is not None else packed
+        if batch is not None and batch.price_workspace is not None:
+            data, output = batch.price_workspace
+        else:
+            output = (C.c_uint8*(_MAX_VECTORS*n))()
+            data = (C.c_char*len(packed)).from_buffer(packed) if batch is not None else packed
         packed_at = perf_counter_ns() if self.profile else 0
         count = self.search(data, len(packed), n, row_limit, output, len(output))
         searched_at = perf_counter_ns() if self.profile else 0

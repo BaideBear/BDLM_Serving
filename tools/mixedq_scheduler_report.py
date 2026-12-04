@@ -1044,6 +1044,8 @@ def _read_steady_arms(arms):
                 entry["numeric_menu_columns"] = bool(env.get("numeric_menu_columns"))
                 entry["numeric_joint_menu"] = bool(env.get("numeric_joint_menu"))
                 entry["numeric_eos_menu"] = bool(env.get("numeric_eos_menu"))
+                if env.get("batched_quote"):
+                    entry["batched_quote"] = True
                 entry["first_window_numeric_menu_hits"] = window["plan_phases"]["numeric_menu_hits"]
                 entry["first_window_numeric_eos_hits"] = window["plan_phases"]["numeric_eos_hits"]
                 entry["first_window_numeric_fallbacks"] = window["plan_phases"]["numeric_wave_fallbacks"]
@@ -1128,6 +1130,20 @@ def read_steady_numeric_eos(control, candidate):
     if any(b.get("numeric_fallback_rounds", 0) for e in entries for b in e["blocks"]):
         raise ValueError("numeric EOS comparison has whole-wave fallbacks")
     return dict(scope="fixed contiguous tuned decoder waves with native EOS payment menus",
+                time_model_sha256=_matching_first_window_time_model(control, candidate), runs=entries)
+
+
+def read_steady_batched_quote(control, candidate):
+    entries = _read_steady_arms(((control, True, "full"), (candidate, True, "full")))
+    if (not all(e.get("numeric_menu_columns") and e["numeric_joint_menu"] and e["numeric_eos_menu"] for e in entries)
+            or [e.get("batched_quote", False) for e in entries] != [False, True]):
+        raise ValueError("expected only the candidate to use the batched quote workspace")
+    for field in ("first_window_numeric_menu_hits", "first_window_numeric_eos_hits"):
+        if entries[0][field] != entries[1][field]:
+            raise ValueError("batched quote changed first-window native coverage")
+    if any(b.get("numeric_fallback_rounds", 0) for e in entries for b in e["blocks"]):
+        raise ValueError("batched quote comparison has whole-wave fallbacks")
+    return dict(scope="fixed contiguous tuned decoder waves with live batched quotes and reusable price workspace",
                 time_model_sha256=_matching_first_window_time_model(control, candidate), runs=entries)
 
 

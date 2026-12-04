@@ -188,7 +188,7 @@ class BudgetPolicy:
                  reuse_menu=False, batch_planner=False, native_price=None, counted_menu=False,
                  gain_table=None, compact_state=False, native_quote_state=None, terminal_counts=False,
                  numeric_menus=None, numeric_menu_columns=False, profile_numeric_quotes=False,
-                 numeric_joint_menu=False, numeric_eos_menu=False):
+                 numeric_joint_menu=False, numeric_eos_menu=False, batched_quote=False):
         if shared_quote_menu and not rows_only:
             raise ValueError("the shared menu produces rows-only quotes")
         if quote_usage and not shared_quote_menu:
@@ -213,6 +213,8 @@ class BudgetPolicy:
             raise ValueError("numeric state columns require native numeric menus")
         if (numeric_joint_menu or numeric_eos_menu) and not numeric_menu_columns:
             raise ValueError("batching joint or EOS menus requires numeric state columns")
+        if batched_quote and not (numeric_joint_menu and numeric_eos_menu):
+            raise ValueError("the batched quote workspace requires both joint and EOS menus")
         self.atlas, self.db, self.closing_db = atlas, db, closing_db
         self.prefix_cost = prefix_cost
         self.prefix_rows = None
@@ -241,7 +243,11 @@ class BudgetPolicy:
         self.numeric_menu_columns = numeric_menu_columns
         self.profile_numeric_quotes = profile_numeric_quotes
         self.numeric_eos_menu = numeric_eos_menu
-        if numeric_eos_menu:
+        self.batched_quote = batched_quote
+        if batched_quote:
+            # Long, unusual request lengths remain valid via the native fallback.
+            self.numeric_quote_options = (None, True, tuple(range(4096)))
+        elif numeric_eos_menu:
             self.numeric_quote_options = (_numeric_joint_quote if numeric_joint_menu else None, True)
         else:
             self.numeric_quote_options = (_numeric_joint_quote,) if numeric_joint_menu else ()
@@ -356,7 +362,8 @@ class BudgetPolicy:
         start = perf_counter_ns()
         self.n = len(ready)
         if self.numeric_scratch is None or self.numeric_scratch.n != self.n:
-            self.numeric_scratch = NumericPriceMenus(self.n, column_state=self.numeric_menu_columns)
+            self.numeric_scratch = NumericPriceMenus(self.n, column_state=self.numeric_menu_columns,
+                                                     reuse_workspace=self.batched_quote)
         batch = self.numeric_scratch
         columns = batch.state_columns
         split_quote = self.profile_numeric_quotes and not audit
@@ -1418,6 +1425,8 @@ def main():
                         help="reuse native counts when the frozen controller supplies a joint quote")
     parser.add_argument("--numeric-eos-menu", action="store_true",
                         help="fill mandatory EOS payment offers in the numeric batch")
+    parser.add_argument("--batched-quote", action="store_true",
+                        help="quote successor eligibility in the native batch and reuse price workspace")
     parser.add_argument("--paired-ordinary-choice", action="store_true",
                         help="reuse the ordinary selected rows at payment, keeping frozen EOS and settlement")
     parser.add_argument("--paired-terminal-debt-counts", action="store_true",
@@ -1553,6 +1562,8 @@ def main():
         parser.error("numeric price profiling requires native numeric menus")
     if (args.numeric_joint_menu or args.numeric_eos_menu) and not args.numeric_menu_columns:
         parser.error("batching joint or EOS menus requires numeric state columns")
+    if args.batched_quote and not (args.numeric_joint_menu and args.numeric_eos_menu):
+        parser.error("the batched quote workspace requires both joint and EOS menus")
     if args.paired_live_prefill and (
             not args.use_prefill_kv_only or not args.use_price_solver or args.use_read_ownership
             or args.profile_prefill or args.audit_tail_delivery or args.count < 8):
@@ -1818,12 +1829,14 @@ def main():
                                         numeric_menus=(load_native_quote_state(args.native_numeric_menus, numeric_menus=True,
                                                                                numeric_columns=args.numeric_menu_columns,
                                                                                numeric_joint=args.numeric_joint_menu,
-                                                                               numeric_eos=args.numeric_eos_menu)
+                                                                               numeric_eos=args.numeric_eos_menu,
+                                                                               batched_quote=args.batched_quote)
                                                        if args.native_numeric_menus else None),
                                         numeric_menu_columns=args.numeric_menu_columns,
                                         profile_numeric_quotes=args.profile_numeric_quotes,
                                         numeric_joint_menu=args.numeric_joint_menu,
-                                        numeric_eos_menu=args.numeric_eos_menu))
+                                        numeric_eos_menu=args.numeric_eos_menu,
+                                        batched_quote=args.batched_quote))
             warmup_policy = None
             if args.paired_price_solver or priced_runtime_pair:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
@@ -2028,6 +2041,7 @@ def main():
                     metadata["numeric_menu_columns"] = args.numeric_menu_columns
                     metadata["numeric_joint_menu"] = args.numeric_joint_menu
                     metadata["numeric_eos_menu"] = args.numeric_eos_menu
+                    metadata["batched_quote"] = args.batched_quote
                     metadata["profile_numeric_price"] = args.profile_numeric_price
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases

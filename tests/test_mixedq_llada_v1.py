@@ -756,7 +756,7 @@ def test_native_wave_quotes_reuse_only_current_ordinary_menu_entries():
 
 @pytest.mark.skipif(not (environ.get("MIXEDQ_NATIVE_QUOTE_TEST") and environ.get("MIXEDQ_NATIVE_PRICE_TEST")),
                     reason="native quote and price libraries were not built")
-@pytest.mark.parametrize("mode", ["rows", "columns", "joint", "eos"])
+@pytest.mark.parametrize("mode", ["rows", "columns", "joint", "eos", "batched"])
 def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
     import numpy as np
 
@@ -779,14 +779,18 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
             "status": "exact", "matched_cells": [], "iter": {"p50_ms": 1. + args[1]/100}}
 
     db = SimpleNamespace(config={"runtime_row_limit": 192}, config_hash="test", lookup=lookup)
-    columns, joint_menu, eos_menu = mode != "rows", mode in ("joint", "eos"), mode == "eos"
+    columns = mode != "rows"
+    joint_menu = mode in ("joint", "eos", "batched")
+    eos_menu = mode in ("eos", "batched")
+    batched_quote = mode == "batched"
     native_quotes = load_native_quote_state(environ["MIXEDQ_NATIVE_QUOTE_TEST"], numeric_menus=True,
-                                           numeric_columns=columns, numeric_joint=joint_menu, numeric_eos=eos_menu)
+                                           numeric_columns=columns, numeric_joint=joint_menu, numeric_eos=eos_menu,
+                                           batched_quote=batched_quote)
     options = dict(rows_only=True, trace_alternatives=False, shared_quote_menu=True, quote_usage=True,
                    price_search=True, reuse_menu=True, counted_menu=True, compact_state=True,
                    batch_planner=True, terminal_counts=True, gain_table=table, row_target=64)
     native = BudgetPolicy(None, db, **options, numeric_menus=native_quotes, numeric_menu_columns=columns,
-                          numeric_joint_menu=joint_menu, numeric_eos_menu=eos_menu,
+                          numeric_joint_menu=joint_menu, numeric_eos_menu=eos_menu, batched_quote=batched_quote,
                           native_price=NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"]))
     reference = BudgetPolicy(None, db, **options)
 
@@ -844,6 +848,18 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
         retained.append((chosen, expected))
     assert [_snapshot(live.state.ctrl) for live in ready] == before
     assert all(chosen == expected for chosen, expected in retained)
+
+    if batched_quote:
+        # Distinguish a stale open signal from a cold block, and a tail edit
+        # eligible for the one-time resample from an existing tail MASK.
+        spawn.state.ctrl.initialized.add(B)
+        joint.state.ctrl.ids[2*B:3*B] = [1]*B
+        joint.state.ctrl.dirty.add(2*B)
+        pair = (spawn, joint)
+        expected, _ = reference.choose(pair)
+        chosen, receipt = native.choose(pair, audit_menu_reuse=True)
+        assert chosen == expected and receipt["numeric_menu_hits"] == len(pair)
+        assert [(row["k"], row["successor_offer"]) for row in chosen] == [(0, None), (1, "resident")]
 
     # An uncovered time table still goes through the existing safe fallback.
     unsupported = True
