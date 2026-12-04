@@ -1,6 +1,8 @@
 """Measure 32 straight decoder waves on a closed-loop FIFO at fixed target concurrency."""
 from argparse import ArgumentParser
 from collections import Counter
+from contextlib import contextmanager
+import gc
 from hashlib import sha256
 from itertools import cycle, islice
 import json
@@ -8,7 +10,7 @@ import os
 from importlib.metadata import version
 from pathlib import Path
 from random import Random
-from time import perf_counter_ns
+from time import perf_counter_ns, thread_time_ns
 
 from bdlm_serving.methods.t2t.mud_response import MUDResponse
 from bdlm_serving.runtime.mixedq_budget_input import BudgetGrant, BudgetVector, InvalidBudgetVector
@@ -177,7 +179,30 @@ def inventory(ready):
     return rows
 
 
-def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wave=None):
+@contextmanager
+def observe_gc(enabled):
+    if not enabled:
+        yield None
+        return
+    events, starts = [], {}
+
+    def record(phase, info):
+        generation = info["generation"]
+        now = perf_counter_ns()
+        if phase == "start":
+            starts[generation] = now
+        elif generation in starts:
+            start = starts.pop(generation)
+            events.append((start, generation, (now-start)/1e6))
+
+    gc.callbacks.append(record)
+    try:
+        yield events
+    finally:
+        gc.callbacks.remove(record)
+
+
+def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wave=None, gc_events=None):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -194,7 +219,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     if n*2*B > policy.db.config["runtime_row_limit"]:
         raise ValueError("FIFO does not guarantee an all-request legal fallback under the row cap")
     queue = enumerate(cycle(prompts))
-    timer = WaveTiming(runner.device)
+    timer = WaveTiming(runner.device, thread_phases=gc_events is not None)
 
     def fill():
         admitted = []
@@ -222,9 +247,13 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 window_start = perf_counter_ns()
                 before = inventory(driver.live)
             start = perf_counter_ns()
+            if gc_events is not None:
+                thread_start, gc_start = thread_time_ns(), len(gc_events)
             prefill_start = perf_counter_ns()
             admitted = fill()
             prefill_ms = elapsed(prefill_start)
+            if gc_events is not None:
+                prefill_thread_ms = (thread_time_ns()-thread_start)/1e6
             ready = tuple(driver.live)
             inputs = [len(live.state.tokens) for live in ready]
             chosen, selection = policy.choose(ready)
@@ -269,6 +298,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                          actual_Q=sum(row["actual_rows"] for row in chosen), committed=new_tokens,
                          M2T=sum(row["m2t"] for row in chosen), admitted=admitted, completed=len(finished),
                          wall_ms=wall, observed_phase=observed, requests=chosen, **selection, **timing)
+            if gc_events is not None:
+                saved.update(thread_wall_components=dict(prefill_thread_ms=prefill_thread_ms,
+                             wave_thread_ms=(thread_time_ns()-thread_start)/1e6),
+                             gc_events_ms=[[(started-start)/1e6, generation, duration]
+                                           for started,generation,duration in gc_events[gc_start:]])
             (warmup if i < WARMUP else rounds).append(saved)
         timer.stream.synchronize()
         window_ms = elapsed(window_start)
@@ -322,6 +356,8 @@ def main():
                         help="run base/candidate/candidate/base in one loaded model process")
     parser.add_argument("--closing-prefix-cost", type=Path,
                         help="bounded prefix correction calibrated for the closing TimeDB")
+    parser.add_argument("--profile-host", action="store_true",
+                        help="sample main-thread CPU time and garbage-collection intervals")
     args = parser.parse_args()
     if args.phase_replay and args.closing_timedb:
         parser.error("do not change the lookup table during historical replay")
@@ -376,6 +412,8 @@ def main():
                    closing_timedb_config_hash=closing_db.config_hash)
     if prefix_cost is not None:
         env.update(closing_prefix_cost_sha256=sha256(prefix_bytes).hexdigest())
+    if args.profile_host:
+        env.update(host_timing="thread CPU time and Python GC event phase")
 
     def measure(runner, cfg, report, bind):
         if args.phase_replay:
@@ -400,8 +438,9 @@ def main():
             dump(args.out/"environment.json", env)
             return
         def window(path, candidate, correction=None):
-            rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
-                                         BudgetPolicy(atlas, db, candidate, correction))
+            with observe_gc(args.profile_host) as events:
+                rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
+                                             BudgetPolicy(atlas, db, candidate, correction), gc_events=events)
             path.mkdir()
             with (path/"rounds.jsonl").open("x") as file:
                 for row in rounds:

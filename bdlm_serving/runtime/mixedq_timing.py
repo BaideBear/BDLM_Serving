@@ -31,7 +31,7 @@ def host_nvtx(phase):
 
 
 class WaveTiming:
-    def __init__(self, device, *, detail=False):
+    def __init__(self, device, *, detail=False, thread_phases=False):
         import torch
 
         self.device = device
@@ -43,6 +43,7 @@ class WaveTiming:
         self.stream.synchronize()
         self.samples = 0
         self.detail = detail
+        self.thread_phases = thread_phases
         self._interval_events = []
 
     @classmethod
@@ -62,6 +63,9 @@ class WaveTiming:
         self.start_ns = time.perf_counter_ns()
         self.phase_start_ns = self.start_ns
         self.phases = {}
+        if self.thread_phases:
+            self.thread_phase_start_ns = time.thread_time_ns()
+            self.thread_times = {}
         self._interval_names = []
 
     def mark(self, name):
@@ -70,6 +74,10 @@ class WaveTiming:
         now = time.perf_counter_ns()
         self.phases[name] = (now - self.phase_start_ns) / 1e6
         self.phase_start_ns = now
+        if self.thread_phases:
+            thread_now = time.thread_time_ns()
+            self.thread_times[name] = (thread_now-self.thread_phase_start_ns)/1e6
+            self.thread_phase_start_ns = thread_now
 
     def call(self, forward, *args, **kwargs):
         if self.forward_count:
@@ -118,6 +126,8 @@ class WaveTiming:
             result["phase_wall_ms"] = dict(self.phases,
                                           final_bookkeeping=(wait_start-self.phase_start_ns)/1e6,
                                           stream_wait=(finished-wait_start)/1e6)
+        if self.thread_phases:
+            result["phase_thread_ms"] = self.thread_times.copy()
         if self.detail:
             intervals, counts = {}, {}
             for name, (begin, end) in zip(self._interval_names, self._interval_events):
