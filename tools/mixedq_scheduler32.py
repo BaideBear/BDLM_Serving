@@ -37,8 +37,11 @@ LOGIT_ORDER = ("elementwise_logits", "extrema_logits", "extrema_logits", "elemen
 HEAD_CLOSE_ORDER = ("raw_m2t", "reward_head_close", "reward_head_close", "raw_m2t")
 PREFILL_ORDER = ("prefill_full_logits", "prefill_kv_only", "prefill_kv_only", "prefill_full_logits")
 PREFILL_ATTN_ORDER = ("prefill_triton", "prefill_alternate", "prefill_alternate", "prefill_triton")
-PREFILL_WIDTH_ORDER = ("prefill_width_16", "prefill_width_32", "prefill_width_32", "prefill_width_16")
-PREFILL_QUALITY_ORDER = ("prefill_width_16", "prefill_width_32")
+PREFILL_WIDTHS = (16, 32, 64)
+PREFILL_WIDTH_ORDERS = {
+    (lo, hi): (f"prefill_width_{lo}", f"prefill_width_{hi}", f"prefill_width_{hi}", f"prefill_width_{lo}")
+    for lo in PREFILL_WIDTHS for hi in PREFILL_WIDTHS if lo < hi
+}
 REQUEST_METADATA_ORDER = ("original_metadata", "ordered_visibility", "indexed_group_trace",
                           "shared_joint_reads", "shared_joint_reads", "indexed_group_trace",
                           "ordered_visibility", "original_metadata")
@@ -393,7 +396,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                reuse_ordered_visibility=False, index_trace_groups=False, audit_request_metadata=False,
                share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
                audit_quotes=False, audit_price=False, batch_kv_leases=False, prefill_backend="sglang_triton",
-               batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False):
+               batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
+               profile_prefill=False):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -419,6 +423,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         raise ValueError("FIFO cannot admit even one full head block per request under the row cap")
     queue = enumerate(cycle(prompts))
     timer = WaveTiming(runner.device, thread_phases=gc_events is not None)
+    if profile_prefill:
+        driver.prefill_timing = WaveTiming(runner.device)
     max_prefill_q = runner.server_args.max_prefill_tokens
 
     def fill():
@@ -446,7 +452,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         if (sum(group_q) != sum(length for _, length in admitted) or max(group_q, default=0) > max_prefill_q
                 or any(not 1 <= len(group) <= prefill_width for group in groups)):
             raise RuntimeError("physical prompt prefill differs from the admitted FIFO")
-        return admitted, group_q
+        profile, driver.prefill_samples = driver.prefill_samples, []
+        if profile_prefill and [(v["requests"], v["q"]) for v in profile] != [
+                (len(group), q) for group, q in zip(groups, group_q, strict=True)]:
+            raise RuntimeError("prefill timing differs from physical prompt groups")
+        return admitted, group_q, profile
 
     rounds, warmup, completed = [], [], []
     sample_steps = [] if audit_samples else None
@@ -458,7 +468,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     try:
         torch.cuda.reset_peak_memory_stats(runner.device)
         tick = perf_counter_ns()
-        initial, initial_prefill_q = fill()
+        initial, initial_prefill_q, initial_prefill_profile = fill()
         timer.stream.synchronize()
         initial_ms = elapsed(tick)
         initial_peak_bytes = torch.cuda.max_memory_allocated(runner.device)
@@ -486,7 +496,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             if gc_events is not None:
                 thread_start, gc_start = thread_time_ns(), len(gc_events)
             prefill_start = perf_counter_ns()
-            admitted, prefill_q = fill()
+            admitted, prefill_q, prefill_profile = fill()
             prefill_ms = elapsed(prefill_start)
             if gc_events is not None:
                 prefill_thread_ms = (thread_time_ns()-thread_start)/1e6
@@ -584,6 +594,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                          actual_Q=sum(row["actual_rows"] for row in chosen), committed=new_tokens,
                          M2T=sum(row["m2t"] for row in chosen), admitted=admitted, completed=len(finished),
                          wall_ms=wall, observed_phase=observed, requests=chosen, **selection, **timing)
+            if profile_prefill:
+                saved["prefill_profile"] = prefill_profile
             if gc_events is not None:
                 saved.update(thread_wall_components=dict(prefill_thread_ms=prefill_thread_ms,
                              wave_thread_ms=(thread_time_ns()-thread_start)/1e6),
@@ -614,7 +626,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                                   else "not_applicable" for r in rounds)),
                         prefill_F=sum(r["prefill_F"] for r in rounds), prefill_Q=sum(r["prefill_Q"] for r in rounds),
                         warmup=warmup, initial_prefill=dict(admitted=initial, wall_ms=initial_ms,
-                                                           group_q=initial_prefill_q, peak_allocated_bytes=initial_peak_bytes),
+                                                           group_q=initial_prefill_q, peak_allocated_bytes=initial_peak_bytes,
+                                                           **({"profile": initial_prefill_profile} if profile_prefill else {})),
                         window_peak_allocated_bytes=window_peak_bytes,
                         inventory_before=before, inventory_after=after, completed=completed,
                         sample_steps_sha256=fingerprint(sample_steps) if audit_samples else None,
@@ -689,8 +702,10 @@ def main():
                         help="track whether real successor-block M2T positions are delivered")
     parser.add_argument("--paired-prefill-kv", action="store_true",
                         help="compare prompt prefill with full logits against the same KV path without logits")
-    parser.add_argument("--paired-prefill-width", action="store_true",
-                        help="compare 16 and 32 requests per physical KV-only prompt prefill")
+    parser.add_argument("--paired-prefill-width", nargs="*", type=int, choices=PREFILL_WIDTHS,
+                        help="compare two KV-only prompt prefill request caps (default pair: 16 and 32)")
+    parser.add_argument("--profile-prefill", action="store_true",
+                        help="record prefill model CUDA event time plus slot, binding and accounting stages")
     parser.add_argument("--paired-prefill-attention", choices=("sgl_fa3", "flashinfer_fa2"),
                         help="compare KV-only Triton prefill against the selected backend with unchanged FA2 decode")
     parser.add_argument("--complete-first-cycle", action="store_true",
@@ -731,9 +746,21 @@ def main():
                         help="use the batched frozen sampler throughout a window or phase replay")
     parser.add_argument("--use-committed-prefix", action="store_true",
                         help="use validated contiguous KV metadata throughout a window or phase replay")
+    parser.add_argument("--use-setwise-slot-checks", action="store_true",
+                        help="use setwise decoder slot validation in every arm")
     parser.add_argument("--row-cap-sweep", nargs="+", type=int,
                         help="measure soft actual-Q targets against two uncapped windows with identical warmup")
     args = parser.parse_args()
+    width_order = ()
+    if args.paired_prefill_width is not None:
+        widths = tuple(args.paired_prefill_width or (16, 32))
+        if widths not in PREFILL_WIDTH_ORDERS:
+            parser.error("prefill widths must be two distinct supported request caps in increasing order")
+        width_order = PREFILL_WIDTH_ORDERS[widths]
+    if args.phase_replay and (args.profile_prefill or args.use_setwise_slot_checks):
+        parser.error("use the recorded path for phase replay")
+    if args.paired_slot_checks and args.use_setwise_slot_checks:
+        parser.error("select the slot check separately in the paired slot comparison")
     if args.use_logit_extrema and (args.paired_logit_check or args.phase_replay):
         parser.error("select the logit check separately for each comparison arm or historical replay")
     if args.audit_tail_delivery and args.phase_replay:
@@ -741,7 +768,8 @@ def main():
     if args.early_spawn_row_target is not None and (not args.paired_early_spawn or args.early_spawn_row_target < 1):
         parser.error("a positive shared target requires the early-spawn comparison")
     priced_runtime_pair = args.use_price_solver and (
-        args.paired_kv_leases or args.paired_prefill_attention or args.paired_transport_checks or args.paired_slot_checks)
+        args.paired_kv_leases or args.paired_prefill_attention or args.paired_transport_checks
+        or args.paired_slot_checks or width_order)
     if args.price_row_target is not None and (args.price_row_target < 1 or not (
             args.paired_price_solver or priced_runtime_pair)):
         parser.error("a positive price target requires a paired price or priced runtime comparison")
@@ -749,11 +777,11 @@ def main():
         parser.error("the price comparison selects its solver separately per arm")
     if args.use_prefill_kv_only and (args.phase_replay or args.paired_prefill_kv):
         parser.error("select the prefill route separately for each comparison arm or historical replay")
-    if (args.paired_prefill_width or args.paired_prefill_attention) and not args.use_prefill_kv_only:
+    if (width_order or args.paired_prefill_attention) and not args.use_prefill_kv_only:
         parser.error("the prefill width and backend comparisons require the KV-only route")
     if args.complete_first_cycle and (
             args.cohort != "extension90" or args.count < 90
-            or not (args.paired_prefill_width or args.paired_price_solver or len(args.row_cap_sweep or ()) == 1)):
+            or not (width_order or args.paired_price_solver or len(args.row_cap_sweep or ()) == 1)):
         parser.error("complete-first-cycle requires extension90, at least 90 active slots, and a width, price or one-target Q comparison")
     if args.phase_replay and args.closing_timedb:
         parser.error("do not change the lookup table during historical replay")
@@ -788,7 +816,7 @@ def main():
                    (args.paired_resident_metadata, RESIDENT_ORDER), (args.paired_committed_prefix, PREFIX_ORDER),
                    (args.prior_closing_timedb, TIME_ORDER), (args.paired_logit_check, LOGIT_ORDER),
                    (args.paired_head_close, HEAD_CLOSE_ORDER), (args.paired_prefill_kv, PREFILL_ORDER),
-                   (args.paired_early_spawn, SPAWN_ORDER), (args.paired_prefill_width, PREFILL_WIDTH_ORDER),
+                   (args.paired_early_spawn, SPAWN_ORDER), (width_order, width_order),
                    (args.paired_prefill_attention, PREFILL_ATTN_ORDER),
                    (args.paired_request_metadata, REQUEST_METADATA_ORDER), (args.paired_host_edits, HOST_EDIT_ORDER),
                    (args.paired_read_ownership, READ_OWNERSHIP_ORDER), (args.paired_quote_menu, QUOTE_MENU_ORDER),
@@ -876,7 +904,7 @@ def main():
     audit_addresses = (args.paired_request_metadata or args.paired_host_edits
                        or args.paired_read_ownership or args.paired_quote_menu or args.paired_price_solver
                        or args.paired_kv_leases or args.paired_prefill_attention or args.paired_transport_checks
-                       or args.paired_slot_checks)
+                       or args.paired_slot_checks or width_order)
     if args.profile_host:
         env.update(host_timing="thread CPU time and Python GC event phase")
 
@@ -980,7 +1008,7 @@ def main():
                                                             or args.paired_logit_check
                                                             or args.paired_head_close
                                                             or args.paired_prefill_kv
-                                                            or args.paired_prefill_width
+                                                            or width_order
                                                             or audit_addresses
                                                             or args.paired_early_spawn
                                                             or args.row_cap_sweep or prior_closing is not None),
@@ -999,7 +1027,8 @@ def main():
                                              batch_kv_leases=batch_kv_leases, prefill_backend=prefill_backend,
                                              batch_transport_checks=batch_transport_checks,
                                              time_transport_checks=args.paired_transport_checks,
-                                             setwise_slot_checks=setwise_slot_checks)
+                                             setwise_slot_checks=args.use_setwise_slot_checks or setwise_slot_checks,
+                                             profile_prefill=args.profile_prefill)
             path.mkdir()
             if args.complete_first_cycle:
                 dump(path/"quality.json", summary.pop("quality"))
@@ -1031,8 +1060,10 @@ def main():
                 metadata["batch_kv_leases"] = batch_kv_leases
             if args.paired_transport_checks:
                 metadata["batch_transport_checks"] = batch_transport_checks
-            if args.paired_slot_checks:
-                metadata["setwise_slot_checks"] = setwise_slot_checks
+            if args.paired_slot_checks or args.use_setwise_slot_checks:
+                metadata["setwise_slot_checks"] = args.use_setwise_slot_checks or setwise_slot_checks
+            if args.profile_prefill:
+                metadata["profile_prefill"] = True
             metadata["budget_solver"] = "price" if price_search else "dp" if not fixed_block else "fixed"
             metadata["max_prefill_q"] = runner.server_args.max_prefill_tokens
             metadata["delay_early_spawn"] = delay_early_spawn
@@ -1070,14 +1101,14 @@ def main():
             args.out.mkdir()
             arms, = comparisons
             if args.complete_first_cycle:
-                arms = PRICE_ORDER[:2] if args.paired_price_solver else PREFILL_QUALITY_ORDER
+                arms = (PRICE_ORDER if args.paired_price_solver else width_order)[:2]
             for i, label in enumerate(arms, 1):
                 print(f"paired scheduler {i}/{len(arms)} {label}", flush=True)
                 path = args.out/f"{i}-{label}"
                 fixed = label in {"fixed", "fixed_rows"}
                 rows_only = label in {"rows_preview", "fixed_rows", "dynamic_rows",
                                       *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
-                                      *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *SPAWN_ORDER,
+                                      *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *width_order, *SPAWN_ORDER,
                                       *REQUEST_METADATA_ORDER, *HOST_EDIT_ORDER, *READ_OWNERSHIP_ORDER,
                                       *QUOTE_MENU_ORDER, *PRICE_ORDER, *KV_LEASE_ORDER, *PREFILL_ATTN_ORDER,
                                       *TRANSPORT_CHECK_ORDER, *SLOT_CHECK_ORDER}
@@ -1092,7 +1123,7 @@ def main():
                            head_close_bonus=1. if label == "reward_head_close" else 0.,
                            prefill_kv_only=args.use_prefill_kv_only or label == "prefill_kv_only",
                            prefill_backend=args.paired_prefill_attention if label == "prefill_alternate" else "sglang_triton",
-                           prefill_width=32 if label == "prefill_width_32" else 16,
+                           prefill_width=int(label.rsplit("_", 1)[1]) if label in width_order else 16,
                            row_target=(args.price_row_target if args.paired_price_solver or priced_runtime_pair
                                        else args.early_spawn_row_target),
                            delay_early_spawn=label == "delay_early_spawn",

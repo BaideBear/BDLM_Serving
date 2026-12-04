@@ -54,12 +54,18 @@ def test_native_req_backreference_is_accepted(scheduler):
         scheduler._request(req)
 
 
-def test_live_scheduler_selects_opt_in_slot_checks(monkeypatch):
+def test_live_scheduler_selects_opt_in_runtime_options(monkeypatch):
     runner = SimpleNamespace(req_to_token_pool=object(), token_to_kv_pool_allocator=object())
     config = SimpleNamespace(to_dict=lambda: {"vocab_size": 160000, "num_hidden_layers": 1})
     scheduler = SimpleNamespace(tp_worker=SimpleNamespace(model_runner=runner),
                                 model_config=SimpleNamespace(hf_config=config))
     monkeypatch.delenv("BDLM_MIXEDQ_SETWISE_SLOT_CHECKS", raising=False)
-    assert not _QueueDriver(scheduler, "flashinfer_fa2", {}).setwise_slot_checks
+    monkeypatch.delenv("BDLM_MIXEDQ_PREFILL_MAX_REQUESTS", raising=False)
+    default = _QueueDriver(scheduler, "flashinfer_fa2", {})
+    assert not default.setwise_slot_checks
+    assert default.prefill_max_requests is None
     monkeypatch.setenv("BDLM_MIXEDQ_SETWISE_SLOT_CHECKS", "1")
-    assert _QueueDriver(scheduler, "flashinfer_fa2", {}).setwise_slot_checks
+    monkeypatch.setenv("BDLM_MIXEDQ_PREFILL_MAX_REQUESTS", "32")
+    enabled = _QueueDriver(scheduler, "flashinfer_fa2", {})
+    assert enabled.setwise_slot_checks
+    assert enabled.prefill_max_requests == 32

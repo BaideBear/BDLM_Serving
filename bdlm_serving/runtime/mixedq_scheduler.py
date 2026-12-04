@@ -86,6 +86,7 @@ def reject_ingress(scheduler, request, message=None):
 class _QueueDriver(_Driver):
     def __init__(self, scheduler, backend, report):
         self.scheduler = scheduler
+        prefill_width = os.environ.get("BDLM_MIXEDQ_PREFILL_MAX_REQUESTS")
         super().__init__(scheduler.tp_worker.model_runner, scheduler.model_config.hf_config.to_dict(),
                          bind, report, schedule_transport=True, backend=backend,
                          audit_kv=False, frozen=True, prefill_backend="sglang_triton",
@@ -100,7 +101,8 @@ class _QueueDriver(_Driver):
                          share_joint_reads=os.environ.get("BDLM_MIXEDQ_SHARE_JOINT_READS") == "1",
                          host_edit_selection=os.environ.get("BDLM_MIXEDQ_HOST_EDIT_SELECTION") == "1",
                          reuse_read_ownership=os.environ.get("BDLM_MIXEDQ_REUSE_READ_OWNERSHIP") == "1",
-                         setwise_slot_checks=os.environ.get("BDLM_MIXEDQ_SETWISE_SLOT_CHECKS") == "1")
+                         setwise_slot_checks=os.environ.get("BDLM_MIXEDQ_SETWISE_SLOT_CHECKS") == "1",
+                         prefill_max_requests=None if prefill_width is None else int(prefill_width))
 
     def forward(self, jobs, *, selected=None):
         from sglang.srt.managers.schedule_batch import ScheduleBatch

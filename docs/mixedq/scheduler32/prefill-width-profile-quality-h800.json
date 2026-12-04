@@ -1,0 +1,1359 @@
+{
+  "cohort": "extension90",
+  "campaigns": [
+    {
+      "seed": 20261205,
+      "gpu": 0,
+      "row_target": null,
+      "source": "scheduler-prefill-width-profile-1204-1796370877-followup-h0",
+      "source_score_sha256": "e1b051ae97387df6672ecf14bc9d710dc56a70228c545538e17e8d34834c39b1",
+      "corpus_sha256": "316dad3b6584e48322e4ae9dd78dd1f87b00ab6cfa03f0d622880da7a73a9818",
+      "scorer_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354",
+      "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+      "groups": [
+        {
+          "dataset": "mbpp",
+          "n": 30,
+          "same_ids": 13,
+          "correct_16": 21,
+          "correct_32": 23,
+          "wins_32": 4,
+          "losses_32": 2,
+          "timeouts_16": 0,
+          "timeouts_32": 0
+        },
+        {
+          "dataset": "mmlu",
+          "n": 60,
+          "same_ids": 59,
+          "correct_16": 35,
+          "correct_32": 35,
+          "wins_32": 0,
+          "losses_32": 0,
+          "timeouts_16": 0,
+          "timeouts_32": 0
+        },
+        {
+          "dataset": "all",
+          "n": 90,
+          "same_ids": 72,
+          "correct_16": 56,
+          "correct_32": 58,
+          "wins_32": 4,
+          "losses_32": 2,
+          "timeouts_16": 0,
+          "timeouts_32": 0
+        }
+      ],
+      "arms": [
+        {
+          "width": 16,
+          "stops": {
+            "eos": 89,
+            "max_new_tokens": 1
+          },
+          "p95_wave": 30,
+          "last_wave": 172,
+          "last_cases": [
+            166
+          ],
+          "decoder_F": 944,
+          "decoder_Q": 21543,
+          "followup_ms": 51112.714516,
+          "measured_rounds_sha256": "0702023e0156edf2300f8fd61e4094e1fcafd35742b09cf36708e67f6113e7eb",
+          "replay_matches": true,
+          "full_result_sha256": "fb833be97aa12a4d4507f349a2bfe9f0f0c40e4782b6484300e5b59002b0de91"
+        },
+        {
+          "width": 32,
+          "stops": {
+            "eos": 89,
+            "max_new_tokens": 1
+          },
+          "p95_wave": 36,
+          "last_wave": 85,
+          "last_cases": [
+            115
+          ],
+          "decoder_F": 806,
+          "decoder_Q": 18754,
+          "followup_ms": 15430.660813,
+          "measured_rounds_sha256": "5a423c8ffc40a2a20cc6df0e3f41a8d1a3fabbea240363caa1b8111be45f3eb1",
+          "replay_matches": true,
+          "full_result_sha256": "650c7e9882590afcb162e953bbb5c0fd4543a1d589186422bfe61697a70889af"
+        }
+      ],
+      "tail_cases": {
+        "115": [
+          {
+            "correct": false,
+            "timeout": false,
+            "reason": "eos",
+            "decoder_F": 100,
+            "decoder_Q": 2831,
+            "completed_wave": 100,
+            "output_tokens": 344,
+            "output_sha256": "4adcb4c9a5800dd3f6299dfabb5228a45756f9eaeb69760030212ead992a945f"
+          },
+          {
+            "correct": true,
+            "timeout": false,
+            "reason": "eos",
+            "decoder_F": 85,
+            "decoder_Q": 1754,
+            "completed_wave": 85,
+            "output_tokens": 290,
+            "output_sha256": "7b41efcd73dd9468046e65d1b774b5f4ef5953c8fa5b4a4f1473d005a80eb523"
+          }
+        ],
+        "166": [
+          {
+            "correct": false,
+            "timeout": false,
+            "reason": "max_new_tokens",
+            "decoder_F": 172,
+            "decoder_Q": 3994,
+            "completed_wave": 172,
+            "output_tokens": 512,
+            "output_sha256": "c7b093ed20cebde7c1430747b62753ad478cfe5f8cc7147cc77bda0ea5f47bea"
+          },
+          {
+            "correct": false,
+            "timeout": false,
+            "reason": "max_new_tokens",
+            "decoder_F": 75,
+            "decoder_Q": 1999,
+            "completed_wave": 75,
+            "output_tokens": 512,
+            "output_sha256": "bbb1fdd4bcea97e0b044934e1ccddab4c3d8bfc4cdd51a53882143ce764a5be5"
+          }
+        ]
+      },
+      "case_fields": [
+        "id",
+        "correct_16",
+        "correct_32",
+        "identical_ids"
+      ],
+      "cases": [
+        [
+          90,
+          true,
+          true,
+          false
+        ],
+        [
+          91,
+          true,
+          true,
+          false
+        ],
+        [
+          92,
+          true,
+          true,
+          true
+        ],
+        [
+          93,
+          true,
+          true,
+          true
+        ],
+        [
+          94,
+          false,
+          true,
+          false
+        ],
+        [
+          95,
+          true,
+          true,
+          false
+        ],
+        [
+          96,
+          true,
+          true,
+          true
+        ],
+        [
+          97,
+          true,
+          true,
+          true
+        ],
+        [
+          98,
+          true,
+          true,
+          true
+        ],
+        [
+          99,
+          true,
+          true,
+          false
+        ],
+        [
+          100,
+          true,
+          true,
+          false
+        ],
+        [
+          101,
+          true,
+          true,
+          true
+        ],
+        [
+          102,
+          true,
+          true,
+          true
+        ],
+        [
+          103,
+          true,
+          true,
+          false
+        ],
+        [
+          104,
+          true,
+          true,
+          true
+        ],
+        [
+          105,
+          false,
+          true,
+          false
+        ],
+        [
+          106,
+          false,
+          false,
+          true
+        ],
+        [
+          107,
+          false,
+          false,
+          false
+        ],
+        [
+          108,
+          false,
+          false,
+          false
+        ],
+        [
+          109,
+          true,
+          true,
+          true
+        ],
+        [
+          110,
+          true,
+          true,
+          false
+        ],
+        [
+          111,
+          true,
+          true,
+          true
+        ],
+        [
+          112,
+          false,
+          false,
+          false
+        ],
+        [
+          113,
+          false,
+          true,
+          false
+        ],
+        [
+          114,
+          false,
+          false,
+          false
+        ],
+        [
+          115,
+          false,
+          true,
+          false
+        ],
+        [
+          116,
+          true,
+          true,
+          true
+        ],
+        [
+          117,
+          true,
+          false,
+          false
+        ],
+        [
+          118,
+          true,
+          true,
+          true
+        ],
+        [
+          119,
+          true,
+          false,
+          false
+        ],
+        [
+          120,
+          false,
+          false,
+          true
+        ],
+        [
+          121,
+          false,
+          false,
+          true
+        ],
+        [
+          122,
+          true,
+          true,
+          true
+        ],
+        [
+          123,
+          true,
+          true,
+          true
+        ],
+        [
+          124,
+          true,
+          true,
+          true
+        ],
+        [
+          125,
+          true,
+          true,
+          true
+        ],
+        [
+          126,
+          false,
+          false,
+          true
+        ],
+        [
+          127,
+          false,
+          false,
+          true
+        ],
+        [
+          128,
+          false,
+          false,
+          true
+        ],
+        [
+          129,
+          false,
+          false,
+          true
+        ],
+        [
+          130,
+          true,
+          true,
+          true
+        ],
+        [
+          131,
+          true,
+          true,
+          true
+        ],
+        [
+          132,
+          true,
+          true,
+          true
+        ],
+        [
+          133,
+          false,
+          false,
+          true
+        ],
+        [
+          134,
+          true,
+          true,
+          true
+        ],
+        [
+          135,
+          true,
+          true,
+          true
+        ],
+        [
+          136,
+          false,
+          false,
+          true
+        ],
+        [
+          137,
+          true,
+          true,
+          true
+        ],
+        [
+          138,
+          true,
+          true,
+          true
+        ],
+        [
+          139,
+          true,
+          true,
+          true
+        ],
+        [
+          140,
+          true,
+          true,
+          true
+        ],
+        [
+          141,
+          true,
+          true,
+          true
+        ],
+        [
+          142,
+          false,
+          false,
+          true
+        ],
+        [
+          143,
+          true,
+          true,
+          true
+        ],
+        [
+          144,
+          true,
+          true,
+          true
+        ],
+        [
+          145,
+          false,
+          false,
+          true
+        ],
+        [
+          146,
+          false,
+          false,
+          true
+        ],
+        [
+          147,
+          false,
+          false,
+          true
+        ],
+        [
+          148,
+          false,
+          false,
+          true
+        ],
+        [
+          149,
+          false,
+          false,
+          true
+        ],
+        [
+          150,
+          true,
+          true,
+          true
+        ],
+        [
+          151,
+          false,
+          false,
+          true
+        ],
+        [
+          152,
+          true,
+          true,
+          true
+        ],
+        [
+          153,
+          true,
+          true,
+          true
+        ],
+        [
+          154,
+          true,
+          true,
+          true
+        ],
+        [
+          155,
+          false,
+          false,
+          true
+        ],
+        [
+          156,
+          true,
+          true,
+          true
+        ],
+        [
+          157,
+          true,
+          true,
+          true
+        ],
+        [
+          158,
+          true,
+          true,
+          true
+        ],
+        [
+          159,
+          true,
+          true,
+          true
+        ],
+        [
+          160,
+          true,
+          true,
+          true
+        ],
+        [
+          161,
+          false,
+          false,
+          true
+        ],
+        [
+          162,
+          true,
+          true,
+          true
+        ],
+        [
+          163,
+          true,
+          true,
+          true
+        ],
+        [
+          164,
+          false,
+          false,
+          true
+        ],
+        [
+          165,
+          true,
+          true,
+          true
+        ],
+        [
+          166,
+          false,
+          false,
+          false
+        ],
+        [
+          167,
+          false,
+          false,
+          true
+        ],
+        [
+          168,
+          true,
+          true,
+          true
+        ],
+        [
+          169,
+          true,
+          true,
+          true
+        ],
+        [
+          170,
+          true,
+          true,
+          true
+        ],
+        [
+          171,
+          true,
+          true,
+          true
+        ],
+        [
+          172,
+          false,
+          false,
+          true
+        ],
+        [
+          173,
+          false,
+          false,
+          true
+        ],
+        [
+          174,
+          true,
+          true,
+          true
+        ],
+        [
+          175,
+          true,
+          true,
+          true
+        ],
+        [
+          176,
+          false,
+          false,
+          true
+        ],
+        [
+          177,
+          false,
+          false,
+          true
+        ],
+        [
+          178,
+          false,
+          false,
+          true
+        ],
+        [
+          179,
+          true,
+          true,
+          true
+        ]
+      ]
+    },
+    {
+      "seed": 20261204,
+      "gpu": 4,
+      "row_target": 3963,
+      "source": "scheduler-prefill-width-profile-1204-1796370877-quality-h4",
+      "source_score_sha256": "75afb1a4693e03af1f93f92e36efca7d4c06f98a2a15fcf0ee17743d67ad545e",
+      "corpus_sha256": "316dad3b6584e48322e4ae9dd78dd1f87b00ab6cfa03f0d622880da7a73a9818",
+      "scorer_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354",
+      "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+      "groups": [
+        {
+          "dataset": "mbpp",
+          "n": 30,
+          "same_ids": 13,
+          "correct_16": 21,
+          "correct_32": 22,
+          "wins_32": 2,
+          "losses_32": 1,
+          "timeouts_16": 0,
+          "timeouts_32": 0
+        },
+        {
+          "dataset": "mmlu",
+          "n": 60,
+          "same_ids": 59,
+          "correct_16": 35,
+          "correct_32": 35,
+          "wins_32": 0,
+          "losses_32": 0,
+          "timeouts_16": 0,
+          "timeouts_32": 0
+        },
+        {
+          "dataset": "all",
+          "n": 90,
+          "same_ids": 72,
+          "correct_16": 56,
+          "correct_32": 57,
+          "wins_32": 2,
+          "losses_32": 1,
+          "timeouts_16": 0,
+          "timeouts_32": 0
+        }
+      ],
+      "arms": [
+        {
+          "width": 16,
+          "stops": {
+            "eos": 89,
+            "max_new_tokens": 1
+          },
+          "p95_wave": 63,
+          "last_wave": 155,
+          "last_cases": [
+            115
+          ],
+          "decoder_F": 1011,
+          "decoder_Q": 17171,
+          "followup_ms": 38386.689907,
+          "measured_rounds_sha256": "a2a9c5563017d6f31935ee8a173eb8a2ff92ff5d110bea0765e7913f43a285e4",
+          "replay_matches": true,
+          "full_result_sha256": "5e97debb57337f3bf10042fec490b4c0a6a3203da98a21d774e98821c5a696eb"
+        },
+        {
+          "width": 32,
+          "stops": {
+            "eos": 89,
+            "max_new_tokens": 1
+          },
+          "p95_wave": 40,
+          "last_wave": 254,
+          "last_cases": [
+            166
+          ],
+          "decoder_F": 1113,
+          "decoder_Q": 17187,
+          "followup_ms": 64850.857047,
+          "measured_rounds_sha256": "e701ff1921127bffe846144f5c20999f98b7fabe8b6b59a272e263ace7e28e73",
+          "replay_matches": true,
+          "full_result_sha256": "2e66c9e13d0303e079eeeb7ff09c739f6ed848dbc9ac32e58ee34b380d1fa9a7"
+        }
+      ],
+      "tail_cases": {
+        "115": [
+          {
+            "correct": true,
+            "timeout": false,
+            "reason": "eos",
+            "decoder_F": 155,
+            "decoder_Q": 1729,
+            "completed_wave": 155,
+            "output_tokens": 391,
+            "output_sha256": "7c1bb8e38c37636e13b76a6bde55503438eabaf5dda74f83e0f5b9449e034918"
+          },
+          {
+            "correct": true,
+            "timeout": false,
+            "reason": "eos",
+            "decoder_F": 97,
+            "decoder_Q": 1631,
+            "completed_wave": 97,
+            "output_tokens": 324,
+            "output_sha256": "ac6bb6627680ee9b7f43f1c22a492ed51a5b05ef28be0620773d99b1f5aaaa37"
+          }
+        ],
+        "166": [
+          {
+            "correct": false,
+            "timeout": false,
+            "reason": "max_new_tokens",
+            "decoder_F": 101,
+            "decoder_Q": 1874,
+            "completed_wave": 101,
+            "output_tokens": 512,
+            "output_sha256": "d944c05d5ab98aeeb613e402ca4a0d45fc8916beb8edbae905ccecaa3c5a4ee2"
+          },
+          {
+            "correct": false,
+            "timeout": false,
+            "reason": "max_new_tokens",
+            "decoder_F": 254,
+            "decoder_Q": 2567,
+            "completed_wave": 254,
+            "output_tokens": 512,
+            "output_sha256": "03fa9e2fd6d0a70fe1e31a24d0d222d2b4e67bec36d030c2943e3209ad493d28"
+          }
+        ]
+      },
+      "case_fields": [
+        "id",
+        "correct_16",
+        "correct_32",
+        "identical_ids"
+      ],
+      "cases": [
+        [
+          90,
+          true,
+          true,
+          false
+        ],
+        [
+          91,
+          true,
+          true,
+          true
+        ],
+        [
+          92,
+          true,
+          true,
+          true
+        ],
+        [
+          93,
+          true,
+          true,
+          true
+        ],
+        [
+          94,
+          false,
+          false,
+          true
+        ],
+        [
+          95,
+          true,
+          true,
+          false
+        ],
+        [
+          96,
+          true,
+          true,
+          true
+        ],
+        [
+          97,
+          false,
+          true,
+          false
+        ],
+        [
+          98,
+          true,
+          true,
+          true
+        ],
+        [
+          99,
+          true,
+          true,
+          false
+        ],
+        [
+          100,
+          true,
+          true,
+          false
+        ],
+        [
+          101,
+          true,
+          true,
+          true
+        ],
+        [
+          102,
+          true,
+          true,
+          true
+        ],
+        [
+          103,
+          true,
+          true,
+          true
+        ],
+        [
+          104,
+          true,
+          true,
+          false
+        ],
+        [
+          105,
+          true,
+          true,
+          false
+        ],
+        [
+          106,
+          false,
+          false,
+          false
+        ],
+        [
+          107,
+          false,
+          false,
+          false
+        ],
+        [
+          108,
+          false,
+          false,
+          false
+        ],
+        [
+          109,
+          true,
+          true,
+          false
+        ],
+        [
+          110,
+          true,
+          true,
+          false
+        ],
+        [
+          111,
+          true,
+          true,
+          true
+        ],
+        [
+          112,
+          false,
+          false,
+          true
+        ],
+        [
+          113,
+          true,
+          false,
+          false
+        ],
+        [
+          114,
+          false,
+          false,
+          false
+        ],
+        [
+          115,
+          true,
+          true,
+          false
+        ],
+        [
+          116,
+          true,
+          true,
+          true
+        ],
+        [
+          117,
+          false,
+          false,
+          false
+        ],
+        [
+          118,
+          true,
+          true,
+          true
+        ],
+        [
+          119,
+          false,
+          true,
+          false
+        ],
+        [
+          120,
+          false,
+          false,
+          true
+        ],
+        [
+          121,
+          false,
+          false,
+          true
+        ],
+        [
+          122,
+          true,
+          true,
+          true
+        ],
+        [
+          123,
+          true,
+          true,
+          true
+        ],
+        [
+          124,
+          true,
+          true,
+          true
+        ],
+        [
+          125,
+          true,
+          true,
+          true
+        ],
+        [
+          126,
+          false,
+          false,
+          true
+        ],
+        [
+          127,
+          false,
+          false,
+          true
+        ],
+        [
+          128,
+          false,
+          false,
+          true
+        ],
+        [
+          129,
+          false,
+          false,
+          true
+        ],
+        [
+          130,
+          true,
+          true,
+          true
+        ],
+        [
+          131,
+          true,
+          true,
+          true
+        ],
+        [
+          132,
+          true,
+          true,
+          true
+        ],
+        [
+          133,
+          false,
+          false,
+          true
+        ],
+        [
+          134,
+          true,
+          true,
+          true
+        ],
+        [
+          135,
+          true,
+          true,
+          true
+        ],
+        [
+          136,
+          false,
+          false,
+          true
+        ],
+        [
+          137,
+          true,
+          true,
+          true
+        ],
+        [
+          138,
+          true,
+          true,
+          true
+        ],
+        [
+          139,
+          true,
+          true,
+          true
+        ],
+        [
+          140,
+          true,
+          true,
+          true
+        ],
+        [
+          141,
+          true,
+          true,
+          true
+        ],
+        [
+          142,
+          false,
+          false,
+          true
+        ],
+        [
+          143,
+          true,
+          true,
+          true
+        ],
+        [
+          144,
+          true,
+          true,
+          true
+        ],
+        [
+          145,
+          false,
+          false,
+          true
+        ],
+        [
+          146,
+          false,
+          false,
+          true
+        ],
+        [
+          147,
+          false,
+          false,
+          true
+        ],
+        [
+          148,
+          false,
+          false,
+          true
+        ],
+        [
+          149,
+          false,
+          false,
+          true
+        ],
+        [
+          150,
+          true,
+          true,
+          true
+        ],
+        [
+          151,
+          false,
+          false,
+          true
+        ],
+        [
+          152,
+          true,
+          true,
+          true
+        ],
+        [
+          153,
+          true,
+          true,
+          true
+        ],
+        [
+          154,
+          true,
+          true,
+          true
+        ],
+        [
+          155,
+          false,
+          false,
+          true
+        ],
+        [
+          156,
+          true,
+          true,
+          true
+        ],
+        [
+          157,
+          true,
+          true,
+          true
+        ],
+        [
+          158,
+          true,
+          true,
+          true
+        ],
+        [
+          159,
+          true,
+          true,
+          true
+        ],
+        [
+          160,
+          true,
+          true,
+          true
+        ],
+        [
+          161,
+          false,
+          false,
+          true
+        ],
+        [
+          162,
+          true,
+          true,
+          true
+        ],
+        [
+          163,
+          true,
+          true,
+          true
+        ],
+        [
+          164,
+          false,
+          false,
+          true
+        ],
+        [
+          165,
+          true,
+          true,
+          true
+        ],
+        [
+          166,
+          false,
+          false,
+          false
+        ],
+        [
+          167,
+          false,
+          false,
+          true
+        ],
+        [
+          168,
+          true,
+          true,
+          true
+        ],
+        [
+          169,
+          true,
+          true,
+          true
+        ],
+        [
+          170,
+          true,
+          true,
+          true
+        ],
+        [
+          171,
+          true,
+          true,
+          true
+        ],
+        [
+          172,
+          false,
+          false,
+          true
+        ],
+        [
+          173,
+          false,
+          false,
+          true
+        ],
+        [
+          174,
+          true,
+          true,
+          true
+        ],
+        [
+          175,
+          true,
+          true,
+          true
+        ],
+        [
+          176,
+          false,
+          false,
+          true
+        ],
+        [
+          177,
+          false,
+          false,
+          true
+        ],
+        [
+          178,
+          false,
+          false,
+          true
+        ],
+        [
+          179,
+          true,
+          true,
+          true
+        ]
+      ]
+    }
+  ]
+}

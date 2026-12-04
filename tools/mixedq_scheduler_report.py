@@ -12,7 +12,7 @@ from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from tools.mixedq_scheduler32 import (
     B, CAP, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
     RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER, PREFILL_ORDER,
-    PREFILL_WIDTH_ORDER, PREFILL_QUALITY_ORDER, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER,
+    PREFILL_WIDTH_ORDERS, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER,
     READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, PRICE_ORDER, KV_LEASE_ORDER, PREFILL_ATTN_ORDER, SPAWN_ORDER,
     TRANSPORT_CHECK_ORDER, SLOT_CHECK_ORDER,
 )
@@ -25,6 +25,7 @@ STRICT_RUNTIME_PAIRS = {
     SLOT_CHECK_ORDER: ("setwise_slot_checks", "setwise_slot_checks"),
 }
 STRICT_RUNTIME_MODES = {mode: flag for order, (flag, _) in STRICT_RUNTIME_PAIRS.items() for mode in order}
+PREFILL_WIDTH_MODES = {mode for order in PREFILL_WIDTH_ORDERS.values() for mode in order}
 
 
 def mud_stage(row):
@@ -41,6 +42,32 @@ def mud_stage(row):
 
 def load_json(path):
     return json.loads(path.read_bytes())
+
+
+def summarize_prefill(path, waves, env):
+    records = []
+    for wave in waves:
+        entries = wave["prefill_profile"]
+        physical_wall = sum(v["iteration_wall_ms"] for v in entries)
+        if ([v["q"] for v in entries] != wave["prefill_group_q"] or physical_wall > wave["prefill_ms"]
+                or sum(v["requests"] for v in entries) != len(wave["admitted"])):
+            raise ValueError(f"{path}: prefill timings do not match the physical batch ledger")
+        for entry in entries:
+            if (not 1 <= entry["requests"] <= env["prefill_width"]
+                    or not 0 < entry["q"] <= env["max_prefill_q"]
+                    or not 0 < entry["forward_cuda_ms"] <= entry["iteration_wall_ms"]
+                    or not isclose(sum(entry["phase_wall_ms"].values()), entry["iteration_wall_ms"])):
+                raise ValueError(f"{path}: invalid prefill batch phases")
+        records.extend(entries)
+    phases = Counter()
+    for entry in records:
+        phases.update(entry["phase_wall_ms"])
+    physical_wall = sum(v["iteration_wall_ms"] for v in records)
+    return dict(forward_F=len(records), model_cuda_ms=sum(v["forward_cuda_ms"] for v in records),
+                physical_wall_ms=physical_wall, phases_wall_ms=dict(phases),
+                outside_group_ms=sum(w["prefill_ms"] for w in waves) - physical_wall,
+                batch_request_hist=dict(Counter(v["requests"] for v in records)),
+                q_range=[min(v["q"] for v in records), max(v["q"] for v in records)] if records else None)
 
 
 def read_window(path, mode, position=None):
@@ -82,7 +109,7 @@ def read_window(path, mode, position=None):
                     raise ValueError(f"{path}: unexpected fixed-block offer")
     if mode in {"pilot", "dynamic", "dynamic_rows",
                 *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
-                *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *REQUEST_METADATA_ORDER,
+                *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_MODES, *REQUEST_METADATA_ORDER,
                 *HOST_EDIT_ORDER, *READ_OWNERSHIP_ORDER, *QUOTE_MENU_ORDER, *PRICE_ORDER,
                 *PREFILL_ATTN_ORDER, *STRICT_RUNTIME_MODES, *SPAWN_ORDER}:
         for wave in waves:
@@ -135,6 +162,8 @@ def read_window(path, mode, position=None):
                 head_close_bonus=env.get("head_close_bonus"),
                 prefill_kv_only=env.get("prefill_kv_only"),
                 prefill_width=env.get("prefill_width"),
+                **(dict(prefill_profile=summarize_prefill(path, waves, env))
+                   if env.get("profile_prefill") else {}),
                 reuse_ordered_visibility=env.get("reuse_ordered_visibility"),
                 index_trace_groups=env.get("index_trace_groups"),
                 share_joint_reads=env.get("share_joint_reads"),
@@ -145,6 +174,8 @@ def read_window(path, mode, position=None):
                 **({STRICT_RUNTIME_MODES[mode]: env[STRICT_RUNTIME_MODES[mode]],
                     "prefill_bills_sha256": fingerprint([w["prefill_group_q"] for w in waves])}
                    if mode in STRICT_RUNTIME_MODES else {}),
+                **(dict(setwise_slot_checks=env.get("setwise_slot_checks", False))
+                   if mode not in SLOT_CHECK_ORDER and "setwise_slot_checks" in env else {}),
                 **(dict(transport_field_check_ms=dict(check_cost)) if mode in TRANSPORT_CHECK_ORDER else {}),
                 **(dict(prefill_attention=env["prefill_attention"], decoder_attention=env["decoder_attention"])
                    if mode in PREFILL_ATTN_ORDER else {}),
@@ -215,7 +246,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
                              READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, *STRICT_RUNTIME_PAIRS)
         if receipt["status"] != "complete" or (
                 not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER, TIME_ORDER, HEAD_CLOSE_ORDER,
-                                               SPAWN_ORDER, PREFILL_WIDTH_ORDER, PRICE_ORDER, PREFILL_ATTN_ORDER)):
+                                               SPAWN_ORDER, *PREFILL_WIDTH_ORDERS.values(), PRICE_ORDER, PREFILL_ATTN_ORDER)):
             raise ValueError(f"{path}: incomplete comparison")
         group = [read_window(path/f"{i}-{mode}", mode, i) for i, mode in enumerate(order, 1)]
         identity = {(r["cohort"], r["seed"], r["queue_sha256"], r["n"]) for r in group}
@@ -300,7 +331,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
                            or r["budget_solver"] != ("price" if r["mode"] == "resource_price" else "dp")
                            or r["observed_solvers"] != [r["budget_solver"]] for r in group)):
                 raise ValueError(f"{path}: price comparison changed common startup, audit, or solver settings")
-        if order == PREFILL_WIDTH_ORDER:
+        if order in PREFILL_WIDTH_ORDERS.values():
             if any(not r["prefill_kv_only"] or r["prefill_width"] != int(r["mode"].split("_")[-1])
                    or max(r["max_initial_prefill_group_q"] or 0, r["max_prefill_group_q"] or 0) > r["max_prefill_q"]
                    for r in group):
@@ -311,6 +342,16 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             if exact and len({(r["prefill_Q"], r["actual_Q"], r["closing_timedb_sha256"], r["max_prefill_q"])
                               for r in group}) != 1:
                 raise ValueError(f"{path}: exact prefill-width pairing changed measured work")
+            if any(r.get("prefill_profile") for r in group):
+                settings = {(r["row_target"], r["budget_solver"], r.get("setwise_slot_checks", False), r["gpu_uuid"],
+                             r["closing_timedb_sha256"], r["max_prefill_q"]) for r in group}
+                repeated = defaultdict(set)
+                for r in group:
+                    repeated[r["mode"]].add((r["sample_steps_sha256"], r["warmup_sample_steps_sha256"],
+                                             r["decoder_metadata_sha256"]))
+                if (not all(r.get("prefill_profile") for r in group) or len(settings) != 1
+                        or any(len(v) != 1 or None in next(iter(v)) for v in repeated.values())):
+                    raise ValueError(f"{path}: profiled width comparison changed settings or repeatability")
             for r in group:
                 r["prefill_width_trajectory_exact"] = exact
         if order == HEAD_CLOSE_ORDER:
@@ -371,9 +412,14 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
                 ("capped", f"2-q{targets[1]}", measured[cap_index]))
         suffixes = ("uncapped", "capped")
     else:
-        quality_order, performance_order, suffixes = (
-            (PRICE_ORDER[:2], PRICE_ORDER, ("dp", "price")) if comparison == "price"
-            else (PREFILL_QUALITY_ORDER, PREFILL_WIDTH_ORDER, ("16", "32")))
+        if comparison == "price":
+            quality_order, performance_order, suffixes = PRICE_ORDER[:2], PRICE_ORDER, ("dp", "price")
+        else:
+            performance_order = tuple(prior["order"])
+            if performance_order not in PREFILL_WIDTH_ORDERS.values():
+                raise ValueError("find a registered prefill-width performance ABBA")
+            quality_order = performance_order[:2]
+            suffixes = tuple(mode.rsplit("_", 1)[1] for mode in quality_order)
         if tuple(current["order"]) != quality_order or tuple(prior["order"]) != performance_order:
             raise ValueError("find the two quality arms and the matching performance ABBA")
         arms = tuple((mode, f"{pos}-{mode}", read_window(baseline/f"{base_pos}-{mode}", mode, base_pos))
@@ -387,7 +433,7 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
     keys = ("cohort", "n", "seed", "queue_sha256", "gpu_uuid", "closing_timedb_sha256", "frozen_sampling",
             "bounded_dp_rows", "committed_prefix", "reduce_logit_extrema", "prefill_kv_only", "prefill_width",
             "row_target")
-    if comparison == "price":
+    if comparison in ("price", "prefill"):
         keys += ("budget_solver", "shared_quote_menu", "reuse_read_ownership", "host_edit_selection")
     for pos, (label, dirname, base) in enumerate(arms, 1):
         path = root/dirname
@@ -396,7 +442,9 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
         env = load_json(path/"environment.json")
         raw = (path/"quality.json").read_bytes()
         quality = json.loads(raw)
-        if (any(window[k] != base[k] for k in keys) or window["cohort"] != "extension90"
+        if (any(window[k] != base[k] for k in keys)
+                or (comparison == "prefill" and window.get("setwise_slot_checks") != base.get("setwise_slot_checks"))
+                or window["cohort"] != "extension90"
                 or env["corpus_sha256"] != corpus_key or env["checkpoint_config_sha256"] != checkpoint_key
                 or env["cap"] != CAP or not window["prefill_kv_only"] or window["active"] != [window["n"]]*2):
             raise ValueError("quality environment differs from the registered prompt or performance arm")

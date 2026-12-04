@@ -182,6 +182,14 @@ SGLang 队列通过 `BDLM_MIXEDQ_SETWISE_SLOT_CHECKS=1` 启用。H800-4 的 2,56
 与该卡原版 Optimus 仍有差距；编排之外，约 87 ms/轮的补位 prefill 和其他主机准备还需
 定位。[槽位检查、兼容性和同卡对照](mixedq/scheduler-32round.md#用已提交前缀的槽位集合验证-decoder-计划)。
 
+LLaDA 256 并发下将 KV-only prefill 分组由 16 提到 32，热态末对的吞吐提高
+10.73%（无额外 Q 上限）和 7.19%（Q 目标 3,963），模型前向 CUDA 事件区间少约
+21–22 ms/轮。在带 Q 目标的同卡对照中继续提高到 64，吞吐回落 1.00%。
+两组 90 题续跑得 58/90 和 57/90，对照均 56/90；最大完成波次随队列条件分别
+下降和上升，32 组作为可选运行时设置保留。下一步用冻结 KV 和请求状态验证
+prompt/decoder 共用模型前向的潜力。
+[阶段分解、完整质量和尾请求](mixedq/scheduler-32round.md#补位-prefill-的组批宽度与阶段分解)。
+
 **12 月 3 日，固定输入 Mixed-Q 时延数据库。** 按实算 Q 和请求数聚合完整 ModelRunner forward
 与整轮墙钟。本轮采用固定 token ID 清单、32-token 输入和预登记的请求配置做受控回放。
 测量保存阶段、重复状态校验及容量回执。[任务书与实验结果](mixedq/timedb.md)。

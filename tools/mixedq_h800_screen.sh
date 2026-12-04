@@ -510,7 +510,11 @@ for backend in "$@"; do
     if [[ -n ${SCHEDULER_PAIRED_PREFILL_ATTENTION:-} ]]; then
       args+=(--paired-prefill-attention "$SCHEDULER_PAIRED_PREFILL_ATTENTION")
     fi
-    if [[ ${SCHEDULER_PAIRED_PREFILL_WIDTH:-0} == 1 ]]; then args+=(--paired-prefill-width); fi
+    if [[ ${SCHEDULER_PAIRED_PREFILL_WIDTH:-0} == 1 ]]; then
+      read -r -a widths <<< "${SCHEDULER_PREFILL_WIDTHS:-16 32}"
+      args+=(--paired-prefill-width "${widths[@]}")
+    fi
+    if [[ ${SCHEDULER_PROFILE_PREFILL:-0} == 1 ]]; then args+=(--profile-prefill); fi
     if [[ ${SCHEDULER_COMPLETE_FIRST_CYCLE:-0} == 1 ]]; then args+=(--complete-first-cycle); fi
     if [[ ${SCHEDULER_PAIRED_REQUEST_METADATA:-0} == 1 ]]; then args+=(--paired-request-metadata); fi
     if [[ ${SCHEDULER_PAIRED_HOST_EDITS:-0} == 1 ]]; then args+=(--paired-host-edits); fi
@@ -521,6 +525,7 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_KV_LEASES:-0} == 1 ]]; then args+=(--paired-kv-leases); fi
     if [[ ${SCHEDULER_PAIRED_TRANSPORT_CHECKS:-0} == 1 ]]; then args+=(--paired-transport-checks); fi
     if [[ ${SCHEDULER_PAIRED_SLOT_CHECKS:-0} == 1 ]]; then args+=(--paired-slot-checks); fi
+    if [[ ${SCHEDULER_USE_SETWISE_SLOT_CHECKS:-0} == 1 ]]; then args+=(--use-setwise-slot-checks); fi
     if [[ ${SCHEDULER_USE_PRICE_SOLVER:-0} == 1 ]]; then args+=(--use-price-solver); fi
     if [[ -n ${SCHEDULER_PRICE_ROW_TARGET:-} ]]; then args+=(--price-row-target "$SCHEDULER_PRICE_ROW_TARGET"); fi
     if [[ ${SCHEDULER_USE_READ_OWNERSHIP:-0} == 1 ]]; then args+=(--use-read-ownership); fi

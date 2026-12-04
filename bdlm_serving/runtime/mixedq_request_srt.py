@@ -7,7 +7,7 @@ prefix. This smoke driver audits physical KV writes instead of benchmarking.
 from bisect import bisect_left
 from dataclasses import dataclass, field
 from functools import partial
-from itertools import accumulate
+from itertools import accumulate, islice
 
 import torch
 
@@ -199,7 +199,7 @@ class _Driver:
                  prefill_kv_only=False, reuse_ordered_visibility=False, index_trace_groups=False,
                  share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
                  batch_kv_leases=False, batch_transport_checks=False, time_transport_checks=False,
-                 setwise_slot_checks=False):
+                 setwise_slot_checks=False, prefill_max_requests=None):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -224,6 +224,10 @@ class _Driver:
         if prefill_kv_only and not frozen:
             raise ValueError("KV-only prefill requires the frozen LLaDA request")
         self.prefill_kv_only = prefill_kv_only
+        if prefill_max_requests is not None and (type(prefill_max_requests) is not int
+                                                 or prefill_max_requests <= 0 or not frozen):
+            raise ValueError("prefill request limit must be a positive integer on the frozen LLaDA path")
+        self.prefill_max_requests = prefill_max_requests
         self.reuse_ordered_visibility = reuse_ordered_visibility
         self.index_trace_groups = index_trace_groups
         self.share_joint_reads = share_joint_reads
@@ -248,6 +252,8 @@ class _Driver:
         self.prefill_backend = prefill_backend or backend
         self.frozen = frozen
         self.decoder_timing = None
+        self.prefill_timing = None
+        self.prefill_samples = []
         self.decoder_wave = 0
         report["request_protocol"] = "fixed_request_v1" if frozen else "legacy_head_smoke"
         report.update(decoder_backend=backend, kv_audit=audit_kv)
@@ -343,7 +349,7 @@ class _Driver:
     def forward(self, jobs, *, selected=None):
         plan = None
         kv_only = selected is None and self.prefill_kv_only
-        timing = self.decoder_timing if selected is not None else None
+        timing = self.decoder_timing if selected is not None else self.prefill_timing
         if selected is not None:
             options = {"reuse_committed": True} if self.reuse_committed_residents else {}
             if self.use_committed_prefix:
@@ -458,14 +464,19 @@ class _Driver:
         return logits, plan
 
     def prefill(self):
-        while jobs := [
+        timing = self.prefill_timing
+        while jobs := list(islice((
             (live, tuple(range(s.cached_end, end)), end, s.cached_end)
             for live in self.live
             if not live.released and (s := live.state).cached_end < (
                 end := s.origin if self.frozen else min(s.cached_end + B, s.origin)
             )
-        ]:
+        ), self.prefill_max_requests)):
+            if timing:
+                timing.begin()
             self.reserve_wave(jobs)
+            if timing:
+                timing.mark("reserve_slots")
             # Legacy chunks by B. Frozen prefill groups Q by B in one model forward.
             self.forward(jobs)
             for live, _, end, _ in jobs:
@@ -475,6 +486,10 @@ class _Driver:
                      input_ids=[r.kv_ids[p] for p in rows], kv_prefix=prefix)
                 for r, rows, _, prefix in jobs
             ])
+            if timing:
+                timing.mark("settle_prompt")
+                self.prefill_samples.append(dict(requests=len(jobs), q=sum(len(rows) for _, rows, _, _ in jobs),
+                                                 **timing.finish()))
 
     def sampled_scores(self, logits, calls, plan):
         if not self.batch_frozen_sampling:

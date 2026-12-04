@@ -177,3 +177,29 @@ def test_failure_reclaims_both_native_ownership_kinds(monkeypatch):
     assert report["allocator_after"] == dict(request_rows=2, kv_slots=64)
     assert runner.req_to_token_pool.req_to_token.count_nonzero().item() == 0
     assert not report["prefill_waves"] and not report["decoder_waves"]
+
+
+def test_prefill_request_cap_drains_same_ragged_fifo(monkeypatch):
+    from types import SimpleNamespace
+
+    from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
+
+    runner = SimpleNamespace(req_to_token_pool=object(), token_to_kv_pool_allocator=object())
+    report = {}
+    driver = _Driver(runner, dict(vocab_size=100, num_hidden_layers=1), None, report,
+                     frozen=True, prefill_max_requests=2)
+    sizes = (7, 33, 64)
+    driver.live = [_Live(FrozenState(RequestSpec(str(i), tuple(range(size)), 32, 5), MASK, [EOS], 100), i)
+                   for i, size in enumerate(sizes)]
+    monkeypatch.setattr(driver, "reserve_wave", lambda jobs: None)
+
+    def fake_forward(jobs):
+        for live, _, end, _ in jobs:
+            live.kv_ids = live.state.ids[:end]
+
+    monkeypatch.setattr(driver, "forward", fake_forward)
+    driver.prefill()
+    assert [[(r["request_id"], len(r["positions"])) for r in wave] for wave in report["prefill_waves"]] == [
+        [("0", 7), ("1", 33)], [("2", 64)],
+    ]
+    assert [live.state.cached_end for live in driver.live] == list(sizes)
