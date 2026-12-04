@@ -126,10 +126,14 @@ if [[ $entry == tools.mixedq_timedb_profile ]]; then
     >> "$RESULT_DIR/code.sha256"
 fi
 if [[ $entry == tools.mixedq_scheduler32 ]]; then
-  sha256sum tools/{mixedq_llada_runner,mixedq_llada_timedb_replay}.py bdlm_serving/methods/t2t/mud_response.py \
+  sha256sum tools/{mixedq_llada_runner,mixedq_llada_timedb_replay,mixedq_tail_attribution}.py bdlm_serving/methods/t2t/mud_response.py \
     bdlm_serving/evaluation/response_extension.py benchmarks/response_extension/manifest.json \
     experiments/t2t/serving_slots/ordered_p/{llada_open32,llada_fixed_request,llada_v5_2b,llada_fixed_eos,llada_combined_request}.py \
     >> "$RESULT_DIR/code.sha256"
+fi
+if [[ ${SCHEDULER_PAIRED_PREFILL_KV:-0} == 1 || ${BDLM_MIXEDQ_LLADA_PREFILL_KV_ONLY:-0} == 1 ]]; then
+  sha256sum integrations/sglang/0008-bdlm-llada-prefill-kv-only.patch \
+    "${SGLANG_CHECKOUT:?}/python/sglang/srt/models/llada2.py" >> "$RESULT_DIR/code.sha256"
 fi
 if [[ $entry == tools.mixedq_scheduler32_native ]]; then
   sha256sum tools/{mixedq_scheduler32,mixedq_llada_hf_reference}.py bdlm_serving/runtime/{serial,batch}.py \
@@ -490,6 +494,10 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_COMMITTED_PREFIX:-0} == 1 ]]; then args+=(--paired-committed-prefix); fi
     if [[ ${SCHEDULER_PAIRED_LOGIT_CHECK:-0} == 1 ]]; then args+=(--paired-logit-check); fi
     if [[ ${SCHEDULER_PAIRED_HEAD_CLOSE:-0} == 1 ]]; then args+=(--paired-head-close); fi
+    if [[ ${SCHEDULER_USE_LOGIT_EXTREMA:-0} == 1 ]]; then args+=(--use-logit-extrema); fi
+    if [[ ${SCHEDULER_AUDIT_TAIL_DELIVERY:-0} == 1 ]]; then args+=(--audit-tail-delivery); fi
+    if [[ ${SCHEDULER_PAIRED_PREFILL_KV:-0} == 1 ]]; then args+=(--paired-prefill-kv); fi
+    if [[ ${SCHEDULER_PAIRED_EARLY_SPAWN:-0} == 1 ]]; then args+=(--paired-early-spawn); fi
     if [[ ${SCHEDULER_BATCH_FROZEN_SAMPLING:-0} == 1 ]]; then args+=(--batch-frozen-sampling); fi
     if [[ ${SCHEDULER_USE_COMMITTED_PREFIX:-0} == 1 ]]; then args+=(--use-committed-prefix); fi
     if [[ -n ${SCHEDULER_ROW_CAP_SWEEP:-} ]]; then

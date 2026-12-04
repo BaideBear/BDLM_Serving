@@ -24,6 +24,9 @@ fi
 if [[ ${BDLM_MIXEDQ_GEMMA_INDEX_POOL:-} == 1 ]]; then
     patches+=("$here/0007-bdlm-gemma-slot-index-pool.patch")
 fi
+if [[ ${BDLM_MIXEDQ_LLADA_PREFILL_KV_ONLY:-} == 1 ]]; then
+    patches+=("$here/0008-bdlm-llada-prefill-kv-only.patch")
+fi
 tag=v0.5.6.post2
 pin=5c8bd8b51b53b9b39eb1edec582ee43b21002106
 branch=bdlm-mixedq-transport

@@ -35,6 +35,8 @@ PREFIX_ORDER = ("reuse_residents", "committed_prefix", "committed_prefix", "reus
 TIME_ORDER = ("prior_time", "updated_time", "updated_time", "prior_time")
 LOGIT_ORDER = ("elementwise_logits", "extrema_logits", "extrema_logits", "elementwise_logits")
 HEAD_CLOSE_ORDER = ("raw_m2t", "reward_head_close", "reward_head_close", "raw_m2t")
+PREFILL_ORDER = ("prefill_full_logits", "prefill_kv_only", "prefill_kv_only", "prefill_full_logits")
+SPAWN_ORDER = ("original_spawn", "delay_early_spawn", "delay_early_spawn", "original_spawn")
 
 
 def elapsed(start):
@@ -82,7 +84,7 @@ def distinct_head_settlements(head, block_end, candidates):
 
 class BudgetPolicy:
     def __init__(self, atlas, db, closing_db=None, prefix_cost=None, *, trace_alternatives=True,
-                 rows_only=False, bound_rows=True, row_target=None, head_close_bonus=0.):
+                 rows_only=False, bound_rows=True, row_target=None, head_close_bonus=0., delay_early_spawn=False):
         self.atlas, self.db, self.closing_db = atlas, db, closing_db
         self.prefix_cost = prefix_cost
         self.prefix_rows = None
@@ -93,6 +95,7 @@ class BudgetPolicy:
         self.bound_rows = bound_rows
         self.row_target = row_target
         self.head_close_bonus = head_close_bonus
+        self.delay_early_spawn = delay_early_spawn
 
     def lookup(self, rows, flags):
         key = self.n, rows, flags
@@ -144,9 +147,11 @@ class BudgetPolicy:
                 raise RuntimeError("frozen Request has no validated fallback offer")
             default, flags = quoted[default_q]
             mandatory = default.phase == "paid_eos" or all(not call.sampled for call, _ in quoted.values())
+            defer_spawn = (self.delay_early_spawn and not mandatory and successor == "spawn"
+                           and mud[0] > B//4 and 2*B in quoted)
             predicted = {}
             for q, (call, flags_q) in quoted.items():
-                if mandatory and q != default_q:
+                if (mandatory and q != default_q) or (defer_spawn and q == 2*B):
                     continue
                 # A paid writeback has deterministic zero M2T from the quote.
                 estimate = self.atlas.estimate(*mud, q) if call.sampled else {"m2t": 0.0}
@@ -166,6 +171,7 @@ class BudgetPolicy:
             traces.append(dict(rid=state.spec.request_id, revision=default.revision, M=mud[0], U=mud[1], D=mud[2],
                                k=int(2*B in quoted and successor in {"resident", "spawn"}),
                                successor_offer=successor, paid_spawn_fired=state.spawn_fired,
+                               deferred_early_spawn=defer_spawn,
                                alternatives=alternatives))
         preview_ms = elapsed(start)
         start = perf_counter_ns()
@@ -315,19 +321,22 @@ def compare_gc(defer_gen2):
 
 def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wave=None,
                gc_events=None, batch_frozen_sampling=False, audit_samples=False, warmup_policy=None,
-               reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False):
+               reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False,
+               audit_tail_delivery=False, prefill_kv_only=False):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
     from bdlm_serving.runtime.mixedq_request_srt import _Driver
     from bdlm_serving.runtime.mixedq_timing import WaveTiming
+    from tools.mixedq_tail_attribution import TailDelivery
     from tools.mixedq_timedb_profile import classify
 
     report = {}
     driver = _Driver(runner, config, bind, report, schedule_transport=True, backend="flashinfer_fa2",
                      prefill_backend="sglang_triton", audit_kv=False, frozen=True, single_schedule_plan=True,
                      batch_frozen_sampling=batch_frozen_sampling, reuse_committed_residents=reuse_committed_residents,
-                     use_committed_prefix=use_committed_prefix, reduce_logit_extrema=reduce_logit_extrema)
+                     use_committed_prefix=use_committed_prefix, reduce_logit_extrema=reduce_logit_extrema,
+                     prefill_kv_only=prefill_kv_only)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -353,6 +362,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
 
     rounds, warmup, completed = [], [], []
     sample_steps = [] if audit_samples else None
+    tail_delivery = TailDelivery(B, special) if audit_tail_delivery else None
+    tail_audit_ms = 0.
     try:
         tick = perf_counter_ns()
         initial = fill()
@@ -401,6 +412,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 row.update(actual_rows=bill["actual_q"], m2t=m2t, committed=committed, tail_q=bill["tail_q"],
                            paid_phase=bill["phase"], retired=event["retired"], block_start=bill["block_start"],
                            visible_k=[g["read_count"] for g in bill["groups"]])
+                if tail_delivery is not None:
+                    audit_start = perf_counter_ns()
+                    tail_delivery.record(i-WARMUP, state, old, row)
+                    if i >= WARMUP:
+                        tail_audit_ms += elapsed(audit_start)
                 if row.get("head_close_bonus") and row["block_start"] not in row["retired"]:
                     raise RuntimeError("a rewarded head settlement did not retire")
                 new_tokens += committed
@@ -431,6 +447,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         timer.stream.synchronize()
         window_ms = elapsed(window_start)
         after = inventory(driver.live)
+        tail_receipt = tail_delivery.finish(driver.live) if tail_delivery is not None else None
     finally:
         for live in driver.live:
             driver.release(live)
@@ -453,6 +470,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                         inventory_before=before, inventory_after=after, completed=completed,
                         sample_steps_sha256=fingerprint(sample_steps) if audit_samples else None,
                         warmup_sample_steps_sha256=fingerprint(sample_steps[:WARMUP]) if audit_samples else None,
+                        **({"tail_delivery": tail_receipt, "tail_audit_ms": tail_audit_ms}
+                           if tail_receipt is not None else {}),
                         allocator_restored=True, phase_support="timed prospectively; retirements observed after forward")
 
 
@@ -511,6 +530,14 @@ def main():
                         help="compare elementwise vs extrema finiteness checks with the same decoder budget policy")
     parser.add_argument("--paired-head-close", action="store_true",
                         help="compare raw M2T to a one-token soft reward for definite head settlement")
+    parser.add_argument("--use-logit-extrema", action="store_true",
+                        help="check the full decoder logits tensor via the verified fused extrema reduction")
+    parser.add_argument("--audit-tail-delivery", action="store_true",
+                        help="track whether real successor-block M2T positions are delivered")
+    parser.add_argument("--paired-prefill-kv", action="store_true",
+                        help="compare prompt prefill with full logits against the same KV path without logits")
+    parser.add_argument("--paired-early-spawn", action="store_true",
+                        help="defer an optional first Q64 offer when the current head still has more than B/4 MASKs")
     parser.add_argument("--batch-frozen-sampling", action="store_true",
                         help="use the batched frozen sampler throughout a window or phase replay")
     parser.add_argument("--use-committed-prefix", action="store_true",
@@ -518,6 +545,10 @@ def main():
     parser.add_argument("--row-cap-sweep", nargs="+", type=int,
                         help="measure soft actual-Q targets against two uncapped windows with identical warmup")
     args = parser.parse_args()
+    if args.use_logit_extrema and (args.paired_logit_check or args.phase_replay):
+        parser.error("select the logit check separately for each comparison arm or historical replay")
+    if args.audit_tail_delivery and args.phase_replay:
+        parser.error("tail delivery auditing requires continuous request execution")
     if args.phase_replay and args.closing_timedb:
         parser.error("do not change the lookup table during historical replay")
     if args.defer_probe_gen2 and not args.phase_replay:
@@ -541,7 +572,8 @@ def main():
                    (args.paired_sampling, SAMPLE_ORDER), (args.paired_solver, SOLVER_ORDER),
                    (args.paired_resident_metadata, RESIDENT_ORDER), (args.paired_committed_prefix, PREFIX_ORDER),
                    (args.prior_closing_timedb, TIME_ORDER), (args.paired_logit_check, LOGIT_ORDER),
-                   (args.paired_head_close, HEAD_CLOSE_ORDER))
+                   (args.paired_head_close, HEAD_CLOSE_ORDER), (args.paired_prefill_kv, PREFILL_ORDER),
+                   (args.paired_early_spawn, SPAWN_ORDER))
                    if enable]
     if comparisons and (len(comparisons) != 1 or args.paired_gc or args.paired_closing
                         or args.phase_replay or args.closing_timedb is None):
@@ -660,12 +692,13 @@ def main():
         def window(path, candidate, correction=None, *, gc_mode=None, fixed_block=False, rows_only=False,
                    batch_frozen_sampling=args.batch_frozen_sampling, bound_rows=True, row_target=None,
                    reuse_committed_residents=False, use_committed_prefix=args.use_committed_prefix,
-                   reduce_logit_extrema=False, head_close_bonus=0.):
+                   reduce_logit_extrema=args.use_logit_extrema, head_close_bonus=0., prefill_kv_only=False,
+                   delay_early_spawn=False):
             trace_alternatives = not (comparisons or args.row_cap_sweep)
             policy = (FixedBlockPolicy(db, rows_only=rows_only) if fixed_block
                       else BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=trace_alternatives,
                                         rows_only=rows_only, bound_rows=bound_rows, row_target=row_target,
-                                        head_close_bonus=head_close_bonus))
+                                        head_close_bonus=head_close_bonus, delay_early_spawn=delay_early_spawn))
             warmup_policy = None
             if args.row_cap_sweep:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
@@ -676,7 +709,7 @@ def main():
                                              rows_only=rows_only, bound_rows=bound_rows)
                 if candidate is prior_closing:
                     warmup_policy.costs = policy.costs
-            elif head_close_bonus:
+            elif head_close_bonus or delay_early_spawn:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
                                              rows_only=rows_only, bound_rows=bound_rows)
                 warmup_policy.costs = policy.costs
@@ -687,11 +720,14 @@ def main():
                                                             or args.paired_resident_metadata or args.paired_committed_prefix
                                                             or args.paired_logit_check
                                                             or args.paired_head_close
+                                                            or args.paired_prefill_kv
+                                                            or args.paired_early_spawn
                                                             or args.row_cap_sweep or prior_closing is not None),
                                              warmup_policy=warmup_policy,
                                              reuse_committed_residents=reuse_committed_residents,
                                              use_committed_prefix=use_committed_prefix,
-                                             reduce_logit_extrema=reduce_logit_extrema)
+                                             reduce_logit_extrema=reduce_logit_extrema,
+                                             audit_tail_delivery=args.audit_tail_delivery, prefill_kv_only=prefill_kv_only)
             path.mkdir()
             with (path/"rounds.jsonl").open("x") as file:
                 for row in rounds:
@@ -706,6 +742,9 @@ def main():
             metadata["reuse_committed_residents"] = reuse_committed_residents
             metadata["committed_prefix"] = use_committed_prefix
             metadata["reduce_logit_extrema"] = reduce_logit_extrema
+            metadata["audit_tail_delivery"] = args.audit_tail_delivery
+            metadata["prefill_kv_only"] = prefill_kv_only
+            metadata["delay_early_spawn"] = delay_early_spawn
             metadata["head_close_bonus"] = head_close_bonus
             if args.row_cap_sweep:
                 metadata.update(row_target=row_target, warmup_row_target=None, candidate_preview="rows_only")
@@ -742,7 +781,7 @@ def main():
                 fixed = label in {"fixed", "fixed_rows"}
                 rows_only = label in {"rows_preview", "fixed_rows", "dynamic_rows",
                                       *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
-                                      *LOGIT_ORDER, *HEAD_CLOSE_ORDER}
+                                      *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *SPAWN_ORDER}
                 candidate = prior_closing if label == "prior_time" else closing_db
                 with compare_gc(True) as boundary:
                     window(path, None if fixed else candidate, None if fixed else prefix_cost,
@@ -750,8 +789,10 @@ def main():
                            batch_frozen_sampling=args.batch_frozen_sampling or label == "batch_sampling",
                            bound_rows=label != "full_rows_dp", reuse_committed_residents=label == "reuse_residents",
                            use_committed_prefix=args.use_committed_prefix or label == "committed_prefix",
-                           reduce_logit_extrema=label == "extrema_logits",
-                           head_close_bonus=1. if label == "reward_head_close" else 0.)
+                           reduce_logit_extrema=args.use_logit_extrema or label == "extrema_logits",
+                           head_close_bonus=1. if label == "reward_head_close" else 0.,
+                           prefill_kv_only=label == "prefill_kv_only",
+                           delay_early_spawn=label == "delay_early_spawn")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

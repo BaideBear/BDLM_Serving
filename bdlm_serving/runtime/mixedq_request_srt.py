@@ -181,7 +181,8 @@ class _Driver:
     def __init__(self, runner, config, bind, report, schedule_transport=False,
                  backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None,
                  *, single_schedule_plan=False, batch_frozen_sampling=False,
-                 reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False):
+                 reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False,
+                 prefill_kv_only=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -200,6 +201,9 @@ class _Driver:
         self.reuse_committed_residents = reuse_committed_residents
         self.use_committed_prefix = use_committed_prefix
         self.reduce_logit_extrema = reduce_logit_extrema
+        if prefill_kv_only and not frozen:
+            raise ValueError("KV-only prefill requires the frozen LLaDA request")
+        self.prefill_kv_only = prefill_kv_only
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
         self.frozen = frozen
@@ -241,6 +245,7 @@ class _Driver:
 
     def forward(self, jobs, *, selected=None):
         plan = None
+        kv_only = selected is None and self.prefill_kv_only
         timing = self.decoder_timing if selected is not None else None
         if selected is not None:
             options = {"reuse_committed": True} if self.reuse_committed_residents else {}
@@ -287,6 +292,8 @@ class _Driver:
             if self.frozen and plan is None:
                 from .mixedq_srt import bind_prompt
                 bind_prompt(batch, jobs, self.prefill_backend)
+                if kv_only:
+                    batch.bdlm_prefill_kv_only = True
             elif plan is not None:
                 self.bind(batch, plan, self.backend)
         if timing:
@@ -312,14 +319,23 @@ class _Driver:
             timing.mark("model_submit")
         else:
             outputs, graph_used = self.runner.forward(batch)
-        if graph_used or outputs.next_token_logits is not None:
-            raise RuntimeError("Expected one eager DLLM forward with full logits")
-        logits = outputs.full_logits
-        if (not isinstance(logits, torch.Tensor)
-                or logits.shape != (batch.extend_num_tokens, self.vocab)
-                or logits.device != slots.device
-                or not _all_finite_logits(logits, reduce_extrema=selected is not None and self.reduce_logit_extrema)):
-            raise RuntimeError("Expected one finite full-logit row per physical input")
+        if graph_used:
+            raise RuntimeError("Expected one eager DLLM forward")
+        if kv_only:
+            if (not isinstance(outputs, torch.Tensor) or outputs.ndim != 2
+                    or outputs.shape != (batch.extend_num_tokens, self.runner.model.config.hidden_size)
+                    or outputs.device != slots.device or not _all_finite_logits(outputs, reduce_extrema=True)):
+                raise RuntimeError("Expected one finite hidden-state row per physical prefill input")
+            logits = None
+        else:
+            if outputs.next_token_logits is not None:
+                raise RuntimeError("Expected one eager DLLM forward with full logits")
+            logits = outputs.full_logits
+            if (not isinstance(logits, torch.Tensor)
+                    or logits.shape != (batch.extend_num_tokens, self.vocab)
+                    or logits.device != slots.device
+                    or not _all_finite_logits(logits, reduce_extrema=selected is not None and self.reduce_logit_extrema)):
+                raise RuntimeError("Expected one finite full-logit row per physical input")
         if self.audit_kv:
             if not torch.stack([torch.isfinite(t[slots]).all() for t in buffers]).all().item():
                 raise RuntimeError("A model layer did not write every selected K/V row")

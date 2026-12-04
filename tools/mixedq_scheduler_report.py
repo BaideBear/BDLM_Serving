@@ -11,7 +11,7 @@ from statistics import median, quantiles
 from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from tools.mixedq_scheduler32 import (
     B, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
-    RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER,
+    RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER, PREFILL_ORDER, SPAWN_ORDER,
 )
 
 
@@ -64,7 +64,7 @@ def read_window(path, mode, position=None):
                     raise ValueError(f"{path}: unexpected fixed-block offer")
     if mode in {"pilot", "dynamic", "dynamic_rows",
                 *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
-                *LOGIT_ORDER, *HEAD_CLOSE_ORDER}:
+                *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *SPAWN_ORDER}:
         for wave in waves:
             offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
             estimate = wave["predicted_iter"]
@@ -81,6 +81,18 @@ def read_window(path, mode, position=None):
                      for k in ("decoded_pending", "debt")}
                  for s in ("before", "after")} if mode != "native" else None
     cleanup_ms = boundary.get("post_window_gc_ms", 0.)
+    tail_audit = summary.get("tail_delivery")
+    if tail_audit is not None:
+        measured = [r for r in tail_audit["paid"] if r["cohort"] == "measured"]
+        drafts = [r for r in tail_audit["partitions"] if r["cohort"] == "measured"]
+        if (sum(r["physical_q"] for r in measured) != counts["actual_Q"]
+                or sum(r["m2t"] for r in measured) != counts["M2T"]
+                or sum(r["delivered"] for r in measured) != counts["committed"]
+                or sum(r["request_rounds"] for r in measured) != sum(w["n_actual"] for w in waves)
+                or sum(r["tail_m2t"] for r in measured) != sum(r["drafted"] for r in drafts)
+                or sum(r.get("tail_q", 0) for r in measured) != sum(
+                    r["tail_q"] for w in waves for r in w["requests"])):
+            raise ValueError(f"{path}: attribution does not reconcile with the physical decoder ledger")
     phases = Counter()
     for wave in waves:
         phases.update(wave.get("phase_wall_ms", {}))
@@ -92,6 +104,8 @@ def read_window(path, mode, position=None):
                 reduce_logit_extrema=env.get("reduce_logit_extrema"),
                 cuda_bf16_logit_check=env.get("cuda_bf16_logit_check"),
                 head_close_bonus=env.get("head_close_bonus"),
+                prefill_kv_only=env.get("prefill_kv_only"),
+                delay_early_spawn=env.get("delay_early_spawn"),
                 closing_timedb_sha256=env.get("closing_timedb_sha256"),
                 warmup_closing_timedb_sha256=env.get("warmup_closing_timedb_sha256"),
                 row_target=env.get("row_target"),
@@ -104,15 +118,22 @@ def read_window(path, mode, position=None):
                                               max(w["n_actual"] for w in waves)],
                 **counts, completed=sum(w["completed"] for w in waves), inventory=inventory,
                 admitted=sum(len(w["admitted"]) for w in waves), wall_ms=summary["wall_ms"],
+                prefill_Q=summary.get("prefill_Q"), prefill_F=summary.get("prefill_F"),
+                initial_prefill_ms=summary.get("initial_prefill", {}).get("wall_ms"),
                 forward_cuda_ms=summary["forward_cuda_ms"], prefill_ms=sum(w["prefill_ms"] for w in waves),
                 phase_wall_ms=dict(phases),
                 preview_ms=summary.get("preview_ms"), solver_ms=summary.get("solver_ms"),
                 fallback=sum(bool(w.get("fallback_reason")) for w in waves),
                 q64_offers=sum(r["offer"] == 2*B for w in waves for r in w["requests"]),
+                early_spawn_taken=sum(r["offer"] == 2*B and r["M"] > B//4 and r.get("successor_offer") == "spawn"
+                                      for w in waves for r in w["requests"]),
+                early_spawn_deferred=sum(bool(r.get("deferred_early_spawn")) for w in waves for r in w["requests"]),
                 distinct_head_close=sum(bool(r.get("head_close_offers")) for w in waves for r in w["requests"]),
                 selected_head_close=sum(bool(r.get("head_close_bonus")) for w in waves for r in w["requests"]),
                 retired_blocks=sum(len(r.get("retired", ())) for w in waves for r in w["requests"]),
                 post_gc_ms=cleanup_ms,
+                **({"tail_delivery": tail_audit, "tail_audit_ms": summary["tail_audit_ms"]}
+                   if tail_audit is not None else {}),
                 gen2=sum(event[1] == 2 for w in waves for event in w.get("gc_events_ms", ())),
                 closing_error_pct=[len(error), median(error), quantiles(error, n=100, method="inclusive")[94]]
                 if len(error) >= 2 else None,
@@ -130,9 +151,10 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
     for path in pair_paths:
         receipt = load_json(path/"summary.json")
         order = tuple(receipt["order"])
-        matching = order in (PREVIEW_ORDER, SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER, LOGIT_ORDER)
+        matching = order in (PREVIEW_ORDER, SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER,
+                             LOGIT_ORDER, PREFILL_ORDER)
         if receipt["status"] != "complete" or (
-                not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER, TIME_ORDER, HEAD_CLOSE_ORDER)):
+                not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER, TIME_ORDER, HEAD_CLOSE_ORDER, SPAWN_ORDER)):
             raise ValueError(f"{path}: incomplete comparison")
         group = [read_window(path/f"{i}-{mode}", mode, i) for i, mode in enumerate(order, 1)]
         identity = {(r["cohort"], r["seed"], r["queue_sha256"], r["n"]) for r in group}
@@ -144,7 +166,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
                 or (matching and len(set().union(*fingerprints.values())) != 1)):
             raise ValueError(f"{path}: comparison is not reproducible under the recorded protocol")
         result.extend(group)
-        if order in (SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER, LOGIT_ORDER):
+        if order in (SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER, LOGIT_ORDER, PREFILL_ORDER):
             sample_steps = {r["sample_steps_sha256"] for r in group}
             if len(sample_steps) != 1 or None in sample_steps:
                 raise ValueError(f"{path}: frozen token updates or spawn observations changed")
@@ -152,12 +174,23 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
                                         or r["cuda_bf16_logit_check"] != "finite_and_nan_and_both_infinities"
                                         for r in group):
             raise ValueError(f"{path}: finiteness-check settings or the CUDA bf16 preflight are missing")
+        if order == PREFILL_ORDER:
+            work = {(r["prefill_Q"], r["prefill_F"], r["warmup_sample_steps_sha256"]) for r in group}
+            if len(work) != 1 or any(r["prefill_kv_only"] != (r["mode"] == "prefill_kv_only") for r in group):
+                raise ValueError(f"{path}: prefill ablation changed the prefill work or flags")
         if order == HEAD_CLOSE_ORDER:
             starts = {(r["warmup_sample_steps_sha256"], r["start_inventory_sha256"],
                        r["closing_timedb_sha256"]) for r in group}
             if (len(starts) != 1 or None in next(iter(starts))
                     or any(r["head_close_bonus"] != (r["mode"] == "reward_head_close") for r in group)):
                 raise ValueError(f"{path}: the settlement comparison needs the declared bonus and shared warmup")
+        if order == SPAWN_ORDER:
+            starts = {(r["warmup_sample_steps_sha256"], r["start_inventory_sha256"],
+                       r["closing_timedb_sha256"]) for r in group}
+            if (len(starts) != 1 or None in next(iter(starts))
+                    or any(r["delay_early_spawn"] != (r["mode"] == "delay_early_spawn") for r in group)
+                    or any(r["early_spawn_taken"] for r in group if r["delay_early_spawn"])):
+                raise ValueError(f"{path}: invalid early-spawn ablation settings or warmup")
         if order == TIME_ORDER:
             starts = {(r["warmup_sample_steps_sha256"], r["start_inventory_sha256"],
                        r["warmup_closing_timedb_sha256"]) for r in group}

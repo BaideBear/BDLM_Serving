@@ -1,0 +1,5112 @@
+{
+  "tail_delivery": {
+    "windows": [
+      {
+        "mode": "dynamic_rows",
+        "position": 1,
+        "source": "scheduler32-tail-delivery-1204-h0-run/n256/1-quncapped",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 1660.105939523339,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 17759.722119,
+        "forward_cuda_ms": 3986.8714294433594,
+        "prefill_ms": 4154.09379,
+        "phase_wall_ms": {
+          "selection_and_reserve": 741.0513300000001,
+          "receipt_and_validation_plan": 817.9022259999998,
+          "native_plan_and_prepare": 1624.6819879999998,
+          "worker_and_bind": 789.748597,
+          "model_submit": 2090.7049620000003,
+          "logit_checks_and_kv_ledger": 1994.534123,
+          "sample_and_commit": 2552.2088759999997,
+          "final_bookkeeping": 88.52092599999999,
+          "stream_wait": 0.6332499999999999
+        },
+        "preview_ms": 1757.186879,
+        "solver_ms": 1022.106341,
+        "fallback": 0,
+        "q64_offers": 1390,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 280.692825,
+        "tail_delivery": {
+          "partitions": [
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "resident",
+              "drafted": 1394,
+              "delivered_regular": 1184,
+              "delivered_eos": 9,
+              "delivered_regular_same_token": 1183,
+              "delivered_regular_edited_later": 5,
+              "delivered_regular_during_measured": 1184,
+              "delivered_special": 9,
+              "delivered_special_same_token": 9,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 9,
+              "discarded_eos": 4,
+              "pending": 197,
+              "pending_in_head": 197,
+              "pending_dirty": 49
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "drafted": 2638,
+              "delivered_regular": 2040,
+              "delivered_eos": 15,
+              "delivered_regular_same_token": 2039,
+              "delivered_regular_edited_later": 1,
+              "delivered_regular_during_measured": 2040,
+              "delivered_special": 15,
+              "delivered_special_same_token": 15,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 15,
+              "discarded_eos": 158,
+              "pending": 425,
+              "pending_in_head": 425,
+              "pending_dirty": 64
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "drafted": 2323,
+              "delivered_regular": 1618,
+              "delivered_eos": 46,
+              "delivered_regular_same_token": 1561,
+              "delivered_regular_edited_later": 57,
+              "delivered_regular_during_measured": 1618,
+              "delivered_special": 46,
+              "delivered_special_same_token": 44,
+              "delivered_special_edited_later": 2,
+              "delivered_special_during_measured": 46,
+              "discarded_eos": 335,
+              "pending": 324,
+              "pending_in_head": 237,
+              "pending_dirty": 72,
+              "pending_in_tail": 87
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "drafted": 1886,
+              "delivered_regular": 1190,
+              "delivered_eos": 18,
+              "delivered_regular_same_token": 1182,
+              "delivered_regular_edited_later": 11,
+              "delivered_regular_during_measured": 1190,
+              "delivered_special": 18,
+              "delivered_special_same_token": 18,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 18,
+              "discarded_eos": 528,
+              "pending": 150,
+              "pending_in_head": 124,
+              "pending_dirty": 26,
+              "pending_in_tail": 26
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "drafted": 368,
+              "delivered_regular": 334,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 334,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 334,
+              "discarded_eos": 14,
+              "pending": 20,
+              "pending_in_tail": 20,
+              "pending_dirty": 18
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "drafted": 933,
+              "discarded_eos": 565,
+              "delivered_regular": 226,
+              "delivered_eos": 2,
+              "delivered_regular_same_token": 218,
+              "delivered_regular_edited_later": 8,
+              "delivered_regular_during_measured": 226,
+              "delivered_special": 2,
+              "delivered_special_same_token": 2,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 2,
+              "pending": 140,
+              "pending_in_head": 27,
+              "pending_dirty": 32,
+              "pending_in_tail": 113
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "resident",
+              "drafted": 127,
+              "delivered_regular": 127,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 125,
+              "delivered_regular_edited_later": 2,
+              "delivered_regular_during_warmup": 3,
+              "delivered_regular_during_measured": 124
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "drafted": 1087,
+              "delivered_regular": 1018,
+              "delivered_eos": 9,
+              "delivered_regular_same_token": 1018,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 308,
+              "delivered_special": 9,
+              "delivered_special_same_token": 9,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 7,
+              "discarded_eos": 60,
+              "delivered_regular_during_measured": 710,
+              "delivered_special_during_measured": 2
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "drafted": 319,
+              "delivered_regular": 284,
+              "delivered_eos": 10,
+              "delivered_regular_same_token": 282,
+              "delivered_regular_edited_later": 2,
+              "delivered_regular_during_warmup": 57,
+              "delivered_special": 10,
+              "delivered_special_same_token": 10,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 7,
+              "discarded_eos": 25,
+              "delivered_regular_during_measured": 227,
+              "delivered_special_during_measured": 3
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "drafted": 520,
+              "delivered_regular": 390,
+              "delivered_eos": 4,
+              "delivered_regular_same_token": 390,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 225,
+              "delivered_special": 4,
+              "delivered_special_same_token": 4,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 4,
+              "discarded_eos": 126,
+              "delivered_regular_during_measured": 165
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "drafted": 8,
+              "delivered_regular": 8,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 8,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 8
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "drafted": 293,
+              "discarded_eos": 284,
+              "delivered_special": 1,
+              "delivered_eos": 1,
+              "delivered_special_same_token": 1,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 1,
+              "delivered_regular": 8,
+              "delivered_regular_same_token": 8,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 8
+            }
+          ],
+          "paid": [
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "no_tail",
+              "physical_q": 13169,
+              "m2t": 0,
+              "delivered": 16812,
+              "request_rounds": 1225,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "resident",
+              "physical_q": 18077,
+              "m2t": 1394,
+              "delivered": 9573,
+              "request_rounds": 310,
+              "tail_rounds": 310,
+              "tail_q": 9920,
+              "tail_m2t": 1394,
+              "tail_t2t": 51
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "physical_q": 10467,
+              "m2t": 2638,
+              "delivered": 3235,
+              "request_rounds": 225,
+              "tail_rounds": 225,
+              "tail_q": 7200,
+              "tail_m2t": 2638
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "no_tail",
+              "physical_q": 17642,
+              "m2t": 4075,
+              "delivered": 26,
+              "request_rounds": 1901,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "physical_q": 27727,
+              "m2t": 3107,
+              "delivered": 0,
+              "request_rounds": 460,
+              "tail_rounds": 460,
+              "tail_q": 14720,
+              "tail_m2t": 2323,
+              "tail_t2t": 70
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "physical_q": 9793,
+              "m2t": 2257,
+              "delivered": 0,
+              "request_rounds": 170,
+              "tail_rounds": 170,
+              "tail_q": 5440,
+              "tail_m2t": 1886
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "no_tail",
+              "physical_q": 79200,
+              "m2t": 28684,
+              "delivered": 303,
+              "request_rounds": 3676,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "physical_q": 5874,
+              "m2t": 779,
+              "delivered": 0,
+              "request_rounds": 92,
+              "tail_rounds": 92,
+              "tail_q": 2944,
+              "tail_m2t": 368
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "physical_q": 7985,
+              "m2t": 1801,
+              "delivered": 0,
+              "request_rounds": 133,
+              "tail_rounds": 133,
+              "tail_q": 4256,
+              "tail_m2t": 933
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "no_tail",
+              "physical_q": 5795,
+              "m2t": 0,
+              "delivered": 1471,
+              "request_rounds": 411,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "resident",
+              "physical_q": 2389,
+              "m2t": 127,
+              "delivered": 1109,
+              "request_rounds": 47,
+              "tail_rounds": 47,
+              "tail_q": 1504,
+              "tail_m2t": 127
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "physical_q": 4532,
+              "m2t": 1087,
+              "delivered": 980,
+              "request_rounds": 111,
+              "tail_rounds": 111,
+              "tail_q": 3552,
+              "tail_m2t": 1087
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "no_tail",
+              "physical_q": 4682,
+              "m2t": 1367,
+              "delivered": 54,
+              "request_rounds": 448,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "physical_q": 3795,
+              "m2t": 462,
+              "delivered": 0,
+              "request_rounds": 71,
+              "tail_rounds": 71,
+              "tail_q": 2272,
+              "tail_m2t": 319
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "physical_q": 2358,
+              "m2t": 598,
+              "delivered": 0,
+              "request_rounds": 47,
+              "tail_rounds": 47,
+              "tail_q": 1504,
+              "tail_m2t": 520
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "no_tail",
+              "physical_q": 18306,
+              "m2t": 10159,
+              "delivered": 123,
+              "request_rounds": 880,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "physical_q": 320,
+              "m2t": 36,
+              "delivered": 0,
+              "request_rounds": 5,
+              "tail_rounds": 5,
+              "tail_q": 160,
+              "tail_m2t": 8
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "physical_q": 1609,
+              "m2t": 471,
+              "delivered": 0,
+              "request_rounds": 28,
+              "tail_rounds": 28,
+              "tail_q": 896,
+              "tail_m2t": 293
+            }
+          ],
+          "measured_regular_delivery_lag": {
+            "1": 1338,
+            "2": 1170,
+            "3": 940,
+            "4": 764,
+            "5": 624,
+            "6": 457,
+            "7": 397,
+            "8": 290,
+            "9": 159,
+            "10": 220,
+            "11": 55,
+            "12": 32,
+            "13": 11,
+            "14": 60,
+            "15": 20,
+            "16": 36,
+            "17": 10,
+            "18": 3,
+            "19": 3,
+            "20": 2,
+            "25": 1
+          }
+        },
+        "tail_audit_ms": 58.9086389999998,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          2.825419534504186,
+          20.180511250577425
+        ],
+        "mud_offers": [
+          [
+            "0 < M ≤ 8",
+            4,
+            21
+          ],
+          [
+            "0 < M ≤ 8",
+            8,
+            1
+          ],
+          [
+            "0 < M ≤ 8",
+            16,
+            1352
+          ],
+          [
+            "0 < M ≤ 8",
+            32,
+            268
+          ],
+          [
+            "0 < M ≤ 8",
+            64,
+            630
+          ],
+          [
+            "8 < M ≤ 16",
+            8,
+            71
+          ],
+          [
+            "8 < M ≤ 16",
+            16,
+            587
+          ],
+          [
+            "8 < M ≤ 16",
+            32,
+            380
+          ],
+          [
+            "8 < M ≤ 16",
+            64,
+            168
+          ],
+          [
+            "M = 0, D > 0",
+            32,
+            1225
+          ],
+          [
+            "M = 0, D > 0",
+            64,
+            535
+          ],
+          [
+            "M > 16",
+            4,
+            10
+          ],
+          [
+            "M > 16",
+            8,
+            152
+          ],
+          [
+            "M > 16",
+            16,
+            801
+          ],
+          [
+            "M > 16",
+            32,
+            572
+          ],
+          [
+            "M > 16",
+            64,
+            57
+          ],
+          [
+            "U > 0",
+            32,
+            1362
+          ]
+        ],
+        "rounds_sha256": "f1345172dc9be75c02fd04759aff2f3a6b876e9de378fecc21f46a765ec2d0a2",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      },
+      {
+        "mode": "dynamic_rows",
+        "position": 2,
+        "source": "scheduler32-tail-delivery-1204-h0-run/n256/2-q4608",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": 4608,
+        "physical_q_range": [
+          3963,
+          3963
+        ],
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1189.6875,
+        "committed_tps": 1794.8064191400083,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 126816,
+        "M2T": 38070,
+        "committed": 26178,
+        "completed": 803,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4022,
+            "debt": 1412
+          }
+        },
+        "admitted": 828,
+        "wall_ms": 14307.960816,
+        "forward_cuda_ms": 2372.3288650512695,
+        "prefill_ms": 3435.904074,
+        "phase_wall_ms": {
+          "selection_and_reserve": 690.175295,
+          "receipt_and_validation_plan": 750.5861129999998,
+          "native_plan_and_prepare": 1518.4408189999997,
+          "worker_and_bind": 732.26091,
+          "model_submit": 971.7841810000001,
+          "logit_checks_and_kv_ledger": 1469.21584,
+          "sample_and_commit": 2241.359351,
+          "final_bookkeeping": 89.20196799999997,
+          "stream_wait": 0.59993
+        },
+        "preview_ms": 1511.593113,
+        "solver_ms": 790.381218,
+        "fallback": 0,
+        "q64_offers": 725,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 848,
+        "post_gc_ms": 277.456152,
+        "tail_delivery": {
+          "partitions": [
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "resident",
+              "drafted": 623,
+              "delivered_regular": 459,
+              "delivered_eos": 5,
+              "delivered_regular_same_token": 459,
+              "delivered_regular_edited_later": 3,
+              "delivered_regular_during_measured": 459,
+              "delivered_special": 5,
+              "delivered_special_same_token": 5,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 5,
+              "discarded_eos": 55,
+              "pending": 104,
+              "pending_in_head": 104,
+              "pending_dirty": 20
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "drafted": 1825,
+              "discarded_eos": 90,
+              "delivered_regular": 1404,
+              "delivered_eos": 11,
+              "delivered_regular_same_token": 1396,
+              "delivered_regular_edited_later": 8,
+              "delivered_regular_during_measured": 1404,
+              "delivered_special": 11,
+              "delivered_special_same_token": 3,
+              "delivered_special_edited_later": 8,
+              "delivered_special_during_measured": 11,
+              "pending": 320,
+              "pending_in_head": 320,
+              "pending_dirty": 93
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "drafted": 1014,
+              "discarded_eos": 54,
+              "delivered_regular": 867,
+              "delivered_eos": 16,
+              "delivered_regular_same_token": 864,
+              "delivered_regular_edited_later": 3,
+              "delivered_regular_during_measured": 867,
+              "delivered_special": 16,
+              "delivered_special_same_token": 16,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 16,
+              "pending": 77,
+              "pending_in_head": 69,
+              "pending_dirty": 12,
+              "pending_in_tail": 8
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "drafted": 1245,
+              "delivered_regular": 710,
+              "delivered_eos": 8,
+              "delivered_regular_same_token": 703,
+              "delivered_regular_edited_later": 7,
+              "delivered_regular_during_measured": 710,
+              "discarded_eos": 404,
+              "delivered_special": 8,
+              "delivered_special_same_token": 8,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 8,
+              "pending": 123,
+              "pending_in_head": 104,
+              "pending_dirty": 19,
+              "pending_in_tail": 19
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "drafted": 21,
+              "delivered_regular": 11,
+              "delivered_eos": 1,
+              "delivered_regular_same_token": 11,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 11,
+              "delivered_special": 1,
+              "delivered_special_same_token": 1,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 1,
+              "discarded_eos": 8,
+              "pending": 1,
+              "pending_in_tail": 1,
+              "pending_dirty": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "drafted": 572,
+              "discarded_eos": 387,
+              "delivered_special": 7,
+              "delivered_eos": 7,
+              "delivered_special_same_token": 7,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 7,
+              "delivered_regular": 120,
+              "delivered_regular_same_token": 116,
+              "delivered_regular_edited_later": 4,
+              "delivered_regular_during_measured": 120,
+              "pending": 58,
+              "pending_in_head": 5,
+              "pending_dirty": 53,
+              "pending_in_tail": 53
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "resident",
+              "drafted": 127,
+              "delivered_regular": 127,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 127,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 3,
+              "delivered_regular_during_measured": 124
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "drafted": 1087,
+              "delivered_regular": 1018,
+              "delivered_eos": 9,
+              "delivered_regular_same_token": 1018,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 308,
+              "delivered_special": 9,
+              "delivered_special_same_token": 9,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 7,
+              "discarded_eos": 60,
+              "delivered_regular_during_measured": 710,
+              "delivered_special_during_measured": 2
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "drafted": 319,
+              "delivered_regular": 284,
+              "delivered_eos": 10,
+              "delivered_regular_same_token": 282,
+              "delivered_regular_edited_later": 2,
+              "delivered_regular_during_warmup": 57,
+              "delivered_special": 10,
+              "delivered_special_same_token": 10,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 7,
+              "discarded_eos": 25,
+              "delivered_regular_during_measured": 227,
+              "delivered_special_during_measured": 3
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "drafted": 520,
+              "delivered_regular": 390,
+              "delivered_eos": 4,
+              "delivered_regular_same_token": 390,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 225,
+              "delivered_special": 4,
+              "delivered_special_same_token": 4,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 4,
+              "discarded_eos": 126,
+              "delivered_regular_during_measured": 165
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "drafted": 8,
+              "delivered_regular": 8,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 8,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 8
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "drafted": 293,
+              "discarded_eos": 284,
+              "delivered_special": 1,
+              "delivered_eos": 1,
+              "delivered_special_same_token": 1,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 1,
+              "delivered_regular": 8,
+              "delivered_regular_same_token": 8,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 8
+            }
+          ],
+          "paid": [
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "eos_debt",
+              "physical_q": 45,
+              "m2t": 0,
+              "delivered": 31,
+              "request_rounds": 1,
+              "tail_rounds": 1,
+              "tail_q": 32,
+              "tail_eos_debt_q": 32,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "no_tail",
+              "physical_q": 11225,
+              "m2t": 0,
+              "delivered": 19416,
+              "request_rounds": 1211,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "resident",
+              "physical_q": 8022,
+              "m2t": 623,
+              "delivered": 3789,
+              "request_rounds": 146,
+              "tail_rounds": 146,
+              "tail_q": 4672,
+              "tail_m2t": 623,
+              "tail_t2t": 12
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "physical_q": 7426,
+              "m2t": 1825,
+              "delivered": 1986,
+              "request_rounds": 169,
+              "tail_rounds": 169,
+              "tail_q": 5408,
+              "tail_m2t": 1825
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "no_tail",
+              "physical_q": 16344,
+              "m2t": 4184,
+              "delivered": 573,
+              "request_rounds": 2180,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "physical_q": 11430,
+              "m2t": 1347,
+              "delivered": 0,
+              "request_rounds": 196,
+              "tail_rounds": 196,
+              "tail_q": 6272,
+              "tail_m2t": 1014,
+              "tail_t2t": 2
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "physical_q": 7537,
+              "m2t": 1537,
+              "delivered": 0,
+              "request_rounds": 135,
+              "tail_rounds": 135,
+              "tail_q": 4320,
+              "tail_m2t": 1245
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "no_tail",
+              "physical_q": 59948,
+              "m2t": 27355,
+              "delivered": 383,
+              "request_rounds": 4076,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "physical_q": 1088,
+              "m2t": 100,
+              "delivered": 0,
+              "request_rounds": 17,
+              "tail_rounds": 17,
+              "tail_q": 544,
+              "tail_m2t": 21
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "physical_q": 3751,
+              "m2t": 1099,
+              "delivered": 0,
+              "request_rounds": 61,
+              "tail_rounds": 61,
+              "tail_q": 1952,
+              "tail_m2t": 572
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "no_tail",
+              "physical_q": 5795,
+              "m2t": 0,
+              "delivered": 1471,
+              "request_rounds": 411,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "resident",
+              "physical_q": 2389,
+              "m2t": 127,
+              "delivered": 1109,
+              "request_rounds": 47,
+              "tail_rounds": 47,
+              "tail_q": 1504,
+              "tail_m2t": 127
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "physical_q": 4532,
+              "m2t": 1087,
+              "delivered": 980,
+              "request_rounds": 111,
+              "tail_rounds": 111,
+              "tail_q": 3552,
+              "tail_m2t": 1087
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "no_tail",
+              "physical_q": 4682,
+              "m2t": 1367,
+              "delivered": 54,
+              "request_rounds": 448,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "physical_q": 3795,
+              "m2t": 462,
+              "delivered": 0,
+              "request_rounds": 71,
+              "tail_rounds": 71,
+              "tail_q": 2272,
+              "tail_m2t": 319
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "physical_q": 2358,
+              "m2t": 598,
+              "delivered": 0,
+              "request_rounds": 47,
+              "tail_rounds": 47,
+              "tail_q": 1504,
+              "tail_m2t": 520
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "no_tail",
+              "physical_q": 18306,
+              "m2t": 10159,
+              "delivered": 123,
+              "request_rounds": 880,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "physical_q": 320,
+              "m2t": 36,
+              "delivered": 0,
+              "request_rounds": 5,
+              "tail_rounds": 5,
+              "tail_q": 160,
+              "tail_m2t": 8
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "physical_q": 1609,
+              "m2t": 471,
+              "delivered": 0,
+              "request_rounds": 28,
+              "tail_rounds": 28,
+              "tail_q": 896,
+              "tail_m2t": 293
+            }
+          ],
+          "measured_regular_delivery_lag": {
+            "1": 512,
+            "2": 520,
+            "3": 316,
+            "4": 360,
+            "5": 213,
+            "6": 482,
+            "7": 530,
+            "8": 137,
+            "9": 199,
+            "10": 74,
+            "11": 84,
+            "12": 36,
+            "13": 51,
+            "14": 14,
+            "15": 15,
+            "16": 13,
+            "17": 7,
+            "18": 5,
+            "19": 3
+          }
+        },
+        "tail_audit_ms": 44.0527740000001,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          2.3098482240927143,
+          6.9822957282091025
+        ],
+        "mud_offers": [
+          [
+            "0 < M ≤ 8",
+            4,
+            321
+          ],
+          [
+            "0 < M ≤ 8",
+            8,
+            4
+          ],
+          [
+            "0 < M ≤ 8",
+            16,
+            1526
+          ],
+          [
+            "0 < M ≤ 8",
+            32,
+            105
+          ],
+          [
+            "0 < M ≤ 8",
+            64,
+            331
+          ],
+          [
+            "8 < M ≤ 16",
+            4,
+            227
+          ],
+          [
+            "8 < M ≤ 16",
+            8,
+            232
+          ],
+          [
+            "8 < M ≤ 16",
+            16,
+            535
+          ],
+          [
+            "8 < M ≤ 16",
+            32,
+            170
+          ],
+          [
+            "8 < M ≤ 16",
+            64,
+            63
+          ],
+          [
+            "M = 0, D > 0",
+            4,
+            64
+          ],
+          [
+            "M = 0, D > 0",
+            32,
+            1147
+          ],
+          [
+            "M = 0, D > 0",
+            64,
+            316
+          ],
+          [
+            "M > 16",
+            4,
+            541
+          ],
+          [
+            "M > 16",
+            8,
+            754
+          ],
+          [
+            "M > 16",
+            16,
+            389
+          ],
+          [
+            "M > 16",
+            32,
+            123
+          ],
+          [
+            "M > 16",
+            64,
+            15
+          ],
+          [
+            "U > 0",
+            4,
+            10
+          ],
+          [
+            "U > 0",
+            8,
+            27
+          ],
+          [
+            "U > 0",
+            16,
+            39
+          ],
+          [
+            "U > 0",
+            32,
+            1253
+          ]
+        ],
+        "rounds_sha256": "7ecf2a57feb214a9d3efd3a9bb8801149faca818e4b1c690895e9c37e2dfdef0",
+        "transition_sha256": "0ebeff320ca6b2a4e913f3319946d7fe2c4a63a8de791ce9bbd4c77bd46f97db",
+        "sample_steps_sha256": "72ba599ec82f750f82b3ef4d8f0b828b47765825c260a411660afcfe319bb0a4",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "d11e9e32fea300ac9cd1d5b88ea2511a1ce3e3a84e26c2a897d74a037ff35fab"
+      },
+      {
+        "mode": "dynamic_rows",
+        "position": 3,
+        "source": "scheduler32-tail-delivery-1204-h0-run/n256/3-quncapped",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 1813.5609023924658,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 16240.82877,
+        "forward_cuda_ms": 3051.986282348633,
+        "prefill_ms": 3739.796975,
+        "phase_wall_ms": {
+          "selection_and_reserve": 723.9031439999998,
+          "receipt_and_validation_plan": 838.143037,
+          "native_plan_and_prepare": 1743.1766690000002,
+          "worker_and_bind": 819.3159369999998,
+          "model_submit": 1027.132722,
+          "logit_checks_and_kv_ledger": 2120.966961,
+          "sample_and_commit": 2563.7871550000004,
+          "final_bookkeeping": 101.03688499999998,
+          "stream_wait": 0.6066500000000001
+        },
+        "preview_ms": 1365.946238,
+        "solver_ms": 1071.8269579999999,
+        "fallback": 0,
+        "q64_offers": 1390,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 273.091419,
+        "tail_delivery": {
+          "partitions": [
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "resident",
+              "drafted": 1394,
+              "delivered_regular": 1184,
+              "delivered_eos": 9,
+              "delivered_regular_same_token": 1183,
+              "delivered_regular_edited_later": 5,
+              "delivered_regular_during_measured": 1184,
+              "delivered_special": 9,
+              "delivered_special_same_token": 9,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 9,
+              "discarded_eos": 4,
+              "pending": 197,
+              "pending_in_head": 197,
+              "pending_dirty": 49
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "drafted": 2638,
+              "delivered_regular": 2040,
+              "delivered_eos": 15,
+              "delivered_regular_same_token": 2039,
+              "delivered_regular_edited_later": 1,
+              "delivered_regular_during_measured": 2040,
+              "delivered_special": 15,
+              "delivered_special_same_token": 15,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 15,
+              "discarded_eos": 158,
+              "pending": 425,
+              "pending_in_head": 425,
+              "pending_dirty": 64
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "drafted": 2323,
+              "delivered_regular": 1618,
+              "delivered_eos": 46,
+              "delivered_regular_same_token": 1561,
+              "delivered_regular_edited_later": 57,
+              "delivered_regular_during_measured": 1618,
+              "delivered_special": 46,
+              "delivered_special_same_token": 44,
+              "delivered_special_edited_later": 2,
+              "delivered_special_during_measured": 46,
+              "discarded_eos": 335,
+              "pending": 324,
+              "pending_in_head": 237,
+              "pending_dirty": 72,
+              "pending_in_tail": 87
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "drafted": 1886,
+              "delivered_regular": 1190,
+              "delivered_eos": 18,
+              "delivered_regular_same_token": 1182,
+              "delivered_regular_edited_later": 11,
+              "delivered_regular_during_measured": 1190,
+              "delivered_special": 18,
+              "delivered_special_same_token": 18,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 18,
+              "discarded_eos": 528,
+              "pending": 150,
+              "pending_in_head": 124,
+              "pending_dirty": 26,
+              "pending_in_tail": 26
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "drafted": 368,
+              "delivered_regular": 334,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 334,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 334,
+              "discarded_eos": 14,
+              "pending": 20,
+              "pending_in_tail": 20,
+              "pending_dirty": 18
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "drafted": 933,
+              "discarded_eos": 565,
+              "delivered_regular": 226,
+              "delivered_eos": 2,
+              "delivered_regular_same_token": 218,
+              "delivered_regular_edited_later": 8,
+              "delivered_regular_during_measured": 226,
+              "delivered_special": 2,
+              "delivered_special_same_token": 2,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 2,
+              "pending": 140,
+              "pending_in_head": 27,
+              "pending_dirty": 32,
+              "pending_in_tail": 113
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "resident",
+              "drafted": 127,
+              "delivered_regular": 127,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 125,
+              "delivered_regular_edited_later": 2,
+              "delivered_regular_during_warmup": 3,
+              "delivered_regular_during_measured": 124
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "drafted": 1087,
+              "delivered_regular": 1018,
+              "delivered_eos": 9,
+              "delivered_regular_same_token": 1018,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 308,
+              "delivered_special": 9,
+              "delivered_special_same_token": 9,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 7,
+              "discarded_eos": 60,
+              "delivered_regular_during_measured": 710,
+              "delivered_special_during_measured": 2
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "drafted": 319,
+              "delivered_regular": 284,
+              "delivered_eos": 10,
+              "delivered_regular_same_token": 282,
+              "delivered_regular_edited_later": 2,
+              "delivered_regular_during_warmup": 57,
+              "delivered_special": 10,
+              "delivered_special_same_token": 10,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 7,
+              "discarded_eos": 25,
+              "delivered_regular_during_measured": 227,
+              "delivered_special_during_measured": 3
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "drafted": 520,
+              "delivered_regular": 390,
+              "delivered_eos": 4,
+              "delivered_regular_same_token": 390,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 225,
+              "delivered_special": 4,
+              "delivered_special_same_token": 4,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 4,
+              "discarded_eos": 126,
+              "delivered_regular_during_measured": 165
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "drafted": 8,
+              "delivered_regular": 8,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 8,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 8
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "drafted": 293,
+              "discarded_eos": 284,
+              "delivered_special": 1,
+              "delivered_eos": 1,
+              "delivered_special_same_token": 1,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 1,
+              "delivered_regular": 8,
+              "delivered_regular_same_token": 8,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 8
+            }
+          ],
+          "paid": [
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "no_tail",
+              "physical_q": 13169,
+              "m2t": 0,
+              "delivered": 16812,
+              "request_rounds": 1225,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "resident",
+              "physical_q": 18077,
+              "m2t": 1394,
+              "delivered": 9573,
+              "request_rounds": 310,
+              "tail_rounds": 310,
+              "tail_q": 9920,
+              "tail_m2t": 1394,
+              "tail_t2t": 51
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "physical_q": 10467,
+              "m2t": 2638,
+              "delivered": 3235,
+              "request_rounds": 225,
+              "tail_rounds": 225,
+              "tail_q": 7200,
+              "tail_m2t": 2638
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "no_tail",
+              "physical_q": 17642,
+              "m2t": 4075,
+              "delivered": 26,
+              "request_rounds": 1901,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "physical_q": 27727,
+              "m2t": 3107,
+              "delivered": 0,
+              "request_rounds": 460,
+              "tail_rounds": 460,
+              "tail_q": 14720,
+              "tail_m2t": 2323,
+              "tail_t2t": 70
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "physical_q": 9793,
+              "m2t": 2257,
+              "delivered": 0,
+              "request_rounds": 170,
+              "tail_rounds": 170,
+              "tail_q": 5440,
+              "tail_m2t": 1886
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "no_tail",
+              "physical_q": 79200,
+              "m2t": 28684,
+              "delivered": 303,
+              "request_rounds": 3676,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "physical_q": 5874,
+              "m2t": 779,
+              "delivered": 0,
+              "request_rounds": 92,
+              "tail_rounds": 92,
+              "tail_q": 2944,
+              "tail_m2t": 368
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "physical_q": 7985,
+              "m2t": 1801,
+              "delivered": 0,
+              "request_rounds": 133,
+              "tail_rounds": 133,
+              "tail_q": 4256,
+              "tail_m2t": 933
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "no_tail",
+              "physical_q": 5795,
+              "m2t": 0,
+              "delivered": 1471,
+              "request_rounds": 411,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "resident",
+              "physical_q": 2389,
+              "m2t": 127,
+              "delivered": 1109,
+              "request_rounds": 47,
+              "tail_rounds": 47,
+              "tail_q": 1504,
+              "tail_m2t": 127
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "physical_q": 4532,
+              "m2t": 1087,
+              "delivered": 980,
+              "request_rounds": 111,
+              "tail_rounds": 111,
+              "tail_q": 3552,
+              "tail_m2t": 1087
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "no_tail",
+              "physical_q": 4682,
+              "m2t": 1367,
+              "delivered": 54,
+              "request_rounds": 448,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "physical_q": 3795,
+              "m2t": 462,
+              "delivered": 0,
+              "request_rounds": 71,
+              "tail_rounds": 71,
+              "tail_q": 2272,
+              "tail_m2t": 319
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "physical_q": 2358,
+              "m2t": 598,
+              "delivered": 0,
+              "request_rounds": 47,
+              "tail_rounds": 47,
+              "tail_q": 1504,
+              "tail_m2t": 520
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "no_tail",
+              "physical_q": 18306,
+              "m2t": 10159,
+              "delivered": 123,
+              "request_rounds": 880,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "physical_q": 320,
+              "m2t": 36,
+              "delivered": 0,
+              "request_rounds": 5,
+              "tail_rounds": 5,
+              "tail_q": 160,
+              "tail_m2t": 8
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "physical_q": 1609,
+              "m2t": 471,
+              "delivered": 0,
+              "request_rounds": 28,
+              "tail_rounds": 28,
+              "tail_q": 896,
+              "tail_m2t": 293
+            }
+          ],
+          "measured_regular_delivery_lag": {
+            "1": 1338,
+            "2": 1170,
+            "3": 940,
+            "4": 764,
+            "5": 624,
+            "6": 457,
+            "7": 397,
+            "8": 290,
+            "9": 159,
+            "10": 220,
+            "11": 55,
+            "12": 32,
+            "13": 11,
+            "14": 60,
+            "15": 20,
+            "16": 36,
+            "17": 10,
+            "18": 3,
+            "19": 3,
+            "20": 2,
+            "25": 1
+          }
+        },
+        "tail_audit_ms": 59.23814500000023,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          1.641392999946845,
+          3.791411539069637
+        ],
+        "mud_offers": [
+          [
+            "0 < M ≤ 8",
+            4,
+            21
+          ],
+          [
+            "0 < M ≤ 8",
+            8,
+            1
+          ],
+          [
+            "0 < M ≤ 8",
+            16,
+            1352
+          ],
+          [
+            "0 < M ≤ 8",
+            32,
+            268
+          ],
+          [
+            "0 < M ≤ 8",
+            64,
+            630
+          ],
+          [
+            "8 < M ≤ 16",
+            8,
+            71
+          ],
+          [
+            "8 < M ≤ 16",
+            16,
+            587
+          ],
+          [
+            "8 < M ≤ 16",
+            32,
+            380
+          ],
+          [
+            "8 < M ≤ 16",
+            64,
+            168
+          ],
+          [
+            "M = 0, D > 0",
+            32,
+            1225
+          ],
+          [
+            "M = 0, D > 0",
+            64,
+            535
+          ],
+          [
+            "M > 16",
+            4,
+            10
+          ],
+          [
+            "M > 16",
+            8,
+            152
+          ],
+          [
+            "M > 16",
+            16,
+            801
+          ],
+          [
+            "M > 16",
+            32,
+            572
+          ],
+          [
+            "M > 16",
+            64,
+            57
+          ],
+          [
+            "U > 0",
+            32,
+            1362
+          ]
+        ],
+        "rounds_sha256": "aafa22b102302a316a84a6ea15c10e798653230818c17abcc06e8510cd42c151",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      }
+    ]
+  },
+  "prefill_kv_only": {
+    "windows": [
+      {
+        "mode": "prefill_full_logits",
+        "position": 1,
+        "source": "scheduler32-prefill-kv-1204-h0-run/n256/1-prefill_full_logits",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": false,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 1756.7525020760881,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 16771.708215,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "initial_prefill_ms": 3540.683642,
+        "forward_cuda_ms": 3152.120704650879,
+        "prefill_ms": 4194.459951,
+        "phase_wall_ms": {
+          "selection_and_reserve": 717.0306169999999,
+          "receipt_and_validation_plan": 813.4908700000001,
+          "native_plan_and_prepare": 1607.1732399999996,
+          "worker_and_bind": 780.7887599999999,
+          "model_submit": 1191.2846610000001,
+          "logit_checks_and_kv_ledger": 2057.563149,
+          "sample_and_commit": 2513.8698360000003,
+          "final_bookkeeping": 87.23603999999999,
+          "stream_wait": 0.60463
+        },
+        "preview_ms": 1731.398678,
+        "solver_ms": 1013.637497,
+        "fallback": 0,
+        "q64_offers": 1390,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 276.225381,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          2.9190732749375465,
+          8.741341623126768
+        ],
+        "mud_offers": [
+          [
+            "0 < M ≤ 8",
+            4,
+            21
+          ],
+          [
+            "0 < M ≤ 8",
+            8,
+            1
+          ],
+          [
+            "0 < M ≤ 8",
+            16,
+            1352
+          ],
+          [
+            "0 < M ≤ 8",
+            32,
+            268
+          ],
+          [
+            "0 < M ≤ 8",
+            64,
+            630
+          ],
+          [
+            "8 < M ≤ 16",
+            8,
+            71
+          ],
+          [
+            "8 < M ≤ 16",
+            16,
+            587
+          ],
+          [
+            "8 < M ≤ 16",
+            32,
+            380
+          ],
+          [
+            "8 < M ≤ 16",
+            64,
+            168
+          ],
+          [
+            "M = 0, D > 0",
+            32,
+            1225
+          ],
+          [
+            "M = 0, D > 0",
+            64,
+            535
+          ],
+          [
+            "M > 16",
+            4,
+            10
+          ],
+          [
+            "M > 16",
+            8,
+            152
+          ],
+          [
+            "M > 16",
+            16,
+            801
+          ],
+          [
+            "M > 16",
+            32,
+            572
+          ],
+          [
+            "M > 16",
+            64,
+            57
+          ],
+          [
+            "U > 0",
+            32,
+            1362
+          ]
+        ],
+        "rounds_sha256": "2312cad706d66ad23b7222383a934fb139a37e24eaae90838d0008ad356e3c5c",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      },
+      {
+        "mode": "prefill_kv_only",
+        "position": 2,
+        "source": "scheduler32-prefill-kv-1204-h0-run/n256/2-prefill_kv_only",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": true,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 1898.3316272484822,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 15500.717747,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "initial_prefill_ms": 741.472676,
+        "forward_cuda_ms": 3034.7541122436523,
+        "prefill_ms": 3229.722874,
+        "phase_wall_ms": {
+          "selection_and_reserve": 716.957986,
+          "receipt_and_validation_plan": 827.918714,
+          "native_plan_and_prepare": 1688.5775990000004,
+          "worker_and_bind": 799.6263270000002,
+          "model_submit": 1007.6563019999998,
+          "logit_checks_and_kv_ledger": 2123.5758889999997,
+          "sample_and_commit": 2528.73952,
+          "final_bookkeeping": 97.60363299999999,
+          "stream_wait": 0.60057
+        },
+        "preview_ms": 1355.784423,
+        "solver_ms": 1060.358341,
+        "fallback": 0,
+        "q64_offers": 1390,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 275.76702,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          1.2394735073789245,
+          5.71799498534888
+        ],
+        "mud_offers": [
+          [
+            "0 < M ≤ 8",
+            4,
+            21
+          ],
+          [
+            "0 < M ≤ 8",
+            8,
+            1
+          ],
+          [
+            "0 < M ≤ 8",
+            16,
+            1352
+          ],
+          [
+            "0 < M ≤ 8",
+            32,
+            268
+          ],
+          [
+            "0 < M ≤ 8",
+            64,
+            630
+          ],
+          [
+            "8 < M ≤ 16",
+            8,
+            71
+          ],
+          [
+            "8 < M ≤ 16",
+            16,
+            587
+          ],
+          [
+            "8 < M ≤ 16",
+            32,
+            380
+          ],
+          [
+            "8 < M ≤ 16",
+            64,
+            168
+          ],
+          [
+            "M = 0, D > 0",
+            32,
+            1225
+          ],
+          [
+            "M = 0, D > 0",
+            64,
+            535
+          ],
+          [
+            "M > 16",
+            4,
+            10
+          ],
+          [
+            "M > 16",
+            8,
+            152
+          ],
+          [
+            "M > 16",
+            16,
+            801
+          ],
+          [
+            "M > 16",
+            32,
+            572
+          ],
+          [
+            "M > 16",
+            64,
+            57
+          ],
+          [
+            "U > 0",
+            32,
+            1362
+          ]
+        ],
+        "rounds_sha256": "76fd88a7571a56e2430a14d8b2b6aa1af10e3f2369d03062129bc28a0e825ef1",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      },
+      {
+        "mode": "prefill_kv_only",
+        "position": 3,
+        "source": "scheduler32-prefill-kv-1204-h0-run/n256/3-prefill_kv_only",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": true,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 1885.5972343592218,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 15601.007052,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "initial_prefill_ms": 737.516992,
+        "forward_cuda_ms": 3037.319511413574,
+        "prefill_ms": 3231.7631890000002,
+        "phase_wall_ms": {
+          "selection_and_reserve": 721.705712,
+          "receipt_and_validation_plan": 836.3032800000002,
+          "native_plan_and_prepare": 1731.4007299999998,
+          "worker_and_bind": 814.9832700000001,
+          "model_submit": 1013.4684619999998,
+          "logit_checks_and_kv_ledger": 2120.616728,
+          "sample_and_commit": 2536.475464,
+          "final_bookkeeping": 100.784509,
+          "stream_wait": 0.596511
+        },
+        "preview_ms": 1358.751196,
+        "solver_ms": 1070.2941270000001,
+        "fallback": 0,
+        "q64_offers": 1390,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 282.024305,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          1.422939655035262,
+          5.942116690832515
+        ],
+        "mud_offers": [
+          [
+            "0 < M ≤ 8",
+            4,
+            21
+          ],
+          [
+            "0 < M ≤ 8",
+            8,
+            1
+          ],
+          [
+            "0 < M ≤ 8",
+            16,
+            1352
+          ],
+          [
+            "0 < M ≤ 8",
+            32,
+            268
+          ],
+          [
+            "0 < M ≤ 8",
+            64,
+            630
+          ],
+          [
+            "8 < M ≤ 16",
+            8,
+            71
+          ],
+          [
+            "8 < M ≤ 16",
+            16,
+            587
+          ],
+          [
+            "8 < M ≤ 16",
+            32,
+            380
+          ],
+          [
+            "8 < M ≤ 16",
+            64,
+            168
+          ],
+          [
+            "M = 0, D > 0",
+            32,
+            1225
+          ],
+          [
+            "M = 0, D > 0",
+            64,
+            535
+          ],
+          [
+            "M > 16",
+            4,
+            10
+          ],
+          [
+            "M > 16",
+            8,
+            152
+          ],
+          [
+            "M > 16",
+            16,
+            801
+          ],
+          [
+            "M > 16",
+            32,
+            572
+          ],
+          [
+            "M > 16",
+            64,
+            57
+          ],
+          [
+            "U > 0",
+            32,
+            1362
+          ]
+        ],
+        "rounds_sha256": "959d3044b875a09e782fd1233418ea5916886eab1805457f749e11567ec6b774",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      },
+      {
+        "mode": "prefill_full_logits",
+        "position": 4,
+        "source": "scheduler32-prefill-kv-1204-h0-run/n256/4-prefill_full_logits",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": false,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 1828.8499295720724,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 16098.561393,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "initial_prefill_ms": 867.586682,
+        "forward_cuda_ms": 3043.5044555664062,
+        "prefill_ms": 3730.580728,
+        "phase_wall_ms": {
+          "selection_and_reserve": 717.1426509999999,
+          "receipt_and_validation_plan": 831.4994500000001,
+          "native_plan_and_prepare": 1740.5764289999995,
+          "worker_and_bind": 807.7871379999999,
+          "model_submit": 1012.849083,
+          "logit_checks_and_kv_ledger": 2127.987122,
+          "sample_and_commit": 2535.618653,
+          "final_bookkeeping": 102.63999000000001,
+          "stream_wait": 0.6026699999999999
+        },
+        "preview_ms": 1358.456946,
+        "solver_ms": 1068.866912,
+        "fallback": 0,
+        "q64_offers": 1390,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 277.303852,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          1.314996817670341,
+          4.858085007920269
+        ],
+        "mud_offers": [
+          [
+            "0 < M ≤ 8",
+            4,
+            21
+          ],
+          [
+            "0 < M ≤ 8",
+            8,
+            1
+          ],
+          [
+            "0 < M ≤ 8",
+            16,
+            1352
+          ],
+          [
+            "0 < M ≤ 8",
+            32,
+            268
+          ],
+          [
+            "0 < M ≤ 8",
+            64,
+            630
+          ],
+          [
+            "8 < M ≤ 16",
+            8,
+            71
+          ],
+          [
+            "8 < M ≤ 16",
+            16,
+            587
+          ],
+          [
+            "8 < M ≤ 16",
+            32,
+            380
+          ],
+          [
+            "8 < M ≤ 16",
+            64,
+            168
+          ],
+          [
+            "M = 0, D > 0",
+            32,
+            1225
+          ],
+          [
+            "M = 0, D > 0",
+            64,
+            535
+          ],
+          [
+            "M > 16",
+            4,
+            10
+          ],
+          [
+            "M > 16",
+            8,
+            152
+          ],
+          [
+            "M > 16",
+            16,
+            801
+          ],
+          [
+            "M > 16",
+            32,
+            572
+          ],
+          [
+            "M > 16",
+            64,
+            57
+          ],
+          [
+            "U > 0",
+            32,
+            1362
+          ]
+        ],
+        "rounds_sha256": "1515d53cd1bfd8fa648649861f2b1959937265ad3645dd0a431ac71366970d07",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      }
+    ],
+    "service": {
+      "waves_identical": true,
+      "excluded_trace_fields": [
+        "monotonic_ns",
+        "turn",
+        "kv_only"
+      ],
+      "arms": [
+        {
+          "prefill_kv_only": false,
+          "prefill_calls": 2,
+          "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+          "status": "pass",
+          "mode": "external",
+          "family": "llada21",
+          "backend": "flashinfer_fa2",
+          "requests": {
+            "vector-switch": {
+              "finish": {
+                "type": "stop",
+                "matched": 156892
+              },
+              "output_sha256": "1550dfbcba4216005cf87823c536a18a382dd932d4b000dfcc218ff24d7e925b",
+              "output_tokens": 14,
+              "F": 25,
+              "Q": 638,
+              "wave_sha256": "11dc43418f4f0732c392c48d460281b21c943f520be5fa7739957fcde7da2c26",
+              "encoder_F": 0,
+              "same_head_switch": [
+                {
+                  "offer": 64,
+                  "actual_q": 42,
+                  "phase": "dense_joint",
+                  "head": 0,
+                  "parked": false,
+                  "revision": 0,
+                  "k": [
+                    64,
+                    32
+                  ]
+                },
+                {
+                  "offer": 4,
+                  "actual_q": 4,
+                  "phase": "ordinary",
+                  "head": 0,
+                  "parked": true,
+                  "revision": 1,
+                  "k": [
+                    32
+                  ]
+                },
+                {
+                  "offer": 64,
+                  "actual_q": 42,
+                  "phase": "dense_joint",
+                  "head": 0,
+                  "parked": false,
+                  "revision": 2,
+                  "k": [
+                    64,
+                    32
+                  ]
+                }
+              ]
+            },
+            "vector-late": {
+              "finish": {
+                "type": "stop",
+                "matched": 156892
+              },
+              "output_sha256": "1b50dd7e8d0186af8ca2a30f81a812cf1e79d6d84810fdd802bb00fcef6ed2f0",
+              "output_tokens": 4,
+              "F": 4,
+              "Q": 31,
+              "wave_sha256": "8e820c7e81986f6db4b1b5ece6c61359e03d8d044f44842d7a60d22428874d37",
+              "encoder_F": 0
+            }
+          },
+          "mixed_waves": 3,
+          "physical_waves": 25,
+          "pool": {
+            "request_rows": 4,
+            "kv_slots": 2048
+          },
+          "trace_sha256": "600ad65d3e306963e3955e3a2f0b5a5eb3753db100827b56c176ba95ab4c2e5c",
+          "budget_trace_sha256": "39fd5f30dafc9d8afd040c061789de70e7e8f51db1e892e9f5154be2ba1760c2"
+        },
+        {
+          "prefill_kv_only": true,
+          "prefill_calls": 2,
+          "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+          "status": "pass",
+          "mode": "external",
+          "family": "llada21",
+          "backend": "flashinfer_fa2",
+          "requests": {
+            "vector-switch": {
+              "finish": {
+                "type": "stop",
+                "matched": 156892
+              },
+              "output_sha256": "1550dfbcba4216005cf87823c536a18a382dd932d4b000dfcc218ff24d7e925b",
+              "output_tokens": 14,
+              "F": 25,
+              "Q": 638,
+              "wave_sha256": "11dc43418f4f0732c392c48d460281b21c943f520be5fa7739957fcde7da2c26",
+              "encoder_F": 0,
+              "same_head_switch": [
+                {
+                  "offer": 64,
+                  "actual_q": 42,
+                  "phase": "dense_joint",
+                  "head": 0,
+                  "parked": false,
+                  "revision": 0,
+                  "k": [
+                    64,
+                    32
+                  ]
+                },
+                {
+                  "offer": 4,
+                  "actual_q": 4,
+                  "phase": "ordinary",
+                  "head": 0,
+                  "parked": true,
+                  "revision": 1,
+                  "k": [
+                    32
+                  ]
+                },
+                {
+                  "offer": 64,
+                  "actual_q": 42,
+                  "phase": "dense_joint",
+                  "head": 0,
+                  "parked": false,
+                  "revision": 2,
+                  "k": [
+                    64,
+                    32
+                  ]
+                }
+              ]
+            },
+            "vector-late": {
+              "finish": {
+                "type": "stop",
+                "matched": 156892
+              },
+              "output_sha256": "1b50dd7e8d0186af8ca2a30f81a812cf1e79d6d84810fdd802bb00fcef6ed2f0",
+              "output_tokens": 4,
+              "F": 4,
+              "Q": 31,
+              "wave_sha256": "8e820c7e81986f6db4b1b5ece6c61359e03d8d044f44842d7a60d22428874d37",
+              "encoder_F": 0
+            }
+          },
+          "mixed_waves": 3,
+          "physical_waves": 25,
+          "pool": {
+            "request_rows": 4,
+            "kv_slots": 2048
+          },
+          "trace_sha256": "3a85a94021170c662e6b0cd197ffe99094a0394c2d9e91fa4c80684f043b304a",
+          "budget_trace_sha256": "39fd5f30dafc9d8afd040c061789de70e7e8f51db1e892e9f5154be2ba1760c2"
+        }
+      ]
+    }
+  },
+  "defer_early_spawn": {
+    "windows": [
+      {
+        "mode": "original_spawn",
+        "position": 1,
+        "source": "scheduler32-spawn-delay-1204-h0-run/n256/1-original_spawn",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": false,
+        "delay_early_spawn": false,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 1632.4250119505593,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 18067.745895,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "initial_prefill_ms": 3050.013057,
+        "forward_cuda_ms": 4179.771217346191,
+        "prefill_ms": 4338.853767,
+        "phase_wall_ms": {
+          "selection_and_reserve": 726.077213,
+          "receipt_and_validation_plan": 813.8642249999998,
+          "native_plan_and_prepare": 1609.1209959999999,
+          "worker_and_bind": 783.7269390000001,
+          "model_submit": 2286.9163909999993,
+          "logit_checks_and_kv_ledger": 1991.6888329999995,
+          "sample_and_commit": 2536.718886000001,
+          "final_bookkeeping": 93.06285999999999,
+          "stream_wait": 0.5861700000000001
+        },
+        "preview_ms": 1744.217101,
+        "solver_ms": 1016.693077,
+        "fallback": 0,
+        "q64_offers": 1390,
+        "early_spawn_taken": 133,
+        "early_spawn_deferred": 0,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 278.579223,
+        "tail_delivery": {
+          "partitions": [
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "resident",
+              "drafted": 1394,
+              "delivered_regular": 1184,
+              "delivered_eos": 9,
+              "delivered_regular_same_token": 1183,
+              "delivered_regular_edited_later": 5,
+              "delivered_regular_during_measured": 1184,
+              "delivered_special": 9,
+              "delivered_special_same_token": 9,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 9,
+              "discarded_eos": 4,
+              "pending": 197,
+              "pending_in_head": 197,
+              "pending_dirty": 49
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "drafted": 2638,
+              "delivered_regular": 2040,
+              "delivered_eos": 15,
+              "delivered_regular_same_token": 2039,
+              "delivered_regular_edited_later": 1,
+              "delivered_regular_during_measured": 2040,
+              "delivered_special": 15,
+              "delivered_special_same_token": 15,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 15,
+              "discarded_eos": 158,
+              "pending": 425,
+              "pending_in_head": 425,
+              "pending_dirty": 64
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "drafted": 2323,
+              "delivered_regular": 1618,
+              "delivered_eos": 46,
+              "delivered_regular_same_token": 1561,
+              "delivered_regular_edited_later": 57,
+              "delivered_regular_during_measured": 1618,
+              "delivered_special": 46,
+              "delivered_special_same_token": 44,
+              "delivered_special_edited_later": 2,
+              "delivered_special_during_measured": 46,
+              "discarded_eos": 335,
+              "pending": 324,
+              "pending_in_head": 237,
+              "pending_dirty": 72,
+              "pending_in_tail": 87
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "drafted": 1886,
+              "delivered_regular": 1190,
+              "delivered_eos": 18,
+              "delivered_regular_same_token": 1182,
+              "delivered_regular_edited_later": 11,
+              "delivered_regular_during_measured": 1190,
+              "delivered_special": 18,
+              "delivered_special_same_token": 18,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 18,
+              "discarded_eos": 528,
+              "pending": 150,
+              "pending_in_head": 124,
+              "pending_dirty": 26,
+              "pending_in_tail": 26
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "drafted": 368,
+              "delivered_regular": 334,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 334,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 334,
+              "discarded_eos": 14,
+              "pending": 20,
+              "pending_in_tail": 20,
+              "pending_dirty": 18
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "drafted": 933,
+              "discarded_eos": 565,
+              "delivered_regular": 226,
+              "delivered_eos": 2,
+              "delivered_regular_same_token": 218,
+              "delivered_regular_edited_later": 8,
+              "delivered_regular_during_measured": 226,
+              "delivered_special": 2,
+              "delivered_special_same_token": 2,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 2,
+              "pending": 140,
+              "pending_in_head": 27,
+              "pending_dirty": 32,
+              "pending_in_tail": 113
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "resident",
+              "drafted": 127,
+              "delivered_regular": 127,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 125,
+              "delivered_regular_edited_later": 2,
+              "delivered_regular_during_warmup": 3,
+              "delivered_regular_during_measured": 124
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "drafted": 1087,
+              "delivered_regular": 1018,
+              "delivered_eos": 9,
+              "delivered_regular_same_token": 1018,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 308,
+              "delivered_special": 9,
+              "delivered_special_same_token": 9,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 7,
+              "discarded_eos": 60,
+              "delivered_regular_during_measured": 710,
+              "delivered_special_during_measured": 2
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "drafted": 319,
+              "delivered_regular": 284,
+              "delivered_eos": 10,
+              "delivered_regular_same_token": 282,
+              "delivered_regular_edited_later": 2,
+              "delivered_regular_during_warmup": 57,
+              "delivered_special": 10,
+              "delivered_special_same_token": 10,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 7,
+              "discarded_eos": 25,
+              "delivered_regular_during_measured": 227,
+              "delivered_special_during_measured": 3
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "drafted": 520,
+              "delivered_regular": 390,
+              "delivered_eos": 4,
+              "delivered_regular_same_token": 390,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 225,
+              "delivered_special": 4,
+              "delivered_special_same_token": 4,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 4,
+              "discarded_eos": 126,
+              "delivered_regular_during_measured": 165
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "drafted": 8,
+              "delivered_regular": 8,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 8,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 8
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "drafted": 293,
+              "discarded_eos": 284,
+              "delivered_special": 1,
+              "delivered_eos": 1,
+              "delivered_special_same_token": 1,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 1,
+              "delivered_regular": 8,
+              "delivered_regular_same_token": 8,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 8
+            }
+          ],
+          "paid": [
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "no_tail",
+              "physical_q": 13169,
+              "m2t": 0,
+              "delivered": 16812,
+              "request_rounds": 1225,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "resident",
+              "physical_q": 18077,
+              "m2t": 1394,
+              "delivered": 9573,
+              "request_rounds": 310,
+              "tail_rounds": 310,
+              "tail_q": 9920,
+              "tail_m2t": 1394,
+              "tail_t2t": 51
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "physical_q": 10467,
+              "m2t": 2638,
+              "delivered": 3235,
+              "request_rounds": 225,
+              "tail_rounds": 225,
+              "tail_q": 7200,
+              "tail_m2t": 2638
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "no_tail",
+              "physical_q": 17642,
+              "m2t": 4075,
+              "delivered": 26,
+              "request_rounds": 1901,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "physical_q": 27727,
+              "m2t": 3107,
+              "delivered": 0,
+              "request_rounds": 460,
+              "tail_rounds": 460,
+              "tail_q": 14720,
+              "tail_m2t": 2323,
+              "tail_t2t": 70
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "physical_q": 9793,
+              "m2t": 2257,
+              "delivered": 0,
+              "request_rounds": 170,
+              "tail_rounds": 170,
+              "tail_q": 5440,
+              "tail_m2t": 1886
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "no_tail",
+              "physical_q": 79200,
+              "m2t": 28684,
+              "delivered": 303,
+              "request_rounds": 3676,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "physical_q": 5874,
+              "m2t": 779,
+              "delivered": 0,
+              "request_rounds": 92,
+              "tail_rounds": 92,
+              "tail_q": 2944,
+              "tail_m2t": 368
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "physical_q": 7985,
+              "m2t": 1801,
+              "delivered": 0,
+              "request_rounds": 133,
+              "tail_rounds": 133,
+              "tail_q": 4256,
+              "tail_m2t": 933
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "no_tail",
+              "physical_q": 5795,
+              "m2t": 0,
+              "delivered": 1471,
+              "request_rounds": 411,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "resident",
+              "physical_q": 2389,
+              "m2t": 127,
+              "delivered": 1109,
+              "request_rounds": 47,
+              "tail_rounds": 47,
+              "tail_q": 1504,
+              "tail_m2t": 127
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "physical_q": 4532,
+              "m2t": 1087,
+              "delivered": 980,
+              "request_rounds": 111,
+              "tail_rounds": 111,
+              "tail_q": 3552,
+              "tail_m2t": 1087
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "no_tail",
+              "physical_q": 4682,
+              "m2t": 1367,
+              "delivered": 54,
+              "request_rounds": 448,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "physical_q": 3795,
+              "m2t": 462,
+              "delivered": 0,
+              "request_rounds": 71,
+              "tail_rounds": 71,
+              "tail_q": 2272,
+              "tail_m2t": 319
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "physical_q": 2358,
+              "m2t": 598,
+              "delivered": 0,
+              "request_rounds": 47,
+              "tail_rounds": 47,
+              "tail_q": 1504,
+              "tail_m2t": 520
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "no_tail",
+              "physical_q": 18306,
+              "m2t": 10159,
+              "delivered": 123,
+              "request_rounds": 880,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "physical_q": 320,
+              "m2t": 36,
+              "delivered": 0,
+              "request_rounds": 5,
+              "tail_rounds": 5,
+              "tail_q": 160,
+              "tail_m2t": 8
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "physical_q": 1609,
+              "m2t": 471,
+              "delivered": 0,
+              "request_rounds": 28,
+              "tail_rounds": 28,
+              "tail_q": 896,
+              "tail_m2t": 293
+            }
+          ],
+          "measured_regular_delivery_lag": {
+            "1": 1338,
+            "2": 1170,
+            "3": 940,
+            "4": 764,
+            "5": 624,
+            "6": 457,
+            "7": 397,
+            "8": 290,
+            "9": 159,
+            "10": 220,
+            "11": 55,
+            "12": 32,
+            "13": 11,
+            "14": 60,
+            "15": 20,
+            "16": 36,
+            "17": 10,
+            "18": 3,
+            "19": 3,
+            "20": 2,
+            "25": 1
+          }
+        },
+        "tail_audit_ms": 58.668818000000336,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          2.704589345057938,
+          13.810703404394623
+        ],
+        "mud_offers": [
+          [
+            "0 < M ≤ 8",
+            4,
+            21
+          ],
+          [
+            "0 < M ≤ 8",
+            8,
+            1
+          ],
+          [
+            "0 < M ≤ 8",
+            16,
+            1352
+          ],
+          [
+            "0 < M ≤ 8",
+            32,
+            268
+          ],
+          [
+            "0 < M ≤ 8",
+            64,
+            630
+          ],
+          [
+            "8 < M ≤ 16",
+            8,
+            71
+          ],
+          [
+            "8 < M ≤ 16",
+            16,
+            587
+          ],
+          [
+            "8 < M ≤ 16",
+            32,
+            380
+          ],
+          [
+            "8 < M ≤ 16",
+            64,
+            168
+          ],
+          [
+            "M = 0, D > 0",
+            32,
+            1225
+          ],
+          [
+            "M = 0, D > 0",
+            64,
+            535
+          ],
+          [
+            "M > 16",
+            4,
+            10
+          ],
+          [
+            "M > 16",
+            8,
+            152
+          ],
+          [
+            "M > 16",
+            16,
+            801
+          ],
+          [
+            "M > 16",
+            32,
+            572
+          ],
+          [
+            "M > 16",
+            64,
+            57
+          ],
+          [
+            "U > 0",
+            32,
+            1362
+          ]
+        ],
+        "rounds_sha256": "95c63e103f70014c1c1776d1ebfc001014b8b05487ed2dc3055b77d3ca6d46e6",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      },
+      {
+        "mode": "delay_early_spawn",
+        "position": 2,
+        "source": "scheduler32-spawn-delay-1204-h0-run/n256/2-delay_early_spawn",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": false,
+        "delay_early_spawn": true,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5933,
+          5936
+        ],
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1381.8125,
+        "committed_tps": 1778.093500377641,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44218,
+        "committed": 29488,
+        "completed": 947,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4337,
+            "debt": 1233
+          }
+        },
+        "admitted": 974,
+        "wall_ms": 16307.279051,
+        "prefill_Q": 130398,
+        "prefill_F": 74,
+        "initial_prefill_ms": 879.776871,
+        "forward_cuda_ms": 3024.1663818359375,
+        "prefill_ms": 3957.326056,
+        "phase_wall_ms": {
+          "selection_and_reserve": 707.220747,
+          "receipt_and_validation_plan": 829.0920319999999,
+          "native_plan_and_prepare": 1662.9372569999998,
+          "worker_and_bind": 780.5762970000001,
+          "model_submit": 1007.2073909999999,
+          "logit_checks_and_kv_ledger": 2114.2822629999996,
+          "sample_and_commit": 2542.26977,
+          "final_bookkeeping": 100.516932,
+          "stream_wait": 0.5996400000000001
+        },
+        "preview_ms": 1433.939494,
+        "solver_ms": 1045.882644,
+        "fallback": 0,
+        "q64_offers": 1132,
+        "early_spawn_taken": 0,
+        "early_spawn_deferred": 180,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 974,
+        "post_gc_ms": 276.775721,
+        "tail_delivery": {
+          "partitions": [
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "resident",
+              "drafted": 1062,
+              "delivered_regular": 797,
+              "delivered_eos": 4,
+              "delivered_regular_same_token": 794,
+              "delivered_regular_edited_later": 9,
+              "delivered_regular_during_measured": 797,
+              "delivered_special": 4,
+              "delivered_special_same_token": 4,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 4,
+              "discarded_eos": 78,
+              "pending": 183,
+              "pending_in_head": 183,
+              "pending_dirty": 15
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "drafted": 3313,
+              "delivered_regular": 2596,
+              "delivered_eos": 27,
+              "delivered_regular_same_token": 2590,
+              "delivered_regular_edited_later": 6,
+              "delivered_regular_during_measured": 2596,
+              "delivered_special": 27,
+              "delivered_special_same_token": 27,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 27,
+              "discarded_eos": 281,
+              "pending": 409,
+              "pending_in_head": 409,
+              "pending_dirty": 86
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "drafted": 1212,
+              "delivered_regular": 1014,
+              "delivered_eos": 19,
+              "delivered_regular_same_token": 906,
+              "delivered_regular_edited_later": 108,
+              "delivered_regular_during_measured": 1014,
+              "delivered_special": 19,
+              "delivered_special_same_token": 14,
+              "delivered_special_edited_later": 5,
+              "delivered_special_during_measured": 19,
+              "discarded_eos": 49,
+              "pending": 130,
+              "pending_in_head": 100,
+              "pending_dirty": 19,
+              "pending_in_tail": 30
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "drafted": 3604,
+              "delivered_regular": 1983,
+              "delivered_eos": 48,
+              "delivered_regular_same_token": 1940,
+              "delivered_regular_edited_later": 46,
+              "delivered_regular_during_measured": 1983,
+              "delivered_special": 48,
+              "delivered_special_same_token": 48,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 48,
+              "discarded_eos": 1261,
+              "pending": 312,
+              "pending_in_tail": 175,
+              "pending_dirty": 95,
+              "pending_in_head": 137
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "drafted": 60,
+              "delivered_regular": 60,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 60,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 60
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "resident",
+              "drafted": 127,
+              "delivered_regular": 127,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 125,
+              "delivered_regular_edited_later": 2,
+              "delivered_regular_during_warmup": 3,
+              "delivered_regular_during_measured": 124
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "drafted": 1087,
+              "delivered_regular": 1018,
+              "delivered_eos": 9,
+              "delivered_regular_same_token": 1018,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 308,
+              "delivered_special": 9,
+              "delivered_special_same_token": 9,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 7,
+              "discarded_eos": 60,
+              "delivered_regular_during_measured": 710,
+              "delivered_special_during_measured": 2
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "drafted": 319,
+              "delivered_regular": 284,
+              "delivered_eos": 10,
+              "delivered_regular_same_token": 282,
+              "delivered_regular_edited_later": 2,
+              "delivered_regular_during_warmup": 57,
+              "delivered_special": 10,
+              "delivered_special_same_token": 10,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 7,
+              "discarded_eos": 25,
+              "delivered_regular_during_measured": 227,
+              "delivered_special_during_measured": 3
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "drafted": 520,
+              "delivered_regular": 390,
+              "delivered_eos": 4,
+              "delivered_regular_same_token": 390,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 225,
+              "delivered_special": 4,
+              "delivered_special_same_token": 4,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 4,
+              "discarded_eos": 126,
+              "delivered_regular_during_measured": 165
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "drafted": 8,
+              "delivered_regular": 8,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 8,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 8
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "drafted": 293,
+              "discarded_eos": 284,
+              "delivered_special": 1,
+              "delivered_eos": 1,
+              "delivered_special_same_token": 1,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 1,
+              "delivered_regular": 8,
+              "delivered_regular_same_token": 8,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 8
+            }
+          ],
+          "paid": [
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "no_tail",
+              "physical_q": 13622,
+              "m2t": 0,
+              "delivered": 16369,
+              "request_rounds": 1223,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "resident",
+              "physical_q": 16324,
+              "m2t": 1062,
+              "delivered": 8743,
+              "request_rounds": 281,
+              "tail_rounds": 281,
+              "tail_q": 8992,
+              "tail_m2t": 1062,
+              "tail_t2t": 28
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "physical_q": 12569,
+              "m2t": 3313,
+              "delivered": 4153,
+              "request_rounds": 262,
+              "tail_rounds": 262,
+              "tail_q": 8384,
+              "tail_m2t": 3313
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "no_tail",
+              "physical_q": 18142,
+              "m2t": 4054,
+              "delivered": 0,
+              "request_rounds": 1927,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "physical_q": 18234,
+              "m2t": 1624,
+              "delivered": 0,
+              "request_rounds": 312,
+              "tail_rounds": 312,
+              "tail_q": 9984,
+              "tail_m2t": 1212,
+              "tail_t2t": 112
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "physical_q": 15815,
+              "m2t": 4270,
+              "delivered": 0,
+              "request_rounds": 271,
+              "tail_rounds": 271,
+              "tail_q": 8672,
+              "tail_m2t": 3604
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "no_tail",
+              "physical_q": 94844,
+              "m2t": 29820,
+              "delivered": 223,
+              "request_rounds": 3910,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "physical_q": 384,
+              "m2t": 75,
+              "delivered": 0,
+              "request_rounds": 6,
+              "tail_rounds": 6,
+              "tail_q": 192,
+              "tail_m2t": 60
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "no_tail",
+              "physical_q": 5795,
+              "m2t": 0,
+              "delivered": 1471,
+              "request_rounds": 411,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "resident",
+              "physical_q": 2389,
+              "m2t": 127,
+              "delivered": 1109,
+              "request_rounds": 47,
+              "tail_rounds": 47,
+              "tail_q": 1504,
+              "tail_m2t": 127
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "physical_q": 4532,
+              "m2t": 1087,
+              "delivered": 980,
+              "request_rounds": 111,
+              "tail_rounds": 111,
+              "tail_q": 3552,
+              "tail_m2t": 1087
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "no_tail",
+              "physical_q": 4682,
+              "m2t": 1367,
+              "delivered": 54,
+              "request_rounds": 448,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "physical_q": 3795,
+              "m2t": 462,
+              "delivered": 0,
+              "request_rounds": 71,
+              "tail_rounds": 71,
+              "tail_q": 2272,
+              "tail_m2t": 319
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "physical_q": 2358,
+              "m2t": 598,
+              "delivered": 0,
+              "request_rounds": 47,
+              "tail_rounds": 47,
+              "tail_q": 1504,
+              "tail_m2t": 520
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "no_tail",
+              "physical_q": 18306,
+              "m2t": 10159,
+              "delivered": 123,
+              "request_rounds": 880,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "physical_q": 320,
+              "m2t": 36,
+              "delivered": 0,
+              "request_rounds": 5,
+              "tail_rounds": 5,
+              "tail_q": 160,
+              "tail_m2t": 8
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "physical_q": 1609,
+              "m2t": 471,
+              "delivered": 0,
+              "request_rounds": 28,
+              "tail_rounds": 28,
+              "tail_q": 896,
+              "tail_m2t": 293
+            }
+          ],
+          "measured_regular_delivery_lag": {
+            "1": 1658,
+            "2": 1256,
+            "3": 996,
+            "4": 697,
+            "5": 448,
+            "6": 169,
+            "7": 442,
+            "8": 261,
+            "9": 164,
+            "10": 81,
+            "11": 99,
+            "12": 16,
+            "13": 8,
+            "14": 60,
+            "15": 17,
+            "16": 41,
+            "17": 5,
+            "18": 5,
+            "19": 2,
+            "21": 24,
+            "22": 1
+          }
+        },
+        "tail_audit_ms": 57.00176999999989,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          1.7567632038587417,
+          5.556721418035636
+        ],
+        "mud_offers": [
+          [
+            "0 < M ≤ 8",
+            4,
+            2
+          ],
+          [
+            "0 < M ≤ 8",
+            16,
+            1362
+          ],
+          [
+            "0 < M ≤ 8",
+            32,
+            302
+          ],
+          [
+            "0 < M ≤ 8",
+            64,
+            583
+          ],
+          [
+            "8 < M ≤ 16",
+            8,
+            12
+          ],
+          [
+            "8 < M ≤ 16",
+            16,
+            572
+          ],
+          [
+            "8 < M ≤ 16",
+            32,
+            648
+          ],
+          [
+            "8 < M ≤ 16",
+            64,
+            6
+          ],
+          [
+            "M = 0, D > 0",
+            32,
+            1223
+          ],
+          [
+            "M = 0, D > 0",
+            64,
+            543
+          ],
+          [
+            "M > 16",
+            8,
+            16
+          ],
+          [
+            "M > 16",
+            16,
+            569
+          ],
+          [
+            "M > 16",
+            32,
+            1016
+          ],
+          [
+            "U > 0",
+            32,
+            1338
+          ]
+        ],
+        "rounds_sha256": "faefebc6f8c9321f2deced52876c645463487533f26bdc45ea7024178265fbfd",
+        "transition_sha256": "5ea498509720296f1c49f9b3160dd56c03f5c9f2c3fcc8058db023c7c4fc3ef6",
+        "sample_steps_sha256": "4223648fb938160839ad608b3d94bdf20f82f364c76e9565a983cbcb2805ab08",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "65f696072f8951fb8ed4952fe6f15f2f6c2ca7d405ab9cd33ece387d58150279"
+      },
+      {
+        "mode": "delay_early_spawn",
+        "position": 3,
+        "source": "scheduler32-spawn-delay-1204-h0-run/n256/3-delay_early_spawn",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": false,
+        "delay_early_spawn": true,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5933,
+          5936
+        ],
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1381.8125,
+        "committed_tps": 1804.6499131203325,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44218,
+        "committed": 29488,
+        "completed": 947,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4337,
+            "debt": 1233
+          }
+        },
+        "admitted": 974,
+        "wall_ms": 16061.085363,
+        "prefill_Q": 130398,
+        "prefill_F": 74,
+        "initial_prefill_ms": 868.202703,
+        "forward_cuda_ms": 3025.7866973876953,
+        "prefill_ms": 3686.730893,
+        "phase_wall_ms": {
+          "selection_and_reserve": 713.148053,
+          "receipt_and_validation_plan": 834.223518,
+          "native_plan_and_prepare": 1719.5632400000002,
+          "worker_and_bind": 784.587783,
+          "model_submit": 1003.2120259999999,
+          "logit_checks_and_kv_ledger": 2121.1088899999995,
+          "sample_and_commit": 2557.603855,
+          "final_bookkeeping": 105.183213,
+          "stream_wait": 0.590991
+        },
+        "preview_ms": 1358.707397,
+        "solver_ms": 1052.001193,
+        "fallback": 0,
+        "q64_offers": 1132,
+        "early_spawn_taken": 0,
+        "early_spawn_deferred": 180,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 974,
+        "post_gc_ms": 278.925952,
+        "tail_delivery": {
+          "partitions": [
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "resident",
+              "drafted": 1062,
+              "delivered_regular": 797,
+              "delivered_eos": 4,
+              "delivered_regular_same_token": 794,
+              "delivered_regular_edited_later": 9,
+              "delivered_regular_during_measured": 797,
+              "delivered_special": 4,
+              "delivered_special_same_token": 4,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 4,
+              "discarded_eos": 78,
+              "pending": 183,
+              "pending_in_head": 183,
+              "pending_dirty": 15
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "drafted": 3313,
+              "delivered_regular": 2596,
+              "delivered_eos": 27,
+              "delivered_regular_same_token": 2590,
+              "delivered_regular_edited_later": 6,
+              "delivered_regular_during_measured": 2596,
+              "delivered_special": 27,
+              "delivered_special_same_token": 27,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 27,
+              "discarded_eos": 281,
+              "pending": 409,
+              "pending_in_head": 409,
+              "pending_dirty": 86
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "drafted": 1212,
+              "delivered_regular": 1014,
+              "delivered_eos": 19,
+              "delivered_regular_same_token": 906,
+              "delivered_regular_edited_later": 108,
+              "delivered_regular_during_measured": 1014,
+              "delivered_special": 19,
+              "delivered_special_same_token": 14,
+              "delivered_special_edited_later": 5,
+              "delivered_special_during_measured": 19,
+              "discarded_eos": 49,
+              "pending": 130,
+              "pending_in_head": 100,
+              "pending_dirty": 19,
+              "pending_in_tail": 30
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "drafted": 3604,
+              "delivered_regular": 1983,
+              "delivered_eos": 48,
+              "delivered_regular_same_token": 1940,
+              "delivered_regular_edited_later": 46,
+              "delivered_regular_during_measured": 1983,
+              "delivered_special": 48,
+              "delivered_special_same_token": 48,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 48,
+              "discarded_eos": 1261,
+              "pending": 312,
+              "pending_in_tail": 175,
+              "pending_dirty": 95,
+              "pending_in_head": 137
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "drafted": 60,
+              "delivered_regular": 60,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 60,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 60
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "resident",
+              "drafted": 127,
+              "delivered_regular": 127,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 125,
+              "delivered_regular_edited_later": 2,
+              "delivered_regular_during_warmup": 3,
+              "delivered_regular_during_measured": 124
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "drafted": 1087,
+              "delivered_regular": 1018,
+              "delivered_eos": 9,
+              "delivered_regular_same_token": 1018,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 308,
+              "delivered_special": 9,
+              "delivered_special_same_token": 9,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 7,
+              "discarded_eos": 60,
+              "delivered_regular_during_measured": 710,
+              "delivered_special_during_measured": 2
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "drafted": 319,
+              "delivered_regular": 284,
+              "delivered_eos": 10,
+              "delivered_regular_same_token": 282,
+              "delivered_regular_edited_later": 2,
+              "delivered_regular_during_warmup": 57,
+              "delivered_special": 10,
+              "delivered_special_same_token": 10,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 7,
+              "discarded_eos": 25,
+              "delivered_regular_during_measured": 227,
+              "delivered_special_during_measured": 3
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "drafted": 520,
+              "delivered_regular": 390,
+              "delivered_eos": 4,
+              "delivered_regular_same_token": 390,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 225,
+              "delivered_special": 4,
+              "delivered_special_same_token": 4,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 4,
+              "discarded_eos": 126,
+              "delivered_regular_during_measured": 165
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "drafted": 8,
+              "delivered_regular": 8,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 8,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 8
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "drafted": 293,
+              "discarded_eos": 284,
+              "delivered_special": 1,
+              "delivered_eos": 1,
+              "delivered_special_same_token": 1,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 1,
+              "delivered_regular": 8,
+              "delivered_regular_same_token": 8,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 8
+            }
+          ],
+          "paid": [
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "no_tail",
+              "physical_q": 13622,
+              "m2t": 0,
+              "delivered": 16369,
+              "request_rounds": 1223,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "resident",
+              "physical_q": 16324,
+              "m2t": 1062,
+              "delivered": 8743,
+              "request_rounds": 281,
+              "tail_rounds": 281,
+              "tail_q": 8992,
+              "tail_m2t": 1062,
+              "tail_t2t": 28
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "physical_q": 12569,
+              "m2t": 3313,
+              "delivered": 4153,
+              "request_rounds": 262,
+              "tail_rounds": 262,
+              "tail_q": 8384,
+              "tail_m2t": 3313
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "no_tail",
+              "physical_q": 18142,
+              "m2t": 4054,
+              "delivered": 0,
+              "request_rounds": 1927,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "physical_q": 18234,
+              "m2t": 1624,
+              "delivered": 0,
+              "request_rounds": 312,
+              "tail_rounds": 312,
+              "tail_q": 9984,
+              "tail_m2t": 1212,
+              "tail_t2t": 112
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "physical_q": 15815,
+              "m2t": 4270,
+              "delivered": 0,
+              "request_rounds": 271,
+              "tail_rounds": 271,
+              "tail_q": 8672,
+              "tail_m2t": 3604
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "no_tail",
+              "physical_q": 94844,
+              "m2t": 29820,
+              "delivered": 223,
+              "request_rounds": 3910,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "physical_q": 384,
+              "m2t": 75,
+              "delivered": 0,
+              "request_rounds": 6,
+              "tail_rounds": 6,
+              "tail_q": 192,
+              "tail_m2t": 60
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "no_tail",
+              "physical_q": 5795,
+              "m2t": 0,
+              "delivered": 1471,
+              "request_rounds": 411,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "resident",
+              "physical_q": 2389,
+              "m2t": 127,
+              "delivered": 1109,
+              "request_rounds": 47,
+              "tail_rounds": 47,
+              "tail_q": 1504,
+              "tail_m2t": 127
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "physical_q": 4532,
+              "m2t": 1087,
+              "delivered": 980,
+              "request_rounds": 111,
+              "tail_rounds": 111,
+              "tail_q": 3552,
+              "tail_m2t": 1087
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "no_tail",
+              "physical_q": 4682,
+              "m2t": 1367,
+              "delivered": 54,
+              "request_rounds": 448,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "physical_q": 3795,
+              "m2t": 462,
+              "delivered": 0,
+              "request_rounds": 71,
+              "tail_rounds": 71,
+              "tail_q": 2272,
+              "tail_m2t": 319
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "physical_q": 2358,
+              "m2t": 598,
+              "delivered": 0,
+              "request_rounds": 47,
+              "tail_rounds": 47,
+              "tail_q": 1504,
+              "tail_m2t": 520
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "no_tail",
+              "physical_q": 18306,
+              "m2t": 10159,
+              "delivered": 123,
+              "request_rounds": 880,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "physical_q": 320,
+              "m2t": 36,
+              "delivered": 0,
+              "request_rounds": 5,
+              "tail_rounds": 5,
+              "tail_q": 160,
+              "tail_m2t": 8
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "physical_q": 1609,
+              "m2t": 471,
+              "delivered": 0,
+              "request_rounds": 28,
+              "tail_rounds": 28,
+              "tail_q": 896,
+              "tail_m2t": 293
+            }
+          ],
+          "measured_regular_delivery_lag": {
+            "1": 1658,
+            "2": 1256,
+            "3": 996,
+            "4": 697,
+            "5": 448,
+            "6": 169,
+            "7": 442,
+            "8": 261,
+            "9": 164,
+            "10": 81,
+            "11": 99,
+            "12": 16,
+            "13": 8,
+            "14": 60,
+            "15": 17,
+            "16": 41,
+            "17": 5,
+            "18": 5,
+            "19": 2,
+            "21": 24,
+            "22": 1
+          }
+        },
+        "tail_audit_ms": 57.20744600000011,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          0.9903461751970759,
+          4.964792735945861
+        ],
+        "mud_offers": [
+          [
+            "0 < M ≤ 8",
+            4,
+            2
+          ],
+          [
+            "0 < M ≤ 8",
+            16,
+            1362
+          ],
+          [
+            "0 < M ≤ 8",
+            32,
+            302
+          ],
+          [
+            "0 < M ≤ 8",
+            64,
+            583
+          ],
+          [
+            "8 < M ≤ 16",
+            8,
+            12
+          ],
+          [
+            "8 < M ≤ 16",
+            16,
+            572
+          ],
+          [
+            "8 < M ≤ 16",
+            32,
+            648
+          ],
+          [
+            "8 < M ≤ 16",
+            64,
+            6
+          ],
+          [
+            "M = 0, D > 0",
+            32,
+            1223
+          ],
+          [
+            "M = 0, D > 0",
+            64,
+            543
+          ],
+          [
+            "M > 16",
+            8,
+            16
+          ],
+          [
+            "M > 16",
+            16,
+            569
+          ],
+          [
+            "M > 16",
+            32,
+            1016
+          ],
+          [
+            "U > 0",
+            32,
+            1338
+          ]
+        ],
+        "rounds_sha256": "50bbf1bcfca252d86370b99b561fba40750c1727e5205144c3e8010f11ce65d0",
+        "transition_sha256": "5ea498509720296f1c49f9b3160dd56c03f5c9f2c3fcc8058db023c7c4fc3ef6",
+        "sample_steps_sha256": "4223648fb938160839ad608b3d94bdf20f82f364c76e9565a983cbcb2805ab08",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "65f696072f8951fb8ed4952fe6f15f2f6c2ca7d405ab9cd33ece387d58150279"
+      },
+      {
+        "mode": "original_spawn",
+        "position": 4,
+        "source": "scheduler32-spawn-delay-1204-h0-run/n256/4-original_spawn",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": false,
+        "delay_early_spawn": false,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "committed_tps": 1811.0236499445057,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 16259.701556,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "initial_prefill_ms": 870.399264,
+        "forward_cuda_ms": 3048.411979675293,
+        "prefill_ms": 3743.070727,
+        "phase_wall_ms": {
+          "selection_and_reserve": 724.679244,
+          "receipt_and_validation_plan": 848.657897,
+          "native_plan_and_prepare": 1754.4591470000005,
+          "worker_and_bind": 813.0024219999999,
+          "model_submit": 1022.4785590000004,
+          "logit_checks_and_kv_ledger": 2124.346742,
+          "sample_and_commit": 2555.908452000001,
+          "final_bookkeeping": 108.01755699999998,
+          "stream_wait": 0.57262
+        },
+        "preview_ms": 1361.477327,
+        "solver_ms": 1076.671491,
+        "fallback": 0,
+        "q64_offers": 1390,
+        "early_spawn_taken": 133,
+        "early_spawn_deferred": 0,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "post_gc_ms": 277.354711,
+        "tail_delivery": {
+          "partitions": [
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "resident",
+              "drafted": 1394,
+              "delivered_regular": 1184,
+              "delivered_eos": 9,
+              "delivered_regular_same_token": 1183,
+              "delivered_regular_edited_later": 5,
+              "delivered_regular_during_measured": 1184,
+              "delivered_special": 9,
+              "delivered_special_same_token": 9,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 9,
+              "discarded_eos": 4,
+              "pending": 197,
+              "pending_in_head": 197,
+              "pending_dirty": 49
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "drafted": 2638,
+              "delivered_regular": 2040,
+              "delivered_eos": 15,
+              "delivered_regular_same_token": 2039,
+              "delivered_regular_edited_later": 1,
+              "delivered_regular_during_measured": 2040,
+              "delivered_special": 15,
+              "delivered_special_same_token": 15,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 15,
+              "discarded_eos": 158,
+              "pending": 425,
+              "pending_in_head": 425,
+              "pending_dirty": 64
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "drafted": 2323,
+              "delivered_regular": 1618,
+              "delivered_eos": 46,
+              "delivered_regular_same_token": 1561,
+              "delivered_regular_edited_later": 57,
+              "delivered_regular_during_measured": 1618,
+              "delivered_special": 46,
+              "delivered_special_same_token": 44,
+              "delivered_special_edited_later": 2,
+              "delivered_special_during_measured": 46,
+              "discarded_eos": 335,
+              "pending": 324,
+              "pending_in_head": 237,
+              "pending_dirty": 72,
+              "pending_in_tail": 87
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "drafted": 1886,
+              "delivered_regular": 1190,
+              "delivered_eos": 18,
+              "delivered_regular_same_token": 1182,
+              "delivered_regular_edited_later": 11,
+              "delivered_regular_during_measured": 1190,
+              "delivered_special": 18,
+              "delivered_special_same_token": 18,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 18,
+              "discarded_eos": 528,
+              "pending": 150,
+              "pending_in_head": 124,
+              "pending_dirty": 26,
+              "pending_in_tail": 26
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "drafted": 368,
+              "delivered_regular": 334,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 334,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 334,
+              "discarded_eos": 14,
+              "pending": 20,
+              "pending_in_tail": 20,
+              "pending_dirty": 18
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "drafted": 933,
+              "discarded_eos": 565,
+              "delivered_regular": 226,
+              "delivered_eos": 2,
+              "delivered_regular_same_token": 218,
+              "delivered_regular_edited_later": 8,
+              "delivered_regular_during_measured": 226,
+              "delivered_special": 2,
+              "delivered_special_same_token": 2,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 2,
+              "pending": 140,
+              "pending_in_head": 27,
+              "pending_dirty": 32,
+              "pending_in_tail": 113
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "resident",
+              "drafted": 127,
+              "delivered_regular": 127,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 125,
+              "delivered_regular_edited_later": 2,
+              "delivered_regular_during_warmup": 3,
+              "delivered_regular_during_measured": 124
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "drafted": 1087,
+              "delivered_regular": 1018,
+              "delivered_eos": 9,
+              "delivered_regular_same_token": 1018,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 308,
+              "delivered_special": 9,
+              "delivered_special_same_token": 9,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 7,
+              "discarded_eos": 60,
+              "delivered_regular_during_measured": 710,
+              "delivered_special_during_measured": 2
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "drafted": 319,
+              "delivered_regular": 284,
+              "delivered_eos": 10,
+              "delivered_regular_same_token": 282,
+              "delivered_regular_edited_later": 2,
+              "delivered_regular_during_warmup": 57,
+              "delivered_special": 10,
+              "delivered_special_same_token": 10,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 7,
+              "discarded_eos": 25,
+              "delivered_regular_during_measured": 227,
+              "delivered_special_during_measured": 3
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "drafted": 520,
+              "delivered_regular": 390,
+              "delivered_eos": 4,
+              "delivered_regular_same_token": 390,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_warmup": 225,
+              "delivered_special": 4,
+              "delivered_special_same_token": 4,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_warmup": 4,
+              "discarded_eos": 126,
+              "delivered_regular_during_measured": 165
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "drafted": 8,
+              "delivered_regular": 8,
+              "delivered_eos": 0,
+              "delivered_regular_same_token": 8,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 8
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "drafted": 293,
+              "discarded_eos": 284,
+              "delivered_special": 1,
+              "delivered_eos": 1,
+              "delivered_special_same_token": 1,
+              "delivered_special_edited_later": 0,
+              "delivered_special_during_measured": 1,
+              "delivered_regular": 8,
+              "delivered_regular_same_token": 8,
+              "delivered_regular_edited_later": 0,
+              "delivered_regular_during_measured": 8
+            }
+          ],
+          "paid": [
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "no_tail",
+              "physical_q": 13169,
+              "m2t": 0,
+              "delivered": 16812,
+              "request_rounds": 1225,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "resident",
+              "physical_q": 18077,
+              "m2t": 1394,
+              "delivered": 9573,
+              "request_rounds": 310,
+              "tail_rounds": 310,
+              "tail_q": 9920,
+              "tail_m2t": 1394,
+              "tail_t2t": 51
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "physical_q": 10467,
+              "m2t": 2638,
+              "delivered": 3235,
+              "request_rounds": 225,
+              "tail_rounds": 225,
+              "tail_q": 7200,
+              "tail_m2t": 2638
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "no_tail",
+              "physical_q": 17642,
+              "m2t": 4075,
+              "delivered": 26,
+              "request_rounds": 1901,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "physical_q": 27727,
+              "m2t": 3107,
+              "delivered": 0,
+              "request_rounds": 460,
+              "tail_rounds": 460,
+              "tail_q": 14720,
+              "tail_m2t": 2323,
+              "tail_t2t": 70
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "physical_q": 9793,
+              "m2t": 2257,
+              "delivered": 0,
+              "request_rounds": 170,
+              "tail_rounds": 170,
+              "tail_q": 5440,
+              "tail_m2t": 1886
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "no_tail",
+              "physical_q": 79200,
+              "m2t": 28684,
+              "delivered": 303,
+              "request_rounds": 3676,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "physical_q": 5874,
+              "m2t": 779,
+              "delivered": 0,
+              "request_rounds": 92,
+              "tail_rounds": 92,
+              "tail_q": 2944,
+              "tail_m2t": 368
+            },
+            {
+              "cohort": "measured",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "physical_q": 7985,
+              "m2t": 1801,
+              "delivered": 0,
+              "request_rounds": 133,
+              "tail_rounds": 133,
+              "tail_q": 4256,
+              "tail_m2t": 933
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "no_tail",
+              "physical_q": 5795,
+              "m2t": 0,
+              "delivered": 1471,
+              "request_rounds": 411,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "resident",
+              "physical_q": 2389,
+              "m2t": 127,
+              "delivered": 1109,
+              "request_rounds": 47,
+              "tail_rounds": 47,
+              "tail_q": 1504,
+              "tail_m2t": 127
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "0",
+              "successor": "spawn",
+              "physical_q": 4532,
+              "m2t": 1087,
+              "delivered": 980,
+              "request_rounds": 111,
+              "tail_rounds": 111,
+              "tail_q": 3552,
+              "tail_m2t": 1087
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "no_tail",
+              "physical_q": 4682,
+              "m2t": 1367,
+              "delivered": 54,
+              "request_rounds": 448,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "resident",
+              "physical_q": 3795,
+              "m2t": 462,
+              "delivered": 0,
+              "request_rounds": 71,
+              "tail_rounds": 71,
+              "tail_q": 2272,
+              "tail_m2t": 319
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": "1-8",
+              "successor": "spawn",
+              "physical_q": 2358,
+              "m2t": 598,
+              "delivered": 0,
+              "request_rounds": 47,
+              "tail_rounds": 47,
+              "tail_q": 1504,
+              "tail_m2t": 520
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "no_tail",
+              "physical_q": 18306,
+              "m2t": 10159,
+              "delivered": 123,
+              "request_rounds": 880,
+              "tail_m2t": 0
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "resident",
+              "physical_q": 320,
+              "m2t": 36,
+              "delivered": 0,
+              "request_rounds": 5,
+              "tail_rounds": 5,
+              "tail_q": 160,
+              "tail_m2t": 8
+            },
+            {
+              "cohort": "warmup",
+              "head_m_before": ">8",
+              "successor": "spawn",
+              "physical_q": 1609,
+              "m2t": 471,
+              "delivered": 0,
+              "request_rounds": 28,
+              "tail_rounds": 28,
+              "tail_q": 896,
+              "tail_m2t": 293
+            }
+          ],
+          "measured_regular_delivery_lag": {
+            "1": 1338,
+            "2": 1170,
+            "3": 940,
+            "4": 764,
+            "5": 624,
+            "6": 457,
+            "7": 397,
+            "8": 290,
+            "9": 159,
+            "10": 220,
+            "11": 55,
+            "12": 32,
+            "13": 11,
+            "14": 60,
+            "15": 20,
+            "16": 36,
+            "17": 10,
+            "18": 3,
+            "19": 3,
+            "20": 2,
+            "25": 1
+          }
+        },
+        "tail_audit_ms": 59.09705699999999,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          1.6626405632750152,
+          3.7467834217674554
+        ],
+        "mud_offers": [
+          [
+            "0 < M ≤ 8",
+            4,
+            21
+          ],
+          [
+            "0 < M ≤ 8",
+            8,
+            1
+          ],
+          [
+            "0 < M ≤ 8",
+            16,
+            1352
+          ],
+          [
+            "0 < M ≤ 8",
+            32,
+            268
+          ],
+          [
+            "0 < M ≤ 8",
+            64,
+            630
+          ],
+          [
+            "8 < M ≤ 16",
+            8,
+            71
+          ],
+          [
+            "8 < M ≤ 16",
+            16,
+            587
+          ],
+          [
+            "8 < M ≤ 16",
+            32,
+            380
+          ],
+          [
+            "8 < M ≤ 16",
+            64,
+            168
+          ],
+          [
+            "M = 0, D > 0",
+            32,
+            1225
+          ],
+          [
+            "M = 0, D > 0",
+            64,
+            535
+          ],
+          [
+            "M > 16",
+            4,
+            10
+          ],
+          [
+            "M > 16",
+            8,
+            152
+          ],
+          [
+            "M > 16",
+            16,
+            801
+          ],
+          [
+            "M > 16",
+            32,
+            572
+          ],
+          [
+            "M > 16",
+            64,
+            57
+          ],
+          [
+            "U > 0",
+            32,
+            1362
+          ]
+        ],
+        "rounds_sha256": "e3fb51741e00a34bfc73f115a12ad8ea8c0d4c83b880c82e195f38a7fd41125f",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd"
+      }
+    ]
+  }
+}

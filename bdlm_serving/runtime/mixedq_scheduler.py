@@ -93,7 +93,8 @@ class _QueueDriver(_Driver):
                          batch_frozen_sampling=os.environ.get("BDLM_MIXEDQ_BATCH_SAMPLING") == "1",
                          reuse_committed_residents=os.environ.get("BDLM_MIXEDQ_REUSE_COMMITTED_RESIDENTS") == "1",
                          use_committed_prefix=os.environ.get("BDLM_MIXEDQ_COMMITTED_PREFIX") == "1",
-                         reduce_logit_extrema=os.environ.get("BDLM_MIXEDQ_LOGIT_EXTREMA") == "1")
+                         reduce_logit_extrema=os.environ.get("BDLM_MIXEDQ_LOGIT_EXTREMA") == "1",
+                         prefill_kv_only=os.environ.get("BDLM_MIXEDQ_LLADA_PREFILL_KV_ONLY") == "1")
 
     def forward(self, jobs, *, selected=None):
         from sglang.srt.managers.schedule_batch import ScheduleBatch
@@ -240,7 +241,8 @@ class MixedQScheduler:
                 return False
             if admitted:
                 self.driver.prefill()
-                self._record(kind="prefill", requests=[dict(rid=live.srt_req.rid, q=live.state.origin)
+                self._record(kind="prefill", kv_only=self.driver.prefill_kv_only,
+                             requests=[dict(rid=live.srt_req.rid, q=live.state.origin)
                              for live in self.driver.live if live.srt_req.rid in admitted])
             if self.timing:
                 self.timing.begin()
