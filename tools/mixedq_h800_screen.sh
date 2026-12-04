@@ -452,6 +452,7 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_CLOSING:-0} == 1 ]]; then args+=(--paired-closing); fi
     if [[ ${SCHEDULER_PROFILE_HOST:-0} == 1 ]]; then args+=(--profile-host); fi
     if [[ ${SCHEDULER_PAIRED_GC:-0} == 1 ]]; then args+=(--paired-gc); fi
+    if [[ ${SCHEDULER_PAIRED_FIXED_BLOCK:-0} == 1 ]]; then args+=(--paired-fixed-block); fi
   elif [[ $entry == tools.mixedq_scheduler32_native ]]; then
     args=(--count "$backend" --checkpoint "${CHECKPOINT:?}" --corpus "${WORKLOAD_CORPUS:?}"
           --out "$RESULT_DIR/n$backend")

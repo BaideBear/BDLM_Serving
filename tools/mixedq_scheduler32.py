@@ -59,12 +59,13 @@ def settles_head(state, head, call):
 
 
 class BudgetPolicy:
-    def __init__(self, atlas, db, closing_db=None, prefix_cost=None):
+    def __init__(self, atlas, db, closing_db=None, prefix_cost=None, *, trace_alternatives=True):
         self.atlas, self.db, self.closing_db = atlas, db, closing_db
         self.prefix_cost = prefix_cost
         self.prefix_rows = None
         self.n = None
         self.costs = {}
+        self.trace_alternatives = trace_alternatives
 
     def lookup(self, rows, flags):
         key = self.n, rows, flags
@@ -128,10 +129,12 @@ class BudgetPolicy:
             if not predicted:
                 raise RuntimeError("response corpus has no prediction for a mandatory fallback")
             menus.append(tuple(predicted.values()))
+            alternatives = ([[a.offer, a.rows, a.gain, phase(a.flags)] for a in predicted.values()]
+                            if self.trace_alternatives else None)
             traces.append(dict(rid=state.spec.request_id, revision=default.revision, M=mud[0], U=mud[1], D=mud[2],
                                k=int(2*B in quoted and successor in {"resident", "spawn"}),
                                successor_offer=successor, paid_spawn_fired=state.spawn_fired,
-                               alternatives=[[a.offer, a.rows, a.gain, phase(a.flags)] for a in predicted.values()]))
+                               alternatives=alternatives))
         preview_ms = elapsed(start)
         start = perf_counter_ns()
         row_limit = self.db.config["runtime_row_limit"]
@@ -146,6 +149,42 @@ class BudgetPolicy:
                             prefix_rows=self.prefix_rows,
                             predicted_iter=best.time_receipt if best else None,
                             fallback_reason=None if best else "no_supported_runtime")
+
+
+class FixedBlockPolicy:
+    """Keep the frozen Request and its required payments, without searching budgets."""
+
+    def __init__(self, db):
+        self.db = db
+
+    def choose(self, ready):
+        start = perf_counter_ns()
+        traces = []
+        for live in ready:
+            state = live.state
+            head = state.ctrl.block(state.head)
+            successor = successor_offer(state)
+            try:
+                offer = B
+                call = state.select(offer)
+            except InvalidBudgetVector:
+                if successor != "eos_debt":
+                    raise
+                offer = 2*B
+                call = state.select(offer)
+                tail_debt = {row for row in state.dirty if row >= state.head+B}
+                if (not tail_debt or not tail_debt.issubset(call.rows)
+                        or call.phase != "paid_eos" or call.sampled):
+                    raise RuntimeError("fixed-block control did not settle its required tail debt")
+            traces.append(dict(rid=state.spec.request_id, revision=call.revision,
+                               M=len(head.masks), U=head.size-len(head.resident), D=len(head.dirty),
+                               k=int(successor in {"resident", "spawn"}), successor_offer=successor,
+                               paid_spawn_fired=state.spawn_fired, alternatives=None,
+                               offer=offer, quoted_rows=len(call.rows), predicted_m2t=None))
+        if sum(row["quoted_rows"] for row in traces) > self.db.config["runtime_row_limit"]:
+            raise RuntimeError("fixed-block vector exceeds the admitted row limit")
+        return traces, dict(preview_ms=elapsed(start), solver_ms=0., coverage=None, prefix_rows=None,
+                            predicted_iter=None, fallback_reason=None)
 
 
 def workload(corpus, checkpoint, seed, cohort="frozen90"):
@@ -340,7 +379,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                         preview_ms=sum(r["preview_ms"] for r in rounds), solver_ms=sum(r["solver_ms"] for r in rounds),
                         active_hist=dict(Counter(r["n_actual"] for r in rounds)),
                         timing_status=dict(Counter(r["predicted_iter"]["status"] if r["predicted_iter"]
-                                                  else "fallback" for r in rounds)),
+                                                  else "fallback" if r["fallback_reason"]
+                                                  else "not_applicable" for r in rounds)),
                         prefill_F=sum(r["prefill_F"] for r in rounds), prefill_Q=sum(r["prefill_Q"] for r in rounds),
                         warmup=warmup, initial_prefill=dict(admitted=initial, wall_ms=initial_ms),
                         inventory_before=before, inventory_after=after, completed=completed,
@@ -378,6 +418,8 @@ def main():
                         help="sample main-thread CPU time and garbage-collection intervals")
     parser.add_argument("--paired-gc", action="store_true",
                         help="compare normal GC against deferring generation-2 GC to the window boundary")
+    parser.add_argument("--paired-fixed-block", action="store_true",
+                        help="alternate fixed B and dynamic budgets with the same runner and GC boundaries")
     args = parser.parse_args()
     if args.phase_replay and args.closing_timedb:
         parser.error("do not change the lookup table during historical replay")
@@ -387,6 +429,9 @@ def main():
         parser.error("a prefix correction needs the matched closing TimeDB")
     if args.paired_gc and (not args.profile_host or args.paired_closing or args.phase_replay):
         parser.error("the GC comparison needs host timing and runs separately from other ablations")
+    if args.paired_fixed_block and (args.paired_gc or args.paired_closing or args.phase_replay
+                                   or args.closing_timedb is None):
+        parser.error("the fixed-block comparison needs the candidate table and a separate run")
     if (args.probe_rounds and not args.phase_replay) or (args.probe_other_h800 and not args.probe_rounds):
         parser.error("cross-card probes require explicit detailed replay rounds")
     args.benchmark = False
@@ -459,15 +504,19 @@ def main():
                  excludes=["prefill", "admission", "request release", "DP", "KV checkpoint restore"]))
             dump(args.out/"environment.json", env)
             return
-        def window(path, candidate, correction=None, *, gc_mode=None):
+        def window(path, candidate, correction=None, *, gc_mode=None, fixed_block=False):
+            policy = FixedBlockPolicy(db) if fixed_block else BudgetPolicy(
+                atlas, db, candidate, correction, trace_alternatives=not args.paired_fixed_block)
             with observe_gc(args.profile_host) as events:
                 rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
-                                             BudgetPolicy(atlas, db, candidate, correction), gc_events=events)
+                                             policy, gc_events=events)
             path.mkdir()
             with (path/"rounds.jsonl").open("x") as file:
                 for row in rounds:
                     print(json.dumps(row, allow_nan=False), file=file)
             metadata = {**env, **report}
+            if fixed_block:
+                metadata.update(method="fixed_block_sglang")
             if candidate is None:
                 metadata.pop("closing_timedb_sha256", None)
                 metadata.pop("closing_timedb_config_hash", None)
@@ -478,7 +527,19 @@ def main():
             dump(path/"environment.json", metadata)
             dump(path/"summary.json", summary)
 
-        if args.paired_gc:
+        if args.paired_fixed_block:
+            args.out.mkdir()
+            arms = ("fixed", "dynamic", "dynamic", "fixed")
+            for i, label in enumerate(arms, 1):
+                print(f"paired fixed block {i}/4 {label}", flush=True)
+                path = args.out/f"{i}-{label}"
+                fixed = label == "fixed"
+                with compare_gc(True) as boundary:
+                    window(path, None if fixed else closing_db, None if fixed else prefix_cost,
+                           gc_mode="defer", fixed_block=fixed)
+                dump(path/"gc_boundary.json", boundary)
+            dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
+        elif args.paired_gc:
             args.out.mkdir()
             arms = ("normal", "defer", "defer", "normal")
             for i, label in enumerate(arms, 1):

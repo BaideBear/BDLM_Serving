@@ -123,6 +123,35 @@ def test_fifo_pilot_uses_the_new_table_only_for_closing():
     assert policy.lookup(17, CLOSING)["status"] == "unsupported"
 
 
+def test_fifo_fixed_block_control_does_not_take_a_legal_optional_second_block(monkeypatch):
+    from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
+    from tools import mixedq_scheduler32 as scheduler
+
+    monkeypatch.setattr(scheduler, "successor_offer", lambda state: state.successor)
+    head = SimpleNamespace(size=32, masks={0}, resident=set(range(32)), dirty={1})
+    offered = []
+
+    def select(offer):
+        offered.append(offer)
+        if offer == 32 and state.successor == "eos_debt":
+            raise InvalidBudgetVector("required two-block payment")
+        return SimpleNamespace(revision=3, rows=range(offer), phase="paid_eos", sampled=())
+
+    state = SimpleNamespace(spec=SimpleNamespace(request_id="r"), head=0, spawn_fired=True,
+                            ctrl=SimpleNamespace(block=lambda _: head), select=select,
+                            successor="resident", dirty={40})
+    policy = scheduler.FixedBlockPolicy(SimpleNamespace(config={"runtime_row_limit": 64}))
+    ready = [SimpleNamespace(state=state)]
+    traces, cost = policy.choose(ready)
+    assert offered == [32]
+    assert traces[0]["offer"] == 32 and traces[0]["k"] == 1
+    assert cost["predicted_iter"] is None and cost["fallback_reason"] is None
+    state.successor = "eos_debt"
+    traces, _ = policy.choose(ready)
+    assert offered == [32, 32, 64]
+    assert traces[0]["quoted_rows"] == 64
+
+
 def test_case_with_a_real_failure_cannot_enter_the_table_from_its_earlier_repeats():
     good = dict(record("a", 2, 8, 20), phase="joint_writeback")
     failure = dict(config_hash=KEY, case_id="a", split="train", target_n=2, target_S=32,
