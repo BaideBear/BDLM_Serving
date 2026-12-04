@@ -259,9 +259,9 @@ def reachable_phases(requests):
     return {phase: reachable[rank] for phase, rank in phase_rank.items() if rank in reachable}
 
 
-def historic_coverage(root, candidate):
+def historic_coverage(root, candidate, counts):
     stats = []
-    for n in (32, 64):
+    for n in counts:
         rounds = read_rows(root/f"n{n}"/"rounds.jsonl")
         failed = [r for r in rounds if r["fallback_reason"]]
         recovery = 0
@@ -345,15 +345,21 @@ def main():
     from argparse import ArgumentParser
 
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("root", type=Path, help="guarded replay output with n32 and n64")
+    parser.add_argument("root", type=Path, help="guarded replay output indexed by concurrency")
     parser.add_argument("--legacy", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--reference", type=Path, required=True, help="original read-only FIFO traces")
+    parser.add_argument("--counts", type=int, nargs="+", default=(32, 64),
+                        help="concurrency levels present in both the replay and the reference")
     parser.add_argument("--fit-prefix-cost", action="store_true", help="calibrate the optional n64 closing correction")
     args = parser.parse_args()
     probes = []
     sources = {}
-    for n in (32, 64):
+    if len(set(args.counts)) != len(args.counts) or any(n < 1 for n in args.counts):
+        parser.error("replay concurrency levels must be unique and positive")
+    if args.fit_prefix_cost and 64 not in args.counts:
+        parser.error("prefix calibration requires the n64 replay")
+    for n in args.counts:
         folder = args.root/f"n{n}"
         receipt = json.loads((folder/"summary.json").read_text())
         records = read_rows(folder/"phase-probes.jsonl")
@@ -367,7 +373,8 @@ def main():
             raise ValueError("coverage audit must use the same original FIFO trace as the probes")
     table, results = compare(probes, TimeDB(json.loads(args.legacy.read_text())))
     args.out.mkdir()
-    report = dict(sources=sources, results=results, historical=historic_coverage(args.reference, TimeDB(table)))
+    report = dict(sources=sources, results=results,
+                  historical=historic_coverage(args.reference, TimeDB(table), args.counts))
     for path, result in (("timedb.json", table), ("holdout.json", report)):
         (args.out/path).write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")
     if args.fit_prefix_cost:
