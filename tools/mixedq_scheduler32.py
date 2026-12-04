@@ -4,7 +4,7 @@ from collections import Counter
 from contextlib import contextmanager
 import gc
 from hashlib import sha256
-from itertools import cycle, islice
+from itertools import count, cycle, islice
 import json
 import os
 from importlib.metadata import version
@@ -37,6 +37,7 @@ LOGIT_ORDER = ("elementwise_logits", "extrema_logits", "extrema_logits", "elemen
 HEAD_CLOSE_ORDER = ("raw_m2t", "reward_head_close", "reward_head_close", "raw_m2t")
 PREFILL_ORDER = ("prefill_full_logits", "prefill_kv_only", "prefill_kv_only", "prefill_full_logits")
 PREFILL_WIDTH_ORDER = ("prefill_width_16", "prefill_width_32", "prefill_width_32", "prefill_width_16")
+PREFILL_QUALITY_ORDER = ("prefill_width_16", "prefill_width_32")
 SPAWN_ORDER = ("original_spawn", "delay_early_spawn", "delay_early_spawn", "original_spawn")
 
 
@@ -325,7 +326,7 @@ def compare_gc(defer_gen2):
 def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wave=None,
                gc_events=None, batch_frozen_sampling=False, audit_samples=False, warmup_policy=None,
                reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False,
-               audit_tail_delivery=False, prefill_kv_only=False, prefill_width=16):
+               audit_tail_delivery=False, prefill_kv_only=False, prefill_width=16, complete_first_cycle=False):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -380,6 +381,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     sample_steps = [] if audit_samples else None
     tail_delivery = TailDelivery(B, special) if audit_tail_delivery else None
     tail_audit_ms = 0.
+    quality_targets, quality_results = {}, {}
+    followup = Counter()
     try:
         torch.cuda.reset_peak_memory_stats(runner.device)
         tick = perf_counter_ns()
@@ -387,7 +390,22 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         timer.stream.synchronize()
         initial_ms = elapsed(tick)
         initial_peak_bytes = torch.cuda.max_memory_allocated(runner.device)
-        for i in range(WARMUP+MEASURED):
+        if complete_first_cycle:
+            if len(initial) < len(prompts) or len({index for index, _ in prompts}) != len(prompts):
+                raise ValueError("the first admission must contain the full registered quality cohort")
+            quality_targets = {rid: dict(index=index, decoder_F=0, decoder_Q=0)
+                               for (rid, _), (index, _) in zip(initial[:len(prompts)], prompts, strict=True)}
+        for i in count():
+            if i == WARMUP+MEASURED:
+                timer.stream.synchronize()
+                window_ms = elapsed(window_start)
+                window_peak_bytes = torch.cuda.max_memory_allocated(runner.device)
+                after = inventory(driver.live)
+                tail_receipt = tail_delivery.finish(driver.live) if tail_delivery is not None else None
+                quality_start = perf_counter_ns()
+            following = i >= WARMUP+MEASURED
+            if following and len(quality_results) == len(quality_targets):
+                break
             if i == WARMUP:
                 torch.cuda.reset_peak_memory_stats(runner.device)
                 window_start = perf_counter_ns()
@@ -440,11 +458,30 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     raise RuntimeError("a rewarded head settlement did not retire")
                 new_tokens += committed
                 retired += len(event["retired"])
+                target = quality_targets.get(row["rid"])
+                if target is not None:
+                    target["decoder_F"] += 1
+                    target["decoder_Q"] += bill["actual_q"]
                 if state.done:
-                    finished.append(dict(rid=row["rid"], after_round=i-WARMUP, reason=state.stop_reason,
-                                         committed=sum(t not in special for t in state.tokens),
-                                         output_ids=list(state.tokens)))
+                    completion = dict(rid=row["rid"], after_round=i-WARMUP, reason=state.stop_reason,
+                                      committed=sum(t not in special for t in state.tokens),
+                                      output_ids=list(state.tokens))
+                    finished.append(completion)
+                    if target is not None:
+                        quality_results[row["rid"]] = {**target, **completion}
             driver.live[:] = [live for live in ready if not live.released]
+            if following:
+                followup["decoder_F"] += 1
+                followup["prefill_Q"] += sum(prefill_q)
+                followup["fallback_rounds"] += selection["fallback_reason"] is not None
+                driver.report["prefill_waves"].clear()
+                driver.report["decoder_waves"].clear()
+                for request in finished:
+                    driver.report["requests"].pop(request["rid"])
+                if followup["decoder_F"] % 16 == 0 or len(quality_results) == len(quality_targets):
+                    print(f"prefill width {prefill_width}: {len(quality_results)}/{len(quality_targets)} "
+                          f"registered requests after {i+1} waves", flush=True)
+                continue
             completed.extend(finished)
             wall = elapsed(start)
             if sample_steps is not None:
@@ -463,11 +500,9 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                              gc_events_ms=[[(started-start)/1e6, generation, duration]
                                            for started,generation,duration in gc_events[gc_start:]])
             (warmup if i < WARMUP else rounds).append(saved)
-        timer.stream.synchronize()
-        window_ms = elapsed(window_start)
-        window_peak_bytes = torch.cuda.max_memory_allocated(runner.device)
-        after = inventory(driver.live)
-        tail_receipt = tail_delivery.finish(driver.live) if tail_delivery is not None else None
+        if complete_first_cycle:
+            timer.stream.synchronize()
+            followup_ms = elapsed(quality_start)
     finally:
         for live in driver.live:
             driver.release(live)
@@ -494,6 +529,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                         warmup_sample_steps_sha256=fingerprint(sample_steps[:WARMUP]) if audit_samples else None,
                         **({"tail_delivery": tail_receipt, "tail_audit_ms": tail_audit_ms}
                            if tail_receipt is not None else {}),
+                        **({"quality": dict(requests=list(quality_results.values()), followup=dict(followup),
+                                             followup_ms=followup_ms)} if complete_first_cycle else {}),
                         allocator_restored=True, phase_support="timed prospectively; retirements observed after forward")
 
 
@@ -560,6 +597,8 @@ def main():
                         help="compare prompt prefill with full logits against the same KV path without logits")
     parser.add_argument("--paired-prefill-width", action="store_true",
                         help="compare 16 and 32 requests per physical KV-only prompt prefill")
+    parser.add_argument("--complete-first-cycle", action="store_true",
+                        help="score the first registered cycle after the normal 32-round prefill-width comparison")
     parser.add_argument("--paired-early-spawn", action="store_true",
                         help="defer an optional first Q64 offer when the current head still has more than B/4 MASKs")
     parser.add_argument("--early-spawn-row-target", type=int,
@@ -583,6 +622,8 @@ def main():
         parser.error("select the prefill route separately for each comparison arm or historical replay")
     if args.paired_prefill_width and not args.use_prefill_kv_only:
         parser.error("the wider prompt prefill comparison requires the KV-only prefill route")
+    if args.complete_first_cycle and (not args.paired_prefill_width or args.count < 90):
+        parser.error("complete-first-cycle requires the prefill-width comparison and at least 90 active slots")
     if args.phase_replay and args.closing_timedb:
         parser.error("do not change the lookup table during historical replay")
     if args.defer_probe_gen2 and not args.phase_replay:
@@ -671,6 +712,7 @@ def main():
                fifo="cyclic registered90 with unique ids", arrival="replenish FIFO before the next wave",
                accounting="synchronous SGLang ModelRunner; no HTTP or outside-window drain",
                atlas_index_sha256=ATLAS_SHA, atlas_export_sha256=sha256(atlas_bytes).hexdigest(),
+               corpus_sha256=sha256(args.corpus.read_bytes()).hexdigest(), checkpoint_config_sha256=checkpoint_config,
                timedb_config_hash=db.config_hash, timedb_sha256=sha256(db_bytes).hexdigest(),
                timing_scope="experimental transfer from fixed P32 to registered variable-length contexts",
                prompt_order=[[i, len(p)] for i, p in prompts], queue_sha256=fingerprint(prompts))
@@ -766,8 +808,10 @@ def main():
                                              use_committed_prefix=use_committed_prefix,
                                              reduce_logit_extrema=reduce_logit_extrema,
                                              audit_tail_delivery=args.audit_tail_delivery, prefill_kv_only=prefill_kv_only,
-                                             prefill_width=prefill_width)
+                                             prefill_width=prefill_width, complete_first_cycle=args.complete_first_cycle)
             path.mkdir()
+            if args.complete_first_cycle:
+                dump(path/"quality.json", summary.pop("quality"))
             with (path/"rounds.jsonl").open("x") as file:
                 for row in rounds:
                     print(json.dumps(row, allow_nan=False), file=file)
@@ -816,6 +860,8 @@ def main():
         elif comparisons:
             args.out.mkdir()
             arms, = comparisons
+            if args.complete_first_cycle:
+                arms = PREFILL_QUALITY_ORDER
             for i, label in enumerate(arms, 1):
                 print(f"paired scheduler {i}/{len(arms)} {label}", flush=True)
                 path = args.out/f"{i}-{label}"

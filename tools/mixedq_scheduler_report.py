@@ -10,9 +10,9 @@ from statistics import median, quantiles
 
 from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from tools.mixedq_scheduler32 import (
-    B, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
+    B, CAP, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
     RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER, PREFILL_ORDER,
-    PREFILL_WIDTH_ORDER, SPAWN_ORDER,
+    PREFILL_WIDTH_ORDER, PREFILL_QUALITY_ORDER, SPAWN_ORDER,
 )
 
 
@@ -249,6 +249,96 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
     return result
 
 
+def score_prefill_quality(root, baseline, corpus, checkpoint):
+    from transformers import AutoTokenizer
+    from bdlm_serving.evaluation import scoring
+    from bdlm_serving.evaluation.response_extension import load_tasks
+
+    current = load_json(root/"summary.json")
+    prior = load_json(baseline/"summary.json")
+    if (current["status"] != "complete" or tuple(current["order"]) != PREFILL_QUALITY_ORDER
+            or prior["status"] != "complete" or tuple(prior["order"]) != PREFILL_WIDTH_ORDER
+            or current["n_target"] != prior["n_target"]):
+        raise ValueError("find a complete two-arm quality comparison and the original ABBA at the same concurrency")
+    tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False)
+    checkpoint_key = fingerprint(load_json(checkpoint/"config.json"))
+    corpus_key = sha256(corpus.read_bytes()).hexdigest()
+    tasks = load_tasks(corpus, "extension90")
+    result, outcomes, identities = [], {}, set()
+    score_cache = {}
+    keys = ("cohort", "n", "seed", "queue_sha256", "gpu_uuid", "closing_timedb_sha256", "frozen_sampling",
+            "bounded_dp_rows", "committed_prefix", "reduce_logit_extrema", "prefill_kv_only", "prefill_width")
+    for pos, mode in enumerate(PREFILL_QUALITY_ORDER, 1):
+        path = root/f"{pos}-{mode}"
+        base_pos = 4 if pos == 1 else 3
+        base = read_window(baseline/f"{base_pos}-{mode}", mode, base_pos)
+        window = read_window(path, mode, pos)
+        summary = load_json(path/"summary.json")
+        env = load_json(path/"environment.json")
+        raw = (path/"quality.json").read_bytes()
+        quality = json.loads(raw)
+        if (any(window[k] != base[k] for k in keys) or window["cohort"] != "extension90"
+                or env["corpus_sha256"] != corpus_key or env["checkpoint_config_sha256"] != checkpoint_key
+                or env["cap"] != CAP or not window["prefill_kv_only"] or window["active"] != [window["n"]]*2):
+            raise ValueError("quality environment differs from the registered prompt or performance arm")
+        declared = [i for i, _ in env["prompt_order"]]
+        refs = {rid: i for (rid, _), i in zip(summary["initial_prefill"]["admitted"][:90], declared, strict=True)}
+        rows = quality["requests"]
+        if (set(declared) != tasks.keys() or len(declared) != 90 or len(rows) != 90
+                or {r["rid"]: r["index"] for r in rows} != refs):
+            raise ValueError("quality receipt must cover exactly the first initial request for every registered question")
+        identities.add(tuple(refs.items()))
+        case_results = {}
+        for r in rows:
+            ids, index = r["output_ids"], r["index"]
+            if not 0 < len(ids) <= CAP or r["decoder_Q"] <= 0 or r["decoder_F"] <= 0:
+                raise ValueError("invalid prompt completion")
+            eos = tokenizer.eos_token_id
+            valid_stop = (r["reason"] == "eos" and ids[-1] == eos and ids.count(eos) == 1) or (
+                r["reason"] == "max_new_tokens" and len(ids) == CAP and eos not in ids)
+            if not valid_stop:
+                raise ValueError("quality entry did not reach EOS or the exact cap")
+            text = tokenizer.decode(ids, skip_special_tokens=True)
+            key = index, text
+            if key not in score_cache:
+                scored = scoring.score(text, tasks[index])
+                score_cache[key] = bool(scored["correct"]), bool(scored.get("timeout"))
+            correct, timeout = score_cache[key]
+            case_results[index] = dict(correct=correct, timeout=timeout, reason=r["reason"], decoder_F=r["decoder_F"],
+                                       decoder_Q=r["decoder_Q"], output_tokens=len(ids), output_sha256=fingerprint(ids))
+        outcomes[mode] = case_results
+        replay_fields = ("M2T", "committed", "actual_Q", "prefill_Q", "prefill_F", "warmup_sample_steps_sha256",
+                         "sample_steps_sha256", "transition_sha256", "completed_sha256")
+        differing = [k for k in replay_fields if window[k] != base[k]]
+        # GC is restored after the full followup in this run. Its cost must
+        # not be charged to the initial 32 timed waves.
+        window["after_followup_gc_ms"] = window.pop("post_gc_ms")
+        window.pop("committed_tps")
+        result.append(dict(window=window, baseline_rounds_sha256=base["rounds_sha256"],
+                           differing_short_window_fields=differing, full_result_sha256=sha256(raw).hexdigest(),
+                           followup=quality["followup"], followup_ms=quality["followup_ms"],
+                           stops=dict(Counter(row["reason"] for row in rows)),
+                           total_decoder_F=sum(row["decoder_F"] for row in rows),
+                           total_decoder_Q=sum(row["decoder_Q"] for row in rows)))
+    if len(identities) != 1:
+        raise ValueError("scored tickets differ between prefill widths")
+    a, b = (outcomes[arm] for arm in PREFILL_QUALITY_ORDER)
+    groups = []
+    for dataset in ("mbpp", "mmlu", "all"):
+        indices = [i for i, item in tasks.items() if dataset == "all" or item["dataset"] == dataset]
+        groups.append(dict(dataset=dataset, n=len(indices), correct_16=sum(a[i]["correct"] for i in indices),
+                           correct_32=sum(b[i]["correct"] for i in indices),
+                           wins_32=sum(b[i]["correct"] and not a[i]["correct"] for i in indices),
+                           losses_32=sum(a[i]["correct"] and not b[i]["correct"] for i in indices),
+                           same_ids=sum(a[i]["output_sha256"] == b[i]["output_sha256"] for i in indices),
+                           timeouts_16=sum(a[i]["timeout"] for i in indices),
+                           timeouts_32=sum(b[i]["timeout"] for i in indices)))
+    return dict(cohort="extension90", corpus_sha256=corpus_key, scoring="registered shared scorer",
+                scorer_sha256=sha256(Path(scoring.__file__).read_bytes()).hexdigest(),
+                tokenizer_sha256=sha256((checkpoint/"tokenizer.json").read_bytes()).hexdigest(),
+                runs=result, groups=groups, cases=outcomes)
+
+
 def read_optimus(paths):
     output = []
     for path in paths:
@@ -454,6 +544,9 @@ def main():
     q_render = commands.add_parser("row-sweep-plot")
     q_render.add_argument("summary", type=Path)
     q_render.add_argument("--out", type=Path, required=True)
+    quality = commands.add_parser("prefill-quality")
+    for name in ("current", "baseline", "corpus", "checkpoint"):
+        quality.add_argument(name, type=Path)
     args = parser.parse_args()
     if args.command == "summarize":
         print(json.dumps(summarize(args.pairs, args.native), ensure_ascii=False, allow_nan=False, indent=2))
@@ -466,6 +559,9 @@ def main():
         print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-sweep-plot":
         plot_row_sweep(load_json(args.summary), args.out)
+    elif args.command == "prefill-quality":
+        print(json.dumps(score_prefill_quality(args.current, args.baseline, args.corpus, args.checkpoint),
+                         ensure_ascii=False, allow_nan=False, indent=2))
     else:
         args.out.mkdir(parents=True, exist_ok=True)
         plot(load_json(args.summary), args.out)

@@ -499,6 +499,7 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_AUDIT_TAIL_DELIVERY:-0} == 1 ]]; then args+=(--audit-tail-delivery); fi
     if [[ ${SCHEDULER_PAIRED_PREFILL_KV:-0} == 1 ]]; then args+=(--paired-prefill-kv); fi
     if [[ ${SCHEDULER_PAIRED_PREFILL_WIDTH:-0} == 1 ]]; then args+=(--paired-prefill-width); fi
+    if [[ ${SCHEDULER_COMPLETE_FIRST_CYCLE:-0} == 1 ]]; then args+=(--complete-first-cycle); fi
     if [[ ${SCHEDULER_PAIRED_EARLY_SPAWN:-0} == 1 ]]; then args+=(--paired-early-spawn); fi
     if [[ -n ${SCHEDULER_EARLY_SPAWN_ROW_TARGET:-} ]]; then
       args+=(--early-spawn-row-target "$SCHEDULER_EARLY_SPAWN_ROW_TARGET")

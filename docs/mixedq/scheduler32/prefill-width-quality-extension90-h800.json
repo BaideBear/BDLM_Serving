@@ -1,0 +1,2067 @@
+{
+  "cohort": "extension90",
+  "corpus_sha256": "316dad3b6584e48322e4ae9dd78dd1f87b00ab6cfa03f0d622880da7a73a9818",
+  "scoring": "registered shared scorer",
+  "scorer_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354",
+  "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+  "runs": [
+    {
+      "window": {
+        "mode": "prefill_width_16",
+        "position": 1,
+        "source": "scheduler32-prefill-quality-1204-h0-run/n256/1-prefill_width_16",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": true,
+        "prefill_width": 16,
+        "max_prefill_q": 16384,
+        "delay_early_spawn": false,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5931,
+          5936
+        ],
+        "legal_row_floor_range": null,
+        "row_target_hits": null,
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1397.96875,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189934,
+        "M2T": 44735,
+        "committed": 29949,
+        "completed": 940,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4027,
+            "debt": 1311
+          },
+          "after": {
+            "decoded_pending": 4426,
+            "debt": 1319
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 17127.568097,
+        "prefill_Q": 130007,
+        "prefill_F": 77,
+        "max_prefill_group_q": 2745,
+        "initial_prefill_ms": 3606.562252,
+        "initial_prefill_f": 16,
+        "max_initial_prefill_group_q": 2630,
+        "initial_prefill_peak_allocated_bytes": 42944761344,
+        "window_peak_allocated_bytes": 48623700480,
+        "forward_cuda_ms": 3958.3103561401367,
+        "prefill_ms": 3664.848417,
+        "phase_wall_ms": {
+          "selection_and_reserve": 722.004154,
+          "receipt_and_validation_plan": 821.4696049999999,
+          "native_plan_and_prepare": 1605.3566429999996,
+          "worker_and_bind": 790.8949920000001,
+          "model_submit": 2061.6447279999998,
+          "logit_checks_and_kv_ledger": 1996.0381290000003,
+          "sample_and_commit": 2544.2218919999996,
+          "final_bookkeeping": 90.47552199999998,
+          "stream_wait": 0.6435199999999999
+        },
+        "preview_ms": 1740.900047,
+        "solver_ms": 1022.231601,
+        "fallback": 0,
+        "q64_offers": 1390,
+        "early_spawn_taken": 133,
+        "early_spawn_deferred": 0,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 999,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          2.005628137518967,
+          8.018893906123834
+        ],
+        "mud_offers": [
+          [
+            "0 < M ≤ 8",
+            4,
+            21
+          ],
+          [
+            "0 < M ≤ 8",
+            8,
+            1
+          ],
+          [
+            "0 < M ≤ 8",
+            16,
+            1352
+          ],
+          [
+            "0 < M ≤ 8",
+            32,
+            268
+          ],
+          [
+            "0 < M ≤ 8",
+            64,
+            630
+          ],
+          [
+            "8 < M ≤ 16",
+            8,
+            71
+          ],
+          [
+            "8 < M ≤ 16",
+            16,
+            587
+          ],
+          [
+            "8 < M ≤ 16",
+            32,
+            380
+          ],
+          [
+            "8 < M ≤ 16",
+            64,
+            168
+          ],
+          [
+            "M = 0, D > 0",
+            32,
+            1225
+          ],
+          [
+            "M = 0, D > 0",
+            64,
+            535
+          ],
+          [
+            "M > 16",
+            4,
+            10
+          ],
+          [
+            "M > 16",
+            8,
+            152
+          ],
+          [
+            "M > 16",
+            16,
+            801
+          ],
+          [
+            "M > 16",
+            32,
+            572
+          ],
+          [
+            "M > 16",
+            64,
+            57
+          ],
+          [
+            "U > 0",
+            32,
+            1362
+          ]
+        ],
+        "rounds_sha256": "7a15cf385fef2baa3815313a3f2c9ac607e376f0dde386a8ed37711c9d66bf2f",
+        "transition_sha256": "a3dbb7ab8b4a9485feffd7337cbea648b7a823756ecc39323f834aadf3ee29d9",
+        "sample_steps_sha256": "a31ef2d125ab9038ef2e0b5f83dca3d52f47a2afd9b07d8bde2d0ecd02bc514f",
+        "warmup_sample_steps_sha256": "690c160e75c4408b712082a02130293ddd179b4af510f13a824befd847eb11a1",
+        "start_inventory_sha256": "fbe4fb6945fc1f2fd24938e62228ec9ad3488cad86773ef3b110e201459ad9b5",
+        "completed_sha256": "7088ace2d88737e4cf39decc5de2550de34fa69658411896ec24ac7023f2bacd",
+        "after_followup_gc_ms": 274.195599
+      },
+      "baseline_rounds_sha256": "5bc87834d3b327be40b20a98f38ee72bbfdb61c7f0d2d8eca2771ac6679de204",
+      "differing_short_window_fields": [],
+      "full_result_sha256": "d690600fc307b3f5f1278e03e0425baec692cf68b2293b1f82f7effa5a7a67b0",
+      "followup": {
+        "decoder_F": 55,
+        "prefill_Q": 190488,
+        "fallback_rounds": 0
+      },
+      "followup_ms": 28605.650654,
+      "stops": {
+        "eos": 89,
+        "max_new_tokens": 1
+      },
+      "total_decoder_F": 868,
+      "total_decoder_Q": 20620
+    },
+    {
+      "window": {
+        "mode": "prefill_width_32",
+        "position": 2,
+        "source": "scheduler32-prefill-quality-1204-h0-run/n256/2-prefill_width_32",
+        "cohort": "extension90",
+        "seed": 20261204,
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "frozen_sampling": "batched",
+        "bounded_dp_rows": true,
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "reduce_logit_extrema": true,
+        "cuda_bf16_logit_check": null,
+        "head_close_bonus": 0,
+        "prefill_kv_only": true,
+        "prefill_width": 32,
+        "max_prefill_q": 16384,
+        "delay_early_spawn": false,
+        "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+        "warmup_closing_timedb_sha256": null,
+        "row_target": null,
+        "physical_q_range": [
+          5933,
+          5936
+        ],
+        "legal_row_floor_range": null,
+        "row_target_hits": null,
+        "row_target_overruns": 0,
+        "max_target_overrun": 0,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "decoder_F": 32,
+        "tpf": 1414.78125,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "actual_Q": 189933,
+        "M2T": 45273,
+        "committed": 30181,
+        "completed": 950,
+        "inventory": {
+          "before": {
+            "decoded_pending": 4287,
+            "debt": 1436
+          },
+          "after": {
+            "decoded_pending": 4533,
+            "debt": 1373
+          }
+        },
+        "admitted": 970,
+        "wall_ms": 14888.89582,
+        "prefill_Q": 129550,
+        "prefill_F": 43,
+        "max_prefill_group_q": 4765,
+        "initial_prefill_ms": 555.995234,
+        "initial_prefill_f": 8,
+        "max_initial_prefill_group_q": 4717,
+        "initial_prefill_peak_allocated_bytes": 43065528832,
+        "window_peak_allocated_bytes": 48622825472,
+        "forward_cuda_ms": 3045.4990615844727,
+        "prefill_ms": 2517.623252,
+        "phase_wall_ms": {
+          "selection_and_reserve": 715.6744160000002,
+          "receipt_and_validation_plan": 840.6737720000003,
+          "native_plan_and_prepare": 1722.5364059999995,
+          "worker_and_bind": 800.3418890000003,
+          "model_submit": 1012.9129310000002,
+          "logit_checks_and_kv_ledger": 2129.8959880000007,
+          "sample_and_commit": 2541.773898,
+          "final_bookkeeping": 107.03002200000002,
+          "stream_wait": 0.6505809999999999
+        },
+        "preview_ms": 1389.828827,
+        "solver_ms": 1042.192986,
+        "fallback": 0,
+        "q64_offers": 1292,
+        "early_spawn_taken": 114,
+        "early_spawn_deferred": 0,
+        "distinct_head_close": 0,
+        "selected_head_close": 0,
+        "retired_blocks": 1012,
+        "gen2": 0,
+        "closing_error_pct": [
+          32,
+          1.351028213595708,
+          4.394916867265801
+        ],
+        "mud_offers": [
+          [
+            "0 < M ≤ 8",
+            4,
+            15
+          ],
+          [
+            "0 < M ≤ 8",
+            16,
+            1382
+          ],
+          [
+            "0 < M ≤ 8",
+            32,
+            270
+          ],
+          [
+            "0 < M ≤ 8",
+            64,
+            580
+          ],
+          [
+            "8 < M ≤ 16",
+            8,
+            49
+          ],
+          [
+            "8 < M ≤ 16",
+            16,
+            541
+          ],
+          [
+            "8 < M ≤ 16",
+            32,
+            415
+          ],
+          [
+            "8 < M ≤ 16",
+            64,
+            116
+          ],
+          [
+            "M = 0, D > 0",
+            32,
+            1225
+          ],
+          [
+            "M = 0, D > 0",
+            64,
+            554
+          ],
+          [
+            "M > 16",
+            4,
+            4
+          ],
+          [
+            "M > 16",
+            8,
+            75
+          ],
+          [
+            "M > 16",
+            16,
+            805
+          ],
+          [
+            "M > 16",
+            32,
+            760
+          ],
+          [
+            "M > 16",
+            64,
+            42
+          ],
+          [
+            "U > 0",
+            32,
+            1359
+          ]
+        ],
+        "rounds_sha256": "4f4c7a0eadacf93a81ee9c39898d6f0492190e4c9ce378bbed1a048e0d073b75",
+        "transition_sha256": "66028a9033f2fe25e4f2795adbb9504de96d2f265cf4edf8708ed88646ba3506",
+        "sample_steps_sha256": "371f6c0287f6d212aba4762656ccadcfdeca441f53089826f8864bd56ce5223f",
+        "warmup_sample_steps_sha256": "79505275589f806d2afb4aaf73396e8562093e3642a385eee9da53971376d3aa",
+        "start_inventory_sha256": "9fe246721c9a6c03036fda273e62c466ee48dff7caff2b1ded5aaf28dbb5e160",
+        "completed_sha256": "b2dc467bf46a6dabccd79a342057e8fc5905a2154f8027188de3427ae9df850b",
+        "after_followup_gc_ms": 275.44774
+      },
+      "baseline_rounds_sha256": "8ceb52e81e4f6b6d7222cb95d7afcd0b002659e860df6a2ef5ce6a2a1f65abd3",
+      "differing_short_window_fields": [],
+      "full_result_sha256": "163f772d340f39cdc8a399d6472f6e7bc211055e5e41519f009e39169ec1f219",
+      "followup": {
+        "decoder_F": 76,
+        "prefill_Q": 270954,
+        "fallback_rounds": 0
+      },
+      "followup_ms": 37697.492801,
+      "stops": {
+        "eos": 89,
+        "max_new_tokens": 1
+      },
+      "total_decoder_F": 890,
+      "total_decoder_Q": 19353
+    }
+  ],
+  "groups": [
+    {
+      "dataset": "mbpp",
+      "n": 30,
+      "correct_16": 21,
+      "correct_32": 23,
+      "wins_32": 3,
+      "losses_32": 1,
+      "same_ids": 11,
+      "timeouts_16": 0,
+      "timeouts_32": 0
+    },
+    {
+      "dataset": "mmlu",
+      "n": 60,
+      "correct_16": 35,
+      "correct_32": 35,
+      "wins_32": 0,
+      "losses_32": 0,
+      "same_ids": 59,
+      "timeouts_16": 0,
+      "timeouts_32": 0
+    },
+    {
+      "dataset": "all",
+      "n": 90,
+      "correct_16": 56,
+      "correct_32": 58,
+      "wins_32": 3,
+      "losses_32": 1,
+      "same_ids": 70,
+      "timeouts_16": 0,
+      "timeouts_32": 0
+    }
+  ],
+  "cases": {
+    "prefill_width_16": {
+      "90": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 30,
+        "decoder_Q": 466,
+        "output_tokens": 102,
+        "output_sha256": "0ae7bd2d5a3029b9cc0988b431963e63245b49c995fd12aaf28d2bd0c28c2b26"
+      },
+      "91": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 7,
+        "decoder_Q": 199,
+        "output_tokens": 59,
+        "output_sha256": "fd81c96161a55a848774691342229188b44b57018c698537a7d867ff65ef2602"
+      },
+      "92": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 5,
+        "decoder_Q": 113,
+        "output_tokens": 23,
+        "output_sha256": "e52e95dc32b57fe303039ca300cea183b6f4c8008785438d9c2fe914f0956e27"
+      },
+      "93": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 7,
+        "decoder_Q": 126,
+        "output_tokens": 23,
+        "output_sha256": "1ab2bde17b8bb3b7fc3ef28030d5ccae76006901dda33e35babe6faac7e78cec"
+      },
+      "94": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 8,
+        "decoder_Q": 400,
+        "output_tokens": 27,
+        "output_sha256": "d22c3cd68d61c1fb45e73245474c9585802e731fe01224c67941bf36fe2c4236"
+      },
+      "95": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 13,
+        "decoder_Q": 618,
+        "output_tokens": 117,
+        "output_sha256": "47c776b6a52254dd08717213365d82b3746032c21285ef6446e500c10e315988"
+      },
+      "96": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 6,
+        "decoder_Q": 202,
+        "output_tokens": 36,
+        "output_sha256": "23c192490f994a489187e44dfdf2b8b5393f281917afcf6cf7a40b204a762c00"
+      },
+      "97": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 30,
+        "decoder_Q": 612,
+        "output_tokens": 141,
+        "output_sha256": "fa031d8c2ebd6265421bc2fd8047571f0b0dcb8866ae00c67ec6facb90893f0a"
+      },
+      "98": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 60,
+        "output_tokens": 20,
+        "output_sha256": "9969926309135cdf172b9266b6db998569cebfa00eb1988e2d832971a068fd95"
+      },
+      "99": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 22,
+        "decoder_Q": 885,
+        "output_tokens": 131,
+        "output_sha256": "d9b2dde03c0b90abbbeaee5616b616e2ffb27685394722ee5a6418324d6ca424"
+      },
+      "100": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 66,
+        "decoder_Q": 2170,
+        "output_tokens": 322,
+        "output_sha256": "8680262d5ad0c4dd35b9b407cf4cb750b6191c0fe64994e152c99a6893bea764"
+      },
+      "101": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 4,
+        "decoder_Q": 68,
+        "output_tokens": 20,
+        "output_sha256": "72056a581af1b79d83b148bcecbe6a347517adf1cb995a749019f5439c7cf5ef"
+      },
+      "102": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 16,
+        "decoder_Q": 405,
+        "output_tokens": 67,
+        "output_sha256": "8761722513db5e09fa52bb9e7f12ed2f7918535e5ae836c60899dcd5cf5399bf"
+      },
+      "103": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 17,
+        "decoder_Q": 291,
+        "output_tokens": 63,
+        "output_sha256": "a075774ab278c94e328c311e2043a8140485a3a51d2ff4671ad1c72adda6d683"
+      },
+      "104": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 23,
+        "decoder_Q": 438,
+        "output_tokens": 99,
+        "output_sha256": "a3a75c70835eae70902b4f1e02ed71c5c3a338e14a3b12c887602a9df8baa309"
+      },
+      "105": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 30,
+        "decoder_Q": 483,
+        "output_tokens": 96,
+        "output_sha256": "45f8ca509991c9538b088ceeb2b76cb3e15e99e912f5e386b30ba36edc586951"
+      },
+      "106": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 14,
+        "decoder_Q": 232,
+        "output_tokens": 32,
+        "output_sha256": "4aed3f0e5c98979a1f14b0db2bf969d189c37d780de3abb0522028c1d721367d"
+      },
+      "107": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 28,
+        "decoder_Q": 979,
+        "output_tokens": 96,
+        "output_sha256": "4adf0c89acaa71cc0fe8d45869c446e7bab5a9833d7b99ebe8083b43f2dafe7c"
+      },
+      "108": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 6,
+        "decoder_Q": 114,
+        "output_tokens": 25,
+        "output_sha256": "5b21313f549600e8241e541137d8f76eb0180e5eb39026f96b6aab7268d92054"
+      },
+      "109": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 29,
+        "decoder_Q": 700,
+        "output_tokens": 131,
+        "output_sha256": "a48b441c09f2e1ab9170d0f67a2658e816c9cdd8b8c7121cb29cc60c5d26dd79"
+      },
+      "110": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 14,
+        "decoder_Q": 591,
+        "output_tokens": 97,
+        "output_sha256": "e6f7eaca66b87a81f415e08e78313cafe651c5740cbb6103591982d3e9a33979"
+      },
+      "111": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 62,
+        "output_tokens": 19,
+        "output_sha256": "95bccb473ca83a1d8be723406469595275ed0b42f179d15ef6ed0a21e4ca40e7"
+      },
+      "112": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 30,
+        "decoder_Q": 496,
+        "output_tokens": 86,
+        "output_sha256": "4d94b7b81e14a9502d0807ac3026644b59df31c65dfc007428eec0b2f5a06a2f"
+      },
+      "113": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 8,
+        "decoder_Q": 159,
+        "output_tokens": 51,
+        "output_sha256": "87de150ba537b866576495d267c973f4445d75859e10ae5e246adb386c74447a"
+      },
+      "114": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 69,
+        "decoder_Q": 1277,
+        "output_tokens": 164,
+        "output_sha256": "5d5afb13fd946fa23e60545d64574241bc4e0ef3bb4ce1dbc59b1be621990274"
+      },
+      "115": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 94,
+        "decoder_Q": 2785,
+        "output_tokens": 339,
+        "output_sha256": "40080f370b37580048adeffa2657af34bd25e13e45d3562794204e4d50a8e283"
+      },
+      "116": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 5,
+        "decoder_Q": 238,
+        "output_tokens": 30,
+        "output_sha256": "54e8ca1f3000e74df688c58e3f183bea0b8719105beb15a8c907cb502f7cd274"
+      },
+      "117": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 20,
+        "decoder_Q": 350,
+        "output_tokens": 94,
+        "output_sha256": "3c4b4bb45821aac966ea9a46c2c565ca8de444435b35f769b4334ac7843b7fc6"
+      },
+      "118": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 5,
+        "decoder_Q": 120,
+        "output_tokens": 25,
+        "output_sha256": "9fdc392998768677049de8c188ce78ff24109aad54f20b30102922f51e0c9258"
+      },
+      "119": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 21,
+        "decoder_Q": 670,
+        "output_tokens": 163,
+        "output_sha256": "b0464a627691fc8494a583419619d87297913b0ee6055a8f55e0d4ade3d72343"
+      },
+      "120": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 4,
+        "decoder_Q": 43,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "121": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 28,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "122": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 5,
+        "decoder_Q": 62,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "123": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 40,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "124": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 30,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "125": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 50,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "126": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 6,
+        "decoder_Q": 97,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "127": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 8,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "128": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 34,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "129": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 4,
+        "decoder_Q": 43,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "130": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 36,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "131": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 14,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "132": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 32,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "133": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 36,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "134": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 50,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "135": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 24,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "136": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 36,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "137": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 50,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "138": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 28,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "139": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 32,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "140": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 8,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "141": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 6,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "142": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 54,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "143": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 30,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "144": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 54,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "145": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 40,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "146": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 44,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "147": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 36,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "148": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 50,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "149": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 16,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "150": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 42,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "151": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 14,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "152": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 28,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "153": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 49,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "154": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 64,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "155": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 56,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "156": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 52,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "157": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 40,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "158": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 54,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "159": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 22,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "160": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 8,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "161": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 36,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "162": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 34,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "163": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 62,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "164": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 45,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "165": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 8,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "166": {
+        "correct": false,
+        "timeout": false,
+        "reason": "max_new_tokens",
+        "decoder_F": 95,
+        "decoder_Q": 2152,
+        "output_tokens": 512,
+        "output_sha256": "01fe44dc0efff4a5f3c8b93b021e0acb279a4659cc0bcfede5b5012e11b2c616"
+      },
+      "167": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 38,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "168": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 6,
+        "decoder_Q": 57,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "169": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 10,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "170": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 40,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "171": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 20,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "172": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 53,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "173": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 4,
+        "decoder_Q": 51,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "174": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 32,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "175": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 46,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "176": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 35,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "177": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 17,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "178": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 19,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "179": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 16,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      }
+    },
+    "prefill_width_32": {
+      "90": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 27,
+        "decoder_Q": 424,
+        "output_tokens": 104,
+        "output_sha256": "9cb04c599e1ee858705eae6d8520dabfe3a995d69f2c4b76db604d3b0cdf0c80"
+      },
+      "91": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 6,
+        "decoder_Q": 260,
+        "output_tokens": 59,
+        "output_sha256": "fd81c96161a55a848774691342229188b44b57018c698537a7d867ff65ef2602"
+      },
+      "92": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 5,
+        "decoder_Q": 88,
+        "output_tokens": 23,
+        "output_sha256": "e52e95dc32b57fe303039ca300cea183b6f4c8008785438d9c2fe914f0956e27"
+      },
+      "93": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 7,
+        "decoder_Q": 126,
+        "output_tokens": 23,
+        "output_sha256": "1ab2bde17b8bb3b7fc3ef28030d5ccae76006901dda33e35babe6faac7e78cec"
+      },
+      "94": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 6,
+        "decoder_Q": 284,
+        "output_tokens": 27,
+        "output_sha256": "d22c3cd68d61c1fb45e73245474c9585802e731fe01224c67941bf36fe2c4236"
+      },
+      "95": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 14,
+        "decoder_Q": 575,
+        "output_tokens": 118,
+        "output_sha256": "e7cd213d1881b8d0e076531c2b0f85854cddd3c6bf818ef02f6a0ea5ccf15e74"
+      },
+      "96": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 6,
+        "decoder_Q": 202,
+        "output_tokens": 36,
+        "output_sha256": "23c192490f994a489187e44dfdf2b8b5393f281917afcf6cf7a40b204a762c00"
+      },
+      "97": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 19,
+        "decoder_Q": 828,
+        "output_tokens": 138,
+        "output_sha256": "66e24f68927fd25a63bbd27bebc13400b94fa7cc5ca1a865abb34f2691bedc0c"
+      },
+      "98": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 60,
+        "output_tokens": 20,
+        "output_sha256": "9969926309135cdf172b9266b6db998569cebfa00eb1988e2d832971a068fd95"
+      },
+      "99": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 21,
+        "decoder_Q": 449,
+        "output_tokens": 115,
+        "output_sha256": "0ff70da42a43b9bfa7508fdb05a66aac2f70d10c6424784aaf7290425fbdbc40"
+      },
+      "100": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 61,
+        "decoder_Q": 1777,
+        "output_tokens": 343,
+        "output_sha256": "eb002900373f5c4629682c858a4c5b2238f1a542ea8a7b31a1af337fea4ed472"
+      },
+      "101": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 4,
+        "decoder_Q": 68,
+        "output_tokens": 20,
+        "output_sha256": "72056a581af1b79d83b148bcecbe6a347517adf1cb995a749019f5439c7cf5ef"
+      },
+      "102": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 16,
+        "decoder_Q": 402,
+        "output_tokens": 67,
+        "output_sha256": "8761722513db5e09fa52bb9e7f12ed2f7918535e5ae836c60899dcd5cf5399bf"
+      },
+      "103": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 18,
+        "decoder_Q": 306,
+        "output_tokens": 63,
+        "output_sha256": "e380f5e6db6004531ed50639ced4a73c556b6254cfa9e85360c7c4e2063bcbb0"
+      },
+      "104": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 21,
+        "decoder_Q": 515,
+        "output_tokens": 98,
+        "output_sha256": "224192417bcbaf6dc509e086e0bda9ac87808365a780e70087d60b36a8845794"
+      },
+      "105": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 33,
+        "decoder_Q": 702,
+        "output_tokens": 150,
+        "output_sha256": "371b1e8fb5e6aa51f73c8a44d660b11b5f9b03e623b3539c36b0c189d35802c4"
+      },
+      "106": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 13,
+        "decoder_Q": 230,
+        "output_tokens": 32,
+        "output_sha256": "f5e2f6235c9b37e877a1d6e03db552ebfd3c9633340578e9e0e1f209ebcc9bc6"
+      },
+      "107": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 24,
+        "decoder_Q": 707,
+        "output_tokens": 99,
+        "output_sha256": "81a755ba1fbe7378f10abb2f4ad72aa6290d6ce9d1490eb33289b7a986ac5dc0"
+      },
+      "108": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 5,
+        "decoder_Q": 103,
+        "output_tokens": 23,
+        "output_sha256": "76f6175651412b35628b5639afa0dd2bef45ee8dcbe6ad774c51e8945f32b08f"
+      },
+      "109": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 31,
+        "decoder_Q": 746,
+        "output_tokens": 131,
+        "output_sha256": "accaa819174c23635cc7e67398fd7dd3c69168995ab8ecc607edd1871c187699"
+      },
+      "110": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 18,
+        "decoder_Q": 472,
+        "output_tokens": 98,
+        "output_sha256": "2206aae65fe973d9a0eba2e26693303991ae9d074a2d87b7467a63a11d7fe8e1"
+      },
+      "111": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 62,
+        "output_tokens": 19,
+        "output_sha256": "95bccb473ca83a1d8be723406469595275ed0b42f179d15ef6ed0a21e4ca40e7"
+      },
+      "112": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 33,
+        "decoder_Q": 550,
+        "output_tokens": 93,
+        "output_sha256": "2060d2b526d7fffc02f4ac17f76757eb0560298c926a0a52a67373ee10a533ff"
+      },
+      "113": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 39,
+        "decoder_Q": 585,
+        "output_tokens": 52,
+        "output_sha256": "b2d885cfddfed708d4024ec00b43d315f8cfb6f2f8613a5c3ba2bded8fdb4048"
+      },
+      "114": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 57,
+        "decoder_Q": 875,
+        "output_tokens": 143,
+        "output_sha256": "c84c9bb852a2071e2bacb8c796a8d08745027c438f0fdb2e50aaaea0468ac8ac"
+      },
+      "115": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 88,
+        "decoder_Q": 1860,
+        "output_tokens": 311,
+        "output_sha256": "bb50f84123c3f0f97e2f00ad5d796efa60e55f8f179a88e1e73b165e0b291ddf"
+      },
+      "116": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 5,
+        "decoder_Q": 238,
+        "output_tokens": 30,
+        "output_sha256": "54e8ca1f3000e74df688c58e3f183bea0b8719105beb15a8c907cb502f7cd274"
+      },
+      "117": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 21,
+        "decoder_Q": 336,
+        "output_tokens": 94,
+        "output_sha256": "32f0af4c5e531c0aa9aaeb9cba0d50cb1353a2f2edfc90d0c49589034adddafc"
+      },
+      "118": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 5,
+        "decoder_Q": 120,
+        "output_tokens": 25,
+        "output_sha256": "9fdc392998768677049de8c188ce78ff24109aad54f20b30102922f51e0c9258"
+      },
+      "119": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 23,
+        "decoder_Q": 807,
+        "output_tokens": 190,
+        "output_sha256": "a70762e17acddfdeaf9fc248a5be243f3ff40b39bc52784e3f41f83d16b78d7e"
+      },
+      "120": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 41,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "121": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 28,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "122": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 5,
+        "decoder_Q": 63,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "123": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 40,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "124": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 30,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "125": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 50,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "126": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 5,
+        "decoder_Q": 93,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "127": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 8,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "128": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 34,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "129": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 4,
+        "decoder_Q": 43,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "130": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 36,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "131": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 14,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "132": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 32,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "133": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 36,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "134": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 50,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "135": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 24,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "136": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 36,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "137": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 51,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "138": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 28,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "139": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 32,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "140": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 8,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "141": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 6,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "142": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 54,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "143": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 30,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "144": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 54,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "145": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 40,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "146": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 45,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "147": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 36,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "148": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 50,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "149": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 16,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "150": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 42,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "151": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 14,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "152": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 28,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "153": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 49,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "154": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 64,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "155": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 56,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "156": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 52,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "157": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 40,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "158": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 54,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "159": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 22,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "160": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 8,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "161": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 36,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "162": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 34,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "163": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 62,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "164": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 45,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "165": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 8,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "166": {
+        "correct": false,
+        "timeout": false,
+        "reason": "max_new_tokens",
+        "decoder_F": 116,
+        "decoder_Q": 2432,
+        "output_tokens": 512,
+        "output_sha256": "8fac8765986a85b31109d15d3ac017180a68556b021ab6375243311bd1564d02"
+      },
+      "167": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 38,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "168": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 6,
+        "decoder_Q": 57,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "169": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 10,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "170": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 40,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "171": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 20,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "172": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 5,
+        "decoder_Q": 61,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "173": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 4,
+        "decoder_Q": 51,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "174": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 32,
+        "output_tokens": 3,
+        "output_sha256": "d6d79de89d725301a5a5bf0ac7bd097a5013108cdc60764409c9f02d9bace7de"
+      },
+      "175": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 46,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "176": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 35,
+        "output_tokens": 3,
+        "output_sha256": "d127906f9130c0b213f9c7936ded1a07c71bd8f8f4f1bb401f2cde1c6a061b2d"
+      },
+      "177": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 17,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      },
+      "178": {
+        "correct": false,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 3,
+        "decoder_Q": 19,
+        "output_tokens": 3,
+        "output_sha256": "28f8fd70151103420ff98956ff2f0da3a9b321cabadb2652d1f51260a2d54277"
+      },
+      "179": {
+        "correct": true,
+        "timeout": false,
+        "reason": "eos",
+        "decoder_F": 2,
+        "decoder_Q": 16,
+        "output_tokens": 3,
+        "output_sha256": "84675bf1ac00dffc57bb760a525132b199f3309820f48265c13e1e38c9aa5589"
+      }
+    }
+  }
+}
