@@ -177,7 +177,7 @@ class BudgetPolicy:
                  shared_quote_menu=False, profile_quotes=False, price_search=False, quote_usage=False,
                  reuse_menu=False, batch_planner=False, native_price=None, counted_menu=False,
                  gain_table=None, compact_state=False, native_quote_state=None, terminal_counts=False,
-                 numeric_menus=None):
+                 numeric_menus=None, numeric_menu_columns=False):
         if shared_quote_menu and not rows_only:
             raise ValueError("the shared menu produces rows-only quotes")
         if quote_usage and not shared_quote_menu:
@@ -198,6 +198,8 @@ class BudgetPolicy:
                 or not terminal_counts or trace_alternatives or native_quote_state is not None
                 or prefix_cost is not None or head_close_bonus or delay_early_spawn):
             raise ValueError("numeric menus require the frozen count-only price path and gain table")
+        if numeric_menu_columns and numeric_menus is None:
+            raise ValueError("numeric state columns require native numeric menus")
         self.atlas, self.db, self.closing_db = atlas, db, closing_db
         self.prefix_cost = prefix_cost
         self.prefix_rows = None
@@ -223,6 +225,7 @@ class BudgetPolicy:
         self.native_quote_scratch = [] if native_quote_state is not None else None
         self.terminal_counts = terminal_counts
         self.numeric_menus = numeric_menus
+        self.numeric_menu_columns = numeric_menu_columns
         self.numeric_scratch = None
 
     def lookup(self, rows, flags):
@@ -334,14 +337,20 @@ class BudgetPolicy:
         start = perf_counter_ns()
         self.n = len(ready)
         if self.numeric_scratch is None or self.numeric_scratch.n != self.n:
-            self.numeric_scratch = NumericPriceMenus(self.n)
+            self.numeric_scratch = NumericPriceMenus(self.n, column_state=self.numeric_menu_columns)
         batch = self.numeric_scratch
-        states = self.numeric_menus(ready, self.gain_table.flat, batch.rows, batch.offers)
-        native_hits = sum(item is not None for item in states)
+        columns = batch.state_columns
+        if columns is None:
+            states = self.numeric_menus(ready, self.gain_table.flat, batch.rows, batch.offers)
+            hit_markers = states
+            native_hits = sum(item is not None for item in states)
+        else:
+            native_hits = self.numeric_menus(ready, self.gain_table.flat, batch.rows, batch.offers, columns)
+            hit_markers = columns[0]
         terminal_hits = 0
         checked = NumericPriceMenus(self.n) if audit else None
-        for i, meta in enumerate(states):
-            if meta is not None and not audit:
+        for i, hit in enumerate(hit_markers):
+            if hit is not None and not audit:
                 continue
             state = ready[i].state
             terminal_hits += state.ctrl.eos_stop is not None
@@ -349,11 +358,16 @@ class BudgetPolicy:
             ordered, record = self.native_price._pack_menu(menu)
             if record is None:
                 return None
-            if meta is None:
+            if hit is None:
                 batch.set_menu(i, ordered, record)
-                states[i] = reference
-            elif meta != reference:
-                raise RuntimeError("numeric planner state differs from the live frozen state")
+                if columns is None:
+                    states[i] = reference
+                else:
+                    batch.set_state(i, reference)
+            else:
+                meta = hit if columns is None else tuple(col[i] for col in columns)
+                if meta != reference:
+                    raise RuntimeError("numeric planner state differs from the live frozen state")
             if checked is not None:
                 checked.set_menu(i, ordered, record)
         if checked is not None and (batch.rows != checked.rows or batch.offers != checked.offers):
@@ -370,15 +384,26 @@ class BudgetPolicy:
             return None
         if best.rows > row_limit:
             raise RuntimeError("native numeric planner exceeded admitted rows")
-        traces = [
-            dict(rid=rid, revision=rev, M=m, U=u, D=d, k=k, successor_offer=successor,
-                 paid_spawn_fired=spawn, deferred_early_spawn=False, alternatives=None,
-                 offer=a.offer, quoted_rows=a.rows, predicted_m2t=a.gain)
-            for (rid, rev, m, u, d, k, successor, spawn, _), a in zip(states, best.actions, strict=True)
-        ]
+        if columns is None:
+            traces = [
+                dict(rid=rid, revision=rev, M=m, U=u, D=d, k=k, successor_offer=successor,
+                     paid_spawn_fired=spawn, deferred_early_spawn=False, alternatives=None,
+                     offer=a.offer, quoted_rows=a.rows, predicted_m2t=a.gain)
+                for (rid, rev, m, u, d, k, successor, spawn, _), a in zip(states, best.actions, strict=True)
+            ]
+            paid_head_hits = sum(meta[-1] for meta in states)
+        else:
+            traces = [
+                dict(rid=rid, revision=rev, M=m, U=u, D=d, k=k, successor_offer=successor,
+                     paid_spawn_fired=spawn, deferred_early_spawn=False, alternatives=None,
+                     offer=offer, quoted_rows=q, predicted_m2t=gain)
+                for rid, rev, m, u, d, k, successor, spawn, _, offer, q, gain in
+                zip(*columns, best.offers, best.paid_rows, best.gains, strict=True)
+            ]
+            paid_head_hits = sum(columns[-1])
         return traces, dict(preview_ms=preview_ms, solver_ms=solver_ms, coverage=coverage, solver="price",
                             price_fallback=False, numeric_menu_hits=native_hits, numeric_wave_fallback=False,
-                            paid_head_hits=sum(meta[-1] for meta in states),
+                            paid_head_hits=paid_head_hits,
                             terminal_quote_hits=terminal_hits,
                             prefix_rows=None, gain_policy="m2t", predicted_iter=best.time_receipt,
                             fallback_reason=None, row_target=self.row_target, legal_row_floor=minimum,
@@ -1338,6 +1363,8 @@ def main():
                         help="extend native cache hits to ordinary live-only and closing heads")
     parser.add_argument("--native-numeric-menus", type=Path, metavar="EXTENSION",
                         help="quote ordinary requests directly into native price records")
+    parser.add_argument("--numeric-menu-columns", action="store_true",
+                        help="reuse state columns and emit only the winning budget fields")
     parser.add_argument("--paired-ordinary-choice", action="store_true",
                         help="reuse the ordinary selected rows at payment, keeping frozen EOS and settlement")
     parser.add_argument("--paired-terminal-debt-counts", action="store_true",
@@ -1465,6 +1492,8 @@ def main():
             or args.paired_native_quotes or args.native_live_quotes or not args.paired_gain_table
             or args.closing_prefix_cost):
         parser.error("numeric menus require an isolated tuned decoder comparison and the frozen gain table")
+    if args.numeric_menu_columns and not args.native_numeric_menus:
+        parser.error("numeric state columns require native numeric menus")
     if args.paired_live_prefill and (
             not args.use_prefill_kv_only or not args.use_price_solver or args.use_read_ownership
             or args.profile_prefill or args.audit_tail_delivery or args.count < 8):
@@ -1726,8 +1755,10 @@ def main():
                                                             load_native_quote_state(args.paired_native_quotes)
                                                             if native_quotes else None),
                                         terminal_counts=terminal_debt_counts,
-                                        numeric_menus=(load_native_quote_state(args.native_numeric_menus, numeric_menus=True)
-                                                       if args.native_numeric_menus else None)))
+                                        numeric_menus=(load_native_quote_state(args.native_numeric_menus, numeric_menus=True,
+                                                                               numeric_columns=args.numeric_menu_columns)
+                                                       if args.native_numeric_menus else None),
+                                        numeric_menu_columns=args.numeric_menu_columns))
             warmup_policy = None
             if args.paired_price_solver or priced_runtime_pair:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
@@ -1929,6 +1960,7 @@ def main():
                     metadata["native_live_quotes"] = True
                 if args.native_numeric_menus:
                     metadata["native_numeric_menus"] = True
+                    metadata["numeric_menu_columns"] = args.numeric_menu_columns
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
             if args.paired_transport_checks:

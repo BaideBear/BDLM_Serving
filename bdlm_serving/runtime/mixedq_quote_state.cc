@@ -12,6 +12,7 @@ namespace {
 constexpr long kBlock = 32;
 constexpr long kStallLimit = 8 * kBlock + 2;
 constexpr Py_ssize_t kQuoteFields = 7;
+constexpr Py_ssize_t kStateFields = 9;
 constexpr int kLanes = 5;
 constexpr int kGainCount = 33 * 33 * 33 * kLanes;
 
@@ -28,6 +29,7 @@ struct FlatOutput {
     const char* gains;
     char* rows;
     char* offers;
+    PyObject* columns;
 };
 
 struct Decref {
@@ -319,6 +321,20 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
         if (!rid) {
             return nullptr;
         }
+        if (flat->columns) {
+            const Ref m(PyLong_FromSsize_t(mask_count)), u(PyLong_FromSsize_t(unresolved)),
+                      d(PyLong_FromSsize_t(dirty_count)), zero(PyLong_FromLong(0));
+            if (!m || !u || !d || !zero) {
+                return nullptr;
+            }
+            const std::array<PyObject*, kStateFields> values{
+                rid.get(), revision.get(), m.get(), u.get(), d.get(), zero.get(),
+                Py_None, spawn.get(), current ? Py_True : Py_False};
+            for (Py_ssize_t field = 0; field < kStateFields; ++field) {
+                replace_field(PyTuple_GET_ITEM(flat->columns, field), offset, values[field]);
+            }
+            Py_RETURN_TRUE;
+        }
         return Py_BuildValue("(OOnnnnOOO)", rid.get(), revision.get(), mask_count, unresolved, dirty_count,
                              Py_ssize_t{0}, Py_None, spawn.get(), current ? Py_True : Py_False);
     }
@@ -388,8 +404,9 @@ PyObject* cache_hits(PyObject*, PyObject* args) {
 
 PyObject* numeric_menus(PyObject*, PyObject* args) {
     PyObject *ready, *gains, *rows, *offers;
-    if (!PyArg_ParseTuple(args, "O!O!O!O!", &PyTuple_Type, &ready, &PyMemoryView_Type, &gains,
-                          &PyByteArray_Type, &rows, &PyByteArray_Type, &offers)) {
+    PyObject* columns = nullptr;
+    if (!PyArg_ParseTuple(args, "O!O!O!O!|O!", &PyTuple_Type, &ready, &PyMemoryView_Type, &gains,
+                          &PyByteArray_Type, &rows, &PyByteArray_Type, &offers, &PyTuple_Type, &columns)) {
         return nullptr;
     }
     const auto n = PyTuple_GET_SIZE(ready);
@@ -402,21 +419,49 @@ PyObject* numeric_menus(PyObject*, PyObject* args) {
         PyErr_SetString(PyExc_ValueError, "native numeric menu input does not match the LLaDA layout");
         return nullptr;
     }
+    if (columns) {
+        if (PyTuple_GET_SIZE(columns) != kStateFields) {
+            PyErr_SetString(PyExc_ValueError, "native numeric state column count does not match");
+            return nullptr;
+        }
+        for (Py_ssize_t field = 0; field < kStateFields; ++field) {
+            auto* column = PyTuple_GET_ITEM(columns, field);
+            if (!PyList_CheckExact(column) || PyList_GET_SIZE(column) != n) {
+                PyErr_SetString(PyExc_ValueError, "native numeric state column does not match the FIFO wave");
+                return nullptr;
+            }
+            for (Py_ssize_t prior = 0; prior < field; ++prior) {
+                if (PyTuple_GET_ITEM(columns, prior) == column) {
+                    PyErr_SetString(PyExc_ValueError, "native numeric state columns must be independent");
+                    return nullptr;
+                }
+            }
+        }
+    }
     const FlatOutput flat{static_cast<const char*>(view->buf), PyByteArray_AS_STRING(rows),
-                          PyByteArray_AS_STRING(offers)};
+                          PyByteArray_AS_STRING(offers), columns};
     const Fields fields;
-    Ref result(PyList_New(n));
-    if (PyErr_Occurred() || !result) {
+    Ref result(columns ? nullptr : PyList_New(n));
+    if (PyErr_Occurred() || (!columns && !result)) {
         return nullptr;
     }
+    Py_ssize_t hits = 0;
     for (Py_ssize_t index = 0; index < n; ++index) {
-        auto* item = cached_ordinary(PyTuple_GET_ITEM(ready, index), nullptr, nullptr, index, fields, true, &flat);
+        Ref item(cached_ordinary(PyTuple_GET_ITEM(ready, index), nullptr, nullptr, index, fields, true, &flat));
         if (!item) {
             return nullptr;
         }
-        PyList_SET_ITEM(result.get(), index, item);
+        if (!columns) {
+            PyList_SET_ITEM(result.get(), index, item.release());
+        } else if (item.get() != Py_None) {
+            ++hits;
+        } else if (PyList_GET_ITEM(PyTuple_GET_ITEM(columns, 0), index) != Py_None) {
+            for (Py_ssize_t field = 0; field < kStateFields; ++field) {
+                replace_field(PyTuple_GET_ITEM(columns, field), index, Py_None);
+            }
+        }
     }
-    return result.release();
+    return columns ? PyLong_FromSsize_t(hits) : result.release();
 }
 
 PyMethodDef methods[] = {{"cache_hits", cache_hits, METH_VARARGS, "Read ordinary revision-local cached quotes."},
@@ -430,7 +475,8 @@ PyMODINIT_FUNC PyInit__mixedq_quote_state() {
     Ref result(PyModule_Create(&module));
     if (!result || PyModule_AddIntConstant(result.get(), "QUOTE_FIELDS", kQuoteFields) < 0
             || PyModule_AddIntConstant(result.get(), "LIVE_HEAD", 1) < 0
-            || PyModule_AddIntConstant(result.get(), "NUMERIC_MENUS", 1) < 0) {
+            || PyModule_AddIntConstant(result.get(), "NUMERIC_MENUS", 1) < 0
+            || PyModule_AddIntConstant(result.get(), "NUMERIC_STATE_FIELDS", kStateFields) < 0) {
         return nullptr;
     }
     return result.release();

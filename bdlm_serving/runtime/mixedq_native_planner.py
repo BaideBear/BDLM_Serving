@@ -5,10 +5,11 @@ from math import isfinite
 from pathlib import Path
 from struct import Struct
 from time import perf_counter_ns
+from typing import NamedTuple
 
 import numpy as np
 
-from .mixedq_budget_solver import Action, _numpy_price_vectors, _rank_price_vectors, solve_priced
+from .mixedq_budget_solver import Action, _best_price_vector, _numpy_price_vectors, _rank_price_vectors, solve_priced
 
 
 _LANES = 5
@@ -16,9 +17,10 @@ _MAX_VECTORS = 4*(14+3)
 _RECORD = Struct("=dii")
 _DTYPE = np.dtype([("gain", np.float64), ("rows", np.int32), ("flags", np.int32)])
 NATIVE_QUOTE_FIELDS = 7
+_NUMERIC_STATE_FIELDS = 9
 
 
-def load_native_quote_state(library, *, live_head=False, numeric_menus=False):
+def load_native_quote_state(library, *, live_head=False, numeric_menus=False, numeric_columns=False):
     spec = spec_from_file_location("_mixedq_quote_state", Path(library).resolve(strict=True))
     if spec is None or spec.loader is None:
         raise ImportError("cannot load the native LLaDA quote extension")
@@ -29,6 +31,8 @@ def load_native_quote_state(library, *, live_head=False, numeric_menus=False):
     if numeric_menus:
         if getattr(module, "NUMERIC_MENUS", None) != 1:
             raise ImportError("native LLaDA numeric menu ABI mismatch")
+        if numeric_columns and getattr(module, "NUMERIC_STATE_FIELDS", None) != _NUMERIC_STATE_FIELDS:
+            raise ImportError("native LLaDA numeric state column ABI mismatch")
         return module.numeric_menus
     if live_head:
         if getattr(module, "LIVE_HEAD", None) != 1:
@@ -37,13 +41,22 @@ def load_native_quote_state(library, *, live_head=False, numeric_menus=False):
     return module.cache_hits
 
 
+class NumericPriceChoice(NamedTuple):
+    rows: int
+    time_receipt: dict
+    offers: list[int]
+    paid_rows: list[int]
+    gains: list[float]
+
+
 class NumericPriceMenus:
     """One reusable FIFO buffer shared by the native quote and price paths."""
 
-    def __init__(self, n):
+    def __init__(self, n, *, column_state=False):
         self.n = n
         self.rows = bytearray(n*_LANES*_RECORD.size)
         self.offers = bytearray(n*_LANES)
+        self.state_columns = tuple([None]*n for _ in range(_NUMERIC_STATE_FIELDS)) if column_state else None
 
     def row_floor(self):
         return int(np.frombuffer(self.rows, dtype=_DTYPE)["rows"][::_LANES].sum())
@@ -53,12 +66,25 @@ class NumericPriceMenus:
         self.rows[start*_RECORD.size:(start+_LANES)*_RECORD.size] = record
         self.offers[start:start+_LANES] = bytes(a.offer for a in ordered).ljust(_LANES, b"\0")
 
+    def set_state(self, index, metadata):
+        for column, value in zip(self.state_columns, metadata, strict=True):
+            column[index] = value
+
     def actions(self, records, picks):
         request = np.arange(self.n)
         offers = np.frombuffer(self.offers, dtype=np.uint8).reshape(self.n, _LANES)[request, picks]
         return tuple(Action(offer, rows, gain, flags)
                      for offer, (gain, rows, flags) in zip(offers.tolist(), records[request, picks].tolist(),
                                                           strict=True))
+
+    def selected_columns(self, records, picks, total, timing):
+        request = np.arange(self.n)
+        offers = np.frombuffer(self.offers, dtype=np.uint8).reshape(self.n, _LANES)[request, picks]
+        chosen = records[request, picks]
+        paid = chosen["rows"]
+        if (paid <= 0).any() or paid.sum() != total:
+            raise RuntimeError("numeric price plan chose padding or changed the bill")
+        return NumericPriceChoice(total, timing, offers.tolist(), paid.tolist(), chosen["gain"].tolist())
 
 
 class NativePricePlanner:
@@ -145,9 +171,17 @@ class NativePricePlanner:
             if key not in candidates or value > candidates[key][0]:
                 candidates[key] = value, vector
         deduped_at = perf_counter_ns() if self.profile else 0
-        decision = _rank_price_vectors(menus, candidates, lookup,
-                                       materialize=(None if batch is None else
-                                                    lambda picks: batch.actions(records, picks)))
+        if batch is not None and batch.state_columns is not None:
+            best, coverage = _best_price_vector(candidates, lookup)
+            if best is None:
+                decision = None, coverage
+            else:
+                total, _, _, timing, picks = best
+                decision = batch.selected_columns(records, picks, total, timing), coverage
+        else:
+            decision = _rank_price_vectors(menus, candidates, lookup,
+                                           materialize=(None if batch is None else
+                                                        lambda picks: batch.actions(records, picks)))
         if self.profile:
             ranked_at = perf_counter_ns()
             self.profile_receipt = dict(

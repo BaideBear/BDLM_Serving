@@ -756,7 +756,8 @@ def test_native_wave_quotes_reuse_only_current_ordinary_menu_entries():
 
 @pytest.mark.skipif(not (environ.get("MIXEDQ_NATIVE_QUOTE_TEST") and environ.get("MIXEDQ_NATIVE_PRICE_TEST")),
                     reason="native quote and price libraries were not built")
-def test_numeric_wave_preserves_frozen_menus_and_fallbacks():
+@pytest.mark.parametrize("columns", [False, True])
+def test_numeric_wave_preserves_frozen_menus_and_fallbacks(columns):
     import numpy as np
 
     from bdlm_serving.runtime.mixedq_native_planner import NativePricePlanner, load_native_quote_state
@@ -778,11 +779,12 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks():
             "status": "exact", "matched_cells": [], "iter": {"p50_ms": 1. + args[1]/100}}
 
     db = SimpleNamespace(config={"runtime_row_limit": 192}, config_hash="test", lookup=lookup)
-    native_quotes = load_native_quote_state(environ["MIXEDQ_NATIVE_QUOTE_TEST"], numeric_menus=True)
+    native_quotes = load_native_quote_state(environ["MIXEDQ_NATIVE_QUOTE_TEST"], numeric_menus=True,
+                                           numeric_columns=columns)
     options = dict(rows_only=True, trace_alternatives=False, shared_quote_menu=True, quote_usage=True,
                    price_search=True, reuse_menu=True, counted_menu=True, compact_state=True,
                    batch_planner=True, terminal_counts=True, gain_table=table, row_target=64)
-    native = BudgetPolicy(None, db, **options, numeric_menus=native_quotes,
+    native = BudgetPolicy(None, db, **options, numeric_menus=native_quotes, numeric_menu_columns=columns,
                           native_price=NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"]))
     reference = BudgetPolicy(None, db, **options)
 
@@ -806,12 +808,17 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks():
     terminal.state.ctrl.dirty.update((B, 2*B))
     ready = (cold, warm, joint, terminal)
     before = [_snapshot(live.state.ctrl) for live in ready]
-    for fifo in (ready, ready[::-1]):
+    retained = []
+    for fifo, audit in ((ready, True), (ready[::-1], False), (ready[:3], True), (ready, False)):
         expected, proof = reference.choose(fifo)
-        chosen, receipt = native.choose(fifo, audit_menu_reuse=True)
+        chosen, receipt = native.choose(fifo, audit_menu_reuse=audit)
         assert chosen == expected and receipt["coverage"] == proof["coverage"]
-        assert receipt["numeric_menu_hits"] == 2 and receipt["terminal_quote_hits"] == 1
+        assert receipt["predicted_iter"] == proof["predicted_iter"]
+        assert receipt["numeric_menu_hits"] == 2
+        assert receipt["terminal_quote_hits"] == (len(fifo) == 4)
+        retained.append((chosen, expected))
     assert [_snapshot(live.state.ctrl) for live in ready] == before
+    assert all(chosen == expected for chosen, expected in retained)
 
     # An uncovered time table still goes through the existing safe fallback.
     unsupported = True
@@ -820,6 +827,7 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks():
     expected, _ = reference.choose(ready)
     chosen, receipt = native.choose(ready)
     assert chosen == expected and receipt["numeric_wave_fallback"]
+    assert all(chosen == expected for chosen, expected in retained)
 
 
 @pytest.mark.parametrize("invalidate", ("drop_resident", "dirty"))

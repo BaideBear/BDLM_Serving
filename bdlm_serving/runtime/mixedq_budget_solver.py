@@ -188,7 +188,7 @@ def _numpy_price_vectors(rows, gains, flags, allowed, row_limit):
         yield from _price_candidates(rows, normalized, eligible, prices, probes, row_limit)
 
 
-def _rank_price_vectors(menus, candidates, lookup, *, materialize=None):
+def _best_price_vector(candidates, lookup):
     best = None
     coverage = Counter()
     for (total, batch_flags), (value, picks) in candidates.items():
@@ -203,13 +203,18 @@ def _rank_price_vectors(menus, candidates, lookup, *, materialize=None):
         rank = (value/ms, -total, -batch_flags)
         if best is None or rank > best[0]:
             best = rank, total, batch_flags, value, timing, picks
+    return (best[1:] if best is not None else None), dict(coverage)
+
+
+def _rank_price_vectors(menus, candidates, lookup, *, materialize=None):
+    best, coverage = _best_price_vector(candidates, lookup)
     if best is None:
-        return None, dict(coverage)
-    _, total, batch_flags, value, timing, picks = best
+        return None, coverage
+    total, batch_flags, value, timing, picks = best
     actions = (materialize(picks) if materialize is not None
                else tuple(menu[j] for menu, j in zip(menus, picks, strict=True)))
     return Decision(actions, total, batch_flags, value, timing["time_ms"],
-                    dict(coverage), timing), dict(coverage)
+                    dict(coverage), timing), coverage
 
 
 def solve_priced(menus, *, row_limit, lookup, pack_records=False):
