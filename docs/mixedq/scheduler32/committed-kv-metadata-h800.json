@@ -1,0 +1,658 @@
+{
+  "object_reuse": {
+    "windows": [
+      {
+        "source": "scheduler32-resident-reuse-1204-h0-run/n256/1-rebuild_residents",
+        "mode": "rebuild_residents",
+        "position": 1,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "decoder_F": 32,
+        "actual_Q": 126816,
+        "M2T": 38027,
+        "committed": 25331,
+        "tpf": 1188.34375,
+        "committed_tps": 1522.6796407232155,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "wall_ms": 16359.291661,
+        "post_gc_ms": 276.512301,
+        "forward_cuda_ms": 2364.9763107299805,
+        "prefill_ms": 3845.231406,
+        "preview_ms": 1698.333026,
+        "solver_ms": 955.477688,
+        "phase_wall_ms": {
+          "selection_and_reserve": 680.8788069999998,
+          "receipt_and_validation_plan": 1906.5349589999996,
+          "native_plan_and_prepare": 1566.2626330000003,
+          "worker_and_bind": 701.2002729999999,
+          "model_submit": 954.1333420000001,
+          "logit_checks_and_kv_ledger": 1675.6467170000003,
+          "sample_and_commit": 2199.6873270000006,
+          "final_bookkeeping": 119.25499000000002,
+          "stream_wait": 0.6071129999999999
+        },
+        "fallback": 0,
+        "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+        "sample_steps_sha256": "b728e7ac26158bd1807f6f170994139fe1c4e3ea8889b677bde0c7fac410b64b",
+        "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223",
+        "rounds_sha256": "0db9e8a3adafc609c625845e99ea8fd5c9583634f9d2211e6a33c7ad1ac80ad3",
+        "reuse_committed_residents": false,
+        "committed_prefix": null,
+        "combined_planning_p50_ms": 110.051749,
+        "combined_planning_p95_ms": 119.197711
+      },
+      {
+        "source": "scheduler32-resident-reuse-1204-h0-run/n256/2-reuse_residents",
+        "mode": "reuse_residents",
+        "position": 2,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "decoder_F": 32,
+        "actual_Q": 126816,
+        "M2T": 38027,
+        "committed": 25331,
+        "tpf": 1188.34375,
+        "committed_tps": 1705.192297972619,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "wall_ms": 14603.231642,
+        "post_gc_ms": 251.984412,
+        "forward_cuda_ms": 2374.921974182129,
+        "prefill_ms": 3253.299393,
+        "preview_ms": 1331.507737,
+        "solver_ms": 1000.589193,
+        "phase_wall_ms": {
+          "selection_and_reserve": 687.3287360000002,
+          "receipt_and_validation_plan": 914.4246430000001,
+          "native_plan_and_prepare": 1679.023413,
+          "worker_and_bind": 717.8759200000001,
+          "model_submit": 964.262014,
+          "logit_checks_and_kv_ledger": 1676.508552,
+          "sample_and_commit": 2230.83697,
+          "final_bookkeeping": 88.082527,
+          "stream_wait": 0.56798
+        },
+        "fallback": 0,
+        "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+        "sample_steps_sha256": "b728e7ac26158bd1807f6f170994139fe1c4e3ea8889b677bde0c7fac410b64b",
+        "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223",
+        "rounds_sha256": "c6fc444e336d90b463b892f3345740cc50c076949fed7e68ed4fc628bbc3b67c",
+        "reuse_committed_residents": true,
+        "committed_prefix": null,
+        "combined_planning_p50_ms": 82.0656125,
+        "combined_planning_p95_ms": 87.77098699999999
+      },
+      {
+        "source": "scheduler32-resident-reuse-1204-h0-run/n256/3-reuse_residents",
+        "mode": "reuse_residents",
+        "position": 3,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "decoder_F": 32,
+        "actual_Q": 126816,
+        "M2T": 38027,
+        "committed": 25331,
+        "tpf": 1188.34375,
+        "committed_tps": 1699.945516762965,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "wall_ms": 14639.549879,
+        "post_gc_ms": 261.51592,
+        "forward_cuda_ms": 2372.4369735717773,
+        "prefill_ms": 3249.254668,
+        "preview_ms": 1330.491452,
+        "solver_ms": 1007.132961,
+        "phase_wall_ms": {
+          "selection_and_reserve": 684.5551109999999,
+          "receipt_and_validation_plan": 932.2623520000002,
+          "native_plan_and_prepare": 1713.594007,
+          "worker_and_bind": 720.730778,
+          "model_submit": 958.4837930000001,
+          "logit_checks_and_kv_ledger": 1679.5147510000004,
+          "sample_and_commit": 2216.8395850000006,
+          "final_bookkeeping": 88.91748500000001,
+          "stream_wait": 0.5773999999999998
+        },
+        "fallback": 0,
+        "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+        "sample_steps_sha256": "b728e7ac26158bd1807f6f170994139fe1c4e3ea8889b677bde0c7fac410b64b",
+        "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223",
+        "rounds_sha256": "eded942e268b3c7b897d0e5c3e1147f23e51ebdb3b08be691ba6333431bf6405",
+        "reuse_committed_residents": true,
+        "committed_prefix": null,
+        "combined_planning_p50_ms": 83.260029,
+        "combined_planning_p95_ms": 88.375868
+      },
+      {
+        "source": "scheduler32-resident-reuse-1204-h0-run/n256/4-rebuild_residents",
+        "mode": "rebuild_residents",
+        "position": 4,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "decoder_F": 32,
+        "actual_Q": 126816,
+        "M2T": 38027,
+        "committed": 25331,
+        "tpf": 1188.34375,
+        "committed_tps": 1582.829109007188,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "wall_ms": 15752.722088,
+        "post_gc_ms": 250.900701,
+        "forward_cuda_ms": 2378.680030822754,
+        "prefill_ms": 3252.057097,
+        "preview_ms": 1331.783827,
+        "solver_ms": 1005.030638,
+        "phase_wall_ms": {
+          "selection_and_reserve": 685.1411929999999,
+          "receipt_and_validation_plan": 1985.1086740000003,
+          "native_plan_and_prepare": 1681.8307750000001,
+          "worker_and_bind": 722.72136,
+          "model_submit": 965.7106440000001,
+          "logit_checks_and_kv_ledger": 1678.518101,
+          "sample_and_commit": 2217.7205519999998,
+          "final_bookkeeping": 169.351242,
+          "stream_wait": 0.5998500000000001
+        },
+        "fallback": 0,
+        "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+        "sample_steps_sha256": "b728e7ac26158bd1807f6f170994139fe1c4e3ea8889b677bde0c7fac410b64b",
+        "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223",
+        "rounds_sha256": "2db3604c7e839216dab3a6c8ee4f7d3db9915b688e41384d5996dcaf68d75cdd",
+        "reuse_committed_residents": false,
+        "committed_prefix": null,
+        "combined_planning_p50_ms": 115.880388,
+        "combined_planning_p95_ms": 123.145794
+      }
+    ],
+    "service": {
+      "mode_field": "reuse_committed_residents",
+      "outputs_and_physical_counts_exact": true,
+      "runs": [
+        {
+          "source": "llada-resident-reuse-service-1204-h4-0/flashinfer_fa2:budget-external.json",
+          "mode": false,
+          "waves": 25,
+          "mixed_waves": 3,
+          "pool": {
+            "request_rows": 4,
+            "kv_slots": 2048
+          },
+          "receipt_sha256": "cd8a814b1e373f222e01f893b76d57128cc047deb81618e83e1c810fcccec6c1",
+          "trace_sha256": "6c8d38453ddae1e90edcb512fcb5a9a76f7531424daff4b3444a54e20a12d3ea",
+          "budget_trace_sha256": "39fd5f30dafc9d8afd040c061789de70e7e8f51db1e892e9f5154be2ba1760c2",
+          "requests": {
+            "vector-switch": {
+              "F": 25,
+              "Q": 638,
+              "finish": {
+                "type": "stop",
+                "matched": 156892
+              },
+              "wave_sha256": "11dc43418f4f0732c392c48d460281b21c943f520be5fa7739957fcde7da2c26",
+              "same_head_switch": [
+                {
+                  "offer": 64,
+                  "actual_q": 42,
+                  "phase": "dense_joint",
+                  "head": 0,
+                  "parked": false,
+                  "revision": 0,
+                  "k": [
+                    64,
+                    32
+                  ]
+                },
+                {
+                  "offer": 4,
+                  "actual_q": 4,
+                  "phase": "ordinary",
+                  "head": 0,
+                  "parked": true,
+                  "revision": 1,
+                  "k": [
+                    32
+                  ]
+                },
+                {
+                  "offer": 64,
+                  "actual_q": 42,
+                  "phase": "dense_joint",
+                  "head": 0,
+                  "parked": false,
+                  "revision": 2,
+                  "k": [
+                    64,
+                    32
+                  ]
+                }
+              ]
+            },
+            "vector-late": {
+              "F": 4,
+              "Q": 31,
+              "finish": {
+                "type": "stop",
+                "matched": 156892
+              },
+              "wave_sha256": "8e820c7e81986f6db4b1b5ece6c61359e03d8d044f44842d7a60d22428874d37"
+            }
+          },
+          "output_sha256": "9a3674aa8543a0b8b19c2106491e433b33680cb70ac45c940d65ae0aee494ae3"
+        },
+        {
+          "source": "llada-resident-reuse-service-1204-h4-1/flashinfer_fa2:budget-external.json",
+          "mode": true,
+          "waves": 25,
+          "mixed_waves": 3,
+          "pool": {
+            "request_rows": 4,
+            "kv_slots": 2048
+          },
+          "receipt_sha256": "c5e0e466774c253b1c752c982c6eaa76805f7d3ddd219f1fd20fdbdbe6930476",
+          "trace_sha256": "4809dcdc52af1048bd01af3cb627e3a7ee84b9dbda047d6826bc93be1482d488",
+          "budget_trace_sha256": "39fd5f30dafc9d8afd040c061789de70e7e8f51db1e892e9f5154be2ba1760c2",
+          "requests": {
+            "vector-switch": {
+              "F": 25,
+              "Q": 638,
+              "finish": {
+                "type": "stop",
+                "matched": 156892
+              },
+              "wave_sha256": "11dc43418f4f0732c392c48d460281b21c943f520be5fa7739957fcde7da2c26",
+              "same_head_switch": [
+                {
+                  "offer": 64,
+                  "actual_q": 42,
+                  "phase": "dense_joint",
+                  "head": 0,
+                  "parked": false,
+                  "revision": 0,
+                  "k": [
+                    64,
+                    32
+                  ]
+                },
+                {
+                  "offer": 4,
+                  "actual_q": 4,
+                  "phase": "ordinary",
+                  "head": 0,
+                  "parked": true,
+                  "revision": 1,
+                  "k": [
+                    32
+                  ]
+                },
+                {
+                  "offer": 64,
+                  "actual_q": 42,
+                  "phase": "dense_joint",
+                  "head": 0,
+                  "parked": false,
+                  "revision": 2,
+                  "k": [
+                    64,
+                    32
+                  ]
+                }
+              ]
+            },
+            "vector-late": {
+              "F": 4,
+              "Q": 31,
+              "finish": {
+                "type": "stop",
+                "matched": 156892
+              },
+              "wave_sha256": "8e820c7e81986f6db4b1b5ece6c61359e03d8d044f44842d7a60d22428874d37"
+            }
+          },
+          "output_sha256": "9a3674aa8543a0b8b19c2106491e433b33680cb70ac45c940d65ae0aee494ae3"
+        }
+      ]
+    }
+  },
+  "continuous_prefix": {
+    "windows": [
+      {
+        "source": "scheduler32-committed-prefix-v3-1204-h0-run/n256/1-reuse_residents",
+        "mode": "reuse_residents",
+        "position": 1,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "decoder_F": 32,
+        "actual_Q": 126816,
+        "M2T": 38027,
+        "committed": 25331,
+        "tpf": 1188.34375,
+        "committed_tps": 1635.901756964971,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "wall_ms": 15207.740883,
+        "post_gc_ms": 276.685301,
+        "forward_cuda_ms": 2356.5677642822266,
+        "prefill_ms": 3773.726302,
+        "preview_ms": 1711.103033,
+        "solver_ms": 957.277646,
+        "phase_wall_ms": {
+          "selection_and_reserve": 674.2746310000001,
+          "receipt_and_validation_plan": 843.3141230000001,
+          "native_plan_and_prepare": 1589.697087,
+          "worker_and_bind": 702.0247750000001,
+          "model_submit": 948.9108540000001,
+          "logit_checks_and_kv_ledger": 1672.5022880000001,
+          "sample_and_commit": 2200.830239,
+          "final_bookkeeping": 76.21196900000002,
+          "stream_wait": 0.56601
+        },
+        "fallback": 0,
+        "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+        "sample_steps_sha256": "b728e7ac26158bd1807f6f170994139fe1c4e3ea8889b677bde0c7fac410b64b",
+        "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223",
+        "rounds_sha256": "39e1eee03bc11cacd6a5420e3cdf41c4cc8122b6eece09d70f7560eb48ceba88",
+        "reuse_committed_residents": true,
+        "committed_prefix": false,
+        "combined_planning_p50_ms": 76.94315399999999,
+        "combined_planning_p95_ms": 82.40937299999999
+      },
+      {
+        "source": "scheduler32-committed-prefix-v3-1204-h0-run/n256/2-committed_prefix",
+        "mode": "committed_prefix",
+        "position": 2,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "decoder_F": 32,
+        "actual_Q": 126816,
+        "M2T": 38027,
+        "committed": 25331,
+        "tpf": 1188.34375,
+        "committed_tps": 1742.2318670107072,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "wall_ms": 14261.14912,
+        "post_gc_ms": 278.247432,
+        "forward_cuda_ms": 2359.523452758789,
+        "prefill_ms": 3245.137245,
+        "preview_ms": 1338.070002,
+        "solver_ms": 1005.961795,
+        "phase_wall_ms": {
+          "selection_and_reserve": 684.029462,
+          "receipt_and_validation_plan": 757.073647,
+          "native_plan_and_prepare": 1506.8897779999998,
+          "worker_and_bind": 718.8093399999999,
+          "model_submit": 953.4799469999999,
+          "logit_checks_and_kv_ledger": 1671.295028,
+          "sample_and_commit": 2229.5201569999995,
+          "final_bookkeeping": 90.95292899999998,
+          "stream_wait": 0.5804699999999999
+        },
+        "fallback": 0,
+        "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+        "sample_steps_sha256": "b728e7ac26158bd1807f6f170994139fe1c4e3ea8889b677bde0c7fac410b64b",
+        "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223",
+        "rounds_sha256": "0da3a9f381d9f7b5039935eff1bf0966317227be5213dae771f5d70047275a7b",
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "combined_planning_p50_ms": 70.08220800000001,
+        "combined_planning_p95_ms": 76.12930800000001
+      },
+      {
+        "source": "scheduler32-committed-prefix-v3-1204-h0-run/n256/3-committed_prefix",
+        "mode": "committed_prefix",
+        "position": 3,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "decoder_F": 32,
+        "actual_Q": 126816,
+        "M2T": 38027,
+        "committed": 25331,
+        "tpf": 1188.34375,
+        "committed_tps": 1741.2651041655301,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "wall_ms": 14268.570046,
+        "post_gc_ms": 278.898883,
+        "forward_cuda_ms": 2362.826370239258,
+        "prefill_ms": 3245.327102,
+        "preview_ms": 1331.266755,
+        "solver_ms": 1011.73194,
+        "phase_wall_ms": {
+          "selection_and_reserve": 683.318026,
+          "receipt_and_validation_plan": 758.5480969999999,
+          "native_plan_and_prepare": 1521.763,
+          "worker_and_bind": 723.366793,
+          "model_submit": 954.1223059999998,
+          "logit_checks_and_kv_ledger": 1674.3543440000005,
+          "sample_and_commit": 2213.728343,
+          "final_bookkeeping": 91.75050999999998,
+          "stream_wait": 0.57038
+        },
+        "fallback": 0,
+        "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+        "sample_steps_sha256": "b728e7ac26158bd1807f6f170994139fe1c4e3ea8889b677bde0c7fac410b64b",
+        "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223",
+        "rounds_sha256": "1ed01c0c16f78aad7230f960d66d90f15272fc570245069e37327575f9545aeb",
+        "reuse_committed_residents": false,
+        "committed_prefix": true,
+        "combined_planning_p50_ms": 71.708785,
+        "combined_planning_p95_ms": 75.630897
+      },
+      {
+        "source": "scheduler32-committed-prefix-v3-1204-h0-run/n256/4-reuse_residents",
+        "mode": "reuse_residents",
+        "position": 4,
+        "n": 256,
+        "active": [
+          256,
+          256
+        ],
+        "decoder_F": 32,
+        "actual_Q": 126816,
+        "M2T": 38027,
+        "committed": 25331,
+        "tpf": 1188.34375,
+        "committed_tps": 1689.2303983872876,
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+        "wall_ms": 14718.730529,
+        "post_gc_ms": 276.855641,
+        "forward_cuda_ms": 2367.670829772949,
+        "prefill_ms": 3247.672301,
+        "preview_ms": 1332.525538,
+        "solver_ms": 1021.185949,
+        "phase_wall_ms": {
+          "selection_and_reserve": 688.815654,
+          "receipt_and_validation_plan": 943.6665229999998,
+          "native_plan_and_prepare": 1743.2436890000001,
+          "worker_and_bind": 735.196028,
+          "model_submit": 964.954559,
+          "logit_checks_and_kv_ledger": 1668.0194230000002,
+          "sample_and_commit": 2224.014282,
+          "final_bookkeeping": 89.84025099999998,
+          "stream_wait": 0.583252
+        },
+        "fallback": 0,
+        "transition_sha256": "25f183b0110a175fd330e82f94d950975a59c22002591e3c3a0581798c62fa24",
+        "sample_steps_sha256": "b728e7ac26158bd1807f6f170994139fe1c4e3ea8889b677bde0c7fac410b64b",
+        "completed_sha256": "0c9c06fb4fb9bd33acefb512e64195fa93409e6ad5c53ea5de14e2ee1ef5e223",
+        "rounds_sha256": "aa573ed7a6b809a9f733bf4e9b68464623b3de7f5fcd109fb8c8f4f904dc372b",
+        "reuse_committed_residents": true,
+        "committed_prefix": false,
+        "combined_planning_p50_ms": 84.77933,
+        "combined_planning_p95_ms": 89.540839
+      }
+    ],
+    "service": {
+      "mode_field": "committed_prefix",
+      "outputs_and_physical_counts_exact": true,
+      "runs": [
+        {
+          "source": "llada-committed-prefix-v3-service-1204-h4-0/flashinfer_fa2:budget-external.json",
+          "mode": false,
+          "waves": 25,
+          "mixed_waves": 3,
+          "pool": {
+            "request_rows": 4,
+            "kv_slots": 2048
+          },
+          "receipt_sha256": "6b1710192e0069fe663537eda3c95a070e9afee05bfbf2269c86ed4d75e992c8",
+          "trace_sha256": "8fa1bce96b50852d838a7901d9291b7946f3ae957f822f426be3e3ea546ad68c",
+          "budget_trace_sha256": "39fd5f30dafc9d8afd040c061789de70e7e8f51db1e892e9f5154be2ba1760c2",
+          "requests": {
+            "vector-switch": {
+              "F": 25,
+              "Q": 638,
+              "finish": {
+                "type": "stop",
+                "matched": 156892
+              },
+              "wave_sha256": "11dc43418f4f0732c392c48d460281b21c943f520be5fa7739957fcde7da2c26",
+              "same_head_switch": [
+                {
+                  "offer": 64,
+                  "actual_q": 42,
+                  "phase": "dense_joint",
+                  "head": 0,
+                  "parked": false,
+                  "revision": 0,
+                  "k": [
+                    64,
+                    32
+                  ]
+                },
+                {
+                  "offer": 4,
+                  "actual_q": 4,
+                  "phase": "ordinary",
+                  "head": 0,
+                  "parked": true,
+                  "revision": 1,
+                  "k": [
+                    32
+                  ]
+                },
+                {
+                  "offer": 64,
+                  "actual_q": 42,
+                  "phase": "dense_joint",
+                  "head": 0,
+                  "parked": false,
+                  "revision": 2,
+                  "k": [
+                    64,
+                    32
+                  ]
+                }
+              ]
+            },
+            "vector-late": {
+              "F": 4,
+              "Q": 31,
+              "finish": {
+                "type": "stop",
+                "matched": 156892
+              },
+              "wave_sha256": "8e820c7e81986f6db4b1b5ece6c61359e03d8d044f44842d7a60d22428874d37"
+            }
+          },
+          "output_sha256": "9a3674aa8543a0b8b19c2106491e433b33680cb70ac45c940d65ae0aee494ae3"
+        },
+        {
+          "source": "llada-committed-prefix-v3-service-1204-h4-1/flashinfer_fa2:budget-external.json",
+          "mode": true,
+          "waves": 25,
+          "mixed_waves": 3,
+          "pool": {
+            "request_rows": 4,
+            "kv_slots": 2048
+          },
+          "receipt_sha256": "33019206f386b0eb24f69840150c8a5ba889869c451369142978cefabf4cb40b",
+          "trace_sha256": "c3f431ee3a41a804823ca4028d9e8c65effbc73cc4b5f29cb48c8ecb390e5da6",
+          "budget_trace_sha256": "39fd5f30dafc9d8afd040c061789de70e7e8f51db1e892e9f5154be2ba1760c2",
+          "requests": {
+            "vector-switch": {
+              "F": 25,
+              "Q": 638,
+              "finish": {
+                "type": "stop",
+                "matched": 156892
+              },
+              "wave_sha256": "11dc43418f4f0732c392c48d460281b21c943f520be5fa7739957fcde7da2c26",
+              "same_head_switch": [
+                {
+                  "offer": 64,
+                  "actual_q": 42,
+                  "phase": "dense_joint",
+                  "head": 0,
+                  "parked": false,
+                  "revision": 0,
+                  "k": [
+                    64,
+                    32
+                  ]
+                },
+                {
+                  "offer": 4,
+                  "actual_q": 4,
+                  "phase": "ordinary",
+                  "head": 0,
+                  "parked": true,
+                  "revision": 1,
+                  "k": [
+                    32
+                  ]
+                },
+                {
+                  "offer": 64,
+                  "actual_q": 42,
+                  "phase": "dense_joint",
+                  "head": 0,
+                  "parked": false,
+                  "revision": 2,
+                  "k": [
+                    64,
+                    32
+                  ]
+                }
+              ]
+            },
+            "vector-late": {
+              "F": 4,
+              "Q": 31,
+              "finish": {
+                "type": "stop",
+                "matched": 156892
+              },
+              "wave_sha256": "8e820c7e81986f6db4b1b5ece6c61359e03d8d044f44842d7a60d22428874d37"
+            }
+          },
+          "output_sha256": "9a3674aa8543a0b8b19c2106491e433b33680cb70ac45c940d65ae0aee494ae3"
+        }
+      ]
+    }
+  }
+}

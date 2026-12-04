@@ -46,7 +46,7 @@ Scope and limitations
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Sequence, TypeVar
 
@@ -193,6 +193,30 @@ class ResidentSlot:
 
 
 @dataclass(frozen=True)
+class CommittedPrefix:
+    """Immutable read-map inputs for clean rows before the current head."""
+
+    residents: tuple[ResidentSlot, ...]
+    epoch: int
+    positions: tuple[int, ...] = field(init=False)
+    position_set: frozenset[int] = field(init=False, repr=False, compare=False)
+    slots: tuple[int, ...] = field(init=False)
+
+    def __post_init__(self) -> None:
+        _need_int("committed_prefix.epoch", self.epoch, minimum=0)
+        rows = _as_tuple("committed_prefix.residents", self.residents)
+        if not rows or any(not isinstance(row, ResidentSlot) or row.position != pos
+                           or row.epoch != self.epoch or row.dirty or not row.read_only
+                           for pos, row in enumerate(rows)):
+            raise MalformedReceipt("Committed prefix must contain clean, ordered read-only rows")
+        object.__setattr__(self, "residents", rows)
+        positions = tuple(range(len(rows)))
+        object.__setattr__(self, "positions", positions)
+        object.__setattr__(self, "position_set", frozenset(positions))
+        object.__setattr__(self, "slots", tuple(row.slot for row in rows))
+
+
+@dataclass(frozen=True)
 class WriteSlot:
     """The physical slot that this step writes for one absolute position."""
 
@@ -251,6 +275,13 @@ class RequestReceipt:
             raise MalformedReceipt("writes must contain WriteSlot values")
         if any(not isinstance(r, ResidentSlot) for r in self.resident):
             raise MalformedReceipt("resident must contain ResidentSlot values")
+
+
+@dataclass(frozen=True)
+class CommittedRequestReceipt(RequestReceipt):
+    """Private LLaDA receipt carrying an optional fast read-map description."""
+
+    committed_prefix: CommittedPrefix | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -588,6 +619,11 @@ def _validate_request_local(request: RequestReceipt, block_size: int,
         raise MalformedReceipt(f"Unregistered physical Q tier: {request.requested_q}")
     if request.prefix_end != request.block_start:
         raise MalformedReceipt("prefix_end must equal the explicit current block_start")
+    prefix = getattr(request, "committed_prefix", None)
+    if prefix is not None and (
+            not isinstance(prefix, CommittedPrefix) or len(prefix.residents) != request.block_start
+            or prefix.epoch != request.kv_epoch or request.resident[:request.block_start] != prefix.residents):
+        raise MalformedReceipt("Committed prefix does not match the current resident receipt")
     if request.head_end != request.block_start + block_size:
         raise MalformedReceipt("head_end must equal block_start + block_size")
     if request.tail_state is TailState.OPEN:
@@ -782,7 +818,9 @@ def _resolve_read(request: RequestReceipt, end: int) -> ReadMap:
     excluded: list[ExcludedSlot] = []
     written = {write.position for write in request.writes
                if 0 <= write.position < end}
-    for resident in request.resident:
+    prefix = getattr(request, "committed_prefix", None)
+    active_rows = request.resident[len(prefix.residents):] if prefix is not None else request.resident
+    for resident in active_rows:
         if not 0 <= resident.position < end:
             continue
         if resident.position in written:
@@ -804,6 +842,9 @@ def _resolve_read(request: RequestReceipt, end: int) -> ReadMap:
             position_to_slot[write.position] = write.slot
     positions = tuple(sorted(position_to_slot))
     slots = tuple(position_to_slot[position] for position in positions)
+    if prefix is not None:
+        positions = prefix.positions + positions
+        slots = prefix.slots + slots
     return ReadMap(end=end, positions=positions, slots=slots,
                    excluded=tuple(excluded))
 
@@ -1000,6 +1041,8 @@ def build_plan(receipt: MixedQReceipt, *,
 
 
 __all__ = [
+    "CommittedPrefix",
+    "CommittedRequestReceipt",
     "CrossRequestAlias",
     "ExcludedSlot",
     "IllegalQLegality",

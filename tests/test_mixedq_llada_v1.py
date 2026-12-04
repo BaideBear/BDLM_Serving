@@ -13,6 +13,7 @@ range assembled by ``bind_prompt`` without running attention.
 """
 
 import math
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -438,6 +439,39 @@ def test_clipped_cap_matches_reference():
     assert frozen.stop_reason == "max_new_tokens"
     assert frozen.ctrl.end == frozen.cached_end == 33
     assert frozen.head == ref.head == 32
+
+
+def test_committed_kv_descriptors_preserve_the_frozen_plan_after_head_moves():
+    m = _modules()
+    from bdlm_serving.runtime.mixedq_request_srt import _Live, _decoder_plan
+
+    state = m.FrozenState(m.RequestSpec("reuse", PROMPT30, 64, 96), MASK, [EOS], VOCAB)
+    state.finish_prefill(len(PROMPT30))
+    live = _Live(state, row=1, slots=list(range(1, 1+len(PROMPT30)+96)))
+    saw_reuse = False
+    saw_prefix = False
+    for _ in range(30):
+        if state.done:
+            break
+        call = state.select()
+        selected = [(live, call, call.end)]
+        expected = _decoder_plan(selected, frozen=True)
+        reused = _decoder_plan(selected, frozen=True, reuse_committed=True)
+        repeated = _decoder_plan(selected, frozen=True, reuse_committed=True)
+        prefix_plan = _decoder_plan(selected, frozen=True, use_prefix=True)
+        assert expected == reused == repeated
+        assert expected == replace(prefix_plan, receipt=expected.receipt)
+        assert prefix_plan.receipt.requests[0].resident == expected.receipt.requests[0].resident
+        saw_prefix |= getattr(prefix_plan.receipt.requests[0], "committed_prefix", None) is not None
+        for first, second in zip(reused.receipt.requests[0].resident,
+                                 repeated.receipt.requests[0].resident, strict=True):
+            if first.read_only and not first.dirty:
+                assert first is second
+                saw_reuse = True
+            else:
+                assert first is not second
+        state.finish(call, _oracle_generic(m.torch, call.rows, call.inputs, None, None, None))
+    assert state.done and saw_reuse and saw_prefix
 
 
 def test_external_offer_parks_dirty_tail_and_resumes_same_head_against_reference():

@@ -3,6 +3,8 @@ import dataclasses
 import pytest
 
 from bdlm_serving.runtime.mixedq_plan import (
+    CommittedPrefix,
+    CommittedRequestReceipt,
     CrossRequestAlias,
     IllegalQLegality,
     LLADA_MODEL_ID,
@@ -85,6 +87,24 @@ def _mixed_receipt():
             "r2", 64, tuple(range(37, 69)) + tuple(range(69, 101)),
             block_start=37, slot_base=3000, tail_state=TailState.OPEN),
     )
+
+
+def test_committed_prefix_is_bound_to_the_current_receipt():
+    raw = _request("prefix", 64, (5, 37), tail_state=TailState.OPEN, kv_epoch=1,
+                   stale={8}, dirty={40})
+    prefix = CommittedPrefix(raw.resident[:raw.block_start], epoch=raw.kv_epoch)
+    cached = CommittedRequestReceipt(**vars(raw), committed_prefix=prefix)
+    candidate = build_plan(_receipt(cached))
+    assert dataclasses.replace(candidate, receipt=_receipt(raw)) == build_plan(_receipt(raw))
+
+    remapped = dataclasses.replace(raw.resident[0], slot=659)
+    stale_hint = dataclasses.replace(cached, resident=(remapped, *raw.resident[1:]))
+    with pytest.raises(MalformedReceipt, match="Committed prefix does not match"):
+        build_plan(_receipt(stale_hint))
+
+    alias = _request("alias", 4, (5,), slot_base=3000, writes=(WriteSlot(5, prefix.slots[0]),))
+    with pytest.raises(CrossRequestAlias, match="read-only prefix"):
+        build_plan(_receipt(cached, alias))
 
 
 def test_head_tail_pack_preserves_request_order_and_has_no_padding():

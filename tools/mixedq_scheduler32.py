@@ -30,6 +30,8 @@ LIGHT_FIXED_ORDER = ("fixed_rows", "dynamic_rows", "dynamic_rows", "fixed_rows",
                      "dynamic_rows", "fixed_rows", "fixed_rows", "dynamic_rows")
 SAMPLE_ORDER = ("request_sampling", "batch_sampling", "batch_sampling", "request_sampling")
 SOLVER_ORDER = ("full_rows_dp", "bounded_rows_dp", "bounded_rows_dp", "full_rows_dp")
+RESIDENT_ORDER = ("rebuild_residents", "reuse_residents", "reuse_residents", "rebuild_residents")
+PREFIX_ORDER = ("reuse_residents", "committed_prefix", "committed_prefix", "reuse_residents")
 
 
 def elapsed(start):
@@ -286,7 +288,8 @@ def compare_gc(defer_gen2):
 
 
 def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wave=None,
-               gc_events=None, batch_frozen_sampling=False, audit_samples=False, warmup_policy=None):
+               gc_events=None, batch_frozen_sampling=False, audit_samples=False, warmup_policy=None,
+               reuse_committed_residents=False, use_committed_prefix=False):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -297,7 +300,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     report = {}
     driver = _Driver(runner, config, bind, report, schedule_transport=True, backend="flashinfer_fa2",
                      prefill_backend="sglang_triton", audit_kv=False, frozen=True, single_schedule_plan=True,
-                     batch_frozen_sampling=batch_frozen_sampling)
+                     batch_frozen_sampling=batch_frozen_sampling, reuse_committed_residents=reuse_committed_residents,
+                     use_committed_prefix=use_committed_prefix)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -465,6 +469,10 @@ def main():
                         help="compare request-local vs batched frozen sampling with identical dynamic budgets")
     parser.add_argument("--paired-solver", action="store_true",
                         help="compare exact DP over full-width vs bounded row coordinates")
+    parser.add_argument("--paired-resident-metadata", action="store_true",
+                        help="compare rebuilding vs reusing clean committed KV descriptors")
+    parser.add_argument("--paired-committed-prefix", action="store_true",
+                        help="compare reuse of slot objects vs a validated contiguous prefix")
     parser.add_argument("--batch-frozen-sampling", action="store_true",
                         help="use the batched frozen sampler throughout a window or phase replay")
     parser.add_argument("--row-cap-sweep", nargs="+", type=int,
@@ -484,7 +492,8 @@ def main():
         parser.error("the GC comparison needs host timing and runs separately from other ablations")
     comparisons = [order for enable, order in ((args.paired_fixed_block, FIXED_ORDER),
                    (args.paired_preview, PREVIEW_ORDER), (args.paired_light_fixed, LIGHT_FIXED_ORDER),
-                   (args.paired_sampling, SAMPLE_ORDER), (args.paired_solver, SOLVER_ORDER))
+                   (args.paired_sampling, SAMPLE_ORDER), (args.paired_solver, SOLVER_ORDER),
+                   (args.paired_resident_metadata, RESIDENT_ORDER), (args.paired_committed_prefix, PREFIX_ORDER))
                    if enable]
     if comparisons and (len(comparisons) != 1 or args.paired_gc or args.paired_closing
                         or args.phase_replay or args.closing_timedb is None):
@@ -574,7 +583,8 @@ def main():
             dump(args.out/"environment.json", dict(env, frozen_sampling=sampling))
             return
         def window(path, candidate, correction=None, *, gc_mode=None, fixed_block=False, rows_only=False,
-                   batch_frozen_sampling=args.batch_frozen_sampling, bound_rows=True, row_target=None):
+                   batch_frozen_sampling=args.batch_frozen_sampling, bound_rows=True, row_target=None,
+                   reuse_committed_residents=False, use_committed_prefix=False):
             trace_alternatives = not (comparisons or args.row_cap_sweep)
             policy = (FixedBlockPolicy(db, rows_only=rows_only) if fixed_block
                       else BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=trace_alternatives,
@@ -587,8 +597,12 @@ def main():
             with observe_gc(args.profile_host) as events:
                 rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
                                              policy, gc_events=events, batch_frozen_sampling=batch_frozen_sampling,
-                                             audit_samples=args.paired_sampling or args.paired_solver or args.row_cap_sweep,
-                                             warmup_policy=warmup_policy)
+                                             audit_samples=(args.paired_sampling or args.paired_solver
+                                                            or args.paired_resident_metadata or args.paired_committed_prefix
+                                                            or args.row_cap_sweep),
+                                             warmup_policy=warmup_policy,
+                                             reuse_committed_residents=reuse_committed_residents,
+                                             use_committed_prefix=use_committed_prefix)
             path.mkdir()
             with (path/"rounds.jsonl").open("x") as file:
                 for row in rounds:
@@ -600,6 +614,8 @@ def main():
                 metadata.update(candidate_preview="rows_only" if rows_only else "full_projection")
             metadata["frozen_sampling"] = "batched" if batch_frozen_sampling else "per_request"
             metadata["bounded_dp_rows"] = bound_rows if not fixed_block else None
+            metadata["reuse_committed_residents"] = reuse_committed_residents
+            metadata["committed_prefix"] = use_committed_prefix
             if args.row_cap_sweep:
                 metadata.update(row_target=row_target, warmup_row_target=None, candidate_preview="rows_only")
             if candidate is None:
@@ -629,12 +645,14 @@ def main():
                 print(f"paired scheduler {i}/{len(arms)} {label}", flush=True)
                 path = args.out/f"{i}-{label}"
                 fixed = label in {"fixed", "fixed_rows"}
-                rows_only = label in {"rows_preview", "fixed_rows", "dynamic_rows", *SAMPLE_ORDER, *SOLVER_ORDER}
+                rows_only = label in {"rows_preview", "fixed_rows", "dynamic_rows",
+                                      *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER}
                 with compare_gc(True) as boundary:
                     window(path, None if fixed else closing_db, None if fixed else prefix_cost,
                            gc_mode="defer", fixed_block=fixed, rows_only=rows_only,
                            batch_frozen_sampling=args.batch_frozen_sampling or label == "batch_sampling",
-                           bound_rows=label != "full_rows_dp")
+                           bound_rows=label != "full_rows_dp", reuse_committed_residents=label == "reuse_residents",
+                           use_committed_prefix=label == "committed_prefix")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

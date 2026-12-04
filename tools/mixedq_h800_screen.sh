@@ -484,6 +484,8 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_LIGHT_FIXED:-0} == 1 ]]; then args+=(--paired-light-fixed); fi
     if [[ ${SCHEDULER_PAIRED_SAMPLING:-0} == 1 ]]; then args+=(--paired-sampling); fi
     if [[ ${SCHEDULER_PAIRED_SOLVER:-0} == 1 ]]; then args+=(--paired-solver); fi
+    if [[ ${SCHEDULER_PAIRED_RESIDENT_METADATA:-0} == 1 ]]; then args+=(--paired-resident-metadata); fi
+    if [[ ${SCHEDULER_PAIRED_COMMITTED_PREFIX:-0} == 1 ]]; then args+=(--paired-committed-prefix); fi
     if [[ ${SCHEDULER_BATCH_FROZEN_SAMPLING:-0} == 1 ]]; then args+=(--batch-frozen-sampling); fi
     if [[ -n ${SCHEDULER_ROW_CAP_SWEEP:-} ]]; then
       read -r -a row_targets <<< "$SCHEDULER_ROW_CAP_SWEEP"

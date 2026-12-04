@@ -11,6 +11,7 @@ from statistics import median, quantiles
 from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from tools.mixedq_scheduler32 import (
     B, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
+    RESIDENT_ORDER, PREFIX_ORDER,
 )
 
 
@@ -61,7 +62,8 @@ def read_window(path, mode, position=None):
                 if row["offer"] != B and (row["offer"] != 2*B or row["paid_phase"] != "paid_eos"
                                           or row["successor_offer"] != "eos_debt"):
                     raise ValueError(f"{path}: unexpected fixed-block offer")
-    if mode in {"pilot", "dynamic", "dynamic_rows", *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER}:
+    if mode in {"pilot", "dynamic", "dynamic_rows",
+                *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER}:
         for wave in waves:
             offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
             estimate = wave["predicted_iter"]
@@ -84,6 +86,8 @@ def read_window(path, mode, position=None):
     return dict(mode=mode, position=position, source="/".join(path.parts[-(2 if position is None else 3):]),
                 cohort=env.get("cohort"), seed=env["seed"], queue_sha256=env["queue_sha256"],
                 frozen_sampling=env.get("frozen_sampling"), bounded_dp_rows=env.get("bounded_dp_rows"),
+                reuse_committed_residents=env.get("reuse_committed_residents"),
+                committed_prefix=env.get("committed_prefix"),
                 row_target=env.get("row_target"),
                 physical_q_range=[min(w["actual_Q"] for w in waves), max(w["actual_Q"] for w in waves)],
                 row_target_overruns=sum(w.get("soft_row_overrun", 0)>0 for w in waves),
@@ -117,7 +121,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
     for path in pair_paths:
         receipt = load_json(path/"summary.json")
         order = tuple(receipt["order"])
-        matching = order in (PREVIEW_ORDER, SAMPLE_ORDER, SOLVER_ORDER)
+        matching = order in (PREVIEW_ORDER, SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER)
         if receipt["status"] != "complete" or (not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER)):
             raise ValueError(f"{path}: incomplete comparison")
         group = [read_window(path/f"{i}-{mode}", mode, i) for i, mode in enumerate(order, 1)]
@@ -130,7 +134,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
                 or (matching and len(set().union(*fingerprints.values())) != 1)):
             raise ValueError(f"{path}: comparison is not reproducible under the recorded protocol")
         result.extend(group)
-        if order in (SAMPLE_ORDER, SOLVER_ORDER):
+        if order in (SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER):
             sample_steps = {r["sample_steps_sha256"] for r in group}
             if len(sample_steps) != 1 or None in sample_steps:
                 raise ValueError(f"{path}: frozen token updates or spawn observations changed")

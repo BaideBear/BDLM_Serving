@@ -11,7 +11,10 @@ from itertools import accumulate
 import torch
 
 from .mixedq_budget_input import align_vector
-from .mixedq_plan import MixedQReceipt, RequestReceipt, ResidentSlot, WriteSlot, build_plan, q_tiers
+from .mixedq_plan import (
+    CommittedPrefix, CommittedRequestReceipt, MixedQReceipt, RequestReceipt, ResidentSlot, WriteSlot,
+    build_plan, q_tiers,
+)
 from .mixedq_request import B, RequestState, ordinary_proposals
 
 
@@ -24,6 +27,8 @@ class _Live:
     kv_ids: list = field(default_factory=list)
     released: bool = False
     srt_req: object = None
+    committed_residents: dict[int, ResidentSlot] = field(default_factory=dict)
+    committed_prefix: CommittedPrefix | None = None
 
 
 def _forward_batch(runner, jobs):
@@ -65,7 +70,55 @@ def _forward_batch(runner, jobs):
     )
 
 
-def _decoder_receipt(selected, frozen):
+def _committed_prefix(live):
+    state = live.state
+    head = state.head
+    if not head or head > len(live.slots):
+        return None
+    cached = live.committed_prefix
+    positions = cached.position_set if cached is not None and len(cached.positions) == head else frozenset(range(head))
+    if not positions.issubset(state.ctrl.initialized) or not positions.isdisjoint(state.dirty):
+        return None
+    slots = tuple(live.slots[:head])
+    if cached is not None and cached.slots == slots:
+        return cached
+    previous = cached.residents if cached is not None and slots[:len(cached.slots)] == cached.slots else ()
+    added = tuple(ResidentSlot(p, slots[p], 0, read_only=True) for p in range(len(previous), head))
+    live.committed_prefix = CommittedPrefix(previous+added, epoch=0)
+    return live.committed_prefix
+
+
+def _resident_slots(live, frozen, reuse_committed, prefix=None):
+    state = live.state
+    if prefix is not None:
+        dirty = state.dirty
+        active = sorted(state.ctrl.initialized.difference(prefix.position_set))
+        return prefix.residents + tuple(ResidentSlot(p, live.slots[p], 0, dirty=p in dirty) for p in active)
+    positions = sorted(state.ctrl.initialized) if frozen else range(state.cached_end)
+    head, dirty = state.head, state.dirty
+    if not reuse_committed:
+        return tuple(ResidentSlot(p, live.slots[p], 0, dirty=p in dirty, read_only=p < head)
+                     for p in positions)
+
+    # Only immutable clean-prefix descriptors are reused. Shifting the head,
+    # dropping a parked tail, or changing a current slot still follows live state.
+    cached = live.committed_residents
+    resident = []
+    for p in positions:
+        slot = live.slots[p]
+        read_only = p < head
+        is_dirty = p in dirty
+        if read_only and not is_dirty:
+            entry = cached.get(p)
+            if entry is None or entry.slot != slot:
+                cached[p] = entry = ResidentSlot(p, slot, 0, read_only=True)
+        else:
+            entry = ResidentSlot(p, slot, 0, dirty=is_dirty, read_only=read_only)
+        resident.append(entry)
+    return tuple(resident)
+
+
+def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=False):
     receipts = []
     for live, call, end in selected:
         state = live.state
@@ -75,7 +128,10 @@ def _decoder_receipt(selected, frozen):
         # retain the nominal grant in the request record, not as an illegal 2B launch.
         q = call.requested_q if frozen else state.spec.q
         effective = min(q, B) if frozen and not tail else q
-        receipts.append(RequestReceipt(
+        prefix = _committed_prefix(live) if use_prefix else None
+        receipt_type = RequestReceipt if prefix is None else CommittedRequestReceipt
+        prefix_option = {} if prefix is None else {"committed_prefix": prefix}
+        receipts.append(receipt_type(
             request_id=state.spec.request_id,
             requested_q=effective,
             tail_state="open" if tail else "closed",
@@ -86,14 +142,11 @@ def _decoder_receipt(selected, frozen):
             head_end=state.head + B,
             kv_epoch=0,  # No sharing, migration, or rebind within a request.
             writes=tuple(WriteSlot(p, live.slots[p]) for p in call.rows),
-            resident=tuple(
-                ResidentSlot(p, live.slots[p], 0, dirty=p in state.dirty,
-                             read_only=p < state.head)
-                for p in (sorted(state.ctrl.initialized) if frozen else range(state.cached_end))
-            ),
+            resident=_resident_slots(live, frozen, reuse_committed, prefix),
             # Legacy smoke admitted stale rows. v1 excludes unpaid dirty KV.
             allow_dirty_reads=not frozen,
             sampler_eligible=bool(call.sampled),
+            **prefix_option,
         ))
     return MixedQReceipt(tuple(receipts))
 
@@ -107,8 +160,8 @@ def _check_decoder_visibility(plan, selected, frozen):
             raise RuntimeError("Decoder visibility differs from the request's projection")
 
 
-def _decoder_plan(selected, frozen=False):
-    receipt = _decoder_receipt(selected, frozen)
+def _decoder_plan(selected, frozen=False, **resident_options):
+    receipt = _decoder_receipt(selected, frozen, **resident_options)
     # Exercise the actual pack/restore path whenever two requests are live.
     n_groups = sum(len({p // B for p in r.query_positions}) for r in receipt.requests)
     plan = build_plan(receipt, group_order=tuple(reversed(range(n_groups))))
@@ -119,7 +172,8 @@ def _decoder_plan(selected, frozen=False):
 class _Driver:
     def __init__(self, runner, config, bind, report, schedule_transport=False,
                  backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None,
-                 *, single_schedule_plan=False, batch_frozen_sampling=False):
+                 *, single_schedule_plan=False, batch_frozen_sampling=False,
+                 reuse_committed_residents=False, use_committed_prefix=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -131,8 +185,12 @@ class _Driver:
             raise ValueError("single decoder plan requires frozen SGLang transport")
         if batch_frozen_sampling and not frozen:
             raise ValueError("batched scoring requires the frozen LLaDA sampler")
+        if (reuse_committed_residents or use_committed_prefix) and not frozen:
+            raise ValueError("resident descriptor reuse requires frozen LLaDA leases")
         self.single_schedule_plan = single_schedule_plan
         self.batch_frozen_sampling = batch_frozen_sampling
+        self.reuse_committed_residents = reuse_committed_residents
+        self.use_committed_prefix = use_committed_prefix
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
         self.frozen = frozen
@@ -168,14 +226,19 @@ class _Driver:
                 self.allocator.free(allocation)
             self.requests.free(live.row)
             live.allocations.clear()
+            live.committed_residents.clear()
+            live.committed_prefix = None
             live.released = True
 
     def forward(self, jobs, *, selected=None):
         plan = None
         timing = self.decoder_timing if selected is not None else None
         if selected is not None:
-            plan = None if self.single_schedule_plan else _decoder_plan(selected, self.frozen)
-            receipt = plan.receipt if plan is not None else _decoder_receipt(selected, self.frozen)
+            options = {"reuse_committed": True} if self.reuse_committed_residents else {}
+            if self.use_committed_prefix:
+                options["use_prefix"] = True
+            plan = None if self.single_schedule_plan else _decoder_plan(selected, self.frozen, **options)
+            receipt = plan.receipt if plan is not None else _decoder_receipt(selected, self.frozen, **options)
             if timing:
                 timing.mark("receipt_and_validation_plan")
         if selected is not None and self.schedule_transport:
