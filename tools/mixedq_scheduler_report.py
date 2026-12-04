@@ -346,6 +346,28 @@ def summarize_planner_gc(waves):
                 post_solver_ms=quantile_ms([w["planner_ms"]-w["preview_ms"]-w["solver_ms"] for w in waves]))
 
 
+def summarize_numeric_quote_split(waves):
+    names = ("native", "eos", "joint", "other")
+    values = {name: [] for name in (*names, "residual")}
+    counts = Counter()
+    for wave in waves:
+        split = wave["numeric_quote_split"]
+        ms = (split["native_ms"], *split["fallback_ms"])
+        visits = (split["native_hits"], *split["fallback_counts"])
+        if (len(ms) != len(names) or len(visits) != len(names) or any(t < 0 for t in ms)
+                or any(n < 0 for n in visits) or sum(visits) != wave["n_actual"]
+                or visits[0] != wave["numeric_menu_hits"] or sum(ms) > wave["preview_ms"]
+                or wave.get("numeric_wave_fallback")):
+            raise ValueError("quote timing does not reconcile with the measured batch")
+        for name, t, n in zip(names, ms, visits, strict=True):
+            values[name].append(t)
+            counts[name] += n
+        values["residual"].append(wave["preview_ms"]-sum(ms))
+    return dict(waves=len(waves), requests=sum(counts.values()), visits=dict(counts),
+                per_wave_ms={name: quantile_ms(t) for name, t in values.items()},
+                summed_ms={name: sum(t) for name, t in values.items()})
+
+
 def summarize_projection(path, waves, summary, env, mode):
     records = [wave["projection_profile"] for wave in waves]
     direct = mode == "direct_rows"
@@ -1014,6 +1036,7 @@ def _read_steady_arms(arms):
             if env.get("native_numeric_menus"):
                 entry["native_numeric_menus"] = True
                 entry["numeric_menu_columns"] = bool(env.get("numeric_menu_columns"))
+                entry["numeric_joint_menu"] = bool(env.get("numeric_joint_menu"))
                 entry["first_window_numeric_menu_hits"] = window["plan_phases"]["numeric_menu_hits"]
                 entry["first_window_numeric_fallbacks"] = window["plan_phases"]["numeric_wave_fallbacks"]
         entries.append(entry)
@@ -1048,14 +1071,7 @@ def read_steady_numeric_menus(control, candidate):
     return dict(scope="fixed contiguous tuned decoder waves with native numeric menus", runs=entries)
 
 
-def read_steady_numeric_columns(control, candidate):
-    entries = _read_steady_arms(((control, True, "full"), (candidate, True, "full")))
-    if (not all(entry.get("native_numeric_menus") and not entry["native_live_quotes"] for entry in entries)
-            or [entry["numeric_menu_columns"] for entry in entries] != [False, True]):
-        raise ValueError("expected numeric menus with tuple state and reusable state columns")
-    compare_counts = ("first_window_numeric_menu_hits", "first_window_numeric_fallbacks")
-    if any(entries[0][key] != entries[1][key] for key in compare_counts):
-        raise ValueError("numeric state reuse changed first-window quote coverage")
+def _matching_first_window_time_model(control, candidate):
     keys = ("coverage", "predicted_iter", "legal_row_floor", "price_fallback", "fallback_reason")
     timings = []
     for root in (control, candidate):
@@ -1063,9 +1079,33 @@ def read_steady_numeric_columns(control, candidate):
         timings.append(fingerprint([[wave.get(k) for k in keys]
                                     for wave in map(json.loads, source.read_bytes().splitlines())]))
     if timings[0] != timings[1]:
-        raise ValueError("numeric state reuse changed first-window TimeDB decisions")
+        raise ValueError("numeric menu comparison changed first-window TimeDB decisions")
+    return timings[0]
+
+
+def read_steady_numeric_columns(control, candidate):
+    entries = _read_steady_arms(((control, True, "full"), (candidate, True, "full")))
+    if (not all(entry.get("native_numeric_menus") and not entry["native_live_quotes"]
+                and not entry["numeric_joint_menu"] for entry in entries)
+            or [entry["numeric_menu_columns"] for entry in entries] != [False, True]):
+        raise ValueError("expected numeric menus with tuple state and reusable state columns")
+    compare_counts = ("first_window_numeric_menu_hits", "first_window_numeric_fallbacks")
+    if any(entries[0][key] != entries[1][key] for key in compare_counts):
+        raise ValueError("numeric state reuse changed first-window quote coverage")
     return dict(scope="fixed contiguous tuned decoder waves with reusable state and winning columns",
-                time_model_sha256=timings[0], runs=entries)
+                time_model_sha256=_matching_first_window_time_model(control, candidate), runs=entries)
+
+
+def read_steady_numeric_joint(control, candidate):
+    entries = _read_steady_arms(((control, True, "full"), (candidate, True, "full")))
+    if (not all(entry.get("numeric_menu_columns") and not entry["native_live_quotes"] for entry in entries)
+            or [entry["numeric_joint_menu"] for entry in entries] != [False, True]
+            or entries[1]["first_window_numeric_menu_hits"] <= entries[0]["first_window_numeric_menu_hits"]):
+        raise ValueError("expected numeric column arms with increased native joint coverage in the candidate")
+    if any(b.get("numeric_fallback_rounds", 0) for entry in entries for b in entry["blocks"]):
+        raise ValueError("numeric joint comparison has whole-wave fallbacks")
+    return dict(scope="fixed contiguous tuned decoder waves with joint menus packed from native counts",
+                time_model_sha256=_matching_first_window_time_model(control, candidate), runs=entries)
 
 
 def read_optimus(paths):
@@ -1297,6 +1337,9 @@ def main():
     steady_columns = commands.add_parser("steady-numeric-columns")
     for arm in ("control", "candidate"):
         steady_columns.add_argument(arm, type=Path)
+    steady_joint = commands.add_parser("steady-numeric-joint")
+    for arm in ("control", "candidate"):
+        steady_joint.add_argument(arm, type=Path)
     args = parser.parse_args()
     if args.command == "summarize":
         print(json.dumps(summarize(args.pairs, args.native), ensure_ascii=False, allow_nan=False, indent=2))
@@ -1324,6 +1367,9 @@ def main():
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "steady-numeric-columns":
         print(json.dumps(read_steady_numeric_columns(args.control, args.candidate),
+                         ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "steady-numeric-joint":
+        print(json.dumps(read_steady_numeric_joint(args.control, args.candidate),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command in ("prefill-quality", "row-cap-quality", "price-quality", "live-prefill-quality", "decoder-moe-quality"):
         print(json.dumps(score_registered_quality(args.current, args.baseline, args.corpus, args.checkpoint,

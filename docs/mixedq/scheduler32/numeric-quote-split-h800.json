@@ -1,0 +1,115 @@
+{
+  "source": "scheduler-quote-split-1796390831",
+  "runs": [
+    {
+      "gpu": 0,
+      "workload_sha256": "490e38930cd415e73c33a73daf34314d103fbe4c3a9c82f14e8248f2b7a8bc00",
+      "time_model_sha256": "d916554f254795ba94b915b5252724507b661dbd1114a3497a4a93dadac4bb64",
+      "original_rounds_sha256": "79f63ea839262102347de427c6ea51cd08ccc9c9b56c68cf5b3555e5f1e57a7f",
+      "preview_ms": {
+        "p50": 1.102646,
+        "p95": 1.289968
+      },
+      "budget_ms": {
+        "p50": 1.7937670000000001,
+        "p95": 2.00908545
+      },
+      "quote_split": {
+        "waves": 32,
+        "requests": 8192,
+        "visits": {
+          "native": 6430,
+          "eos": 757,
+          "joint": 823,
+          "other": 182
+        },
+        "per_wave_ms": {
+          "native": {
+            "p50": 0.439175,
+            "p95": 0.47358955
+          },
+          "eos": {
+            "p50": 0.176185,
+            "p95": 0.24268
+          },
+          "joint": {
+            "p50": 0.416795,
+            "p95": 0.5989715
+          },
+          "other": {
+            "p50": 0.05278,
+            "p95": 0.11431149999999998
+          },
+          "residual": {
+            "p50": 0.020569999999999977,
+            "p95": 0.025049999999999965
+          }
+        },
+        "summed_ms": {
+          "native": 13.918424,
+          "eos": 5.702882,
+          "joint": 13.559181,
+          "other": 2.056741,
+          "residual": 0.6722
+        }
+      },
+      "exact_reference": "scheduler-numeric-columns-1796390279",
+      "manifest_sha256": "ae7266287c813b94a8bb56aad1bd8431fe1a2193ef5d99773dee654b9daa9221"
+    },
+    {
+      "gpu": 4,
+      "workload_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+      "time_model_sha256": "bc0b1f6d6ab9edad3a7588380d849694e562acb5d59816989af04d7f3f93eebb",
+      "original_rounds_sha256": "0f1e2c67adcacdd6c778fd05fae89a390875013fa8d1a0b4d02300f847743006",
+      "preview_ms": {
+        "p50": 1.1070855000000002,
+        "p95": 1.3036850000000002
+      },
+      "budget_ms": {
+        "p50": 1.809391,
+        "p95": 2.00012
+      },
+      "quote_split": {
+        "waves": 32,
+        "requests": 8192,
+        "visits": {
+          "native": 6449,
+          "eos": 764,
+          "joint": 788,
+          "other": 191
+        },
+        "per_wave_ms": {
+          "native": {
+            "p50": 0.450895,
+            "p95": 0.50935645
+          },
+          "eos": {
+            "p50": 0.18995,
+            "p95": 0.2398225
+          },
+          "joint": {
+            "p50": 0.4059705,
+            "p95": 0.5458765
+          },
+          "other": {
+            "p50": 0.050284999999999996,
+            "p95": 0.11341249999999999
+          },
+          "residual": {
+            "p50": 0.020645000000000024,
+            "p95": 0.02419249999999995
+          }
+        },
+        "summed_ms": {
+          "native": 14.20595,
+          "eos": 5.922826,
+          "joint": 12.846171,
+          "other": 2.048041,
+          "residual": 0.6749100000000002
+        }
+      },
+      "exact_reference": "scheduler-numeric-columns-1796390279",
+      "manifest_sha256": "ae7266287c813b94a8bb56aad1bd8431fe1a2193ef5d99773dee654b9daa9221"
+    }
+  ]
+}

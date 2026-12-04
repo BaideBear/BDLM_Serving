@@ -756,8 +756,8 @@ def test_native_wave_quotes_reuse_only_current_ordinary_menu_entries():
 
 @pytest.mark.skipif(not (environ.get("MIXEDQ_NATIVE_QUOTE_TEST") and environ.get("MIXEDQ_NATIVE_PRICE_TEST")),
                     reason="native quote and price libraries were not built")
-@pytest.mark.parametrize("columns", [False, True])
-def test_numeric_wave_preserves_frozen_menus_and_fallbacks(columns):
+@pytest.mark.parametrize("mode", ["rows", "columns", "joint"])
+def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
     import numpy as np
 
     from bdlm_serving.runtime.mixedq_native_planner import NativePricePlanner, load_native_quote_state
@@ -779,12 +779,14 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(columns):
             "status": "exact", "matched_cells": [], "iter": {"p50_ms": 1. + args[1]/100}}
 
     db = SimpleNamespace(config={"runtime_row_limit": 192}, config_hash="test", lookup=lookup)
+    columns, joint_menu = mode != "rows", mode == "joint"
     native_quotes = load_native_quote_state(environ["MIXEDQ_NATIVE_QUOTE_TEST"], numeric_menus=True,
-                                           numeric_columns=columns)
+                                           numeric_columns=columns, numeric_joint=joint_menu)
     options = dict(rows_only=True, trace_alternatives=False, shared_quote_menu=True, quote_usage=True,
                    price_search=True, reuse_menu=True, counted_menu=True, compact_state=True,
                    batch_planner=True, terminal_counts=True, gain_table=table, row_target=64)
     native = BudgetPolicy(None, db, **options, numeric_menus=native_quotes, numeric_menu_columns=columns,
+                          numeric_joint_menu=joint_menu,
                           native_price=NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"]))
     reference = BudgetPolicy(None, db, **options)
 
@@ -796,17 +798,23 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(columns):
     cold = state("cold", PROMPT30, 39)
     warm = state("warm", PROMPT, 2*B)
     joint = state("joint", PROMPT, 2*B)
+    spawn = state("spawn", PROMPT30, 39)
     terminal = state("eos", PROMPT, 2*B)
     warm.state.ctrl.initialized.update(range(B, 2*B))
     warm.state.ctrl.ids[B:B+9] = [1]*9
     warm.state.ctrl.dirty.update((B, B+9))
     warm.state._paid_head = (0, B, warm.state.ctrl.block(B))
     joint.state.ctrl.early_resident.add(2*B)
+    joint.state.ctrl.initialized.update(range(B, 3*B))
+    joint.state.ctrl.ids[B:2*B] = [1]*B
+    joint.state.ctrl.dirty.add(B)
+    joint.state.ctrl.resampled_blocks.add(B)
+    spawn.state.spawn_fired = True
     terminal.state.ctrl.eos_stop = B+1
     terminal.state.ctrl.ids[B] = EOS
     terminal.state.ctrl.initialized.update((B, 2*B))
     terminal.state.ctrl.dirty.update((B, 2*B))
-    ready = (cold, warm, joint, terminal)
+    ready = (cold, warm, joint, spawn, terminal)
     before = [_snapshot(live.state.ctrl) for live in ready]
     retained = []
     for fifo, audit in ((ready, True), (ready[::-1], False), (ready[:3], True), (ready, False)):
@@ -814,8 +822,9 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(columns):
         chosen, receipt = native.choose(fifo, audit_menu_reuse=audit)
         assert chosen == expected and receipt["coverage"] == proof["coverage"]
         assert receipt["predicted_iter"] == proof["predicted_iter"]
-        assert receipt["numeric_menu_hits"] == 2
-        assert receipt["terminal_quote_hits"] == (len(fifo) == 4)
+        expected_hits = 2 + sum(live in (joint, spawn) for live in fifo) * joint_menu
+        assert receipt["numeric_menu_hits"] == expected_hits
+        assert receipt["terminal_quote_hits"] == (terminal in fifo)
         retained.append((chosen, expected))
     assert [_snapshot(live.state.ctrl) for live in ready] == before
     assert all(chosen == expected for chosen, expected in retained)

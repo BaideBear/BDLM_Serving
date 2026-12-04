@@ -30,6 +30,7 @@ struct FlatOutput {
     char* rows;
     char* offers;
     PyObject* columns;
+    PyObject* quote_joint;
 };
 
 struct Decref {
@@ -54,6 +55,7 @@ struct Fields {
 };
 
 struct HeadBits {
+    long start = 0;
     long size = 0;
     std::uint32_t masks = 0, resident = 0, dirty = 0;
 };
@@ -74,6 +76,7 @@ bool live_head_bits(PyObject* ctrl, long head, const Fields& fields, HeadBits& b
             || first >= last || last > PyList_GET_SIZE(ids.get())) {
         return false;
     }
+    bits.start = first;
     bits.size = last - first;
     const long mask = PyLong_AsLong(mask_id.get());
     const bool has_dirty = PySet_Size(dirty.get()) > 0;
@@ -113,35 +116,48 @@ void replace_field(PyObject* output, Py_ssize_t index, PyObject* value) {
     Py_DECREF(previous);
 }
 
-bool pack_ordinary(const FlatOutput& out, Py_ssize_t index, long size, int masks, int unresolved,
-                   int dirty, int required, int clean_masks, int prefix) {
-    if (masks < 0 || masks > size || unresolved < 0 || dirty < 0 || unresolved + dirty > kBlock) {
+bool pack_menu(const FlatOutput& out, Py_ssize_t index, long size, int masks, int unresolved,
+               int dirty, int required, int clean_masks, int prefix, int joint_rows,
+               bool joint_sampled, bool joint_closes) {
+    if (masks < 0 || masks > size || unresolved < 0 || dirty < 0 || unresolved + dirty > kBlock
+            || joint_rows < 0 || (joint_rows && joint_rows != size + kBlock)) {
         return false;
     }
-    const std::array<int, 4> offers{4, 8, 16, 32};
+    const std::array<int, kLanes> offers{4, 8, 16, 32, 64};
     std::array<PriceRow, kLanes> rows{};
     std::array<unsigned char, kLanes> active{};
     int used = 0;
     const auto cell = ((masks * 33 + unresolved) * 33 + dirty) * kLanes;
-    for (int j = masks ? 0 : 3; j < 4; ++j) {
+    const bool mandatory = !masks && !joint_sampled;
+    for (int j = mandatory ? 3 : 0; j < (joint_rows && !mandatory ? kLanes : kLanes-1); ++j) {
         const int q = offers[j];
-        const int paid = std::min(q, dirty);
-        const int room = q - paid;
-        const int refresh = masks && room ? std::min({prefix, room / 8, room - (clean_masks > 0)}) : 0;
-        const int sampled = masks ? refresh + std::min(clean_masks, room - refresh) : 0;
-        const bool dense = q == kBlock && masks;
+        int physical, flags;
+        bool sampled;
+        if (q == 2*kBlock) {
+            physical = joint_rows;
+            sampled = joint_sampled;
+            flags = 1 | (joint_closes ? 2 : 0);
+        } else {
+            const int paid = std::min(q, dirty);
+            const int room = q - paid;
+            const int refresh = masks && room ? std::min({prefix, room / 8, room - (clean_masks > 0)}) : 0;
+            const int drawn = masks ? refresh + std::min(clean_masks, room - refresh) : 0;
+            const bool dense = q == kBlock && masks;
+            physical = dense ? static_cast<int>(size) : paid + drawn;
+            sampled = dense || drawn;
+            flags = !masks && paid == required ? 2 : 0;
+        }
         double gain = 0.;
-        if (dense || sampled) {
+        if (sampled) {
             std::memcpy(&gain, out.gains + (cell + j) * sizeof(double), sizeof(double));
             if (gain < 0.) {  // Missing atlas lane.
                 continue;
             }
         }
-        const int physical = dense ? static_cast<int>(size) : paid + sampled;
         if (physical < 1) {
             return false;
         }
-        rows[used] = {gain, physical, !masks && paid == required ? 2 : 0};
+        rows[used] = {gain, physical, flags};
         active[used] = q;
         ++used;
     }
@@ -149,7 +165,8 @@ bool pack_ordinary(const FlatOutput& out, Py_ssize_t index, long size, int masks
         return false;
     }
     // For a fixed ordinary state, paid + sampled is nondecreasing in the
-    // offer, and the full-head lane pays size. Equal rows retain offer order.
+    // offer, the full-head lane pays size and the joint lane also pays the tail.
+    // Equal rows retain offer order.
     std::memcpy(out.rows + index * sizeof(rows), rows.data(), sizeof(rows));
     std::memcpy(out.offers + index * sizeof(active), active.data(), sizeof(active));
     return true;
@@ -167,8 +184,9 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
     if (!paid || !spawn || !ctrl) {
         return nullptr;
     }
+    auto* const quote_joint = flat ? flat->quote_joint : nullptr;
     const bool has_paid = PyTuple_CheckExact(paid.get()) && PyTuple_GET_SIZE(paid.get()) == 3;
-    if ((!has_paid && !allow_live_head) || spawn.get() == Py_True || ctrl.get() == Py_None) {
+    if ((!has_paid && !allow_live_head) || (!quote_joint && spawn.get() == Py_True) || ctrl.get() == Py_None) {
         return no_hit();
     }
     const auto live_head = f.head.get(ctrl.get());
@@ -197,7 +215,12 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
         return no_hit();
     }
     const Ref tail(PyLong_FromLong(aligned_head + kBlock));
-    if (!tail || PySet_Contains(early.get(), tail.get()) != 0) {
+    if (!tail) {
+        return nullptr;
+    }
+    const int tail_resident = PySet_Contains(early.get(), tail.get());
+    const bool joint_possible = tail_resident == 1 || spawn.get() == Py_True;
+    if (tail_resident < 0 || (!quote_joint && joint_possible)) {
         return no_hit();
     }
 
@@ -215,13 +238,14 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
         return no_hit();
     }
     constexpr long limit = 2;
-    long size_value = 0, prefix = 0;
+    long span_start = aligned_head, size_value = 0, prefix = 0;
     Py_ssize_t mask_count = 0, unresolved = 0, dirty_count = 0, required = 0, dirty_masks = 0;
     if (!current) {
         HeadBits bits;
         if (!live_head_bits(ctrl.get(), aligned_head, f, bits)) {
             return no_hit();
         }
+        span_start = bits.start;
         size_value = bits.size;
         mask_count = __builtin_popcount(bits.masks);
         unresolved = size_value - __builtin_popcount(bits.resident);
@@ -251,6 +275,7 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
             return no_hit(); // Leave all closing and mandatory-payment menus to the controller.
         }
         const long first = PyLong_AsLong(start.get());
+        span_start = first;
         size_value = PyLong_AsLong(size.get());
         unresolved = size_value - PySet_GET_SIZE(resident.get());
         dirty_count = PySet_GET_SIZE(dirty.get());
@@ -309,8 +334,41 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
     }
 
     if (flat) {
-        if (!pack_ordinary(*flat, offset, size_value, mask_count, unresolved, dirty_count,
-                           required, mask_count - dirty_masks, prefix)) {
+        Ref joint;
+        PyObject* successor = Py_None;
+        int joint_rows = 0;
+        bool joint_sampled = false, joint_closes = false;
+        if (joint_possible) {
+            const Ref start(PyLong_FromLong(span_start)), size(PyLong_FromLong(size_value)),
+                      debt(PyLong_FromSsize_t(dirty_count));
+            if (!start || !size || !debt) {
+                return nullptr;
+            }
+            PyObject* args[]{state.get(), start.get(), size.get(), mask_count ? Py_True : Py_False, debt.get()};
+            joint = Ref(PyObject_Vectorcall(quote_joint, args, std::size(args), nullptr));
+            if (!joint) {
+                return nullptr;
+            }
+            if (joint.get() != Py_None) {
+                if (!PyTuple_CheckExact(joint.get()) || PyTuple_GET_SIZE(joint.get()) != 4) {
+                    PyErr_SetString(PyExc_TypeError, "invalid joint quote from the frozen controller");
+                    return nullptr;
+                }
+                successor = PyTuple_GET_ITEM(joint.get(), 0);
+                const long rows = PyLong_AsLong(PyTuple_GET_ITEM(joint.get(), 1));
+                if (PyErr_Occurred()) {
+                    return nullptr;
+                }
+                if (rows < 0 || rows > 2*kBlock) {
+                    return no_hit();
+                }
+                joint_rows = static_cast<int>(rows);
+                joint_sampled = PyTuple_GET_ITEM(joint.get(), 2) == Py_True;
+                joint_closes = PyTuple_GET_ITEM(joint.get(), 3) == Py_True;
+            }
+        }
+        if (!pack_menu(*flat, offset, size_value, mask_count, unresolved, dirty_count, required,
+                       mask_count - dirty_masks, prefix, joint_rows, joint_sampled, joint_closes)) {
             return no_hit();
         }
         const auto spec = f.spec.get(state.get());
@@ -323,13 +381,13 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
         }
         if (flat->columns) {
             const Ref m(PyLong_FromSsize_t(mask_count)), u(PyLong_FromSsize_t(unresolved)),
-                      d(PyLong_FromSsize_t(dirty_count)), zero(PyLong_FromLong(0));
-            if (!m || !u || !d || !zero) {
+                      d(PyLong_FromSsize_t(dirty_count)), k(PyLong_FromLong(joint_rows > 0));
+            if (!m || !u || !d || !k) {
                 return nullptr;
             }
             const std::array<PyObject*, kStateFields> values{
-                rid.get(), revision.get(), m.get(), u.get(), d.get(), zero.get(),
-                Py_None, spawn.get(), current ? Py_True : Py_False};
+                rid.get(), revision.get(), m.get(), u.get(), d.get(), k.get(),
+                successor, spawn.get(), current ? Py_True : Py_False};
             for (Py_ssize_t field = 0; field < kStateFields; ++field) {
                 replace_field(PyTuple_GET_ITEM(flat->columns, field), offset, values[field]);
             }
@@ -405,8 +463,14 @@ PyObject* cache_hits(PyObject*, PyObject* args) {
 PyObject* numeric_menus(PyObject*, PyObject* args) {
     PyObject *ready, *gains, *rows, *offers;
     PyObject* columns = nullptr;
-    if (!PyArg_ParseTuple(args, "O!O!O!O!|O!", &PyTuple_Type, &ready, &PyMemoryView_Type, &gains,
-                          &PyByteArray_Type, &rows, &PyByteArray_Type, &offers, &PyTuple_Type, &columns)) {
+    PyObject* quote_joint = nullptr;
+    if (!PyArg_ParseTuple(args, "O!O!O!O!|O!O", &PyTuple_Type, &ready, &PyMemoryView_Type, &gains,
+                          &PyByteArray_Type, &rows, &PyByteArray_Type, &offers, &PyTuple_Type, &columns,
+                          &quote_joint)) {
+        return nullptr;
+    }
+    if (quote_joint && !PyCallable_Check(quote_joint)) {
+        PyErr_SetString(PyExc_TypeError, "joint quote authority must be callable");
         return nullptr;
     }
     const auto n = PyTuple_GET_SIZE(ready);
@@ -439,7 +503,7 @@ PyObject* numeric_menus(PyObject*, PyObject* args) {
         }
     }
     const FlatOutput flat{static_cast<const char*>(view->buf), PyByteArray_AS_STRING(rows),
-                          PyByteArray_AS_STRING(offers), columns};
+                          PyByteArray_AS_STRING(offers), columns, quote_joint};
     const Fields fields;
     Ref result(columns ? nullptr : PyList_New(n));
     if (PyErr_Occurred() || (!columns && !result)) {
@@ -476,7 +540,8 @@ PyMODINIT_FUNC PyInit__mixedq_quote_state() {
     if (!result || PyModule_AddIntConstant(result.get(), "QUOTE_FIELDS", kQuoteFields) < 0
             || PyModule_AddIntConstant(result.get(), "LIVE_HEAD", 1) < 0
             || PyModule_AddIntConstant(result.get(), "NUMERIC_MENUS", 1) < 0
-            || PyModule_AddIntConstant(result.get(), "NUMERIC_STATE_FIELDS", kStateFields) < 0) {
+            || PyModule_AddIntConstant(result.get(), "NUMERIC_STATE_FIELDS", kStateFields) < 0
+            || PyModule_AddIntConstant(result.get(), "NUMERIC_JOINT_MENU", 1) < 0) {
         return nullptr;
     }
     return result.release();
