@@ -16,7 +16,7 @@ SCENARIO = "dataset_sharegpt.model_llada_mini.tp_1"
 
 async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
               prefill_rows=8192, backlog=None, trace_admission=False, profile_forward=False,
-              framework_shape_rounds=(), profile_planner=False):
+              framework_shape_rounds=(), profile_planner=False, steady_windows=1):
     from lmdeploy.messages import GenerationConfig, PytorchEngineConfig
     from lmdeploy.pytorch.engine import Engine
     from lmdeploy.pytorch.engine.engine_loop import EngineLoop
@@ -38,6 +38,7 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
     generator = zip(count(), cycle(prompts))
     decisions, active = deque(), {}
     rows = []
+    steady = []
     admission = []
     prefill_forward_ms = []
     forward_shapes = []
@@ -45,7 +46,8 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
     current_plan = None
     cutoff = asyncio.Event()
     waves = 0
-    start = finish = None
+    start = finish = steady_boundary = None
+    measured = steady_windows*MEASURED
     prefills = 0
     original_schedule = ChunkedDecodeScheduler.schedule
     original_outputs = EngineLoop._make_infer_outputs
@@ -106,7 +108,7 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
             current_plan = None
 
     def observed(loop, batched_outputs, running, model_inputs):
-        nonlocal waves, start, finish, prefills
+        nonlocal waves, start, finish, prefills, steady_boundary
         if cutoff.is_set():
             return original_outputs(loop, batched_outputs, running, model_inputs)
         before = [msg.num_new_tokens for msg in running]
@@ -143,6 +145,7 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
         waves += 1
         if waves == WARMUP:
             start = perf_counter_ns()
+            steady_boundary = start
         elif waves > WARMUP:
             rows.append(dict(round=waves-WARMUP, actual_n=n, decoder_F=1, chunk=chunk,
                              actual_q=q, m2t=m2t, committed=delivered,
@@ -168,7 +171,12 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
                                       query_ids=seq.forward_token_ids, visible_k=history+positions[-1]+1))
                 forward_shapes.append(dict(round=waves-WARMUP, n=n, actual_q=q,
                                            forward_wall_ms=forward_ms, requests=shape))
-            if waves == WARMUP+MEASURED:
+            if steady_windows > 1 and (waves-WARMUP) % MEASURED == 0:
+                stamp = perf_counter_ns()
+                steady.append(dict(first_round=waves-WARMUP-MEASURED, decoder_F=MEASURED,
+                                   wall_ms=(stamp-steady_boundary)/1e6))
+                steady_boundary = stamp
+            if waves == WARMUP+measured:
                 finish = perf_counter_ns()
                 cutoff.set()
         return result
@@ -221,7 +229,7 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
         completed, _ = await asyncio.wait([done, *tasks], return_when=asyncio.FIRST_COMPLETED)
         for task in completed:
             task.result()
-        if not cutoff.is_set() or len(rows) != MEASURED:
+        if not cutoff.is_set() or len(rows) != measured:
             raise RuntimeError("Optimus did not complete its measured decoder window")
     finally:
         for task in tasks:
@@ -259,7 +267,16 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
                   chunks=dict(Counter(r["chunk"] for r in rows)), queue_sha256=fingerprint(prompts),
                   m2t=m2t, committed=committed, tpf=m2t/len(rows), committed_tps=committed/wall,
                   wall_ms=1000*wall, actual_q=sum(r["actual_q"] for r in rows),
-                  artifacts_sha256=loaded_artifacts, window_boundaries="after completed decoder waves 8 and 40")
+                  artifacts_sha256=loaded_artifacts,
+                  window_boundaries=f"after completed decoder waves {WARMUP} and {WARMUP+measured}")
+    if steady:
+        for block in steady:
+            start_ix = block["first_round"]
+            sample = rows[start_ix:start_ix+MEASURED]
+            block.update(committed=sum(r["committed"] for r in sample), M2T=sum(r["m2t"] for r in sample),
+                         actual_Q=sum(r["actual_q"] for r in sample), request_rounds=sum(r["actual_n"] for r in sample),
+                         underfilled=sum(r["actual_n"] < concurrency for r in sample))
+        report["steady_windows"] = steady
     if profile_forward:
         report["forward_profile"] = dict(
             scope="stock synchronized model forward around _async_model_forward",

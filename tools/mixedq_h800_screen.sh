@@ -467,6 +467,7 @@ for backend in "$@"; do
       if [[ ${OPTIMUS_ADMISSION_TRACE:-0} == 1 ]]; then args+=(--elastic-admission-trace); fi
       if [[ ${OPTIMUS_FORWARD_PROFILE:-0} == 1 ]]; then args+=(--elastic-forward-profile); fi
       if [[ ${OPTIMUS_PLANNER_PROFILE:-0} == 1 ]]; then args+=(--elastic-planner-profile); fi
+      if [[ -n ${OPTIMUS_STEADY_WINDOWS:-} ]]; then args+=(--elastic-steady-windows "$OPTIMUS_STEADY_WINDOWS"); fi
       if [[ -n ${OPTIMUS_FRAMEWORK_SHAPE_ROUNDS:-} ]]; then
         read -r -a framework_shape_rounds <<< "$OPTIMUS_FRAMEWORK_SHAPE_ROUNDS"
         args+=(--framework-shape-rounds "${framework_shape_rounds[@]}")
@@ -530,6 +531,10 @@ for backend in "$@"; do
     fi
     if [[ ${SCHEDULER_PROFILE_PREFILL:-0} == 1 ]]; then args+=(--profile-prefill); fi
     if [[ ${SCHEDULER_COMPLETE_FIRST_CYCLE:-0} == 1 ]]; then args+=(--complete-first-cycle); fi
+    if [[ -n ${SCHEDULER_STEADY_WINDOWS:-} ]]; then args+=(--steady-windows "$SCHEDULER_STEADY_WINDOWS"); fi
+    if [[ ${SCHEDULER_REVERSE_QUALITY_ORDER:-0} == 1 ]]; then args+=(--reverse-quality-order); fi
+    if [[ -n ${SCHEDULER_DECODER_MOE_ARM:-} ]]; then args+=(--decoder-moe-arm "$SCHEDULER_DECODER_MOE_ARM"); fi
+    if [[ ${SCHEDULER_FREEZE_STARTUP_GC:-0} == 1 ]]; then args+=(--freeze-startup-gc); fi
     if [[ ${SCHEDULER_PAIRED_REQUEST_METADATA:-0} == 1 ]]; then args+=(--paired-request-metadata); fi
     if [[ ${SCHEDULER_PAIRED_HOST_EDITS:-0} == 1 ]]; then args+=(--paired-host-edits); fi
     if [[ ${SCHEDULER_PAIRED_READ_OWNERSHIP:-0} == 1 ]]; then args+=(--paired-read-ownership); fi

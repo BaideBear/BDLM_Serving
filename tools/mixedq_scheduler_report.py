@@ -732,16 +732,20 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
             quality_order, performance_order, suffixes = PRICE_ORDER[:2], PRICE_ORDER, ("dp", "price")
         elif comparison == "live-prefill":
             quality_order, performance_order, suffixes = LIVE_PREFILL_ORDER[:2], LIVE_PREFILL_ORDER, ("split", "mixed")
+        elif comparison == "decoder-moe":
+            quality_order, performance_order, suffixes = DECODER_MOE_ORDER[:2], DECODER_MOE_ORDER, ("default", "tuned")
         else:
             performance_order = tuple(prior["order"])
             if performance_order not in PREFILL_WIDTH_ORDERS.values():
                 raise ValueError("find a registered prefill-width performance ABBA")
             quality_order = performance_order[:2]
             suffixes = tuple(mode.rsplit("_", 1)[1] for mode in quality_order)
-        if tuple(current["order"]) != quality_order or tuple(prior["order"]) != performance_order:
+        actual_order = tuple(current["order"])
+        allowed_orders = (quality_order, quality_order[::-1]) if comparison == "decoder-moe" else (quality_order,)
+        if actual_order not in allowed_orders or tuple(prior["order"]) != performance_order:
             raise ValueError("find the two quality arms and the matching performance ABBA")
-        arms = tuple((mode, f"{pos}-{mode}", read_window(baseline/f"{base_pos}-{mode}", mode, base_pos))
-                     for pos, (mode, base_pos) in enumerate(zip(quality_order, (4, 3), strict=True), 1))
+        arms = tuple((mode, f"{actual_order.index(mode)+1}-{mode}", read_window(baseline/f"{base_pos}-{mode}", mode, base_pos))
+                     for mode, base_pos in zip(quality_order, (4, 3), strict=True))
     tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False)
     checkpoint_key = fingerprint(load_json(checkpoint/"config.json"))
     corpus_key = sha256(corpus.read_bytes()).hexdigest()
@@ -751,11 +755,12 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
     keys = ("cohort", "n", "seed", "queue_sha256", "gpu_uuid", "closing_timedb_sha256", "frozen_sampling",
             "bounded_dp_rows", "committed_prefix", "reduce_logit_extrema", "prefill_kv_only", "prefill_width",
             "row_target")
-    if comparison in ("price", "prefill", "live-prefill"):
+    if comparison in ("price", "prefill", "live-prefill", "decoder-moe"):
         keys += ("budget_solver", "shared_quote_menu", "reuse_read_ownership", "host_edit_selection")
     if comparison == "live-prefill":
         keys += ("startup_schedule_sha256", "mixed_prefill")
-    for pos, (label, dirname, base) in enumerate(arms, 1):
+    for label, dirname, base in arms:
+        pos = int(dirname.split("-", 1)[0])
         path = root/dirname
         window = read_window(path, base["mode"], pos)
         summary = load_json(path/"summary.json")
@@ -765,6 +770,11 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
         if (any(window[k] != base[k] for k in keys)
                 or (comparison in ("prefill", "live-prefill")
                     and window.get("setwise_slot_checks") != base.get("setwise_slot_checks"))
+                or (comparison == "decoder-moe" and (
+                    env.get("tuned_decoder_moe") != base["tuned_decoder_moe"]
+                    or window["plan_phases"]["decoder_moe_table_sha256"] != base["plan_phases"]["decoder_moe_table_sha256"]
+                    or any(env.get(k) is not True for k in
+                           ("reuse_ordinary_choice", "reuse_joint_choice", "terminal_debt_counts", "setwise_slot_checks"))))
                 or window["cohort"] != "extension90"
                 or env["corpus_sha256"] != corpus_key or env["checkpoint_config_sha256"] != checkpoint_key
                 or env["cap"] != CAP or not window["prefill_kv_only"]
@@ -799,7 +809,13 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
             case_results[index] = dict(correct=correct, timeout=timeout, reason=r["reason"], decoder_F=r["decoder_F"],
                                        decoder_Q=r["decoder_Q"], completed_wave=completed_wave,
                                        output_tokens=len(ids), output_sha256=fingerprint(ids))
-        if final_wave > WARMUP+MEASURED and max(row["completed_wave"] for row in case_results.values()) != final_wave:
+        score_complete = max(row["completed_wave"] for row in case_results.values())
+        declared_complete = quality.get("quality_completed_at_wave")
+        if declared_complete is not None and declared_complete != score_complete:
+            raise ValueError("registered 90th completion does not match the declared cutoff")
+        steady_windows = current.get("steady_windows", 1)
+        if ((steady_windows > 1 and declared_complete is None)
+                or final_wave != max(WARMUP+MEASURED*steady_windows, score_complete)):
             raise ValueError("followup did not end at the completion of the registered cohort")
         outcomes[label] = case_results
         replay_fields = ("M2T", "committed", "actual_Q", "prefill_Q", "prefill_F", "warmup_sample_steps_sha256",
@@ -813,6 +829,8 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
         window.pop("committed_tps")
         result.append(dict(window=window, baseline_rounds_sha256=base["rounds_sha256"],
                            differing_short_window_fields=differing, full_result_sha256=sha256(raw).hexdigest(),
+                           quality_completed_at_wave=score_complete, stopped_at_wave=final_wave,
+                           quality_completed_ms_after_first_window=quality.get("quality_completed_ms_after_first_window"),
                            followup=quality["followup"], followup_ms=quality["followup_ms"],
                            remaining_at_window_end=quality.get("remaining_at_window_end"),
                            stops=dict(Counter(row["reason"] for row in rows)),
@@ -837,6 +855,116 @@ def score_registered_quality(root, baseline, corpus, checkpoint, *, comparison="
                 scorer_sha256=sha256(Path(scoring.__file__).read_bytes()).hexdigest(),
                 tokenizer_sha256=sha256((checkpoint/"tokenizer.json").read_bytes()).hexdigest(),
                 runs=result, groups=groups, cases=outcomes)
+
+
+def _summarize_steady_blocks(blocks, n, expected):
+    count_keys = ("committed", "M2T", "actual_Q", "request_rounds", "underfilled")
+    if (len(blocks) != expected or [b["first_round"] for b in blocks] != list(range(0, expected*MEASURED, MEASURED))
+            or any(b["decoder_F"] != MEASURED or b["wall_ms"] <= 0 or not 0 < b["request_rounds"] <= n*MEASURED
+                   or bool(b["underfilled"]) != (b["request_rounds"] < n*MEASURED) for b in blocks)):
+        raise ValueError("incomplete steady blocks or incorrect batch accounting")
+    wall_ms = sum(b["wall_ms"] for b in blocks)
+    totals = {k: sum(b[k] for b in blocks) for k in count_keys}
+    return dict(decoder_F=expected*MEASURED, wall_ms=wall_ms,
+                committed_tps=1000*totals["committed"]/wall_ms,
+                tpf=totals["M2T"]/(expected*MEASURED), **totals)
+
+
+def read_steady_moe(root, optimus):
+    current = load_json(root/"summary.json")
+    expected = current["steady_windows"]
+    order = tuple(current["order"])
+    if (current["status"] != "complete" or expected < 2
+            or order not in (DECODER_MOE_ORDER[:2], DECODER_MOE_ORDER[:2][::-1])):
+        raise ValueError("expected the two completed steady MoE arms")
+
+    baseline = load_json(optimus/"summary.json")
+    opt_blocks = baseline["steady_windows"]
+    opt_rows = (optimus/"rounds.jsonl").read_bytes()
+    opt_waves = [json.loads(line) for line in opt_rows.splitlines()]
+    target = baseline["n_target"]
+    if (baseline["status"] != "complete" or baseline["physical_decoder_F"] != expected*MEASURED
+            or [w["round"] for w in opt_waves] != list(range(1, 1+expected*MEASURED))
+            or any(w["decoder_F"] != 1 for w in opt_waves) or target != current["n_target"]):
+        raise ValueError("Optimus ran a different continuous window")
+    for block in opt_blocks:
+        rows = opt_waves[block["first_round"]:block["first_round"]+MEASURED]
+        expected_counts = dict(committed=sum(w["committed"] for w in rows), M2T=sum(w["m2t"] for w in rows),
+                               actual_Q=sum(w["actual_q"] for w in rows), request_rounds=sum(w["actual_n"] for w in rows),
+                               underfilled=sum(w["actual_n"] < target for w in rows))
+        if any(block[k] != val for k, val in expected_counts.items()):
+            raise ValueError("Optimus steady blocks differ from the physical wave ledger")
+    opt = _summarize_steady_blocks(opt_blocks, target, expected)
+    if not isclose(opt["wall_ms"], baseline["wall_ms"], abs_tol=.05):
+        raise ValueError("Optimus blocks do not sum to continuous wall clock")
+    opt_card = (optimus.parent/"gpu.uuid").read_text().strip().removeprefix("GPU-")
+    results = []
+    for pos, mode in enumerate(order, 1):
+        path = root/f"{pos}-{mode}"
+        window = read_window(path, mode, pos)
+        env = load_json(path/"environment.json")
+        summary = load_json(path/"summary.json")
+        blocks = summary["steady_windows"]
+        observed = _summarize_steady_blocks(blocks, target, expected)
+        if (any(window[k] != baseline[k] for k in ("cohort", "seed", "queue_sha256"))
+                or window["gpu_uuid"].removeprefix("GPU-") != opt_card or env["cap"] != baseline["cap"]
+                or env["gc_mode"] != "normal"
+                or any(blocks[0][k] != window[k] for k in ("M2T", "committed", "actual_Q", "wall_ms"))
+                or not all("inline_gc_ms" in b and "gen2" in b for b in blocks)):
+            raise ValueError("steady SGLang run does not match the comparison receipt")
+        results.append(dict(
+            mode=mode, position=pos, blocks=blocks, **observed,
+            initial_prefill_ms=window["initial_prefill_ms"], final_cleanup_gc_ms=window["post_gc_ms"],
+            tuning_table_sha256=window["plan_phases"]["decoder_moe_table_sha256"],
+            fallback_rounds=sum(b["fallback_rounds"] for b in blocks),
+            inline_gc_ms=sum(b["inline_gc_ms"] for b in blocks), gen2=sum(b["gen2"] for b in blocks)))
+    if len({r["tuning_table_sha256"] for r in results}) != 1:
+        raise ValueError("MoE arms do not name the same tuning table")
+    return dict(
+        n=target, seed=baseline["seed"], cohort=baseline["cohort"], queue_sha256=baseline["queue_sha256"],
+        gpu_uuid=opt_card, scope="fixed contiguous decoder waves after warmup, including inline GC and refill",
+        optimus=dict(**opt, blocks=opt_blocks, rounds_sha256=sha256(opt_rows).hexdigest(),
+                     artifacts_sha256=baseline["artifacts_sha256"]), sglang=results)
+
+
+def read_steady_gc(control, frozen):
+    entries = []
+    common, ledger = set(), set()
+    mode = "tuned_decoder_moe"
+    for root, uses_freeze in ((control, False), (frozen, True)):
+        meta = load_json(root/"summary.json")
+        if (meta["status"] != "complete" or meta["order"] != [mode]
+                or meta["decoder_moe_arm"] != mode or meta["complete_first_cycle"] or meta["steady_windows"] < 2):
+            raise ValueError("GC comparison requires two isolated tuned decoder arms")
+        path = root/f"1-{mode}"
+        env = load_json(path/"environment.json")
+        boundary = load_json(path/"gc_boundary.json")
+        window = read_window(path, mode, 1)
+        blocks = load_json(path/"summary.json")["steady_windows"]
+        stats = _summarize_steady_blocks(blocks, meta["n_target"], meta["steady_windows"])
+        if (env["gc_mode"] != "normal" or env["freeze_startup_gc"] != uses_freeze
+                or bool(boundary.get("startup_frozen_objects")) != uses_freeze
+                or (uses_freeze and boundary["startup_frozen_objects"] <= boundary["upstream_frozen_objects"])
+                or any(block["underfilled"] or block["fallback_rounds"] for block in blocks)
+                or not 0 <= boundary["pre_window_gc_ms"] + boundary["post_window_gc_ms"] + stats["wall_ms"]
+                <= boundary["arm_elapsed_through_final_gc_ms"]):
+            raise ValueError("GC arm lacks full concurrency, normal collection or lifecycle timing")
+        common.add(tuple(window[k] for k in ("seed", "cohort", "queue_sha256", "gpu_uuid", "row_target", "n"))
+                   + (meta["steady_windows"], env["decoder_moe_table_sha256"], env["closing_timedb_sha256"]))
+        ledger.add(tuple(window[k] for k in ("scheduled_ledger_sha256", "decoder_metadata_sha256",
+                                             "sample_steps_sha256", "completed_sha256"))
+                   + tuple(tuple(b[k] for k in ("committed", "M2T", "actual_Q", "request_rounds",
+                                                "prefill_Q", "prefill_F", "completed")) for b in blocks))
+        entries.append(dict(
+            frozen=uses_freeze, blocks=blocks, **stats,
+            queue_sha256=window["queue_sha256"], seed=window["seed"], gpu_uuid=window["gpu_uuid"],
+            n=window["n"], initial_prefill_ms=window["initial_prefill_ms"], gc_boundary=boundary,
+            native_first_window_rounds_sha256=window["rounds_sha256"],
+            gen2=sum(b["gen2"] for b in blocks), gen2_gc_ms=sum(b["gen2_gc_ms"] for b in blocks),
+            inline_gc_ms=sum(b["inline_gc_ms"] for b in blocks)))
+    if len(common) != 1 or len(ledger) != 1:
+        raise ValueError("GC comparison changed inputs or physical work")
+    return dict(scope="two isolated tuned decoder arms with normal GC and fixed contiguous waves", runs=entries)
 
 
 def read_optimus(paths):
@@ -1046,10 +1174,16 @@ def main():
     q_render = commands.add_parser("row-sweep-plot")
     q_render.add_argument("summary", type=Path)
     q_render.add_argument("--out", type=Path, required=True)
-    for comparison in ("prefill-quality", "row-cap-quality", "price-quality", "live-prefill-quality"):
+    for comparison in ("prefill-quality", "row-cap-quality", "price-quality", "live-prefill-quality", "decoder-moe-quality"):
         quality = commands.add_parser(comparison)
         for name in ("current", "baseline", "corpus", "checkpoint"):
             quality.add_argument(name, type=Path)
+    steady = commands.add_parser("steady-moe")
+    steady.add_argument("current", type=Path)
+    steady.add_argument("optimus", type=Path)
+    steady_gc = commands.add_parser("steady-gc")
+    steady_gc.add_argument("control", type=Path)
+    steady_gc.add_argument("frozen", type=Path)
     args = parser.parse_args()
     if args.command == "summarize":
         print(json.dumps(summarize(args.pairs, args.native), ensure_ascii=False, allow_nan=False, indent=2))
@@ -1062,7 +1196,11 @@ def main():
         print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-sweep-plot":
         plot_row_sweep(load_json(args.summary), args.out)
-    elif args.command in ("prefill-quality", "row-cap-quality", "price-quality", "live-prefill-quality"):
+    elif args.command == "steady-moe":
+        print(json.dumps(read_steady_moe(args.current, args.optimus), ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "steady-gc":
+        print(json.dumps(read_steady_gc(args.control, args.frozen), ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command in ("prefill-quality", "row-cap-quality", "price-quality", "live-prefill-quality", "decoder-moe-quality"):
         print(json.dumps(score_registered_quality(args.current, args.baseline, args.corpus, args.checkpoint,
                                                   comparison=args.command.removesuffix("-quality")),
                          ensure_ascii=False, allow_nan=False, indent=2))

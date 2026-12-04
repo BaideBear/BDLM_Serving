@@ -607,21 +607,33 @@ def observe_gc(enabled):
 
 
 @contextmanager
-def compare_gc(defer_gen2):
+def compare_gc(defer_gen2, freeze_startup=False):
     """Compare automatic generation-2 collection against deferral to a window boundary."""
     thresholds = gc.get_threshold()
-    start = perf_counter_ns()
+    arm_start = start = perf_counter_ns()
     gc.collect(2)
     receipt = {"pre_window_gc_ms": elapsed(start), "upstream_frozen_objects": gc.get_freeze_count()}
+    if freeze_startup:
+        start = perf_counter_ns()
+        gc.freeze()
+        receipt.update(startup_freeze_ms=elapsed(start), startup_frozen_objects=gc.get_freeze_count())
     if defer_gen2:
         gc.set_threshold(thresholds[0], thresholds[1], 2**31-1)
     try:
         yield receipt
     finally:
         gc.set_threshold(*thresholds)
+        if freeze_startup:
+            # The isolated single-arm process exits after this benchmark. No
+            # request created inside the window was moved to the frozen set.
+            start = perf_counter_ns()
+            gc.unfreeze()
+            receipt["startup_unfreeze_ms"] = elapsed(start)
         start = perf_counter_ns()
+        receipt["arm_elapsed_before_final_gc_ms"] = (start-arm_start)/1e6
         receipt["post_window_collected"] = gc.collect(2)
         receipt["post_window_gc_ms"] = elapsed(start)
+        receipt["arm_elapsed_through_final_gc_ms"] = elapsed(arm_start)
 
 
 def _configured_decoder(forward, configs):
@@ -641,6 +653,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                gc_events=None, batch_frozen_sampling=False, audit_samples=False, warmup_policy=None,
                reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False,
                audit_tail_delivery=False, prefill_kv_only=False, prefill_width=16, complete_first_cycle=False,
+               steady_windows=1,
                reuse_ordered_visibility=False, index_trace_groups=False, audit_request_metadata=False,
                share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
                audit_quotes=False, audit_price=False, batch_kv_leases=False, prefill_backend="sglang_triton",
@@ -743,8 +756,17 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     tail_delivery = TailDelivery(B, special) if audit_tail_delivery else None
     tail_audit_ms = 0.
     quality_targets, quality_results = {}, {}
+    quality_completed_at = quality_completed_ms = None
     followup = Counter()
     audited_quotes = Counter()
+    steady = []
+    steady_boundary_ns = None
+    steady_gc_start = 0
+    steady_rounds = steady_windows*MEASURED
+    window_end = WARMUP+MEASURED
+    steady_end = WARMUP+steady_rounds
+    steady_counts = Counter()
+    initial_decoder_receipts = None
     try:
         torch.cuda.reset_peak_memory_stats(runner.device)
         tick = perf_counter_ns()
@@ -758,21 +780,38 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             quality_targets = {rid: dict(index=index, decoder_F=0, decoder_Q=0)
                                for (rid, _), (index, _) in zip(initial[:len(prompts)], prompts, strict=True)}
         for i in count():
-            if i == WARMUP+MEASURED:
+            if steady_windows > 1 and WARMUP < i <= steady_end and (i-WARMUP) % MEASURED == 0:
                 timer.stream.synchronize()
-                window_ms = elapsed(window_start)
+                boundary_ns = perf_counter_ns()
+                if gc_events is not None:
+                    events = gc_events[steady_gc_start:]
+                    steady_counts.update(dict(gen2=sum(generation == 2 for _, generation, _ in events),
+                                              gen2_gc_ms=sum(ms for _, generation, ms in events if generation == 2),
+                                              inline_gc_ms=sum(ms for _, _, ms in events)))
+                    steady_gc_start = len(gc_events)
+                steady.append(dict(first_round=i-WARMUP-MEASURED, decoder_F=MEASURED,
+                                   wall_ms=(boundary_ns-steady_boundary_ns)/1e6, **steady_counts))
+                steady_boundary_ns = boundary_ns
+                steady_counts.clear()
+            if i == window_end:
+                timer.stream.synchronize()
+                window_ms = steady[0]["wall_ms"] if steady else elapsed(window_start)
                 window_peak_bytes = torch.cuda.max_memory_allocated(runner.device)
                 after = inventory(driver.live)
-                decoder_metadata_hash = fingerprint(report["decoder_waves"]) if audit_request_metadata else None
+                initial_decoder_receipts = report["decoder_waves"] if audit_request_metadata else None
+                report["decoder_waves"] = []
                 tail_receipt = tail_delivery.finish(driver.live) if tail_delivery is not None else None
                 quality_start = perf_counter_ns()
                 quality_remaining = len(quality_targets)-len(quality_results)
-            following = i >= WARMUP+MEASURED
-            if following and len(quality_results) == len(quality_targets):
+            following = i >= window_end
+            if i >= steady_end and len(quality_results) == len(quality_targets):
                 break
             if i == WARMUP:
                 torch.cuda.reset_peak_memory_stats(runner.device)
                 window_start = perf_counter_ns()
+                steady_boundary_ns = window_start
+                if gc_events is not None:
+                    steady_gc_start = len(gc_events)
                 before = inventory(driver.live)
             start = perf_counter_ns()
             if gc_events is not None:
@@ -928,6 +967,9 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     finished.append(completion)
                     if target is not None:
                         quality_results[row["rid"]] = {**target, **completion}
+                        if len(quality_results) == len(quality_targets):
+                            quality_completed_at = i+1
+                            quality_completed_ms = (elapsed(quality_start) if following else 0.)
             driver.live[:] = [live for live in driver.live if not live.released]
             total_prompt_q = sum(prefill_q)+mixed_q
             if delayed_prefill:
@@ -938,6 +980,15 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 physical_forwards = driver.physical_forwards-original_forwards
                 if physical_forwards != 1+len(prefill_q):
                     raise RuntimeError("physical forwards differ from the decoder and standalone prompt ledger")
+            if steady_windows > 1 and WARMUP <= i < steady_end:
+                steady_counts.update(dict(
+                    committed=new_tokens, M2T=sum(row["m2t"] for row in chosen),
+                    actual_Q=sum(row["actual_rows"] for row in chosen), prefill_Q=total_prompt_q,
+                    prefill_F=len(prefill_q), request_rounds=len(ready),
+                    underfilled=bool(len(ready) < n), completed=len(finished),
+                    forward_cuda_ms=timing["forward_cuda_ms"],
+                    budget_total_ms=selection["planner_ms"]+timing["budget_vector_ms"],
+                    fallback_rounds=bool(selection["fallback_reason"])))
             if following:
                 followup["decoder_F"] += 1
                 followup["prefill_Q"] += total_prompt_q
@@ -949,7 +1000,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 driver.report["decoder_waves"].clear()
                 for request in finished:
                     driver.report["requests"].pop(request["rid"])
-                if followup["decoder_F"] % 16 == 0 or len(quality_results) == len(quality_targets):
+                if complete_first_cycle and (followup["decoder_F"] % 16 == 0 or quality_completed_at == i+1):
                     print(f"quality: {len(quality_results)}/{len(quality_targets)} "
                           f"registered requests after {i+1} waves", flush=True)
                 continue
@@ -989,6 +1040,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             raise RuntimeError("continuous FIFO leaked SGLang request or KV slots")
 
     committed = sum(r["committed"] for r in rounds)
+    decoder_metadata_hash = fingerprint(initial_decoder_receipts) if initial_decoder_receipts is not None else None
     return rounds, dict(status="complete", n_target=n, decoder_F=len(rounds), wall_ms=window_ms,
                         committed=committed, committed_tps=committed/(window_ms/1000),
                         M2T=sum(r["M2T"] for r in rounds), actual_Q=sum(r["actual_Q"] for r in rounds),
@@ -1013,8 +1065,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                            if audit_request_metadata else {}),
                         **({"tail_delivery": tail_receipt, "tail_audit_ms": tail_audit_ms}
                            if tail_receipt is not None else {}),
+                        **({"steady_windows": steady} if steady_windows > 1 else {}),
                         **({"quality": dict(requests=list(quality_results.values()), followup=dict(followup),
-                                             followup_ms=followup_ms, remaining_at_window_end=quality_remaining)}
+                                             followup_ms=followup_ms, remaining_at_window_end=quality_remaining,
+                                             quality_completed_at_wave=quality_completed_at,
+                                             quality_completed_ms_after_first_window=quality_completed_ms)}
                            if complete_first_cycle else {}),
                         allocator_restored=True, phase_support="timed prospectively; retirements observed after forward")
 
@@ -1156,6 +1211,14 @@ def main():
                         help="measure deduplication of identical native price-search candidates")
     parser.add_argument("--paired-decoder-moe-config", type=Path,
                         help="compare default experts with an explicit decoder-only tiling table")
+    parser.add_argument("--steady-windows", type=int, default=1,
+                        help="measure consecutive 32-wave blocks with normal GC in the MoE quality comparison")
+    parser.add_argument("--reverse-quality-order", action="store_true",
+                        help="run the tuned arm before the default arm in the MoE quality comparison")
+    parser.add_argument("--decoder-moe-arm", choices=DECODER_MOE_ORDER[:2],
+                        help="run an isolated single arm of the sustained MoE comparison")
+    parser.add_argument("--freeze-startup-gc", action="store_true",
+                        help="freeze preexisting process objects before an isolated single-arm benchmark")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
     parser.add_argument("--paired-price-solver", action="store_true",
@@ -1243,8 +1306,18 @@ def main():
     if args.complete_first_cycle and (
             args.cohort != "extension90" or args.count < 90
             or not (width_order or args.paired_price_solver or args.paired_live_prefill
+                    or args.paired_decoder_moe_config is not None
                     or len(args.row_cap_sweep or ()) == 1)):
         parser.error("complete-first-cycle requires extension90, at least 90 slots, and a supported quality comparison")
+    if args.steady_windows < 1 or (args.steady_windows > 1 and args.paired_decoder_moe_config is None):
+        parser.error("steady windows require the decoder MoE comparison")
+    if args.reverse_quality_order and not (args.complete_first_cycle and args.paired_decoder_moe_config is not None):
+        parser.error("reversed order requires the full MoE quality comparison")
+    if args.decoder_moe_arm is not None and (args.paired_decoder_moe_config is None
+            or args.complete_first_cycle or args.steady_windows < 2):
+        parser.error("a single MoE arm requires steady timing with no quality followup")
+    if args.freeze_startup_gc and args.decoder_moe_arm is None:
+        parser.error("startup GC freezing requires an isolated single-arm process")
     if args.paired_live_prefill and (
             not args.use_prefill_kv_only or not args.use_price_solver or args.use_read_ownership
             or args.profile_prefill or args.audit_tail_delivery or args.count < 8):
@@ -1558,6 +1631,7 @@ def main():
                                              reduce_logit_extrema=reduce_logit_extrema,
                                              audit_tail_delivery=args.audit_tail_delivery, prefill_kv_only=prefill_kv_only,
                                              prefill_width=prefill_width, complete_first_cycle=args.complete_first_cycle,
+                                             steady_windows=args.steady_windows,
                                              reuse_ordered_visibility=reuse_ordered_visibility,
                                              index_trace_groups=index_trace_groups,
                                              audit_request_metadata=audit_addresses, share_joint_reads=share_joint_reads,
@@ -1698,6 +1772,7 @@ def main():
                 metadata["unique_price_vectors"] = unique_price_vectors
             if args.paired_decoder_moe_config is not None:
                 metadata["tuned_decoder_moe"] = tuned_decoder_moe
+                metadata["freeze_startup_gc"] = args.freeze_startup_gc
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
             if args.paired_transport_checks:
@@ -1750,6 +1825,10 @@ def main():
             arms, = comparisons
             if args.complete_first_cycle:
                 arms = arms[:2]
+                if args.reverse_quality_order:
+                    arms = arms[::-1]
+            elif args.decoder_moe_arm is not None:
+                arms = (args.decoder_moe_arm,)
             for i, label in enumerate(arms, 1):
                 if gain_table is not None:
                     atlas.estimate.cache_clear()
@@ -1763,9 +1842,10 @@ def main():
                                       *QUOTE_MENU_ORDER, *PRICE_ORDER, *KV_LEASE_ORDER, *PREFILL_ATTN_ORDER,
                                       *TRANSPORT_CHECK_ORDER, *SLOT_CHECK_ORDER, *LIVE_PREFILL_ORDER}
                 candidate = prior_closing if label == "prior_time" else closing_db
-                with compare_gc(True) as boundary:
+                defer_gc = args.steady_windows == 1
+                with compare_gc(defer_gc, freeze_startup=args.freeze_startup_gc) as boundary:
                     window(path, None if fixed else candidate, None if fixed else prefix_cost,
-                           gc_mode="defer", fixed_block=fixed, rows_only=rows_only,
+                           gc_mode="defer" if defer_gc else "normal", fixed_block=fixed, rows_only=rows_only,
                            batch_frozen_sampling=args.batch_frozen_sampling or label == "batch_sampling",
                            bound_rows=label != "full_rows_dp", reuse_committed_residents=label == "reuse_residents",
                            use_committed_prefix=args.use_committed_prefix or label == "committed_prefix",
@@ -1832,7 +1912,9 @@ def main():
                            unique_price_vectors=label == "unique_price_vectors",
                            tuned_decoder_moe=label == "tuned_decoder_moe")
                 dump(path/"gc_boundary.json", boundary)
-            dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
+            dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count,
+                                               complete_first_cycle=args.complete_first_cycle,
+                                               steady_windows=args.steady_windows, decoder_moe_arm=args.decoder_moe_arm))
         elif args.paired_gc:
             args.out.mkdir()
             arms = ("normal", "defer", "defer", "normal")
