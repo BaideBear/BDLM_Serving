@@ -14,6 +14,7 @@ range assembled by ``bind_prompt`` without running attention.
 
 import math
 from dataclasses import replace
+from os import environ
 from types import SimpleNamespace
 
 import pytest
@@ -638,6 +639,52 @@ def test_ordinary_menu_reuse_accounts_for_prefix_capacity_and_preserves_live_row
     assert proof["menu_reuse"] == {"eligible": 3, "hits": 1}
     assert [next(q[1] for q in row["alternatives"] if q[0] == 16) for row in rows] == [8, 10, 10]
     assert requests[1].state.select(16).rows != requests[2].state.select(16).rows
+
+
+@pytest.mark.skipif(not environ.get("MIXEDQ_NATIVE_QUOTE_TEST"), reason="native quote extension was not built")
+def test_native_wave_quotes_reuse_only_current_ordinary_menu_entries():
+    from bdlm_serving.runtime.mixedq_native_planner import NATIVE_QUOTE_FIELDS, load_native_quote_state
+    from tools.mixedq_scheduler32 import BudgetPolicy
+
+    m = _modules()
+    native = load_native_quote_state(environ["MIXEDQ_NATIVE_QUOTE_TEST"])
+    db = SimpleNamespace(config={"runtime_row_limit": 256}, config_hash="test",
+                         lookup=lambda *_a, **_k: {"status": "exact", "matched_cells": [], "iter": {"p50_ms": 1.}})
+    atlas = SimpleNamespace(estimate=lambda *_a: {"m2t": 1.})
+    options = dict(rows_only=True, shared_quote_menu=True, quote_usage=True, price_search=True, batch_planner=True,
+                   reuse_menu=True, counted_menu=True, compact_state=True)
+    candidate = BudgetPolicy(atlas, db, **options, native_quote_state=native)
+    baseline = BudgetPolicy(atlas, db, **options)
+    requests = []
+    for start in (1, 8, 11):
+        state = m.FrozenState(m.RequestSpec(str(start), PROMPT, 16, 2*B), MASK, [EOS], VOCAB)
+        state.finish_prefill(B)
+        state.ctrl.initialized.update(range(B, 2*B))
+        state.ctrl.ids[B:2*B] = [MASK if start <= i < start+8 else 1 for i in range(B)]
+        state.ctrl.dirty.update((B, B+start))
+        state._paid_head = (state.ctrl.version, state.head, state.ctrl.block(state.head))
+        requests.append(SimpleNamespace(state=state))
+    ready = tuple(requests)
+    expected, _ = baseline.choose(ready, audit_menu_reuse=True)
+    cold, cold_proof = candidate.choose(ready, audit_menu_reuse=True)
+    warm, proof = candidate.choose(ready, audit_menu_reuse=True)
+    assert expected == cold == warm
+    assert cold_proof["native_quote_hits"] == 0 and proof["native_quote_hits"] == len(ready)
+    assert proof["menu_reuse"] == {"eligible": 3, "hits": 3}
+    cache = candidate.request_menus
+    scratch = candidate.native_quote_scratch
+    assert len(scratch) == NATIVE_QUOTE_FIELDS*len(ready)
+    with pytest.raises(ValueError, match="does not match"):
+        native(ready, cache, scratch[:-1])
+    requests[0].state.ctrl.version += 1
+    requests[1].state.ctrl.early_resident.add(2*B)
+    requests[2].state.ctrl.eos_stop = B
+    native(ready, cache, scratch)
+    assert scratch == [None]*len(scratch)
+    requests[1].state.ctrl.early_resident.clear()
+    requests[1].state.spawn_fired = True
+    native(ready, cache, scratch)
+    assert scratch == [None]*len(scratch)
 
 
 @pytest.mark.parametrize("invalidate", ("drop_resident", "dirty"))

@@ -1,0 +1,234 @@
+// Read already validated, revision-local LLaDA heads for the ordinary menu cache.
+#define PY_SSIZE_T_CLEAN
+#include <Python.h>
+
+#include <algorithm>
+#include <memory>
+
+namespace {
+constexpr long kBlock = 32;
+constexpr long kStallLimit = 8 * kBlock + 2;
+constexpr Py_ssize_t kQuoteFields = 7;
+
+struct Decref {
+    void operator()(PyObject* p) const { Py_DECREF(p); }
+};
+using Ref = std::unique_ptr<PyObject, Decref>;
+
+// Intern names once per call, rather than constructing attribute names per request.
+struct Field {
+    Ref name;
+    explicit Field(const char* s) : name(PyUnicode_InternFromString(s)) {}
+    Ref get(PyObject* obj) const { return Ref(PyObject_GetAttr(obj, name.get())); }
+};
+
+struct Fields {
+    Field state{"state"}, ctrl{"ctrl"}, paid_head{"_paid_head"}, spawn{"spawn_fired"},
+          spec{"spec"}, request_id{"request_id"}, version{"version"}, head{"head"},
+          pending{"pending"}, stall{"stall"}, eos{"eos_stop"}, done{"done"}, failed{"failed"},
+          early{"early_resident"}, law{"law"}, num{"num"}, den{"den"},
+          start{"start"}, size{"size"}, masks{"masks"}, dirty{"dirty"}, resident{"resident"};
+};
+
+PyObject* no_hit() {
+    if (PyErr_Occurred()) {
+        return nullptr;
+    }
+    Py_RETURN_NONE;
+}
+
+void replace_field(PyObject* output, Py_ssize_t index, PyObject* value) {
+    auto* const previous = PyList_GET_ITEM(output, index);
+    Py_INCREF(value);
+    PyList_SET_ITEM(output, index, value);
+    Py_DECREF(previous);
+}
+
+PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_ssize_t offset, const Fields& f) {
+    const auto state = f.state.get(live);
+    if (!state) {
+        return nullptr;
+    }
+    const auto paid = f.paid_head.get(state.get());
+    const auto spawn = f.spawn.get(state.get());
+    const auto ctrl = f.ctrl.get(state.get());
+    if (!paid || !spawn || !ctrl) {
+        return nullptr;
+    }
+    if (paid.get() == Py_None || spawn.get() == Py_True || ctrl.get() == Py_None
+            || !PyTuple_CheckExact(paid.get()) || PyTuple_GET_SIZE(paid.get()) != 3) {
+        return no_hit();
+    }
+    const auto live_head = f.head.get(ctrl.get());
+    const auto revision = f.version.get(ctrl.get());
+    const auto eos = f.eos.get(ctrl.get());
+    const auto pending = f.pending.get(ctrl.get());
+    const auto stall = f.stall.get(ctrl.get());
+    const auto done = f.done.get(ctrl.get());
+    const auto failed = f.failed.get(ctrl.get());
+    if (!live_head || !revision || !eos || !pending || !stall || !done || !failed) {
+        return nullptr;
+    }
+    if (eos.get() != Py_None || pending.get() != Py_None || done.get() != Py_False
+            || failed.get() != Py_False || PyLong_AsLong(stall.get()) >= kStallLimit
+            || PyObject_RichCompareBool(revision.get(), PyTuple_GET_ITEM(paid.get(), 0), Py_EQ) != 1
+            || PyObject_RichCompareBool(live_head.get(), PyTuple_GET_ITEM(paid.get(), 1), Py_EQ) != 1) {
+        return no_hit();
+    }
+    const auto early = f.early.get(ctrl.get());
+    const long aligned_head = PyLong_AsLong(live_head.get());
+    if (!early || PyErr_Occurred() || aligned_head < 0 || aligned_head > PY_SSIZE_T_MAX - kBlock) {
+        return no_hit();
+    }
+    const Ref tail(PyLong_FromLong(aligned_head + kBlock));
+    if (!tail || PySet_Contains(early.get(), tail.get()) != 0) {
+        return no_hit();
+    }
+
+    auto* const block = PyTuple_GET_ITEM(paid.get(), 2);
+    const auto start = f.start.get(block);
+    const auto size = f.size.get(block);
+    const auto masks = f.masks.get(block);
+    const auto dirty = f.dirty.get(block);
+    const auto resident = f.resident.get(block);
+    const auto law = f.law.get(ctrl.get());
+    if (!start || !size || !masks || !dirty || !resident || !law) {
+        return nullptr;
+    }
+    if (!PyAnySet_Check(masks.get()) || !PyAnySet_Check(dirty.get()) || !PyAnySet_Check(resident.get())) {
+        return no_hit();
+    }
+    const Py_ssize_t mask_count = PySet_GET_SIZE(masks.get());
+    if (mask_count == 0) {
+        return no_hit(); // Leave all closing and mandatory-payment menus to the controller.
+    }
+    const long first = PyLong_AsLong(start.get());
+    const long size_value = PyLong_AsLong(size.get());
+    const Py_ssize_t unresolved = size_value - PySet_GET_SIZE(resident.get());
+    const Py_ssize_t dirty_count = PySet_GET_SIZE(dirty.get());
+    if (PyErr_Occurred() || first < aligned_head || first - aligned_head >= kBlock
+            || size_value < 1 || size_value > kBlock - (first - aligned_head) || unresolved < 0) {
+        return no_hit();
+    }
+    const auto num = f.num.get(law.get());
+    const auto den = f.den.get(law.get());
+    if (!num || !den) {
+        return nullptr;
+    }
+    const long numerator = PyLong_AsLong(num.get());
+    const long denominator = PyLong_AsLong(den.get());
+    // Only the frozen live law is supported by this experiment.
+    if (PyErr_Occurred() || numerator != 1 || denominator != 8) {
+        return no_hit();
+    }
+    const long limit = 16 * numerator / denominator;
+    const Ref masks_iter(PyObject_GetIter(masks.get()));
+    if (!masks_iter) {
+        return nullptr;
+    }
+    long anchor = first + size_value;
+    Py_ssize_t dirty_masks = 0;
+    while (Ref row{PyIter_Next(masks_iter.get())}) {
+        anchor = std::min(anchor, PyLong_AsLong(row.get()));
+        if (dirty_count) {
+            const int is_dirty = PySet_Contains(dirty.get(), row.get());
+            if (is_dirty < 0) {
+                return nullptr;
+            }
+            dirty_masks += is_dirty;
+        }
+    }
+    if (PyErr_Occurred() || anchor < first) {
+        return no_hit();
+    }
+    long prefix = 0;
+    if (PySet_GET_SIZE(resident.get())) {
+        for (long pos = anchor - 1; pos >= first && prefix < limit; --pos) {
+            const Ref row(PyLong_FromLong(pos));
+            if (!row) {
+                return nullptr;
+            }
+            const int is_resident = PySet_Contains(resident.get(), row.get());
+            const int is_dirty = dirty_count ? PySet_Contains(dirty.get(), row.get()) : 0;
+            if (is_resident < 0 || is_dirty < 0) {
+                return nullptr;
+            }
+            prefix += is_resident && !is_dirty;
+        }
+    }
+
+    const Ref mud(Py_BuildValue("(nnn)", mask_count, unresolved, dirty_count));
+    if (!mud) {
+        return nullptr;
+    }
+    const Ref key(Py_BuildValue("(lOnnnlOOO)", size_value, mud.get(), dirty_count, Py_ssize_t{0},
+                               mask_count - dirty_masks, prefix, Py_None, Py_None, law.get()));
+    if (!key) {
+        return nullptr;
+    }
+    auto* const hit = PyDict_GetItemWithError(cache, key.get());
+    if (!hit || hit == Py_None) {
+        return no_hit();
+    }
+    const auto spec = f.spec.get(state.get());
+    if (!spec) {
+        return nullptr;
+    }
+    const auto rid = f.request_id.get(spec.get());
+    if (!rid) {
+        return nullptr;
+    }
+    replace_field(output, offset, hit);
+    replace_field(output, offset + 1, rid.get());
+    replace_field(output, offset + 2, revision.get());
+    for (Py_ssize_t i = 0; i < 3; ++i) {
+        replace_field(output, offset + 3 + i, PyTuple_GET_ITEM(mud.get(), i));
+    }
+    replace_field(output, offset + 6, spawn.get());
+    Py_RETURN_TRUE;
+}
+
+PyObject* cache_hits(PyObject*, PyObject* args) {
+    PyObject* ready;
+    PyObject* cache;
+    PyObject* output;
+    if (!PyArg_ParseTuple(args, "O!O!O!", &PyTuple_Type, &ready, &PyDict_Type, &cache, &PyList_Type, &output)) {
+        return nullptr;
+    }
+    const auto n = PyTuple_GET_SIZE(ready);
+    if (n > PY_SSIZE_T_MAX / kQuoteFields || PyList_GET_SIZE(output) != n * kQuoteFields) {
+        PyErr_SetString(PyExc_ValueError, "native quote buffer does not match the FIFO wave");
+        return nullptr;
+    }
+    const Fields fields;
+    if (PyErr_Occurred()) {
+        return nullptr;
+    }
+    for (Py_ssize_t i = 0; i < n; ++i) {
+        const auto offset = i * kQuoteFields;
+        const Ref quote(cached_ordinary(PyTuple_GET_ITEM(ready, i), cache, output, offset, fields));
+        if (!quote) {
+            return nullptr;
+        }
+        if (quote.get() == Py_None && PyList_GET_ITEM(output, offset) != Py_None) {
+            for (Py_ssize_t field = 0; field < kQuoteFields; ++field) {
+                replace_field(output, offset + field, Py_None);
+            }
+        }
+    }
+    Py_RETURN_NONE;
+}
+
+PyMethodDef methods[] = {{"cache_hits", cache_hits, METH_VARARGS, "Read ordinary revision-local cached quotes."},
+                        {nullptr, nullptr, 0, nullptr}};
+PyModuleDef module = {PyModuleDef_HEAD_INIT, "_mixedq_quote_state", nullptr, -1, methods,
+                      nullptr, nullptr, nullptr, nullptr};
+}  // namespace
+
+PyMODINIT_FUNC PyInit__mixedq_quote_state() {
+    Ref result(PyModule_Create(&module));
+    if (!result || PyModule_AddIntConstant(result.get(), "QUOTE_FIELDS", kQuoteFields) < 0) {
+        return nullptr;
+    }
+    return result.release();
+}

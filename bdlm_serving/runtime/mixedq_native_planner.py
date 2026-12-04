@@ -1,5 +1,6 @@
 """Optional native price-vector generation for LLaDA's five-budget scheduler."""
 import ctypes as C
+from importlib.util import module_from_spec, spec_from_file_location
 from math import isfinite
 from pathlib import Path
 from struct import Struct
@@ -13,6 +14,18 @@ _LANES = 5
 _MAX_VECTORS = 4*(14+3)
 _RECORD = Struct("=dii")
 _DTYPE = np.dtype([("gain", np.float64), ("rows", np.int32), ("flags", np.int32)])
+NATIVE_QUOTE_FIELDS = 7
+
+
+def load_native_quote_state(library):
+    spec = spec_from_file_location("_mixedq_quote_state", Path(library).resolve(strict=True))
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load the native LLaDA quote extension")
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if getattr(module, "QUOTE_FIELDS", None) != NATIVE_QUOTE_FIELDS:
+        raise ImportError("native LLaDA quote buffer ABI mismatch")
+    return module.cache_hits
 
 
 class NativePricePlanner:

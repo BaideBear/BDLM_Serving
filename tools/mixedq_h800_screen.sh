@@ -126,6 +126,9 @@ if [[ $entry == tools.mixedq_scheduler32 && -n ${SCHEDULER_NATIVE_PRICE_LIB:-} ]
     sha256sum "$SCHEDULER_M2T_GAIN_TABLE" >> "$RESULT_DIR/code.sha256"
   fi
 fi
+if [[ $entry == tools.mixedq_scheduler32 && -n ${SCHEDULER_NATIVE_QUOTE_LIB:-} ]]; then
+  sha256sum bdlm_serving/runtime/mixedq_quote_state.cc "$SCHEDULER_NATIVE_QUOTE_LIB" >> "$RESULT_DIR/code.sha256"
+fi
 if [[ $entry == tools.mixedq_timedb_profile ]]; then
   sha256sum tools/{mixedq_llada_runner,mixedq_gemma_wave_replay,mixedq_gemma_decision_audit,mixedq_timedb_spread}.py \
     integrations/sglang/{*.patch,gemma_cohort.py,gemma_entry.py,gemma_expert_groups.py,gemma_fixed.py,gemma_runner.py} \
@@ -560,6 +563,7 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_PREFIX_LEDGER:-0} == 1 ]]; then args+=(--paired-prefix-ledger); fi
     if [[ ${SCHEDULER_PAIRED_DEVICE_OWNERSHIP:-0} == 1 ]]; then args+=(--paired-device-ownership); fi
     if [[ ${SCHEDULER_PAIRED_GROUPED_PRICE:-0} == 1 ]]; then args+=(--paired-grouped-price); fi
+    if [[ -n ${SCHEDULER_NATIVE_QUOTE_LIB:-} ]]; then args+=(--paired-native-quotes "$SCHEDULER_NATIVE_QUOTE_LIB"); fi
     if [[ ${SCHEDULER_USE_SHARED_QUOTE_MENU:-0} == 1 ]]; then args+=(--use-shared-quote-menu); fi
     if [[ ${SCHEDULER_PAIRED_PRICE_SOLVER:-0} == 1 ]]; then args+=(--paired-price-solver); fi
     if [[ ${SCHEDULER_PAIRED_KV_LEASES:-0} == 1 ]]; then args+=(--paired-kv-leases); fi

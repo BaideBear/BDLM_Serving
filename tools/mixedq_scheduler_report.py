@@ -18,7 +18,7 @@ from tools.mixedq_scheduler32 import (
     DIRECT_TRANSPORT_ORDER, READ_PREFIX_ORDER, BATCH_PLANNER_ORDER, NATIVE_PLANNER_ORDER, COUNTED_MENU_ORDER,
     GAIN_TABLE_ORDER, ORDERED_BUDGET_ORDER, COMPACT_STATE_ORDER, SLOT_ENTRY_ORDER, COMBINED_PLAN_ORDER,
     SAMPLED_LOGIT_ORDER, PRIVATE_LAYOUT_ORDER, BATCH_UPLOAD_ORDER, PREWRITE_HEAD_ORDER,
-    LEDGER_PREFIX_ORDER, DEVICE_OWNERSHIP_ORDER, GROUPED_PRICE_ORDER, POST_PREWRITE_MODES,
+    LEDGER_PREFIX_ORDER, DEVICE_OWNERSHIP_ORDER, GROUPED_PRICE_ORDER, NATIVE_QUOTE_ORDER, POST_PREWRITE_MODES,
 )
 
 
@@ -47,6 +47,7 @@ STRICT_RUNTIME_PAIRS = {
     LEDGER_PREFIX_ORDER: ("prefix_ledger", "prefix_ledger"),
     DEVICE_OWNERSHIP_ORDER: ("private_device_validation", "fused_device_checks"),
     GROUPED_PRICE_ORDER: ("grouped_price", "grouped_price"),
+    NATIVE_QUOTE_ORDER: ("native_quotes", "native_quotes"),
 }
 STRICT_RUNTIME_MODES = {mode: flag for order, (flag, _) in STRICT_RUNTIME_PAIRS.items() for mode in order}
 PROJECTION_MODES = frozenset((*PROJECTION_ORDER, *PROJECTION_ROWS_ORDER))
@@ -445,9 +446,14 @@ def summarize_plan_phases(path, waves, env, mode):
                 or (sum(checks) < sum(reads)) != (mode == "fused_device_checks")):
             raise ValueError(f"{path}: ownership coverage does not match the device-check ablation")
         ownership = dict(ownership_rows=sum(checks), attention_read_rows=sum(reads))
+    quote_hits = [w.get("native_quote_hits", 0) for w in waves]
+    if mode in NATIVE_QUOTE_ORDER and (bool(sum(quote_hits)) != (mode == "native_quotes")
+                                      or any(not 0 <= n <= h for n, h in zip(quote_hits, paid_head_hits, strict=True))):
+        raise ValueError(f"{path}: native ordinary quote coverage is inconsistent")
     return dict(plan_phases=dict(
         groups=sum(r["groups"] for r in records), prefix_groups=sum(r["prefix_groups"] for r in records),
         paid_head_hits=sum(paid_head_hits),
+        **({"native_quote_hits": sum(quote_hits)} if mode in NATIVE_QUOTE_ORDER else {}),
         **({"compact_state_reads": sum(compact_reads)}
            if mode in (*COMPACT_STATE_ORDER, *COMBINED_PLAN_ORDER, *SAMPLED_LOGIT_ORDER, *PRIVATE_LAYOUT_ORDER,
                        *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER, *POST_PREWRITE_MODES)
