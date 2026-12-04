@@ -50,6 +50,7 @@ HOST_EDIT_ORDER = ("tensor_edits", "host_scalar_edits", "host_scalar_edits", "te
 READ_OWNERSHIP_ORDER = ("rebuilt_read_ownership", "shared_read_ownership",
                         "shared_read_ownership", "rebuilt_read_ownership")
 QUOTE_MENU_ORDER = ("separate_quotes", "shared_menu", "shared_menu", "separate_quotes")
+QUOTE_USAGE_ORDER = ("materialized_rows", "row_counts", "row_counts", "materialized_rows")
 PRICE_ORDER = ("exact_dp_price_reference", "resource_price", "resource_price", "exact_dp_price_reference")
 KV_LEASE_ORDER = ("sequential_kv_leases", "batched_kv_leases", "batched_kv_leases", "sequential_kv_leases")
 TRANSPORT_CHECK_ORDER = ("per_field_transport", "batched_transport", "batched_transport", "per_field_transport")
@@ -113,9 +114,11 @@ def quote_menu(offers, quote):
 class BudgetPolicy:
     def __init__(self, atlas, db, closing_db=None, prefix_cost=None, *, trace_alternatives=True,
                  rows_only=False, bound_rows=True, row_target=None, head_close_bonus=0., delay_early_spawn=False,
-                 shared_quote_menu=False, profile_quotes=False, price_search=False):
+                 shared_quote_menu=False, profile_quotes=False, price_search=False, quote_usage=False):
         if shared_quote_menu and not rows_only:
             raise ValueError("the shared menu produces rows-only quotes")
+        if quote_usage and not shared_quote_menu:
+            raise ValueError("budget usage requires shared quotes")
         self.atlas, self.db, self.closing_db = atlas, db, closing_db
         self.prefix_cost = prefix_cost
         self.prefix_rows = None
@@ -130,6 +133,7 @@ class BudgetPolicy:
         self.shared_quote_menu = shared_quote_menu
         self.profile_quotes = profile_quotes
         self.price_search = price_search
+        self.quote_usage = quote_usage
 
     def lookup(self, rows, flags):
         key = self.n, rows, flags
@@ -167,7 +171,9 @@ class BudgetPolicy:
             successor = successor_offer(state)
             offers = OFFERS if successor is not None else OFFERS[:-1]
             quote_start = perf_counter_ns() if self.profile_quotes else 0
-            if self.shared_quote_menu:
+            if self.quote_usage:
+                quoted_calls = state.quote_budget_usage(offers, head=head)
+            elif self.shared_quote_menu:
                 quoted_calls = state.quote_budgets(offers, head=head)
             else:
                 quoted_calls = quote_menu(offers, state.quote_budget if self.rows_only else state.select)
@@ -175,36 +181,47 @@ class BudgetPolicy:
                 quote_time += elapsed(quote_start)
             quoted = {}
             for q, call in quoted_calls.items():
-                tail = any(row >= state.head+B for row in call.rows)
-                flags = (TAIL if tail else 0) | (CLOSING if settles_head(state, head, call) else 0)
-                quoted[q] = call, flags
+                if self.quote_usage:
+                    rows, sampled, tail, closes, _ = call
+                else:
+                    rows, sampled = len(call.rows), bool(call.sampled)
+                    tail = any(row >= state.head+B for row in call.rows)
+                    closes = settles_head(state, head, call)
+                flags = (TAIL if tail else 0) | (CLOSING if closes else 0)
+                quoted[q] = rows, sampled, flags
             default_q = B if B in quoted else 2*B
             if default_q not in quoted:
                 raise RuntimeError("frozen Request has no validated fallback offer")
-            default, flags = quoted[default_q]
-            mandatory = default.phase == "paid_eos" or all(not call.sampled for call, _ in quoted.values())
+            default_rows, _, flags = quoted[default_q]
+            mandatory = state.ctrl.eos_stop is not None or all(not sampled for _, sampled, _ in quoted.values())
             defer_spawn = (self.delay_early_spawn and not mandatory and successor == "spawn"
                            and mud[0] > B//4 and 2*B in quoted)
             predicted = {}
-            for q, (call, flags_q) in quoted.items():
+            for q, (rows, sampled, flags_q) in quoted.items():
                 if (mandatory and q != default_q) or (defer_spawn and q == 2*B):
                     continue
                 # A paid writeback has deterministic zero M2T from the quote.
-                estimate = self.atlas.estimate(*mud, q) if call.sampled else {"m2t": 0.0}
+                estimate = self.atlas.estimate(*mud, q) if sampled else {"m2t": 0.0}
                 if estimate is not None:
-                    predicted[q] = Action(q, len(call.rows), estimate["m2t"], flags_q)
+                    predicted[q] = Action(q, rows, estimate["m2t"], flags_q)
             safe_gain = predicted[default_q].gain if default_q in predicted else 0.
-            fallback.append(Action(default_q, len(default.rows), safe_gain, flags))
+            fallback.append(Action(default_q, default_rows, safe_gain, flags))
             if not predicted:
                 raise RuntimeError("response corpus has no prediction for a mandatory fallback")
-            eligible = (distinct_head_settlements(head, state.head+B, {q: quoted[q][0] for q in predicted})
-                        if self.head_close_bonus and not mandatory and not head.masks else frozenset())
+            eligible = frozenset()
+            if self.head_close_bonus and not mandatory and not head.masks:
+                if self.quote_usage:
+                    eligible = frozenset(q for q in predicted if quoted_calls[q].pays_head)
+                    if len(eligible) == len(predicted):
+                        eligible = frozenset()
+                else:
+                    eligible = distinct_head_settlements(head, state.head+B, {q: quoted_calls[q] for q in predicted})
             rewarded.append({q: predicted[q].gain for q in eligible})
             menus.append(tuple(Action(a.offer, a.rows, a.gain+self.head_close_bonus, a.flags)
                                if a.offer in eligible else a for a in predicted.values()))
             alternatives = ([[a.offer, a.rows, a.gain, phase(a.flags)] for a in predicted.values()]
                             if self.trace_alternatives else None)
-            traces.append(dict(rid=state.spec.request_id, revision=default.revision, M=mud[0], U=mud[1], D=mud[2],
+            traces.append(dict(rid=state.spec.request_id, revision=state.ctrl.version, M=mud[0], U=mud[1], D=mud[2],
                                k=int(2*B in quoted and successor in {"resident", "spawn"}),
                                successor_offer=successor, paid_spawn_fired=state.spawn_fired,
                                deferred_early_spawn=defer_spawn,
@@ -526,17 +543,33 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     state = live.state
                     offers = OFFERS if successor_offer(state) is not None else OFFERS[:-1]
                     expected = quote_menu(offers, state.quote_budget)
-                    got = state.quote_budgets(offers, head=state.ctrl.block(state.head))
+                    head = state.ctrl.block(state.head)
+                    got = state.quote_budgets(offers, head=head)
                     if list(got.items()) != list(expected.items()):
                         raise RuntimeError("shared quote menu changed a legal offer, row, or sampler decision")
+                    if policy.quote_usage:
+                        split = state.head+B
+                        required = head.dirty | (set(range(head.start, head.start+head.size))-head.resident)
+                        usage = state.quote_budget_usage(offers, head=head)
+                        expected_usage = {
+                            q: (len(call.rows), bool(call.sampled), any(r >= split for r in call.rows),
+                                settles_head(state, head, call),
+                                call.phase != "paid_eos" and not head.masks and required.issubset(call.rows)
+                                and all(r >= split for r in call.sampled))
+                            for q, call in expected.items()
+                        }
+                        if list(usage.items()) != list(expected_usage.items()):
+                            raise RuntimeError("budget usage differs from materialized frozen menu")
                     audited_quotes.update(call.phase for call in got.values())
                     audited_quotes["states"] += 1
             inputs = [len(live.state.tokens) for live in ready]
             chooser = warmup_policy if i < WARMUP and warmup_policy is not None else policy
+            choose_start = perf_counter_ns()
             if audit_price and i < WARMUP:
                 chosen, selection = chooser.choose(ready, audit_price=True, audit_row_target=policy.row_target)
             else:
                 chosen, selection = chooser.choose(ready)
+            selection["planner_ms"] = elapsed(choose_start)
             if chooser is not policy and chooser.costs is not policy.costs:
                 policy.choose(ready)  # Prime the alternate time table without advancing this warmup state.
             if inspect_wave is not None:
@@ -664,6 +697,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                         M2T=sum(r["M2T"] for r in rounds), actual_Q=sum(r["actual_Q"] for r in rounds),
                         forward_cuda_ms=sum(r["forward_cuda_ms"] for r in rounds),
                         preview_ms=sum(r["preview_ms"] for r in rounds), solver_ms=sum(r["solver_ms"] for r in rounds),
+                        planner_ms=sum(r["planner_ms"] for r in rounds),
                         **({"quote_audit": dict(audited_quotes), "quote_ms": sum(r["quote_ms"] for r in rounds)}
                            if audit_quotes else {}),
                         active_hist=dict(Counter(r["n_actual"] for r in rounds)),
@@ -769,6 +803,8 @@ def main():
                         help="compare shared and separately built decoder read ownership operands")
     parser.add_argument("--paired-quote-menu", action="store_true",
                         help="compare separate frozen quotes against one revision-local shared menu")
+    parser.add_argument("--paired-quote-usage", action="store_true",
+                        help="compare materialized and count-only quotes with the same price scheduler")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
     parser.add_argument("--paired-price-solver", action="store_true",
@@ -820,7 +856,11 @@ def main():
         parser.error("a positive shared target requires the early-spawn comparison")
     priced_runtime_pair = args.use_price_solver and (
         args.paired_kv_leases or args.paired_prefill_attention or args.paired_transport_checks
-        or args.paired_slot_checks or width_order or args.mixed_prefill_probe_rounds or args.paired_live_prefill)
+        or args.paired_slot_checks or width_order or args.mixed_prefill_probe_rounds
+        or args.paired_live_prefill or args.paired_quote_usage)
+    if args.paired_quote_usage and not (args.use_price_solver and args.use_shared_quote_menu
+                                        and args.use_prefill_kv_only):
+        parser.error("quote usage requires shared menus, price scheduling and KV-only prefill")
     if args.price_row_target is not None and (args.price_row_target < 1 or not (
             args.paired_price_solver or priced_runtime_pair)):
         parser.error("a positive price target requires a paired price or priced runtime comparison")
@@ -876,6 +916,7 @@ def main():
                    (args.paired_prefill_attention, PREFILL_ATTN_ORDER),
                    (args.paired_request_metadata, REQUEST_METADATA_ORDER), (args.paired_host_edits, HOST_EDIT_ORDER),
                    (args.paired_read_ownership, READ_OWNERSHIP_ORDER), (args.paired_quote_menu, QUOTE_MENU_ORDER),
+                   (args.paired_quote_usage, QUOTE_USAGE_ORDER),
                    (args.paired_price_solver, PRICE_ORDER), (args.paired_kv_leases, KV_LEASE_ORDER),
                    (args.paired_transport_checks, TRANSPORT_CHECK_ORDER), (args.paired_slot_checks, SLOT_CHECK_ORDER),
                    (args.paired_live_prefill, LIVE_PREFILL_ORDER))
@@ -966,6 +1007,7 @@ def main():
         env.update(closing_prefix_cost_sha256=sha256(prefix_bytes).hexdigest())
     audit_addresses = (args.paired_request_metadata or args.paired_host_edits
                        or args.paired_read_ownership or args.paired_quote_menu or args.paired_price_solver
+                       or args.paired_quote_usage
                        or args.paired_kv_leases or args.paired_prefill_attention or args.paired_transport_checks
                        or args.paired_slot_checks or width_order or args.paired_live_prefill)
     if args.profile_host:
@@ -1022,7 +1064,7 @@ def main():
                    index_trace_groups=False, share_joint_reads=False, host_edit_selection=False,
                    reuse_read_ownership=False, shared_quote_menu=False, price_search=False, batch_kv_leases=False,
                    prefill_backend="sglang_triton", batch_transport_checks=False, setwise_slot_checks=False,
-                   mixed_probe=None, mixed_prefill=False):
+                   mixed_probe=None, mixed_prefill=False, quote_usage=False):
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
@@ -1033,8 +1075,9 @@ def main():
                       else BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=trace_alternatives,
                                         rows_only=rows_only, bound_rows=bound_rows, row_target=row_target,
                                         head_close_bonus=head_close_bonus, delay_early_spawn=delay_early_spawn,
-                                        shared_quote_menu=shared_quote_menu, profile_quotes=args.paired_quote_menu,
-                                        price_search=price_search))
+                                        shared_quote_menu=shared_quote_menu,
+                                        profile_quotes=args.paired_quote_menu or args.paired_quote_usage,
+                                        price_search=price_search, quote_usage=quote_usage))
             warmup_policy = None
             if args.paired_price_solver or priced_runtime_pair:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
@@ -1079,7 +1122,8 @@ def main():
                                                             or width_order
                                                             or audit_addresses
                                                             or args.paired_early_spawn
-                                                            or args.row_cap_sweep or prior_closing is not None),
+                                                            or args.row_cap_sweep or args.paired_quote_usage
+                                                            or prior_closing is not None),
                                              warmup_policy=warmup_policy,
                                              reuse_committed_residents=reuse_committed_residents,
                                              use_committed_prefix=use_committed_prefix,
@@ -1091,7 +1135,8 @@ def main():
                                              audit_request_metadata=audit_addresses, share_joint_reads=share_joint_reads,
                                              host_edit_selection=host_edit_selection,
                                              reuse_read_ownership=reuse_read_ownership,
-                                             audit_quotes=args.paired_quote_menu, audit_price=args.paired_price_solver,
+                                             audit_quotes=args.paired_quote_menu or args.paired_quote_usage,
+                                             audit_price=args.paired_price_solver,
                                              batch_kv_leases=batch_kv_leases, prefill_backend=prefill_backend,
                                              batch_transport_checks=batch_transport_checks,
                                              time_transport_checks=args.paired_transport_checks,
@@ -1139,6 +1184,8 @@ def main():
             metadata["host_edit_selection"] = host_edit_selection
             metadata["reuse_read_ownership"] = reuse_read_ownership
             metadata["shared_quote_menu"] = shared_quote_menu
+            if args.paired_quote_usage:
+                metadata["quote_usage"] = quote_usage
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
             if args.paired_transport_checks:
@@ -1212,7 +1259,7 @@ def main():
                            head_close_bonus=1. if label == "reward_head_close" else 0.,
                            prefill_kv_only=args.use_prefill_kv_only or label == "prefill_kv_only",
                            prefill_backend=args.paired_prefill_attention if label == "prefill_alternate" else "sglang_triton",
-                           prefill_width=(32 if label in LIVE_PREFILL_ORDER else
+                           prefill_width=(32 if label in (*LIVE_PREFILL_ORDER, *QUOTE_USAGE_ORDER) else
                                           int(label.rsplit("_", 1)[1]) if label in width_order else 16),
                            row_target=(args.price_row_target if args.paired_price_solver or priced_runtime_pair
                                        else args.early_spawn_row_target),
@@ -1226,7 +1273,7 @@ def main():
                            price_search=label == "resource_price", batch_kv_leases=label == "batched_kv_leases",
                            batch_transport_checks=label == "batched_transport",
                            setwise_slot_checks=label == "setwise_slot_checks",
-                           mixed_prefill=label == "delayed_mixed")
+                           mixed_prefill=label == "delayed_mixed", quote_usage=label == "row_counts")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

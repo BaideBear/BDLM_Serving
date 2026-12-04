@@ -338,6 +338,18 @@ def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200):
         head = frozen.ctrl.block(frozen.head)
         for _ in range(2):
             assert list(frozen.quote_budgets(offers, head=head).items()) == list(expected.items())
+        from tools.mixedq_scheduler32 import settles_head
+
+        split = frozen.head+B
+        required = head.dirty | (set(range(head.start, head.start+head.size))-head.resident)
+        expected_usage = {
+            offer: (len(call.rows), bool(call.sampled), any(p >= split for p in call.rows),
+                    settles_head(frozen, head, call),
+                    call.phase != "paid_eos" and not head.masks and required.issubset(call.rows)
+                    and all(p >= split for p in call.sampled))
+            for offer, call in expected.items()
+        }
+        assert frozen.quote_budget_usage(offers, head=head) == expected_usage
         assert _snapshot(frozen.ctrl) == before
 
         backend.step_index = step

@@ -414,7 +414,7 @@ def test_shared_target_reports_the_legal_floor_when_fallback_reduces_rows(monkey
             return SimpleNamespace(rows=tuple(range(q)), sampled=(0,), phase="normal", revision=0)
 
         return SimpleNamespace(state=SimpleNamespace(spec=SimpleNamespace(request_id=rid), head=0,
-                               ctrl=SimpleNamespace(block=lambda _start: block), spawn_fired=False,
+                               ctrl=SimpleNamespace(block=lambda _start: block, eos_stop=None, version=0), spawn_fired=False,
                                quote_budget=quote))
 
     policy = scheduler.BudgetPolicy(atlas, db, rows_only=True, row_target=2)

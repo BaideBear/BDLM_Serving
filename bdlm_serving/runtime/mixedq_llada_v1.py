@@ -3,10 +3,11 @@ from copy import copy
 from dataclasses import dataclass
 from functools import cached_property
 from struct import pack, unpack
+from typing import NamedTuple
 
 import torch
 
-from bdlm_serving.methods.t2t.budget_family import ranked_mask_and_prefix
+from bdlm_serving.methods.t2t.budget_family import ranked_mask_and_prefix, ranked_prefix_count
 from experiments.t2t.serving_slots.ordered_p.llada_combined_request import CombinedRequest
 from experiments.t2t.serving_slots.ordered_p.llada_fixed_request import select_edits
 from experiments.t2t.serving_slots.ordered_p.llada_open32 import B, NONCONVERGENT, Law, Request
@@ -39,6 +40,14 @@ class BudgetQuote:
     sampled: tuple
     phase: str
     revision: int
+
+
+class BudgetUsage(NamedTuple):
+    rows: int
+    sampled: bool
+    tail: bool
+    closes_head: bool
+    pays_head: bool
 
 
 class _Planned(Exception):
@@ -263,6 +272,58 @@ class FrozenState:
                     sampled = tuple(sorted((*mask, *refresh)))
                 rows = tuple(sorted((*paid, *sampled))) if sampled else paid
                 quoted[q] = BudgetQuote(rows, sampled, "ordinary", revision)
+        return quoted
+
+    def quote_budget_usage(self, offers, *, head):
+        """Summarize candidate costs without expanding the ordinary offers into row lists."""
+        ctrl = self.ctrl
+        if not ctrl or ctrl.done or ctrl.failed:
+            raise RuntimeError("Cannot quote an inactive request")
+        offers, tiers = tuple(offers), q_tiers()
+        if any(type(q) is not int or q not in tiers for q in offers):
+            raise InvalidBudgetVector("unregistered LLaDA offer in menu")
+        if ctrl.eos_stop is not None:
+            return {
+                q: BudgetUsage(len(call.rows), False, call.rows[-1] >= ctrl.head+B,
+                               len(call.rows) == len(ctrl.dirty), False)
+                for q, call in self.quote_budgets(offers, head=head).items()
+            }
+        if ctrl.pending is not None:
+            raise RuntimeError("Unexpected external grant/OPEN")
+        if ctrl.stall >= 8*B+2:
+            raise RuntimeError(NONCONVERGENT)
+        has_mask = bool(head.masks)
+        dirty_count = len(head.dirty)
+        if has_mask:
+            mask_count = len(head.masks-head.dirty)
+            anchor = min(head.masks)
+            prefix_count = sum(p < anchor for p in head.resident-head.dirty)
+            required = frozenset()
+        else:
+            required = head.dirty | (set(range(head.start, head.start+head.size))-head.resident)
+        quoted = {}
+        for q in offers:
+            if q == 2*B:
+                try:
+                    call = self.quote_budget(q)
+                except InvalidBudgetVector:
+                    continue
+                pays_head = (not has_mask and required.issubset(call.rows)
+                             and all(r >= ctrl.head+B for r in call.sampled))
+                quoted[q] = BudgetUsage(len(call.rows), bool(call.sampled), True,
+                                        pays_head and not call.sampled, pays_head)
+            elif q == B and has_mask:
+                quoted[q] = BudgetUsage(head.size, True, False, False, False)
+            elif has_mask:
+                paid = min(q, dirty_count)
+                room = q-paid
+                prefix = ranked_prefix_count(room, B, mask_count, prefix_count, ctrl.law) if room else 0
+                drawn = prefix+min(mask_count, room-prefix)
+                quoted[q] = BudgetUsage(paid+drawn, bool(drawn), False, False, False)
+            else:
+                paid = min(q, dirty_count)
+                pays_head = len(required) == paid
+                quoted[q] = BudgetUsage(paid, False, False, pays_head, pays_head)
         return quoted
 
     def _quote(self, offer, *, permit_head_only_2b, build_projection):

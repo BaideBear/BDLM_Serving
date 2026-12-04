@@ -22,11 +22,15 @@ class Plan:
     drain_only: bool
 
 
-def ranked_mask_and_prefix(room, b, candidates, prefix, has_mask, law):
-    """Split free rows between an ordered MASK list and a ranked clean prefix."""
+def ranked_prefix_count(room, b, mask_count, prefix_count, law):
     cap = min(room, b)*law.num//law.den
     # Leave at least one clean unresolved row whenever there is one.
-    n = min(len(prefix), cap, room-bool(candidates))
+    return min(prefix_count, cap, room-bool(mask_count))
+
+
+def ranked_mask_and_prefix(room, b, candidates, prefix, has_mask, law):
+    """Split free rows between an ordered MASK list and a ranked clean prefix."""
+    n = ranked_prefix_count(room, b, len(candidates), len(prefix), law)
     picked_prefix = tuple(sorted(prefix[:n])) if has_mask else ()
     return candidates[:room-len(picked_prefix)], picked_prefix
 

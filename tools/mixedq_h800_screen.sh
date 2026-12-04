@@ -525,6 +525,7 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_HOST_EDITS:-0} == 1 ]]; then args+=(--paired-host-edits); fi
     if [[ ${SCHEDULER_PAIRED_READ_OWNERSHIP:-0} == 1 ]]; then args+=(--paired-read-ownership); fi
     if [[ ${SCHEDULER_PAIRED_QUOTE_MENU:-0} == 1 ]]; then args+=(--paired-quote-menu); fi
+    if [[ ${SCHEDULER_PAIRED_QUOTE_USAGE:-0} == 1 ]]; then args+=(--paired-quote-usage); fi
     if [[ ${SCHEDULER_USE_SHARED_QUOTE_MENU:-0} == 1 ]]; then args+=(--use-shared-quote-menu); fi
     if [[ ${SCHEDULER_PAIRED_PRICE_SOLVER:-0} == 1 ]]; then args+=(--paired-price-solver); fi
     if [[ ${SCHEDULER_PAIRED_KV_LEASES:-0} == 1 ]]; then args+=(--paired-kv-leases); fi

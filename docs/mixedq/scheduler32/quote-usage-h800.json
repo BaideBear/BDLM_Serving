@@ -1,0 +1,678 @@
+{
+  "model": "LLaDA 2.1-mini",
+  "warmup_decoder_waves": 8,
+  "measured_decoder_waves": 32,
+  "prefill_max_requests": 32,
+  "timing_scope": {
+    "quote": "Generate the legal budget offers with actual rows or row counts",
+    "preview": "Quote, fit M2T, classify cost phase, build candidate menus",
+    "solver": "Select every request budget via row pricing and TimeDB",
+    "planner": "Full CPU wall from BudgetPolicy.choose entry through return, including selected budget records",
+    "wall": "Service wave clock in the direct FIFO experiment"
+  },
+  "first_window_note": "Atlas prediction cache is shared across the sequence; use the reverse pair for warmed comparisons.",
+  "campaigns": [
+    {
+      "source": "scheduler-quote-usage-1796374145-v2-h0",
+      "gpu": 0,
+      "gpu_uuid": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "seed": 20261205,
+      "cohort": "extension90",
+      "row_target": null,
+      "queue_sha256": "490e38930cd415e73c33a73daf34314d103fbe4c3a9c82f14e8248f2b7a8bc00",
+      "atlas_export_sha256": "199d42c4edee22299c541ed224492fd9789ee4798b1c6e24f7c75821250cf974",
+      "timedb_sha256": "50c68cbacf890c58838e58bf13538678ed53da24696ce201826e0edcf4b1cfb6",
+      "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+      "source_code_manifest_sha256": "f23774d29919243b907f7b173926688610b00184855cc97d5ef724de3ec20781",
+      "arms": [
+        {
+          "position": 1,
+          "mode": "materialized_rows",
+          "source": "scheduler-quote-usage-1796374145-v2-h0/n256/1-materialized_rows",
+          "n": 256,
+          "decoder_F": 32,
+          "actual_Q": 185798,
+          "M2T": 44715,
+          "TPF": 1397.34375,
+          "committed": 29994,
+          "committed_tps": 2530.076293751354,
+          "prefill_Q": 126679,
+          "prefill_F": 42,
+          "fallback_count": 0,
+          "dp_fallback_count": 0,
+          "soft_row_overrun_count": 0,
+          "quote_audit": {
+            "ordinary": 6560,
+            "states": 2048,
+            "paid_eos": 1632,
+            "dense_joint": 313
+          },
+          "timing_ms": {
+            "quote_ms": {
+              "p50": 5.9491109999999985,
+              "p95": 7.9148670500000025,
+              "mean": 6.16307365625,
+              "max": 8.462629999999992
+            },
+            "preview_ms": {
+              "p50": 25.928235,
+              "p95": 39.287802,
+              "mean": 24.9546624375,
+              "max": 41.659892
+            },
+            "solver_ms": {
+              "p50": 1.469171,
+              "p95": 1.6092735,
+              "mean": 1.4659433125,
+              "max": 1.707721
+            },
+            "planner_ms": {
+              "p50": 27.5320065,
+              "p95": 40.88596145,
+              "mean": 26.55999940625,
+              "max": 43.299643
+            },
+            "wall_ms": {
+              "p50": 339.5182335,
+              "p95": 458.68952949999994,
+              "mean": 370.325255625,
+              "max": 911.219366
+            },
+            "forward_cuda_ms": {
+              "p50": 78.95302200317383,
+              "p95": 83.03251914978027,
+              "mean": 95.50547647476196,
+              "max": 602.6516723632812
+            }
+          },
+          "other_preview_ms": {
+            "p50": 19.550701,
+            "p95": 32.47280445,
+            "mean": 18.79158878125,
+            "max": 35.359677
+          },
+          "planner_residual_ms": {
+            "p50": 0.13756999999999986,
+            "p95": 0.1507710000000004,
+            "mean": 0.13939365625000025,
+            "max": 0.1560909999999962
+          },
+          "window_wall_ms": 11854.978474,
+          "ledger_sha256": "223c26f15b17ae76577e0d4a8c521ecc2be79fa747ac392fa9ea46471e9d591c",
+          "completed_sha256": "a5e34fce2e2cbe3d12d7f57a18719a9087cd67a9bc10c55d5ad36a35729831df",
+          "sample_steps_sha256": "81c91dbc5bc0d9589cc7962a724b8c868e3e9bb7bdd1296b62a37e6d18b8f23c",
+          "warmup_sample_steps_sha256": "4e058e40c0a4908963c3b6f70efaade95bcde8bed85564de06b0849668dc8144",
+          "decoder_metadata_sha256": "14223afae117caf6174b75c1cc1a7258da810a5c570a70e16d1c580643a213b7"
+        },
+        {
+          "position": 2,
+          "mode": "row_counts",
+          "source": "scheduler-quote-usage-1796374145-v2-h0/n256/2-row_counts",
+          "n": 256,
+          "decoder_F": 32,
+          "actual_Q": 185798,
+          "M2T": 44715,
+          "TPF": 1397.34375,
+          "committed": 29994,
+          "committed_tps": 2848.2787507083685,
+          "prefill_Q": 126679,
+          "prefill_F": 42,
+          "fallback_count": 0,
+          "dp_fallback_count": 0,
+          "soft_row_overrun_count": 0,
+          "quote_audit": {
+            "ordinary": 6560,
+            "states": 2048,
+            "paid_eos": 1632,
+            "dense_joint": 313
+          },
+          "timing_ms": {
+            "quote_ms": {
+              "p50": 4.953301,
+              "p95": 6.20265715,
+              "mean": 5.03981959375,
+              "max": 6.265616999999998
+            },
+            "preview_ms": {
+              "p50": 10.0144125,
+              "p95": 11.01278695,
+              "mean": 10.035317718750001,
+              "max": 11.260388
+            },
+            "solver_ms": {
+              "p50": 1.559071,
+              "p95": 1.7595129999999999,
+              "mean": 1.5694091875,
+              "max": 1.776832
+            },
+            "planner_ms": {
+              "p50": 11.708618999999999,
+              "p95": 12.592014,
+              "mean": 11.73970896875,
+              "max": 12.95038
+            },
+            "wall_ms": {
+              "p50": 322.6610415,
+              "p95": 358.85449075,
+              "mean": 328.93300596875,
+              "max": 365.617039
+            },
+            "forward_cuda_ms": {
+              "p50": 78.269775390625,
+              "p95": 79.77907638549804,
+              "mean": 78.13562369346619,
+              "max": 79.92150115966797
+            }
+          },
+          "other_preview_ms": {
+            "p50": 4.9836785,
+            "p95": 5.277651300000003,
+            "mean": 4.995498125,
+            "max": 5.500254999999999
+          },
+          "planner_residual_ms": {
+            "p50": 0.1337304999999992,
+            "p95": 0.1467495000000001,
+            "mean": 0.13498206250000003,
+            "max": 0.15695000000000126
+          },
+          "window_wall_ms": 10530.570434,
+          "ledger_sha256": "223c26f15b17ae76577e0d4a8c521ecc2be79fa747ac392fa9ea46471e9d591c",
+          "completed_sha256": "a5e34fce2e2cbe3d12d7f57a18719a9087cd67a9bc10c55d5ad36a35729831df",
+          "sample_steps_sha256": "81c91dbc5bc0d9589cc7962a724b8c868e3e9bb7bdd1296b62a37e6d18b8f23c",
+          "warmup_sample_steps_sha256": "4e058e40c0a4908963c3b6f70efaade95bcde8bed85564de06b0849668dc8144",
+          "decoder_metadata_sha256": "14223afae117caf6174b75c1cc1a7258da810a5c570a70e16d1c580643a213b7"
+        },
+        {
+          "position": 3,
+          "mode": "row_counts",
+          "source": "scheduler-quote-usage-1796374145-v2-h0/n256/3-row_counts",
+          "n": 256,
+          "decoder_F": 32,
+          "actual_Q": 185798,
+          "M2T": 44715,
+          "TPF": 1397.34375,
+          "committed": 29994,
+          "committed_tps": 2852.747637968635,
+          "prefill_Q": 126679,
+          "prefill_F": 42,
+          "fallback_count": 0,
+          "dp_fallback_count": 0,
+          "soft_row_overrun_count": 0,
+          "quote_audit": {
+            "ordinary": 6560,
+            "states": 2048,
+            "paid_eos": 1632,
+            "dense_joint": 313
+          },
+          "timing_ms": {
+            "quote_ms": {
+              "p50": 4.979437499999998,
+              "p95": 6.199331949999996,
+              "mean": 5.019781781249999,
+              "max": 6.226677000000002
+            },
+            "preview_ms": {
+              "p50": 9.9858975,
+              "p95": 10.998488550000001,
+              "mean": 9.979645,
+              "max": 11.167148
+            },
+            "solver_ms": {
+              "p50": 1.559816,
+              "p95": 1.6594769999999999,
+              "mean": 1.54981459375,
+              "max": 1.740132
+            },
+            "planner_ms": {
+              "p50": 11.6915335,
+              "p95": 12.55735245,
+              "mean": 11.66377028125,
+              "max": 12.858589
+            },
+            "wall_ms": {
+              "p50": 323.691282,
+              "p95": 354.43359395,
+              "mean": 328.41930365625,
+              "max": 363.498078
+            },
+            "forward_cuda_ms": {
+              "p50": 78.2844009399414,
+              "p95": 79.69377365112305,
+              "mean": 78.15182113647461,
+              "max": 80.15939331054688
+            }
+          },
+          "other_preview_ms": {
+            "p50": 4.946010000000003,
+            "p95": 5.202873500000001,
+            "mean": 4.959863218750001,
+            "max": 5.258894999999998
+          },
+          "planner_residual_ms": {
+            "p50": 0.1321399999999997,
+            "p95": 0.14531400000000105,
+            "mean": 0.13431068749999997,
+            "max": 0.15637000000000056
+          },
+          "window_wall_ms": 10514.074081,
+          "ledger_sha256": "223c26f15b17ae76577e0d4a8c521ecc2be79fa747ac392fa9ea46471e9d591c",
+          "completed_sha256": "a5e34fce2e2cbe3d12d7f57a18719a9087cd67a9bc10c55d5ad36a35729831df",
+          "sample_steps_sha256": "81c91dbc5bc0d9589cc7962a724b8c868e3e9bb7bdd1296b62a37e6d18b8f23c",
+          "warmup_sample_steps_sha256": "4e058e40c0a4908963c3b6f70efaade95bcde8bed85564de06b0849668dc8144",
+          "decoder_metadata_sha256": "14223afae117caf6174b75c1cc1a7258da810a5c570a70e16d1c580643a213b7"
+        },
+        {
+          "position": 4,
+          "mode": "materialized_rows",
+          "source": "scheduler-quote-usage-1796374145-v2-h0/n256/4-materialized_rows",
+          "n": 256,
+          "decoder_F": 32,
+          "actual_Q": 185798,
+          "M2T": 44715,
+          "TPF": 1397.34375,
+          "committed": 29994,
+          "committed_tps": 2826.2083053880333,
+          "prefill_Q": 126679,
+          "prefill_F": 42,
+          "fallback_count": 0,
+          "dp_fallback_count": 0,
+          "soft_row_overrun_count": 0,
+          "quote_audit": {
+            "ordinary": 6560,
+            "states": 2048,
+            "paid_eos": 1632,
+            "dense_joint": 313
+          },
+          "timing_ms": {
+            "quote_ms": {
+              "p50": 5.824278000000001,
+              "p95": 7.0467298500000055,
+              "mean": 5.9339017187500005,
+              "max": 7.089683999999994
+            },
+            "preview_ms": {
+              "p50": 12.4089695,
+              "p95": 13.53827345,
+              "mean": 12.45310178125,
+              "max": 14.735441
+            },
+            "solver_ms": {
+              "p50": 1.562446,
+              "p95": 1.72097495,
+              "mean": 1.5716426875,
+              "max": 2.216102
+            },
+            "planner_ms": {
+              "p50": 14.1263905,
+              "p95": 15.182017,
+              "mean": 14.16106615625,
+              "max": 17.129513
+            },
+            "wall_ms": {
+              "p50": 328.230595,
+              "p95": 355.79386845,
+              "mean": 331.50367353125,
+              "max": 364.075518
+            },
+            "forward_cuda_ms": {
+              "p50": 78.05926513671875,
+              "p95": 79.73902244567871,
+              "mean": 78.01451277732849,
+              "max": 79.87958526611328
+            }
+          },
+          "other_preview_ms": {
+            "p50": 6.4726395,
+            "p95": 6.972405449999999,
+            "mean": 6.519200062499999,
+            "max": 7.8654959999999985
+          },
+          "planner_residual_ms": {
+            "p50": 0.13361000000000023,
+            "p95": 0.14980500000000116,
+            "mean": 0.13632168750000015,
+            "max": 0.17796999999999974
+          },
+          "window_wall_ms": 10612.805837,
+          "ledger_sha256": "223c26f15b17ae76577e0d4a8c521ecc2be79fa747ac392fa9ea46471e9d591c",
+          "completed_sha256": "a5e34fce2e2cbe3d12d7f57a18719a9087cd67a9bc10c55d5ad36a35729831df",
+          "sample_steps_sha256": "81c91dbc5bc0d9589cc7962a724b8c868e3e9bb7bdd1296b62a37e6d18b8f23c",
+          "warmup_sample_steps_sha256": "4e058e40c0a4908963c3b6f70efaade95bcde8bed85564de06b0849668dc8144",
+          "decoder_metadata_sha256": "14223afae117caf6174b75c1cc1a7258da810a5c570a70e16d1c580643a213b7"
+        }
+      ]
+    },
+    {
+      "source": "scheduler-quote-usage-1796374145-v2-h4",
+      "gpu": 4,
+      "gpu_uuid": "d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "seed": 20261204,
+      "cohort": "extension90",
+      "row_target": 3963,
+      "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+      "atlas_export_sha256": "199d42c4edee22299c541ed224492fd9789ee4798b1c6e24f7c75821250cf974",
+      "timedb_sha256": "50c68cbacf890c58838e58bf13538678ed53da24696ce201826e0edcf4b1cfb6",
+      "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+      "source_code_manifest_sha256": "f23774d29919243b907f7b173926688610b00184855cc97d5ef724de3ec20781",
+      "arms": [
+        {
+          "position": 1,
+          "mode": "materialized_rows",
+          "source": "scheduler-quote-usage-1796374145-v2-h4/n256/1-materialized_rows",
+          "n": 256,
+          "decoder_F": 32,
+          "actual_Q": 126443,
+          "M2T": 37854,
+          "TPF": 1182.9375,
+          "committed": 25540,
+          "committed_tps": 2631.995240432541,
+          "prefill_Q": 110046,
+          "prefill_F": 37,
+          "fallback_count": 0,
+          "dp_fallback_count": 0,
+          "soft_row_overrun_count": 0,
+          "quote_audit": {
+            "ordinary": 6532,
+            "states": 2048,
+            "paid_eos": 1660,
+            "dense_joint": 296
+          },
+          "timing_ms": {
+            "quote_ms": {
+              "p50": 4.605107999999998,
+              "p95": 5.423543600000003,
+              "mean": 4.59846915625,
+              "max": 5.753715
+            },
+            "preview_ms": {
+              "p50": 20.859686,
+              "p95": 43.8710509,
+              "mean": 25.0244323125,
+              "max": 69.844473
+            },
+            "solver_ms": {
+              "p50": 1.5609115,
+              "p95": 1.737063,
+              "mean": 1.54941528125,
+              "max": 1.894052
+            },
+            "planner_ms": {
+              "p50": 22.5847925,
+              "p95": 45.74807685,
+              "mean": 26.7282073125,
+              "max": 71.663884
+            },
+            "wall_ms": {
+              "p50": 292.13878250000005,
+              "p95": 369.26619775,
+              "mean": 303.0985309375,
+              "max": 432.69223
+            },
+            "forward_cuda_ms": {
+              "p50": 60.724449157714844,
+              "p95": 61.533606719970706,
+              "mean": 60.22145390510559,
+              "max": 62.09331130981445
+            }
+          },
+          "other_preview_ms": {
+            "p50": 16.257151999999998,
+            "p95": 38.240218549999994,
+            "mean": 20.42596315625,
+            "max": 64.83102699999999
+          },
+          "planner_residual_ms": {
+            "p50": 0.15117000000000047,
+            "p95": 0.17946255000000103,
+            "mean": 0.1543597187500002,
+            "max": 0.18753000000000242
+          },
+          "window_wall_ms": 9703.664964,
+          "ledger_sha256": "cbc3e5dffe16a58ce11a800251a5ed90f1d3974d5f8571f855ce6f4633e2b9f1",
+          "completed_sha256": "4065318ddacd40efe2205d60a7db39aeadad633f80c1b4f85eddc5312902029e",
+          "sample_steps_sha256": "39077a48564aec9f8409e88edd81d10519526be9fcb23215363f07bbd961abbd",
+          "warmup_sample_steps_sha256": "79505275589f806d2afb4aaf73396e8562093e3642a385eee9da53971376d3aa",
+          "decoder_metadata_sha256": "0605958261e793aff951ca91b514516cbae05444cf90f3c07c0e98cc93bca7c0"
+        },
+        {
+          "position": 2,
+          "mode": "row_counts",
+          "source": "scheduler-quote-usage-1796374145-v2-h4/n256/2-row_counts",
+          "n": 256,
+          "decoder_F": 32,
+          "actual_Q": 126443,
+          "M2T": 37854,
+          "TPF": 1182.9375,
+          "committed": 25540,
+          "committed_tps": 2865.270747818983,
+          "prefill_Q": 110046,
+          "prefill_F": 37,
+          "fallback_count": 0,
+          "dp_fallback_count": 0,
+          "soft_row_overrun_count": 0,
+          "quote_audit": {
+            "ordinary": 6532,
+            "states": 2048,
+            "paid_eos": 1660,
+            "dense_joint": 296
+          },
+          "timing_ms": {
+            "quote_ms": {
+              "p50": 3.3939365,
+              "p95": 4.9192155500000005,
+              "mean": 3.6288772812500003,
+              "max": 5.2182960000000005
+            },
+            "preview_ms": {
+              "p50": 8.567166499999999,
+              "p95": 10.101007,
+              "mean": 8.72897565625,
+              "max": 11.027019
+            },
+            "solver_ms": {
+              "p50": 1.6732360000000002,
+              "p95": 2.1208115,
+              "mean": 1.7073300625,
+              "max": 2.769532
+            },
+            "planner_ms": {
+              "p50": 10.366518,
+              "p95": 12.11995,
+              "mean": 10.58511,
+              "max": 13.35716
+            },
+            "wall_ms": {
+              "p50": 274.461789,
+              "p95": 301.2760424,
+              "mean": 278.4076949375,
+              "max": 315.270891
+            },
+            "forward_cuda_ms": {
+              "p50": 58.83992004394531,
+              "p95": 59.2711706161499,
+              "mean": 58.81405293941498,
+              "max": 59.313087463378906
+            }
+          },
+          "other_preview_ms": {
+            "p50": 5.007467500000001,
+            "p95": 6.0888703999999985,
+            "mean": 5.100098375,
+            "max": 6.275512000000001
+          },
+          "planner_residual_ms": {
+            "p50": 0.14252499999999935,
+            "p95": 0.15793249999999995,
+            "mean": 0.1488042812500001,
+            "max": 0.2813100000000013
+          },
+          "window_wall_ms": 8913.64281,
+          "ledger_sha256": "cbc3e5dffe16a58ce11a800251a5ed90f1d3974d5f8571f855ce6f4633e2b9f1",
+          "completed_sha256": "4065318ddacd40efe2205d60a7db39aeadad633f80c1b4f85eddc5312902029e",
+          "sample_steps_sha256": "39077a48564aec9f8409e88edd81d10519526be9fcb23215363f07bbd961abbd",
+          "warmup_sample_steps_sha256": "79505275589f806d2afb4aaf73396e8562093e3642a385eee9da53971376d3aa",
+          "decoder_metadata_sha256": "0605958261e793aff951ca91b514516cbae05444cf90f3c07c0e98cc93bca7c0"
+        },
+        {
+          "position": 3,
+          "mode": "row_counts",
+          "source": "scheduler-quote-usage-1796374145-v2-h4/n256/3-row_counts",
+          "n": 256,
+          "decoder_F": 32,
+          "actual_Q": 126443,
+          "M2T": 37854,
+          "TPF": 1182.9375,
+          "committed": 25540,
+          "committed_tps": 2873.2990451315586,
+          "prefill_Q": 110046,
+          "prefill_F": 37,
+          "fallback_count": 0,
+          "dp_fallback_count": 0,
+          "soft_row_overrun_count": 0,
+          "quote_audit": {
+            "ordinary": 6532,
+            "states": 2048,
+            "paid_eos": 1660,
+            "dense_joint": 296
+          },
+          "timing_ms": {
+            "quote_ms": {
+              "p50": 3.389642499999999,
+              "p95": 5.1006380999999985,
+              "mean": 3.63784121875,
+              "max": 6.007494
+            },
+            "preview_ms": {
+              "p50": 8.521271500000001,
+              "p95": 10.14124305,
+              "mean": 8.6787134375,
+              "max": 10.647648
+            },
+            "solver_ms": {
+              "p50": 1.6671960000000001,
+              "p95": 1.72709955,
+              "mean": 1.6367355625,
+              "max": 1.840992
+            },
+            "planner_ms": {
+              "p50": 10.347308,
+              "p95": 11.79470045,
+              "mean": 10.4604473125,
+              "max": 12.65051
+            },
+            "wall_ms": {
+              "p50": 272.0535375,
+              "p95": 302.28891395,
+              "mean": 277.6308215625,
+              "max": 318.443923
+            },
+            "forward_cuda_ms": {
+              "p50": 58.91270446777344,
+              "p95": 59.369202613830566,
+              "mean": 58.87949597835541,
+              "max": 59.393280029296875
+            }
+          },
+          "other_preview_ms": {
+            "p50": 4.994558500000001,
+            "p95": 5.987896349999999,
+            "mean": 5.04087221875,
+            "max": 6.234263999999998
+          },
+          "planner_residual_ms": {
+            "p50": 0.14205000000000056,
+            "p95": 0.15903750000000028,
+            "mean": 0.14499831250000014,
+            "max": 0.16859100000000038
+          },
+          "window_wall_ms": 8888.737162,
+          "ledger_sha256": "cbc3e5dffe16a58ce11a800251a5ed90f1d3974d5f8571f855ce6f4633e2b9f1",
+          "completed_sha256": "4065318ddacd40efe2205d60a7db39aeadad633f80c1b4f85eddc5312902029e",
+          "sample_steps_sha256": "39077a48564aec9f8409e88edd81d10519526be9fcb23215363f07bbd961abbd",
+          "warmup_sample_steps_sha256": "79505275589f806d2afb4aaf73396e8562093e3642a385eee9da53971376d3aa",
+          "decoder_metadata_sha256": "0605958261e793aff951ca91b514516cbae05444cf90f3c07c0e98cc93bca7c0"
+        },
+        {
+          "position": 4,
+          "mode": "materialized_rows",
+          "source": "scheduler-quote-usage-1796374145-v2-h4/n256/4-materialized_rows",
+          "n": 256,
+          "decoder_F": 32,
+          "actual_Q": 126443,
+          "M2T": 37854,
+          "TPF": 1182.9375,
+          "committed": 25540,
+          "committed_tps": 2851.383345403516,
+          "prefill_Q": 110046,
+          "prefill_F": 37,
+          "fallback_count": 0,
+          "dp_fallback_count": 0,
+          "soft_row_overrun_count": 0,
+          "quote_audit": {
+            "ordinary": 6532,
+            "states": 2048,
+            "paid_eos": 1660,
+            "dense_joint": 296
+          },
+          "timing_ms": {
+            "quote_ms": {
+              "p50": 4.264743999999998,
+              "p95": 5.03434685,
+              "mean": 4.31431446875,
+              "max": 5.242606000000001
+            },
+            "preview_ms": {
+              "p50": 10.688973,
+              "p95": 11.807268,
+              "mean": 10.8128469375,
+              "max": 12.261779
+            },
+            "solver_ms": {
+              "p50": 1.668927,
+              "p95": 1.7636555,
+              "mean": 1.647924125,
+              "max": 1.796911
+            },
+            "planner_ms": {
+              "p50": 12.458459999999999,
+              "p95": 13.71875055,
+              "mean": 12.6051111875,
+              "max": 14.082881
+            },
+            "wall_ms": {
+              "p50": 274.819925,
+              "p95": 304.0957869,
+              "mean": 279.76609471874997,
+              "max": 318.756823
+            },
+            "forward_cuda_ms": {
+              "p50": 58.90990447998047,
+              "p95": 59.353499794006346,
+              "mean": 58.90463435649872,
+              "max": 59.41535949707031
+            }
+          },
+          "other_preview_ms": {
+            "p50": 6.370929499999997,
+            "p95": 7.5536835,
+            "mean": 6.49853246875,
+            "max": 7.761954000000001
+          },
+          "planner_residual_ms": {
+            "p50": 0.14119999999999988,
+            "p95": 0.16154050000000067,
+            "mean": 0.14434012500000024,
+            "max": 0.1753909999999992
+          },
+          "window_wall_ms": 8957.055894,
+          "ledger_sha256": "cbc3e5dffe16a58ce11a800251a5ed90f1d3974d5f8571f855ce6f4633e2b9f1",
+          "completed_sha256": "4065318ddacd40efe2205d60a7db39aeadad633f80c1b4f85eddc5312902029e",
+          "sample_steps_sha256": "39077a48564aec9f8409e88edd81d10519526be9fcb23215363f07bbd961abbd",
+          "warmup_sample_steps_sha256": "79505275589f806d2afb4aaf73396e8562093e3642a385eee9da53971376d3aa",
+          "decoder_metadata_sha256": "0605958261e793aff951ca91b514516cbae05444cf90f3c07c0e98cc93bca7c0"
+        }
+      ]
+    }
+  ]
+}
