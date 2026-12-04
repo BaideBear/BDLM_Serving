@@ -3,6 +3,7 @@
 #include <Python.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <memory>
 
 namespace {
@@ -27,8 +28,55 @@ struct Fields {
           spec{"spec"}, request_id{"request_id"}, version{"version"}, head{"head"},
           pending{"pending"}, stall{"stall"}, eos{"eos_stop"}, done{"done"}, failed{"failed"},
           early{"early_resident"}, law{"law"}, num{"num"}, den{"den"},
-          start{"start"}, size{"size"}, masks{"masks"}, dirty{"dirty"}, resident{"resident"};
+          start{"start"}, size{"size"}, masks{"masks"}, dirty{"dirty"}, resident{"resident"},
+          origin{"origin"}, end{"end"}, ids{"ids"}, mask_id{"mask_id"}, initialized{"initialized"};
 };
+
+struct HeadBits {
+    long size = 0;
+    std::uint32_t masks = 0, resident = 0, dirty = 0;
+};
+
+bool live_head_bits(PyObject* ctrl, long head, const Fields& fields, HeadBits& bits) {
+    const auto origin = fields.origin.get(ctrl);
+    const auto end = fields.end.get(ctrl);
+    const auto ids = fields.ids.get(ctrl);
+    const auto mask_id = fields.mask_id.get(ctrl);
+    const auto initialized = fields.initialized.get(ctrl);
+    const auto dirty = fields.dirty.get(ctrl);
+    if (!origin || !end || !ids || !mask_id || !initialized || !dirty) {
+        return false;
+    }
+    const long first = std::max(head, PyLong_AsLong(origin.get()));
+    const long last = std::min(head + kBlock, PyLong_AsLong(end.get()));
+    if (PyErr_Occurred() || !PyList_CheckExact(ids.get()) || first < head
+            || first >= last || last > PyList_GET_SIZE(ids.get())) {
+        return false;
+    }
+    bits.size = last - first;
+    const long mask = PyLong_AsLong(mask_id.get());
+    const bool has_dirty = PySet_Size(dirty.get()) > 0;
+    if (PyErr_Occurred()) {
+        return false;
+    }
+    for (long pos = first; pos < last; ++pos) {
+        const std::uint32_t bit = std::uint32_t{1} << (pos - first);
+        const long token = PyLong_AsLong(PyList_GET_ITEM(ids.get(), pos));
+        const Ref row(PyLong_FromLong(pos));
+        if (!row || PyErr_Occurred()) {
+            return false;
+        }
+        const int present = PySet_Contains(initialized.get(), row.get());
+        const int pending = has_dirty ? PySet_Contains(dirty.get(), row.get()) : 0;
+        if (present < 0 || pending < 0) {
+            return false;
+        }
+        bits.masks |= token == mask ? bit : 0;
+        bits.resident |= present ? bit : 0;
+        bits.dirty |= pending ? bit : 0;
+    }
+    return true;
+}
 
 PyObject* no_hit() {
     if (PyErr_Occurred()) {
@@ -44,7 +92,8 @@ void replace_field(PyObject* output, Py_ssize_t index, PyObject* value) {
     Py_DECREF(previous);
 }
 
-PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_ssize_t offset, const Fields& f) {
+PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_ssize_t offset, const Fields& f,
+                          bool allow_live_head) {
     const auto state = f.state.get(live);
     if (!state) {
         return nullptr;
@@ -55,8 +104,8 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
     if (!paid || !spawn || !ctrl) {
         return nullptr;
     }
-    if (paid.get() == Py_None || spawn.get() == Py_True || ctrl.get() == Py_None
-            || !PyTuple_CheckExact(paid.get()) || PyTuple_GET_SIZE(paid.get()) != 3) {
+    const bool has_paid = PyTuple_CheckExact(paid.get()) && PyTuple_GET_SIZE(paid.get()) == 3;
+    if ((!has_paid && !allow_live_head) || spawn.get() == Py_True || ctrl.get() == Py_None) {
         return no_hit();
     }
     const auto live_head = f.head.get(ctrl.get());
@@ -70,9 +119,13 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
         return nullptr;
     }
     if (eos.get() != Py_None || pending.get() != Py_None || done.get() != Py_False
-            || failed.get() != Py_False || PyLong_AsLong(stall.get()) >= kStallLimit
-            || PyObject_RichCompareBool(revision.get(), PyTuple_GET_ITEM(paid.get(), 0), Py_EQ) != 1
-            || PyObject_RichCompareBool(live_head.get(), PyTuple_GET_ITEM(paid.get(), 1), Py_EQ) != 1) {
+            || failed.get() != Py_False || PyLong_AsLong(stall.get()) >= kStallLimit) {
+        return no_hit();
+    }
+    const bool current = has_paid
+                      && PyObject_RichCompareBool(revision.get(), PyTuple_GET_ITEM(paid.get(), 0), Py_EQ) == 1
+                      && PyObject_RichCompareBool(live_head.get(), PyTuple_GET_ITEM(paid.get(), 1), Py_EQ) == 1;
+    if (PyErr_Occurred() || (!current && !allow_live_head)) {
         return no_hit();
     }
     const auto early = f.early.get(ctrl.get());
@@ -85,75 +138,110 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
         return no_hit();
     }
 
-    auto* const block = PyTuple_GET_ITEM(paid.get(), 2);
-    const auto start = f.start.get(block);
-    const auto size = f.size.get(block);
-    const auto masks = f.masks.get(block);
-    const auto dirty = f.dirty.get(block);
-    const auto resident = f.resident.get(block);
     const auto law = f.law.get(ctrl.get());
-    if (!start || !size || !masks || !dirty || !resident || !law) {
+    if (!law) {
         return nullptr;
-    }
-    if (!PyAnySet_Check(masks.get()) || !PyAnySet_Check(dirty.get()) || !PyAnySet_Check(resident.get())) {
-        return no_hit();
-    }
-    const Py_ssize_t mask_count = PySet_GET_SIZE(masks.get());
-    if (mask_count == 0) {
-        return no_hit(); // Leave all closing and mandatory-payment menus to the controller.
-    }
-    const long first = PyLong_AsLong(start.get());
-    const long size_value = PyLong_AsLong(size.get());
-    const Py_ssize_t unresolved = size_value - PySet_GET_SIZE(resident.get());
-    const Py_ssize_t dirty_count = PySet_GET_SIZE(dirty.get());
-    if (PyErr_Occurred() || first < aligned_head || first - aligned_head >= kBlock
-            || size_value < 1 || size_value > kBlock - (first - aligned_head) || unresolved < 0) {
-        return no_hit();
     }
     const auto num = f.num.get(law.get());
     const auto den = f.den.get(law.get());
     if (!num || !den) {
         return nullptr;
     }
-    const long numerator = PyLong_AsLong(num.get());
-    const long denominator = PyLong_AsLong(den.get());
     // Only the frozen live law is supported by this experiment.
-    if (PyErr_Occurred() || numerator != 1 || denominator != 8) {
+    if (PyLong_AsLong(num.get()) != 1 || PyLong_AsLong(den.get()) != 8 || PyErr_Occurred()) {
         return no_hit();
     }
-    const long limit = 16 * numerator / denominator;
-    const Ref masks_iter(PyObject_GetIter(masks.get()));
-    if (!masks_iter) {
-        return nullptr;
-    }
-    long anchor = first + size_value;
-    Py_ssize_t dirty_masks = 0;
-    while (Ref row{PyIter_Next(masks_iter.get())}) {
-        anchor = std::min(anchor, PyLong_AsLong(row.get()));
-        if (dirty_count) {
-            const int is_dirty = PySet_Contains(dirty.get(), row.get());
-            if (is_dirty < 0) {
-                return nullptr;
-            }
-            dirty_masks += is_dirty;
+    constexpr long limit = 2;
+    long size_value = 0, prefix = 0;
+    Py_ssize_t mask_count = 0, unresolved = 0, dirty_count = 0, required = 0, dirty_masks = 0;
+    if (!current) {
+        HeadBits bits;
+        if (!live_head_bits(ctrl.get(), aligned_head, f, bits)) {
+            return no_hit();
         }
-    }
-    if (PyErr_Occurred() || anchor < first) {
-        return no_hit();
-    }
-    long prefix = 0;
-    if (PySet_GET_SIZE(resident.get())) {
-        for (long pos = anchor - 1; pos >= first && prefix < limit; --pos) {
-            const Ref row(PyLong_FromLong(pos));
-            if (!row) {
+        size_value = bits.size;
+        mask_count = __builtin_popcount(bits.masks);
+        unresolved = size_value - __builtin_popcount(bits.resident);
+        dirty_count = __builtin_popcount(bits.dirty);
+        dirty_masks = __builtin_popcount(bits.masks & bits.dirty);
+        if (bits.masks) {
+            const auto left = (bits.masks & (0u - bits.masks)) - 1u;
+            prefix = std::min(limit, static_cast<long>(__builtin_popcount(left & bits.resident & ~bits.dirty)));
+        } else {
+            required = unresolved + __builtin_popcount(bits.dirty & bits.resident);
+        }
+    } else {
+        auto* const block = PyTuple_GET_ITEM(paid.get(), 2);
+        const auto start = f.start.get(block);
+        const auto size = f.size.get(block);
+        const auto masks = f.masks.get(block);
+        const auto dirty = f.dirty.get(block);
+        const auto resident = f.resident.get(block);
+        if (!start || !size || !masks || !dirty || !resident) {
+            return nullptr;
+        }
+        if (!PyAnySet_Check(masks.get()) || !PyAnySet_Check(dirty.get()) || !PyAnySet_Check(resident.get())) {
+            return no_hit();
+        }
+        mask_count = PySet_GET_SIZE(masks.get());
+        if (mask_count == 0 && !allow_live_head) {
+            return no_hit(); // Leave all closing and mandatory-payment menus to the controller.
+        }
+        const long first = PyLong_AsLong(start.get());
+        size_value = PyLong_AsLong(size.get());
+        unresolved = size_value - PySet_GET_SIZE(resident.get());
+        dirty_count = PySet_GET_SIZE(dirty.get());
+        if (PyErr_Occurred() || first < aligned_head || first - aligned_head >= kBlock
+                || size_value < 1 || size_value > kBlock - (first - aligned_head) || unresolved < 0) {
+            return no_hit();
+        }
+        const Ref masks_iter(PyObject_GetIter(masks.get()));
+        if (!masks_iter) {
+            return nullptr;
+        }
+        long anchor = first + size_value;
+        while (Ref row{PyIter_Next(masks_iter.get())}) {
+            anchor = std::min(anchor, PyLong_AsLong(row.get()));
+            if (dirty_count) {
+                const int is_dirty = PySet_Contains(dirty.get(), row.get());
+                if (is_dirty < 0) {
+                    return nullptr;
+                }
+                dirty_masks += is_dirty;
+            }
+        }
+        if (PyErr_Occurred() || anchor < first) {
+            return no_hit();
+        }
+        if (!mask_count) {
+            const Ref dirty_iter(PyObject_GetIter(dirty.get()));
+            if (!dirty_iter) {
                 return nullptr;
             }
-            const int is_resident = PySet_Contains(resident.get(), row.get());
-            const int is_dirty = dirty_count ? PySet_Contains(dirty.get(), row.get()) : 0;
-            if (is_resident < 0 || is_dirty < 0) {
+            required = unresolved;
+            while (Ref row{PyIter_Next(dirty_iter.get())}) {
+                const int contains = PySet_Contains(resident.get(), row.get());
+                if (contains < 0) {
+                    return nullptr;
+                }
+                required += contains;
+            }
+            if (PyErr_Occurred()) {
                 return nullptr;
             }
-            prefix += is_resident && !is_dirty;
+        } else if (PySet_GET_SIZE(resident.get())) {
+            for (long pos = anchor - 1; pos >= first && prefix < limit; --pos) {
+                const Ref row(PyLong_FromLong(pos));
+                if (!row) {
+                    return nullptr;
+                }
+                const int is_resident = PySet_Contains(resident.get(), row.get());
+                const int is_dirty = dirty_count ? PySet_Contains(dirty.get(), row.get()) : 0;
+                if (is_resident < 0 || is_dirty < 0) {
+                    return nullptr;
+                }
+                prefix += is_resident && !is_dirty;
+            }
         }
     }
 
@@ -161,7 +249,7 @@ PyObject* cached_ordinary(PyObject* live, PyObject* cache, PyObject* output, Py_
     if (!mud) {
         return nullptr;
     }
-    const Ref key(Py_BuildValue("(lOnnnlOOO)", size_value, mud.get(), dirty_count, Py_ssize_t{0},
+    const Ref key(Py_BuildValue("(lOnnnlOOO)", size_value, mud.get(), dirty_count, required,
                                mask_count - dirty_masks, prefix, Py_None, Py_None, law.get()));
     if (!key) {
         return nullptr;
@@ -192,7 +280,9 @@ PyObject* cache_hits(PyObject*, PyObject* args) {
     PyObject* ready;
     PyObject* cache;
     PyObject* output;
-    if (!PyArg_ParseTuple(args, "O!O!O!", &PyTuple_Type, &ready, &PyDict_Type, &cache, &PyList_Type, &output)) {
+    int allow_live_head = 0;
+    if (!PyArg_ParseTuple(args, "O!O!O!|p", &PyTuple_Type, &ready, &PyDict_Type, &cache, &PyList_Type, &output,
+                          &allow_live_head)) {
         return nullptr;
     }
     const auto n = PyTuple_GET_SIZE(ready);
@@ -206,7 +296,7 @@ PyObject* cache_hits(PyObject*, PyObject* args) {
     }
     for (Py_ssize_t i = 0; i < n; ++i) {
         const auto offset = i * kQuoteFields;
-        const Ref quote(cached_ordinary(PyTuple_GET_ITEM(ready, i), cache, output, offset, fields));
+        const Ref quote(cached_ordinary(PyTuple_GET_ITEM(ready, i), cache, output, offset, fields, allow_live_head));
         if (!quote) {
             return nullptr;
         }
@@ -227,7 +317,8 @@ PyModuleDef module = {PyModuleDef_HEAD_INIT, "_mixedq_quote_state", nullptr, -1,
 
 PyMODINIT_FUNC PyInit__mixedq_quote_state() {
     Ref result(PyModule_Create(&module));
-    if (!result || PyModule_AddIntConstant(result.get(), "QUOTE_FIELDS", kQuoteFields) < 0) {
+    if (!result || PyModule_AddIntConstant(result.get(), "QUOTE_FIELDS", kQuoteFields) < 0
+            || PyModule_AddIntConstant(result.get(), "LIVE_HEAD", 1) < 0) {
         return nullptr;
     }
     return result.release();

@@ -421,9 +421,10 @@ def summarize_plan_phases(path, waves, env, mode):
     if (bool(sum(paid_head_hits)) != paid_head
             or any(not 0 <= h <= w["n_actual"] for h, w in zip(paid_head_hits, waves, strict=True))):
         raise ValueError(f"{path}: retirement-state reuse coverage is inconsistent")
-    if (bool(sum(compact_reads)) != (mode in ("compact_state", "combined_plan", *SAMPLED_LOGIT_ORDER,
-                                             *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER,
-                                             *POST_PREWRITE_MODES))
+    expects_compact = mode in ("compact_state", "combined_plan", *SAMPLED_LOGIT_ORDER,
+                               *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER, *PREWRITE_HEAD_ORDER,
+                               *POST_PREWRITE_MODES)
+    if ((not env.get("native_live_quotes") and bool(sum(compact_reads)) != expects_compact)
             or any(not 0 <= c <= w["n_actual"]-h
                    for c, h, w in zip(compact_reads, paid_head_hits, waves, strict=True))):
         raise ValueError(f"{path}: compact read coverage is inconsistent")
@@ -458,6 +459,9 @@ def summarize_plan_phases(path, waves, env, mode):
     if mode in NATIVE_QUOTE_ORDER and (bool(sum(quote_hits)) != (mode == "native_quotes")
                                       or any(not 0 <= n <= h for n, h in zip(quote_hits, paid_head_hits, strict=True))):
         raise ValueError(f"{path}: native ordinary quote coverage is inconsistent")
+    if env.get("native_live_quotes") and (not sum(quote_hits)
+            or any(not 0 <= count <= wave["n_actual"] for count, wave in zip(quote_hits, waves, strict=True))):
+        raise ValueError(f"{path}: live-head native quote coverage is inconsistent")
     ordinary_hits = [w.get("ordinary_choice_reused", 0) for w in waves]
     paid_reuse_modes = (*JOINT_CHOICE_ORDER, *REUSED_PAYMENT_MODES)
     if mode in (*ORDINARY_CHOICE_ORDER, *paid_reuse_modes) and (
@@ -496,7 +500,8 @@ def summarize_plan_phases(path, waves, env, mode):
     return dict(plan_phases=dict(
         groups=sum(r["groups"] for r in records), prefix_groups=sum(r["prefix_groups"] for r in records),
         paid_head_hits=sum(paid_head_hits),
-        **({"native_quote_hits": sum(quote_hits)} if mode in NATIVE_QUOTE_ORDER else {}),
+        **({"native_quote_hits": sum(quote_hits)}
+           if mode in NATIVE_QUOTE_ORDER or env.get("native_live_quotes") else {}),
         **({"ordinary_choice_reused": sum(ordinary_hits)} if mode in (*ORDINARY_CHOICE_ORDER, *paid_reuse_modes) else {}),
         **({"terminal_quote_hits": sum(terminal_hits)} if mode in (*TERMINAL_QUOTE_ORDER, *paid_reuse_modes) else {}),
         **({"joint_choice_reused": sum(joint_hits)} if mode in paid_reuse_modes else {}),
@@ -927,44 +932,77 @@ def read_steady_moe(root, optimus):
                      artifacts_sha256=baseline["artifacts_sha256"]), sglang=results)
 
 
-def read_steady_gc(control, frozen):
+def _read_steady_arms(arms):
     entries = []
     common, ledger = set(), set()
     mode = "tuned_decoder_moe"
-    for root, uses_freeze in ((control, False), (frozen, True)):
+    for root, uses_freeze, retention in arms:
         meta = load_json(root/"summary.json")
         if (meta["status"] != "complete" or meta["order"] != [mode]
                 or meta["decoder_moe_arm"] != mode or meta["complete_first_cycle"] or meta["steady_windows"] < 2):
-            raise ValueError("GC comparison requires two isolated tuned decoder arms")
+            raise ValueError("comparison requires isolated tuned decoder arms")
         path = root/f"1-{mode}"
         env = load_json(path/"environment.json")
         boundary = load_json(path/"gc_boundary.json")
         window = read_window(path, mode, 1)
-        blocks = load_json(path/"summary.json")["steady_windows"]
+        summary = load_json(path/"summary.json")
+        blocks = summary["steady_windows"]
+        trace = summary.get("trace_retention")
         stats = _summarize_steady_blocks(blocks, meta["n_target"], meta["steady_windows"])
         if (env["gc_mode"] != "normal" or env["freeze_startup_gc"] != uses_freeze
+                or env.get("trace_retention", "full") != (retention or "full")
                 or bool(boundary.get("startup_frozen_objects")) != uses_freeze
                 or (uses_freeze and boundary["startup_frozen_objects"] <= boundary["upstream_frozen_objects"])
                 or any(block["underfilled"] or block["fallback_rounds"] for block in blocks)
                 or not 0 <= boundary["pre_window_gc_ms"] + boundary["post_window_gc_ms"] + stats["wall_ms"]
                 <= boundary["arm_elapsed_through_final_gc_ms"]):
             raise ValueError("GC arm lacks full concurrency, normal collection or lifecycle timing")
+        if retention is not None:
+            if (trace is None or trace["mode"] != retention
+                    or any((b["historical_events_retained"] > 0) != (retention == "full") for b in blocks)
+                    or any((trace[k] > 0) != (retention == "packed") for k in ("pack_ms", "unpack_ms", "packed_bytes"))):
+                raise ValueError(f"{retention}: trace retention counters do not match the requested arm")
         common.add(tuple(window[k] for k in ("seed", "cohort", "queue_sha256", "gpu_uuid", "row_target", "n"))
                    + (meta["steady_windows"], env["decoder_moe_table_sha256"], env["closing_timedb_sha256"]))
         ledger.add(tuple(window[k] for k in ("scheduled_ledger_sha256", "decoder_metadata_sha256",
-                                             "sample_steps_sha256", "completed_sha256"))
+                                             "warmup_sample_steps_sha256", "sample_steps_sha256",
+                                             "completed_sha256"))
                    + tuple(tuple(b[k] for k in ("committed", "M2T", "actual_Q", "request_rounds",
                                                 "prefill_Q", "prefill_F", "completed")) for b in blocks))
-        entries.append(dict(
+        entry = dict(
             frozen=uses_freeze, blocks=blocks, **stats,
             queue_sha256=window["queue_sha256"], seed=window["seed"], gpu_uuid=window["gpu_uuid"],
             n=window["n"], initial_prefill_ms=window["initial_prefill_ms"], gc_boundary=boundary,
             native_first_window_rounds_sha256=window["rounds_sha256"],
             gen2=sum(b["gen2"] for b in blocks), gen2_gc_ms=sum(b["gen2_gc_ms"] for b in blocks),
-            inline_gc_ms=sum(b["inline_gc_ms"] for b in blocks)))
+            inline_gc_ms=sum(b["inline_gc_ms"] for b in blocks))
+        if retention is not None:
+            entry["trace_retention"] = trace
+            entry["first_window_budget_ms"] = window["plan_phases"]["validated_budget_ms"]
+            entry["native_live_quotes"] = bool(env.get("native_live_quotes"))
+            entry["first_window_native_quote_hits"] = window["plan_phases"].get("native_quote_hits", 0)
+        entries.append(entry)
     if len(common) != 1 or len(ledger) != 1:
         raise ValueError("GC comparison changed inputs or physical work")
-    return dict(scope="two isolated tuned decoder arms with normal GC and fixed contiguous waves", runs=entries)
+    return entries
+
+
+def read_steady_gc(control, frozen):
+    return dict(scope="two isolated tuned decoder arms with normal GC and fixed contiguous waves",
+                runs=_read_steady_arms(((control, False, None), (frozen, True, None))))
+
+
+def read_steady_retention(full, events, packed):
+    return dict(scope="three tuned decoder arms with startup objects frozen and normal runtime GC",
+                runs=_read_steady_arms(((full, True, "full"), (events, True, "events"), (packed, True, "packed"))))
+
+
+def read_steady_native_quotes(control, candidate):
+    entries = _read_steady_arms(((control, True, "full"), (candidate, True, "full")))
+    if entries[0]["native_live_quotes"] or not (entries[1]["native_live_quotes"]
+                                                and entries[1]["first_window_native_quote_hits"] > 0):
+        raise ValueError("expected control and live-head native cache comparison")
+    return dict(scope="fixed contiguous tuned decoder waves with one native quote change", runs=entries)
 
 
 def read_optimus(paths):
@@ -1184,6 +1222,12 @@ def main():
     steady_gc = commands.add_parser("steady-gc")
     steady_gc.add_argument("control", type=Path)
     steady_gc.add_argument("frozen", type=Path)
+    steady_retention = commands.add_parser("steady-retention")
+    for arm in ("full", "events", "packed"):
+        steady_retention.add_argument(arm, type=Path)
+    steady_quotes = commands.add_parser("steady-native-quotes")
+    for arm in ("control", "candidate"):
+        steady_quotes.add_argument(arm, type=Path)
     args = parser.parse_args()
     if args.command == "summarize":
         print(json.dumps(summarize(args.pairs, args.native), ensure_ascii=False, allow_nan=False, indent=2))
@@ -1200,6 +1244,12 @@ def main():
         print(json.dumps(read_steady_moe(args.current, args.optimus), ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "steady-gc":
         print(json.dumps(read_steady_gc(args.control, args.frozen), ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "steady-retention":
+        print(json.dumps(read_steady_retention(args.full, args.events, args.packed),
+                         ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "steady-native-quotes":
+        print(json.dumps(read_steady_native_quotes(args.control, args.candidate),
+                         ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command in ("prefill-quality", "row-cap-quality", "price-quality", "live-prefill-quality", "decoder-moe-quality"):
         print(json.dumps(score_registered_quality(args.current, args.baseline, args.corpus, args.checkpoint,
                                                   comparison=args.command.removesuffix("-quality")),

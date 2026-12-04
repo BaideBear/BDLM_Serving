@@ -18,7 +18,7 @@ _DTYPE = np.dtype([("gain", np.float64), ("rows", np.int32), ("flags", np.int32)
 NATIVE_QUOTE_FIELDS = 7
 
 
-def load_native_quote_state(library):
+def load_native_quote_state(library, *, live_head=False):
     spec = spec_from_file_location("_mixedq_quote_state", Path(library).resolve(strict=True))
     if spec is None or spec.loader is None:
         raise ImportError("cannot load the native LLaDA quote extension")
@@ -26,6 +26,10 @@ def load_native_quote_state(library):
     spec.loader.exec_module(module)
     if getattr(module, "QUOTE_FIELDS", None) != NATIVE_QUOTE_FIELDS:
         raise ImportError("native LLaDA quote buffer ABI mismatch")
+    if live_head:
+        if getattr(module, "LIVE_HEAD", None) != 1:
+            raise ImportError("native LLaDA live-head quote ABI mismatch")
+        return lambda ready, cache, scratch: module.cache_hits(ready, cache, scratch, True)
     return module.cache_hits
 
 

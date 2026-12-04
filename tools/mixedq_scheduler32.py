@@ -3,6 +3,7 @@ from argparse import ArgumentParser
 from collections import Counter
 from contextlib import contextmanager, nullcontext
 import gc
+import marshal
 from functools import lru_cache
 from hashlib import sha256
 from itertools import count, cycle, islice
@@ -339,13 +340,13 @@ class BudgetPolicy:
                 if audit_menu_reuse:
                     head = state.ctrl.block(state.head)
                     expected_mud = len(head.masks), head.size-len(head.resident), len(head.dirty)
-                    if (state.paid_head_for_planning() != head or successor_offer(state) is not None
+                    if (successor_offer(state) is not None
                             or (rid, revision, (masks, unresolved, dirty), spawned) != (
                                 state.spec.request_id, state.ctrl.version, expected_mud, state.spawn_fired)
                             or cached != self.request_menu(state, head, expected_mud, None)[0]):
                         raise RuntimeError("native cached quote differs from the frozen Request")
                 native_hits += 1
-                paid_head_hits += 1
+                paid_head_hits += state.paid_head_for_planning() is not None
                 reuse_attempts += 1
                 reuse_hits += 1
                 menu, safe, base, k, defer_spawn = cached
@@ -653,7 +654,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                gc_events=None, batch_frozen_sampling=False, audit_samples=False, warmup_policy=None,
                reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False,
                audit_tail_delivery=False, prefill_kv_only=False, prefill_width=16, complete_first_cycle=False,
-               steady_windows=1,
+               steady_windows=1, trace_retention="full",
                reuse_ordered_visibility=False, index_trace_groups=False, audit_request_metadata=False,
                share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
                audit_quotes=False, audit_price=False, batch_kv_leases=False, prefill_backend="sglang_triton",
@@ -733,7 +734,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                                     observe_planning_head=getattr(policy, "batch_planner", False),
                                                     reuse_prewrite_head=reuse_prewrite_head,
                                                     reuse_ordinary_choice=reuse_ordinary_choice,
-                                                    reuse_joint_choice=reuse_joint_choice)))
+                                                    reuse_joint_choice=reuse_joint_choice,
+                                                    retain_paid_history=trace_retention == "full")))
             admitted.append((rid, prompt_q))
             pending_q += prompt_q
         if pending:
@@ -767,6 +769,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     steady_end = WARMUP+steady_rounds
     steady_counts = Counter()
     initial_decoder_receipts = None
+    packed_trace = None
+    trace_pack_ms = 0.
     try:
         torch.cuda.reset_peak_memory_stats(runner.device)
         tick = perf_counter_ns()
@@ -789,8 +793,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                               gen2_gc_ms=sum(ms for _, generation, ms in events if generation == 2),
                                               inline_gc_ms=sum(ms for _, _, ms in events)))
                     steady_gc_start = len(gc_events)
+                retained = (sum(len(live.state.ctrl.records) for live in driver.live)
+                            if trace_retention == "full" else 0)
                 steady.append(dict(first_round=i-WARMUP-MEASURED, decoder_F=MEASURED,
-                                   wall_ms=(boundary_ns-steady_boundary_ns)/1e6, **steady_counts))
+                                   wall_ms=(boundary_ns-steady_boundary_ns)/1e6,
+                                   historical_events_retained=retained, **steady_counts))
                 steady_boundary_ns = boundary_ns
                 steady_counts.clear()
             if i == window_end:
@@ -800,6 +807,14 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 after = inventory(driver.live)
                 initial_decoder_receipts = report["decoder_waves"] if audit_request_metadata else None
                 report["decoder_waves"] = []
+                if trace_retention == "packed":
+                    # Preserve the exact 40-wave proof without retaining its Python
+                    # object graph in the live serving window. Encoding is charged
+                    # to the contiguous steady clock.
+                    tick = perf_counter_ns()
+                    packed_trace = marshal.dumps((rounds, warmup, sample_steps, initial_decoder_receipts, completed))
+                    rounds = warmup = sample_steps = initial_decoder_receipts = completed = None
+                    trace_pack_ms = elapsed(tick)
                 tail_receipt = tail_delivery.finish(driver.live) if tail_delivery is not None else None
                 quality_start = perf_counter_ns()
                 quality_remaining = len(quality_targets)-len(quality_results)
@@ -1039,6 +1054,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         if driver.available() != capacity:
             raise RuntimeError("continuous FIFO leaked SGLang request or KV slots")
 
+    trace_unpack_ms = 0.
+    if packed_trace is not None:
+        tick = perf_counter_ns()
+        rounds, warmup, sample_steps, initial_decoder_receipts, completed = marshal.loads(packed_trace)
+        trace_unpack_ms = elapsed(tick)
     committed = sum(r["committed"] for r in rounds)
     decoder_metadata_hash = fingerprint(initial_decoder_receipts) if initial_decoder_receipts is not None else None
     return rounds, dict(status="complete", n_target=n, decoder_F=len(rounds), wall_ms=window_ms,
@@ -1065,7 +1085,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                            if audit_request_metadata else {}),
                         **({"tail_delivery": tail_receipt, "tail_audit_ms": tail_audit_ms}
                            if tail_receipt is not None else {}),
-                        **({"steady_windows": steady} if steady_windows > 1 else {}),
+                        **({"steady_windows": steady,
+                            "trace_retention": dict(mode=trace_retention, pack_ms=trace_pack_ms,
+                                                    unpack_ms=trace_unpack_ms, packed_bytes=len(packed_trace or b""))}
+                           if steady_windows > 1 else {}),
                         **({"quality": dict(requests=list(quality_results.values()), followup=dict(followup),
                                              followup_ms=followup_ms, remaining_at_window_end=quality_remaining,
                                              quality_completed_at_wave=quality_completed_at,
@@ -1201,6 +1224,8 @@ def main():
                         help="compare per-request and shared evaluation of identical price menus")
     parser.add_argument("--paired-native-quotes", type=Path, metavar="EXTENSION",
                         help="read revision-local ordinary cache hits in one native call")
+    parser.add_argument("--native-live-quotes", type=Path, metavar="EXTENSION",
+                        help="extend native cache hits to ordinary live-only and closing heads")
     parser.add_argument("--paired-ordinary-choice", action="store_true",
                         help="reuse the ordinary selected rows at payment, keeping frozen EOS and settlement")
     parser.add_argument("--paired-terminal-debt-counts", action="store_true",
@@ -1219,6 +1244,8 @@ def main():
                         help="run an isolated single arm of the sustained MoE comparison")
     parser.add_argument("--freeze-startup-gc", action="store_true",
                         help="freeze preexisting process objects before an isolated single-arm benchmark")
+    parser.add_argument("--trace-retention", choices=("full", "events", "packed"), default="full",
+                        help="bound paid history or also compact the first-window trace in an isolated steady run")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
     parser.add_argument("--paired-price-solver", action="store_true",
@@ -1318,6 +1345,10 @@ def main():
         parser.error("a single MoE arm requires steady timing with no quality followup")
     if args.freeze_startup_gc and args.decoder_moe_arm is None:
         parser.error("startup GC freezing requires an isolated single-arm process")
+    if args.trace_retention != "full" and args.decoder_moe_arm is None:
+        parser.error("trace retention requires an isolated single-arm process")
+    if args.native_live_quotes and (args.decoder_moe_arm != "tuned_decoder_moe" or args.paired_native_quotes):
+        parser.error("native live-head quotes require an isolated tuned decoder comparison")
     if args.paired_live_prefill and (
             not args.use_prefill_kv_only or not args.use_price_solver or args.use_read_ownership
             or args.profile_prefill or args.audit_tail_delivery or args.count < 8):
@@ -1574,7 +1605,9 @@ def main():
                                         if native_price else None,
                                         counted_menu=counted_menu, gain_table=gain_table if use_gain_table else None,
                                         compact_state=compact_state,
-                                        native_quote_state=(load_native_quote_state(args.paired_native_quotes)
+                                        native_quote_state=(load_native_quote_state(args.native_live_quotes, live_head=True)
+                                                            if args.native_live_quotes else
+                                                            load_native_quote_state(args.paired_native_quotes)
                                                             if native_quotes else None),
                                         terminal_counts=terminal_debt_counts))
             warmup_policy = None
@@ -1631,7 +1664,7 @@ def main():
                                              reduce_logit_extrema=reduce_logit_extrema,
                                              audit_tail_delivery=args.audit_tail_delivery, prefill_kv_only=prefill_kv_only,
                                              prefill_width=prefill_width, complete_first_cycle=args.complete_first_cycle,
-                                             steady_windows=args.steady_windows,
+                                             steady_windows=args.steady_windows, trace_retention=args.trace_retention,
                                              reuse_ordered_visibility=reuse_ordered_visibility,
                                              index_trace_groups=index_trace_groups,
                                              audit_request_metadata=audit_addresses, share_joint_reads=share_joint_reads,
@@ -1773,6 +1806,9 @@ def main():
             if args.paired_decoder_moe_config is not None:
                 metadata["tuned_decoder_moe"] = tuned_decoder_moe
                 metadata["freeze_startup_gc"] = args.freeze_startup_gc
+                metadata["trace_retention"] = args.trace_retention
+                if args.native_live_quotes:
+                    metadata["native_live_quotes"] = True
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
             if args.paired_transport_checks:

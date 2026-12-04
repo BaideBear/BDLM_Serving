@@ -303,19 +303,21 @@ def _assert_projection_matches(p, before, event):
     assert event["F"] == 1
 
 
-def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200, reuse_choice=False):
+def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200, reuse_choice=False,
+              retain_history=True):
     from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
 
     torch = m.torch
     ref, frozen, backend = _make_pair(m, q, prompt, cap, oracle, reuse_ordinary_choice=reuse_choice,
-                                      reuse_prewrite_head=reuse_choice, reuse_joint_choice=reuse_choice)
+                                      reuse_prewrite_head=reuse_choice, reuse_joint_choice=reuse_choice,
+                                      retain_paid_history=retain_history)
     frozen.observe_planning_head = True
     frozen.audit_prewrite_head = reuse_choice
 
     # The frozen prefill is a paid projection of exactly the prompt; it must
     # reproduce the sealed controller's initial trace before any decode call.
     assert ref.prefill == frozen.ctrl.prefill
-    assert ref.records == frozen.ctrl.records == []
+    assert not ref.records and not frozen.ctrl.records
     assert _snapshot(ref) == _snapshot(frozen.ctrl)
     assert frozen.cached_end == len(prompt)
 
@@ -396,7 +398,11 @@ def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200, reus
 
         assert changed == {r: new for r, _, new in event["updates"]}
         assert retired == bool(event["retired"])
-        assert ref.records == frozen.ctrl.records
+        assert frozen.last_event == event
+        if retain_history:
+            assert ref.records == frozen.ctrl.records
+        else:
+            assert len(frozen.ctrl.records) == len(ref.records)
         assert _snapshot(ref) == _snapshot(frozen.ctrl)
 
         assert frozen.done == ref.done
@@ -440,13 +446,14 @@ def test_frozen_matches_combined_on_all_five_offers(q, reuse_choice):
 
 
 @pytest.mark.parametrize("reuse_choice", [False, True])
-def test_cross_block_one_shot_resample_and_dirty(reuse_choice):
+@pytest.mark.parametrize("retain_history", [False, True])
+def test_cross_block_one_shot_resample_and_dirty(reuse_choice, retain_history):
     m = _modules()
     oracle = lambda rows, inputs, keys, end, step: _oracle_cross_block(
         m.torch, rows, inputs, keys, end, step
     )
     ref, frozen, steps = _run_pair(
-        m, 64, PROMPT, 200, oracle, stop_after=3, reuse_choice=reuse_choice
+        m, 64, PROMPT, 200, oracle, stop_after=3, reuse_choice=reuse_choice, retain_history=retain_history
     )
 
     assert steps == 3
@@ -472,16 +479,16 @@ def test_cross_block_one_shot_resample_and_dirty(reuse_choice):
     assert tuple(trace[2]["dirty_paid"]) == tuple(range(B, 2 * B))
     assert trace[2]["retired"] == [B]
 
-    assert ref.records == frozen.ctrl.records
-
 
 @pytest.mark.parametrize("reuse_choice", [False, True])
-def test_eos_settlement_matches_reference(reuse_choice):
+@pytest.mark.parametrize("retain_history", [False, True])
+def test_eos_settlement_matches_reference(reuse_choice, retain_history):
     m = _modules()
     oracle = lambda rows, inputs, keys, end, step: _oracle_eos(
         m.torch, rows, inputs, keys, end, step
     )
-    ref, frozen, steps = _run_pair(m, 64, PROMPT, 200, oracle, reuse_choice=reuse_choice)
+    ref, frozen, steps = _run_pair(m, 64, PROMPT, 200, oracle, reuse_choice=reuse_choice,
+                                   retain_history=retain_history)
 
     assert steps == 2
     assert ref.done and frozen.done
@@ -723,6 +730,28 @@ def test_native_wave_quotes_reuse_only_current_ordinary_menu_entries():
     requests[1].state.spawn_fired = True
     native(ready, cache, scratch)
     assert scratch == [None]*len(scratch)
+
+    # The extended path may read current rows after the paid-head snapshot
+    # expires. Joint and EOS state still use the reference path.
+    live_quote = load_native_quote_state(environ["MIXEDQ_NATIVE_QUOTE_TEST"], live_head=True)
+    live_quote(ready, cache, scratch)
+    assert scratch[0] is not None
+    assert scratch[2] == requests[0].state.ctrl.version
+    assert scratch[NATIVE_QUOTE_FIELDS:] == [None]*(2*NATIVE_QUOTE_FIELDS)
+    state = requests[0].state
+    state.ctrl.ids[B:2*B] = [1]*B
+    state._paid_head = None
+    state.ctrl.initialized.remove(2*B-1)
+    current = (requests[0],)
+    expected, _ = baseline.choose(current, audit_menu_reuse=True)
+    candidate = BudgetPolicy(atlas, db, **options, native_quote_state=live_quote)
+    cold, cold_proof = candidate.choose(current, audit_menu_reuse=True)
+    warm, proof = candidate.choose(current, audit_menu_reuse=True)
+    assert warm == cold == expected
+    assert cold_proof["native_quote_hits"] == 0 and proof["native_quote_hits"] == 1
+    state._paid_head = (state.ctrl.version, state.head, state.ctrl.block(state.head))
+    with_snapshot, proof = candidate.choose(current, audit_menu_reuse=True)
+    assert with_snapshot == expected and proof["paid_head_hits"] == 1
 
 
 @pytest.mark.parametrize("invalidate", ("drop_resident", "dirty"))

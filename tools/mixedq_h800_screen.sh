@@ -129,6 +129,9 @@ fi
 if [[ $entry == tools.mixedq_scheduler32 && -n ${SCHEDULER_NATIVE_QUOTE_LIB:-} ]]; then
   sha256sum bdlm_serving/runtime/mixedq_quote_state.cc "$SCHEDULER_NATIVE_QUOTE_LIB" >> "$RESULT_DIR/code.sha256"
 fi
+if [[ $entry == tools.mixedq_scheduler32 && -n ${SCHEDULER_NATIVE_LIVE_QUOTE_LIB:-} ]]; then
+  sha256sum bdlm_serving/runtime/mixedq_quote_state.cc "$SCHEDULER_NATIVE_LIVE_QUOTE_LIB" >> "$RESULT_DIR/code.sha256"
+fi
 if [[ $entry == tools.mixedq_timedb_profile ]]; then
   sha256sum tools/{mixedq_llada_runner,mixedq_gemma_wave_replay,mixedq_gemma_decision_audit,mixedq_timedb_spread}.py \
     integrations/sglang/{*.patch,gemma_cohort.py,gemma_entry.py,gemma_expert_groups.py,gemma_fixed.py,gemma_runner.py} \
@@ -535,6 +538,7 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_REVERSE_QUALITY_ORDER:-0} == 1 ]]; then args+=(--reverse-quality-order); fi
     if [[ -n ${SCHEDULER_DECODER_MOE_ARM:-} ]]; then args+=(--decoder-moe-arm "$SCHEDULER_DECODER_MOE_ARM"); fi
     if [[ ${SCHEDULER_FREEZE_STARTUP_GC:-0} == 1 ]]; then args+=(--freeze-startup-gc); fi
+    if [[ -n ${SCHEDULER_TRACE_RETENTION:-} ]]; then args+=(--trace-retention "$SCHEDULER_TRACE_RETENTION"); fi
     if [[ ${SCHEDULER_PAIRED_REQUEST_METADATA:-0} == 1 ]]; then args+=(--paired-request-metadata); fi
     if [[ ${SCHEDULER_PAIRED_HOST_EDITS:-0} == 1 ]]; then args+=(--paired-host-edits); fi
     if [[ ${SCHEDULER_PAIRED_READ_OWNERSHIP:-0} == 1 ]]; then args+=(--paired-read-ownership); fi
@@ -569,6 +573,9 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_DEVICE_OWNERSHIP:-0} == 1 ]]; then args+=(--paired-device-ownership); fi
     if [[ ${SCHEDULER_PAIRED_GROUPED_PRICE:-0} == 1 ]]; then args+=(--paired-grouped-price); fi
     if [[ -n ${SCHEDULER_NATIVE_QUOTE_LIB:-} ]]; then args+=(--paired-native-quotes "$SCHEDULER_NATIVE_QUOTE_LIB"); fi
+    if [[ -n ${SCHEDULER_NATIVE_LIVE_QUOTE_LIB:-} ]]; then
+      args+=(--native-live-quotes "$SCHEDULER_NATIVE_LIVE_QUOTE_LIB")
+    fi
     if [[ ${SCHEDULER_PAIRED_ORDINARY_CHOICE:-0} == 1 ]]; then args+=(--paired-ordinary-choice); fi
     if [[ ${SCHEDULER_PAIRED_TERMINAL_DEBT_COUNTS:-0} == 1 ]]; then args+=(--paired-terminal-debt-counts); fi
     if [[ ${SCHEDULER_PAIRED_JOINT_CHOICE:-0} == 1 ]]; then args+=(--paired-joint-choice); fi

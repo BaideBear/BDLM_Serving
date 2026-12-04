@@ -318,9 +318,25 @@ class _Payment:
         return select_edits(sampled, old_ids, token.T, conf.T, mask_id)
 
 
+class _PaidEventCount:
+    """Keep the controller's event index for windows that export a separate wave trace."""
+
+    __slots__ = ("count",)
+
+    def __init__(self):
+        self.count = 0
+
+    def __len__(self):
+        return self.count
+
+    def append(self, event):
+        self.count += 1
+
+
 class FrozenState:
     def __init__(self, spec, mask_id, eos_ids, vocab_size, *, observe_spawn=False, observe_planning_head=False,
-                 reuse_prewrite_head=False, reuse_ordinary_choice=False, reuse_joint_choice=False):
+                 reuse_prewrite_head=False, reuse_ordinary_choice=False, reuse_joint_choice=False,
+                 retain_paid_history=True):
         if (not spec.request_id or not spec.prompt_ids or mask_id in spec.prompt_ids
                 or type(spec.q) is not int or spec.q not in q_tiers() or spec.max_new_tokens < 1
                 or not eos_ids or mask_id in eos_ids or any(type(t) is not int or
@@ -343,6 +359,7 @@ class FrozenState:
         self.reused_ordinary_choice = False
         self.reused_joint_choice = False
         self._prepared_choice = None
+        self.retain_paid_history = retain_paid_history
 
     @property
     def ids(self):
@@ -369,6 +386,8 @@ class FrozenState:
                                mask_id=self.mask_id, eos_ids=self.eos_ids)
         if not prepaid.used:
             raise RuntimeError("Frozen controller did not consume the prefill")
+        if not self.retain_paid_history:
+            self.ctrl.records = _PaidEventCount()
 
     def ready_budget(self):
         c = self.ctrl
