@@ -3,6 +3,7 @@ from copy import copy
 from dataclasses import dataclass
 from functools import cached_property
 from struct import pack, unpack
+from time import perf_counter_ns
 from typing import NamedTuple
 
 import torch
@@ -63,15 +64,50 @@ class _Boundary(Request):
         self.backend.sampling = (tuple(sampled), phase)
         return super()._call(rows, sampled, phase, **kw)
 
+    def _project(self, rows, phase):
+        capture = self.backend
+        if type(capture) is _Capture:
+            capture.try_prefix(self, rows)
+        return super()._project(rows, phase)
+
 
 class _Controller(CombinedRequest, _Boundary):
     pass
 
 
 class _Capture:
+    def __init__(self, prefix=None, profile=None, prefix_prepare_ns=0):
+        self.prefix = prefix
+        self.profile = profile
+        self.reused_prefix = False
+        self.direct_rows = False
+        self.prefix_prepare_ns = prefix_prepare_ns
+        self.projection_start_ns = 0
+
+    def try_prefix(self, ctrl, rows, *, direct_rows=False):
+        if self.profile is not None:
+            self.projection_start_ns = perf_counter_ns()
+        prefix = self.prefix
+        if (prefix is None or not rows or rows[0] < ctrl.head
+                or not prefix.issubset(ctrl.initialized) or not prefix.isdisjoint(ctrl.dirty)):
+            return
+        if rows != tuple(sorted(set(rows))) or rows[-1] >= ctrl.end:
+            raise RuntimeError("Invalid physical query set")
+        upper = (rows[-1] // B + 1)*B
+        active = {p for p in range(ctrl.head, upper)
+                  if p in ctrl.initialized and p not in ctrl.dirty}
+        active.update(rows)
+        self.reused_prefix = True
+        self.direct_rows = direct_rows
+        self.project(rows, tuple(ctrl.ids[p] for p in rows), prefix.union(active), max(active)+1)
+
     def project(self, rows, inputs, clean, end):
         sampled, phase = self.sampling
-        raise _Planned((rows, sampled, phase, tuple(inputs), frozenset(clean), end))
+        inputs, clean = tuple(inputs), frozenset(clean)
+        if self.profile is not None:
+            key_ns = perf_counter_ns()-self.projection_start_ns+self.prefix_prepare_ns
+            self.profile.append((key_ns, self.reused_prefix, self.direct_rows))
+        raise _Planned((rows, sampled, phase, inputs, clean, end))
 
 
 _ROWS_ONLY = object()
@@ -185,6 +221,7 @@ class FrozenState:
         self.last_event = None
         self.observe_spawn = observe_spawn
         self.spawn_fired = None
+        self._projection_prefix = None
 
     @property
     def ids(self):
@@ -219,12 +256,24 @@ class FrozenState:
             may_execute_2b = any(p >= c.head+B for p in c.dirty)
         return ReadyBudget(self.spec.request_id, c.version, self.spec.q, may_execute_2b)
 
-    def select(self, offer=None, *, permit_head_only_2b=False):
-        return self._quote(offer, permit_head_only_2b=permit_head_only_2b, build_projection=True)
+    def select(self, offer=None, *, permit_head_only_2b=False, reuse_prefix=False, direct_rows=False,
+               projection_profile=None):
+        prefix = None
+        prefix_prepare_ns = 0
+        if reuse_prefix and self.head:
+            start = perf_counter_ns() if projection_profile is not None else 0
+            if self._projection_prefix is None or len(self._projection_prefix) != self.head:
+                self._projection_prefix = frozenset(range(self.head))
+            prefix = self._projection_prefix
+            if projection_profile is not None:
+                prefix_prepare_ns = perf_counter_ns()-start
+        capture = _Capture(prefix, projection_profile, prefix_prepare_ns)
+        return self._quote(offer, permit_head_only_2b=permit_head_only_2b, capture=capture,
+                           direct_rows=direct_rows)
 
     def quote_budget(self, offer):
         """Run the frozen row and sample selection without materializing inputs or KV keys."""
-        return self._quote(offer, permit_head_only_2b=False, build_projection=False)
+        return self._quote(offer, permit_head_only_2b=False, capture=None)
 
     def quote_budgets(self, offers, *, head):
         """Build a revision-local menu, sharing ordered head rows across ordinary offers."""
@@ -337,19 +386,23 @@ class FrozenState:
                 quoted[q] = BudgetUsage(paid, False, False, pays_head, pays_head)
         return quoted
 
-    def _quote(self, offer, *, permit_head_only_2b, build_projection):
+    def _quote(self, offer, *, permit_head_only_2b, capture, direct_rows=False):
         if not self.ctrl or self.ctrl.done or self.ctrl.failed:
             raise RuntimeError("Cannot quote an inactive request")
         q = self.spec.q if offer is None else offer
         if type(q) is not int or q not in q_tiers():
             raise InvalidBudgetVector(f"unregistered LLaDA offer {q!r}")
-        # Up to projection only CombinedRequest's one-shot resample set can change.
-        # The real controller is advanced exactly once, and verifies the entire quote.
-        preview = copy(self.ctrl)
-        preview.resampled_blocks = self.ctrl.resampled_blocks.copy()
-        preview.q = q
-        preview.backend = _Capture() if build_projection else _ROWS_ONLY
         try:
+            if direct_rows and capture.prefix and q <= B and self.ctrl.eos_stop is None:
+                call = self.quote_budgets((q,), head=self.ctrl.block(self.head))[q]
+                capture.sampling = call.sampled, call.phase
+                capture.try_prefix(self.ctrl, call.rows, direct_rows=True)
+            # Joint one-shot resampling can modify its preview's ledger.
+            # The real controller advances only on the paid path.
+            preview = copy(self.ctrl)
+            preview.resampled_blocks = self.ctrl.resampled_blocks.copy()
+            preview.q = q
+            preview.backend = capture if capture is not None else _ROWS_ONLY
             preview.step()
         except _Planned as quote:
             data = quote.args[0]
@@ -360,7 +413,7 @@ class FrozenState:
                     raise InvalidBudgetVector(f"{self.spec.request_id!r} must settle parked EOS debt with Q64")
                 if q == 2*B and not uses_tail and not permit_head_only_2b:
                     raise InvalidBudgetVector(f"{self.spec.request_id!r} cannot execute a two-block projection")
-            if not build_projection:
+            if capture is None:
                 return BudgetQuote(rows, sampled, phase, self.ctrl.version)
             inputs, keys, end = data[3:]
             return Projection(rows, sampled, phase, inputs, keys, end,

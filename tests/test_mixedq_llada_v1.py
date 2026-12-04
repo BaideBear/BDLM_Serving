@@ -328,6 +328,8 @@ def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200):
         first = frozen.select()
         second = frozen.select()
         assert first == second
+        assert frozen.select(reuse_prefix=True) == first
+        assert frozen.select(reuse_prefix=True, direct_rows=True) == first
         offers = (4, 8, 16, 32, 64)
         expected = {}
         for offer in offers:
@@ -620,7 +622,28 @@ def test_ordinary_menu_reuse_accounts_for_prefix_capacity_and_preserves_live_row
     assert requests[1].state.select(16).rows != requests[2].state.select(16).rows
 
 
-def test_bad_external_quote_in_second_request_does_not_reserve_or_consume_first_request(monkeypatch):
+@pytest.mark.parametrize("invalidate", ("drop_resident", "dirty"))
+def test_projection_prefix_checks_live_visibility_after_it_is_cached(invalidate):
+    m = _modules()
+    state = m.FrozenState(m.RequestSpec("projection-prefix", PROMPT, 32, 2*B), MASK, [EOS], VOCAB)
+    state.finish_prefill(B)
+    profile = []
+    assert state.select(reuse_prefix=True, direct_rows=True, projection_profile=profile) == state.select()
+    assert profile[0][1:] == (True, True)
+
+    if invalidate == "drop_resident":
+        state.ctrl.initialized.remove(0)
+    else:
+        state.ctrl.dirty.add(0)
+    profile.clear()
+    exact = state.select()
+    assert 0 not in exact.keys
+    assert state.select(reuse_prefix=True, direct_rows=True, projection_profile=profile) == exact
+    assert profile[0][1:] == (False, False)
+
+
+@pytest.mark.parametrize("reuse_prefix", (False, True))
+def test_bad_external_quote_in_second_request_does_not_reserve_or_consume_first_request(monkeypatch, reuse_prefix):
     from bdlm_serving.runtime.mixedq_budget_input import BudgetGrant, BudgetVector, InvalidBudgetVector
     from bdlm_serving.runtime.mixedq_request_srt import _Driver
 
@@ -633,6 +656,9 @@ def test_bad_external_quote_in_second_request_does_not_reserve_or_consume_first_
     regular.finish_prefill(len(PROMPT))
     driver = _Driver.__new__(_Driver)
     driver.frozen = True
+    driver.profile_projection = False
+    driver.reuse_projection_prefix = reuse_prefix
+    driver.direct_projection_rows = reuse_prefix
     driver.decoder_wave = 3
     driver.live = [SimpleNamespace(state=s, released=False) for s in (regular, settling)]
     monkeypatch.setattr(driver, "reserve", lambda *args: pytest.fail("invalid vector reserved GPU rows"))

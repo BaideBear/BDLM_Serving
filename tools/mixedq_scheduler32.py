@@ -52,6 +52,8 @@ READ_OWNERSHIP_ORDER = ("rebuilt_read_ownership", "shared_read_ownership",
 QUOTE_MENU_ORDER = ("separate_quotes", "shared_menu", "shared_menu", "separate_quotes")
 QUOTE_USAGE_ORDER = ("materialized_rows", "row_counts", "row_counts", "materialized_rows")
 MENU_REUSE_ORDER = ("count_menu", "reuse_menu", "reuse_menu", "count_menu")
+PROJECTION_ORDER = ("full_visibility", "prefix_visibility", "prefix_visibility", "full_visibility")
+PROJECTION_ROWS_ORDER = ("preview_rows", "direct_rows", "direct_rows", "preview_rows")
 PRICE_ORDER = ("exact_dp_price_reference", "resource_price", "resource_price", "exact_dp_price_reference")
 KV_LEASE_ORDER = ("sequential_kv_leases", "batched_kv_leases", "batched_kv_leases", "sequential_kv_leases")
 TRANSPORT_CHECK_ORDER = ("per_field_transport", "batched_transport", "batched_transport", "per_field_transport")
@@ -448,7 +450,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                reuse_ordered_visibility=False, index_trace_groups=False, audit_request_metadata=False,
                share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
                audit_quotes=False, audit_price=False, batch_kv_leases=False, prefill_backend="sglang_triton",
-               compare_menu_reuse=False,
+               compare_menu_reuse=False, profile_projection=False, reuse_projection_prefix=False,
+               direct_projection_rows=False,
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
                profile_prefill=False, delayed_prefill=False, mixed_prefill=False):
     import torch
@@ -468,7 +471,9 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      index_trace_groups=index_trace_groups, share_joint_reads=share_joint_reads,
                      host_edit_selection=host_edit_selection, reuse_read_ownership=reuse_read_ownership,
                      batch_kv_leases=batch_kv_leases, batch_transport_checks=batch_transport_checks,
-                     time_transport_checks=time_transport_checks, setwise_slot_checks=setwise_slot_checks)
+                     time_transport_checks=time_transport_checks, setwise_slot_checks=setwise_slot_checks,
+                     profile_projection=profile_projection, reuse_projection_prefix=reuse_projection_prefix,
+                     direct_projection_rows=direct_projection_rows)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -476,7 +481,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         raise ValueError("FIFO cannot admit even one full head block per request under the row cap")
     queue = enumerate(cycle(prompts))
     timer = WaveTiming(runner.device, thread_phases=gc_events is not None)
-    driver.decoder_timing_selected = compare_menu_reuse
+    driver.decoder_timing_selected = compare_menu_reuse or profile_projection
     if profile_prefill:
         driver.prefill_timing = WaveTiming(runner.device)
     max_prefill_q = runner.server_args.max_prefill_tokens
@@ -633,6 +638,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             paid = driver.decode(one_wave=True, budget_source=budget_source, eligible=previous,
                                  prompt_jobs=deferred if run_mixed else ())
             timing = timer.finish()
+            if profile_projection:
+                projection = driver.decoder_projection_profile
+                if projection is None or projection["quoted_requests"] != len(ready):
+                    raise RuntimeError("projection timing missed selected requests")
+                timing["projection_profile"] = projection
             if time_transport_checks:
                 checks = driver.transport_field_check_ms
                 if checks.keys() != {"schedule", "worker", "ready"}:
@@ -847,6 +857,10 @@ def main():
                         help="compare materialized and count-only quotes with the same price scheduler")
     parser.add_argument("--paired-menu-reuse", action="store_true",
                         help="compare recomputing and reusing ordinary count-only menus")
+    parser.add_argument("--paired-projection-prefix", action="store_true",
+                        help="measure selected-row projection with full or prefix-reused visibility")
+    parser.add_argument("--paired-projection-rows", action="store_true",
+                        help="compare controller preview with direct ordinary selected-row calculation")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
     parser.add_argument("--paired-price-solver", action="store_true",
@@ -880,6 +894,7 @@ def main():
     parser.add_argument("--row-cap-sweep", nargs="+", type=int,
                         help="measure soft actual-Q targets against two uncapped windows with identical warmup")
     args = parser.parse_args()
+    projection_comparison = args.paired_projection_prefix or args.paired_projection_rows
     width_order = ()
     if args.paired_prefill_width is not None:
         widths = tuple(args.paired_prefill_width or (16, 32))
@@ -899,8 +914,8 @@ def main():
     priced_runtime_pair = args.use_price_solver and (
         args.paired_kv_leases or args.paired_prefill_attention or args.paired_transport_checks
         or args.paired_slot_checks or width_order or args.mixed_prefill_probe_rounds
-        or args.paired_live_prefill or args.paired_quote_usage or args.paired_menu_reuse)
-    if (args.paired_quote_usage or args.paired_menu_reuse) and not (
+        or args.paired_live_prefill or args.paired_quote_usage or args.paired_menu_reuse or projection_comparison)
+    if (args.paired_quote_usage or args.paired_menu_reuse or projection_comparison) and not (
             args.use_price_solver and args.use_shared_quote_menu and args.use_prefill_kv_only):
         parser.error("quote comparisons require shared menus, price scheduling and KV-only prefill")
     if args.price_row_target is not None and (args.price_row_target < 1 or not (
@@ -960,6 +975,8 @@ def main():
                    (args.paired_read_ownership, READ_OWNERSHIP_ORDER), (args.paired_quote_menu, QUOTE_MENU_ORDER),
                    (args.paired_quote_usage, QUOTE_USAGE_ORDER),
                    (args.paired_menu_reuse, MENU_REUSE_ORDER),
+                   (args.paired_projection_prefix, PROJECTION_ORDER),
+                   (args.paired_projection_rows, PROJECTION_ROWS_ORDER),
                    (args.paired_price_solver, PRICE_ORDER), (args.paired_kv_leases, KV_LEASE_ORDER),
                    (args.paired_transport_checks, TRANSPORT_CHECK_ORDER), (args.paired_slot_checks, SLOT_CHECK_ORDER),
                    (args.paired_live_prefill, LIVE_PREFILL_ORDER))
@@ -1050,7 +1067,7 @@ def main():
         env.update(closing_prefix_cost_sha256=sha256(prefix_bytes).hexdigest())
     audit_addresses = (args.paired_request_metadata or args.paired_host_edits
                        or args.paired_read_ownership or args.paired_quote_menu or args.paired_price_solver
-                       or args.paired_quote_usage or args.paired_menu_reuse
+                       or args.paired_quote_usage or args.paired_menu_reuse or projection_comparison
                        or args.paired_kv_leases or args.paired_prefill_attention or args.paired_transport_checks
                        or args.paired_slot_checks or width_order or args.paired_live_prefill)
     if args.profile_host:
@@ -1107,7 +1124,8 @@ def main():
                    index_trace_groups=False, share_joint_reads=False, host_edit_selection=False,
                    reuse_read_ownership=False, shared_quote_menu=False, price_search=False, batch_kv_leases=False,
                    prefill_backend="sglang_triton", batch_transport_checks=False, setwise_slot_checks=False,
-                   mixed_probe=None, mixed_prefill=False, quote_usage=False, reuse_menu=False):
+                   mixed_probe=None, mixed_prefill=False, quote_usage=False, reuse_menu=False,
+                   reuse_projection_prefix=False, direct_projection_rows=False):
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
@@ -1183,7 +1201,10 @@ def main():
                                              audit_quotes=any((args.paired_quote_menu, args.paired_quote_usage,
                                                                args.paired_menu_reuse)),
                                              audit_price=args.paired_price_solver,
-                                             compare_menu_reuse=args.paired_menu_reuse,
+                                             compare_menu_reuse=args.paired_menu_reuse or projection_comparison,
+                                             profile_projection=projection_comparison,
+                                             reuse_projection_prefix=reuse_projection_prefix,
+                                             direct_projection_rows=direct_projection_rows,
                                              batch_kv_leases=batch_kv_leases, prefill_backend=prefill_backend,
                                              batch_transport_checks=batch_transport_checks,
                                              time_transport_checks=args.paired_transport_checks,
@@ -1235,6 +1256,10 @@ def main():
                 metadata["quote_usage"] = quote_usage
             if args.paired_menu_reuse:
                 metadata["reuse_request_menu"] = reuse_menu
+            if projection_comparison:
+                metadata.update(quote_usage=quote_usage, reuse_request_menu=reuse_menu,
+                                reuse_projection_prefix=reuse_projection_prefix,
+                                direct_projection_rows=direct_projection_rows)
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
             if args.paired_transport_checks:
@@ -1308,7 +1333,8 @@ def main():
                            head_close_bonus=1. if label == "reward_head_close" else 0.,
                            prefill_kv_only=args.use_prefill_kv_only or label == "prefill_kv_only",
                            prefill_backend=args.paired_prefill_attention if label == "prefill_alternate" else "sglang_triton",
-                           prefill_width=(32 if label in (*LIVE_PREFILL_ORDER, *QUOTE_USAGE_ORDER, *MENU_REUSE_ORDER) else
+                           prefill_width=(32 if label in (*LIVE_PREFILL_ORDER, *QUOTE_USAGE_ORDER, *MENU_REUSE_ORDER,
+                                                         *PROJECTION_ORDER, *PROJECTION_ROWS_ORDER) else
                                           int(label.rsplit("_", 1)[1]) if label in width_order else 16),
                            row_target=(args.price_row_target if args.paired_price_solver or priced_runtime_pair
                                        else args.early_spawn_row_target),
@@ -1323,8 +1349,10 @@ def main():
                            batch_transport_checks=label == "batched_transport",
                            setwise_slot_checks=label == "setwise_slot_checks",
                            mixed_prefill=label == "delayed_mixed",
-                           quote_usage=label == "row_counts" or args.paired_menu_reuse,
-                           reuse_menu=label == "reuse_menu")
+                           quote_usage=label == "row_counts" or args.paired_menu_reuse or projection_comparison,
+                           reuse_menu=label == "reuse_menu" or projection_comparison,
+                           reuse_projection_prefix=label == "prefix_visibility" or args.paired_projection_rows,
+                           direct_projection_rows=label == "direct_rows")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

@@ -8,6 +8,7 @@ from bisect import bisect_left
 from dataclasses import dataclass, field
 from functools import partial
 from itertools import accumulate, islice
+from time import perf_counter_ns
 
 import torch
 
@@ -199,7 +200,8 @@ class _Driver:
                  prefill_kv_only=False, reuse_ordered_visibility=False, index_trace_groups=False,
                  share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
                  batch_kv_leases=False, batch_transport_checks=False, time_transport_checks=False,
-                 setwise_slot_checks=False, prefill_max_requests=None):
+                 setwise_slot_checks=False, prefill_max_requests=None, reuse_projection_prefix=False,
+                 profile_projection=False, direct_projection_rows=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -217,6 +219,14 @@ class _Driver:
         self.batch_frozen_sampling = batch_frozen_sampling
         self.reuse_committed_residents = reuse_committed_residents
         self.use_committed_prefix = use_committed_prefix
+        if (reuse_projection_prefix or profile_projection) and not frozen:
+            raise ValueError("projection options require frozen LLaDA")
+        self.reuse_projection_prefix = reuse_projection_prefix
+        if direct_projection_rows and not reuse_projection_prefix:
+            raise ValueError("direct row selection requires reusable prefix projection")
+        self.direct_projection_rows = direct_projection_rows
+        self.profile_projection = profile_projection
+        self.decoder_projection_profile = None
         if setwise_slot_checks and not frozen:
             raise ValueError("setwise slot checks require frozen LLaDA receipts")
         self.setwise_slot_checks = setwise_slot_checks
@@ -528,14 +538,30 @@ class _Driver:
         if prompt_jobs and eligible is None:
             raise ValueError("mixed prefill requires an explicit decoder roster")
         while ready := eligible if eligible is not None else [r for r in self.live if not r.released]:
-            if budget_source is None:
-                quotes = [r.state.select() for r in ready]
-            else:
+            profile = [] if self.profile_projection else None
+            start = perf_counter_ns() if profile is not None else 0
+            if budget_source is not None:
                 states = tuple(r.state.ready_budget() for r in ready)
                 vector = budget_source(self.decoder_wave, states)
                 grants = align_vector(self.decoder_wave, states, vector, q_tiers())
-                quotes = [r.state.select(g.q, permit_head_only_2b=g.permit_head_only_2b)
+            aligned = perf_counter_ns() if profile is not None else 0
+            options = (dict(reuse_prefix=self.reuse_projection_prefix, projection_profile=profile,
+                            direct_rows=self.direct_projection_rows)
+                       if self.reuse_projection_prefix or profile is not None else {})
+            if budget_source is None:
+                quotes = [r.state.select(**options) for r in ready]
+            else:
+                quotes = [r.state.select(g.q, permit_head_only_2b=g.permit_head_only_2b, **options)
                           for r, g in zip(ready, grants)]
+            if profile is not None:
+                after_quotes = perf_counter_ns()
+                projection_ns = sum(t for t, _, _ in profile)
+                self.decoder_projection_profile = dict(
+                    vector_ms=(aligned-start)/1e6,
+                    rows_and_quote_ms=(after_quotes-aligned-projection_ns)/1e6,
+                    visibility_and_inputs_ms=projection_ns/1e6,
+                    prefix_reused=sum(hit for _, hit, _ in profile),
+                    direct_rows=sum(hit for _, _, hit in profile), quoted_requests=len(profile))
             selected = [(r, call, call.end if self.frozen else r.state.next_cached_end(call))
                         for r, call in zip(ready, quotes)]
             jobs = [(r, call.rows, end, end - len(call.rows)) for r, call, end in selected]

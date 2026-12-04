@@ -14,7 +14,7 @@ from tools.mixedq_scheduler32 import (
     RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER, PREFILL_ORDER,
     PREFILL_WIDTH_ORDERS, LIVE_PREFILL_ORDER, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER,
     READ_OWNERSHIP_ORDER, QUOTE_MENU_ORDER, PRICE_ORDER, KV_LEASE_ORDER, PREFILL_ATTN_ORDER, SPAWN_ORDER,
-    TRANSPORT_CHECK_ORDER, SLOT_CHECK_ORDER,
+    TRANSPORT_CHECK_ORDER, SLOT_CHECK_ORDER, PROJECTION_ORDER, PROJECTION_ROWS_ORDER,
 )
 
 
@@ -23,8 +23,11 @@ STRICT_RUNTIME_PAIRS = {
     KV_LEASE_ORDER: ("batch_kv_leases", "batched_kv_leases"),
     TRANSPORT_CHECK_ORDER: ("batch_transport_checks", "batched_transport"),
     SLOT_CHECK_ORDER: ("setwise_slot_checks", "setwise_slot_checks"),
+    PROJECTION_ORDER: ("reuse_projection_prefix", "prefix_visibility"),
+    PROJECTION_ROWS_ORDER: ("direct_projection_rows", "direct_rows"),
 }
 STRICT_RUNTIME_MODES = {mode: flag for order, (flag, _) in STRICT_RUNTIME_PAIRS.items() for mode in order}
+PROJECTION_MODES = frozenset((*PROJECTION_ORDER, *PROJECTION_ROWS_ORDER))
 PREFILL_WIDTH_MODES = {mode for order in PREFILL_WIDTH_ORDERS.values() for mode in order}
 
 
@@ -158,7 +161,13 @@ def read_window(path, mode, position=None):
                                     r.get("retired"), r.get("tail_q"), r.get("visible_k"))
                                   for r in w["requests"]]] for w in waves]
     boundary = load_json(path/"gc_boundary.json") if position is not None else {}
-    card = (path.parents[0 if position is None else 1]/"gpu.uuid").read_text().strip()
+    batch_root = path.parents[0 if position is None else 1]
+    gpu_receipt = batch_root/"gpu.uuid"
+    if not gpu_receipt.is_file():
+        gpu_receipt = batch_root.parent/"gpu.uuid"
+    card = gpu_receipt.read_text().strip()
+    if mode in PROJECTION_MODES and env["gpu_uuid"].removeprefix("GPU-") != card.removeprefix("GPU-"):
+        raise ValueError(f"{path}: worker GPU does not match the guard receipt")
     inventory = {s: {k: sum(r[k] for r in summary[f"inventory_{s}"] if k in r)
                      for k in ("decoded_pending", "debt")}
                  for s in ("before", "after")} if mode != "native" else None
@@ -212,6 +221,7 @@ def read_window(path, mode, position=None):
                 **(dict(setwise_slot_checks=env.get("setwise_slot_checks", False))
                    if mode not in SLOT_CHECK_ORDER and "setwise_slot_checks" in env else {}),
                 **(dict(transport_field_check_ms=dict(check_cost)) if mode in TRANSPORT_CHECK_ORDER else {}),
+                **(summarize_projection(path, waves, summary, env, mode) if mode in PROJECTION_MODES else {}),
                 **(dict(prefill_attention=env["prefill_attention"], decoder_attention=env["decoder_attention"])
                    if mode in PREFILL_ATTN_ORDER else {}),
                 **(summarize_live_prefill(path, waves, summary, env) if mode in LIVE_PREFILL_ORDER else {}),
@@ -272,6 +282,40 @@ def read_window(path, mode, position=None):
                 completed_sha256=sha256(json.dumps(summary["completed"]).encode()).hexdigest())
 
 
+def summarize_projection(path, waves, summary, env, mode):
+    def quantile_ms(values):
+        return dict(p50=median(values), p95=quantiles(values, n=100, method="inclusive")[94])
+
+    records = [wave["projection_profile"] for wave in waves]
+    direct = mode == "direct_rows"
+    prefix = mode != "full_visibility"
+    if (env.get("reuse_projection_prefix") != prefix
+            or env.get("direct_projection_rows", False) != direct
+            or not env.get("reuse_request_menu") or not env.get("quote_usage")
+            or any(record["quoted_requests"] != wave["n_actual"]
+                   or not 0 <= record.get("direct_rows", 0) <= record["prefix_reused"] <= wave["n_actual"]
+                   or (not prefix and record["prefix_reused"]) or (not direct and record.get("direct_rows", 0))
+                   for record, wave in zip(records, waves, strict=True))
+            or (prefix and not any(r["prefix_reused"] for r in records))
+            or (direct and not any(r["direct_rows"] for r in records))):
+        raise ValueError(f"{path}: projection configuration or row accounting changed")
+    selected = [wave["phase_wall_ms"]["selected_grants"] for wave in waves]
+    planner = [wave["planner_ms"] for wave in waves]
+    return dict(
+        projection=dict(reused_prefix=sum(r["prefix_reused"] for r in records),
+                        direct_rows=sum(r.get("direct_rows", 0) for r in records),
+                        quoted=sum(r["quoted_requests"] for r in records),
+                        **{k: quantile_ms([x[k] for x in records]) for k in
+                           ("vector_ms", "rows_and_quote_ms", "visibility_and_inputs_ms")},
+                        planner_ms=quantile_ms(planner), selected_ms=quantile_ms(selected),
+                        planner_plus_selected_ms=quantile_ms([p+s for p, s in zip(planner, selected, strict=True)])),
+        scheduled_ledger_sha256=fingerprint([[w[k] for k in ("admitted", "prefill_group_q", "requests")]
+                                             for w in waves]),
+        inline_committed_tps=summary["committed_tps"],
+        price_fallback=sum(w.get("price_fallback", False) for w in waves),
+    )
+
+
 def summarize(pair_paths, native_paths, *, pilot_paths=()):
     result = [read_window(path, "pilot") for path in pilot_paths]
     for path in pair_paths:
@@ -322,6 +366,9 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             if (len(matches) != 1 or any(r["active"] != [r["n"]]*2 or r[flag] != (r["mode"] == candidate)
                                          for r in group)):
                 raise ValueError(f"{path}: runtime comparison changed startup, physical work or settings")
+        if order in (PROJECTION_ORDER, PROJECTION_ROWS_ORDER):
+            if len({r["scheduled_ledger_sha256"] for r in group}) != 1:
+                raise ValueError(f"{path}: request revisions or grants changed")
         if order == PREFILL_ATTN_ORDER:
             alternate = {r["prefill_attention"] for r in group if r["mode"] == "prefill_alternate"}
             settings = {tuple(r[key] for key in ("row_target", "prefill_width", "gpu_uuid", "budget_solver",

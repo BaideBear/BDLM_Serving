@@ -102,6 +102,8 @@ class _QueueDriver(_Driver):
                          host_edit_selection=os.environ.get("BDLM_MIXEDQ_HOST_EDIT_SELECTION") == "1",
                          reuse_read_ownership=os.environ.get("BDLM_MIXEDQ_REUSE_READ_OWNERSHIP") == "1",
                          setwise_slot_checks=os.environ.get("BDLM_MIXEDQ_SETWISE_SLOT_CHECKS") == "1",
+                         reuse_projection_prefix=os.environ.get("BDLM_MIXEDQ_REUSE_PROJECTION_PREFIX") == "1",
+                         direct_projection_rows=os.environ.get("BDLM_MIXEDQ_DIRECT_PROJECTION_ROWS") == "1",
                          prefill_max_requests=None if prefill_width is None else int(prefill_width))
 
     def forward(self, jobs, *, selected=None):
