@@ -155,20 +155,35 @@ def _price_candidates(rows, gains, allowed, prices, probes, row_limit):
             yield repaired
 
 
-def solve_priced(menus, *, row_limit, lookup):
+def _pack_price_inputs(menus, width):
+    """Marshal one record per action instead of assigning NumPy scalar fields."""
+    empty = (0, 0., 0)
+    records = []
+    for menu in menus:
+        records.extend((a.rows, a.gain, a.flags) for a in menu)
+        records.extend([empty]*(width-len(menu)))
+    packed = np.array(records, dtype=[("rows", np.int64), ("gains", np.float64), ("flags", np.int64)])
+    packed = packed.reshape(len(menus), width)
+    return packed["rows"], packed["gains"], packed["flags"], packed["rows"] > 0
+
+
+def solve_priced(menus, *, row_limit, lookup, pack_records=False):
     """Try common row prices, then score the legal vectors with the original TimeDB."""
     _check_menus(menus)
     menus = tuple(tuple(sorted(menu, key=lambda a: a.rows)) for menu in menus)
     if sum(menu[0].rows for menu in menus) > row_limit:
         return None, {"over_capacity": 1}
     width = max(map(len, menus))
-    rows = np.zeros((len(menus), width), dtype=np.int64)
-    gains = np.zeros(rows.shape, dtype=np.float64)
-    flags = np.zeros_like(rows)
-    allowed = np.zeros_like(rows, dtype=bool)
-    for i, menu in enumerate(menus):
-        for j, action in enumerate(menu):
-            rows[i, j], gains[i, j], flags[i, j], allowed[i, j] = action.rows, action.gain, action.flags, True
+    if pack_records:
+        rows, gains, flags, allowed = _pack_price_inputs(menus, width)
+    else:
+        rows = np.zeros((len(menus), width), dtype=np.int64)
+        gains = np.zeros(rows.shape, dtype=np.float64)
+        flags = np.zeros_like(rows)
+        allowed = np.zeros_like(rows, dtype=bool)
+        for i, menu in enumerate(menus):
+            for j, action in enumerate(menu):
+                rows[i, j], gains[i, j], flags[i, j], allowed[i, j] = action.rows, action.gain, action.flags, True
     scale = max(1., float(gains.max()))
     normalized = gains/scale
     left, right = np.triu_indices(width, 1)

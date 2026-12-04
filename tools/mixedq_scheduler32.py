@@ -56,6 +56,8 @@ PROJECTION_ORDER = ("full_visibility", "prefix_visibility", "prefix_visibility",
 PROJECTION_ROWS_ORDER = ("preview_rows", "direct_rows", "direct_rows", "preview_rows")
 PAID_PREFIX_ORDER = ("paid_full_visibility", "paid_prefix_visibility", "paid_prefix_visibility", "paid_full_visibility")
 DIRECT_TRANSPORT_ORDER = ("native_transport", "direct_transport", "direct_transport", "native_transport")
+READ_PREFIX_ORDER = ("validate_full_read", "validate_read_suffix", "validate_read_suffix", "validate_full_read")
+BATCH_PLANNER_ORDER = ("object_planner", "batch_planner", "batch_planner", "object_planner")
 PRICE_ORDER = ("exact_dp_price_reference", "resource_price", "resource_price", "exact_dp_price_reference")
 KV_LEASE_ORDER = ("sequential_kv_leases", "batched_kv_leases", "batched_kv_leases", "sequential_kv_leases")
 TRANSPORT_CHECK_ORDER = ("per_field_transport", "batched_transport", "batched_transport", "per_field_transport")
@@ -120,13 +122,15 @@ class BudgetPolicy:
     def __init__(self, atlas, db, closing_db=None, prefix_cost=None, *, trace_alternatives=True,
                  rows_only=False, bound_rows=True, row_target=None, head_close_bonus=0., delay_early_spawn=False,
                  shared_quote_menu=False, profile_quotes=False, price_search=False, quote_usage=False,
-                 reuse_menu=False):
+                 reuse_menu=False, batch_planner=False):
         if shared_quote_menu and not rows_only:
             raise ValueError("the shared menu produces rows-only quotes")
         if quote_usage and not shared_quote_menu:
             raise ValueError("budget usage requires shared quotes")
         if reuse_menu and not quote_usage:
             raise ValueError("menu reuse requires count-only quotes")
+        if batch_planner and not (quote_usage and price_search):
+            raise ValueError("batch planner requires count-only menus and price scheduling")
         self.atlas, self.db, self.closing_db = atlas, db, closing_db
         self.prefix_cost = prefix_cost
         self.prefix_rows = None
@@ -143,6 +147,7 @@ class BudgetPolicy:
         self.price_search = price_search
         self.quote_usage = quote_usage
         self.request_menus = {} if reuse_menu else None
+        self.batch_planner = batch_planner
 
     def lookup(self, rows, flags):
         key = self.n, rows, flags
@@ -170,7 +175,7 @@ class BudgetPolicy:
         start = perf_counter_ns() if self.profile_quotes else 0
         offers = OFFERS if successor is not None else OFFERS[:-1]
         if self.quote_usage:
-            quoted_calls = state.quote_budget_usage(offers, head=head)
+            quoted_calls = state.quote_budget_usage(offers, head=head, direct_joint=self.batch_planner)
         elif self.shared_quote_menu:
             quoted_calls = state.quote_budgets(offers, head=head)
         else:
@@ -225,10 +230,17 @@ class BudgetPolicy:
         menus, fallback, traces, rewarded = [], [], [], []
         quote_time = 0.
         reuse_attempts = reuse_hits = 0
+        paid_head_hits = 0
         cache = self.request_menus
         for live in ready:
             state = live.state
-            head = state.ctrl.block(state.head)
+            head = state.paid_head_for_planning() if self.batch_planner else None
+            if head is None:
+                head = state.ctrl.block(state.head)
+            else:
+                paid_head_hits += 1
+                if audit_menu_reuse and head != state.ctrl.block(state.head):
+                    raise RuntimeError("retirement and next-wave head snapshots differ")
             mud = len(head.masks), head.size-len(head.resident), len(head.dirty)
             successor = successor_offer(state)
             if cache is not None and successor is None and head.masks and state.ctrl.eos_stop is None:
@@ -272,7 +284,8 @@ class BudgetPolicy:
             row_limit = min(physical_limit, max(minimum, self.row_target))
         price_fallback = False
         if self.price_search:
-            best, coverage = solve_priced(menus, row_limit=row_limit, lookup=self.lookup)
+            best, coverage = solve_priced(menus, row_limit=row_limit, lookup=self.lookup,
+                                          pack_records=self.batch_planner)
             price_fallback = best is None and "over_capacity" not in coverage
         if not self.price_search or price_fallback:
             best, coverage = solve(menus, row_limit=row_limit, lookup=self.lookup, bound_rows=self.bound_rows)
@@ -324,6 +337,7 @@ class BudgetPolicy:
                             **({"quote_ms": quote_time} if self.profile_quotes else {}),
                             **({"menu_reuse": dict(eligible=reuse_attempts, hits=reuse_hits)}
                                if cache is not None else {}),
+                            **({"paid_head_hits": paid_head_hits} if self.batch_planner else {}),
                             solver="price" if self.price_search else "dp", price_fallback=price_fallback,
                             **shadow,
                             prefix_rows=self.prefix_rows,
@@ -454,6 +468,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                audit_quotes=False, audit_price=False, batch_kv_leases=False, prefill_backend="sglang_triton",
                compare_menu_reuse=False, profile_projection=False, reuse_projection_prefix=False,
                direct_projection_rows=False, profile_settlement=False, reuse_paid_prefix=False, direct_transport=False,
+               reuse_read_prefix=False, profile_decoder_plan=False,
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
                profile_prefill=False, delayed_prefill=False, mixed_prefill=False):
     import torch
@@ -476,7 +491,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      time_transport_checks=time_transport_checks, setwise_slot_checks=setwise_slot_checks,
                      profile_projection=profile_projection, reuse_projection_prefix=reuse_projection_prefix,
                      direct_projection_rows=direct_projection_rows, profile_settlement=profile_settlement,
-                     reuse_paid_prefix=reuse_paid_prefix, direct_transport=direct_transport)
+                     reuse_paid_prefix=reuse_paid_prefix, direct_transport=direct_transport,
+                     reuse_read_prefix=reuse_read_prefix, profile_decoder_plan=profile_decoder_plan)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -514,7 +530,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 pending_q = 0
             rid = f"fifo-{offset:04d}-task-{index:03d}"
             spec = RequestSpec(rid, prompt, B, CAP)
-            pending.append(driver.admit(FrozenState(spec, 156895, (156892,), driver.vocab, observe_spawn=True)))
+            pending.append(driver.admit(FrozenState(spec, 156895, (156892,), driver.vocab, observe_spawn=True,
+                                                    observe_planning_head=getattr(policy, "batch_planner", False))))
             admitted.append((rid, prompt_q))
             pending_q += prompt_q
         if pending:
@@ -594,7 +611,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     if policy.quote_usage:
                         split = state.head+B
                         required = head.dirty | (set(range(head.start, head.start+head.size))-head.resident)
-                        usage = state.quote_budget_usage(offers, head=head)
+                        usage = state.quote_budget_usage(offers, head=head, direct_joint=policy.batch_planner)
                         expected_usage = {
                             q: (len(call.rows), bool(call.sampled), any(r >= split for r in call.rows),
                                 settles_head(state, head, call),
@@ -651,6 +668,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 if settlement is None or settlement["paid_requests"] != len(ready):
                     raise RuntimeError("settlement timing missed paid requests")
                 timing["settlement_profile"] = settlement
+            if profile_decoder_plan:
+                details = driver.decoder_plan_profile
+                if details is None or details["groups"] < len(ready):
+                    raise RuntimeError("decoder plan timing is missing attention groups")
+                timing["decoder_plan_profile"] = details
             if time_transport_checks:
                 checks = driver.transport_field_check_ms
                 if checks.keys() != {"schedule", "worker", "ready"}:
@@ -873,6 +895,10 @@ def main():
                         help="reuse validated prefix visibility during paid controller settlement")
     parser.add_argument("--paired-direct-transport", action="store_true",
                         help="compare native handoffs with the inline decoder ForwardBatch")
+    parser.add_argument("--paired-read-prefix", action="store_true",
+                        help="compare full and suffix-only read map checks with an identical validated prefix")
+    parser.add_argument("--paired-batch-planner", action="store_true",
+                        help="compare choice latency with reused retirement state and batched price inputs")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
     parser.add_argument("--paired-price-solver", action="store_true",
@@ -907,7 +933,8 @@ def main():
                         help="measure soft actual-Q targets against two uncapped windows with identical warmup")
     args = parser.parse_args()
     projection_comparison = args.paired_projection_prefix or args.paired_projection_rows
-    settlement_comparison = args.paired_paid_prefix or args.paired_direct_transport
+    plan_comparison = args.paired_read_prefix or args.paired_batch_planner
+    settlement_comparison = args.paired_paid_prefix or args.paired_direct_transport or plan_comparison
     width_order = ()
     if args.paired_prefill_width is not None:
         widths = tuple(args.paired_prefill_width or (16, 32))
@@ -934,6 +961,8 @@ def main():
         parser.error("quote comparisons require shared menus, price scheduling and KV-only prefill")
     if settlement_comparison and not (args.batch_frozen_sampling and args.use_host_edits):
         parser.error("settlement comparisons require batched scores and host edit selection")
+    if plan_comparison and not (args.use_committed_prefix and args.use_setwise_slot_checks):
+        parser.error("decoder plan comparisons require both committed prefix and setwise slot checks")
     if args.price_row_target is not None and (args.price_row_target < 1 or not (
             args.paired_price_solver or priced_runtime_pair)):
         parser.error("a positive price target requires a paired price or priced runtime comparison")
@@ -995,6 +1024,8 @@ def main():
                    (args.paired_projection_rows, PROJECTION_ROWS_ORDER),
                    (args.paired_paid_prefix, PAID_PREFIX_ORDER),
                    (args.paired_direct_transport, DIRECT_TRANSPORT_ORDER),
+                   (args.paired_read_prefix, READ_PREFIX_ORDER),
+                   (args.paired_batch_planner, BATCH_PLANNER_ORDER),
                    (args.paired_price_solver, PRICE_ORDER), (args.paired_kv_leases, KV_LEASE_ORDER),
                    (args.paired_transport_checks, TRANSPORT_CHECK_ORDER), (args.paired_slot_checks, SLOT_CHECK_ORDER),
                    (args.paired_live_prefill, LIVE_PREFILL_ORDER))
@@ -1145,7 +1176,7 @@ def main():
                    prefill_backend="sglang_triton", batch_transport_checks=False, setwise_slot_checks=False,
                    mixed_probe=None, mixed_prefill=False, quote_usage=False, reuse_menu=False,
                    reuse_projection_prefix=False, direct_projection_rows=False, reuse_paid_prefix=False,
-                   direct_transport=False):
+                   direct_transport=False, reuse_read_prefix=False, batch_planner=False):
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
@@ -1158,8 +1189,9 @@ def main():
                                         head_close_bonus=head_close_bonus, delay_early_spawn=delay_early_spawn,
                                         shared_quote_menu=shared_quote_menu,
                                         profile_quotes=any((args.paired_quote_menu, args.paired_quote_usage,
-                                                            args.paired_menu_reuse)),
-                                        price_search=price_search, quote_usage=quote_usage, reuse_menu=reuse_menu))
+                                                            args.paired_menu_reuse, args.paired_batch_planner)),
+                                        price_search=price_search, quote_usage=quote_usage, reuse_menu=reuse_menu,
+                                        batch_planner=batch_planner))
             warmup_policy = None
             if args.paired_price_solver or priced_runtime_pair:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
@@ -1219,7 +1251,7 @@ def main():
                                              host_edit_selection=host_edit_selection,
                                              reuse_read_ownership=reuse_read_ownership,
                                              audit_quotes=any((args.paired_quote_menu, args.paired_quote_usage,
-                                                               args.paired_menu_reuse)),
+                                                               args.paired_menu_reuse, args.paired_batch_planner)),
                                              audit_price=args.paired_price_solver,
                                              compare_menu_reuse=(args.paired_menu_reuse or projection_comparison
                                                                  or settlement_comparison),
@@ -1228,6 +1260,8 @@ def main():
                                              direct_projection_rows=direct_projection_rows,
                                              profile_settlement=settlement_comparison,
                                              reuse_paid_prefix=reuse_paid_prefix, direct_transport=direct_transport,
+                                             reuse_read_prefix=reuse_read_prefix,
+                                             profile_decoder_plan=plan_comparison,
                                              batch_kv_leases=batch_kv_leases, prefill_backend=prefill_backend,
                                              batch_transport_checks=batch_transport_checks,
                                              time_transport_checks=args.paired_transport_checks,
@@ -1288,6 +1322,8 @@ def main():
                                 reuse_projection_prefix=reuse_projection_prefix,
                                 direct_projection_rows=direct_projection_rows,
                                 reuse_paid_prefix=reuse_paid_prefix, direct_transport=direct_transport)
+            if plan_comparison:
+                metadata.update(reuse_read_prefix=reuse_read_prefix, batch_planner=batch_planner)
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
             if args.paired_transport_checks:
@@ -1363,7 +1399,8 @@ def main():
                            prefill_backend=args.paired_prefill_attention if label == "prefill_alternate" else "sglang_triton",
                            prefill_width=(32 if label in (*LIVE_PREFILL_ORDER, *QUOTE_USAGE_ORDER, *MENU_REUSE_ORDER,
                                                          *PROJECTION_ORDER, *PROJECTION_ROWS_ORDER,
-                                                         *PAID_PREFIX_ORDER, *DIRECT_TRANSPORT_ORDER) else
+                                                         *PAID_PREFIX_ORDER, *DIRECT_TRANSPORT_ORDER,
+                                                         *READ_PREFIX_ORDER, *BATCH_PLANNER_ORDER) else
                                           int(label.rsplit("_", 1)[1]) if label in width_order else 16),
                            row_target=(args.price_row_target if args.paired_price_solver or priced_runtime_pair
                                        else args.early_spawn_row_target),
@@ -1384,8 +1421,11 @@ def main():
                            reuse_projection_prefix=(label == "prefix_visibility" or args.paired_projection_rows
                                                     or settlement_comparison),
                            direct_projection_rows=label == "direct_rows" or settlement_comparison,
-                           reuse_paid_prefix=label == "paid_prefix_visibility" or args.paired_direct_transport,
-                           direct_transport=label == "direct_transport")
+                           reuse_paid_prefix=(label == "paid_prefix_visibility" or args.paired_direct_transport
+                                              or plan_comparison),
+                           direct_transport=label == "direct_transport" or plan_comparison,
+                           reuse_read_prefix=label == "validate_read_suffix" or args.paired_batch_planner,
+                           batch_planner=label == "batch_planner")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

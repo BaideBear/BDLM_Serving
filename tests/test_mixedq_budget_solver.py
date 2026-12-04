@@ -100,6 +100,7 @@ def test_price_compares_time_support_for_two_phases_at_the_same_cost():
         return {"status": "exact", "time_ms": 1.} if flags == 2 else {"status": "unsupported"}
 
     decision, coverage = solve_priced(menus, row_limit=6, lookup=lookup)
+    assert solve_priced(menus, row_limit=6, lookup=lookup, pack_records=True) == (decision, coverage)
     assert decision.actions == (menus[0][0], menus[1][0])
     assert decision.flags == 2 and coverage == {"exact": 1, "unsupported": 1}
 

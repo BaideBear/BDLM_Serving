@@ -303,6 +303,7 @@ def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200):
 
     torch = m.torch
     ref, frozen, backend = _make_pair(m, q, prompt, cap, oracle)
+    frozen.observe_planning_head = True
 
     # The frozen prefill is a paid projection of exactly the prompt; it must
     # reproduce the sealed controller's initial trace before any decode call.
@@ -352,6 +353,7 @@ def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200):
             for offer, call in expected.items()
         }
         assert frozen.quote_budget_usage(offers, head=head) == expected_usage
+        assert frozen.quote_budget_usage(offers, head=head, direct_joint=True) == expected_usage
         assert _snapshot(frozen.ctrl) == before
 
         backend.step_index = step
@@ -368,6 +370,9 @@ def _run_pair(m, q, prompt, cap, oracle, *, stop_after=None, max_steps=200):
 
         _assert_projection_matches(first, before, event)
         changed, retired = frozen.finish(first, logits, reuse_paid_prefix=True)
+        observed = frozen.paid_head_for_planning()
+        if observed is not None:
+            assert observed == frozen.ctrl.block(frozen.head)
 
         assert changed == {r: new for r, _, new in event["updates"]}
         assert retired == bool(event["retired"])

@@ -13,9 +13,12 @@ from bdlm_serving.runtime.mixedq_plan import (
     PlanLimitExceeded,
     QLegality,
     QLegalityError,
+    ReadMap,
     RequestReceipt,
     ResidentSlot,
     SetwiseJointReadReceipt,
+    SetwiseJointReadPrefixReceipt,
+    SetwiseReadPrefixReceipt,
     SetwiseSlotCheckReceipt,
     SharedJointReadReceipt,
     TailState,
@@ -93,28 +96,46 @@ def _mixed_receipt():
     )
 
 
-@pytest.mark.parametrize("setwise", (False, True))
-def test_committed_prefix_is_bound_to_the_current_receipt(setwise):
+@pytest.mark.parametrize("receipt_type", (MixedQReceipt, SetwiseSlotCheckReceipt, SetwiseReadPrefixReceipt))
+def test_committed_prefix_is_bound_to_the_current_receipt(receipt_type):
     raw = _request("prefix", 64, (5, 37), tail_state=TailState.OPEN, kv_epoch=1,
                    stale={8}, dirty={40})
     prefix = CommittedPrefix(raw.resident[:raw.block_start], epoch=raw.kv_epoch)
     cached = CommittedRequestReceipt(**vars(raw), committed_prefix=prefix)
-    candidate = build_plan(_receipt(cached, setwise_slot_checks=setwise))
+    candidate = build_plan(receipt_type((cached,)))
     assert dataclasses.replace(candidate, receipt=_receipt(raw)) == build_plan(_receipt(raw))
 
     remapped = dataclasses.replace(raw.resident[0], slot=659)
     stale_hint = dataclasses.replace(cached, resident=(remapped, *raw.resident[1:]))
     with pytest.raises(MalformedReceipt, match="Committed prefix does not match"):
-        build_plan(_receipt(stale_hint, setwise_slot_checks=setwise))
+        build_plan(receipt_type((stale_hint,)))
 
     alias = _request("alias", 4, (5,), slot_base=3000, writes=(WriteSlot(5, prefix.slots[0]),))
     with pytest.raises(CrossRequestAlias, match="read-only prefix"):
-        build_plan(_receipt(cached, alias, setwise_slot_checks=setwise))
+        build_plan(receipt_type((cached, alias)))
 
     duplicate_slot = dataclasses.replace(raw.resident[-1], slot=prefix.slots[-1])
     malformed = dataclasses.replace(cached, resident=(*raw.resident[:-1], duplicate_slot))
     with pytest.raises(MalformedReceipt, match="Duplicate resident slots"):
-        build_plan(_receipt(malformed, setwise_slot_checks=setwise))
+        build_plan(receipt_type((malformed,)))
+
+
+def test_read_map_validates_only_the_suffix_when_given_a_committed_prefix():
+    prefix = CommittedPrefix((ResidentSlot(0, 9, 0, read_only=True),), epoch=0)
+    read = ReadMap(4, (2, 3), (16, 17), committed_prefix=prefix)
+    assert read == ReadMap(4, (0, 2, 3), (9, 16, 17))
+    with pytest.raises(MalformedReceipt, match="Read position outside"):
+        ReadMap(4, (0, 2), (9, 16), committed_prefix=prefix)
+    with pytest.raises(MalformedReceipt, match="Read positions/slots"):
+        ReadMap(4, (2,), (False,), committed_prefix=prefix)
+    prefix_class = type("ForeignPrefix", (CommittedPrefix,), {})
+    with pytest.raises(MalformedReceipt, match="validated span"):
+        ReadMap(4, (2,), (16,), committed_prefix=prefix_class(prefix.residents, epoch=0))
+    raw = _request("native-proof", 4, (1,), block_start=1, kv_epoch=0)
+    foreign = prefix_class(raw.resident[:1], epoch=0)
+    observed = CommittedRequestReceipt(**vars(raw), committed_prefix=foreign)
+    with pytest.raises(MalformedReceipt, match="Committed prefix does not match"):
+        validate_receipt(SetwiseReadPrefixReceipt((observed,)))
 
 
 def test_head_tail_pack_preserves_request_order_and_has_no_padding():
@@ -200,7 +221,7 @@ def test_shared_joint_map_keeps_head_and_tail_slots_and_exclusions(allow_dirty):
     request = CommittedRequestReceipt(**props, committed_prefix=prefix)
     ordinary = _receipt(request)
     reference = build_plan(ordinary, group_order=(1, 0))
-    for receipt_type in (SharedJointReadReceipt, SetwiseJointReadReceipt):
+    for receipt_type in (SharedJointReadReceipt, SetwiseJointReadReceipt, SetwiseJointReadPrefixReceipt):
         shared = receipt_type((request,))
         assert dataclasses.replace(shared, requests=(request,)).__class__ is receipt_type
         result = build_plan(shared, group_order=(1, 0))

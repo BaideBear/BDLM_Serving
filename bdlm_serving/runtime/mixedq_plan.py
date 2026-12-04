@@ -47,9 +47,10 @@ Scope and limitations
 from __future__ import annotations
 
 from bisect import bisect_left
-from dataclasses import dataclass, field
+from dataclasses import InitVar, dataclass, field
 from enum import Enum
 from functools import cached_property
+from time import perf_counter_ns
 from typing import Sequence, TypeVar
 
 
@@ -207,7 +208,7 @@ class CommittedPrefix:
     def __post_init__(self) -> None:
         _need_int("committed_prefix.epoch", self.epoch, minimum=0)
         rows = _as_tuple("committed_prefix.residents", self.residents)
-        if not rows or any(not isinstance(row, ResidentSlot) or row.position != pos
+        if not rows or any(type(row) is not ResidentSlot or row.position != pos
                            or row.epoch != self.epoch or row.dirty or not row.read_only
                            for pos, row in enumerate(rows)):
             raise MalformedReceipt("Committed prefix must contain clean, ordered read-only rows")
@@ -325,6 +326,18 @@ class SetwiseJointReadReceipt(SetwiseSlotCheckReceipt, SharedJointReadReceipt):
     """LLaDA receipt combining prefix slot sets and shared two-block read maps."""
 
 
+class ValidatedReadPrefixReceipt(MixedQReceipt):
+    """Resolve read maps from already validated committed positions and fresh suffixes."""
+
+
+class SetwiseReadPrefixReceipt(SetwiseSlotCheckReceipt, ValidatedReadPrefixReceipt):
+    """Use committed prefixes for both slot aliases and group read maps."""
+
+
+class SetwiseJointReadPrefixReceipt(SetwiseJointReadReceipt, ValidatedReadPrefixReceipt):
+    """Resolve a joint group once and reuse prefix and slot proofs."""
+
+
 @dataclass(frozen=True)
 class QCheck:
     """Per-request tier legality, including unknown 2B tails."""
@@ -369,8 +382,9 @@ class ReadMap:
     positions: tuple[int, ...]
     slots: tuple[int, ...]
     excluded: tuple[ExcludedSlot, ...] = ()
+    committed_prefix: InitVar[CommittedPrefix | None] = None
 
-    def __post_init__(self) -> None:
+    def __post_init__(self, committed_prefix: CommittedPrefix | None) -> None:
         _need_int("read.end", self.end, minimum=1)
         object.__setattr__(self, "positions", _as_tuple("read.positions", self.positions))
         object.__setattr__(self, "slots", _as_tuple("read.slots", self.slots))
@@ -380,12 +394,20 @@ class ReadMap:
         if any(not _is_int(p) for p in self.positions) or any(
                 not _is_int(s) or s < 0 for s in self.slots):
             raise MalformedReceipt("Read positions/slots must be non-negative ints")
-        if any(not 0 <= p < self.end for p in self.positions):
+        lower = 0
+        if committed_prefix is not None:
+            if type(committed_prefix) is not CommittedPrefix or len(committed_prefix.positions) > self.end:
+                raise MalformedReceipt("Read prefix requires a validated span within the visible range")
+            lower = len(committed_prefix.positions)
+        if any(not lower <= p < self.end for p in self.positions):
             raise MalformedReceipt("Read position outside [0, end)")
         if any(a >= b for a, b in zip(self.positions, self.positions[1:])):
             raise MalformedReceipt("Read positions must be sorted and unique")
         if any(not isinstance(e, ExcludedSlot) for e in self.excluded):
             raise MalformedReceipt("excluded must contain ExcludedSlot values")
+        if committed_prefix is not None:
+            object.__setattr__(self, "positions", committed_prefix.positions + self.positions)
+            object.__setattr__(self, "slots", committed_prefix.slots + self.slots)
 
     @property
     def start(self) -> int:
@@ -639,7 +661,7 @@ def _validate_request_local(request: RequestReceipt, block_size: int,
         raise MalformedReceipt("prefix_end must equal the explicit current block_start")
     prefix = getattr(request, "committed_prefix", None)
     if prefix is not None and (
-            not isinstance(prefix, CommittedPrefix) or len(prefix.residents) != request.block_start
+            type(prefix) is not CommittedPrefix or len(prefix.residents) != request.block_start
             or prefix.epoch != request.kv_epoch or request.resident[:request.block_start] != prefix.residents):
         raise MalformedReceipt("Committed prefix does not match the current resident receipt")
     if request.head_end != request.block_start + block_size:
@@ -860,7 +882,7 @@ def validate_receipt(receipt: MixedQReceipt) -> tuple[QCheck, ...]:
     return tuple(checks)
 
 
-def _resolve_read(request: RequestReceipt, end: int) -> ReadMap:
+def _resolve_read(request: RequestReceipt, end: int, *, reuse_prefix=False) -> ReadMap:
     position_to_slot: dict[int, int] = {}
     excluded: list[ExcludedSlot] = []
     written = {write.position for write in request.writes
@@ -890,6 +912,8 @@ def _resolve_read(request: RequestReceipt, end: int) -> ReadMap:
     positions = tuple(sorted(position_to_slot))
     slots = tuple(position_to_slot[position] for position in positions)
     if prefix is not None:
+        if reuse_prefix and type(prefix) is CommittedPrefix:
+            return ReadMap(end, positions, slots, tuple(excluded), committed_prefix=prefix)
         positions = prefix.positions + positions
         slots = prefix.slots + slots
     return ReadMap(end=end, positions=positions, slots=slots,
@@ -919,6 +943,7 @@ class _BaseGroup:
 
 def _base_groups(receipt: MixedQReceipt) -> tuple[_BaseGroup, ...]:
     groups: list[_BaseGroup] = []
+    reuse_prefix = isinstance(receipt, ValidatedReadPrefixReceipt)
     for request_index, request in enumerate(receipt.requests):
         head = tuple(p for p in request.query_positions if p < request.head_end)
         tail = tuple(p for p in request.query_positions if p >= request.head_end)
@@ -926,25 +951,31 @@ def _base_groups(receipt: MixedQReceipt) -> tuple[_BaseGroup, ...]:
             raise MalformedReceipt("Tail group requires an open tail")
         joint_read = None
         if head and tail and isinstance(receipt, SharedJointReadReceipt):
-            joint_read = _resolve_read(request, request.tail_end)
+            joint_read = _resolve_read(request, request.tail_end, reuse_prefix=reuse_prefix)
         if head:
             if joint_read is None:
-                head_read = _resolve_read(request, request.head_end)
+                head_read = _resolve_read(request, request.head_end, reuse_prefix=reuse_prefix)
             else:
                 stop = bisect_left(joint_read.positions, request.head_end)
-                head_read = ReadMap(request.head_end, joint_read.positions[:stop], joint_read.slots[:stop],
-                                    tuple(slot for slot in joint_read.excluded if slot.position < request.head_end))
+                prefix = getattr(request, "committed_prefix", None) if reuse_prefix else None
+                if type(prefix) is not CommittedPrefix:
+                    prefix = None
+                start = len(prefix.positions) if prefix is not None else 0
+                head_read = ReadMap(request.head_end, joint_read.positions[start:stop], joint_read.slots[start:stop],
+                                    tuple(slot for slot in joint_read.excluded if slot.position < request.head_end),
+                                    committed_prefix=prefix)
             groups.append(_BaseGroup(
                 request_index, request.request_id, "head", head, head_read))
         if tail:
             groups.append(_BaseGroup(
                 request_index, request.request_id, "tail", tail,
-                joint_read if joint_read is not None else _resolve_read(request, request.tail_end)))
+                joint_read if joint_read is not None else _resolve_read(request, request.tail_end,
+                                                                       reuse_prefix=reuse_prefix)))
     return tuple(groups)
 
 
 def build_plan(receipt: MixedQReceipt, *,
-               group_order: Sequence[int] | None = None) -> MixedQPlan:
+               group_order: Sequence[int] | None = None, profile: dict[str, float] | None = None) -> MixedQPlan:
     """Pack one bounded LLaDA Mixed-Q physical forward plan.
 
     ``group_order`` is an optional permutation of the request-order groups
@@ -958,6 +989,7 @@ def build_plan(receipt: MixedQReceipt, *,
     slot, run a gate, or mutate the receipt.
     """
 
+    start = perf_counter_ns() if profile is not None else 0
     checks = validate_receipt(receipt)
     for check in checks:
         if check.legality is QLegality.ILLEGAL:
@@ -973,7 +1005,9 @@ def build_plan(receipt: MixedQReceipt, *,
         if check.tail_q and request.tail_state is not TailState.OPEN:
             raise MalformedReceipt("Unknown/closed tail cannot contain tail query rows")
 
+    validated = perf_counter_ns() if profile is not None else 0
     base = _base_groups(receipt)
+    grouped = perf_counter_ns() if profile is not None else 0
     if not base:
         raise MalformedReceipt("Receipt produced no executable query rows")
     if len(base) > receipt.max_groups:
@@ -1077,7 +1111,7 @@ def build_plan(receipt: MixedQReceipt, *,
             q=check,
         ))
 
-    return MixedQPlan(
+    plan = MixedQPlan(
         receipt=receipt,
         requests=tuple(request_plans),
         checks=checks,
@@ -1093,6 +1127,10 @@ def build_plan(receipt: MixedQReceipt, *,
         qo_indptr=tuple(qo_indptr),
         request_qo_indptr=tuple(request_qo_indptr),
     )
+    if profile is not None:
+        profile.update(validate_ms=(validated-start)/1e6, read_maps_ms=(grouped-validated)/1e6,
+                       pack_ms=(perf_counter_ns()-grouped)/1e6)
+    return plan
 
 
 __all__ = [

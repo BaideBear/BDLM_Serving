@@ -15,7 +15,8 @@ import torch
 from .mixedq_budget_input import align_vector
 from .mixedq_plan import (
     CommittedPrefix, CommittedRequestReceipt, MixedQReceipt, RequestReceipt, ResidentSlot,
-    SetwiseJointReadReceipt, SetwiseSlotCheckReceipt, SharedJointReadReceipt,
+    SetwiseJointReadPrefixReceipt, SetwiseJointReadReceipt, SetwiseReadPrefixReceipt,
+    SetwiseSlotCheckReceipt, SharedJointReadReceipt,
     WriteSlot,
     build_plan, q_tiers,
 )
@@ -123,7 +124,7 @@ def _resident_slots(live, frozen, reuse_committed, prefix=None):
 
 
 def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=False, share_joint_reads=False,
-                     setwise_slot_checks=False):
+                     setwise_slot_checks=False, reuse_read_prefix=False):
     receipts = []
     for live, call, end in selected:
         state = live.state
@@ -153,7 +154,9 @@ def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=Fals
             sampler_eligible=bool(call.sampled),
             **prefix_option,
         ))
-    if setwise_slot_checks:
+    if reuse_read_prefix:
+        receipt_class = SetwiseJointReadPrefixReceipt if share_joint_reads else SetwiseReadPrefixReceipt
+    elif setwise_slot_checks:
         receipt_class = SetwiseJointReadReceipt if share_joint_reads else SetwiseSlotCheckReceipt
     else:
         receipt_class = SharedJointReadReceipt if share_joint_reads else MixedQReceipt
@@ -202,7 +205,8 @@ class _Driver:
                  batch_kv_leases=False, batch_transport_checks=False, time_transport_checks=False,
                  setwise_slot_checks=False, prefill_max_requests=None, reuse_projection_prefix=False,
                  profile_projection=False, direct_projection_rows=False, reuse_paid_prefix=False,
-                 profile_settlement=False, direct_transport=False):
+                 profile_settlement=False, direct_transport=False,
+                 reuse_read_prefix=False, profile_decoder_plan=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -236,6 +240,13 @@ class _Driver:
         if direct_transport and not (frozen and single_schedule_plan):
             raise ValueError("direct decoder transport requires the frozen single-plan path")
         self.direct_transport = direct_transport
+        if reuse_read_prefix and not (frozen and use_committed_prefix and setwise_slot_checks):
+            raise ValueError("read prefix reuse requires verified committed visibility and setwise slot checks")
+        if profile_decoder_plan and not direct_transport:
+            raise ValueError("decoder plan phase timing requires the synchronous direct transport")
+        self.reuse_read_prefix = reuse_read_prefix
+        self.profile_decoder_plan = profile_decoder_plan
+        self.decoder_plan_profile = None
         if setwise_slot_checks and not frozen:
             raise ValueError("setwise slot checks require frozen LLaDA receipts")
         self.setwise_slot_checks = setwise_slot_checks
@@ -382,10 +393,24 @@ class _Driver:
                 options["share_joint_reads"] = True
             if self.setwise_slot_checks:
                 options["setwise_slot_checks"] = True
+            if self.reuse_read_prefix:
+                options["reuse_read_prefix"] = True
             if direct_decoder:
+                profile = {} if self.profile_decoder_plan else None
+                stamp = perf_counter_ns() if profile is not None else 0
                 receipt = _decoder_receipt(selected, self.frozen, **options)
-                plan = build_plan(receipt)
+                if profile is not None:
+                    profile["receipt_ms"] = (perf_counter_ns()-stamp)/1e6
+                plan = build_plan(receipt, profile=profile)
+                stamp = perf_counter_ns() if profile is not None else 0
                 _check_decoder_visibility(plan, selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility)
+                if profile is not None:
+                    profile["visibility_check_ms"] = (perf_counter_ns()-stamp)/1e6
+                    profile["groups"] = len(plan.groups)
+                    profile["prefix_groups"] = sum(
+                        getattr(receipt.requests[g.request_index], "committed_prefix", None) is not None
+                        for g in plan.groups)
+                    self.decoder_plan_profile = profile
             else:
                 plan = None if self.single_schedule_plan else _decoder_plan(
                     selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility, **options)

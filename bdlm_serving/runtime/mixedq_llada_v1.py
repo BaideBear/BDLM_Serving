@@ -77,6 +77,13 @@ class _Boundary(Request):
         self.backend.sampling = (tuple(sampled), phase)
         return super()._call(rows, sampled, phase, **kw)
 
+    def block(self, start):
+        block = super().block(start)
+        payment = self.backend
+        if type(payment) is _Payment and payment.used and payment.observe_head:
+            payment.next_head = (start, block)
+        return block
+
     def _project(self, rows, phase):
         backend = self.backend
         if type(backend) is _Capture:
@@ -188,7 +195,8 @@ def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=Fals
 
 
 class _Payment:
-    def __init__(self, call, logits, *, prefill=False, gate_rows=(), sampled_scores=None, prefix=None):
+    def __init__(self, call, logits, *, prefill=False, gate_rows=(), sampled_scores=None, prefix=None,
+                 observe_head=False):
         self.call, self.logits = call, logits
         self.sampling = ((), "prefill") if prefill else None
         self.used = False
@@ -197,6 +205,8 @@ class _Payment:
         self.sampled_scores = sampled_scores
         self.prefix = prefix
         self.reused_prefix = False
+        self.observe_head = observe_head
+        self.next_head = None
 
     def project(self, rows, inputs, clean, end):
         c = self.call
@@ -229,7 +239,7 @@ class _Payment:
 
 
 class FrozenState:
-    def __init__(self, spec, mask_id, eos_ids, vocab_size, *, observe_spawn=False):
+    def __init__(self, spec, mask_id, eos_ids, vocab_size, *, observe_spawn=False, observe_planning_head=False):
         if (not spec.request_id or not spec.prompt_ids or mask_id in spec.prompt_ids
                 or type(spec.q) is not int or spec.q not in q_tiers() or spec.max_new_tokens < 1
                 or not eos_ids or mask_id in eos_ids or any(type(t) is not int or
@@ -242,6 +252,8 @@ class FrozenState:
         self.observe_spawn = observe_spawn
         self.spawn_fired = None
         self._projection_prefix = None
+        self.observe_planning_head = observe_planning_head
+        self._paid_head = None
 
     @property
     def ids(self):
@@ -275,6 +287,13 @@ class FrozenState:
         else:
             may_execute_2b = any(p >= c.head+B for p in c.dirty)
         return ReadyBudget(self.spec.request_id, c.version, self.spec.q, may_execute_2b)
+
+    def paid_head_for_planning(self):
+        if self._paid_head is not None:
+            revision, start, head = self._paid_head
+            if revision == self.ctrl.version and start == self.head:
+                return head
+        return None
 
     def select(self, offer=None, *, permit_head_only_2b=False, reuse_prefix=False, direct_rows=False,
                projection_profile=None):
@@ -359,7 +378,7 @@ class FrozenState:
         anchor = min(head.masks)
         return len(head.masks-head.dirty), sum(p < anchor for p in head.resident-head.dirty)
 
-    def quote_budget_usage(self, offers, *, head):
+    def quote_budget_usage(self, offers, *, head, direct_joint=False):
         """Summarize candidate costs without expanding the ordinary offers into row lists."""
         self._validate_usage_state()
         ctrl = self.ctrl
@@ -384,6 +403,20 @@ class FrozenState:
         quoted = {}
         for q in offers:
             if q == 2*B:
+                if direct_joint:
+                    split = ctrl.head+B
+                    if split+B > ctrl.end or ctrl.eos_in(ctrl.head):
+                        continue
+                    # A legal joint call pays the two full valid spans.
+                    # CombinedRequest samples MASK blocks and may resample
+                    # paid edits once on a MASK-free physical block.
+                    head_sample = has_mask or (bool(head.dirty) and head.start not in ctrl.resampled_blocks)
+                    tail_sample = (ctrl.mask_id in ctrl.ids[split:split+B]
+                                   or (split not in ctrl.resampled_blocks
+                                       and any(split <= p < split+B for p in ctrl.dirty)))
+                    sampled = head_sample or tail_sample
+                    quoted[q] = BudgetUsage(head.size+B, sampled, True, not sampled, not head_sample)
+                    continue
                 try:
                     call = self.quote_budget(q)
                 except InvalidBudgetVector:
@@ -457,7 +490,8 @@ class FrozenState:
         if prefix is not None and len(prefix) != head_start:
             prefix = None
         self.ctrl.backend = payment = _Payment(call, logits, gate_rows=gate_rows,
-                                               sampled_scores=sampled_scores, prefix=prefix)
+                                               sampled_scores=sampled_scores, prefix=prefix,
+                                               observe_head=self.observe_planning_head)
         try:
             self.last_event = event = self.ctrl.step()
             if (not payment.used or event["rows"] != list(call.rows)
@@ -467,6 +501,9 @@ class FrozenState:
             # Do not pin a previous full-vocabulary batch via a sliced logits tensor.
             self.ctrl.backend = None
         self.spawn_fired = payment.spawn_fired if self.head == head_start else None
+        if self.observe_planning_head:
+            self._paid_head = ((self.ctrl.version, *payment.next_head) if payment.next_head is not None
+                               and not self.ctrl.done and self.ctrl.eos_stop is None else None)
         if payment_profile is not None:
             payment_profile.append(payment.reused_prefix)
         return {p: new for p, _, new in event["updates"]}, bool(event["retired"])
