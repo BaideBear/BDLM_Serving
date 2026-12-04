@@ -123,7 +123,8 @@ def test_fifo_pilot_uses_the_new_table_only_for_closing():
     assert policy.lookup(17, CLOSING)["status"] == "unsupported"
 
 
-def test_fifo_fixed_block_control_does_not_take_a_legal_optional_second_block(monkeypatch):
+@pytest.mark.parametrize("rows_only", [False, True])
+def test_fifo_fixed_block_control_does_not_take_a_legal_optional_second_block(monkeypatch, rows_only):
     from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
     from tools import mixedq_scheduler32 as scheduler
 
@@ -138,9 +139,9 @@ def test_fifo_fixed_block_control_does_not_take_a_legal_optional_second_block(mo
         return SimpleNamespace(revision=3, rows=range(offer), phase="paid_eos", sampled=())
 
     state = SimpleNamespace(spec=SimpleNamespace(request_id="r"), head=0, spawn_fired=True,
-                            ctrl=SimpleNamespace(block=lambda _: head), select=select,
-                            successor="resident", dirty={40})
-    policy = scheduler.FixedBlockPolicy(SimpleNamespace(config={"runtime_row_limit": 64}))
+                            ctrl=SimpleNamespace(block=lambda _: head), successor="resident", dirty={40})
+    setattr(state, "quote_budget" if rows_only else "select", select)
+    policy = scheduler.FixedBlockPolicy(SimpleNamespace(config={"runtime_row_limit": 64}), rows_only=rows_only)
     ready = [SimpleNamespace(state=state)]
     traces, cost = policy.choose(ready)
     assert offered == [32]

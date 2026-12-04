@@ -7,12 +7,10 @@ import json
 from pathlib import Path
 from statistics import median, quantiles
 
-from tools.mixedq_scheduler32 import B, MEASURED, OFFERS
+from tools.mixedq_scheduler32 import B, MEASURED, OFFERS, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER
 
 
 STAGES = ("U > 0", "M > 16", "8 < M ≤ 16", "0 < M ≤ 8", "M = 0, D > 0", "M = D = 0")
-FIXED_ORDER = ("fixed", "dynamic", "dynamic", "fixed")
-PREVIEW_ORDER = ("full_preview", "rows_preview", "rows_preview", "full_preview")
 
 
 def mud_stage(row):
@@ -53,13 +51,13 @@ def read_window(path, mode, position=None):
         raise ValueError(f"{path}: summary differs from wave ledger")
 
     offers, error = Counter(), []
-    if mode == "fixed":
+    if mode in {"fixed", "fixed_rows"}:
         for wave in waves:
             for row in wave["requests"]:
                 if row["offer"] != B and (row["offer"] != 2*B or row["paid_phase"] != "paid_eos"
                                           or row["successor_offer"] != "eos_debt"):
                     raise ValueError(f"{path}: unexpected fixed-block offer")
-    if mode in {"dynamic", *PREVIEW_ORDER}:
+    if mode in {"dynamic", "dynamic_rows", *PREVIEW_ORDER}:
         for wave in waves:
             offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
             estimate = wave["predicted_iter"]
@@ -99,14 +97,16 @@ def summarize(pair_paths, native_paths):
     for path in pair_paths:
         receipt = load_json(path/"summary.json")
         order = tuple(receipt["order"])
-        if receipt["status"] != "complete" or order not in (FIXED_ORDER, PREVIEW_ORDER):
-            raise ValueError(f"{path}: incomplete ABBA comparison")
+        if receipt["status"] != "complete" or order not in (FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER):
+            raise ValueError(f"{path}: incomplete comparison")
         group = [read_window(path/f"{i}-{mode}", mode, i) for i, mode in enumerate(order, 1)]
         identity = {(r["cohort"], r["seed"], r["queue_sha256"], r["n"]) for r in group}
-        fingerprints = [(r["transition_sha256"], r["completed_sha256"]) for r in group]
+        fingerprints = defaultdict(set)
+        for r in group:
+            fingerprints[r["mode"]].add((r["transition_sha256"], r["completed_sha256"]))
         if (len(identity) != 1 or any(r["gen2"] for r in group)
-                or fingerprints[0] != fingerprints[3] or fingerprints[1] != fingerprints[2]
-                or (order == PREVIEW_ORDER and len(set(fingerprints)) != 1)):
+                or any(len(seen) != 1 for seen in fingerprints.values())
+                or (order == PREVIEW_ORDER and len(set().union(*fingerprints.values())) != 1)):
             raise ValueError(f"{path}: comparison is not reproducible under the recorded protocol")
         result.extend(group)
     for path in native_paths:

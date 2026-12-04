@@ -23,6 +23,10 @@ B, CAP, WARMUP, MEASURED = 32, 512, 8, 32
 OFFERS = (4, 8, 16, B, 2*B)
 TAIL, CLOSING = 1, 2
 ATLAS_SHA = "a69be8496244f7fbfe4eb0f2c18cc6380fa67580291051a1471cca1a151fe766"
+FIXED_ORDER = ("fixed", "dynamic", "dynamic", "fixed")
+PREVIEW_ORDER = ("full_preview", "rows_preview", "rows_preview", "full_preview")
+LIGHT_FIXED_ORDER = ("fixed_rows", "dynamic_rows", "dynamic_rows", "fixed_rows",
+                     "dynamic_rows", "fixed_rows", "fixed_rows", "dynamic_rows")
 
 
 def elapsed(start):
@@ -157,8 +161,9 @@ class BudgetPolicy:
 class FixedBlockPolicy:
     """Keep the frozen Request and its required payments, without searching budgets."""
 
-    def __init__(self, db):
+    def __init__(self, db, *, rows_only=False):
         self.db = db
+        self.rows_only = rows_only
 
     def choose(self, ready):
         start = perf_counter_ns()
@@ -167,14 +172,15 @@ class FixedBlockPolicy:
             state = live.state
             head = state.ctrl.block(state.head)
             successor = successor_offer(state)
+            quote = state.quote_budget if self.rows_only else state.select
             try:
                 offer = B
-                call = state.select(offer)
+                call = quote(offer)
             except InvalidBudgetVector:
                 if successor != "eos_debt":
                     raise
                 offer = 2*B
-                call = state.select(offer)
+                call = quote(offer)
                 tail_debt = {row for row in state.dirty if row >= state.head+B}
                 if (not tail_debt or not tail_debt.issubset(call.rows)
                         or call.phase != "paid_eos" or call.sampled):
@@ -425,6 +431,8 @@ def main():
                         help="alternate fixed B and dynamic budgets with the same runner and GC boundaries")
     parser.add_argument("--paired-preview", action="store_true",
                         help="compare full candidate projections against deferred materialization")
+    parser.add_argument("--paired-light-fixed", action="store_true",
+                        help="compare fixed B and dynamic budgets using row-only previews in both arms")
     args = parser.parse_args()
     if args.phase_replay and args.closing_timedb:
         parser.error("do not change the lookup table during historical replay")
@@ -434,10 +442,12 @@ def main():
         parser.error("a prefix correction needs the matched closing TimeDB")
     if args.paired_gc and (not args.profile_host or args.paired_closing or args.phase_replay):
         parser.error("the GC comparison needs host timing and runs separately from other ablations")
-    if args.paired_fixed_block or args.paired_preview:
-        if (args.paired_gc or args.paired_closing or args.phase_replay or args.closing_timedb is None
-                or (args.paired_fixed_block and args.paired_preview)):
-            parser.error("the scheduler comparison needs the candidate table and a separate run")
+    comparisons = [order for enable, order in ((args.paired_fixed_block, FIXED_ORDER),
+                   (args.paired_preview, PREVIEW_ORDER), (args.paired_light_fixed, LIGHT_FIXED_ORDER))
+                   if enable]
+    if comparisons and (len(comparisons) != 1 or args.paired_gc or args.paired_closing
+                        or args.phase_replay or args.closing_timedb is None):
+        parser.error("the scheduler comparison needs the candidate table and a separate run")
     if (args.probe_rounds and not args.phase_replay) or (args.probe_other_h800 and not args.probe_rounds):
         parser.error("cross-card probes require explicit detailed replay rounds")
     args.benchmark = False
@@ -511,9 +521,9 @@ def main():
             dump(args.out/"environment.json", env)
             return
         def window(path, candidate, correction=None, *, gc_mode=None, fixed_block=False, rows_only=False):
-            policy = FixedBlockPolicy(db) if fixed_block else BudgetPolicy(
-                atlas, db, candidate, correction, trace_alternatives=not (args.paired_fixed_block or args.paired_preview),
-                rows_only=rows_only)
+            policy = (FixedBlockPolicy(db, rows_only=rows_only) if fixed_block
+                      else BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=not comparisons,
+                                        rows_only=rows_only))
             with observe_gc(args.profile_host) as events:
                 rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
                                              policy, gc_events=events)
@@ -524,7 +534,7 @@ def main():
             metadata = {**env, **report}
             if fixed_block:
                 metadata.update(method="fixed_block_sglang")
-            if args.paired_preview:
+            if comparisons:
                 metadata.update(candidate_preview="rows_only" if rows_only else "full_projection")
             if candidate is None:
                 metadata.pop("closing_timedb_sha256", None)
@@ -536,17 +546,17 @@ def main():
             dump(path/"environment.json", metadata)
             dump(path/"summary.json", summary)
 
-        if args.paired_fixed_block or args.paired_preview:
+        if comparisons:
             args.out.mkdir()
-            arms = (("fixed", "dynamic", "dynamic", "fixed") if args.paired_fixed_block
-                    else ("full_preview", "rows_preview", "rows_preview", "full_preview"))
+            arms, = comparisons
             for i, label in enumerate(arms, 1):
-                print(f"paired scheduler {i}/4 {label}", flush=True)
+                print(f"paired scheduler {i}/{len(arms)} {label}", flush=True)
                 path = args.out/f"{i}-{label}"
-                fixed = label == "fixed"
+                fixed = label in {"fixed", "fixed_rows"}
+                rows_only = label in {"rows_preview", "fixed_rows", "dynamic_rows"}
                 with compare_gc(True) as boundary:
                     window(path, None if fixed else closing_db, None if fixed else prefix_cost,
-                           gc_mode="defer", fixed_block=fixed, rows_only=label == "rows_preview")
+                           gc_mode="defer", fixed_block=fixed, rows_only=rows_only)
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:
