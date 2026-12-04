@@ -1,0 +1,154 @@
+"""Compile one ordered frozen LLaDA wave from its live private KV leases."""
+from bisect import bisect_left
+from typing import NamedTuple
+
+from .mixedq_budget_input import InvalidBudgetVector
+from .mixedq_llada_v1 import Projection
+from .mixedq_plan import CrossRequestAlias, LLADA_BLOCK, MalformedReceipt, PlanLimitExceeded, q_tiers
+
+
+class _Read(NamedTuple):
+    end: int
+    positions: tuple
+    slots: tuple
+
+    @property
+    def kv_len(self):
+        return len(self.slots)
+
+
+class _Group(NamedTuple):
+    request_index: int
+    kind: str
+    query_positions: tuple
+    read: _Read
+
+
+class _Request(NamedTuple):
+    requested_q: int
+    block_start: int
+    actual_q: int
+    head_q: int
+    tail_q: int
+
+
+class PrivateDecoderLayout(NamedTuple):
+    requests: tuple
+    groups: tuple
+    positions: tuple
+    write_slots: tuple
+    request_qo_indptr: tuple
+    input_ids: tuple
+    owners: tuple
+    sequence_ends: tuple
+    prefix_groups: int
+
+    @property
+    def flat_size(self):
+        return len(self.positions)
+
+
+def compile_private_layout(selected, *, committed_prefix, max_slot):
+    """Resolve physical groups independently of the frozen projection's read witness."""
+    seen_requests, seen_owners, occupied = set(), set(), set()
+    requests, groups, positions, writes, inputs, owners, ends = [], [], [], [], [], [], []
+    qptr = [0]
+    prefix_groups = 0
+    block = LLADA_BLOCK
+    tiers = q_tiers()
+    for request_index, (live, call, end) in enumerate(selected):
+        state = live.state
+        ctrl = state.ctrl
+        rid = state.spec.request_id
+        if (live.released or ctrl is None or ctrl.done or ctrl.failed or type(call) is not Projection
+                or call.request_id != rid or type(call.revision) is not int or call.revision != ctrl.version):
+            raise InvalidBudgetVector("private layout requires a live projection at the current revision")
+        if (type(rid) is not str or not rid or rid in seen_requests or type(live.row) is not int
+                or live.row < 0 or live.row in seen_owners):
+            raise MalformedReceipt("private decoder requests and pool rows must be unique")
+        seen_requests.add(rid)
+        seen_owners.add(live.row)
+
+        head = state.head
+        if type(head) is not int or head < 0 or head % block or type(end) is not int:
+            raise MalformedReceipt("invalid frozen decoder block or sequence end")
+        head_end = head+block
+        rows = call.rows
+        if (call.requested_q not in tiers or type(call.requested_q) is not int
+                or not rows or len(rows) > call.requested_q
+                or any(type(p) is not int for p in rows)
+                or any(a >= b for a, b in zip(rows, rows[1:]))
+                or rows[0] < max(head, state.origin) or rows[-1] >= min(head_end+block, ctrl.end)):
+            raise MalformedReceipt("invalid ordered decoder query rows")
+        split = bisect_left(rows, head_end)
+        has_tail = split < len(rows)
+        if has_tail and (call.requested_q != 2*block or not state.may_execute_2b()):
+            raise InvalidBudgetVector("tail query rows require a legal 2B grant")
+        row_set = set(rows)
+        if (tuple(ctrl.ids[p] for p in rows) != call.inputs or not row_set.issuperset(call.sampled)
+                or tuple(sorted(ctrl.dirty.intersection(row_set))) != call.paid_dirty):
+            raise InvalidBudgetVector("decoder inputs, sampling rows or paid debt disagree with the live projection")
+
+        prefix = committed_prefix(live)
+        if prefix is None:
+            active = ctrl.initialized
+            prefix_positions = prefix_slots = ()
+            prefix_slot_set = frozenset()
+        else:
+            active = ctrl.initialized.difference(prefix.position_set)
+            prefix_positions, prefix_slots, prefix_slot_set = prefix.positions, prefix.slots, prefix.slot_set
+        occupied_positions = active | row_set
+        if (len(active)+len(prefix_positions) > 65536 or min(occupied_positions) < len(prefix_positions)
+                or max(occupied_positions) >= len(live.slots)):
+            raise MalformedReceipt("decoder position outside the allocated lease")
+        slots = live.slots
+        local_slots = {slots[p] for p in occupied_positions}
+        if (len(local_slots) != len(occupied_positions) or len(prefix_slot_set) != len(prefix_slots)
+                or not local_slots.isdisjoint(prefix_slot_set) or not occupied.isdisjoint(local_slots)
+                or not occupied.isdisjoint(prefix_slot_set)):
+            raise CrossRequestAlias("private read or write slots alias a different KV position")
+        if (any(type(slot) is not int for slot in local_slots)
+                or min(local_slots) <= 0 or max(local_slots) > max_slot or
+                (prefix_slots and (min(prefix_slots) <= 0 or max(prefix_slots) > max_slot))):
+            raise MalformedReceipt("out-of-pool or dummy slot in private decoder layout")
+        occupied.update(prefix_slot_set)
+        occupied.update(local_slots)
+
+        visible_end = head_end+block if has_tail else head_end
+        ordered = sorted(p for p in ((active-ctrl.dirty) | row_set) if p < visible_end)
+        all_positions = prefix_positions+tuple(ordered)
+        if not all_positions or frozenset(all_positions) != call.keys or end != call.end or end != all_positions[-1]+1:
+            raise MalformedReceipt("compiled read positions differ from the frozen projection")
+        all_slots = prefix_slots+tuple(slots[p] for p in ordered)
+        if split:
+            head_reads = bisect_left(all_positions, head_end)
+            groups.append(_Group(request_index, "head", rows[:split],
+                                 _Read(head_end, all_positions[:head_reads], all_slots[:head_reads])))
+        if has_tail:
+            groups.append(_Group(request_index, "tail", rows[split:], _Read(visible_end, all_positions, all_slots)))
+        prefix_groups += (bool(split)+has_tail) if prefix is not None else 0
+        effective_q = call.requested_q if has_tail else min(block, call.requested_q)
+        requests.append(_Request(effective_q, head, len(rows), split, len(rows)-split))
+        positions.extend(rows)
+        writes.extend(slots[p] for p in rows)
+        inputs.extend(call.inputs)
+        owners.append(live.row)
+        ends.append(end)
+        qptr.append(len(positions))
+
+    if not groups or len(positions) > 8192 or len(groups) > 2048:
+        raise PlanLimitExceeded("private decoder batch lies outside the bounded layout")
+    return PrivateDecoderLayout(tuple(requests), tuple(groups), tuple(positions), tuple(writes), tuple(qptr),
+                                tuple(inputs), tuple(owners), tuple(ends), prefix_groups)
+
+
+def verify_private_layout(layout, reference):
+    """Assert the native decoder consumes the same layout as the general receipt path."""
+    requests = tuple((r.requested_q, r.block_start, r.actual_q, r.head_q, r.tail_q) for r in reference.requests)
+    groups = tuple((g.request_index, g.kind, g.query_positions, (g.read.end, g.read.positions, g.read.slots))
+                   for g in reference.groups)
+    if (layout.requests != requests or layout.groups != groups
+            or layout.positions != reference.flat_positions or layout.write_slots != reference.writes.slots
+            or layout.request_qo_indptr != reference.request_qo_indptr
+            or reference.request_order_to_flat != tuple(range(layout.flat_size))):
+        raise RuntimeError("compiled layout differs from the independently validated physical receipt")

@@ -741,6 +741,96 @@ def test_reused_slot_entries_follow_live_dirty_prefix_and_slot_ownership():
     assert _resident_slots(live, True, False, prefix, reuse_slot_entries=True)[3].read_only
 
 
+def _private_layout_example(index, rows, q, *, dirty_prefix=False):
+    from bdlm_serving.runtime.mixedq_llada_v1 import Projection
+    from bdlm_serving.runtime.mixedq_request_srt import _Live
+
+    initialized = set(range(32)) | {32, 33, 37, 63, 64, 65, 75, 95}
+    dirty = {32, 37, 64}
+    if dirty_prefix:
+        dirty.add(1)
+    ctrl = SimpleNamespace(initialized=initialized, dirty=dirty, ids=list(range(96)), end=96,
+                           done=False, failed=False, version=7)
+    state = SimpleNamespace(head=32, origin=32, ctrl=ctrl, dirty=dirty,
+                            spec=SimpleNamespace(request_id=str(index)), may_execute_2b=lambda: True)
+    live = _Live(state, index, slots=list(range(1+100*index, 97+100*index)))
+    visible_end = 64 if rows[-1] < 64 else 96
+    keys = frozenset(p for p in ((initialized-dirty) | set(rows)) if p < visible_end)
+    call = Projection(rows, rows[:1], "test", tuple(rows), keys, max(keys)+1,
+                      tuple(sorted(dirty.intersection(rows))), str(index), 7, q)
+    return live, call, call.end
+
+
+def test_private_layout_matches_receipts_for_head_joint_and_tail_only():
+    from bdlm_serving.runtime.mixedq_plan import build_plan
+    from bdlm_serving.runtime.mixedq_private_layout import compile_private_layout, verify_private_layout
+    from bdlm_serving.runtime.mixedq_request_srt import _committed_prefix, _decoder_receipt
+
+    selected = (_private_layout_example(0, (32,), 64), _private_layout_example(1, (33, 64), 64),
+                _private_layout_example(2, (65, 66), 64, dirty_prefix=True))
+    plan = compile_private_layout(selected, committed_prefix=_committed_prefix, max_slot=300)
+    verify_private_layout(plan, build_plan(_decoder_receipt(selected, True, use_prefix=True, reuse_read_prefix=True)))
+    assert plan.requests[0].requested_q == 32
+    assert [g.kind for g in plan.groups] == ["head", "head", "tail", "tail"]
+    assert 32 in plan.groups[0].read.positions
+    assert 37 not in plan.groups[0].read.positions
+    assert 64 not in plan.groups[1].read.positions and 64 in plan.groups[2].read.positions
+    assert {33, 63, 65, 66}.issubset(plan.groups[3].read.positions)
+    assert 1 not in plan.groups[3].read.positions
+    assert plan.prefix_groups == 3
+
+
+def test_private_layout_rejects_stale_projection_and_invisible_slot_aliases():
+    from dataclasses import replace
+    from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
+    from bdlm_serving.runtime.mixedq_plan import CrossRequestAlias, MalformedReceipt
+    from bdlm_serving.runtime.mixedq_private_layout import compile_private_layout
+    from bdlm_serving.runtime.mixedq_request_srt import _committed_prefix
+
+    first = _private_layout_example(0, (32,), 4)
+    second = _private_layout_example(1, (64,), 64)
+    live, call, end = second
+    with pytest.raises(InvalidBudgetVector, match="current revision"):
+        compile_private_layout([first, (live, replace(call, revision=6), end)],
+                               committed_prefix=_committed_prefix, max_slot=300)
+    with pytest.raises(MalformedReceipt, match="frozen projection"):
+        compile_private_layout([first, (live, replace(call, keys=call.keys-{33}), end)],
+                               committed_prefix=_committed_prefix, max_slot=300)
+    live.state.may_execute_2b = lambda: False
+    with pytest.raises(InvalidBudgetVector, match="legal 2B"):
+        compile_private_layout([first, second], committed_prefix=_committed_prefix, max_slot=300)
+    live.state.may_execute_2b = lambda: True
+    first[0].slots[75] = live.slots[64]  # Parked tail of a head-only request.
+    with pytest.raises(CrossRequestAlias):
+        compile_private_layout([first, second], committed_prefix=_committed_prefix, max_slot=300)
+
+
+def test_prewrite_head_is_reused_before_payment_without_hiding_new_dirty_rows():
+    m = _modules()
+    spec = m.RequestSpec("prewrite", PROMPT, 4, 129)
+    reference, candidate = (m.FrozenState(spec, MASK, (EOS,), VOCAB, observe_spawn=True,
+                                          observe_planning_head=True, reuse_prewrite_head=opt)
+                            for opt in (False, True))
+    for state in (reference, candidate):
+        state.finish_prefill(len(PROMPT))
+    candidate.audit_prewrite_head = True
+    consumed = 0
+    for desired in (4, 64, 4, 16, 32, 8, 64, 4, 32, 32, 32):
+        if reference.done:
+            break
+        q = 32 if desired == 64 and not reference.may_execute_2b() else desired
+        expected, actual = (state.select(q, reuse_prefix=True, direct_rows=True) for state in (reference, candidate))
+        assert actual == expected
+        logits = _oracle_generic(m.torch, actual.rows, actual.inputs, None, None, None)
+        assert candidate.finish(actual, logits, reuse_paid_prefix=True) == reference.finish(
+            expected, logits, reuse_paid_prefix=True)
+        consumed += candidate.reused_prewrite_head
+        assert _snapshot(candidate.ctrl) == _snapshot(reference.ctrl)
+        assert candidate.last_event == reference.last_event
+        assert candidate.paid_head_for_planning() == reference.paid_head_for_planning()
+    assert consumed >= 3
+
+
 def test_bind_prompt_cross_block_read_ranges(monkeypatch):
     """``bind_prompt`` must read only prefix + current B32 block per query."""
     from bdlm_serving.runtime import mixedq_srt

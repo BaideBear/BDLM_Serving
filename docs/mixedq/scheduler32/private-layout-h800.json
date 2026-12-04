@@ -1,0 +1,1298 @@
+{
+  "model": "LLaDA 2.1-mini",
+  "warmup_waves": 8,
+  "measured_waves": 32,
+  "inline_tps_scope": "measured closed-loop wall inside the measured window",
+  "committed_tps_scope": "counts deferred generation-2 collection after the window",
+  "scores_scope": "score row packing, device confidence, D2H and host score assembly",
+  "controller_scope": "frozen controller complete paid transition, including host sampling and retirement",
+  "ledger_scope": "independent full version and prompt audit after the transition",
+  "bookkeeping_scope": "remaining sampled phase, including per-request trace and slot reclaim",
+  "decoder_prepare_scope": "receipt and plan, batch preparation, worker and bind through model submission",
+  "planner_scope": "read live request states, quote legal offers, solve, then build and validate the versioned budget vector",
+  "prelaunch_scope": "planner plus materialization, reservation, physical plan and binding, after any admissions",
+  "campaigns": [
+    {
+      "source": "scheduler-private-layout-1796381399-h0",
+      "gpu": 0,
+      "source_code_manifest_sha256": "5325192515ed2dfcc01f19ba00eec902750208f17fd4655136622897ad09d08b",
+      "seed": 20261205,
+      "cohort": "extension90",
+      "row_target": null,
+      "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "queue_sha256": "490e38930cd415e73c33a73daf34314d103fbe4c3a9c82f14e8248f2b7a8bc00",
+      "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+      "prefill_width": 32,
+      "budget_solver": "price",
+      "arms": [
+        {
+          "mode": "receipt_layout",
+          "position": 1,
+          "source": "scheduler-private-layout-1796381399-h0/n256/1-receipt_layout",
+          "n": 256,
+          "active": [
+            256,
+            256
+          ],
+          "tpf": 1397.34375,
+          "actual_Q": 185798,
+          "M2T": 44715,
+          "committed": 29994,
+          "inline_committed_tps": 3053.7743228661593,
+          "committed_tps": 2970.434643346842,
+          "wall_ms": 9821.943873,
+          "post_gc_ms": 275.56831,
+          "prefill_Q": 126679,
+          "prefill_F": 42,
+          "settlement": {
+            "reused_prefix": 8192,
+            "paid": 8192,
+            "scores_ms": {
+              "p50": 10.587253,
+              "p95": 10.942049050000001
+            },
+            "controller_ms": {
+              "p50": 29.2513945,
+              "p95": 31.158527250000002
+            },
+            "ledger_audit_ms": {
+              "p50": 5.022905,
+              "p95": 5.425693249999999
+            },
+            "bookkeeping_ms": {
+              "p50": 5.0971795,
+              "p95": 5.740882300000001
+            },
+            "selected_ms": {
+              "p50": 11.0380535,
+              "p95": 11.63815545
+            },
+            "reserve_ms": {
+              "p50": 1.9424115,
+              "p95": 2.1551985
+            },
+            "sample_and_commit_ms": {
+              "p50": 50.093838000000005,
+              "p95": 52.7006365
+            }
+          },
+          "decoder_prepare_ms": {
+            "p50": 62.3591025,
+            "p95": 67.07804195
+          },
+          "plan_phases": {
+            "groups": 9547,
+            "prefix_groups": 9547,
+            "paid_head_hits": 6386,
+            "compact_state_reads": 946,
+            "vocab_projection_rows": 155099,
+            "sampled_vocab_waves": 32,
+            "receipt_ms": {
+              "p50": 21.329971,
+              "p95": 23.8059895
+            },
+            "validate_ms": {
+              "p50": 8.046101,
+              "p95": 9.1109855
+            },
+            "read_maps_ms": {
+              "p50": 6.937925,
+              "p95": 7.887478499999999
+            },
+            "pack_ms": {
+              "p50": 6.60073,
+              "p95": 7.2947390500000004
+            },
+            "visibility_check_ms": {
+              "p50": 4.267303500000001,
+              "p95": 4.65077795
+            },
+            "planner_ms": {
+              "p50": 2.852957,
+              "p95": 3.53543305
+            },
+            "planner_preview_ms": {
+              "p50": 2.0086915000000003,
+              "p95": 2.365807
+            },
+            "planner_solver_ms": {
+              "p50": 0.741531,
+              "p95": 0.97200355
+            },
+            "quote_ms": {
+              "p50": 0.22300050000000002,
+              "p95": 0.3018699999999999
+            },
+            "menu_reuse": {
+              "eligible": 7332,
+              "hits": 6847
+            },
+            "validated_budget_ms": {
+              "p50": 3.037762,
+              "p95": 3.7976444500000004
+            },
+            "budget_vector_ms": {
+              "p50": 0.16012500000000002,
+              "p95": 0.40222045
+            },
+            "decoder_prepare_from_planning_ms": {
+              "p50": 78.2515095,
+              "p95": 83.10314695000001
+            },
+            "plan_total_ms": {
+              "p50": 47.342176,
+              "p95": 51.518853500000006
+            },
+            "bind_ms": {
+              "p50": 15.009646,
+              "p95": 15.784771000000001
+            }
+          },
+          "phase_wall_ms": {
+            "selected_grants": 355.83097199999986,
+            "selection_and_reserve": 62.221278,
+            "receipt_and_validation_plan": 1525.0007050000004,
+            "worker_and_bind": 476.232081,
+            "model_submit": 1019.949989,
+            "logit_checks_and_kv_ledger": 1846.4959689999994,
+            "sample_and_commit": 1603.470352,
+            "final_bookkeeping": 57.851533,
+            "stream_wait": 0.519042
+          },
+          "prefill_ms": 2708.243316,
+          "forward_cuda_ms": 2780.3821868896484,
+          "q64_offers": 1355,
+          "fallback": 0,
+          "price_fallback": 0,
+          "scheduled_ledger_sha256": "587d2b07be5bd82604df2921d35c9dd83a8cf8c2cfbe1a90d38d4ed1f2d5b543",
+          "decoder_metadata_sha256": "14223afae117caf6174b75c1cc1a7258da810a5c570a70e16d1c580643a213b7",
+          "completed_sha256": "c8d9998380170d87bfb3710d6a06d4438a78850ebcde3fc01daecc552ccc9cf4",
+          "sample_steps_sha256": "81c91dbc5bc0d9589cc7962a724b8c868e3e9bb7bdd1296b62a37e6d18b8f23c",
+          "warmup_sample_steps_sha256": "4e058e40c0a4908963c3b6f70efaade95bcde8bed85564de06b0849668dc8144",
+          "prefill_bills_sha256": "5599d394318e7e4095a9b3b528c134b64c32294c90ce0978befe2ac00a6dc994",
+          "start_inventory_sha256": "972d346705f9403daefa6ff5297c1ead32fcdfb7bb8a2d3d286058af9e6f7c36",
+          "rounds_sha256": "07e2742610251a8897157194473d4cc351c9a132531b7d9b60cd635beb3b9d45"
+        },
+        {
+          "mode": "compiled_layout",
+          "position": 2,
+          "source": "scheduler-private-layout-1796381399-h0/n256/2-compiled_layout",
+          "n": 256,
+          "active": [
+            256,
+            256
+          ],
+          "tpf": 1397.34375,
+          "actual_Q": 185798,
+          "M2T": 44715,
+          "committed": 29994,
+          "inline_committed_tps": 3728.566978084071,
+          "committed_tps": 3606.6827772811744,
+          "wall_ms": 8044.377418,
+          "post_gc_ms": 271.851608,
+          "prefill_Q": 126679,
+          "prefill_F": 42,
+          "settlement": {
+            "reused_prefix": 8192,
+            "paid": 8192,
+            "scores_ms": {
+              "p50": 10.602209,
+              "p95": 11.208490499999998
+            },
+            "controller_ms": {
+              "p50": 28.933442,
+              "p95": 30.12017565
+            },
+            "ledger_audit_ms": {
+              "p50": 5.027789,
+              "p95": 5.324207200000001
+            },
+            "bookkeeping_ms": {
+              "p50": 6.0755254999999995,
+              "p95": 6.8474017499999995
+            },
+            "selected_ms": {
+              "p50": 11.2059685,
+              "p95": 13.293262949999999
+            },
+            "reserve_ms": {
+              "p50": 1.9461415,
+              "p95": 2.159328
+            },
+            "sample_and_commit_ms": {
+              "p50": 50.9097785,
+              "p95": 52.740886950000004
+            }
+          },
+          "decoder_prepare_ms": {
+            "p50": 34.630336,
+            "p95": 36.425841
+          },
+          "plan_phases": {
+            "groups": 9547,
+            "prefix_groups": 9547,
+            "paid_head_hits": 6386,
+            "compact_state_reads": 946,
+            "vocab_projection_rows": 155099,
+            "sampled_vocab_waves": 32,
+            "compiled_layout_ms": {
+              "p50": 20.772851,
+              "p95": 22.593396050000003
+            },
+            "planner_ms": {
+              "p50": 2.8567169999999997,
+              "p95": 3.3980549999999994
+            },
+            "planner_preview_ms": {
+              "p50": 2.0199615,
+              "p95": 2.29751
+            },
+            "planner_solver_ms": {
+              "p50": 0.7597959999999999,
+              "p95": 0.96930795
+            },
+            "quote_ms": {
+              "p50": 0.22302,
+              "p95": 0.31062404999999993
+            },
+            "menu_reuse": {
+              "eligible": 7332,
+              "hits": 6847
+            },
+            "validated_budget_ms": {
+              "p50": 3.0732030000000004,
+              "p95": 3.5506895499999995
+            },
+            "budget_vector_ms": {
+              "p50": 0.15989,
+              "p95": 0.33272755
+            },
+            "decoder_prepare_from_planning_ms": {
+              "p50": 51.167259,
+              "p95": 53.6388874
+            },
+            "plan_total_ms": {
+              "p50": 20.781861,
+              "p95": 22.60161905
+            },
+            "bind_ms": {
+              "p50": 13.8916855,
+              "p95": 15.024221950000001
+            }
+          },
+          "phase_wall_ms": {
+            "selected_grants": 364.83724899999993,
+            "selection_and_reserve": 62.348637999999994,
+            "receipt_and_validation_plan": 660.1434630000001,
+            "worker_and_bind": 445.750247,
+            "model_submit": 465.02454700000004,
+            "logit_checks_and_kv_ledger": 2001.5333989999997,
+            "sample_and_commit": 1623.8335459999998,
+            "final_bookkeeping": 25.281873,
+            "stream_wait": 0.4486
+          },
+          "prefill_ms": 2237.876856,
+          "forward_cuda_ms": 2381.982192993164,
+          "q64_offers": 1355,
+          "fallback": 0,
+          "price_fallback": 0,
+          "scheduled_ledger_sha256": "587d2b07be5bd82604df2921d35c9dd83a8cf8c2cfbe1a90d38d4ed1f2d5b543",
+          "decoder_metadata_sha256": "14223afae117caf6174b75c1cc1a7258da810a5c570a70e16d1c580643a213b7",
+          "completed_sha256": "c8d9998380170d87bfb3710d6a06d4438a78850ebcde3fc01daecc552ccc9cf4",
+          "sample_steps_sha256": "81c91dbc5bc0d9589cc7962a724b8c868e3e9bb7bdd1296b62a37e6d18b8f23c",
+          "warmup_sample_steps_sha256": "4e058e40c0a4908963c3b6f70efaade95bcde8bed85564de06b0849668dc8144",
+          "prefill_bills_sha256": "5599d394318e7e4095a9b3b528c134b64c32294c90ce0978befe2ac00a6dc994",
+          "start_inventory_sha256": "972d346705f9403daefa6ff5297c1ead32fcdfb7bb8a2d3d286058af9e6f7c36",
+          "rounds_sha256": "0c533581c6f2cd56d0d03bb3b1c8bf44b2f692685687bf9ba207e7e5e380a31a"
+        },
+        {
+          "mode": "compiled_layout",
+          "position": 3,
+          "source": "scheduler-private-layout-1796381399-h0/n256/3-compiled_layout",
+          "n": 256,
+          "active": [
+            256,
+            256
+          ],
+          "tpf": 1397.34375,
+          "actual_Q": 185798,
+          "M2T": 44715,
+          "committed": 29994,
+          "inline_committed_tps": 3729.5334410514706,
+          "committed_tps": 3608.4830613430745,
+          "wall_ms": 8042.292816,
+          "post_gc_ms": 269.787216,
+          "prefill_Q": 126679,
+          "prefill_F": 42,
+          "settlement": {
+            "reused_prefix": 8192,
+            "paid": 8192,
+            "scores_ms": {
+              "p50": 10.676553,
+              "p95": 11.3097665
+            },
+            "controller_ms": {
+              "p50": 28.746239,
+              "p95": 29.929339099999996
+            },
+            "ledger_audit_ms": {
+              "p50": 5.043499499999999,
+              "p95": 5.2627517
+            },
+            "bookkeeping_ms": {
+              "p50": 6.067781500000001,
+              "p95": 6.909635949999999
+            },
+            "selected_ms": {
+              "p50": 11.3143635,
+              "p95": 12.7875855
+            },
+            "reserve_ms": {
+              "p50": 1.9552965,
+              "p95": 2.15355095
+            },
+            "sample_and_commit_ms": {
+              "p50": 50.5496585,
+              "p95": 52.8018855
+            }
+          },
+          "decoder_prepare_ms": {
+            "p50": 34.164841,
+            "p95": 36.84512695
+          },
+          "plan_phases": {
+            "groups": 9547,
+            "prefix_groups": 9547,
+            "paid_head_hits": 6386,
+            "compact_state_reads": 946,
+            "vocab_projection_rows": 155099,
+            "sampled_vocab_waves": 32,
+            "compiled_layout_ms": {
+              "p50": 20.689351000000002,
+              "p95": 22.820130499999994
+            },
+            "planner_ms": {
+              "p50": 2.8752275000000003,
+              "p95": 3.2896039999999998
+            },
+            "planner_preview_ms": {
+              "p50": 2.003702,
+              "p95": 2.284933
+            },
+            "planner_solver_ms": {
+              "p50": 0.7534259999999999,
+              "p95": 0.951327
+            },
+            "quote_ms": {
+              "p50": 0.221965,
+              "p95": 0.3063195000000001
+            },
+            "menu_reuse": {
+              "eligible": 7332,
+              "hits": 6847
+            },
+            "validated_budget_ms": {
+              "p50": 3.0537970000000003,
+              "p95": 3.4435395000000004
+            },
+            "budget_vector_ms": {
+              "p50": 0.15984500000000001,
+              "p95": 0.33114495
+            },
+            "decoder_prepare_from_planning_ms": {
+              "p50": 50.4897135,
+              "p95": 52.99191895
+            },
+            "plan_total_ms": {
+              "p50": 20.698496,
+              "p95": 22.829482499999997
+            },
+            "bind_ms": {
+              "p50": 13.902106,
+              "p95": 14.84699945
+            }
+          },
+          "phase_wall_ms": {
+            "selected_grants": 363.8937379999999,
+            "selection_and_reserve": 62.192192000000006,
+            "receipt_and_validation_plan": 653.1015629999999,
+            "worker_and_bind": 445.52947,
+            "model_submit": 461.6583130000001,
+            "logit_checks_and_kv_ledger": 2006.786446,
+            "sample_and_commit": 1622.274103,
+            "final_bookkeeping": 25.071395999999996,
+            "stream_wait": 0.43461
+          },
+          "prefill_ms": 2246.242157,
+          "forward_cuda_ms": 2383.5039978027344,
+          "q64_offers": 1355,
+          "fallback": 0,
+          "price_fallback": 0,
+          "scheduled_ledger_sha256": "587d2b07be5bd82604df2921d35c9dd83a8cf8c2cfbe1a90d38d4ed1f2d5b543",
+          "decoder_metadata_sha256": "14223afae117caf6174b75c1cc1a7258da810a5c570a70e16d1c580643a213b7",
+          "completed_sha256": "c8d9998380170d87bfb3710d6a06d4438a78850ebcde3fc01daecc552ccc9cf4",
+          "sample_steps_sha256": "81c91dbc5bc0d9589cc7962a724b8c868e3e9bb7bdd1296b62a37e6d18b8f23c",
+          "warmup_sample_steps_sha256": "4e058e40c0a4908963c3b6f70efaade95bcde8bed85564de06b0849668dc8144",
+          "prefill_bills_sha256": "5599d394318e7e4095a9b3b528c134b64c32294c90ce0978befe2ac00a6dc994",
+          "start_inventory_sha256": "972d346705f9403daefa6ff5297c1ead32fcdfb7bb8a2d3d286058af9e6f7c36",
+          "rounds_sha256": "3a3ef399176df9243359218d8fdc5d4991be6ba1836634d6d3cb511f6943c572"
+        },
+        {
+          "mode": "receipt_layout",
+          "position": 4,
+          "source": "scheduler-private-layout-1796381399-h0/n256/4-receipt_layout",
+          "n": 256,
+          "active": [
+            256,
+            256
+          ],
+          "tpf": 1397.34375,
+          "actual_Q": 185798,
+          "M2T": 44715,
+          "committed": 29994,
+          "inline_committed_tps": 3354.0723253148253,
+          "committed_tps": 3243.6857792574547,
+          "wall_ms": 8942.562083,
+          "post_gc_ms": 304.326192,
+          "prefill_Q": 126679,
+          "prefill_F": 42,
+          "settlement": {
+            "reused_prefix": 8192,
+            "paid": 8192,
+            "scores_ms": {
+              "p50": 10.512173,
+              "p95": 10.984037549999998
+            },
+            "controller_ms": {
+              "p50": 29.3428245,
+              "p95": 30.02643955
+            },
+            "ledger_audit_ms": {
+              "p50": 4.9894885,
+              "p95": 5.14424045
+            },
+            "bookkeeping_ms": {
+              "p50": 5.076737,
+              "p95": 5.568671500000001
+            },
+            "selected_ms": {
+              "p50": 11.194289,
+              "p95": 12.614869
+            },
+            "reserve_ms": {
+              "p50": 1.9441510000000002,
+              "p95": 2.14886045
+            },
+            "sample_and_commit_ms": {
+              "p50": 49.819033,
+              "p95": 51.177747999999994
+            }
+          },
+          "decoder_prepare_ms": {
+            "p50": 62.536608,
+            "p95": 65.5073115
+          },
+          "plan_phases": {
+            "groups": 9547,
+            "prefix_groups": 9547,
+            "paid_head_hits": 6386,
+            "compact_state_reads": 946,
+            "vocab_projection_rows": 155099,
+            "sampled_vocab_waves": 32,
+            "receipt_ms": {
+              "p50": 21.650347,
+              "p95": 23.1412165
+            },
+            "validate_ms": {
+              "p50": 7.8478259999999995,
+              "p95": 9.256181
+            },
+            "read_maps_ms": {
+              "p50": 6.908235,
+              "p95": 7.625584
+            },
+            "pack_ms": {
+              "p50": 6.5704899999999995,
+              "p95": 7.220496499999999
+            },
+            "visibility_check_ms": {
+              "p50": 4.384803,
+              "p95": 4.675485500000001
+            },
+            "planner_ms": {
+              "p50": 2.8145670000000003,
+              "p95": 3.22138645
+            },
+            "planner_preview_ms": {
+              "p50": 1.986876,
+              "p95": 2.2067185
+            },
+            "planner_solver_ms": {
+              "p50": 0.7206710000000001,
+              "p95": 0.94815245
+            },
+            "quote_ms": {
+              "p50": 0.21973549999999994,
+              "p95": 0.30888299999999996
+            },
+            "menu_reuse": {
+              "eligible": 7332,
+              "hits": 6847
+            },
+            "validated_budget_ms": {
+              "p50": 2.9886619999999997,
+              "p95": 3.3726594999999997
+            },
+            "budget_vector_ms": {
+              "p50": 0.158465,
+              "p95": 0.401741
+            },
+            "decoder_prepare_from_planning_ms": {
+              "p50": 78.86156500000001,
+              "p95": 81.71237149999999
+            },
+            "plan_total_ms": {
+              "p50": 47.261905999999996,
+              "p95": 49.996232
+            },
+            "bind_ms": {
+              "p50": 15.194452,
+              "p95": 15.748739500000001
+            }
+          },
+          "phase_wall_ms": {
+            "selected_grants": 363.3363559999999,
+            "selection_and_reserve": 61.96302899999999,
+            "receipt_and_validation_plan": 1517.9429260000002,
+            "worker_and_bind": 484.72880100000003,
+            "model_submit": 462.898244,
+            "logit_checks_and_kv_ledger": 2005.9710690000006,
+            "sample_and_commit": 1587.9884429999997,
+            "final_bookkeeping": 58.838324,
+            "stream_wait": 0.4594899999999999
+          },
+          "prefill_ms": 2240.296475,
+          "forward_cuda_ms": 2384.3303298950195,
+          "q64_offers": 1355,
+          "fallback": 0,
+          "price_fallback": 0,
+          "scheduled_ledger_sha256": "587d2b07be5bd82604df2921d35c9dd83a8cf8c2cfbe1a90d38d4ed1f2d5b543",
+          "decoder_metadata_sha256": "14223afae117caf6174b75c1cc1a7258da810a5c570a70e16d1c580643a213b7",
+          "completed_sha256": "c8d9998380170d87bfb3710d6a06d4438a78850ebcde3fc01daecc552ccc9cf4",
+          "sample_steps_sha256": "81c91dbc5bc0d9589cc7962a724b8c868e3e9bb7bdd1296b62a37e6d18b8f23c",
+          "warmup_sample_steps_sha256": "4e058e40c0a4908963c3b6f70efaade95bcde8bed85564de06b0849668dc8144",
+          "prefill_bills_sha256": "5599d394318e7e4095a9b3b528c134b64c32294c90ce0978befe2ac00a6dc994",
+          "start_inventory_sha256": "972d346705f9403daefa6ff5297c1ead32fcdfb7bb8a2d3d286058af9e6f7c36",
+          "rounds_sha256": "a4a3d0a692f5a5aa867467d19f200dcb7b1961869c9b94865e986fee370769af"
+        }
+      ],
+      "paired_candidate_minus_reference": [
+        {
+          "reference": 1,
+          "candidate": 2,
+          "wall_ms_per_wave": -55.548951718750004,
+          "wall_including_gc_ms_per_wave": -55.66509865624998,
+          "phases_ms": {
+            "budget": {
+              "p50": -0.008980500000000058,
+              "p95": 0.49370305000000014
+            },
+            "host_layout": {
+              "p50": -26.560406,
+              "p95": -24.0509861
+            },
+            "binding": {
+              "p50": -0.935041,
+              "p95": -0.2670160500000006
+            },
+            "plan_bind": {
+              "p50": -27.383721000000005,
+              "p95": -24.536811049999997
+            },
+            "model": {
+              "p50": -0.8169593811035156,
+              "p95": 0.48320999145507815
+            },
+            "score": {
+              "p50": 0.1085799999999999,
+              "p95": 0.4415000000000002
+            }
+          }
+        },
+        {
+          "reference": 4,
+          "candidate": 3,
+          "wall_ms_per_wave": -28.133414593750018,
+          "wall_including_gc_ms_per_wave": -29.212757593750027,
+          "phases_ms": {
+            "budget": {
+              "p50": 0.053649499999999906,
+              "p95": 0.3044189999999998
+            },
+            "host_layout": {
+              "p50": -27.124085,
+              "p95": -24.973097000000003
+            },
+            "binding": {
+              "p50": -1.185816,
+              "p95": -0.5070574999999997
+            },
+            "plan_bind": {
+              "p50": -28.312006999999998,
+              "p95": -26.002508049999996
+            },
+            "model": {
+              "p50": 0.052562713623046875,
+              "p95": 0.5057479858398437
+            },
+            "score": {
+              "p50": 0.11724000000000068,
+              "p95": 0.3877299500000006
+            }
+          }
+        }
+      ]
+    },
+    {
+      "source": "scheduler-private-layout-1796381399-h4",
+      "gpu": 4,
+      "source_code_manifest_sha256": "5325192515ed2dfcc01f19ba00eec902750208f17fd4655136622897ad09d08b",
+      "seed": 20261204,
+      "cohort": "extension90",
+      "row_target": 3963,
+      "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+      "closing_timedb_sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+      "prefill_width": 32,
+      "budget_solver": "price",
+      "arms": [
+        {
+          "mode": "receipt_layout",
+          "position": 1,
+          "source": "scheduler-private-layout-1796381399-h4/n256/1-receipt_layout",
+          "n": 256,
+          "active": [
+            256,
+            256
+          ],
+          "tpf": 1182.9375,
+          "actual_Q": 126443,
+          "M2T": 37854,
+          "committed": 25540,
+          "inline_committed_tps": 3313.5931406245127,
+          "committed_tps": 3200.5525109037594,
+          "wall_ms": 7707.64512,
+          "post_gc_ms": 272.227078,
+          "prefill_Q": 110046,
+          "prefill_F": 37,
+          "settlement": {
+            "reused_prefix": 8192,
+            "paid": 8192,
+            "scores_ms": {
+              "p50": 6.557055,
+              "p95": 7.04279545
+            },
+            "controller_ms": {
+              "p50": 27.4645195,
+              "p95": 28.316222200000002
+            },
+            "ledger_audit_ms": {
+              "p50": 4.90413,
+              "p95": 5.4015084
+            },
+            "bookkeeping_ms": {
+              "p50": 4.696333,
+              "p95": 5.2465240500000005
+            },
+            "selected_ms": {
+              "p50": 9.685051999999999,
+              "p95": 10.83575005
+            },
+            "reserve_ms": {
+              "p50": 1.7754015,
+              "p95": 1.950119
+            },
+            "sample_and_commit_ms": {
+              "p50": 43.6754935,
+              "p95": 44.986841000000005
+            }
+          },
+          "decoder_prepare_ms": {
+            "p50": 53.41966,
+            "p95": 56.78226995000001
+          },
+          "plan_phases": {
+            "groups": 8911,
+            "prefix_groups": 8911,
+            "paid_head_hits": 6605,
+            "compact_state_reads": 823,
+            "vocab_projection_rows": 96441,
+            "sampled_vocab_waves": 32,
+            "receipt_ms": {
+              "p50": 18.761279000000002,
+              "p95": 20.47965095
+            },
+            "validate_ms": {
+              "p50": 7.2005655,
+              "p95": 8.00717245
+            },
+            "read_maps_ms": {
+              "p50": 6.01354,
+              "p95": 7.47497855
+            },
+            "pack_ms": {
+              "p50": 4.6051985,
+              "p95": 5.4176035
+            },
+            "visibility_check_ms": {
+              "p50": 3.8751629999999997,
+              "p95": 4.170605500000001
+            },
+            "planner_ms": {
+              "p50": 2.7992470000000003,
+              "p95": 3.1960595
+            },
+            "planner_preview_ms": {
+              "p50": 1.8853114999999998,
+              "p95": 2.17462445
+            },
+            "planner_solver_ms": {
+              "p50": 0.8084309999999999,
+              "p95": 0.9916185
+            },
+            "quote_ms": {
+              "p50": 0.20929500000000004,
+              "p95": 0.30397005
+            },
+            "menu_reuse": {
+              "eligible": 7428,
+              "hits": 6914
+            },
+            "validated_budget_ms": {
+              "p50": 2.936137,
+              "p95": 3.32671155
+            },
+            "budget_vector_ms": {
+              "p50": 0.1322355,
+              "p95": 0.14295254999999998
+            },
+            "decoder_prepare_from_planning_ms": {
+              "p50": 67.60103649999999,
+              "p95": 71.42320445
+            },
+            "plan_total_ms": {
+              "p50": 40.710971,
+              "p95": 43.1986135
+            },
+            "bind_ms": {
+              "p50": 13.003755,
+              "p95": 13.656831550000001
+            }
+          },
+          "phase_wall_ms": {
+            "selected_grants": 311.358338,
+            "selection_and_reserve": 56.04517099999999,
+            "receipt_and_validation_plan": 1300.129704,
+            "worker_and_bind": 414.6332550000001,
+            "model_submit": 511.298831,
+            "logit_checks_and_kv_ledger": 1375.8932479999996,
+            "sample_and_commit": 1394.3374879999997,
+            "final_bookkeeping": 51.544799000000005,
+            "stream_wait": 0.47716
+          },
+          "prefill_ms": 2139.593101,
+          "forward_cuda_ms": 1829.9832382202148,
+          "q64_offers": 719,
+          "fallback": 0,
+          "price_fallback": 0,
+          "scheduled_ledger_sha256": "936c34cf34682234c4933de068a54e3a3dca54366616b88307b7e031eaa8aebf",
+          "decoder_metadata_sha256": "0605958261e793aff951ca91b514516cbae05444cf90f3c07c0e98cc93bca7c0",
+          "completed_sha256": "8513d4d211688272e9930c8be793952298a112669d31a57e57151e70f90ded80",
+          "sample_steps_sha256": "39077a48564aec9f8409e88edd81d10519526be9fcb23215363f07bbd961abbd",
+          "warmup_sample_steps_sha256": "79505275589f806d2afb4aaf73396e8562093e3642a385eee9da53971376d3aa",
+          "prefill_bills_sha256": "f10cc7bf36f6d8e0c11901c6968877ce2a113be86403cf57e627e6a1df14666c",
+          "start_inventory_sha256": "9fe246721c9a6c03036fda273e62c466ee48dff7caff2b1ded5aaf28dbb5e160",
+          "rounds_sha256": "f5c5ef43ef7200c134a97344af43127502d6f3065c5f22c632c5fbd7178904ad"
+        },
+        {
+          "mode": "compiled_layout",
+          "position": 2,
+          "source": "scheduler-private-layout-1796381399-h4/n256/2-compiled_layout",
+          "n": 256,
+          "active": [
+            256,
+            256
+          ],
+          "tpf": 1182.9375,
+          "actual_Q": 126443,
+          "M2T": 37854,
+          "committed": 25540,
+          "inline_committed_tps": 3793.341309971638,
+          "committed_tps": 3645.239712801834,
+          "wall_ms": 6732.850517,
+          "post_gc_ms": 273.547419,
+          "prefill_Q": 110046,
+          "prefill_F": 37,
+          "settlement": {
+            "reused_prefix": 8192,
+            "paid": 8192,
+            "scores_ms": {
+              "p50": 6.605445,
+              "p95": 7.02538995
+            },
+            "controller_ms": {
+              "p50": 27.125951,
+              "p95": 29.175184849999997
+            },
+            "ledger_audit_ms": {
+              "p50": 4.895674,
+              "p95": 5.26395185
+            },
+            "bookkeeping_ms": {
+              "p50": 5.6763235000000005,
+              "p95": 6.8104486
+            },
+            "selected_ms": {
+              "p50": 9.690122500000001,
+              "p95": 11.4415555
+            },
+            "reserve_ms": {
+              "p50": 1.7887065,
+              "p95": 2.06099895
+            },
+            "sample_and_commit_ms": {
+              "p50": 44.373529000000005,
+              "p95": 47.9643045
+            }
+          },
+          "decoder_prepare_ms": {
+            "p50": 30.003788,
+            "p95": 33.74859695
+          },
+          "plan_phases": {
+            "groups": 8911,
+            "prefix_groups": 8911,
+            "paid_head_hits": 6605,
+            "compact_state_reads": 823,
+            "vocab_projection_rows": 96441,
+            "sampled_vocab_waves": 32,
+            "compiled_layout_ms": {
+              "p50": 18.118049,
+              "p95": 20.8609045
+            },
+            "planner_ms": {
+              "p50": 2.8230424999999997,
+              "p95": 3.26182445
+            },
+            "planner_preview_ms": {
+              "p50": 1.882882,
+              "p95": 2.22531945
+            },
+            "planner_solver_ms": {
+              "p50": 0.8271904999999999,
+              "p95": 1.0754155
+            },
+            "quote_ms": {
+              "p50": 0.20965999999999996,
+              "p95": 0.3143705
+            },
+            "menu_reuse": {
+              "eligible": 7428,
+              "hits": 6914
+            },
+            "validated_budget_ms": {
+              "p50": 2.969957,
+              "p95": 3.4015049499999996
+            },
+            "budget_vector_ms": {
+              "p50": 0.135335,
+              "p95": 0.1435475
+            },
+            "decoder_prepare_from_planning_ms": {
+              "p50": 44.542489,
+              "p95": 48.17575145000001
+            },
+            "plan_total_ms": {
+              "p50": 18.125599,
+              "p95": 20.869049
+            },
+            "bind_ms": {
+              "p50": 12.278394500000001,
+              "p95": 12.859376550000002
+            }
+          },
+          "phase_wall_ms": {
+            "selected_grants": 315.25230199999993,
+            "selection_and_reserve": 56.41671199999999,
+            "receipt_and_validation_plan": 582.913442,
+            "worker_and_bind": 390.0968270000001,
+            "model_submit": 457.998521,
+            "logit_checks_and_kv_ledger": 1389.9506430000004,
+            "sample_and_commit": 1423.170126,
+            "final_bookkeeping": 23.141474,
+            "stream_wait": 0.438561
+          },
+          "prefill_ms": 1944.681611,
+          "forward_cuda_ms": 1790.2772331237793,
+          "q64_offers": 719,
+          "fallback": 0,
+          "price_fallback": 0,
+          "scheduled_ledger_sha256": "936c34cf34682234c4933de068a54e3a3dca54366616b88307b7e031eaa8aebf",
+          "decoder_metadata_sha256": "0605958261e793aff951ca91b514516cbae05444cf90f3c07c0e98cc93bca7c0",
+          "completed_sha256": "8513d4d211688272e9930c8be793952298a112669d31a57e57151e70f90ded80",
+          "sample_steps_sha256": "39077a48564aec9f8409e88edd81d10519526be9fcb23215363f07bbd961abbd",
+          "warmup_sample_steps_sha256": "79505275589f806d2afb4aaf73396e8562093e3642a385eee9da53971376d3aa",
+          "prefill_bills_sha256": "f10cc7bf36f6d8e0c11901c6968877ce2a113be86403cf57e627e6a1df14666c",
+          "start_inventory_sha256": "9fe246721c9a6c03036fda273e62c466ee48dff7caff2b1ded5aaf28dbb5e160",
+          "rounds_sha256": "52a81739d8f95192280f7747d4387c840a4d159302adb3cd6ad0282475bd0e7d"
+        },
+        {
+          "mode": "compiled_layout",
+          "position": 3,
+          "source": "scheduler-private-layout-1796381399-h4/n256/3-compiled_layout",
+          "n": 256,
+          "active": [
+            256,
+            256
+          ],
+          "tpf": 1182.9375,
+          "actual_Q": 126443,
+          "M2T": 37854,
+          "committed": 25540,
+          "inline_committed_tps": 3799.5214554497943,
+          "committed_tps": 3650.706263546811,
+          "wall_ms": 6721.899139,
+          "post_gc_ms": 274.007449,
+          "prefill_Q": 110046,
+          "prefill_F": 37,
+          "settlement": {
+            "reused_prefix": 8192,
+            "paid": 8192,
+            "scores_ms": {
+              "p50": 6.6357,
+              "p95": 7.029857
+            },
+            "controller_ms": {
+              "p50": 26.874737,
+              "p95": 28.28772765
+            },
+            "ledger_audit_ms": {
+              "p50": 4.901453500000001,
+              "p95": 5.090436700000001
+            },
+            "bookkeeping_ms": {
+              "p50": 5.602460000000001,
+              "p95": 6.430721799999999
+            },
+            "selected_ms": {
+              "p50": 9.6634575,
+              "p95": 11.15120455
+            },
+            "reserve_ms": {
+              "p50": 1.7992815,
+              "p95": 1.979638
+            },
+            "sample_and_commit_ms": {
+              "p50": 44.496128999999996,
+              "p95": 46.17950195
+            }
+          },
+          "decoder_prepare_ms": {
+            "p50": 30.105348,
+            "p95": 33.27902095
+          },
+          "plan_phases": {
+            "groups": 8911,
+            "prefix_groups": 8911,
+            "paid_head_hits": 6605,
+            "compact_state_reads": 823,
+            "vocab_projection_rows": 96441,
+            "sampled_vocab_waves": 32,
+            "compiled_layout_ms": {
+              "p50": 18.318618999999998,
+              "p95": 20.95849545
+            },
+            "planner_ms": {
+              "p50": 2.8170325,
+              "p95": 3.302056
+            },
+            "planner_preview_ms": {
+              "p50": 1.8893965,
+              "p95": 2.200199
+            },
+            "planner_solver_ms": {
+              "p50": 0.808296,
+              "p95": 1.07286155
+            },
+            "quote_ms": {
+              "p50": 0.20957499999999996,
+              "p95": 0.30631149999999996
+            },
+            "menu_reuse": {
+              "eligible": 7428,
+              "hits": 6914
+            },
+            "validated_budget_ms": {
+              "p50": 2.9604625,
+              "p95": 3.43778095
+            },
+            "budget_vector_ms": {
+              "p50": 0.1348605,
+              "p95": 0.1426605
+            },
+            "decoder_prepare_from_planning_ms": {
+              "p50": 44.576309,
+              "p95": 47.8093585
+            },
+            "plan_total_ms": {
+              "p50": 18.327174,
+              "p95": 20.96641645
+            },
+            "bind_ms": {
+              "p50": 12.2020345,
+              "p95": 12.782730999999998
+            }
+          },
+          "phase_wall_ms": {
+            "selected_grants": 313.37447699999996,
+            "selection_and_reserve": 55.997515,
+            "receipt_and_validation_plan": 582.2497079999999,
+            "worker_and_bind": 388.76484300000004,
+            "model_submit": 456.34262599999994,
+            "logit_checks_and_kv_ledger": 1392.3555319999998,
+            "sample_and_commit": 1414.8681809999998,
+            "final_bookkeeping": 24.687771,
+            "stream_wait": 0.43406
+          },
+          "prefill_ms": 1944.617048,
+          "forward_cuda_ms": 1791.1024017333984,
+          "q64_offers": 719,
+          "fallback": 0,
+          "price_fallback": 0,
+          "scheduled_ledger_sha256": "936c34cf34682234c4933de068a54e3a3dca54366616b88307b7e031eaa8aebf",
+          "decoder_metadata_sha256": "0605958261e793aff951ca91b514516cbae05444cf90f3c07c0e98cc93bca7c0",
+          "completed_sha256": "8513d4d211688272e9930c8be793952298a112669d31a57e57151e70f90ded80",
+          "sample_steps_sha256": "39077a48564aec9f8409e88edd81d10519526be9fcb23215363f07bbd961abbd",
+          "warmup_sample_steps_sha256": "79505275589f806d2afb4aaf73396e8562093e3642a385eee9da53971376d3aa",
+          "prefill_bills_sha256": "f10cc7bf36f6d8e0c11901c6968877ce2a113be86403cf57e627e6a1df14666c",
+          "start_inventory_sha256": "9fe246721c9a6c03036fda273e62c466ee48dff7caff2b1ded5aaf28dbb5e160",
+          "rounds_sha256": "ea7e3a5f3f195585968597289dbac2c9023ca3b2cfd0210cffd3250ee7ec746a"
+        },
+        {
+          "mode": "receipt_layout",
+          "position": 4,
+          "source": "scheduler-private-layout-1796381399-h4/n256/4-receipt_layout",
+          "n": 256,
+          "active": [
+            256,
+            256
+          ],
+          "tpf": 1182.9375,
+          "actual_Q": 126443,
+          "M2T": 37854,
+          "committed": 25540,
+          "inline_committed_tps": 3412.6168040255175,
+          "committed_tps": 3292.2350216564078,
+          "wall_ms": 7483.99292,
+          "post_gc_ms": 273.654949,
+          "prefill_Q": 110046,
+          "prefill_F": 37,
+          "settlement": {
+            "reused_prefix": 8192,
+            "paid": 8192,
+            "scores_ms": {
+              "p50": 6.53647,
+              "p95": 6.9606345
+            },
+            "controller_ms": {
+              "p50": 27.5424945,
+              "p95": 28.440554499999998
+            },
+            "ledger_audit_ms": {
+              "p50": 4.864698499999999,
+              "p95": 5.0586641
+            },
+            "bookkeeping_ms": {
+              "p50": 4.655568000000001,
+              "p95": 5.190789499999999
+            },
+            "selected_ms": {
+              "p50": 9.5852725,
+              "p95": 11.378440000000001
+            },
+            "reserve_ms": {
+              "p50": 1.748637,
+              "p95": 1.9732475500000002
+            },
+            "sample_and_commit_ms": {
+              "p50": 43.512023,
+              "p95": 45.143903
+            }
+          },
+          "decoder_prepare_ms": {
+            "p50": 54.2728465,
+            "p95": 57.33231
+          },
+          "plan_phases": {
+            "groups": 8911,
+            "prefix_groups": 8911,
+            "paid_head_hits": 6605,
+            "compact_state_reads": 823,
+            "vocab_projection_rows": 96441,
+            "sampled_vocab_waves": 32,
+            "receipt_ms": {
+              "p50": 18.7272595,
+              "p95": 20.97790595
+            },
+            "validate_ms": {
+              "p50": 7.0470655,
+              "p95": 7.5614325
+            },
+            "read_maps_ms": {
+              "p50": 6.022095,
+              "p95": 7.956303500000001
+            },
+            "pack_ms": {
+              "p50": 4.7484485,
+              "p95": 5.7126225
+            },
+            "visibility_check_ms": {
+              "p50": 3.944673,
+              "p95": 4.22757305
+            },
+            "planner_ms": {
+              "p50": 2.754332,
+              "p95": 3.2137244499999995
+            },
+            "planner_preview_ms": {
+              "p50": 1.856281,
+              "p95": 2.143153
+            },
+            "planner_solver_ms": {
+              "p50": 0.795841,
+              "p95": 1.022945
+            },
+            "quote_ms": {
+              "p50": 0.2084,
+              "p95": 0.30103745000000004
+            },
+            "menu_reuse": {
+              "eligible": 7428,
+              "hits": 6914
+            },
+            "validated_budget_ms": {
+              "p50": 2.8944824999999996,
+              "p95": 3.4475464999999996
+            },
+            "budget_vector_ms": {
+              "p50": 0.1345,
+              "p95": 0.1511795
+            },
+            "decoder_prepare_from_planning_ms": {
+              "p50": 68.592048,
+              "p95": 71.85921150000001
+            },
+            "plan_total_ms": {
+              "p50": 41.2134365,
+              "p95": 43.918186500000004
+            },
+            "bind_ms": {
+              "p50": 13.2996655,
+              "p95": 13.769703049999999
+            }
+          },
+          "phase_wall_ms": {
+            "selected_grants": 312.83072000000004,
+            "selection_and_reserve": 55.59056400000001,
+            "receipt_and_validation_plan": 1317.1099040000001,
+            "worker_and_bind": 420.22285899999997,
+            "model_submit": 456.6199690000001,
+            "logit_checks_and_kv_ledger": 1390.7456889999999,
+            "sample_and_commit": 1387.7645620000003,
+            "final_bookkeeping": 52.069499,
+            "stream_wait": 0.4395399999999999
+          },
+          "prefill_ms": 1940.328499,
+          "forward_cuda_ms": 1790.2521629333496,
+          "q64_offers": 719,
+          "fallback": 0,
+          "price_fallback": 0,
+          "scheduled_ledger_sha256": "936c34cf34682234c4933de068a54e3a3dca54366616b88307b7e031eaa8aebf",
+          "decoder_metadata_sha256": "0605958261e793aff951ca91b514516cbae05444cf90f3c07c0e98cc93bca7c0",
+          "completed_sha256": "8513d4d211688272e9930c8be793952298a112669d31a57e57151e70f90ded80",
+          "sample_steps_sha256": "39077a48564aec9f8409e88edd81d10519526be9fcb23215363f07bbd961abbd",
+          "warmup_sample_steps_sha256": "79505275589f806d2afb4aaf73396e8562093e3642a385eee9da53971376d3aa",
+          "prefill_bills_sha256": "f10cc7bf36f6d8e0c11901c6968877ce2a113be86403cf57e627e6a1df14666c",
+          "start_inventory_sha256": "9fe246721c9a6c03036fda273e62c466ee48dff7caff2b1ded5aaf28dbb5e160",
+          "rounds_sha256": "22d84ff76a83a5e4d1ee5136136723c76a8be1274fde095a347bb91df173060e"
+        }
+      ],
+      "paired_candidate_minus_reference": [
+        {
+          "reference": 1,
+          "candidate": 2,
+          "wall_ms_per_wave": -30.46233134375001,
+          "wall_including_gc_ms_per_wave": -30.421070687500023,
+          "phases_ms": {
+            "budget": {
+              "p50": 0.006284500000000248,
+              "p95": 0.35681039999999997
+            },
+            "host_layout": {
+              "p50": -22.331302,
+              "p95": -19.955881950000002
+            },
+            "binding": {
+              "p50": -0.6979759999999988,
+              "p95": -0.28827404999999934
+            },
+            "plan_bind": {
+              "p50": -22.936378,
+              "p95": -20.32969305
+            },
+            "model": {
+              "p50": -1.9204483032226562,
+              "p95": 0.2085498809814453
+            },
+            "score": {
+              "p50": 0.016735500000000236,
+              "p95": 0.18645749999999991
+            }
+          }
+        },
+        {
+          "reference": 4,
+          "candidate": 3,
+          "wall_ms_per_wave": -23.815430656249987,
+          "wall_including_gc_ms_per_wave": -23.804415031249995,
+          "phases_ms": {
+            "budget": {
+              "p50": 0.03814050000000013,
+              "p95": 0.2624275500000003
+            },
+            "host_layout": {
+              "p50": -22.9276975,
+              "p95": -20.522635
+            },
+            "binding": {
+              "p50": -0.9814365,
+              "p95": -0.6440619999999996
+            },
+            "plan_bind": {
+              "p50": -23.761658,
+              "p95": -21.141596999999997
+            },
+            "model": {
+              "p50": 0.009088516235351562,
+              "p95": 0.21663570404052734
+            },
+            "score": {
+              "p50": 0.014829999999999455,
+              "p95": 0.21506450000000008
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

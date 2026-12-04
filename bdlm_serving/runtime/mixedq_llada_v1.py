@@ -78,10 +78,16 @@ class _Boundary(Request):
         return super()._call(rows, sampled, phase, **kw)
 
     def block(self, start):
+        backend = self.backend
+        if type(backend) is _Capture or (type(backend) is _Payment and not backend.used):
+            snapshot = backend.prewrite_head
+            if snapshot is not None and snapshot[0] == start and snapshot[1] == self.version:
+                if type(backend) is _Payment:
+                    backend.reused_prewrite_head = True
+                return snapshot[2]
         block = super().block(start)
-        payment = self.backend
-        if type(payment) is _Payment and payment.used and payment.observe_head:
-            payment.next_head = (start, block)
+        if type(backend) is _Payment and backend.used and backend.observe_head:
+            backend.next_head = (start, block)
         return block
 
     def _project(self, rows, phase):
@@ -112,6 +118,7 @@ class _Capture:
         self.profile = profile
         self.reused_prefix = False
         self.direct_rows = False
+        self.prewrite_head = None
         self.prefix_prepare_ns = prefix_prepare_ns
         self.projection_start_ns = 0
 
@@ -207,7 +214,7 @@ def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=Fals
 
 class _Payment:
     def __init__(self, call, logits, *, prefill=False, gate_rows=(), sampled_scores=None, prefix=None,
-                 observe_head=False):
+                 observe_head=False, prewrite_head=None):
         self.call, self.logits = call, logits
         self.sampling = ((), "prefill") if prefill else None
         self.used = False
@@ -218,6 +225,8 @@ class _Payment:
         self.reused_prefix = False
         self.observe_head = observe_head
         self.next_head = None
+        self.prewrite_head = prewrite_head
+        self.reused_prewrite_head = False
 
     def project(self, rows, inputs, clean, end):
         c = self.call
@@ -250,7 +259,8 @@ class _Payment:
 
 
 class FrozenState:
-    def __init__(self, spec, mask_id, eos_ids, vocab_size, *, observe_spawn=False, observe_planning_head=False):
+    def __init__(self, spec, mask_id, eos_ids, vocab_size, *, observe_spawn=False, observe_planning_head=False,
+                 reuse_prewrite_head=False):
         if (not spec.request_id or not spec.prompt_ids or mask_id in spec.prompt_ids
                 or type(spec.q) is not int or spec.q not in q_tiers() or spec.max_new_tokens < 1
                 or not eos_ids or mask_id in eos_ids or any(type(t) is not int or
@@ -265,6 +275,9 @@ class FrozenState:
         self._projection_prefix = None
         self.observe_planning_head = observe_planning_head
         self._paid_head = None
+        self.reuse_prewrite_head = reuse_prewrite_head
+        self.audit_prewrite_head = False
+        self.reused_prewrite_head = False
 
     @property
     def ids(self):
@@ -320,6 +333,12 @@ class FrozenState:
             if projection_profile is not None:
                 prefix_prepare_ns = perf_counter_ns()-start
         capture = _Capture(prefix, projection_profile, prefix_prepare_ns)
+        if self.reuse_prewrite_head:
+            head = self.paid_head_for_planning()
+            if head is not None:
+                if self.audit_prewrite_head and head != self.ctrl.block(self.head):
+                    raise RuntimeError("cached prewrite head differs from the live head")
+                capture.prewrite_head = (self.head, self.ctrl.version, head)
         return self._quote(offer, permit_head_only_2b=permit_head_only_2b, capture=capture,
                            direct_rows=direct_rows)
 
@@ -509,7 +528,8 @@ class FrozenState:
             raise InvalidBudgetVector(f"unregistered LLaDA offer {q!r}")
         try:
             if direct_rows and capture.prefix and q <= B and self.ctrl.eos_stop is None:
-                call = self.quote_budgets((q,), head=self.ctrl.block(self.head))[q]
+                head = capture.prewrite_head[2] if capture.prewrite_head is not None else self.ctrl.block(self.head)
+                call = self.quote_budgets((q,), head=head)[q]
                 capture.sampling = call.sampled, call.phase
                 capture.try_prefix(self.ctrl, call.rows, direct_rows=True)
             # Joint one-shot resampling can modify its preview's ledger.
@@ -542,8 +562,11 @@ class FrozenState:
             raise InvalidBudgetVector("projection quote has no matching live state revision")
         head_start = self.head
         gate_rows = ()
+        prewrite_head = self.paid_head_for_planning() if self.reuse_prewrite_head else None
         if self.observe_spawn:
-            head = self.ctrl.block(head_start)
+            head = prewrite_head if prewrite_head is not None else self.ctrl.block(head_start)
+            if self.reuse_prewrite_head:
+                prewrite_head = head
             full = set(range(head.start, head.start+head.size))
             if full.issubset(call.rows) and head.masks.issubset(call.sampled):
                 gate_rows = tuple(sorted(head.masks))
@@ -553,7 +576,9 @@ class FrozenState:
             prefix = None
         self.ctrl.backend = payment = _Payment(call, logits, gate_rows=gate_rows,
                                                sampled_scores=sampled_scores, prefix=prefix,
-                                               observe_head=self.observe_planning_head)
+                                               observe_head=self.observe_planning_head,
+                                               prewrite_head=(head_start, call.revision, prewrite_head)
+                                               if prewrite_head is not None else None)
         try:
             self.last_event = event = self.ctrl.step()
             if (not payment.used or event["rows"] != list(call.rows)
@@ -563,6 +588,8 @@ class FrozenState:
             # Do not pin a previous full-vocabulary batch via a sliced logits tensor.
             self.ctrl.backend = None
         self.spawn_fired = payment.spawn_fired if self.head == head_start else None
+        if self.reuse_prewrite_head:
+            self.reused_prewrite_head = payment.reused_prewrite_head
         if self.observe_planning_head:
             self._paid_head = ((self.ctrl.version, *payment.next_head) if payment.next_head is not None
                                and not self.ctrl.done and self.ctrl.eos_stop is None else None)

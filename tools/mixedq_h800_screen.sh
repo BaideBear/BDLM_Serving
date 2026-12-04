@@ -554,6 +554,9 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_SLOT_ENTRIES:-0} == 1 ]]; then args+=(--paired-slot-entries); fi
     if [[ ${SCHEDULER_PAIRED_COMBINED_PLAN:-0} == 1 ]]; then args+=(--paired-combined-plan); fi
     if [[ ${SCHEDULER_PAIRED_SAMPLED_LOGITS:-0} == 1 ]]; then args+=(--paired-sampled-logits); fi
+    if [[ ${SCHEDULER_PAIRED_PRIVATE_LAYOUT:-0} == 1 ]]; then args+=(--paired-private-layout); fi
+    if [[ ${SCHEDULER_PAIRED_BATCH_UPLOADS:-0} == 1 ]]; then args+=(--paired-batch-uploads); fi
+    if [[ ${SCHEDULER_PAIRED_PREWRITE_HEAD:-0} == 1 ]]; then args+=(--paired-prewrite-head); fi
     if [[ ${SCHEDULER_USE_SHARED_QUOTE_MENU:-0} == 1 ]]; then args+=(--use-shared-quote-menu); fi
     if [[ ${SCHEDULER_PAIRED_PRICE_SOLVER:-0} == 1 ]]; then args+=(--paired-price-solver); fi
     if [[ ${SCHEDULER_PAIRED_KV_LEASES:-0} == 1 ]]; then args+=(--paired-kv-leases); fi

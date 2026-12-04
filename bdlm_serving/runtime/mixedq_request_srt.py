@@ -38,7 +38,7 @@ class _Live:
     write_slots: dict[int, WriteSlot] = field(default_factory=dict)
 
 
-def _forward_batch(runner, jobs):
+def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False):
     from sglang.srt.model_executor.forward_batch_info import (
         CaptureHiddenMode, ForwardBatch, ForwardMode,
     )
@@ -46,28 +46,51 @@ def _forward_batch(runner, jobs):
     def tensor(data, dtype=torch.int64):
         return torch.tensor(data, dtype=dtype, device=runner.device)
 
-    lengths = [len(rows) for _, rows, _, _ in jobs]
-    ends = [end for _, _, end, _ in jobs]
-    prefixes = [prefix for _, _, _, prefix in jobs]
-    rows = sum(lengths)
+    if layout is None:
+        lengths = [len(rows) for _, rows, _, _ in jobs]
+        ends = [end for _, _, end, _ in jobs]
+        prefixes = [prefix for _, _, _, prefix in jobs]
+        ids = [r.state.ids[p] for r, ps, _, _ in jobs for p in ps]
+        positions = [p for _, ps, _, _ in jobs for p in ps]
+        owners = [r.row for r, _, _, _ in jobs]
+        writes = [r.slots[p] for r, ps, _, _ in jobs for p in ps]
+    else:
+        lengths = [r.actual_q for r in layout.requests]
+        ends = list(layout.sequence_ends)
+        prefixes = [end-q for end, q in zip(ends, lengths, strict=True)]
+        ids, positions, owners, writes = layout.input_ids, layout.positions, layout.owners, layout.write_slots
+    rows = len(positions)
+    offsets = [0, *accumulate(lengths[:-1])]
+    if batch_uploads:
+        n = len(lengths)
+        device_ids, device_positions, device_writes, device_owners, device_ends = tensor(
+            (*ids, *positions, *writes, *owners, *ends)).split((rows, rows, rows, n, n))
+        device_lengths, device_prefixes, device_offsets, non_padded = tensor(
+            (*lengths, *prefixes, *offsets, rows), torch.int32).split((n, n, n, 1))
+        non_padded = non_padded.squeeze(0)
+    else:
+        device_ids, device_positions, device_writes = tensor(ids), tensor(positions), tensor(writes)
+        device_owners, device_ends = tensor(owners), tensor(ends)
+        device_lengths, device_prefixes = tensor(lengths, torch.int32), tensor(prefixes, torch.int32)
+        device_offsets, non_padded = tensor(offsets, torch.int32), tensor(rows, torch.int32)
     return ForwardBatch(
         forward_mode=ForwardMode.DLLM_EXTEND,
         batch_size=len(jobs),
-        input_ids=tensor([r.state.ids[p] for r, ps, _, _ in jobs for p in ps]),
-        positions=tensor([p for _, ps, _, _ in jobs for p in ps]),
-        req_pool_indices=tensor([r.row for r, _, _, _ in jobs]),
-        seq_lens=tensor(ends),
+        input_ids=device_ids,
+        positions=device_positions,
+        req_pool_indices=device_owners,
+        seq_lens=device_ends,
         seq_lens_cpu=torch.tensor(ends, dtype=torch.int64),
         seq_lens_sum=sum(ends),
-        out_cache_loc=tensor([r.slots[p] for r, ps, _, _ in jobs for p in ps]),
+        out_cache_loc=device_writes,
         extend_num_tokens=rows,
-        extend_seq_lens=tensor(lengths, torch.int32),
-        extend_prefix_lens=tensor(prefixes, torch.int32),
-        extend_start_loc=tensor([0, *accumulate(lengths[:-1])], torch.int32),
+        extend_seq_lens=device_lengths,
+        extend_prefix_lens=device_prefixes,
+        extend_start_loc=device_offsets,
         extend_seq_lens_cpu=lengths,
         extend_prefix_lens_cpu=prefixes,
         extend_logprob_start_lens_cpu=[0] * len(jobs),
-        num_token_non_padded=tensor(rows, torch.int32),
+        num_token_non_padded=non_padded,
         num_token_non_padded_cpu=rows,
         capture_hidden_mode=CaptureHiddenMode.NULL,
         spec_algorithm=runner.spec_algorithm,
@@ -238,7 +261,7 @@ class _Driver:
                  profile_projection=False, direct_projection_rows=False, reuse_paid_prefix=False,
                  profile_settlement=False, direct_transport=False,
                  reuse_read_prefix=False, profile_decoder_plan=False, reuse_slot_entries=False,
-                 use_sampled_logits=False):
+                 use_sampled_logits=False, use_private_layout=False, batch_uploads=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -284,6 +307,14 @@ class _Driver:
         if use_sampled_logits and not (frozen and direct_transport and batch_frozen_sampling):
             raise ValueError("sampled logits require the frozen direct decoder and batched sampling")
         self.use_sampled_logits = use_sampled_logits
+        if use_private_layout and not (frozen and direct_transport and reuse_read_prefix
+                                       and backend == "flashinfer_fa2"):
+            raise ValueError("compiled private layout requires the frozen direct decoder on FA2")
+        self.use_private_layout = use_private_layout
+        self.audit_private_layout = False
+        if batch_uploads and not use_private_layout:
+            raise ValueError("batched layout transfers require a compiled private decoder")
+        self.batch_uploads = batch_uploads
         self.decoder_compact_logits = False
         self.decoder_vocab_rows = None
         self.decoder_plan_profile = None
@@ -422,6 +453,7 @@ class _Driver:
         if prompt_jobs and (not direct_decoder or selected is None or not self.frozen):
             raise ValueError("mixed prefill requires direct frozen decoder jobs")
         plan = None
+        layout = None
         compact_rows = None
         all_jobs = [*jobs, *prompt_jobs] if prompt_jobs else jobs
         kv_only = selected is None and self.prefill_kv_only
@@ -441,19 +473,39 @@ class _Driver:
             if direct_decoder:
                 profile = {} if self.profile_decoder_plan else None
                 stamp = perf_counter_ns() if profile is not None else 0
-                receipt = _decoder_receipt(selected, self.frozen, **options)
-                if profile is not None:
-                    profile["receipt_ms"] = (perf_counter_ns()-stamp)/1e6
-                plan = build_plan(receipt, profile=profile)
-                stamp = perf_counter_ns() if profile is not None else 0
-                _check_decoder_visibility(plan, selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility)
-                if profile is not None:
-                    profile["visibility_check_ms"] = (perf_counter_ns()-stamp)/1e6
-                    profile["groups"] = len(plan.groups)
-                    profile["prefix_groups"] = sum(
-                        getattr(receipt.requests[g.request_index], "committed_prefix", None) is not None
-                        for g in plan.groups)
-                    self.decoder_plan_profile = profile
+                if self.use_private_layout and not prompt_jobs:
+                    from .mixedq_private_layout import compile_private_layout, verify_private_layout
+
+                    if len(jobs) != len(selected) or any(
+                            live is not job[0] or call.rows != job[1] or end != job[2] or end-len(call.rows) != job[3]
+                            for (live, call, end), job in zip(selected, jobs, strict=True)):
+                        raise RuntimeError("compiled decoder layout and the paid jobs must share the same roster")
+                    plan = layout = compile_private_layout(
+                        selected, committed_prefix=_committed_prefix, max_slot=self.runner.token_to_kv_pool.size)
+                    if profile is not None:
+                        profile.update(compiled_layout_ms=(perf_counter_ns()-stamp)/1e6,
+                                       groups=len(plan.groups), prefix_groups=layout.prefix_groups)
+                    if self.audit_private_layout:
+                        reference = build_plan(_decoder_receipt(selected, self.frozen, **options))
+                        _check_decoder_visibility(reference, selected, self.frozen,
+                                                  reuse_ordered=self.reuse_ordered_visibility)
+                        verify_private_layout(layout, reference)
+                        if profile is not None:
+                            profile["reference_checked"] = True
+                else:
+                    receipt = _decoder_receipt(selected, self.frozen, **options)
+                    if profile is not None:
+                        profile["receipt_ms"] = (perf_counter_ns()-stamp)/1e6
+                    plan = build_plan(receipt, profile=profile)
+                    stamp = perf_counter_ns() if profile is not None else 0
+                    _check_decoder_visibility(plan, selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility)
+                    if profile is not None:
+                        profile["visibility_check_ms"] = (perf_counter_ns()-stamp)/1e6
+                        profile["groups"] = len(plan.groups)
+                        profile["prefix_groups"] = sum(
+                            getattr(receipt.requests[g.request_index], "committed_prefix", None) is not None
+                            for g in plan.groups)
+                self.decoder_plan_profile = profile
             else:
                 plan = None if self.single_schedule_plan else _decoder_plan(
                     selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility, **options)
@@ -496,7 +548,16 @@ class _Driver:
             if self.frozen and batch.seq_lens_cpu.tolist() != [end for _, _, end, _ in jobs]:
                 raise RuntimeError("Native sequence ends differ from the frozen projection")
         else:
-            batch = _forward_batch(self.runner, all_jobs)
+            batch = (_forward_batch(self.runner, all_jobs) if layout is None
+                     else _forward_batch(self.runner, all_jobs, layout=layout, batch_uploads=self.batch_uploads))
+            if layout is not None and self.audit_private_layout:
+                reference_batch = _forward_batch(self.runner, all_jobs)
+                for name in ("input_ids", "positions", "req_pool_indices", "seq_lens", "out_cache_loc",
+                             "extend_seq_lens", "extend_prefix_lens", "extend_start_loc", "num_token_non_padded"):
+                    actual, expected = getattr(batch, name), getattr(reference_batch, name)
+                    if actual.dtype != expected.dtype or not torch.equal(actual, expected):
+                        raise RuntimeError(f"compiled decoder batch changes the reference field {name}")
+                del reference_batch
             if self.frozen and plan is None:
                 from .mixedq_srt import bind_prompt
                 bind_prompt(batch, jobs, self.prefill_backend)
@@ -509,7 +570,12 @@ class _Driver:
                                    prompt_backend=self.prefill_backend)
             elif plan is not None:
                 options = {"reuse_read_ownership": True} if self.reuse_read_ownership else {}
-                self.bind(batch, plan, self.backend, **options)
+                if layout is None:
+                    self.bind(batch, plan, self.backend, **options)
+                else:
+                    from .mixedq_srt import bind_private_layout
+
+                    bind_private_layout(batch, layout, self.backend, **options)
                 if self.use_sampled_logits:
                     from .mixedq_llada_v1 import sampled_decoder_rows
 

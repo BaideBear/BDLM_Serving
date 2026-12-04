@@ -17,6 +17,16 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
         ownership_plan=plan if reuse_read_ownership else None)
 
 
+def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=False):
+    """Bind one canonical request-ordered layout and check live device ownership."""
+    identity = tuple(range(layout.flat_size))
+    return _bind_layout(
+        forward_batch, backend, 16, 4, 128, None, [r.actual_q for r in layout.requests], layout.positions,
+        layout.write_slots, tuple(len(g.query_positions) for g in layout.groups),
+        tuple(g.read.slots for g in layout.groups), [(g.request_index, g.read.positions) for g in layout.groups],
+        identity, identity, ownership_plan=layout if reuse_read_ownership else None)
+
+
 def _prompt_layout(jobs, *, request_offset=0):
     lengths, positions, writes, qlens, reads, groups = [], [], [], [], [], []
     for i, (live, rows, end, prefix) in enumerate(jobs, request_offset):
