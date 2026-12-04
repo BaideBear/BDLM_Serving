@@ -24,6 +24,14 @@ class Projection:
     requested_q: int
 
 
+@dataclass(frozen=True)
+class BudgetQuote:
+    rows: tuple
+    sampled: tuple
+    phase: str
+    revision: int
+
+
 class _Planned(Exception):
     pass
 
@@ -32,6 +40,8 @@ class _Boundary(Request):
     """After CombinedRequest adds one-shot resamples, before Request projects."""
 
     def _call(self, rows, sampled, phase, **kw):
+        if self.backend is _ROWS_ONLY:
+            raise _Planned((rows, tuple(sampled), phase))
         self.backend.sampling = (tuple(sampled), phase)
         return super()._call(rows, sampled, phase, **kw)
 
@@ -44,6 +54,9 @@ class _Capture:
     def project(self, rows, inputs, clean, end):
         sampled, phase = self.sampling
         raise _Planned((rows, sampled, phase, tuple(inputs), frozenset(clean), end))
+
+
+_ROWS_ONLY = object()
 
 
 class _Payment:
@@ -124,6 +137,13 @@ class FrozenState:
         return ReadyBudget(self.spec.request_id, c.version, self.spec.q, may_execute_2b)
 
     def select(self, offer=None, *, permit_head_only_2b=False):
+        return self._quote(offer, permit_head_only_2b=permit_head_only_2b, build_projection=True)
+
+    def quote_budget(self, offer):
+        """Run the frozen row and sample selection without materializing inputs or KV keys."""
+        return self._quote(offer, permit_head_only_2b=False, build_projection=False)
+
+    def _quote(self, offer, *, permit_head_only_2b, build_projection):
         if not self.ctrl or self.ctrl.done or self.ctrl.failed:
             raise RuntimeError("Cannot quote an inactive request")
         q = self.spec.q if offer is None else offer
@@ -134,17 +154,21 @@ class FrozenState:
         preview = copy(self.ctrl)
         preview.resampled_blocks = self.ctrl.resampled_blocks.copy()
         preview.q = q
-        preview.backend = _Capture()
+        preview.backend = _Capture() if build_projection else _ROWS_ONLY
         try:
             preview.step()
         except _Planned as quote:
-            rows, sampled, phase, inputs, keys, end = quote.args[0]
+            data = quote.args[0]
+            rows, sampled, phase = data[:3]
             if offer is not None:
                 uses_tail = any(p >= self.head+B for p in rows)
                 if uses_tail and q <= B:
                     raise InvalidBudgetVector(f"{self.spec.request_id!r} must settle parked EOS debt with Q64")
                 if q == 2*B and not uses_tail and not permit_head_only_2b:
                     raise InvalidBudgetVector(f"{self.spec.request_id!r} cannot execute a two-block projection")
+            if not build_projection:
+                return BudgetQuote(rows, sampled, phase, self.ctrl.version)
+            inputs, keys, end = data[3:]
             return Projection(rows, sampled, phase, inputs, keys, end,
                               tuple(sorted(self.ctrl.dirty.intersection(rows))),
                               self.spec.request_id, self.ctrl.version, q)

@@ -423,6 +423,9 @@ def test_external_offer_parks_dirty_tail_and_resumes_same_head_against_reference
     for i, offer in enumerate((64, 4, 64)):
         before = _snapshot(frozen.ctrl)
         quote = frozen.select(offer)
+        brief = frozen.quote_budget(offer)
+        assert (brief.rows, brief.sampled, brief.phase, brief.revision) == (
+            quote.rows, quote.sampled, quote.phase, quote.revision)
         assert _snapshot(frozen.ctrl) == before
         assert (quote.requested_q, quote.revision) == (offer, i)
         ref.q, backend.step_index = offer, i
@@ -450,9 +453,14 @@ def test_external_eos_with_parked_debt_rejects_unsupported_low_offer_before_comm
     before = _snapshot(frozen.ctrl)
     with pytest.raises(InvalidBudgetVector, match="settle parked EOS debt"):
         frozen.select(4)
+    with pytest.raises(InvalidBudgetVector, match="settle parked EOS debt"):
+        frozen.quote_budget(4)
     assert _snapshot(frozen.ctrl) == before
     paid = frozen.select(64)
     assert paid.phase == "paid_eos" and paid.rows == (B, 2*B) and paid.sampled == ()
+    brief = frozen.quote_budget(64)
+    assert (brief.rows, brief.sampled, brief.phase, brief.revision) == (
+        paid.rows, paid.sampled, paid.phase, paid.revision)
     frozen.finish(paid, oracle(paid.rows, paid.inputs, paid.keys, paid.end, 1))
     assert frozen.done and frozen.tokens == [EOS] and not frozen.dirty
 
