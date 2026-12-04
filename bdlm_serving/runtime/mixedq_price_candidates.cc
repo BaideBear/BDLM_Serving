@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <limits>
 #include <string_view>
 #include <unordered_map>
@@ -14,6 +15,7 @@ namespace {
 constexpr int kLanes = 5;
 constexpr int kMaxRequests = 512;
 constexpr int kMaxFlag = 3;
+constexpr std::size_t kMaxVectors = 4 * (14 + 3);
 
 struct Action {
     double gain;
@@ -91,12 +93,25 @@ Pick choose(const std::vector<Menu>& menus, int flags, double price, const MenuG
 
 class Output {
   public:
-    Output(std::uint8_t* lanes, std::size_t capacity, std::size_t requests)
-        : lanes_(lanes), capacity_(capacity / requests), requests_(requests) {}
+    Output(std::uint8_t* lanes, std::size_t capacity, std::size_t requests, bool unique)
+        : lanes_(lanes), capacity_(capacity / requests), requests_(requests), unique_(unique) {}
 
     void append(const Pick& pick) {
+        std::size_t hash = 0;
+        if (unique_) {
+            const std::string_view bytes(reinterpret_cast<const char*>(pick.lanes.data()), requests_);
+            hash = std::hash<std::string_view>{}(bytes);
+            for (std::size_t i = 0; i < std::min({count_, capacity_, kMaxVectors}); ++i) {
+                if (hashes_[i] == hash && std::memcmp(lanes_ + i * requests_, pick.lanes.data(), requests_) == 0) {
+                    return;
+                }
+            }
+        }
         if (count_ < capacity_) {
             std::memcpy(lanes_ + count_ * requests_, pick.lanes.data(), requests_);
+            if (unique_ && count_ < kMaxVectors) {
+                hashes_[count_] = hash;
+            }
         }
         ++count_;
     }
@@ -109,7 +124,9 @@ class Output {
     std::uint8_t* lanes_;
     std::size_t capacity_;
     std::size_t requests_;
+    bool unique_;
     std::size_t count_ = 0;
+    std::array<std::size_t, kMaxVectors> hashes_{};
 };
 
 void search_mask(const std::vector<Menu>& menus, const std::vector<double>& prices,
@@ -189,7 +206,7 @@ void search_mask(const std::vector<Menu>& menus, const std::vector<double>& pric
 }
 int price_candidates(const void* input, std::size_t input_bytes, int requests,
                      std::int64_t row_limit, std::uint8_t* lanes, std::size_t lane_bytes,
-                     bool use_groups) noexcept {
+                     bool use_groups, bool unique_output) noexcept {
     if (!input || !lanes || requests < 1 || requests > kMaxRequests
         || row_limit < 1 || input_bytes != static_cast<std::size_t>(requests) * sizeof(Menu)) {
         return -1;
@@ -260,7 +277,7 @@ int price_candidates(const void* input, std::size_t input_bytes, int requests,
         probes.push_back(static_cast<int>(std::lower_bound(prices.begin(), prices.end(), 0.) - prices.begin()));
         std::sort(probes.begin(), probes.end());
         probes.erase(std::unique(probes.begin(), probes.end()), probes.end());
-        Output output(lanes, lane_bytes, menus.size());
+        Output output(lanes, lane_bytes, menus.size(), unique_output);
         for (int flags = 0; flags <= kMaxFlag; ++flags) {
             if (masks[flags]) {
                 search_mask(menus, prices, probes, flags, row_limit, output, grouped);
@@ -280,11 +297,17 @@ extern "C" int bdlm_price_candidate_abi() noexcept {
 extern "C" int bdlm_price_candidates(const void* input, std::size_t input_bytes, int requests,
                                      std::int64_t row_limit, std::uint8_t* lanes,
                                      std::size_t lane_bytes) noexcept {
-    return price_candidates(input, input_bytes, requests, row_limit, lanes, lane_bytes, false);
+    return price_candidates(input, input_bytes, requests, row_limit, lanes, lane_bytes, false, false);
 }
 
 extern "C" int bdlm_price_grouped_candidates(const void* input, std::size_t input_bytes, int requests,
                                              std::int64_t row_limit, std::uint8_t* lanes,
                                              std::size_t lane_bytes) noexcept {
-    return price_candidates(input, input_bytes, requests, row_limit, lanes, lane_bytes, true);
+    return price_candidates(input, input_bytes, requests, row_limit, lanes, lane_bytes, true, false);
+}
+
+extern "C" int bdlm_price_unique_candidates(const void* input, std::size_t input_bytes, int requests,
+                                            std::int64_t row_limit, std::uint8_t* lanes,
+                                            std::size_t lane_bytes) noexcept {
+    return price_candidates(input, input_bytes, requests, row_limit, lanes, lane_bytes, false, true);
 }

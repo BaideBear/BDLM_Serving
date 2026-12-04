@@ -281,8 +281,9 @@ class _Driver:
                  profile_settlement=False, direct_transport=False,
                  reuse_read_prefix=False, profile_decoder_plan=False, reuse_slot_entries=False,
                  use_sampled_logits=False, use_private_layout=False, batch_uploads=False,
-                 prefix_ledger=False, private_device_validation=False):
+                 prefix_ledger=False, private_device_validation=False, decoder_forward=None):
         self.runner, self.bind, self.report = runner, bind, report
+        self.decoder_forward = decoder_forward
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
         self.vocab = config["vocab_size"]
@@ -632,11 +633,14 @@ class _Driver:
             snapshots = [t.index_select(0, untouched) for t in buffers]
             for t in buffers:
                 t.index_fill_(0, slots, float("nan"))
+        model_forward = self.runner.forward
+        if selected is not None and self.decoder_forward is not None:
+            model_forward = self.decoder_forward
         if timing:
-            outputs, graph_used = timing.call(self.runner.forward, batch)
+            outputs, graph_used = timing.call(model_forward, batch)
             timing.mark("model_submit")
         else:
-            outputs, graph_used = self.runner.forward(batch)
+            outputs, graph_used = model_forward(batch)
         if graph_used:
             raise RuntimeError("Expected one eager DLLM forward")
         self.physical_forwards += 1

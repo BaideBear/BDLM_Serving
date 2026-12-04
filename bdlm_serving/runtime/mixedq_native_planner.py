@@ -4,6 +4,7 @@ from importlib.util import module_from_spec, spec_from_file_location
 from math import isfinite
 from pathlib import Path
 from struct import Struct
+from time import perf_counter_ns
 
 import numpy as np
 
@@ -29,17 +30,27 @@ def load_native_quote_state(library):
 
 
 class NativePricePlanner:
-    def __init__(self, library, *, group_equivalent=False):
+    def __init__(self, library, *, group_equivalent=False, unique_candidates=False, profile=False):
         handle = C.CDLL(str(Path(library).resolve(strict=True)))
         abi = handle.bdlm_price_candidate_abi
         abi.argtypes = ()
         abi.restype = C.c_int
         if abi() != 1:
             raise ValueError("native price planner ABI mismatch")
-        self.search = handle.bdlm_price_grouped_candidates if group_equivalent else handle.bdlm_price_candidates
+        if group_equivalent and unique_candidates:
+            raise ValueError("choose one native candidate ablation")
+        if unique_candidates:
+            self.search = handle.bdlm_price_unique_candidates
+        elif group_equivalent:
+            self.search = handle.bdlm_price_grouped_candidates
+        else:
+            self.search = handle.bdlm_price_candidates
         self.search.argtypes = (C.c_char_p, C.c_size_t, C.c_int, C.c_int64, C.POINTER(C.c_uint8), C.c_size_t)
         self.search.restype = C.c_int
         self.packed_menus = {}
+        self.unique_candidates = unique_candidates
+        self.profile = profile
+        self.profile_receipt = None
 
     def _pack_menu(self, menu):
         identity = id(menu)
@@ -58,17 +69,21 @@ class NativePricePlanner:
         return ordered, record
 
     def solve(self, menus, *, row_limit, lookup, audit=False):
+        self.profile_receipt = None
+        start = perf_counter_ns() if self.profile else 0
         if 1 <= len(menus) <= 512 and 1 <= row_limit <= (1 << 63)-1:
             ordered, records = zip(*(self._pack_menu(menu) for menu in menus), strict=True)
             if None not in records:
-                return self._solve(ordered, records, row_limit, lookup, audit)
+                return self._solve(ordered, records, row_limit, lookup, audit, start)
         return solve_priced(menus, row_limit=row_limit, lookup=lookup, pack_records=True)
 
-    def _solve(self, menus, records, row_limit, lookup, audit):
+    def _solve(self, menus, records, row_limit, lookup, audit, start):
         n = len(menus)
         packed = b"".join(records)
         output = (C.c_uint8*(_MAX_VECTORS*n))()
+        packed_at = perf_counter_ns() if self.profile else 0
         count = self.search(packed, len(packed), n, row_limit, output, len(output))
+        searched_at = perf_counter_ns() if self.profile else 0
         if count == -2:
             return None, {"over_capacity": 1}
         if not 0 <= count <= _MAX_VECTORS:
@@ -79,6 +94,9 @@ class NativePricePlanner:
             width = max(map(len, menus))
             rows, gains, flags = (records[k][:, :width] for k in ("rows", "gain", "flags"))
             expected = list(_numpy_price_vectors(rows, gains, flags, rows > 0, row_limit))
+            if self.unique_candidates:
+                expected = [np.frombuffer(keys, dtype=np.uint8) for keys in
+                            dict.fromkeys(np.asarray(v, dtype=np.uint8).tobytes() for v in expected)]
             if len(expected) != count or (count and not np.array_equal(vectors, expected)):
                 raise RuntimeError("native and NumPy price candidate order or choice changed")
         picked = records[np.arange(n), vectors]
@@ -90,4 +108,14 @@ class NativePricePlanner:
             key, value = (int(total), int(flag)), float(gain)
             if key not in candidates or value > candidates[key][0]:
                 candidates[key] = value, vector
-        return _rank_price_vectors(menus, candidates, lookup)
+        deduped_at = perf_counter_ns() if self.profile else 0
+        decision = _rank_price_vectors(menus, candidates, lookup)
+        if self.profile:
+            ranked_at = perf_counter_ns()
+            self.profile_receipt = dict(
+                packed_ms=(packed_at-start)/1e6,
+                candidate_ms=(searched_at-packed_at)/1e6,
+                aggregate_ms=(deduped_at-searched_at)/1e6,
+                rank_ms=(ranked_at-deduped_at)/1e6,
+                candidates=count, scored_cells=len(candidates))
+        return decision

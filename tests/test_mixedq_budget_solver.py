@@ -123,6 +123,7 @@ def test_price_can_consider_more_rows_when_a_faster_cell_has_lower_gain():
 def test_native_price_preserves_ordered_candidates_and_time_support():
     planner = NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"])
     grouped = NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"], group_equivalent=True)
+    unique = NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"], unique_candidates=True, profile=True)
     rng = Random(20261205)
 
     def timing(rows, flags):
@@ -145,6 +146,7 @@ def test_native_price_preserves_ordered_candidates_and_time_support():
                     expected = solve_priced(menus, row_limit=limit, lookup=timing, pack_records=True)
                     assert planner.solve(menus, row_limit=limit, lookup=timing, audit=True) == expected
                     assert grouped.solve(menus, row_limit=limit, lookup=timing, audit=True) == expected
+                    assert unique.solve(menus, row_limit=limit, lookup=timing, audit=True) == expected
     # The same numeric menu may carry different offers. Selected lane indices have to
     # map back to the original requests, including per-request capacity repair.
     alias = tuple(Action(a.offer+32, a.rows, a.gain, a.flags) for a in tied[0])
@@ -152,6 +154,8 @@ def test_native_price_preserves_ordered_candidates_and_time_support():
     for limit in (165, 260, 460, 560):
         expected = solve_priced(interleaved, row_limit=limit, lookup=timing, pack_records=True)
         assert grouped.solve(interleaved, row_limit=limit, lookup=timing, audit=True) == expected
+        assert unique.solve(interleaved, row_limit=limit, lookup=timing, audit=True) == expected
+        assert unique.profile_receipt["candidates"] >= unique.profile_receipt["scored_cells"]
     bigger = ((Action(128, 128, 1.0),),)
     assert planner.solve(bigger, row_limit=128, lookup=timing) == solve_priced(
         bigger, row_limit=128, lookup=timing)

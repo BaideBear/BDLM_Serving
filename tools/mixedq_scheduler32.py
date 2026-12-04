@@ -81,8 +81,12 @@ NATIVE_QUOTE_ORDER = ("python_quotes", "native_quotes", "native_quotes", "python
 ORDINARY_CHOICE_ORDER = ("recomputed_choice", "reused_choice", "reused_choice", "recomputed_choice")
 TERMINAL_QUOTE_ORDER = ("full_terminal_menu", "terminal_debt_counts", "terminal_debt_counts", "full_terminal_menu")
 JOINT_CHOICE_ORDER = ("recomputed_joint_choice", "reused_joint_choice", "reused_joint_choice", "recomputed_joint_choice")
+UNIQUE_PRICE_ORDER = ("all_price_vectors", "unique_price_vectors", "unique_price_vectors", "all_price_vectors")
+DECODER_MOE_ORDER = ("default_decoder_moe", "tuned_decoder_moe", "tuned_decoder_moe", "default_decoder_moe")
+REUSED_PAYMENT_MODES = frozenset((*UNIQUE_PRICE_ORDER, *DECODER_MOE_ORDER))
 POST_PREWRITE_MODES = frozenset((*LEDGER_PREFIX_ORDER, *DEVICE_OWNERSHIP_ORDER, *GROUPED_PRICE_ORDER,
-                                *NATIVE_QUOTE_ORDER, *ORDINARY_CHOICE_ORDER, *TERMINAL_QUOTE_ORDER, *JOINT_CHOICE_ORDER))
+                                *NATIVE_QUOTE_ORDER, *ORDINARY_CHOICE_ORDER, *TERMINAL_QUOTE_ORDER, *JOINT_CHOICE_ORDER,
+                                *REUSED_PAYMENT_MODES))
 ORDERED_EXECUTION = frozenset(("ordered_budget", *COMPACT_STATE_ORDER, *SLOT_ENTRY_ORDER, *COMBINED_PLAN_ORDER,
                               *SAMPLED_LOGIT_ORDER, *PRIVATE_LAYOUT_ORDER, *BATCH_UPLOAD_ORDER,
                               *PREWRITE_HEAD_ORDER, *POST_PREWRITE_MODES))
@@ -497,6 +501,8 @@ class BudgetPolicy:
                             **({"compact_state_reads": compact_reads} if self.compact_state else {}),
                             **({"native_quote_hits": native_hits} if self.native_quote_state is not None else {}),
                             **({"terminal_quote_hits": terminal_hits} if self.terminal_counts else {}),
+                            **({"native_price_profile": self.native_price.profile_receipt}
+                               if self.native_price is not None and self.native_price.profile_receipt is not None else {}),
                             solver="price" if self.price_search else "dp", price_fallback=price_fallback,
                             **shadow,
                             prefix_rows=self.prefix_rows,
@@ -618,6 +624,19 @@ def compare_gc(defer_gen2):
         receipt["post_window_gc_ms"] = elapsed(start)
 
 
+def _configured_decoder(forward, configs):
+    from tools.mixedq_decoder_grid import with_llada_moe_config
+
+    called = {q: with_llada_moe_config(forward, config) for q, config in configs.items()}
+
+    def tuned(batch):
+        rows = batch.input_ids.numel()
+        bucket = min(called, key=lambda q: abs(q-rows))
+        return called[bucket](forward_batch=batch)
+
+    return tuned
+
+
 def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wave=None,
                gc_events=None, batch_frozen_sampling=False, audit_samples=False, warmup_policy=None,
                reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False,
@@ -630,7 +649,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                reuse_read_prefix=False, profile_decoder_plan=False, ordered_budget=False, reuse_slot_entries=False,
                sampled_vocab_rows=False, profile_vocab_rows=False, use_private_layout=False, batch_uploads=False,
                reuse_prewrite_head=False, prefix_ledger=False, private_device_validation=False,
-               reuse_ordinary_choice=False, reuse_joint_choice=False,
+               reuse_ordinary_choice=False, reuse_joint_choice=False, decoder_moe_configs=None,
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
                profile_prefill=False, delayed_prefill=False, mixed_prefill=False):
     import torch
@@ -657,7 +676,9 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      reuse_read_prefix=reuse_read_prefix, profile_decoder_plan=profile_decoder_plan,
                      reuse_slot_entries=reuse_slot_entries, use_sampled_logits=sampled_vocab_rows,
                      use_private_layout=use_private_layout, batch_uploads=batch_uploads,
-                     prefix_ledger=prefix_ledger, private_device_validation=private_device_validation)
+                     prefix_ledger=prefix_ledger, private_device_validation=private_device_validation,
+                     decoder_forward=(_configured_decoder(runner.forward, decoder_moe_configs)
+                                      if decoder_moe_configs is not None else None))
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -1131,6 +1152,10 @@ def main():
                         help="quote the mandatory EOS payment from dirty counts")
     parser.add_argument("--paired-joint-choice", action="store_true",
                         help="reuse the dense-joint choice in both blocks, keeping paid one-shot resampling")
+    parser.add_argument("--paired-unique-price-vectors", action="store_true",
+                        help="measure deduplication of identical native price-search candidates")
+    parser.add_argument("--paired-decoder-moe-config", type=Path,
+                        help="compare default experts with an explicit decoder-only tiling table")
     parser.add_argument("--use-shared-quote-menu", action="store_true",
                         help="use revision-local rows-only menus for normal dynamic budget selection")
     parser.add_argument("--paired-price-solver", action="store_true",
@@ -1172,7 +1197,8 @@ def main():
                          or args.paired_combined_plan or args.paired_sampled_logits or args.paired_private_layout
                          or args.paired_batch_uploads or args.paired_prewrite_head or args.paired_prefix_ledger
                          or args.paired_device_ownership or args.paired_grouped_price or args.paired_native_quotes
-                         or args.paired_ordinary_choice or args.paired_terminal_debt_counts or args.paired_joint_choice)
+                         or args.paired_ordinary_choice or args.paired_terminal_debt_counts or args.paired_joint_choice
+                         or args.paired_unique_price_vectors or args.paired_decoder_moe_config is not None)
     if stable_gain_table and not args.paired_gain_table:
         parser.error("the selected planner comparison requires --paired-gain-table TABLE")
     plan_comparison = args.paired_read_prefix or args.paired_batch_planner or bool(price_library)
@@ -1286,6 +1312,8 @@ def main():
                    (args.paired_ordinary_choice, ORDINARY_CHOICE_ORDER),
                    (args.paired_terminal_debt_counts, TERMINAL_QUOTE_ORDER),
                    (args.paired_joint_choice, JOINT_CHOICE_ORDER),
+                   (args.paired_unique_price_vectors, UNIQUE_PRICE_ORDER),
+                   (args.paired_decoder_moe_config is not None, DECODER_MOE_ORDER),
                    (args.paired_price_solver, PRICE_ORDER), (args.paired_kv_leases, KV_LEASE_ORDER),
                    (args.paired_transport_checks, TRANSPORT_CHECK_ORDER), (args.paired_slot_checks, SLOT_CHECK_ORDER),
                    (args.paired_live_prefill, LIVE_PREFILL_ORDER))
@@ -1384,6 +1412,13 @@ def main():
                        or args.paired_slot_checks or width_order or args.paired_live_prefill)
     if args.profile_host:
         env.update(host_timing="thread CPU time and Python GC event phase")
+    decoder_moe_configs = None
+    if args.paired_decoder_moe_config is not None:
+        raw = args.paired_decoder_moe_config.read_bytes()
+        decoder_moe_configs = {int(q): config for q, config in json.loads(raw).items()}
+        if not decoder_moe_configs or min(decoder_moe_configs) < 1 or not all(decoder_moe_configs.values()):
+            raise ValueError("expected a nonempty SGLang MoE configuration map keyed by actual decoder Q")
+        env["decoder_moe_table_sha256"] = sha256(raw).hexdigest()
 
     def measure(runner, cfg, report, bind):
         if args.paired_logit_check:
@@ -1443,7 +1478,7 @@ def main():
                    reuse_slot_entries=False, sampled_vocab_rows=False, use_private_layout=False, batch_uploads=False,
                    reuse_prewrite_head=False, prefix_ledger=False, private_device_validation=False,
                    grouped_price=False, native_quotes=False, reuse_ordinary_choice=False, terminal_debt_counts=False,
-                   reuse_joint_choice=False):
+                   reuse_joint_choice=False, unique_price_vectors=False, tuned_decoder_moe=False):
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
@@ -1460,7 +1495,9 @@ def main():
                                                             price_library)),
                                         price_search=price_search, quote_usage=quote_usage, reuse_menu=reuse_menu,
                                         batch_planner=batch_planner,
-                                        native_price=NativePricePlanner(price_library, group_equivalent=grouped_price)
+                                        native_price=NativePricePlanner(price_library, group_equivalent=grouped_price,
+                                                                        unique_candidates=unique_price_vectors,
+                                                                        profile=args.paired_unique_price_vectors)
                                         if native_price else None,
                                         counted_menu=counted_menu, gain_table=gain_table if use_gain_table else None,
                                         compact_state=compact_state,
@@ -1548,6 +1585,7 @@ def main():
                                              reuse_prewrite_head=reuse_prewrite_head,
                                              reuse_ordinary_choice=reuse_ordinary_choice,
                                              reuse_joint_choice=reuse_joint_choice,
+                                             decoder_moe_configs=decoder_moe_configs if tuned_decoder_moe else None,
                                              prefix_ledger=prefix_ledger,
                                              private_device_validation=private_device_validation,
                                              batch_kv_leases=batch_kv_leases, prefill_backend=prefill_backend,
@@ -1629,14 +1667,16 @@ def main():
             if (args.paired_private_layout or args.paired_batch_uploads or args.paired_prewrite_head
                     or args.paired_prefix_ledger or args.paired_device_ownership or args.paired_grouped_price
                     or args.paired_native_quotes or args.paired_ordinary_choice or args.paired_terminal_debt_counts
-                    or args.paired_joint_choice):
+                    or args.paired_joint_choice or args.paired_unique_price_vectors
+                    or args.paired_decoder_moe_config is not None):
                 metadata.update(use_private_layout=use_private_layout, sampled_vocab_rows=sampled_vocab_rows,
                                 compact_state=compact_state, reuse_slot_entries=reuse_slot_entries)
             if args.paired_batch_uploads:
                 metadata["batch_uploads"] = batch_uploads
             if (args.paired_prewrite_head or args.paired_prefix_ledger or args.paired_device_ownership
                     or args.paired_grouped_price or args.paired_native_quotes or args.paired_ordinary_choice
-                    or args.paired_terminal_debt_counts or args.paired_joint_choice):
+                    or args.paired_terminal_debt_counts or args.paired_joint_choice or args.paired_unique_price_vectors
+                    or args.paired_decoder_moe_config is not None):
                 metadata["reuse_prewrite_head"] = reuse_prewrite_head
             if args.paired_prefix_ledger:
                 metadata["prefix_ledger"] = prefix_ledger
@@ -1650,10 +1690,14 @@ def main():
                 metadata["reuse_ordinary_choice"] = reuse_ordinary_choice
             if args.paired_terminal_debt_counts:
                 metadata["terminal_debt_counts"] = terminal_debt_counts
-            if args.paired_joint_choice:
+            if args.paired_joint_choice or args.paired_unique_price_vectors or args.paired_decoder_moe_config is not None:
                 metadata["reuse_ordinary_choice"] = reuse_ordinary_choice
                 metadata["reuse_joint_choice"] = reuse_joint_choice
                 metadata["terminal_debt_counts"] = terminal_debt_counts
+            if args.paired_unique_price_vectors:
+                metadata["unique_price_vectors"] = unique_price_vectors
+            if args.paired_decoder_moe_config is not None:
+                metadata["tuned_decoder_moe"] = tuned_decoder_moe
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
             if args.paired_transport_checks:
@@ -1782,9 +1826,11 @@ def main():
                            private_device_validation=label == "fused_device_checks",
                            grouped_price=label == "grouped_price",
                            native_quotes=label == "native_quotes",
-                           reuse_ordinary_choice=label == "reused_choice" or label in JOINT_CHOICE_ORDER,
-                           terminal_debt_counts=label == "terminal_debt_counts" or label in JOINT_CHOICE_ORDER,
-                           reuse_joint_choice=label == "reused_joint_choice")
+                           reuse_ordinary_choice=label in ("reused_choice", *JOINT_CHOICE_ORDER, *REUSED_PAYMENT_MODES),
+                           terminal_debt_counts=label in ("terminal_debt_counts", *JOINT_CHOICE_ORDER, *REUSED_PAYMENT_MODES),
+                           reuse_joint_choice=label in ("reused_joint_choice", *REUSED_PAYMENT_MODES),
+                           unique_price_vectors=label == "unique_price_vectors",
+                           tuned_decoder_moe=label == "tuned_decoder_moe")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:
