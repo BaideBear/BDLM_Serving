@@ -445,6 +445,8 @@ for backend in "$@"; do
       args+=(--elastic-corpus "${WORKLOAD_CORPUS:?}" --elastic-concurrency "${OPTIMUS_ELASTIC_N:?}"
              --elastic-prefill-rows "${OPTIMUS_PREFILL_ROWS:-8192}"
              --cohort "${SCHEDULER_COHORT:-extension90}" --seed "${SCHEDULER_SEED:-20261204}")
+      if [[ -n ${OPTIMUS_FIFO_BACKLOG:-} ]]; then args+=(--elastic-backlog "$OPTIMUS_FIFO_BACKLOG"); fi
+      if [[ ${OPTIMUS_ADMISSION_TRACE:-0} == 1 ]]; then args+=(--elastic-admission-trace); fi
     else
       read -r -a optimus_chunks <<< "${OPTIMUS_CHUNKS:?}"
       args+=(--chunks "${optimus_chunks[@]}")

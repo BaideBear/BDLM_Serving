@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from statistics import median, quantiles
 
-from tools.mixedq_scheduler32 import B, MEASURED, OFFERS, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER
+from tools.mixedq_scheduler32 import B, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER
 
 
 STAGES = ("U > 0", "M > 16", "8 < M ≤ 16", "0 < M ≤ 8", "M = 0, D > 0", "M = D = 0")
@@ -142,10 +142,53 @@ def read_optimus(paths):
                 or summary["chunks"] != dict(Counter(str(row["chunk"]) for row in rows))
                 or summary["actual_n_hist"] != dict(Counter(str(row["actual_n"]) for row in rows))):
             raise ValueError(f"{path}: Optimus summary differs from wave ledger")
-        output.append(dict(summary, source="/".join(path.parts[-2:]),
-                           gpu_uuid=(path.parent/"gpu.uuid").read_text().strip(),
-                           rounds_sha256=sha256(raw).hexdigest()))
+        record = dict(summary, source="/".join(path.parts[-2:]),
+                      gpu_uuid=(path.parent/"gpu.uuid").read_text().strip(),
+                      rounds_sha256=sha256(raw).hexdigest())
+        if summary.get("admission_trace"):
+            record["admission"] = read_optimus_admission(path/"admission.jsonl", summary["n_target"])
+        output.append(record)
     return output
+
+
+def read_optimus_admission(path, cap):
+    raw = path.read_bytes()
+    events = [json.loads(line) for line in raw.splitlines()]
+    if not events or any(not 0 <= e["completed_decoder_waves"] < WARMUP+MEASURED for e in events):
+        raise ValueError(f"{path}: invalid Optimus admission trace")
+    result = {"sha256": sha256(raw).hexdigest(), "events_total": len(events)}
+    for name, events in (
+        ("warmup", [e for e in events if e["completed_decoder_waves"] < WARMUP]),
+        ("measured", [e for e in events if e["completed_decoder_waves"] >= WARMUP]),
+    ):
+        if not events:
+            raise ValueError(f"{path}: missing {name} admission events")
+        prefill = [e for e in events if e["prefill"]]
+        decode = [e for e in events if not e["prefill"]]
+        pages = {e["before"]["total_pages"] for e in events}
+        if len(pages) != 1:
+            raise ValueError(f"{path}: GPU page pool changed during {name}")
+        remaining = [cap-e["before"]["ready"]-e["before"]["running"] for e in prefill]
+        eligible = [(e, min(room, e["before"]["waiting"])) for e, room in zip(prefill, remaining, strict=True)
+                    if room > 0 and e["before"]["waiting"] > 0]
+        result[name] = dict(
+            prefill_calls=len(prefill), decode_calls=len(decode),
+            prefill_requests=sum(e["selected"] for e in prefill),
+            prefill_rows=sum(e["selected_prefill_rows"] for e in prefill),
+            max_prefill_rows=max((e["selected_prefill_rows"] for e in prefill), default=0),
+            prefill_with_no_admission_slot=sum(room <= 0 for room in remaining),
+            eligible_prefill_calls=len(eligible),
+            eligible_prefill_shortfall=sum(e["selected"] < count for e, count in eligible),
+            decode_with_waiting=sum(e["before"]["waiting"] > 0 for e in decode),
+            underfilled_decode_with_waiting=sum(e["selected"] < cap and e["before"]["waiting"] > 0 for e in decode),
+            underfilled_decode_with_inflight=sum(e["selected"] < cap and e["before"]["running"] > 0 for e in decode),
+            decode_clients_median=median(e["clients"] for e in decode) if decode else None,
+            decode_queue_median=median(e["before"]["waiting"] for e in decode) if decode else None,
+            decode_inflight_median=median(e["before"]["running"] for e in decode) if decode else None,
+            min_free_pages=min(e[stage]["free_pages"] for e in events for stage in ("before", "after")),
+            total_pages=pages.pop(),
+        )
+    return result
 
 
 def plot(records, out):

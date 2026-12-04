@@ -14,10 +14,12 @@ from bdlm_serving.runtime.mixedq_timedb import fingerprint
 SCENARIO = "dataset_sharegpt.model_llada_mini.tp_1"
 
 
-async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *, prefill_rows=8192):
+async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
+              prefill_rows=8192, backlog=None, trace_admission=False):
     from lmdeploy.messages import GenerationConfig, PytorchEngineConfig
     from lmdeploy.pytorch.engine import Engine
     from lmdeploy.pytorch.engine.engine_loop import EngineLoop
+    from lmdeploy.pytorch.paging.scheduler import Scheduler
     from scheduler.scheduler import (ChunkedDecodeScheduler, ESTIMATOR_CONFIG_DIR,
                                      _resolve_estimator_artifact_paths)
 
@@ -34,12 +36,31 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *, pre
     generator = zip(count(), cycle(prompts))
     decisions, active = deque(), {}
     rows = []
+    admission = []
     cutoff = asyncio.Event()
     waves = 0
     start = finish = None
     prefills = 0
     original_schedule = ChunkedDecodeScheduler.schedule
     original_outputs = EngineLoop._make_infer_outputs
+    original_admission = Scheduler.schedule
+
+    def queue_state(scheduler):
+        return dict(waiting=scheduler.num_waiting(), ready=scheduler.num_ready(),
+                    running=scheduler.num_running(), free_pages=scheduler.block_manager.get_num_free_gpu_blocks(),
+                    total_pages=scheduler.block_manager.num_gpu_blocks)
+
+    def observed_admission(scheduler, is_prefill, prealloc_size=0):
+        if cutoff.is_set():
+            return original_admission(scheduler, is_prefill, prealloc_size)
+        before = queue_state(scheduler)
+        result = original_admission(scheduler, is_prefill, prealloc_size)
+        row = dict(completed_decoder_waves=waves, prefill=is_prefill, clients=len(active),
+                   selected=len(result.running), before=before, after=queue_state(scheduler))
+        if is_prefill:
+            row["selected_prefill_rows"] = sum(msg.get_prefill_token_count() for msg in result.running)
+        admission.append(row)
+        return result
 
     def schedule(scheduler, batch_size):
         chunk = original_schedule(scheduler, batch_size)
@@ -91,6 +112,8 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *, pre
     )
     ChunkedDecodeScheduler.schedule = schedule
     EngineLoop._make_infer_outputs = observed
+    if trace_admission:
+        Scheduler.schedule = observed_admission
     engine = None
     tasks = []
     done = None
@@ -117,7 +140,7 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *, pre
         # Keep a FIFO backlog behind the engine's own admission cap. Releasing a
         # client only after its terminal notification leaves the native prefetch
         # with nothing to admit during the intervening decoder steps.
-        suppliers = concurrency + min(concurrency, 32)
+        suppliers = concurrency + (min(concurrency, 32) if backlog is None else backlog)
         tasks = [asyncio.create_task(supply()) for _ in range(suppliers)]
         done = asyncio.create_task(cutoff.wait())
         completed, _ = await asyncio.wait([done, *tasks], return_when=asyncio.FIRST_COMPLETED)
@@ -137,6 +160,11 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *, pre
                 engine.close()
             ChunkedDecodeScheduler.schedule = original_schedule
             EngineLoop._make_infer_outputs = original_outputs
+            if trace_admission:
+                Scheduler.schedule = original_admission
+                with (out/"admission.jsonl").open("x") as stream:
+                    for event in admission:
+                        print(json.dumps(event), file=stream)
             with (out/"rounds.jsonl").open("x") as stream:
                 for row in rows:
                     print(json.dumps(row), file=stream)
@@ -147,6 +175,7 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *, pre
     report = dict(status="complete", method="Optimus-IBS LLaDA2.1 T2T",
                   model="llada21-mini", seed=seed, cohort=cohort, cap=CAP, n_target=concurrency,
                   fifo_backlog=suppliers-concurrency, prefill_row_limit=prefill_rows,
+                  admission_trace=trace_admission,
                   physical_decoder_F=len(rows), prefill_batches=prefills,
                   actual_n_hist=dict(Counter(r["actual_n"] for r in rows)),
                   chunks=dict(Counter(r["chunk"] for r in rows)), queue_sha256=fingerprint(prompts),

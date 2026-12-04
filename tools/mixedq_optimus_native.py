@@ -142,6 +142,8 @@ def main():
     parser.add_argument("--elastic-corpus", type=Path, help="run the original elastic scheduler on the frozen FIFO")
     parser.add_argument("--elastic-concurrency", type=int)
     parser.add_argument("--elastic-prefill-rows", type=int, default=8192)
+    parser.add_argument("--elastic-backlog", type=int, help="client sessions queued beyond the engine cap")
+    parser.add_argument("--elastic-admission-trace", action="store_true")
     parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="extension90")
     parser.add_argument("--seed", type=int, default=20261204)
     parser.add_argument("--output-length", type=int, default=512)
@@ -161,10 +163,13 @@ def main():
     if args.elastic_corpus is not None:
         if not args.elastic_concurrency or min(args.elastic_concurrency, args.elastic_prefill_rows) < 1:
             parser.error("elastic evaluation needs positive concurrency and prefill capacity")
+        if args.elastic_backlog is not None and args.elastic_backlog < 0:
+            parser.error("elastic backlog must be nonnegative")
         from integrations.optimus.fifo import run
         os.environ["OPTIMUS_LLADA21_T2T"] = "1"
         asyncio.run(run(checkpoint, source, args.elastic_corpus.resolve(strict=True), args.seed,
-                        args.cohort, args.elastic_concurrency, out, prefill_rows=args.elastic_prefill_rows))
+                        args.cohort, args.elastic_concurrency, out, prefill_rows=args.elastic_prefill_rows,
+                        backlog=args.elastic_backlog, trace_admission=args.elastic_admission_trace))
         return
     if args.qualify_t2t is not None:
         os.environ["OPTIMUS_LLADA21_T2T"] = "1"
