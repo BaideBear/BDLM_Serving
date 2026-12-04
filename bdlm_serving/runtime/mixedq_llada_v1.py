@@ -2,6 +2,7 @@
 from copy import copy
 from dataclasses import dataclass
 from functools import cached_property
+from struct import pack, unpack
 
 import torch
 
@@ -64,6 +65,28 @@ class _Capture:
 
 
 _ROWS_ONLY = object()
+# Torch compares the original scalar against a float32 confidence tensor.
+_MASK_THRESHOLD = unpack("=f", pack("=f", .85))[0]
+
+
+@dataclass(frozen=True)
+class _HostScores:
+    drafts: list
+    confidence: list
+
+
+def _select_host_edits(sampled, old_ids, scores, mask_id):
+    owner = next((pos // B for pos, old in zip(sampled, old_ids, strict=True) if old == mask_id), None)
+    weak = None
+    if owner is not None:
+        group = [i for i, (pos, old) in enumerate(zip(sampled, old_ids, strict=True))
+                 if old == mask_id and pos // B == owner]
+        if not any(scores.confidence[i] > _MASK_THRESHOLD for i in group):
+            weak = max(group, key=scores.confidence.__getitem__)
+    return {pos: token
+            for i, (pos, old, token, conf) in enumerate(zip(sampled, old_ids, scores.drafts,
+                                                           scores.confidence, strict=True))
+            if token != old and (i == weak or conf > (_MASK_THRESHOLD if old == mask_id else .50))}
 
 
 def _draft_confidence(scores):
@@ -72,7 +95,7 @@ def _draft_confidence(scores):
     return draft, scores.softmax(-1).gather(-1, draft)
 
 
-def collect_sampled_scores(logits, calls, qo_indptr):
+def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=False):
     """Stage the sampled rows' FP32 confidence and top token once per decoder wave."""
     rows = [start + call.rows.index(p) for call, start in zip(calls, qo_indptr[:-1], strict=True)
             for p in call.sampled]
@@ -84,11 +107,18 @@ def collect_sampled_scores(logits, calls, qo_indptr):
                                for indices in selected_rows.split(128)))
     drafts = torch.cat(drafts).cpu()
     confidences = torch.cat(confidences).cpu()
+    if host_edit_selection:
+        drafts = drafts.flatten().tolist()
+        confidences = confidences.flatten().tolist()
     scores = []
     start = 0
     for call in calls:
         end = start + len(call.sampled)
-        scores.append((drafts[start:end], confidences[start:end]) if end > start else None)
+        result = None
+        if end > start:
+            pair = drafts[start:end], confidences[start:end]
+            result = _HostScores(*pair) if host_edit_selection else pair
+        scores.append(result)
         start = end
     return scores
 
@@ -113,16 +143,22 @@ class _Payment:
     def sample(self, logits, rows, sampled, old_ids, mask_id):
         if not self.used or logits is not self.logits:
             raise RuntimeError("Sampler received unpaid logits")
+        host_scores = isinstance(self.sampled_scores, _HostScores)
         if self.sampled_scores is None:
             token, conf = _draft_confidence(logits[[rows.index(p) for p in sampled]])
+        elif tuple(sampled) != self.call.sampled:
+            raise RuntimeError("Paid sampler rows differ from the frozen controller")
+        elif host_scores:
+            conf = self.sampled_scores.confidence
         else:
-            if tuple(sampled) != self.call.sampled:
-                raise RuntimeError("Paid sampler rows differ from the frozen controller")
             token, conf = self.sampled_scores
         if self.gate_rows:
             observed = [sampled.index(p) for p in self.gate_rows]
-            accepted = int((conf[observed] >= .50).sum().item())
+            accepted = (sum(conf[i] >= .50 for i in observed) if host_scores
+                        else int((conf[observed] >= .50).sum().item()))
             self.spawn_fired = 5*accepted >= 4*len(observed)
+        if host_scores:
+            return _select_host_edits(sampled, old_ids, self.sampled_scores, mask_id)
         return select_edits(sampled, old_ids, token.T, conf.T, mask_id)
 
 

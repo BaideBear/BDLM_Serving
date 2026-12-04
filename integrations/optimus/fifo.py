@@ -15,7 +15,8 @@ SCENARIO = "dataset_sharegpt.model_llada_mini.tp_1"
 
 
 async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
-              prefill_rows=8192, backlog=None, trace_admission=False, profile_forward=False):
+              prefill_rows=8192, backlog=None, trace_admission=False, profile_forward=False,
+              framework_shape_rounds=()):
     from lmdeploy.messages import GenerationConfig, PytorchEngineConfig
     from lmdeploy.pytorch.engine import Engine
     from lmdeploy.pytorch.engine.engine_loop import EngineLoop
@@ -38,6 +39,7 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
     rows = []
     admission = []
     prefill_forward_ms = []
+    forward_shapes = []
     cutoff = asyncio.Event()
     waves = 0
     start = finish = None
@@ -109,6 +111,22 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
                              task_indices=[active[msg.session_id] for msg in running]))
             if profile_forward:
                 rows[-1]["forward_profile_ms"] = forward_ms
+            if waves-WARMUP in framework_shape_rounds:
+                trace = batched_outputs.dllm_step_trace
+                if (trace is None or len(trace.sequences) != n or sum(record.seq_length) != q
+                        or any(model_inputs.num_ignored_history.tolist())):
+                    raise RuntimeError("Optimus shape trace does not match the billed forward")
+                shape = []
+                for seq, size, history in zip(trace.sequences, record.seq_length, record.kv_length, strict=True):
+                    positions = seq.forward_positions_local
+                    if (not size or len(positions) != size or len(seq.forward_token_ids) != size
+                            or history != seq.history_length or positions != sorted(set(positions))
+                            or not 0 <= positions[0] <= positions[-1] < seq.row_width):
+                        raise RuntimeError("invalid native forward shape or token positions")
+                    shape.append(dict(history=history, width=seq.row_width, positions=positions,
+                                      query_ids=seq.forward_token_ids, visible_k=history+positions[-1]+1))
+                forward_shapes.append(dict(round=waves-WARMUP, n=n, actual_q=q,
+                                           forward_wall_ms=forward_ms, requests=shape))
             if waves == WARMUP+MEASURED:
                 finish = perf_counter_ns()
                 cutoff.set()
@@ -121,7 +139,7 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
         dllm_block_length=32, dllm_denoising_steps=32, dllm_confidence_threshold=.9,
         dllm_enable_delayed_cache=True, dllm_chunked_decode_enabled=True,
         dllm_chunked_decode_use_scheduler=True, dllm_chunk_size=32, scenario_name=SCENARIO,
-        enable_forward_pass_profiling=profile_forward,
+        enable_forward_pass_profiling=profile_forward, dllm_trace=bool(framework_shape_rounds),
     )
     ChunkedDecodeScheduler.schedule = schedule
     EngineLoop._make_infer_outputs = observed
@@ -201,5 +219,9 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
             decoder_ms=sum(row["forward_profile_ms"] for row in rows),
             prefill_ms=sum(prefill_forward_ms), prefill_count=len(prefill_forward_ms),
         )
+    if framework_shape_rounds:
+        if [r["round"] for r in forward_shapes] != sorted(framework_shape_rounds):
+            raise RuntimeError("missing registered framework comparison shapes")
+        (out/"forward-shapes.json").write_text(json.dumps(forward_shapes, allow_nan=False) + "\n")
     (out/"summary.json").write_text(json.dumps(report, indent=2) + "\n")
     print(report, flush=True)

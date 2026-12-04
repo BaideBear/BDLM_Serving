@@ -86,7 +86,7 @@ def _oracle_generic(torch, rows, inputs, keys, end, step):
     )
 
 
-@pytest.mark.parametrize("batch_sampling", [False, True])
+@pytest.mark.parametrize("batch_sampling", [None, "tensor", "host"])
 def test_runtime_spawn_uses_paid_full_head_and_same_block(batch_sampling):
     from tools.mixedq_scheduler32 import successor_offer
 
@@ -101,7 +101,9 @@ def test_runtime_spawn_uses_paid_full_head_and_same_block(batch_sampling):
         call = state.select(q)
         logits = _oracle(m.torch, call.rows, call.inputs,
                          lambda row, _old: (_other(row), .95 if row < B+26 else .25))
-        sampled = collect_sampled_scores(logits, [call], [0, len(call.rows)])[0] if batch_sampling else None
+        sampled = (collect_sampled_scores(logits, [call], [0, len(call.rows)],
+                                          host_edit_selection=batch_sampling == "host")[0]
+                   if batch_sampling else None)
         state.finish(call, logits, sampled_scores=sampled)
         assert successor_offer(state) == successor
         assert state.spawn_fired is (True if successor else None)
@@ -126,14 +128,35 @@ def test_batched_frozen_sampler_stages_only_sampled_rows_in_request_order():
         ends.append(ends[-1] + len(call.rows))
     logits = m.torch.stack([_logit_row(m.torch, i % VOCAB, .1 + i / 220) for i in range(ends[-1])])
     scores = collect_sampled_scores(logits, calls, ends)
+    host = collect_sampled_scores(logits, calls, ends, host_edit_selection=True)
     assert scores[1] is None
-    for call, offset, pair in zip(calls, ends[:-1], scores, strict=True):
+    assert host[1] is None
+    for call, offset, pair, values in zip(calls, ends[:-1], scores, host, strict=True):
         if not call.sampled:
             continue
         original = logits[[offset + call.rows.index(p) for p in call.sampled]]
         draft = original.argmax(-1, keepdim=True)
         assert m.torch.equal(pair[0], draft)
         assert m.torch.equal(pair[1], original.softmax(-1).gather(-1, draft))
+        assert values.drafts == pair[0].flatten().tolist()
+        assert values.confidence == pair[1].flatten().tolist()
+
+
+@pytest.mark.parametrize("natural_in_head", [False, True])
+def test_host_edits_preserve_float32_cutoffs_ties_and_first_mask_block(natural_in_head):
+    m = _modules()
+    from bdlm_serving.runtime.mixedq_llada_v1 import _HostScores, _select_host_edits
+
+    rows = (B+5, B+2, B+7, 2*B+1, 2*B+3, 2*B+4, 2*B+5)
+    old = (MASK, MASK, MASK, MASK, MASK, 7, 8)
+    draft = m.torch.tensor([[4, 5, 6, 9, 10, 11, 12]])
+    prob = m.torch.tensor([[.85, .85, .85, .80, .90, .50, .50]], dtype=m.torch.float32)
+    prob[0, 6] = m.torch.nextafter(prob[0, 6], m.torch.tensor(1.0))
+    if natural_in_head:
+        prob[0, 2] = m.torch.nextafter(prob[0, 2], m.torch.tensor(1.0))
+    host = _HostScores(draft.flatten().tolist(), prob.flatten().tolist())
+    assert list(_select_host_edits(rows, old, host, MASK).items()) == list(
+        m.select_edits(rows, old, draft, prob, MASK).items())
 
 
 def _oracle_cross_block(torch, rows, inputs, keys, end, step):

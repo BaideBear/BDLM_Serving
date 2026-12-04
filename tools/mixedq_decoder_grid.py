@@ -309,6 +309,32 @@ def observed_profiles(trace, width, *, turns=None):
                         states={q: len(v) for q,v in result.items()})
 
 
+def optimus_forward_profiles(path):
+    raw = path.read_bytes()
+    frames = json.loads(raw)
+    if not frames or len({frame["round"] for frame in frames}) != len(frames):
+        raise ValueError("expected native Optimus forward shapes with distinct rounds")
+    profiles, references = [], []
+    for frame in frames:
+        active = []
+        for request in frame["requests"]:
+            prefix, k = request["history"], request["visible_k"]
+            positions = request["positions"]
+            q = len(positions)
+            if (request["width"] != 32 or prefix < 0 or prefix % 32 or not q
+                    or positions != sorted(set(positions)) or not 0 <= positions[0] <= positions[-1] < 32
+                    or k != prefix+positions[-1]+1 or len(request["query_ids"]) != q):
+                raise ValueError("native Optimus shape is outside the aligned one-block replay contract")
+            active.append(dict(prefix=prefix, q=(q,), k=(k,), canvas=(k-prefix,), offer=32,
+                               sliding=None, turn=frame["round"], positions=positions, query_ids=request["query_ids"]))
+        if len(active) != frame["n"] or sum(r["q"][0] for r in active) != frame["actual_q"]:
+            raise ValueError("Optimus physical rows do not reconcile")
+        profiles.append(active)
+        references.append(dict(round=frame["round"], n=frame["n"], q=frame["actual_q"],
+                               native_forward_wall_ms=frame["forward_wall_ms"]))
+    return profiles, dict(shape_sha256=hashlib.sha256(raw).hexdigest(), references=references)
+
+
 def sample_profiles(observations, n, seed):
     """Mix independent witnessed requests and keep their internal Q/K correlation."""
     rng = random.Random(seed)
@@ -408,8 +434,12 @@ def reconstruct(profiles, slots, width, *, seed, max_rows):
             raise ValueError("each query group needs its observed canvas extent")
         for block, (q, k) in enumerate(zip(row["q"], row["canvas"])):
             start = prefix+block*width
-            keys = rng.sample(range(start, start+width), k)
-            selected.extend(sorted(rng.sample(keys, q)))
+            if "positions" in row:
+                keys = range(start, start+k)
+                selected.extend(start+p for p in row["positions"])
+            else:
+                keys = rng.sample(range(start, start+width), k)
+                selected.extend(sorted(rng.sample(keys, q)))
             visible.extend(sorted(keys))
         requests.append((GemmaRequestReceipt if gemma else RequestReceipt)(
             f"grid-{i}", min(row["offer"], 2*width if dual else width), tuple(selected),
@@ -592,14 +622,14 @@ def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_con
     bench_clock = WaveTiming(fixture.runner.device)
     stream = torch.cuda.current_stream(fixture.runner.device)
     rng = random.Random(args.seed)
-    full_draw = args.trace_turns is not None or args.profile_cross_n is not None
+    full_draw = args.trace_turns is not None or args.profile_cross_n is not None or args.optimus_shapes is not None
     batch_sizes = [len(profiles)] if full_draw else args.batch_sizes
     for n in batch_sizes:
         active = profiles[:n]
         qs = [sum(s["q"]) for s in active]
         receipt = reconstruct(active, fixture.slots[:n], width, seed=args.seed, max_rows=args.max_rows)
         row = dict(report, n=n, S=sum(qs), actual_q=qs, source_states=active)
-        if args.trace_turns is not None:
+        if args.trace_turns is not None or args.optimus_shapes:
             row["source_turn"] = active[0]["turn"]
         if row["S"] > args.max_rows:
             print(json.dumps(dict(row, status="planner_limit")), file=out, flush=True)
@@ -685,11 +715,19 @@ def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_con
                     run = bind(selected, route)
                     if reuse is not None:
                         bind_done = time.perf_counter_ns()
+                    if args.optimus_shapes:
+                        stream.synchronize()
+                        forward_start = time.perf_counter_ns()
                     bench_clock.call(run)
+                    if args.optimus_shapes:
+                        stream.synchronize()
+                        synchronized_forward_ms = (time.perf_counter_ns()-forward_start)/1e6
                     if reuse is not None:
                         submit_done = time.perf_counter_ns()
                     sample = bench_clock.finish()
                     if rep >= args.warmup:
+                        if args.optimus_shapes:
+                            sample["synchronized_forward_wall_ms"] = synchronized_forward_ms
                         if reuse is not None:
                             sample.update(plan_wall_ms=(plan_done-bench_clock.start_ns)/1e6,
                                           bind_wall_ms=(bind_done-plan_done)/1e6,
@@ -1159,13 +1197,14 @@ def fixture_options(args, width):
 
 class LLaDAFixture:
     def __init__(self, runner, config, bind, prefix, count, *, canvas_rows=64, capture_kv=True,
-                 align_optimus_pages=False):
+                 align_optimus_pages=False, query_ids=None):
         import torch
 
         from tools.mixedq_llada_runner import make_batch
 
         self.runner, self.bind, self.make_batch = runner, bind, make_batch
         self.canvas_rows = canvas_rows
+        self.query_ids = query_ids
         self.vocab = config["vocab_size"]
         self.prefixes = (prefix,) * count if isinstance(prefix, int) else tuple(prefix)
         if len(self.prefixes) != count or any(p < 0 or p % 32 for p in self.prefixes):
@@ -1246,9 +1285,11 @@ class LLaDAFixture:
     def bind_plan(self, plan, qs, route, *, first=0):
         runner = self.runner
         ends = [r.tail_end or r.head_end for r in plan.receipt.requests]
+        ids = ([token(i,x,self.vocab) for i,r in enumerate(plan.receipt.requests, first) for x in r.query_positions]
+               if self.query_ids is None else
+               [tid for req in self.query_ids[first:first+len(qs)] for tid in req])
         batch = self.make_batch(runner, self.requests[first:first+len(qs)],
-                                [token(i,x,self.vocab) for i,r in enumerate(plan.receipt.requests, first)
-                                 for x in r.query_positions],
+                                ids,
                                 plan.request_order_positions, plan.restore_request_order(plan.writes.slots), qs,
                                 seq_lens=ends, prefix_lens=[end-q for end, q in zip(ends, qs, strict=True)])
         backend, _, mode = route.partition("@")
@@ -1306,7 +1347,9 @@ def run_llada(args, count, report, out):
             source_states = profiles or args.anchor_prefixes
             prefix = [row["prefix"] for row in source_states] if source_states else args.prefix
             receipt["phase"] = "resident_fixture"
-            fixture = LLaDAFixture(runner, config, bind, prefix, len(profiles) if profiles else count, **options)
+            query_ids = [r["query_ids"] for r in profiles] if args.optimus_shapes else None
+            fixture = LLaDAFixture(runner, config, bind, prefix, len(profiles) if profiles else count,
+                                   query_ids=query_ids, **options)
             receipt["resident_slot_budget"] = fixture.resident_slot_budget
             try:
                 receipt["phase"] = "decoder_grid"
@@ -1618,6 +1661,7 @@ def main():
     p.add_argument("--repeats", type=int, default=6)
     p.add_argument("--seed", type=int, default=20261202)
     p.add_argument("--profile-trace", type=Path, help="sealed server wave trace used for ragged physical shape draws")
+    p.add_argument("--optimus-shapes", type=Path, help="replay native Optimus timed decoder geometry and query IDs")
     trace_selection = p.add_mutually_exclusive_group()
     trace_selection.add_argument("--trace-turns", nargs="+", type=int,
                                  help="replay complete decoder waves by turn")
@@ -1678,6 +1722,9 @@ def main():
     p.add_argument("--compare-llada-optimus", action="store_true",
                    help="compare the native Optimus callable on 32-slot-aligned LLaDA snapshots")
     args = p.parse_args()
+    if args.optimus_shapes and (args.model != "llada21" or args.profile_trace or args.batch_sizes
+                                or args.uniform_q or args.only or args.match_at or args.compare_llada_optimus):
+        p.error("Optimus replay uses its own captured LLaDA shapes")
     if (args.trace_turns or args.profile_cross_n) and (not args.profile_trace or args.batch_sizes or args.only
                                                       or args.uniform_q or args.match_at):
         p.error("registered trace selections require --profile-trace without a second grid or batch-size selector")
@@ -1781,6 +1828,11 @@ def main():
                           trace_prefix_states=args.anchor_prefixes)
             if args.anchor_histograms:
                 report.update(anchor_histogram_quota=args.anchor_histograms, histogram_template_group_limit=8)
+    elif args.optimus_shapes:
+        args.profile_draws, source = optimus_forward_profiles(args.optimus_shapes)
+        count = max(map(len, args.profile_draws))
+        report.update(prefix="ragged", suite="optimus_forward_replay", source=source,
+                      split="native query rows and ids, same visible lengths, synthetic private KV")
     elif args.trace_turns is not None:
         args.profile_draws, source = observed_profiles(args.profile_trace, width, turns=args.trace_turns)
         count = max(map(len, args.profile_draws))

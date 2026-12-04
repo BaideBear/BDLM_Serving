@@ -215,7 +215,7 @@ for backend in "$@"; do
   args=("$backend" --out "$RESULT_DIR/$backend.json")
   if [[ $entry == tools.mixedq_decoder_grid ]]; then
     decoder_rounds=3
-    if [[ -n ${DECODER_PROFILE_TRACE:-} || -n ${DECODER_UNIFORM_Q:-} ]]; then decoder_rounds=1; fi
+    if [[ -n ${DECODER_PROFILE_TRACE:-} || -n ${DECODER_UNIFORM_Q:-} || -n ${DECODER_OPTIMUS_SHAPES:-} ]]; then decoder_rounds=1; fi
     args=("$backend" --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
           --prefix "${DECODER_PREFIX:-512}" --suite "${DECODER_SUITE:-short}"
           --seed "${DECODER_SEED:-20261202}"
@@ -286,6 +286,7 @@ for backend in "$@"; do
         args+=(--profile-gemma-experts "$DECODER_GEMMA_EXPERTS")
       fi
     fi
+    if [[ -n ${DECODER_OPTIMUS_SHAPES:-} ]]; then args+=(--optimus-shapes "$DECODER_OPTIMUS_SHAPES"); fi
     if [[ -n ${DECODER_PROFILE_TRACE:-} ]]; then
       args+=(--profile-trace "$DECODER_PROFILE_TRACE")
       if [[ -n ${DECODER_TRACE_TURNS:-} ]]; then
@@ -453,6 +454,10 @@ for backend in "$@"; do
       if [[ -n ${OPTIMUS_FIFO_BACKLOG:-} ]]; then args+=(--elastic-backlog "$OPTIMUS_FIFO_BACKLOG"); fi
       if [[ ${OPTIMUS_ADMISSION_TRACE:-0} == 1 ]]; then args+=(--elastic-admission-trace); fi
       if [[ ${OPTIMUS_FORWARD_PROFILE:-0} == 1 ]]; then args+=(--elastic-forward-profile); fi
+      if [[ -n ${OPTIMUS_FRAMEWORK_SHAPE_ROUNDS:-} ]]; then
+        read -r -a framework_shape_rounds <<< "$OPTIMUS_FRAMEWORK_SHAPE_ROUNDS"
+        args+=(--framework-shape-rounds "${framework_shape_rounds[@]}")
+      fi
     else
       read -r -a optimus_chunks <<< "${OPTIMUS_CHUNKS:?}"
       args+=(--chunks "${optimus_chunks[@]}")
@@ -501,6 +506,7 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_PAIRED_PREFILL_WIDTH:-0} == 1 ]]; then args+=(--paired-prefill-width); fi
     if [[ ${SCHEDULER_COMPLETE_FIRST_CYCLE:-0} == 1 ]]; then args+=(--complete-first-cycle); fi
     if [[ ${SCHEDULER_PAIRED_REQUEST_METADATA:-0} == 1 ]]; then args+=(--paired-request-metadata); fi
+    if [[ ${SCHEDULER_PAIRED_HOST_EDITS:-0} == 1 ]]; then args+=(--paired-host-edits); fi
     if [[ ${SCHEDULER_PAIRED_EARLY_SPAWN:-0} == 1 ]]; then args+=(--paired-early-spawn); fi
     if [[ -n ${SCHEDULER_EARLY_SPAWN_ROW_TARGET:-} ]]; then
       args+=(--early-spawn-row-target "$SCHEDULER_EARLY_SPAWN_ROW_TARGET")

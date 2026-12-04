@@ -192,7 +192,7 @@ class _Driver:
                  *, single_schedule_plan=False, batch_frozen_sampling=False,
                  reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False,
                  prefill_kv_only=False, reuse_ordered_visibility=False, index_trace_groups=False,
-                 share_joint_reads=False):
+                 share_joint_reads=False, host_edit_selection=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -217,6 +217,9 @@ class _Driver:
         self.reuse_ordered_visibility = reuse_ordered_visibility
         self.index_trace_groups = index_trace_groups
         self.share_joint_reads = share_joint_reads
+        if host_edit_selection and not batch_frozen_sampling:
+            raise ValueError("host edit selection requires the batched frozen sampler")
+        self.host_edit_selection = host_edit_selection
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
         self.frozen = frozen
@@ -393,7 +396,8 @@ class _Driver:
             return (None,) * len(calls)
         from .mixedq_llada_v1 import collect_sampled_scores
 
-        return collect_sampled_scores(logits, calls, plan.request_qo_indptr)
+        return collect_sampled_scores(logits, calls, plan.request_qo_indptr,
+                                      host_edit_selection=self.host_edit_selection)
 
     def decode(self, *, one_wave=False, budget_source=None):
         if budget_source is not None and not self.frozen:

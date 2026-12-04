@@ -12,7 +12,7 @@ from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from tools.mixedq_scheduler32 import (
     B, CAP, MEASURED, OFFERS, WARMUP, FIXED_ORDER, PREVIEW_ORDER, LIGHT_FIXED_ORDER, SAMPLE_ORDER, SOLVER_ORDER,
     RESIDENT_ORDER, PREFIX_ORDER, TIME_ORDER, LOGIT_ORDER, HEAD_CLOSE_ORDER, PREFILL_ORDER,
-    PREFILL_WIDTH_ORDER, PREFILL_QUALITY_ORDER, REQUEST_METADATA_ORDER, SPAWN_ORDER,
+    PREFILL_WIDTH_ORDER, PREFILL_QUALITY_ORDER, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER, SPAWN_ORDER,
 )
 
 
@@ -75,6 +75,7 @@ def read_window(path, mode, position=None):
     if mode in {"pilot", "dynamic", "dynamic_rows",
                 *PREVIEW_ORDER, *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
                 *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *REQUEST_METADATA_ORDER,
+                *HOST_EDIT_ORDER,
                 *SPAWN_ORDER}:
         for wave in waves:
             offers.update((mud_stage(r), r["offer"]) for r in wave["requests"])
@@ -121,6 +122,7 @@ def read_window(path, mode, position=None):
                 reuse_ordered_visibility=env.get("reuse_ordered_visibility"),
                 index_trace_groups=env.get("index_trace_groups"),
                 share_joint_reads=env.get("share_joint_reads"),
+                host_edit_selection=env.get("host_edit_selection"),
                 max_prefill_q=env.get("max_prefill_q"),
                 delay_early_spawn=env.get("delay_early_spawn"),
                 closing_timedb_sha256=env.get("closing_timedb_sha256"),
@@ -178,7 +180,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
         receipt = load_json(path/"summary.json")
         order = tuple(receipt["order"])
         matching = order in (PREVIEW_ORDER, SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER,
-                             LOGIT_ORDER, PREFILL_ORDER, REQUEST_METADATA_ORDER)
+                             LOGIT_ORDER, PREFILL_ORDER, REQUEST_METADATA_ORDER, HOST_EDIT_ORDER)
         if receipt["status"] != "complete" or (
                 not matching and order not in (FIXED_ORDER, LIGHT_FIXED_ORDER, TIME_ORDER, HEAD_CLOSE_ORDER,
                                                SPAWN_ORDER, PREFILL_WIDTH_ORDER)):
@@ -194,7 +196,7 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             raise ValueError(f"{path}: comparison is not reproducible under the recorded protocol")
         result.extend(group)
         if order in (SAMPLE_ORDER, SOLVER_ORDER, RESIDENT_ORDER, PREFIX_ORDER, LOGIT_ORDER, PREFILL_ORDER,
-                     REQUEST_METADATA_ORDER):
+                     REQUEST_METADATA_ORDER, HOST_EDIT_ORDER):
             sample_steps = {r["sample_steps_sha256"] for r in group}
             if len(sample_steps) != 1 or None in sample_steps:
                 raise ValueError(f"{path}: frozen token updates or spawn observations changed")
@@ -206,13 +208,19 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
             work = {(r["prefill_Q"], r["prefill_F"], r["warmup_sample_steps_sha256"]) for r in group}
             if len(work) != 1 or any(r["prefill_kv_only"] != (r["mode"] == "prefill_kv_only") for r in group):
                 raise ValueError(f"{path}: prefill ablation changed the prefill work or flags")
-        if order == REQUEST_METADATA_ORDER:
+        if order in (REQUEST_METADATA_ORDER, HOST_EDIT_ORDER):
             hashes = {r["decoder_metadata_sha256"] for r in group}
-            if (len(hashes) != 1 or None in hashes
-                    or any(r["reuse_ordered_visibility"] != (r["mode"] == "ordered_visibility")
-                           or r["index_trace_groups"] != (r["mode"] == "indexed_group_trace")
-                           or r["share_joint_reads"] != (r["mode"] == "shared_joint_reads") for r in group)):
+            if len(hashes) != 1 or None in hashes:
+                raise ValueError(f"{path}: full runtime metadata changed")
+        if order == REQUEST_METADATA_ORDER:
+            if any(r["reuse_ordered_visibility"] != (r["mode"] == "ordered_visibility")
+                   or r["index_trace_groups"] != (r["mode"] == "indexed_group_trace")
+                   or r["share_joint_reads"] != (r["mode"] == "shared_joint_reads") for r in group):
                 raise ValueError(f"{path}: runtime metadata or comparison settings changed")
+        if order == HOST_EDIT_ORDER:
+            if any(r["host_edit_selection"] != (r["mode"] == "host_scalar_edits")
+                   or r["frozen_sampling"] != "batched" for r in group):
+                raise ValueError(f"{path}: host edits comparison changed its sampler or mode")
         if order == PREFILL_WIDTH_ORDER:
             if any(not r["prefill_kv_only"] or r["prefill_width"] != int(r["mode"].split("_")[-1])
                    or max(r["max_initial_prefill_group_q"] or 0, r["max_prefill_group_q"] or 0) > r["max_prefill_q"]
@@ -263,17 +271,32 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
     return result
 
 
-def score_prefill_quality(root, baseline, corpus, checkpoint):
+def score_registered_quality(root, baseline, corpus, checkpoint, *, row_caps=False):
     from transformers import AutoTokenizer
     from bdlm_serving.evaluation import scoring
     from bdlm_serving.evaluation.response_extension import load_tasks
 
     current = load_json(root/"summary.json")
     prior = load_json(baseline/"summary.json")
-    if (current["status"] != "complete" or tuple(current["order"]) != PREFILL_QUALITY_ORDER
-            or prior["status"] != "complete" or tuple(prior["order"]) != PREFILL_WIDTH_ORDER
+    if (current["status"] != "complete" or prior["status"] != "complete"
             or current["n_target"] != prior["n_target"]):
-        raise ValueError("find a complete two-arm quality comparison and the original ABBA at the same concurrency")
+        raise ValueError("find complete quality and short-window comparisons at the same concurrency")
+    if row_caps:
+        targets = current["row_targets"]
+        if (not current.get("complete_first_cycle") or len(targets) != 2 or targets[0] is not None
+                or targets[1] is None or targets[1] not in prior["row_targets"][1:-1]):
+            raise ValueError("row quality needs the uncapped control and one measured target")
+        measured = read_row_sweep((baseline,))
+        cap_index = prior["row_targets"].index(targets[1])
+        arms = (("uncapped", "1-quncapped", measured[-1]),
+                ("capped", f"2-q{targets[1]}", measured[cap_index]))
+        suffixes = ("uncapped", "capped")
+    else:
+        if tuple(current["order"]) != PREFILL_QUALITY_ORDER or tuple(prior["order"]) != PREFILL_WIDTH_ORDER:
+            raise ValueError("find the two width quality arms and the original width ABBA")
+        arms = tuple((mode, f"{pos}-{mode}", read_window(baseline/f"{base_pos}-{mode}", mode, base_pos))
+                     for pos, (mode, base_pos) in enumerate(zip(PREFILL_QUALITY_ORDER, (4, 3), strict=True), 1))
+        suffixes = ("16", "32")
     tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False)
     checkpoint_key = fingerprint(load_json(checkpoint/"config.json"))
     corpus_key = sha256(corpus.read_bytes()).hexdigest()
@@ -281,12 +304,11 @@ def score_prefill_quality(root, baseline, corpus, checkpoint):
     result, outcomes, identities = [], {}, set()
     score_cache = {}
     keys = ("cohort", "n", "seed", "queue_sha256", "gpu_uuid", "closing_timedb_sha256", "frozen_sampling",
-            "bounded_dp_rows", "committed_prefix", "reduce_logit_extrema", "prefill_kv_only", "prefill_width")
-    for pos, mode in enumerate(PREFILL_QUALITY_ORDER, 1):
-        path = root/f"{pos}-{mode}"
-        base_pos = 4 if pos == 1 else 3
-        base = read_window(baseline/f"{base_pos}-{mode}", mode, base_pos)
-        window = read_window(path, mode, pos)
+            "bounded_dp_rows", "committed_prefix", "reduce_logit_extrema", "prefill_kv_only", "prefill_width",
+            "row_target")
+    for pos, (label, dirname, base) in enumerate(arms, 1):
+        path = root/dirname
+        window = read_window(path, base["mode"], pos)
         summary = load_json(path/"summary.json")
         env = load_json(path/"environment.json")
         raw = (path/"quality.json").read_bytes()
@@ -302,10 +324,13 @@ def score_prefill_quality(root, baseline, corpus, checkpoint):
                 or {r["rid"]: r["index"] for r in rows} != refs):
             raise ValueError("quality receipt must cover exactly the first initial request for every registered question")
         identities.add(tuple(refs.items()))
+        final_wave = WARMUP+MEASURED+quality["followup"].get("decoder_F", 0)
         case_results = {}
         for r in rows:
             ids, index = r["output_ids"], r["index"]
-            if not 0 < len(ids) <= CAP or r["decoder_Q"] <= 0 or r["decoder_F"] <= 0:
+            completed_wave = r["after_round"]+WARMUP+1
+            if (not 0 < len(ids) <= CAP or r["decoder_Q"] <= 0
+                    or not 0 < r["decoder_F"] <= completed_wave <= final_wave):
                 raise ValueError("invalid prompt completion")
             eos = tokenizer.eos_token_id
             valid_stop = (r["reason"] == "eos" and ids[-1] == eos and ids.count(eos) == 1) or (
@@ -319,8 +344,11 @@ def score_prefill_quality(root, baseline, corpus, checkpoint):
                 score_cache[key] = bool(scored["correct"]), bool(scored.get("timeout"))
             correct, timeout = score_cache[key]
             case_results[index] = dict(correct=correct, timeout=timeout, reason=r["reason"], decoder_F=r["decoder_F"],
-                                       decoder_Q=r["decoder_Q"], output_tokens=len(ids), output_sha256=fingerprint(ids))
-        outcomes[mode] = case_results
+                                       decoder_Q=r["decoder_Q"], completed_wave=completed_wave,
+                                       output_tokens=len(ids), output_sha256=fingerprint(ids))
+        if final_wave > WARMUP+MEASURED and max(row["completed_wave"] for row in case_results.values()) != final_wave:
+            raise ValueError("followup did not end at the completion of the registered cohort")
+        outcomes[label] = case_results
         replay_fields = ("M2T", "committed", "actual_Q", "prefill_Q", "prefill_F", "warmup_sample_steps_sha256",
                          "sample_steps_sha256", "transition_sha256", "completed_sha256")
         differing = [k for k in replay_fields if window[k] != base[k]]
@@ -335,18 +363,20 @@ def score_prefill_quality(root, baseline, corpus, checkpoint):
                            total_decoder_F=sum(row["decoder_F"] for row in rows),
                            total_decoder_Q=sum(row["decoder_Q"] for row in rows)))
     if len(identities) != 1:
-        raise ValueError("scored tickets differ between prefill widths")
-    a, b = (outcomes[arm] for arm in PREFILL_QUALITY_ORDER)
+        raise ValueError("scored tickets differ between configurations")
+    a, b = (outcomes[label] for label, _, _ in arms)
+    control, candidate = suffixes
     groups = []
     for dataset in ("mbpp", "mmlu", "all"):
         indices = [i for i, item in tasks.items() if dataset == "all" or item["dataset"] == dataset]
-        groups.append(dict(dataset=dataset, n=len(indices), correct_16=sum(a[i]["correct"] for i in indices),
-                           correct_32=sum(b[i]["correct"] for i in indices),
-                           wins_32=sum(b[i]["correct"] and not a[i]["correct"] for i in indices),
-                           losses_32=sum(a[i]["correct"] and not b[i]["correct"] for i in indices),
+        groups.append(dict(dataset=dataset, n=len(indices),
                            same_ids=sum(a[i]["output_sha256"] == b[i]["output_sha256"] for i in indices),
-                           timeouts_16=sum(a[i]["timeout"] for i in indices),
-                           timeouts_32=sum(b[i]["timeout"] for i in indices)))
+                           **{f"correct_{control}": sum(a[i]["correct"] for i in indices),
+                              f"correct_{candidate}": sum(b[i]["correct"] for i in indices),
+                              f"wins_{candidate}": sum(b[i]["correct"] and not a[i]["correct"] for i in indices),
+                              f"losses_{candidate}": sum(a[i]["correct"] and not b[i]["correct"] for i in indices),
+                              f"timeouts_{control}": sum(a[i]["timeout"] for i in indices),
+                              f"timeouts_{candidate}": sum(b[i]["timeout"] for i in indices)}))
     return dict(cohort="extension90", corpus_sha256=corpus_key, scoring="registered shared scorer",
                 scorer_sha256=sha256(Path(scoring.__file__).read_bytes()).hexdigest(),
                 tokenizer_sha256=sha256((checkpoint/"tokenizer.json").read_bytes()).hexdigest(),
@@ -560,9 +590,10 @@ def main():
     q_render = commands.add_parser("row-sweep-plot")
     q_render.add_argument("summary", type=Path)
     q_render.add_argument("--out", type=Path, required=True)
-    quality = commands.add_parser("prefill-quality")
-    for name in ("current", "baseline", "corpus", "checkpoint"):
-        quality.add_argument(name, type=Path)
+    for comparison in ("prefill-quality", "row-cap-quality"):
+        quality = commands.add_parser(comparison)
+        for name in ("current", "baseline", "corpus", "checkpoint"):
+            quality.add_argument(name, type=Path)
     args = parser.parse_args()
     if args.command == "summarize":
         print(json.dumps(summarize(args.pairs, args.native), ensure_ascii=False, allow_nan=False, indent=2))
@@ -575,8 +606,9 @@ def main():
         print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-sweep-plot":
         plot_row_sweep(load_json(args.summary), args.out)
-    elif args.command == "prefill-quality":
-        print(json.dumps(score_prefill_quality(args.current, args.baseline, args.corpus, args.checkpoint),
+    elif args.command in ("prefill-quality", "row-cap-quality"):
+        print(json.dumps(score_registered_quality(args.current, args.baseline, args.corpus, args.checkpoint,
+                                                  row_caps=args.command == "row-cap-quality"),
                          ensure_ascii=False, allow_nan=False, indent=2))
     else:
         args.out.mkdir(parents=True, exist_ok=True)

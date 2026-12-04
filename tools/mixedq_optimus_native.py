@@ -146,11 +146,15 @@ def main():
     parser.add_argument("--elastic-admission-trace", action="store_true")
     parser.add_argument("--elastic-forward-profile", action="store_true",
                         help="use native synchronized forward attribution in an independent diagnostic window")
+    parser.add_argument("--framework-shape-rounds", nargs="+", type=int, default=(),
+                        help="archive exact inputs of selected native IBS decoder shapes for framework replay")
     parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="extension90")
     parser.add_argument("--seed", type=int, default=20261204)
     parser.add_argument("--output-length", type=int, default=512)
     parser.add_argument("--repeats", type=int, default=2)
     args = parser.parse_args()
+    if args.framework_shape_rounds and args.elastic_corpus is None:
+        parser.error("framework shapes require the elastic benchmark")
 
     source = args.source.resolve(strict=True)
     if (source/"upstream.commit").read_text().strip() != UPSTREAM:
@@ -163,16 +167,23 @@ def main():
     os.chdir(source)
     sys.path.insert(0, str(source))
     if args.elastic_corpus is not None:
+        from tools.mixedq_scheduler32 import MEASURED
+
         if not args.elastic_concurrency or min(args.elastic_concurrency, args.elastic_prefill_rows) < 1:
             parser.error("elastic evaluation needs positive concurrency and prefill capacity")
         if args.elastic_backlog is not None and args.elastic_backlog < 0:
             parser.error("elastic backlog must be nonnegative")
+        if args.framework_shape_rounds and (not args.elastic_forward_profile
+                or len(set(args.framework_shape_rounds)) != len(args.framework_shape_rounds)
+                or not all(1 <= r <= MEASURED for r in args.framework_shape_rounds)):
+            parser.error("framework shapes require distinct profiled elastic decoder rounds")
         from integrations.optimus.fifo import run
         os.environ["OPTIMUS_LLADA21_T2T"] = "1"
         asyncio.run(run(checkpoint, source, args.elastic_corpus.resolve(strict=True), args.seed,
                         args.cohort, args.elastic_concurrency, out, prefill_rows=args.elastic_prefill_rows,
                         backlog=args.elastic_backlog, trace_admission=args.elastic_admission_trace,
-                        profile_forward=args.elastic_forward_profile))
+                        profile_forward=args.elastic_forward_profile,
+                        framework_shape_rounds=args.framework_shape_rounds))
         return
     if args.qualify_t2t is not None:
         os.environ["OPTIMUS_LLADA21_T2T"] = "1"
