@@ -13,7 +13,8 @@ import torch
 
 from .mixedq_budget_input import align_vector
 from .mixedq_plan import (
-    CommittedPrefix, CommittedRequestReceipt, MixedQReceipt, RequestReceipt, ResidentSlot, SharedJointReadReceipt,
+    CommittedPrefix, CommittedRequestReceipt, MixedQReceipt, RequestReceipt, ResidentSlot,
+    SetwiseJointReadReceipt, SetwiseSlotCheckReceipt, SharedJointReadReceipt,
     WriteSlot,
     build_plan, q_tiers,
 )
@@ -120,7 +121,8 @@ def _resident_slots(live, frozen, reuse_committed, prefix=None):
     return tuple(resident)
 
 
-def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=False, share_joint_reads=False):
+def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=False, share_joint_reads=False,
+                     setwise_slot_checks=False):
     receipts = []
     for live, call, end in selected:
         state = live.state
@@ -150,7 +152,10 @@ def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=Fals
             sampler_eligible=bool(call.sampled),
             **prefix_option,
         ))
-    receipt_class = SharedJointReadReceipt if share_joint_reads else MixedQReceipt
+    if setwise_slot_checks:
+        receipt_class = SetwiseJointReadReceipt if share_joint_reads else SetwiseSlotCheckReceipt
+    else:
+        receipt_class = SharedJointReadReceipt if share_joint_reads else MixedQReceipt
     return receipt_class(tuple(receipts))
 
 
@@ -193,7 +198,8 @@ class _Driver:
                  reuse_committed_residents=False, use_committed_prefix=False, reduce_logit_extrema=False,
                  prefill_kv_only=False, reuse_ordered_visibility=False, index_trace_groups=False,
                  share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
-                 batch_kv_leases=False):
+                 batch_kv_leases=False, batch_transport_checks=False, time_transport_checks=False,
+                 setwise_slot_checks=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.requests = runner.req_to_token_pool
         self.allocator = runner.token_to_kv_pool_allocator
@@ -211,6 +217,9 @@ class _Driver:
         self.batch_frozen_sampling = batch_frozen_sampling
         self.reuse_committed_residents = reuse_committed_residents
         self.use_committed_prefix = use_committed_prefix
+        if setwise_slot_checks and not frozen:
+            raise ValueError("setwise slot checks require frozen LLaDA receipts")
+        self.setwise_slot_checks = setwise_slot_checks
         self.reduce_logit_extrema = reduce_logit_extrema
         if prefill_kv_only and not frozen:
             raise ValueError("KV-only prefill requires the frozen LLaDA request")
@@ -224,6 +233,11 @@ class _Driver:
         if reuse_read_ownership and not (schedule_transport and frozen):
             raise ValueError("KV ownership reuse requires the frozen SGLang transport")
         self.reuse_read_ownership = reuse_read_ownership
+        if (batch_transport_checks or time_transport_checks) and not (schedule_transport and frozen):
+            raise ValueError("transport field checking options require the frozen SGLang transport")
+        self.batch_transport_checks = batch_transport_checks
+        self.time_transport_checks = time_transport_checks
+        self.transport_field_check_ms = None
         if batch_kv_leases:
             from sglang.srt.mem_cache.allocator import TokenToKVPoolAllocator
 
@@ -336,6 +350,8 @@ class _Driver:
                 options["use_prefix"] = True
             if self.share_joint_reads:
                 options["share_joint_reads"] = True
+            if self.setwise_slot_checks:
+                options["setwise_slot_checks"] = True
             plan = None if self.single_schedule_plan else _decoder_plan(
                 selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility, **options)
             receipt = plan.receipt if plan is not None else _decoder_receipt(selected, self.frozen, **options)
@@ -357,6 +373,9 @@ class _Driver:
             bind_options = {"reuse_read_ownership": True} if self.reuse_read_ownership else {}
             descriptor = batch_owner.prepare_for_bdlm_mixedq(
                 receipt, tokens, bind=partial(self.bind, backend=self.backend, **bind_options))
+            descriptor.batch_field_checks = self.batch_transport_checks
+            if self.time_transport_checks:
+                self.transport_field_check_ms = descriptor.field_check_ms = {}
             if plan is None:
                 plan = descriptor.plan
                 _check_decoder_visibility(plan, selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility)

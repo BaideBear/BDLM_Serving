@@ -48,6 +48,8 @@ READ_OWNERSHIP_ORDER = ("rebuilt_read_ownership", "shared_read_ownership",
 QUOTE_MENU_ORDER = ("separate_quotes", "shared_menu", "shared_menu", "separate_quotes")
 PRICE_ORDER = ("exact_dp_price_reference", "resource_price", "resource_price", "exact_dp_price_reference")
 KV_LEASE_ORDER = ("sequential_kv_leases", "batched_kv_leases", "batched_kv_leases", "sequential_kv_leases")
+TRANSPORT_CHECK_ORDER = ("per_field_transport", "batched_transport", "batched_transport", "per_field_transport")
+SLOT_CHECK_ORDER = ("full_slot_map", "setwise_slot_checks", "setwise_slot_checks", "full_slot_map")
 SPAWN_ORDER = ("original_spawn", "delay_early_spawn", "delay_early_spawn", "original_spawn")
 
 
@@ -390,7 +392,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                audit_tail_delivery=False, prefill_kv_only=False, prefill_width=16, complete_first_cycle=False,
                reuse_ordered_visibility=False, index_trace_groups=False, audit_request_metadata=False,
                share_joint_reads=False, host_edit_selection=False, reuse_read_ownership=False,
-               audit_quotes=False, audit_price=False, batch_kv_leases=False, prefill_backend="sglang_triton"):
+               audit_quotes=False, audit_price=False, batch_kv_leases=False, prefill_backend="sglang_triton",
+               batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -407,7 +410,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      prefill_kv_only=prefill_kv_only, reuse_ordered_visibility=reuse_ordered_visibility,
                      index_trace_groups=index_trace_groups, share_joint_reads=share_joint_reads,
                      host_edit_selection=host_edit_selection, reuse_read_ownership=reuse_read_ownership,
-                     batch_kv_leases=batch_kv_leases)
+                     batch_kv_leases=batch_kv_leases, batch_transport_checks=batch_transport_checks,
+                     time_transport_checks=time_transport_checks, setwise_slot_checks=setwise_slot_checks)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -516,6 +520,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             timer.begin()
             paid = driver.decode(one_wave=True, budget_source=budget_source)
             timing = timer.finish()
+            if time_transport_checks:
+                checks = driver.transport_field_check_ms
+                if checks.keys() != {"schedule", "worker", "ready"}:
+                    raise RuntimeError("expected transport checks at each decoder handoff")
+                timing["transport_field_check_ms"] = checks
             retired, new_tokens = 0, 0
             finished = []
             for live, old, row, bill in zip(ready, inputs, chosen, paid, strict=True):
@@ -704,6 +713,10 @@ def main():
                         help="use resource-price search with exact DP fallback for dynamic budgets")
     parser.add_argument("--paired-kv-leases", action="store_true",
                         help="compare per-request and wave-batched native KV allocation and reclamation")
+    parser.add_argument("--paired-transport-checks", action="store_true",
+                        help="compare individual and batched decoder transport field checks")
+    parser.add_argument("--paired-slot-checks", action="store_true",
+                        help="compare full slot-map validation and setwise validation of private decoder receipts")
     parser.add_argument("--use-read-ownership", action="store_true",
                         help="reuse checked read ownership operands in every arm")
     parser.add_argument("--use-host-edits", action="store_true",
@@ -727,7 +740,8 @@ def main():
         parser.error("tail delivery auditing requires continuous request execution")
     if args.early_spawn_row_target is not None and (not args.paired_early_spawn or args.early_spawn_row_target < 1):
         parser.error("a positive shared target requires the early-spawn comparison")
-    priced_runtime_pair = args.use_price_solver and (args.paired_kv_leases or args.paired_prefill_attention)
+    priced_runtime_pair = args.use_price_solver and (
+        args.paired_kv_leases or args.paired_prefill_attention or args.paired_transport_checks or args.paired_slot_checks)
     if args.price_row_target is not None and (args.price_row_target < 1 or not (
             args.paired_price_solver or priced_runtime_pair)):
         parser.error("a positive price target requires a paired price or priced runtime comparison")
@@ -778,7 +792,8 @@ def main():
                    (args.paired_prefill_attention, PREFILL_ATTN_ORDER),
                    (args.paired_request_metadata, REQUEST_METADATA_ORDER), (args.paired_host_edits, HOST_EDIT_ORDER),
                    (args.paired_read_ownership, READ_OWNERSHIP_ORDER), (args.paired_quote_menu, QUOTE_MENU_ORDER),
-                   (args.paired_price_solver, PRICE_ORDER), (args.paired_kv_leases, KV_LEASE_ORDER))
+                   (args.paired_price_solver, PRICE_ORDER), (args.paired_kv_leases, KV_LEASE_ORDER),
+                   (args.paired_transport_checks, TRANSPORT_CHECK_ORDER), (args.paired_slot_checks, SLOT_CHECK_ORDER))
                    if enable]
     if comparisons and (len(comparisons) != 1 or args.paired_gc or args.paired_closing
                         or args.phase_replay or args.closing_timedb is None):
@@ -860,7 +875,8 @@ def main():
         env.update(closing_prefix_cost_sha256=sha256(prefix_bytes).hexdigest())
     audit_addresses = (args.paired_request_metadata or args.paired_host_edits
                        or args.paired_read_ownership or args.paired_quote_menu or args.paired_price_solver
-                       or args.paired_kv_leases or args.paired_prefill_attention)
+                       or args.paired_kv_leases or args.paired_prefill_attention or args.paired_transport_checks
+                       or args.paired_slot_checks)
     if args.profile_host:
         env.update(host_timing="thread CPU time and Python GC event phase")
 
@@ -914,7 +930,7 @@ def main():
                    delay_early_spawn=False, prefill_width=16, reuse_ordered_visibility=False,
                    index_trace_groups=False, share_joint_reads=False, host_edit_selection=False,
                    reuse_read_ownership=False, shared_quote_menu=False, price_search=False, batch_kv_leases=False,
-                   prefill_backend="sglang_triton"):
+                   prefill_backend="sglang_triton", batch_transport_checks=False, setwise_slot_checks=False):
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
@@ -980,7 +996,10 @@ def main():
                                              host_edit_selection=host_edit_selection,
                                              reuse_read_ownership=reuse_read_ownership,
                                              audit_quotes=args.paired_quote_menu, audit_price=args.paired_price_solver,
-                                             batch_kv_leases=batch_kv_leases, prefill_backend=prefill_backend)
+                                             batch_kv_leases=batch_kv_leases, prefill_backend=prefill_backend,
+                                             batch_transport_checks=batch_transport_checks,
+                                             time_transport_checks=args.paired_transport_checks,
+                                             setwise_slot_checks=setwise_slot_checks)
             path.mkdir()
             if args.complete_first_cycle:
                 dump(path/"quality.json", summary.pop("quality"))
@@ -1010,6 +1029,10 @@ def main():
             metadata["shared_quote_menu"] = shared_quote_menu
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
+            if args.paired_transport_checks:
+                metadata["batch_transport_checks"] = batch_transport_checks
+            if args.paired_slot_checks:
+                metadata["setwise_slot_checks"] = setwise_slot_checks
             metadata["budget_solver"] = "price" if price_search else "dp" if not fixed_block else "fixed"
             metadata["max_prefill_q"] = runner.server_args.max_prefill_tokens
             metadata["delay_early_spawn"] = delay_early_spawn
@@ -1056,7 +1079,8 @@ def main():
                                       *SAMPLE_ORDER, *SOLVER_ORDER, *RESIDENT_ORDER, *PREFIX_ORDER, *TIME_ORDER,
                                       *LOGIT_ORDER, *HEAD_CLOSE_ORDER, *PREFILL_ORDER, *PREFILL_WIDTH_ORDER, *SPAWN_ORDER,
                                       *REQUEST_METADATA_ORDER, *HOST_EDIT_ORDER, *READ_OWNERSHIP_ORDER,
-                                      *QUOTE_MENU_ORDER, *PRICE_ORDER, *KV_LEASE_ORDER, *PREFILL_ATTN_ORDER}
+                                      *QUOTE_MENU_ORDER, *PRICE_ORDER, *KV_LEASE_ORDER, *PREFILL_ATTN_ORDER,
+                                      *TRANSPORT_CHECK_ORDER, *SLOT_CHECK_ORDER}
                 candidate = prior_closing if label == "prior_time" else closing_db
                 with compare_gc(True) as boundary:
                     window(path, None if fixed else candidate, None if fixed else prefix_cost,
@@ -1078,7 +1102,9 @@ def main():
                            host_edit_selection=label == "host_scalar_edits",
                            reuse_read_ownership=label == "shared_read_ownership",
                            shared_quote_menu=label == "shared_menu" or args.paired_price_solver,
-                           price_search=label == "resource_price", batch_kv_leases=label == "batched_kv_leases")
+                           price_search=label == "resource_price", batch_kv_leases=label == "batched_kv_leases",
+                           batch_transport_checks=label == "batched_transport",
+                           setwise_slot_checks=label == "setwise_slot_checks")
                 dump(path/"gc_boundary.json", boundary)
             dump(args.out/"summary.json", dict(status="complete", order=arms, n_target=args.count))
         elif args.paired_gc:

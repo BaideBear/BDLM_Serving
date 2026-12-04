@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from itertools import accumulate
+from time import perf_counter_ns
 from typing import TYPE_CHECKING, Callable, Mapping
 from weakref import ref
 
@@ -45,6 +46,9 @@ class MixedQTransport:
         self._lease = object()
         self._stage = "schedule"
         self._worker = self._forward = self._adapter = None
+        self.batch_field_checks = False
+        self._expected_field_buffers = {}
+        self.field_check_ms = None
 
     def _check_requests(self, reqs):
         _require(reqs is not None and len(reqs) == len(self._reqs) and all(
@@ -63,7 +67,44 @@ class MixedQTransport:
                 and value.shape == (len(expected),) and
                 torch.equal(value, value.new_tensor(expected)))
 
-    def _check_rows(self, batch, qlens, prefixes):
+    def _check_fields(self, batch, fields):
+        if self.batch_field_checks and self._fields_match(batch, fields):
+            return
+        # On failure, replay the checks in the original order to identify the bad field.
+        for name, expected in fields:
+            _require(self._tensor_matches(getattr(batch, name), expected), f"{name} changed")
+
+    def _fields_match(self, batch, fields):
+        import torch
+
+        groups = {}
+        for name, expected in fields:
+            value = getattr(batch, name)
+            if (not isinstance(value, torch.Tensor) or value.dtype not in (torch.int64, torch.int32)
+                    or value.shape != (len(expected),)):
+                return False
+            groups.setdefault(value.device, []).append((name, value, expected))
+        for device, group in groups.items():
+            if len(group) == 1:
+                _, value, expected = group[0]
+                if not self._tensor_matches(value, expected):
+                    return False
+                continue
+            key = (device, tuple(name for name, _, _ in group))
+            expected = tuple(values for _, _, values in group)
+            cached = self._expected_field_buffers.get(key)
+            if cached is None or any(left is not right for left, right in zip(cached[0], expected, strict=True)):
+                # Never alias the carrier. Later handoffs must compare its current data.
+                reference = torch.tensor([entry for values in expected for entry in values],
+                                         device=device, dtype=torch.int64)
+                self._expected_field_buffers[key] = expected, reference
+            else:
+                reference = cached[1]
+            if not torch.equal(torch.cat([value for _, value, _ in group]), reference):
+                return False
+        return True
+
+    def _check_rows(self, batch, qlens, prefixes, extra_fields=()):
         _require(batch.forward_mode.is_dllm_extend(), "requires DLLM_EXTEND")
         _require(not batch.return_logprob and batch.spec_info is None and
                  (batch.spec_algorithm is None or batch.spec_algorithm.is_none()),
@@ -73,13 +114,14 @@ class MixedQTransport:
                  qlens is not None and tuple(qlens) == self._qlens and
                  prefixes is not None and tuple(prefixes) == self._prefix,
                  "native length metadata differs from frozen rows")
-        expected = {
-            "input_ids": self._tokens, "req_pool_indices": self._rows,
-            "out_cache_loc": self._slots, "seq_lens": self._ends,
-            "seq_lens_cpu": self._ends,
-        }
-        for name, values in expected.items():
-            _require(self._tensor_matches(getattr(batch, name), values), f"{name} changed")
+        started = perf_counter_ns() if self.field_check_ms is not None else 0
+        self._check_fields(batch, (
+            ("input_ids", self._tokens), ("req_pool_indices", self._rows),
+            ("out_cache_loc", self._slots), ("seq_lens", self._ends), ("seq_lens_cpu", self._ends),
+            *extra_fields,
+        ))
+        if started:
+            self.field_check_ms[self._stage] = (perf_counter_ns() - started) / 1e6
 
     def send(self, batch: ScheduleBatch, worker: ModelWorkerBatch):
         _require(self._stage == "schedule" and self._schedule() is batch,
@@ -130,11 +172,10 @@ class MixedQTransport:
                  forward.bdlm_mixedq is self._adapter and
                  forward.req_to_token_pool is self._pool, "ForwardBatch is stale or already used")
         self._check_requests(self._reqs)
-        self._check_rows(forward, forward.extend_seq_lens_cpu, forward.extend_prefix_lens_cpu)
-        for name, values in (("positions", self.positions), ("extend_seq_lens", self._qlens),
-                             ("extend_prefix_lens", self._prefix),
-                             ("extend_start_loc", self._starts)):
-            _require(self._tensor_matches(getattr(forward, name), values), f"{name} changed")
+        self._check_rows(forward, forward.extend_seq_lens_cpu, forward.extend_prefix_lens_cpu, (
+            ("positions", self.positions), ("extend_seq_lens", self._qlens),
+            ("extend_prefix_lens", self._prefix), ("extend_start_loc", self._starts),
+        ))
         # The P0 binder checks ownership at construction. Recheck before launch:
         # a lease can remain live even if the allocator has remapped its KV.
         table = self._pool.req_to_token

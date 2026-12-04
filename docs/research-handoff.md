@@ -171,6 +171,17 @@ LLaDA prompt attention 的同卡对照中，H800-0 的 FA3 和 H800-4 的 FA2 �
 交接点的设备回读，须保留发射前物理 KV 所有权检查。
 [Prefill 后端对照](mixedq/scheduler-32round.md#prompt-prefill-的-attention-后端)。
 
+同卡合并 decoder 三个交接点各自的张量字段校验后，256 并发净省约 0.5 ms/轮。
+两张卡的吞吐变化仅 +0.26% 和 −0.13%，逐轮采样、物理槽、补位形状完全吻合。
+保留原交接默认，计划构造继续做独立消融。
+[传输字段对照](mixedq/scheduler-32round.md#decoder-交接字段的合并校验)。
+
+同卡复验 decoder 槽位验证使用前缀集合，原生计划和准备平均少 13.4–13.6 ms/轮。
+256 并发下热态末对交付分别提高 3.92% 和 4.31%，全部采样和物理工作一致。可从原生
+SGLang 队列通过 `BDLM_MIXEDQ_SETWISE_SLOT_CHECKS=1` 启用。H800-4 的 2,569.62 token/s
+与该卡原版 Optimus 仍有差距；编排之外，约 87 ms/轮的补位 prefill 和其他主机准备还需
+定位。[槽位检查、兼容性和同卡对照](mixedq/scheduler-32round.md#用已提交前缀的槽位集合验证-decoder-计划)。
+
 **12 月 3 日，固定输入 Mixed-Q 时延数据库。** 按实算 Q 和请求数聚合完整 ModelRunner forward
 与整轮墙钟。本轮采用固定 token ID 清单、32-token 输入和预登记的请求配置做受控回放。
 测量保存阶段、重复状态校验及容量回执。[任务书与实验结果](mixedq/timedb.md)。

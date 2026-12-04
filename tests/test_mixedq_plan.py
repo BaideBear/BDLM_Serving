@@ -15,6 +15,8 @@ from bdlm_serving.runtime.mixedq_plan import (
     QLegalityError,
     RequestReceipt,
     ResidentSlot,
+    SetwiseJointReadReceipt,
+    SetwiseSlotCheckReceipt,
     SharedJointReadReceipt,
     TailState,
     UnknownQLegality,
@@ -75,8 +77,9 @@ def _request(request_id, requested_q, positions, *, block_start=5, slot_base=100
     )
 
 
-def _receipt(*requests, **kwargs):
-    return MixedQReceipt(requests=tuple(requests), **kwargs)
+def _receipt(*requests, setwise_slot_checks=False, **kwargs):
+    receipt = SetwiseSlotCheckReceipt if setwise_slot_checks else MixedQReceipt
+    return receipt(requests=tuple(requests), **kwargs)
 
 
 def _mixed_receipt():
@@ -90,22 +93,28 @@ def _mixed_receipt():
     )
 
 
-def test_committed_prefix_is_bound_to_the_current_receipt():
+@pytest.mark.parametrize("setwise", (False, True))
+def test_committed_prefix_is_bound_to_the_current_receipt(setwise):
     raw = _request("prefix", 64, (5, 37), tail_state=TailState.OPEN, kv_epoch=1,
                    stale={8}, dirty={40})
     prefix = CommittedPrefix(raw.resident[:raw.block_start], epoch=raw.kv_epoch)
     cached = CommittedRequestReceipt(**vars(raw), committed_prefix=prefix)
-    candidate = build_plan(_receipt(cached))
+    candidate = build_plan(_receipt(cached, setwise_slot_checks=setwise))
     assert dataclasses.replace(candidate, receipt=_receipt(raw)) == build_plan(_receipt(raw))
 
     remapped = dataclasses.replace(raw.resident[0], slot=659)
     stale_hint = dataclasses.replace(cached, resident=(remapped, *raw.resident[1:]))
     with pytest.raises(MalformedReceipt, match="Committed prefix does not match"):
-        build_plan(_receipt(stale_hint))
+        build_plan(_receipt(stale_hint, setwise_slot_checks=setwise))
 
     alias = _request("alias", 4, (5,), slot_base=3000, writes=(WriteSlot(5, prefix.slots[0]),))
     with pytest.raises(CrossRequestAlias, match="read-only prefix"):
-        build_plan(_receipt(cached, alias))
+        build_plan(_receipt(cached, alias, setwise_slot_checks=setwise))
+
+    duplicate_slot = dataclasses.replace(raw.resident[-1], slot=prefix.slots[-1])
+    malformed = dataclasses.replace(cached, resident=(*raw.resident[:-1], duplicate_slot))
+    with pytest.raises(MalformedReceipt, match="Duplicate resident slots"):
+        build_plan(_receipt(malformed, setwise_slot_checks=setwise))
 
 
 def test_head_tail_pack_preserves_request_order_and_has_no_padding():
@@ -190,10 +199,12 @@ def test_shared_joint_map_keeps_head_and_tail_slots_and_exclusions(allow_dirty):
     props = dict(vars(raw), resident=prefix.residents + raw.resident[raw.block_start:][::-1])
     request = CommittedRequestReceipt(**props, committed_prefix=prefix)
     ordinary = _receipt(request)
-    shared = SharedJointReadReceipt((request,))
-    assert dataclasses.replace(shared, requests=(request,)).__class__ is SharedJointReadReceipt
-    result = build_plan(shared, group_order=(1, 0))
-    assert dataclasses.replace(result, receipt=ordinary) == build_plan(ordinary, group_order=(1, 0))
+    reference = build_plan(ordinary, group_order=(1, 0))
+    for receipt_type in (SharedJointReadReceipt, SetwiseJointReadReceipt):
+        shared = receipt_type((request,))
+        assert dataclasses.replace(shared, requests=(request,)).__class__ is receipt_type
+        result = build_plan(shared, group_order=(1, 0))
+        assert dataclasses.replace(result, receipt=ordinary) == reference
 
 
 def test_stale_and_dirty_residents_are_filtered_but_permitted_dirty_is_read():
@@ -424,18 +435,19 @@ def test_same_position_write_may_use_a_new_slot_and_old_value_is_not_read():
     assert 1006 not in read.slots
 
 
-def test_cross_request_write_alias_and_shared_read_only_prefix_are_refused():
+@pytest.mark.parametrize("setwise", (False, True))
+def test_cross_request_write_alias_and_shared_read_only_prefix_are_refused(setwise):
     first = _request("a", 4, range(5, 9), block_start=5, slot_base=1000)
     same_slots = _request("b", 4, range(5, 9), block_start=5, slot_base=1000)
     with pytest.raises(CrossRequestAlias, match="more than one row|shared"):
-        validate_receipt(_receipt(first, same_slots))
+        validate_receipt(_receipt(first, same_slots, setwise_slot_checks=setwise))
 
     prefix_write = dataclasses.replace(
         first,
         writes=(WriteSlot(5, 0), WriteSlot(6, 1006), WriteSlot(7, 1007),
                 WriteSlot(8, 1008)))
     with pytest.raises(CrossRequestAlias, match="read-only prefix"):
-        validate_receipt(_receipt(prefix_write))
+        validate_receipt(_receipt(prefix_write, setwise_slot_checks=setwise))
 
     other = _request("b", 4, range(5, 9), block_start=5, slot_base=2000)
     aliased_private = dataclasses.replace(
@@ -443,13 +455,14 @@ def test_cross_request_write_alias_and_shared_read_only_prefix_are_refused():
         writes=(WriteSlot(5, 2005), WriteSlot(6, 1020), WriteSlot(7, 2007),
                 WriteSlot(8, 2008)))
     with pytest.raises(CrossRequestAlias, match="aliases request"):
-        validate_receipt(_receipt(first, aliased_private))
+        validate_receipt(_receipt(first, aliased_private, setwise_slot_checks=setwise))
 
 
-def test_shared_read_only_prefix_is_allowed_only_at_the_same_position():
+@pytest.mark.parametrize("setwise", (False, True))
+def test_shared_read_only_prefix_is_allowed_only_at_the_same_position(setwise):
     first = _request("a", 4, range(5, 9), block_start=5, slot_base=1000)
     second = _request("b", 4, range(6, 10), block_start=6, slot_base=2000)
-    plan = build_plan(_receipt(first, second))
+    plan = build_plan(_receipt(first, second, setwise_slot_checks=setwise))
     assert plan.actual_q == 8
     assert 0 in plan.groups[0].read.positions
 
@@ -459,12 +472,12 @@ def test_shared_read_only_prefix_is_allowed_only_at_the_same_position():
             ResidentSlot(p, p - 1, 0, read_only=True) for p in range(1, 6)
         ) + tuple(r for r in second.resident if not r.read_only))
     with pytest.raises(CrossRequestAlias, match="different positions"):
-        validate_receipt(_receipt(first, moved_prefix))
+        validate_receipt(_receipt(first, moved_prefix, setwise_slot_checks=setwise))
 
     private_share = dataclasses.replace(
         second, resident=second.resident + (ResidentSlot(50, 1006, 0),))
     with pytest.raises(CrossRequestAlias, match="without read-only"):
-        validate_receipt(_receipt(first, private_share))
+        validate_receipt(_receipt(first, private_share, setwise_slot_checks=setwise))
 
 
 def test_bounds_duplicate_ids_and_batch_width_are_rejected():

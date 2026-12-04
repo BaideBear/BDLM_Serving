@@ -519,6 +519,8 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_USE_SHARED_QUOTE_MENU:-0} == 1 ]]; then args+=(--use-shared-quote-menu); fi
     if [[ ${SCHEDULER_PAIRED_PRICE_SOLVER:-0} == 1 ]]; then args+=(--paired-price-solver); fi
     if [[ ${SCHEDULER_PAIRED_KV_LEASES:-0} == 1 ]]; then args+=(--paired-kv-leases); fi
+    if [[ ${SCHEDULER_PAIRED_TRANSPORT_CHECKS:-0} == 1 ]]; then args+=(--paired-transport-checks); fi
+    if [[ ${SCHEDULER_PAIRED_SLOT_CHECKS:-0} == 1 ]]; then args+=(--paired-slot-checks); fi
     if [[ ${SCHEDULER_USE_PRICE_SOLVER:-0} == 1 ]]; then args+=(--use-price-solver); fi
     if [[ -n ${SCHEDULER_PRICE_ROW_TARGET:-} ]]; then args+=(--price-row-target "$SCHEDULER_PRICE_ROW_TARGET"); fi
     if [[ ${SCHEDULER_USE_READ_OWNERSHIP:-0} == 1 ]]; then args+=(--use-read-ownership); fi

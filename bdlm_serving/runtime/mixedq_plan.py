@@ -49,6 +49,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from dataclasses import dataclass, field
 from enum import Enum
+from functools import cached_property
 from typing import Sequence, TypeVar
 
 
@@ -216,6 +217,10 @@ class CommittedPrefix:
         object.__setattr__(self, "position_set", frozenset(positions))
         object.__setattr__(self, "slots", tuple(row.slot for row in rows))
 
+    @cached_property
+    def slot_set(self) -> frozenset[int]:
+        return frozenset(self.slots)
+
 
 @dataclass(frozen=True)
 class WriteSlot:
@@ -310,6 +315,14 @@ class MixedQReceipt:
 
 class SharedJointReadReceipt(MixedQReceipt):
     """Private LLaDA batch whose two-block requests resolve the larger read map once."""
+
+
+class SetwiseSlotCheckReceipt(MixedQReceipt):
+    """LLaDA receipt validating private slots with cached prefix sets."""
+
+
+class SetwiseJointReadReceipt(SetwiseSlotCheckReceipt, SharedJointReadReceipt):
+    """LLaDA receipt combining prefix slot sets and shared two-block read maps."""
 
 
 @dataclass(frozen=True)
@@ -613,7 +626,7 @@ class MixedQPlan:
 
 
 def _validate_request_local(request: RequestReceipt, block_size: int,
-                            max_resident: int) -> None:
+                            max_resident: int, *, setwise_slot_checks: bool = False) -> None:
     if request.model_id != LLADA_MODEL_ID:
         raise MalformedReceipt(
             "This sidecar models active LLaDA 2.1 only; other LLaDA/Gemma "
@@ -669,13 +682,17 @@ def _validate_request_local(request: RequestReceipt, block_size: int,
 
     if len(request.resident) > max_resident:
         raise PlanLimitExceeded("Resident slot count exceeds the bounded receipt limit")
-    resident_positions = [r.position for r in request.resident]
-    resident_slots = [r.slot for r in request.resident]
-    if len(set(resident_positions)) != len(resident_positions):
+    use_prefix = setwise_slot_checks and prefix is not None
+    resident_rows = request.resident[request.block_start:] if use_prefix else request.resident
+    resident_positions = {r.position for r in resident_rows}
+    resident_slots = {r.slot for r in resident_rows}
+    if (len(resident_positions) != len(resident_rows)
+            or (use_prefix and resident_positions and min(resident_positions) < request.block_start)):
         raise MalformedReceipt("Duplicate resident positions")
-    if len(set(resident_slots)) != len(resident_slots):
+    if (len(resident_slots) != len(resident_rows) or (use_prefix and (
+            len(prefix.slot_set) != len(prefix.slots) or not prefix.slot_set.isdisjoint(resident_slots)))):
         raise MalformedReceipt("Duplicate resident slots in one request")
-    for resident in request.resident:
+    for resident in resident_rows:
         if resident.epoch > request.kv_epoch:
             raise MalformedReceipt("Resident epoch is newer than the request epoch")
         if resident.read_only and resident.position >= request.block_start:
@@ -781,6 +798,28 @@ def _validate_slot_aliases(receipt: MixedQReceipt) -> None:
             owners_of_write[write.slot] = (request.request_id, write.position)
 
 
+def _has_private_slots(receipt: MixedQReceipt) -> bool:
+    """Prove private ownership after local validation. Shared slots need the general validator."""
+    occupied: set[int] = set()
+    for request in receipt.requests:
+        prefix = getattr(request, "committed_prefix", None)
+        active = request.resident[request.block_start:] if prefix is not None else request.resident
+        active_by_slot = {r.slot: r for r in active}
+        slots = set(active_by_slot)
+        prefix_slots = prefix.slot_set if prefix is not None else frozenset()
+        for write in request.writes:
+            resident = active_by_slot.get(write.slot)
+            if write.slot in prefix_slots or (resident is not None and (
+                    resident.read_only or resident.position != write.position)):
+                return False
+            slots.add(write.slot)
+        if not occupied.isdisjoint(slots) or not occupied.isdisjoint(prefix_slots):
+            return False
+        occupied.update(slots)
+        occupied.update(prefix_slots)
+    return True
+
+
 def validate_receipt(receipt: MixedQReceipt) -> tuple[QCheck, ...]:
     """Validate a bounded batch receipt and return per-request tier checks.
 
@@ -798,9 +837,11 @@ def validate_receipt(receipt: MixedQReceipt) -> tuple[QCheck, ...]:
     total_rows = 0
     group_count = 0
     checks: list[QCheck] = []
+    setwise_slot_checks = isinstance(receipt, SetwiseSlotCheckReceipt)
     for request in receipt.requests:
         _validate_request_local(
-            request, receipt.block_size, receipt.max_resident_per_request)
+            request, receipt.block_size, receipt.max_resident_per_request,
+            setwise_slot_checks=setwise_slot_checks)
         if request.request_id in seen_ids:
             raise MalformedReceipt(f"Duplicate request id: {request.request_id!r}")
         seen_ids.add(request.request_id)
@@ -814,7 +855,8 @@ def validate_receipt(receipt: MixedQReceipt) -> tuple[QCheck, ...]:
         raise PlanLimitExceeded("Packed actual Q exceeds the bounded row limit")
     if group_count > receipt.max_groups:
         raise PlanLimitExceeded("Packed group count exceeds the bounded group limit")
-    _validate_slot_aliases(receipt)
+    if not setwise_slot_checks or not _has_private_slots(receipt):
+        _validate_slot_aliases(receipt)
     return tuple(checks)
 
 

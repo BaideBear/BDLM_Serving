@@ -254,6 +254,36 @@ class TransportTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "positions changed"):
             step.begin_forward(forward)
 
+    def test_batched_field_checks_reread_current_data_at_each_handoff(self):
+        batch, step = self.prepared()
+        step.batch_field_checks = True
+        step.field_check_ms = {}
+
+        batch.input_ids[0] += 1
+        with self.assertRaisesRegex(ValueError, "input_ids changed"):
+            batch.get_model_worker_batch()
+        batch.input_ids[0] -= 1
+        worker = batch.get_model_worker_batch()
+
+        # Reuse the reference from send, while comparing the current carrier and a mixed dtype.
+        worker.out_cache_loc = worker.out_cache_loc.to(torch.int32)
+        worker.out_cache_loc[0] += 1
+        with self.assertRaisesRegex(ValueError, "out_cache_loc changed"):
+            ForwardBatch.init_new(worker, self.runner)
+        worker.out_cache_loc[0] -= 1
+        forward = ForwardBatch.init_new(worker, self.runner)
+
+        forward.positions[0] += 1
+        with self.assertRaisesRegex(ValueError, "positions changed"):
+            step.begin_forward(forward)
+        forward.positions[0] -= 1
+        self.pool.write((0, 62), 99)
+        with self.assertRaisesRegex(ValueError, "ownership changed"):
+            step.begin_forward(forward)
+        self.pool.write((0, 62), 1062)
+        step.begin_forward(forward)
+        self.assertEqual(step.field_check_ms.keys(), {"schedule", "worker", "ready"})
+
     def test_pool_release_and_same_numeric_row_reuse_invalidate_worker(self):
         batch, _ = self.prepared()
         worker = batch.get_model_worker_batch()
