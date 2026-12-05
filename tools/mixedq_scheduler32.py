@@ -1531,6 +1531,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     steady_counts["intergroup_checks_deferred"] += max(0, len(prefill_q)-1)
                 if "numeric_wave_fallback" in selection:
                     steady_counts["numeric_fallback_rounds"] += selection["numeric_wave_fallback"]
+                if os.environ.get("SCHEDULER_SET_ACTIVE_VISIBILITY") == "1":
+                    hits = sum(live.state.used_set_active_visibility for live in ready)
+                    if not hits:
+                        raise RuntimeError("active visibility A/B did not exercise the candidate")
+                    steady_counts.update(set_active_visibility_waves=1, set_active_visibility_requests=hits)
                 if profile_settlement:
                     steady_counts.update(detailed_decoder_waves=int(record_decoder_trace),
                                          decoder_bookkeeping_ms=settlement["bookkeeping_ms"],

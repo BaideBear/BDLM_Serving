@@ -12,6 +12,9 @@
 [同卡只换 prefill attention](mixedq/scheduler-32round.md#128-并发只切换-kv-only-prefill-attention)：
 FA2 两窗均未加速，FA3 次窗更快但首窗明显更慢；质量 Triton / FA2 / FA3 为
 59 / 58 / 56（满分 90）。两种替代都改变了解码轨迹，保留 Triton prefill。
+[活动 KV 可见行集合运算](mixedq/scheduler-32round.md#128-并发活动-kv-可见行改用集合运算)：
+每窗命中全部 4,096 个请求轮，工作量与 90 题回执不变，但采样结算无实质收益；
+次窗整波差值伴随 prefill 波动，候选默认关闭。
 
 **开源执行器与 MoE 的接入顺序。** [候选与验收边界](mixedq/open-source-runtime-candidates.md#下一轮哪些开源实现值得实接)：
 在 SGLang 内先试 vLLM Model Runner V2 的请求槽和页表增量更新机制，与完整前向分开验证；

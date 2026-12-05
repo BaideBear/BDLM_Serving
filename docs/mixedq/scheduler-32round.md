@@ -3951,6 +3951,33 @@ n164 `scheduler-prefill-attn-128-20261206-{triton,fa3,fa2}-h4` 均退出 0，每
 复算：`python -m tools.mixedq_scheduler_report row-targets TRITON FA3 FA2 --prefill-attention`，
 每臂路径指向 `1-q1150/n128`，另传相同的 `--corpus` 和 `--checkpoint`。
 
+##### 128 并发：活动 KV 可见行改用集合运算
+
+在 H800-4 依次运行对照、候选。沿用 LLaDA 2.1-mini、`extension90` FIFO seed
+`20261204`、软目标 1,150、Triton prefill、FA2 decoder 与分离前缀读图。候选将
+活动区间逐行检查改为区间集合与已初始化行取交集、减去脏行，再并入本轮 Q 行。
+不跳过已提交前缀的验证，也不改变 Q 选择、投影核验或采样。
+
+| 窗口 | 候选命中 / 请求轮数 | 采样结算 ms/波：对照 → 候选 | 独立 prefill ms/波：对照 → 候选 | 整波 ms：对照 → 候选 |
+| --- | ---: | ---: | ---: | ---: |
+| 首窗 | 4,096 / 4,096 | 11.281 → 11.250 | 25.300 → 25.302 | 81.124 → 81.158 |
+| 次窗 | 4,096 / 4,096 | 10.943 → 10.946 | 34.528 → 30.961 | 87.852 → 84.295 |
+
+两臂各窗实际 decoder Q 为 36,574 / 36,636，prompt Q 为 39,567 / 39,973，
+M2T 为 13,308 / 13,489，交付为 9,017 / 9,604；满并发，无回退。计量工作量、
+三项轨迹指纹和 90 个逐题回执均相同。首窗结算仅少约 0.03 ms/波，次窗结算不变，
+次窗整波差值几乎等于 prefill 的差值；**不把它归因于集合运算，默认关闭**。
+这不是 Optimus 验收。
+
+n164 `scheduler-set-visible-128-20261206-{control,candidate}-h4` 均退出 0，
+4 卡每臂后均恢复独占 holder 并核验心跳递增。封存启动器和审计位于
+`scheduler-set-visible-128-20261206-launch`；`audit-h4.json` SHA-256 为
+`9651dd7988b42b93ddc047af0480e9bc048768779ce6bbd0b9a98a1b565ebbd9`。
+同工作量复算使用 `tools.mixedq_prompt_trace_report._matched_host_kv_windows`，
+核验 `steady_windows` 内的 `set_active_visibility_waves` 与
+`set_active_visibility_requests`。候选设 `SCHEDULER_SET_ACTIVE_VISIBILITY=1`，
+两臂均设 `SCHEDULER_SET_ACTIVE_VISIBILITY_AB=1`。
+
 #### 各负载的 20% 验收口径
 
 单独按模型、负载和种子判定。墙钟须从波次准入计到采样与结算完成，按两个连续 32 波

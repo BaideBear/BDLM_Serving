@@ -72,8 +72,13 @@ def _bounded_active(ctrl, rows, prefix):
     if rows != tuple(sorted(set(rows))) or rows[-1] >= ctrl.end:
         raise RuntimeError("Invalid physical query set")
     upper = (rows[-1] // B + 1)*B
-    active = {p for p in range(ctrl.head, upper)
-              if p in ctrl.initialized and p not in ctrl.dirty}
+    if getattr(ctrl, "use_set_active_visibility", False):
+        active = set(range(ctrl.head, upper))
+        active.intersection_update(ctrl.initialized)
+        active.difference_update(ctrl.dirty)
+    else:
+        active = {p for p in range(ctrl.head, upper)
+                  if p in ctrl.initialized and p not in ctrl.dirty}
     active.update(rows)
     return active, max(active)+1
 
@@ -426,6 +431,8 @@ class FrozenState:
         self.reused_joint_choice = False
         self._prepared_choice = None
         self.retain_paid_history = retain_paid_history
+        self.use_set_active_visibility = environ.get("SCHEDULER_SET_ACTIVE_VISIBILITY") == "1"
+        self.used_set_active_visibility = False
         self.partitioned_paid_keys = environ.get("SCHEDULER_PARTITIONED_PAID_KEYS") == "1"
         self.used_partitioned_paid_keys = False
 
@@ -454,6 +461,7 @@ class FrozenState:
                                mask_id=self.mask_id, eos_ids=self.eos_ids)
         if not prepaid.used:
             raise RuntimeError("Frozen controller did not consume the prefill")
+        self.ctrl.use_set_active_visibility = self.use_set_active_visibility
         if not self.retain_paid_history:
             self.ctrl.records = _PaidEventCount()
 
@@ -787,6 +795,7 @@ class FrozenState:
             # Do not pin a previous full-vocabulary batch via a sliced logits tensor.
             self.ctrl.backend = None
         self.spawn_fired = payment.spawn_fired if self.head == head_start else None
+        self.used_set_active_visibility = self.use_set_active_visibility and payment.reused_prefix
         self.used_partitioned_paid_keys = payment.used_partitioned_keys
         if self.reuse_prewrite_head:
             self.reused_prewrite_head = payment.reused_prewrite_head

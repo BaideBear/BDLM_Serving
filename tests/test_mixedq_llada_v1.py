@@ -15,6 +15,7 @@ range assembled by ``bind_prompt`` without running attention.
 import math
 from dataclasses import replace
 from os import environ
+from random import Random
 from types import SimpleNamespace
 
 import pytest
@@ -29,6 +30,29 @@ VOCAB = 20
 PROMPT = tuple((i % 13) + 1 for i in range(32))
 PROMPT30 = PROMPT[:30]
 assert len(PROMPT) == B
+
+
+def test_set_active_visibility_preserves_window_and_dirty_guards():
+    pytest.importorskip("torch")
+    from bdlm_serving.runtime.mixedq_llada_v1 import _bounded_visibility
+
+    rng = Random(11)
+    for _ in range(160):
+        head = rng.randrange(1, 16)*B
+        end = head+rng.randrange(1, 2*B+1)
+        prefix = frozenset(range(head))
+        rng_mask = set(rng.sample(range(head, end), rng.randrange(end-head+1)))
+        rows = tuple(sorted(rng.sample(range(head, end), rng.randrange(1, end-head+1))))
+        dirty = {p for p in rng_mask if rng.randrange(2)}
+        ctrl = SimpleNamespace(head=head, end=end, initialized=prefix | rng_mask, dirty=dirty)
+        reference = _bounded_visibility(ctrl, rows, prefix)
+        ctrl.use_set_active_visibility = True
+        assert _bounded_visibility(ctrl, rows, prefix) == reference
+        ctrl.dirty.add(head-1)
+        assert _bounded_visibility(ctrl, rows, prefix) is None
+        ctrl.dirty.clear()
+        with pytest.raises(RuntimeError, match="Invalid physical query set"):
+            _bounded_visibility(ctrl, (*rows, rows[-1]), prefix)
 
 
 def _modules():

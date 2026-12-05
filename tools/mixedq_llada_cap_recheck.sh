@@ -242,7 +242,7 @@ if [[ "$src" != "$sealed" ]]; then
     if [[ ${SCHEDULER_PREFILL_WIDTH_PROBE:-0} == 1 ]]; then
       expected+=("Files $sealed/tools/mixedq_llada_timedb_replay.py and $src/tools/mixedq_llada_timedb_replay.py differ")
     fi
-    if [[ ${SCHEDULER_PAID_KEYS_AB:-0} == 1 ]]; then
+    if [[ ${SCHEDULER_PAID_KEYS_AB:-0} == 1 || ${SCHEDULER_SET_ACTIVE_VISIBILITY_AB:-0} == 1 ]]; then
       expected+=("Files $sealed/bdlm_serving/runtime/mixedq_llada_v1.py and $src/bdlm_serving/runtime/mixedq_llada_v1.py differ")
     fi
     if [[ ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 1 || ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 1 ||
