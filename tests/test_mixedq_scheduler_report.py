@@ -1,8 +1,20 @@
 import pytest
 
 from tools.mixedq_scheduler_report import (
-    _summarize_near_host, _summarize_row_target_abba, summarize_solver_replay, summarize_solver_shadow,
+    _summarize_near_host, _summarize_row_target_abba, equal_q_metrics, summarize_solver_replay, summarize_solver_shadow,
 )
+
+
+def test_equal_q_independently_measures_wall_tpf_delivery_and_matching():
+    opt = dict(decoder_F=64, actual_Q=100_000, M2T=200, committed=200, wall_ms=640)
+    higher_tpf = dict(opt, actual_Q=100_500, M2T=400, committed=240, wall_ms=700)
+    rows = equal_q_metrics(higher_tpf, opt)
+    assert rows["q_matched"] and rows["beats_tpf"] and rows["beats_delivered_tps"]
+    assert not rows["beats_wall"] and not rows["meets_latency_goal"]
+    reduced_wall = dict(opt, wall_ms=512)
+    assert equal_q_metrics(reduced_wall, opt)["meets_latency_goal"]
+    different_q = dict(reduced_wall, actual_Q=100_501)
+    assert not equal_q_metrics(different_q, opt)["beats_wall"]
 
 
 @pytest.fixture

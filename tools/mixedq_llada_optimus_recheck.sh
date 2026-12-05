@@ -2,11 +2,12 @@
 # Separate an uninstrumented FIFO reference from synchronized forward diagnostics.
 set -euo pipefail
 umask 077
-[[ $# == 3 ]] || { echo "usage: $0 RUN_ID {0|4} {check|run|replay}" >&2; exit 2; }
+[[ $# == 3 ]] || { echo "usage: $0 RUN_ID {0|4} {check|run|replay|check-equal-q|equal-q}" >&2; exit 2; }
 run=$1
 export GPU=$2
 mode=$3
-[[ "$run" =~ ^[A-Za-z0-9][A-Za-z0-9_-]+$ && ( "$mode" == check || "$mode" == run || "$mode" == replay ) ]]
+[[ "$run" =~ ^[A-Za-z0-9][A-Za-z0-9_-]+$ ]]
+case "$mode" in check|run|replay|check-equal-q|equal-q) ;; *) exit 2 ;; esac
 root=/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201
 src=$root/scheduler-standalone-prefill-moe-1796398295
 case "$GPU" in
@@ -14,6 +15,10 @@ case "$GPU" in
   4) n=128; seed=20261204 ;;
   *) exit 2 ;;
 esac
+queue_card=$GPU
+if [[ "$mode" == *equal-q ]]; then
+  n=256; seed=20261206; queue_card=0
+fi
 lane=$root/$run-h$GPU
 
 cd "$src"
@@ -51,7 +56,7 @@ export SCHEDULER_COHORT=extension90 SCHEDULER_SEED="$seed" OPTIMUS_ELASTIC_N="$n
 export OPTIMUS_PREFILL_ROWS=8192 OPTIMUS_FIFO_BACKLOG="$n"
 
 sha256sum --check --quiet "$root/scheduler-tuned-runtime-rows-1796399624-optimus-h0/code.sha256"
-CUDA_VISIBLE_DEVICES= "$MIXEDQ_PY" -B - "$root/scheduler-tuned-cap-abba-20261205-h$GPU" "$n" <<'PY'
+CUDA_VISIBLE_DEVICES= "$MIXEDQ_PY" -B - "$root/scheduler-tuned-cap-abba-20261205-h$queue_card" "$n" <<'PY'
 from hashlib import sha256
 from pathlib import Path
 import json
@@ -73,13 +78,14 @@ if (env["seed"], env["cohort"], env["cap"], env["queue_sha256"], env["corpus_sha
 if (source/"upstream.commit").read_text().strip() != "7343a37b2a69337caa452f17b59727dc6665f039":
     raise SystemExit("unexpected Optimus source pin")
 PY
-printf 'GPU=%s n=%s FIFO seed=%s; 64-wave reference and separate 128-wave diagnostic\n' "$GPU" "$n" "$seed"
-[[ "$mode" == run ]] || exit 0
+printf 'GPU=%s n=%s FIFO seed=%s; mode=%s\n' "$GPU" "$n" "$seed" "$mode"
+[[ "$mode" == run || "$mode" == equal-q ]] || exit 0
 mkdir "$lane"
 trap 'rc=$?; printf "%s\n" "$rc" > "$lane/exit"' EXIT
 OPTIMUS_FORWARD_PROFILE=0 OPTIMUS_FRAMEWORK_SHAPE_ROUNDS= OPTIMUS_ADMISSION_TRACE=0 \
   OPTIMUS_PLANNER_PROFILE=0 OPTIMUS_STEADY_WINDOWS=2 RESULT_DIR="$lane/reference" \
   bash tools/mixedq_h800_screen.sh elastic
+[[ "$mode" == run ]] || exit 0
 OPTIMUS_FORWARD_PROFILE=1 OPTIMUS_FRAMEWORK_SHAPE_ROUNDS="4 8 12 16 20 24 28 32" OPTIMUS_ADMISSION_TRACE=1 \
   OPTIMUS_PLANNER_PROFILE=1 OPTIMUS_STEADY_WINDOWS=4 RESULT_DIR="$lane/diagnostic" \
   bash tools/mixedq_h800_screen.sh elastic

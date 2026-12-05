@@ -1682,6 +1682,11 @@ def main():
     near.add_argument("optimus_lane", type=Path)
     near.add_argument("--corpus", type=Path, required=True)
     near.add_argument("--checkpoint", type=Path, required=True)
+    equal = commands.add_parser("equal-q-optimus")
+    equal.add_argument("root", type=Path)
+    equal.add_argument("run_id")
+    equal.add_argument("--corpus", type=Path, required=True)
+    equal.add_argument("--checkpoint", type=Path, required=True)
     reclaim = commands.add_parser("reclaim-probe")
     reclaim.add_argument("windows", type=Path, nargs=2)
     reclaim.add_argument("--control", type=Path, required=True)
@@ -1778,6 +1783,9 @@ def main():
         print(json.dumps(read_near_optimus(args.window, args.optimus_lane, args.corpus, args.checkpoint),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "reclaim-probe":
+    elif args.command == "equal-q-optimus":
+        print(json.dumps(read_equal_q_optimus(args.root, args.run_id, args.corpus, args.checkpoint),
+                         ensure_ascii=False, allow_nan=False, indent=2))
         print(json.dumps(read_reclaim_probe(args.windows, args.control, args.corpus, args.checkpoint),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "stage-bias":
@@ -1984,6 +1992,54 @@ def read_near_optimus(window, lane, corpus, checkpoint):
 
 
 def read_reclaim_probe(windows, control, corpus, checkpoint):
+def equal_q_metrics(mixed, optimus):
+    def per_wave(run):
+        n = run["decoder_F"]
+        return dict(q=run["actual_Q"]/n, tpf=run["M2T"]/n, delivered=run["committed"]/n,
+                    wall_ms=run["wall_ms"]/n, delivered_tps=1000*run["committed"]/run["wall_ms"])
+
+    a, b = per_wave(mixed), per_wave(optimus)
+    q_delta = (mixed["actual_Q"] - optimus["actual_Q"]) / optimus["actual_Q"]
+    reduction = 1 - a["wall_ms"]/b["wall_ms"]
+    matched = abs(q_delta) <= 0.005
+    return dict(mixedq=a, optimus=b, decoder_q_delta_pct=100*q_delta, q_matched=matched,
+                wall_reduction_pct=100*reduction, beats_wall=matched and reduction > 0,
+                meets_latency_goal=matched and a["wall_ms"] <= 0.8*b["wall_ms"],
+                beats_tpf=matched and a["tpf"] > b["tpf"],
+                beats_delivered_tps=matched and a["delivered_tps"] > b["delivered_tps"])
+
+
+def read_equal_q_optimus(root, run_id, corpus, checkpoint):
+    pairs = []
+    for gpu in (0, 4):
+        mixed_lane, opt_lane = (root/f"{run_id}-{s}-h{gpu}" for s in ("sglang", "optimus"))
+        if any((lane/"exit").read_text().strip() != "0" for lane in (mixed_lane, opt_lane)):
+            raise ValueError(f"GPU {gpu}: both contemporaneous arms must exit successfully")
+        opt_path = opt_lane/"reference"/"elastic"
+        pair = read_steady_row_targets([mixed_lane/"1-q2320"/"n256"], opt_path, corpus, checkpoint)
+        opt_meta = load_json(opt_path/"summary.json")
+        mixed, = pair["sglang"]
+        opt = pair["optimus"]
+        if (pair["n"] != 256 or pair["seed"] != 20261206 or mixed["decoder_F"] != 2*MEASURED
+                or mixed["underfilled"] or opt["underfilled"] or mixed["fallback_rounds"]
+                or sum(b["numeric_fallback_rounds"] for b in mixed["blocks"])
+                or mixed["first_window"]["row_target_overruns"]
+                or opt_meta["fifo_backlog"] != 256 or opt_meta["prefill_row_limit"] != 8192
+                or opt_meta["admission_trace"] or opt_meta.get("forward_profile")):
+            raise ValueError(f"GPU {gpu}: execution diverged from the registered online protocol")
+        pairs.append(dict(gpu=gpu, pair=pair, pooled=equal_q_metrics(mixed, opt),
+                          windows=[equal_q_metrics(a, b)
+                                   for a, b in zip(mixed["blocks"], opt["blocks"], strict=True)],
+                          optimus_prefill_batches_reported=opt_meta["prefill_batches"]))
+    if len({row["pair"]["gpu_uuid"] for row in pairs}) != 2:
+        raise ValueError("expected two independent physical GPUs")
+    return dict(run_id=run_id, q_tolerance_pct=0.5, wall_reduction_goal_pct=20, batches=pairs,
+                beats_wall=all(row["pooled"]["beats_wall"] for row in pairs),
+                meets_latency_goal=all(row["pooled"]["meets_latency_goal"] for row in pairs),
+                beats_delivered_tps=all(row["pooled"]["beats_delivered_tps"] for row in pairs),
+                beats_tpf=all(row["pooled"]["beats_tpf"] for row in pairs))
+
+
     old = next(batch for batch in load_json(control)["batches"] if batch["n"] == 128)
     reference, = old["sglang"]
     out = []

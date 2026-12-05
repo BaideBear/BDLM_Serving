@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 [[ $# == 3 || $# == 4 ]] || {
-  echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus|reclaim-probe|batched-reclaim|stage-bias|stage-bias-tight|stage-bias-factorial|solver-comparison|solver-shadow|solver-replay]" >&2; exit 2;
+  echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus|equal-q-optimus|reclaim-probe|batched-reclaim|stage-bias|stage-bias-tight|stage-bias-factorial|stage-bias-settlement|solver-comparison|solver-shadow|solver-replay]" >&2; exit 2;
 }
 run=$1
 export GPU=$2
@@ -27,6 +27,7 @@ case "$preset:$GPU" in
   abba:4) n=128; seed=20261204; targets=(1160 2009 2009 1160) ;;
   near-optimus:0) n=256; seed=20261206; targets=(2320) ;;
   near-optimus:4) n=128; seed=20261204; targets=(1160); export SCHEDULER_PROFILE_HOST=1 ;;
+  equal-q-optimus:0|equal-q-optimus:4) n=256; seed=20261206; targets=(2320) ;;
   reclaim-probe:0|reclaim-probe:4|batched-reclaim:0|batched-reclaim:4)
     n=128; seed=20261204; targets=(1160)
     src=$root/$run-code
