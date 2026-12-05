@@ -407,6 +407,7 @@ class _Driver:
         self.decoder_timing = None
         self.decoder_timing_selected = False
         self.prefill_timing = None
+        self.prompt_trace = None
         self.prefill_samples = []
         self.pending_prompt_check = None
         self.decoder_wave = 0
@@ -563,8 +564,11 @@ class _Driver:
     def drain_prompt_check(self):
         pending = self.pending_prompt_check
         self.pending_prompt_check = None
-        if pending is not None and not pending.item():
-            raise RuntimeError("Expected one finite hidden-state row per physical prefill input")
+        if pending is not None:
+            trace = getattr(self, "prompt_trace", None)
+            valid = pending.item() if trace is None else trace.record_check(pending)
+            if not valid:
+                raise RuntimeError("Expected one finite hidden-state row per physical prefill input")
 
     def forward(self, jobs, *, selected=None, direct_decoder=False, prompt_jobs=(),
                 defer_prompt_check=False, defer_decoder_check=False):
@@ -583,6 +587,7 @@ class _Driver:
         all_jobs = [*jobs, *prompt_jobs] if prompt_jobs else jobs
         kv_only = selected is None and self.prefill_kv_only
         timing = self.decoder_timing if selected is not None else self.prefill_timing
+        prompt_trace = self.prompt_trace if kv_only else None
         if selected is not None:
             options = {"reuse_committed": True} if self.reuse_committed_residents else {}
             if self.use_committed_prefix:
@@ -717,6 +722,8 @@ class _Driver:
                             rows, dtype=torch.long, device=batch.input_ids.device)
         if timing:
             timing.mark("worker_and_bind")
+        if prompt_trace is not None:
+            prompt_trace.mark("worker_and_bind")
         # Prove each K and V row is overwritten at every layer and the old
         # resident rows of all live requests (even those outside this wave)
         # stay untouched. NaNs in new rows cannot be supplied by stale KV.
@@ -741,11 +748,15 @@ class _Driver:
             model_forward = self.decoder_forward
         elif kv_only and self.prefill_forward is not None:
             model_forward = self.prefill_forward
+        if prompt_trace is not None:
+            model_forward = partial(prompt_trace.call, model_forward)
         if timing:
             outputs, graph_used = timing.call(model_forward, batch)
             timing.mark("model_submit")
         else:
             outputs, graph_used = model_forward(batch)
+        if prompt_trace is not None:
+            prompt_trace.mark("model_submit")
         if graph_used:
             raise RuntimeError("Expected one eager DLLM forward")
         self.physical_forwards += 1
@@ -755,6 +766,8 @@ class _Driver:
                     or outputs.device != slots.device):
                 raise RuntimeError("Expected one finite hidden-state row per physical prefill input")
             self.pending_prompt_check = _finite_extrema(outputs)
+            if prompt_trace is not None:
+                prompt_trace.mark("finite_enqueue")
             if not defer_prompt_check:
                 self.drain_prompt_check()
             logits = None
@@ -793,6 +806,8 @@ class _Driver:
                 live.kv_ids[p] = live.state.ids[p]
         if timing:
             timing.mark("logit_checks_and_kv_ledger")
+        if prompt_trace is not None:
+            prompt_trace.mark("validate_and_record_ids")
         return logits, plan
 
     def settle_prompt_jobs(self, jobs):
@@ -806,13 +821,20 @@ class _Driver:
 
     def pay_prompt_jobs(self, jobs, *, defer_prompt_check=False):
         timing = self.prefill_timing
+        trace = self.prompt_trace
+        if trace is not None:
+            trace.begin_group(jobs)
         if timing:
             timing.begin()
         self.reserve_wave(jobs)
+        if trace is not None:
+            trace.mark("reserve_slots")
         if timing:
             timing.mark("reserve_slots")
         self.forward(jobs, defer_prompt_check=defer_prompt_check)
         self.settle_prompt_jobs(jobs)
+        if trace is not None:
+            trace.end_group()
         if timing:
             timing.mark("settle_prompt")
             self.prefill_samples.append(dict(requests=len(jobs), q=sum(len(rows) for _, rows, _, _ in jobs),

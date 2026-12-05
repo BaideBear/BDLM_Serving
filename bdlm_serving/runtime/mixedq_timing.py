@@ -30,6 +30,69 @@ def host_nvtx(phase):
     return torch.cuda.nvtx.range(f"mixedq-host|{phase}")
 
 
+class PromptTrace:
+    """Record measured prompt groups; read events after the runner's final sync."""
+
+    def __init__(self, device):
+        import torch
+
+        self.stream = torch.cuda.current_stream(device)
+        self.event = torch.cuda.Event
+        self.rows = []
+        self.events = []
+        self.wave = None
+        self.group = None
+
+    def begin_wave(self, wave):
+        self.wave = dict(wave=wave, groups=[], checks=[])
+        self.rows.append(self.wave)
+
+    def end_wave(self, *, prefill_ms, wall_ms, prefill_q, decoder_q):
+        self.wave.update(prefill_ms=prefill_ms, wall_ms=wall_ms, prefill_q=prefill_q, decoder_q=decoder_q)
+        if [group["q"] for group in self.wave["groups"]] != prefill_q:
+            raise RuntimeError("prompt trace does not match the physical prefill ledger")
+        self.wave = None
+
+    def begin_group(self, jobs):
+        self.group = dict(requests=len(jobs), q=sum(len(rows) for _, rows, _, _ in jobs),
+                          phases={})
+        self.wave["groups"].append(self.group)
+        self.tick, self.thread_tick = time.perf_counter_ns(), time.thread_time_ns()
+
+    def mark(self, name):
+        now, thread = time.perf_counter_ns(), time.thread_time_ns()
+        self.group["phases"][name] = dict(wall_ms=(now-self.tick)/1e6,
+                                          thread_ms=(thread-self.thread_tick)/1e6)
+        self.tick, self.thread_tick = now, thread
+
+    def call(self, forward, batch):
+        begin, end = self.event(enable_timing=True), self.event(enable_timing=True)
+        begin.record(self.stream)
+        value = forward(batch)
+        end.record(self.stream)
+        self.events.append((self.group, begin, end))
+        return value
+
+    def end_group(self):
+        self.mark("settle_prompt")
+        self.group = None
+
+    def record_check(self, pending):
+        start, thread = time.perf_counter_ns(), time.thread_time_ns()
+        value = pending.item()
+        self.wave["checks"].append(dict(deferred=self.group is None,
+                                         wall_ms=(time.perf_counter_ns()-start)/1e6,
+                                         thread_ms=(time.thread_time_ns()-thread)/1e6))
+        return value
+
+    def collect(self, expected):
+        if len(self.rows) != expected or self.wave is not None:
+            raise RuntimeError("prompt trace does not cover the measured windows")
+        for group, begin, end in self.events:
+            group["model_stream_ms"] = begin.elapsed_time(end)
+        return self.rows
+
+
 class WaveTiming:
     def __init__(self, device, *, detail=False, thread_phases=False):
         import torch

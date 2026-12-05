@@ -1,3 +1,4 @@
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -7,8 +8,6 @@ from bdlm_serving.runtime import mixedq_timing as timing
 
 @pytest.fixture
 def fake_cuda(monkeypatch):
-    import torch
-
     state = SimpleNamespace(milliseconds=0, syncs=0, allocations=0)
 
     def synchronize():
@@ -28,8 +27,8 @@ def fake_cuda(monkeypatch):
         def elapsed_time(self, end):
             return end.at - self.at
 
-    monkeypatch.setattr(torch.cuda, "current_stream", lambda _: stream)
-    monkeypatch.setattr(torch.cuda, "Event", Event)
+    torch = SimpleNamespace(cuda=SimpleNamespace(current_stream=lambda _: stream, Event=Event))
+    monkeypatch.setitem(sys.modules, "torch", torch)
     monkeypatch.setattr(timing.time, "perf_counter_ns", lambda: state.milliseconds * 1_000_000)
     return state
 
@@ -83,3 +82,26 @@ def test_detail_flag_enables_wave_timing_without_coarse_flag(fake_cuda, monkeypa
     monkeypatch.delenv("BDLM_MIXEDQ_PROFILE", raising=False)
     monkeypatch.setenv("BDLM_MIXEDQ_PROFILE_DETAIL", "1")
     assert timing.WaveTiming.from_environment("receipt.jsonl", "cuda").detail
+
+
+def test_prompt_trace_reads_events_without_adding_a_sync(fake_cuda):
+    trace = timing.PromptTrace("cuda")
+    trace.begin_wave(0)
+    trace.begin_group([(None, (0, 1), 2, 0)])
+    fake_cuda.milliseconds += 2
+    trace.mark("reserve_slots")
+
+    def forward(_):
+        fake_cuda.milliseconds += 7
+        return "same output"
+
+    assert trace.call(forward, None) == "same output"
+    trace.mark("model_submit")
+    trace.end_group()
+    assert trace.record_check(SimpleNamespace(item=lambda: True))
+    trace.end_wave(prefill_ms=10, wall_ms=20, prefill_q=[2], decoder_q=8)
+    row, = trace.collect(1)
+    assert fake_cuda.syncs == 0
+    assert row["groups"][0]["model_stream_ms"] == 7
+    assert row["groups"][0]["phases"]["reserve_slots"]["wall_ms"] == 2
+    assert row["checks"][0]["deferred"]

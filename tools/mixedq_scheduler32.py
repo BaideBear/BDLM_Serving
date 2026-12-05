@@ -974,6 +974,13 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     if profile_prefill:
         driver.prefill_timing = WaveTiming(runner.device)
     defer_last_prompt_check = os.environ.get("SCHEDULER_DEFER_LAST_PROMPT_CHECK") == "1"
+    prompt_trace = None
+    if os.environ.get("SCHEDULER_PROMPT_TRACE") == "1":
+        if profile_prefill or delayed_prefill or mixed_prefill or not prefill_kv_only:
+            raise ValueError("prompt trace requires standalone KV-only prefill without other prefill timing")
+        from bdlm_serving.runtime.mixedq_timing import PromptTrace
+
+        prompt_trace = PromptTrace(runner.device)
     if defer_last_prompt_check and (profile_prefill or delayed_prefill or mixed_prefill or not prefill_kv_only):
         raise ValueError("deferred prompt validation needs standalone unprofiled KV-only prefill")
     max_prefill_q = runner.server_args.max_prefill_tokens
@@ -1108,6 +1115,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     steady_gc_start = len(gc_events)
                 before = inventory(driver.live)
             start = perf_counter_ns()
+            tracing_prompt = prompt_trace is not None and WARMUP <= i < steady_end
+            if tracing_prompt:
+                driver.prompt_trace = prompt_trace
+                prompt_trace.begin_wave(i-WARMUP)
             if gc_events is not None:
                 thread_start, gc_start = thread_time_ns(), len(gc_events)
             prefill_start = perf_counter_ns()
@@ -1319,6 +1330,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                             quality_completed_ms = (elapsed(quality_start) if following else 0.)
             driver.live[:] = [live for live in driver.live if not live.released]
             total_prompt_q = sum(prefill_q)+mixed_q
+            if tracing_prompt:
+                prompt_trace.end_wave(prefill_ms=prefill_ms, wall_ms=elapsed(start),
+                                      prefill_q=prefill_q, decoder_q=sum(row["actual_rows"] for row in chosen))
+                driver.prompt_trace = None
             if delayed_prefill:
                 paid_prompts = [(rc["request_id"], len(rc["positions"]))
                                 for group in report["prefill_waves"][first_prefill:] for rc in group]
@@ -1460,6 +1475,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                             "trace_retention": dict(mode=trace_retention, pack_ms=trace_pack_ms,
                                                     unpack_ms=trace_unpack_ms, packed_bytes=len(packed_trace or b""))}
                            if steady_windows > 1 else {}),
+                        **({"prompt_trace": prompt_trace.collect(steady_rounds)}
+                           if prompt_trace is not None else {}),
                         **({"quality": dict(requests=list(quality_results.values()), followup=dict(followup),
                                              followup_ms=followup_ms, remaining_at_window_end=quality_remaining,
                                              quality_completed_at_wave=quality_completed_at,
