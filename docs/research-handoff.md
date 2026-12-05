@@ -8,6 +8,9 @@
 128、256 的代表慢波里，prompt 模型调用墙钟为 641 / 860 ms，而主线程 CPU 仅
 34 / 65 ms。绑定与末组检查等待未出现同等放大。采样和逐题结果不变；下一步用
 CUDA API 与线程时间线确认阻塞点，不能把 CUDA event 的跨度当作 kernel 用时。
+后续[调度计数复查](mixedq/scheduler-32round.md#线程调度计数复查)再现 128 第 37 波，
+但节点未启用完整 schedstats，Nsight 启动超时。暂不能区分 CUDA 阻塞、外部调度
+或其他等待。256 同一波只复现较弱尖峰。
 
 **12 月 5 日，Host KV 同期等 Q 对照。** [128 / 256 并发](mixedq/scheduler-32round.md#host-kv-与冻结-optimus-的同期等-q-对照)：
 各窗实际 decoder Q 差异均 ≤0.26%。128 的首窗比 Optimus 少用 12.77% 墙钟，

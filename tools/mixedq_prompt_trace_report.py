@@ -26,7 +26,7 @@ def summarize(rows, windows, reference):
                 or not isclose(sum(w["prefill_ms"] for w in samples),
                                window["standalone_prefill_wall_ms"], abs_tol=0.01)):
             raise ValueError("trace, measured ledger and control do not agree")
-        parts, waves = defaultdict(float), []
+        parts, waves, kernel_modes = defaultdict(float), [], set()
         for wave in samples:
             phases = defaultdict(float)
             for group in wave["groups"]:
@@ -34,6 +34,12 @@ def summarize(rows, windows, reference):
                     for clock in ("wall_ms", "thread_ms"):
                         phases[f"{name}_{clock}"] += timing[clock]
                 phases["model_stream_ms"] += group["model_stream_ms"]
+                if "model_schedstat" in group:
+                    stat = group["model_schedstat"]
+                    kernel_modes.add(stat.get("kernel_enabled"))
+                    for key in ("runtime_ms", "runnable_wait_ms", "slices"):
+                        phases[f"model_schedstat_{key}"] += stat[key]
+                    phases["model_schedstat_groups"] += 1
             for check in wave["checks"]:
                 bucket = "deferred_readback" if check["deferred"] else "inline_readback"
                 for clock in ("wall_ms", "thread_ms"):
@@ -48,6 +54,7 @@ def summarize(rows, windows, reference):
             first_wave=start, traced_wall_per_wave_ms=window["wall_ms"]/32,
             control_wall_per_wave_ms=control["wall_ms"]/32,
             mean_phase_ms={k: v/32 for k, v in parts.items()},
+            schedstats_kernel_enabled=next(iter(kernel_modes)) if len(kernel_modes) == 1 else None,
             slow_prefill=sorted(waves, key=lambda w: w["prefill_ms"], reverse=True)[:3],
             slow_waves=sorted(waves, key=lambda w: w["wall_ms"], reverse=True)[:3]))
     return result

@@ -30,10 +30,27 @@ def host_nvtx(phase):
     return torch.cuda.nvtx.range(f"mixedq-host|{phase}")
 
 
+def _linux_thread_schedstat():
+    try:
+        with open("/proc/thread-self/schedstat", encoding="ascii") as stat:
+            runtime, runnable_wait, slices = map(int, stat.read().split())
+    except (OSError, ValueError):
+        return None
+    return runtime, runnable_wait, slices
+
+
+def _linux_schedstats_enabled():
+    try:
+        with open("/proc/sys/kernel/sched_schedstats", encoding="ascii") as enabled:
+            return enabled.read().strip() == "1"
+    except OSError:
+        return None
+
+
 class PromptTrace:
     """Record measured prompt groups; read events after the runner's final sync."""
 
-    def __init__(self, device):
+    def __init__(self, device, *, schedstat=False):
         import torch
 
         self.stream = torch.cuda.current_stream(device)
@@ -42,6 +59,8 @@ class PromptTrace:
         self.events = []
         self.wave = None
         self.group = None
+        self.schedstat = schedstat
+        self.schedstats_enabled = _linux_schedstats_enabled() if schedstat else None
 
     def begin_wave(self, wave):
         self.wave = dict(wave=wave, groups=[], checks=[])
@@ -67,9 +86,14 @@ class PromptTrace:
 
     def call(self, forward, batch):
         begin, end = self.event(enable_timing=True), self.event(enable_timing=True)
+        stat_before = _linux_thread_schedstat() if self.schedstat else None
         begin.record(self.stream)
         value = forward(batch)
         end.record(self.stream)
+        if stat_before is not None and (stat_after := _linux_thread_schedstat()) is not None:
+            runtime, wait, slices = (b-a for a, b in zip(stat_before, stat_after))
+            self.group["model_schedstat"] = dict(runtime_ms=runtime/1e6, runnable_wait_ms=wait/1e6,
+                                                  slices=slices, kernel_enabled=self.schedstats_enabled)
         self.events.append((self.group, begin, end))
         return value
 

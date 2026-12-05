@@ -84,8 +84,11 @@ def test_detail_flag_enables_wave_timing_without_coarse_flag(fake_cuda, monkeypa
     assert timing.WaveTiming.from_environment("receipt.jsonl", "cuda").detail
 
 
-def test_prompt_trace_reads_events_without_adding_a_sync(fake_cuda):
-    trace = timing.PromptTrace("cuda")
+def test_prompt_trace_reads_events_without_adding_a_sync(fake_cuda, monkeypatch):
+    schedstat = iter([(1_000_000, 4_000_000, 20), (3_000_000, 9_000_000, 22)])
+    monkeypatch.setattr(timing, "_linux_thread_schedstat", lambda: next(schedstat))
+    monkeypatch.setattr(timing, "_linux_schedstats_enabled", lambda: False)
+    trace = timing.PromptTrace("cuda", schedstat=True)
     trace.begin_wave(0)
     trace.begin_group([(None, (0, 1), 2, 0)])
     fake_cuda.milliseconds += 2
@@ -103,5 +106,7 @@ def test_prompt_trace_reads_events_without_adding_a_sync(fake_cuda):
     row, = trace.collect(1)
     assert fake_cuda.syncs == 0
     assert row["groups"][0]["model_stream_ms"] == 7
+    assert row["groups"][0]["model_schedstat"] == dict(runtime_ms=2, runnable_wait_ms=5, slices=2,
+                                                       kernel_enabled=False)
     assert row["groups"][0]["phases"]["reserve_slots"]["wall_ms"] == 2
     assert row["checks"][0]["deferred"]

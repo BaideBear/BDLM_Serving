@@ -980,7 +980,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             raise ValueError("prompt trace requires standalone KV-only prefill without other prefill timing")
         from bdlm_serving.runtime.mixedq_timing import PromptTrace
 
-        prompt_trace = PromptTrace(runner.device)
+        prompt_trace = PromptTrace(runner.device, schedstat=os.environ.get("SCHEDULER_PROMPT_SCHEDSTAT") == "1")
     if defer_last_prompt_check and (profile_prefill or delayed_prefill or mixed_prefill or not prefill_kv_only):
         raise ValueError("deferred prompt validation needs standalone unprofiled KV-only prefill")
     max_prefill_q = runner.server_args.max_prefill_tokens

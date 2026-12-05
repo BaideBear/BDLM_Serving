@@ -2984,6 +2984,25 @@ Optimus。两臂全窗都满并发，Mixed-Q 无 fallback；四个窗口实算 d
 复算用项目 Python 运行 `python -m tools.mixedq_prompt_trace_report TRACE_ARM CONTROL_ARM`；
 参数是各自的 `1-tuned_decoder_moe` 目录。
 
+#### 线程调度计数复查
+
+两张卡各重跑同一 64 波，用 `SCHEDULER_PROMPT_TRACE=1 SCHEDULER_PROMPT_SCHEDSTAT=1`
+在模型调用前后读 `/proc/thread-self/schedstat`，没有新增 CUDA 同步。各窗实算 Q、
+M2T、交付计数、首窗指纹和 90 题逐项输出均与无探针对照相同。
+
+| 并发 / 波次（零起） | Prompt Q | 模型调用墙钟（ms） | 主线程 CPU（ms） | 记录到的 runqueue 增量（ms） |
+| --- | ---: | ---: | ---: | ---: |
+| 128 / 37 | 1,089 | 586.39 | 31.04 | 0.032 |
+| 256 / 1 | 5,003 | 131.40 | 62.68 | 0.046 |
+
+128 第 37 波再次出现，约 555 ms 未消耗主线程 CPU；256 第 1 波仍偏慢，但未复现
+上一轮的秒级幅度。n164 的 `kernel.sched_schedstats` 为 0，不能把上表的 runqueue
+增量当成完整计量，**不能据此排除抢占或外部调度压力**。Nsight CPU 采样权限检查
+不通过，CUDA/OSRT 采集也在启动时报 75 秒超时，无新 `.nsys-rep`；未获得能给慢波
+归因的 CUDA API 时间线。下一次用单波应用层调用剖析，或用可用的进程级等待证据
+补齐；不调整系统设置。原始回执为 `scheduler-prompt-schedstat-20261205-sglang-h{0,4}`，
+两卡退出 0 并恢复 holder；Nsight 失败回执为 `scheduler-prompt-nsys-20261205-sglang-h4`。
+
 #### 各负载的 20% 验收口径
 
 单独按模型、负载和种子判定。墙钟须从波次准入计到采样与结算完成，按两个连续 32 波
