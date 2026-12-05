@@ -957,6 +957,18 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      packed_decoder_readback=os.environ.get("SCHEDULER_PACKED_DECODER_READBACK") == "1",
                      unique_prompt_ownership=unique_prompt_ownership, decoder_forward=tuned_forward,
                      prefill_forward=tuned_forward if tune_prefill_moe else None)
+    prompt_scratch = None
+    if os.environ.get("SCHEDULER_PROMPT_QK_SCRATCH") == "1":
+        from functools import partial
+
+        from bdlm_serving.runtime.mixedq_prompt_scratch import PromptQKNormScratch
+
+        if not prefill_kv_only or not tune_prefill_moe or mixed_prefill or delayed_prefill:
+            raise ValueError("Q/K scratch requires standalone eager KV-only prefill with the tuned model")
+        started = perf_counter_ns()
+        prompt_scratch = PromptQKNormScratch(runner.model, max_rows=512)
+        driver.prefill_forward = partial(prompt_scratch.run, tuned_forward)
+        report["prompt_qk_scratch"] = dict(bytes=prompt_scratch.bytes, setup_ms=elapsed(started), max_rows=512)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -1445,6 +1457,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             raise RuntimeError("continuous FIFO leaked SGLang request or KV slots")
 
     trace_unpack_ms = 0.
+    if prompt_scratch is not None:
+        if prompt_scratch.calls == 0:
+            raise RuntimeError("prompt Q/K scratch was never used")
+        report["prompt_qk_scratch"].update(eligible_groups=prompt_scratch.eligible_groups,
+                                            norm_calls=prompt_scratch.calls)
     if packed_trace is not None:
         tick = perf_counter_ns()
         rounds, warmup, sample_steps, initial_decoder_receipts, completed = marshal.loads(packed_trace)
@@ -1482,6 +1499,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                            if steady_windows > 1 else {}),
                         **({"prompt_trace": prompt_trace.collect(steady_rounds)}
                            if prompt_trace is not None else {}),
+                        **({"prompt_qk_scratch": report["prompt_qk_scratch"]}
+                           if prompt_scratch is not None else {}),
                         **({"quality": dict(requests=list(quality_results.values()), followup=dict(followup),
                                              followup_ms=followup_ms, remaining_at_window_end=quality_remaining,
                                              quality_completed_at_wave=quality_completed_at,

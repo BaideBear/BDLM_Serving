@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from bdlm_serving.runtime import mixedq_timing as timing
-from tools.mixedq_prompt_trace_report import allocator_arm, audit_allocator
+from tools.mixedq_prompt_trace_report import allocator_arm, audit_allocator, audit_prompt_scratch
 
 
 @pytest.mark.parametrize("mode", ["True", "False"])
@@ -61,6 +61,13 @@ def test_allocator_ab_report_requires_matched_receipts_and_complete_counters(tmp
     assert report["matched_quality_receipts"] == 90
     assert report["disabled"]["windows"][0]["counter_deltas"]["num_device_alloc"] == 1
     assert report["enabled"]["windows"][1]["p95_wave_ms"] == 100
+    for path in paths:
+        (path / "environment.json").write_text(json.dumps(env))
+    with pytest.raises(ValueError, match="exactly one observed scratch arm"):
+        audit_prompt_scratch(*paths)
+    receipt = dict(bytes=128, eligible_groups=1, norm_calls=40)
+    (paths[0] / "summary.json").write_text(json.dumps(dict(summary, prompt_qk_scratch=receipt)))
+    assert audit_prompt_scratch(*paths)["scratch_setup"] == receipt
     del rows[0]["groups"][0]["model_allocator_delta"]["num_ooms"]
     with pytest.raises(ValueError, match="counter was not captured"):
         allocator_arm(summary)

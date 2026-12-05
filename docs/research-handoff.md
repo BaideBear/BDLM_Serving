@@ -17,6 +17,8 @@ CUDA API 与线程时间线确认阻塞点，不能把 CUDA event 的跨度当�
 [Allocator 开关双卡换序](mixedq/scheduler-32round.md#expandable_segments-同卡换序)已完成：
 四臂在同一个 Q=169 prompt 组各有一次 2 MiB 分配，关闭 `expandable_segments` 不消除分配，
 墙钟收益不跨卡复现。90 题与实际 Q 保持一致，0/4 已恢复 holder，默认配置不变。
+[小批 prefill Q/K RMSNorm 输出复用](mixedq/scheduler-32round.md#小批-prefill-的-qk-rmsnorm-输出复用)
+双卡换序也未消除分配或稳定降低整波 P95，峰值显存增加 50 MiB，不合入默认路径。
 
 **12 月 5 日，Host KV 同期等 Q 对照。** [128 / 256 并发](mixedq/scheduler-32round.md#host-kv-与冻结-optimus-的同期等-q-对照)：
 各窗实际 decoder Q 差异均 ≤0.26%。128 的首窗比 Optimus 少用 12.77% 墙钟，

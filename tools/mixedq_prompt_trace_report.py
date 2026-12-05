@@ -109,8 +109,7 @@ def allocator_arm(summary):
     return result
 
 
-def audit_allocator(enabled, disabled):
-    paths = (enabled, disabled)
+def _paired_allocations(paths):
     for arm in paths:
         if (arm.parents[2] / "exit").read_text().strip() != "0":
             raise ValueError("run or holder restoration did not finish")
@@ -119,11 +118,8 @@ def audit_allocator(enabled, disabled):
             "closing_timedb_sha256", "checkpoint_config_sha256", "decoder_moe_table_sha256")
     if any(env[0].get(k) is None or env[0][k] != env[1].get(k) for k in keys):
         raise ValueError("allocator A/B must have the same GPU, workload and TimeDB")
-    for receipt, mode in zip(env, ("True", "False"), strict=True):
-        if not receipt.get("host_kv_leases") or receipt.get("allocator_timedb_diagnostic") != dict(
-                diagnostic_only=True, calibrated="expandable_segments:True",
-                runtime=f"expandable_segments:{mode}"):
-            raise ValueError("allocator diagnostic receipt does not match its arm")
+    if not all(e.get("host_kv_leases") for e in env):
+        raise ValueError("allocator measurements require Host KV")
     a, b = [read_json(p, "summary.json") for p in paths]
     qa, qb = [read_json(p, "quality.json")["requests"] for p in paths]
     if (len(qa) != 90 or qa != qb or any(a[k] is None or a[k] != b[k] for k in
@@ -134,20 +130,45 @@ def audit_allocator(enabled, disabled):
     geometry = lambda s: [(r["decoder_q"], r["prefill_q"]) for r in s["prompt_trace"]]
     if geometry(a) != geometry(b):
         raise ValueError("allocator diagnostic changed per-wave Q geometry")
-    return dict(gpu_uuid=env[0]["gpu_uuid"], matched_quality_receipts=len(qa),
-                timedb_sha256=env[0]["timedb_sha256"],
+    return env, (a, b), dict(gpu_uuid=env[0]["gpu_uuid"], matched_quality_receipts=len(qa),
+                             timedb_sha256=env[0]["timedb_sha256"])
+
+
+def audit_allocator(enabled, disabled):
+    env, (a, b), provenance = _paired_allocations((enabled, disabled))
+    for receipt, mode in zip(env, ("True", "False"), strict=True):
+        if receipt.get("allocator_timedb_diagnostic") != dict(
+                diagnostic_only=True, calibrated="expandable_segments:True",
+                runtime=f"expandable_segments:{mode}"):
+            raise ValueError("allocator diagnostic receipt does not match its arm")
+    return dict(**provenance,
                 enabled=dict(window_peak_allocated_bytes=a["window_peak_allocated_bytes"], windows=allocator_arm(a)),
                 disabled=dict(window_peak_allocated_bytes=b["window_peak_allocated_bytes"], windows=allocator_arm(b)))
+
+
+def audit_prompt_scratch(scratch, control):
+    env, (a, b), provenance = _paired_allocations((scratch, control))
+    info = a.get("prompt_qk_scratch", {})
+    if (not info.get("norm_calls") or not info.get("eligible_groups") or not info.get("bytes")
+            or b.get("prompt_qk_scratch") is not None
+            or any(e.get("allocator_timedb_diagnostic") is not None for e in env)):
+        raise ValueError("scratch comparison needs exactly one observed scratch arm and normal calibration")
+    return dict(**provenance, scratch_setup=info,
+                scratch=dict(window_peak_allocated_bytes=a["window_peak_allocated_bytes"], windows=allocator_arm(a)),
+                control=dict(window_peak_allocated_bytes=b["window_peak_allocated_bytes"], windows=allocator_arm(b)))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", type=Path, help="traced 1-tuned_decoder_moe receipt")
     parser.add_argument("control", type=Path, help="untraced 1-tuned_decoder_moe receipt")
-    parser.add_argument("--allocator-ab", action="store_true",
-                        help="instead compare traced allocator enabled and disabled receipts")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--allocator-ab", action="store_true",
+                       help="instead compare traced allocator enabled and disabled receipts")
+    modes.add_argument("--prompt-scratch-ab", action="store_true",
+                       help="instead compare traced prompt Q/K scratch and control receipts")
     args = parser.parse_args()
-    report = audit_allocator if args.allocator_ab else audit
+    report = audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab else audit
     print(json.dumps(report(args.trace, args.control), allow_nan=False, indent=2))
 
 
