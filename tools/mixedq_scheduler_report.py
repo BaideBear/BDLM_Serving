@@ -1224,6 +1224,39 @@ def read_steady_row_targets(windows, optimus, corpus, checkpoint, *, abba=False,
     return result
 
 
+def read_prefill_attention_windows(roots, corpus, checkpoint):
+    """Score a prefill-only route change without claiming trajectory parity."""
+    backends = ("sglang_triton", "sgl_fa3", "flashinfer_fa2")
+    if len(roots) != len(backends):
+        raise ValueError("prefill comparison requires Triton, FA3, and FA2 in that order")
+    for root, backend in zip(roots, backends, strict=True):
+        if (root.parents[1] / "exit").read_text().strip() != "0":
+            raise ValueError(f"{root}: run or holder recovery did not finish")
+        env = load_json(root / "1-tuned_decoder_moe/environment.json")
+        if (env.get("prefill_attention") != backend or env.get("decoder_attention") != "flashinfer_fa2"
+                or env.get("prefill_width") != 32 or env.get("prefill_kv_only") is not True):
+            raise ValueError(f"{root}: unexpected prefill or decoder route")
+    result = read_steady_row_targets(roots, None, corpus, checkpoint, timing_variant="prefill_attention")
+    arms = result["sglang"]
+    if (result["n"] != 128 or result["seed"] != 20261204
+            or any(arm["decoder_F"] != 2 * MEASURED or arm["underfilled"] or arm["fallback_rounds"]
+                   or arm["target_Q"] != 1150 for arm in arms)):
+        raise ValueError("prefill comparison must keep the registered 128-request workload")
+    reference = arms[0]
+    keys = ("actual_Q", "prefill_Q", "prefill_F", "M2T", "committed", "request_rounds", "completed")
+    fingerprints = ("decoder_metadata_sha256", "sample_steps_sha256", "warmup_sample_steps_sha256")
+    for backend, arm in zip(backends, arms, strict=True):
+        if any(w.get("split_prefix_waves") != MEASURED or not w.get("ownership_checked_rows")
+               or w["numeric_fallback_rounds"] for w in arm["blocks"]):
+            raise ValueError("prefill comparison did not exercise the frozen decoder fast paths")
+        arm["prefill_backend"] = backend
+        arm["same_work_vs_triton"] = all(x[k] == y[k] for x, y in zip(
+            arm["blocks"], reference["blocks"], strict=True) for k in keys)
+        arm["same_fingerprints_vs_triton"] = all(arm["first_window"][k]
+            and arm["first_window"][k] == reference["first_window"][k] for k in fingerprints)
+    return result
+
+
 def _read_steady_arms(arms, *, allow_different_budgets=False):
     entries = []
     common, ledger = set(), set()
@@ -1727,6 +1760,8 @@ def main():
     comparison = row_targets.add_mutually_exclusive_group(required=True)
     comparison.add_argument("--optimus", type=Path)
     comparison.add_argument("--abba", action="store_true")
+    comparison.add_argument("--prefill-attention", action="store_true",
+                            help="audit Triton, FA3 and FA2 KV-only prefill routes in that order")
     row_targets.add_argument("--corpus", type=Path, required=True)
     row_targets.add_argument("--checkpoint", type=Path, required=True)
     row_targets_plot = commands.add_parser("row-targets-plot")
@@ -1819,8 +1854,10 @@ def main():
     elif args.command == "row-sweep":
         print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-targets":
-        print(json.dumps(read_steady_row_targets(args.windows, args.optimus, args.corpus, args.checkpoint, abba=args.abba),
-                         ensure_ascii=False, allow_nan=False, indent=2))
+        rows = (read_prefill_attention_windows(args.windows, args.corpus, args.checkpoint)
+                if args.prefill_attention else
+                read_steady_row_targets(args.windows, args.optimus, args.corpus, args.checkpoint, abba=args.abba))
+        print(json.dumps(rows, ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-targets-plot":
         plot_steady_row_targets(load_json(args.summary), args.out)
     elif args.command == "row-sweep-plot":

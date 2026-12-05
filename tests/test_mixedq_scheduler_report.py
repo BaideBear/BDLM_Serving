@@ -1,6 +1,6 @@
 import pytest
 
-from tools import mixedq_llada_host_kv_report as host_kv_report
+from tools import mixedq_llada_host_kv_report as host_kv_report, mixedq_scheduler_report as scheduler_report
 from tools.mixedq_scheduler_report import (
     _summarize_near_host, _summarize_row_target_abba, equal_q_metrics, summarize_solver_replay, summarize_solver_shadow,
 )
@@ -74,6 +74,32 @@ def test_host_kv_pair_requires_split_read_audit_when_requested(tmp_path, monkeyp
     audit = host_kv_report.read_pair(*args, split_read_control=control)["split_read_ab"]
     assert audit["matched_quality_receipts"] == 90
     assert called == [(mixed / "1-q1150/n128/1-tuned_decoder_moe", control)]
+
+
+def test_prefill_attention_labels_changed_work_and_rejects_missing_path(tmp_path, monkeypatch):
+    roots = [tmp_path / name / "1-q1150/n128" for name in ("sglang_triton", "sgl_fa3", "flashinfer_fa2")]
+    for root in roots:
+        root.mkdir(parents=True)
+        (root.parents[1] / "exit").write_text("0\n")
+    monkeypatch.setattr(scheduler_report, "load_json", lambda p: {
+        "prefill_attention": p.parents[3].name, "decoder_attention": "flashinfer_fa2",
+        "prefill_width": 32, "prefill_kv_only": True,
+    })
+    w = dict.fromkeys(("actual_Q", "prefill_Q", "prefill_F", "M2T", "committed", "request_rounds", "completed"), 32)
+    w.update(split_prefix_waves=32, ownership_checked_rows=4096, numeric_fallback_rounds=0)
+    hashes = dict.fromkeys(("decoder_metadata_sha256", "sample_steps_sha256", "warmup_sample_steps_sha256"), "same")
+    arms = [dict(decoder_F=64, underfilled=0, fallback_rounds=0, target_Q=1150, first_window=dict(hashes),
+                 blocks=[dict(w), dict(w)]) for _ in roots]
+    arms[1]["blocks"][1]["actual_Q"] += 1
+    arms[1]["first_window"]["sample_steps_sha256"] = "different"
+    monkeypatch.setattr(scheduler_report, "read_steady_row_targets",
+                        lambda *args, **kwargs: dict(n=128, seed=20261204, sglang=arms))
+    result = scheduler_report.read_prefill_attention_windows(roots, None, None)
+    assert [a["same_work_vs_triton"] for a in result["sglang"]] == [True, False, True]
+    assert [a["same_fingerprints_vs_triton"] for a in result["sglang"]] == [True, False, True]
+    arms[2]["blocks"][0]["split_prefix_waves"] = 31
+    with pytest.raises(ValueError, match="fast paths"):
+        scheduler_report.read_prefill_attention_windows(roots, None, None)
 
 
 @pytest.fixture

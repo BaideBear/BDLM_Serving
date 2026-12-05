@@ -2274,6 +2274,14 @@ def main():
                     raise ValueError("prefill width override requires the tuned standalone private path")
                 prefill_width = int(runtime_prefill_width)
             host_edit_selection = args.use_host_edits or host_edit_selection
+            runtime_prefill_attention = os.environ.get("SCHEDULER_RUNTIME_PREFILL_ATTENTION")
+            if runtime_prefill_attention is not None:
+                if (runtime_prefill_attention not in ("sglang_triton", "sgl_fa3", "flashinfer_fa2")
+                        or args.paired_prefill_attention or args.profile_prefill or prefill_width != 32
+                        or not (tuned_decoder_moe and prefill_kv_only and use_private_layout)
+                        or mixed_probe is not None or mixed_prefill):
+                    raise ValueError("prefill attention override requires tuned standalone private KV-only prefill")
+                prefill_backend = runtime_prefill_attention
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)
             rows_only = rows_only or shared_quote_menu
@@ -2458,7 +2466,7 @@ def main():
                 metadata["packed_decoder_readback"] = True
             if os.environ.get("SCHEDULER_HOST_KV_LEASES") == "1":
                 metadata["host_kv_leases"] = True
-            if args.paired_prefill_attention:
+            if args.paired_prefill_attention or runtime_prefill_attention is not None:
                 metadata.update(prefill_attention=prefill_backend, decoder_attention="flashinfer_fa2")
             if args.paired_live_prefill:
                 metadata.update(next_wave_admission=True, mixed_prefill=mixed_prefill,

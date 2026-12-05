@@ -3920,6 +3920,37 @@ n164 `scheduler-split-read-128-20261206-{optimus,candidate,control}-h4` 均退�
 --row-target 1150 --require-combined --split-read-control CONTROL/1-q1150/n128/1-tuned_decoder_moe`
 及同样的 `--corpus`、`--checkpoint` 参数。
 
+##### 128 并发：只切换 KV-only prefill attention
+
+在 H800-4 依次运行 SGLang Triton、SGLang FA3、FlashInfer FA2 三臂。沿用上节
+LLaDA 2.1-mini、FIFO、预算、分离前缀读图和 decoder FA2；只改变独立 KV-only
+prefill 的 attention 后端，分组宽度仍为 32。每臂预热 8 波，连续计量两个 32 波。
+
+| Prefill 后端 | 整波 ms/波：首窗 / 次窗 | Prefill 墙钟 ms/波：首窗 / 次窗 | TPF：首窗 / 次窗 | 交付 token/s：首窗 / 次窗 | 正确 / 90 | 与 Triton 输出 ID 完全相同 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| SGLang Triton | 81.30 / 86.68 | 25.18 / 33.52 | 415.88 / 421.53 | 3,466 / 3,462 | 59 | 90 |
+| SGLang FA3 | 133.31 / 74.62 | 76.07 / 22.51 | 413.09 / 419.16 | 2,153 / 3,993 | 56 | 66 |
+| FlashInfer FA2 | 82.68 / 91.13 | 25.27 / 38.82 | 413.59 / 413.19 | 3,372 / 3,200 | 58 | 70 |
+
+三臂实际 decoder Q 分别为 `36,574 / 36,636`、`36,603 / 36,552`、
+`36,569 / 36,623`，相对 Triton 各窗偏差均不超过 0.23%。但 prompt Q 分别是
+`39,567 / 39,973`、`38,038 / 40,490`、`40,645 / 39,415`；每窗都是 32 次
+prefill。FA2/FA3 的轨迹指纹与 Triton 不同，逐题正确性分别是 1 胜 2 负和
+1 胜 4 负。三臂每窗均满并发、无回退，decoder 快路径每窗命中 32 波。
+
+这是单次顺序筛选，不隔离 attention 算子耗时，也未证明 FA3 首窗慢波的直接成因。
+FA2 两窗均未加速，FA3 次窗的收益伴随首窗减速及正确率下降；**保留 Triton
+prefill，不用该结果更新 Optimus 验收或预算模型**。下一步继续减少不改变解码轨迹的
+运行时准备和结算成本。
+
+n164 `scheduler-prefill-attn-128-20261206-{triton,fa3,fa2}-h4` 均退出 0，每臂后
+4 卡均恢复独占 holder 并核验心跳递增。三臂使用
+`SCHEDULER_RUNTIME_PREFILL_ATTENTION={sglang_triton,sgl_fa3,flashinfer_fa2}`。
+`scheduler-prefill-attn-128-20261206-audit/h4.json` 的 SHA-256 为
+`caaba2b81e467887b1c661dd23f6a76379001517871a26927eca8f881ca12bdc`。
+复算：`python -m tools.mixedq_scheduler_report row-targets TRITON FA3 FA2 --prefill-attention`，
+每臂路径指向 `1-q1150/n128`，另传相同的 `--corpus` 和 `--checkpoint`。
+
 #### 各负载的 20% 验收口径
 
 单独按模型、负载和种子判定。墙钟须从波次准入计到采样与结算完成，按两个连续 32 波

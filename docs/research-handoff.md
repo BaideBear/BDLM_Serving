@@ -9,6 +9,9 @@
 实际 decoder Q 偏差 <0.08%；相对冻结 Optimus，两个连续窗口均提速，分别减时
 13.39% / 6.91%，交付分别为 3,479 / 3,783 对 2,562 / 2,837 token/s，
 未过逐窗 20% 门槛。分离读图和原组合的冻结轨迹与 90 题回执一致，均 59/90。
+[同卡只换 prefill attention](mixedq/scheduler-32round.md#128-并发只切换-kv-only-prefill-attention)：
+FA2 两窗均未加速，FA3 次窗更快但首窗明显更慢；质量 Triton / FA2 / FA3 为
+59 / 58 / 56（满分 90）。两种替代都改变了解码轨迹，保留 Triton prefill。
 
 **开源执行器与 MoE 的接入顺序。** [候选与验收边界](mixedq/open-source-runtime-candidates.md#下一轮哪些开源实现值得实接)：
 在 SGLang 内先试 vLLM Model Runner V2 的请求槽和页表增量更新机制，与完整前向分开验证；
