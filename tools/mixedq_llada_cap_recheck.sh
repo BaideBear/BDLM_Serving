@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Reuse the sealed tuned executor; the only arm-level change is the soft Q target.
+set -euo pipefail
+umask 077
+[[ $# == 3 ]] || { echo "usage: $0 CAP_RUN_ID {0|4} {check|run}" >&2; exit 2; }
+run=$1
+export GPU=$2
+mode=$3
+[[ "$run" =~ ^[A-Za-z0-9][A-Za-z0-9_-]+$ && ( "$mode" == check || "$mode" == run ) ]]
+root=/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201
+src=$root/scheduler-standalone-prefill-moe-1796398295
+baseline=$root/scheduler-tuned-runtime-rows-1796399624-q3963-first-h0
+deps=/data1/project_data/gx-loopep-20261119/fastenv
+case "$GPU" in
+  0) n=256; seed=20261206; targets=(3072 3963 3963 3072) ;;
+  4) n=128; seed=20261204; targets=(1160 2009 2009 1160) ;;
+  *) exit 2 ;;
+esac
+
+cd "$src"
+export MIXEDQ_ENTRY=tools.mixedq_scheduler32 MIXEDQ_PY="$root/venv/bin/python"
+export SGLANG_CHECKOUT="$root/sglang-llada-prefill-kv-1204-v1"
+export PATH="$deps/bin:$PATH" PYTHONPATH="$src:$SGLANG_CHECKOUT/python:$deps/lib/python3.12/site-packages"
+export PYTORCH_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+export CHECKPOINT=/data0/ysy/models/LLaDA2.1-mini
+export WORKLOAD_CORPUS="${root%/*}/response-extension-20261201/samples.json"
+export SCHEDULER_TPF_ATLAS="$root/scheduler32-inputs-1203/response-llada21.json"
+export SCHEDULER_TIMEDB="$root/timedb-per-batch200-llada21-p32-h0-1796307973/stats/timedb.json"
+export SCHEDULER_CLOSING_TIMEDB="$root/scheduler32-replay-batched-closing-1204-h0-fit/timedb.json"
+export SCHEDULER_PAIRED_DECODER_MOE_CONFIG="$root/llada-moe-http-h4-1796235548/configs/triton_3_5_1/E=256,N=512,device_name=NVIDIA_H800_PCIe.json"
+export SCHEDULER_NATIVE_PRICE_LIB="$src/price_bracket/libmixedq_price.so"
+export SCHEDULER_M2T_GAIN_TABLE="$src/gain-table.npz"
+export SCHEDULER_NATIVE_NUMERIC_MENU_LIB="$src/packed_head_quote/_mixedq_quote_state.so"
+export SCHEDULER_COHORT=extension90 SCHEDULER_SEED="$seed" SCHEDULER_STEADY_WINDOWS=2
+export BACKEND_TIMEOUT=420 SCHEDULER_DECODER_MOE_ARM=tuned_decoder_moe SCHEDULER_TRACE_RETENTION=events
+export SCHEDULER_PROBE_OTHER_H800=1 SCHEDULER_COMPLETE_FIRST_CYCLE=1 SCHEDULER_FREEZE_STARTUP_GC=1
+export SCHEDULER_BATCH_FROZEN_SAMPLING=1 SCHEDULER_USE_COMMITTED_PREFIX=1 SCHEDULER_USE_LOGIT_EXTREMA=1
+export SCHEDULER_USE_PREFILL_KV_ONLY=1 SCHEDULER_USE_HOST_EDITS=1 SCHEDULER_USE_READ_OWNERSHIP=1
+export SCHEDULER_USE_SETWISE_SLOT_CHECKS=1 SCHEDULER_USE_SHARED_QUOTE_MENU=1 SCHEDULER_USE_PRICE_SOLVER=1
+export SCHEDULER_PAIRED_COUNTED_MENU=1 SCHEDULER_NUMERIC_MENU_COLUMNS=1 SCHEDULER_NUMERIC_JOINT_MENU=1
+export SCHEDULER_NUMERIC_EOS_MENU=1 SCHEDULER_BATCHED_QUOTE=1 SCHEDULER_BRACKET_PRICE=1
+export SCHEDULER_NATIVE_BUDGET_VALIDATOR=1 SCHEDULER_PACKED_PAID_HEAD=1 SCHEDULER_COMPACT_DECODER_AUDIT=1
+export SCHEDULER_UNIQUE_PROMPT_OWNERSHIP=1 SCHEDULER_TUNE_PREFILL_MOE=1 SCHEDULER_PROFILE_PREFILL=1
+
+sha256sum --check --quiet "$baseline/code.sha256"
+"$MIXEDQ_PY" -B - "$baseline/n256/1-tuned_decoder_moe/environment.json" <<'PY'
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+import torch
+
+env = json.loads(Path(sys.argv[1]).read_text())
+for key, field in [
+    ("WORKLOAD_CORPUS", "corpus_sha256"), ("SCHEDULER_TPF_ATLAS", "atlas_export_sha256"),
+    ("SCHEDULER_TIMEDB", "timedb_sha256"), ("SCHEDULER_CLOSING_TIMEDB", "closing_timedb_sha256"),
+    ("SCHEDULER_PAIRED_DECODER_MOE_CONFIG", "decoder_moe_table_sha256"),
+]:
+    if hashlib.sha256(Path(os.environ[key]).read_bytes()).hexdigest() != env[field]:
+        raise SystemExit(f"unexpected {key} fingerprint")
+if str(torch.__version__) != env["torch"]:
+    raise SystemExit("unexpected torch version")
+PY
+printf 'GPU=%s n=%s FIFO seed=%s, soft targets: %s\n' "$GPU" "$n" "$seed" "${targets[*]}"
+[[ "$mode" == run ]] || exit 0
+lane=$root/$run-h$GPU
+mkdir "$lane"
+trap 'rc=$?; printf "%s\n" "$rc" > "$lane/exit"' EXIT
+for i in "${!targets[@]}"; do
+  export SCHEDULER_PRICE_ROW_TARGET=${targets[i]}
+  export RESULT_DIR=$lane/$((i+1))-q$SCHEDULER_PRICE_ROW_TARGET
+  bash tools/mixedq_h800_screen.sh "$n"
+done

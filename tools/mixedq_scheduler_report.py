@@ -1097,7 +1097,52 @@ def read_steady_moe(root, optimus):
         optimus=opt, sglang=results)
 
 
-def read_steady_row_targets(windows, optimus, corpus, checkpoint):
+def _summarize_row_target_abba(runs, tasks, scored):
+    if len(runs) != 4:
+        raise ValueError("ABBA requires four chronological arms")
+    a, b, b_prime, a_prime = (run["target_Q"] for run in runs)
+    if a is None or b is None or a == b or a != a_prime or b != b_prime:
+        raise ValueError("expected two distinct row targets in ABBA order")
+    if any(run["underfilled"] or run["fallback_rounds"] for run in runs):
+        raise ValueError("ABBA interval underfilled or fell back")
+
+    block_counts = ("actual_Q", "M2T", "committed", "completed", "prefill_Q", "prefill_F")
+    detail_keys = ("transition_sha256", "decoder_metadata_sha256", "sample_steps_sha256",
+                   "warmup_sample_steps_sha256")
+    timing_keys = ("wall_ms", "forward_cuda_ms", "standalone_prefill_wall_ms", "prefill_forward_cuda_ms",
+                   "decoder_bind_ms", "decoder_layout_ms", "decoder_sample_commit_ms",
+                   "decoder_bookkeeping_ms", "decoder_ledger_audit_ms", "budget_total_ms")
+    repeats = []
+    for i, j in ((0, 3), (1, 2)):
+        first, second = runs[i], runs[j]
+        repeats.append(dict(
+            target_Q=first["target_Q"], arms=[i + 1, j + 1],
+            same_first_window_fingerprints={
+                key: (first["first_window"][key] is not None
+                      and first["first_window"][key] == second["first_window"][key])
+                for key in detail_keys
+            },
+            same_steady_block_counts={
+                key: [block[key] for block in first["blocks"]] == [block[key] for block in second["blocks"]]
+                for key in block_counts
+            },
+            same_quality_receipts=first["cases_sha256"] == second["cases_sha256"],
+            committed_tps=[first["committed_tps"], second["committed_tps"]],
+            timing_ms_per_wave={
+                key: [sum(block[key] for block in run["blocks"]) / run["decoder_F"] for run in (first, second)]
+                for key in timing_keys
+            },
+            quality=_quality_groups(tasks, scored[i], scored[j], "first", "repeat"),
+        ))
+    return dict(order=[a, b, b, a], repeats=repeats, comparisons=[
+        dict(arms=[i + 1, j + 1], quality=_quality_groups(tasks, scored[i], scored[j], "a", "b"))
+        for i, j in ((0, 1), (3, 2))
+    ])
+
+
+def read_steady_row_targets(windows, optimus, corpus, checkpoint, *, abba=False):
+    if not windows or (optimus is None) != abba or (abba and len(windows) != 4):
+        raise ValueError("provide an Optimus comparison or four standalone ABBA arms")
     from transformers import AutoTokenizer
     from bdlm_serving.evaluation import scoring
     from bdlm_serving.evaluation.response_extension import load_tasks
@@ -1105,7 +1150,14 @@ def read_steady_row_targets(windows, optimus, corpus, checkpoint):
     mode = "tuned_decoder_moe"
     first = load_json(windows[0]/"summary.json")
     n, expected = first["n_target"], first["steady_windows"]
-    baseline, gpu, opt = _read_steady_optimus(optimus, expected, n)
+    if abba:
+        if expected != 2:
+            raise ValueError("the registered ABBA measures two continuous 32-wave windows")
+        first_path = windows[0]/f"1-{mode}"
+        baseline = load_json(first_path/"environment.json")
+        gpu = read_window(first_path, mode, 1)["gpu_uuid"].removeprefix("GPU-")
+    else:
+        baseline, gpu, opt = _read_steady_optimus(optimus, expected, n)
     tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False)
     tasks, score_cache = load_tasks(corpus, "extension90"), {}
     corpus_sha = sha256(corpus.read_bytes()).hexdigest()
@@ -1154,10 +1206,15 @@ def read_steady_row_targets(windows, optimus, corpus, checkpoint):
         raise ValueError("row targets do not share the same registered runtime and prompts")
     for result, cases in zip(results, scored, strict=True):
         result["quality_vs_first"] = _quality_groups(tasks, scored[0], cases, "first", "current")
-    return dict(n=n, gpu_uuid=gpu, seed=baseline["seed"], cohort=baseline["cohort"],
-                queue_sha256=baseline["queue_sha256"], corpus_sha256=corpus_sha,
-                config_sha256=common.pop(), scorer_sha256=sha256(Path(scoring.__file__).read_bytes()).hexdigest(),
-                optimus=opt, sglang=results)
+    result = dict(n=n, gpu_uuid=gpu, seed=baseline["seed"], cohort=baseline["cohort"],
+                  queue_sha256=baseline["queue_sha256"], corpus_sha256=corpus_sha,
+                  config_sha256=common.pop(), scorer_sha256=sha256(Path(scoring.__file__).read_bytes()).hexdigest(),
+                  sglang=results)
+    if abba:
+        result["abba"] = _summarize_row_target_abba(results, tasks, scored)
+    else:
+        result["optimus"] = opt
+    return result
 
 
 def _read_steady_arms(arms, *, allow_different_budgets=False):
@@ -1570,7 +1627,7 @@ def plot_steady_row_targets(data, out):
         grouped = defaultdict(list)
         for run in batch["sglang"]:
             grouped[run["target_Q"]].append(run)
-        baseline = batch["optimus"]
+        baseline = batch.get("optimus")
         for ax, measure, label in zip(
             axes,
             (lambda r: r["wall_ms"] / r["decoder_F"], lambda r: r["tpf"], lambda r: r["committed_tps"]),
@@ -1587,10 +1644,11 @@ def plot_steady_row_targets(data, out):
                 ax.annotate(f"cap {target:,}", point, xytext=(0, 8),
                             textcoords="offset points", ha="center", fontsize=7)
             ax.plot(*zip(*points), color="#067875", linewidth=1.2, label="SGLang target medians")
-            ax.axhline(measure(baseline), color="#a44a18", linestyle="--", linewidth=1,
-                       label="Optimus IBS + T2T")
-            ax.scatter(baseline["actual_Q"] / baseline["decoder_F"], measure(baseline),
-                       color="#a44a18", marker="D", s=23, zorder=3)
+            if baseline is not None:
+                ax.axhline(measure(baseline), color="#a44a18", linestyle="--", linewidth=1,
+                           label="Optimus IBS + T2T")
+                ax.scatter(baseline["actual_Q"] / baseline["decoder_F"], measure(baseline),
+                           color="#a44a18", marker="D", s=23, zorder=3)
             ax.set(title=f"Batch {batch['n']}", xlabel="Actual Q / decoder wave", ylabel=label)
             ax.grid(alpha=.18)
             ax.margins(x=.13, y=.22)
@@ -1615,7 +1673,9 @@ def main():
     sweep.add_argument("windows", type=Path, nargs="+")
     row_targets = commands.add_parser("row-targets")
     row_targets.add_argument("windows", type=Path, nargs="+")
-    row_targets.add_argument("--optimus", type=Path, required=True)
+    comparison = row_targets.add_mutually_exclusive_group(required=True)
+    comparison.add_argument("--optimus", type=Path)
+    comparison.add_argument("--abba", action="store_true")
     row_targets.add_argument("--corpus", type=Path, required=True)
     row_targets.add_argument("--checkpoint", type=Path, required=True)
     row_targets_plot = commands.add_parser("row-targets-plot")
@@ -1678,7 +1738,7 @@ def main():
     elif args.command == "row-sweep":
         print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-targets":
-        print(json.dumps(read_steady_row_targets(args.windows, args.optimus, args.corpus, args.checkpoint),
+        print(json.dumps(read_steady_row_targets(args.windows, args.optimus, args.corpus, args.checkpoint, abba=args.abba),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-targets-plot":
         plot_steady_row_targets(load_json(args.summary), args.out)
