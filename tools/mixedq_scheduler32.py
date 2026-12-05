@@ -1045,6 +1045,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     initial_decoder_receipts = None
     packed_trace = None
     trace_pack_ms = 0.
+    host_kv_leases = os.environ.get("SCHEDULER_HOST_KV_LEASES") == "1"
+    if host_kv_leases:
+        if replay_rounds or delayed_prefill or mixed_prefill:
+            raise ValueError("host KV leases require standalone FIFO without allocator shadow replay")
+        driver.begin_host_kv_leases()
     try:
         torch.cuda.reset_peak_memory_stats(runner.device)
         tick = perf_counter_ns()
@@ -1414,6 +1419,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         for live in driver.live:
             driver.release(live)
         torch.cuda.synchronize(runner.device)
+        if host_kv_leases:
+            driver.finish_host_kv_leases()
         if driver.available() != capacity:
             raise RuntimeError("continuous FIFO leaked SGLang request or KV slots")
 
@@ -2211,6 +2218,8 @@ def main():
                 metadata["host_fa2_metadata"] = True
             if os.environ.get("SCHEDULER_PACKED_DECODER_READBACK") == "1":
                 metadata["packed_decoder_readback"] = True
+            if os.environ.get("SCHEDULER_HOST_KV_LEASES") == "1":
+                metadata["host_kv_leases"] = True
             if args.paired_prefill_attention:
                 metadata.update(prefill_attention=prefill_backend, decoder_attention="flashinfer_fa2")
             if args.paired_live_prefill:

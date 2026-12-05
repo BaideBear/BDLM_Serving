@@ -399,6 +399,7 @@ class _Driver:
                 raise ValueError("batched KV leases require the frozen page-size-one SGLang transport")
         self.batch_kv_leases = batch_kv_leases
         self.batch_kv_reclaims = batch_kv_reclaims or batch_kv_leases
+        self.host_kv_leases = None
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
         self.unique_prompt_ownership = unique_prompt_ownership
@@ -417,10 +418,59 @@ class _Driver:
         report.update(prefill_waves=[], decoder_waves=[], requests={})
 
     def available(self):
+        host = getattr(self, "host_kv_leases", None)
         return {"request_rows": self.requests.available_size(),
-                "kv_slots": self.allocator.available_size()}
+                "kv_slots": host.available if host is not None else self.allocator.available_size()}
+
+    def begin_host_kv_leases(self):
+        from sglang.srt.mem_cache.allocator import TokenToKVPoolAllocator
+
+        from .mixedq_host_kv import HostKVLeases
+
+        native = self.allocator
+        if (not self.frozen or not self.direct_transport or not self.use_private_layout
+                or self.live or self.host_kv_leases is not None or self.batch_kv_leases
+                or type(native) is not TokenToKVPoolAllocator or not native.is_not_in_free_group
+                or native.available_size() != native.size or self.requests.available_size() != self.requests.size):
+            raise ValueError("host KV leases need an exclusive empty runner and device ownership validation")
+        free, released = native.backup_state()
+        host = HostKVLeases(free.tolist(), released.tolist(), need_sort=native.need_sort)
+        native.restore_state((free[:0], released[:0]))
+        self.host_kv_leases = host
+
+    def finish_host_kv_leases(self):
+        host = self.host_kv_leases
+        if host is None or self.allocator.available_size() or not self.allocator.is_not_in_free_group:
+            raise RuntimeError("unexpected concurrent or missing host KV allocator")
+        free, released = host.finish()
+        pages = self.allocator.free_pages
+        self.allocator.restore_state((pages.new_tensor(free), pages.new_tensor(released)))
+        self.host_kv_leases = None
+
+    def _reserve_host_wave(self, jobs):
+        table = self.requests.req_to_token
+        indices, slots = [], []
+        for live, _, end, _ in jobs:
+            start = len(live.slots)
+            if end > table.shape[1]:
+                raise RuntimeError("Invalid KV extension")
+            if start >= end:
+                continue
+            lease = self.host_kv_leases.alloc(end-start)
+            if lease is None:
+                raise RuntimeError("SGLang KV allocator exhausted")
+            live.allocations.append(lease)
+            live.slots.extend(lease)
+            indices.extend(range(live.row*table.shape[1]+start, live.row*table.shape[1]+end))
+            slots.extend(lease)
+        if slots:
+            packed = torch.tensor((indices, slots), dtype=torch.long).to(table.device, non_blocking=True)
+            table.view(-1).index_copy_(0, packed[0], packed[1].to(table.dtype))
 
     def reserve(self, live, end):
+        if getattr(self, "host_kv_leases", None) is not None:
+            self._reserve_host_wave(((live, (), end, 0),))
+            return
         start = len(live.slots)
         if end > self.requests.req_to_token.shape[1]:
             raise RuntimeError("Invalid KV extension")
@@ -435,6 +485,9 @@ class _Driver:
 
     def reserve_wave(self, jobs):
         """Retain lease order while amortizing the slot download and table update."""
+        if getattr(self, "host_kv_leases", None) is not None:
+            self._reserve_host_wave(jobs)
+            return
         if not self.batch_kv_leases:
             for live, _, end, _ in jobs:
                 self.reserve(live, end)
@@ -473,7 +526,10 @@ class _Driver:
         if not live.released:
             self.requests.req_to_token[live.row, :len(live.slots)].zero_()
             for allocation in live.allocations:
-                self.allocator.free(allocation)
+                if getattr(self, "host_kv_leases", None) is None:
+                    self.allocator.free(allocation)
+                else:
+                    self.host_kv_leases.release(allocation)
             self.requests.free(live.row)
             live.allocations.clear()
             live.committed_residents.clear()
@@ -485,7 +541,10 @@ class _Driver:
             return
         before = self.available()
         slots = sum(len(live.slots) for live in finished)
-        if len(finished) > 1:
+        if getattr(self, "host_kv_leases", None) is not None:
+            for live in finished:
+                self.release(live)
+        elif len(finished) > 1:
             # The native allocator would otherwise concatenate the full free list for each lease.
             if not self.allocator.is_not_in_free_group:
                 raise RuntimeError("Cannot reclaim wave leases inside another native free group")

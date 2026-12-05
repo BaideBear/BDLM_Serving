@@ -1695,7 +1695,8 @@ def main():
     async_prefill.add_argument("--checkpoint", type=Path, required=True)
     runtime_switch = commands.add_parser("runtime-switch")
     runtime_switch.add_argument("lanes", type=Path, nargs=2)
-    runtime_switch.add_argument("--switch", required=True, choices=("host_fa2_metadata", "packed_decoder_readback"))
+    runtime_switch.add_argument("--switch", required=True,
+                                choices=("host_fa2_metadata", "packed_decoder_readback", "host_kv_leases"))
     runtime_switch.add_argument("--corpus", type=Path, required=True)
     runtime_switch.add_argument("--checkpoint", type=Path, required=True)
     reclaim = commands.add_parser("reclaim-probe")
@@ -2062,11 +2063,12 @@ def read_async_prefill(lanes, corpus, checkpoint):
 
 def read_runtime_switch(lanes, corpus, checkpoint, mode):
     """Verify a single opt-in runtime switch without accepting a workload change."""
+    n, seed, target = (128, 20261204, 1160) if mode == "host_kv_leases" else (256, 20261206, 2320)
     batches = []
     for gpu, lane in zip((0, 4), lanes, strict=True):
         if (lane/"exit").read_text().strip() != "0":
             raise ValueError(f"{lane}: {mode} test did not finish")
-        roots = [lane/f"{i}-q2320"/"n256" for i in (1, 2)]
+        roots = [lane/f"{i}-q{target}"/f"n{n}" for i in (1, 2)]
         envs = [load_json(root/"1-tuned_decoder_moe"/"environment.json") for root in roots]
         order = tuple(bool(env.get(mode)) for env in envs)
         expected = (False, True) if gpu == 0 else (True, False)
@@ -2079,7 +2081,7 @@ def read_runtime_switch(lanes, corpus, checkpoint, mode):
         control, candidate = pair["sglang"]
         exact = ("transition_sha256", "decoder_metadata_sha256", "sample_steps_sha256", "warmup_sample_steps_sha256")
         counts = ("actual_Q", "M2T", "committed", "prefill_Q", "prefill_F", "request_rounds", "completed")
-        if (pair["n"] != 256 or pair["seed"] != 20261206
+        if (pair["n"] != n or pair["seed"] != seed
                 or any(a["underfilled"] or a["fallback_rounds"] or any(
                     b["numeric_fallback_rounds"] for b in a["blocks"]) for a in (control, candidate))
                 or any(control[k] != candidate[k] for k in ("cases_sha256", "quality_total_Q", "quality_total_F"))
