@@ -1,5 +1,6 @@
 import json
 import sys
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
@@ -9,6 +10,25 @@ from tools.mixedq_prompt_trace_report import (
     allocator_arm, audit_allocator, audit_fa2_workspace, audit_intergroup_prompt_check,
     audit_joint_prelaunch, audit_prompt_metadata, audit_prompt_scratch,
 )
+
+
+def test_nvtx_scope_marks_only_inside_the_callers_capture(monkeypatch):
+    marks = []
+
+    def mark(label):
+        marks.append(label)
+        return nullcontext()
+
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(
+        cuda=SimpleNamespace(nvtx=SimpleNamespace(range=mark))))
+    with timing.host_nvtx("before"):
+        pass
+    with pytest.raises(ValueError), timing.capture_host_nvtx():
+        with timing.host_nvtx("forward"):
+            raise ValueError("test scope reset")
+    with timing.host_nvtx("after"):
+        pass
+    assert marks == ["mixedq-host|forward"]
 
 
 def test_decoder_cpu_probe_requires_complete_coverage():

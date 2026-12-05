@@ -30,6 +30,16 @@ def detailed_forward():
 
 
 @contextmanager
+def capture_host_nvtx():
+    """Emit NVTX marks inside a capture owned by the caller."""
+    token = _host_nvtx.set("nvtx")
+    try:
+        yield
+    finally:
+        _host_nvtx.reset(token)
+
+
+@contextmanager
 def capture_host_trace(stream):
     import torch
 
@@ -48,12 +58,11 @@ def capture_host_trace(stream):
         profile.export_chrome_trace(path)
     else:
         torch.cuda.profiler.start()
-        token = _host_nvtx.set("nvtx")
         try:
-            yield
-            stream.synchronize()
+            with capture_host_nvtx():
+                yield
+                stream.synchronize()
         finally:
-            _host_nvtx.reset(token)
             torch.cuda.profiler.stop()
 
 

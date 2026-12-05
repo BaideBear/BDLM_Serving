@@ -3461,6 +3461,35 @@ kernel 活动和调用线程时间线，并保留相邻正常波对照。
 `316a537aa3546a770b84250b5293c074594e6a619fc8fb1fc52e157fc2be0437`。
 `v1` 因快照计时接口不兼容在测量前失败，不计入结果；`v2` 保留对照快照原计时接口。
 
+##### 第 37 波的发射时间线与调用栈
+
+保持上一节执行配置，分开运行两种诊断。0 卡用 PyTorch profiler 只捕获第
+36–38 波的 CPU/CUDA 时间线。4 卡仅在第 37 波的 prefill 模型调用挂一个
+100 ms 的 `faulthandler` watchdog，每满 100 ms 抓一次栈，调用返回即取消，
+不启用完整 profiler。两次运行分别对同卡未插桩对照复算：轨迹指纹、90 题逐题回执、
+两窗 Q/F、M2T 与交付均一致；两项加速路径每窗各命中 32 波。不能把两种诊断当作性能 A/B。
+
+| 波次（零起） | Prompt Q | 0 卡完整 profiler：模型墙钟 / CUDA 活动 / 最长无 CUDA 活动（ms） | 4 卡 watchdog：模型墙钟 / 主线程 CPU（ms） |
+| ---: | ---: | ---: | ---: |
+| 36 | 1,452 | 49.09 / 22.24 / 16.04 | 23.99 / 23.97 |
+| 37 | 1,089 | 32.77 / 20.73 / 2.80 | 671.10 / 33.82 |
+| 38 | 1,037 | 33.58 / 20.01 / 3.37 | 28.01 / 28.00 |
+
+完整 profiler 没有复现第 37 波长尾；第 36 波的 16.04 ms 空档里约 13.98 ms
+与 `cuLaunchKernelEx` 重叠，不归为第 37 波根因。watchdog 的六次超时采样
+均命中 SGLang `llada2.py:550` 的 attention 输出投影 `self.dense(context_layer)`，
+栈顶为 `unquant.py:143` 的 `F.linear(x, layer.weight, bias)`；实测分配器计数仍未变化。
+这定位了 Python 调用边界，未证明 GPU 在整个区间执行 GEMM，也未定位内部 cuBLAS 或
+驱动调用。后续先保持前向及布局不变，记录该线性层实际输入形状和首次出现顺序；
+以相同形状定向预热为候选做同卡对照，不把预热过程中改变的其他状态当成独立归因。
+
+源文件均在 n164：`scheduler-prefill-timeline-combined-128-20261206-v1-h0/1-q1150/scheduler.chrome.json`
+（`00aae570a4412e238e5ea9db2834eb1515247eb29f9483cdf4804130cc09c0b3`）与
+`scheduler-prefill-watchdog-combined-128-20261206-v1-h4/1-q1150/128.log`
+（`82841583f3a63ad4e2f43010c8c2300fa95629c1439f1346e4197e1986db0855`）。
+使用 `mixedq_nsys_launch_report --chrome` 读时间线，使用 `mixedq_prompt_trace_report.audit()`
+与 `allocator_arm()` 校对轨迹及计数。两臂退出 0，两卡均恢复 holder。
+
 #### 结算时分别核验前缀和活动块
 
 结算原先重建 `prefix ∪ active`，再与实际执行的可见 KV 集合比较。候选独立枚举

@@ -79,6 +79,10 @@ Mixed-Q 两卡同为 59/90，Optimus 本轮未评分；0 / 4 卡均恢复 holder
 90 题回执、Q/F 及轨迹与未插桩臂一致，0 / 4 卡 holder 已恢复。继续保留 FA2/FA3；
 [相同布局的原版 Optimus attention](mixedq/decoder-grid.md#llada-原版-optimus-的整模型对照)
 在高负载混合形状下反而使完整前向慢约 7%–9%，不是这段等待的已验证解法。
+[第 37 波的时间线和栈](mixedq/scheduler-32round.md#第-37-波的发射时间线与调用栈)：
+完整 profiler 未复现约 300 ms 的长尾；轻量 watchdog 在 4 卡复现 671 ms，六次抓栈
+都停在 attention 输出投影的 `F.linear`，线程 CPU 约 34 ms。保留具体调用边界，
+不把这段时间归为 GPU GEMM。复算两臂同卡轨迹和 90 题回执一致，两卡已恢复占用。
 [结算分别核验前缀与活动块](mixedq/scheduler-32round.md#结算时分别核验前缀和活动块)：
 双卡换序，每窗 8,192 次命中，90 题回执和轨迹一致；采样结算只少 0.09–0.38 ms/波，
 两卡次窗整波未提速，保持关闭。首窗波动仍集中在 prompt 补入；不再优先优化这一次集合拼接。
