@@ -12,6 +12,9 @@
 [开源选型](mixedq/open-source-runtime-candidates.md)记录可直接插入的 FlashInfer MoE、
 SGLang 分段 CUDA Graph，以及 Diffulex 和 DLMRT 的可迁移机制与兼容边界。
 FlashInfer 0.5.3 CUTLASS 的 BF16 初筛在 H800-0 的八档都慢于当前 Triton，先不接入。
+[固定地址 Graph 回放](mixedq/open-source-runtime-candidates.md#h800-初筛固定地址的-cuda-graph-回放)
+在八个 128 并发真实 Q 形状下，两种后端均通过逐位 logits / 写入 KV 审计。
+已绑定 decoder 的同步墙钟降约 1.1–1.4 ms；13 ms 的主机发射节省并不等价于墙钟下降。
 
 **12 月 5 日，全链路目标为各负载至少减少 20% 墙钟。** [新双卡实验与验收口径](mixedq/scheduler-32round.md#去掉两类往返同步)。
 CPU 直接传入 FA2 边界没有稳定收益。合并 decoder 采样回读在四个窗口均下降，

@@ -610,6 +610,71 @@ def metadata_replay(fixture, width, routes, args, rebuild_plan, plan, qs, restor
     return result
 
 
+def fixed_address_graph_replay(fixture, plan, qs, route, restore, config, args, rng):
+    """Compare one already-bound launch; KV reset and graph capture are not timed."""
+    import torch
+
+    eager = fixture.bind_plan(plan, qs, route)
+    ids = eager.graph_input_ids
+    run = with_llada_moe_config(eager, config) if config else eager
+    stream = torch.cuda.current_stream(fixture.runner.device)
+    side = torch.cuda.Stream(device=fixture.runner.device)
+    graph = torch.cuda.CUDAGraph()
+    start = time.perf_counter_ns()
+    side.wait_stream(stream)
+    with torch.cuda.stream(side):
+        for _ in range(max(args.warmup, 3)):
+            restore()
+            run()
+    side.synchronize()
+    with torch.cuda.graph(graph, stream=side):
+        output = run(return_logits=True)
+    stream.wait_stream(side)
+    capture_wall_ms = (time.perf_counter_ns() - start) / 1e6
+
+    writes = ids.new_tensor(plan.writes.slots)
+    # Check both the original token IDs and different IDs written into the same input address.
+    original = ids.clone()
+    changed = (original + 1).remainder(fixture.vocab)
+    audits = []
+    for values in (original, changed):
+        ids.copy_(values)
+        restore()
+        reference = run(return_logits=True)
+        written = [buf.index_select(0, writes) for buf in fixture.buffers]
+        restore()
+        graph.replay()
+        top1_matches = torch.equal(output.argmax(dim=-1), reference.argmax(dim=-1))
+        kv_matches = all(torch.equal(buf.index_select(0, writes), expected)
+                         for buf, expected in zip(fixture.buffers, written, strict=True))
+        if not top1_matches or not kv_matches or not torch.equal(output, reference):
+            difference = logit_difference(output, reference)
+            raise RuntimeError(f"fixed-address replay differs: logits={difference}, "
+                               f"top1_matches={top1_matches}, kv_matches={kv_matches}")
+        audits.append(dict(bitwise_logits=True, bitwise_written_kv=True, top1_matches=True))
+        del reference, written
+    ids.copy_(original)
+    samples = {label: [] for label in ("bound_eager", "graph_replay")}
+    for repeat in range(args.repeats * args.rounds):
+        order = [("bound_eager", run), ("graph_replay", graph.replay)]
+        rng.shuffle(order)
+        for label, launch in order:
+            restore()
+            events = [torch.cuda.Event(enable_timing=True) for _ in range(2)]
+            stream.synchronize()
+            start = time.perf_counter_ns()
+            events[0].record(stream)
+            launch()
+            events[1].record(stream)
+            submit = time.perf_counter_ns()
+            events[1].synchronize()
+            samples[label].append(dict(repeat=repeat, cuda_ms=events[0].elapsed_time(events[1]),
+                                       submit_ms=(submit-start)/1e6,
+                                       synchronized_wall_ms=(time.perf_counter_ns()-start)/1e6))
+    return dict(graph_audits=audits, samples=samples, capture_wall_ms=capture_wall_ms,
+                attention_route=route, padded_rows=0)
+
+
 def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_configs=None,
                  reference_moe_configs=None):
     import torch
@@ -667,6 +732,21 @@ def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_con
                 selected_configs[label] = configs[anchor]
                 field = "llada_moe_config" if label == "native_config" else "llada_moe_reference_config"
                 row[field] = dict(anchor_q=anchor, config=configs[anchor])
+
+        if args.compare_fixed_address_graph:
+            configs = moe_configs or {}
+            config = configs[min(configs, key=lambda q: abs(q-row["S"]))] if configs else None
+            row.update(scope="already-bound decoder only; fixed addresses and attention metadata",
+                       graph="fixed_address_pair", layout_sha256=layout_digest, work=work["work"])
+            try:
+                row.update(fixed_address_graph_replay(fixture, plan, qs, args.compare_fixed_address_graph,
+                                                       restore, config, args, rng), status="measured")
+            except RuntimeError as exc:
+                row.update(status="graph_failed", error=str(exc))
+                print(json.dumps(row, allow_nan=False, separators=(",", ":")), file=out, flush=True)
+                raise
+            print(json.dumps(row, allow_nan=False, separators=(",", ":")), file=out, flush=True)
+            continue
 
         def bind(selected_plan, route):
             if not selected_configs:
@@ -1311,6 +1391,7 @@ class LLaDAFixture:
             if return_logits:
                 return value.full_logits
 
+        forward.graph_input_ids = batch.input_ids
         return forward
 
     def prepare(self, plan, qs, route):
@@ -1672,6 +1753,8 @@ def main():
     p.add_argument("--seed", type=int, default=20261202)
     p.add_argument("--profile-trace", type=Path, help="sealed server wave trace used for ragged physical shape draws")
     p.add_argument("--optimus-shapes", type=Path, help="replay native Optimus timed decoder geometry and query IDs")
+    p.add_argument("--compare-fixed-address-graph", choices=("flashinfer_fa2", "sgl_fa3"),
+                   help="compare a prebound LLaDA forward with fixed-address CUDA Graph replay")
     trace_selection = p.add_mutually_exclusive_group()
     trace_selection.add_argument("--trace-turns", nargs="+", type=int,
                                  help="replay complete decoder waves by turn")
@@ -1734,6 +1817,10 @@ def main():
     p.add_argument("--compare-llada-optimus", action="store_true",
                    help="compare the native Optimus callable on 32-slot-aligned LLaDA snapshots")
     args = p.parse_args()
+    if args.compare_fixed_address_graph and (args.model != "llada21"
+            or not (args.optimus_shapes or args.trace_turns) or args.compare_plan_reuse
+            or args.compare_attention_metadata):
+        p.error("fixed-address graph replay requires LLaDA and selected observed waves")
     if args.optimus_shapes and (args.model != "llada21" or args.profile_trace or args.batch_sizes
                                 or args.uniform_q or args.only or args.match_at or args.compare_llada_optimus):
         p.error("Optimus replay uses its own captured LLaDA shapes")

@@ -334,6 +334,9 @@ for backend in "$@"; do
       fi
     fi
     if [[ -n ${DECODER_OPTIMUS_SHAPES:-} ]]; then args+=(--optimus-shapes "$DECODER_OPTIMUS_SHAPES"); fi
+    if [[ -n ${DECODER_FIXED_ADDRESS_GRAPH:-} ]]; then
+      args+=(--compare-fixed-address-graph "$DECODER_FIXED_ADDRESS_GRAPH")
+    fi
     if [[ -n ${DECODER_PROFILE_TRACE:-} ]]; then
       args+=(--profile-trace "$DECODER_PROFILE_TRACE")
       if [[ -n ${DECODER_TRACE_TURNS:-} ]]; then

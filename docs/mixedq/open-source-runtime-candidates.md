@@ -51,6 +51,48 @@ CUTLASS 的 GPU 耗时是 Triton 的 2.88–3.77 倍。Q=2,280 的主机提交�
 用 `--flashinfer-cutlass` 开启实验臂；`MOE_WIDTH_FLASHINFER_AOT` 只影响 SGLang 臂，
 不进入 Optimus 的 Python 环境。
 
+## H800 初筛：固定地址的 CUDA Graph 回放
+
+使用 Optimus 留下的八个 LLaDA 2.1-mini 真实混合 Q 形状。每波有 128 个请求，
+Q 为 1,017–1,229；原始 query ID 和不等长 KV 几何不变，KV 内容由 fixture 重建。
+H800-0 测 FA2，H800-4 测 FA3，均为同卡同后端的 eager/replay 对照，每形状 12 对
+随机换序。两臂使用相同 SGLang MoE 分块。每形状用原始 ID 和改写后的 ID 做两次
+一致性审计：16 形状轮次乘两种 ID，32 次均通过全词表 logits、top-1、所有层被写入
+的 K/V 行逐位比较。没有补齐虚行，但这不是动态地址或跨形状复用验证。
+
+| 实际总 Q | FA2 同步模型墙钟：eager → graph (ms) | FA3 同步模型墙钟：eager → graph (ms) |
+| ---: | ---: | ---: |
+| 1,229 | 26.790 → 25.356 | 26.418 → 25.095 |
+| 1,063 | 24.775 → 23.602 | 24.736 → 23.424 |
+| 1,152 | 26.526 → 25.288 | 26.189 → 24.989 |
+| 1,088 | 25.560 → 24.469 | 25.334 → 24.170 |
+| 1,123 | 25.676 → 24.509 | 25.478 → 24.335 |
+| 1,017 | 24.422 → 23.313 | 24.308 → 23.146 |
+| 1,019 | 24.841 → 23.708 | 24.624 → 23.456 |
+| 1,155 | 26.109 → 24.984 | 25.864 → 24.683 |
+
+FA2 省 1.09–1.43 ms，FA3 省 1.14–1.32 ms，约为已绑定模型墙钟的 4%–5%。
+主机提交从 13.33–13.66 ms 降至 0.036–0.044 ms，但这部分原本大多与 GPU 执行
+重叠，不能加到墙钟收益里。当前逐形状预热加捕获约 1.16–7.80 秒，也不进稳态计时。
+计时不含构建布局、绑定与重新规划页表、KV 恢复、填充、采样、结算或补入。
+两卡不作 FA2 vs FA3 绝对时延排序。这不是 20% 整波验收。
+
+不在服务热路径为每个精确形状抓整图。后续优先用固定缓冲区捕获可复用子图，并明确
+哪些状态只改内容、哪些变化必须重新规划；先在同形状换 KV 地址的回放中核验所有权，
+再量动态组批的 replay 命中、补齐开销，以及释放的 CPU 时间是否能用来准备下一波。
+
+复测入口：`tools/mixedq_h800_screen.sh`，设 `DECODER_FIXED_ADDRESS_GRAPH=flashinfer_fa2`
+或 `sgl_fa3`，`DECODER_OPTIMUS_SHAPES` 指向
+`scheduler-optimus-recheck-20261205-h4/diagnostic/elastic/forward-shapes.json`，
+`DECODER_LLADA_MOE_CONFIG` 使用上一轮的 `moe-candidate.json`。FA2 的环境需包含原有
+`fastenv/bin`，便于 FlashInfer 在未命中缓存时调用 `ninja`。
+原始 JSONL 留在 n164，下面记录文件 SHA-256：
+
+| 回执目录 | `llada21.jsonl` SHA-256 |
+| --- | --- |
+| `graph-screen-20261205-fa2-h0-v2` | `60a3d4913d5481a50579afe68563aea90e812fdeb6a19850f729bed68429ddf0` |
+| `graph-screen-20261205-fa3-h4-v1` | `404e9ae364cd5d1a8c640feaf5ff07229cebad06002a5e6dafbb42b5045fc681` |
+
 上游资料：[FlashInfer CUTLASS API](https://docs.flashinfer.ai/generated/flashinfer.fused_moe.cutlass_fused_moe.html)、
 [FlashInfer SM90 BF16 API](https://docs.flashinfer.ai/generated/flashinfer.fused_moe.cute_dsl.cute_dsl_fused_moe_bf16.html)、
 [SGLang Graph 配置源码](https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/model_executor/cuda_graph_config.py)、
