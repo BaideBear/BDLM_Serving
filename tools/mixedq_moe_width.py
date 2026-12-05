@@ -106,6 +106,8 @@ def main():
                    help="Try a bounded grid of existing Triton kernel configurations.")
     p.add_argument("--flashinfer-cutlass", action="store_true",
                    help="Also measure the unquantized FlashInfer CUTLASS experts.")
+    p.add_argument("--flashinfer-cutedsl", action="store_true",
+                   help="Measure deterministic SM90 BF16 CuTe DSL experts.")
     p.add_argument("--exchange", type=Path, required=True,
                    help="Optimus writes compact sampled outputs; SGLang verifies against them.")
     args = p.parse_args()
@@ -113,6 +115,8 @@ def main():
         p.error("widths and repeat counts must be positive")
     if args.backend == "sglang" and args.sglang_table is None:
         p.error("SGLang requires the active tile table")
+    if args.flashinfer_cutlass and args.flashinfer_cutedsl:
+        p.error("Use a separate FlashInfer environment for each candidate")
     config = json.loads((args.checkpoint / "config.json").read_text())
     if args.backend == "sglang":
         from sglang.srt.server_args import ServerArgs, set_global_server_args_for_scheduler
@@ -122,6 +126,16 @@ def main():
             attention_backend="flashinfer", disable_cuda_graph=True))
     e, k = config["num_experts"], config["num_experts_per_tok"]
     w1, w2, gate, bias = layer_weights(args.checkpoint, args.layer, e)
+    if args.backend == "sglang" and args.flashinfer_cutedsl:
+        import flashinfer
+        from flashinfer.fused_moe.cute_dsl.sm90_fused_moe import cute_dsl_fused_moe_bf16
+        from flashinfer.fused_moe.cute_dsl.sm90_contiguous_gather_grouped_gemm_act_fusion import (
+            interleave_up_gate_sm90,
+        )
+
+        if torch.cuda.get_device_capability() != (9, 0):
+            raise RuntimeError("The BF16 CuTe DSL candidate requires an SM90 GPU")
+        cutedsl_w1 = interleave_up_gate_sm90(w1)
     torch.backends.cuda.matmul.allow_tf32 = False
     order = random.Random(args.seed)
     for width in args.widths:
@@ -183,6 +197,11 @@ def main():
             call = dict.fromkeys(configs, replay)
             call["input_copy_control"] = lambda: scratch.copy_(x)
             configs["input_copy_control"] = None
+            if args.flashinfer_cutlass or args.flashinfer_cutedsl:
+                out_of_place = MoeRunnerConfig(num_experts=e, num_local_experts=e, top_k=k,
+                                               inplace=False)
+                call["active_out_of_place"] = lambda: fused_experts(x, w1, w2, topk, out_of_place)
+                configs["active_out_of_place"] = tuned
             if args.flashinfer_cutlass:
                 from flashinfer.fused_moe import cutlass_fused_moe
 
@@ -199,12 +218,19 @@ def main():
                     )
                     return result if isinstance(result, torch.Tensor) else result[0]
 
-                out_of_place = MoeRunnerConfig(num_experts=e, num_local_experts=e, top_k=k,
-                                               inplace=False)
-                call["active_out_of_place"] = lambda: fused_experts(x, w1, w2, topk, out_of_place)
-                configs["active_out_of_place"] = tuned
                 call["flashinfer_cutlass"] = replay_cutlass
                 configs["flashinfer_cutlass"] = None
+            if args.flashinfer_cutedsl:
+                cutedsl_out = torch.empty_like(x)
+
+                def replay_cutedsl():
+                    return cute_dsl_fused_moe_bf16(
+                        x, topk.topk_ids, topk.topk_weights, cutedsl_w1, w2, e, k,
+                        use_fused_finalize=False, moe_output=cutedsl_out,
+                    )
+
+                call["flashinfer_cutedsl"] = replay_cutedsl
+                configs["flashinfer_cutedsl"] = None
 
             def context(key):
                 conf = configs[key]
@@ -236,6 +262,16 @@ def main():
             if configs[key] is not None:
                 m = configs[key]["BLOCK_SIZE_M"]
                 row["aligned_rows"] = sum((n + m - 1) // m * m for n in count)
+            if key == "flashinfer_cutedsl":
+                candidate = call[key]().clone()
+                row["full_repeat_equal"] = bool(torch.equal(candidate, call[key]()))
+                with context("active_out_of_place"):
+                    baseline = call["active_out_of_place"]().float()
+                diff = candidate.float() - baseline
+                row["full_finite"] = bool(torch.isfinite(candidate).all())
+                row["full_max_abs_vs_active"] = float(diff.abs().max())
+                row["full_rel_l2_vs_active"] = float(diff.norm() / baseline.norm().clamp_min(1e-20))
+                row["flashinfer_version"] = flashinfer.__version__
         print(json.dumps(dict(backend=args.backend, width=width, layer=args.layer, seed=args.seed,
                               scale=args.scale, input_sha256=checksum, expert_histogram=count,
                               experts_used=sum(n > 0 for n in count), routes=width * k,

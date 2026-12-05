@@ -35,6 +35,13 @@ from bdlm_serving.evaluation.frozen90 import load_tasks
 load_tasks(Path(sys.argv[1]))
 ' "${WORKLOAD_CORPUS:?}"
 fi
+if [[ $entry == tools.mixedq_moe_width && " $* " == *" --flashinfer-cutedsl "* ]]; then
+  : "${MOE_WIDTH_CUTEDSL_SITE:?isolated CuTe DSL site-packages}"
+  [[ -z ${MOE_WIDTH_FLASHINFER_AOT:-} ]]
+  [[ -d "$MOE_WIDTH_CUTEDSL_SITE/nvidia_cutlass_dsl/dsl_packages/cutlass" ]]
+  export PATH="/data1/project_data/gx-loopep-20261119/fastenv/bin:$PATH"
+  command -v ninja
+fi
 holder=/data1/project_data/gx-megrez-20261122/gpu-holders/gpu-hold
 uuid=$(nvidia-smi --query-gpu=uuid --format=csv,noheader -i "$GPU")
 pids() { nvidia-smi -i "$GPU" --query-compute-apps=pid --format=csv,noheader,nounits; }
@@ -129,12 +136,22 @@ if [[ $entry == tools.mixedq_moe_width ]]; then
     sha256sum "$MOE_WIDTH_FLASHINFER_AOT/flashinfer_jit_cache/jit_cache/fused_moe_90/fused_moe_90.so" \
       >> "$RESULT_DIR/code.sha256"
   fi
+  moe_extra_path=${MOE_WIDTH_FLASHINFER_AOT:-}
+  if [[ -n ${MOE_WIDTH_CUTEDSL_SITE:-} ]]; then
+    [[ -z $moe_extra_path ]]
+    dsl="$MOE_WIDTH_CUTEDSL_SITE/nvidia_cutlass_dsl/dsl_packages"
+    [[ -d "$dsl/cutlass" ]]
+    sha256sum "$MOE_WIDTH_CUTEDSL_SITE/flashinfer/fused_moe/cute_dsl/sm90_fused_moe.py" \
+      "$MOE_WIDTH_CUTEDSL_SITE"/nvidia_cutlass_dsl_libs_cu12-*.dist-info/RECORD \
+      >> "$RESULT_DIR/code.sha256"
+    moe_extra_path="$MOE_WIDTH_CUTEDSL_SITE:$dsl"
+  fi
   common=(--checkpoint "$CHECKPOINT" --exchange "$RESULT_DIR/exchange")
   PYTHONPATH="$PWD:$optimus/engine:$optimus" timeout --kill-after=10s 600s \
     "$MOE_WIDTH_ROOT/optimus-native-venv-7343a37-1204/bin/python" \
     -B -m "$entry" --backend optimus "${common[@]}" "$@" \
     >"$RESULT_DIR/optimus.jsonl" 2>"$RESULT_DIR/optimus.log"
-  PYTHONPATH="$PWD:$sglang/python${MOE_WIDTH_FLASHINFER_AOT:+:$MOE_WIDTH_FLASHINFER_AOT}:$deps/lib/python3.12/site-packages" \
+  PYTHONPATH="$PWD:$sglang/python${moe_extra_path:+:$moe_extra_path}:$deps/lib/python3.12/site-packages" \
     timeout --kill-after=10s 600s \
     "$MIXEDQ_PY" -B -m "$entry" --backend sglang --sglang-table "$table" --matrix \
     "${common[@]}" "$@" >"$RESULT_DIR/sglang.jsonl" 2>"$RESULT_DIR/sglang.log"

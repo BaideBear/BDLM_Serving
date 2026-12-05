@@ -18,7 +18,7 @@ def read_rows(path, backend):
     return rows
 
 
-def join(optimus, sglang, *, compare_cutlass=False):
+def join(optimus, sglang, *, compare_cutlass=False, compare_cutedsl=False):
     if not optimus or optimus.keys() != sglang.keys():
         raise ValueError("incomplete paired width data")
     for key, reference in sorted(optimus.items()):
@@ -35,7 +35,8 @@ def join(optimus, sglang, *, compare_cutlass=False):
         # A candidate is only eligible for full-model confirmation when the
         # sampled outputs are exactly equal, not just close to the other engine.
         eligible = {k: v for k, v in candidates.items()
-                    if v.get("finite") and v.get("active_sample_max_abs") == 0.0}
+                    if k != "flashinfer_cutedsl" and v.get("finite")
+                    and v.get("active_sample_max_abs") == 0.0}
         name = min(eligible, key=lambda candidate: eligible[candidate]["cuda_ms"])
         b = eligible[name]
         histogram = current["expert_histogram"]
@@ -53,25 +54,35 @@ def join(optimus, sglang, *, compare_cutlass=False):
             "sample_equal_candidate": name, "candidate_cuda_ms": b["cuda_ms"],
             "candidate_aligned_rows": b.get("aligned_rows"),
         }
-        if compare_cutlass:
-            for backend in ("active_out_of_place", "flashinfer_cutlass"):
+        if compare_cutlass or compare_cutedsl:
+            candidate = "flashinfer_cutedsl" if compare_cutedsl else "flashinfer_cutlass"
+            for backend in ("active_out_of_place", candidate):
                 result = candidates[backend]
                 if not result["finite"]:
                     raise ValueError(f"{key}: non-finite {backend}")
                 for field in ("cuda_ms", "submit_ms", "batch_sync_wall_ms",
                               "optimus_sample_rel_l2", "active_sample_max_abs"):
                     row[f"{backend}_{field}"] = result[field]
+        if compare_cutedsl:
+            result = candidates["flashinfer_cutedsl"]
+            if not result["full_finite"]:
+                raise ValueError(f"{key}: non-finite full CuTe DSL output")
+            for field in ("full_repeat_equal", "full_max_abs_vs_active", "full_rel_l2_vs_active",
+                          "flashinfer_version"):
+                row[f"flashinfer_cutedsl_{field}"] = result[field]
         yield row
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("run_dir", type=Path)
-    p.add_argument("--compare-cutlass", action="store_true")
+    candidates = p.add_mutually_exclusive_group()
+    candidates.add_argument("--compare-cutlass", action="store_true")
+    candidates.add_argument("--compare-cutedsl", action="store_true")
     args = p.parse_args()
     rows = list(join(read_rows(args.run_dir / "optimus.jsonl", "optimus"),
                      read_rows(args.run_dir / "sglang.jsonl", "sglang"),
-                     compare_cutlass=args.compare_cutlass))
+                     compare_cutlass=args.compare_cutlass, compare_cutedsl=args.compare_cutedsl))
     writer = csv.DictWriter(sys.stdout, fieldnames=list(rows[0]), lineterminator="\n")
     writer.writeheader()
     writer.writerows(rows)

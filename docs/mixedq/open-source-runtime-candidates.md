@@ -130,6 +130,23 @@ CUTLASS 的 GPU 耗时是 Triton 的 2.88–3.77 倍。Q=2,280 的主机提交�
 用 `--flashinfer-cutlass` 开启实验臂；`MOE_WIDTH_FLASHINFER_AOT` 只影响 SGLang 臂，
 不进入 Optimus 的 Python 环境。
 
+## H800 初筛：FlashInfer 0.7.6 BF16 CuTe DSL
+
+复用 LLaDA 专家层宽度脚本，H800-4，实算 Q 为 32、128、512、1,024、1,536、
+2,280、3,072、4,096。输入是固定种子的合成激活与真实 checkpoint router 产生的
+top-8 路由，不是实波激活。对照保留冻结 Optimus 和现有 SGLang Triton；候选采用
+确定性归并，权重重排不计时，另外记录完整输出相对当前 Triton 的 L2 和最大差。
+只计路由专家，不包含 router、共享专家或完整波次。候选开关
+`--flashinfer-cutedsl` 只用于诊断，生产环境不升级。
+
+FlashInfer 0.7.6、CuTe DSL 4.8.0 的五个 wheel 按官方 SHA-256 校验后放入 n164 上
+的独立环境。`moe-sm90-20261205-h4-v1` 的 Optimus 完成 8 档，候选在首次编译前
+因 NVIDIA BMM 头文件下载超时退出；该臂无有效计时，退出后 holder 已恢复。
+`moe-sm90-20261205-h4-v2` 使用相同测试，把官方 manifest 和 17 个导出头文件
+逐个验证后预置到隔离缓存，成功进入 JIT 编译，但旧启动环境的 `PATH` 缺少 `ninja`，
+候选仍无有效计时，holder 已恢复。`moe-sm90-20261205-h4-v3` 使用已预置的隔离
+缓存和 `fastenv/bin/ninja`；启动脚本已将 `ninja` 路径检查移到释放 holder 之前。
+
 ## H800 初筛：固定地址的 CUDA Graph 回放
 
 使用 Optimus 留下的八个 LLaDA 2.1-mini 真实混合 Q 形状。每波有 128 个请求，
