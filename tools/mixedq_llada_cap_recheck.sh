@@ -216,7 +216,7 @@ if [[ "$src" != "$sealed" ]]; then
   done
   if [[ "$preset" == host-kv-* ]]; then
     expected=("Only in $src/bdlm_serving/runtime: mixedq_host_kv.py" "${expected[@]}")
-    if [[ ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 1 ]]; then
+    if [[ ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 1 || ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 1 ]]; then
       for module in mixedq_backends mixedq_srt mixedq_timing; do
         expected+=("Files $sealed/bdlm_serving/runtime/$module.py and $src/bdlm_serving/runtime/$module.py differ")
       done
@@ -224,7 +224,7 @@ if [[ "$src" != "$sealed" ]]; then
       mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
     fi
     if [[ ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 1 ]]; then
-      for module in mixedq_plan mixedq_private_layout mixedq_srt; do
+      for module in mixedq_plan mixedq_private_layout; do
         expected+=("Files $sealed/bdlm_serving/runtime/$module.py and $src/bdlm_serving/runtime/$module.py differ")
       done
       for module in mixedq_compact_ownership mixedq_ownership_kernel; do

@@ -171,8 +171,7 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     if defer_ownership and not (private_device_validation and ownership_plan is not None
                                 and prompt_owners is None and prompt_suffix is None):
         raise ValueError("only private decoder ownership can be deferred")
-    if compact_ownership and not (private_device_validation and ownership_plan is not None
-                                  and prompt_owners is None and prompt_suffix is None):
+    if compact_ownership and not (ownership_plan is not None and prompt_owners is None and prompt_suffix is None):
         raise ValueError("compact ownership requires private decoder device validation")
     ownership, pending_ownership = None, None
     if bind_clock is not None:
@@ -194,7 +193,9 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
         if compact_ownership:
             from .mixedq_compact_ownership import CompactReadOwnership
 
-            ownership = CompactReadOwnership(ownership_plan, owners, table, _private_ownership_groups(ownership_plan.groups))
+            checked_groups = (_private_ownership_groups(ownership_plan.groups)
+                              if private_device_validation else ownership_plan.groups)
+            ownership = CompactReadOwnership(ownership_plan, owners, table, checked_groups)
         else:
             ownership = PreparedReadOwnership(ownership_plan, owners, table, deduplicate=private_device_validation)
         if bind_clock is not None:
@@ -219,6 +220,7 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     result.device, result.rows, result.pool = device, rows, pool
     result.backend = backend
     result.read_ownership = ownership
+    result.fused_read_ownership = private_device_validation
     result.pending_ownership = pending_ownership
     result.hq, result.hkv, result.dim = hq, hkv, dim
     result.scale = float(dim ** -0.5 if scale is None else scale)
@@ -317,6 +319,8 @@ def _private_ownership_groups(groups):
 
 class PreparedReadOwnership:
     """GPU operands for two independent checks against the live request table."""
+
+    representation = "expanded"
 
     def __init__(self, plan, owners, table, *, deduplicate=False):
         import torch

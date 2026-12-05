@@ -28,8 +28,17 @@ def test_compact_ownership_packing_keeps_fa2_slots_and_covers_maximal_read_maps(
         pack_ownership(groups, _private_ownership_groups(groups), (2, 0), 300)
 
 
+def test_compact_ownership_packing_preserves_full_separate_check_coverage():
+    groups = groups_for_check()
+    fields, slots, largest, checked = pack_ownership(groups, groups, (2, 0), 336)
+    assert fields == [2, 0, 261, 260, 0, 2, 261, 262, 260, 1, 0, 523, 2, 0, 3, 270, 270, 300, 2, 6]
+    assert slots == [slot for group in groups for slot in group.read.slots]
+    assert largest == 262 and checked == len(slots) == 525
+
+
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA and Triton")
-def test_compact_ownership_matches_reference_and_rechecks_stale_device_slots():
+@pytest.mark.parametrize("deduplicate", [False, True])
+def test_compact_ownership_matches_reference_and_rechecks_stale_device_slots(deduplicate):
     groups = groups_for_check()
     owners = (2, 0)
     plan = SimpleNamespace(groups=groups)
@@ -37,14 +46,18 @@ def test_compact_ownership_matches_reference_and_rechecks_stale_device_slots():
     for group in _private_ownership_groups(groups):
         table[owners[group.request_index], list(group.read.positions)] = torch.tensor(
             group.read.slots, dtype=table.dtype, device=table.device)
-    ref = PreparedReadOwnership(plan, owners, table, deduplicate=True)
-    compact = CompactReadOwnership(plan, owners, table, _private_ownership_groups(groups))
+    ref = PreparedReadOwnership(plan, owners, table, deduplicate=deduplicate)
+    checked_groups = _private_ownership_groups(groups) if deduplicate else groups
+    compact = CompactReadOwnership(plan, owners, table, checked_groups)
     assert torch.equal(ref.slots, compact.slots)
     assert ref.checked_rows == compact.checked_rows
+    assert ref.matches(table) and compact.matches(table)
+    assert not compact.matches(table[:, :-1])
     assert ref.live_matches(table).item() and compact.live_matches(table).item()
     for owner, position in [(2, 0), (2, 129), (2, 259), (2, 300), (0, 6)]:
         prior = int(table[owner, position].item())
         table[owner, position] = -1
+        assert not compact.matches(table)
         assert not compact.live_matches(table).item()
         assert not ref.live_matches(table).item()
         table[owner, position] = prior

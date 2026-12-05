@@ -1,13 +1,13 @@
 """Validate current KV ownership with compact metadata from a private layout."""
 
 
-def pack_ownership(groups, maximal, owners, table_width):
+def pack_ownership(groups, checked_groups, owners, table_width):
     headers, sparse, slots, offsets = [], [], [], {}
     for group in groups:
         offsets[id(group)] = len(slots)
         slots.extend(group.read.slots)
     largest = checked = 0
-    for group in maximal:
+    for group in checked_groups:
         read = group.read
         length, dense = read.kv_len, read.dense_prefix
         if not 0 <= dense <= length or read.positions[-1] >= table_width:
@@ -22,14 +22,22 @@ def pack_ownership(groups, maximal, owners, table_width):
 class CompactReadOwnership:
     """Use one shared slot array but retain an independent live table comparison."""
 
-    def __init__(self, plan, owners, table, maximal):
+    representation = "compact"
+
+    def __init__(self, plan, owners, table, checked_groups):
         import torch
 
-        fields, slots, largest, self.checked_rows = pack_ownership(plan.groups, maximal, owners, table.shape[1])
+        fields, slots, largest, self.checked_rows = pack_ownership(
+            plan.groups, checked_groups, owners, table.shape[1])
+        self.shape = table.shape
         self.slots = table.new_tensor(slots)
         self.fields = torch.tensor(fields, dtype=torch.int32, device=table.device)
-        self.groups = len(maximal)
+        self.groups = len(checked_groups)
         self.largest = largest
+
+    def matches(self, table):
+        return (table.shape == self.shape and table.device == self.slots.device
+                and table.dtype == self.slots.dtype and bool(self.live_matches(table).item()))
 
     def live_matches(self, table):
         import torch

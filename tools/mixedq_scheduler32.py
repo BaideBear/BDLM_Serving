@@ -1016,6 +1016,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         raise ValueError("joint prelaunch checks require private FA2 host metadata and deferred prompt validation")
     if joint_prelaunch_ab:
         driver.private_device_validation = True
+    if driver.audit_read_ownership and not (
+            steady_windows == 2 and driver.use_private_layout and driver.reuse_read_ownership
+            and not driver.private_device_validation and not mixed_prefill and not replay_rounds):
+        raise ValueError("ownership A/B requires two windows on the separate private decoder path")
     prompt_trace = None
     if os.environ.get("SCHEDULER_PROMPT_TRACE") == "1":
         if profile_prefill or delayed_prefill or mixed_prefill or not prefill_kv_only:
@@ -1285,6 +1289,9 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
 
             driver.decoder_timing = timer
             driver.audit_private_layout = use_private_layout and i < WARMUP
+            audit_ownership_wave = driver.audit_read_ownership and WARMUP <= i < steady_end
+            if audit_ownership_wave:
+                driver.decoder_ownership_receipt = None
             if reuse_prewrite_head and i <= WARMUP:
                 for live in ready:
                     live.state.audit_prewrite_head = i < WARMUP
@@ -1297,6 +1304,14 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                      prompt_jobs=deferred if run_mixed else (),
                                      ordered_budget_validator=budget_validator, record_trace=record_decoder_trace)
             timing = timer.finish()
+            if audit_ownership_wave:
+                receipt = driver.decoder_ownership_receipt
+                expected = "compact" if driver.compact_private_ownership else "expanded"
+                if receipt is None or receipt[:2] != (expected, False) or not 0 < receipt[2] == receipt[3]:
+                    raise RuntimeError("ownership A/B did not execute the expected full separate comparison")
+                method, _, checked, _ = receipt
+                steady_counts[f"ownership_{method}_waves"] += 1
+                steady_counts["ownership_checked_rows"] += checked
             if replay_results is not None:
                 actual = wave_outcome(ready, inputs, paid, special)
                 if any(replay_results["price"][key] != value for key, value in actual.items()):
@@ -1513,6 +1528,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     decoder_metadata_hash = fingerprint(initial_decoder_receipts) if initial_decoder_receipts is not None else None
     if driver.packed_prompt_metadata and not driver.packed_prompt_groups:
         raise RuntimeError("packed prompt metadata was not exercised")
+    if driver.audit_read_ownership and (
+            len(steady) != 2 or any(w.get("ownership_expanded_waves", 0) + w.get("ownership_compact_waves", 0)
+                                    != MEASURED for w in steady)):
+        raise RuntimeError("ownership A/B has incomplete measured comparison coverage")
     return rounds, dict(status="complete", n_target=n, decoder_F=len(rounds), wall_ms=window_ms,
                         committed=committed, committed_tps=committed/(window_ms/1000),
                         M2T=sum(r["M2T"] for r in rounds), actual_Q=sum(r["actual_Q"] for r in rounds),
