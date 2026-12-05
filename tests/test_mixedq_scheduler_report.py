@@ -10,17 +10,32 @@ from tools.mixedq_scheduler_report import (
                                     {"ownership_expanded_waves": 1}, {"slot_prefix_groups": 0}))
 def test_combined_host_kv_requires_both_runtime_paths(monkeypatch, change):
     row = dict(ownership_compact_waves=32, ownership_checked_rows=4096, slot_prefix_waves=32,
-               prefix_groups=256, slot_prefix_groups=256, wall_ms=2048, prefill_Q=1024, prefill_F=32)
-    windows = [(0, row, row), (32, row | change, row)]
+               prefix_groups=256, slot_prefix_groups=256, wall_ms=2048, prefill_Q=1024, prefill_F=32,
+               first_round=0, decoder_F=32)
+    windows = [(0, row, row), (32, row | {"first_round": 32} | change, row)]
     monkeypatch.setattr(host_kv_report, "_matched_host_kv_windows",
                         lambda _: ({"matched_quality_receipts": 90}, (), windows))
     if change:
         with pytest.raises(ValueError, match="lacks proof"):
-            host_kv_report._combined_coverage(None, None)
+            host_kv_report._combined_coverage(None, object())
     else:
-        result = host_kv_report._combined_coverage(None, None)
+        result = host_kv_report._combined_coverage(None, object())
         assert result["matched_quality_receipts"] == 90
         assert [w["candidate_wall_ms"] for w in result["windows"]] == [64, 64]
+
+
+def test_combined_host_kv_without_historical_control_does_not_claim_a_matched_trajectory(tmp_path, monkeypatch):
+    row = dict(first_round=0, decoder_F=32, ownership_compact_waves=32, ownership_checked_rows=4096,
+               slot_prefix_waves=32, prefix_groups=256, slot_prefix_groups=256,
+               wall_ms=2048, prefill_Q=1024, prefill_F=32)
+    windows = [row, dict(row, first_round=32)]
+    monkeypatch.setattr(host_kv_report, "load_json", lambda path: dict(steady_windows=windows))
+    result = host_kv_report._combined_coverage(tmp_path)
+    assert "matched_quality_receipts" not in result
+    assert all("same_trajectory_control_wall_ms" not in w for w in result["windows"])
+    del windows[1]["first_round"]
+    with pytest.raises(ValueError, match="lacks proof"):
+        host_kv_report._combined_coverage(tmp_path)
 
 
 def test_equal_q_independently_measures_wall_tpf_delivery_and_matching():

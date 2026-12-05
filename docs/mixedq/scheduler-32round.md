@@ -3404,6 +3404,35 @@ n164：`scheduler-host-kv-combined-20261206-v1[-optimus]-h{0,4}` 四臂
 `python -m tools.mixedq_llada_host_kv_report --combined-control CONTROL ...`，
 结果留在集群 `scheduler-host-kv-combined-20261206-v1-audit/h{0,4}.json`。
 
+##### 128 并发的同期双卡换序
+
+将两个优化原样用于 LLaDA 2.1-mini 的 128 满并发，保持原版 Optimus IBS + T2T、
+同权重和 `extension90` FIFO seed `20261204`。0 卡先测 Mixed-Q，4 卡先测 Optimus。
+各臂预热 8 波后连续计量两个 32 波窗口，Mixed-Q 软目标仍为 1,150。
+
+| GPU / 窗 | 实算 decoder Q 差 | 整波 ms：Mixed-Q / Optimus | TPF：Mixed-Q / Optimus | 交付 token/s：Mixed-Q / Optimus |
+| --- | ---: | ---: | ---: | ---: |
+| H800-0 首窗 | −0.055% | 83.00 / 103.51 | 415.88 / 267.59 | 3,395 / 2,314 |
+| H800-0 次窗 | +0.079% | 92.90 / 85.17 | 421.53 / 259.75 | 3,231 / 2,839 |
+| H800-4 首窗 | −0.055% | 82.25 / 111.81 | 415.88 / 267.59 | 3,426 / 2,143 |
+| H800-4 次窗 | +0.079% | 86.72 / 85.13 | 421.53 / 259.75 | 3,461 / 2,841 |
+
+两项优化每窗均命中 32 波，无回退。合计 Mixed-Q 墙钟在 0 / 4 卡少用 6.78% /
+14.20%，两卡的两个窗口均有更高 TPF 和交付吞吐，但只有 4 卡首窗达到 20%
+整波减时，次窗两卡反而慢 9.07% / 1.88%。**未通过逐窗时延门槛，不调整预算策略。**
+Mixed-Q 两卡逐题输出指纹相同，均为 59/90（MBPP 24/30、MMLU 35/60）；本轮没有
+独立评分 Optimus。Mixed-Q 的 prefill Q 为 39,567 / 39,973，每窗 32 次；Optimus
+未单独记录 prompt Q，不视为相同。两卡的 Mixed-Q 次窗 prefill 墙钟都高于
+首窗（25.42 → 40.53 / 25.06 → 34.42 ms/波），而 decoder CUDA 次窗略降。
+这是已计量的波动位置，不是跨框架分项归因。
+
+n164 原始回执 `scheduler-host-kv-combined-128-20261206-v1[-optimus]-h{0,4}`；
+四臂均退出 0，0 / 4 卡 holder 恢复且心跳已验证。复算使用
+`python -m tools.mixedq_llada_host_kv_report MIXED OPTIMUS --n 128 --row-target 1150 --require-combined ...`。
+审计文件位于 `scheduler-host-kv-combined-128-20261206-v1-audit-v3/h{0,4}.json`，
+SHA-256 依次为 `c136235e0790df04100fa85859494796ec27b4a7d19b67a4af6f1cd9e22bd258`、
+`94aed78ecc7ffff337425872c83b3d7993b5c546360c6cd1ec7ca151c559febe`。
+
 #### 结算时分别核验前缀和活动块
 
 结算原先重建 `prefix ∪ active`，再与实际执行的可见 KV 集合比较。候选独立枚举
