@@ -7,7 +7,7 @@ import pytest
 
 from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_greedy, solve_priced
 from bdlm_serving.runtime.mixedq_native_planner import NativePricePlanner, NumericPriceMenus
-from bdlm_serving.runtime.mixedq_stage_bias import advance_block_rounds, stage_offer
+from bdlm_serving.runtime.mixedq_stage_bias import advance_block_rounds, decoder_row_limit, stage_offer
 from bdlm_serving.methods.t2t.mud_response import MUDResponse
 
 
@@ -49,6 +49,18 @@ def test_stage_protection_counts_paid_tail_and_preserves_2b_gate():
     assert stage_offer("open1-close", 32, 4, 9, "resident", 5) == ("middle", 0)
     assert stage_offer("open1-close", 32, 4, 1, None, 4) == ("middle", 0)
     assert stage_offer("open1-close", 32, 4, 0, "eos_debt", 1) == ("mandatory", 0)
+    assert stage_offer("close-only", 32, 0, 32, None, 4) == ("opening", 0)
+    assert stage_offer("close-only", 32, 4, 8, "spawn", 5) == ("closing", 64)
+    assert stage_offer("close-only", 32, 4, 1, None, 4) == ("middle", 0)
+    assert stage_offer("close-only", 256, 3, 64, "resident", 5) == ("closing", 512)
+
+
+def test_strict_stage_cap_cannot_expand_to_meet_legal_row_floor():
+    assert decoder_row_limit(4096, None, None) == 4096
+    assert decoder_row_limit(4096, 3072, 3072, strict=True) == 3072
+    assert decoder_row_limit(4096, 3072, 3073) == 3073
+    with pytest.raises(RuntimeError, match="minimum legal decoder rows 3073 exceed strict Q cap 3072"):
+        decoder_row_limit(4096, 3072, 3073, strict=True)
 
 
 @pytest.mark.skipif(not environ.get("MIXEDQ_NATIVE_PRICE_TEST"), reason="native price library was not built")

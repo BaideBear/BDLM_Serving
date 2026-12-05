@@ -25,7 +25,7 @@ from bdlm_serving.runtime.mixedq_native_planner import (
     load_native_budget_validator, load_native_paid_block, load_native_quote_state,
 )
 from bdlm_serving.runtime.mixedq_prefix_cost import ClosingPrefixCost
-from bdlm_serving.runtime.mixedq_stage_bias import STAGE_ARMS, advance_block_rounds, stage_offer
+from bdlm_serving.runtime.mixedq_stage_bias import STAGE_ARMS, advance_block_rounds, decoder_row_limit, stage_offer
 from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
 
 
@@ -436,7 +436,7 @@ class BudgetPolicy:
         start = perf_counter_ns()
         physical_limit = self.db.config["runtime_row_limit"]
         minimum = batch.row_floor() if self.row_target is not None else None
-        row_limit = (physical_limit if minimum is None else min(physical_limit, max(minimum, self.row_target)))
+        row_limit = decoder_row_limit(physical_limit, self.row_target, minimum, strict=self.stage_mode is not None)
         stage = None
         if self.stage_mode is not None:
             metadata = states if columns is None else zip(*columns)
@@ -687,7 +687,7 @@ class BudgetPolicy:
         minimum = None
         if self.row_target is not None:
             minimum = sum(min(action.rows for action in menu) for menu in menus)
-            row_limit = min(physical_limit, max(minimum, self.row_target))
+            row_limit = decoder_row_limit(physical_limit, self.row_target, minimum, strict=self.stage_mode is not None)
         price_fallback = False
         if self.price_search:
             if self.native_price is None:
@@ -1149,7 +1149,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             if getattr(policy, "stage_mode", None) is not None or getattr(policy, "numeric_solver", None):
                 billed = sum(row["quoted_rows"] for row in chosen)
                 floor = selection["legal_row_floor"]
-                if billed > max(policy.row_target, floor):
+                limit = policy.row_target if policy.stage_mode is not None else max(policy.row_target, floor)
+                if billed > limit:
                     raise RuntimeError("phase policy exceeded the decoder Q envelope")
             selection["planner_ms"] = elapsed(choose_start)
             if chooser is not policy and chooser.costs is not policy.costs:
@@ -2275,7 +2276,7 @@ def main():
             if args.row_cap_sweep or row_target is not None:
                 metadata.update(row_target=row_target, warmup_row_target=None, candidate_preview="rows_only")
             if args.stage_bias is not None:
-                metadata.update(stage_bias=args.stage_bias, warmup_row_target=row_target)
+                metadata.update(stage_bias=args.stage_bias, warmup_row_target=row_target, strict_decoder_q_cap=True)
             if args.numeric_solver is not None:
                 metadata.update(budget_solver=args.numeric_solver, warmup_row_target=row_target)
             if args.same_state_probe:

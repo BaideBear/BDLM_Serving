@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 [[ $# == 3 || $# == 4 ]] || {
-  echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus|reclaim-probe|batched-reclaim|stage-bias|stage-bias-tight|solver-comparison|solver-shadow]" >&2; exit 2;
+  echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus|reclaim-probe|batched-reclaim|stage-bias|stage-bias-tight|stage-bias-factorial|solver-comparison|solver-shadow]" >&2; exit 2;
 }
 run=$1
 export GPU=$2
@@ -42,6 +42,14 @@ case "$preset:$GPU" in
     fi
     if [[ "$preset" == stage-bias-tight ]]; then
       targets=(3072 3072); stages=("${stages[0]}" "${stages[3]}")
+    fi
+    ;;
+  stage-bias-factorial:0|stage-bias-factorial:4)
+    n=256; targets=(3072 3072 3072 3072); src=$root/$run-code
+    if [[ "$GPU" == 0 ]]; then
+      seed=20261206; stages=(off open1 close-only open1-close)
+    else
+      seed=20261204; stages=(open1-close close-only open1 off)
     fi
     ;;
   solver-comparison:0|solver-comparison:4|solver-shadow:0|solver-shadow:4)
@@ -92,8 +100,11 @@ if [[ "$src" != "$sealed" ]]; then
   if [[ "$preset" == stage-bias* || "$preset" == solver-* ]]; then
     changed=(bdlm_serving/runtime/mixedq_native_planner.py "${changed[@]}")
   fi
-  if [[ "$preset" == solver-* ]]; then
+  if [[ "$preset" == solver-* || "$preset" == stage-bias-factorial ]]; then
     changed=(bdlm_serving/runtime/mixedq_budget_solver.py "${changed[@]}")
+  fi
+  if [[ "$preset" == stage-bias-factorial ]]; then
+    changed+=(tools/mixedq_scheduler_report.py)
   fi
   for relative in "${changed[@]}"; do
     if [[ "$preset" == reclaim-probe && "$relative" == tools/* ]]; then continue; fi
@@ -109,6 +120,7 @@ if [[ "$src" != "$sealed" ]]; then
   fi
   [[ "$diff_rc" == 1 && "$difference" == "$(printf '%s\n' "${expected[@]}")" ]]
 fi
+"$MIXEDQ_PY" -B -m "$MIXEDQ_ENTRY" --help >/dev/null
 "$MIXEDQ_PY" -B - "$baseline/n256/1-tuned_decoder_moe/environment.json" <<'PY'
 import hashlib
 import json
@@ -129,7 +141,7 @@ for key, field in [
 if str(torch.__version__) != env["torch"]:
     raise SystemExit("unexpected torch version")
 PY
-printf 'GPU=%s n=%s FIFO seed=%s, soft targets: %s (host profiling: %s)\n' \
+printf 'GPU=%s n=%s FIFO seed=%s, row targets: %s (host profiling: %s)\n' \
   "$GPU" "$n" "$seed" "${targets[*]}" "$SCHEDULER_PROFILE_HOST"
 if [[ "${#stages[@]}" -gt 0 ]]; then printf 'Stage order: %s\n' "${stages[*]}"; fi
 if [[ "${#solvers[@]}" -gt 0 ]]; then printf 'Solver order: %s\n' "${solvers[*]}"; fi

@@ -1689,7 +1689,9 @@ def main():
     reclaim.add_argument("--checkpoint", type=Path, required=True)
     stages = commands.add_parser("stage-bias")
     stages.add_argument("lanes", type=Path, nargs=2)
-    stages.add_argument("--tight", action="store_true", help="score the registered two-arm 3,072-row test")
+    stage_design = stages.add_mutually_exclusive_group()
+    stage_design.add_argument("--tight", action="store_true", help="score the registered two-arm 3,072-row test")
+    stage_design.add_argument("--factorial", action="store_true", help="score the four-arm strict 3,072-row test")
     stages.add_argument("--corpus", type=Path, required=True)
     stages.add_argument("--checkpoint", type=Path, required=True)
     solvers = commands.add_parser("solver-comparison")
@@ -1779,7 +1781,8 @@ def main():
         print(json.dumps(read_reclaim_probe(args.windows, args.control, args.corpus, args.checkpoint),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "stage-bias":
-        print(json.dumps(read_stage_bias(args.lanes, args.corpus, args.checkpoint, tight=args.tight),
+        print(json.dumps(read_stage_bias(args.lanes, args.corpus, args.checkpoint,
+                                         tight=args.tight, factorial=args.factorial),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "solver-comparison":
         print(json.dumps(read_solver_comparison(args.lanes, args.corpus, args.checkpoint),
@@ -2009,13 +2012,14 @@ def read_reclaim_probe(windows, control, corpus, checkpoint):
     return {"batches": out}
 
 
-def read_stage_bias(lanes, corpus, checkpoint, *, tight=False):
-    from bdlm_serving.runtime.mixedq_stage_bias import STAGE_ARMS
+def read_stage_bias(lanes, corpus, checkpoint, *, tight=False, factorial=False):
+    from bdlm_serving.runtime.mixedq_stage_bias import STAGE_FACTORIAL
 
     batches = []
     label = "1-tuned_decoder_moe"
-    registered = ("off", "open1-close") if tight else STAGE_ARMS
-    cap = 3072 if tight else 3963
+    registered = (STAGE_FACTORIAL if factorial else ("off", "open1-close") if tight
+                  else ("off", "open1", "open2", "open1-close"))
+    cap = 3072 if tight or factorial else 3963
     for lane in lanes:
         if (lane/"exit").read_text().strip() != "0":
             raise ValueError(f"{lane}: lane did not finish")
@@ -2033,10 +2037,17 @@ def read_stage_bias(lanes, corpus, checkpoint, *, tight=False):
             warmup.add(run["first_window"]["warmup_sample_steps_sha256"])
             if run["underfilled"] or run["fallback_rounds"] or run["decoder_F"] != 64:
                 raise ValueError(f"{lane}: unqualified continuous window")
+            if factorial and (
+                load_json(arms[arm]/label/"environment.json").get("strict_decoder_q_cap") is not True
+                or any(block["cap_excess_waves"] or block["cap_excess_Q"] or block["max_decoder_Q"] > cap
+                       for block in run["blocks"])
+            ):
+                raise ValueError(f"{lane}: missing or exceeded strict decoder Q cap")
             waves = [json.loads(s) for s in (arms[arm]/label/"rounds.jsonl").read_text().splitlines()]
             slices = defaultdict(Counter)
             for wave in waves:
-                if wave["actual_Q"] > max(run["target_Q"], wave["legal_row_floor"]):
+                limit = cap if factorial else max(run["target_Q"], wave["legal_row_floor"])
+                if wave["actual_Q"] > limit:
                     raise ValueError("a measured physical wave exceeded the registered envelope")
                 for row in wave["requests"]:
                     if row["request_stage"] == "mandatory":
