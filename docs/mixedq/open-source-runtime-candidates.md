@@ -16,6 +16,34 @@
 0.90–1.10 ms 的完整 forward，而高并发 20% 门槛仍差约 47 ms/波。因此新 MoE
 后端即使明显更快，也必须同时削减模型外的同步、动态布局与补入开销。
 
+## 扩展选型：优先接执行机制，其次换 MoE
+
+128 并发的[双卡换序实验](scheduler-32round.md#把私有-kv-空闲表移到主机)显示，保持
+Q、采样及输出不变，只移除私有 KV 分配器的设备往返就能明显缩短整波墙钟；
+但两张卡的第二窗减时分别只有 27.36% / 1.91%，需要继续分段确认。这组证据比
+单层 MoE 微基准更直接地指向整波关键路径。
+
+| 候选 | 下一步 / 不直接迁移的理由 |
+| --- | --- |
+| [SGLang Breakable CUDA Graph](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/breakable_cuda_graph.mdx) | 保留现在的 SGLang、FA2/FA3 和 Request 语义。借鉴分段捕获与稳定输出缓冲；动态页表计划和必要检查留在图外，先验证同 bucket 更换实际 Q 布局和 KV 地址时能否正确复用，而非为每个精确形状重新抓图。先量包括组批、绑定、回读和结算的墙钟，再决定是否移植。 |
+| [FlashInfer SM90 BF16 CuTe DSL](https://docs.flashinfer.ai/generated/flashinfer.fused_moe.cute_dsl.cute_dsl_fused_moe_bf16.html) | 最合适的算子替换候选。接收现有 top-k ID 和权重，支持 SwiGLU / GeGLU-Tanh；在隔离环境先试确定性归并。只在加载时完成权重交错重排，保留原 router、共享专家及 BF16。与已退选的 FlashInfer 0.5.3 CUTLASS 不是同一执行路径。 |
+| [SonicMoE / QuACK](https://github.com/Dao-AILab/sonic-moe) | 第二个 Hopper 候选，尤其用于 LLaDA 小 Q 的不均衡专家负载。用真实路由检查每专家有效行、tile 补齐和归并开销。文档的训练成绩不作为线上依据；Gemma 的 `gelu_pytorch_tanh` 及当前依赖组合先做兼容性核验。 |
+| [DLMRT](https://github.com/Introspective-Diffusion/DLMRT/blob/main/docs/batched.md) / [Diffulex](https://github.com/SJTU-DENG-Lab/Diffulex) | Gemma 借鉴设备上的 denoise/commit 状态和专用提交行；LLaDA 可试 [DLMRT](https://github.com/Introspective-Diffusion/DLMRT/blob/main/docs/models.md) 的小 tile 融合 SwiGLU。Diffulex 借鉴逻辑块与分页 KV 地址解耦。DLMRT 的 Gemma 批处理不是现成的连续服务，使用连续 KV arena；Diffulex `main` 的 CUDA 13 升级和两套引擎的 Mixed-Q 适配都不是低风险替换。 |
+| [TensorRT-LLM CUTLASS](https://nvidia.github.io/TensorRT-LLM/developer-guide/moe-perf-guide.html) / [DeepGEMM](https://github.com/deepseek-ai/DeepGEMM) | 保留为独立算子参照，不先迁框架。前者有未量化 CUTLASS 路径，但不是当前 Request 执行器；后者的 grouped GEMM 只解决专家矩阵乘的一部分，路由、重排、激活和归并必须一并计时。DeepGEMM `main` 还要求 CUDA Toolkit ≥12.9。 |
+
+环境实查：n164 H800 0/4 的驱动为 `565.57.01`，默认 Toolkit 为 CUDA 12.6；
+现有依赖为 PyTorch 2.9.1、FlashInfer 0.5.3、CuTe DSL 4.2.1。
+[FlashInfer 0.7.6 的 cu12 extra](https://github.com/flashinfer-ai/flashinfer/blob/v0.7.6/pyproject.toml)
+要求 CuTe DSL ≥4.8；[SonicMoE 主线](https://github.com/Dao-AILab/sonic-moe/blob/main/requirements.txt)
+要求 PyTorch ≥2.11、QuACK ≥0.6.4。依赖不满足不等于 H800 不支持；先在独立环境核验
+版本、编译和实际 CUDA launch，不升级冻结的 `fastenv`，也不使用通用后端结果替代实测。
+
+筛选用冻结的 checkpoint、路由 ID 和不等长 KV 形状：先看完整 MoE，再看完整模型
+forward，最终看完整波次。算子至少覆盖低 Q、约 1,150 Q 和约 2,280 Q；同卡同形状
+对照走现有 tuned Triton。没有稳定的完整 forward 收益，不进入 90 题与同期 Optimus
+验收。验收不改预算策略或 Optimus，两个 32 波窗分别按实际 decoder Q 相差 ≤0.5%
+和完整墙钟减少 ≥20% 判定；单列 P95、质量及交付吞吐。
+
 晋级顺序：真实模型输入的完整 forward（包括专家路由和共享专家）、逐步决策和 KV
 一致性、冻结 90 题，再做各负载同卡的同期 Optimus 32+32 波。先冻结预算策略，任何
 因数值变化而改变的 TPF 或实算 Q 都单独报告。

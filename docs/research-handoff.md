@@ -4,6 +4,13 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 5 日，128 并发的私有 KV 分配对照。** [双卡换序回执](mixedq/scheduler-32round.md#把私有-kv-空闲表移到主机)：
+同一 Mixed-Q 执行器内，整波 186.97 → 97.10 / 191.71 → 111.60 ms；实算 Q、TPF、
+输出 ID 和 90 题结果不变，次窗收益不稳定，尚未与同期 Optimus 等 Q 验收。
+[扩展开源选型](mixedq/open-source-runtime-candidates.md#扩展选型优先接执行机制其次换-moe)：
+先移植稳定缓冲与分段捕获的机制；FlashInfer SM90 CuTe DSL 和 SonicMoE 作为可选算子筛选，
+暂不迁移执行框架。
+
 **12 月 5 日，LLaDA MoE 隔离回放。** [双卡宽度扫描、两套专家路径和分块候选](mixedq/llada-moe-width.md)。
 相同 checkpoint 路由权重和输入下，Q=2,280 时当前 SGLang 的路由专家比冻结 Optimus 快约
 3%；在 Q=512 则慢约 4%–7%。未计 router、共享专家及服务层；不是整波达标证据。
