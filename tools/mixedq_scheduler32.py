@@ -929,7 +929,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
     from bdlm_serving.runtime.mixedq_request_srt import _Driver
-    from bdlm_serving.runtime.mixedq_timing import WaveTiming
+    from bdlm_serving.runtime.mixedq_timing import WaveTiming, capture_host_trace, host_nvtx, mark_host_wave
     from tools.mixedq_tail_attribution import TailDelivery
     from tools.mixedq_timedb_profile import classify
 
@@ -1024,6 +1024,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         prompt_trace = PromptTrace(
             runner.device, schedstat=os.environ.get("SCHEDULER_PROMPT_SCHEDSTAT") == "1",
             profile_waves=profile_waves, memory_stats=os.environ.get("SCHEDULER_PROMPT_ALLOC_STATS") == "1")
+    nsys_waves = int(os.environ.get("SCHEDULER_NSYS_WAVES", "0"))
+    nsys_offset = int(os.environ.get("SCHEDULER_NSYS_OFFSET", "0"))
+    if not 0 <= nsys_waves <= MEASURED or nsys_offset < 0 or nsys_offset+nsys_waves > steady_windows*MEASURED:
+        raise ValueError("Nsight capture must fit inside the measured waves")
     if defer_last_prompt_check and (profile_prefill or delayed_prefill or mixed_prefill or not prefill_kv_only):
         raise ValueError("deferred prompt validation needs standalone unprofiled KV-only prefill")
     max_prefill_q = runner.server_args.max_prefill_tokens
@@ -1113,6 +1117,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             quality_targets = {rid: dict(index=index, decoder_F=0, decoder_Q=0)
                                for (rid, _), (index, _) in zip(initial[:len(prompts)], prompts, strict=True)}
         for i in count():
+            if nsys_waves and i == WARMUP+nsys_offset:
+                trace = capture_host_trace(timer.stream)
+                trace.__enter__()
+            if nsys_waves and i == WARMUP+nsys_offset+nsys_waves:
+                trace.__exit__(None, None, None)
             if steady_windows > 1 and WARMUP < i <= steady_end and (i-WARMUP) % MEASURED == 0:
                 timer.stream.synchronize()
                 boundary_ns = perf_counter_ns()
@@ -1168,8 +1177,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             original_forwards = driver.physical_forwards
             previous = tuple(driver.live) if delayed_prefill else None
             first_prefill = len(report["prefill_waves"])
-            admitted, prefill_q, prefill_profile, deferred = fill(
-                defer_first=delayed_prefill, defer_last_check=defer_last_prompt_check and i >= WARMUP)
+            if nsys_waves and WARMUP+nsys_offset <= i < WARMUP+nsys_offset+nsys_waves:
+                mark_host_wave(i-WARMUP)
+            with host_nvtx("admission_prefill"):
+                admitted, prefill_q, prefill_profile, deferred = fill(
+                    defer_first=delayed_prefill, defer_last_check=defer_last_prompt_check and i >= WARMUP)
             prefill_ms = elapsed(prefill_start)
             if gc_events is not None:
                 prefill_thread_ms = (thread_time_ns()-thread_start)/1e6

@@ -3124,6 +3124,40 @@ M2T 为 26,703 / 27,025；逐波 Q 布局、行为指纹、90 题回执均相同
 原始回执及复算脚本留在 n164；使用 `python -m tools.mixedq_prompt_trace_report
 --joint-prelaunch-ab JOINT CONTROL`。
 
+#### 对齐慢波的主机线程与 CUDA 活动
+
+在 n164 H800-0 使用冻结的 Host KV 执行器，分别抓取 256 并发的计量波
+0–2 和 128 并发的 36–38（零起）。先试 Nsight：应用侧记录在 256 第 1 波
+观测到末组模型调用约 505.2 ms，但导出的 SQLite 缺 NVTX 和用于校时的两次
+CUDA kernel，不能对齐。改用 PyTorch profiler 的 CPU/CUDA 联合记录，两档
+都获得了可归因的阶段与 kernel 时间线。
+
+| 并发 / 波次 | Prompt 模型墙钟 | 与调用重叠的 CUDA 活动 | 最长无已采集 CUDA 活动区间 | 该区间的主要 CUDA API |
+| ---: | ---: | ---: | ---: | --- |
+| 256 / 1，末组 Q=169 | 184.19 ms | 14.04 ms | 135.62 ms | `cudaMalloc` 135.40 ms |
+| 128 / 37 | 29.10 ms | 17.48 ms | 2.80 ms | `cuLaunchKernelEx` 0.05 ms |
+| 128 / 36 | 39.43 ms | 17.97 ms | 14.20 ms | `cuLaunchKernelEx` 12.13 ms |
+
+256 慢组的 `cudaMalloc` 完全嵌套于主线程 `aten::empty_strided` /
+`aten::empty_like`，覆盖该空档的 99.84%。这确认了**这一次**慢波在发射
+关键路径上被分配调用阻塞，而不是 kernel 执行占满 GPU；不证明分配内部是在等
+驱动、资源还是线程，也不把此前 505 或 1,009 ms 全量归给同一调用。128 第
+37 波未复现数百毫秒长尾，不套用 256 的解释。上述时间受插桩影响，不进速度
+验收。下一步锁定单次分配的真实调用点、张量形状与分配段，再单独测试能否在
+计量前预置或复用该段，不重复放宽 Q/K norm 缓冲或盲改全局 allocator。
+
+两次 PyTorch 采集各完成 90 个注册请求，分别比对同卡 256 的 Nsight 运行和
+128 无插桩 Host KV 运行。逐题回执、warmup/计量采样指纹及 decoder 元数据
+指纹一致。输出目录在 n164 `mixedq-srt-1201`，复算入口为
+`python -m tools.mixedq_nsys_launch_report TRACE --chrome`。诊断启动开关为
+`SCHEDULER_GPU_TRACE_BACKEND=torch`、`SCHEDULER_NSYS_WAVES=3` 和
+`SCHEDULER_NSYS_OFFSET=0/36`；默认不开启。
+
+| n164 轨迹路径 | SHA-256 |
+| --- | --- |
+| `scheduler-torch-trace-20261205-v1-h0/1-q2320/scheduler.chrome.json` | `7714832da5eb370f8143e5d5427f5f306e90742fb0acae34680bb08628178355` |
+| `scheduler-torch-trace-20261205-v1-128-h0/1-q1150/scheduler.chrome.json` | `323a1071f9116cd6302bc4e8eae754af61f13c8c23616b6852caaad903d9948e` |
+
 #### 打包上传 prompt 元数据
 
 将 prompt 的 `ForwardBatch` 整数列按 dtype 打包，Triton 的 Q/K 指针、索引和零向量也

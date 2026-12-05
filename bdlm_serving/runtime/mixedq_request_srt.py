@@ -21,6 +21,7 @@ from .mixedq_plan import (
     build_plan, q_tiers,
 )
 from .mixedq_request import B, RequestState, ordinary_proposals
+from .mixedq_timing import host_nvtx
 
 
 @dataclass
@@ -783,11 +784,12 @@ class _Driver:
             model_forward = self.prefill_forward
         if prompt_trace is not None:
             model_forward = partial(prompt_trace.call, model_forward)
-        if timing:
-            outputs, graph_used = timing.call(model_forward, batch)
-            timing.mark("model_submit")
-        else:
-            outputs, graph_used = model_forward(batch)
+        with host_nvtx("prompt_model" if kv_only else "decoder_model" if selected is not None else "model"):
+            if timing:
+                outputs, graph_used = timing.call(model_forward, batch)
+                timing.mark("model_submit")
+            else:
+                outputs, graph_used = model_forward(batch)
         if prompt_trace is not None:
             prompt_trace.mark("model_submit")
         if graph_used:

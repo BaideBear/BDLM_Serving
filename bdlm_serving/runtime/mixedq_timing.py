@@ -6,7 +6,7 @@ import time
 
 
 _active_forward = ContextVar("mixedq_detail_forward", default=None)
-_host_nvtx = ContextVar("mixedq_host_nvtx", default=False)
+_host_nvtx = ContextVar("mixedq_host_nvtx", default=None)
 
 
 def check_allocator_timedb(calibrated, expected, *, diagnostic=False):
@@ -30,20 +30,54 @@ def detailed_forward():
 
 
 @contextmanager
-def capture_host_nvtx():
-    token = _host_nvtx.set(True)
-    try:
-        yield
-    finally:
-        _host_nvtx.reset(token)
+def capture_host_trace(stream):
+    import torch
+
+    stream.synchronize()
+    path = os.environ.get("SCHEDULER_TORCH_TRACE")
+    if path:
+        profile = torch.profiler.profile(
+            activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA])
+        token = _host_nvtx.set("torch")
+        try:
+            with profile:
+                yield
+                stream.synchronize()
+        finally:
+            _host_nvtx.reset(token)
+        profile.export_chrome_trace(path)
+    else:
+        torch.cuda.profiler.start()
+        token = _host_nvtx.set("nvtx")
+        try:
+            yield
+            stream.synchronize()
+        finally:
+            _host_nvtx.reset(token)
+            torch.cuda.profiler.stop()
+
+
+def mark_host_wave(wave):
+    import torch
+
+    label = f"mixedq-wave|{wave}"
+    if _host_nvtx.get() == "torch":
+        with torch.profiler.record_function(label):
+            pass
+    else:
+        torch.cuda.nvtx.mark(label)
 
 
 def host_nvtx(phase):
-    if not _host_nvtx.get():
+    mode = _host_nvtx.get()
+    if mode is None:
         return nullcontext()
     import torch
 
-    return torch.cuda.nvtx.range(f"mixedq-host|{phase}")
+    label = f"mixedq-host|{phase}"
+    if mode == "torch":
+        return torch.profiler.record_function(label)
+    return torch.cuda.nvtx.range(label)
 
 
 def _linux_thread_schedstat():

@@ -168,6 +168,10 @@ if [[ "$src" != "$sealed" ]]; then
       changed=(bdlm_serving/runtime/mixedq_request_srt.py bdlm_serving/runtime/mixedq_timing.py
                tools/mixedq_scheduler32.py)
     fi
+    if [[ "$preset" == host-kv-match* && ${SCHEDULER_NSYS_WAVES:-0} != 0 ]]; then
+      changed=(bdlm_serving/runtime/mixedq_request_srt.py bdlm_serving/runtime/mixedq_timing.py
+               tools/mixedq_h800_screen.sh tools/mixedq_scheduler32.py)
+    fi
   fi
   if [[ "$preset" == stage-bias* || "$preset" == solver-* ]]; then
     changed=(bdlm_serving/runtime/mixedq_native_planner.py "${changed[@]}")

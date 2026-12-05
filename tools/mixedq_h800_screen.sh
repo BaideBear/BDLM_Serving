@@ -783,6 +783,15 @@ for backend in "$@"; do
               --capture-range=cudaProfilerApi --capture-range-end=stop
               -o "$RESULT_DIR/forward")
   fi
+  if [[ $entry == tools.mixedq_scheduler32 && ${SCHEDULER_NSYS_WAVES:-0} != 0 ]]; then
+    if [[ ${SCHEDULER_GPU_TRACE_BACKEND:-nsys} == torch ]]; then
+      export SCHEDULER_TORCH_TRACE="$RESULT_DIR/scheduler.chrome.json"
+    else
+      profiler=(nsys profile --sample=none --cpuctxsw=none --trace=cuda,nvtx,osrt
+                --capture-range=cudaProfilerApi --capture-range-end=stop
+                -o "$RESULT_DIR/scheduler")
+    fi
+  fi
   if timeout --kill-after=10s "${BACKEND_TIMEOUT:-180}s" "${profiler[@]}" "$MIXEDQ_PY" -m "$entry" \
       "${args[@]}" >"$RESULT_DIR/$backend.log" 2>&1; then
     printf '%s ok\n' "$backend"
