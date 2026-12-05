@@ -11,10 +11,9 @@
 | Diffulex | 借鉴 Block Buffer 的固定地址、块状态与物理页表解耦，优先移植机制。文档列出了 LLaDA 2.1 Edit 与 DiffusionGemma。 | `main` 要求 CUDA 13；n164 当前环境 `/usr/local/cuda` 是 12.6，PyTorch 为 cu128。CUDA 12 的 `mbd-lms` 是论文复现分支，不能假设支持同样的两个模型、策略和异形每请求 Q。 |
 | DLMRT | 两模型的单请求路径可作轻载诊断。它还有专门的 Gemma 批处理执行器：在 GPU 上推进 prompt、canvas、commit，参考其设备状态和专用提交行；LLaDA 可额外参考其小 M 分块和融合 SwiGLU 的专家路径。 | 批处理按 canvas 边界换长度，不等于 Mixed-Q 每波逐请求选 Q。公开 Gemma 批处理性能使用 B200、NVFP4 和 ORL，不能外推到 H800 BF16。 |
 
-优先级：保留[既有 MoE 证据](llada-moe-width.md)，下一轮测 SM90 CuTe DSL；
-整波优先研究分段 replay 和 KV 元数据准备。现有同形状结果中，LLaDA 的 MoE 分块优化只节省
-0.90–1.10 ms 的完整 forward，而高并发 20% 门槛仍差约 47 ms/波。因此新 MoE
-后端即使明显更快，也必须同时削减模型外的同步、动态布局与补入开销。
+初筛之后的取舍见[下一轮接入顺序](#下一轮哪些开源实现值得实接)。
+保留[既有 MoE 证据](llada-moe-width.md)：LLaDA 的已测 MoE 分块优化节省
+0.90–1.10 ms 的同形状完整 forward。单层和整波结果分开归档。
 
 ## 扩展选型：优先接执行机制，其次换 MoE
 
@@ -26,7 +25,7 @@ Q、采样及输出不变，只移除私有 KV 分配器的设备往返就能明
 | 候选 | 下一步 / 不直接迁移的理由 |
 | --- | --- |
 | [SGLang Breakable CUDA Graph](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/breakable_cuda_graph.mdx) | 保留现在的 SGLang、FA2/FA3 和 Request 语义。借鉴分段捕获与稳定输出缓冲；动态页表计划和必要检查留在图外，先验证同 bucket 更换实际 Q 布局和 KV 地址时能否正确复用，而非为每个精确形状重新抓图。先量包括组批、绑定、回读和结算的墙钟，再决定是否移植。 |
-| [FlashInfer SM90 BF16 CuTe DSL](https://docs.flashinfer.ai/generated/flashinfer.fused_moe.cute_dsl.cute_dsl_fused_moe_bf16.html) | 最合适的算子替换候选。接收现有 top-k ID 和权重，支持 SwiGLU / GeGLU-Tanh；在隔离环境先试确定性归并。只在加载时完成权重交错重排，保留原 router、共享专家及 BF16。与已退选的 FlashInfer 0.5.3 CUTLASS 不是同一执行路径。 |
+| [FlashInfer SM90 BF16 CuTe DSL](https://docs.flashinfer.ai/generated/flashinfer.fused_moe.cute_dsl.cute_dsl_fused_moe_bf16.html) | 接收现有 top-k ID 和权重，支持 SwiGLU / GeGLU-Tanh；与 0.5.3 CUTLASS 不是同一执行路径。现已完成 LLaDA 默认 tactic 的确定性归并筛选，八档均慢于 tuned Triton，维持退选。 |
 | [SonicMoE / QuACK](https://github.com/Dao-AILab/sonic-moe) | 第二个 Hopper 候选，尤其用于 LLaDA 小 Q 的不均衡专家负载。用真实路由检查每专家有效行、tile 补齐和归并开销。文档的训练成绩不作为线上依据；Gemma 的 `gelu_pytorch_tanh` 及当前依赖组合先做兼容性核验。 |
 | [DLMRT](https://github.com/Introspective-Diffusion/DLMRT/blob/main/docs/batched.md) / [Diffulex](https://github.com/SJTU-DENG-Lab/Diffulex) | Gemma 借鉴设备上的 denoise/commit 状态和专用提交行；LLaDA 可试 [DLMRT](https://github.com/Introspective-Diffusion/DLMRT/blob/main/docs/models.md) 的小 tile 融合 SwiGLU。Diffulex 借鉴逻辑块与分页 KV 地址解耦。DLMRT 的 Gemma 批处理不是现成的连续服务，使用连续 KV arena；Diffulex `main` 的 CUDA 13 升级和两套引擎的 Mixed-Q 适配都不是低风险替换。 |
 | [TensorRT-LLM CUTLASS](https://nvidia.github.io/TensorRT-LLM/developer-guide/moe-perf-guide.html) / [DeepGEMM](https://github.com/deepseek-ai/DeepGEMM) | 保留为独立算子参照，不先迁框架。前者有未量化 CUTLASS 路径，但不是当前 Request 执行器；后者的 grouped GEMM 只解决专家矩阵乘的一部分，路由、重排、激活和归并必须一并计时。DeepGEMM `main` 还要求 CUDA Toolkit ≥12.9。 |
@@ -86,8 +85,8 @@ Diffulex 保留为两个模型的第三框架备选：借鉴 Block Buffer，不�
   CUDA Graph、批量 denoiser 后处理和 fused QKV norm。vLLM 原生实现允许不同请求的
   因果 prompt/acceptance 和双向 canvas 同次前向，是有结构差异的对照。先固定 BF16
   并锁版本，以两套开源原生方案定位瓶颈；仅在能保持相同选行、掩码与提交时纳入 Mixed-Q 比较。
-- **MoE 采用轻载和常规负载分别筛选。** SM90 BF16 CuTe DSL 是常规臂，沿用真实
-  top-k 和共享专家，加载时一次性转权重，用确定性归并筛选。另一个独立候选
+- **MoE 采用轻载和常规负载分别筛选。** SM90 BF16 CuTe DSL 是已测常规臂；
+  下一项改试 SonicMoE，保持 top-k 和共享专家，加载时一次性转权重。另一个独立候选
   [Frost Low Latency](https://docs.flashinfer.ai/generated/flashinfer.fused_moe.FrostLowLatencyConfig.html)
   限整批输入行默认 2、可调到 8，只测真正的末尾或极低负载，不能因为单个请求
   预算小就用于有上千实际 Q 的波次。`MonoMoE` 的公开 SM90 接口特化固定 FP8
@@ -98,6 +97,31 @@ Diffulex 保留为两个模型的第三框架备选：借鉴 Block Buffer，不�
   T2T 和提交行为的框架只作为原生参照。公开的 vLLM H100/H200 FP8 单请求成绩不是
   H800 BF16 Mixed-Q 的速度证据。本轮[合并校验 A/B](scheduler-32round.md#合并-prefill-与-decoder-发射前的校验)
   不支持继续以缩短单次回读作为主攻方向。
+
+## 下一轮：哪些开源实现值得实接
+
+**先换执行机制，不先换框架。** 已绑定的固定地址图回放只节省约 1.1–1.4 ms；
+同期等 Q 的 128 / 256 并发距 20% 减时目标约差 36.6 / 57.2 ms/波
+（仅作量级估计，正式仍逐窗验收）。即使某个优化能将一项开销完全消除，该项也须占
+当前整波约 33% / 38% 才能单独填到目标。这不是 MoE 占比测量，不能用来排除 MoE；
+它说明单层结果不能代替整波归因。补入路径中的一次设备分配曾碰到长尾，但重做
+allocator 配置、RMSNorm 缓冲和 prompt 元数据上传均未稳定提速，不把长尾归因为
+某一个算子或某一种拷贝。
+
+| 优先级 | 候选 | 接法及停止条件 |
+| --- | --- | --- |
+| 1 | [vLLM Model Runner V2](https://docs.vllm.ai/en/latest/design/model_runner_v2/) 的常驻请求槽、`StagedWriteTensor` 与设备侧输入构建；用 [SGLang dLLM overlap](https://github.com/sgl-project/sglang/pull/40756) 对照状态和事件顺序 | 在现有 SGLang runner 内先做 **旧请求独立准备**：把稳定的页表行和请求槽保留跨波，记录增量写，把不依赖新 prompt 结果的准备移到独立 prefill 正在执行时；全局选档仍等完整 roster，绑定前验证槽位代际，decoder launch 前仍等新 prompt KV 和核验。先用 NVTX/CUDA 时间线证实 CPU 工作确实移出了关键路径，再用不插桩的同卡 A/B 验证。现有末组延后回读已做过，不能算新的对照；不直接移植 FDFO 调度或改 FIFO。 |
+| 2 | [SonicMoE](https://github.com/Dao-AILab/sonic-moe) 的 Hopper 融合专家路径，参考 [Transformers 适配源码](https://github.com/huggingface/transformers/blob/main/src/transformers/integrations/sonicmoe.py) | **先测 LLaDA**。适配已有外部 `top_k_index` 和 `top_k_weights`，不换 router 或共享专家；权重布局在加载时转换。Transformers 适配会把路由权重转成激活 dtype，不能假定与现行精度语义相同；先核对权重 dtype、归并及输出，再测窄、中、宽整批 Q。在真实波次取同层激活及同一路由，统计分派、GEMM、激活和归并，不只测 GEMM。Gemma 的 `gelu_pytorch_tanh` 不在该适配的激活映射中，不直接套用。 |
+| 3 | [SGLang 原生 DiffusionGemma](https://github.com/sgl-project/sglang/pull/34061) 与 [vLLM 原生 DiffusionGemma](https://vllm.ai/blog/2026-06-10-diffusion-gemma) | Gemma 先做两套隔离 BF16 执行器的诊断，查看原生 decode graph、批量去噪后处理与上下文更新分别花多少时间。不能复现我们的异形选行、掩码、提交和 KV 写回时，结果标为原生参照；上游 H200 TP2 或 H100/H200 FP8 数据不能代替 n164 单卡等 Q 验收。 |
+| 备选 | [TensorRT-LLM 未量化 CUTLASS 专家](https://github.com/NVIDIA/TensorRT-LLM/blob/main/tensorrt_llm/_torch/moe/fused_moe/MOE_DEVELOPER_GUIDE.md)；[Hopper BF16 grouped GEMM](https://github.com/NVIDIA/cutlass/blob/main/examples/python/CuTeDSL/cute/hopper/kernel/grouped_gemm/grouped_gemm.py) 作诊断参照 | 先按真实形状核验运行时选择的内核、激活、权重布局和归并，避免静默 fallback。仅在完整专家路径有可重复收益时才接整模；grouped GEMM 本身不包含重排、激活和归并。已完成的 FlashInfer SM90 默认 tactic 比 tuned Triton 慢，不扩大同配置，不将其他 CUTLASS 实现视为同一结果。 |
+
+执行器和 MoE 分开开关，单项确实降低全波墙钟才叠加。MoE 首轮至少取
+实际整批 Q=32、128、512、约 1,150、约 2,280、4,096，覆盖较均衡和偏斜路由；
+低 Q 指整批物理行数，不是单请求预算。整波筛选覆盖轻载、128、256，并分开报告
+有补入和无补入波、P50/P95、实际 prompt Q 与 decoder Q。保持请求语义、掩码、
+KV 写回与预算策略；以冻结 90 题检查轨迹和质量，以同卡 Optimus IBS+T2T 的
+两个 32 波窗分别检查 decoder Q 相差 ≤0.5%、完整墙钟减少 ≥20%。本节是接入顺序，
+不是新增 H800 实测。
 
 ## H800 初筛：FlashInfer 0.5.3 CUTLASS
 

@@ -4,6 +4,11 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**开源执行器与 MoE 的接入顺序。** [候选与验收边界](mixedq/open-source-runtime-candidates.md#下一轮哪些开源实现值得实接)：
+在 SGLang 内先试 vLLM Model Runner V2 的请求槽和页表增量更新机制，与完整前向分开验证；
+LLaDA 隔离筛 SonicMoE，Gemma 用上游 SGLang/vLLM 的原生 BF16 执行器定位阶段差距。
+本次是源码选型，不代表新增实测或 20% 达标。
+
 **12 月 5 日，开源 MoE 初筛。** [H800-4 BF16 CuTe DSL](mixedq/open-source-runtime-candidates.md#h800-初筛flashinfer-076-bf16-cute-dsl)
 在独立 CUDA 12.8 环境完成 8 档；默认 tactic 加确定性归并比现用 SGLang Triton 慢
 0.98%–10.41%，不替换。优先验证不改变前向形状的补入重叠。此证据只覆盖 LLaDA
