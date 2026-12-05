@@ -3512,6 +3512,30 @@ n164 原始回执 `scheduler-intergroup-prompt-check-20261206-v1[-control]-h4/1-
 `edfeb062cd24c034cd2fbdfd7d7f18e94d87aec4a53d0a9055a4d3d8dbf7f2ce`。
 复算：`python -m tools.mixedq_prompt_trace_report --intergroup-prompt-check-ab CANDIDATE CONTROL`。
 
+##### 采样置信度的独立算子初筛
+
+LLaDA 的调度器只读取每行的 top-1 和置信度，正式路径每 128 行一组做 FP32
+softmax。两组仅使用现有 PyTorch 算子：一组取最大值和对应 token，以
+`1 / sum(exp(logit - max))` 算 top-1 置信度；另一组直接在 BF16 上取
+`argmax`，仍用 FP32 softmax 算置信度。按正式词表大小 157,184，测合成 BF16
+logits，两种顺序各计时 32 次，表为 CUDA event 中位数，不含模型或结算。
+
+| 每次处理行数 | 正式路径 (ms) | 只算 top-1 置信度 (ms) | BF16 argmax + FP32 softmax (ms) |
+| ---: | ---: | ---: | ---: |
+| 16 | 0.0766 | 0.0557 | 0.0772 |
+| 32 | 0.1022 | 0.0842 | 0.0992 |
+| 64 | 0.1763 | 0.1825 | 0.1781 |
+| 128 | 0.3224 | 0.3903 | 0.3170 |
+
+H800-0 完成。两种方法在所测普通、并列和阈值附近的样本上均保持 top-1 和
+阈值判断；第一种置信度非逐位一致，阈值附近最大绝对差约 `9.54e-7`，
+未验证真实 logits 上低置信度位置的排序。第一种在主路径 128 行组慢约
+21%，第二种在该档约省 1.7%，未证实跨卡或整波收益；不接入。原始回执
+`llada-sampler-stock-20261206-v2-h0/sample.json`，SHA-256
+`3aa0fa3f9b0e85b2b470d7946e503db788bf368c73de94479c09636fa3e3a806`。
+首次环境漏了 PyTorch 依赖，未计量；4 卡未能通过第二次交接前核验，无回执。
+两卡 holder 最终均已恢复。该筛查不作 90 题质量或等 Q 速度验收。
+
 #### 打包上传 prompt 元数据
 
 将 prompt 的 `ForwardBatch` 整数列按 dtype 打包，Triton 的 Q/K 指针、索引和零向量也

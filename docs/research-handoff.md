@@ -81,6 +81,9 @@ decoder 布局与采样结算。
 [延后中间 prefill 组校验](mixedq/scheduler-32round.md#延后中间-prefill-组的结果校验)：
 H800-4 等工作量对照只命中 3 / 0 次，未证实收益，默认关闭。H800-0 对照因恢复
 holder 超时未完成配对，随后已手动恢复；两卡均已核验占用。优先找每波都会支付的开销。
+[采样置信度的独立算子初筛](mixedq/scheduler-32round.md#采样置信度的独立算子初筛)：
+H800-0 使用正式词表宽度的合成 BF16 logits，只算 top-1 置信度在正式 128 行组
+慢约 21%，且置信度不逐位一致；BF16 `argmax` 加 FP32 softmax 未见实质收益。保持原实现。
 
 **12 月 5 日，Host KV 同期等 Q 对照。** [128 / 256 并发](mixedq/scheduler-32round.md#host-kv-与冻结-optimus-的同期等-q-对照)：
 各窗实际 decoder Q 差异均 ≤0.26%。128 的首窗比 Optimus 少用 12.77% 墙钟，

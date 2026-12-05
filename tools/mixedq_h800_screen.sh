@@ -7,6 +7,11 @@ mkdir "$RESULT_DIR"
 RESULT_DIR=$(cd "$RESULT_DIR" && pwd)
 cd "$(dirname "$0")/.."
 entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
+if [[ $entry == tools.mixedq_llada_sampler_probe ]]; then
+  : "${CHECKPOINT:?model checkpoint}"
+  [[ -r "$CHECKPOINT/config.json" && $# == 1 && $1 == sample ]]
+  "$MIXEDQ_PY" -c 'import torch'
+fi
 if [[ $entry == tools.mixedq_decoder_grid ]]; then
   : "${CHECKPOINT:?model checkpoint}" "${SGLANG_CHECKOUT:?pinned SGLang checkout}"
   if [[ " $* " == *" gemma "* && ${SGLANG_EXTERNAL_MODEL_PACKAGE:-} != integrations.sglang ]]; then
@@ -162,6 +167,7 @@ if [[ $entry == tools.mixedq_moe_width ]]; then
   exit 0
 fi
 case "$entry" in
+  tools.mixedq_llada_sampler_probe) ;;
   tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_gemma_decision_audit|tools.mixedq_gemma_wave_replay|tools.mixedq_workload|tools.mixedq_scheduler_smoke|tools.mixedq_decoder_grid|tools.mixedq_attention_path|integrations.sglang.gemma_runner_probe) ;;
   tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_llada_decision_audit|tools.mixedq_device_roof|tools.mixedq_shape_grid|tools.mixedq_timedb_profile|tools.mixedq_scheduler32|tools.mixedq_scheduler32_native|tools.mixedq_optimus_native) ;;
   *) exit 2 ;;
@@ -736,6 +742,9 @@ for backend in "$@"; do
     args=(--checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}"
           --corpus "${WORKLOAD_CORPUS:?}" --counts "${counts[@]}" --waves "${DECISION_AUDIT_WAVES:-16}"
           --out "$RESULT_DIR/$backend.json")
+  elif [[ $entry == tools.mixedq_llada_sampler_probe ]]; then
+    [[ "$backend" == sample ]]
+    args=(--checkpoint "${CHECKPOINT:?}" --out "$RESULT_DIR/$backend.json")
   elif [[ $entry == tools.mixedq_llada_decision_audit ]]; then
     args=("$backend" --checkpoint "${CHECKPOINT:?}" --out "$RESULT_DIR/$backend.json")
     case "$backend" in
