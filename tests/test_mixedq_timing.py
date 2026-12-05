@@ -8,7 +8,7 @@ import pytest
 from bdlm_serving.runtime import mixedq_timing as timing
 from tools.mixedq_prompt_trace_report import (
     allocator_arm, audit_allocator, audit_fa2_workspace, audit_intergroup_prompt_check,
-    audit_joint_prelaunch, audit_prompt_metadata, audit_prompt_scratch,
+    audit_joint_prelaunch, audit_prefill_linear, audit_prompt_metadata, audit_prompt_scratch,
 )
 
 
@@ -174,6 +174,41 @@ def test_intergroup_report_disallows_missing_hits_and_mismatched_trajectory(tmp_
     (paths[0] / "summary.json").write_text(json.dumps(candidate))
     with pytest.raises(ValueError, match="changed the frozen trajectory"):
         audit_intergroup_prompt_check(*paths)
+
+
+def test_linear_prewarm_requires_matching_input_and_exposure(tmp_path):
+    env = dict(gpu_uuid="h800", use_private_layout=True, reuse_read_ownership=True, host_kv_leases=True)
+    windows = [
+        dict(first_round=i, wall_ms=3200, decoder_F=32, actual_Q=256, M2T=64, committed=32,
+             prefill_Q=1089 + 31 * 4 if i == 32 else 128, prefill_F=32, request_rounds=32,
+             completed=5, underfilled=0, fallback_rounds=0, numeric_fallback_rounds=0,
+             standalone_prefill_wall_ms=256, ownership_compact_waves=32, slot_prefix_waves=32)
+        for i in (0, 32)
+    ]
+    rows = [dict(wave=i, decoder_q=8, prefill_q=[1089 if i == 37 else 4], prefill_ms=8,
+                 wall_ms=100, checks=[], groups=[dict(model_stream_ms=6, model_allocator_delta={},
+                     phases={"model_submit": {"wall_ms": 5, "thread_ms": 4}})]) for i in range(64)]
+    obs = dict(shape=[1089, 2048], stride=[2048, 1], alignment=0, dtype="torch.bfloat16",
+               contiguous=True)
+    arms = []
+    for mode, calls in (("warm", 20), ("control", 0)):
+        path = tmp_path / mode / "1-q" / "n128" / "arm"
+        path.mkdir(parents=True)
+        (path.parents[2] / "exit").write_text("0\n")
+        (path / "quality.json").write_text(json.dumps(dict(requests=list(range(90)))))
+        (path / "environment.json").write_text(json.dumps(env))
+        summary = dict(steady_windows=windows, decoder_metadata_sha256="decoder",
+                       sample_steps_sha256="samples", warmup_sample_steps_sha256="warmup",
+                       prompt_trace=rows, prefill_linear_probe=dict(
+                           mode=mode, calls=calls, initial_inputs=[], measured_input=obs, synthetic_input=obs))
+        (path / "summary.json").write_text(json.dumps(summary))
+        arms.append(path)
+    result = audit_prefill_linear(*arms)
+    assert result["warm"]["wave37"]["model"]["wall_ms"] == 5
+    summary["prefill_linear_probe"]["calls"] = 1
+    (arms[1] / "summary.json").write_text(json.dumps(summary))
+    with pytest.raises(ValueError, match="invalid projection exercise"):
+        audit_prefill_linear(*arms)
 
 
 @pytest.fixture

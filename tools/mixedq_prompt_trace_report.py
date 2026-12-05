@@ -354,6 +354,37 @@ def audit_intergroup_prompt_check(candidate, control):
     return dict(**info, windows=rows)
 
 
+def audit_prefill_linear(candidate, control):
+    info, _, windows = _matched_host_kv_windows((candidate, control))
+    for _, c, ref in windows:
+        if any(w.get("ownership_compact_waves") != 32 or w.get("slot_prefix_waves") != 32
+               or w["underfilled"] or w["fallback_rounds"] or w["numeric_fallback_rounds"]
+               for w in (c, ref)):
+            raise ValueError("linear prewarm A/B did not exercise the combined runtime in every wave")
+    arms = []
+    for mode, path in (("warm", candidate), ("control", control)):
+        s = read_json(path, "summary.json")
+        r = s["prefill_linear_probe"]
+        x = r["measured_input"]
+        calls_ok = r["calls"] > 0 if mode == "warm" else r["calls"] == 0
+        if (r["mode"] != mode or not calls_ok
+                or x != r["synthetic_input"] or len(x["shape"]) != 2 or x["shape"][0] != 1089
+                or x["stride"] != [x["shape"][1], 1] or x["alignment"] != 0
+                or x["dtype"] != "torch.bfloat16" or not x["contiguous"]):
+            raise ValueError("invalid projection exercise or input signature")
+        rows = s["prompt_trace"]
+        phases = summarize(rows, s["steady_windows"], s["steady_windows"])
+        if rows[37]["prefill_q"] != [1089]:
+            raise ValueError("wave 37 does not contain exactly one Q1089 prefill")
+        g, = rows[37]["groups"]
+        arms.append(dict(probe=r, windows=phases, wave37=dict(prefill_ms=rows[37]["prefill_ms"],
+                         wall_ms=rows[37]["wall_ms"], allocator=g["model_allocator_delta"],
+                         model=g["phases"]["model_submit"])))
+    if any(arms[0]["probe"][k] != arms[1]["probe"][k] for k in ("initial_inputs", "measured_input")):
+        raise ValueError("projection inputs changed between A/B")
+    return dict(**info, warm=arms[0], control=arms[1])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", type=Path, help="traced 1-tuned_decoder_moe receipt")
@@ -379,6 +410,8 @@ def main():
                        help="compare widths 64 and 32 on the combined Host KV path")
     modes.add_argument("--intergroup-prompt-check-ab", action="store_true",
                        help="compare deferring intermediate prefill checks with deferring the last one only")
+    modes.add_argument("--prefill-linear-ab", action="store_true",
+                       help="compare exact-shape projection prewarm with an input-only control")
     args = parser.parse_args()
     report = (audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab
               else audit_fa2_workspace if args.fa2_workspace_ab
@@ -388,6 +421,7 @@ def main():
               else audit_partitioned_paid_keys if args.paid_key_ab
               else audit_wider_prefill if args.prefill_width_ab
               else audit_intergroup_prompt_check if args.intergroup_prompt_check_ab
+              else audit_prefill_linear if args.prefill_linear_ab
               else audit_slot_prefix if args.slot_prefix_ab else audit)
     print(json.dumps(report(args.trace, args.control), allow_nan=False, indent=2))
 
