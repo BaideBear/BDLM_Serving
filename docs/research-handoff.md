@@ -11,6 +11,12 @@ CUDA API 与线程时间线确认阻塞点，不能把 CUDA event 的跨度当�
 后续[调度计数复查](mixedq/scheduler-32round.md#线程调度计数复查)再现 128 第 37 波，
 但节点未启用完整 schedstats，Nsight 启动超时。暂不能区分 CUDA 阻塞、外部调度
 或其他等待。256 同一波只复现较弱尖峰。
+后续[单波调用剖析](mixedq/scheduler-32round.md#单波调用剖析)在 256 第 1 波
+复现 1,009 ms，其中约 954 ms 落在 RMSNorm 的 `torch.empty_like` 调用里。
+128 未复现数百毫秒尖峰，不能归为同一原因。
+[Allocator 开关双卡换序](mixedq/scheduler-32round.md#expandable_segments-同卡换序)已完成：
+四臂在同一个 Q=169 prompt 组各有一次 2 MiB 分配，关闭 `expandable_segments` 不消除分配，
+墙钟收益不跨卡复现。90 题与实际 Q 保持一致，0/4 已恢复 holder，默认配置不变。
 
 **12 月 5 日，Host KV 同期等 Q 对照。** [128 / 256 并发](mixedq/scheduler-32round.md#host-kv-与冻结-optimus-的同期等-q-对照)：
 各窗实际 decoder Q 差异均 ≤0.26%。128 的首窗比 Optimus 少用 12.77% 墙钟，

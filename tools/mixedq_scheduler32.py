@@ -980,7 +980,12 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             raise ValueError("prompt trace requires standalone KV-only prefill without other prefill timing")
         from bdlm_serving.runtime.mixedq_timing import PromptTrace
 
-        prompt_trace = PromptTrace(runner.device, schedstat=os.environ.get("SCHEDULER_PROMPT_SCHEDSTAT") == "1")
+        profile_waves = tuple(map(int, os.environ.get("SCHEDULER_PROMPT_CALL_WAVES", "").split()))
+        if any(not 0 <= wave < steady_windows * MEASURED for wave in profile_waves):
+            raise ValueError("prompt call profile waves must fit inside the measured windows")
+        prompt_trace = PromptTrace(
+            runner.device, schedstat=os.environ.get("SCHEDULER_PROMPT_SCHEDSTAT") == "1",
+            profile_waves=profile_waves, memory_stats=os.environ.get("SCHEDULER_PROMPT_ALLOC_STATS") == "1")
     if defer_last_prompt_check and (profile_prefill or delayed_prefill or mixed_prefill or not prefill_kv_only):
         raise ValueError("deferred prompt validation needs standalone unprofiled KV-only prefill")
     max_prefill_q = runner.server_args.max_prefill_tokens
@@ -1951,8 +1956,21 @@ def main():
                        checkpoint_config=checkpoint_config, cuda=torch.version.cuda, torch=str(torch.__version__),
                        flashinfer=version("flashinfer-python"), transformers=version("transformers"),
                        allocator=os.environ.get("PYTORCH_ALLOC_CONF"))
-    if any(db.config.get(k) != v for k, v in expected_db.items()):
-        raise ValueError("mismatched LLaDA TimeDB configuration")
+    from bdlm_serving.runtime.mixedq_timing import check_allocator_timedb
+
+    allocator_ab = os.environ.get("SCHEDULER_ALLOCATOR_TIMEDB_DIAGNOSTIC") == "1"
+    if allocator_ab and (
+        not args.price_row_target or args.price_row_target <= 0 or not args.use_prefill_kv_only
+        or not args.use_price_solver or args.closing_timedb is None
+        or args.phase_replay or args.row_cap_sweep or getattr(args, "stage_bias", None) is not None
+        or any(os.environ.get(flag) != "1" for flag in (
+            "SCHEDULER_HOST_KV_LEASES", "SCHEDULER_PROMPT_TRACE", "SCHEDULER_PROMPT_ALLOC_STATS"
+        ))
+        or os.environ.get("PYTORCH_CUDA_ALLOC_CONF") not in (None, expected_db["allocator"])
+        or os.environ.get("PYTORCH_NO_CUDA_MEMORY_CACHING") not in (None, "0")
+    ):
+        parser.error("allocator diagnostic requires a fixed-target Host KV run with prompt allocation traces")
+    allocator_probe = check_allocator_timedb(db.config, expected_db, diagnostic=allocator_ab)
     prompts, special = workload(args.corpus, args.checkpoint, args.seed, args.cohort)
     config, _ = srt.check_checkpoint(args.checkpoint, srt.ROOT/"benchmarks/checkpoints/llada21.json")
     props = torch.cuda.get_device_properties(0)
@@ -1967,6 +1985,8 @@ def main():
                timedb_source_gpu=db.config["GPU"],
                timing_scope="experimental transfer from fixed P32 to registered variable-length contexts",
                prompt_order=[[i, len(p)] for i, p in prompts], queue_sha256=fingerprint(prompts))
+    if allocator_probe is not None:
+        env["allocator_timedb_diagnostic"] = allocator_probe
     sampling = "batched" if args.batch_frozen_sampling else "per_request"
     if closing_db is not None:
         env.update(closing_timedb_sha256=closing_sha,

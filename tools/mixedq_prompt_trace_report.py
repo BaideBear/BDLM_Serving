@@ -2,8 +2,11 @@
 import argparse
 from collections import defaultdict
 import json
-from math import isclose
+from math import ceil, isclose
 from pathlib import Path
+from statistics import median
+
+from bdlm_serving.runtime.mixedq_timing import PromptTrace
 
 
 def read_json(directory, name):
@@ -72,12 +75,80 @@ def audit(trace, control):
     return summarize(a["prompt_trace"], a["steady_windows"], b["steady_windows"])
 
 
+def allocator_arm(summary):
+    rows = summary["prompt_trace"]
+    windows = summary["steady_windows"]
+    summarize(rows, windows, windows)
+    result = []
+    fields = set(PromptTrace.allocator_counters)
+    for start, window in zip((0, 32), windows, strict=True):
+        samples = rows[start:start+32]
+        groups = []
+        for wave in samples:
+            for idx, group in enumerate(wave["groups"]):
+                delta = group.get("model_allocator_delta", {})
+                if fields - delta.keys():
+                    raise ValueError("allocator counter was not captured")
+                model = group["phases"]["model_submit"]
+                groups.append(dict(wave=wave["wave"], group=idx, q=group["q"], delta=delta,
+                                   model_wall_ms=model["wall_ms"], model_thread_ms=model["thread_ms"],
+                                   model_stream_ms=group["model_stream_ms"]))
+        wall = sorted(w["wall_ms"] for w in samples)
+        allocated = "reserved_bytes.all.current"
+        result.append(dict(
+            first_wave=start, actual_decoder_q=window["actual_Q"], actual_prompt_q=window["prefill_Q"],
+            m2t=window["M2T"], committed=window["committed"],
+            wall_per_wave_ms=window["wall_ms"]/32, median_wave_ms=median(wall),
+            p95_wave_ms=wall[ceil(.95*len(wall))-1], max_wave_ms=max(wall),
+            prefill_per_wave_ms=window["standalone_prefill_wall_ms"]/32,
+            groups_with_counter_change={k: sum(g["delta"][k] != 0 for g in groups) for k in sorted(fields)},
+            counter_deltas={k: sum(g["delta"][k] for g in groups) for k in sorted(fields - {allocated})},
+            maximum_group_reserved_increase_bytes=max((g["delta"][allocated] for g in groups), default=None),
+            slow_model_groups=sorted(groups, key=lambda g: g["model_wall_ms"], reverse=True)[:3],
+        ))
+    return result
+
+
+def audit_allocator(enabled, disabled):
+    paths = (enabled, disabled)
+    for arm in paths:
+        if (arm.parents[2] / "exit").read_text().strip() != "0":
+            raise ValueError("run or holder restoration did not finish")
+    env = [read_json(p, "environment.json") for p in paths]
+    keys = ("gpu_uuid", "seed", "cohort", "queue_sha256", "timedb_sha256",
+            "closing_timedb_sha256", "checkpoint_config_sha256", "decoder_moe_table_sha256")
+    if any(env[0].get(k) is None or env[0][k] != env[1].get(k) for k in keys):
+        raise ValueError("allocator A/B must have the same GPU, workload and TimeDB")
+    for receipt, mode in zip(env, ("True", "False"), strict=True):
+        if not receipt.get("host_kv_leases") or receipt.get("allocator_timedb_diagnostic") != dict(
+                diagnostic_only=True, calibrated="expandable_segments:True",
+                runtime=f"expandable_segments:{mode}"):
+            raise ValueError("allocator diagnostic receipt does not match its arm")
+    a, b = [read_json(p, "summary.json") for p in paths]
+    qa, qb = [read_json(p, "quality.json")["requests"] for p in paths]
+    if (len(qa) != 90 or qa != qb or any(a[k] is None or a[k] != b[k] for k in
+            ("decoder_metadata_sha256", "sample_steps_sha256", "warmup_sample_steps_sha256"))):
+        raise ValueError("allocator diagnostic changed the frozen trajectory")
+    for left, right in ((a, b), (b, a)):
+        summarize(left["prompt_trace"], left["steady_windows"], right["steady_windows"])
+    geometry = lambda s: [(r["decoder_q"], r["prefill_q"]) for r in s["prompt_trace"]]
+    if geometry(a) != geometry(b):
+        raise ValueError("allocator diagnostic changed per-wave Q geometry")
+    return dict(gpu_uuid=env[0]["gpu_uuid"], matched_quality_receipts=len(qa),
+                timedb_sha256=env[0]["timedb_sha256"],
+                enabled=dict(window_peak_allocated_bytes=a["window_peak_allocated_bytes"], windows=allocator_arm(a)),
+                disabled=dict(window_peak_allocated_bytes=b["window_peak_allocated_bytes"], windows=allocator_arm(b)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", type=Path, help="traced 1-tuned_decoder_moe receipt")
     parser.add_argument("control", type=Path, help="untraced 1-tuned_decoder_moe receipt")
+    parser.add_argument("--allocator-ab", action="store_true",
+                        help="instead compare traced allocator enabled and disabled receipts")
     args = parser.parse_args()
-    print(json.dumps(audit(args.trace, args.control), allow_nan=False, indent=2))
+    report = audit_allocator if args.allocator_ab else audit
+    print(json.dumps(report(args.trace, args.control), allow_nan=False, indent=2))
 
 
 if __name__ == "__main__":

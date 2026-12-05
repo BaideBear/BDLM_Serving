@@ -48,6 +48,26 @@ forward，最终看完整波次。算子至少覆盖低 Q、约 1,150 Q 和约 2
 一致性、冻结 90 题，再做各负载同卡的同期 Optimus 32+32 波。先冻结预算策略，任何
 因数值变化而改变的 TPF 或实算 Q 都单独报告。
 
+## 补充选型：用原生执行器和真实波次定位收益
+
+LLaDA 同期等 Q 的 Host KV 对照：128 并发 109.47 vs 91.13 ms/波，
+256 并发 149.22 vs 114.97 ms/波。按整体均值换算，距 Optimus 墙钟的 80% 分别差
+36.57 和 57.24 ms/波；验收仍按各 32 波窗单独判断。固定地址图回放只在已绑定模型
+forward 上省过约 1.1–1.4 ms，不能把主机提交降幅算作整波降幅。补入长尾在一组
+诊断中落在分配调用边界，尚未证明是 allocator、RMSNorm 算子或线程调度引起的。
+因此先找执行器路径上的结构性收益，同时独立筛选 MoE；不预设任何开源组件能单独达标。
+
+| 优先级 | 开源实现 | 可直接验证的增量 |
+| --- | --- | --- |
+| 1 | SGLang dLLM 上游：[跨轮复用 KV 与请求槽](https://github.com/sgl-project/sglang/pull/27877)、[JointThreshold 向量化与跳过冗余 attention 初始化](https://github.com/sgl-project/sglang/pull/21094)、[Breakable CUDA Graph](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/breakable_cuda_graph.mdx) | 先核对 pinned checkout 和自定义 runner 实际路径，避免重复实现已有优化。分别测试槽位/缓冲复用、保持阈值与 tie-break 不变的设备侧后处理、单独的图回放。重点量补入/结算与主机同步次数，以及短、不等长 KV 的真实波次 P95。不能靠把每波编成一个精确形状来换命中率。 |
+| 2 | [vLLM 原生 DiffusionGemma](https://vllm.ai/blog/2026-06-10-diffusion-gemma) 和 [ModelState 实现](https://github.com/vllm-project/vllm/blob/main/vllm/model_executor/models/diffusion_gemma.py) | 首选的 Gemma 第二框架对照。它能在同一批中表达因果的 prompt/acceptance 和双向 canvas，模型状态代码还提供固定地址的输入缓冲。先测固定 BF16 的原生路径，再评估能否用相同输入、Q 位置、attention mask 和物理写 KV 布局回放同一波；后者做不到就只报告原生参考值，不能计入等 Q 胜负。对 `head_dim=512` 优先验证官方提供的 Triton 路由，不假定 FA4 在当前 H800 软件栈可直接启用。 |
+| 3 | [FlashInfer SM90 BF16 CuTe DSL](https://docs.flashinfer.ai/generated/flashinfer.fused_moe.cute_dsl.cute_dsl_fused_moe_bf16.html)、[SonicMoE / QuACK](https://github.com/Dao-AILab/sonic-moe) | FlashInfer 先走确定性归并，核对真实 expert 维度、缩放语义、激活和权重布局；SonicMoE 先做 LLaDA，重点看窄波及专家行数不均衡。对照包括同一路由/共享专家的完整 MoE，不只计 GEMM。以真实窄、中、宽 Q 波次复验完整 forward，再决定是否整合进 SGLang。 |
+
+Diffulex 保留为两个模型的第三框架备选：借鉴 Block Buffer，不为做一次速度对照先升级
+生产工具链。DLMRT 则适合检验低负载下把去噪循环、采样与提交留在 GPU 的潜力；它的
+单请求循环或原生批处理结果不能替代 Mixed-Q 等 Q 证明。FP8 可以另立速度/质量实验，
+不混入这轮 BF16 执行器对照。
+
 ## H800 初筛：FlashInfer 0.5.3 CUTLASS
 
 LLaDA 2.1-mini 第 1 层（从零计数），H800-0，BF16 checkpoint 权重，同一输入 fingerprint

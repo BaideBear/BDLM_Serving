@@ -107,6 +107,17 @@ export MIXEDQ_ENTRY=tools.mixedq_scheduler32 MIXEDQ_PY="$root/venv/bin/python"
 export SGLANG_CHECKOUT="$root/sglang-llada-prefill-kv-1204-v1"
 export PATH="$deps/bin:$PATH" PYTHONPATH="$src:$SGLANG_CHECKOUT/python:$deps/lib/python3.12/site-packages"
 export PYTORCH_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+if [[ "$preset" == host-kv-match* ]]; then
+  case "${SCHEDULER_EXPANDABLE_SEGMENTS:-1}" in
+    1) ;;
+    0) export PYTORCH_ALLOC_CONF=expandable_segments:False ;;
+    *) exit 2 ;;
+  esac
+fi
+if [[ ${SCHEDULER_ALLOCATOR_TIMEDB_DIAGNOSTIC:-0} == 1 ]]; then
+  [[ "$preset" == host-kv-match* ]] || exit 2
+  export SCHEDULER_PROMPT_TRACE=1 SCHEDULER_PROMPT_ALLOC_STATS=1
+fi
 export CHECKPOINT=/data0/ysy/models/LLaDA2.1-mini
 export WORKLOAD_CORPUS="${root%/*}/response-extension-20261201/samples.json"
 export SCHEDULER_TPF_ATLAS="$root/scheduler32-inputs-1203/response-llada21.json"

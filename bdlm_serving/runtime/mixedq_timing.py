@@ -9,6 +9,22 @@ _active_forward = ContextVar("mixedq_detail_forward", default=None)
 _host_nvtx = ContextVar("mixedq_host_nvtx", default=False)
 
 
+def check_allocator_timedb(calibrated, expected, *, diagnostic=False):
+    """Require the original calibration except for a traced allocator A/B."""
+    configured = expected["allocator"]
+    reference = calibrated.get("allocator")
+    differences = {key for key, value in expected.items() if calibrated.get(key) != value}
+    if diagnostic:
+        modes = ("expandable_segments:False", "expandable_segments:True")
+        if reference != modes[1] or configured not in modes:
+            raise ValueError("allocator diagnostic requires a True calibration and explicit True/False runtime mode")
+        if differences <= {"allocator"}:
+            return {"diagnostic_only": True, "runtime": configured, "calibrated": reference}
+    elif not differences:
+        return None
+    raise ValueError("mismatched LLaDA TimeDB configuration")
+
+
 def detailed_forward():
     return _active_forward.get()
 
@@ -47,10 +63,40 @@ def _linux_schedstats_enabled():
         return None
 
 
+def _call_profile(forward, batch):
+    import cProfile
+
+    profile = cProfile.Profile()
+    output = profile.runcall(forward, batch)
+    entries = profile.getstats()
+
+    def label(code):
+        if isinstance(code, str):
+            return code
+        return f"{code.co_filename}:{code.co_firstlineno}:{code.co_name}"
+
+    def entry(row):
+        return dict(call=label(row.code), calls=row.callcount,
+                    self_ms=1000 * row.inlinetime, total_ms=1000 * row.totaltime)
+
+    hottest = sorted(entries, key=lambda r: r.inlinetime, reverse=True)[:8]
+    return output, dict(
+        self=[entry(row) for row in hottest],
+        callers=[
+            dict(parent=label(parent.code), **entry(child))
+            for child, parent in sorted(((child, parent) for parent in entries for child in parent.calls or ()
+                                        if any(child.code == row.code for row in hottest)),
+                                        key=lambda pair: pair[0].inlinetime, reverse=True)[:8]
+        ])
+
+
 class PromptTrace:
     """Record measured prompt groups; read events after the runner's final sync."""
 
-    def __init__(self, device, *, schedstat=False):
+    allocator_counters = ("num_device_alloc", "num_device_free", "num_alloc_retries",
+                          "num_sync_all_streams", "num_ooms", "reserved_bytes.all.current")
+
+    def __init__(self, device, *, schedstat=False, profile_waves=(), memory_stats=False):
         import torch
 
         self.stream = torch.cuda.current_stream(device)
@@ -61,6 +107,8 @@ class PromptTrace:
         self.group = None
         self.schedstat = schedstat
         self.schedstats_enabled = _linux_schedstats_enabled() if schedstat else None
+        self.profile_waves = frozenset(profile_waves)
+        self.memory_stats = (lambda: torch.cuda.memory_stats(device)) if memory_stats else None
 
     def begin_wave(self, wave):
         self.wave = dict(wave=wave, groups=[], checks=[])
@@ -87,9 +135,20 @@ class PromptTrace:
     def call(self, forward, batch):
         begin, end = self.event(enable_timing=True), self.event(enable_timing=True)
         stat_before = _linux_thread_schedstat() if self.schedstat else None
+        mem_before = self.memory_stats() if self.memory_stats is not None else None
         begin.record(self.stream)
-        value = forward(batch)
+        if self.wave["wave"] in self.profile_waves:
+            value, calls = _call_profile(forward, batch)
+            self.group["model_calls"] = calls
+        else:
+            value = forward(batch)
         end.record(self.stream)
+        if mem_before is not None:
+            mem_after = self.memory_stats()
+            self.group["model_allocator_delta"] = {
+                k: mem_after[k] - mem_before[k]
+                for k in self.allocator_counters if k in mem_before and k in mem_after
+            }
         if stat_before is not None and (stat_after := _linux_thread_schedstat()) is not None:
             runtime, wait, slices = (b-a for a, b in zip(stat_before, stat_after))
             self.group["model_schedstat"] = dict(runtime_ms=runtime/1e6, runnable_wait_ms=wait/1e6,

@@ -1,9 +1,72 @@
+import json
 import sys
 from types import SimpleNamespace
 
 import pytest
 
 from bdlm_serving.runtime import mixedq_timing as timing
+from tools.mixedq_prompt_trace_report import allocator_arm, audit_allocator
+
+
+@pytest.mark.parametrize("mode", ["True", "False"])
+def test_allocator_ab_uses_same_timedb_without_weakening_other_fields(mode):
+    reference = {"allocator": "expandable_segments:True", "model": "llada21"}
+    expected = {**reference, "allocator": f"expandable_segments:{mode}"}
+    if mode == "True":
+        assert timing.check_allocator_timedb(reference, expected) is None
+    else:
+        with pytest.raises(ValueError, match="mismatched"):
+            timing.check_allocator_timedb(reference, expected)
+    assert timing.check_allocator_timedb(reference, expected, diagnostic=True) == {
+        "diagnostic_only": True, "runtime": expected["allocator"], "calibrated": reference["allocator"]
+    }
+    with pytest.raises(ValueError, match="mismatched"):
+        timing.check_allocator_timedb(reference, {**expected, "model": "gemma"}, diagnostic=True)
+    with pytest.raises(ValueError, match="explicit True/False"):
+        timing.check_allocator_timedb(reference, {**expected, "allocator": None}, diagnostic=True)
+    assert reference == {"allocator": "expandable_segments:True", "model": "llada21"}
+
+
+def test_allocator_ab_report_requires_matched_receipts_and_complete_counters(tmp_path):
+    deltas = dict.fromkeys(timing.PromptTrace.allocator_counters, 0)
+    windows = [
+        dict(first_round=start, wall_ms=3200, decoder_F=32, actual_Q=256, M2T=64, committed=32,
+             prefill_Q=64, prefill_F=32, request_rounds=32, underfilled=0, fallback_rounds=0,
+             numeric_fallback_rounds=0, standalone_prefill_wall_ms=256)
+        for start in (0, 32)
+    ]
+    rows = [
+        dict(wave=i, decoder_q=8, prefill_q=[2], prefill_ms=8, wall_ms=100, checks=[],
+             groups=[dict(q=2, model_stream_ms=7,
+                          phases={"model_submit": {"wall_ms": 5, "thread_ms": 4}},
+                          model_allocator_delta={**deltas, "num_device_alloc": int(i == 1)})])
+        for i in range(64)
+    ]
+    summary = dict(prompt_trace=rows, steady_windows=windows,
+                   decoder_metadata_sha256="decoder", sample_steps_sha256="samples",
+                   warmup_sample_steps_sha256="warmup", window_peak_allocated_bytes=128)
+    env = dict(gpu_uuid="h800", seed=1, cohort="extension90", queue_sha256="queue", timedb_sha256="table",
+               closing_timedb_sha256="closing", checkpoint_config_sha256="checkpoint",
+               decoder_moe_table_sha256="moe", host_kv_leases=True)
+    paths = [tmp_path / mode / "1-q" / "n256" / "arm" for mode in ("True", "False")]
+    for mode, path in zip(("True", "False"), paths, strict=True):
+        path.mkdir(parents=True)
+        (path.parents[2] / "exit").write_text("0\n")
+        (path / "summary.json").write_text(json.dumps(summary))
+        (path / "quality.json").write_text(json.dumps(dict(requests=list(range(90)))))
+        receipt = dict(diagnostic_only=True, runtime=f"expandable_segments:{mode}",
+                       calibrated="expandable_segments:True")
+        (path / "environment.json").write_text(json.dumps(dict(env, allocator_timedb_diagnostic=receipt)))
+    report = audit_allocator(*paths)
+    assert report["matched_quality_receipts"] == 90
+    assert report["disabled"]["windows"][0]["counter_deltas"]["num_device_alloc"] == 1
+    assert report["enabled"]["windows"][1]["p95_wave_ms"] == 100
+    del rows[0]["groups"][0]["model_allocator_delta"]["num_ooms"]
+    with pytest.raises(ValueError, match="counter was not captured"):
+        allocator_arm(summary)
+    (paths[1] / "environment.json").write_text(json.dumps(dict(env, timedb_sha256="new")))
+    with pytest.raises(ValueError, match="same GPU, workload and TimeDB"):
+        audit_allocator(*paths)
 
 
 @pytest.fixture
@@ -110,3 +173,33 @@ def test_prompt_trace_reads_events_without_adding_a_sync(fake_cuda, monkeypatch)
                                                        kernel_enabled=False)
     assert row["groups"][0]["phases"]["reserve_slots"]["wall_ms"] == 2
     assert row["checks"][0]["deferred"]
+
+
+def test_prompt_call_profile_is_scoped_to_requested_wave(fake_cuda):
+    trace = timing.PromptTrace("cuda", profile_waves=(1,))
+    for wave in range(2):
+        trace.begin_wave(wave)
+        trace.begin_group([(None, (0,), 1, 0)])
+        assert trace.call(abs, -4) == 4
+        trace.mark("model_submit")
+        trace.end_group()
+        trace.end_wave(prefill_ms=1, wall_ms=2, prefill_q=[1], decoder_q=4)
+    before, selected = trace.collect(2)
+    assert "model_calls" not in before["groups"][0]
+    assert any("abs" in row["call"] for row in selected["groups"][0]["model_calls"]["self"])
+    assert fake_cuda.syncs == 0
+
+
+def test_prompt_allocator_probe_records_counter_deltas(fake_cuda, monkeypatch):
+    reads = iter([{"num_device_alloc": 5, "num_ooms": 0}, {"num_device_alloc": 7, "num_ooms": 0}])
+    monkeypatch.setattr(sys.modules["torch"].cuda, "memory_stats", lambda device: next(reads), raising=False)
+    trace = timing.PromptTrace("cuda", memory_stats=True)
+    trace.begin_wave(0)
+    trace.begin_group([(None, (0,), 1, 0)])
+    assert trace.call(abs, -4) == 4
+    trace.mark("model_submit")
+    trace.end_group()
+    trace.end_wave(prefill_ms=1, wall_ms=2, prefill_q=[1], decoder_q=4)
+    row, = trace.collect(1)
+    assert row["groups"][0]["model_allocator_delta"] == {"num_device_alloc": 2, "num_ooms": 0}
+    assert fake_cuda.syncs == 0
