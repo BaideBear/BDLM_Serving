@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from tools.mixedq_prompt_trace_report import _matched_host_kv_windows
+from tools.mixedq_prompt_trace_report import _matched_host_kv_windows, audit_split_read_prefix
 from tools.mixedq_scheduler_report import MEASURED, equal_q_metrics, load_json, read_steady_row_targets
 
 
@@ -39,7 +39,7 @@ def _combined_coverage(candidate, control=None):
 
 
 def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, combined_control=None,
-              require_combined=False):
+              require_combined=False, split_read_control=None):
     for lane in (mixed_lane, optimus_lane):
         if (lane / "exit").read_text().strip() != "0":
             raise ValueError(f"{lane}: the run and holder restore must exit successfully")
@@ -64,9 +64,12 @@ def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, co
     combined = {} if combined_control is None and not require_combined else {
         "combined_fast_paths": _combined_coverage(mixed_path / "1-tuned_decoder_moe", combined_control),
     }
+    split_read = {} if split_read_control is None else {
+        "split_read_ab": audit_split_read_prefix(mixed_path / "1-tuned_decoder_moe", split_read_control),
+    }
     return dict(n=n, row_target=row_target, pair=pair, pooled=pooled, windows=windows,
                 meets_latency_goal=pooled["meets_latency_goal"]
-                and all(w["meets_latency_goal"] for w in windows), **combined)
+                and all(w["meets_latency_goal"] for w in windows), **combined, **split_read)
 
 
 def main():
@@ -81,10 +84,12 @@ def main():
                         help="original same-GPU Host KV 1-tuned_decoder_moe receipt")
     parser.add_argument("--require-combined", action="store_true",
                         help="require coverage of both fast paths, even without an older Mixed-Q receipt")
+    parser.add_argument("--split-read-control", type=Path,
+                        help="same-GPU base combined 1-tuned_decoder_moe receipt without split read enabled")
     args = parser.parse_args()
     print(json.dumps(read_pair(args.mixed_lane, args.optimus_lane, args.n, args.row_target,
                                args.corpus, args.checkpoint, combined_control=args.combined_control,
-                               require_combined=args.require_combined),
+                               require_combined=args.require_combined, split_read_control=args.split_read_control),
                      allow_nan=False, indent=2))
 
 

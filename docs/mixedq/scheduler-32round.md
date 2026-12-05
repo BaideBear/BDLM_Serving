@@ -3889,6 +3889,37 @@ n164 `scheduler-split-read-20261206-v2-{candidate,control}-h4` 两臂均退出 0
 4 卡已恢复 holder。审计 `scheduler-split-read-20261206-v2-audit/h4.json`，
 SHA-256 `e9cf68acfcf4e529568219daf62665771fd6c03e656d0602408f8979df1c7b01`。
 
+##### 128 并发：前缀快路径与 Optimus 的同期等 Q 对照
+
+在 H800-4 依次运行冻结 Optimus IBS + T2T、开启分离前缀读图的 Mixed-Q、以及
+未开启该项的组合 Mixed-Q。仍用 LLaDA 2.1-mini、`extension90` FIFO、seed
+`20261204`，Mixed-Q 软目标 1,150；各臂预热 8 波，连续测两个 32 波窗口。
+队列和卡相同；只对齐实际 decoder Q，不把 prompt 工作量视为相同。
+
+| 窗口 | 实际 decoder Q/波：候选 / Optimus | 整波 ms：候选 / Optimus | 整波减时 | TPF：候选 / Optimus | 交付 token/s：候选 / Optimus |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 首窗 | 1,142.94 / 1,143.56 | 81.00 / 93.52 | 13.39% | 415.88 / 267.59 | 3,479 / 2,562 |
+| 次窗 | 1,144.88 / 1,143.97 | 79.34 / 85.22 | 6.91% | 421.53 / 259.75 | 3,783 / 2,837 |
+
+实际 decoder Q 差分别为 −0.055% 与 +0.079%，两窗满并发，无回退。候选在每窗
+32/32 波实际走分离前缀读图，覆盖 4,193 / 4,182 个前缀组；与未开启该项的 Mixed-Q
+相比，逐槽校验覆盖、计量工作量、三个轨迹指纹和全部 90 题回执均相同，均为
+59/90（MBPP 24/30、MMLU 35/60）。本轮未评分 Optimus，也未采集其独立 prompt Q。
+
+只与自身对照，布局均值从 6.85 / 5.94 降到 5.13 / 5.54 ms/波，整波从
+82.33 / 81.87 降到 81.00 / 79.34 ms/波。次窗 prefill 同时由 29.36 降到
+26.40 ms/波，不能把整波收益全归给布局。**候选在两个窗口均快于 Optimus，
+但没有一窗达到 20% 减时。** 对应目标为 74.82 / 68.18 ms/波；不要以混合池化
+结果或吞吐优势替代逐窗验收。单卡单顺序，不据此打开默认。
+
+n164 `scheduler-split-read-128-20261206-{optimus,candidate,control}-h4` 均退出 0，
+4 卡每臂后都恢复独占 holder 并核验心跳递增。审计文件
+`scheduler-split-read-128-20261206-audit/h4.json` 的 SHA-256 为
+`01dabd24398289bf53e9f09387d9ed9fcf42fe93dd00769f07b5095107c87264`。
+复算用 `python -m tools.mixedq_llada_host_kv_report CANDIDATE OPTIMUS --n 128
+--row-target 1150 --require-combined --split-read-control CONTROL/1-q1150/n128/1-tuned_decoder_moe`
+及同样的 `--corpus`、`--checkpoint` 参数。
+
 #### 各负载的 20% 验收口径
 
 单独按模型、负载和种子判定。墙钟须从波次准入计到采样与结算完成，按两个连续 32 波

@@ -50,6 +50,32 @@ def test_equal_q_independently_measures_wall_tpf_delivery_and_matching():
     assert not equal_q_metrics(different_q, opt)["beats_wall"]
 
 
+def test_host_kv_pair_requires_split_read_audit_when_requested(tmp_path, monkeypatch):
+    mixed, optimus, control = (tmp_path / k for k in ("mixed", "optimus", "control"))
+    for lane in (mixed, optimus):
+        lane.mkdir()
+        (lane / "exit").write_text("0\n")
+    win = dict(decoder_F=32, actual_Q=1000, M2T=250, committed=200, wall_ms=2000,
+               numeric_fallback_rounds=0)
+    arm = dict(win, decoder_F=64, target_Q=1150, underfilled=0, fallback_rounds=0,
+               first_window={"row_target_overruns": 0}, blocks=[win, win])
+    monkeypatch.setattr(host_kv_report, "read_steady_row_targets", lambda *args: {
+        "n": 128, "seed": 20261204, "sglang": [arm], "optimus": arm,
+    })
+    monkeypatch.setattr(host_kv_report, "load_json", lambda _: {
+        "host_kv_leases": True, "fifo_backlog": 128, "prefill_row_limit": 8192, "admission_trace": False,
+    })
+    called = []
+    monkeypatch.setattr(host_kv_report, "audit_split_read_prefix",
+                        lambda *args: called.append(args) or {"matched_quality_receipts": 90})
+    args = (mixed, optimus, 128, 1150, None, None)
+    assert "split_read_ab" not in host_kv_report.read_pair(*args)
+    assert not called
+    audit = host_kv_report.read_pair(*args, split_read_control=control)["split_read_ab"]
+    assert audit["matched_quality_receipts"] == 90
+    assert called == [(mixed / "1-q1150/n128/1-tuned_decoder_moe", control)]
+
+
 @pytest.fixture
 def arm():
     keys = ("actual_Q", "M2T", "committed", "completed", "prefill_Q", "prefill_F", "wall_ms",

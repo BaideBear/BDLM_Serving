@@ -4,6 +4,12 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 6 日，128 并发的分离前缀读图同期对照。**
+[H800-4 三臂审计](mixedq/scheduler-32round.md#128-并发前缀快路径与-optimus-的同期等-q-对照)：
+实际 decoder Q 偏差 <0.08%；相对冻结 Optimus，两个连续窗口均提速，分别减时
+13.39% / 6.91%，交付分别为 3,479 / 3,783 对 2,562 / 2,837 token/s，
+未过逐窗 20% 门槛。分离读图和原组合的冻结轨迹与 90 题回执一致，均 59/90。
+
 **开源执行器与 MoE 的接入顺序。** [候选与验收边界](mixedq/open-source-runtime-candidates.md#下一轮哪些开源实现值得实接)：
 在 SGLang 内先试 vLLM Model Runner V2 的请求槽和页表增量更新机制，与完整前向分开验证；
 LLaDA 隔离筛 SonicMoE，Gemma 用上游 SGLang/vLLM 的原生 BF16 执行器定位阶段差距。
