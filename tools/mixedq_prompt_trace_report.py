@@ -332,6 +332,28 @@ def audit_separate_ownership(compact, control):
     return dict(**info, windows=rows)
 
 
+def audit_split_read_prefix(candidate, control):
+    info, keys, windows = _matched_host_kv_windows((candidate, control))
+    rows = []
+    for start, c, ref in windows:
+        if any(w["underfilled"] or w["fallback_rounds"] or w["numeric_fallback_rounds"]
+               or w.get("ownership_compact_waves") != 32 or w.get("slot_prefix_waves") != 32 for w in (c, ref)):
+            raise ValueError("split read prefix requires full batches on the audited compact Host KV route")
+        if (c.get("split_prefix_waves") != 32 or ref.get("split_prefix_waves", 0)
+                or not 0 < c["split_prefix_groups"] == c["slot_prefix_groups"] == ref["slot_prefix_groups"]
+                or not 0 < c["ownership_checked_rows"] == ref["ownership_checked_rows"]):
+            raise ValueError("split read prefix changed ownership coverage or did not exercise its path")
+
+        def arm(w):
+            return dict(wall_ms=w["wall_ms"]/32, layout_ms=w["compiled_layout_ms"]/32,
+                        bind_ms=w["decoder_bind_ms"]/32, prefill_ms=w["standalone_prefill_wall_ms"]/32,
+                        decoder_cuda_ms=w["forward_cuda_ms"]/32)
+
+        rows.append(dict(first_wave=start, **{k: c[k] for k in keys}, split_prefix_groups=c["split_prefix_groups"],
+                         checked_rows=c["ownership_checked_rows"], candidate=arm(c), control=arm(ref)))
+    return dict(**info, windows=rows)
+
+
 def audit_slot_prefix(slots, control):
     info, keys, windows = _matched_host_kv_windows((slots, control))
     rows = []
@@ -507,6 +529,8 @@ def main():
                        help="audit the last prompt group's stream readiness against an unprobed run")
     modes.add_argument("--decoder-pinned-upload-ab", action="store_true",
                        help="compare pinned nonblocking decoder metadata uploads with blocking uploads")
+    modes.add_argument("--split-read-prefix-ab", action="store_true",
+                       help="compare compact split read positions with materialized read positions")
     modes.add_argument("--slot-prefix-ab", action="store_true",
                        help="instead compare slot-vector and ResidentSlot prefixes")
     modes.add_argument("--paid-key-ab", action="store_true",
@@ -524,6 +548,7 @@ def main():
               else audit_fa2_workspace if args.fa2_workspace_ab
               else audit_joint_prelaunch if args.joint_prelaunch_ab
               else audit_decoder_pinned_upload if args.decoder_pinned_upload_ab
+              else audit_split_read_prefix if args.split_read_prefix_ab
               else audit_prompt_readiness if args.prompt_readiness
               else audit_prompt_metadata if args.prompt_metadata_ab
               else audit_separate_ownership if args.separate_ownership_ab

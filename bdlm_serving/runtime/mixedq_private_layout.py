@@ -20,11 +20,30 @@ class _Read(NamedTuple):
         return len(self.slots)
 
 
+class SplitPrefixRead(NamedTuple):
+    end: int
+    dense_prefix: int
+    active_positions: tuple
+    slots: tuple
+
+    @property
+    def positions(self):
+        return (*range(self.dense_prefix), *self.active_positions)
+
+    @property
+    def last_position(self):
+        return self.active_positions[-1] if self.active_positions else self.dense_prefix-1
+
+    @property
+    def kv_len(self):
+        return len(self.slots)
+
+
 class _Group(NamedTuple):
     request_index: int
     kind: str
     query_positions: tuple
-    read: _Read
+    read: _Read | SplitPrefixRead
 
 
 class _Request(NamedTuple):
@@ -72,7 +91,8 @@ class PrivateDecoderLayout(NamedTuple):
         return len(self.positions)
 
 
-def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix_facts=False):
+def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix_facts=False,
+                           split_read_prefix=False):
     """Resolve physical groups independently of the frozen projection's read witness."""
     seen_requests, seen_owners, occupied = set(), set(), set()
     requests, groups, positions, writes, inputs, owners, ends = [], [], [], [], [], [], []
@@ -114,15 +134,20 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
             raise InvalidBudgetVector("decoder inputs, sampling rows or paid debt disagree with the live projection")
 
         prefix = committed_prefix(live)
+        split_prefix = split_read_prefix and type(prefix) is SlotPrefix
         if prefix is None:
             active = ctrl.initialized
             prefix_positions = prefix_slots = ()
             prefix_slot_set = frozenset()
         else:
             active = ctrl.initialized.difference(prefix.position_set)
-            prefix_positions, prefix_slots, prefix_slot_set = prefix.positions, prefix.slots, prefix.slot_set
+            prefix_positions = () if split_prefix else prefix.positions
+            prefix_slots, prefix_slot_set = prefix.slots, prefix.slot_set
+        prefix_len = len(prefix_slots)
+        if split_prefix and prefix_len != head:
+            raise MalformedReceipt("split read prefix must end at the active block")
         occupied_positions = active | row_set
-        if (len(active)+len(prefix_positions) > 65536 or min(occupied_positions) < len(prefix_positions)
+        if (len(active)+prefix_len > 65536 or min(occupied_positions) < prefix_len
                 or max(occupied_positions) >= len(live.slots)):
             raise MalformedReceipt("decoder position outside the allocated lease")
         slots = live.slots
@@ -145,20 +170,34 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
 
         visible_end = head_end+block if has_tail else head_end
         ordered = sorted(p for p in ((active-ctrl.dirty) | row_set) if p < visible_end)
-        all_positions = prefix_positions+tuple(ordered)
-        keys = (prefix.position_set.union(ordered) if reuse_prefix_facts and prefix is not None
-                else frozenset(all_positions))
-        if not all_positions or keys != call.keys or end != call.end or end != all_positions[-1]+1:
-            raise MalformedReceipt("compiled read positions differ from the frozen projection")
         all_slots = prefix_slots+tuple(slots[p] for p in ordered)
-        if split:
-            head_reads = bisect_left(all_positions, head_end)
-            groups.append(_Group(request_index, "head", rows[:split],
-                                 _Read(head_end, all_positions[:head_reads], all_slots[:head_reads],
-                                       len(prefix_positions))))
-        if has_tail:
-            groups.append(_Group(request_index, "tail", rows[split:],
-                                 _Read(visible_end, all_positions, all_slots, len(prefix_positions))))
+        if split_prefix:
+            # Active positions are unique and disjoint from the dense prefix.
+            if (len(call.keys) != prefix_len+len(ordered) or not prefix.position_set.issubset(call.keys)
+                    or not call.keys.issuperset(ordered)
+                    or end != call.end or end != (ordered[-1]+1 if ordered else prefix_len)):
+                raise MalformedReceipt("compiled read positions differ from the frozen projection")
+            if split:
+                head_reads = bisect_left(ordered, head_end)
+                groups.append(_Group(request_index, "head", rows[:split],
+                                     SplitPrefixRead(head_end, prefix_len, tuple(ordered[:head_reads]),
+                                                     all_slots[:prefix_len+head_reads])))
+            if has_tail:
+                groups.append(_Group(request_index, "tail", rows[split:],
+                                     SplitPrefixRead(visible_end, prefix_len, tuple(ordered), all_slots)))
+        else:
+            all_positions = prefix_positions+tuple(ordered)
+            keys = (prefix.position_set.union(ordered) if reuse_prefix_facts and prefix is not None
+                    else frozenset(all_positions))
+            if not all_positions or keys != call.keys or end != call.end or end != all_positions[-1]+1:
+                raise MalformedReceipt("compiled read positions differ from the frozen projection")
+            if split:
+                head_reads = bisect_left(all_positions, head_end)
+                groups.append(_Group(request_index, "head", rows[:split],
+                                     _Read(head_end, all_positions[:head_reads], all_slots[:head_reads], prefix_len)))
+            if has_tail:
+                groups.append(_Group(request_index, "tail", rows[split:],
+                                     _Read(visible_end, all_positions, all_slots, prefix_len)))
         prefix_groups += (bool(split)+has_tail) if prefix is not None else 0
         if type(prefix) is SlotPrefix:
             slot_prefix_groups += bool(split)+has_tail

@@ -18,13 +18,17 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
 
 
 def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=False, device_validation=False,
-                        host_fa2_metadata=False, defer_ownership=False, compact_ownership=False, bind_clock=None):
+                        host_fa2_metadata=False, defer_ownership=False, compact_ownership=False,
+                        split_read_prefix=False, bind_clock=None):
     """Bind one canonical request-ordered layout and check live device ownership."""
+    if split_read_prefix and not (compact_ownership and reuse_read_ownership and not device_validation):
+        raise ValueError("split read prefixes require the separate compact ownership check")
     identity = tuple(range(layout.flat_size))
     return _bind_layout(
         forward_batch, backend, 16, 4, 128, None, [r.actual_q for r in layout.requests], layout.positions,
         layout.write_slots, tuple(len(g.query_positions) for g in layout.groups),
-        tuple(g.read.slots for g in layout.groups), [(g.request_index, g.read.positions) for g in layout.groups],
+        tuple(g.read.slots for g in layout.groups),
+        () if split_read_prefix else [(g.request_index, g.read.positions) for g in layout.groups],
         identity, identity, ownership_plan=layout if reuse_read_ownership or device_validation else None,
         private_device_validation=device_validation, host_fa2_metadata=host_fa2_metadata,
         defer_ownership=defer_ownership, compact_ownership=compact_ownership, bind_clock=bind_clock)

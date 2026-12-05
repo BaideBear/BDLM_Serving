@@ -1,5 +1,7 @@
 """Validate current KV ownership with compact metadata from a private layout."""
 
+from .mixedq_private_layout import SplitPrefixRead
+
 
 def pack_ownership(groups, checked_groups, owners, table_width):
     headers, sparse, slots, offsets = [], [], [], {}
@@ -10,10 +12,14 @@ def pack_ownership(groups, checked_groups, owners, table_width):
     for group in checked_groups:
         read = group.read
         length, dense = read.kv_len, read.dense_prefix
-        if not 0 <= dense <= length or read.positions[-1] >= table_width:
+        if isinstance(read, SplitPrefixRead):
+            suffix, last = read.active_positions, read.last_position
+        else:
+            suffix, last = read.positions[dense:], read.positions[-1]
+        if not 0 <= dense <= length or len(suffix) != length-dense or last >= table_width:
             raise ValueError("absolute position outside request-to-token table")
         headers.extend((owners[group.request_index], offsets[id(group)], length, dense, len(sparse)))
-        sparse.extend(read.positions[dense:])
+        sparse.extend(suffix)
         largest = max(largest, length)
         checked += length
     return headers + sparse, slots, largest, checked

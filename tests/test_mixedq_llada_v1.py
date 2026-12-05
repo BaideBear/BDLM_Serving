@@ -1137,6 +1137,31 @@ def test_private_layout_matches_receipts_for_head_joint_and_tail_only(reuse_pref
     assert plan.slot_prefix_groups == (3 if slot_prefix else 0)
 
 
+def test_split_read_prefix_keeps_reference_positions_and_ownership_operands():
+    from dataclasses import replace
+    from bdlm_serving.runtime.mixedq_compact_ownership import pack_ownership
+    from bdlm_serving.runtime.mixedq_plan import MalformedReceipt, build_plan
+    from bdlm_serving.runtime.mixedq_private_layout import (
+        SplitPrefixRead, compile_private_layout, verify_private_layout,
+    )
+    from bdlm_serving.runtime.mixedq_request_srt import _decoder_receipt, _slot_prefix
+
+    selected = (_private_layout_example(0, (32,), 64), _private_layout_example(1, (33, 64), 64),
+                _private_layout_example(2, (65, 66), 64, dirty_prefix=True))
+    opts = dict(committed_prefix=_slot_prefix, max_slot=300)
+    control = compile_private_layout(selected, **opts)
+    candidate = compile_private_layout(selected, split_read_prefix=True, **opts)
+    verify_private_layout(candidate, build_plan(_decoder_receipt(selected, True, use_prefix=True)))
+    assert sum(type(g.read) is SplitPrefixRead for g in candidate.groups) == control.slot_prefix_groups == 3
+    assert pack_ownership(candidate.groups, candidate.groups, candidate.owners, 96) == pack_ownership(
+        control.groups, control.groups, control.owners, 96)
+    live, projection, end = selected[0]
+    for dropped in (1, 32):
+        wrong = replace(projection, keys=projection.keys-{dropped} | {35})
+        with pytest.raises(MalformedReceipt, match="frozen projection"):
+            compile_private_layout(((live, wrong, end), *selected[1:]), split_read_prefix=True, **opts)
+
+
 @pytest.mark.parametrize("reuse_prefix_facts, slot_prefix", [(False, False), (True, False), (False, True)])
 def test_private_layout_rejects_stale_projection_and_invisible_slot_aliases(reuse_prefix_facts, slot_prefix):
     from dataclasses import replace

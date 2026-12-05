@@ -3807,6 +3807,32 @@ n164 `scheduler-decoder-pinned-20261206-v1-{128,256}-{candidate,control}-h4`，�
 `2cf9486be2c702283d6a5f6903eac5c0a4bc1a0a8e451ec7abe3135580c608fa`。
 复算用 `python -m tools.mixedq_prompt_trace_report --decoder-pinned-upload-ab CANDIDATE CONTROL`。
 
+#### 布局保留前缀长度与活动位置
+
+从组合 Host KV 执行器出发，已提交前缀的读位置用连续长度表示，活动位置单独保存。
+旧版每波拼接完整位置元组后再切出活动后缀；候选直接把前缀长度和活动位置交给紧凑所有权
+校验。保留相同的物理槽序、实际设备请求表检查、跨请求别名检查和 FA2；冻结可见键用
+两部分的子集检查和总长度核对。脏前缀仍走展开路径。使用 `SCHEDULER_SPLIT_PRIVATE_READ_PREFIX=1`
+启用。读图参考与旧校验操作数的对拍覆盖单块、双块、只算后块及脏前缀。
+
+H800-4、LLaDA 2.1-mini、256 满并发，先对照后候选，每臂预热 8 波，随后测两个
+32 波窗口。时间为 ms/波，对照 → 候选。
+
+| 窗口 | 布局 | 绑定 | prompt prefill | decoder GPU | 整波 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 首窗 | 10.84 → 10.34 | 8.23 → 8.31 | 69.76 → 39.93 | 36.70 → 36.73 | 162.56 → 132.77 |
+| 次窗 | 16.71 → 13.56 | 8.44 → 8.47 | 23.55 → 23.64 | 35.84 → 35.83 | 115.15 → 112.34 |
+
+候选各窗命中 32/32 波，覆盖 8,415 / 8,395 个前缀组；两臂实际核验槽位
+1,649,507 / 1,829,982，工作量、轨迹、90 题逐题回执均相同，无欠填或回退。
+首窗的整波变化基本来自 prefill 波动；次窗布局少 3.15 ms/波，整波少 2.81 ms/波
+（2.44%），但目前只有同卡一次顺序对照。候选暂不启用，不计入 Optimus 验收。
+
+n164 `scheduler-split-read-20261206-v1-{control,candidate}-h4` 均退出 0，4 卡已恢复
+holder。审计 `scheduler-split-read-20261206-v1-audit/h4.json`，SHA-256
+`1319053a6ea617ace603b8263874c455fc89831ac8acfab90cc33d2fe4232673`。
+复算用 `python -m tools.mixedq_prompt_trace_report --split-read-prefix-ab CANDIDATE CONTROL`。
+
 #### 各负载的 20% 验收口径
 
 单独按模型、负载和种子判定。墙钟须从波次准入计到采样与结算完成，按两个连续 32 波

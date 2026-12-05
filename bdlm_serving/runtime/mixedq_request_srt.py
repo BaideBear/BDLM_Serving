@@ -407,6 +407,10 @@ class _Driver:
         if self.compact_private_ownership and not (use_private_layout
                                                   and (reuse_read_ownership or private_device_validation)):
             raise ValueError("compact ownership requires compiled private layout and live read checks")
+        self.split_private_read_prefix = environ.get("SCHEDULER_SPLIT_PRIVATE_READ_PREFIX") == "1"
+        if self.split_private_read_prefix and not (self.use_slot_prefix and self.compact_private_ownership
+                                                   and reuse_read_ownership and not private_device_validation):
+            raise ValueError("split read prefixes require compact separate ownership and private slot prefixes")
         self.audit_read_ownership = environ.get("SCHEDULER_COMPACT_OWNERSHIP_AB") == "1"
         self.decoder_ownership_receipt = None
         self.profile_decoder_bind = environ.get("SCHEDULER_PROFILE_DECODER_BIND") == "1"
@@ -677,7 +681,7 @@ class _Driver:
                 profile = {} if self.profile_decoder_plan else None
                 stamp = perf_counter_ns() if profile is not None else 0
                 if self.use_private_layout and not prompt_jobs:
-                    from .mixedq_private_layout import compile_private_layout, verify_private_layout
+                    from .mixedq_private_layout import SplitPrefixRead, compile_private_layout, verify_private_layout
 
                     if len(jobs) != len(selected) or any(
                             live is not job[0] or call.rows != job[1] or end != job[2] or end-len(call.rows) != job[3]
@@ -689,11 +693,14 @@ class _Driver:
                     plan = layout = compile_layout(
                         selected, committed_prefix=_slot_prefix if self.use_slot_prefix else _committed_prefix,
                         max_slot=self.runner.token_to_kv_pool.size,
-                        reuse_prefix_facts=self.reuse_private_prefix_facts)
+                        reuse_prefix_facts=self.reuse_private_prefix_facts,
+                        split_read_prefix=self.split_private_read_prefix)
                     if profile is not None:
                         profile.update(compiled_layout_ms=(perf_counter_ns()-stamp)/1e6,
                                        groups=len(plan.groups), prefix_groups=layout.prefix_groups,
                                        slot_prefix_groups=layout.slot_prefix_groups)
+                        if self.split_private_read_prefix:
+                            profile["split_prefix_groups"] = sum(type(g.read) is SplitPrefixRead for g in plan.groups)
                     if self.audit_private_layout:
                         reference = build_plan(_decoder_receipt(selected, self.frozen, **options))
                         _check_decoder_visibility(reference, selected, self.frozen,
@@ -812,6 +819,7 @@ class _Driver:
                                                 host_fa2_metadata=self.host_fa2_metadata,
                                                 defer_ownership=defer_ownership,
                                                 compact_ownership=self.compact_private_ownership,
+                                                split_read_prefix=self.split_private_read_prefix,
                                                 bind_clock=bind_clock, **options)
                     if defer_ownership:
                         deferred_bound = bound
@@ -1063,6 +1071,8 @@ class _Driver:
             # canonical transport order in both modes.
             groups_by_request = None
             if record_trace:
+                from .mixedq_private_layout import SplitPrefixRead
+
                 trace_groups = plan.groups[::-1] if self.single_schedule_plan else plan.groups
                 if self.frozen and self.index_trace_groups:
                     groups_by_request = [[] for _ in selected]
@@ -1125,7 +1135,8 @@ class _Driver:
                                     block_start=plan.requests[i].block_start,
                                     head_q=plan.requests[i].head_q, tail_q=plan.requests[i].tail_q,
                                     groups=[dict(kind=g.kind, read_count=g.read.kv_len,
-                                                 read_end=max(g.read.positions)+1)
+                                                 read_end=(g.read.last_position if type(g.read) is SplitPrefixRead
+                                                           else max(g.read.positions))+1)
                                             for g in request_groups],
                                     retired_blocks=state.last_event["retired"],
                                     promoted=state.last_event["promoted"])

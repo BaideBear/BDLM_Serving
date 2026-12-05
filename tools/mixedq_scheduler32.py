@@ -1414,6 +1414,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                         raise RuntimeError("slot prefix A/B did not exercise the expected layout")
                     steady_counts.update(slot_prefix_waves=1, prefix_groups=prefix_groups, slot_prefix_groups=slots,
                                          compiled_layout_ms=details["compiled_layout_ms"])
+                    if driver.split_private_read_prefix:
+                        if details.get("split_prefix_groups") != slots or slots <= 0:
+                            raise RuntimeError("split read prefix did not cover all slot prefix groups")
+                        steady_counts.update(split_prefix_waves=1, split_prefix_groups=slots)
             if time_transport_checks:
                 checks = driver.transport_field_check_ms
                 if checks.keys() != {"schedule", "worker", "ready"}:
