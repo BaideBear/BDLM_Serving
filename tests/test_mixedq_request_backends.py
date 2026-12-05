@@ -73,7 +73,7 @@ def test_decoder_logits_hook_preserves_unmarked_batches_and_checks_packed_rows()
 
 
 def test_private_device_validation_deduplicates_reads_but_rechecks_live_slots():
-    from bdlm_serving.runtime.mixedq_srt import PreparedReadOwnership, _check_private_device_columns
+    from bdlm_serving.runtime.mixedq_srt import PreparedReadOwnership, _private_device_columns_flag
 
     def group(index, kind, positions, slots):
         return SimpleNamespace(request_index=index, kind=kind,
@@ -94,16 +94,16 @@ def test_private_device_validation_deduplicates_reads_but_rechecks_live_slots():
     fused = PreparedReadOwnership(plan, owners, table, deduplicate=True)
     assert full.checked_rows == 7 and fused.checked_rows == 5
     assert torch.equal(full.slots, fused.slots)
-    assert _check_private_device_columns(fb, lengths, positions, writes, owners, table, fused)
+    assert _private_device_columns_flag(fb, lengths, positions, writes, owners, table, fused).item()
     table[1, 0] = 30  # Read-only, unselected by Q, present in both attention groups.
-    assert not _check_private_device_columns(fb, lengths, positions, writes, owners, table, fused)
+    assert not _private_device_columns_flag(fb, lengths, positions, writes, owners, table, fused).item()
     assert not full.matches(table)
     table[1, 0] = 10
     table[1, 4] = 30  # Tail-exclusive key.
-    assert not _check_private_device_columns(fb, lengths, positions, writes, owners, table, fused)
+    assert not _private_device_columns_flag(fb, lengths, positions, writes, owners, table, fused).item()
     table[1, 4] = 14
     fb.req_pool_indices[0] = 0
-    assert not _check_private_device_columns(fb, lengths, positions, writes, owners, table, fused)
+    assert not _private_device_columns_flag(fb, lengths, positions, writes, owners, table, fused).item()
     plan.groups = (group(0, "head", (0, 2), (11, 12)), tail, tail_only)
     with pytest.raises(ValueError, match="physical read prefix"):
         PreparedReadOwnership(plan, owners, table, deduplicate=True)

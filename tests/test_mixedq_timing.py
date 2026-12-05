@@ -5,7 +5,9 @@ from types import SimpleNamespace
 import pytest
 
 from bdlm_serving.runtime import mixedq_timing as timing
-from tools.mixedq_prompt_trace_report import allocator_arm, audit_allocator, audit_fa2_workspace, audit_prompt_scratch
+from tools.mixedq_prompt_trace_report import (
+    allocator_arm, audit_allocator, audit_fa2_workspace, audit_joint_prelaunch, audit_prompt_scratch,
+)
 
 
 @pytest.mark.parametrize("mode", ["True", "False"])
@@ -73,6 +75,14 @@ def test_allocator_ab_report_requires_matched_receipts_and_complete_counters(tmp
     (paths[0] / "summary.json").write_text(json.dumps(dict(
         summary, fa2_workspace_reuse=dict(waves=72, setup_ms=1))))
     assert audit_fa2_workspace(*paths)["reuse"]["windows"][0]["decoder_bind_ms_per_wave"] == 6
+    with pytest.raises(ValueError, match="matching exposure"):
+        audit_joint_prelaunch(*paths)
+    for row in rows:
+        row["checks"] = [dict(deferred=True, wall_ms=1, thread_ms=1)]
+    control = dict(summary, joint_prelaunch_ab=True)
+    (paths[1] / "summary.json").write_text(json.dumps(control))
+    (paths[0] / "summary.json").write_text(json.dumps(dict(control, joint_prelaunch_checks=64)))
+    assert audit_joint_prelaunch(*paths)["joint"]["windows"][0]["deferred_check_ms_per_wave"] == 1
     del rows[0]["groups"][0]["model_allocator_delta"]["num_ooms"]
     with pytest.raises(ValueError, match="counter was not captured"):
         allocator_arm(summary)

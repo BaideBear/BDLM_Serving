@@ -18,7 +18,7 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
 
 
 def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=False, device_validation=False,
-                        host_fa2_metadata=False):
+                        host_fa2_metadata=False, defer_ownership=False):
     """Bind one canonical request-ordered layout and check live device ownership."""
     identity = tuple(range(layout.flat_size))
     return _bind_layout(
@@ -26,7 +26,8 @@ def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=
         layout.write_slots, tuple(len(g.query_positions) for g in layout.groups),
         tuple(g.read.slots for g in layout.groups), [(g.request_index, g.read.positions) for g in layout.groups],
         identity, identity, ownership_plan=layout if reuse_read_ownership or device_validation else None,
-        private_device_validation=device_validation, host_fa2_metadata=host_fa2_metadata)
+        private_device_validation=device_validation, host_fa2_metadata=host_fa2_metadata,
+        defer_ownership=defer_ownership)
 
 
 def _prompt_layout(jobs, *, request_offset=0):
@@ -113,7 +114,8 @@ def selective_decoder_logits(runner):
 
 def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
                  qlens, reads, groups, pack, restore, *, ownership_plan=None, prompt_suffix=None,
-                 private_device_validation=False, prompt_owners=None, host_fa2_metadata=False):
+                 private_device_validation=False, prompt_owners=None, host_fa2_metadata=False,
+                 defer_ownership=False):
     import torch
     from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
     from sglang.srt.mem_cache.memory_pool import MHATokenToKVPool
@@ -162,7 +164,10 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
         raise ValueError("invalid request rows in the SGLang request-to-token pool")
     # Validate physical ownership before writes. Host receipt validity alone cannot
     # prove this: a stale receipt can be internally consistent after pool reuse.
-    ownership = None
+    if defer_ownership and not (private_device_validation and ownership_plan is not None
+                                and prompt_owners is None and prompt_suffix is None):
+        raise ValueError("only private decoder ownership can be deferred")
+    ownership, pending_ownership = None, None
     if prompt_owners is not None:
         matches = _check_prompt_device_ownership(fb, lengths, positions, writes, owners, table)
     elif ownership_plan is None:
@@ -177,14 +182,21 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
                               torch.tensor(addresses, dtype=table.dtype, device=device))
     else:
         ownership = PreparedReadOwnership(ownership_plan, owners, table, deduplicate=private_device_validation)
-        matches = (_check_private_device_columns(fb, lengths, positions, writes, owners, table, ownership)
-                   if private_device_validation else ownership.matches(table))
+        if private_device_validation:
+            flag = _private_device_columns_flag(fb, lengths, positions, writes, owners, table, ownership)
+            if defer_ownership:
+                pending_ownership, matches = flag, True
+            else:
+                matches = bool(flag.item())
+        else:
+            matches = ownership.matches(table)
     if not matches:
         raise ValueError("receipt does not match SGLang request-to-token ownership")
     result = PreparedMixedQ()
     result.device, result.rows, result.pool = device, rows, pool
     result.backend = backend
     result.read_ownership = ownership
+    result.pending_ownership = pending_ownership
     result.hq, result.hkv, result.dim = hq, hkv, dim
     result.scale = float(dim ** -0.5 if scale is None else scale)
     def perm(order):
@@ -230,11 +242,11 @@ def _device_columns_match(fields, expected, device):
     return torch.cat(fields).eq(wanted).all()
 
 
-def _check_private_device_columns(fb, lengths, positions, writes, owners, table, ownership):
-    """Check the actual device batch and the live slots in one synchronized decision."""
+def _private_device_columns_flag(fb, lengths, positions, writes, owners, table, ownership):
+    """Check the actual device batch and the live slots without a host readback."""
     match = _device_columns_match((fb.extend_seq_lens, fb.positions, fb.out_cache_loc, fb.req_pool_indices),
                                   (lengths, positions, writes, owners), table.device)
-    return bool((match & ownership.live_matches(table)).item())
+    return match & ownership.live_matches(table)
 
 
 def _check_prompt_device_ownership(fb, lengths, positions, writes, owners, table):
@@ -309,9 +321,13 @@ class PreparedReadOwnership:
 
 
 class PreparedMixedQ:
+    pending_ownership = None
+
     def run_triton_layer(self, q, k, v, layer, forward_batch, save_kv_cache):
         import torch
 
+        if self.pending_ownership is not None:
+            raise RuntimeError("decoder KV ownership was not certified before execution")
         if (forward_batch.bdlm_mixedq is not self or forward_batch.token_to_kv_pool is not self.pool
                 or not save_kv_cache or k is None or v is None):
             raise ValueError("requires the bound pool and explicit current K/V for write-before-read")

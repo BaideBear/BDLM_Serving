@@ -570,6 +570,19 @@ class _Driver:
             if not valid:
                 raise RuntimeError("Expected one finite hidden-state row per physical prefill input")
 
+    def drain_prelaunch_checks(self, bound):
+        ownership = bound.pending_ownership
+        prompt = self.pending_prompt_check
+        if ownership is None or prompt is None:
+            raise RuntimeError("joint prelaunch validation requires both device flags")
+        trace = getattr(self, "prompt_trace", None)
+        flag = ownership & prompt
+        if not (flag.item() if trace is None else trace.record_check(flag)):
+            if not prompt.item():
+                raise RuntimeError("Expected one finite hidden-state row per physical prefill input")
+            raise ValueError("receipt does not match SGLang request-to-token ownership")
+        bound.pending_ownership = self.pending_prompt_check = None
+
     def forward(self, jobs, *, selected=None, direct_decoder=False, prompt_jobs=(),
                 defer_prompt_check=False, defer_decoder_check=False):
         if self._decoder_finite_flag is not None:
@@ -582,7 +595,7 @@ class _Driver:
         if prompt_jobs and (not direct_decoder or selected is None or not self.frozen):
             raise ValueError("mixed prefill requires direct frozen decoder jobs")
         plan = None
-        layout = None
+        layout = deferred_bound = None
         compact_rows = None
         all_jobs = [*jobs, *prompt_jobs] if prompt_jobs else jobs
         kv_only = selected is None and self.prefill_kv_only
@@ -706,9 +719,14 @@ class _Driver:
                 else:
                     from .mixedq_srt import bind_private_layout
 
+                    defer_ownership = (getattr(self, "joint_prelaunch_checks", False)
+                                       and self.pending_prompt_check is not None)
                     bound = bind_private_layout(batch, layout, self.backend,
                                                 device_validation=self.private_device_validation,
-                                                host_fa2_metadata=self.host_fa2_metadata, **options)
+                                                host_fa2_metadata=self.host_fa2_metadata,
+                                                defer_ownership=defer_ownership, **options)
+                    if defer_ownership:
+                        deferred_bound = bound
                     if self.decoder_plan_profile is not None and bound.read_ownership is not None:
                         self.decoder_plan_profile.update(ownership_rows=bound.read_ownership.checked_rows,
                                                          attention_read_rows=bound.read_ownership.slots.numel())
@@ -743,7 +761,11 @@ class _Driver:
         model_forward = self.runner.forward
         # CPU planning and binding may run ahead of prompt completion. Never
         # launch a second model forward with uncertified prompt KV.
-        self.drain_prompt_check()
+        if deferred_bound is None:
+            self.drain_prompt_check()
+        else:
+            self.drain_prelaunch_checks(deferred_bound)
+            self.joint_prelaunch_waves += 1
         if selected is not None and self.decoder_forward is not None:
             model_forward = self.decoder_forward
         elif kv_only and self.prefill_forward is not None:

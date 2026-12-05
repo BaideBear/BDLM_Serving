@@ -68,6 +68,37 @@ Diffulex 保留为两个模型的第三框架备选：借鉴 Block Buffer，不�
 单请求循环或原生批处理结果不能替代 Mixed-Q 等 Q 证明。FP8 可以另立速度/质量实验，
 不混入这轮 BF16 执行器对照。
 
+### 决定下一步接什么
+
+- **LLaDA 整波先重叠准备，不重复合并模型前向。** 我们已在
+  [真实 32 轮](scheduler-32round.md#延迟入场下的真实-32-轮混合前向)合并 prefill
+  和旧请求 decoder：热窗墙钟短约 6%–7%，交付吞吐增 2.84% / 5.46%，但两臂轨迹
+  分叉，实际工作量变化，[完整 90 题](scheduler-32round.md#混合前向的完整-90-题与尾请求)
+  中同一题在两卡由对转错且明显拖尾。因此保留分开的模型前向，优先把独立的 CPU
+  准备和页表元数据传输安排到 prompt 正执行的区间。保持原 decoder 顺序、所有实际
+  Q、最终绑定和所有权校验，以时间线验证关键路径变短。SGLang
+  [#27877](https://github.com/sgl-project/sglang/pull/27877)
+  的槽位复用已合入上游，其自报 H200 bs=4/16 吞吐收益只有 3.2%/0.7%；不能单独
+  当作 20% 的来源。[#40756](https://github.com/sgl-project/sglang/pull/40756)
+  的 FDFO overlap 截至本次核验仍未合入，可供审计槽位所有权与事件顺序，不直接替换 FIFO。
+- **Gemma 对比两套原生 BF16 执行器。** SGLang [#34061](https://github.com/sgl-project/sglang/pull/34061)
+  已合入原生 DiffusionGemma，分开发射因果 context encoder 和双向 canvas，带 decode
+  CUDA Graph、批量 denoiser 后处理和 fused QKV norm。vLLM 原生实现允许不同请求的
+  因果 prompt/acceptance 和双向 canvas 同次前向，是有结构差异的对照。先固定 BF16
+  并锁版本，以两套开源原生方案定位瓶颈；仅在能保持相同选行、掩码与提交时纳入 Mixed-Q 比较。
+- **MoE 采用轻载和常规负载分别筛选。** SM90 BF16 CuTe DSL 是常规臂，沿用真实
+  top-k 和共享专家，加载时一次性转权重，用确定性归并筛选。另一个独立候选
+  [Frost Low Latency](https://docs.flashinfer.ai/generated/flashinfer.fused_moe.FrostLowLatencyConfig.html)
+  限整批输入行默认 2、可调到 8，只测真正的末尾或极低负载，不能因为单个请求
+  预算小就用于有上千实际 Q 的波次。`MonoMoE` 的公开 SM90 接口特化固定 FP8
+  形状，不进入 BF16 验收。整个 MoE 至少按真实 Q=32、128、512、约 1,150、约 2,280、
+  4,096 复现，不能只计专家 GEMM；快档不能让慢档强制换后端或在热路径转换权重。
+- **进入正式验收的条件。** 首先保留同输入下的 mask、写 KV 范围和 90 题输出核验；
+  再按有/无补入分别定位墙钟，报告 P50、P95 和交付吞吐。任何不支持同一选行、
+  T2T 和提交行为的框架只作为原生参照。公开的 vLLM H100/H200 FP8 单请求成绩不是
+  H800 BF16 Mixed-Q 的速度证据。本轮[合并校验 A/B](scheduler-32round.md#合并-prefill-与-decoder-发射前的校验)
+  不支持继续以缩短单次回读作为主攻方向。
+
 ## H800 初筛：FlashInfer 0.5.3 CUTLASS
 
 LLaDA 2.1-mini 第 1 层（从零计数），H800-0，BF16 checkpoint 权重，同一输入 fingerprint

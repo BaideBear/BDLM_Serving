@@ -158,26 +158,41 @@ def audit_prompt_scratch(scratch, control):
                 control=dict(window_peak_allocated_bytes=b["window_peak_allocated_bytes"], windows=allocator_arm(b)))
 
 
+def _binding_arm(s):
+    rows = s["prompt_trace"]
+    windows = []
+    for start, window in zip((0, 32), s["steady_windows"], strict=True):
+        samples = rows[start:start+32]
+        wall = sorted(r["wall_ms"] for r in samples)
+        checks = [c["wall_ms"] for r in samples for c in r["checks"] if c["deferred"]]
+        windows.append(dict(wall_per_wave_ms=window["wall_ms"]/32,
+                            p95_wave_ms=wall[ceil(.95*len(wall))-1],
+                            actual_decoder_q=window["actual_Q"], m2t=window["M2T"],
+                            delivered_per_s=window["committed"]/(window["wall_ms"]/1000),
+                            decoder_bind_ms_per_wave=window["decoder_bind_ms"]/32,
+                            prefill_ms_per_wave=window["standalone_prefill_wall_ms"]/32,
+                            deferred_checks=len(checks), deferred_check_ms_per_wave=sum(checks)/32))
+    return dict(windows=windows, window_peak_allocated_bytes=s["window_peak_allocated_bytes"])
+
+
 def audit_fa2_workspace(reuse, control):
     _, (a, b), provenance = _paired_allocations((reuse, control))
     setup = a.get("fa2_workspace_reuse", {})
     if setup.get("waves", 0) < 72 or b.get("fa2_workspace_reuse") is not None:
         raise ValueError("expected the persistent FA2 workspace to run both windows")
+    return dict(**provenance, setup=setup, reuse=_binding_arm(a), control=_binding_arm(b))
 
-    def arm(s):
-        rows = s["prompt_trace"]
-        windows = []
-        for start, window in zip((0, 32), s["steady_windows"], strict=True):
-            wall = sorted(r["wall_ms"] for r in rows[start:start+32])
-            windows.append(dict(wall_per_wave_ms=window["wall_ms"]/32,
-                                p95_wave_ms=wall[ceil(.95*len(wall))-1],
-                                actual_decoder_q=window["actual_Q"], m2t=window["M2T"],
-                                delivered_per_s=window["committed"]/(window["wall_ms"]/1000),
-                                decoder_bind_ms_per_wave=window["decoder_bind_ms"]/32,
-                                prefill_ms_per_wave=window["standalone_prefill_wall_ms"]/32))
-        return dict(windows=windows, window_peak_allocated_bytes=s["window_peak_allocated_bytes"])
 
-    return dict(**provenance, setup=setup, reuse=arm(a), control=arm(b))
+def audit_joint_prelaunch(joint, control):
+    _, (a, b), provenance = _paired_allocations((joint, control))
+    arm, reference = _binding_arm(a), _binding_arm(b)
+    count = a.get("joint_prelaunch_checks", 0)
+    observed = [w["deferred_checks"] for w in arm["windows"]]
+    if (not all(s.get("joint_prelaunch_ab") is True for s in (a, b))
+            or min(observed) < 1 or count < sum(observed) or b.get("joint_prelaunch_checks") is not None
+            or observed != [w["deferred_checks"] for w in reference["windows"]]):
+        raise ValueError("expected matching exposure and certified joint checks")
+    return dict(**provenance, joint_checks_all_waves=count, joint=arm, control=reference)
 
 
 def main():
@@ -191,9 +206,12 @@ def main():
                        help="instead compare traced prompt Q/K scratch and control receipts")
     modes.add_argument("--fa2-workspace-ab", action="store_true",
                        help="instead compare traced persistent and per-wave FA2 workspace receipts")
+    modes.add_argument("--joint-prelaunch-ab", action="store_true",
+                       help="instead compare joined and separate prelaunch checks")
     args = parser.parse_args()
     report = (audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab
-              else audit_fa2_workspace if args.fa2_workspace_ab else audit)
+              else audit_fa2_workspace if args.fa2_workspace_ab
+              else audit_joint_prelaunch if args.joint_prelaunch_ab else audit)
     print(json.dumps(report(args.trace, args.control), allow_nan=False, indent=2))
 
 

@@ -997,6 +997,15 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     if profile_prefill:
         driver.prefill_timing = WaveTiming(runner.device)
     defer_last_prompt_check = os.environ.get("SCHEDULER_DEFER_LAST_PROMPT_CHECK") == "1"
+    joint_prelaunch_ab = os.environ.get("SCHEDULER_JOINT_PRELAUNCH_AB") == "1"
+    driver.joint_prelaunch_checks = os.environ.get("SCHEDULER_JOINT_PRELAUNCH_CHECKS") == "1"
+    driver.joint_prelaunch_waves = 0
+    if (joint_prelaunch_ab or driver.joint_prelaunch_checks) and not (
+            joint_prelaunch_ab and defer_last_prompt_check and driver.use_private_layout
+            and driver.host_fa2_metadata and not fa2_reuse):
+        raise ValueError("joint prelaunch checks require private FA2 host metadata and deferred prompt validation")
+    if joint_prelaunch_ab:
+        driver.private_device_validation = True
     prompt_trace = None
     if os.environ.get("SCHEDULER_PROMPT_TRACE") == "1":
         if profile_prefill or delayed_prefill or mixed_prefill or not prefill_kv_only:
@@ -1511,6 +1520,9 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                            if steady_windows > 1 else {}),
                         **({"prompt_trace": prompt_trace.collect(steady_rounds)}
                            if prompt_trace is not None else {}),
+                        **({"joint_prelaunch_checks": driver.joint_prelaunch_waves}
+                           if driver.joint_prelaunch_checks else {}),
+                        **({"joint_prelaunch_ab": True} if joint_prelaunch_ab else {}),
                         **({"fa2_workspace_reuse": dict(waves=fa2_reuse.generation, setup_ms=fa2_setup_ms)}
                            if fa2_reuse is not None else {}),
                         **({"prompt_qk_scratch": report["prompt_qk_scratch"]}

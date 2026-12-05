@@ -995,6 +995,29 @@ def test_deferred_prompt_extrema_rejects_nonfinite_before_next_forward():
     assert driver.pending_prompt_check is None
 
 
+@pytest.mark.parametrize("finite,owns,error", [
+    (True, True, None), (True, False, ValueError), (False, True, RuntimeError),
+    (False, False, RuntimeError),
+])
+def test_joint_prelaunch_does_not_certify_a_failed_check(finite, owns, error):
+    from types import SimpleNamespace
+
+    from bdlm_serving.runtime.mixedq_request_srt import _Driver
+
+    torch = _modules().torch
+    driver = _Driver.__new__(_Driver)
+    driver.pending_prompt_check = torch.tensor(finite)
+    bound = SimpleNamespace(pending_ownership=torch.tensor(owns))
+    if error is None:
+        driver.drain_prelaunch_checks(bound)
+        assert bound.pending_ownership is driver.pending_prompt_check is None
+    else:
+        with pytest.raises(error):
+            driver.drain_prelaunch_checks(bound)
+        assert bound.pending_ownership.item() is owns
+        assert driver.pending_prompt_check.item() is finite
+
+
 @pytest.mark.parametrize("reuse_prefix", (False, True))
 @pytest.mark.parametrize("ordered", (False, True))
 def test_bad_external_quote_in_second_request_does_not_reserve_or_consume_first_request(

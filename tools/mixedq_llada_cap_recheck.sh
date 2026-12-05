@@ -125,6 +125,10 @@ fi
 if [[ ${SCHEDULER_FA2_WORKSPACE_AB:-0} == 1 ]]; then
   [[ "$preset" == host-kv-match* && "$PYTORCH_ALLOC_CONF" == expandable_segments:True ]] || exit 2
 fi
+if [[ ${SCHEDULER_JOINT_PRELAUNCH_AB:-0} == 1 ]]; then
+  [[ "$preset" == host-kv-match* ]] || exit 2
+  export SCHEDULER_PROMPT_TRACE=1
+fi
 export CHECKPOINT=/data0/ysy/models/LLaDA2.1-mini
 export WORKLOAD_CORPUS="${root%/*}/response-extension-20261201/samples.json"
 export SCHEDULER_TPF_ATLAS="$root/scheduler32-inputs-1203/response-llada21.json"
@@ -176,6 +180,13 @@ if [[ "$src" != "$sealed" ]]; then
   done
   if [[ "$preset" == host-kv-* ]]; then
     expected=("Only in $src/bdlm_serving/runtime: mixedq_host_kv.py" "${expected[@]}")
+    if [[ ${SCHEDULER_JOINT_PRELAUNCH_AB:-0} == 1 ]]; then
+      for relative in bdlm_serving/runtime/mixedq_backends.py bdlm_serving/runtime/mixedq_srt.py; do
+        expected+=("Files $sealed/$relative and $src/$relative differ")
+      done
+      difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
+      mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
+    fi
     if [[ ${SCHEDULER_FA2_WORKSPACE_AB:-0} == 1 ]]; then
       expected+=("Files $sealed/bdlm_serving/runtime/mixedq_backends.py and $src/bdlm_serving/runtime/mixedq_backends.py differ")
       difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
@@ -245,7 +256,7 @@ for i in "${!targets[@]}"; do
   export SCHEDULER_STAGE_BIAS=${stages[i]:-}
   export SCHEDULER_NUMERIC_SOLVER=${solvers[i]:-}
   export SCHEDULER_DEFER_LAST_PROMPT_CHECK=${prompt_checks[i]:-0}
-  export SCHEDULER_HOST_FA2_METADATA=${host_fa2_metadata[i]:-0}
+  export SCHEDULER_HOST_FA2_METADATA=${host_fa2_metadata[i]:-${SCHEDULER_JOINT_PRELAUNCH_AB:-0}}
   export SCHEDULER_PACKED_DECODER_READBACK=${packed_decoder_readback[i]:-0}
   export SCHEDULER_HOST_KV_LEASES=${host_kv_leases[i]:-0}
   export RESULT_DIR=$lane/$((i+1))-q$SCHEDULER_PRICE_ROW_TARGET${SCHEDULER_STAGE_BIAS:+-$SCHEDULER_STAGE_BIAS}${SCHEDULER_NUMERIC_SOLVER:+-$SCHEDULER_NUMERIC_SOLVER}
