@@ -1141,7 +1141,7 @@ def _summarize_row_target_abba(runs, tasks, scored):
 
 
 def read_steady_row_targets(windows, optimus, corpus, checkpoint, *, abba=False, stage_bias=False,
-                            solver_comparison=False):
+                            solver_comparison=False, timing_variant=None):
     if not windows or (abba and (optimus is not None or len(windows) != 4)):
         raise ValueError("ABBA requires four standalone arms")
     from transformers import AutoTokenizer
@@ -1182,6 +1182,8 @@ def read_steady_row_targets(windows, optimus, corpus, checkpoint, *, abba=False,
         variant_keys = {"row_target", "stage_bias"} if stage_bias else {"row_target"}
         if solver_comparison:
             variant_keys.add("budget_solver")
+        if timing_variant:
+            variant_keys.add(timing_variant)
         common.add(fingerprint({k: v for k, v in env.items() if k not in variant_keys}))
         blocks = summary["steady_windows"]
         stats = _summarize_steady_blocks(blocks, n, expected)
@@ -1687,6 +1689,10 @@ def main():
     equal.add_argument("run_id")
     equal.add_argument("--corpus", type=Path, required=True)
     equal.add_argument("--checkpoint", type=Path, required=True)
+    async_prefill = commands.add_parser("async-prefill")
+    async_prefill.add_argument("lanes", type=Path, nargs=2)
+    async_prefill.add_argument("--corpus", type=Path, required=True)
+    async_prefill.add_argument("--checkpoint", type=Path, required=True)
     reclaim = commands.add_parser("reclaim-probe")
     reclaim.add_argument("windows", type=Path, nargs=2)
     reclaim.add_argument("--control", type=Path, required=True)
@@ -1782,10 +1788,13 @@ def main():
     elif args.command == "near-optimus":
         print(json.dumps(read_near_optimus(args.window, args.optimus_lane, args.corpus, args.checkpoint),
                          ensure_ascii=False, allow_nan=False, indent=2))
-    elif args.command == "reclaim-probe":
     elif args.command == "equal-q-optimus":
         print(json.dumps(read_equal_q_optimus(args.root, args.run_id, args.corpus, args.checkpoint),
                          ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "async-prefill":
+        print(json.dumps(read_async_prefill(args.lanes, args.corpus, args.checkpoint),
+                         ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "reclaim-probe":
         print(json.dumps(read_reclaim_probe(args.windows, args.control, args.corpus, args.checkpoint),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "stage-bias":
@@ -1991,7 +2000,6 @@ def read_near_optimus(window, lane, corpus, checkpoint):
     return pair
 
 
-def read_reclaim_probe(windows, control, corpus, checkpoint):
 def equal_q_metrics(mixed, optimus):
     def per_wave(run):
         n = run["decoder_F"]
@@ -2040,6 +2048,39 @@ def read_equal_q_optimus(root, run_id, corpus, checkpoint):
                 beats_tpf=all(row["pooled"]["beats_tpf"] for row in pairs))
 
 
+def read_async_prefill(lanes, corpus, checkpoint):
+    batches = []
+    mode = "defer_last_prompt_check"
+    for gpu, lane in zip((0, 4), lanes, strict=True):
+        if (lane/"exit").read_text().strip() != "0":
+            raise ValueError(f"{lane}: deferred prompt validation test did not finish")
+        roots = [lane/f"{i}-q2320"/"n256" for i in (1, 2)]
+        envs = [load_json(root/"1-tuned_decoder_moe"/"environment.json") for root in roots]
+        order = tuple(bool(env.get(mode)) for env in envs)
+        if order != (bool(gpu), not gpu) or any(env.get("profile_prefill") for env in envs):
+            raise ValueError(f"{lane}: unexpected switched arm or synchronizing profiling")
+        pair = read_steady_row_targets(roots if not gpu else roots[::-1], None, corpus, checkpoint,
+                                       timing_variant=mode)
+        control, candidate = pair["sglang"]
+        exact = ("transition_sha256", "decoder_metadata_sha256", "sample_steps_sha256", "warmup_sample_steps_sha256")
+        counts = ("actual_Q", "M2T", "committed", "prefill_Q", "prefill_F", "request_rounds", "completed")
+        if (pair["n"] != 256 or pair["seed"] != 20261206
+                or any(a["underfilled"] or a["fallback_rounds"] for a in (control, candidate))
+                or any(control[k] != candidate[k] for k in ("cases_sha256", "quality_total_Q", "quality_total_F"))
+                or any(not control["first_window"][k] or control["first_window"][k] != candidate["first_window"][k]
+                       for k in exact)
+                or any(a[k] != b[k] for a, b in zip(control["blocks"], candidate["blocks"], strict=True)
+                       for k in counts)):
+            raise ValueError(f"{lane}: deferred prompt validation changed the verified decode or physical counts")
+        batches.append(dict(gpu=gpu, order=order, pair=pair, pooled=equal_q_metrics(candidate, control),
+                            windows=[equal_q_metrics(a, b) for a, b in
+                                     zip(candidate["blocks"], control["blocks"], strict=True)]))
+    if len({row["pair"]["gpu_uuid"] for row in batches}) != 2:
+        raise ValueError("expected two independent physical GPUs")
+    return dict(batches=batches, reference_for_each_pair="synchronous Mixed-Q (not Optimus)")
+
+
+def read_reclaim_probe(windows, control, corpus, checkpoint):
     old = next(batch for batch in load_json(control)["batches"] if batch["n"] == 128)
     reference, = old["sglang"]
     out = []
