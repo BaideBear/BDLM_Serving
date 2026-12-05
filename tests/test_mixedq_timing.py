@@ -11,6 +11,27 @@ from tools.mixedq_prompt_trace_report import (
 )
 
 
+def test_decoder_cpu_probe_requires_complete_coverage():
+    probe = timing.DecoderCpuProfile()
+
+    def compile_layout(a, *, b):
+        return a + b
+
+    def finish(value):
+        return value * 2
+
+    assert probe.run("layout", compile_layout, 3, b=4) == 7
+    assert probe.run("controller", finish, 7) == 14
+    with pytest.raises(RuntimeError, match="missed a layout or controller call"):
+        probe.collect(2)
+    assert probe.run("controller", finish, 9) == 18
+    report = probe.collect(2)
+    assert report["layout"]["calls"] == 1
+    assert report["controller"]["calls"] == 2
+    assert any(row["call"].endswith(":compile_layout") for row in report["layout"]["self"])
+    assert any(row["call"].endswith(":finish") and row["calls"] == 2 for row in report["controller"]["self"])
+
+
 @pytest.mark.parametrize("mode", ["True", "False"])
 def test_allocator_ab_uses_same_timedb_without_weakening_other_fields(mode):
     reference = {"allocator": "expandable_segments:True", "model": "llada21"}

@@ -102,6 +102,10 @@ def _call_profile(forward, batch):
 
     profile = cProfile.Profile()
     output = profile.runcall(forward, batch)
+    return output, _profile_entries(profile)
+
+
+def _profile_entries(profile):
     entries = profile.getstats()
 
     def label(code):
@@ -114,7 +118,7 @@ def _call_profile(forward, batch):
                     self_ms=1000 * row.inlinetime, total_ms=1000 * row.totaltime)
 
     hottest = sorted(entries, key=lambda r: r.inlinetime, reverse=True)[:8]
-    return output, dict(
+    return dict(
         self=[entry(row) for row in hottest],
         callers=[
             dict(parent=label(parent.code), **entry(child))
@@ -122,6 +126,27 @@ def _call_profile(forward, batch):
                                         if any(child.code == row.code for row in hottest)),
                                         key=lambda pair: pair[0].inlinetime, reverse=True)[:8]
         ])
+
+
+class DecoderCpuProfile:
+    """Profile selected host-only operations with the calling thread's CPU clock."""
+
+    def __init__(self):
+        from cProfile import Profile
+
+        self._profiles = {name: Profile(timer=time.thread_time_ns, timeunit=1e-9)
+                          for name in ("layout", "controller")}
+        self.calls = dict.fromkeys(self._profiles, 0)
+
+    def run(self, name, operation, *args, **kwargs):
+        self.calls[name] += 1
+        return self._profiles[name].runcall(operation, *args, **kwargs)
+
+    def collect(self, requests):
+        if self.calls != {"layout": 1, "controller": requests} or requests <= 0:
+            raise RuntimeError("decoder CPU probe missed a layout or controller call")
+        return {name: dict(calls=self.calls[name], **_profile_entries(profile))
+                for name, profile in self._profiles.items()}
 
 
 class PromptTrace:

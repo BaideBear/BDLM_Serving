@@ -378,6 +378,7 @@ class _Driver:
         self.decoder_compact_logits = False
         self.decoder_vocab_rows = None
         self.decoder_plan_profile = None
+        self.decoder_cpu_profile = None
         if setwise_slot_checks and not frozen:
             raise ValueError("setwise slot checks require frozen LLaDA receipts")
         self.setwise_slot_checks = setwise_slot_checks
@@ -638,7 +639,10 @@ class _Driver:
                             live is not job[0] or call.rows != job[1] or end != job[2] or end-len(call.rows) != job[3]
                             for (live, call, end), job in zip(selected, jobs, strict=True)):
                         raise RuntimeError("compiled decoder layout and the paid jobs must share the same roster")
-                    plan = layout = compile_private_layout(
+                    compile_layout = compile_private_layout
+                    if self.decoder_cpu_profile is not None:
+                        compile_layout = partial(self.decoder_cpu_profile.run, "layout", compile_private_layout)
+                    plan = layout = compile_layout(
                         selected, committed_prefix=_committed_prefix, max_slot=self.runner.token_to_kv_pool.size,
                         reuse_prefix_facts=self.reuse_private_prefix_facts)
                     if profile is not None:
@@ -1010,6 +1014,7 @@ class _Driver:
             wave, finished = [], []
             sampled_offset = 0
             prefix_ledger_rows = 0
+            cpu_probe = self.decoder_cpu_profile
             for i, (live, call, end) in enumerate(selected):
                 state = live.state
                 offset = plan.request_qo_indptr[i]
@@ -1027,8 +1032,13 @@ class _Driver:
                         sampled_offset = stop
                     else:
                         request_logits = logits[offset:offset+len(call.rows)]
-                    changed, retired = state.finish(call, request_logits,
-                                                    sampled_scores=sampled_scores[i], **payment_options)
+                    settle = state.finish
+                    if cpu_probe is not None:
+                        changed, retired = cpu_probe.run("controller", settle, call, request_logits,
+                                                        sampled_scores=sampled_scores[i], **payment_options)
+                    else:
+                        changed, retired = settle(call, request_logits, sampled_scores=sampled_scores[i],
+                                                 **payment_options)
                 else:
                     proposals = (ordinary_proposals(logits[[offset + call.rows.index(p) for p in call.sampled]])
                                  if call.sampled else ())

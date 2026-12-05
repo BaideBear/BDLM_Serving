@@ -1020,6 +1020,15 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             steady_windows == 2 and driver.use_private_layout and driver.reuse_read_ownership
             and not driver.private_device_validation and not mixed_prefill and not replay_rounds):
         raise ValueError("ownership A/B requires two windows on the separate private decoder path")
+    cpu_waves = tuple(map(int, os.environ.get("SCHEDULER_DECODER_CPU_WAVES", "").split()))
+    cpu_profiles = {}
+    if cpu_waves:
+        from bdlm_serving.runtime.mixedq_timing import DecoderCpuProfile
+
+        if (not driver.use_private_layout or mixed_prefill or delayed_prefill or replay_rounds
+                or len(set(cpu_waves)) != len(cpu_waves)
+                or any(not 0 <= wave < steady_windows*MEASURED for wave in cpu_waves)):
+            raise ValueError("decoder CPU probes require distinct measured standalone private decoder waves")
     prompt_trace = None
     if os.environ.get("SCHEDULER_PROMPT_TRACE") == "1":
         if profile_prefill or delayed_prefill or mixed_prefill or not prefill_kv_only:
@@ -1289,6 +1298,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
 
             driver.decoder_timing = timer
             driver.audit_private_layout = use_private_layout and i < WARMUP
+            if cpu_waves and i-WARMUP in cpu_waves:
+                driver.decoder_cpu_profile = DecoderCpuProfile()
             audit_ownership_wave = driver.audit_read_ownership and WARMUP <= i < steady_end
             if audit_ownership_wave:
                 driver.decoder_ownership_receipt = None
@@ -1304,6 +1315,9 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                      prompt_jobs=deferred if run_mixed else (),
                                      ordered_budget_validator=budget_validator, record_trace=record_decoder_trace)
             timing = timer.finish()
+            if driver.decoder_cpu_profile is not None:
+                cpu_profiles[i-WARMUP] = driver.decoder_cpu_profile.collect(len(ready))
+                driver.decoder_cpu_profile = None
             if audit_ownership_wave:
                 receipt = driver.decoder_ownership_receipt
                 expected = "compact" if driver.compact_private_ownership else "expanded"
@@ -1532,6 +1546,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             len(steady) != 2 or any(w.get("ownership_expanded_waves", 0) + w.get("ownership_compact_waves", 0)
                                     != MEASURED for w in steady)):
         raise RuntimeError("ownership A/B has incomplete measured comparison coverage")
+    if set(cpu_profiles) != set(cpu_waves):
+        raise RuntimeError("decoder CPU probe did not capture every requested wave")
     return rounds, dict(status="complete", n_target=n, decoder_F=len(rounds), wall_ms=window_ms,
                         committed=committed, committed_tps=committed/(window_ms/1000),
                         M2T=sum(r["M2T"] for r in rounds), actual_Q=sum(r["actual_Q"] for r in rounds),
@@ -1563,6 +1579,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                            if steady_windows > 1 else {}),
                         **({"prompt_trace": prompt_trace.collect(steady_rounds)}
                            if prompt_trace is not None else {}),
+                        **({"decoder_cpu_profile": cpu_profiles} if cpu_waves else {}),
                         **({"joint_prelaunch_checks": driver.joint_prelaunch_waves}
                            if driver.joint_prelaunch_checks else {}),
                         **({"packed_prompt_groups": driver.packed_prompt_groups}

@@ -3313,6 +3313,31 @@ Optimus 速度门槛。下一轮优先拆分两卡仍重复付费的 decoder 布
 并恢复独占 holder。复算入口 `python -m tools.mixedq_prompt_trace_report
 --separate-ownership-ab COMPACT EXPANDED`。仅 `v2` 通过封存快照前置检查并发射。
 
+#### 定位布局编译和请求结算的主机热点
+
+固定原有 Host KV、展开式校验、FA2 和 90 题 FIFO。H800-0 测 128 并发，H800-4 测
+256 并发。用线程 CPU 计时的调用栈探针只采计量波 `0,7,16,31,32,39,48,63`
+（零起），每波分别覆盖一次布局编译和全部 128 或 256 次 `state.finish()`；
+不增加 GPU 同步。与同卡 `scheduler-bind-split-20261205-v2` 的两个 32 波窗口核对，
+decoder Q、prompt Q/F、M2T、交付和回退计数一致，三个轨迹指纹和全部 90 题回执一致。
+
+| 覆盖范围 | 两档八个探针波共同出现的热点 | 判断 |
+| --- | --- | --- |
+| `compile_private_layout` | `ResidentSlot.__post_init__`、`_need_int`、`any` 以及布局函数自身，两个负载各 8/8 波出现 | 用 `_committed_prefix` 的调用边定位到把已提交 KV 转成通用逐行验证对象。128 / 256 并发每波中位分别构造并校验 1,600 / 2,464 个 `ResidentSlot`。检查能否在私有编译路径上直接用已核验的槽位描述，同时保留原有边界、别名、读写和设备校验。 |
+| `state.finish()` | `Block.__post_init__` 的行集合检查、`_call`、`_project` 和 `_bounded_visibility`；行集合检查和可见集构建两个负载均 8/8 波出现 | 每波 `Block` 行校验迭代中位为 6,188 / 12,312 次（包括生成器结束时的调用）；先区分新状态构造与重复校验，再决定是否复用位图或块快照。 |
+
+探针逐次启停的 `Profiler.disable` 自己也很贵；探针自耗时不可视为未插桩的可节省量，
+调用栈只用来选优化对象。之前没有调用栈探针的 256 并发四臂首窗，平均布局编译
+17.85–19.00 ms/波，控制器结算 12.81–14.55 ms/波，分数回读 3.44–3.58 ms/波。
+不叠加这些数字推算整波提升，也不把一次候选验证扩大为删除对外验证。
+
+复现入口：设 `SCHEDULER_DECODER_CPU_WAVES="0 7 16 31 32 39 48 63"` 和
+`SCHEDULER_PROFILE_DECODER_BIND=1`，用 `tools/mixedq_llada_cap_recheck.sh` 的
+`host-kv-match128` / `host-kv-match256`，带相应快照运行。n164 原始回执：
+`scheduler-decoder-cpu-20261206-v1-h{0,4}`；`summary.json` 内
+`decoder_cpu_profile` 有逐波覆盖、函数调用数和调用边，两卡退出 0 并恢复 holder。
+这是主机归因，不是速度 A/B。
+
 #### 打包上传 prompt 元数据
 
 将 prompt 的 `ForwardBatch` 整数列按 dtype 打包，Triton 的 Q/K 指针、索引和零向量也
