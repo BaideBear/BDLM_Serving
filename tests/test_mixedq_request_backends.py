@@ -109,7 +109,8 @@ def test_private_device_validation_deduplicates_reads_but_rechecks_live_slots():
         PreparedReadOwnership(plan, owners, table, deduplicate=True)
 
 
-def test_unique_prompt_ownership_checks_every_slot_and_rejects_real_device_drift():
+@pytest.mark.parametrize("async_uploads", [False, True])
+def test_unique_prompt_ownership_checks_every_slot_and_rejects_real_device_drift(async_uploads):
     from bdlm_serving.runtime.mixedq_srt import _check_prompt_device_ownership
 
     owners, lengths = (3, 1), [35, 7]
@@ -123,7 +124,8 @@ def test_unique_prompt_ownership_checks_every_slot_and_rejects_real_device_drift
                          out_cache_loc=torch.tensor(writes), req_pool_indices=torch.tensor(owners))
 
     def matches():
-        return _check_prompt_device_ownership(fb, lengths, positions, writes, owners, table)
+        return _check_prompt_device_ownership(
+            fb, lengths, positions, writes, owners, table, async_uploads=async_uploads)
 
     assert matches()
     table[3, 34] = 83  # The tail of a clipped prompt block.
@@ -135,6 +137,14 @@ def test_unique_prompt_ownership_checks_every_slot_and_rejects_real_device_drift
     fb.req_pool_indices[1] = 99
     assert not matches()
 
+
+def test_packed_triton_prompt_attention_metadata_preserves_ragged_order():
+    from bdlm_serving.runtime.mixedq_backends import GroupedAttention
+
+    fields = GroupedAttention((2, 1, 3), [(1, 2), (1, 2, 3), (7, 8, 9)], "cpu")._packed_triton_metadata()
+    assert [x.tolist() for x in fields] == [[0, 2, 3, 6], [0, 2, 5, 8],
+                                            [1, 2, 1, 2, 3, 7, 8, 9], [0, 0, 0]]
+    assert all(x.dtype == torch.int32 and x.is_contiguous() for x in fields)
 
 def test_timing_only_keeps_matched_warm_cohorts(monkeypatch):
     monkeypatch.setattr(torch.cuda, "synchronize", lambda device: None)

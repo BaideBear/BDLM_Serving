@@ -39,12 +39,14 @@ class _Live:
     block_rounds: tuple[int, int] = (0, 0)
 
 
-def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False):
+def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False, async_uploads=False):
     from sglang.srt.model_executor.forward_batch_info import (
         CaptureHiddenMode, ForwardBatch, ForwardMode,
     )
 
     def tensor(data, dtype=torch.int64):
+        if async_uploads:
+            return torch.tensor(data, dtype=dtype).to(runner.device, non_blocking=True)
         return torch.tensor(data, dtype=dtype, device=runner.device)
 
     if layout is None:
@@ -599,6 +601,7 @@ class _Driver:
         compact_rows = None
         all_jobs = [*jobs, *prompt_jobs] if prompt_jobs else jobs
         kv_only = selected is None and self.prefill_kv_only
+        packed_prompt = kv_only and getattr(self, "packed_prompt_metadata", False)
         timing = self.decoder_timing if selected is not None else self.prefill_timing
         prompt_trace = self.prompt_trace if kv_only else None
         if selected is not None:
@@ -691,8 +694,12 @@ class _Driver:
             if self.frozen and batch.seq_lens_cpu.tolist() != [end for _, _, end, _ in jobs]:
                 raise RuntimeError("Native sequence ends differ from the frozen projection")
         else:
-            batch = (_forward_batch(self.runner, all_jobs) if layout is None
-                     else _forward_batch(self.runner, all_jobs, layout=layout, batch_uploads=self.batch_uploads))
+            if packed_prompt:
+                batch = _forward_batch(self.runner, all_jobs, batch_uploads=True, async_uploads=True)
+            elif layout is None:
+                batch = _forward_batch(self.runner, all_jobs)
+            else:
+                batch = _forward_batch(self.runner, all_jobs, layout=layout, batch_uploads=self.batch_uploads)
             if layout is not None and self.audit_private_layout:
                 reference_batch = _forward_batch(self.runner, all_jobs)
                 for name in ("input_ids", "positions", "req_pool_indices", "seq_lens", "out_cache_loc",
@@ -704,7 +711,11 @@ class _Driver:
             if self.frozen and plan is None:
                 from .mixedq_srt import bind_prompt
                 prompt_options = {"unique_ownership": True} if self.unique_prompt_ownership else {}
+                if packed_prompt:
+                    prompt_options["packed_metadata"] = True
                 bind_prompt(batch, jobs, self.prefill_backend, **prompt_options)
+                if packed_prompt:
+                    self.packed_prompt_groups += 1
                 if kv_only:
                     batch.bdlm_prefill_kv_only = True
             elif prompt_jobs:

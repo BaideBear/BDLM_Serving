@@ -46,11 +46,15 @@ def _prompt_layout(jobs, *, request_offset=0):
     return lengths, tuple(positions), tuple(writes), qlens, reads, groups
 
 
-def bind_prompt(fb, jobs, backend, *, hq=16, hkv=4, dim=128, unique_ownership=False):
+def bind_prompt(fb, jobs, backend, *, hq=16, hkv=4, dim=128, unique_ownership=False, packed_metadata=False):
     """One physical prefill; group Q by prompt block, never expose future KV."""
     lengths, positions, writes, qlens, reads, groups = _prompt_layout(jobs)
     identity = tuple(range(len(positions)))
     ownership = {"prompt_owners": tuple(live.row for live, _, _, _ in jobs)} if unique_ownership else {}
+    if packed_metadata:
+        if not unique_ownership or backend != "sglang_triton":
+            raise ValueError("packed metadata requires uniquely owned Triton prompt groups")
+        ownership["packed_prompt_metadata"] = True
     return _bind_layout(fb, backend, hq, hkv, dim, None, lengths, positions,
                         writes, qlens, reads, groups, identity, identity, **ownership)
 
@@ -115,7 +119,7 @@ def selective_decoder_logits(runner):
 def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
                  qlens, reads, groups, pack, restore, *, ownership_plan=None, prompt_suffix=None,
                  private_device_validation=False, prompt_owners=None, host_fa2_metadata=False,
-                 defer_ownership=False):
+                 defer_ownership=False, packed_prompt_metadata=False):
     import torch
     from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
     from sglang.srt.mem_cache.memory_pool import MHATokenToKVPool
@@ -169,7 +173,8 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
         raise ValueError("only private decoder ownership can be deferred")
     ownership, pending_ownership = None, None
     if prompt_owners is not None:
-        matches = _check_prompt_device_ownership(fb, lengths, positions, writes, owners, table)
+        matches = _check_prompt_device_ownership(
+            fb, lengths, positions, writes, owners, table, async_uploads=packed_prompt_metadata)
     elif ownership_plan is None:
         owner_rows, positions, addresses = [], [], []
         for (req, group_positions), slots in zip(groups, reads, strict=True):
@@ -206,10 +211,11 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     result.to_groups = perm(pack)
     result.to_request = perm(restore)
     if prompt_suffix is None:
+        metadata = {"packed_triton_metadata": True} if packed_prompt_metadata else {}
         result.op = GroupedAttention(qlens, reads, device).prepare(
             backend, hq, hkv, dim, torch.bfloat16, scale=result.scale,
             read_indices=ownership.slots if ownership is not None else None,
-            host_fa2_metadata=host_fa2_metadata)
+            host_fa2_metadata=host_fa2_metadata, **metadata)
     else:
         offset, prompt_backend = prompt_suffix
         decoder_rows = sum(qlens[:offset])
@@ -231,14 +237,16 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     return result
 
 
-def _device_columns_match(fields, expected, device):
+def _device_columns_match(fields, expected, device, *, async_uploads=False):
     import torch
 
     if any(not isinstance(field, torch.Tensor) or field.shape != (len(values),)
            or field.dtype not in (torch.int32, torch.int64) or field.device != device
            for field, values in zip(fields, expected, strict=True)):
         raise ValueError("invalid ForwardBatch device column in the ownership check")
-    wanted = torch.tensor([value for values in expected for value in values], dtype=torch.int64, device=device)
+    values = [value for column in expected for value in column]
+    wanted = (torch.tensor(values, dtype=torch.int64).to(device, non_blocking=True)
+              if async_uploads else torch.tensor(values, dtype=torch.int64, device=device))
     return torch.cat(fields).eq(wanted).all()
 
 
@@ -249,17 +257,19 @@ def _private_device_columns_flag(fb, lengths, positions, writes, owners, table, 
     return match & ownership.live_matches(table)
 
 
-def _check_prompt_device_ownership(fb, lengths, positions, writes, owners, table):
+def _check_prompt_device_ownership(fb, lengths, positions, writes, owners, table, *, async_uploads=False):
     import torch
 
     if max(lengths) > table.shape[1]:
         raise ValueError("absolute prompt position outside request-to-token table")
     match = _device_columns_match(
         (fb.extend_seq_lens, fb.seq_lens, fb.positions, fb.out_cache_loc, fb.req_pool_indices),
-        (lengths, lengths, positions, writes, owners), table.device)
+        (lengths, lengths, positions, writes, owners), table.device, async_uploads=async_uploads)
     # Index with expected rows and positions even if device columns are corrupted.
     rows = [owner for owner, length in zip(owners, lengths, strict=True) for _ in range(length)]
-    owner_rows, absolute_positions = torch.tensor((rows, positions), dtype=torch.long, device=table.device)
+    owner_rows, absolute_positions = (
+        torch.tensor((rows, positions), dtype=torch.long).to(table.device, non_blocking=True)
+        if async_uploads else torch.tensor((rows, positions), dtype=torch.long, device=table.device))
     match = match & table[owner_rows, absolute_positions].eq(fb.out_cache_loc).all()
     return bool(match.item())
 

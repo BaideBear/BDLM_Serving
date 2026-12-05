@@ -6,7 +6,8 @@ import pytest
 
 from bdlm_serving.runtime import mixedq_timing as timing
 from tools.mixedq_prompt_trace_report import (
-    allocator_arm, audit_allocator, audit_fa2_workspace, audit_joint_prelaunch, audit_prompt_scratch,
+    allocator_arm, audit_allocator, audit_fa2_workspace, audit_joint_prelaunch, audit_prompt_metadata,
+    audit_prompt_scratch,
 )
 
 
@@ -83,6 +84,13 @@ def test_allocator_ab_report_requires_matched_receipts_and_complete_counters(tmp
     (paths[1] / "summary.json").write_text(json.dumps(control))
     (paths[0] / "summary.json").write_text(json.dumps(dict(control, joint_prelaunch_checks=64)))
     assert audit_joint_prelaunch(*paths)["joint"]["windows"][0]["deferred_check_ms_per_wave"] == 1
+    with pytest.raises(ValueError, match="measured packed-prompt"):
+        audit_prompt_metadata(*paths)
+    (paths[0] / "summary.json").write_text(json.dumps(dict(summary, packed_prompt_groups=63)))
+    with pytest.raises(ValueError, match="measured packed-prompt"):
+        audit_prompt_metadata(*paths)
+    (paths[0] / "summary.json").write_text(json.dumps(dict(summary, packed_prompt_groups=64)))
+    assert audit_prompt_metadata(*paths)["packed"]["windows"][0]["actual_decoder_q"] == 256
     del rows[0]["groups"][0]["model_allocator_delta"]["num_ooms"]
     with pytest.raises(ValueError, match="counter was not captured"):
         allocator_arm(summary)

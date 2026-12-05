@@ -60,6 +60,16 @@ class GroupedAttention:
         self.qlens = tuple(qlens)
         self.reads = reads
 
+    def _packed_triton_metadata(self):
+        import torch
+
+        qptr = (0, *accumulate(self.qlens))
+        kptr = (0, *accumulate(map(len, self.reads)))
+        zeros = (0,) * len(self.qlens)
+        values = (*qptr, *kptr, *(slot for group in self.reads for slot in group), *zeros)
+        return torch.tensor(values, dtype=torch.int32).to(
+            self.device, non_blocking=True).split((len(qptr), len(kptr), kptr[-1], len(zeros)))
+
     def _prepare_triton_buckets(self, hq, hkv, dim, dtype, scale):
         import torch
         from sglang.srt.layers.attention.triton_ops.extend_attention import _get_block_sizes_for_extend_attention
@@ -96,7 +106,7 @@ class GroupedAttention:
         return run
 
     def prepare(self, backend, hq, hkv, dim, dtype, *, scale=None, read_indices=None,
-                host_fa2_metadata=False):
+                host_fa2_metadata=False, packed_triton_metadata=False):
         """Prepare outside the timed attention call. No implicit backend substitution."""
         import torch
 
@@ -116,9 +126,14 @@ class GroupedAttention:
         if backend in ("sglang_triton", "sglang_triton_compact"):
             from sglang.srt.layers.attention.triton_ops.extend_attention import extend_attention_fwd_unified
 
-            qptr = i32([0, *accumulate(self.qlens)])
-            kptr, indices = csr()
-            zeros = torch.zeros(len(self.qlens), dtype=torch.int32, device=self.device)
+            if packed_triton_metadata:
+                if backend != "sglang_triton" or read_indices is not None:
+                    raise ValueError("packed Triton metadata expects standalone prompt slots")
+                qptr, kptr, indices, zeros = self._packed_triton_metadata()
+            else:
+                qptr = i32([0, *accumulate(self.qlens)])
+                kptr, indices = csr()
+                zeros = torch.zeros(len(self.qlens), dtype=torch.int32, device=self.device)
             launch = {}
             if backend == "sglang_triton_compact":
                 from sglang.srt.layers.attention.triton_ops.extend_attention import (

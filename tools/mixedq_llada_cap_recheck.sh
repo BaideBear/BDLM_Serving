@@ -129,6 +129,10 @@ if [[ ${SCHEDULER_JOINT_PRELAUNCH_AB:-0} == 1 ]]; then
   [[ "$preset" == host-kv-match* ]] || exit 2
   export SCHEDULER_PROMPT_TRACE=1
 fi
+if [[ ${SCHEDULER_PACKED_PROMPT_AB:-0} == 1 ]]; then
+  [[ "$preset" == host-kv-match* && ${SCHEDULER_JOINT_PRELAUNCH_AB:-0} == 0 ]] || exit 2
+  export SCHEDULER_PROMPT_TRACE=1
+fi
 export CHECKPOINT=/data0/ysy/models/LLaDA2.1-mini
 export WORKLOAD_CORPUS="${root%/*}/response-extension-20261201/samples.json"
 export SCHEDULER_TPF_ATLAS="$root/scheduler32-inputs-1203/response-llada21.json"
@@ -184,6 +188,12 @@ if [[ "$src" != "$sealed" ]]; then
       for relative in bdlm_serving/runtime/mixedq_backends.py bdlm_serving/runtime/mixedq_srt.py; do
         expected+=("Files $sealed/$relative and $src/$relative differ")
       done
+      difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
+      mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
+    fi
+    if [[ ${SCHEDULER_PACKED_PROMPT_AB:-0} == 1 ]]; then
+      expected+=("Files $sealed/bdlm_serving/runtime/mixedq_backends.py and $src/bdlm_serving/runtime/mixedq_backends.py differ"
+                 "Files $sealed/bdlm_serving/runtime/mixedq_srt.py and $src/bdlm_serving/runtime/mixedq_srt.py differ")
       difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
       mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
     fi

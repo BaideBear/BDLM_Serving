@@ -195,6 +195,18 @@ def audit_joint_prelaunch(joint, control):
     return dict(**provenance, joint_checks_all_waves=count, joint=arm, control=reference)
 
 
+def audit_prompt_metadata(packed, control):
+    _, (a, b), provenance = _paired_allocations((packed, control))
+    count = a.get("packed_prompt_groups", 0)
+    measured = sum(w["prefill_F"] for w in a["steady_windows"])
+    if not 0 < measured <= count or "packed_prompt_groups" in b:
+        raise ValueError("expected a measured packed-prompt candidate and an unpacked control")
+    return dict(**provenance, packed_groups_all_waves=count,
+                packed=_binding_arm(a), control=_binding_arm(b),
+                stages=summarize(a["prompt_trace"], a["steady_windows"], b["steady_windows"]),
+                control_stages=summarize(b["prompt_trace"], b["steady_windows"], a["steady_windows"]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", type=Path, help="traced 1-tuned_decoder_moe receipt")
@@ -208,10 +220,13 @@ def main():
                        help="instead compare traced persistent and per-wave FA2 workspace receipts")
     modes.add_argument("--joint-prelaunch-ab", action="store_true",
                        help="instead compare joined and separate prelaunch checks")
+    modes.add_argument("--prompt-metadata-ab", action="store_true",
+                       help="instead compare packed prompt metadata and the original preparation")
     args = parser.parse_args()
     report = (audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab
               else audit_fa2_workspace if args.fa2_workspace_ab
-              else audit_joint_prelaunch if args.joint_prelaunch_ab else audit)
+              else audit_joint_prelaunch if args.joint_prelaunch_ab
+              else audit_prompt_metadata if args.prompt_metadata_ab else audit)
     print(json.dumps(report(args.trace, args.control), allow_nan=False, indent=2))
 
 

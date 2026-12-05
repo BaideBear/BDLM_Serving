@@ -997,6 +997,12 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     if profile_prefill:
         driver.prefill_timing = WaveTiming(runner.device)
     defer_last_prompt_check = os.environ.get("SCHEDULER_DEFER_LAST_PROMPT_CHECK") == "1"
+    driver.packed_prompt_metadata = os.environ.get("SCHEDULER_PACKED_PROMPT_METADATA") == "1"
+    driver.packed_prompt_groups = 0
+    if driver.packed_prompt_metadata and not (
+            prefill_kv_only and unique_prompt_ownership and prefill_backend == "sglang_triton"
+            and not delayed_prefill and not mixed_prefill):
+        raise ValueError("packed prompt metadata needs separate KV-only Triton prefill with unique ownership")
     joint_prelaunch_ab = os.environ.get("SCHEDULER_JOINT_PRELAUNCH_AB") == "1"
     driver.joint_prelaunch_checks = os.environ.get("SCHEDULER_JOINT_PRELAUNCH_CHECKS") == "1"
     driver.joint_prelaunch_waves = 0
@@ -1489,6 +1495,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         trace_unpack_ms = elapsed(tick)
     committed = sum(r["committed"] for r in rounds)
     decoder_metadata_hash = fingerprint(initial_decoder_receipts) if initial_decoder_receipts is not None else None
+    if driver.packed_prompt_metadata and not driver.packed_prompt_groups:
+        raise RuntimeError("packed prompt metadata was not exercised")
     return rounds, dict(status="complete", n_target=n, decoder_F=len(rounds), wall_ms=window_ms,
                         committed=committed, committed_tps=committed/(window_ms/1000),
                         M2T=sum(r["M2T"] for r in rounds), actual_Q=sum(r["actual_Q"] for r in rounds),
@@ -1522,6 +1530,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                            if prompt_trace is not None else {}),
                         **({"joint_prelaunch_checks": driver.joint_prelaunch_waves}
                            if driver.joint_prelaunch_checks else {}),
+                        **({"packed_prompt_groups": driver.packed_prompt_groups}
+                           if driver.packed_prompt_metadata else {}),
                         **({"joint_prelaunch_ab": True} if joint_prelaunch_ab else {}),
                         **({"fa2_workspace_reuse": dict(waves=fa2_reuse.generation, setup_ms=fa2_setup_ms)}
                            if fa2_reuse is not None else {}),
