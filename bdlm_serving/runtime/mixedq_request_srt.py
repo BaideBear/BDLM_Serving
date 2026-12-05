@@ -339,6 +339,10 @@ class _Driver:
             raise ValueError("resident descriptor reuse requires frozen LLaDA leases")
         self.single_schedule_plan = single_schedule_plan
         self.batch_frozen_sampling = batch_frozen_sampling
+        self.host_score_only_settlement = environ.get("SCHEDULER_HOST_SCORE_ONLY_SETTLEMENT") == "1"
+        if self.host_score_only_settlement and not (frozen and batch_frozen_sampling and host_edit_selection):
+            raise ValueError("host-score-only settlement requires the frozen batched host sampler")
+        self.host_score_only_payments = 0
         self.reuse_committed_residents = reuse_committed_residents
         self.use_committed_prefix = use_committed_prefix
         if (reuse_projection_prefix or profile_projection) and not frozen:
@@ -1058,7 +1062,10 @@ class _Driver:
                     tail_slots = tuple(live.slots[successor:successor+B]) if resident_tail else ()
                 begin = perf_counter_ns() if payment_profile is not None else 0
                 if self.frozen:
-                    if self.decoder_compact_logits:
+                    if self.host_score_only_settlement:
+                        # The paid controller still checks its projection and sampler rows.
+                        request_logits = None
+                    elif self.decoder_compact_logits:
                         stop = sampled_offset+len(call.sampled)
                         request_logits = logits[sampled_offset:stop]
                         sampled_offset = stop
@@ -1071,6 +1078,8 @@ class _Driver:
                     else:
                         changed, retired = settle(call, request_logits, sampled_scores=sampled_scores[i],
                                                  **payment_options)
+                    if self.host_score_only_settlement:
+                        self.host_score_only_payments += 1
                 else:
                     proposals = (ordinary_proposals(logits[[offset + call.rows.index(p) for p in call.sampled]])
                                  if call.sampled else ())

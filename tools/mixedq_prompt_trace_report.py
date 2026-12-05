@@ -385,6 +385,30 @@ def audit_prefill_linear(candidate, control):
     return dict(**info, warm=arms[0], control=arms[1])
 
 
+def audit_host_score_only(candidate, control):
+    info, keys, windows = _matched_host_kv_windows((candidate, control))
+    phases = audit(candidate, control)
+    rows = []
+    for (start, c, ref), phase in zip(windows, phases, strict=True):
+        hits = c["host_score_only_payments"]
+        if (not hits or hits != c["request_rounds"] or ref["host_score_only_payments"]
+                or any(w.get("ownership_compact_waves") != 32 or w.get("slot_prefix_waves") != 32
+                       or w["underfilled"] or w["fallback_rounds"] or w["numeric_fallback_rounds"]
+                       for w in (c, ref))):
+            raise ValueError("host-score-only A/B does not have full path coverage")
+
+        def per_wave(w):
+            return dict(wall_ms=w["wall_ms"]/32, prefill_ms=w["standalone_prefill_wall_ms"]/32,
+                        cuda_forward_ms=w["forward_cuda_ms"]/32,
+                        sample_commit_ms=w["decoder_sample_commit_ms"]/32,
+                        tpf=w["M2T"]/32, delivered_tps=1000*w["committed"]/w["wall_ms"])
+
+        rows.append(dict(first_wave=start, **{key: c[key] for key in keys}, hits=hits,
+                         candidate=per_wave(c), control=per_wave(ref),
+                         slow_prefill=phase["slow_prefill"]))
+    return dict(**info, windows=rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", type=Path, help="traced 1-tuned_decoder_moe receipt")
@@ -412,6 +436,8 @@ def main():
                        help="compare deferring intermediate prefill checks with deferring the last one only")
     modes.add_argument("--prefill-linear-ab", action="store_true",
                        help="compare exact-shape projection prewarm with an input-only control")
+    modes.add_argument("--host-score-only-ab", action="store_true",
+                       help="compare frozen settlement with and without per-request logits views")
     args = parser.parse_args()
     report = (audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab
               else audit_fa2_workspace if args.fa2_workspace_ab
@@ -422,6 +448,7 @@ def main():
               else audit_wider_prefill if args.prefill_width_ab
               else audit_intergroup_prompt_check if args.intergroup_prompt_check_ab
               else audit_prefill_linear if args.prefill_linear_ab
+              else audit_host_score_only if args.host_score_only_ab
               else audit_slot_prefix if args.slot_prefix_ab else audit)
     print(json.dumps(report(args.trace, args.control), allow_nan=False, indent=2))
 

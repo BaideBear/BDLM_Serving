@@ -87,7 +87,7 @@ def _oracle_generic(torch, rows, inputs, keys, end, step):
     )
 
 
-@pytest.mark.parametrize("batch_sampling", [None, "tensor", "host"])
+@pytest.mark.parametrize("batch_sampling", [None, "tensor", "host", "host_without_logits"])
 def test_runtime_spawn_uses_paid_full_head_and_same_block(batch_sampling):
     from tools.mixedq_scheduler32 import successor_offer
 
@@ -103,9 +103,12 @@ def test_runtime_spawn_uses_paid_full_head_and_same_block(batch_sampling):
         logits = _oracle(m.torch, call.rows, call.inputs,
                          lambda row, _old: (_other(row), .95 if row < B+26 else .25))
         sampled = (collect_sampled_scores(logits, [call], [0, len(call.rows)],
-                                          host_edit_selection=batch_sampling == "host")[0]
+                                          host_edit_selection=batch_sampling in {"host", "host_without_logits"})[0]
                    if batch_sampling else None)
-        state.finish(call, logits, sampled_scores=sampled)
+        if batch_sampling == "host_without_logits":
+            with pytest.raises(ValueError, match="requires paid host scores"):
+                state.finish(call, None)
+        state.finish(call, None if batch_sampling == "host_without_logits" else logits, sampled_scores=sampled)
         assert successor_offer(state) == successor
         assert state.spawn_fired is (True if successor else None)
         if successor:

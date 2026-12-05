@@ -741,6 +741,8 @@ class FrozenState:
         raise RuntimeError("Frozen step did not request a projection")
 
     def finish(self, call, logits, *, sampled_scores=None, reuse_paid_prefix=False, payment_profile=None):
+        if logits is None and call.sampled and not isinstance(sampled_scores, _HostScores):
+            raise ValueError("sampling without a logits view requires paid host scores")
         prepared, self._prepared_choice = self._prepared_choice, None
         self.reused_ordinary_choice = False
         self.reused_joint_choice = False
