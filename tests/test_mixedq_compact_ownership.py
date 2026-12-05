@@ -1,0 +1,50 @@
+from types import SimpleNamespace
+
+import pytest
+import torch
+
+from bdlm_serving.runtime.mixedq_compact_ownership import CompactReadOwnership, pack_ownership
+from bdlm_serving.runtime.mixedq_private_layout import _Group, _Read
+from bdlm_serving.runtime.mixedq_srt import PreparedReadOwnership, _private_ownership_groups
+
+
+def groups_for_check():
+    prefix = tuple(range(260))
+    slots = tuple(range(600, 860))
+    return (
+        _Group(0, "head", (270,), _Read(288, prefix+(270,), slots+(909,), len(prefix))),
+        _Group(0, "tail", (300,), _Read(320, prefix+(270, 300), slots+(909, 999), len(prefix))),
+        _Group(1, "head", (2,), _Read(32, (2, 6), (7, 15))),
+    )
+
+
+def test_compact_ownership_packing_keeps_fa2_slots_and_covers_maximal_read_maps():
+    groups = groups_for_check()
+    fields, slots, largest, checked = pack_ownership(groups, _private_ownership_groups(groups), (2, 0), 336)
+    assert fields == [2, 261, 262, 260, 0, 0, 523, 2, 0, 2, 270, 300, 2, 6]
+    assert slots == [slot for group in groups for slot in group.read.slots]
+    assert largest == 262 and checked == 264
+    with pytest.raises(ValueError, match="outside"):
+        pack_ownership(groups, _private_ownership_groups(groups), (2, 0), 300)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA and Triton")
+def test_compact_ownership_matches_reference_and_rechecks_stale_device_slots():
+    groups = groups_for_check()
+    owners = (2, 0)
+    plan = SimpleNamespace(groups=groups)
+    table = torch.zeros((336, 3), dtype=torch.int32, device="cuda").T
+    for group in _private_ownership_groups(groups):
+        table[owners[group.request_index], list(group.read.positions)] = torch.tensor(
+            group.read.slots, dtype=table.dtype, device=table.device)
+    ref = PreparedReadOwnership(plan, owners, table, deduplicate=True)
+    compact = CompactReadOwnership(plan, owners, table, _private_ownership_groups(groups))
+    assert torch.equal(ref.slots, compact.slots)
+    assert ref.checked_rows == compact.checked_rows
+    assert ref.live_matches(table).item() and compact.live_matches(table).item()
+    for owner, position in [(2, 0), (2, 129), (2, 259), (2, 300), (0, 6)]:
+        prior = int(table[owner, position].item())
+        table[owner, position] = -1
+        assert not compact.live_matches(table).item()
+        assert not ref.live_matches(table).item()
+        table[owner, position] = prior

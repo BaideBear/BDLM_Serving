@@ -18,7 +18,7 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
 
 
 def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=False, device_validation=False,
-                        host_fa2_metadata=False, defer_ownership=False):
+                        host_fa2_metadata=False, defer_ownership=False, compact_ownership=False):
     """Bind one canonical request-ordered layout and check live device ownership."""
     identity = tuple(range(layout.flat_size))
     return _bind_layout(
@@ -27,7 +27,7 @@ def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=
         tuple(g.read.slots for g in layout.groups), [(g.request_index, g.read.positions) for g in layout.groups],
         identity, identity, ownership_plan=layout if reuse_read_ownership or device_validation else None,
         private_device_validation=device_validation, host_fa2_metadata=host_fa2_metadata,
-        defer_ownership=defer_ownership)
+        defer_ownership=defer_ownership, compact_ownership=compact_ownership)
 
 
 def _prompt_layout(jobs, *, request_offset=0):
@@ -119,7 +119,7 @@ def selective_decoder_logits(runner):
 def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
                  qlens, reads, groups, pack, restore, *, ownership_plan=None, prompt_suffix=None,
                  private_device_validation=False, prompt_owners=None, host_fa2_metadata=False,
-                 defer_ownership=False, packed_prompt_metadata=False):
+                 defer_ownership=False, packed_prompt_metadata=False, compact_ownership=False):
     import torch
     from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
     from sglang.srt.mem_cache.memory_pool import MHATokenToKVPool
@@ -171,6 +171,9 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     if defer_ownership and not (private_device_validation and ownership_plan is not None
                                 and prompt_owners is None and prompt_suffix is None):
         raise ValueError("only private decoder ownership can be deferred")
+    if compact_ownership and not (private_device_validation and ownership_plan is not None
+                                  and prompt_owners is None and prompt_suffix is None):
+        raise ValueError("compact ownership requires private decoder device validation")
     ownership, pending_ownership = None, None
     if prompt_owners is not None:
         matches = _check_prompt_device_ownership(
@@ -186,7 +189,12 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
         matches = torch.equal(table[owner_rows, positions],
                               torch.tensor(addresses, dtype=table.dtype, device=device))
     else:
-        ownership = PreparedReadOwnership(ownership_plan, owners, table, deduplicate=private_device_validation)
+        if compact_ownership:
+            from .mixedq_compact_ownership import CompactReadOwnership
+
+            ownership = CompactReadOwnership(ownership_plan, owners, table, _private_ownership_groups(ownership_plan.groups))
+        else:
+            ownership = PreparedReadOwnership(ownership_plan, owners, table, deduplicate=private_device_validation)
         if private_device_validation:
             flag = _private_device_columns_flag(fb, lengths, positions, writes, owners, table, ownership)
             if defer_ownership:

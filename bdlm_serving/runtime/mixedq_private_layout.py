@@ -11,6 +11,7 @@ class _Read(NamedTuple):
     end: int
     positions: tuple
     slots: tuple
+    dense_prefix: int = 0
 
     @property
     def kv_len(self):
@@ -130,9 +131,11 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
         if split:
             head_reads = bisect_left(all_positions, head_end)
             groups.append(_Group(request_index, "head", rows[:split],
-                                 _Read(head_end, all_positions[:head_reads], all_slots[:head_reads])))
+                                 _Read(head_end, all_positions[:head_reads], all_slots[:head_reads],
+                                       len(prefix_positions))))
         if has_tail:
-            groups.append(_Group(request_index, "tail", rows[split:], _Read(visible_end, all_positions, all_slots)))
+            groups.append(_Group(request_index, "tail", rows[split:],
+                                 _Read(visible_end, all_positions, all_slots, len(prefix_positions))))
         prefix_groups += (bool(split)+has_tail) if prefix is not None else 0
         effective_q = call.requested_q if has_tail else min(block, call.requested_q)
         requests.append(_Request(effective_q, head, len(rows), split, len(rows)-split))
@@ -154,8 +157,15 @@ def verify_private_layout(layout, reference):
     requests = tuple((r.requested_q, r.block_start, r.actual_q, r.head_q, r.tail_q) for r in reference.requests)
     groups = tuple((g.request_index, g.kind, g.query_positions, (g.read.end, g.read.positions, g.read.slots))
                    for g in reference.groups)
-    if (layout.requests != requests or layout.groups != groups
+    physical = tuple((g.request_index, g.kind, g.query_positions, (g.read.end, g.read.positions, g.read.slots))
+                     for g in layout.groups)
+    if (layout.requests != requests or physical != groups
             or layout.positions != reference.flat_positions or layout.write_slots != reference.writes.slots
             or layout.request_qo_indptr != reference.request_qo_indptr
             or reference.request_order_to_flat != tuple(range(layout.flat_size))):
         raise RuntimeError("compiled layout differs from the independently validated physical receipt")
+    for group in layout.groups:
+        read = group.read
+        if not 0 <= read.dense_prefix <= read.kv_len or (
+                read.positions[:read.dense_prefix] != tuple(range(read.dense_prefix))):
+            raise RuntimeError("compiled dense prefix differs from the physical read positions")

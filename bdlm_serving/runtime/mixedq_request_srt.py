@@ -366,6 +366,8 @@ class _Driver:
         if private_device_validation and not use_private_layout:
             raise ValueError("private device validation requires a compiled decoder layout")
         self.private_device_validation = private_device_validation
+        self.compact_private_ownership = (private_device_validation
+                                          and environ.get("SCHEDULER_COMPACT_PRIVATE_OWNERSHIP") == "1")
         self.decoder_compact_logits = False
         self.decoder_vocab_rows = None
         self.decoder_plan_profile = None
@@ -739,7 +741,8 @@ class _Driver:
                     bound = bind_private_layout(batch, layout, self.backend,
                                                 device_validation=self.private_device_validation,
                                                 host_fa2_metadata=self.host_fa2_metadata,
-                                                defer_ownership=defer_ownership, **options)
+                                                defer_ownership=defer_ownership,
+                                                compact_ownership=self.compact_private_ownership, **options)
                     if defer_ownership:
                         deferred_bound = bound
                     if self.decoder_plan_profile is not None and bound.read_ownership is not None:
