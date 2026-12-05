@@ -1,6 +1,7 @@
 """Opt-in timing of one synchronous decoder iteration and its physical forward."""
 from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
+import json
 import os
 import time
 
@@ -158,13 +159,59 @@ class DecoderCpuProfile:
                 for name, profile in self._profiles.items()}
 
 
+class PromptAllocatorHistory:
+    """Diagnostic-only allocator stack capture for one measured prompt call."""
+
+    max_entries = 8192
+
+    def __init__(self, device, wave, q, output):
+        import torch
+
+        self.device = device
+        self.memory = torch.cuda.memory
+        self.target = wave, q
+        self.output = output
+        self.snapshot = None
+
+    def call(self, forward, batch, wave, q):
+        if (wave, q) != self.target:
+            return forward(batch)
+        if self.snapshot is not None:
+            raise RuntimeError("allocator history target matches more than one prompt group")
+        self.memory._record_memory_history(enabled="all", context="all", stacks="all",
+                                           max_entries=self.max_entries, device=self.device,
+                                           clear_history=True)
+        try:
+            value = forward(batch)
+            self.snapshot = self.memory._snapshot(self.device)
+        finally:
+            self.memory._record_memory_history(enabled=None, device=self.device)
+        return value
+
+    def write(self):
+        if self.snapshot is None:
+            raise RuntimeError("allocator history target was not observed in the measured windows")
+        traces = self.snapshot["device_traces"]
+        events = [event for device in traces for event in device]
+        receipt = dict(diagnostic_only=True, wave=self.target[0], q=self.target[1],
+                       max_entries=self.max_entries, trace_counts=[len(device) for device in traces],
+                       possibly_truncated=any(len(device) >= self.max_entries for device in traces),
+                       segment_events=[dict(action=event["action"], size=event["size"])
+                                       for event in events if event["action"] in ("segment_alloc", "segment_map")],
+                       snapshot_file=self.output.name)
+        with self.output.open("x") as file:
+            json.dump(dict(receipt=receipt, snapshot=self.snapshot), file, separators=(",", ":"))
+        return receipt
+
+
 class PromptTrace:
     """Record measured prompt groups; read events after the runner's final sync."""
 
     allocator_counters = ("num_device_alloc", "num_device_free", "num_alloc_retries",
                           "num_sync_all_streams", "num_ooms", "reserved_bytes.all.current")
 
-    def __init__(self, device, *, schedstat=False, profile_waves=(), memory_stats=False):
+    def __init__(self, device, *, schedstat=False, profile_waves=(), memory_stats=False,
+                 allocator_history=None):
         import torch
 
         self.stream = torch.cuda.current_stream(device)
@@ -177,6 +224,7 @@ class PromptTrace:
         self.schedstats_enabled = _linux_schedstats_enabled() if schedstat else None
         self.profile_waves = frozenset(profile_waves)
         self.memory_stats = (lambda: torch.cuda.memory_stats(device)) if memory_stats else None
+        self.allocator_history = allocator_history
 
     def begin_wave(self, wave):
         self.wave = dict(wave=wave, groups=[], checks=[])
@@ -208,6 +256,8 @@ class PromptTrace:
         if self.wave["wave"] in self.profile_waves:
             value, calls = _call_profile(forward, batch)
             self.group["model_calls"] = calls
+        elif self.allocator_history is not None:
+            value = self.allocator_history.call(forward, batch, self.wave["wave"], self.group["q"])
         else:
             value = forward(batch)
         end.record(self.stream)
@@ -241,6 +291,12 @@ class PromptTrace:
             raise RuntimeError("prompt trace does not cover the measured windows")
         for group, begin, end in self.events:
             group["model_stream_ms"] = begin.elapsed_time(end)
+        if self.allocator_history is not None:
+            receipt = self.allocator_history.write()
+            for row in self.rows:
+                if row["wave"] == receipt["wave"]:
+                    next(group for group in row["groups"] if group["q"] == receipt["q"])[
+                        "model_allocator_history"] = receipt
         return self.rows
 
 

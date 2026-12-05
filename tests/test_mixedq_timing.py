@@ -415,3 +415,46 @@ def test_prompt_allocator_probe_records_counter_deltas(fake_cuda, monkeypatch):
     row, = trace.collect(1)
     assert row["groups"][0]["model_allocator_delta"] == {"num_device_alloc": 2, "num_ooms": 0}
     assert fake_cuda.syncs == 0
+
+
+def test_prompt_allocator_history_captures_only_target_and_writes_after_window(fake_cuda, tmp_path, monkeypatch):
+    calls = []
+    snapshot = {"device_traces": [[{"action": "segment_map", "size": 2097152}]], "segments": []}
+    memory = SimpleNamespace(
+        _record_memory_history=lambda **kwargs: calls.append(("history", kwargs)),
+        _snapshot=lambda device: (calls.append(("snapshot", device)), snapshot)[1],
+    )
+    monkeypatch.setattr(sys.modules["torch"].cuda, "memory", memory, raising=False)
+    path = tmp_path / "allocator.json"
+    history = timing.PromptAllocatorHistory("cuda", 1, 2, path)
+    trace = timing.PromptTrace("cuda", allocator_history=history)
+    for wave, groups in enumerate([(2,), (3, 2), (1,)]):
+        trace.begin_wave(wave)
+        for q in groups:
+            trace.begin_group([(None, tuple(range(q)), q, 0)])
+            assert trace.call(abs, -4) == 4
+            trace.end_group()
+        trace.end_wave(prefill_ms=1, wall_ms=2, prefill_q=list(groups), decoder_q=4)
+    assert not path.exists()
+    assert [entry[0] for entry in calls] == ["history", "snapshot", "history"]
+    assert calls[0][1]["clear_history"] is True
+    assert calls[-1][1]["enabled"] is None
+    rows = trace.collect(3)
+    receipt = rows[1]["groups"][1]["model_allocator_history"]
+    assert receipt["segment_events"] == [{"action": "segment_map", "size": 2097152}]
+    assert json.loads(path.read_text()) == {"receipt": receipt, "snapshot": snapshot}
+    assert fake_cuda.syncs == 0
+
+
+def test_prompt_allocator_history_stops_when_forward_raises(fake_cuda, tmp_path, monkeypatch):
+    modes = []
+    memory = SimpleNamespace(_record_memory_history=lambda **kw: modes.append(kw["enabled"]))
+    monkeypatch.setattr(sys.modules["torch"].cuda, "memory", memory, raising=False)
+    history = timing.PromptAllocatorHistory("cuda", 1, 2, tmp_path / "allocator.json")
+
+    def fail(_):
+        raise ValueError("forward failed")
+
+    with pytest.raises(ValueError, match="forward failed"):
+        history.call(fail, None, 1, 2)
+    assert modes == ["all", None]

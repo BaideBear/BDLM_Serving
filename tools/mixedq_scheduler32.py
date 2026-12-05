@@ -1042,17 +1042,28 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 or any(not 0 <= wave < steady_windows*MEASURED for wave in cpu_waves)):
             raise ValueError("decoder CPU probes require distinct measured standalone private decoder waves")
     prompt_trace = None
+    allocator_history = os.environ.get("SCHEDULER_PROMPT_ALLOC_HISTORY", "")
+    if allocator_history and (os.environ.get("SCHEDULER_PROMPT_TRACE") != "1" or n != 256):
+        raise ValueError("prompt allocator history requires the 256-request prompt trace")
     if os.environ.get("SCHEDULER_PROMPT_TRACE") == "1":
         if profile_prefill or delayed_prefill or mixed_prefill or not prefill_kv_only:
             raise ValueError("prompt trace requires standalone KV-only prefill without other prefill timing")
-        from bdlm_serving.runtime.mixedq_timing import PromptTrace
+        from bdlm_serving.runtime.mixedq_timing import PromptAllocatorHistory, PromptTrace
 
         profile_waves = tuple(map(int, os.environ.get("SCHEDULER_PROMPT_CALL_WAVES", "").split()))
         if any(not 0 <= wave < steady_windows * MEASURED for wave in profile_waves):
             raise ValueError("prompt call profile waves must fit inside the measured windows")
+        history = None
+        if allocator_history:
+            wave, q = map(int, allocator_history.split(":"))
+            if not 0 <= wave < steady_windows * MEASURED or q <= 0 or profile_waves:
+                raise ValueError("allocator history requires one measured WAVE:Q and no CPU call profile")
+            history = PromptAllocatorHistory(runner.device, wave, q, Path(os.environ["RESULT_DIR"]) /
+                                            f"prompt-allocator-wave{wave}-q{q}.json")
         prompt_trace = PromptTrace(
             runner.device, schedstat=os.environ.get("SCHEDULER_PROMPT_SCHEDSTAT") == "1",
-            profile_waves=profile_waves, memory_stats=os.environ.get("SCHEDULER_PROMPT_ALLOC_STATS") == "1")
+            profile_waves=profile_waves, memory_stats=os.environ.get("SCHEDULER_PROMPT_ALLOC_STATS") == "1",
+            allocator_history=history)
     nsys_waves = int(os.environ.get("SCHEDULER_NSYS_WAVES", "0"))
     nsys_offset = int(os.environ.get("SCHEDULER_NSYS_OFFSET", "0"))
     if not 0 <= nsys_waves <= MEASURED or nsys_offset < 0 or nsys_offset+nsys_waves > steady_windows*MEASURED:
