@@ -1,9 +1,48 @@
+from types import SimpleNamespace
+
 import pytest
 
 from tools import mixedq_llada_host_kv_report as host_kv_report, mixedq_scheduler_report as scheduler_report
 from tools.mixedq_scheduler_report import (
     _summarize_near_host, _summarize_row_target_abba, equal_q_metrics, summarize_solver_replay, summarize_solver_shadow,
 )
+
+
+@pytest.mark.parametrize("concurrency", (8, 32, 128))
+def test_quality_receipts_score_first_fifo_cycle_without_changing_timed_windows(concurrency):
+    prompt_order = [(index, index+11) for index in reversed(range(90))]
+    admissions = [(f"fifo-{offset:04d}-task-{index:03d}", length, 9*(offset//concurrency))
+                  for offset, (index, length) in enumerate(prompt_order)]
+    initial = [[rid, length] for rid, length, wave in admissions if wave == 0]
+    tokenizer = SimpleNamespace(eos_token_id=999, decode=lambda ids, **kwargs: str(ids[0]))
+    tasks = {index: index for index in range(90)}
+    rows = [dict(rid=rid, index=index, decoder_F=2, decoder_Q=16,
+                 after_round=wave+2-scheduler_report.WARMUP-1,
+                 reason="eos", output_ids=[index, 999])
+            for (index, _), (rid, _, wave) in zip(prompt_order, admissions, strict=True)]
+    final_completion = admissions[-1][2]+2
+    quality = dict(requests=rows, quality_completed_at_wave=final_completion,
+                   followup={"decoder_F": max(32, final_completion-scheduler_report.WARMUP-32)})
+    if concurrency < 90:
+        quality["fifo_admissions"] = admissions
+
+    def evaluate():
+        return scheduler_report._score_registered_cases(
+            quality, prompt_order, initial, tokenizer, tasks, {}, 2,
+            lambda text, index: {"correct": text == str(index)})
+
+    refs, scored, complete, final = evaluate()
+    assert len(refs) == 90 and all(row["correct"] for row in scored.values())
+    assert complete == final_completion and final == max(72, final_completion)
+    if concurrency < 90:
+        rid, length, wave = admissions[-1]
+        admissions[-1] = (rid.replace("0089", "0179"), length, wave)
+        with pytest.raises(ValueError, match="first cycle"):
+            evaluate()
+        admissions[-1] = (rid, length, wave)
+        rows[-1]["decoder_F"] = 4
+        with pytest.raises(ValueError, match="invalid prompt completion"):
+            evaluate()
 
 
 @pytest.mark.parametrize("change", ({}, {"ownership_compact_waves": 31},

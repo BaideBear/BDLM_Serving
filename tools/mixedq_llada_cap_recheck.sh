@@ -51,12 +51,13 @@ case "$preset:$GPU" in
     n=128; seed=20261204; targets=(1160 1160); prompt_checks=(1 1); src=$root/$run-code
     if [[ "$GPU" == 0 ]]; then host_kv_leases=(0 1); else host_kv_leases=(1 0); fi
     ;;
-  host-kv-match128:0|host-kv-match128:4|host-kv-match256:0|host-kv-match256:4)
-    if [[ "$preset" == host-kv-match128 ]]; then
-      n=128; seed=20261204; targets=("${HOST_KV_ROW_TARGET:-1150}")
-    else
-      n=256; seed=20261206; targets=("${HOST_KV_ROW_TARGET:-2320}")
-    fi
+  host-kv-match8:[04]|host-kv-match32:[04]|host-kv-match128:[04]|host-kv-match256:[04])
+    n=${preset#host-kv-match}
+    case "$n" in
+      8|32) seed=20261204; targets=("${HOST_KV_ROW_TARGET:?set from the same-card Optimus reference}") ;;
+      128) seed=20261204; targets=("${HOST_KV_ROW_TARGET:-1150}") ;;
+      256) seed=20261206; targets=("${HOST_KV_ROW_TARGET:-2320}") ;;
+    esac
     [[ "${targets[0]}" =~ ^[1-9][0-9]{0,4}$ ]] || exit 2
     prompt_checks=(1); host_kv_leases=(1); src=$root/$run-code
     if [[ ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ]]; then

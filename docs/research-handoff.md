@@ -4,6 +4,11 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 6 日，轻载锚点。** [H800-4 的 LLaDA 8 / 32 并发](mixedq/scheduler-32round.md#8--32-并发同队列轻载锚点)
+已封存冻结 Optimus 双窗，Mixed-Q 也跑通 FIFO 逐次登记的 90 题终态。现用收尾 TimeDB
+只有 128/256 并发锚点，8/32 并发初测高频回退，四窗均不等 Q。先补低并发收尾时延表，
+再调软目标；不要把本轮墙钟作为等 Q 胜负。
+
 **12 月 6 日，128 并发的分离前缀读图同期对照。**
 [H800-4 三臂审计](mixedq/scheduler-32round.md#128-并发前缀快路径与-optimus-的同期等-q-对照)：
 实际 decoder Q 偏差 <0.08%；相对冻结 Optimus，两个连续窗口均提速，分别减时

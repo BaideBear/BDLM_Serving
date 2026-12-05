@@ -784,19 +784,38 @@ def summarize(pair_paths, native_paths, *, pilot_paths=()):
 
 def _score_registered_cases(quality, prompt_order, admitted, tokenizer, tasks, score_cache, steady_windows, score):
     declared = [i for i, _ in prompt_order]
-    refs = {rid: i for (rid, _), i in zip(admitted[:90], declared, strict=True)}
     rows = quality["requests"]
-    if (set(declared) != tasks.keys() or len(declared) != 90 or len(rows) != 90
-            or {r["rid"]: r["index"] for r in rows} != refs):
-        raise ValueError("quality receipt must cover exactly the first initial request for every registered question")
     final_wave = WARMUP+MEASURED+quality["followup"].get("decoder_F", 0)
+    if set(declared) != tasks.keys() or len(declared) != 90 or len(rows) != 90:
+        raise ValueError("quality receipt must cover exactly 90 registered questions")
+    admissions = quality.get("fifo_admissions")
+    admission_waves = {}
+    if admissions is None:
+        refs = {rid: i for (rid, _), i in zip(admitted[:90], declared, strict=True)}
+    else:
+        expected = [(f"fifo-{offset:04d}-task-{index:03d}", length)
+                    for offset, (index, length) in enumerate(prompt_order)]
+        waves = [wave for _, _, wave in admissions]
+        if (not 0 < len(admitted) < 90
+                or [(rid, length) for rid, length, _ in admissions] != expected
+                or [(rid, length) for rid, length, wave in admissions if wave == 0] != [
+                    tuple(entry) for entry in admitted]
+                or any(type(wave) is not int or not 0 <= wave <= final_wave for wave in waves)
+                or waves != sorted(waves)):
+            raise ValueError("quality admissions differ from the first cycle of the registered FIFO")
+        refs = {rid: index for (rid, _), index in zip(expected, declared, strict=True)}
+        admission_waves = {rid: wave for rid, _, wave in admissions}
+    if {r["rid"]: r["index"] for r in rows} != refs:
+        raise ValueError("quality receipt must cover the first FIFO request for every registered question")
     case_results = {}
     eos = tokenizer.eos_token_id
     for r in rows:
         ids, index = r["output_ids"], r["index"]
         completed_wave = r["after_round"]+WARMUP+1
+        first_wave = max(admission_waves.get(r["rid"], 0), 1)
         if (not 0 < len(ids) <= CAP or r["decoder_Q"] <= 0
-                or not 0 < r["decoder_F"] <= completed_wave <= final_wave):
+                or not 0 < r["decoder_F"] <= completed_wave-first_wave+1
+                or completed_wave > final_wave):
             raise ValueError("invalid prompt completion")
         valid_stop = (r["reason"] == "eos" and ids[-1] == eos and ids.count(eos) == 1) or (
             r["reason"] == "max_new_tokens" and len(ids) == CAP and eos not in ids)

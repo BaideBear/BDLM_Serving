@@ -1072,7 +1072,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         raise ValueError("deferred prompt validation needs standalone unprofiled KV-only prefill")
     max_prefill_q = runner.server_args.max_prefill_tokens
 
-    def fill(*, defer_first=False, defer_last_check=False):
+    def fill(*, wave, defer_first=False, defer_last_check=False):
         admitted = []
         first_forward = len(report["prefill_waves"])
         gap = n-len(driver.live)
@@ -1109,6 +1109,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                                     paid_block_factory=paid_block_factory,
                                                     retain_paid_history=trace_retention == "full")))
             admitted.append((rid, prompt_q))
+            if offset < quality_size:
+                quality_targets[rid] = dict(index=index, decoder_F=0, decoder_Q=0)
+                if n < quality_size:
+                    quality_admissions.append((rid, prompt_q, wave))
             pending_q += prompt_q
         if pending:
             submit(last=True)
@@ -1129,7 +1133,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     sample_steps = [] if audit_samples else None
     tail_delivery = TailDelivery(B, special) if audit_tail_delivery else None
     tail_audit_ms = 0.
+    quality_size = len(prompts) if complete_first_cycle else 0
+    if complete_first_cycle and len({index for index, _ in prompts}) != quality_size:
+        raise ValueError("the registered quality cohort must contain distinct questions")
     quality_targets, quality_results = {}, {}
+    quality_admissions = []
     quality_completed_at = quality_completed_ms = None
     followup = Counter()
     audited_quotes = Counter()
@@ -1168,15 +1176,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     try:
         torch.cuda.reset_peak_memory_stats(runner.device)
         tick = perf_counter_ns()
-        initial, initial_prefill_q, initial_prefill_profile, _ = fill()
+        initial, initial_prefill_q, initial_prefill_profile, _ = fill(wave=0)
         timer.stream.synchronize()
         initial_ms = elapsed(tick)
         initial_peak_bytes = torch.cuda.max_memory_allocated(runner.device)
-        if complete_first_cycle:
-            if len(initial) < len(prompts) or len({index for index, _ in prompts}) != len(prompts):
-                raise ValueError("the first admission must contain the full registered quality cohort")
-            quality_targets = {rid: dict(index=index, decoder_F=0, decoder_Q=0)
-                               for (rid, _), (index, _) in zip(initial[:len(prompts)], prompts, strict=True)}
         for i in count():
             if nsys_waves and i == WARMUP+nsys_offset:
                 trace = capture_host_trace(timer.stream)
@@ -1216,9 +1219,9 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     trace_pack_ms = elapsed(tick)
                 tail_receipt = tail_delivery.finish(driver.live) if tail_delivery is not None else None
                 quality_start = perf_counter_ns()
-                quality_remaining = len(quality_targets)-len(quality_results)
+                quality_remaining = quality_size-len(quality_results)
             following = i >= window_end
-            if i >= steady_end and len(quality_results) == len(quality_targets):
+            if i >= steady_end and len(quality_results) == quality_size:
                 break
             if i == WARMUP:
                 torch.cuda.reset_peak_memory_stats(runner.device)
@@ -1244,7 +1247,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 mark_host_wave(i-WARMUP)
             with host_nvtx("admission_prefill"):
                 admitted, prefill_q, prefill_profile, deferred = fill(
-                    defer_first=delayed_prefill, defer_last_check=defer_last_prompt_check and i >= WARMUP)
+                    wave=i+1, defer_first=delayed_prefill,
+                    defer_last_check=defer_last_prompt_check and i >= WARMUP)
             prefill_ms = elapsed(prefill_start)
             if ready_probe is not None:
                 ready_probe.mark("after_prefill")
@@ -1480,7 +1484,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     finished.append(completion)
                     if target is not None:
                         quality_results[row["rid"]] = {**target, **completion}
-                        if len(quality_results) == len(quality_targets):
+                        if len(quality_results) == quality_size:
                             quality_completed_at = i+1
                             quality_completed_ms = (elapsed(quality_start) if following else 0.)
             driver.live[:] = [live for live in driver.live if not live.released]
@@ -1561,7 +1565,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 for request in finished:
                     driver.report["requests"].pop(request["rid"])
                 if complete_first_cycle and (followup["decoder_F"] % 16 == 0 or quality_completed_at == i+1):
-                    print(f"quality: {len(quality_results)}/{len(quality_targets)} "
+                    print(f"quality: {len(quality_results)}/{quality_size} "
                           f"registered requests after {i+1} waves", flush=True)
                 continue
             completed.extend(finished)
@@ -1668,6 +1672,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                         **({"prompt_qk_scratch": report["prompt_qk_scratch"]}
                            if prompt_scratch is not None else {}),
                         **({"quality": dict(requests=list(quality_results.values()), followup=dict(followup),
+                                             **({"fifo_admissions": quality_admissions} if quality_admissions else {}),
                                              followup_ms=followup_ms, remaining_at_window_end=quality_remaining,
                                              quality_completed_at_wave=quality_completed_at,
                                              quality_completed_ms_after_first_window=quality_completed_ms)}
@@ -1960,11 +1965,11 @@ def main():
     if (width_order or args.paired_prefill_attention) and not args.use_prefill_kv_only:
         parser.error("the prefill width and backend comparisons require the KV-only route")
     if args.complete_first_cycle and (
-            args.cohort != "extension90" or args.count < 90
+            args.cohort != "extension90"
             or not (width_order or args.paired_price_solver or args.paired_live_prefill
                     or args.paired_decoder_moe_config is not None
                     or len(args.row_cap_sweep or ()) == 1)):
-        parser.error("complete-first-cycle requires extension90, at least 90 slots, and a supported quality comparison")
+        parser.error("complete-first-cycle requires extension90 and a supported quality comparison")
     if args.steady_windows < 1 or (args.steady_windows > 1 and args.paired_decoder_moe_config is None):
         parser.error("steady windows require the decoder MoE comparison")
     if args.reverse_quality_order and not (args.complete_first_cycle

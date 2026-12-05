@@ -7,6 +7,9 @@ from tools.mixedq_prompt_trace_report import _matched_host_kv_windows, audit_spl
 from tools.mixedq_scheduler_report import MEASURED, equal_q_metrics, load_json, read_steady_row_targets
 
 
+SEED_BY_CONCURRENCY = {8: 20261204, 32: 20261204, 128: 20261204, 256: 20261206}
+
+
 def _combined_windows(windows):
     result = []
     for start, c, ref in windows:
@@ -50,7 +53,7 @@ def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, co
     opt = pair["optimus"]
     meta = load_json(optimus_path / "summary.json")
     env = load_json(mixed_path / "1-tuned_decoder_moe" / "environment.json")
-    if (pair["n"] != n or pair["seed"] != {128: 20261204, 256: 20261206}[n]
+    if (pair["n"] != n or pair["seed"] != SEED_BY_CONCURRENCY[n]
             or mixed["target_Q"] != row_target or mixed["decoder_F"] != 2 * MEASURED
             or mixed["underfilled"] or opt["underfilled"] or mixed["fallback_rounds"]
             or any(block["numeric_fallback_rounds"] for block in mixed["blocks"])
@@ -76,7 +79,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mixed_lane", type=Path)
     parser.add_argument("optimus_lane", type=Path)
-    parser.add_argument("--n", type=int, choices=(128, 256), required=True)
+    parser.add_argument("--n", type=int, choices=SEED_BY_CONCURRENCY, required=True)
     parser.add_argument("--row-target", type=int, required=True)
     parser.add_argument("--corpus", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path, required=True)
