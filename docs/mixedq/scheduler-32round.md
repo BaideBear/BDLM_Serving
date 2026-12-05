@@ -3404,6 +3404,34 @@ n164：`scheduler-host-kv-combined-20261206-v1[-optimus]-h{0,4}` 四臂
 `python -m tools.mixedq_llada_host_kv_report --combined-control CONTROL ...`，
 结果留在集群 `scheduler-host-kv-combined-20261206-v1-audit/h{0,4}.json`。
 
+#### 结算时分别核验前缀和活动块
+
+结算原先重建 `prefix ∪ active`，再与实际执行的可见 KV 集合比较。候选独立枚举
+活动行，核对前缀和活动行都是回执的子集，并核对回执行数等于两者之和。前缀
+严格低于 `head`，活动位置不低于 `head`，所以两部分互斥，这与核对原集合等价。
+输入 ID、行顺序、采样位置、阶段、可见末端和逐槽校验均不变；不能使用前缀的请求
+仍走原路径。16 个回归用例覆盖缺行、多行、前缀或活动行被等量替换等错误。
+
+沿用上节两个 KV 优化、FIFO 和 Q 目标。0 卡先原校验，4 卡先候选。以下为
+每卡各窗平均 ms/波，左为原校验，右为候选。
+
+| 卡 / 窗 | 采样与结算 | 独立 prompt prefill | 整波墙钟 |
+| --- | ---: | ---: | ---: |
+| H800-0 首窗 | 23.13 → 22.75 | 48.54 → 110.15 | 142.01 → 203.14 |
+| H800-0 次窗 | 21.91 → 21.70 | 23.69 → 23.77 | 115.48 → 115.56 |
+| H800-4 首窗 | 23.03 → 22.75 | 73.70 → 50.97 | 166.36 → 143.46 |
+| H800-4 次窗 | 21.97 → 21.88 | 23.87 → 23.70 | 114.87 → 115.62 |
+
+两个计量窗各有 8,192/8,192 次请求命中候选。每卡新旧两臂的 90 题逐题回执、
+三个轨迹指纹、实算 Q、prompt Q/F、TPF 和交付 token 数均一致。首窗墙钟方向
+随 prefill 波动反转；次窗两卡均未提速。**保持关闭，不把采样与结算的
+0.09–0.38 ms/波差值当成整波收益。** 本轮没有增加 Optimus 臂。
+
+n164 原始回执 `scheduler-paid-key-20261206-v1[-control]-h{0,4}`。两臂均设
+`SCHEDULER_COMBINED_HOST_KV=1` 和 `SCHEDULER_PAID_KEYS_AB=1`，仅对候选设
+`SCHEDULER_PARTITIONED_PAID_KEYS=1`。复算入口：
+`python -m tools.mixedq_prompt_trace_report --paid-key-ab CANDIDATE CONTROL`。
+
 #### 打包上传 prompt 元数据
 
 将 prompt 的 `ForwardBatch` 整数列按 dtype 打包，Triton 的 Q/K 指针、索引和零向量也

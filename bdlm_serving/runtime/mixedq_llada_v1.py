@@ -2,6 +2,7 @@
 from copy import copy
 from dataclasses import dataclass
 from functools import cached_property
+from os import environ
 from struct import pack, unpack
 from time import perf_counter_ns
 from typing import NamedTuple
@@ -64,7 +65,7 @@ class _Planned(Exception):
     pass
 
 
-def _bounded_visibility(ctrl, rows, prefix):
+def _bounded_active(ctrl, rows, prefix):
     if (prefix is None or not rows or rows[0] < ctrl.head
             or not prefix.issubset(ctrl.initialized) or not prefix.isdisjoint(ctrl.dirty)):
         return None
@@ -74,7 +75,14 @@ def _bounded_visibility(ctrl, rows, prefix):
     active = {p for p in range(ctrl.head, upper)
               if p in ctrl.initialized and p not in ctrl.dirty}
     active.update(rows)
-    return prefix.union(active), max(active)+1
+    return active, max(active)+1
+
+
+def _bounded_visibility(ctrl, rows, prefix):
+    bounded = _bounded_active(ctrl, rows, prefix)
+    if bounded is not None:
+        active, end = bounded
+        return prefix.union(active), end
 
 
 class _Boundary(Request):
@@ -115,10 +123,17 @@ class _Boundary(Request):
         if type(backend) is _Capture:
             backend.try_prefix(self, rows)
         elif type(backend) is _Payment and backend.prefix is not None:
-            visibility = _bounded_visibility(self, rows, backend.prefix)
+            visibility = (_bounded_active if backend.partitioned_keys else _bounded_visibility)(
+                self, rows, backend.prefix)
             if visibility is not None:
                 keys, end = visibility
-                proof, logits = backend.project(rows, tuple(self.ids[p] for p in rows), keys, end)
+                inputs = tuple(self.ids[p] for p in rows)
+                if backend.partitioned_keys:
+                    proof, logits = backend.project(rows, inputs, keys, end, suffix_only=True)
+                    keys = backend.call.keys
+                    backend.used_partitioned_keys = True
+                else:
+                    proof, logits = backend.project(rows, inputs, keys, end)
                 if proof["q"] != len(rows) or proof["F"] != 1 or proof["visible_kv"] != end:
                     raise RuntimeError("Physical query/forward accounting mismatch")
                 self.initialized.update(rows)
@@ -309,7 +324,7 @@ def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=Fals
 class _Payment:
     def __init__(self, call, logits, *, prefill=False, gate_rows=(), sampled_scores=None, prefix=None,
                  observe_head=False, prewrite_head=None, selected_choice=None, paid_block_factory=None,
-                 audit_paid_block=False):
+                 audit_paid_block=False, partitioned_keys=False):
         self.call, self.logits = call, logits
         self.sampling = ((), "prefill") if prefill else None
         self.used = False
@@ -326,11 +341,21 @@ class _Payment:
         self.prewrite_head = prewrite_head
         self.selected_choice = selected_choice
         self.reused_prewrite_head = False
+        self.partitioned_keys = partitioned_keys
+        self.used_partitioned_keys = False
 
-    def project(self, rows, inputs, clean, end):
+    def project(self, rows, inputs, clean, end, *, suffix_only=False):
         c = self.call
-        if (self.used or c.rows != rows or c.inputs != tuple(inputs) or c.keys != clean
+        if (self.used or c.rows != rows or c.inputs != tuple(inputs)
                 or c.end != end or self.sampling != (c.sampled, c.phase)):
+            raise RuntimeError("Paid projection differs from the frozen controller")
+        # The prefix is range(head); the independently enumerated active rows are >= head.
+        if not suffix_only:
+            matches = c.keys == clean
+        else:
+            matches = (len(c.keys) == len(self.prefix) + len(clean)
+                       and clean.issubset(c.keys) and self.prefix.issubset(c.keys))
+        if not matches:
             raise RuntimeError("Paid projection differs from the frozen controller")
         self.used = True
         return dict(F=1, q=len(rows), visible_kv=end), self.logits
@@ -401,6 +426,8 @@ class FrozenState:
         self.reused_joint_choice = False
         self._prepared_choice = None
         self.retain_paid_history = retain_paid_history
+        self.partitioned_paid_keys = environ.get("SCHEDULER_PARTITIONED_PAID_KEYS") == "1"
+        self.used_partitioned_paid_keys = False
 
     @property
     def ids(self):
@@ -717,6 +744,7 @@ class FrozenState:
         prepared, self._prepared_choice = self._prepared_choice, None
         self.reused_ordinary_choice = False
         self.reused_joint_choice = False
+        self.used_partitioned_paid_keys = False
         if (call.request_id != self.spec.request_id or call.revision != self.ctrl.version
                 or self.ctrl.done or self.ctrl.failed):
             raise InvalidBudgetVector("projection quote has no matching live state revision")
@@ -746,7 +774,8 @@ class FrozenState:
                                                prewrite_head=(head_start, call.revision, prewrite_head)
                                                if prewrite_head is not None else None,
                                                selected_choice=choice, paid_block_factory=self.paid_block_factory,
-                                               audit_paid_block=self.audit_prewrite_head)
+                                               audit_paid_block=self.audit_prewrite_head,
+                                               partitioned_keys=self.partitioned_paid_keys)
         try:
             self.last_event = event = self.ctrl.step()
             if (not payment.used or event["rows"] != list(call.rows)
@@ -756,6 +785,7 @@ class FrozenState:
             # Do not pin a previous full-vocabulary batch via a sliced logits tensor.
             self.ctrl.backend = None
         self.spawn_fired = payment.spawn_fired if self.head == head_start else None
+        self.used_partitioned_paid_keys = payment.used_partitioned_keys
         if self.reuse_prewrite_head:
             self.reused_prewrite_head = payment.reused_prewrite_head
         self.reused_ordinary_choice = type(choice) is OrdinaryCall

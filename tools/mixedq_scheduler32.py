@@ -1024,6 +1024,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     if slot_prefix_ab and not (profile_decoder_plan and steady_windows == 2 and driver.use_private_layout
                                and not mixed_prefill and not delayed_prefill and not replay_rounds):
         raise ValueError("slot prefix A/B requires two private layout windows with plan receipts")
+    paid_keys_ab = os.environ.get("SCHEDULER_PAID_KEYS_AB") == "1"
+    partitioned_paid_keys = os.environ.get("SCHEDULER_PARTITIONED_PAID_KEYS") == "1"
+    if paid_keys_ab and not (slot_prefix_ab and reuse_paid_prefix):
+        raise ValueError("paid-key A/B requires the combined private decoder path")
     cpu_waves = tuple(map(int, os.environ.get("SCHEDULER_DECODER_CPU_WAVES", "").split()))
     cpu_profiles = {}
     if cpu_waves:
@@ -1319,6 +1323,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                      prompt_jobs=deferred if run_mixed else (),
                                      ordered_budget_validator=budget_validator, record_trace=record_decoder_trace)
             timing = timer.finish()
+            if paid_keys_ab and WARMUP <= i < steady_end:
+                hits = sum(live.state.used_partitioned_paid_keys for live in ready)
+                if bool(hits) != partitioned_paid_keys:
+                    raise RuntimeError("paid-key A/B did not exercise the expected comparison")
+                steady_counts.update(paid_key_waves=1, partitioned_paid_keys=hits)
             if driver.decoder_cpu_profile is not None:
                 cpu_profiles[i-WARMUP] = driver.decoder_cpu_profile.collect(len(ready))
                 driver.decoder_cpu_profile = None
@@ -1559,6 +1568,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         raise RuntimeError("ownership A/B has incomplete measured comparison coverage")
     if slot_prefix_ab and (len(steady) != 2 or any(w.get("slot_prefix_waves") != MEASURED for w in steady)):
         raise RuntimeError("slot prefix A/B has incomplete measured coverage")
+    if paid_keys_ab and any(w.get("paid_key_waves") != MEASURED for w in steady):
+        raise RuntimeError("paid-key A/B has incomplete measured coverage")
     if set(cpu_profiles) != set(cpu_waves):
         raise RuntimeError("decoder CPU probe did not capture every requested wave")
     return rounds, dict(status="complete", n_target=n, decoder_F=len(rounds), wall_ms=window_ms,

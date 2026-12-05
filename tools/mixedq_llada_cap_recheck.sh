@@ -133,6 +133,9 @@ fi
 if [[ ${SCHEDULER_PRIVATE_SLOT_PREFIX_AB:-0} == 1 || ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ]]; then
   [[ ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 0 && -z ${SCHEDULER_DECODER_CPU_WAVES:-} ]] || exit 2
 fi
+if [[ ${SCHEDULER_PAID_KEYS_AB:-0} == 1 || ${SCHEDULER_PARTITIONED_PAID_KEYS:-0} == 1 ]]; then
+  [[ ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 && ${SCHEDULER_PAID_KEYS_AB:-0} == 1 ]] || exit 2
+fi
 
 if [[ ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 1 ]]; then
   [[ "$preset" == host-kv-match* && ${SCHEDULER_PREFIX_FACTS_AB:-0} == 0 &&
@@ -228,6 +231,9 @@ if [[ "$src" != "$sealed" ]]; then
   done
   if [[ "$preset" == host-kv-* ]]; then
     expected=("Only in $src/bdlm_serving/runtime: mixedq_host_kv.py" "${expected[@]}")
+    if [[ ${SCHEDULER_PAID_KEYS_AB:-0} == 1 ]]; then
+      expected+=("Files $sealed/bdlm_serving/runtime/mixedq_llada_v1.py and $src/bdlm_serving/runtime/mixedq_llada_v1.py differ")
+    fi
     if [[ ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 1 || ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 1 ||
           ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ]]; then
       for module in mixedq_backends mixedq_srt mixedq_timing; do

@@ -268,6 +268,30 @@ def audit_slot_prefix(slots, control):
     return dict(**info, windows=rows)
 
 
+def audit_partitioned_paid_keys(candidate, control):
+    info, keys, windows = _matched_host_kv_windows((candidate, control))
+    rows = []
+    for start, c, ref in windows:
+        if (any(w.get("paid_key_waves") != 32 or w.get("ownership_compact_waves") != 32
+                or w.get("slot_prefix_waves") != 32 for w in (c, ref))
+                or not 0 < c["partitioned_paid_keys"] <= c["request_rounds"]
+                or ref["partitioned_paid_keys"] != 0):
+            raise ValueError("paid-key A/B has missing path coverage")
+        if any(c[k] != ref[k] for k in ("prefix_groups", "slot_prefix_groups", "ownership_checked_rows")):
+            raise ValueError("paid-key A/B changed the combined decoder paths")
+
+        def phases(w):
+            return dict(wall_ms=w["wall_ms"]/32, prefill_ms=w["standalone_prefill_wall_ms"]/32,
+                        sample_commit_ms=w["decoder_sample_commit_ms"]/32,
+                        forward_cuda_ms=w["forward_cuda_ms"]/32,
+                        tpf=w["M2T"]/32, delivered_tps=1000*w["committed"]/w["wall_ms"])
+
+        rows.append(dict(first_wave=start, **{k: c[k] for k in keys},
+                         partitioned_paid_keys=c["partitioned_paid_keys"],
+                         candidate=phases(c), control=phases(ref)))
+    return dict(**info, windows=rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", type=Path, help="traced 1-tuned_decoder_moe receipt")
@@ -287,12 +311,15 @@ def main():
                        help="instead compare compact and expanded separate decoder ownership checks")
     modes.add_argument("--slot-prefix-ab", action="store_true",
                        help="instead compare slot-vector and ResidentSlot prefixes")
+    modes.add_argument("--paid-key-ab", action="store_true",
+                       help="compare partitioned and materialized paid visibility checks")
     args = parser.parse_args()
     report = (audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab
               else audit_fa2_workspace if args.fa2_workspace_ab
               else audit_joint_prelaunch if args.joint_prelaunch_ab
               else audit_prompt_metadata if args.prompt_metadata_ab
               else audit_separate_ownership if args.separate_ownership_ab
+              else audit_partitioned_paid_keys if args.paid_key_ab
               else audit_slot_prefix if args.slot_prefix_ab else audit)
     print(json.dumps(report(args.trace, args.control), allow_nan=False, indent=2))
 

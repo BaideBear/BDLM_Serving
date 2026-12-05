@@ -960,7 +960,11 @@ def test_projection_prefix_checks_live_visibility_after_it_is_cached(invalidate)
 
 
 @pytest.mark.parametrize("reuse_choice", [False, True])
-def test_paid_prefix_still_rejects_an_incorrect_visibility_receipt(reuse_choice):
+@pytest.mark.parametrize("partitioned", [False, True])
+@pytest.mark.parametrize("fault", ["missing", "wrong-prefix", "wrong-suffix", "extra"])
+def test_paid_prefix_still_rejects_an_incorrect_visibility_receipt(
+        reuse_choice, partitioned, fault, monkeypatch):
+    monkeypatch.setenv("SCHEDULER_PARTITIONED_PAID_KEYS", str(int(partitioned)))
     m = _modules()
     state = m.FrozenState(m.RequestSpec("wrong-visible-prefix", PROMPT, 32, 2*B), MASK, [EOS], VOCAB,
                           reuse_ordinary_choice=reuse_choice)
@@ -968,8 +972,13 @@ def test_paid_prefix_still_rejects_an_incorrect_visibility_receipt(reuse_choice)
     call = state.select(32, reuse_prefix=True, direct_rows=reuse_choice)
     logits = _oracle_generic(m.torch, call.rows, call.inputs, call.keys, call.end, 0)
     before = _snapshot(state.ctrl)
+    extra = call.end
+    bad_keys = {"missing": call.keys-{0},
+                "wrong-prefix": (call.keys-{0}) | {extra},
+                "wrong-suffix": (call.keys-{call.rows[-1]}) | {extra},
+                "extra": call.keys | {extra}}[fault]
     with pytest.raises(RuntimeError, match="Paid projection differs"):
-        state.finish(replace(call, keys=call.keys-{0}), logits, reuse_paid_prefix=True)
+        state.finish(replace(call, keys=bad_keys), logits, reuse_paid_prefix=True)
     assert state.ctrl.failed and _snapshot(state.ctrl) == {**before, "failed": True}
     state = m.FrozenState(state.spec, MASK, [EOS], VOCAB, reuse_ordinary_choice=reuse_choice)
     state.finish_prefill(B)
@@ -978,6 +987,7 @@ def test_paid_prefix_still_rejects_an_incorrect_visibility_receipt(reuse_choice)
     state.finish(call, logits, reuse_paid_prefix=True, payment_profile=profile)
     assert profile == [True]
     assert state.reused_ordinary_choice == reuse_choice
+    assert state.used_partitioned_paid_keys == partitioned
 
 
 def test_deferred_prompt_extrema_rejects_nonfinite_before_next_forward():
