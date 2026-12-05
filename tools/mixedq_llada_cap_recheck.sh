@@ -59,7 +59,10 @@ case "$preset:$GPU" in
     fi
     [[ "${targets[0]}" =~ ^[1-9][0-9]{0,4}$ ]] || exit 2
     prompt_checks=(1); host_kv_leases=(1); src=$root/$run-code
-    if [[ ${SCHEDULER_PREFIX_FACTS_AB:-0} == 1 || ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 1 ||
+    if [[ ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ]]; then
+      [[ ${SCHEDULER_PREFIX_FACTS_AB:-0} == 0 && ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 0 &&
+        ${SCHEDULER_PRIVATE_SLOT_PREFIX_AB:-0} == 0 ]] || exit 2
+    elif [[ ${SCHEDULER_PREFIX_FACTS_AB:-0} == 1 || ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 1 ||
           ${SCHEDULER_PRIVATE_SLOT_PREFIX_AB:-0} == 1 ]]; then
       order=(0 1)
       if [[ "$GPU" == 4 ]]; then order=(1 0); fi
@@ -121,13 +124,13 @@ case "$preset:$GPU" in
 esac
 
 if [[ ${SCHEDULER_PREFIX_FACTS_AB:-0} == 1 || ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 1 ||
-      ${SCHEDULER_PRIVATE_SLOT_PREFIX_AB:-0} == 1 ]]; then
+      ${SCHEDULER_PRIVATE_SLOT_PREFIX_AB:-0} == 1 || ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ]]; then
   [[ "$preset" == host-kv-match* && ${SCHEDULER_PROMPT_TRACE:-0} == 0 &&
     ${SCHEDULER_NSYS_WAVES:-0} == 0 && ${SCHEDULER_JOINT_PRELAUNCH_AB:-0} == 0 &&
     ${SCHEDULER_PACKED_PROMPT_AB:-0} == 0 && ${SCHEDULER_FA2_WORKSPACE_AB:-0} == 0 &&
     ${SCHEDULER_PROMPT_QK_AB:-0} == 0 && ${SCHEDULER_ALLOCATOR_TIMEDB_DIAGNOSTIC:-0} == 0 ]] || exit 2
 fi
-if [[ ${SCHEDULER_PRIVATE_SLOT_PREFIX_AB:-0} == 1 ]]; then
+if [[ ${SCHEDULER_PRIVATE_SLOT_PREFIX_AB:-0} == 1 || ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ]]; then
   [[ ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 0 && -z ${SCHEDULER_DECODER_CPU_WAVES:-} ]] || exit 2
 fi
 
@@ -225,19 +228,10 @@ if [[ "$src" != "$sealed" ]]; then
   done
   if [[ "$preset" == host-kv-* ]]; then
     expected=("Only in $src/bdlm_serving/runtime: mixedq_host_kv.py" "${expected[@]}")
-    if [[ ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 1 || ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 1 ]]; then
+    if [[ ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 1 || ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 1 ||
+          ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ]]; then
       for module in mixedq_backends mixedq_srt mixedq_timing; do
         expected+=("Files $sealed/bdlm_serving/runtime/$module.py and $src/bdlm_serving/runtime/$module.py differ")
-      done
-      difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
-      mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
-    fi
-    if [[ ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 1 ]]; then
-      for module in mixedq_plan mixedq_private_layout; do
-        expected+=("Files $sealed/bdlm_serving/runtime/$module.py and $src/bdlm_serving/runtime/$module.py differ")
-      done
-      for module in mixedq_compact_ownership mixedq_ownership_kernel; do
-        expected+=("Only in $src/bdlm_serving/runtime: $module.py")
       done
       difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
       mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
@@ -251,6 +245,16 @@ if [[ "$src" != "$sealed" ]]; then
     fi
     if [[ ${SCHEDULER_PRIVATE_SLOT_PREFIX_AB:-0} == 1 ]]; then
       expected+=("Files $sealed/bdlm_serving/runtime/mixedq_private_layout.py and $src/bdlm_serving/runtime/mixedq_private_layout.py differ")
+      difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
+      mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
+    fi
+    if [[ ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 1 || ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ]]; then
+      for module in mixedq_plan mixedq_private_layout; do
+        expected+=("Files $sealed/bdlm_serving/runtime/$module.py and $src/bdlm_serving/runtime/$module.py differ")
+      done
+      for module in mixedq_compact_ownership mixedq_ownership_kernel; do
+        expected+=("Only in $src/bdlm_serving/runtime: $module.py")
+      done
       difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
       mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
     fi
@@ -355,5 +359,10 @@ for i in "${!targets[@]}"; do
   if [[ "${#slot_prefix[@]}" -gt 0 ]]; then
     RESULT_DIR+=-slotprefix$SCHEDULER_PRIVATE_SLOT_PREFIX
   fi
-  bash tools/mixedq_h800_screen.sh "$n"
+  if [[ ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ]]; then
+    SCHEDULER_COMPACT_PRIVATE_OWNERSHIP=1 SCHEDULER_COMPACT_OWNERSHIP_AB=1 \
+      SCHEDULER_PRIVATE_SLOT_PREFIX=1 SCHEDULER_PRIVATE_SLOT_PREFIX_AB=1 bash tools/mixedq_h800_screen.sh "$n"
+  else
+    bash tools/mixedq_h800_screen.sh "$n"
+  fi
 done

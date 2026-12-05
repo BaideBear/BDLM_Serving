@@ -1,8 +1,26 @@
 import pytest
 
+from tools import mixedq_llada_host_kv_report as host_kv_report
 from tools.mixedq_scheduler_report import (
     _summarize_near_host, _summarize_row_target_abba, equal_q_metrics, summarize_solver_replay, summarize_solver_shadow,
 )
+
+
+@pytest.mark.parametrize("change", ({}, {"ownership_compact_waves": 31},
+                                    {"ownership_expanded_waves": 1}, {"slot_prefix_groups": 0}))
+def test_combined_host_kv_requires_both_runtime_paths(monkeypatch, change):
+    row = dict(ownership_compact_waves=32, ownership_checked_rows=4096, slot_prefix_waves=32,
+               prefix_groups=256, slot_prefix_groups=256, wall_ms=2048, prefill_Q=1024, prefill_F=32)
+    windows = [(0, row, row), (32, row | change, row)]
+    monkeypatch.setattr(host_kv_report, "_matched_host_kv_windows",
+                        lambda _: ({"matched_quality_receipts": 90}, (), windows))
+    if change:
+        with pytest.raises(ValueError, match="lacks proof"):
+            host_kv_report._combined_coverage(None, None)
+    else:
+        result = host_kv_report._combined_coverage(None, None)
+        assert result["matched_quality_receipts"] == 90
+        assert [w["candidate_wall_ms"] for w in result["windows"]] == [64, 64]
 
 
 def test_equal_q_independently_measures_wall_tpf_delivery_and_matching():

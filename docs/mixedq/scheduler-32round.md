@@ -3368,6 +3368,42 @@ H800-0 按原版、候选顺序，H800-4 反序。不同时启用紧凑 GPU 所�
 `v3` 四臂退出 0 并恢复 holder。复算使用 `python -m tools.mixedq_prompt_trace_report
 --slot-prefix-ab SLOTS CONTROL`。
 
+#### 槽位向量加紧凑校验：与 Optimus 的同期等 Q 对照
+
+LLaDA 2.1-mini，256 并发，`extension90` FIFO seed `20261206`，Mixed-Q
+软目标 2,320。H800-0 先跑组合，H800-4 先跑冻结 Optimus IBS + T2T。
+每臂预热 8 波，连续计量两个 32 波；只改 Mixed-Q 的私有布局和设备所有权校验，
+不改预算策略。TPF 为每次 decoder forward 的 M2T，吞吐为已交付 token/s。
+
+| 卡 / 窗 | 实算 decoder Q 差（组合相对基线） | 整波 ms：组合 / Optimus | TPF：组合 / Optimus | 交付 token/s：组合 / Optimus |
+| --- | ---: | ---: | ---: | ---: |
+| H800-0 首窗 | +0.129% | 192.04 / 116.47 | 834.47 / 529.53 | 2,965 / 4,131 |
+| H800-0 次窗 | +0.254% | 115.78 / 112.39 | 844.53 / 516.53 | 5,103 / 4,359 |
+| H800-4 首窗 | +0.129% | 150.46 / 115.41 | 834.47 / 529.53 | 3,784 / 4,169 |
+| H800-4 次窗 | +0.254% | 115.27 / 113.82 | 844.53 / 516.53 | 5,125 / 4,304 |
+
+四窗均为满并发，实际 decoder Q 均在 ±0.5%，组合无回退。与同卡槽位向量实验
+的旧执行器对照，两个计量窗的工作账、三个轨迹指纹及全部 90 题回执一致，
+两卡均为 57/90；本轮未评分 Optimus。紧凑校验和槽位向量每窗各命中 32 波，
+紧凑路径每波断言实比行数等于可见读槽账，两窗分别核对了 1,649,507 / 1,829,982
+行；向量覆盖全部 8,415 / 8,395 个非空前缀组。组合版两窗的 prompt Q/F 分别为
+83,287/35 和 76,233/32，Optimus 未采独立 prompt Q，不视为相同。
+
+次窗比同卡旧 Mixed-Q 少 6.4% / 7.8% 整波时间（历史同轨迹对照，不是新增同期
+旧版臂），但仍比同期 Optimus 慢 3.0% / 1.3%。首窗 H800-0 standalone prefill
+由 61.91 升至 98.28 ms/波，同窗 decoder CUDA 为 37.11 → 36.90 ms/波；
+H800-4 的 prefill 为 60.45 → 56.70 ms/波。组合路径值得保留，未达到任何
+一窗的整波减时门槛，不把次窗交付优势当成运行时达标。先处理反复支付的 decoder
+结算和布局，以及首窗补入的发射长尾，不提前调整预算。
+
+n164：`scheduler-host-kv-combined-20261206-v1[-optimus]-h{0,4}` 四臂
+均退出 0，两张卡均重新成为 holder 独占且心跳递增。候选快照以
+`scheduler-compact-separate-20261206-v2-code` 为父，保留稠密前缀描述和分离式设备
+核验，只移入槽位向量逻辑及计数；用 `SCHEDULER_COMBINED_HOST_KV=1` 运行
+`tools/mixedq_llada_cap_recheck.sh ... host-kv-match256`。复算使用
+`python -m tools.mixedq_llada_host_kv_report --combined-control CONTROL ...`，
+结果留在集群 `scheduler-host-kv-combined-20261206-v1-audit/h{0,4}.json`。
+
 #### 打包上传 prompt 元数据
 
 将 prompt 的 `ForwardBatch` 整数列按 dtype 打包，Triton 的 Q/K 指针、索引和零向量也

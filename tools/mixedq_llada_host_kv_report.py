@@ -3,10 +3,30 @@ import argparse
 import json
 from pathlib import Path
 
+from tools.mixedq_prompt_trace_report import _matched_host_kv_windows
 from tools.mixedq_scheduler_report import MEASURED, equal_q_metrics, load_json, read_steady_row_targets
 
 
-def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint):
+def _combined_coverage(candidate, control):
+    info, _, windows = _matched_host_kv_windows((candidate, control))
+    result = []
+    for start, c, ref in windows:
+        if (c.get("ownership_compact_waves") != MEASURED
+                or c.get("ownership_expanded_waves", 0)
+                or c.get("ownership_checked_rows", 0) <= 0
+                or c.get("slot_prefix_waves") != MEASURED
+                or not 0 < c.get("slot_prefix_groups", 0) == c.get("prefix_groups")):
+            raise ValueError("combined run lacks proof of both fast paths in every measured wave")
+        result.append(dict(first_wave=start, compact_waves=c["ownership_compact_waves"],
+                           ownership_checked_rows=c["ownership_checked_rows"],
+                           slot_prefix_waves=c["slot_prefix_waves"], prefix_groups=c["prefix_groups"],
+                           same_trajectory_control_wall_ms=ref["wall_ms"]/MEASURED,
+                           candidate_wall_ms=c["wall_ms"]/MEASURED,
+                           prefill_Q=c["prefill_Q"], prefill_F=c["prefill_F"]))
+    return dict(**info, windows=result)
+
+
+def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, combined_control=None):
     for lane in (mixed_lane, optimus_lane):
         if (lane / "exit").read_text().strip() != "0":
             raise ValueError(f"{lane}: the run and holder restore must exit successfully")
@@ -28,9 +48,12 @@ def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint):
         raise ValueError("run differs from the registered same-card online protocol")
     windows = [equal_q_metrics(a, b) for a, b in zip(mixed["blocks"], opt["blocks"], strict=True)]
     pooled = equal_q_metrics(mixed, opt)
+    combined = {} if combined_control is None else {
+        "combined_fast_paths": _combined_coverage(mixed_path / "1-tuned_decoder_moe", combined_control),
+    }
     return dict(n=n, row_target=row_target, pair=pair, pooled=pooled, windows=windows,
                 meets_latency_goal=pooled["meets_latency_goal"]
-                and all(w["meets_latency_goal"] for w in windows))
+                and all(w["meets_latency_goal"] for w in windows), **combined)
 
 
 def main():
@@ -41,9 +64,12 @@ def main():
     parser.add_argument("--row-target", type=int, required=True)
     parser.add_argument("--corpus", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path, required=True)
+    parser.add_argument("--combined-control", type=Path,
+                        help="original same-GPU Host KV 1-tuned_decoder_moe receipt")
     args = parser.parse_args()
     print(json.dumps(read_pair(args.mixed_lane, args.optimus_lane, args.n, args.row_target,
-                               args.corpus, args.checkpoint), allow_nan=False, indent=2))
+                               args.corpus, args.checkpoint, combined_control=args.combined_control),
+                     allow_nan=False, indent=2))
 
 
 if __name__ == "__main__":
