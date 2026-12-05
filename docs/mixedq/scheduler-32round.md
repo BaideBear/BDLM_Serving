@@ -3487,6 +3487,31 @@ SHA-256 依次为 `1f1ea4725ff87c646d050b680170fc80a2f31f3b91128db22ccadcfff2f89
 均恢复 holder。复现使用封存快照和 `SCHEDULER_COMBINED_HOST_KV=1 SCHEDULER_PREFILL_WIDTH_PROBE=1`
 配合 `host-kv-match256`；`v1/v2` 在产生回执之前退出，不计入结果。
 
+##### 延后中间 Prefill 组的结果校验
+
+保持组宽 32、FIFO、物理槽位和 tuned BF16 路径。对照只延后每波末组的有限值核验；
+候选对中间组也延后，允许主机准备下一组；原有驱动仍在下一次模型发射前检查前一组。
+不延后 KV 所有权校验，不在新的 CUDA stream 上发射。命中计数只证明移过检查点，
+不证明 GPU 与主机实际重叠了多长时间。
+
+| H800-4 | 实际移过的中间组检查 | 整波 ms：对照 → 候选 | 独立 prefill ms：对照 → 候选 |
+| --- | ---: | ---: | ---: |
+| 首窗 | 3 | 226.88 → 219.84 | 132.48 → 126.88 |
+| 次窗 | 0 | 117.34 → 115.87 | 24.26 → 23.66 |
+
+满 256 并发，实际 decoder Q 为 73,235 / 72,893，prefill F 为 35 / 32；三项
+轨迹指纹与 90 题回执相同，两窗均无回退。首窗整波观测减时 3.10%，次窗不命中也
+变快，不能据此归因。此开关只影响少数多组波，**默认关闭**。H800-0 对照生成
+90 题回执，但自动恢复 holder 时 GPU 查询超时，退出 92，候选未发射；后经单独检查
+确认 0 卡 holder 已恢复。H800-4 两臂退出 0 并归还 holder。此处不补跑低覆盖方案，
+不把 H800-0 视为第二次配对，也不作为 Optimus 速度验收。
+
+n164 原始回执 `scheduler-intergroup-prompt-check-20261206-v1[-control]-h4/1-q2320/n256/1-tuned_decoder_moe`，
+候选和对照 `summary.json` 的 SHA-256 分别为
+`63d1c7a27782ff982a8fbd0797afe2808018531598c1f80fb009ead0d4f23bd2`、
+`edfeb062cd24c034cd2fbdfd7d7f18e94d87aec4a53d0a9055a4d3d8dbf7f2ce`。
+复算：`python -m tools.mixedq_prompt_trace_report --intergroup-prompt-check-ab CANDIDATE CONTROL`。
+
 #### 打包上传 prompt 元数据
 
 将 prompt 的 `ForwardBatch` 整数列按 dtype 打包，Triton 的 Q/K 指针、索引和零向量也

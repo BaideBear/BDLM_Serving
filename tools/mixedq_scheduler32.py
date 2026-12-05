@@ -1001,6 +1001,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     if profile_prefill:
         driver.prefill_timing = WaveTiming(runner.device)
     defer_last_prompt_check = os.environ.get("SCHEDULER_DEFER_LAST_PROMPT_CHECK") == "1"
+    defer_all_prompt_checks = os.environ.get("SCHEDULER_DEFER_ALL_PROMPT_CHECKS") == "1"
+    if defer_all_prompt_checks and not (defer_last_prompt_check and unique_prompt_ownership and prefill_kv_only
+                                        and steady_windows == 2):
+        raise ValueError("inter-group overlap requires deferred validation and unique KV-only prompt ownership")
     driver.packed_prompt_metadata = os.environ.get("SCHEDULER_PACKED_PROMPT_METADATA") == "1"
     driver.packed_prompt_groups = 0
     if driver.packed_prompt_metadata and not (
@@ -1070,7 +1074,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 driver.reserve_wave(jobs)
                 deferred.extend(jobs)
             else:
-                driver.pay_prompt_jobs(jobs, defer_prompt_check=last and defer_last_check)
+                defer = defer_last_check and (last or defer_all_prompt_checks)
+                driver.pay_prompt_jobs(jobs, defer_prompt_check=defer)
+                if defer and not last:
+                    if driver.pending_prompt_check is None:
+                        raise RuntimeError("deferred inter-group prompt check did not enqueue")
             pending.clear()
 
         for offset, (index, prompt) in islice(queue, gap):
@@ -1481,6 +1489,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     forward_cuda_ms=timing["forward_cuda_ms"],
                     budget_total_ms=selection["planner_ms"]+timing["budget_vector_ms"],
                     fallback_rounds=bool(selection["fallback_reason"])))
+                if defer_all_prompt_checks:
+                    steady_counts["intergroup_checks_deferred"] += max(0, len(prefill_q)-1)
                 if "numeric_wave_fallback" in selection:
                     steady_counts["numeric_fallback_rounds"] += selection["numeric_wave_fallback"]
                 if profile_settlement:
@@ -1618,6 +1628,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                              quality_completed_at_wave=quality_completed_at,
                                              quality_completed_ms_after_first_window=quality_completed_ms)}
                            if complete_first_cycle else {}),
+                        **({"defer_all_prompt_checks": True} if defer_all_prompt_checks else {}),
                         allocator_restored=True, phase_support="timed prospectively; retirements observed after forward")
 
 

@@ -328,6 +328,32 @@ def audit_wider_prefill(candidate, control):
                 control_peak_bytes=b["window_peak_allocated_bytes"], windows=rows)
 
 
+def audit_intergroup_prompt_check(candidate, control):
+    info, keys, windows = _matched_host_kv_windows((candidate, control))
+    a, b = (read_json(p, "summary.json") for p in (candidate, control))
+    if a.get("defer_all_prompt_checks") is not True or "defer_all_prompt_checks" in b:
+        raise ValueError("expected exactly one inter-group prompt check candidate")
+    rows = []
+    for start, c, ref in windows:
+        moved = c["intergroup_checks_deferred"]
+        if (any(w.get("ownership_compact_waves") != 32 or w.get("slot_prefix_waves") != 32
+                or w["underfilled"] or w["fallback_rounds"] or w["numeric_fallback_rounds"] for w in (c, ref))
+                or not 0 <= moved < c["prefill_F"] or ref.get("intergroup_checks_deferred", 0)
+                or any(c[k] != ref[k] for k in ("prefix_groups", "ownership_checked_rows"))):
+            raise ValueError("inter-group prompt check A/B has invalid path coverage")
+
+        def phases(w):
+            return dict(wall_ms=w["wall_ms"]/32, prefill_ms=w["standalone_prefill_wall_ms"]/32,
+                        forward_cuda_ms=w["forward_cuda_ms"]/32,
+                        tpf=w["M2T"]/32, delivered_tps=1000*w["committed"]/w["wall_ms"])
+
+        rows.append(dict(first_wave=start, **{k: c[k] for k in keys}, intergroup_checks_deferred=moved,
+                         candidate=phases(c), control=phases(ref)))
+    if not any(w["intergroup_checks_deferred"] for w in rows):
+        raise ValueError("inter-group prompt check candidate did not hit a multi-group wave")
+    return dict(**info, windows=rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", type=Path, help="traced 1-tuned_decoder_moe receipt")
@@ -351,6 +377,8 @@ def main():
                        help="compare partitioned and materialized paid visibility checks")
     modes.add_argument("--prefill-width-ab", action="store_true",
                        help="compare widths 64 and 32 on the combined Host KV path")
+    modes.add_argument("--intergroup-prompt-check-ab", action="store_true",
+                       help="compare deferring intermediate prefill checks with deferring the last one only")
     args = parser.parse_args()
     report = (audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab
               else audit_fa2_workspace if args.fa2_workspace_ab
@@ -359,6 +387,7 @@ def main():
               else audit_separate_ownership if args.separate_ownership_ab
               else audit_partitioned_paid_keys if args.paid_key_ab
               else audit_wider_prefill if args.prefill_width_ab
+              else audit_intergroup_prompt_check if args.intergroup_prompt_check_ab
               else audit_slot_prefix if args.slot_prefix_ab else audit)
     print(json.dumps(report(args.trace, args.control), allow_nan=False, indent=2))
 

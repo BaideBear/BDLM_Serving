@@ -6,8 +6,8 @@ import pytest
 
 from bdlm_serving.runtime import mixedq_timing as timing
 from tools.mixedq_prompt_trace_report import (
-    allocator_arm, audit_allocator, audit_fa2_workspace, audit_joint_prelaunch, audit_prompt_metadata,
-    audit_prompt_scratch,
+    allocator_arm, audit_allocator, audit_fa2_workspace, audit_intergroup_prompt_check,
+    audit_joint_prelaunch, audit_prompt_metadata, audit_prompt_scratch,
 )
 
 
@@ -118,6 +118,42 @@ def test_allocator_ab_report_requires_matched_receipts_and_complete_counters(tmp
     (paths[1] / "environment.json").write_text(json.dumps(dict(env, timedb_sha256="new")))
     with pytest.raises(ValueError, match="same GPU, workload and TimeDB"):
         audit_allocator(*paths)
+
+
+def test_intergroup_report_disallows_missing_hits_and_mismatched_trajectory(tmp_path):
+    paths = [tmp_path / name / "1-q" / "n256" / "arm" for name in ("candidate", "control")]
+    env = dict(gpu_uuid="h800", use_private_layout=True, reuse_read_ownership=True, host_kv_leases=True)
+    windows = [
+        dict(first_round=i, wall_ms=3200, decoder_F=32, actual_Q=256, M2T=64, committed=32,
+             prefill_Q=128, prefill_F=32 + (3 if i == 0 else 0), request_rounds=32, completed=5,
+             underfilled=0, fallback_rounds=0, numeric_fallback_rounds=0, standalone_prefill_wall_ms=256,
+             forward_cuda_ms=640, ownership_compact_waves=32, slot_prefix_waves=32, prefix_groups=32,
+             ownership_checked_rows=256)
+        for i in (0, 32)
+    ]
+    summary = dict(steady_windows=windows, decoder_metadata_sha256="decoder",
+                   sample_steps_sha256="samples", warmup_sample_steps_sha256="warmup")
+    for path in paths:
+        path.mkdir(parents=True)
+        (path.parents[2] / "exit").write_text("0\n")
+        (path / "quality.json").write_text(json.dumps(dict(requests=list(range(90)))))
+        (path / "environment.json").write_text(json.dumps(env))
+        (path / "summary.json").write_text(json.dumps(summary))
+    with pytest.raises(ValueError, match="exactly one"):
+        audit_intergroup_prompt_check(*paths)
+    candidate = dict(summary, defer_all_prompt_checks=True,
+                     steady_windows=[dict(w, intergroup_checks_deferred=0) for w in windows])
+    (paths[0] / "summary.json").write_text(json.dumps(candidate))
+    with pytest.raises(ValueError, match="did not hit a multi-group wave"):
+        audit_intergroup_prompt_check(*paths)
+    candidate["steady_windows"][0]["intergroup_checks_deferred"] = 3
+    (paths[0] / "summary.json").write_text(json.dumps(candidate))
+    windows_report = audit_intergroup_prompt_check(*paths)["windows"]
+    assert [row["intergroup_checks_deferred"] for row in windows_report] == [3, 0]
+    candidate["sample_steps_sha256"] = "changed"
+    (paths[0] / "summary.json").write_text(json.dumps(candidate))
+    with pytest.raises(ValueError, match="changed the frozen trajectory"):
+        audit_intergroup_prompt_check(*paths)
 
 
 @pytest.fixture
