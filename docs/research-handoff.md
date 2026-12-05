@@ -4,6 +4,12 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 5 日，Host KV 同期等 Q 对照。** [128 / 256 并发](mixedq/scheduler-32round.md#host-kv-与冻结-optimus-的同期等-q-对照)：
+各窗实际 decoder Q 差异均 ≤0.26%。128 的首窗比 Optimus 少用 12.77% 墙钟，
+其余三窗落后。256 合计 149.22 对 114.97 ms/波；都未通过 20% 门槛。
+两个慢窗主要伴随独立 prompt prefill 墙钟上涨，decoder CUDA 大体稳定；优先细分
+prompt 路径，不据此调整预算，不将未采集的 Optimus prompt Q 当成等量。
+
 **12 月 5 日，128 并发的私有 KV 分配对照。** [双卡换序回执](mixedq/scheduler-32round.md#把私有-kv-空闲表移到主机)：
 同一 Mixed-Q 执行器内，整波 186.97 → 97.10 / 191.71 → 111.60 ms；实算 Q、TPF、
 输出 ID 和 90 题结果不变，次窗收益不稳定，尚未与同期 Optimus 等 Q 验收。
