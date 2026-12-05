@@ -107,6 +107,13 @@ class NumericPriceMenus:
         for column, value in zip(self.state_columns, metadata, strict=True):
             column[index] = value
 
+    def legal_menus(self):
+        rows = np.frombuffer(self.rows, dtype=_DTYPE).reshape(self.n, _LANES).tolist()
+        offers = np.frombuffer(self.offers, dtype=np.uint8).reshape(self.n, _LANES).tolist()
+        return tuple(tuple(Action(offer, count, gain, flags)
+                           for offer, (gain, count, flags) in zip(lanes, menu, strict=True) if count)
+                     for lanes, menu in zip(offers, rows, strict=True))
+
     def actions(self, records, picks):
         request = np.arange(self.n)
         offers = np.frombuffer(self.offers, dtype=np.uint8).reshape(self.n, _LANES)[request, picks]

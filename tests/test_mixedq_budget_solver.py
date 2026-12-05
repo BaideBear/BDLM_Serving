@@ -5,10 +5,36 @@ from random import Random
 
 import pytest
 
-from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_priced
+from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_greedy, solve_priced
 from bdlm_serving.runtime.mixedq_native_planner import NativePricePlanner, NumericPriceMenus
 from bdlm_serving.runtime.mixedq_stage_bias import advance_block_rounds, stage_offer
 from bdlm_serving.methods.t2t.mud_response import MUDResponse
+
+
+def test_greedy_keeps_mandatory_rows_and_can_leave_slack_for_timedb():
+    menus = ((Action(32, 5, 0., 2),),
+             (Action(4, 4, 3.), Action(8, 8, 5.), Action(16, 16, 7., 1)))
+
+    def timing(rows, flags):
+        assert flags & 2
+        return {"status": "exact", "time_ms": 1. if rows <= 13 else 10.}
+
+    assert solve_greedy(menus, row_limit=8, lookup=timing) == (None, {"over_capacity": 1})
+    for cap, rows in ((9, 9), (13, 13), (21, 13)):
+        best, _ = solve_greedy(menus, row_limit=cap, lookup=timing)
+        assert best.rows == rows and best.actions[0] == menus[0][0]
+        exact, _ = solve(menus, row_limit=cap, lookup=timing)
+        assert exact.gain/exact.time_ms >= best.gain/best.time_ms
+
+
+def test_numeric_menus_restore_order_and_exclude_padding():
+    batch = NumericPriceMenus(2)
+    from struct import pack
+
+    menu = (Action(4, 3, 2., 1), Action(8, 8, 4.))
+    batch.set_menu(0, menu, b"".join(pack("=dii", a.gain, a.rows, a.flags) for a in menu).ljust(80, b"\0"))
+    batch.set_menu(1, menu[:1], pack("=dii", 2., 3, 1).ljust(80, b"\0"))
+    assert batch.legal_menus() == (menu, menu[:1])
 
 
 def test_stage_protection_counts_paid_tail_and_preserves_2b_gate():

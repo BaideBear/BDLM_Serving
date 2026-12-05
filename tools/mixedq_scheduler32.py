@@ -18,10 +18,10 @@ from time import perf_counter_ns, thread_time_ns
 
 from bdlm_serving.methods.t2t.mud_response import MUDResponse
 from bdlm_serving.runtime.mixedq_budget_input import BudgetGrant, BudgetVector, InvalidBudgetVector, OrderedBudgetVector
-from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_priced
+from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_greedy, solve_priced
 from bdlm_serving.runtime.mixedq_gain_table import GainTable
 from bdlm_serving.runtime.mixedq_native_planner import (
-    NATIVE_QUOTE_FIELDS, POSITION_KEYS, NativePricePlanner, NumericPriceMenus,
+    NATIVE_QUOTE_FIELDS, POSITION_KEYS, NativePricePlanner, NumericPriceChoice, NumericPriceMenus,
     load_native_budget_validator, load_native_paid_block, load_native_quote_state,
 )
 from bdlm_serving.runtime.mixedq_prefix_cost import ClosingPrefixCost
@@ -192,7 +192,7 @@ class BudgetPolicy:
                  gain_table=None, compact_state=False, native_quote_state=None, terminal_counts=False,
                  numeric_menus=None, numeric_menu_columns=False, profile_numeric_quotes=False,
                  numeric_joint_menu=False, numeric_eos_menu=False, batched_quote=False, packed_paid_head=False,
-                 stage_mode=None):
+                 stage_mode=None, numeric_solver=None):
         if shared_quote_menu and not rows_only:
             raise ValueError("the shared menu produces rows-only quotes")
         if quote_usage and not shared_quote_menu:
@@ -231,6 +231,7 @@ class BudgetPolicy:
         self.bound_rows = bound_rows
         self.row_target = row_target
         self.stage_mode = stage_mode
+        self.numeric_solver = numeric_solver
         self.head_close_bonus = head_close_bonus
         self.delay_early_spawn = delay_early_spawn
         self.shared_quote_menu = shared_quote_menu
@@ -440,9 +441,18 @@ class BudgetPolicy:
             metadata = states if columns is None else zip(*columns)
             stage = [stage_offer(self.stage_mode, B, live.block_rounds[0], meta[2], meta[6], width)
                      for live, meta, width in zip(ready, metadata, self.native_price.stage_widths(batch), strict=True)]
-        best, coverage = self.native_price.solve_numeric(
-            batch, row_limit=row_limit, lookup=self.lookup, audit=audit,
-            preferred=[q for _, q in stage] if stage and self.stage_mode != "off" else None)
+        solver = self.numeric_solver or "price"
+        if solver == "price":
+            best, coverage = self.native_price.solve_numeric(
+                batch, row_limit=row_limit, lookup=self.lookup, audit=audit,
+                preferred=[q for _, q in stage] if stage and self.stage_mode != "off" else None)
+        else:
+            solve_menu = solve_greedy if solver == "greedy" else solve
+            best, coverage = solve_menu(batch.legal_menus(), row_limit=row_limit, lookup=self.lookup)
+            if best is not None and columns is not None:
+                best = NumericPriceChoice(best.rows, best.time_receipt,
+                                          [a.offer for a in best.actions], [a.rows for a in best.actions],
+                                          [a.gain for a in best.actions])
         solver_ms = elapsed(start)
         if best is None:
             # The existing policy owns safety fallback, including the exact DP.
@@ -470,7 +480,7 @@ class BudgetPolicy:
             for live, row, (label, preferred) in zip(ready, traces, stage, strict=True):
                 row.update(block_rounds=live.block_rounds[0], request_stage=label, preferred_offer=preferred,
                            stage_bonus=int(row["offer"] == preferred))
-        return traces, dict(preview_ms=preview_ms, solver_ms=solver_ms, coverage=coverage, solver="price",
+        return traces, dict(preview_ms=preview_ms, solver_ms=solver_ms, coverage=coverage, solver=solver,
                             price_fallback=False, numeric_menu_hits=native_hits, numeric_wave_fallback=False,
                             paid_head_hits=paid_head_hits,
                             terminal_quote_hits=terminal_hits,
@@ -1107,11 +1117,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             quote_wave = driver.decoder_wave
             if audit_price and i < WARMUP:
                 chosen, selection = chooser.choose(ready, audit_price=True, audit_row_target=policy.row_target)
-            elif compare_menu_reuse and i < WARMUP and chooser is policy:
-                chosen, selection = policy.choose(ready, audit_menu_reuse=True)
+            elif compare_menu_reuse and i < WARMUP and (chooser is policy or policy.numeric_solver):
+                chosen, selection = chooser.choose(ready, audit_menu_reuse=True)
             else:
                 chosen, selection = chooser.choose(ready)
-            if getattr(policy, "stage_mode", None) is not None:
+            if getattr(policy, "stage_mode", None) is not None or getattr(policy, "numeric_solver", None):
                 billed = sum(row["quoted_rows"] for row in chosen)
                 floor = selection["legal_row_floor"]
                 if billed > max(policy.row_target, floor):
@@ -1119,7 +1129,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             selection["planner_ms"] = elapsed(choose_start)
             if chooser is not policy and chooser.costs is not policy.costs:
                 policy.choose(ready)  # Prime the alternate time table without advancing this warmup state.
-            elif compare_menu_reuse and chooser is not policy:
+            elif compare_menu_reuse and chooser is not policy and not policy.numeric_solver:
                 policy.choose(ready, audit_menu_reuse=True)
             if inspect_wave is not None:
                 inspect_wave(driver, ready, chosen, i-WARMUP, timer)
@@ -1248,10 +1258,21 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 if physical_forwards != 1+len(prefill_q):
                     raise RuntimeError("physical forwards differ from the decoder and standalone prompt ledger")
             if steady_windows > 1 and WARMUP <= i < steady_end:
-                if getattr(policy, "stage_mode", None) is not None:
+                if getattr(policy, "stage_mode", None) is not None or getattr(policy, "numeric_solver", None):
                     steady_counts["cap_excess_waves"] += int(billed > policy.row_target)
                     steady_counts["max_decoder_Q"] = max(steady_counts["max_decoder_Q"], billed)
                     steady_counts["cap_excess_Q"] += max(0, billed-policy.row_target)
+                if getattr(policy, "numeric_solver", None):
+                    steady_counts["solver_ms"] += selection["solver_ms"]
+                    steady_counts["planner_ms"] += selection["planner_ms"]
+                    steady_counts["solver_mode_mismatches"] += int(
+                        selection["solver"] != policy.numeric_solver or selection["numeric_wave_fallback"])
+                    prediction = selection["predicted_iter"]
+                    if prediction is not None:
+                        gain = sum(row["predicted_m2t"] for row in chosen)
+                        steady_counts["predicted_M2T"] += gain
+                        steady_counts["predicted_iter_ms"] += prediction["time_ms"]
+                if getattr(policy, "stage_mode", None) is not None:
                     for row in chosen:
                         stage = row["request_stage"]
                         steady_counts[f"stage_{stage}_requests"] += 1
@@ -1562,6 +1583,8 @@ def main():
                         help="use a common physical row target in a paired price or priced runtime comparison")
     parser.add_argument("--stage-bias", choices=STAGE_ARMS,
                         help="compare phase preferences inside the same decoder Q envelope")
+    parser.add_argument("--numeric-solver", choices=("price", "greedy", "dp"),
+                        help="compare solvers with the same native candidate quotes")
     parser.add_argument("--use-price-solver", action="store_true",
                         help="use resource-price search with exact DP fallback for dynamic budgets")
     parser.add_argument("--paired-kv-leases", action="store_true",
@@ -1639,6 +1662,9 @@ def main():
     if args.stage_bias is not None and not (
             args.price_row_target and args.native_numeric_menus and args.decoder_moe_arm == "tuned_decoder_moe"):
         parser.error("stage bias requires a shared row target and the isolated tuned numeric price path")
+    if args.numeric_solver is not None and (args.stage_bias is not None or not (
+            args.price_row_target and args.native_numeric_menus and args.decoder_moe_arm == "tuned_decoder_moe")):
+        parser.error("the solver comparison requires the tuned numeric path, a shared row target and no stage bias")
     if args.paired_price_solver and args.use_price_solver:
         parser.error("the price comparison selects its solver separately per arm")
     if args.use_prefill_kv_only and (args.phase_replay or args.paired_prefill_kv):
@@ -1971,11 +1997,14 @@ def main():
                                         numeric_joint_menu=args.numeric_joint_menu,
                                         numeric_eos_menu=args.numeric_eos_menu,
                                         batched_quote=args.batched_quote, packed_paid_head=args.packed_paid_head,
-                                        stage_mode=args.stage_bias))
+                                        stage_mode=args.stage_bias, numeric_solver=args.numeric_solver))
             warmup_policy = None
-            if args.stage_bias is not None:
+            if args.stage_bias is not None or args.numeric_solver is not None:
                 warmup_policy = copy(policy)
-                warmup_policy.stage_mode = "off"
+                if args.stage_bias is not None:
+                    warmup_policy.stage_mode = "off"
+                else:
+                    warmup_policy.numeric_solver = "price"
             elif args.paired_price_solver or priced_runtime_pair:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
                                              rows_only=rows_only, bound_rows=bound_rows,
@@ -2216,6 +2245,8 @@ def main():
                 metadata.update(row_target=row_target, warmup_row_target=None, candidate_preview="rows_only")
             if args.stage_bias is not None:
                 metadata.update(stage_bias=args.stage_bias, warmup_row_target=row_target)
+            if args.numeric_solver is not None:
+                metadata.update(budget_solver=args.numeric_solver, warmup_row_target=row_target)
             if candidate is None:
                 metadata.pop("closing_timedb_sha256", None)
                 metadata.pop("closing_timedb_config_hash", None)

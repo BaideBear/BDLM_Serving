@@ -1140,7 +1140,8 @@ def _summarize_row_target_abba(runs, tasks, scored):
     ])
 
 
-def read_steady_row_targets(windows, optimus, corpus, checkpoint, *, abba=False, stage_bias=False):
+def read_steady_row_targets(windows, optimus, corpus, checkpoint, *, abba=False, stage_bias=False,
+                            solver_comparison=False):
     if not windows or (abba and (optimus is not None or len(windows) != 4)):
         raise ValueError("ABBA requires four standalone arms")
     from transformers import AutoTokenizer
@@ -1174,10 +1175,13 @@ def read_steady_row_targets(windows, optimus, corpus, checkpoint, *, abba=False,
         if (window["gpu_uuid"].removeprefix("GPU-") != gpu or window["row_target"] is None
                 or any(env[k] != baseline[k] for k in ("cohort", "seed", "queue_sha256", "cap"))
                 or env["cohort"] != "extension90" or env["cap"] != CAP or env["corpus_sha256"] != corpus_sha
-                or env["checkpoint_config_sha256"] != checkpoint_key or env["budget_solver"] != "price"
+                or env["checkpoint_config_sha256"] != checkpoint_key
+                or (not solver_comparison and env["budget_solver"] != "price")
                 or not all(env.get(k) for k in ("tuned_prefill_moe", "unique_prompt_ownership", "compact_decoder_audit"))):
             raise ValueError(f"{path}: budget scan changed the cohort, hardware, or tuned runtime")
         variant_keys = {"row_target", "stage_bias"} if stage_bias else {"row_target"}
+        if solver_comparison:
+            variant_keys.add("budget_solver")
         common.add(fingerprint({k: v for k, v in env.items() if k not in variant_keys}))
         blocks = summary["steady_windows"]
         stats = _summarize_steady_blocks(blocks, n, expected)
@@ -1688,6 +1692,10 @@ def main():
     stages.add_argument("--tight", action="store_true", help="score the registered two-arm 3,072-row test")
     stages.add_argument("--corpus", type=Path, required=True)
     stages.add_argument("--checkpoint", type=Path, required=True)
+    solvers = commands.add_parser("solver-comparison")
+    solvers.add_argument("lanes", type=Path, nargs=2)
+    solvers.add_argument("--corpus", type=Path, required=True)
+    solvers.add_argument("--checkpoint", type=Path, required=True)
     sweep = commands.add_parser("row-sweep")
     sweep.add_argument("windows", type=Path, nargs="+")
     row_targets = commands.add_parser("row-targets")
@@ -1767,6 +1775,9 @@ def main():
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "stage-bias":
         print(json.dumps(read_stage_bias(args.lanes, args.corpus, args.checkpoint, tight=args.tight),
+                         ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "solver-comparison":
+        print(json.dumps(read_solver_comparison(args.lanes, args.corpus, args.checkpoint),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-sweep":
         print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
@@ -2041,6 +2052,45 @@ def read_stage_bias(lanes, corpus, checkpoint, *, tight=False):
         batches.append(batch)
     if len({b["gpu_uuid"] for b in batches}) != 2 or batches[0]["order"] != batches[1]["order"][::-1]:
         raise ValueError("expected a counterbalanced two-card run")
+    return {"batches": batches}
+
+
+def read_solver_comparison(lanes, corpus, checkpoint):
+    registered = ("price", "greedy", "dp")
+    label = "1-tuned_decoder_moe"
+    cap = 3072
+    batches = []
+    for lane in lanes:
+        if (lane/"exit").read_text().strip() != "0":
+            raise ValueError(f"{lane}: lane did not finish")
+        windows = sorted(lane.glob("[1-3]-q*-*/n256"))
+        arms = {load_json(root/label/"environment.json")["budget_solver"]: root for root in windows}
+        order = tuple(arms)
+        if len(windows) != len(registered) or order not in (registered, registered[::-1]):
+            raise ValueError(f"{lane}: incomplete or unexpected solver order {order}")
+        batch = read_steady_row_targets([arms[a] for a in registered], None, corpus, checkpoint,
+                                        solver_comparison=True)
+        batch["order"] = order
+        warmup = set()
+        for arm, run in zip(registered, batch["sglang"], strict=True):
+            run["solver"] = arm
+            warmup.add(run["first_window"]["warmup_sample_steps_sha256"])
+            if (run["target_Q"] != cap or run["underfilled"] or run["fallback_rounds"] or run["decoder_F"] != 64
+                    or any(b["solver_mode_mismatches"] or b["cap_excess_waves"] or b["max_decoder_Q"] > cap
+                           for b in run["blocks"])):
+                raise ValueError(f"{lane}: unqualified solver comparison")
+            waves = [json.loads(s) for s in (arms[arm]/label/"rounds.jsonl").read_text().splitlines()]
+            if any(w["solver"] != arm or w["actual_Q"] > cap or w["numeric_wave_fallback"] for w in waves):
+                raise ValueError(f"{lane}: detailed ledger disagrees with solver or cap")
+            for key in ("solver_ms", "planner_ms", "actual_Q"):
+                run["first_window"][key] = quantile_ms([w[key] for w in waves])
+            run["predicted_m2t_per_ms"] = (sum(b["predicted_M2T"] for b in run["blocks"]) /
+                                           sum(b["predicted_iter_ms"] for b in run["blocks"]))
+        if len(warmup) != 1 or None in warmup:
+            raise ValueError("solver arms must share a capped price warmup")
+        batches.append(batch)
+    if len({b["gpu_uuid"] for b in batches}) != 2 or batches[0]["order"] != batches[1]["order"][::-1]:
+        raise ValueError("expected a reversed two-card run")
     return {"batches": batches}
 
 
