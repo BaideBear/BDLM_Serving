@@ -152,6 +152,35 @@ FlashInfer 0.7.6、CuTe DSL 4.8.0 的五个 wheel 按官方 SHA-256 校验后放
 （nvcc 12.8.93，cudart / CCCL 12.8.90），仅 SGLang 实验进程使用该 Toolkit。
 集群默认 toolkit 和冻结 Optimus 不改。
 
+`v4` 完成 8/8 档并退出 0。每臂预热 3 次、每档交错 9 组、每组 5 次。
+表内为单层 CUDA 时间中位数（ms），Triton 使用设定分块的 out-of-place 路径；
+CuTe DSL 使用 FlashInfer 默认 tactic 和确定性归并。本轮不做 tactic 搜索。
+
+| 实算 Q | 冻结 Optimus | SGLang Triton | BF16 CuTe DSL |
+| ---: | ---: | ---: | ---: |
+| 32 | 0.561 | 0.558 | 0.616 |
+| 128 | 0.862 | 0.861 | 0.949 |
+| 512 | 0.960 | 0.993 | 1.031 |
+| 1,024 | 1.014 | 0.998 | 1.069 |
+| 1,536 | 1.069 | 1.058 | 1.107 |
+| 2,280 | 1.194 | 1.146 | 1.178 |
+| 3,072 | 1.292 | 1.239 | 1.279 |
+| 4,096 | 1.434 | 1.383 | 1.397 |
+
+与现用 Triton 相比，CuTe DSL 八档 CUDA 计时慢 0.98%–10.41%，同步墙钟也全部
+更高。完整输出有限，同一输入重跑逐位相同；与现用 Triton 的全张量相对 L2 为
+0.459%–0.464%，绝对最大差 0.125。它在 2,280 及以上三档略快于冻结 Optimus
+的路由专家，但现用 Triton 已更快，不晋级整模或默认路径。这个结论不外推到
+自动调参、原子归并、Gemma 或真实请求的路由直方图。n164 的 4 卡已恢复 holder。
+复算入口 `python -m tools.mixedq_moe_width_report moe-sm90-20261205-h4-v4 --compare-cutedsl`；
+原始 JSONL 与 `summary.csv` 留在该目录，其 SHA-256 分别为：
+
+| 文件 | SHA-256 |
+| --- | --- |
+| `optimus.jsonl` | `10a8395c46c2b6e8aa601153e7297c69b1efe025e89c2379b478cff2b5258803` |
+| `sglang.jsonl` | `a86c27739b03b38ace1b37860077d81b8484fa327a55a59f909a46e81991b8b1` |
+| `summary.csv` | `e429e86c2904cbb0d6ff72aa236824b619c4e595d1401387a78fcde235e6200a` |
+
 ## H800 初筛：固定地址的 CUDA Graph 回放
 
 使用 Optimus 留下的八个 LLaDA 2.1-mini 真实混合 Q 形状。每波有 128 个请求，

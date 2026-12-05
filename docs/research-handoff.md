@@ -4,6 +4,11 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 5 日，开源 MoE 初筛。** [H800-4 BF16 CuTe DSL](mixedq/open-source-runtime-candidates.md#h800-初筛flashinfer-076-bf16-cute-dsl)
+在独立 CUDA 12.8 环境完成 8 档；默认 tactic 加确定性归并比现用 SGLang Triton 慢
+0.98%–10.41%，不替换。优先验证不改变前向形状的补入重叠。此证据只覆盖 LLaDA
+单层路由专家，不是 Gemma 结果或同 Q 整波验收。
+
 **12 月 5 日，补入长尾定位。** [双卡无额外同步探针](mixedq/scheduler-32round.md#补入长尾的无额外同步探针)：
 128、256 的代表慢波里，prompt 模型调用墙钟为 641 / 860 ms，而主线程 CPU 仅
 34 / 65 ms。绑定与末组检查等待未出现同等放大。采样和逐题结果不变；下一步用
