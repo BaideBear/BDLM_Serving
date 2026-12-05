@@ -1,0 +1,1241 @@
+{
+  "batches": [
+    {
+      "gpu": 0,
+      "order": [
+        false,
+        true
+      ],
+      "pair": {
+        "n": 256,
+        "gpu_uuid": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "seed": 20261206,
+        "cohort": "extension90",
+        "queue_sha256": "eaf25258dc1b63b9b85de2cfc1f1994c1839631d3b1360d2d8ff8534c677c54e",
+        "corpus_sha256": "316dad3b6584e48322e4ae9dd78dd1f87b00ab6cfa03f0d622880da7a73a9818",
+        "config_sha256": "a32785322de3077e8a9b3c4dc9ae0c4da77c6de08b582300009ecaec20f1cfd1",
+        "scorer_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354",
+        "sglang": [
+          {
+            "source": "1-q2320",
+            "target_Q": 2320,
+            "blocks": [
+              {
+                "first_round": 0,
+                "decoder_F": 32,
+                "wall_ms": 5183.862675,
+                "historical_events_retained": 0,
+                "committed": 18219,
+                "M2T": 26703,
+                "actual_Q": 73235,
+                "prefill_Q": 83287,
+                "prefill_F": 35,
+                "request_rounds": 8192,
+                "underfilled": 0,
+                "completed": 583,
+                "forward_cuda_ms": 1185.5414428710938,
+                "budget_total_ms": 27.719130999999997,
+                "fallback_rounds": 0,
+                "numeric_fallback_rounds": 0,
+                "detailed_decoder_waves": 32,
+                "decoder_bookkeeping_ms": 172.00903799999998,
+                "decoder_ledger_audit_ms": 69.22990399999999,
+                "decoder_sample_commit_ms": 769.6901959999999,
+                "decoder_layout_ms": 661.724723,
+                "decoder_bind_ms": 340.136352,
+                "standalone_prefill_wall_ms": 1844.9683949999996
+              },
+              {
+                "first_round": 32,
+                "decoder_F": 32,
+                "wall_ms": 4618.248373,
+                "historical_events_retained": 0,
+                "committed": 18905,
+                "M2T": 27025,
+                "actual_Q": 72893,
+                "prefill_Q": 76233,
+                "prefill_F": 32,
+                "request_rounds": 8192,
+                "underfilled": 0,
+                "completed": 572,
+                "forward_cuda_ms": 1154.6821784973145,
+                "budget_total_ms": 30.718045000000004,
+                "fallback_rounds": 0,
+                "numeric_fallback_rounds": 0,
+                "detailed_decoder_waves": 0,
+                "decoder_bookkeeping_ms": 52.082203,
+                "decoder_ledger_audit_ms": 77.43196100000002,
+                "decoder_sample_commit_ms": 659.545491,
+                "decoder_layout_ms": 686.321725,
+                "decoder_bind_ms": 372.63698100000005,
+                "standalone_prefill_wall_ms": 1352.0261510000003
+              }
+            ],
+            "decoder_F": 64,
+            "wall_ms": 9802.111048,
+            "committed_tps": 3787.3474212042,
+            "tpf": 839.5,
+            "committed": 37124,
+            "M2T": 53728,
+            "actual_Q": 146128,
+            "request_rounds": 16384,
+            "underfilled": 0,
+            "fallback_rounds": 0,
+            "first_window": {
+              "active": [
+                256,
+                256
+              ],
+              "physical_q_range": [
+                2002,
+                2320
+              ],
+              "legal_row_floor_range": [
+                1040,
+                1295
+              ],
+              "row_target_hits": 3,
+              "row_target_overruns": 0,
+              "max_target_overrun": 0,
+              "closing_error_pct": [
+                32,
+                200.3997376216816,
+                213.94477472298496
+              ],
+              "inventory": {
+                "before": {
+                  "decoded_pending": 4252,
+                  "debt": 1477
+                },
+                "after": {
+                  "decoded_pending": 4254,
+                  "debt": 1009
+                }
+              },
+              "mud_offers": [
+                [
+                  "0 < M ≤ 8",
+                  4,
+                  917
+                ],
+                [
+                  "0 < M ≤ 8",
+                  8,
+                  68
+                ],
+                [
+                  "0 < M ≤ 8",
+                  16,
+                  1112
+                ],
+                [
+                  "0 < M ≤ 8",
+                  32,
+                  46
+                ],
+                [
+                  "0 < M ≤ 8",
+                  64,
+                  59
+                ],
+                [
+                  "8 < M ≤ 16",
+                  4,
+                  1162
+                ],
+                [
+                  "8 < M ≤ 16",
+                  8,
+                  313
+                ],
+                [
+                  "8 < M ≤ 16",
+                  16,
+                  126
+                ],
+                [
+                  "8 < M ≤ 16",
+                  32,
+                  31
+                ],
+                [
+                  "8 < M ≤ 16",
+                  64,
+                  19
+                ],
+                [
+                  "M = 0, D > 0",
+                  4,
+                  86
+                ],
+                [
+                  "M = 0, D > 0",
+                  32,
+                  882
+                ],
+                [
+                  "M = 0, D > 0",
+                  64,
+                  138
+                ],
+                [
+                  "M > 16",
+                  4,
+                  1596
+                ],
+                [
+                  "M > 16",
+                  8,
+                  304
+                ],
+                [
+                  "M > 16",
+                  16,
+                  36
+                ],
+                [
+                  "M > 16",
+                  32,
+                  10
+                ],
+                [
+                  "M > 16",
+                  64,
+                  7
+                ],
+                [
+                  "U > 0",
+                  4,
+                  128
+                ],
+                [
+                  "U > 0",
+                  8,
+                  72
+                ],
+                [
+                  "U > 0",
+                  16,
+                  133
+                ],
+                [
+                  "U > 0",
+                  32,
+                  947
+                ]
+              ],
+              "rounds_sha256": "eff82f1a6ce58c72bf47901b09309a518146149a6fc2b87867ee05951ba80435",
+              "transition_sha256": "039e2f1a5dcdc8be5130b0733226edb874ee38b2fde2c65ce82d1dc0bb9d3154",
+              "decoder_metadata_sha256": "d0c3d18c7a42d186211c9875d3cd3a514b40a0436fcb42c72744e7ddc15a54ba",
+              "sample_steps_sha256": "3a56993d51caf5d35fda2608955db126f4ed7318224ae93b462b97a6f64972f3",
+              "warmup_sample_steps_sha256": "d497b845aedf0a2a887d479dc572e4f9f022d80741b04475dbb0027ef64a1df2"
+            },
+            "first_window_planning_ms": {
+              "p50": 0.851561,
+              "p95": 0.9570790499999999
+            },
+            "quality_completed_at_wave": 151,
+            "stopped_at_wave": 151,
+            "quality_source_sha256": "35e5a7c588f7266dccf679847ddb7b2dd9c81c56647ff43f5f225468c56dcc5d",
+            "cases_sha256": "40045a38db75134a149eec6fa38ba7cd9cd62ba50e3aa86a62e4cdb5ec9a42b6",
+            "stops": {
+              "eos": 89,
+              "max_new_tokens": 1
+            },
+            "quality_total_Q": 14188,
+            "quality_total_F": 1120,
+            "quality_vs_first": [
+              {
+                "dataset": "mbpp",
+                "n": 30,
+                "same_ids": 30,
+                "correct_first": 22,
+                "correct_current": 22,
+                "wins_current": 0,
+                "losses_current": 0,
+                "timeouts_first": 0,
+                "timeouts_current": 0
+              },
+              {
+                "dataset": "mmlu",
+                "n": 60,
+                "same_ids": 60,
+                "correct_first": 35,
+                "correct_current": 35,
+                "wins_current": 0,
+                "losses_current": 0,
+                "timeouts_first": 0,
+                "timeouts_current": 0
+              },
+              {
+                "dataset": "all",
+                "n": 90,
+                "same_ids": 90,
+                "correct_first": 57,
+                "correct_current": 57,
+                "wins_current": 0,
+                "losses_current": 0,
+                "timeouts_first": 0,
+                "timeouts_current": 0
+              }
+            ]
+          },
+          {
+            "source": "2-q2320",
+            "target_Q": 2320,
+            "blocks": [
+              {
+                "first_round": 0,
+                "decoder_F": 32,
+                "wall_ms": 5001.489956,
+                "historical_events_retained": 0,
+                "committed": 18219,
+                "M2T": 26703,
+                "actual_Q": 73235,
+                "prefill_Q": 83287,
+                "prefill_F": 35,
+                "request_rounds": 8192,
+                "underfilled": 0,
+                "completed": 583,
+                "forward_cuda_ms": 1179.769515991211,
+                "budget_total_ms": 24.966708999999998,
+                "fallback_rounds": 0,
+                "numeric_fallback_rounds": 0,
+                "detailed_decoder_waves": 32,
+                "decoder_bookkeeping_ms": 106.17321099999998,
+                "decoder_ledger_audit_ms": 68.221996,
+                "decoder_sample_commit_ms": 705.1962500000001,
+                "decoder_layout_ms": 584.8420169999999,
+                "decoder_bind_ms": 344.011473,
+                "standalone_prefill_wall_ms": 1431.3847520000004
+              },
+              {
+                "first_round": 32,
+                "decoder_F": 32,
+                "wall_ms": 4285.280889,
+                "historical_events_retained": 0,
+                "committed": 18905,
+                "M2T": 27025,
+                "actual_Q": 72893,
+                "prefill_Q": 76233,
+                "prefill_F": 32,
+                "request_rounds": 8192,
+                "underfilled": 0,
+                "completed": 572,
+                "forward_cuda_ms": 1150.2119102478027,
+                "budget_total_ms": 29.257449,
+                "fallback_rounds": 0,
+                "numeric_fallback_rounds": 0,
+                "detailed_decoder_waves": 0,
+                "decoder_bookkeeping_ms": 51.82509800000002,
+                "decoder_ledger_audit_ms": 75.933577,
+                "decoder_sample_commit_ms": 643.144449,
+                "decoder_layout_ms": 616.654592,
+                "decoder_bind_ms": 374.3272309999999,
+                "standalone_prefill_wall_ms": 763.380715
+              }
+            ],
+            "decoder_F": 64,
+            "wall_ms": 9286.770845,
+            "committed_tps": 3997.514380360486,
+            "tpf": 839.5,
+            "committed": 37124,
+            "M2T": 53728,
+            "actual_Q": 146128,
+            "request_rounds": 16384,
+            "underfilled": 0,
+            "fallback_rounds": 0,
+            "first_window": {
+              "active": [
+                256,
+                256
+              ],
+              "physical_q_range": [
+                2002,
+                2320
+              ],
+              "legal_row_floor_range": [
+                1040,
+                1295
+              ],
+              "row_target_hits": 3,
+              "row_target_overruns": 0,
+              "max_target_overrun": 0,
+              "closing_error_pct": [
+                32,
+                175.09093663267336,
+                203.3892228775617
+              ],
+              "inventory": {
+                "before": {
+                  "decoded_pending": 4252,
+                  "debt": 1477
+                },
+                "after": {
+                  "decoded_pending": 4254,
+                  "debt": 1009
+                }
+              },
+              "mud_offers": [
+                [
+                  "0 < M ≤ 8",
+                  4,
+                  917
+                ],
+                [
+                  "0 < M ≤ 8",
+                  8,
+                  68
+                ],
+                [
+                  "0 < M ≤ 8",
+                  16,
+                  1112
+                ],
+                [
+                  "0 < M ≤ 8",
+                  32,
+                  46
+                ],
+                [
+                  "0 < M ≤ 8",
+                  64,
+                  59
+                ],
+                [
+                  "8 < M ≤ 16",
+                  4,
+                  1162
+                ],
+                [
+                  "8 < M ≤ 16",
+                  8,
+                  313
+                ],
+                [
+                  "8 < M ≤ 16",
+                  16,
+                  126
+                ],
+                [
+                  "8 < M ≤ 16",
+                  32,
+                  31
+                ],
+                [
+                  "8 < M ≤ 16",
+                  64,
+                  19
+                ],
+                [
+                  "M = 0, D > 0",
+                  4,
+                  86
+                ],
+                [
+                  "M = 0, D > 0",
+                  32,
+                  882
+                ],
+                [
+                  "M = 0, D > 0",
+                  64,
+                  138
+                ],
+                [
+                  "M > 16",
+                  4,
+                  1596
+                ],
+                [
+                  "M > 16",
+                  8,
+                  304
+                ],
+                [
+                  "M > 16",
+                  16,
+                  36
+                ],
+                [
+                  "M > 16",
+                  32,
+                  10
+                ],
+                [
+                  "M > 16",
+                  64,
+                  7
+                ],
+                [
+                  "U > 0",
+                  4,
+                  128
+                ],
+                [
+                  "U > 0",
+                  8,
+                  72
+                ],
+                [
+                  "U > 0",
+                  16,
+                  133
+                ],
+                [
+                  "U > 0",
+                  32,
+                  947
+                ]
+              ],
+              "rounds_sha256": "cd49a3785e2a89d10825b6da25a90b57e00ee5da8c52fd1664d7c62ed3cbf604",
+              "transition_sha256": "039e2f1a5dcdc8be5130b0733226edb874ee38b2fde2c65ce82d1dc0bb9d3154",
+              "decoder_metadata_sha256": "d0c3d18c7a42d186211c9875d3cd3a514b40a0436fcb42c72744e7ddc15a54ba",
+              "sample_steps_sha256": "3a56993d51caf5d35fda2608955db126f4ed7318224ae93b462b97a6f64972f3",
+              "warmup_sample_steps_sha256": "d497b845aedf0a2a887d479dc572e4f9f022d80741b04475dbb0027ef64a1df2"
+            },
+            "first_window_planning_ms": {
+              "p50": 0.7658354999999999,
+              "p95": 0.8771455
+            },
+            "quality_completed_at_wave": 151,
+            "stopped_at_wave": 151,
+            "quality_source_sha256": "7088a2075558ba92c6452bdcebed03c07c7f03ee8df517cf0087828784ec00ec",
+            "cases_sha256": "40045a38db75134a149eec6fa38ba7cd9cd62ba50e3aa86a62e4cdb5ec9a42b6",
+            "stops": {
+              "eos": 89,
+              "max_new_tokens": 1
+            },
+            "quality_total_Q": 14188,
+            "quality_total_F": 1120,
+            "quality_vs_first": [
+              {
+                "dataset": "mbpp",
+                "n": 30,
+                "same_ids": 30,
+                "correct_first": 22,
+                "correct_current": 22,
+                "wins_current": 0,
+                "losses_current": 0,
+                "timeouts_first": 0,
+                "timeouts_current": 0
+              },
+              {
+                "dataset": "mmlu",
+                "n": 60,
+                "same_ids": 60,
+                "correct_first": 35,
+                "correct_current": 35,
+                "wins_current": 0,
+                "losses_current": 0,
+                "timeouts_first": 0,
+                "timeouts_current": 0
+              },
+              {
+                "dataset": "all",
+                "n": 90,
+                "same_ids": 90,
+                "correct_first": 57,
+                "correct_current": 57,
+                "wins_current": 0,
+                "losses_current": 0,
+                "timeouts_first": 0,
+                "timeouts_current": 0
+              }
+            ]
+          }
+        ]
+      },
+      "pooled": {
+        "mixedq": {
+          "q": 2283.25,
+          "tpf": 839.5,
+          "delivered": 580.0625,
+          "wall_ms": 145.105794453125,
+          "delivered_tps": 3997.514380360486
+        },
+        "decoder_q_delta_pct": 0.0,
+        "q_matched": true,
+        "wall_reduction_pct": 5.257440978544626,
+        "beats_wall": true,
+        "meets_latency_goal": false,
+        "beats_tpf": false,
+        "beats_delivered_tps": true,
+        "synchronous": {
+          "q": 2283.25,
+          "tpf": 839.5,
+          "delivered": 580.0625,
+          "wall_ms": 153.157985125,
+          "delivered_tps": 3787.3474212042
+        }
+      },
+      "windows": [
+        {
+          "mixedq": {
+            "q": 2288.59375,
+            "tpf": 834.46875,
+            "delivered": 569.34375,
+            "wall_ms": 156.296561125,
+            "delivered_tps": 3642.7145031339533
+          },
+          "decoder_q_delta_pct": 0.0,
+          "q_matched": true,
+          "wall_reduction_pct": 3.5180854593143684,
+          "beats_wall": true,
+          "meets_latency_goal": false,
+          "beats_tpf": false,
+          "beats_delivered_tps": true,
+          "synchronous": {
+            "q": 2288.59375,
+            "tpf": 834.46875,
+            "delivered": 569.34375,
+            "wall_ms": 161.99570859375,
+            "delivered_tps": 3514.560693874862
+          }
+        },
+        {
+          "mixedq": {
+            "q": 2277.90625,
+            "tpf": 844.53125,
+            "delivered": 590.78125,
+            "wall_ms": 133.91502778125,
+            "delivered_tps": 4411.612794981011
+          },
+          "decoder_q_delta_pct": 0.0,
+          "q_matched": true,
+          "wall_reduction_pct": 7.209821930467242,
+          "beats_wall": true,
+          "meets_latency_goal": false,
+          "beats_tpf": false,
+          "beats_delivered_tps": true,
+          "synchronous": {
+            "q": 2277.90625,
+            "tpf": 844.53125,
+            "delivered": 590.78125,
+            "wall_ms": 144.32026165625,
+            "delivered_tps": 4093.5433682011712
+          }
+        }
+      ]
+    },
+    {
+      "gpu": 4,
+      "order": [
+        true,
+        false
+      ],
+      "pair": {
+        "n": 256,
+        "gpu_uuid": "d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "seed": 20261206,
+        "cohort": "extension90",
+        "queue_sha256": "eaf25258dc1b63b9b85de2cfc1f1994c1839631d3b1360d2d8ff8534c677c54e",
+        "corpus_sha256": "316dad3b6584e48322e4ae9dd78dd1f87b00ab6cfa03f0d622880da7a73a9818",
+        "config_sha256": "e1c6e26a892dccf97c6b267aaa588f60a63cdbecd2a4b28783180ba6c66f079e",
+        "scorer_sha256": "ac9e1bec3eb3677a56ecd47493c91fb188884c45f58e9c6ce43113391c7f7354",
+        "sglang": [
+          {
+            "source": "2-q2320",
+            "target_Q": 2320,
+            "blocks": [
+              {
+                "first_round": 0,
+                "decoder_F": 32,
+                "wall_ms": 5318.220778,
+                "historical_events_retained": 0,
+                "committed": 18219,
+                "M2T": 26703,
+                "actual_Q": 73235,
+                "prefill_Q": 83287,
+                "prefill_F": 35,
+                "request_rounds": 8192,
+                "underfilled": 0,
+                "completed": 583,
+                "forward_cuda_ms": 1177.2983779907227,
+                "budget_total_ms": 26.063906,
+                "fallback_rounds": 0,
+                "numeric_fallback_rounds": 0,
+                "detailed_decoder_waves": 32,
+                "decoder_bookkeeping_ms": 105.21735300000002,
+                "decoder_ledger_audit_ms": 69.664303,
+                "decoder_sample_commit_ms": 705.1058549999999,
+                "decoder_layout_ms": 580.8724619999999,
+                "decoder_bind_ms": 342.630533,
+                "standalone_prefill_wall_ms": 2028.7574609999997
+              },
+              {
+                "first_round": 32,
+                "decoder_F": 32,
+                "wall_ms": 4584.585407,
+                "historical_events_retained": 0,
+                "committed": 18905,
+                "M2T": 27025,
+                "actual_Q": 72893,
+                "prefill_Q": 76233,
+                "prefill_F": 32,
+                "request_rounds": 8192,
+                "underfilled": 0,
+                "completed": 572,
+                "forward_cuda_ms": 1146.888572692871,
+                "budget_total_ms": 30.811632000000003,
+                "fallback_rounds": 0,
+                "numeric_fallback_rounds": 0,
+                "detailed_decoder_waves": 0,
+                "decoder_bookkeeping_ms": 50.974247,
+                "decoder_ledger_audit_ms": 76.65053800000003,
+                "decoder_sample_commit_ms": 642.0240600000001,
+                "decoder_layout_ms": 612.5237449999998,
+                "decoder_bind_ms": 374.12597700000003,
+                "standalone_prefill_wall_ms": 1341.234453
+              }
+            ],
+            "decoder_F": 64,
+            "wall_ms": 9902.806185,
+            "committed_tps": 3748.836370869557,
+            "tpf": 839.5,
+            "committed": 37124,
+            "M2T": 53728,
+            "actual_Q": 146128,
+            "request_rounds": 16384,
+            "underfilled": 0,
+            "fallback_rounds": 0,
+            "first_window": {
+              "active": [
+                256,
+                256
+              ],
+              "physical_q_range": [
+                2002,
+                2320
+              ],
+              "legal_row_floor_range": [
+                1040,
+                1295
+              ],
+              "row_target_hits": 3,
+              "row_target_overruns": 0,
+              "max_target_overrun": 0,
+              "closing_error_pct": [
+                32,
+                204.48082880432412,
+                217.75213632238882
+              ],
+              "inventory": {
+                "before": {
+                  "decoded_pending": 4252,
+                  "debt": 1477
+                },
+                "after": {
+                  "decoded_pending": 4254,
+                  "debt": 1009
+                }
+              },
+              "mud_offers": [
+                [
+                  "0 < M ≤ 8",
+                  4,
+                  917
+                ],
+                [
+                  "0 < M ≤ 8",
+                  8,
+                  68
+                ],
+                [
+                  "0 < M ≤ 8",
+                  16,
+                  1112
+                ],
+                [
+                  "0 < M ≤ 8",
+                  32,
+                  46
+                ],
+                [
+                  "0 < M ≤ 8",
+                  64,
+                  59
+                ],
+                [
+                  "8 < M ≤ 16",
+                  4,
+                  1162
+                ],
+                [
+                  "8 < M ≤ 16",
+                  8,
+                  313
+                ],
+                [
+                  "8 < M ≤ 16",
+                  16,
+                  126
+                ],
+                [
+                  "8 < M ≤ 16",
+                  32,
+                  31
+                ],
+                [
+                  "8 < M ≤ 16",
+                  64,
+                  19
+                ],
+                [
+                  "M = 0, D > 0",
+                  4,
+                  86
+                ],
+                [
+                  "M = 0, D > 0",
+                  32,
+                  882
+                ],
+                [
+                  "M = 0, D > 0",
+                  64,
+                  138
+                ],
+                [
+                  "M > 16",
+                  4,
+                  1596
+                ],
+                [
+                  "M > 16",
+                  8,
+                  304
+                ],
+                [
+                  "M > 16",
+                  16,
+                  36
+                ],
+                [
+                  "M > 16",
+                  32,
+                  10
+                ],
+                [
+                  "M > 16",
+                  64,
+                  7
+                ],
+                [
+                  "U > 0",
+                  4,
+                  128
+                ],
+                [
+                  "U > 0",
+                  8,
+                  72
+                ],
+                [
+                  "U > 0",
+                  16,
+                  133
+                ],
+                [
+                  "U > 0",
+                  32,
+                  947
+                ]
+              ],
+              "rounds_sha256": "147c04c02ca609de63386956863e42df36c1847c72edb8dea03bef74eaae2676",
+              "transition_sha256": "039e2f1a5dcdc8be5130b0733226edb874ee38b2fde2c65ce82d1dc0bb9d3154",
+              "decoder_metadata_sha256": "d0c3d18c7a42d186211c9875d3cd3a514b40a0436fcb42c72744e7ddc15a54ba",
+              "sample_steps_sha256": "3a56993d51caf5d35fda2608955db126f4ed7318224ae93b462b97a6f64972f3",
+              "warmup_sample_steps_sha256": "d497b845aedf0a2a887d479dc572e4f9f022d80741b04475dbb0027ef64a1df2"
+            },
+            "first_window_planning_ms": {
+              "p50": 0.8000155,
+              "p95": 0.90301895
+            },
+            "quality_completed_at_wave": 151,
+            "stopped_at_wave": 151,
+            "quality_source_sha256": "6bdfb2406b7d9ba876de8482d7beb45c00ef6aaba4bfdde6f9709d85f5438c82",
+            "cases_sha256": "40045a38db75134a149eec6fa38ba7cd9cd62ba50e3aa86a62e4cdb5ec9a42b6",
+            "stops": {
+              "eos": 89,
+              "max_new_tokens": 1
+            },
+            "quality_total_Q": 14188,
+            "quality_total_F": 1120,
+            "quality_vs_first": [
+              {
+                "dataset": "mbpp",
+                "n": 30,
+                "same_ids": 30,
+                "correct_first": 22,
+                "correct_current": 22,
+                "wins_current": 0,
+                "losses_current": 0,
+                "timeouts_first": 0,
+                "timeouts_current": 0
+              },
+              {
+                "dataset": "mmlu",
+                "n": 60,
+                "same_ids": 60,
+                "correct_first": 35,
+                "correct_current": 35,
+                "wins_current": 0,
+                "losses_current": 0,
+                "timeouts_first": 0,
+                "timeouts_current": 0
+              },
+              {
+                "dataset": "all",
+                "n": 90,
+                "same_ids": 90,
+                "correct_first": 57,
+                "correct_current": 57,
+                "wins_current": 0,
+                "losses_current": 0,
+                "timeouts_first": 0,
+                "timeouts_current": 0
+              }
+            ]
+          },
+          {
+            "source": "1-q2320",
+            "target_Q": 2320,
+            "blocks": [
+              {
+                "first_round": 0,
+                "decoder_F": 32,
+                "wall_ms": 4876.60631,
+                "historical_events_retained": 0,
+                "committed": 18219,
+                "M2T": 26703,
+                "actual_Q": 73235,
+                "prefill_Q": 83287,
+                "prefill_F": 35,
+                "request_rounds": 8192,
+                "underfilled": 0,
+                "completed": 583,
+                "forward_cuda_ms": 1180.5732154846191,
+                "budget_total_ms": 26.148398,
+                "fallback_rounds": 0,
+                "numeric_fallback_rounds": 0,
+                "detailed_decoder_waves": 32,
+                "decoder_bookkeeping_ms": 106.79961699999998,
+                "decoder_ledger_audit_ms": 68.394286,
+                "decoder_sample_commit_ms": 706.9410890000001,
+                "decoder_layout_ms": 603.7324289999999,
+                "decoder_bind_ms": 346.1451650000001,
+                "standalone_prefill_wall_ms": 1280.069037
+              },
+              {
+                "first_round": 32,
+                "decoder_F": 32,
+                "wall_ms": 4326.372701,
+                "historical_events_retained": 0,
+                "committed": 18905,
+                "M2T": 27025,
+                "actual_Q": 72893,
+                "prefill_Q": 76233,
+                "prefill_F": 32,
+                "request_rounds": 8192,
+                "underfilled": 0,
+                "completed": 572,
+                "forward_cuda_ms": 1150.0908508300781,
+                "budget_total_ms": 30.228690999999998,
+                "fallback_rounds": 0,
+                "numeric_fallback_rounds": 0,
+                "detailed_decoder_waves": 0,
+                "decoder_bookkeeping_ms": 51.71668700000001,
+                "decoder_ledger_audit_ms": 76.92356000000002,
+                "decoder_sample_commit_ms": 645.2249240000001,
+                "decoder_layout_ms": 641.8238570000001,
+                "decoder_bind_ms": 379.9243589999999,
+                "standalone_prefill_wall_ms": 761.4911490000001
+              }
+            ],
+            "decoder_F": 64,
+            "wall_ms": 9202.979011,
+            "committed_tps": 4033.9111884996128,
+            "tpf": 839.5,
+            "committed": 37124,
+            "M2T": 53728,
+            "actual_Q": 146128,
+            "request_rounds": 16384,
+            "underfilled": 0,
+            "fallback_rounds": 0,
+            "first_window": {
+              "active": [
+                256,
+                256
+              ],
+              "physical_q_range": [
+                2002,
+                2320
+              ],
+              "legal_row_floor_range": [
+                1040,
+                1295
+              ],
+              "row_target_hits": 3,
+              "row_target_overruns": 0,
+              "max_target_overrun": 0,
+              "closing_error_pct": [
+                32,
+                173.3685273769483,
+                195.44112602387634
+              ],
+              "inventory": {
+                "before": {
+                  "decoded_pending": 4252,
+                  "debt": 1477
+                },
+                "after": {
+                  "decoded_pending": 4254,
+                  "debt": 1009
+                }
+              },
+              "mud_offers": [
+                [
+                  "0 < M ≤ 8",
+                  4,
+                  917
+                ],
+                [
+                  "0 < M ≤ 8",
+                  8,
+                  68
+                ],
+                [
+                  "0 < M ≤ 8",
+                  16,
+                  1112
+                ],
+                [
+                  "0 < M ≤ 8",
+                  32,
+                  46
+                ],
+                [
+                  "0 < M ≤ 8",
+                  64,
+                  59
+                ],
+                [
+                  "8 < M ≤ 16",
+                  4,
+                  1162
+                ],
+                [
+                  "8 < M ≤ 16",
+                  8,
+                  313
+                ],
+                [
+                  "8 < M ≤ 16",
+                  16,
+                  126
+                ],
+                [
+                  "8 < M ≤ 16",
+                  32,
+                  31
+                ],
+                [
+                  "8 < M ≤ 16",
+                  64,
+                  19
+                ],
+                [
+                  "M = 0, D > 0",
+                  4,
+                  86
+                ],
+                [
+                  "M = 0, D > 0",
+                  32,
+                  882
+                ],
+                [
+                  "M = 0, D > 0",
+                  64,
+                  138
+                ],
+                [
+                  "M > 16",
+                  4,
+                  1596
+                ],
+                [
+                  "M > 16",
+                  8,
+                  304
+                ],
+                [
+                  "M > 16",
+                  16,
+                  36
+                ],
+                [
+                  "M > 16",
+                  32,
+                  10
+                ],
+                [
+                  "M > 16",
+                  64,
+                  7
+                ],
+                [
+                  "U > 0",
+                  4,
+                  128
+                ],
+                [
+                  "U > 0",
+                  8,
+                  72
+                ],
+                [
+                  "U > 0",
+                  16,
+                  133
+                ],
+                [
+                  "U > 0",
+                  32,
+                  947
+                ]
+              ],
+              "rounds_sha256": "028b511abb13a802cdeb56476b168f1c7bf85bb6492c991d82da4bcc6259aed2",
+              "transition_sha256": "039e2f1a5dcdc8be5130b0733226edb874ee38b2fde2c65ce82d1dc0bb9d3154",
+              "decoder_metadata_sha256": "d0c3d18c7a42d186211c9875d3cd3a514b40a0436fcb42c72744e7ddc15a54ba",
+              "sample_steps_sha256": "3a56993d51caf5d35fda2608955db126f4ed7318224ae93b462b97a6f64972f3",
+              "warmup_sample_steps_sha256": "d497b845aedf0a2a887d479dc572e4f9f022d80741b04475dbb0027ef64a1df2"
+            },
+            "first_window_planning_ms": {
+              "p50": 0.798526,
+              "p95": 0.9460570000000001
+            },
+            "quality_completed_at_wave": 151,
+            "stopped_at_wave": 151,
+            "quality_source_sha256": "1524aca2c8cbedc05b64f6132ff0f81a0d6c3efc3bdba1152e5a017966f3ae6b",
+            "cases_sha256": "40045a38db75134a149eec6fa38ba7cd9cd62ba50e3aa86a62e4cdb5ec9a42b6",
+            "stops": {
+              "eos": 89,
+              "max_new_tokens": 1
+            },
+            "quality_total_Q": 14188,
+            "quality_total_F": 1120,
+            "quality_vs_first": [
+              {
+                "dataset": "mbpp",
+                "n": 30,
+                "same_ids": 30,
+                "correct_first": 22,
+                "correct_current": 22,
+                "wins_current": 0,
+                "losses_current": 0,
+                "timeouts_first": 0,
+                "timeouts_current": 0
+              },
+              {
+                "dataset": "mmlu",
+                "n": 60,
+                "same_ids": 60,
+                "correct_first": 35,
+                "correct_current": 35,
+                "wins_current": 0,
+                "losses_current": 0,
+                "timeouts_first": 0,
+                "timeouts_current": 0
+              },
+              {
+                "dataset": "all",
+                "n": 90,
+                "same_ids": 90,
+                "correct_first": 57,
+                "correct_current": 57,
+                "wins_current": 0,
+                "losses_current": 0,
+                "timeouts_first": 0,
+                "timeouts_current": 0
+              }
+            ]
+          }
+        ]
+      },
+      "pooled": {
+        "mixedq": {
+          "q": 2283.25,
+          "tpf": 839.5,
+          "delivered": 580.0625,
+          "wall_ms": 143.796547046875,
+          "delivered_tps": 4033.9111884996128
+        },
+        "decoder_q_delta_pct": 0.0,
+        "q_matched": true,
+        "wall_reduction_pct": 7.066958202817741,
+        "beats_wall": true,
+        "meets_latency_goal": false,
+        "beats_tpf": false,
+        "beats_delivered_tps": true,
+        "synchronous": {
+          "q": 2283.25,
+          "tpf": 839.5,
+          "delivered": 580.0625,
+          "wall_ms": 154.731346640625,
+          "delivered_tps": 3748.836370869557
+        }
+      },
+      "windows": [
+        {
+          "mixedq": {
+            "q": 2288.59375,
+            "tpf": 834.46875,
+            "delivered": 569.34375,
+            "wall_ms": 152.3939471875,
+            "delivered_tps": 3735.9997592260015
+          },
+          "decoder_q_delta_pct": 0.0,
+          "q_matched": true,
+          "wall_reduction_pct": 8.303800959652442,
+          "beats_wall": true,
+          "meets_latency_goal": false,
+          "beats_tpf": false,
+          "beats_delivered_tps": true,
+          "synchronous": {
+            "q": 2288.59375,
+            "tpf": 834.46875,
+            "delivered": 569.34375,
+            "wall_ms": 166.1943993125,
+            "delivered_tps": 3425.76977536678
+          }
+        },
+        {
+          "mixedq": {
+            "q": 2277.90625,
+            "tpf": 844.53125,
+            "delivered": 590.78125,
+            "wall_ms": 135.19914690625,
+            "delivered_tps": 4369.711374064072
+          },
+          "decoder_q_delta_pct": 0.0,
+          "q_matched": true,
+          "wall_reduction_pct": 5.632193166381983,
+          "beats_wall": true,
+          "meets_latency_goal": false,
+          "beats_tpf": false,
+          "beats_delivered_tps": true,
+          "synchronous": {
+            "q": 2277.90625,
+            "tpf": 844.53125,
+            "delivered": 590.78125,
+            "wall_ms": 143.26829396875,
+            "delivered_tps": 4123.600788663419
+          }
+        }
+      ]
+    }
+  ],
+  "reference_for_each_pair": "synchronous Mixed-Q (not Optimus)"
+}

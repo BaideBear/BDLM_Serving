@@ -2000,17 +2000,17 @@ def read_near_optimus(window, lane, corpus, checkpoint):
     return pair
 
 
-def equal_q_metrics(mixed, optimus):
+def equal_q_metrics(mixed, control, *, reference="optimus"):
     def per_wave(run):
         n = run["decoder_F"]
         return dict(q=run["actual_Q"]/n, tpf=run["M2T"]/n, delivered=run["committed"]/n,
                     wall_ms=run["wall_ms"]/n, delivered_tps=1000*run["committed"]/run["wall_ms"])
 
-    a, b = per_wave(mixed), per_wave(optimus)
-    q_delta = (mixed["actual_Q"] - optimus["actual_Q"]) / optimus["actual_Q"]
+    a, b = per_wave(mixed), per_wave(control)
+    q_delta = (mixed["actual_Q"] - control["actual_Q"]) / control["actual_Q"]
     reduction = 1 - a["wall_ms"]/b["wall_ms"]
     matched = abs(q_delta) <= 0.005
-    return dict(mixedq=a, optimus=b, decoder_q_delta_pct=100*q_delta, q_matched=matched,
+    return dict(mixedq=a, **{reference: b}, decoder_q_delta_pct=100*q_delta, q_matched=matched,
                 wall_reduction_pct=100*reduction, beats_wall=matched and reduction > 0,
                 meets_latency_goal=matched and a["wall_ms"] <= 0.8*b["wall_ms"],
                 beats_tpf=matched and a["tpf"] > b["tpf"],
@@ -2057,7 +2057,8 @@ def read_async_prefill(lanes, corpus, checkpoint):
         roots = [lane/f"{i}-q2320"/"n256" for i in (1, 2)]
         envs = [load_json(root/"1-tuned_decoder_moe"/"environment.json") for root in roots]
         order = tuple(bool(env.get(mode)) for env in envs)
-        if order != (bool(gpu), not gpu) or any(env.get("profile_prefill") for env in envs):
+        expected = (False, True) if gpu == 0 else (True, False)
+        if order != expected or any(env.get("profile_prefill") for env in envs):
             raise ValueError(f"{lane}: unexpected switched arm or synchronizing profiling")
         pair = read_steady_row_targets(roots if not gpu else roots[::-1], None, corpus, checkpoint,
                                        timing_variant=mode)
@@ -2065,15 +2066,17 @@ def read_async_prefill(lanes, corpus, checkpoint):
         exact = ("transition_sha256", "decoder_metadata_sha256", "sample_steps_sha256", "warmup_sample_steps_sha256")
         counts = ("actual_Q", "M2T", "committed", "prefill_Q", "prefill_F", "request_rounds", "completed")
         if (pair["n"] != 256 or pair["seed"] != 20261206
-                or any(a["underfilled"] or a["fallback_rounds"] for a in (control, candidate))
+                or any(a["underfilled"] or a["fallback_rounds"] or any(
+                    b["numeric_fallback_rounds"] for b in a["blocks"]) for a in (control, candidate))
                 or any(control[k] != candidate[k] for k in ("cases_sha256", "quality_total_Q", "quality_total_F"))
                 or any(not control["first_window"][k] or control["first_window"][k] != candidate["first_window"][k]
                        for k in exact)
                 or any(a[k] != b[k] for a, b in zip(control["blocks"], candidate["blocks"], strict=True)
                        for k in counts)):
             raise ValueError(f"{lane}: deferred prompt validation changed the verified decode or physical counts")
-        batches.append(dict(gpu=gpu, order=order, pair=pair, pooled=equal_q_metrics(candidate, control),
-                            windows=[equal_q_metrics(a, b) for a, b in
+        batches.append(dict(gpu=gpu, order=order, pair=pair,
+                            pooled=equal_q_metrics(candidate, control, reference="synchronous"),
+                            windows=[equal_q_metrics(a, b, reference="synchronous") for a, b in
                                      zip(candidate["blocks"], control["blocks"], strict=True)]))
     if len({row["pair"]["gpu_uuid"] for row in batches}) != 2:
         raise ValueError("expected two independent physical GPUs")

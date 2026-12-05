@@ -971,22 +971,25 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     driver.decoder_timing_selected = compare_menu_reuse or profile_projection
     if profile_prefill:
         driver.prefill_timing = WaveTiming(runner.device)
+    defer_last_prompt_check = os.environ.get("SCHEDULER_DEFER_LAST_PROMPT_CHECK") == "1"
+    if defer_last_prompt_check and (profile_prefill or delayed_prefill or mixed_prefill or not prefill_kv_only):
+        raise ValueError("deferred prompt validation needs standalone unprofiled KV-only prefill")
     max_prefill_q = runner.server_args.max_prefill_tokens
 
-    def fill(*, defer_first=False):
+    def fill(*, defer_first=False, defer_last_check=False):
         admitted = []
         first_forward = len(report["prefill_waves"])
         gap = n-len(driver.live)
         pending, pending_q = [], 0
         deferred = []
 
-        def submit():
+        def submit(*, last=False):
             jobs = [(live, tuple(range(live.state.origin)), live.state.origin, 0) for live in pending]
             if defer_first and not deferred:
                 driver.reserve_wave(jobs)
                 deferred.extend(jobs)
             else:
-                driver.pay_prompt_jobs(jobs)
+                driver.pay_prompt_jobs(jobs, defer_prompt_check=last and defer_last_check)
             pending.clear()
 
         for offset, (index, prompt) in islice(queue, gap):
@@ -1008,7 +1011,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             admitted.append((rid, prompt_q))
             pending_q += prompt_q
         if pending:
-            submit()
+            submit(last=True)
         groups = report["prefill_waves"][first_forward:]
         group_q = [sum(len(r["positions"]) for r in group) for group in groups]
         deferred_q = sum(len(rows) for _, rows, _, _ in deferred)
@@ -1104,7 +1107,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             original_forwards = driver.physical_forwards
             previous = tuple(driver.live) if delayed_prefill else None
             first_prefill = len(report["prefill_waves"])
-            admitted, prefill_q, prefill_profile, deferred = fill(defer_first=delayed_prefill)
+            admitted, prefill_q, prefill_profile, deferred = fill(
+                defer_first=delayed_prefill, defer_last_check=defer_last_prompt_check and i >= WARMUP)
             prefill_ms = elapsed(prefill_start)
             if gc_events is not None:
                 prefill_thread_ms = (thread_time_ns()-thread_start)/1e6
@@ -1760,9 +1764,8 @@ def main():
         parser.error("compact decoder audit requires an isolated tuned steady run")
     if args.unique_prompt_ownership and args.decoder_moe_arm != "tuned_decoder_moe":
         parser.error("the prompt ownership comparison requires an isolated tuned steady run")
-    if args.tune_prefill_moe and (args.decoder_moe_arm != "tuned_decoder_moe" or not args.use_prefill_kv_only
-                                 or not args.profile_prefill):
-        parser.error("prompt MoE tuning requires isolated KV-only prefill timing with a fixed decoder MoE route")
+    if args.tune_prefill_moe and (args.decoder_moe_arm != "tuned_decoder_moe" or not args.use_prefill_kv_only):
+        parser.error("prompt MoE tuning requires isolated KV-only prefill with a fixed decoder MoE route")
     if args.native_live_quotes and (args.decoder_moe_arm != "tuned_decoder_moe" or args.paired_native_quotes):
         parser.error("native live-head quotes require an isolated tuned decoder comparison")
     if args.native_numeric_menus and (args.decoder_moe_arm != "tuned_decoder_moe"
@@ -2200,6 +2203,8 @@ def main():
             metadata["audit_tail_delivery"] = args.audit_tail_delivery
             metadata["prefill_kv_only"] = prefill_kv_only
             metadata["prefill_width"] = prefill_width
+            if os.environ.get("SCHEDULER_DEFER_LAST_PROMPT_CHECK") == "1":
+                metadata["defer_last_prompt_check"] = True
             if args.paired_prefill_attention:
                 metadata.update(prefill_attention=prefill_backend, decoder_attention="flashinfer_fa2")
             if args.paired_live_prefill:

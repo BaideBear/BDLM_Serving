@@ -246,8 +246,12 @@ def _all_finite_logits(logits, *, reduce_extrema=False, hidden_extrema=()):
     if reduce_extrema:
         # aminmax propagates NaN and detects either sign of infinity without
         # materializing a logits-sized boolean tensor.
-        return torch.isfinite(torch.stack(torch.aminmax(logits))).all().item()
+        return _finite_extrema(logits).item()
     return torch.isfinite(logits).all().item()
+
+
+def _finite_extrema(values):
+    return torch.isfinite(torch.stack(torch.aminmax(values))).all()
 
 
 def _check_kv_ledger(live, frozen, prefix=None):
@@ -390,6 +394,7 @@ class _Driver:
         self.decoder_timing_selected = False
         self.prefill_timing = None
         self.prefill_samples = []
+        self.pending_prompt_check = None
         self.decoder_wave = 0
         self.physical_forwards = 0
         report["request_protocol"] = "fixed_request_v1" if frozen else "legacy_head_smoke"
@@ -483,7 +488,17 @@ class _Driver:
                                 "kv_slots": before["kv_slots"] + slots}:
             raise RuntimeError("Wave allocator reclaim did not match its ownership")
 
-    def forward(self, jobs, *, selected=None, direct_decoder=False, prompt_jobs=()):
+    def drain_prompt_check(self):
+        pending = self.pending_prompt_check
+        self.pending_prompt_check = None
+        if pending is not None and not pending.item():
+            raise RuntimeError("Expected one finite hidden-state row per physical prefill input")
+
+    def forward(self, jobs, *, selected=None, direct_decoder=False, prompt_jobs=(),
+                defer_prompt_check=False):
+        if defer_prompt_check and (selected is not None or prompt_jobs or not self.prefill_kv_only
+                                   or self.prefill_timing is not None or self.audit_kv):
+            raise ValueError("deferred prompt validation requires unprofiled KV-only prefill")
         if prompt_jobs and (not direct_decoder or selected is None or not self.frozen):
             raise ValueError("mixed prefill requires direct frozen decoder jobs")
         plan = None
@@ -642,6 +657,9 @@ class _Driver:
             for t in buffers:
                 t.index_fill_(0, slots, float("nan"))
         model_forward = self.runner.forward
+        # CPU planning and binding may run ahead of prompt completion. Never
+        # launch a second model forward with uncertified prompt KV.
+        self.drain_prompt_check()
         if selected is not None and self.decoder_forward is not None:
             model_forward = self.decoder_forward
         elif kv_only and self.prefill_forward is not None:
@@ -657,8 +675,11 @@ class _Driver:
         if kv_only:
             if (not isinstance(outputs, torch.Tensor) or outputs.ndim != 2
                     or outputs.shape != (batch.extend_num_tokens, self.runner.model.config.hidden_size)
-                    or outputs.device != slots.device or not _all_finite_logits(outputs, reduce_extrema=True)):
+                    or outputs.device != slots.device):
                 raise RuntimeError("Expected one finite hidden-state row per physical prefill input")
+            self.pending_prompt_check = _finite_extrema(outputs)
+            if not defer_prompt_check:
+                self.drain_prompt_check()
             logits = None
         else:
             if outputs.next_token_logits is not None:
@@ -701,14 +722,14 @@ class _Driver:
             for live, rows, _, prefix in jobs
         ])
 
-    def pay_prompt_jobs(self, jobs):
+    def pay_prompt_jobs(self, jobs, *, defer_prompt_check=False):
         timing = self.prefill_timing
         if timing:
             timing.begin()
         self.reserve_wave(jobs)
         if timing:
             timing.mark("reserve_slots")
-        self.forward(jobs)
+        self.forward(jobs, defer_prompt_check=defer_prompt_check)
         self.settle_prompt_jobs(jobs)
         if timing:
             timing.mark("settle_prompt")

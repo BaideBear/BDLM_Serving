@@ -971,6 +971,21 @@ def test_paid_prefix_still_rejects_an_incorrect_visibility_receipt(reuse_choice)
     assert state.reused_ordinary_choice == reuse_choice
 
 
+def test_deferred_prompt_extrema_rejects_nonfinite_before_next_forward():
+    from bdlm_serving.runtime.mixedq_request_srt import _Driver, _finite_extrema
+
+    torch = _modules().torch
+    driver = _Driver.__new__(_Driver)
+    for value in (float("nan"), float("inf"), -float("inf")):
+        driver.pending_prompt_check = _finite_extrema(torch.tensor([[0., value]]))
+        with pytest.raises(RuntimeError, match="finite hidden-state row"):
+            driver.drain_prompt_check()
+        assert driver.pending_prompt_check is None
+    driver.pending_prompt_check = _finite_extrema(torch.tensor([[0., 1.]]))
+    driver.drain_prompt_check()
+    assert driver.pending_prompt_check is None
+
+
 @pytest.mark.parametrize("reuse_prefix", (False, True))
 @pytest.mark.parametrize("ordered", (False, True))
 def test_bad_external_quote_in_second_request_does_not_reserve_or_consume_first_request(
