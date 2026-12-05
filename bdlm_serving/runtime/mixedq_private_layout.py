@@ -1,5 +1,7 @@
 """Compile one ordered frozen LLaDA wave from its live private KV leases."""
 from bisect import bisect_left
+from dataclasses import dataclass
+from functools import cached_property
 from typing import NamedTuple
 
 from .mixedq_budget_input import InvalidBudgetVector
@@ -33,6 +35,26 @@ class _Request(NamedTuple):
     tail_q: int
 
 
+@dataclass(frozen=True)
+class SlotPrefix:
+    """Private, dense clean prefix with implicit position, epoch and flags."""
+
+    slots: tuple
+    position_set: frozenset
+
+    @cached_property
+    def positions(self):
+        return tuple(range(len(self.slots)))
+
+    @cached_property
+    def slot_set(self):
+        return frozenset(self.slots)
+
+    @cached_property
+    def slot_bounds(self):
+        return min(self.slots), max(self.slots)
+
+
 class PrivateDecoderLayout(NamedTuple):
     requests: tuple
     groups: tuple
@@ -43,6 +65,7 @@ class PrivateDecoderLayout(NamedTuple):
     owners: tuple
     sequence_ends: tuple
     prefix_groups: int
+    slot_prefix_groups: int = 0
 
     @property
     def flat_size(self):
@@ -54,7 +77,7 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
     seen_requests, seen_owners, occupied = set(), set(), set()
     requests, groups, positions, writes, inputs, owners, ends = [], [], [], [], [], [], []
     qptr = [0]
-    prefix_groups = 0
+    prefix_groups = slot_prefix_groups = 0
     block = LLADA_BLOCK
     tiers = q_tiers()
     for request_index, (live, call, end) in enumerate(selected):
@@ -137,6 +160,8 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
             groups.append(_Group(request_index, "tail", rows[split:],
                                  _Read(visible_end, all_positions, all_slots, len(prefix_positions))))
         prefix_groups += (bool(split)+has_tail) if prefix is not None else 0
+        if type(prefix) is SlotPrefix:
+            slot_prefix_groups += bool(split)+has_tail
         effective_q = call.requested_q if has_tail else min(block, call.requested_q)
         requests.append(_Request(effective_q, head, len(rows), split, len(rows)-split))
         positions.extend(rows)
@@ -149,7 +174,7 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
     if not groups or len(positions) > 8192 or len(groups) > 2048:
         raise PlanLimitExceeded("private decoder batch lies outside the bounded layout")
     return PrivateDecoderLayout(tuple(requests), tuple(groups), tuple(positions), tuple(writes), tuple(qptr),
-                                tuple(inputs), tuple(owners), tuple(ends), prefix_groups)
+                                tuple(inputs), tuple(owners), tuple(ends), prefix_groups, slot_prefix_groups)
 
 
 def verify_private_layout(layout, reference):

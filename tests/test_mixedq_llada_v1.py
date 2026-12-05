@@ -1101,15 +1101,16 @@ def _private_layout_example(index, rows, q, *, dirty_prefix=False):
     return live, call, call.end
 
 
-@pytest.mark.parametrize("reuse_prefix_facts", [False, True])
-def test_private_layout_matches_receipts_for_head_joint_and_tail_only(reuse_prefix_facts):
+@pytest.mark.parametrize("reuse_prefix_facts, slot_prefix", [(False, False), (True, False), (False, True)])
+def test_private_layout_matches_receipts_for_head_joint_and_tail_only(reuse_prefix_facts, slot_prefix):
     from bdlm_serving.runtime.mixedq_plan import build_plan
     from bdlm_serving.runtime.mixedq_private_layout import compile_private_layout, verify_private_layout
-    from bdlm_serving.runtime.mixedq_request_srt import _committed_prefix, _decoder_receipt
+    from bdlm_serving.runtime.mixedq_request_srt import _committed_prefix, _decoder_receipt, _slot_prefix
 
     selected = (_private_layout_example(0, (32,), 64), _private_layout_example(1, (33, 64), 64),
                 _private_layout_example(2, (65, 66), 64, dirty_prefix=True))
-    plan = compile_private_layout(selected, committed_prefix=_committed_prefix, max_slot=300,
+    plan = compile_private_layout(selected, committed_prefix=_slot_prefix if slot_prefix else _committed_prefix,
+                                  max_slot=300,
                                   reuse_prefix_facts=reuse_prefix_facts)
     verify_private_layout(plan, build_plan(_decoder_receipt(selected, True, use_prefix=True, reuse_read_prefix=True)))
     assert plan.requests[0].requested_q == 32
@@ -1120,20 +1121,22 @@ def test_private_layout_matches_receipts_for_head_joint_and_tail_only(reuse_pref
     assert {33, 63, 65, 66}.issubset(plan.groups[3].read.positions)
     assert 1 not in plan.groups[3].read.positions
     assert plan.prefix_groups == 3
+    assert plan.slot_prefix_groups == (3 if slot_prefix else 0)
 
 
-@pytest.mark.parametrize("reuse_prefix_facts", [False, True])
-def test_private_layout_rejects_stale_projection_and_invisible_slot_aliases(reuse_prefix_facts):
+@pytest.mark.parametrize("reuse_prefix_facts, slot_prefix", [(False, False), (True, False), (False, True)])
+def test_private_layout_rejects_stale_projection_and_invisible_slot_aliases(reuse_prefix_facts, slot_prefix):
     from dataclasses import replace
     from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector
     from bdlm_serving.runtime.mixedq_plan import CrossRequestAlias, MalformedReceipt
     from bdlm_serving.runtime.mixedq_private_layout import compile_private_layout
-    from bdlm_serving.runtime.mixedq_request_srt import _committed_prefix
+    from bdlm_serving.runtime.mixedq_request_srt import _committed_prefix, _slot_prefix
 
     first = _private_layout_example(0, (32,), 4)
     second = _private_layout_example(1, (64,), 64)
     live, call, end = second
-    options = dict(committed_prefix=_committed_prefix, max_slot=300, reuse_prefix_facts=reuse_prefix_facts)
+    options = dict(committed_prefix=_slot_prefix if slot_prefix else _committed_prefix, max_slot=300,
+                   reuse_prefix_facts=reuse_prefix_facts)
     with pytest.raises(InvalidBudgetVector, match="current revision"):
         compile_private_layout([first, (live, replace(call, revision=6), end)], **options)
     with pytest.raises(MalformedReceipt, match="frozen projection"):
@@ -1147,23 +1150,25 @@ def test_private_layout_rejects_stale_projection_and_invisible_slot_aliases(reus
         compile_private_layout([first, second], **options)
 
 
-def test_private_layout_prefix_facts_do_not_certify_a_changed_lease_or_pool():
+@pytest.mark.parametrize("slot_prefix", [False, True])
+def test_private_layout_prefix_facts_do_not_certify_a_changed_lease_or_pool(slot_prefix):
     from bdlm_serving.runtime.mixedq_plan import MalformedReceipt
     from bdlm_serving.runtime.mixedq_private_layout import compile_private_layout
-    from bdlm_serving.runtime.mixedq_request_srt import _committed_prefix
+    from bdlm_serving.runtime.mixedq_request_srt import _committed_prefix, _slot_prefix
 
     selected = [_private_layout_example(0, (32,), 4)]
-    options = dict(committed_prefix=_committed_prefix, max_slot=300, reuse_prefix_facts=True)
+    options = dict(committed_prefix=_slot_prefix if slot_prefix else _committed_prefix, max_slot=300,
+                   reuse_prefix_facts=not slot_prefix)
     layout = compile_private_layout(selected, **options)
     with pytest.raises(MalformedReceipt, match="out-of-pool"):
         compile_private_layout(selected, **{**options, "max_slot": 31})
     live = selected[0][0]
-    original = live.committed_prefix
+    original = live.slot_prefix if slot_prefix else live.committed_prefix
     live.slots[1] = 250
     updated = compile_private_layout(selected, **options)
     assert layout.groups[0].read.slots[1] == 2
     assert updated.groups[0].read.slots[1] == 250
-    assert live.committed_prefix is not original
+    assert (live.slot_prefix if slot_prefix else live.committed_prefix) is not original
     with pytest.raises(MalformedReceipt, match="out-of-pool"):
         compile_private_layout(selected, **{**options, "max_slot": 249})
 

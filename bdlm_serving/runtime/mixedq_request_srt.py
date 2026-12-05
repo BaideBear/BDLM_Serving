@@ -36,6 +36,7 @@ class _Live:
     srt_req: object = None
     committed_residents: dict[int, ResidentSlot] = field(default_factory=dict)
     committed_prefix: CommittedPrefix | None = None
+    slot_prefix: object = None
     active_residents: dict[int, ResidentSlot] = field(default_factory=dict)
     write_slots: dict[int, WriteSlot] = field(default_factory=dict)
     block_rounds: tuple[int, int] = (0, 0)
@@ -105,22 +106,47 @@ def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False, async_uplo
     )
 
 
-def _committed_prefix(live):
+def _clean_prefix(live, cached):
     state = live.state
     head = state.head
     if not head or head > len(live.slots):
         return None
-    cached = live.committed_prefix
-    positions = cached.position_set if cached is not None and len(cached.positions) == head else frozenset(range(head))
+    positions = cached.position_set if cached is not None and len(cached.slots) == head else frozenset(range(head))
     if not positions.issubset(state.ctrl.initialized) or not positions.isdisjoint(state.dirty):
         return None
-    slots = tuple(live.slots[:head])
+    return positions, tuple(live.slots[:head])
+
+
+def _committed_prefix(live):
+    cached = live.committed_prefix
+    clean = _clean_prefix(live, cached)
+    if clean is None:
+        return None
+    _, slots = clean
     if cached is not None and cached.slots == slots:
         return cached
     previous = cached.residents if cached is not None and slots[:len(cached.slots)] == cached.slots else ()
-    added = tuple(ResidentSlot(p, slots[p], 0, read_only=True) for p in range(len(previous), head))
+    added = tuple(ResidentSlot(p, slots[p], 0, read_only=True) for p in range(len(previous), len(slots)))
     live.committed_prefix = CommittedPrefix(previous+added, epoch=0)
     return live.committed_prefix
+
+
+def _slot_prefix(live):
+    from .mixedq_plan import MalformedReceipt
+    from .mixedq_private_layout import SlotPrefix
+
+    cached = live.slot_prefix
+    clean = _clean_prefix(live, cached)
+    if clean is None:
+        return None
+    positions, slots = clean
+    if cached is not None and cached.slots == slots:
+        return cached
+    start = len(cached.slots) if cached is not None and slots[:len(cached.slots)] == cached.slots else 0
+    if any(type(slot) is not int or slot < 0 for slot in slots[start:]):
+        raise MalformedReceipt("slot prefix includes an invalid resident slot")
+    live.slot_prefix = SlotPrefix(slots, positions)
+    return live.slot_prefix
 
 
 def _resident_slots(live, frozen, reuse_committed, prefix=None, *, reuse_slot_entries=False):
@@ -348,6 +374,9 @@ class _Driver:
             raise ValueError("compiled private layout requires the frozen direct decoder on FA2")
         self.use_private_layout = use_private_layout
         self.reuse_private_prefix_facts = use_private_layout and environ.get("SCHEDULER_REUSE_PRIVATE_PREFIX_FACTS") == "1"
+        self.use_slot_prefix = environ.get("SCHEDULER_PRIVATE_SLOT_PREFIX") == "1"
+        if self.use_slot_prefix and (not use_private_layout or self.reuse_private_prefix_facts):
+            raise ValueError("slot prefix requires private layout without prefix fact reuse")
         if host_fa2_metadata and not (use_private_layout and backend == "flashinfer_fa2"):
             raise ValueError("host FA2 metadata requires the private FA2 layout")
         self.host_fa2_metadata = host_fa2_metadata
@@ -550,6 +579,7 @@ class _Driver:
             live.allocations.clear()
             live.committed_residents.clear()
             live.committed_prefix = None
+            live.slot_prefix = None
             live.released = True
 
     def release_wave(self, finished):
@@ -643,11 +673,13 @@ class _Driver:
                     if self.decoder_cpu_profile is not None:
                         compile_layout = partial(self.decoder_cpu_profile.run, "layout", compile_private_layout)
                     plan = layout = compile_layout(
-                        selected, committed_prefix=_committed_prefix, max_slot=self.runner.token_to_kv_pool.size,
+                        selected, committed_prefix=_slot_prefix if self.use_slot_prefix else _committed_prefix,
+                        max_slot=self.runner.token_to_kv_pool.size,
                         reuse_prefix_facts=self.reuse_private_prefix_facts)
                     if profile is not None:
                         profile.update(compiled_layout_ms=(perf_counter_ns()-stamp)/1e6,
-                                       groups=len(plan.groups), prefix_groups=layout.prefix_groups)
+                                       groups=len(plan.groups), prefix_groups=layout.prefix_groups,
+                                       slot_prefix_groups=layout.slot_prefix_groups)
                     if self.audit_private_layout:
                         reference = build_plan(_decoder_receipt(selected, self.frozen, **options))
                         _check_decoder_visibility(reference, selected, self.frozen,
@@ -1044,8 +1076,8 @@ class _Driver:
                                  if call.sampled else ())
                     changed, retired = state.finish_call(call, proposals)
                 audit_start = perf_counter_ns() if payment_profile is not None else 0
-                debt, prefix_rows = _check_kv_ledger(
-                    live, self.frozen, live.committed_prefix if self.prefix_ledger else None)
+                prefix = (live.slot_prefix if self.use_slot_prefix else live.committed_prefix) if self.prefix_ledger else None
+                debt, prefix_rows = _check_kv_ledger(live, self.frozen, prefix)
                 prefix_ledger_rows += prefix_rows
                 if payment_profile is not None:
                     commit_ns += audit_start-begin

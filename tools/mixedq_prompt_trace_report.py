@@ -206,13 +206,11 @@ def audit_prompt_metadata(packed, control):
                 control_stages=summarize(b["prompt_trace"], b["steady_windows"], a["steady_windows"]))
 
 
-def audit_separate_ownership(compact, control):
-    """Compare two uninstrumented runs that proved the expected check on every wave."""
-    paths = (compact, control)
+def _matched_host_kv_windows(paths):
     env = [read_json(p, "environment.json") for p in paths]
     if (env[0] != env[1] or not env[0].get("gpu_uuid") or not env[0].get("host_kv_leases")
             or not env[0].get("use_private_layout") or not env[0].get("reuse_read_ownership")):
-        raise ValueError("ownership A/B must use identical same-card Host KV environments")
+        raise ValueError("runtime A/B must use identical same-card Host KV environments")
     for arm in paths:
         if (arm.parents[2] / "exit").read_text().strip() != "0":
             raise ValueError("run or holder restoration did not finish")
@@ -220,24 +218,54 @@ def audit_separate_ownership(compact, control):
     qa, qb = [read_json(p, "quality.json")["requests"] for p in paths]
     if (len(qa) != 90 or qa != qb or any(not a[k] or a[k] != b[k] for k in
             ("decoder_metadata_sha256", "sample_steps_sha256", "warmup_sample_steps_sha256"))):
-        raise ValueError("ownership A/B changed the frozen trajectory")
+        raise ValueError("runtime A/B changed the frozen trajectory")
     keys = ("actual_Q", "prefill_Q", "prefill_F", "M2T", "committed", "request_rounds", "completed",
-            "underfilled", "fallback_rounds", "numeric_fallback_rounds", "ownership_checked_rows")
+            "underfilled", "fallback_rounds", "numeric_fallback_rounds")
+    windows = list(zip((0, 32), a["steady_windows"], b["steady_windows"], strict=True))
+    for start, c, ref in windows:
+        if (c["first_round"] != start or ref["first_round"] != start
+                or c["decoder_F"] != 32 or ref["decoder_F"] != 32 or any(c[k] != ref[k] for k in keys)):
+            raise ValueError("runtime A/B has differing measured work")
+    return dict(gpu_uuid=env[0]["gpu_uuid"], matched_quality_receipts=len(qa)), keys, windows
+
+
+def audit_separate_ownership(compact, control):
+    """Compare two uninstrumented runs that proved the expected check on every wave."""
+    info, keys, windows = _matched_host_kv_windows((compact, control))
     rows = []
-    for start, c, ref in zip((0, 32), a["steady_windows"], b["steady_windows"], strict=True):
-        if (c["first_round"] != start or ref["first_round"] != start or
-                c["decoder_F"] != 32 or ref["decoder_F"] != 32 or
-                c.get("ownership_compact_waves") != 32 or ref.get("ownership_expanded_waves") != 32 or
+    for start, c, ref in windows:
+        if (c.get("ownership_compact_waves") != 32 or ref.get("ownership_expanded_waves") != 32 or
                 c.get("ownership_expanded_waves", 0) or ref.get("ownership_compact_waves", 0) or
-                c["ownership_checked_rows"] <= 0 or any(c[k] != ref[k] for k in keys)):
-            raise ValueError("ownership A/B has differing work or missing check coverage")
+                not 0 < c["ownership_checked_rows"] == ref["ownership_checked_rows"]):
+            raise ValueError("ownership A/B has missing check coverage")
         rows.append(dict(first_wave=start, **{k: c[k] for k in keys},
+                         ownership_checked_rows=c["ownership_checked_rows"],
                          compact_ms=c["wall_ms"]/32, expanded_ms=ref["wall_ms"]/32,
                          wall_reduction=1-c["wall_ms"]/ref["wall_ms"],
                          compact_bind_ms=c["decoder_bind_ms"]/32, expanded_bind_ms=ref["decoder_bind_ms"]/32,
                          compact_tps=1000*c["committed"]/c["wall_ms"],
                          expanded_tps=1000*ref["committed"]/ref["wall_ms"]))
-    return dict(gpu_uuid=env[0]["gpu_uuid"], matched_quality_receipts=len(qa), windows=rows)
+    return dict(**info, windows=rows)
+
+
+def audit_slot_prefix(slots, control):
+    info, keys, windows = _matched_host_kv_windows((slots, control))
+    rows = []
+    for start, candidate, ref in windows:
+        if (candidate.get("slot_prefix_waves") != 32 or ref.get("slot_prefix_waves") != 32
+                or not 0 < candidate["prefix_groups"] == ref["prefix_groups"] == candidate["slot_prefix_groups"]
+                or ref.get("slot_prefix_groups") != 0):
+            raise ValueError("slot prefix A/B has missing prefix coverage")
+
+        def phases(w):
+            return dict(wall_ms=w["wall_ms"]/32, compiled_layout_ms=w["compiled_layout_ms"]/32,
+                        prefill_ms=w["standalone_prefill_wall_ms"]/32, cuda_ms=w["forward_cuda_ms"]/32,
+                        delivered_tps=1000*w["committed"]/w["wall_ms"])
+
+        rows.append(dict(first_wave=start, **{k: candidate[k] for k in keys},
+                         prefix_groups=candidate["prefix_groups"],
+                         slot_prefix=phases(candidate), control=phases(ref)))
+    return dict(**info, windows=rows)
 
 
 def main():
@@ -257,12 +285,15 @@ def main():
                        help="instead compare packed prompt metadata and the original preparation")
     modes.add_argument("--separate-ownership-ab", action="store_true",
                        help="instead compare compact and expanded separate decoder ownership checks")
+    modes.add_argument("--slot-prefix-ab", action="store_true",
+                       help="instead compare slot-vector and ResidentSlot prefixes")
     args = parser.parse_args()
     report = (audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab
               else audit_fa2_workspace if args.fa2_workspace_ab
               else audit_joint_prelaunch if args.joint_prelaunch_ab
               else audit_prompt_metadata if args.prompt_metadata_ab
-              else audit_separate_ownership if args.separate_ownership_ab else audit)
+              else audit_separate_ownership if args.separate_ownership_ab
+              else audit_slot_prefix if args.slot_prefix_ab else audit)
     print(json.dumps(report(args.trace, args.control), allow_nan=False, indent=2))
 
 

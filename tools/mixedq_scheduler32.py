@@ -1020,6 +1020,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             steady_windows == 2 and driver.use_private_layout and driver.reuse_read_ownership
             and not driver.private_device_validation and not mixed_prefill and not replay_rounds):
         raise ValueError("ownership A/B requires two windows on the separate private decoder path")
+    slot_prefix_ab = os.environ.get("SCHEDULER_PRIVATE_SLOT_PREFIX_AB") == "1"
+    if slot_prefix_ab and not (profile_decoder_plan and steady_windows == 2 and driver.use_private_layout
+                               and not mixed_prefill and not delayed_prefill and not replay_rounds):
+        raise ValueError("slot prefix A/B requires two private layout windows with plan receipts")
     cpu_waves = tuple(map(int, os.environ.get("SCHEDULER_DECODER_CPU_WAVES", "").split()))
     cpu_profiles = {}
     if cpu_waves:
@@ -1363,6 +1367,13 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 if details is None or details["groups"] < len(ready):
                     raise RuntimeError("decoder plan timing is missing attention groups")
                 timing["decoder_plan_profile"] = details
+                if slot_prefix_ab and WARMUP <= i < steady_end:
+                    prefix_groups = details["prefix_groups"]
+                    slots = details["slot_prefix_groups"]
+                    if not prefix_groups or slots != (prefix_groups if driver.use_slot_prefix else 0):
+                        raise RuntimeError("slot prefix A/B did not exercise the expected layout")
+                    steady_counts.update(slot_prefix_waves=1, prefix_groups=prefix_groups, slot_prefix_groups=slots,
+                                         compiled_layout_ms=details["compiled_layout_ms"])
             if time_transport_checks:
                 checks = driver.transport_field_check_ms
                 if checks.keys() != {"schedule", "worker", "ready"}:
@@ -1546,6 +1557,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             len(steady) != 2 or any(w.get("ownership_expanded_waves", 0) + w.get("ownership_compact_waves", 0)
                                     != MEASURED for w in steady)):
         raise RuntimeError("ownership A/B has incomplete measured comparison coverage")
+    if slot_prefix_ab and (len(steady) != 2 or any(w.get("slot_prefix_waves") != MEASURED for w in steady)):
+        raise RuntimeError("slot prefix A/B has incomplete measured coverage")
     if set(cpu_profiles) != set(cpu_waves):
         raise RuntimeError("decoder CPU probe did not capture every requested wave")
     return rounds, dict(status="complete", n_target=n, decoder_F=len(rounds), wall_ms=window_ms,
