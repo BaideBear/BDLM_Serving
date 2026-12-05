@@ -1864,6 +1864,7 @@ def read_optimus_recheck(lane, abba_batch):
 
 def _summarize_near_host(waves):
     parts = defaultdict(list)
+    tail = []
     for w in waves:
         decoder = w["phase_wall_ms"]
         wall = w["wall_ms"]
@@ -1891,7 +1892,15 @@ def _summarize_near_host(waves):
                 raise ValueError(f"bad thread/wall observation for {name}")
             parts[f"thread_{name}"].append(cpu)
             parts[f"non_thread_{name}"].append(max(0, elapsed-cpu))
-    return dict(waves=len(waves), ms={key: dict(mean=sum(t)/len(t), **quantile_ms(t)) for key, t in parts.items()})
+        settlement = w["settlement_profile"]
+        timings = {key: settlement[key] for key in ("scores_ms", "controller_ms", "ledger_audit_ms", "bookkeeping_ms")}
+        elapsed, cpu = pairs["sample_and_commit"]
+        if any(ms < 0 for ms in timings.values()) or sum(timings.values()) > elapsed + .001:
+            raise ValueError("settlement spans exceed the sample/commit wall interval")
+        tail.append(dict(round=w["round"], actual_Q=w["actual_Q"], completed=w["completed"],
+                         wall_ms=elapsed, thread_ms=cpu, **timings))
+    return dict(waves=len(waves), ms={key: dict(mean=sum(t)/len(t), **quantile_ms(t)) for key, t in parts.items()},
+                longest_bookkeeping=sorted(tail, key=lambda entry: entry["bookkeeping_ms"], reverse=True)[:5])
 
 
 def read_near_optimus(window, lane, corpus, checkpoint):

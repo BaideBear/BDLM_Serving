@@ -447,7 +447,64 @@
                 "p50": 17.427537,
                 "p95": 786.9771135499999
               }
-            }
+            },
+            "longest_bookkeeping": [
+              {
+                "round": 0,
+                "actual_Q": 1153,
+                "completed": 12,
+                "wall_ms": 1542.897327,
+                "thread_ms": 22.303259,
+                "scores_ms": 1.679081,
+                "controller_ms": 10.021235,
+                "ledger_audit_ms": 1.522221,
+                "bookkeeping_ms": 1529.63199
+              },
+              {
+                "round": 4,
+                "actual_Q": 1157,
+                "completed": 11,
+                "wall_ms": 1273.486751,
+                "thread_ms": 37.195212,
+                "scores_ms": 1.788841,
+                "controller_ms": 10.122127,
+                "ledger_audit_ms": 1.582763,
+                "bookkeeping_ms": 1259.95132
+              },
+              {
+                "round": 1,
+                "actual_Q": 1158,
+                "completed": 16,
+                "wall_ms": 442.135528,
+                "thread_ms": 22.779308,
+                "scores_ms": 1.787292,
+                "controller_ms": 11.418631,
+                "ledger_audit_ms": 1.69415,
+                "bookkeeping_ms": 427.192665
+              },
+              {
+                "round": 15,
+                "actual_Q": 1155,
+                "completed": 5,
+                "wall_ms": 433.243411,
+                "thread_ms": 16.455005,
+                "scores_ms": 1.834732,
+                "controller_ms": 7.476686,
+                "ledger_audit_ms": 1.221841,
+                "bookkeeping_ms": 422.664122
+              },
+              {
+                "round": 11,
+                "actual_Q": 1154,
+                "completed": 13,
+                "wall_ms": 330.752643,
+                "thread_ms": 19.717587,
+                "scores_ms": 1.708482,
+                "controller_ms": 8.834667,
+                "ledger_audit_ms": 1.47283,
+                "bookkeeping_ms": 318.692814
+              }
+            ]
           }
         }
       ],
