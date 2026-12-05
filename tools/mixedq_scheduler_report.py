@@ -1685,6 +1685,7 @@ def main():
     reclaim.add_argument("--checkpoint", type=Path, required=True)
     stages = commands.add_parser("stage-bias")
     stages.add_argument("lanes", type=Path, nargs=2)
+    stages.add_argument("--tight", action="store_true", help="score the registered two-arm 3,072-row test")
     stages.add_argument("--corpus", type=Path, required=True)
     stages.add_argument("--checkpoint", type=Path, required=True)
     sweep = commands.add_parser("row-sweep")
@@ -1765,7 +1766,7 @@ def main():
         print(json.dumps(read_reclaim_probe(args.windows, args.control, args.corpus, args.checkpoint),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "stage-bias":
-        print(json.dumps(read_stage_bias(args.lanes, args.corpus, args.checkpoint),
+        print(json.dumps(read_stage_bias(args.lanes, args.corpus, args.checkpoint, tight=args.tight),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-sweep":
         print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
@@ -1989,23 +1990,25 @@ def read_reclaim_probe(windows, control, corpus, checkpoint):
     return {"batches": out}
 
 
-def read_stage_bias(lanes, corpus, checkpoint):
+def read_stage_bias(lanes, corpus, checkpoint, *, tight=False):
     from bdlm_serving.runtime.mixedq_stage_bias import STAGE_ARMS
 
     batches = []
     label = "1-tuned_decoder_moe"
+    registered = ("off", "open1-close") if tight else STAGE_ARMS
+    cap = 3072 if tight else 3963
     for lane in lanes:
         if (lane/"exit").read_text().strip() != "0":
             raise ValueError(f"{lane}: lane did not finish")
         windows = sorted(lane.glob("[1-4]-q*-*/n256"))
         arms = {load_json(root/label/"environment.json")["stage_bias"]: root for root in windows}
         order = tuple(arms)
-        if len(windows) != len(STAGE_ARMS) or order not in (STAGE_ARMS, STAGE_ARMS[::-1]):
+        if len(windows) != len(registered) or order not in (registered, registered[::-1]):
             raise ValueError(f"{lane}: incomplete or unexpected stage order {order}")
-        batch = read_steady_row_targets([arms[a] for a in STAGE_ARMS], None, corpus, checkpoint, stage_bias=True)
+        batch = read_steady_row_targets([arms[a] for a in registered], None, corpus, checkpoint, stage_bias=True)
         batch["order"] = order
         targets, warmup = set(), set()
-        for arm, run in zip(STAGE_ARMS, batch["sglang"], strict=True):
+        for arm, run in zip(registered, batch["sglang"], strict=True):
             run["stage_bias"] = arm
             targets.add(run["target_Q"])
             warmup.add(run["first_window"]["warmup_sample_steps_sha256"])
@@ -2033,7 +2036,7 @@ def read_stage_bias(lanes, corpus, checkpoint):
                 phases = ("opening", "middle", "closing", "mandatory")
                 if sum(block.get(f"stage_{p}_Q", 0) for p in phases) != block["actual_Q"]:
                     raise ValueError("incomplete physical phase row ledger")
-        if len(targets) != 1 or len(warmup) != 1 or None in warmup:
+        if targets != {cap} or len(warmup) != 1 or None in warmup:
             raise ValueError("stage arms must share the same cap and capped neutral warmup")
         batches.append(batch)
     if len({b["gpu_uuid"] for b in batches}) != 2 or batches[0]["order"] != batches[1]["order"][::-1]:

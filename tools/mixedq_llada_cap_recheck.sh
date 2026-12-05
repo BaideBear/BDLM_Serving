@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 [[ $# == 3 || $# == 4 ]] || {
-  echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus|reclaim-probe|batched-reclaim|stage-bias]" >&2; exit 2;
+  echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus|reclaim-probe|batched-reclaim|stage-bias|stage-bias-tight]" >&2; exit 2;
 }
 run=$1
 export GPU=$2
@@ -30,12 +30,15 @@ case "$preset:$GPU" in
     export SCHEDULER_PROFILE_HOST=1
     if [[ "$preset" == batched-reclaim ]]; then export SCHEDULER_BATCH_KV_RECLAIMS=1; fi
     ;;
-  stage-bias:0|stage-bias:4)
+  stage-bias:0|stage-bias:4|stage-bias-tight:0|stage-bias-tight:4)
     n=256; targets=(3963 3963 3963 3963); src=$root/$run-code
     if [[ "$GPU" == 0 ]]; then
       seed=20261206; stages=(off open1 open2 open1-close)
     else
       seed=20261204; stages=(open1-close open2 open1 off)
+    fi
+    if [[ "$preset" == stage-bias-tight ]]; then
+      targets=(3072 3072); stages=("${stages[0]}" "${stages[3]}")
     fi
     ;;
   *) exit 2 ;;
@@ -72,18 +75,18 @@ if [[ "$src" != "$sealed" ]]; then
   difference=$(LC_ALL=C diff -qr --exclude=__pycache__ "$sealed" "$src") || diff_rc=$?
   expected=()
   changed=(bdlm_serving/runtime/mixedq_request_srt.py tools/mixedq_h800_screen.sh tools/mixedq_scheduler32.py)
-  if [[ "$preset" == stage-bias ]]; then
+  if [[ "$preset" == stage-bias* ]]; then
     changed=(bdlm_serving/runtime/mixedq_native_planner.py "${changed[@]}")
   fi
   for relative in "${changed[@]}"; do
     if [[ "$preset" == reclaim-probe && "$relative" == tools/* ]]; then continue; fi
     expected+=("Files $sealed/$relative and $src/$relative differ")
   done
-  if [[ "$preset" == stage-bias ]]; then
+  if [[ "$preset" == stage-bias* ]]; then
     expected+=("Only in $src/bdlm_serving/runtime: mixedq_stage_bias.py"
                "Only in $src/tools: mixedq_llada_cap_recheck.sh")
   fi
-  if [[ "$preset" == stage-bias ]]; then
+  if [[ "$preset" == stage-bias* ]]; then
     difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
     mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
   fi
