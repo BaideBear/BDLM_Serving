@@ -2143,13 +2143,41 @@ def summarize_solver_shadow(waves):
         waves=audited)
 
 
+def summarize_solver_replay(waves, expected):
+    pairs = []
+    for wave in waves:
+        audit = wave["same_state"]
+        if "executed" not in audit:
+            continue
+        arms = audit["executed"]
+        if audit.get("price_verified") is not True or set(arms) != {"price", "dp"}:
+            raise ValueError("unverified same-state decoder replay")
+        price, dp = arms["price"], arms["dp"]
+        if (any(price[k] != wave[k] for k in ("actual_Q", "M2T", "committed"))
+                or dp["actual_Q"] != audit["dp_rows"]
+                or any(arm["actual_Q"] > 3072 or arm["M2T"] < 0 or arm["committed"] < 0
+                       or not 0 < arm["forward_cuda_ms"] <= arm["iteration_wall_ms"] for arm in arms.values())):
+            raise ValueError("same-state execution disagrees with the physical receipts")
+        pairs.append(dict(round=wave["round"], price=price, dp=dp, changed_offers=audit["dp_changed"],
+                          predicted_price_M2T=sum(r["predicted_m2t"] for r in wave["requests"]),
+                          predicted_dp_M2T=audit["dp_gain"],
+                          predicted_price_time_ms=wave["predicted_iter"]["time_ms"],
+                          predicted_dp_time_ms=audit["dp_time_ms"],
+                          predicted_price_M2T_per_ms=audit["price_score"],
+                          predicted_dp_M2T_per_ms=audit["dp_score"]))
+    if [pair["round"] for pair in pairs] != sorted(set(expected)):
+        raise ValueError("incomplete same-state decoder replay coverage")
+    return pairs
+
+
 def read_solver_shadow(lanes, reference_path, corpus, checkpoint):
     reference = {r["gpu_uuid"]: r for r in load_json(reference_path)["batches"]}
     records = []
     for lane in lanes:
         root = lane/"1-q3072-price"/"n256"
         path = root/"1-tuned_decoder_moe"
-        if (lane/"exit").read_text().strip() != "0" or not load_json(path/"environment.json")["same_state_probe"]:
+        env = load_json(path/"environment.json")
+        if (lane/"exit").read_text().strip() != "0" or not env["same_state_probe"]:
             raise ValueError("expected completed same-state probe")
         pair = read_steady_row_targets([root], None, corpus, checkpoint)
         prior = reference[pair["gpu_uuid"]]
@@ -2163,8 +2191,12 @@ def read_solver_shadow(lanes, reference_path, corpus, checkpoint):
                                 "warmup_sample_steps_sha256"))):
             raise ValueError("diagnostic run changed historical price trajectory")
         waves = [json.loads(line) for line in (path/"rounds.jsonl").read_text().splitlines()]
-        records.append(dict(gpu_uuid=pair["gpu_uuid"], seed=pair["seed"], trajectory_matches_price=True,
-                            **summarize_solver_shadow(waves)))
+        record = dict(gpu_uuid=pair["gpu_uuid"], seed=pair["seed"], trajectory_matches_price=True)
+        if expected := env.get("same_state_replay_rounds"):
+            record["executed_pairs"] = summarize_solver_replay(waves, expected)
+        else:
+            record.update(summarize_solver_shadow(waves))
+        records.append(record)
     if len({r["gpu_uuid"] for r in records}) != 2:
         raise ValueError("expected probes from two GPUs")
     return {"batches": records}

@@ -482,6 +482,8 @@ class BudgetPolicy:
                 dp_changed=sum(a.offer != q for a, q in zip(exact.actions, best.offers, strict=True)),
                 greedy_changed=(sum(a.offer != q for a, q in zip(trial.actions, best.offers, strict=True))
                                 if trial else None))
+            if self.audit_same_state == "execute":
+                comparison["_dp_vector"] = [(a.offer, a.rows) for a in exact.actions]
         if columns is None:
             traces = [
                 dict(rid=rid, revision=rev, M=m, U=u, D=d, k=k, successor_offer=successor,
@@ -922,7 +924,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
                profile_prefill=False, delayed_prefill=False, mixed_prefill=False, budget_validator=None,
                paid_block_factory=None, compact_decoder_audit=False, unique_prompt_ownership=False,
-               tune_prefill_moe=False, batch_kv_reclaims=False):
+               tune_prefill_moe=False, batch_kv_reclaims=False, replay_rounds=()):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -960,6 +962,12 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         raise ValueError("FIFO cannot admit even one full head block per request under the row cap")
     queue = enumerate(cycle(prompts))
     timer = WaveTiming(runner.device, thread_phases=gc_events is not None)
+    replay_rounds = frozenset(replay_rounds)
+    if replay_rounds:
+        if not ordered_budget or mixed_prefill:
+            raise ValueError("same-state decoder replay requires ordered grants and standalone prefill")
+        from tools.mixedq_budget_replay import replay_decoder_wave, wave_outcome
+        replay_timer = WaveTiming(runner.device)
     driver.decoder_timing_selected = compare_menu_reuse or profile_projection
     if profile_prefill:
         driver.prefill_timing = WaveTiming(runner.device)
@@ -1138,6 +1146,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             chooser = warmup_policy if i < WARMUP and warmup_policy is not None else policy
             if getattr(policy, "same_state_probe", False):
                 chooser.audit_same_state = WARMUP <= i < WARMUP + MEASURED
+                if i-WARMUP in replay_rounds:
+                    chooser.audit_same_state = "execute"
             choose_start = perf_counter_ns()
             quote_wave = driver.decoder_wave
             if audit_price and i < WARMUP:
@@ -1169,6 +1179,22 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 prefill_q.append(pending_q)
                 prefill_ms += elapsed(prefill_start)
 
+            replay_results = None
+            if i-WARMUP in replay_rounds:
+                target = policy.row_target
+                dp = selection.pop("_dp_vector")
+                price = [(row["offer"], row["quoted_rows"]) for row in chosen]
+                arms = (("price", price), ("dp", dp))
+                if (i-WARMUP) % 2:
+                    arms = arms[::-1]
+                replay_results = {}
+                for tag, rows in arms:
+                    offers, actual = zip(*rows, strict=True)
+                    if sum(actual) > target:
+                        raise RuntimeError("same-state replay exceeds the registered cap")
+                    replay_results[tag] = replay_decoder_wave(
+                        driver, ready, offers, actual, replay_timer, special, budget_validator)
+
             def budget_source(wave, _states):
                 return BudgetVector(wave, tuple(BudgetGrant(row["rid"], row["revision"], row["offer"])
                                                 for row in chosen))
@@ -1189,6 +1215,13 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                  prompt_jobs=deferred if run_mixed else (),
                                  ordered_budget_validator=budget_validator, record_trace=record_decoder_trace)
             timing = timer.finish()
+            if replay_results is not None:
+                actual = wave_outcome(ready, inputs, paid, special)
+                if any(replay_results["price"][key] != value for key, value in actual.items()):
+                    raise RuntimeError(f"price replay changed the real decoder transition at wave {i-WARMUP}")
+                selection["same_state"].update(executed=replay_results, price_verified=True)
+                print(f"same-state replay wave={i-WARMUP} price={actual['M2T']} "
+                      f"dp={replay_results['dp']['M2T']}", flush=True)
             if paid_block_factory is not None:
                 states = [live.state for live in ready]
                 timing["packed_heads_built"] = sum(s.packed_heads_built for s in states)
@@ -1613,6 +1646,8 @@ def main():
                         help="compare solvers with the same native candidate quotes")
     parser.add_argument("--same-state-probe", action="store_true",
                         help="compare shadow solvers on the first measured price window (diagnostic time only)")
+    parser.add_argument("--same-state-replay-rounds", type=int, choices=range(MEASURED), nargs="+", default=(),
+                        help="also execute price and DP from the same state for selected diagnostic rounds")
     parser.add_argument("--use-price-solver", action="store_true",
                         help="use resource-price search with exact DP fallback for dynamic budgets")
     parser.add_argument("--paired-kv-leases", action="store_true",
@@ -1695,6 +1730,8 @@ def main():
         parser.error("the solver comparison requires the tuned numeric path, a shared row target and no stage bias")
     if args.same_state_probe and (args.numeric_solver != "price" or not args.numeric_menu_columns):
         parser.error("same-state probe requires the column-based numeric price arm")
+    if args.same_state_replay_rounds and not args.same_state_probe:
+        parser.error("same-state replay requires the numeric shadow probe")
     if args.paired_price_solver and args.use_price_solver:
         parser.error("the price comparison selects its solver separately per arm")
     if args.use_prefill_kv_only and (args.phase_replay or args.paired_prefill_kv):
@@ -2072,6 +2109,7 @@ def main():
             with observe_gc(args.profile_host) as events, projection:
                 rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
                                              policy, inspect_wave=mixed_probe.measure if mixed_probe is not None else None,
+                                             replay_rounds=args.same_state_replay_rounds,
                                              gc_events=events, batch_frozen_sampling=batch_frozen_sampling,
                                              audit_samples=(args.paired_sampling or args.paired_solver
                                                             or args.paired_resident_metadata or args.paired_committed_prefix
@@ -2281,6 +2319,8 @@ def main():
                 metadata.update(budget_solver=args.numeric_solver, warmup_row_target=row_target)
             if args.same_state_probe:
                 metadata["same_state_probe"] = True
+            if args.same_state_replay_rounds:
+                metadata["same_state_replay_rounds"] = sorted(set(args.same_state_replay_rounds))
             if candidate is None:
                 metadata.pop("closing_timedb_sha256", None)
                 metadata.pop("closing_timedb_config_hash", None)

@@ -1,6 +1,8 @@
 import pytest
 
-from tools.mixedq_scheduler_report import _summarize_near_host, _summarize_row_target_abba, summarize_solver_shadow
+from tools.mixedq_scheduler_report import (
+    _summarize_near_host, _summarize_row_target_abba, summarize_solver_replay, summarize_solver_shadow,
+)
 
 
 @pytest.fixture
@@ -84,3 +86,23 @@ def test_solver_shadow_separates_objective_gap_from_observed_m2t():
     waves[0]["same_state"]["greedy_score"] = 10.1
     with pytest.raises(ValueError, match="exceeded exact objective"):
         summarize_solver_shadow(waves)
+
+
+def test_solver_replay_requires_a_verified_price_transition_and_exact_dp_rows():
+    price = dict(actual_Q=3000, M2T=110, committed=90, forward_cuda_ms=4., iteration_wall_ms=8.)
+    dp = dict(price, actual_Q=3072, M2T=115)
+    audit = dict(executed={"price": price, "dp": dp}, price_verified=True, dp_rows=3072,
+                 dp_changed=5, dp_gain=100, dp_time_ms=10., price_score=9.5, dp_score=10.)
+    wave = dict(round=1, actual_Q=3000, M2T=110, committed=90, requests=[{"predicted_m2t": 95}],
+                predicted_iter={"time_ms": 10.}, same_state=audit)
+    result, = summarize_solver_replay([wave], [1])
+    assert result["price"]["M2T"] == 110 and result["dp"]["M2T"] == 115
+    with pytest.raises(ValueError, match="coverage"):
+        summarize_solver_replay([wave], [0, 1])
+    dp["actual_Q"] += 1
+    with pytest.raises(ValueError, match="physical receipts"):
+        summarize_solver_replay([wave], [1])
+    dp["actual_Q"] -= 1
+    audit["price_verified"] = False
+    with pytest.raises(ValueError, match="unverified"):
+        summarize_solver_replay([wave], [1])

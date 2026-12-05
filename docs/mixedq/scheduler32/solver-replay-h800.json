@@ -1,0 +1,1682 @@
+{
+  "batches": [
+    {
+      "gpu_uuid": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "seed": 20261206,
+      "trajectory_matches_price": true,
+      "executed_pairs": [
+        {
+          "round": 0,
+          "price": {
+            "actual_Q": 3068,
+            "M2T": 1214,
+            "committed": 433,
+            "transition_sha256": "e76061f7678b9ef8d780f6cbcf76301ca69dd9bad9f84a9ac21b3db0476ac26c",
+            "forward_cuda_ms": 38.97974395751953,
+            "iteration_wall_ms": 139.103856
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1215,
+            "committed": 433,
+            "transition_sha256": "4d6e5d8a14f7cb98fd905d5817a5b3adbb71d7c62c4eb290ce8c3a614465e7e2",
+            "forward_cuda_ms": 45.461280822753906,
+            "iteration_wall_ms": 143.91804
+          },
+          "changed_offers": 1,
+          "predicted_price_M2T": 899.2452061659676,
+          "predicted_dp_M2T": 900.194417717159,
+          "predicted_price_time_ms": 301.21823666992304,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.9853610993393023,
+          "predicted_dp_M2T_per_ms": 2.98771269897996
+        },
+        {
+          "round": 1,
+          "price": {
+            "actual_Q": 3070,
+            "M2T": 884,
+            "committed": 424,
+            "transition_sha256": "89f3a0d126b82ed2adab689b93bacf475e207ef713380573c5f9ea7cbe249466",
+            "forward_cuda_ms": 41.07923126220703,
+            "iteration_wall_ms": 99.461776
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 881,
+            "committed": 424,
+            "transition_sha256": "5029555d7ea34ef19e9488a9ffa781af2e0e32abaaafae52fb96a6b0011db9d6",
+            "forward_cuda_ms": 39.491905212402344,
+            "iteration_wall_ms": 100.160926
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 843.711145012844,
+          "predicted_dp_M2T": 844.1959756113889,
+          "predicted_price_time_ms": 301.2585462442274,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.800621444707018,
+          "predicted_dp_M2T_per_ms": 2.801855895927587
+        },
+        {
+          "round": 2,
+          "price": {
+            "actual_Q": 3053,
+            "M2T": 1179,
+            "committed": 415,
+            "transition_sha256": "211e856e209a593180bc73bd2a41c0d7f27d7942d14761ad2ffccacfacab62ec",
+            "forward_cuda_ms": 40.76515197753906,
+            "iteration_wall_ms": 97.668915
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1173,
+            "committed": 415,
+            "transition_sha256": "c563b8b15755c7cd5ed4a8c63f96250a7d261021e4df75392f41e06450d56dc1",
+            "forward_cuda_ms": 39.3950080871582,
+            "iteration_wall_ms": 99.085946
+          },
+          "changed_offers": 6,
+          "predicted_price_M2T": 913.1963209063022,
+          "predicted_dp_M2T": 917.2789384220378,
+          "predicted_price_time_ms": 300.91591486264065,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 3.0347225779771394,
+          "predicted_dp_M2T_per_ms": 3.044415604998191
+        },
+        {
+          "round": 3,
+          "price": {
+            "actual_Q": 3062,
+            "M2T": 995,
+            "committed": 577,
+            "transition_sha256": "70b94b3ef8cb5caf4a026036622aa523d7701e73d1320246b612c3e5b3913d3d",
+            "forward_cuda_ms": 40.963584899902344,
+            "iteration_wall_ms": 98.484045
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1001,
+            "committed": 577,
+            "transition_sha256": "3e48b1372412f2b7587823dc11b6d8c17720cd34cb311269eb93b8d8c667d9f5",
+            "forward_cuda_ms": 39.52646255493164,
+            "iteration_wall_ms": 97.843574
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 850.175370982671,
+          "predicted_dp_M2T": 852.4273125857427,
+          "predicted_price_time_ms": 301.0973079470101,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8235900771729674,
+          "predicted_dp_M2T_per_ms": 2.8291754054955605
+        },
+        {
+          "round": 4,
+          "price": {
+            "actual_Q": 3025,
+            "M2T": 983,
+            "committed": 754,
+            "transition_sha256": "927030a87e004675e867e29e76d99d35a5509ee56a0a1396a1da35ce0caea168",
+            "forward_cuda_ms": 41.59395217895508,
+            "iteration_wall_ms": 100.953867
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 981,
+            "committed": 754,
+            "transition_sha256": "01f4701b85a1888e453ae1b870260f3c8c8effa748b460859b17a1cfcf92bb63",
+            "forward_cuda_ms": 39.38886260986328,
+            "iteration_wall_ms": 99.606816
+          },
+          "changed_offers": 3,
+          "predicted_price_M2T": 858.0539285893022,
+          "predicted_dp_M2T": 868.6771546413426,
+          "predicted_price_time_ms": 300.35158082238013,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8568317377917594,
+          "predicted_dp_M2T_per_ms": 2.883108043279578
+        },
+        {
+          "round": 5,
+          "price": {
+            "actual_Q": 3069,
+            "M2T": 1137,
+            "committed": 688,
+            "transition_sha256": "ab49c359e4a306ef0d636cfaa015367d64e60f707ea0e0f66bef4186744f757b",
+            "forward_cuda_ms": 39.5022087097168,
+            "iteration_wall_ms": 97.065104
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1138,
+            "committed": 688,
+            "transition_sha256": "9a0b02529b55b54fed13ea894fea7b9f214d4ce302fd5f53961afdc27fae5489",
+            "forward_cuda_ms": 39.50601577758789,
+            "iteration_wall_ms": 97.467145
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 880.4658684325949,
+          "predicted_dp_M2T": 881.0680912489518,
+          "predicted_price_time_ms": 301.2383914570752,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.922820906637514,
+          "predicted_dp_M2T_per_ms": 2.92423311351573
+        },
+        {
+          "round": 6,
+          "price": {
+            "actual_Q": 3072,
+            "M2T": 955,
+            "committed": 601,
+            "transition_sha256": "3cc83d7fb378dabaf6790d7ccb289356d1e1b65837474b959398c12b7fbc1a01",
+            "forward_cuda_ms": 39.9024658203125,
+            "iteration_wall_ms": 98.318125
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 955,
+            "committed": 601,
+            "transition_sha256": "3cc83d7fb378dabaf6790d7ccb289356d1e1b65837474b959398c12b7fbc1a01",
+            "forward_cuda_ms": 39.87459182739258,
+            "iteration_wall_ms": 99.796906
+          },
+          "changed_offers": 0,
+          "predicted_price_M2T": 890.0144923060694,
+          "predicted_dp_M2T": 890.01449230607,
+          "predicted_price_time_ms": 301.29885581853165,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.9539258948998914,
+          "predicted_dp_M2T_per_ms": 2.953925894899893
+        },
+        {
+          "round": 7,
+          "price": {
+            "actual_Q": 3067,
+            "M2T": 916,
+            "committed": 642,
+            "transition_sha256": "909dbf2b8dfbae9d45404666b70244e30b8897812d3b33a82f8cf95cfa38e1bb",
+            "forward_cuda_ms": 39.351966857910156,
+            "iteration_wall_ms": 99.285296
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 921,
+            "committed": 642,
+            "transition_sha256": "f394d21cfae89e05838cc23ca78563052d3e66f0bba53cc15ba43dd5c33e1a7d",
+            "forward_cuda_ms": 39.51180648803711,
+            "iteration_wall_ms": 97.458494
+          },
+          "changed_offers": 3,
+          "predicted_price_M2T": 882.7358281008874,
+          "predicted_dp_M2T": 883.9154296425341,
+          "predicted_price_time_ms": 301.1980818827709,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.930748504714769,
+          "predicted_dp_M2T_per_ms": 2.933683326613443
+        },
+        {
+          "round": 8,
+          "price": {
+            "actual_Q": 3068,
+            "M2T": 1024,
+            "committed": 364,
+            "transition_sha256": "de250f97772427014f53949ecadb7fc9a7f9044b7dea03bd61bc69280d6ba5b4",
+            "forward_cuda_ms": 39.47846221923828,
+            "iteration_wall_ms": 99.493686
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1024,
+            "committed": 364,
+            "transition_sha256": "59af19347a8e4562f103ab031b1ab2db1fb9339238e7fc9edc58034ee4a3682b",
+            "forward_cuda_ms": 39.901119232177734,
+            "iteration_wall_ms": 97.827114
+          },
+          "changed_offers": 1,
+          "predicted_price_M2T": 851.1151443321464,
+          "predicted_dp_M2T": 851.9319967481184,
+          "predicted_price_time_ms": 301.21823666992304,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8255764117788265,
+          "predicted_dp_M2T_per_ms": 2.8275314701534278
+        },
+        {
+          "round": 9,
+          "price": {
+            "actual_Q": 3071,
+            "M2T": 1143,
+            "committed": 412,
+            "transition_sha256": "8f1ffea33d278dbfaf811408fe2009be0cf2da5bd92787fb73dbfa1cb4545b3b",
+            "forward_cuda_ms": 41.102752685546875,
+            "iteration_wall_ms": 98.078005
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1159,
+            "committed": 412,
+            "transition_sha256": "7771ef3df65c4f3b7965f09dcc0d660f7e22b541b594d77df4f94d6aeaa6198e",
+            "forward_cuda_ms": 39.60307312011719,
+            "iteration_wall_ms": 95.085153
+          },
+          "changed_offers": 5,
+          "predicted_price_M2T": 875.237102364894,
+          "predicted_dp_M2T": 875.3502213706131,
+          "predicted_price_time_ms": 301.2787010313795,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.9050746015853743,
+          "predicted_dp_M2T_per_ms": 2.9052557102899357
+        },
+        {
+          "round": 10,
+          "price": {
+            "actual_Q": 3068,
+            "M2T": 944,
+            "committed": 864,
+            "transition_sha256": "cdeaa233cbd098e1d30b600d6f11eb6bc8cce93c4f1075dd6c00fad3dae1bd66",
+            "forward_cuda_ms": 39.76243209838867,
+            "iteration_wall_ms": 156.76914
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 949,
+            "committed": 864,
+            "transition_sha256": "611aeb4e53a7155d1de50256d19cf7710467212071abe916dc74043d0d6383e5",
+            "forward_cuda_ms": 39.54230499267578,
+            "iteration_wall_ms": 97.563155
+          },
+          "changed_offers": 1,
+          "predicted_price_M2T": 833.4019748999626,
+          "predicted_dp_M2T": 834.2188273159346,
+          "predicted_price_time_ms": 301.21823666992304,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.7667713087810486,
+          "predicted_dp_M2T_per_ms": 2.7687421017568474
+        },
+        {
+          "round": 11,
+          "price": {
+            "actual_Q": 3047,
+            "M2T": 1062,
+            "committed": 913,
+            "transition_sha256": "0634650a94815eed62ac30ea5454ff90c89cddc1f03de20fba53ccbf1ceb6dad",
+            "forward_cuda_ms": 41.15449523925781,
+            "iteration_wall_ms": 100.648977
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1046,
+            "committed": 913,
+            "transition_sha256": "65ac480ddafd864a30fe62a4e1b36de8bd08d97f200641464c46e6ef3553d64a",
+            "forward_cuda_ms": 39.5830078125,
+            "iteration_wall_ms": 161.271553
+          },
+          "changed_offers": 5,
+          "predicted_price_M2T": 861.4777906327763,
+          "predicted_dp_M2T": 866.1617542594098,
+          "predicted_price_time_ms": 300.7949861397276,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8640031593897515,
+          "predicted_dp_M2T_per_ms": 2.874759520431394
+        },
+        {
+          "round": 12,
+          "price": {
+            "actual_Q": 3071,
+            "M2T": 1059,
+            "committed": 777,
+            "transition_sha256": "afb47aa3ee3402c9083c3358a2069cb2ad1a47e63704d9579d5f80ba41916ce9",
+            "forward_cuda_ms": 39.233726501464844,
+            "iteration_wall_ms": 100.203757
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1056,
+            "committed": 777,
+            "transition_sha256": "5b69bff1683cc5bc5fc573e0362a7dac859bb756967a31df94a98c9c5318f28f",
+            "forward_cuda_ms": 39.72684860229492,
+            "iteration_wall_ms": 100.206297
+          },
+          "changed_offers": 3,
+          "predicted_price_M2T": 858.3247082663217,
+          "predicted_dp_M2T": 858.460585669904,
+          "predicted_price_time_ms": 301.2787010313795,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8489392224806607,
+          "predicted_dp_M2T_per_ms": 2.8491996205486543
+        },
+        {
+          "round": 13,
+          "price": {
+            "actual_Q": 3031,
+            "M2T": 1108,
+            "committed": 462,
+            "transition_sha256": "a51437ab88a5ebf909310c2e3a3e120e0c26744e5beff935a4ba44ba927717b4",
+            "forward_cuda_ms": 41.807552337646484,
+            "iteration_wall_ms": 100.935237
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1115,
+            "committed": 462,
+            "transition_sha256": "c7abd3903d2bc6f074e2aaa2b4b4e8a4039cd0e3ddf38b21b34d614a436eeee1",
+            "forward_cuda_ms": 40.07628631591797,
+            "iteration_wall_ms": 102.128487
+          },
+          "changed_offers": 5,
+          "predicted_price_M2T": 960.1675480092069,
+          "predicted_dp_M2T": 971.0345694863074,
+          "predicted_price_time_ms": 300.47250954529306,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 3.1955254391233145,
+          "predicted_dp_M2T_per_ms": 3.222828599359663
+        },
+        {
+          "round": 14,
+          "price": {
+            "actual_Q": 3070,
+            "M2T": 859,
+            "committed": 839,
+            "transition_sha256": "9562c93d9bd94050651e19d92d9c114f48160c3e24e8cb7fe12b6c1cc1f38bf9",
+            "forward_cuda_ms": 39.26326370239258,
+            "iteration_wall_ms": 96.568643
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 858,
+            "committed": 839,
+            "transition_sha256": "cac7bb33a9acb688f2b61d9955eb8ec64720b521570c4268f6840950cccfb1da",
+            "forward_cuda_ms": 39.667198181152344,
+            "iteration_wall_ms": 98.724636
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 812.8956070677702,
+          "predicted_dp_M2T": 813.3413176254816,
+          "predicted_price_time_ms": 301.2585462442274,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.698332104440163,
+          "predicted_dp_M2T_per_ms": 2.699450402544331
+        },
+        {
+          "round": 15,
+          "price": {
+            "actual_Q": 3064,
+            "M2T": 1071,
+            "committed": 975,
+            "transition_sha256": "6c7c8a673161395ddeccea983ad20d36f776dbdfdcee1c07e3d1406cbe9d6b03",
+            "forward_cuda_ms": 41.022369384765625,
+            "iteration_wall_ms": 101.860988
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1074,
+            "committed": 975,
+            "transition_sha256": "884a5c105427c9a501cf66252e5a78eb5f7ab299f58a616f81ae4b1ec2d12c87",
+            "forward_cuda_ms": 39.57574462890625,
+            "iteration_wall_ms": 99.985866
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 852.6116568823232,
+          "predicted_dp_M2T": 854.2404024048296,
+          "predicted_price_time_ms": 301.1376175213144,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8313023922425624,
+          "predicted_dp_M2T_per_ms": 2.83519298499868
+        },
+        {
+          "round": 16,
+          "price": {
+            "actual_Q": 3068,
+            "M2T": 1018,
+            "committed": 736,
+            "transition_sha256": "183cf8c706d5c720bb9a45a38573d310c21d0dc2626b54fec504f5a6f13bd174",
+            "forward_cuda_ms": 39.498016357421875,
+            "iteration_wall_ms": 101.799517
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1022,
+            "committed": 736,
+            "transition_sha256": "a43ff05cc2ed4755815c64a039c05dee2e50cc3187efa198b9c92fe26a6d1cc7",
+            "forward_cuda_ms": 39.67747116088867,
+            "iteration_wall_ms": 169.016759
+          },
+          "changed_offers": 1,
+          "predicted_price_M2T": 829.4616953241156,
+          "predicted_dp_M2T": 830.3611175446226,
+          "predicted_price_time_ms": 301.21823666992304,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.753690163298596,
+          "predicted_dp_M2T_per_ms": 2.7559385026166123
+        },
+        {
+          "round": 17,
+          "price": {
+            "actual_Q": 3071,
+            "M2T": 1172,
+            "committed": 878,
+            "transition_sha256": "0eaac13349c13071944e99083f29f6678d92f35a1684b736cf5042623c8ec682",
+            "forward_cuda_ms": 39.61801528930664,
+            "iteration_wall_ms": 177.599925
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1171,
+            "committed": 878,
+            "transition_sha256": "43b185e1eda9a23b84d9a51d3192e169f1e8c91cbbac23d07fd8add1aa40c350",
+            "forward_cuda_ms": 39.897857666015625,
+            "iteration_wall_ms": 102.447579
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 913.9706231306227,
+          "predicted_dp_M2T": 914.0903654922109,
+          "predicted_price_time_ms": 301.2787010313795,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 3.033638355455564,
+          "predicted_dp_M2T_per_ms": 3.0338328468222118
+        },
+        {
+          "round": 18,
+          "price": {
+            "actual_Q": 3025,
+            "M2T": 1039,
+            "committed": 675,
+            "transition_sha256": "023bd5788f13ff41c6f1a7675ad55a31be9c01c7a05ad52a908124939403aae2",
+            "forward_cuda_ms": 39.16963195800781,
+            "iteration_wall_ms": 98.397405
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1032,
+            "committed": 675,
+            "transition_sha256": "689568aa8b6fd770017b9d63d9c50ce68e014dfd9b1e3ef60be74f78364bd937",
+            "forward_cuda_ms": 39.82089614868164,
+            "iteration_wall_ms": 99.664926
+          },
+          "changed_offers": 5,
+          "predicted_price_M2T": 849.494868174487,
+          "predicted_dp_M2T": 861.1671979064615,
+          "predicted_price_time_ms": 300.35158082238013,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8283349328427723,
+          "predicted_dp_M2T_per_ms": 2.8581827686233607
+        },
+        {
+          "round": 19,
+          "price": {
+            "actual_Q": 3072,
+            "M2T": 919,
+            "committed": 802,
+            "transition_sha256": "cec553008d15407441a8196aaf4a2dd6f197a3b4a2f32a12df933e681962b139",
+            "forward_cuda_ms": 39.74496078491211,
+            "iteration_wall_ms": 101.402487
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 919,
+            "committed": 802,
+            "transition_sha256": "a24a8c566c43f6d0fe149f0c47d438fd8011be0a0b2ce982b5f033eb7dc2b0c0",
+            "forward_cuda_ms": 39.57024002075195,
+            "iteration_wall_ms": 99.778006
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 861.7475466990346,
+          "predicted_dp_M2T": 861.7475466990353,
+          "predicted_price_time_ms": 301.29885581853165,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8601089252660614,
+          "predicted_dp_M2T_per_ms": 2.860108925266064
+        },
+        {
+          "round": 20,
+          "price": {
+            "actual_Q": 3055,
+            "M2T": 1028,
+            "committed": 628,
+            "transition_sha256": "2dfb0eb060754be74ef2a5688fd8142d78f2eabdec679f39215f6969dc104016",
+            "forward_cuda_ms": 41.37129592895508,
+            "iteration_wall_ms": 102.162758
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1035,
+            "committed": 628,
+            "transition_sha256": "da7fa5ad8c930bd2ec2a58b2e036a1e29796063941faedf2e454d4d0af900497",
+            "forward_cuda_ms": 39.71788787841797,
+            "iteration_wall_ms": 102.003288
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 825.1217977793566,
+          "predicted_dp_M2T": 828.4371494591096,
+          "predicted_price_time_ms": 300.9562244369449,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.7416671621365074,
+          "predicted_dp_M2T_per_ms": 2.749552922159341
+        },
+        {
+          "round": 21,
+          "price": {
+            "actual_Q": 3067,
+            "M2T": 1142,
+            "committed": 719,
+            "transition_sha256": "cdb6a883fdf2c4d4b1b2d2b1915c06f9bcf679619119caa27d51c122379a1bed",
+            "forward_cuda_ms": 39.28598403930664,
+            "iteration_wall_ms": 100.099247
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1139,
+            "committed": 719,
+            "transition_sha256": "cf5523cc97424a4cf4bbe3b4bff848453f7366bde224430435bff396380d6371",
+            "forward_cuda_ms": 39.661376953125,
+            "iteration_wall_ms": 100.349547
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 818.8130967126216,
+          "predicted_dp_M2T": 819.695980356299,
+          "predicted_price_time_ms": 301.1980818827709,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.7185202893533407,
+          "predicted_dp_M2T_per_ms": 2.7205412982052315
+        },
+        {
+          "round": 22,
+          "price": {
+            "actual_Q": 3067,
+            "M2T": 1123,
+            "committed": 486,
+            "transition_sha256": "b44eb01ff7718f875f5e65ffee2eccfd6aee3186ec457b6d9727c9572e01be5d",
+            "forward_cuda_ms": 39.35283279418945,
+            "iteration_wall_ms": 97.650935
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1130,
+            "committed": 486,
+            "transition_sha256": "58555bc85e2959214b11dff15c0ed9ae70f888b86791e2c779dc88d3a8e18541",
+            "forward_cuda_ms": 39.72822570800781,
+            "iteration_wall_ms": 100.181666
+          },
+          "changed_offers": 3,
+          "predicted_price_M2T": 870.9278330483135,
+          "predicted_dp_M2T": 871.9380364038873,
+          "predicted_price_time_ms": 301.1980818827709,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.891545084232265,
+          "predicted_dp_M2T_per_ms": 2.8939307918548622
+        },
+        {
+          "round": 23,
+          "price": {
+            "actual_Q": 3056,
+            "M2T": 964,
+            "committed": 904,
+            "transition_sha256": "ceece300b1c3ef9638904352609c94b08cb683bd83f3b2adf4cc9206e139b595",
+            "forward_cuda_ms": 41.305694580078125,
+            "iteration_wall_ms": 106.371741
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 976,
+            "committed": 904,
+            "transition_sha256": "0bbf6e5174fa135c387cb211b87d76b3e9dfecb9866de6eeb1c8ca43bcfae668",
+            "forward_cuda_ms": 39.66191864013672,
+            "iteration_wall_ms": 99.190036
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 818.7288855141462,
+          "predicted_dp_M2T": 822.3528279673603,
+          "predicted_price_time_ms": 300.97637922409706,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.720242989249823,
+          "predicted_dp_M2T_per_ms": 2.729359279288643
+        },
+        {
+          "round": 24,
+          "price": {
+            "actual_Q": 3070,
+            "M2T": 1043,
+            "committed": 758,
+            "transition_sha256": "603ad2afd5a854ec112edd1222c0a9800817dc37031007c89bb112ddefaf1c46",
+            "forward_cuda_ms": 39.56969451904297,
+            "iteration_wall_ms": 101.315037
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1043,
+            "committed": 758,
+            "transition_sha256": "9963da88cf76e3b65b97b15be6850fc5c4352779e8c27151e2ca87326385b7cd",
+            "forward_cuda_ms": 40.11212921142578,
+            "iteration_wall_ms": 102.401888
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 887.1988621232725,
+          "predicted_dp_M2T": 887.4492858003548,
+          "predicted_price_time_ms": 301.2585462442274,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.9449749166751573,
+          "predicted_dp_M2T_per_ms": 2.9454120673291033
+        },
+        {
+          "round": 25,
+          "price": {
+            "actual_Q": 3072,
+            "M2T": 997,
+            "committed": 560,
+            "transition_sha256": "665a292c7181a8082c1e65e3ba16b03ca3a2655cc73be94df65fa5654dc642b4",
+            "forward_cuda_ms": 40.010047912597656,
+            "iteration_wall_ms": 101.040667
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 997,
+            "committed": 560,
+            "transition_sha256": "665a292c7181a8082c1e65e3ba16b03ca3a2655cc73be94df65fa5654dc642b4",
+            "forward_cuda_ms": 39.951454162597656,
+            "iteration_wall_ms": 193.803638
+          },
+          "changed_offers": 0,
+          "predicted_price_M2T": 844.7775014737231,
+          "predicted_dp_M2T": 844.7775014737231,
+          "predicted_price_time_ms": 301.29885581853165,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.803785959222233,
+          "predicted_dp_M2T_per_ms": 2.803785959222233
+        },
+        {
+          "round": 26,
+          "price": {
+            "actual_Q": 3033,
+            "M2T": 1016,
+            "committed": 922,
+            "transition_sha256": "85c9d268dd009ae88dda8621eb8296e03f292e1aa45eb8d28ccae76ed844976b",
+            "forward_cuda_ms": 41.811744689941406,
+            "iteration_wall_ms": 103.553869
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1007,
+            "committed": 922,
+            "transition_sha256": "5bf1845be8018fea7a0f39f7614af47cf0e4313e20edea77c76e92387745a8dc",
+            "forward_cuda_ms": 39.95507049560547,
+            "iteration_wall_ms": 99.622466
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 878.1243446437342,
+          "predicted_dp_M2T": 886.9303778784948,
+          "predicted_price_time_ms": 300.5128191195974,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.9220861433344054,
+          "predicted_dp_M2T_per_ms": 2.943689830713069
+        },
+        {
+          "round": 27,
+          "price": {
+            "actual_Q": 3061,
+            "M2T": 1116,
+            "committed": 695,
+            "transition_sha256": "d8ac1ffb9ff41a216f45c7654c851e5494b7c19a48e3f146654258c1d8dd91f8",
+            "forward_cuda_ms": 41.39865493774414,
+            "iteration_wall_ms": 102.921548
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1125,
+            "committed": 695,
+            "transition_sha256": "278f9d618a089add2f27d2b53132bde49eee751c4f78df97f17527c3450a30ae",
+            "forward_cuda_ms": 39.882816314697266,
+            "iteration_wall_ms": 100.345496
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 872.5979282731004,
+          "predicted_dp_M2T": 874.844765933988,
+          "predicted_price_time_ms": 301.0771531598579,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.89825355100854,
+          "predicted_dp_M2T_per_ms": 2.9035781219856194
+        },
+        {
+          "round": 28,
+          "price": {
+            "actual_Q": 3065,
+            "M2T": 1049,
+            "committed": 828,
+            "transition_sha256": "bfb9f47db3b581314d038805a045230c7645680b159495497a7f44403bf3256b",
+            "forward_cuda_ms": 41.39427185058594,
+            "iteration_wall_ms": 102.947769
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1055,
+            "committed": 828,
+            "transition_sha256": "a9c7eb01fc72948ce8917a1cfd3b998e4280b3292ff7a1fafbbe9091f2286ad7",
+            "forward_cuda_ms": 39.69209671020508,
+            "iteration_wall_ms": 100.208327
+          },
+          "changed_offers": 5,
+          "predicted_price_M2T": 853.8869411389845,
+          "predicted_dp_M2T": 855.4290670821305,
+          "predicted_price_time_ms": 301.1577723084665,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8353475143400075,
+          "predicted_dp_M2T_per_ms": 2.839138120050958
+        },
+        {
+          "round": 29,
+          "price": {
+            "actual_Q": 3037,
+            "M2T": 1146,
+            "committed": 687,
+            "transition_sha256": "ae0370fcad3db1a257dc73a3a1a0e48b208fedb55290cac42fee62535d4e8eff",
+            "forward_cuda_ms": 41.71459197998047,
+            "iteration_wall_ms": 106.142901
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1146,
+            "committed": 687,
+            "transition_sha256": "907af801d64de47b270aca3355a98df8b28787c2d01775326aa9ad8325b3cd0e",
+            "forward_cuda_ms": 39.83164978027344,
+            "iteration_wall_ms": 105.65935
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 860.2724819776985,
+          "predicted_dp_M2T": 868.1707073793532,
+          "predicted_price_time_ms": 300.59343826820606,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.861913709540512,
+          "predicted_dp_M2T_per_ms": 2.881427163142767
+        },
+        {
+          "round": 30,
+          "price": {
+            "actual_Q": 3066,
+            "M2T": 1014,
+            "committed": 599,
+            "transition_sha256": "c75a23ee4dd93e360b415435336f5ee20e03ca4be4d7c8f5b0c7ef8bd4ce7b5f",
+            "forward_cuda_ms": 39.66204833984375,
+            "iteration_wall_ms": 101.742357
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1009,
+            "committed": 599,
+            "transition_sha256": "4e639f917dc4f9e068d90f7a54068c843ec1d7e56c96a64d59f32ae750144aa4",
+            "forward_cuda_ms": 40.05820846557617,
+            "iteration_wall_ms": 100.713307
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 856.9922486618196,
+          "predicted_dp_M2T": 858.1937201947283,
+          "predicted_price_time_ms": 301.1779270956187,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8454683147803843,
+          "predicted_dp_M2T_per_ms": 2.84831390369304
+        },
+        {
+          "round": 31,
+          "price": {
+            "actual_Q": 3055,
+            "M2T": 1042,
+            "committed": 649,
+            "transition_sha256": "2ec383d6fa6632b4c68243cf7172321427db9dbe2b0cb8b616ca37146ad44510",
+            "forward_cuda_ms": 39.53731155395508,
+            "iteration_wall_ms": 100.725007
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1040,
+            "committed": 649,
+            "transition_sha256": "2398ea1227849794b1895426c161b4a8b20642a85d5775a71a32d2e16ce7b33b",
+            "forward_cuda_ms": 39.986881256103516,
+            "iteration_wall_ms": 100.506517
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 835.3919329847015,
+          "predicted_dp_M2T": 838.9703572952053,
+          "predicted_price_time_ms": 300.9562244369449,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.7757921755817656,
+          "predicted_dp_M2T_per_ms": 2.7845122578245243
+        }
+      ]
+    },
+    {
+      "gpu_uuid": "d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "seed": 20261204,
+      "trajectory_matches_price": true,
+      "executed_pairs": [
+        {
+          "round": 0,
+          "price": {
+            "actual_Q": 3056,
+            "M2T": 1344,
+            "committed": 375,
+            "transition_sha256": "eba1606ad9bbdd8a231149d3a5599aa09c8334cfebd05b5080091a1a0a550095",
+            "forward_cuda_ms": 41.28384017944336,
+            "iteration_wall_ms": 142.070068
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1344,
+            "committed": 375,
+            "transition_sha256": "3913f675571814efa8f47c6209d97417d33b13156922c1addef38463ceee9462",
+            "forward_cuda_ms": 39.46150588989258,
+            "iteration_wall_ms": 141.376238
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 932.5140233077418,
+          "predicted_dp_M2T": 936.8658785124805,
+          "predicted_price_time_ms": 300.97637922409706,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 3.0982963703388253,
+          "predicted_dp_M2T_per_ms": 3.109423950407374
+        },
+        {
+          "round": 1,
+          "price": {
+            "actual_Q": 3070,
+            "M2T": 837,
+            "committed": 332,
+            "transition_sha256": "b385b033e5cf88f493a674ba2cf4cba027ed8b985208746c4944b8463dc90477",
+            "forward_cuda_ms": 38.548030853271484,
+            "iteration_wall_ms": 98.173825
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 837,
+            "committed": 332,
+            "transition_sha256": "c688bb939564d8ff36d4c3c36c4c6e93f05bb9b6e9504d6aa270b85e0b250058",
+            "forward_cuda_ms": 39.07369613647461,
+            "iteration_wall_ms": 95.916844
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 805.5448112651225,
+          "predicted_dp_M2T": 806.0142100734224,
+          "predicted_price_time_ms": 301.2585462442274,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.6739318147411995,
+          "predicted_dp_M2T_per_ms": 2.675131997709524
+        },
+        {
+          "round": 2,
+          "price": {
+            "actual_Q": 3055,
+            "M2T": 1155,
+            "committed": 504,
+            "transition_sha256": "17b8abbbed5e7844e407df6997e588c3e3578f10fe7a138b9493a54b47f3abbd",
+            "forward_cuda_ms": 41.56576156616211,
+            "iteration_wall_ms": 101.503637
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1164,
+            "committed": 504,
+            "transition_sha256": "33d0ce649530975763429bba640d2ba4a2efc97d3d1e8c2d70e953545b29d8e9",
+            "forward_cuda_ms": 39.664703369140625,
+            "iteration_wall_ms": 95.518683
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 891.3049263144519,
+          "predicted_dp_M2T": 894.3560646006293,
+          "predicted_price_time_ms": 300.9562244369449,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.961576647839674,
+          "predicted_dp_M2T_per_ms": 2.968335416246281
+        },
+        {
+          "round": 3,
+          "price": {
+            "actual_Q": 3060,
+            "M2T": 1073,
+            "committed": 651,
+            "transition_sha256": "bc7787ddeceb45062edda0757d762c45ff439adf406b0efeb6bd72c1cff02aa2",
+            "forward_cuda_ms": 40.76959991455078,
+            "iteration_wall_ms": 99.013445
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1075,
+            "committed": 651,
+            "transition_sha256": "eedb70aeadc77400ee8891fd46fcb062e82633a05b71af807d3bef29ff606e8d",
+            "forward_cuda_ms": 39.30643081665039,
+            "iteration_wall_ms": 95.146253
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 851.0198371546927,
+          "predicted_dp_M2T": 853.9147710050042,
+          "predicted_price_time_ms": 301.0569983727057,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8267731418126285,
+          "predicted_dp_M2T_per_ms": 2.8341122261655913
+        },
+        {
+          "round": 4,
+          "price": {
+            "actual_Q": 3069,
+            "M2T": 1052,
+            "committed": 649,
+            "transition_sha256": "d1d912591062ff1234b38982052ee34126ab53d83da1ba5e174c2b5db2930bff",
+            "forward_cuda_ms": 40.91059112548828,
+            "iteration_wall_ms": 100.086866
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1052,
+            "committed": 649,
+            "transition_sha256": "6a42e277d9aedeb660bf36f0fc391f695ca3d4aa2bcdf1dffa6d1fe9c52a9c80",
+            "forward_cuda_ms": 39.44985580444336,
+            "iteration_wall_ms": 96.952424
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 866.2813773840134,
+          "predicted_dp_M2T": 866.8836002003704,
+          "predicted_price_time_ms": 301.2383914570752,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.875733644685371,
+          "predicted_dp_M2T_per_ms": 2.8771553009895365
+        },
+        {
+          "round": 5,
+          "price": {
+            "actual_Q": 3067,
+            "M2T": 987,
+            "committed": 797,
+            "transition_sha256": "5bb6155f4afb315256c9ab4f5e39e673e2f023799b227af6138d891aab6f170c",
+            "forward_cuda_ms": 38.911617279052734,
+            "iteration_wall_ms": 96.593274
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 988,
+            "committed": 797,
+            "transition_sha256": "d36ea70a4f2ef558a4ea4b63790abb6e8bb514431aca798803f6d22525661f81",
+            "forward_cuda_ms": 39.27043151855469,
+            "iteration_wall_ms": 95.461193
+          },
+          "changed_offers": 1,
+          "predicted_price_M2T": 834.7582520473809,
+          "predicted_dp_M2T": 835.7361236720387,
+          "predicted_price_time_ms": 301.1980818827709,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.7714593892144257,
+          "predicted_dp_M2T_per_ms": 2.7737779534595766
+        },
+        {
+          "round": 6,
+          "price": {
+            "actual_Q": 3062,
+            "M2T": 1086,
+            "committed": 585,
+            "transition_sha256": "009975c97d0bf8fd6813632f3e7397693eb3ebb40c7f311f9c2f093bcf06dd69",
+            "forward_cuda_ms": 41.31977462768555,
+            "iteration_wall_ms": 102.232598
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1097,
+            "committed": 585,
+            "transition_sha256": "7b60c44b834d7e03c534aa9eeebfee7cc6a4e9fd32142dc88b8142f125747fd3",
+            "forward_cuda_ms": 39.63199996948242,
+            "iteration_wall_ms": 98.228415
+          },
+          "changed_offers": 3,
+          "predicted_price_M2T": 924.9632419943098,
+          "predicted_dp_M2T": 927.5517974398448,
+          "predicted_price_time_ms": 301.0973079470101,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 3.071974466663426,
+          "predicted_dp_M2T_per_ms": 3.078510852356164
+        },
+        {
+          "round": 7,
+          "price": {
+            "actual_Q": 3061,
+            "M2T": 938,
+            "committed": 621,
+            "transition_sha256": "d90f9a77bfdf16342b778cece9bdcf7f45cbf10c069dd9534d2a23e6d1a1692d",
+            "forward_cuda_ms": 40.962337493896484,
+            "iteration_wall_ms": 97.502664
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 942,
+            "committed": 621,
+            "transition_sha256": "9767b0ba1246b8c3ce3b3193bb4b333fbbdf5f0c95adf7e75f1976aa9404a39c",
+            "forward_cuda_ms": 39.39820861816406,
+            "iteration_wall_ms": 97.216434
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 822.613843282193,
+          "predicted_dp_M2T": 824.7903951023152,
+          "predicted_price_time_ms": 301.0771531598579,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.7322360220585167,
+          "predicted_dp_M2T_per_ms": 2.737449476406494
+        },
+        {
+          "round": 8,
+          "price": {
+            "actual_Q": 3070,
+            "M2T": 1041,
+            "committed": 553,
+            "transition_sha256": "493f9b2c79c6cc7c087be7bff6698cb153a5efbe3d959fdc9c5f08a3fd67236e",
+            "forward_cuda_ms": 39.517822265625,
+            "iteration_wall_ms": 98.072375
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1040,
+            "committed": 553,
+            "transition_sha256": "11611d41e7ab5f1bc51e13b57002a66517dd3020d078a2cfeb258b3b9b84ebff",
+            "forward_cuda_ms": 39.68854522705078,
+            "iteration_wall_ms": 100.358936
+          },
+          "changed_offers": 3,
+          "predicted_price_M2T": 892.8877571362508,
+          "predicted_dp_M2T": 893.2623403435377,
+          "predicted_price_time_ms": 301.2585462442274,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.963858679754749,
+          "predicted_dp_M2T_per_ms": 2.9647053850132705
+        },
+        {
+          "round": 9,
+          "price": {
+            "actual_Q": 3065,
+            "M2T": 1053,
+            "committed": 493,
+            "transition_sha256": "f70b9fefd597f8bfd693837f8b5fd5963138adb5a4fd4653d1c92c0a070d3b6b",
+            "forward_cuda_ms": 40.92780685424805,
+            "iteration_wall_ms": 97.899255
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1053,
+            "committed": 493,
+            "transition_sha256": "d13b6e7e7539503a9086a7767828151193cc96cb303ac9003479e6408d22d525",
+            "forward_cuda_ms": 39.43356704711914,
+            "iteration_wall_ms": 95.786743
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 843.9406013550634,
+          "predicted_dp_M2T": 845.6132784591599,
+          "predicted_price_time_ms": 301.1577723084665,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.802320507573158,
+          "predicted_dp_M2T_per_ms": 2.8065598727944114
+        },
+        {
+          "round": 10,
+          "price": {
+            "actual_Q": 3026,
+            "M2T": 1070,
+            "committed": 507,
+            "transition_sha256": "63c5b7507bd6714bb3074766d710a4a49eda0a28e52c87ba5437ef0c1bfae9b2",
+            "forward_cuda_ms": 42.96518325805664,
+            "iteration_wall_ms": 100.586677
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1066,
+            "committed": 507,
+            "transition_sha256": "52b4f372581b3592b7e6f3deb95885a19a4fb23a0a454451065cfe06624aa603",
+            "forward_cuda_ms": 39.40127944946289,
+            "iteration_wall_ms": 97.312144
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 846.4040153529874,
+          "predicted_dp_M2T": 855.7740339674519,
+          "predicted_price_time_ms": 300.37173560953227,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8178550609477746,
+          "predicted_dp_M2T_per_ms": 2.8402830526607556
+        },
+        {
+          "round": 11,
+          "price": {
+            "actual_Q": 3071,
+            "M2T": 845,
+            "committed": 881,
+            "transition_sha256": "ee908491daff513df895a217870054949a461d01b00367fb313c6777efb42d06",
+            "forward_cuda_ms": 39.195518493652344,
+            "iteration_wall_ms": 97.014614
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 841,
+            "committed": 881,
+            "transition_sha256": "3a9848fdb02eaaf1a8d60c77486738e300c0753a2d57986c68bf68d00d307b9e",
+            "forward_cuda_ms": 39.536033630371094,
+            "iteration_wall_ms": 152.592787
+          },
+          "changed_offers": 6,
+          "predicted_price_M2T": 803.6562849891008,
+          "predicted_dp_M2T": 803.8056356795796,
+          "predicted_price_time_ms": 301.2787010313795,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.6674845657456427,
+          "predicted_dp_M2T_per_ms": 2.66780181921335
+        },
+        {
+          "round": 12,
+          "price": {
+            "actual_Q": 3061,
+            "M2T": 1197,
+            "committed": 679,
+            "transition_sha256": "f24bc418ee3cd3dd38984ea4205504566295b37c521792ea020648e3e2b772a0",
+            "forward_cuda_ms": 39.52947235107422,
+            "iteration_wall_ms": 160.922683
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1188,
+            "committed": 679,
+            "transition_sha256": "5d544b4bc5dab980e58265729db15fdc831c0709da9c09b1e78d0ada59630ff0",
+            "forward_cuda_ms": 39.801631927490234,
+            "iteration_wall_ms": 103.91587
+          },
+          "changed_offers": 5,
+          "predicted_price_M2T": 890.0931754157839,
+          "predicted_dp_M2T": 892.134363861709,
+          "predicted_price_time_ms": 301.0771531598579,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.95636240104604,
+          "predicted_dp_M2T_per_ms": 2.96096167188577
+        },
+        {
+          "round": 13,
+          "price": {
+            "actual_Q": 3065,
+            "M2T": 867,
+            "committed": 784,
+            "transition_sha256": "c960bf57f69ad46fbfbeff593c8cdd9e2c0b3ff2babac5d67b63f3a86d042e0f",
+            "forward_cuda_ms": 39.22252655029297,
+            "iteration_wall_ms": 97.726704
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 870,
+            "committed": 784,
+            "transition_sha256": "d5c1b00d168832d22e1d89f33d9f95a9c78514216dc4d5607ab881eaf6877f9d",
+            "forward_cuda_ms": 39.43436813354492,
+            "iteration_wall_ms": 98.085884
+          },
+          "changed_offers": 3,
+          "predicted_price_M2T": 866.8434418902758,
+          "predicted_dp_M2T": 868.5728477866754,
+          "predicted_price_time_ms": 301.1577723084665,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8783698167430827,
+          "predicted_dp_M2T_per_ms": 2.882761852603269
+        },
+        {
+          "round": 14,
+          "price": {
+            "actual_Q": 3071,
+            "M2T": 1195,
+            "committed": 870,
+            "transition_sha256": "69af0782748a0a116b8b7dfb7016871eaccdc879067257682cea83489bc749c9",
+            "forward_cuda_ms": 39.6558723449707,
+            "iteration_wall_ms": 100.685407
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1198,
+            "committed": 870,
+            "transition_sha256": "26c76dae3b7a6001ccd484bd8cb0b7dd920cb4ba5584a5fc80764a1a52c2c97d",
+            "forward_cuda_ms": 39.717857360839844,
+            "iteration_wall_ms": 98.590525
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 890.253572501837,
+          "predicted_dp_M2T": 890.4406488247555,
+          "predicted_price_time_ms": 301.2787010313795,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.9549170567125924,
+          "predicted_dp_M2T_per_ms": 2.9553402929649897
+        },
+        {
+          "round": 15,
+          "price": {
+            "actual_Q": 3034,
+            "M2T": 987,
+            "committed": 917,
+            "transition_sha256": "23afa28532d42d7295bd5028f1625f86449aebe4b9b174ad1edc2b8c30e7bdad",
+            "forward_cuda_ms": 40.882686614990234,
+            "iteration_wall_ms": 99.388896
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1000,
+            "committed": 917,
+            "transition_sha256": "69a49cb9aa866a3ea1898f8d211aa7f88b7c71b02c93bf0fafd5b93ce3d6f80f",
+            "forward_cuda_ms": 39.200862884521484,
+            "iteration_wall_ms": 97.651195
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 790.1598107981195,
+          "predicted_dp_M2T": 798.8248771056725,
+          "predicted_price_time_ms": 300.5329739067496,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.629195061448708,
+          "predicted_dp_M2T_per_ms": 2.6512708617346834
+        },
+        {
+          "round": 16,
+          "price": {
+            "actual_Q": 3060,
+            "M2T": 1116,
+            "committed": 590,
+            "transition_sha256": "fe77e52a2886bf7df8248bc105d1763ed0abccdfee34f26b49d53500cbd8bc13",
+            "forward_cuda_ms": 39.679359436035156,
+            "iteration_wall_ms": 103.350709
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1123,
+            "committed": 590,
+            "transition_sha256": "38d2eece3c45e21fd369c02bfd5165bcc2f223ad7ad7f901f53b4468d769db7d",
+            "forward_cuda_ms": 39.9186897277832,
+            "iteration_wall_ms": 102.317588
+          },
+          "changed_offers": 3,
+          "predicted_price_M2T": 947.8989776780655,
+          "predicted_dp_M2T": 950.6201266121504,
+          "predicted_price_time_ms": 301.0569983727057,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 3.1485698150241155,
+          "predicted_dp_M2T_per_ms": 3.155073802154418
+        },
+        {
+          "round": 17,
+          "price": {
+            "actual_Q": 3067,
+            "M2T": 919,
+            "committed": 736,
+            "transition_sha256": "8c32694c98f9e74fefbd2733ffabe2a70b4257e62473e51bdc570a1147cc5bb0",
+            "forward_cuda_ms": 39.34969711303711,
+            "iteration_wall_ms": 99.246285
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 915,
+            "committed": 736,
+            "transition_sha256": "99dfd1f8b27bb8f6d78a2b71d13857e0f54698451b7bfdecc096ed5927c31aeb",
+            "forward_cuda_ms": 39.4936637878418,
+            "iteration_wall_ms": 99.477106
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 793.3611385404314,
+          "predicted_dp_M2T": 794.5434938681758,
+          "predicted_price_time_ms": 301.1980818827709,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.634017898059573,
+          "predicted_dp_M2T_per_ms": 2.6370611056907527
+        },
+        {
+          "round": 18,
+          "price": {
+            "actual_Q": 3065,
+            "M2T": 1170,
+            "committed": 566,
+            "transition_sha256": "ad4cb08c015fc24af77623f9625f289ee4a81dd696f407d3c131d1a1095ff787",
+            "forward_cuda_ms": 39.858497619628906,
+            "iteration_wall_ms": 101.635957
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1168,
+            "committed": 566,
+            "transition_sha256": "f732b66f69b5ebc74b5bf9f1fd6e28922271130a9ea67e8d3a7237939b1c6e41",
+            "forward_cuda_ms": 39.963871002197266,
+            "iteration_wall_ms": 178.631297
+          },
+          "changed_offers": 5,
+          "predicted_price_M2T": 915.6839476257406,
+          "predicted_dp_M2T": 917.2094719668193,
+          "predicted_price_time_ms": 301.1577723084665,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 3.040545626987286,
+          "predicted_dp_M2T_per_ms": 3.044185048346956
+        },
+        {
+          "round": 19,
+          "price": {
+            "actual_Q": 3042,
+            "M2T": 952,
+            "committed": 929,
+            "transition_sha256": "88c43c75752f5bece385b200da9225f52178a433503c4185bdd34c1be1447e37",
+            "forward_cuda_ms": 40.547264099121094,
+            "iteration_wall_ms": 99.514016
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 960,
+            "committed": 929,
+            "transition_sha256": "53679fd3d20b632408b39048b23a68086ff7a165cd66522e0f4d727319a4ab79",
+            "forward_cuda_ms": 39.18918228149414,
+            "iteration_wall_ms": 97.556615
+          },
+          "changed_offers": 5,
+          "predicted_price_M2T": 761.7701651295205,
+          "predicted_dp_M2T": 768.4105631357795,
+          "predicted_price_time_ms": 300.6942122039668,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.5333715589204515,
+          "predicted_dp_M2T_per_ms": 2.550326854206785
+        },
+        {
+          "round": 20,
+          "price": {
+            "actual_Q": 3071,
+            "M2T": 1100,
+            "committed": 659,
+            "transition_sha256": "145499495968d12b387840d20111af0d60b53cc11606d1c62b8711b3bc8e22ee",
+            "forward_cuda_ms": 39.76579284667969,
+            "iteration_wall_ms": 103.029239
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1104,
+            "committed": 659,
+            "transition_sha256": "7f52bf9938997c979374525c337257ab1f79cc5e732df3096b4939a5c545c31d",
+            "forward_cuda_ms": 40.09571075439453,
+            "iteration_wall_ms": 103.848629
+          },
+          "changed_offers": 5,
+          "predicted_price_M2T": 911.9594359802788,
+          "predicted_dp_M2T": 912.0865807284521,
+          "predicted_price_time_ms": 301.2787010313795,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 3.0269628515335847,
+          "predicted_dp_M2T_per_ms": 3.027182357697999
+        },
+        {
+          "round": 21,
+          "price": {
+            "actual_Q": 3066,
+            "M2T": 964,
+            "committed": 917,
+            "transition_sha256": "7caf45114e12c0ef321f57078bfb82a5041662de8bef788bcf173fdd416a5699",
+            "forward_cuda_ms": 39.63148880004883,
+            "iteration_wall_ms": 98.763385
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 963,
+            "committed": 917,
+            "transition_sha256": "372596ab7409d41641529289c44a3e4c6b67dd6010b6233f278df96bf2dbdec9",
+            "forward_cuda_ms": 39.97411346435547,
+            "iteration_wall_ms": 100.863307
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 795.3482332719784,
+          "predicted_dp_M2T": 796.3876328876095,
+          "predicted_price_time_ms": 301.1779270956187,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.6407919097586103,
+          "predicted_dp_M2T_per_ms": 2.6431817363663117
+        },
+        {
+          "round": 22,
+          "price": {
+            "actual_Q": 3066,
+            "M2T": 1257,
+            "committed": 421,
+            "transition_sha256": "f0e40f4f7ecf0f1d0b0d552616d5e526b8768832808b39d54bba81dbf9b5658f",
+            "forward_cuda_ms": 39.58537673950195,
+            "iteration_wall_ms": 100.496897
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1258,
+            "committed": 421,
+            "transition_sha256": "fb890c1774cb4522f180cf5f987fa11b3bd5f63519d27f34f2640d121d4ddac2",
+            "forward_cuda_ms": 39.91017532348633,
+            "iteration_wall_ms": 104.55223
+          },
+          "changed_offers": 1,
+          "predicted_price_M2T": 922.6517323865671,
+          "predicted_dp_M2T": 924.1103526606327,
+          "predicted_price_time_ms": 301.1779270956187,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 3.0634772650309174,
+          "predicted_dp_M2T_per_ms": 3.067088821662211
+        },
+        {
+          "round": 23,
+          "price": {
+            "actual_Q": 3044,
+            "M2T": 969,
+            "committed": 673,
+            "transition_sha256": "32099aec0cb8ee142903c3fde60d0837c65f0fc5ded881a57386194f6e380e7b",
+            "forward_cuda_ms": 40.65375900268555,
+            "iteration_wall_ms": 98.467025
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 975,
+            "committed": 673,
+            "transition_sha256": "825ca74c3229da47b3feda5a864ee64380f22f616d35636d77c6e7ad53b0c704",
+            "forward_cuda_ms": 39.60041427612305,
+            "iteration_wall_ms": 100.721527
+          },
+          "changed_offers": 7,
+          "predicted_price_M2T": 784.2840539009418,
+          "predicted_dp_M2T": 790.1890866256932,
+          "predicted_price_time_ms": 300.7345217782712,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.6078949941077507,
+          "predicted_dp_M2T_per_ms": 2.622608985616639
+        },
+        {
+          "round": 24,
+          "price": {
+            "actual_Q": 3071,
+            "M2T": 1056,
+            "committed": 605,
+            "transition_sha256": "31e220cb152b75e7ca5392e43f2d99a6464a7c080a498103d3ccbd7e78060942",
+            "forward_cuda_ms": 39.79280090332031,
+            "iteration_wall_ms": 102.048228
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1051,
+            "committed": 605,
+            "transition_sha256": "6686d997bd07d177d9f4aae7afb9cb74930274babe535d161f3ed3b2563bd1ab",
+            "forward_cuda_ms": 39.8935661315918,
+            "iteration_wall_ms": 102.230488
+          },
+          "changed_offers": 3,
+          "predicted_price_M2T": 901.3638835953668,
+          "predicted_dp_M2T": 901.4870134272858,
+          "predicted_price_time_ms": 301.2787010313795,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.9917942440328225,
+          "predicted_dp_M2T_per_ms": 2.9920027773694553
+        },
+        {
+          "round": 25,
+          "price": {
+            "actual_Q": 3065,
+            "M2T": 986,
+            "committed": 700,
+            "transition_sha256": "390097996d4f01cbbb60ca981b5ba69eb27a97a7f9713bbeada1487147c98886",
+            "forward_cuda_ms": 39.40835189819336,
+            "iteration_wall_ms": 101.881878
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 979,
+            "committed": 700,
+            "transition_sha256": "ba0bcb68619f6c8aa0b10a708c3796821f917346cdbf45c48136b2cb3e1b2f57",
+            "forward_cuda_ms": 40.04851150512695,
+            "iteration_wall_ms": 100.389617
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 818.7612227130845,
+          "predicted_dp_M2T": 820.1567079864707,
+          "predicted_price_time_ms": 301.1577723084665,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.7187119111588225,
+          "predicted_dp_M2T_per_ms": 2.722070436538399
+        },
+        {
+          "round": 26,
+          "price": {
+            "actual_Q": 3064,
+            "M2T": 1193,
+            "committed": 1143,
+            "transition_sha256": "85de006d2d5dc63e2961e91b6983d211f44170bf4a26cd9b8f07d5b7b99fcce8",
+            "forward_cuda_ms": 41.0645751953125,
+            "iteration_wall_ms": 102.031848
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1205,
+            "committed": 1143,
+            "transition_sha256": "cc3a8b3db4c9feacc0ed616fdd28bc804aa2ebb83bb224272eea0a65ac10e21e",
+            "forward_cuda_ms": 39.684383392333984,
+            "iteration_wall_ms": 101.261757
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 871.6207537837973,
+          "predicted_dp_M2T": 873.4901519449903,
+          "predicted_price_time_ms": 301.1376175213144,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.894426677603984,
+          "predicted_dp_M2T_per_ms": 2.899082207172675
+        },
+        {
+          "round": 27,
+          "price": {
+            "actual_Q": 3044,
+            "M2T": 1046,
+            "committed": 741,
+            "transition_sha256": "352060fbda5042d878a91698240c58816a35bbb961ed0e5972dc5848074c4a19",
+            "forward_cuda_ms": 39.44963073730469,
+            "iteration_wall_ms": 102.183928
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1063,
+            "committed": 741,
+            "transition_sha256": "7d6807a5eac40ea9260e31645ecf26f28ea272ff3739d39f46223f885bcbff1f",
+            "forward_cuda_ms": 39.60825729370117,
+            "iteration_wall_ms": 195.659209
+          },
+          "changed_offers": 4,
+          "predicted_price_M2T": 868.5191126806942,
+          "predicted_dp_M2T": 875.9619169479331,
+          "predicted_price_time_ms": 300.7345217782712,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8879927304157165,
+          "predicted_dp_M2T_per_ms": 2.9072859057769325
+        },
+        {
+          "round": 28,
+          "price": {
+            "actual_Q": 3067,
+            "M2T": 1047,
+            "committed": 573,
+            "transition_sha256": "3b43bf51c38746965986faf0a7018bf512e084c03dc6e144d755fba13fc50387",
+            "forward_cuda_ms": 39.510047912597656,
+            "iteration_wall_ms": 199.460793
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1049,
+            "committed": 573,
+            "transition_sha256": "30a1c7d9184519900cc0f6e1ee2e66e926f2cc99342740d2705886a480097f5f",
+            "forward_cuda_ms": 39.93881607055664,
+            "iteration_wall_ms": 102.001758
+          },
+          "changed_offers": 1,
+          "predicted_price_M2T": 872.4052046621002,
+          "predicted_dp_M2T": 873.3830762867577,
+          "predicted_price_time_ms": 301.1980818827709,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8964500677054392,
+          "predicted_dp_M2T_per_ms": 2.8987268269375206
+        },
+        {
+          "round": 29,
+          "price": {
+            "actual_Q": 3046,
+            "M2T": 1051,
+            "committed": 466,
+            "transition_sha256": "145d94db498584cdf32216499bded7effb8f8fed84e82467a35d544165659d63",
+            "forward_cuda_ms": 41.06940841674805,
+            "iteration_wall_ms": 103.793169
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1058,
+            "committed": 466,
+            "transition_sha256": "bcc5385bc923d2b1b0e5cd52c7ea55a73aa7f873bbf7fb4896debb99076e3990",
+            "forward_cuda_ms": 39.808895111083984,
+            "iteration_wall_ms": 102.528828
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 825.930187965055,
+          "predicted_dp_M2T": 830.8594602823262,
+          "predicted_price_time_ms": 300.77483135257546,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.7460083154260997,
+          "predicted_dp_M2T_per_ms": 2.75759248413058
+        },
+        {
+          "round": 30,
+          "price": {
+            "actual_Q": 3041,
+            "M2T": 1000,
+            "committed": 974,
+            "transition_sha256": "b6464662d03067f0336e8f42a1d33c56db8a449caf23b873063796615564eb80",
+            "forward_cuda_ms": 41.00726318359375,
+            "iteration_wall_ms": 101.718298
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 996,
+            "committed": 974,
+            "transition_sha256": "9586f02336d0aa2e16114ec4df947cc05455894a173457ef852cc7692965fbaf",
+            "forward_cuda_ms": 39.75347137451172,
+            "iteration_wall_ms": 101.078327
+          },
+          "changed_offers": 5,
+          "predicted_price_M2T": 828.8101083543979,
+          "predicted_dp_M2T": 835.1057616997023,
+          "predicted_price_time_ms": 300.67405741681466,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.7565068814881006,
+          "predicted_dp_M2T_per_ms": 2.7716858048829613
+        },
+        {
+          "round": 31,
+          "price": {
+            "actual_Q": 3045,
+            "M2T": 1182,
+            "committed": 670,
+            "transition_sha256": "147ac5fd9724240319090c890243e278326af822b17a40d4a910ed153456723c",
+            "forward_cuda_ms": 39.150272369384766,
+            "iteration_wall_ms": 100.386866
+          },
+          "dp": {
+            "actual_Q": 3072,
+            "M2T": 1164,
+            "committed": 670,
+            "transition_sha256": "a47389c37343473e113804c102b6ab2091e0b37aa6226a059fe4b66d49f436e7",
+            "forward_cuda_ms": 39.62963104248047,
+            "iteration_wall_ms": 101.851348
+          },
+          "changed_offers": 2,
+          "predicted_price_M2T": 865.5773787414286,
+          "predicted_dp_M2T": 871.5777817946797,
+          "predicted_price_time_ms": 300.7546765654233,
+          "predicted_dp_time_ms": 301.29885581853165,
+          "predicted_price_M2T_per_ms": 2.8780180199563383,
+          "predicted_dp_M2T_per_ms": 2.8927351198426705
+        }
+      ]
+    }
+  ]
+}

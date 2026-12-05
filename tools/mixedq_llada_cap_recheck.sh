@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 [[ $# == 3 || $# == 4 ]] || {
-  echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus|reclaim-probe|batched-reclaim|stage-bias|stage-bias-tight|stage-bias-factorial|solver-comparison|solver-shadow]" >&2; exit 2;
+  echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus|reclaim-probe|batched-reclaim|stage-bias|stage-bias-tight|stage-bias-factorial|solver-comparison|solver-shadow|solver-replay]" >&2; exit 2;
 }
 run=$1
 export GPU=$2
@@ -63,6 +63,12 @@ case "$preset:$GPU" in
       targets=(3072); solvers=(price); export SCHEDULER_SAME_STATE_PROBE=1
     fi
     ;;
+  solver-replay:0|solver-replay:4)
+    n=256; targets=(3072); solvers=(price); src=$root/$run-code
+    if [[ "$GPU" == 0 ]]; then seed=20261206; else seed=20261204; fi
+    export SCHEDULER_SAME_STATE_PROBE=1
+    export SCHEDULER_SAME_STATE_REPLAY_ROUNDS=${SCHEDULER_SAME_STATE_REPLAY_ROUNDS:-0 7 16 25}
+    ;;
   *) exit 2 ;;
 esac
 
@@ -103,7 +109,7 @@ if [[ "$src" != "$sealed" ]]; then
   if [[ "$preset" == solver-* || "$preset" == stage-bias-factorial ]]; then
     changed=(bdlm_serving/runtime/mixedq_budget_solver.py "${changed[@]}")
   fi
-  if [[ "$preset" == stage-bias-factorial ]]; then
+  if [[ "$preset" == stage-bias-factorial || "$preset" == solver-replay ]]; then
     changed+=(tools/mixedq_scheduler_report.py)
   fi
   for relative in "${changed[@]}"; do
@@ -113,6 +119,9 @@ if [[ "$src" != "$sealed" ]]; then
   if [[ "$preset" == stage-bias* || "$preset" == solver-* ]]; then
     expected+=("Only in $src/bdlm_serving/runtime: mixedq_stage_bias.py"
                "Only in $src/tools: mixedq_llada_cap_recheck.sh")
+  fi
+  if [[ "$preset" == solver-replay ]]; then
+    expected+=("Only in $src/tools: mixedq_budget_replay.py")
   fi
   if [[ "$preset" == stage-bias* || "$preset" == solver-* ]]; then
     difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)

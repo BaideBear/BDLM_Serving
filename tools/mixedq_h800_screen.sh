@@ -120,6 +120,9 @@ case "$entry" in
   *) exit 2 ;;
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
+if [[ $entry == tools.mixedq_scheduler32 && -n ${SCHEDULER_SAME_STATE_REPLAY_ROUNDS:-} ]]; then
+  sha256sum tools/mixedq_budget_replay.py >> "$RESULT_DIR/code.sha256"
+fi
 if [[ $entry == tools.mixedq_scheduler32 && -n ${SCHEDULER_NATIVE_PRICE_LIB:-} ]]; then
   sha256sum bdlm_serving/runtime/mixedq_price_candidates.cc "$SCHEDULER_NATIVE_PRICE_LIB" >> "$RESULT_DIR/code.sha256"
   if [[ -n ${SCHEDULER_M2T_GAIN_TABLE:-} ]]; then
@@ -616,6 +619,10 @@ for backend in "$@"; do
     if [[ -n ${SCHEDULER_STAGE_BIAS:-} ]]; then args+=(--stage-bias "$SCHEDULER_STAGE_BIAS"); fi
     if [[ -n ${SCHEDULER_NUMERIC_SOLVER:-} ]]; then args+=(--numeric-solver "$SCHEDULER_NUMERIC_SOLVER"); fi
     if [[ ${SCHEDULER_SAME_STATE_PROBE:-0} == 1 ]]; then args+=(--same-state-probe); fi
+    if [[ -n ${SCHEDULER_SAME_STATE_REPLAY_ROUNDS:-} ]]; then
+      read -r -a replay_rounds <<< "$SCHEDULER_SAME_STATE_REPLAY_ROUNDS"
+      args+=(--same-state-replay-rounds "${replay_rounds[@]}")
+    fi
     if [[ ${SCHEDULER_USE_READ_OWNERSHIP:-0} == 1 ]]; then args+=(--use-read-ownership); fi
     if [[ ${SCHEDULER_USE_HOST_EDITS:-0} == 1 ]]; then args+=(--use-host-edits); fi
     if [[ ${SCHEDULER_PAIRED_EARLY_SPAWN:-0} == 1 ]]; then args+=(--paired-early-spawn); fi
