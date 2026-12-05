@@ -125,12 +125,17 @@ if [[ $entry == tools.mixedq_moe_width ]]; then
   sha256sum tools/mixedq_moe_width.py "$table" "$optimus/upstream.commit" \
     "$optimus/engine/lmdeploy/pytorch/kernels/cuda/fused_moe.py" \
     > "$RESULT_DIR/code.sha256"
+  if [[ -n ${MOE_WIDTH_FLASHINFER_AOT:-} ]]; then
+    sha256sum "$MOE_WIDTH_FLASHINFER_AOT/flashinfer_jit_cache/jit_cache/fused_moe_90/fused_moe_90.so" \
+      >> "$RESULT_DIR/code.sha256"
+  fi
   common=(--checkpoint "$CHECKPOINT" --exchange "$RESULT_DIR/exchange")
   PYTHONPATH="$PWD:$optimus/engine:$optimus" timeout --kill-after=10s 600s \
     "$MOE_WIDTH_ROOT/optimus-native-venv-7343a37-1204/bin/python" \
     -B -m "$entry" --backend optimus "${common[@]}" "$@" \
     >"$RESULT_DIR/optimus.jsonl" 2>"$RESULT_DIR/optimus.log"
-  PYTHONPATH="$PWD:$sglang/python:$deps/lib/python3.12/site-packages" timeout --kill-after=10s 600s \
+  PYTHONPATH="$PWD:$sglang/python${MOE_WIDTH_FLASHINFER_AOT:+:$MOE_WIDTH_FLASHINFER_AOT}:$deps/lib/python3.12/site-packages" \
+    timeout --kill-after=10s 600s \
     "$MIXEDQ_PY" -B -m "$entry" --backend sglang --sglang-table "$table" --matrix \
     "${common[@]}" "$@" >"$RESULT_DIR/sglang.jsonl" 2>"$RESULT_DIR/sglang.log"
   exit 0

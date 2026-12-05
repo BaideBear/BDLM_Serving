@@ -9,6 +9,9 @@
 3%；在 Q=512 则慢约 4%–7%。未计 router、共享专家及服务层；不是整波达标证据。
 新 MoE 配置在 8 组真实形状重放使完整模型 forward 减少 0.9–1.1 ms，
 全词表 logits 逐位一致，未替换默认配置；Optimus 不改。
+[开源选型](mixedq/open-source-runtime-candidates.md)记录可直接插入的 FlashInfer MoE、
+SGLang 分段 CUDA Graph，以及 Diffulex 和 DLMRT 的可迁移机制与兼容边界。
+FlashInfer 0.5.3 CUTLASS 的 BF16 初筛在 H800-0 的八档都慢于当前 Triton，先不接入。
 
 **12 月 5 日，全链路目标为各负载至少减少 20% 墙钟。** [新双卡实验与验收口径](mixedq/scheduler-32round.md#去掉两类往返同步)。
 CPU 直接传入 FA2 边界没有稳定收益。合并 decoder 采样回读在四个窗口均下降，

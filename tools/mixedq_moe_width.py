@@ -104,6 +104,8 @@ def main():
     p.add_argument("--matrix", action="store_true", help="Try alternate native SGLang tile configs.")
     p.add_argument("--extended-tiles", action="store_true",
                    help="Try a bounded grid of existing Triton kernel configurations.")
+    p.add_argument("--flashinfer-cutlass", action="store_true",
+                   help="Also measure the unquantized FlashInfer CUTLASS experts.")
     p.add_argument("--exchange", type=Path, required=True,
                    help="Optimus writes compact sampled outputs; SGLang verifies against them.")
     args = p.parse_args()
@@ -181,6 +183,28 @@ def main():
             call = dict.fromkeys(configs, replay)
             call["input_copy_control"] = lambda: scratch.copy_(x)
             configs["input_copy_control"] = None
+            if args.flashinfer_cutlass:
+                from flashinfer.fused_moe import cutlass_fused_moe
+
+                # The two unquantized SGLang backends load opposite FC1 half orders.
+                cutlass_w1 = torch.cat(w1.chunk(2, dim=1)[::-1], dim=1)
+                cutlass_out = torch.empty_like(x)
+
+                def replay_cutlass():
+                    result = cutlass_fused_moe(
+                        input=x, token_selected_experts=topk.topk_ids,
+                        token_final_scales=topk.topk_weights, fc1_expert_weights=cutlass_w1,
+                        fc2_expert_weights=w2, output_dtype=x.dtype, quant_scales=None,
+                        output=cutlass_out, tune_max_num_tokens=1 << (width - 1).bit_length(),
+                    )
+                    return result if isinstance(result, torch.Tensor) else result[0]
+
+                out_of_place = MoeRunnerConfig(num_experts=e, num_local_experts=e, top_k=k,
+                                               inplace=False)
+                call["active_out_of_place"] = lambda: fused_experts(x, w1, w2, topk, out_of_place)
+                configs["active_out_of_place"] = tuned
+                call["flashinfer_cutlass"] = replay_cutlass
+                configs["flashinfer_cutlass"] = None
 
             def context(key):
                 conf = configs[key]

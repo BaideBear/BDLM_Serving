@@ -18,7 +18,7 @@ def read_rows(path, backend):
     return rows
 
 
-def join(optimus, sglang):
+def join(optimus, sglang, *, compare_cutlass=False):
     if not optimus or optimus.keys() != sglang.keys():
         raise ValueError("incomplete paired width data")
     for key, reference in sorted(optimus.items()):
@@ -39,7 +39,7 @@ def join(optimus, sglang):
         name = min(eligible, key=lambda candidate: eligible[candidate]["cuda_ms"])
         b = eligible[name]
         histogram = current["expert_histogram"]
-        yield {
+        row = {
             "layer": key[0], "seed": key[1], "scale": key[2], "actual_q": key[3],
             "routed_rows": current["routes"], "experts_used": current["experts_used"],
             "max_rows_per_expert": max(histogram),
@@ -53,14 +53,25 @@ def join(optimus, sglang):
             "sample_equal_candidate": name, "candidate_cuda_ms": b["cuda_ms"],
             "candidate_aligned_rows": b.get("aligned_rows"),
         }
+        if compare_cutlass:
+            for backend in ("active_out_of_place", "flashinfer_cutlass"):
+                result = candidates[backend]
+                if not result["finite"]:
+                    raise ValueError(f"{key}: non-finite {backend}")
+                for field in ("cuda_ms", "submit_ms", "batch_sync_wall_ms",
+                              "optimus_sample_rel_l2", "active_sample_max_abs"):
+                    row[f"{backend}_{field}"] = result[field]
+        yield row
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("run_dir", type=Path)
+    p.add_argument("--compare-cutlass", action="store_true")
     args = p.parse_args()
     rows = list(join(read_rows(args.run_dir / "optimus.jsonl", "optimus"),
-                     read_rows(args.run_dir / "sglang.jsonl", "sglang")))
+                     read_rows(args.run_dir / "sglang.jsonl", "sglang"),
+                     compare_cutlass=args.compare_cutlass))
     writer = csv.DictWriter(sys.stdout, fieldnames=list(rows[0]), lineterminator="\n")
     writer.writeheader()
     writer.writerows(rows)
