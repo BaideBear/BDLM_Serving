@@ -232,6 +232,7 @@ class BudgetPolicy:
         self.row_target = row_target
         self.stage_mode = stage_mode
         self.numeric_solver = numeric_solver
+        self.audit_same_state = False
         self.head_close_bonus = head_close_bonus
         self.delay_early_spawn = delay_early_spawn
         self.shared_quote_menu = shared_quote_menu
@@ -459,6 +460,28 @@ class BudgetPolicy:
             return None
         if best.rows > row_limit:
             raise RuntimeError("native numeric planner exceeded admitted rows")
+        comparison = {}
+        if self.audit_same_state:
+            if solver != "price" or columns is None or stage is not None:
+                raise RuntimeError("same-state audit requires neutral column-based price decisions")
+            menus = batch.legal_menus()
+            trial, _ = solve_greedy(menus, row_limit=row_limit, lookup=self.lookup)
+            exact, _ = solve(menus, row_limit=row_limit, lookup=self.lookup)
+            if exact is None:
+                raise RuntimeError("DP did not recover a supported price decision")
+            score = sum(best.gains)/best.time_receipt["time_ms"]
+            upper = exact.gain/exact.time_ms
+            if max(score, trial.gain/trial.time_ms if trial else 0.) > upper + 1e-9*max(1., upper):
+                raise RuntimeError("heuristic exceeded exact objective on the same quote menu")
+            comparison["same_state"] = dict(
+                menu_sha256=fingerprint([[(a.offer, a.rows, a.gain, a.flags) for a in m] for m in menus]),
+                row_limit=row_limit, price_score=score, dp_score=upper,
+                greedy_score=trial.gain/trial.time_ms if trial else None,
+                dp_rows=exact.rows, greedy_rows=trial.rows if trial else None,
+                dp_gain=exact.gain, dp_time_ms=exact.time_ms,
+                dp_changed=sum(a.offer != q for a, q in zip(exact.actions, best.offers, strict=True)),
+                greedy_changed=(sum(a.offer != q for a, q in zip(trial.actions, best.offers, strict=True))
+                                if trial else None))
         if columns is None:
             traces = [
                 dict(rid=rid, revision=rev, M=m, U=u, D=d, k=k, successor_offer=successor,
@@ -491,7 +514,7 @@ class BudgetPolicy:
                             **({"native_price_profile": self.native_price.profile_receipt}
                                if self.native_price.profile_receipt is not None else {}),
                             **({"packed_paid_head_hits": packed_head_hits} if self.packed_paid_head else {}),
-                            **quote_profile)
+                            **quote_profile, **comparison)
 
     def choose(self, ready, *, audit_price=False, audit_row_target=None, audit_menu_reuse=False):
         if self.numeric_menus is not None and 1 <= len(ready) <= 512 and not audit_price:
@@ -1113,6 +1136,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     audited_quotes["states"] += 1
             inputs = [len(live.state.tokens) for live in ready]
             chooser = warmup_policy if i < WARMUP and warmup_policy is not None else policy
+            if getattr(policy, "same_state_probe", False):
+                chooser.audit_same_state = WARMUP <= i < WARMUP + MEASURED
             choose_start = perf_counter_ns()
             quote_wave = driver.decoder_wave
             if audit_price and i < WARMUP:
@@ -1585,6 +1610,8 @@ def main():
                         help="compare phase preferences inside the same decoder Q envelope")
     parser.add_argument("--numeric-solver", choices=("price", "greedy", "dp"),
                         help="compare solvers with the same native candidate quotes")
+    parser.add_argument("--same-state-probe", action="store_true",
+                        help="compare shadow solvers on the first measured price window (diagnostic time only)")
     parser.add_argument("--use-price-solver", action="store_true",
                         help="use resource-price search with exact DP fallback for dynamic budgets")
     parser.add_argument("--paired-kv-leases", action="store_true",
@@ -1665,6 +1692,8 @@ def main():
     if args.numeric_solver is not None and (args.stage_bias is not None or not (
             args.price_row_target and args.native_numeric_menus and args.decoder_moe_arm == "tuned_decoder_moe")):
         parser.error("the solver comparison requires the tuned numeric path, a shared row target and no stage bias")
+    if args.same_state_probe and (args.numeric_solver != "price" or not args.numeric_menu_columns):
+        parser.error("same-state probe requires the column-based numeric price arm")
     if args.paired_price_solver and args.use_price_solver:
         parser.error("the price comparison selects its solver separately per arm")
     if args.use_prefill_kv_only and (args.phase_replay or args.paired_prefill_kv):
@@ -1998,6 +2027,8 @@ def main():
                                         numeric_eos_menu=args.numeric_eos_menu,
                                         batched_quote=args.batched_quote, packed_paid_head=args.packed_paid_head,
                                         stage_mode=args.stage_bias, numeric_solver=args.numeric_solver))
+            if args.same_state_probe:
+                policy.same_state_probe = True
             warmup_policy = None
             if args.stage_bias is not None or args.numeric_solver is not None:
                 warmup_policy = copy(policy)
@@ -2247,6 +2278,8 @@ def main():
                 metadata.update(stage_bias=args.stage_bias, warmup_row_target=row_target)
             if args.numeric_solver is not None:
                 metadata.update(budget_solver=args.numeric_solver, warmup_row_target=row_target)
+            if args.same_state_probe:
+                metadata["same_state_probe"] = True
             if candidate is None:
                 metadata.pop("closing_timedb_sha256", None)
                 metadata.pop("closing_timedb_config_hash", None)

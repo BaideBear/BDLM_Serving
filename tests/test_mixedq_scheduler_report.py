@@ -1,6 +1,6 @@
 import pytest
 
-from tools.mixedq_scheduler_report import _summarize_near_host, _summarize_row_target_abba
+from tools.mixedq_scheduler_report import _summarize_near_host, _summarize_row_target_abba, summarize_solver_shadow
 
 
 @pytest.fixture
@@ -66,3 +66,21 @@ def test_near_host_keeps_disjoint_wall_and_nested_timers_separate():
     assert ms["reclaim_other_bookkeeping_ms"]["mean"] == 5
     with pytest.raises(ValueError, match="wall ledger"):
         _summarize_near_host([dict(wave, wall_ms=95), wave])
+
+
+def test_solver_shadow_separates_objective_gap_from_observed_m2t():
+    waves = [
+        dict(round=i, solver="price", numeric_wave_fallback=False, n_actual=256,
+             actual_Q=3000, M2T=110, requests=[{"predicted_m2t": 90}], predicted_iter={"time_ms": 10},
+             same_state=dict(row_limit=3072, price_score=9., dp_score=10., greedy_score=9.5,
+                             dp_rows=3072, greedy_rows=3050))
+        for i in range(32)
+    ]
+    summary = summarize_solver_shadow(waves)
+    assert summary["dp_beats_price"] == 32
+    assert summary["gain_gap_pct"]["price"]["p50"] == pytest.approx(10.)
+    assert summary["gain_gap_pct"]["greedy"]["p95"] == pytest.approx(5.)
+    assert summary["predicted_M2T"] == 2880 and summary["measured_M2T"] == 3520
+    waves[0]["same_state"]["greedy_score"] = 10.1
+    with pytest.raises(ValueError, match="exceeded exact objective"):
+        summarize_solver_shadow(waves)

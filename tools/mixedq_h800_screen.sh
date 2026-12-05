@@ -615,6 +615,7 @@ for backend in "$@"; do
     if [[ -n ${SCHEDULER_PRICE_ROW_TARGET:-} ]]; then args+=(--price-row-target "$SCHEDULER_PRICE_ROW_TARGET"); fi
     if [[ -n ${SCHEDULER_STAGE_BIAS:-} ]]; then args+=(--stage-bias "$SCHEDULER_STAGE_BIAS"); fi
     if [[ -n ${SCHEDULER_NUMERIC_SOLVER:-} ]]; then args+=(--numeric-solver "$SCHEDULER_NUMERIC_SOLVER"); fi
+    if [[ ${SCHEDULER_SAME_STATE_PROBE:-0} == 1 ]]; then args+=(--same-state-probe); fi
     if [[ ${SCHEDULER_USE_READ_OWNERSHIP:-0} == 1 ]]; then args+=(--use-read-ownership); fi
     if [[ ${SCHEDULER_USE_HOST_EDITS:-0} == 1 ]]; then args+=(--use-host-edits); fi
     if [[ ${SCHEDULER_PAIRED_EARLY_SPAWN:-0} == 1 ]]; then args+=(--paired-early-spawn); fi

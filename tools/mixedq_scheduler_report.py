@@ -1696,6 +1696,11 @@ def main():
     solvers.add_argument("lanes", type=Path, nargs=2)
     solvers.add_argument("--corpus", type=Path, required=True)
     solvers.add_argument("--checkpoint", type=Path, required=True)
+    shadow = commands.add_parser("solver-shadow")
+    shadow.add_argument("lanes", type=Path, nargs=2)
+    shadow.add_argument("--reference", type=Path, required=True)
+    shadow.add_argument("--corpus", type=Path, required=True)
+    shadow.add_argument("--checkpoint", type=Path, required=True)
     sweep = commands.add_parser("row-sweep")
     sweep.add_argument("windows", type=Path, nargs="+")
     row_targets = commands.add_parser("row-targets")
@@ -1778,6 +1783,9 @@ def main():
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "solver-comparison":
         print(json.dumps(read_solver_comparison(args.lanes, args.corpus, args.checkpoint),
+                         ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "solver-shadow":
+        print(json.dumps(read_solver_shadow(args.lanes, args.reference, args.corpus, args.checkpoint),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-sweep":
         print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
@@ -2092,6 +2100,63 @@ def read_solver_comparison(lanes, corpus, checkpoint):
     if len({b["gpu_uuid"] for b in batches}) != 2 or batches[0]["order"] != batches[1]["order"][::-1]:
         raise ValueError("expected a reversed two-card run")
     return {"batches": batches}
+
+
+def summarize_solver_shadow(waves):
+    if [w["round"] for w in waves] != list(range(MEASURED)):
+        raise ValueError("expected 32 audited waves")
+    audited = []
+    for wave in waves:
+        audit = wave["same_state"]
+        if (wave["solver"] != "price" or wave["numeric_wave_fallback"] or wave["n_actual"] != 256
+                or audit["row_limit"] != 3072 or not 0 <= wave["actual_Q"] <= 3072
+                or not 0 <= audit["dp_rows"] <= 3072 or audit["greedy_rows"] is None
+                or not 0 <= audit["greedy_rows"] <= 3072 or audit["dp_score"] <= 0):
+            raise ValueError("invalid same-state probe ledger")
+        predicted = sum(r["predicted_m2t"] for r in wave["requests"])
+        if not isclose(audit["price_score"], predicted/wave["predicted_iter"]["time_ms"], rel_tol=1e-9):
+            raise ValueError("price score does not match paid selection")
+        for name in ("price", "greedy"):
+            if not 0 <= audit[f"{name}_score"] <= audit["dp_score"]+1e-9*max(1., audit["dp_score"]):
+                raise ValueError("heuristic exceeded exact objective")
+        audited.append(dict(round=wave["round"], actual_Q=wave["actual_Q"], predicted_M2T=predicted,
+                            measured_M2T=wave["M2T"], **audit))
+    return dict(
+        gain_gap_pct={name: quantile_ms([100*(1-w[f"{name}_score"]/w["dp_score"]) for w in audited])
+                      for name in ("price", "greedy")},
+        max_price_gap_pct=max(100*(1-w["price_score"]/w["dp_score"]) for w in audited),
+        dp_beats_price=sum(w["dp_score"]-w["price_score"] > 1e-9 for w in audited),
+        predicted_M2T=sum(w["predicted_M2T"] for w in audited),
+        measured_M2T=sum(w["measured_M2T"] for w in audited),
+        absolute_M2T_error=quantile_ms([abs(w["predicted_M2T"]-w["measured_M2T"]) for w in audited]),
+        waves=audited)
+
+
+def read_solver_shadow(lanes, reference_path, corpus, checkpoint):
+    reference = {r["gpu_uuid"]: r for r in load_json(reference_path)["batches"]}
+    records = []
+    for lane in lanes:
+        root = lane/"1-q3072-price"/"n256"
+        path = root/"1-tuned_decoder_moe"
+        if (lane/"exit").read_text().strip() != "0" or not load_json(path/"environment.json")["same_state_probe"]:
+            raise ValueError("expected completed same-state probe")
+        pair = read_steady_row_targets([root], None, corpus, checkpoint)
+        prior = reference[pair["gpu_uuid"]]
+        probe, = pair["sglang"]
+        base = prior["sglang"][0]
+        if (base["solver"] != "price" or pair["queue_sha256"] != prior["queue_sha256"]
+                or probe["underfilled"] or probe["fallback_rounds"] or probe["target_Q"] != 3072
+                or probe["cases_sha256"] != base["cases_sha256"] or any(
+                    probe["first_window"][key] is None or probe["first_window"][key] != base["first_window"][key]
+                    for key in ("transition_sha256", "decoder_metadata_sha256", "sample_steps_sha256",
+                                "warmup_sample_steps_sha256"))):
+            raise ValueError("diagnostic run changed historical price trajectory")
+        waves = [json.loads(line) for line in (path/"rounds.jsonl").read_text().splitlines()]
+        records.append(dict(gpu_uuid=pair["gpu_uuid"], seed=pair["seed"], trajectory_matches_price=True,
+                            **summarize_solver_shadow(waves)))
+    if len({r["gpu_uuid"] for r in records}) != 2:
+        raise ValueError("expected probes from two GPUs")
+    return {"batches": records}
 
 
 if __name__ == "__main__":
