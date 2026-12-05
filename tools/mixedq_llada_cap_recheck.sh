@@ -122,6 +122,14 @@ if [[ ${SCHEDULER_PREFIX_FACTS_AB:-0} == 1 || ${SCHEDULER_COMPACT_OWNERSHIP_AB:-
     ${SCHEDULER_PROMPT_QK_AB:-0} == 0 && ${SCHEDULER_ALLOCATOR_TIMEDB_DIAGNOSTIC:-0} == 0 ]] || exit 2
 fi
 
+if [[ ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 1 ]]; then
+  [[ "$preset" == host-kv-match* && ${SCHEDULER_PREFIX_FACTS_AB:-0} == 0 &&
+    ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 0 && ${SCHEDULER_PROMPT_TRACE:-0} == 0 &&
+    ${SCHEDULER_NSYS_WAVES:-0} == 0 && ${SCHEDULER_JOINT_PRELAUNCH_AB:-0} == 0 &&
+    ${SCHEDULER_PACKED_PROMPT_AB:-0} == 0 && ${SCHEDULER_FA2_WORKSPACE_AB:-0} == 0 &&
+    ${SCHEDULER_PROMPT_QK_AB:-0} == 0 && ${SCHEDULER_ALLOCATOR_TIMEDB_DIAGNOSTIC:-0} == 0 ]] || exit 2
+fi
+
 cd "$src"
 export MIXEDQ_ENTRY=tools.mixedq_scheduler32 MIXEDQ_PY="$root/venv/bin/python"
 export SGLANG_CHECKOUT="$root/sglang-llada-prefill-kv-1204-v1"
@@ -208,6 +216,13 @@ if [[ "$src" != "$sealed" ]]; then
   done
   if [[ "$preset" == host-kv-* ]]; then
     expected=("Only in $src/bdlm_serving/runtime: mixedq_host_kv.py" "${expected[@]}")
+    if [[ ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 1 ]]; then
+      for module in mixedq_backends mixedq_srt mixedq_timing; do
+        expected+=("Files $sealed/bdlm_serving/runtime/$module.py and $src/bdlm_serving/runtime/$module.py differ")
+      done
+      difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
+      mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
+    fi
     if [[ ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 1 ]]; then
       for module in mixedq_plan mixedq_private_layout mixedq_srt; do
         expected+=("Files $sealed/bdlm_serving/runtime/$module.py and $src/bdlm_serving/runtime/$module.py differ")

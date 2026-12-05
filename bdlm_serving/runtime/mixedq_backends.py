@@ -106,7 +106,7 @@ class GroupedAttention:
         return run
 
     def prepare(self, backend, hq, hkv, dim, dtype, *, scale=None, read_indices=None,
-                host_fa2_metadata=False, packed_triton_metadata=False):
+                host_fa2_metadata=False, packed_triton_metadata=False, fa2_clock=None):
         """Prepare outside the timed attention call. No implicit backend substitution."""
         import torch
 
@@ -181,6 +181,8 @@ class GroupedAttention:
             qptr = pointer([0, *accumulate(self.qlens)])
             kptr, indices = csr(pointer)
             ones = torch.ones(len(self.qlens), dtype=torch.int32, device=qptr.device)
+            if fa2_clock is not None:
+                fa2_clock.mark("fa2_metadata")
             reusable = _fa2_workspace.get()
             if reusable is None:
                 ws = torch.empty(128 << 20, device=self.device, dtype=torch.uint8)
@@ -189,8 +191,12 @@ class GroupedAttention:
                 if qptr.is_cpu or kptr.is_cpu or indices.device != reusable.stream.device:
                     raise RuntimeError("workspace reuse requires device-side FA2 metadata and matching device")
                 wrapper, generation = reusable.claim()
+            if fa2_clock is not None:
+                fa2_clock.mark("fa2_workspace")
             wrapper.plan(qptr, kptr, indices, ones, hq, hkv, dim, 1,
                          q_data_type=dtype, kv_data_type=dtype, causal=False, sm_scale=scale)
+            if fa2_clock is not None:
+                fa2_clock.mark("fa2_plan")
 
             def run(q, k, v):
                 if reusable is not None:

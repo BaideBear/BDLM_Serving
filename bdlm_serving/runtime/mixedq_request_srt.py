@@ -22,7 +22,7 @@ from .mixedq_plan import (
     build_plan, q_tiers,
 )
 from .mixedq_request import B, RequestState, ordinary_proposals
-from .mixedq_timing import host_nvtx
+from .mixedq_timing import DecoderBindClock, host_nvtx
 
 
 @dataclass
@@ -366,8 +366,12 @@ class _Driver:
         if private_device_validation and not use_private_layout:
             raise ValueError("private device validation requires a compiled decoder layout")
         self.private_device_validation = private_device_validation
-        self.compact_private_ownership = (private_device_validation
-                                          and environ.get("SCHEDULER_COMPACT_PRIVATE_OWNERSHIP") == "1")
+        self.compact_private_ownership = environ.get("SCHEDULER_COMPACT_PRIVATE_OWNERSHIP") == "1"
+        if self.compact_private_ownership and not (use_private_layout and private_device_validation):
+            raise ValueError("compact ownership requires compiled private layout and fused device checks")
+        self.profile_decoder_bind = environ.get("SCHEDULER_PROFILE_DECODER_BIND") == "1"
+        if self.profile_decoder_bind and not (use_private_layout and (private_device_validation or reuse_read_ownership)):
+            raise ValueError("decoder bind profiling requires compiled private layout and read ownership validation")
         self.decoder_compact_logits = False
         self.decoder_vocab_rows = None
         self.decoder_plan_profile = None
@@ -700,6 +704,9 @@ class _Driver:
             if self.frozen and batch.seq_lens_cpu.tolist() != [end for _, _, end, _ in jobs]:
                 raise RuntimeError("Native sequence ends differ from the frozen projection")
         else:
+            bind_clock = (DecoderBindClock(prompt_pending=self.pending_prompt_check is not None)
+                          if timing and layout is not None and not self.audit_private_layout
+                          and self.profile_decoder_bind else None)
             if packed_prompt:
                 batch = _forward_batch(self.runner, all_jobs, batch_uploads=True, async_uploads=True)
             elif layout is None:
@@ -714,6 +721,8 @@ class _Driver:
                     if actual.dtype != expected.dtype or not torch.equal(actual, expected):
                         raise RuntimeError(f"compiled decoder batch changes the reference field {name}")
                 del reference_batch
+            if bind_clock is not None:
+                bind_clock.mark("forward_batch")
             if self.frozen and plan is None:
                 from .mixedq_srt import bind_prompt
                 prompt_options = {"unique_ownership": True} if self.unique_prompt_ownership else {}
@@ -742,7 +751,8 @@ class _Driver:
                                                 device_validation=self.private_device_validation,
                                                 host_fa2_metadata=self.host_fa2_metadata,
                                                 defer_ownership=defer_ownership,
-                                                compact_ownership=self.compact_private_ownership, **options)
+                                                compact_ownership=self.compact_private_ownership,
+                                                bind_clock=bind_clock, **options)
                     if defer_ownership:
                         deferred_bound = bound
                     if self.decoder_plan_profile is not None and bound.read_ownership is not None:
@@ -756,6 +766,9 @@ class _Driver:
                         compact_rows = len(rows)
                         batch.bdlm_mixedq.sampled_logit_rows = torch.tensor(
                             rows, dtype=torch.long, device=batch.input_ids.device)
+            if bind_clock is not None:
+                bind_clock.mark("sample_row_metadata")
+                timing.decoder_bind_split = bind_clock.data
         if timing:
             timing.mark("worker_and_bind")
         if prompt_trace is not None:

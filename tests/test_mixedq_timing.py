@@ -171,6 +171,21 @@ def test_coarse_and_failure_clear_detail_scope(fake_cuda):
     assert timing.detailed_forward() is None
 
 
+def test_bind_clock_records_host_intervals_without_extra_device_wait(fake_cuda, monkeypatch):
+    wall = iter((0, 1_000_000, 6_000_000))
+    thread = iter((0, 1_000_000, 2_000_000))
+    monkeypatch.setattr(timing.time, "perf_counter_ns", lambda: next(wall))
+    monkeypatch.setattr(timing.time, "thread_time_ns", lambda: next(thread))
+    clock = timing.DecoderBindClock(prompt_pending=True)
+    clock.mark("forward_batch")
+    clock.mark("ownership_readback")
+    assert clock.data == {"prompt_pending": True, "stages": {
+        "forward_batch": {"wall_ms": 1, "thread_ms": 1},
+        "ownership_readback": {"wall_ms": 5, "thread_ms": 1},
+    }}
+    assert fake_cuda.syncs == fake_cuda.allocations == 0
+
+
 def test_detail_flag_enables_wave_timing_without_coarse_flag(fake_cuda, monkeypatch):
     monkeypatch.delenv("BDLM_MIXEDQ_PROFILE", raising=False)
     monkeypatch.setenv("BDLM_MIXEDQ_PROFILE_DETAIL", "1")

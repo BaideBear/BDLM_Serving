@@ -247,6 +247,7 @@ class WaveTiming:
             self.thread_phase_start_ns = time.thread_time_ns()
             self.thread_times = {}
         self._interval_names = []
+        self.decoder_bind_split = None
 
     def mark(self, name):
         if name in self.phases:
@@ -308,6 +309,8 @@ class WaveTiming:
                                           stream_wait=(finished-wait_start)/1e6)
         if self.thread_phases:
             result["phase_thread_ms"] = self.thread_times.copy()
+        if self.decoder_bind_split is not None:
+            result["decoder_bind_split"] = self.decoder_bind_split
         if self.detail:
             intervals, counts = {}, {}
             for name, (begin, end) in zip(self._interval_names, self._interval_events):
@@ -315,3 +318,18 @@ class WaveTiming:
                 counts[name] = counts.get(name, 0) + 1
             result.update(phase_device_ms=intervals, phase_device_calls=counts)
         return result
+
+
+class DecoderBindClock:
+    """Host intervals; no additional device events or synchronization."""
+
+    def __init__(self, *, prompt_pending):
+        self.wall_start = time.perf_counter_ns()
+        self.thread_start = time.thread_time_ns()
+        self.data = dict(prompt_pending=prompt_pending, stages={})
+
+    def mark(self, stage):
+        wall, thread = time.perf_counter_ns(), time.thread_time_ns()
+        self.data["stages"][stage] = dict(wall_ms=(wall-self.wall_start)/1e6,
+                                          thread_ms=(thread-self.thread_start)/1e6)
+        self.wall_start, self.thread_start = wall, thread
