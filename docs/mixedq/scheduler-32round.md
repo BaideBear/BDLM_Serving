@@ -3432,6 +3432,35 @@ n164 原始回执 `scheduler-paid-key-20261206-v1[-control]-h{0,4}`。两臂均�
 `SCHEDULER_PARTITIONED_PAID_KEYS=1`。复算入口：
 `python -m tools.mixedq_prompt_trace_report --paid-key-ab CANDIDATE CONTROL`。
 
+#### 扩大 prefill 组宽，合并小尾组
+
+在已组合的 Host KV 执行器上，只把每次独立 prompt prefill 的请求数上限从
+32 提到 64。保留 KV-only 发射、FIFO、同一模型和 TimeDB、每组 prompt 行数上限、
+32 波窗口以及 decoder 软目标 2,320；没有改变选预算的算法。0 卡先跑 32，4 卡先跑 64。
+这是会改变模型批形状的试验；需要单独核对解码轨迹与实算工作量。
+
+| 卡 / 窗 | prefill F，32 → 64 | prefill ms/波，32 → 64 | 整波 ms，32 → 64 | 交付 token/s，32 → 64 |
+| --- | ---: | ---: | ---: | ---: |
+| H800-0 首窗 | 35 → 32 | 86.97 → 27.76 | 180.06 → 134.63 | 3,162 → 4,288 |
+| H800-0 次窗 | 32 → 32 | 23.67 → 23.66 | 115.66 → 112.92 | 5,108 → 5,093 |
+| H800-4 首窗 | 35 → 32 | 78.40 → 27.65 | 170.96 → 137.73 | 3,330 → 4,191 |
+| H800-4 次窗 | 32 → 32 | 23.74 → 23.55 | 114.85 → 112.47 | 5,144 → 5,113 |
+
+首窗两卡都少三次 prefill，墙钟少 25.2% / 19.4%；次窗未减少发射数，交付吞吐均
+略降。两卡的实际 decoder Q 分别按窗从 73,235 / 72,893 变为 73,704 / 73,495
+（+0.64% / +0.83%），prompt Q 从 83,287 / 76,233 变为 82,038 / 78,007，
+TPF 从 834.47 / 844.53 变为 840.94 / 841.59。两卡均满并发、无回退，三个轨迹
+指纹均改变。两卡都只有 73/90 道的输出 ID 完全一致；两档正确数都是 57/90，
+但 64 组宽逐题两胜两负，均为 MBPP。现有回执不能定位第一处数值差异，也不能
+将首窗全部减时归因于尾组消失。**保留 32 默认，不把 64 作为同轨迹加速或 Optimus
+验收。** 下一步若要沿用这个方向，先对原始两组分法和合并分法做同一输入的 prefill KV
+逐层对拍，再决定修复数值差异还是保留几何、只减少同步。
+
+n164 原始回执 `scheduler-wide-prefill-20261206-v1[-control]-h{0,4}`。四臂退出
+0，0、4 的 holder 均恢复并核验。两臂设 `SCHEDULER_COMBINED_HOST_KV=1`，
+分别设 `SCHEDULER_RUNTIME_PREFILL_WIDTH=64/32`。复算使用
+`python -m tools.mixedq_prompt_trace_report --prefill-width-ab CANDIDATE CONTROL`。
+
 #### 打包上传 prompt 元数据
 
 将 prompt 的 `ForwardBatch` 整数列按 dtype 打包，Triton 的 Q/K 指针、索引和零向量也

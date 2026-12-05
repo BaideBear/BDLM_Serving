@@ -2203,6 +2203,13 @@ def main():
                    reuse_prewrite_head=False, prefix_ledger=False, private_device_validation=False,
                    grouped_price=False, native_quotes=False, reuse_ordinary_choice=False, terminal_debt_counts=False,
                    reuse_joint_choice=False, unique_price_vectors=False, tuned_decoder_moe=False):
+            runtime_prefill_width = os.environ.get("SCHEDULER_RUNTIME_PREFILL_WIDTH")
+            if runtime_prefill_width is not None:
+                if (runtime_prefill_width not in ("32", "64") or prefill_width != 32
+                        or not (tuned_decoder_moe and prefill_kv_only and use_private_layout)
+                        or mixed_probe is not None or mixed_prefill):
+                    raise ValueError("prefill width override requires the tuned standalone private path")
+                prefill_width = int(runtime_prefill_width)
             host_edit_selection = args.use_host_edits or host_edit_selection
             reuse_read_ownership = args.use_read_ownership or reuse_read_ownership
             shared_quote_menu = shared_quote_menu or (args.use_shared_quote_menu and not fixed_block)

@@ -72,6 +72,9 @@ decoder 布局与采样结算。
 [结算分别核验前缀与活动块](mixedq/scheduler-32round.md#结算时分别核验前缀和活动块)：
 双卡换序，每窗 8,192 次命中，90 题回执和轨迹一致；采样结算只少 0.09–0.38 ms/波，
 两卡次窗整波未提速，保持关闭。首窗波动仍集中在 prompt 补入；不再优先优化这一次集合拼接。
+[扩大 prefill 组宽](mixedq/scheduler-32round.md#扩大-prefill-组宽合并小尾组)：
+32 → 64 首窗少三次发射，双卡墙钟减 25.2% / 19.4%，但 decoder Q 和解码轨迹改变，
+90 题同为 57 分却只有 73 题输出 ID 相同。默认保留 32；本轮没有新增 Optimus 臂。
 
 **12 月 5 日，Host KV 同期等 Q 对照。** [128 / 256 并发](mixedq/scheduler-32round.md#host-kv-与冻结-optimus-的同期等-q-对照)：
 各窗实际 decoder Q 差异均 ≤0.26%。128 的首窗比 Optimus 少用 12.77% 墙钟，

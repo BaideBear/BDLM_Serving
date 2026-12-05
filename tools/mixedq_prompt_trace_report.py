@@ -206,16 +206,23 @@ def audit_prompt_metadata(packed, control):
                 control_stages=summarize(b["prompt_trace"], b["steady_windows"], a["steady_windows"]))
 
 
-def _matched_host_kv_windows(paths):
+def _host_kv_pair(paths, *, wider_prefill=False):
     env = [read_json(p, "environment.json") for p in paths]
-    if (env[0] != env[1] or not env[0].get("gpu_uuid") or not env[0].get("host_kv_leases")
+    expected = dict(env[1], prefill_width=64) if wider_prefill else env[1]
+    if ((wider_prefill and env[1].get("prefill_width") != 32)
+            or env[0] != expected or not env[0].get("gpu_uuid") or not env[0].get("host_kv_leases")
             or not env[0].get("use_private_layout") or not env[0].get("reuse_read_ownership")):
         raise ValueError("runtime A/B must use identical same-card Host KV environments")
     for arm in paths:
         if (arm.parents[2] / "exit").read_text().strip() != "0":
             raise ValueError("run or holder restoration did not finish")
-    a, b = [read_json(p, "summary.json") for p in paths]
-    qa, qb = [read_json(p, "quality.json")["requests"] for p in paths]
+    summaries = [read_json(p, "summary.json") for p in paths]
+    quality = [read_json(p, "quality.json")["requests"] for p in paths]
+    return env[0]["gpu_uuid"], summaries, quality
+
+
+def _matched_host_kv_windows(paths):
+    gpu, (a, b), (qa, qb) = _host_kv_pair(paths)
     if (len(qa) != 90 or qa != qb or any(not a[k] or a[k] != b[k] for k in
             ("decoder_metadata_sha256", "sample_steps_sha256", "warmup_sample_steps_sha256"))):
         raise ValueError("runtime A/B changed the frozen trajectory")
@@ -226,7 +233,7 @@ def _matched_host_kv_windows(paths):
         if (c["first_round"] != start or ref["first_round"] != start
                 or c["decoder_F"] != 32 or ref["decoder_F"] != 32 or any(c[k] != ref[k] for k in keys)):
             raise ValueError("runtime A/B has differing measured work")
-    return dict(gpu_uuid=env[0]["gpu_uuid"], matched_quality_receipts=len(qa)), keys, windows
+    return dict(gpu_uuid=gpu, matched_quality_receipts=len(qa)), keys, windows
 
 
 def audit_separate_ownership(compact, control):
@@ -292,6 +299,35 @@ def audit_partitioned_paid_keys(candidate, control):
     return dict(**info, windows=rows)
 
 
+def audit_wider_prefill(candidate, control):
+    gpu, (a, b), (qa, qb) = _host_kv_pair((candidate, control), wider_prefill=True)
+    if len(qa) != 90 or len(qb) != 90:
+        raise ValueError("expected both registered 90-request receipts")
+    fingerprints = {k: bool(a[k] and a[k] == b[k]) for k in
+                    ("decoder_metadata_sha256", "sample_steps_sha256", "warmup_sample_steps_sha256")}
+    rows = []
+    for start, c, ref in zip((0, 32), a["steady_windows"], b["steady_windows"], strict=True):
+        if any(w["first_round"] != start or w["decoder_F"] != 32
+               or w.get("ownership_compact_waves") != 32 or w.get("slot_prefix_waves") != 32
+               or w["underfilled"] or w["fallback_rounds"] or w["numeric_fallback_rounds"] for w in (c, ref)):
+            raise ValueError("expected full windows on the combined decoder path")
+
+        def phases(w):
+            return dict(actual_Q=w["actual_Q"], prefill_Q=w["prefill_Q"], M2T=w["M2T"], committed=w["committed"],
+                        prefill_F=w["prefill_F"], wall_ms=w["wall_ms"]/32,
+                        prefill_ms=w["standalone_prefill_wall_ms"]/32,
+                        forward_cuda_ms=w["forward_cuda_ms"]/32,
+                        tpf=w["M2T"]/32, delivered_tps=1000*w["committed"]/w["wall_ms"])
+
+        same_work = all(c[k] == ref[k] for k in ("actual_Q", "prefill_Q", "M2T", "committed", "completed",
+                                                 "request_rounds", "ownership_checked_rows"))
+        rows.append(dict(first_wave=start, same_work=same_work, candidate=phases(c), control=phases(ref)))
+    return dict(gpu_uuid=gpu, fingerprints=fingerprints, identical_quality_receipts=qa == qb,
+                exact_comparison=qa == qb and all(fingerprints.values()) and all(r["same_work"] for r in rows),
+                candidate_peak_bytes=a["window_peak_allocated_bytes"],
+                control_peak_bytes=b["window_peak_allocated_bytes"], windows=rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", type=Path, help="traced 1-tuned_decoder_moe receipt")
@@ -313,6 +349,8 @@ def main():
                        help="instead compare slot-vector and ResidentSlot prefixes")
     modes.add_argument("--paid-key-ab", action="store_true",
                        help="compare partitioned and materialized paid visibility checks")
+    modes.add_argument("--prefill-width-ab", action="store_true",
+                       help="compare widths 64 and 32 on the combined Host KV path")
     args = parser.parse_args()
     report = (audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab
               else audit_fa2_workspace if args.fa2_workspace_ab
@@ -320,6 +358,7 @@ def main():
               else audit_prompt_metadata if args.prompt_metadata_ab
               else audit_separate_ownership if args.separate_ownership_ab
               else audit_partitioned_paid_keys if args.paid_key_ab
+              else audit_wider_prefill if args.prefill_width_ab
               else audit_slot_prefix if args.slot_prefix_ab else audit)
     print(json.dumps(report(args.trace, args.control), allow_nan=False, indent=2))
 

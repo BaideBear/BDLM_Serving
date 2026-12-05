@@ -136,6 +136,10 @@ fi
 if [[ ${SCHEDULER_PAID_KEYS_AB:-0} == 1 || ${SCHEDULER_PARTITIONED_PAID_KEYS:-0} == 1 ]]; then
   [[ ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 && ${SCHEDULER_PAID_KEYS_AB:-0} == 1 ]] || exit 2
 fi
+if [[ -v SCHEDULER_RUNTIME_PREFILL_WIDTH ]]; then
+  [[ ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 && ${SCHEDULER_PAID_KEYS_AB:-0} == 0 &&
+    ( "$SCHEDULER_RUNTIME_PREFILL_WIDTH" == 32 || "$SCHEDULER_RUNTIME_PREFILL_WIDTH" == 64 ) ]] || exit 2
+fi
 
 if [[ ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 1 ]]; then
   [[ "$preset" == host-kv-match* && ${SCHEDULER_PREFIX_FACTS_AB:-0} == 0 &&
