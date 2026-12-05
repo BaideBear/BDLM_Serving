@@ -128,6 +128,11 @@ case "${SCHEDULER_PROFILE_CLOSING_COORDINATE:-0}" in
   1) [[ "$preset" == host-kv-match8 || "$preset" == host-kv-match32 ]] || exit 2 ;;
   *) exit 2 ;;
 esac
+if [[ -n ${SCHEDULER_CLOSING_PROFILE_SEED:-} ]]; then
+  [[ ${SCHEDULER_PROFILE_CLOSING_COORDINATE:-0} == 1 &&
+    "$SCHEDULER_CLOSING_PROFILE_SEED" =~ ^[0-9]{1,9}$ ]] || exit 2
+  seed=$SCHEDULER_CLOSING_PROFILE_SEED
+fi
 
 if [[ ${SCHEDULER_PREFIX_FACTS_AB:-0} == 1 || ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 1 ||
       ${SCHEDULER_PRIVATE_SLOT_PREFIX_AB:-0} == 1 || ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ]]; then
