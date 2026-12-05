@@ -8,6 +8,7 @@ from tools.mixedq_scheduler_report import MEASURED, equal_q_metrics, load_json, 
 
 
 SEED_BY_CONCURRENCY = {8: 20261204, 32: 20261204, 128: 20261204, 256: 20261206}
+HISTORICAL_CLOSING_DIAGNOSTIC_SHA = "0334256215f6e0ef75b45e4c8ee5ad45c48eba1a35d0141b4278788a3d5aa3c3"
 
 
 def _combined_windows(windows):
@@ -70,8 +71,12 @@ def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, co
     split_read = {} if split_read_control is None else {
         "split_read_ab": audit_split_read_prefix(mixed_path / "1-tuned_decoder_moe", split_read_control),
     }
+    diagnostic = env.get("closing_timedb_sha256") == HISTORICAL_CLOSING_DIAGNOSTIC_SHA
+    coordinate_profile = env.get("diagnostic") == "closing_coordinate_profile"
     return dict(n=n, row_target=row_target, pair=pair, pooled=pooled, windows=windows,
-                meets_latency_goal=pooled["meets_latency_goal"]
+                historical_closing_diagnostic=diagnostic,
+                closing_coordinate_profile=coordinate_profile,
+                meets_latency_goal=not (diagnostic or coordinate_profile) and pooled["meets_latency_goal"]
                 and all(w["meets_latency_goal"] for w in windows), **combined, **split_read)
 
 

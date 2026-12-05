@@ -5,10 +5,29 @@ from random import Random
 
 import pytest
 
-from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_greedy, solve_priced
+from bdlm_serving.runtime.mixedq_budget_solver import Action, profile_row_coordinate, solve, solve_greedy, solve_priced
 from bdlm_serving.runtime.mixedq_native_planner import NativePricePlanner, NumericPriceMenus
 from bdlm_serving.runtime.mixedq_stage_bias import advance_block_rounds, decoder_row_limit, stage_offer
 from bdlm_serving.methods.t2t.mud_response import MUDResponse
+
+
+@pytest.mark.parametrize("flag", (0, 1, 2))
+def test_profile_coordinates_match_brute_force_without_a_timing_table(flag):
+    generator = Random(20261206)
+    for _ in range(50):
+        menus = tuple(tuple(Action(q, generator.randrange(1, 10), generator.randrange(4),
+                                   generator.randrange(4)) for q in (4, 8, 16, 32))
+                      for _ in range(3))
+        floor = sum(min(a.rows for a in menu) for menu in menus)
+        cap = floor + generator.randrange(20)
+        feasible = [v for v in product(*menus) if sum(a.rows for a in v) <= cap]
+        objective = lambda v: (any(a.flags & flag for a in v), sum(a.rows for a in v))
+        offers = profile_row_coordinate(menus, row_limit=cap, prefer_flag=flag)
+        assert offers in feasible
+        assert objective(offers) == max(map(objective, feasible))
+        assert offers == profile_row_coordinate(menus, row_limit=cap, prefer_flag=flag)
+        with pytest.raises(ValueError, match="exceeds"):
+            profile_row_coordinate(menus, row_limit=floor-1, prefer_flag=flag)
 
 
 def test_greedy_keeps_mandatory_rows_and_can_leave_slack_for_timedb():

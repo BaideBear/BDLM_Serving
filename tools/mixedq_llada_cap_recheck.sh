@@ -123,6 +123,11 @@ case "$preset:$GPU" in
     ;;
   *) exit 2 ;;
 esac
+case "${SCHEDULER_PROFILE_CLOSING_COORDINATE:-0}" in
+  0) ;;
+  1) [[ "$preset" == host-kv-match8 || "$preset" == host-kv-match32 ]] || exit 2 ;;
+  *) exit 2 ;;
+esac
 
 if [[ ${SCHEDULER_PREFIX_FACTS_AB:-0} == 1 || ${SCHEDULER_COMPACT_OWNERSHIP_AB:-0} == 1 ||
       ${SCHEDULER_PRIVATE_SLOT_PREFIX_AB:-0} == 1 || ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ]]; then
@@ -190,6 +195,15 @@ export WORKLOAD_CORPUS="${root%/*}/response-extension-20261201/samples.json"
 export SCHEDULER_TPF_ATLAS="$root/scheduler32-inputs-1203/response-llada21.json"
 export SCHEDULER_TIMEDB="$root/timedb-per-batch200-llada21-p32-h0-1796307973/stats/timedb.json"
 export SCHEDULER_CLOSING_TIMEDB="$root/scheduler32-replay-batched-closing-1204-h0-fit/timedb.json"
+export SCHEDULER_HISTORICAL_CLOSING_DIAGNOSTIC=${SCHEDULER_HISTORICAL_CLOSING_DIAGNOSTIC:-0}
+case "$SCHEDULER_HISTORICAL_CLOSING_DIAGNOSTIC" in
+  0) ;;
+  1)
+    [[ "$preset" == host-kv-match32 && ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ]] || exit 2
+    export SCHEDULER_CLOSING_TIMEDB="$root/scheduler32-phase-replay-sealed-h0-1204-result/timedb.json"
+    ;;
+  *) exit 2 ;;
+esac
 export SCHEDULER_PAIRED_DECODER_MOE_CONFIG="$root/llada-moe-http-h4-1796235548/configs/triton_3_5_1/E=256,N=512,device_name=NVIDIA_H800_PCIe.json"
 export SCHEDULER_NATIVE_PRICE_LIB="$src/price_bracket/libmixedq_price.so"
 export SCHEDULER_M2T_GAIN_TABLE="$src/gain-table.npz"
@@ -240,6 +254,13 @@ if [[ "$src" != "$sealed" ]]; then
   done
   if [[ "$preset" == host-kv-* ]]; then
     expected=("Only in $src/bdlm_serving/runtime: mixedq_host_kv.py" "${expected[@]}")
+    if [[ ${SCHEDULER_PROFILE_CLOSING_COORDINATE:-0} == 1 ]]; then
+      for module in mixedq_budget_solver mixedq_native_planner; do
+        expected+=("Files $sealed/bdlm_serving/runtime/$module.py and $src/bdlm_serving/runtime/$module.py differ")
+      done
+      difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
+      mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
+    fi
     if [[ ${SCHEDULER_PREFILL_WIDTH_PROBE:-0} == 1 ]]; then
       expected+=("Files $sealed/tools/mixedq_llada_timedb_replay.py and $src/tools/mixedq_llada_timedb_replay.py differ")
     fi
@@ -337,13 +358,17 @@ for key, field in [
     ("SCHEDULER_TIMEDB", "timedb_sha256"), ("SCHEDULER_CLOSING_TIMEDB", "closing_timedb_sha256"),
     ("SCHEDULER_PAIRED_DECODER_MOE_CONFIG", "decoder_moe_table_sha256"),
 ]:
-    if hashlib.sha256(Path(os.environ[key]).read_bytes()).hexdigest() != env[field]:
+    expected = env[field]
+    if key == "SCHEDULER_CLOSING_TIMEDB" and os.environ["SCHEDULER_HISTORICAL_CLOSING_DIAGNOSTIC"] == "1":
+        expected = "0334256215f6e0ef75b45e4c8ee5ad45c48eba1a35d0141b4278788a3d5aa3c3"
+    if hashlib.sha256(Path(os.environ[key]).read_bytes()).hexdigest() != expected:
         raise SystemExit(f"unexpected {key} fingerprint")
 if str(torch.__version__) != env["torch"]:
     raise SystemExit("unexpected torch version")
 PY
 printf 'GPU=%s n=%s FIFO seed=%s, row targets: %s (host profiling: %s)\n' \
   "$GPU" "$n" "$seed" "${targets[*]}" "$SCHEDULER_PROFILE_HOST"
+if [[ "$SCHEDULER_HISTORICAL_CLOSING_DIAGNOSTIC" == 1 ]]; then printf 'Historical n32 closing table; diagnostic only\n'; fi
 if [[ "${#stages[@]}" -gt 0 ]]; then printf 'Stage order: %s\n' "${stages[*]}"; fi
 if [[ "${#solvers[@]}" -gt 0 ]]; then printf 'Solver order: %s\n' "${solvers[*]}"; fi
 if [[ "${#prompt_checks[@]}" -gt 0 ]]; then printf 'Deferred prompt check order: %s\n' "${prompt_checks[*]}"; fi

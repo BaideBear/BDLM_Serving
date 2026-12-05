@@ -18,7 +18,7 @@ from time import perf_counter_ns, thread_time_ns
 
 from bdlm_serving.methods.t2t.mud_response import MUDResponse
 from bdlm_serving.runtime.mixedq_budget_input import BudgetGrant, BudgetVector, InvalidBudgetVector, OrderedBudgetVector
-from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_greedy, solve_priced
+from bdlm_serving.runtime.mixedq_budget_solver import Action, profile_row_coordinate, solve, solve_greedy, solve_priced
 from bdlm_serving.runtime.mixedq_gain_table import GainTable
 from bdlm_serving.runtime.mixedq_native_planner import (
     NATIVE_QUOTE_FIELDS, POSITION_KEYS, NativePricePlanner, NumericPriceChoice, NumericPriceMenus,
@@ -233,6 +233,7 @@ class BudgetPolicy:
         self.stage_mode = stage_mode
         self.numeric_solver = numeric_solver
         self.audit_same_state = False
+        self.profile_closing_coordinate = False
         self.head_close_bonus = head_close_bonus
         self.delay_early_spawn = delay_early_spawn
         self.shared_quote_menu = shared_quote_menu
@@ -443,7 +444,16 @@ class BudgetPolicy:
             stage = [stage_offer(self.stage_mode, B, live.block_rounds[0], meta[2], meta[6], width)
                      for live, meta, width in zip(ready, metadata, self.native_price.stage_widths(batch), strict=True)]
         solver = self.numeric_solver or "price"
-        if solver == "price":
+        if self.profile_closing_coordinate:
+            actions = profile_row_coordinate(batch.legal_menus(), row_limit=row_limit, prefer_flag=CLOSING)
+            flags = 0
+            for action in actions:
+                flags |= action.flags
+            best = NumericPriceChoice(sum(a.rows for a in actions), None, [a.offer for a in actions],
+                                      [a.rows for a in actions], [a.gain for a in actions])
+            solver, coverage = "profile_coordinate", {}
+            quote_profile["profile_prospective_phase"] = phase(flags)
+        elif solver == "price":
             best, coverage = self.native_price.solve_numeric(
                 batch, row_limit=row_limit, lookup=self.lookup, audit=audit,
                 preferred=[q for _, q in stage] if stage and self.stage_mode != "off" else None)
@@ -522,7 +532,7 @@ class BudgetPolicy:
         if self.numeric_menus is not None and 1 <= len(ready) <= 512 and not audit_price:
             attempt = self._choose_numeric(tuple(ready), audit=audit_menu_reuse)
             if attempt is not None:
-                if audit_menu_reuse:
+                if audit_menu_reuse and not self.profile_closing_coordinate:
                     baseline, receipt = self._choose(ready, audit_menu_reuse=True)
                     if attempt[0] != baseline or attempt[1]["coverage"] != receipt["coverage"]:
                         raise RuntimeError("numeric price plan differs from the frozen decision")
@@ -2333,6 +2343,15 @@ def main():
                                         numeric_eos_menu=args.numeric_eos_menu,
                                         batched_quote=args.batched_quote, packed_paid_head=args.packed_paid_head,
                                         stage_mode=args.stage_bias, numeric_solver=args.numeric_solver))
+            profile_closing = os.environ.get("SCHEDULER_PROFILE_CLOSING_COORDINATE", "0")
+            if profile_closing not in ("0", "1"):
+                raise ValueError("invalid closing coordinate profiling switch")
+            if profile_closing == "1":
+                if (args.count not in (8, 32) or not args.native_budget_validator or not policy.batched_quote
+                        or not args.numeric_menu_columns or not row_target or args.stage_bias or args.numeric_solver
+                        or args.same_state_probe or not tuned_decoder_moe):
+                    raise ValueError("closing coordinate profiling requires a dedicated light-load numeric sweep")
+                policy.profile_closing_coordinate = True
             if args.same_state_probe:
                 policy.same_state_probe = True
             warmup_policy = None
@@ -2456,6 +2475,8 @@ def main():
                 for row in rounds:
                     print(json.dumps(row, allow_nan=False), file=file)
             metadata = {**env, **report}
+            if profile_closing == "1":
+                metadata["diagnostic"] = "closing_coordinate_profile"
             if fixed_block:
                 metadata.update(method="fixed_block_sglang")
             if comparisons:

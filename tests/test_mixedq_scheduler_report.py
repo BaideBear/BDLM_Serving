@@ -115,6 +115,34 @@ def test_host_kv_pair_requires_split_read_audit_when_requested(tmp_path, monkeyp
     assert called == [(mixed / "1-q1150/n128/1-tuned_decoder_moe", control)]
 
 
+@pytest.mark.parametrize("diagnostic", ("none", "historical", "coordinate"))
+def test_closing_diagnostics_cannot_pass_the_online_gate(tmp_path, monkeypatch, diagnostic):
+    mixed, optimus = (tmp_path / k for k in ("mixed", "optimus"))
+    for lane in (mixed, optimus):
+        lane.mkdir()
+        (lane / "exit").write_text("0\n")
+    window = dict(decoder_F=32, actual_Q=15000, M2T=2000, committed=1200, wall_ms=1600,
+                  numeric_fallback_rounds=0)
+    opt_window = window | {"wall_ms": 2400}
+    arm = window | dict(decoder_F=64, target_Q=480, underfilled=0, fallback_rounds=0,
+                        first_window={"row_target_overruns": 0}, blocks=[window, window])
+    opt = arm | dict(wall_ms=2400, blocks=[opt_window, opt_window])
+    monkeypatch.setattr(host_kv_report, "read_steady_row_targets", lambda *args: {
+        "n": 32, "seed": 20261204, "sglang": [arm], "optimus": opt,
+    })
+    monkeypatch.setattr(host_kv_report, "load_json", lambda _: {
+        "host_kv_leases": True, "fifo_backlog": 32, "prefill_row_limit": 8192, "admission_trace": False,
+        "closing_timedb_sha256": (host_kv_report.HISTORICAL_CLOSING_DIAGNOSTIC_SHA
+                                  if diagnostic == "historical" else "other"),
+        "diagnostic": "closing_coordinate_profile" if diagnostic == "coordinate" else None,
+    })
+    result = host_kv_report.read_pair(mixed, optimus, 32, 480, None, None)
+    assert all(w["meets_latency_goal"] for w in result["windows"])
+    assert result["historical_closing_diagnostic"] is (diagnostic == "historical")
+    assert result["closing_coordinate_profile"] is (diagnostic == "coordinate")
+    assert result["meets_latency_goal"] is (diagnostic == "none")
+
+
 def test_prefill_attention_labels_changed_work_and_rejects_missing_path(tmp_path, monkeypatch):
     roots = [tmp_path / name / "1-q1150/n128" for name in ("sglang_triton", "sgl_fa3", "flashinfer_fa2")]
     for root in roots:

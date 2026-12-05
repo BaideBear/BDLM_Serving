@@ -34,6 +34,51 @@ def _check_menus(menus):
         raise ValueError("invalid action cost, phase or gain")
 
 
+def profile_row_coordinate(menus, *, row_limit, prefer_flag=0):
+    """Select an exact reachable coordinate without consulting the timing model."""
+    _check_menus(menus)
+    if (type(row_limit) is not int or row_limit < 1 or type(prefer_flag) is not int
+            or prefer_flag < 0 or prefer_flag & (prefer_flag - 1)):
+        raise ValueError("invalid profiling cap or preferred phase flag")
+    if sum(min(a.rows for a in menu) for menu in menus) > row_limit:
+        raise ValueError("minimum legal profiling coordinate exceeds the cap")
+    mask = (1 << (row_limit + 1)) - 1
+    suffix = [(1, 0)]
+    for menu in reversed(menus):
+        plain, flagged = suffix[-1]
+        next_plain = next_flagged = 0
+        for action in menu:
+            if action.rows > row_limit:
+                continue
+            if action.flags & prefer_flag:
+                next_flagged |= (plain | flagged) << action.rows
+            else:
+                next_plain |= plain << action.rows
+                next_flagged |= flagged << action.rows
+        suffix.append((next_plain & mask, next_flagged & mask))
+    plain, flagged = suffix[-1]
+    needs_flag = bool(flagged)
+    total = (flagged or plain).bit_length() - 1
+    remaining = total
+    result = []
+    for menu, (plain, flagged) in zip(menus, reversed(suffix[:-1]), strict=True):
+        for action in sorted(menu, key=lambda a: (-a.gain, a.rows, a.offer)):
+            if action.rows > remaining:
+                continue
+            carries_flag = bool(action.flags & prefer_flag)
+            feasible = flagged if needs_flag and not carries_flag else plain | flagged
+            if feasible & (1 << (remaining - action.rows)):
+                result.append(action)
+                remaining -= action.rows
+                needs_flag = needs_flag and not carries_flag
+                break
+        else:
+            raise RuntimeError("profiling coordinate backtracking did not find a legal action")
+    if remaining or needs_flag:
+        raise RuntimeError("profiling coordinate backtracking left a debt")
+    return tuple(result)
+
+
 def solve(menus, *, row_limit, lookup, bound_rows=True):
     """Look up only final reachable totals. Flags retain batch phase when costs differ."""
     _check_menus(menus)
