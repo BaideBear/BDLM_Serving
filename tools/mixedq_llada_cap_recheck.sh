@@ -26,6 +26,7 @@ prompt_checks=()
 host_fa2_metadata=()
 packed_decoder_readback=()
 host_kv_leases=()
+prefix_facts=()
 case "$preset:$GPU" in
   abba:0) n=256; seed=20261206; targets=(3072 3963 3963 3072) ;;
   abba:4) n=128; seed=20261204; targets=(1160 2009 2009 1160) ;;
@@ -56,6 +57,10 @@ case "$preset:$GPU" in
     fi
     [[ "${targets[0]}" =~ ^[1-9][0-9]{0,4}$ ]] || exit 2
     prompt_checks=(1); host_kv_leases=(1); src=$root/$run-code
+    if [[ ${SCHEDULER_PREFIX_FACTS_AB:-0} == 1 ]]; then
+      targets+=("${targets[0]}"); prompt_checks+=(1); host_kv_leases+=(1)
+      if [[ "$GPU" == 0 ]]; then prefix_facts=(0 1); else prefix_facts=(1 0); fi
+    fi
     ;;
   reclaim-probe:0|reclaim-probe:4|batched-reclaim:0|batched-reclaim:4)
     n=128; seed=20261204; targets=(1160)
@@ -101,6 +106,13 @@ case "$preset:$GPU" in
     ;;
   *) exit 2 ;;
 esac
+
+if [[ ${SCHEDULER_PREFIX_FACTS_AB:-0} == 1 ]]; then
+  [[ "$preset" == host-kv-match* && ${SCHEDULER_PROMPT_TRACE:-0} == 0 &&
+    ${SCHEDULER_NSYS_WAVES:-0} == 0 && ${SCHEDULER_JOINT_PRELAUNCH_AB:-0} == 0 &&
+    ${SCHEDULER_PACKED_PROMPT_AB:-0} == 0 && ${SCHEDULER_FA2_WORKSPACE_AB:-0} == 0 &&
+    ${SCHEDULER_PROMPT_QK_AB:-0} == 0 && ${SCHEDULER_ALLOCATOR_TIMEDB_DIAGNOSTIC:-0} == 0 ]] || exit 2
+fi
 
 cd "$src"
 export MIXEDQ_ENTRY=tools.mixedq_scheduler32 MIXEDQ_PY="$root/venv/bin/python"
@@ -188,6 +200,13 @@ if [[ "$src" != "$sealed" ]]; then
   done
   if [[ "$preset" == host-kv-* ]]; then
     expected=("Only in $src/bdlm_serving/runtime: mixedq_host_kv.py" "${expected[@]}")
+    if [[ ${SCHEDULER_PREFIX_FACTS_AB:-0} == 1 ]]; then
+      for module in mixedq_plan mixedq_private_layout; do
+        expected+=("Files $sealed/bdlm_serving/runtime/$module.py and $src/bdlm_serving/runtime/$module.py differ")
+      done
+      difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
+      mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
+    fi
     if [[ ${SCHEDULER_JOINT_PRELAUNCH_AB:-0} == 1 ]]; then
       for relative in bdlm_serving/runtime/mixedq_backends.py bdlm_serving/runtime/mixedq_srt.py; do
         expected+=("Files $sealed/$relative and $src/$relative differ")
@@ -261,6 +280,7 @@ if [[ "${#solvers[@]}" -gt 0 ]]; then printf 'Solver order: %s\n' "${solvers[*]}
 if [[ "${#prompt_checks[@]}" -gt 0 ]]; then printf 'Deferred prompt check order: %s\n' "${prompt_checks[*]}"; fi
 if [[ "${#host_fa2_metadata[@]}" -gt 0 ]]; then printf 'Host FA2 plan metadata order: %s\n' "${host_fa2_metadata[*]}"; fi
 if [[ "${#packed_decoder_readback[@]}" -gt 0 ]]; then printf 'Packed decoder readback order: %s\n' "${packed_decoder_readback[*]}"; fi
+if [[ "${#prefix_facts[@]}" -gt 0 ]]; then printf 'Private prefix facts order: %s\n' "${prefix_facts[*]}"; fi
 [[ "$mode" == run ]] || exit 0
 lane=$root/$run-h$GPU
 mkdir "$lane"
@@ -273,6 +293,10 @@ for i in "${!targets[@]}"; do
   export SCHEDULER_HOST_FA2_METADATA=${host_fa2_metadata[i]:-${SCHEDULER_JOINT_PRELAUNCH_AB:-0}}
   export SCHEDULER_PACKED_DECODER_READBACK=${packed_decoder_readback[i]:-0}
   export SCHEDULER_HOST_KV_LEASES=${host_kv_leases[i]:-0}
+  export SCHEDULER_REUSE_PRIVATE_PREFIX_FACTS=${prefix_facts[i]:-0}
   export RESULT_DIR=$lane/$((i+1))-q$SCHEDULER_PRICE_ROW_TARGET${SCHEDULER_STAGE_BIAS:+-$SCHEDULER_STAGE_BIAS}${SCHEDULER_NUMERIC_SOLVER:+-$SCHEDULER_NUMERIC_SOLVER}
+  if [[ "${#prefix_facts[@]}" -gt 0 ]]; then
+    RESULT_DIR+=-prefix$SCHEDULER_REUSE_PRIVATE_PREFIX_FACTS
+  fi
   bash tools/mixedq_h800_screen.sh "$n"
 done

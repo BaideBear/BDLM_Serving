@@ -48,7 +48,7 @@ class PrivateDecoderLayout(NamedTuple):
         return len(self.positions)
 
 
-def compile_private_layout(selected, *, committed_prefix, max_slot):
+def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix_facts=False):
     """Resolve physical groups independently of the frozen projection's read witness."""
     seen_requests, seen_owners, occupied = set(), set(), set()
     requests, groups, positions, writes, inputs, owners, ends = [], [], [], [], [], [], []
@@ -107,9 +107,14 @@ def compile_private_layout(selected, *, committed_prefix, max_slot):
                 or not local_slots.isdisjoint(prefix_slot_set) or not occupied.isdisjoint(local_slots)
                 or not occupied.isdisjoint(prefix_slot_set)):
             raise CrossRequestAlias("private read or write slots alias a different KV position")
+        if reuse_prefix_facts and prefix is not None:
+            prefix_min, prefix_max = prefix.slot_bounds
+            prefix_outside = prefix_min <= 0 or prefix_max > max_slot
+        else:
+            prefix_outside = prefix_slots and (min(prefix_slots) <= 0 or max(prefix_slots) > max_slot)
         if (any(type(slot) is not int for slot in local_slots)
                 or min(local_slots) <= 0 or max(local_slots) > max_slot or
-                (prefix_slots and (min(prefix_slots) <= 0 or max(prefix_slots) > max_slot))):
+                prefix_outside):
             raise MalformedReceipt("out-of-pool or dummy slot in private decoder layout")
         occupied.update(prefix_slot_set)
         occupied.update(local_slots)
@@ -117,7 +122,9 @@ def compile_private_layout(selected, *, committed_prefix, max_slot):
         visible_end = head_end+block if has_tail else head_end
         ordered = sorted(p for p in ((active-ctrl.dirty) | row_set) if p < visible_end)
         all_positions = prefix_positions+tuple(ordered)
-        if not all_positions or frozenset(all_positions) != call.keys or end != call.end or end != all_positions[-1]+1:
+        keys = (prefix.position_set.union(ordered) if reuse_prefix_facts and prefix is not None
+                else frozenset(all_positions))
+        if not all_positions or keys != call.keys or end != call.end or end != all_positions[-1]+1:
             raise MalformedReceipt("compiled read positions differ from the frozen projection")
         all_slots = prefix_slots+tuple(slots[p] for p in ordered)
         if split:

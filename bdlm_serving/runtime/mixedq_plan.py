@@ -222,6 +222,10 @@ class CommittedPrefix:
     def slot_set(self) -> frozenset[int]:
         return frozenset(self.slots)
 
+    @cached_property
+    def slot_bounds(self) -> tuple[int, int]:
+        return min(self.slots), max(self.slots)
+
 
 @dataclass(frozen=True)
 class WriteSlot:

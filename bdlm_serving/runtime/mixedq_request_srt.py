@@ -8,6 +8,7 @@ from bisect import bisect_left
 from dataclasses import dataclass, field
 from functools import partial
 from itertools import accumulate, islice
+from os import environ
 from time import perf_counter_ns, thread_time_ns
 
 import torch
@@ -346,6 +347,7 @@ class _Driver:
                                        and backend == "flashinfer_fa2"):
             raise ValueError("compiled private layout requires the frozen direct decoder on FA2")
         self.use_private_layout = use_private_layout
+        self.reuse_private_prefix_facts = use_private_layout and environ.get("SCHEDULER_REUSE_PRIVATE_PREFIX_FACTS") == "1"
         if host_fa2_metadata and not (use_private_layout and backend == "flashinfer_fa2"):
             raise ValueError("host FA2 metadata requires the private FA2 layout")
         self.host_fa2_metadata = host_fa2_metadata
@@ -628,7 +630,8 @@ class _Driver:
                             for (live, call, end), job in zip(selected, jobs, strict=True)):
                         raise RuntimeError("compiled decoder layout and the paid jobs must share the same roster")
                     plan = layout = compile_private_layout(
-                        selected, committed_prefix=_committed_prefix, max_slot=self.runner.token_to_kv_pool.size)
+                        selected, committed_prefix=_committed_prefix, max_slot=self.runner.token_to_kv_pool.size,
+                        reuse_prefix_facts=self.reuse_private_prefix_facts)
                     if profile is not None:
                         profile.update(compiled_layout_ms=(perf_counter_ns()-stamp)/1e6,
                                        groups=len(plan.groups), prefix_groups=layout.prefix_groups)
