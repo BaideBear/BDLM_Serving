@@ -4,6 +4,12 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**12 月 5 日，LLaDA MoE 隔离回放。** [双卡宽度扫描、两套专家路径和分块候选](mixedq/llada-moe-width.md)。
+相同 checkpoint 路由权重和输入下，Q=2,280 时当前 SGLang 的路由专家比冻结 Optimus 快约
+3%；在 Q=512 则慢约 4%–7%。未计 router、共享专家及服务层；不是整波达标证据。
+新 MoE 配置在 8 组真实形状重放使完整模型 forward 减少 0.9–1.1 ms，
+全词表 logits 逐位一致，未替换默认配置；Optimus 不改。
+
 **12 月 3 日，连续组批调度。** [32 轮实验任务书（原文）](mixedq/scheduler-32round-plan-v2-2026-12-03.md)。
 在本轮 TimeDB 完成后，先用封存的 TPF 曲线与时延查表做多选背包，再对照 Native 和原版 Optimus。
 

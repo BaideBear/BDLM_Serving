@@ -114,6 +114,27 @@ export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES="$uuid" PYTHONPATH="$PW
 export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}" MAX_JOBS=3
 export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
+if [[ $entry == tools.mixedq_moe_width ]]; then
+  : "${MOE_WIDTH_ROOT:?pinned runtime root}" "${CHECKPOINT:?model checkpoint}"
+  [[ $# -gt 0 ]]
+  sglang="$MOE_WIDTH_ROOT/sglang-llada-prefill-kv-1204-v1"
+  optimus="$MOE_WIDTH_ROOT/optimus-t2t-ibs-7343a37-calibration-1204-v3"
+  table="$MOE_WIDTH_ROOT/llada-moe-http-h4-1796235548/configs/triton_3_5_1/E=256,N=512,device_name=NVIDIA_H800_PCIe.json"
+  deps=/data1/project_data/gx-loopep-20261119/fastenv
+  mkdir "$RESULT_DIR/exchange"
+  sha256sum tools/mixedq_moe_width.py "$table" "$optimus/upstream.commit" \
+    "$optimus/engine/lmdeploy/pytorch/kernels/cuda/fused_moe.py" \
+    > "$RESULT_DIR/code.sha256"
+  common=(--checkpoint "$CHECKPOINT" --exchange "$RESULT_DIR/exchange")
+  PYTHONPATH="$PWD:$optimus/engine:$optimus" timeout --kill-after=10s 600s \
+    "$MOE_WIDTH_ROOT/optimus-native-venv-7343a37-1204/bin/python" \
+    -B -m "$entry" --backend optimus "${common[@]}" "$@" \
+    >"$RESULT_DIR/optimus.jsonl" 2>"$RESULT_DIR/optimus.log"
+  PYTHONPATH="$PWD:$sglang/python:$deps/lib/python3.12/site-packages" timeout --kill-after=10s 600s \
+    "$MIXEDQ_PY" -B -m "$entry" --backend sglang --sglang-table "$table" --matrix \
+    "${common[@]}" "$@" >"$RESULT_DIR/sglang.jsonl" 2>"$RESULT_DIR/sglang.log"
+  exit 0
+fi
 case "$entry" in
   tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_gemma_decision_audit|tools.mixedq_gemma_wave_replay|tools.mixedq_workload|tools.mixedq_scheduler_smoke|tools.mixedq_decoder_grid|tools.mixedq_attention_path|integrations.sglang.gemma_runner_probe) ;;
   tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_llada_decision_audit|tools.mixedq_device_roof|tools.mixedq_shape_grid|tools.mixedq_timedb_profile|tools.mixedq_scheduler32|tools.mixedq_scheduler32_native|tools.mixedq_optimus_native) ;;
@@ -341,9 +362,12 @@ for backend in "$@"; do
       if [[ ${DECODER_PROFILE_LLADA_MOE:-} == 1 ]]; then
         args+=(--profile-llada-moe)
       fi
-      if [[ -n ${DECODER_LLADA_MOE_CONFIG:-} ]]; then
-        args+=(--llada-moe-config "$DECODER_LLADA_MOE_CONFIG")
-      fi
+    fi
+    if [[ -n ${DECODER_LLADA_MOE_CONFIG:-} ]]; then
+      args+=(--llada-moe-config "$DECODER_LLADA_MOE_CONFIG")
+    fi
+    if [[ -n ${DECODER_LLADA_MOE_REFERENCE_CONFIG:-} ]]; then
+      args+=(--llada-moe-reference-config "$DECODER_LLADA_MOE_REFERENCE_CONFIG")
     fi
   elif [[ $entry == tools.mixedq_workload ]]; then
     args=("${WORKLOAD_GEOMETRY:?}" --arm "${WORKLOAD_ARM:?}" --layer "${WORKLOAD_LAYER:?}"

@@ -610,7 +610,8 @@ def metadata_replay(fixture, width, routes, args, rebuild_plan, plan, qs, restor
     return result
 
 
-def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_configs=None):
+def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_configs=None,
+                 reference_moe_configs=None):
     import torch
 
     from bdlm_serving.runtime.mixedq_timing import WaveTiming
@@ -659,18 +660,20 @@ def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_con
             print(json.dumps(row, allow_nan=False, separators=(",", ":")), file=out, flush=True)
             print("metadata profile", n, row["S"], row["status"], flush=True)
             continue
-        selected_config = None
-        if moe_configs:
-            anchor = min(moe_configs, key=lambda q: abs(q-row["S"]))
-            selected_config = moe_configs[anchor]
-            row["llada_moe_config"] = dict(anchor_q=anchor, config=selected_config)
+        selected_configs = {}
+        for label, configs in (("native_config", moe_configs), ("native_default", reference_moe_configs)):
+            if configs:
+                anchor = min(configs, key=lambda q: abs(q - row["S"]))
+                selected_configs[label] = configs[anchor]
+                field = "llada_moe_config" if label == "native_config" else "llada_moe_reference_config"
+                row[field] = dict(anchor_q=anchor, config=configs[anchor])
 
         def bind(selected_plan, route):
-            if selected_config is None:
+            if not selected_configs:
                 return fixture.bind_plan(selected_plan, qs, route)
             attention, moe = route.split("@", 1)
             forward = fixture.bind_plan(selected_plan, qs, attention)
-            return with_llada_moe_config(forward, selected_config) if moe == "native_config" else forward
+            return with_llada_moe_config(forward, selected_configs[moe]) if moe in selected_configs else forward
 
         arms = {route: [] for route in routes}
         reuse = {route: [] for route in routes} if args.compare_plan_reuse else None
@@ -1322,15 +1325,22 @@ def run_llada(args, count, report, out):
     from tools.mixedq_llada_runner import ROOT, check_checkpoint, check_checkout, run
 
     routes = ("flashinfer_fa2","sgl_fa3")
-    moe_configs = None
-    if args.llada_moe_config:
-        raw = args.llada_moe_config.read_bytes()
-        moe_configs = {int(q): config for q, config in json.loads(raw).items()}
-        if not moe_configs or min(moe_configs) < 1 or not all(moe_configs.values()):
+    def load_moe_configs(path, label):
+        if path is None:
+            return None
+        raw = path.read_bytes()
+        configs = {int(q): config for q, config in json.loads(raw).items()}
+        if not configs or min(configs) < 1 or not all(configs.values()):
             raise ValueError("expected a nonempty SGLang MoE configuration map keyed by actual Q")
+        report[f"moe_{label}_sha256"] = hashlib.sha256(raw).hexdigest()
+        report[f"moe_{label}_file"] = path.name
+        return configs
+
+    moe_configs = load_moe_configs(args.llada_moe_config, "config")
+    reference_moe_configs = load_moe_configs(args.llada_moe_reference_config, "reference_config")
+    if moe_configs:
         routes = ("flashinfer_fa2@native_default", "flashinfer_fa2@native_config")
-        report.update(comparison="llada_native_moe_tiles", moe_config_sha256=hashlib.sha256(raw).hexdigest(),
-                      moe_config_file=args.llada_moe_config.name)
+        report.update(comparison="llada_native_moe_tiles")
     if args.compare_llada_optimus:
         routes += ("optimus_native_ragged_paged",)
     if args.uniform_backend:
@@ -1355,7 +1365,7 @@ def run_llada(args, count, report, out):
                 receipt["phase"] = "decoder_grid"
                 if profiles:
                     replay_bench(fixture, profiles, 32, routes, args, dict(receipt, draw=index), out,
-                                 moe_configs=moe_configs)
+                                 moe_configs=moe_configs, reference_moe_configs=reference_moe_configs)
                 else:
                     bench(fixture, 32, routes, args, receipt, out)
             finally:
@@ -1719,6 +1729,8 @@ def main():
                    help="attribute one separately instrumented LLaDA forward to the native sparse MoE blocks")
     p.add_argument("--llada-moe-config", type=Path,
                    help="paired LLaDA trace replay with a native SGLang MoE tile map and fixed attention")
+    p.add_argument("--llada-moe-reference-config", type=Path,
+                   help="use the active SGLang tile map instead of untuned defaults as the reference")
     p.add_argument("--compare-llada-optimus", action="store_true",
                    help="compare the native Optimus callable on 32-slot-aligned LLaDA snapshots")
     args = p.parse_args()
@@ -1752,9 +1764,12 @@ def main():
         p.error("the isolated layer check requires Gemma expert backend comparison")
     if args.profile_llada_moe and (not args.profile_trace or args.model != "llada21" or args.compare_plan_reuse):
         p.error("LLaDA MoE instrumentation requires a LLaDA trace and no plan reuse comparison")
-    if args.llada_moe_config and (not args.profile_trace or args.model != "llada21"
-                                  or args.compare_plan_reuse or args.profile_llada_moe):
+    if args.llada_moe_config and (not (args.profile_trace or args.optimus_shapes) or args.model != "llada21"
+                                  or args.compare_plan_reuse or args.profile_llada_moe
+                                  or args.compare_llada_optimus or args.compare_attention_metadata):
         p.error("MoE tiles require standalone LLaDA trace replay")
+    if args.llada_moe_reference_config and not args.llada_moe_config:
+        p.error("the MoE reference tile map requires a candidate tile map")
     if args.compare_llada_optimus and (args.model != "llada21" or args.profile_trace or args.uniform_backend):
         p.error("the native Optimus comparison requires an aligned static LLaDA snapshot")
     width = 32 if args.model == "llada21" else 256
