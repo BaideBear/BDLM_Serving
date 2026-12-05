@@ -953,6 +953,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      reuse_slot_entries=reuse_slot_entries, use_sampled_logits=sampled_vocab_rows,
                      use_private_layout=use_private_layout, batch_uploads=batch_uploads,
                      prefix_ledger=prefix_ledger, private_device_validation=private_device_validation,
+                     host_fa2_metadata=os.environ.get("SCHEDULER_HOST_FA2_METADATA") == "1",
+                     packed_decoder_readback=os.environ.get("SCHEDULER_PACKED_DECODER_READBACK") == "1",
                      unique_prompt_ownership=unique_prompt_ownership, decoder_forward=tuned_forward,
                      prefill_forward=tuned_forward if tune_prefill_moe else None)
     capacity = driver.available()
@@ -2205,6 +2207,10 @@ def main():
             metadata["prefill_width"] = prefill_width
             if os.environ.get("SCHEDULER_DEFER_LAST_PROMPT_CHECK") == "1":
                 metadata["defer_last_prompt_check"] = True
+            if os.environ.get("SCHEDULER_HOST_FA2_METADATA") == "1":
+                metadata["host_fa2_metadata"] = True
+            if os.environ.get("SCHEDULER_PACKED_DECODER_READBACK") == "1":
+                metadata["packed_decoder_readback"] = True
             if args.paired_prefill_attention:
                 metadata.update(prefill_attention=prefill_backend, decoder_attention="flashinfer_fa2")
             if args.paired_live_prefill:

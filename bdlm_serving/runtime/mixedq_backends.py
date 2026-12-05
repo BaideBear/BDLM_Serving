@@ -49,20 +49,21 @@ class GroupedAttention:
 
         return run
 
-    def prepare(self, backend, hq, hkv, dim, dtype, *, scale=None, read_indices=None):
+    def prepare(self, backend, hq, hkv, dim, dtype, *, scale=None, read_indices=None,
+                host_fa2_metadata=False):
         """Prepare outside the timed attention call. No implicit backend substitution."""
         import torch
 
         def i32(values):
             return torch.tensor(values, device=self.device, dtype=torch.int32)
 
-        def csr():
+        def csr(pointer=i32):
             indptr = [0, *accumulate(map(len, self.reads))]
             indices = (i32([slot for group in self.reads for slot in group])
                        if read_indices is None else read_indices.to(torch.int32))
             if indices.device != self.device or indices.shape != (indptr[-1],):
                 raise ValueError("prepared read indices differ in shape or device")
-            return i32(indptr), indices
+            return pointer(indptr), indices
 
         if backend == "sglang_triton_bucketed":
             return self._prepare_triton_buckets(hq, hkv, dim, dtype, scale)
@@ -112,9 +113,13 @@ class GroupedAttention:
         elif backend == "flashinfer_fa2":
             from flashinfer.prefill import BatchPrefillWithPagedKVCacheWrapper
 
-            qptr = i32([0, *accumulate(self.qlens)])
-            kptr, indices = csr()
-            ones = torch.ones(len(self.qlens), dtype=torch.int32, device=self.device)
+            def host_i32(values):
+                return torch.tensor(values, dtype=torch.int32, device="cpu")
+
+            pointer = host_i32 if host_fa2_metadata else i32
+            qptr = pointer([0, *accumulate(self.qlens)])
+            kptr, indices = csr(pointer)
+            ones = torch.ones(len(self.qlens), dtype=torch.int32, device=qptr.device)
             ws = torch.empty(128 << 20, device=self.device, dtype=torch.uint8)
             wrapper = BatchPrefillWithPagedKVCacheWrapper(ws, "NHD", backend="fa2")
             wrapper.plan(qptr, kptr, indices, ones, hq, hkv, dim, 1,

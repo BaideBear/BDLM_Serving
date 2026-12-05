@@ -1693,6 +1693,11 @@ def main():
     async_prefill.add_argument("lanes", type=Path, nargs=2)
     async_prefill.add_argument("--corpus", type=Path, required=True)
     async_prefill.add_argument("--checkpoint", type=Path, required=True)
+    runtime_switch = commands.add_parser("runtime-switch")
+    runtime_switch.add_argument("lanes", type=Path, nargs=2)
+    runtime_switch.add_argument("--switch", required=True, choices=("host_fa2_metadata", "packed_decoder_readback"))
+    runtime_switch.add_argument("--corpus", type=Path, required=True)
+    runtime_switch.add_argument("--checkpoint", type=Path, required=True)
     reclaim = commands.add_parser("reclaim-probe")
     reclaim.add_argument("windows", type=Path, nargs=2)
     reclaim.add_argument("--control", type=Path, required=True)
@@ -1793,6 +1798,9 @@ def main():
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "async-prefill":
         print(json.dumps(read_async_prefill(args.lanes, args.corpus, args.checkpoint),
+                         ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "runtime-switch":
+        print(json.dumps(read_runtime_switch(args.lanes, args.corpus, args.checkpoint, args.switch),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "reclaim-probe":
         print(json.dumps(read_reclaim_probe(args.windows, args.control, args.corpus, args.checkpoint),
@@ -2049,17 +2057,23 @@ def read_equal_q_optimus(root, run_id, corpus, checkpoint):
 
 
 def read_async_prefill(lanes, corpus, checkpoint):
+    return read_runtime_switch(lanes, corpus, checkpoint, "defer_last_prompt_check")
+
+
+def read_runtime_switch(lanes, corpus, checkpoint, mode):
+    """Verify a single opt-in runtime switch without accepting a workload change."""
     batches = []
-    mode = "defer_last_prompt_check"
     for gpu, lane in zip((0, 4), lanes, strict=True):
         if (lane/"exit").read_text().strip() != "0":
-            raise ValueError(f"{lane}: deferred prompt validation test did not finish")
+            raise ValueError(f"{lane}: {mode} test did not finish")
         roots = [lane/f"{i}-q2320"/"n256" for i in (1, 2)]
         envs = [load_json(root/"1-tuned_decoder_moe"/"environment.json") for root in roots]
         order = tuple(bool(env.get(mode)) for env in envs)
         expected = (False, True) if gpu == 0 else (True, False)
         if order != expected or any(env.get("profile_prefill") for env in envs):
             raise ValueError(f"{lane}: unexpected switched arm or synchronizing profiling")
+        if mode != "defer_last_prompt_check" and not all(env.get("defer_last_prompt_check") for env in envs):
+            raise ValueError(f"{lane}: both arms must defer the last prompt check")
         pair = read_steady_row_targets(roots if not gpu else roots[::-1], None, corpus, checkpoint,
                                        timing_variant=mode)
         control, candidate = pair["sglang"]
@@ -2073,14 +2087,17 @@ def read_async_prefill(lanes, corpus, checkpoint):
                        for k in exact)
                 or any(a[k] != b[k] for a, b in zip(control["blocks"], candidate["blocks"], strict=True)
                        for k in counts)):
-            raise ValueError(f"{lane}: deferred prompt validation changed the verified decode or physical counts")
+            raise ValueError(f"{lane}: {mode} changed the verified decode or physical counts")
+        reference = "synchronous" if mode == "defer_last_prompt_check" else "switch_off"
         batches.append(dict(gpu=gpu, order=order, pair=pair,
-                            pooled=equal_q_metrics(candidate, control, reference="synchronous"),
-                            windows=[equal_q_metrics(a, b, reference="synchronous") for a, b in
+                            pooled=equal_q_metrics(candidate, control, reference=reference),
+                            windows=[equal_q_metrics(a, b, reference=reference) for a, b in
                                      zip(candidate["blocks"], control["blocks"], strict=True)]))
     if len({row["pair"]["gpu_uuid"] for row in batches}) != 2:
         raise ValueError("expected two independent physical GPUs")
-    return dict(batches=batches, reference_for_each_pair="synchronous Mixed-Q (not Optimus)")
+    if mode == "defer_last_prompt_check":
+        return dict(batches=batches, reference_for_each_pair="synchronous Mixed-Q (not Optimus)")
+    return dict(batches=batches, switch=mode, reference_for_each_pair="Mixed-Q with the switch off (not Optimus)")
 
 
 def read_reclaim_probe(windows, control, corpus, checkpoint):

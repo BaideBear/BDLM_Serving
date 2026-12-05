@@ -17,7 +17,8 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
         ownership_plan=plan if reuse_read_ownership else None)
 
 
-def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=False, device_validation=False):
+def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=False, device_validation=False,
+                        host_fa2_metadata=False):
     """Bind one canonical request-ordered layout and check live device ownership."""
     identity = tuple(range(layout.flat_size))
     return _bind_layout(
@@ -25,7 +26,7 @@ def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=
         layout.write_slots, tuple(len(g.query_positions) for g in layout.groups),
         tuple(g.read.slots for g in layout.groups), [(g.request_index, g.read.positions) for g in layout.groups],
         identity, identity, ownership_plan=layout if reuse_read_ownership or device_validation else None,
-        private_device_validation=device_validation)
+        private_device_validation=device_validation, host_fa2_metadata=host_fa2_metadata)
 
 
 def _prompt_layout(jobs, *, request_offset=0):
@@ -112,7 +113,7 @@ def selective_decoder_logits(runner):
 
 def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
                  qlens, reads, groups, pack, restore, *, ownership_plan=None, prompt_suffix=None,
-                 private_device_validation=False, prompt_owners=None):
+                 private_device_validation=False, prompt_owners=None, host_fa2_metadata=False):
     import torch
     from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
     from sglang.srt.mem_cache.memory_pool import MHATokenToKVPool
@@ -195,7 +196,8 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     if prompt_suffix is None:
         result.op = GroupedAttention(qlens, reads, device).prepare(
             backend, hq, hkv, dim, torch.bfloat16, scale=result.scale,
-            read_indices=ownership.slots if ownership is not None else None)
+            read_indices=ownership.slots if ownership is not None else None,
+            host_fa2_metadata=host_fa2_metadata)
     else:
         offset, prompt_backend = prompt_suffix
         decoder_rows = sum(qlens[:offset])

@@ -241,13 +241,17 @@ def _decoder_plan(selected, frozen=False, *, reuse_ordered=False, **resident_opt
 
 
 def _all_finite_logits(logits, *, reduce_extrema=False, hidden_extrema=()):
+    return _finite_logits_flag(logits, reduce_extrema=reduce_extrema, hidden_extrema=hidden_extrema).item()
+
+
+def _finite_logits_flag(logits, *, reduce_extrema=False, hidden_extrema=()):
     if hidden_extrema:
-        return torch.isfinite(torch.stack((*hidden_extrema, *torch.aminmax(logits)))).all().item()
+        return torch.isfinite(torch.stack((*hidden_extrema, *torch.aminmax(logits)))).all()
     if reduce_extrema:
         # aminmax propagates NaN and detects either sign of infinity without
         # materializing a logits-sized boolean tensor.
-        return _finite_extrema(logits).item()
-    return torch.isfinite(logits).all().item()
+        return _finite_extrema(logits)
+    return torch.isfinite(logits).all()
 
 
 def _finite_extrema(values):
@@ -286,6 +290,7 @@ class _Driver:
                  profile_settlement=False, direct_transport=False,
                  reuse_read_prefix=False, profile_decoder_plan=False, reuse_slot_entries=False,
                  use_sampled_logits=False, use_private_layout=False, batch_uploads=False,
+                 host_fa2_metadata=False, packed_decoder_readback=False,
                  prefix_ledger=False, private_device_validation=False, decoder_forward=None,
                  unique_prompt_ownership=False, prefill_forward=None, batch_kv_reclaims=False):
         self.runner, self.bind, self.report = runner, bind, report
@@ -338,6 +343,14 @@ class _Driver:
                                        and backend == "flashinfer_fa2"):
             raise ValueError("compiled private layout requires the frozen direct decoder on FA2")
         self.use_private_layout = use_private_layout
+        if host_fa2_metadata and not (use_private_layout and backend == "flashinfer_fa2"):
+            raise ValueError("host FA2 metadata requires the private FA2 layout")
+        self.host_fa2_metadata = host_fa2_metadata
+        if packed_decoder_readback and not (frozen and batch_frozen_sampling and host_edit_selection
+                                            and reduce_logit_extrema and not audit_kv):
+            raise ValueError("packed readback requires frozen batched host sampling with finite extrema")
+        self.packed_decoder_readback = packed_decoder_readback
+        self._decoder_finite_flag = None
         self.audit_private_layout = False
         if batch_uploads and not use_private_layout:
             raise ValueError("batched layout transfers require a compiled private decoder")
@@ -495,7 +508,11 @@ class _Driver:
             raise RuntimeError("Expected one finite hidden-state row per physical prefill input")
 
     def forward(self, jobs, *, selected=None, direct_decoder=False, prompt_jobs=(),
-                defer_prompt_check=False):
+                defer_prompt_check=False, defer_decoder_check=False):
+        if self._decoder_finite_flag is not None:
+            raise RuntimeError("previous decoder finite check has not been consumed")
+        if defer_decoder_check and (not self.packed_decoder_readback or selected is None or prompt_jobs):
+            raise ValueError("deferred decoder finite check requires standalone packed decoder readback")
         if defer_prompt_check and (selected is not None or prompt_jobs or not self.prefill_kv_only
                                    or self.prefill_timing is not None or self.audit_kv):
             raise ValueError("deferred prompt validation requires unprofiled KV-only prefill")
@@ -626,7 +643,8 @@ class _Driver:
                     from .mixedq_srt import bind_private_layout
 
                     bound = bind_private_layout(batch, layout, self.backend,
-                                                device_validation=self.private_device_validation, **options)
+                                                device_validation=self.private_device_validation,
+                                                host_fa2_metadata=self.host_fa2_metadata, **options)
                     if self.decoder_plan_profile is not None and bound.read_ownership is not None:
                         self.decoder_plan_profile.update(ownership_rows=bound.read_ownership.checked_rows,
                                                          attention_read_rows=bound.read_ownership.slots.numel())
@@ -690,9 +708,14 @@ class _Driver:
             hidden_extrema = batch.bdlm_mixedq.decoder_hidden_extrema if compact_rows is not None else ()
             if (not isinstance(logits, torch.Tensor)
                     or logits.shape != (expected_rows, self.vocab)
-                    or logits.device != slots.device
-                    or not _all_finite_logits(logits, reduce_extrema=selected is not None and self.reduce_logit_extrema,
-                                              hidden_extrema=hidden_extrema)):
+                    or logits.device != slots.device):
+                raise RuntimeError("Expected finite vocabulary logits for every requested row")
+            finite_flag = _finite_logits_flag(logits,
+                                             reduce_extrema=selected is not None and self.reduce_logit_extrema,
+                                             hidden_extrema=hidden_extrema)
+            if defer_decoder_check:
+                self._decoder_finite_flag = finite_flag
+            elif not finite_flag.item():
                 raise RuntimeError("Expected finite vocabulary logits for every requested row")
             if selected is not None:
                 self.decoder_compact_logits = compact_rows is not None
@@ -751,9 +774,12 @@ class _Driver:
             return (None,) * len(calls)
         from .mixedq_llada_v1 import collect_sampled_scores
 
-        return collect_sampled_scores(logits, calls, plan.request_qo_indptr,
-                                      host_edit_selection=self.host_edit_selection,
-                                      packed_logits=self.decoder_compact_logits)
+        scores = collect_sampled_scores(logits, calls, plan.request_qo_indptr,
+                                        host_edit_selection=self.host_edit_selection,
+                                        packed_logits=self.decoder_compact_logits,
+                                        finite_flag=self._decoder_finite_flag)
+        self._decoder_finite_flag = None
+        return scores
 
     def decode(self, *, one_wave=False, budget_source=None, ordered_budget_source=None, eligible=None,
                prompt_jobs=(), ordered_budget_validator=None, record_trace=True):
@@ -812,10 +838,12 @@ class _Driver:
             self.reserve_wave(jobs)
             if self.decoder_timing:
                 self.decoder_timing.mark("selection_and_reserve")
+            defer_decoder_check = self.packed_decoder_readback and not prompt_jobs
             if eligible is None and not self.direct_transport:
-                logits, plan = self.forward(jobs, selected=selected)
+                logits, plan = self.forward(jobs, selected=selected, defer_decoder_check=defer_decoder_check)
             else:
-                logits, plan = self.forward(jobs, selected=selected, direct_decoder=True, prompt_jobs=prompt_jobs)
+                logits, plan = self.forward(jobs, selected=selected, direct_decoder=True, prompt_jobs=prompt_jobs,
+                                            defer_decoder_check=defer_decoder_check)
             if prompt_jobs:
                 self.settle_prompt_jobs(prompt_jobs)
             payment_profile = [] if self.profile_settlement else None

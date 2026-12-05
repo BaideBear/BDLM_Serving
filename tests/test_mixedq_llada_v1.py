@@ -132,6 +132,15 @@ def test_batched_frozen_sampler_stages_only_sampled_rows_in_request_order():
     host = collect_sampled_scores(logits, calls, ends, host_edit_selection=True)
     packed = logits[list(sampled_decoder_rows(calls, ends))]
     assert collect_sampled_scores(packed, calls, ends, host_edit_selection=True, packed_logits=True) == host
+    for compact, source in ((False, logits), (True, packed)):
+        assert collect_sampled_scores(source, calls, ends, host_edit_selection=True,
+                                      packed_logits=compact, finite_flag=m.torch.tensor(True)) == host
+        with pytest.raises(RuntimeError, match="Expected finite vocabulary logits"):
+            collect_sampled_scores(source, calls, ends, host_edit_selection=True,
+                                   packed_logits=compact, finite_flag=m.torch.tensor(False))
+    with pytest.raises(RuntimeError, match="Expected finite vocabulary logits"):
+        collect_sampled_scores(packed[:0], [calls[1]], [0, len(calls[1].rows)], host_edit_selection=True,
+                               packed_logits=True, finite_flag=m.torch.tensor(False))
     with pytest.raises(ValueError, match="one row for each requested sample"):
         collect_sampled_scores(packed[:-1], calls, ends, packed_logits=True)
     assert scores[1] is None

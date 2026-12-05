@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 [[ $# == 3 || $# == 4 ]] || {
-  echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus|equal-q-optimus|async-prefill|reclaim-probe|batched-reclaim|stage-bias|stage-bias-tight|stage-bias-factorial|solver-comparison|solver-shadow|solver-replay]" >&2; exit 2;
+  echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus|equal-q-optimus|async-prefill|host-fa2-plan|packed-decoder-readback|reclaim-probe|batched-reclaim|stage-bias|stage-bias-tight|stage-bias-factorial|solver-comparison|solver-shadow|solver-replay]" >&2; exit 2;
 }
 run=$1
 export GPU=$2
@@ -23,6 +23,8 @@ export SCHEDULER_SAME_STATE_PROBE=0
 stages=()
 solvers=()
 prompt_checks=()
+host_fa2_metadata=()
+packed_decoder_readback=()
 case "$preset:$GPU" in
   abba:0) n=256; seed=20261206; targets=(3072 3963 3963 3072) ;;
   abba:4) n=128; seed=20261204; targets=(1160 2009 2009 1160) ;;
@@ -32,6 +34,14 @@ case "$preset:$GPU" in
   async-prefill:0|async-prefill:4)
     n=256; seed=20261206; targets=(2320 2320); src=$root/$run-code
     if [[ "$GPU" == 0 ]]; then prompt_checks=(0 1); else prompt_checks=(1 0); fi
+    ;;
+  host-fa2-plan:0|host-fa2-plan:4)
+    n=256; seed=20261206; targets=(2320 2320); prompt_checks=(1 1); src=$root/$run-code
+    if [[ "$GPU" == 0 ]]; then host_fa2_metadata=(0 1); else host_fa2_metadata=(1 0); fi
+    ;;
+  packed-decoder-readback:0|packed-decoder-readback:4)
+    n=256; seed=20261206; targets=(2320 2320); prompt_checks=(1 1); src=$root/$run-code
+    if [[ "$GPU" == 0 ]]; then packed_decoder_readback=(0 1); else packed_decoder_readback=(1 0); fi
     ;;
   reclaim-probe:0|reclaim-probe:4|batched-reclaim:0|batched-reclaim:4)
     n=128; seed=20261204; targets=(1160)
@@ -102,7 +112,9 @@ export SCHEDULER_PAIRED_COUNTED_MENU=1 SCHEDULER_NUMERIC_MENU_COLUMNS=1 SCHEDULE
 export SCHEDULER_NUMERIC_EOS_MENU=1 SCHEDULER_BATCHED_QUOTE=1 SCHEDULER_BRACKET_PRICE=1
 export SCHEDULER_NATIVE_BUDGET_VALIDATOR=1 SCHEDULER_PACKED_PAID_HEAD=1 SCHEDULER_COMPACT_DECODER_AUDIT=1
 export SCHEDULER_UNIQUE_PROMPT_OWNERSHIP=1 SCHEDULER_TUNE_PREFILL_MOE=1 SCHEDULER_PROFILE_PREFILL=1
-if [[ "$preset" == async-prefill ]]; then export SCHEDULER_PROFILE_PREFILL=0; fi
+if [[ "$preset" == async-prefill || "$preset" == host-fa2-plan || "$preset" == packed-decoder-readback ]]; then
+  export SCHEDULER_PROFILE_PREFILL=0
+fi
 
 (cd "$sealed" && sha256sum --check --quiet "$baseline/code.sha256")
 if [[ "$src" != "$sealed" ]]; then
@@ -132,6 +144,14 @@ if [[ "$src" != "$sealed" ]]; then
   fi
   if [[ "$preset" == solver-replay ]]; then
     expected+=("Only in $src/tools: mixedq_budget_replay.py")
+  fi
+  if [[ "$preset" == host-fa2-plan || "$preset" == packed-decoder-readback ]]; then
+    changed=(bdlm_serving/runtime/mixedq_backends.py bdlm_serving/runtime/mixedq_request_srt.py
+             bdlm_serving/runtime/mixedq_srt.py tools/mixedq_scheduler32.py)
+  fi
+  if [[ "$preset" == packed-decoder-readback ]]; then
+    changed=(bdlm_serving/runtime/mixedq_backends.py bdlm_serving/runtime/mixedq_llada_v1.py
+             bdlm_serving/runtime/mixedq_request_srt.py bdlm_serving/runtime/mixedq_srt.py tools/mixedq_scheduler32.py)
   fi
   if [[ "$preset" == stage-bias* || "$preset" == solver-* ]]; then
     difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
@@ -165,6 +185,8 @@ printf 'GPU=%s n=%s FIFO seed=%s, row targets: %s (host profiling: %s)\n' \
 if [[ "${#stages[@]}" -gt 0 ]]; then printf 'Stage order: %s\n' "${stages[*]}"; fi
 if [[ "${#solvers[@]}" -gt 0 ]]; then printf 'Solver order: %s\n' "${solvers[*]}"; fi
 if [[ "${#prompt_checks[@]}" -gt 0 ]]; then printf 'Deferred prompt check order: %s\n' "${prompt_checks[*]}"; fi
+if [[ "${#host_fa2_metadata[@]}" -gt 0 ]]; then printf 'Host FA2 plan metadata order: %s\n' "${host_fa2_metadata[*]}"; fi
+if [[ "${#packed_decoder_readback[@]}" -gt 0 ]]; then printf 'Packed decoder readback order: %s\n' "${packed_decoder_readback[*]}"; fi
 [[ "$mode" == run ]] || exit 0
 lane=$root/$run-h$GPU
 mkdir "$lane"
@@ -174,6 +196,8 @@ for i in "${!targets[@]}"; do
   export SCHEDULER_STAGE_BIAS=${stages[i]:-}
   export SCHEDULER_NUMERIC_SOLVER=${solvers[i]:-}
   export SCHEDULER_DEFER_LAST_PROMPT_CHECK=${prompt_checks[i]:-0}
+  export SCHEDULER_HOST_FA2_METADATA=${host_fa2_metadata[i]:-0}
+  export SCHEDULER_PACKED_DECODER_READBACK=${packed_decoder_readback[i]:-0}
   export RESULT_DIR=$lane/$((i+1))-q$SCHEDULER_PRICE_ROW_TARGET${SCHEDULER_STAGE_BIAS:+-$SCHEDULER_STAGE_BIAS}${SCHEDULER_NUMERIC_SOLVER:+-$SCHEDULER_NUMERIC_SOLVER}
   bash tools/mixedq_h800_screen.sh "$n"
 done
