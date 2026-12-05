@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from bdlm_serving.runtime import mixedq_timing as timing
+from tools import mixedq_prompt_trace_report as trace_report
 from tools.mixedq_prompt_trace_report import (
     allocator_arm, audit_allocator, audit_fa2_workspace, audit_intergroup_prompt_check,
     audit_joint_prelaunch, audit_prefill_linear, audit_prompt_metadata, audit_prompt_scratch,
@@ -82,6 +83,28 @@ def test_prompt_readiness_summary_requires_all_stages():
     del samples["8"]["checkpoints"]["ownership_operands"]
     with pytest.raises(ValueError, match="missing readiness checkpoint"):
         summarize_prompt_readiness(samples)
+
+
+def test_pinned_decoder_audit_requires_actual_upload_hits(monkeypatch):
+    order = ("after_prefill", "before_layout", "after_layout", "forward_batch", "bind_host_checks",
+             "ownership_operands", "ownership_check_and_sync", "fa2_plan", "validate_batch",
+             "after_prelaunch_checks")
+    control = {str(i): dict(prompt_q=20, decoder_pinned_uploads=False, checkpoints={
+        name: dict(ready=j >= 3, ms_since_submit=j) for j, name in enumerate(order)}) for i in range(64)}
+    candidate = {i: {**sample, "decoder_pinned_uploads": True} for i, sample in control.items()}
+    counters = dict(underfilled=0, fallback_rounds=0, numeric_fallback_rounds=0, ownership_compact_waves=32,
+                    slot_prefix_waves=32, ownership_checked_rows=64, wall_ms=128, decoder_bind_ms=64,
+                    standalone_prefill_wall_ms=32, forward_cuda_ms=32)
+    windows = [(i, counters, counters) for i in (0, 32)]
+    monkeypatch.setattr(trace_report, "_matched_host_kv_windows", lambda _: ({}, (), windows))
+    monkeypatch.setattr(trace_report, "read_json", lambda arm, _: {
+        "prompt_ready_probe": {"pinned": candidate, "blocking": control}[arm]})
+    result = trace_report.audit_decoder_pinned_upload("pinned", "blocking")
+    assert result["windows"][0]["verified_upload_waves"] == 32
+    assert result["windows"][1]["candidate"]["stage_ms_p50"]["layout_to_verified"] == 7
+    candidate["55"]["decoder_pinned_uploads"] = False
+    with pytest.raises(ValueError, match="registered transport"):
+        trace_report.audit_decoder_pinned_upload("pinned", "blocking")
 
 
 @pytest.mark.parametrize("mode", ["True", "False"])

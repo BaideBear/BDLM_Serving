@@ -1138,6 +1138,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             raise ValueError("prompt readiness probe needs standalone deferred prompt and separate private decoder bind")
         ready_probe = PromptReadyProbe(torch.cuda.Event(), ready_waves)
         driver.prompt_ready_probe = ready_probe
+    driver.decoder_pinned_uploads = os.environ.get("SCHEDULER_DECODER_PINNED_UPLOADS") == "1"
+    if driver.decoder_pinned_uploads and not (
+            ready_probe is not None and driver.direct_transport
+            and os.environ.get("SCHEDULER_HOST_KV_LEASES") == "1"):
+        raise ValueError("decoder pinned-upload experiment requires private Host KV and the readiness probe")
     window_end = WARMUP+MEASURED
     steady_end = WARMUP+steady_rounds
     steady_counts = Counter()

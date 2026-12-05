@@ -278,6 +278,41 @@ def audit_prompt_readiness(traced, control):
     return dict(**info, windows=rows)
 
 
+def audit_decoder_pinned_upload(candidate, control):
+    info, keys, windows = _matched_host_kv_windows((candidate, control))
+    timeline = [read_json(arm, "summary.json")["prompt_ready_probe"] for arm in (candidate, control)]
+    ready_pair = [summarize_prompt_readiness(samples) for samples in timeline]
+    rows = []
+    for j, (start, c, ref) in enumerate(windows):
+        if any(w["underfilled"] or w["fallback_rounds"] or w["numeric_fallback_rounds"]
+               or w.get("ownership_compact_waves") != 32 or w.get("slot_prefix_waves") != 32 for w in (c, ref)):
+            raise ValueError("pinned upload requires full batches on the audited compact Host KV route")
+        if not 0 < c["ownership_checked_rows"] == ref["ownership_checked_rows"]:
+            raise ValueError("pinned upload changed device ownership coverage")
+        paired = list(zip(*([arm[str(i)] for i in range(start, start+32)] for arm in timeline), strict=True))
+        if any(c_sample.get("prompt_q") != r_sample.get("prompt_q") for c_sample, r_sample in paired):
+            raise ValueError("pinned upload changed the final prefill group")
+        paid = [(a, b) for a, b in paired if "prompt_q" in a]
+        if not paid or any(a.get("decoder_pinned_uploads") is not True or
+                           b.get("decoder_pinned_uploads") is not False for a, b in paid):
+            raise ValueError("pinned upload A/B has not exercised its registered transport")
+
+        def arm(w, k):
+            samples = [p[k]["checkpoints"] for p in paid]
+            bounds = (("forward_batch", "after_layout", "forward_batch"),
+                      ("bind_until_host_checks", "forward_batch", "bind_host_checks"),
+                      ("layout_to_verified", "after_layout", "after_prelaunch_checks"))
+            return dict(**ready_pair[k][j], wall_ms=w["wall_ms"]/32,
+                        bind_ms=w["decoder_bind_ms"]/32, prefill_ms=w["standalone_prefill_wall_ms"]/32,
+                        decoder_cuda_ms=w["forward_cuda_ms"]/32,
+                        stage_ms_p50={name: median(s[end]["ms_since_submit"]-s[begin]["ms_since_submit"]
+                                                  for s in samples) for name, begin, end in bounds})
+
+        rows.append(dict(first_wave=start, **{k: c[k] for k in keys}, verified_upload_waves=len(paid),
+                         candidate=arm(c, 0), control=arm(ref, 1)))
+    return dict(**info, windows=rows)
+
+
 def audit_separate_ownership(compact, control):
     """Compare two uninstrumented runs that proved the expected check on every wave."""
     info, keys, windows = _matched_host_kv_windows((compact, control))
@@ -470,6 +505,8 @@ def main():
                        help="instead compare compact and expanded separate decoder ownership checks")
     modes.add_argument("--prompt-readiness", action="store_true",
                        help="audit the last prompt group's stream readiness against an unprobed run")
+    modes.add_argument("--decoder-pinned-upload-ab", action="store_true",
+                       help="compare pinned nonblocking decoder metadata uploads with blocking uploads")
     modes.add_argument("--slot-prefix-ab", action="store_true",
                        help="instead compare slot-vector and ResidentSlot prefixes")
     modes.add_argument("--paid-key-ab", action="store_true",
@@ -486,6 +523,7 @@ def main():
     report = (audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab
               else audit_fa2_workspace if args.fa2_workspace_ab
               else audit_joint_prelaunch if args.joint_prelaunch_ab
+              else audit_decoder_pinned_upload if args.decoder_pinned_upload_ab
               else audit_prompt_readiness if args.prompt_readiness
               else audit_prompt_metadata if args.prompt_metadata_ab
               else audit_separate_ownership if args.separate_ownership_ab

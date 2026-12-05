@@ -42,12 +42,16 @@ class _Live:
     block_rounds: tuple[int, int] = (0, 0)
 
 
-def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False, async_uploads=False):
+def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False, async_uploads=False,
+                   pinned_uploads=False):
     from sglang.srt.model_executor.forward_batch_info import (
         CaptureHiddenMode, ForwardBatch, ForwardMode,
     )
 
     def tensor(data, dtype=torch.int64):
+        if pinned_uploads:
+            host = torch.tensor(data, dtype=dtype, device="cpu", pin_memory=True)
+            return host.to(runner.device, non_blocking=True)
         if async_uploads:
             return torch.tensor(data, dtype=dtype).to(runner.device, non_blocking=True)
         return torch.tensor(data, dtype=dtype, device=runner.device)
@@ -459,6 +463,7 @@ class _Driver:
         self.prefill_samples = []
         self.pending_prompt_check = None
         self.prompt_ready_probe = None
+        self.decoder_pinned_uploads = False
         self.decoder_wave = 0
         self.physical_forwards = 0
         report["request_protocol"] = "fixed_request_v1" if frozen else "legacy_head_smoke"
@@ -763,7 +768,11 @@ class _Driver:
             elif layout is None:
                 batch = _forward_batch(self.runner, all_jobs)
             else:
-                batch = _forward_batch(self.runner, all_jobs, layout=layout, batch_uploads=self.batch_uploads)
+                pinned_uploads = self.decoder_pinned_uploads and self.pending_prompt_check is not None
+                batch = _forward_batch(self.runner, all_jobs, layout=layout,
+                                       batch_uploads=self.batch_uploads, pinned_uploads=pinned_uploads)
+                if observe_ready:
+                    ready_probe.active["decoder_pinned_uploads"] = pinned_uploads
             if layout is not None and self.audit_private_layout:
                 reference_batch = _forward_batch(self.runner, all_jobs)
                 for name in ("input_ids", "positions", "req_pool_indices", "seq_lens", "out_cache_loc",
