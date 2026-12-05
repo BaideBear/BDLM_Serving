@@ -146,6 +146,11 @@ FlashInfer 0.7.6、CuTe DSL 4.8.0 的五个 wheel 按官方 SHA-256 校验后放
 逐个验证后预置到隔离缓存，成功进入 JIT 编译，但旧启动环境的 `PATH` 缺少 `ninja`，
 候选仍无有效计时，holder 已恢复。`moe-sm90-20261205-h4-v3` 使用已预置的隔离
 缓存和 `fastenv/bin/ninja`；启动脚本已将 `ninja` 路径检查移到释放 holder 之前。
+`v3` 进到实际编译，默认 CUDA 12.6 缺少共享 `moe_utils` 使用的
+`__nv_fp4_e2m1` 类型；BF16 路径也依赖该共享模块，候选未执行。`v4` 改用从 NVIDIA
+官方发布包校验并解压的项目内 CUDA 12.8 工具链
+（nvcc 12.8.93，cudart / CCCL 12.8.90），仅 SGLang 实验进程使用该 Toolkit。
+集群默认 toolkit 和冻结 Optimus 不改。
 
 ## H800 初筛：固定地址的 CUDA Graph 回放
 

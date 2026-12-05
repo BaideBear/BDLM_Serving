@@ -41,6 +41,9 @@ if [[ $entry == tools.mixedq_moe_width && " $* " == *" --flashinfer-cutedsl "* ]
   [[ -d "$MOE_WIDTH_CUTEDSL_SITE/nvidia_cutlass_dsl/dsl_packages/cutlass" ]]
   export PATH="/data1/project_data/gx-loopep-20261119/fastenv/bin:$PATH"
   command -v ninja
+  moe_cuda_home=${MOE_WIDTH_CUTEDSL_CUDA_HOME:-${CUDA_HOME:-/usr/local/cuda}}
+  [[ -x "$moe_cuda_home/bin/nvcc" && -r "$moe_cuda_home/include/cuda_fp4.h" ]] ||
+    { echo "CuTe DSL MoE needs nvcc and CUDA FP4 headers (CUDA 12.8 or later)" >&2; exit 2; }
 fi
 holder=/data1/project_data/gx-megrez-20261122/gpu-holders/gpu-hold
 uuid=$(nvidia-smi --query-gpu=uuid --format=csv,noheader -i "$GPU")
@@ -151,7 +154,8 @@ if [[ $entry == tools.mixedq_moe_width ]]; then
     "$MOE_WIDTH_ROOT/optimus-native-venv-7343a37-1204/bin/python" \
     -B -m "$entry" --backend optimus "${common[@]}" "$@" \
     >"$RESULT_DIR/optimus.jsonl" 2>"$RESULT_DIR/optimus.log"
-  PYTHONPATH="$PWD:$sglang/python${moe_extra_path:+:$moe_extra_path}:$deps/lib/python3.12/site-packages" \
+  CUDA_HOME="${moe_cuda_home:-$CUDA_HOME}" PATH="${moe_cuda_home:+$moe_cuda_home/bin:}$PATH" \
+    PYTHONPATH="$PWD:$sglang/python${moe_extra_path:+:$moe_extra_path}:$deps/lib/python3.12/site-packages" \
     timeout --kill-after=10s 600s \
     "$MIXEDQ_PY" -B -m "$entry" --backend sglang --sglang-table "$table" --matrix \
     "${common[@]}" "$@" >"$RESULT_DIR/sglang.jsonl" 2>"$RESULT_DIR/sglang.log"
