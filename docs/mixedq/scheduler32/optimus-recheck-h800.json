@@ -1,0 +1,955 @@
+{
+  "batches": [
+    {
+      "n": 128,
+      "gpu_uuid": "d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+      "seed": 20261204,
+      "queue_sha256": "20d1e7bdc6538ddedceebc3bbacc6675b4a460c5712820a09e438149998e9b07",
+      "optimus": {
+        "reference": {
+          "decoder_F": 64,
+          "wall_ms": 6087.769235,
+          "committed_tps": 2530.3193017630865,
+          "tpf": 263.671875,
+          "committed": 15404,
+          "M2T": 16875,
+          "actual_Q": 73201,
+          "request_rounds": 8192,
+          "underfilled": 0,
+          "blocks": [
+            {
+              "first_round": 0,
+              "decoder_F": 32,
+              "wall_ms": 3341.237449,
+              "committed": 7666,
+              "M2T": 8563,
+              "actual_Q": 36594,
+              "request_rounds": 4096,
+              "underfilled": 0
+            },
+            {
+              "first_round": 32,
+              "decoder_F": 32,
+              "wall_ms": 2746.531786,
+              "committed": 7738,
+              "M2T": 8312,
+              "actual_Q": 36607,
+              "request_rounds": 4096,
+              "underfilled": 0
+            }
+          ],
+          "rounds_sha256": "672c5bb775e51b93541bae98db84759e08a4d71c83a8aa004d254fa3af446624",
+          "artifacts_sha256": {
+            "fwd_llada_mini_tp1.json": "1f8c2cd7eee5b06238d079d971909ab8c14637409f562ac9ec36ab54357ee4e5",
+            "unmask_llada_mini_sharegpt.json": "cc9924ed93126e40be7e62bcde9cdba9b8935d6896bb4e1dd2ceaeaf6232e821"
+          },
+          "prefill_batches": 64,
+          "chunks": {
+            "8": 64
+          }
+        },
+        "diagnostic": {
+          "decoder_F": 128,
+          "wall_ms": 13171.403319000001,
+          "committed_tps": 2405.4384512162546,
+          "tpf": 266.1640625,
+          "committed": 31683,
+          "M2T": 34069,
+          "actual_Q": 144995,
+          "request_rounds": 16384,
+          "underfilled": 0,
+          "blocks": [
+            {
+              "first_round": 0,
+              "decoder_F": 32,
+              "wall_ms": 4139.193298,
+              "committed": 7666,
+              "M2T": 8563,
+              "actual_Q": 36594,
+              "request_rounds": 4096,
+              "underfilled": 0
+            },
+            {
+              "first_round": 32,
+              "decoder_F": 32,
+              "wall_ms": 3026.988429,
+              "committed": 7738,
+              "M2T": 8312,
+              "actual_Q": 36607,
+              "request_rounds": 4096,
+              "underfilled": 0
+            },
+            {
+              "first_round": 64,
+              "decoder_F": 32,
+              "wall_ms": 3043.164702,
+              "committed": 8072,
+              "M2T": 8503,
+              "actual_Q": 36368,
+              "request_rounds": 4096,
+              "underfilled": 0
+            },
+            {
+              "first_round": 96,
+              "decoder_F": 32,
+              "wall_ms": 2962.05689,
+              "committed": 8207,
+              "M2T": 8691,
+              "actual_Q": 35426,
+              "request_rounds": 4096,
+              "underfilled": 0
+            }
+          ],
+          "rounds_sha256": "4ed2f8c9418acc5494cfbb82f2fe48f9e7b06fca5a9dfa8c04c5fa9376435705",
+          "artifacts_sha256": {
+            "fwd_llada_mini_tp1.json": "1f8c2cd7eee5b06238d079d971909ab8c14637409f562ac9ec36ab54357ee4e5",
+            "unmask_llada_mini_sharegpt.json": "cc9924ed93126e40be7e62bcde9cdba9b8935d6896bb4e1dd2ceaeaf6232e821"
+          },
+          "prefill_batches": 128,
+          "chunks": {
+            "8": 128
+          },
+          "forward_profile": {
+            "scope": "stock synchronized model forward around _async_model_forward",
+            "decoder_ms": 4779.230434447527,
+            "prefill_ms": 4766.904134303331,
+            "prefill_count": 128
+          },
+          "forward_wave_ms": {
+            "p50": 37.889087572693825,
+            "p95": 42.710328102111816
+          },
+          "planner_ms": {
+            "chunk_selection_ms": {
+              "p50": 0.121585,
+              "p95": 0.12763249999999998
+            },
+            "physical_rows_ms": {
+              "p50": 2.440422,
+              "p95": 2.5161490000000004
+            },
+            "model_inputs_wall_ms": {
+              "p50": 8.861032,
+              "p95": 14.709142
+            }
+          }
+        }
+      },
+      "shape_file_sha256": "39ac8f96fd767a5a2531f795066333b0aa633118c78efbe8d8f930c021b54e3e",
+      "frames": [
+        {
+          "round": 4,
+          "n": 128,
+          "q": 1229,
+          "native_forward_wall_ms": 45.71176692843437,
+          "k_range": [
+            80,
+            480
+          ],
+          "shape_sha256": "a92410bf8385b0b052241223f5300952d7d50538365172849b104f09d2e843b8",
+          "qk_per_head": 211877,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 32.27518272399902,
+                "p95": 32.42538776397705
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 32.295039,
+                "p95": 32.44616405
+              },
+              "iteration_wall_ms": {
+                "p50": 56.8412185,
+                "p95": 57.010102
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 32.308624267578125,
+                "p95": 32.349230194091795
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 32.32985,
+                "p95": 32.369723549999996
+              },
+              "iteration_wall_ms": {
+                "p50": 57.570899,
+                "p95": 57.774877
+              }
+            }
+          }
+        },
+        {
+          "round": 8,
+          "n": 128,
+          "q": 1063,
+          "native_forward_wall_ms": 45.739755034446716,
+          "k_range": [
+            96,
+            400
+          ],
+          "shape_sha256": "8c4cfff4a53e4c4c1ebb1be53eb3db028f34e6df86f3f9d71f7a41c56550d89b",
+          "qk_per_head": 182873,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 29.602479934692383,
+                "p95": 29.775190925598146
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 29.621018,
+                "p95": 29.795864499999997
+              },
+              "iteration_wall_ms": {
+                "p50": 54.5163765,
+                "p95": 182.44491179999997
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 29.749232292175293,
+                "p95": 29.779944229125977
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 29.770898000000003,
+                "p95": 29.799705050000004
+              },
+              "iteration_wall_ms": {
+                "p50": 54.978277,
+                "p95": 55.3243745
+              }
+            }
+          }
+        },
+        {
+          "round": 12,
+          "n": 128,
+          "q": 1152,
+          "native_forward_wall_ms": 40.75440391898155,
+          "k_range": [
+            73,
+            480
+          ],
+          "shape_sha256": "312c360369c779e0045164383d2a2ba2b0b28c5b879b374cbd6e44d0afacb419",
+          "qk_per_head": 223704,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 31.462080001831055,
+                "p95": 31.54887161254883
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 31.482379,
+                "p95": 31.5683825
+              },
+              "iteration_wall_ms": {
+                "p50": 58.084714000000005,
+                "p95": 58.9733259
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 31.63265609741211,
+                "p95": 31.693296241760255
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 31.653104,
+                "p95": 31.71345855
+              },
+              "iteration_wall_ms": {
+                "p50": 58.92954,
+                "p95": 59.38171355
+              }
+            }
+          }
+        },
+        {
+          "round": 16,
+          "n": 128,
+          "q": 1088,
+          "native_forward_wall_ms": 33.63428637385368,
+          "k_range": [
+            89,
+            416
+          ],
+          "shape_sha256": "1d4b0dfbda20dbbfbefec7f7064983575ca9f2e88bc267f3386717a3227f9a4a",
+          "qk_per_head": 198837,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 30.617727279663086,
+                "p95": 30.767138957977295
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 30.641872999999997,
+                "p95": 30.789697999999998
+              },
+              "iteration_wall_ms": {
+                "p50": 57.059508,
+                "p95": 58.4856969
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 30.73963165283203,
+                "p95": 31.59945821762085
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 30.759304,
+                "p95": 31.621426899999996
+              },
+              "iteration_wall_ms": {
+                "p50": 57.570364,
+                "p95": 58.430593449999996
+              }
+            }
+          }
+        },
+        {
+          "round": 20,
+          "n": 128,
+          "q": 1123,
+          "native_forward_wall_ms": 38.41899707913399,
+          "k_range": [
+            96,
+            401
+          ],
+          "shape_sha256": "d472ea70924af261062b9c210ed64e494f5281a5837836004f93a47bf0af7099",
+          "qk_per_head": 207973,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 30.670272827148438,
+                "p95": 30.734368896484376
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 30.6934285,
+                "p95": 30.754371000000003
+              },
+              "iteration_wall_ms": {
+                "p50": 57.629694,
+                "p95": 58.31933395
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 30.8743839263916,
+                "p95": 31.07565755844116
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 30.894273,
+                "p95": 31.09641145
+              },
+              "iteration_wall_ms": {
+                "p50": 58.1565595,
+                "p95": 59.016355999999995
+              }
+            }
+          }
+        },
+        {
+          "round": 24,
+          "n": 128,
+          "q": 1017,
+          "native_forward_wall_ms": 38.9881506562233,
+          "k_range": [
+            72,
+            416
+          ],
+          "shape_sha256": "75130d31b5e581183d41df5e577de515e2995968be34efd4ca040b0ba75ce4b4",
+          "qk_per_head": 196538,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 29.43292808532715,
+                "p95": 29.488657569885255
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 29.4521375,
+                "p95": 29.50858045
+              },
+              "iteration_wall_ms": {
+                "p50": 57.1279185,
+                "p95": 57.28480705
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 29.64787197113037,
+                "p95": 29.92164363861084
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 29.6678975,
+                "p95": 29.943495499999997
+              },
+              "iteration_wall_ms": {
+                "p50": 57.723999,
+                "p95": 183.74973489999996
+              }
+            }
+          }
+        },
+        {
+          "round": 28,
+          "n": 128,
+          "q": 1019,
+          "native_forward_wall_ms": 37.18680143356323,
+          "k_range": [
+            88,
+            400
+          ],
+          "shape_sha256": "f189c02c0b1c9dd15877736f980c834e490aa3f7d088be772c6cb0862eef415e",
+          "qk_per_head": 211099,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 29.824992179870605,
+                "p95": 29.85996208190918
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 29.844718,
+                "p95": 29.879856499999995
+              },
+              "iteration_wall_ms": {
+                "p50": 58.1891745,
+                "p95": 58.37547394999999
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 29.914719581604004,
+                "p95": 30.111038875579833
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 29.935753,
+                "p95": 30.1311645
+              },
+              "iteration_wall_ms": {
+                "p50": 58.512645,
+                "p95": 60.19042689999999
+              }
+            }
+          }
+        },
+        {
+          "round": 32,
+          "n": 128,
+          "q": 1155,
+          "native_forward_wall_ms": 37.909988313913345,
+          "k_range": [
+            96,
+            416
+          ],
+          "shape_sha256": "ded8a97563d4fe729bed7ddf75665c7584642838b05f5d3d3a194ab00e848c2c",
+          "qk_per_head": 228374,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 31.199631690979004,
+                "p95": 31.338112354278564
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 31.219934000000002,
+                "p95": 31.3597465
+              },
+              "iteration_wall_ms": {
+                "p50": 60.173606,
+                "p95": 61.143516399999996
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 31.324496269226074,
+                "p95": 31.389977645874023
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 31.345939,
+                "p95": 31.410137000000006
+              },
+              "iteration_wall_ms": {
+                "p50": 60.736276000000004,
+                "p95": 60.88260855000001
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "n": 256,
+      "gpu_uuid": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+      "seed": 20261206,
+      "queue_sha256": "eaf25258dc1b63b9b85de2cfc1f1994c1839631d3b1360d2d8ff8534c677c54e",
+      "optimus": {
+        "reference": {
+          "decoder_F": 64,
+          "wall_ms": 7369.409242,
+          "committed_tps": 4216.755913472175,
+          "tpf": 523.03125,
+          "committed": 31075,
+          "M2T": 33474,
+          "actual_Q": 145849,
+          "request_rounds": 16384,
+          "underfilled": 0,
+          "blocks": [
+            {
+              "first_round": 0,
+              "decoder_F": 32,
+              "wall_ms": 3734.172309,
+              "committed": 15398,
+              "M2T": 16945,
+              "actual_Q": 73141,
+              "request_rounds": 8192,
+              "underfilled": 0
+            },
+            {
+              "first_round": 32,
+              "decoder_F": 32,
+              "wall_ms": 3635.236933,
+              "committed": 15677,
+              "M2T": 16529,
+              "actual_Q": 72708,
+              "request_rounds": 8192,
+              "underfilled": 0
+            }
+          ],
+          "rounds_sha256": "d21898e8f9a35eec494d45c92a5325327674d5b4957b79e42c35383d75f70621",
+          "artifacts_sha256": {
+            "fwd_llada_mini_tp1.json": "1f8c2cd7eee5b06238d079d971909ab8c14637409f562ac9ec36ab54357ee4e5",
+            "unmask_llada_mini_sharegpt.json": "cc9924ed93126e40be7e62bcde9cdba9b8935d6896bb4e1dd2ceaeaf6232e821"
+          },
+          "prefill_batches": 64,
+          "chunks": {
+            "8": 64
+          }
+        },
+        "diagnostic": {
+          "decoder_F": 128,
+          "wall_ms": 16976.487141999998,
+          "committed_tps": 3715.9631125293026,
+          "tpf": 531.2734375,
+          "committed": 63084,
+          "M2T": 68003,
+          "actual_Q": 289620,
+          "request_rounds": 32768,
+          "underfilled": 0,
+          "blocks": [
+            {
+              "first_round": 0,
+              "decoder_F": 32,
+              "wall_ms": 4310.894729,
+              "committed": 15398,
+              "M2T": 16945,
+              "actual_Q": 73141,
+              "request_rounds": 8192,
+              "underfilled": 0
+            },
+            {
+              "first_round": 32,
+              "decoder_F": 32,
+              "wall_ms": 4326.402841,
+              "committed": 15677,
+              "M2T": 16529,
+              "actual_Q": 72708,
+              "request_rounds": 8192,
+              "underfilled": 0
+            },
+            {
+              "first_round": 64,
+              "decoder_F": 32,
+              "wall_ms": 4232.341169,
+              "committed": 16021,
+              "M2T": 17487,
+              "actual_Q": 72571,
+              "request_rounds": 8192,
+              "underfilled": 0
+            },
+            {
+              "first_round": 96,
+              "decoder_F": 32,
+              "wall_ms": 4106.848403,
+              "committed": 15988,
+              "M2T": 17042,
+              "actual_Q": 71200,
+              "request_rounds": 8192,
+              "underfilled": 0
+            }
+          ],
+          "rounds_sha256": "08cb4ba6c1a070dcbe0bf4bab4a5d348672c16b6c9e4f0607ea10ef65a300ce5",
+          "artifacts_sha256": {
+            "fwd_llada_mini_tp1.json": "1f8c2cd7eee5b06238d079d971909ab8c14637409f562ac9ec36ab54357ee4e5",
+            "unmask_llada_mini_sharegpt.json": "cc9924ed93126e40be7e62bcde9cdba9b8935d6896bb4e1dd2ceaeaf6232e821"
+          },
+          "prefill_batches": 128,
+          "chunks": {
+            "8": 128
+          },
+          "forward_profile": {
+            "scope": "stock synchronized model forward around _async_model_forward",
+            "decoder_ms": 6121.0595816373825,
+            "prefill_ms": 4700.793541967869,
+            "prefill_count": 128
+          },
+          "forward_wave_ms": {
+            "p50": 47.710830345749855,
+            "p95": 51.78960505872965
+          },
+          "planner_ms": {
+            "chunk_selection_ms": {
+              "p50": 0.16968,
+              "p95": 0.18079585
+            },
+            "physical_rows_ms": {
+              "p50": 5.0642689999999995,
+              "p95": 5.2532225
+            },
+            "model_inputs_wall_ms": {
+              "p50": 12.3270645,
+              "p95": 18.197374999999997
+            }
+          }
+        }
+      },
+      "shape_file_sha256": "611947274ecdecdbb7ee609a42d084a07c84848f54e8cc8446bb0085e2a4e0bc",
+      "frames": [
+        {
+          "round": 4,
+          "n": 256,
+          "q": 2491,
+          "native_forward_wall_ms": 50.241757184267044,
+          "k_range": [
+            73,
+            480
+          ],
+          "shape_sha256": "2543e4a36101ec797822f1215fbcf8489f939b3a4e133f470d306a0e81871499",
+          "qk_per_head": 405158,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 44.66767883300781,
+                "p95": 44.92518291473389
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 44.693979,
+                "p95": 44.95150245000001
+              },
+              "iteration_wall_ms": {
+                "p50": 93.4904515,
+                "p95": 233.31563380000003
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 44.78782272338867,
+                "p95": 44.93429069519043
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 44.815794499999996,
+                "p95": 44.962357499999996
+              },
+              "iteration_wall_ms": {
+                "p50": 95.709823,
+                "p95": 97.938608
+              }
+            }
+          }
+        },
+        {
+          "round": 8,
+          "n": 256,
+          "q": 2262,
+          "native_forward_wall_ms": 53.12291160225868,
+          "k_range": [
+            73,
+            480
+          ],
+          "shape_sha256": "b06d3188e8d2665a706728c9a3da36ea2ecbec26ddd8957adf20f42cc72e18eb",
+          "qk_per_head": 394997,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 42.4543514251709,
+                "p95": 42.587532424926756
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 42.4783575,
+                "p95": 42.61844045
+              },
+              "iteration_wall_ms": {
+                "p50": 94.465332,
+                "p95": 95.43086844999999
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 42.54292678833008,
+                "p95": 42.63401012420654
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 42.5709775,
+                "p95": 42.6654525
+              },
+              "iteration_wall_ms": {
+                "p50": 96.701929,
+                "p95": 99.13173050000002
+              }
+            }
+          }
+        },
+        {
+          "round": 12,
+          "n": 256,
+          "q": 2216,
+          "native_forward_wall_ms": 47.52763733267784,
+          "k_range": [
+            89,
+            416
+          ],
+          "shape_sha256": "2817aab4996164d46f6364fcc3a709f36c376aa2fcc53ca3a1453ace2d007798",
+          "qk_per_head": 413947,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 41.76556968688965,
+                "p95": 41.82128963470459
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 41.791551999999996,
+                "p95": 41.846116949999995
+              },
+              "iteration_wall_ms": {
+                "p50": 94.502392,
+                "p95": 95.99138045
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 41.920448303222656,
+                "p95": 42.01664505004883
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 41.950677,
+                "p95": 42.04307245
+              },
+              "iteration_wall_ms": {
+                "p50": 95.9238735,
+                "p95": 96.4696515
+              }
+            }
+          }
+        },
+        {
+          "round": 16,
+          "n": 256,
+          "q": 2272,
+          "native_forward_wall_ms": 47.685716301202774,
+          "k_range": [
+            81,
+            416
+          ],
+          "shape_sha256": "ce35cd133658ee9f0ea519604ae9f210e3a6496881c2c91faf2832d2f5ba4dd0",
+          "qk_per_head": 427462,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 42.743791580200195,
+                "p95": 42.8114408493042
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 42.7696925,
+                "p95": 43.120597
+              },
+              "iteration_wall_ms": {
+                "p50": 96.797504,
+                "p95": 98.69325295
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 42.866943359375,
+                "p95": 43.160501670837405
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 42.894313,
+                "p95": 43.186718500000005
+              },
+              "iteration_wall_ms": {
+                "p50": 98.9559005,
+                "p95": 100.60157745000001
+              }
+            }
+          }
+        },
+        {
+          "round": 20,
+          "n": 256,
+          "q": 2257,
+          "native_forward_wall_ms": 48.20307344198227,
+          "k_range": [
+            73,
+            480
+          ],
+          "shape_sha256": "21e3bb6827dd059d3ef35f1f53ee41db66103b24eba88ea6c85388c544a9dee0",
+          "qk_per_head": 429738,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 42.389984130859375,
+                "p95": 42.66853046417236
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 42.416108,
+                "p95": 42.694917000000004
+              },
+              "iteration_wall_ms": {
+                "p50": 96.64048399999999,
+                "p95": 98.76359140000001
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 42.626895904541016,
+                "p95": 42.65539779663086
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 42.6522875,
+                "p95": 42.681723000000005
+              },
+              "iteration_wall_ms": {
+                "p50": 98.7489205,
+                "p95": 99.34299500000002
+              }
+            }
+          }
+        },
+        {
+          "round": 24,
+          "n": 256,
+          "q": 2138,
+          "native_forward_wall_ms": 46.92445695400238,
+          "k_range": [
+            89,
+            409
+          ],
+          "shape_sha256": "26d429491da2ae16d04aad111ad95a724bf924b7723507591f57ab81c2bed197",
+          "qk_per_head": 406995,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 41.14508819580078,
+                "p95": 41.23189563751221
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 41.169855999999996,
+                "p95": 41.25711605000001
+              },
+              "iteration_wall_ms": {
+                "p50": 96.3579485,
+                "p95": 97.87498045000001
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 41.44156837463379,
+                "p95": 41.64929485321045
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 41.472272000000004,
+                "p95": 41.675838999999996
+              },
+              "iteration_wall_ms": {
+                "p50": 97.92589,
+                "p95": 101.69573745
+              }
+            }
+          }
+        },
+        {
+          "round": 28,
+          "n": 256,
+          "q": 2072,
+          "native_forward_wall_ms": 46.36959359049797,
+          "k_range": [
+            72,
+            401
+          ],
+          "shape_sha256": "efe28e0652136adfa1fcd34e24dabbbe439408784d6c5a23d0ce8473de1bc007",
+          "qk_per_head": 410113,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 40.928768157958984,
+                "p95": 40.995422744750975
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 40.954631500000005,
+                "p95": 41.021328000000004
+              },
+              "iteration_wall_ms": {
+                "p50": 97.75583950000001,
+                "p95": 99.501184
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 41.182016372680664,
+                "p95": 41.349050521850586
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 41.208381,
+                "p95": 41.37492354999999
+              },
+              "iteration_wall_ms": {
+                "p50": 98.795795,
+                "p95": 99.86934294999999
+              }
+            }
+          }
+        },
+        {
+          "round": 32,
+          "n": 256,
+          "q": 2200,
+          "native_forward_wall_ms": 47.22544178366661,
+          "k_range": [
+            88,
+            416
+          ],
+          "shape_sha256": "e46af6b57f8d41b2b1bf58d8a84ed6e3655564e666906baccb5a0dbccf524252",
+          "qk_per_head": 446601,
+          "routes": {
+            "flashinfer_fa2": {
+              "forward_cuda_ms": {
+                "p50": 41.728464126586914,
+                "p95": 41.766490364074706
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 41.753697,
+                "p95": 41.791995
+              },
+              "iteration_wall_ms": {
+                "p50": 99.1941555,
+                "p95": 99.48539000000001
+              }
+            },
+            "sgl_fa3": {
+              "forward_cuda_ms": {
+                "p50": 41.93572807312012,
+                "p95": 42.04978008270264
+              },
+              "synchronized_forward_wall_ms": {
+                "p50": 41.960412000000005,
+                "p95": 42.076477
+              },
+              "iteration_wall_ms": {
+                "p50": 100.5347465,
+                "p95": 102.967049
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "run_id": "scheduler-optimus-recheck-20261205"
+}

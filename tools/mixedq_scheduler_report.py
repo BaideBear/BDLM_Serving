@@ -1669,6 +1669,9 @@ def main():
     boundary.add_argument("--native", type=Path, nargs="*", default=())
     optimus = commands.add_parser("optimus")
     optimus.add_argument("windows", type=Path, nargs="+")
+    optimus_recheck = commands.add_parser("optimus-recheck")
+    optimus_recheck.add_argument("lanes", type=Path, nargs="+")
+    optimus_recheck.add_argument("--abba-summary", type=Path, required=True)
     sweep = commands.add_parser("row-sweep")
     sweep.add_argument("windows", type=Path, nargs="+")
     row_targets = commands.add_parser("row-targets")
@@ -1735,6 +1738,11 @@ def main():
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "optimus":
         print(json.dumps(read_optimus(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "optimus-recheck":
+        batches = load_json(args.abba_summary)["batches"]
+        print(json.dumps({"batches": [read_optimus_recheck(lane, batch)
+                                      for lane, batch in zip(args.lanes, batches, strict=True)]},
+                         ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-sweep":
         print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-targets":
@@ -1780,6 +1788,70 @@ def main():
     else:
         args.out.mkdir(parents=True, exist_ok=True)
         plot(load_json(args.summary), args.out)
+
+
+def read_optimus_recheck(lane, abba_batch):
+    from tools.mixedq_decoder_grid import optimus_forward_profiles
+
+    if (lane/"exit").read_text().strip() != "0":
+        raise ValueError("Optimus recheck did not exit successfully")
+    n, gpu = abba_batch["n"], abba_batch["gpu_uuid"]
+    paths = {label: lane/label/"elastic" for label in ("reference", "diagnostic")}
+    online = {}
+    for label, expected in (("reference", 2), ("diagnostic", 4)):
+        native, card, stats = _read_steady_optimus(paths[label], expected, n)
+        profile = native.get("forward_profile")
+        if (card != gpu or stats["underfilled"] or native["cap"] != CAP
+                or any(native[k] != abba_batch[k] for k in ("seed", "cohort", "queue_sha256"))
+                or bool(profile) != (label == "diagnostic")):
+            raise ValueError(f"{label}: mismatched workload or timing mode")
+        stats["prefill_batches"] = native["prefill_batches"]
+        stats["chunks"] = native["chunks"]
+        if profile:
+            waves = [json.loads(line) for line in (paths[label]/"rounds.jsonl").read_text().splitlines()]
+            if (not isclose(profile["decoder_ms"], sum(w["forward_profile_ms"] for w in waves))
+                    or profile["prefill_count"] != native["prefill_batches"]):
+                raise ValueError("diagnostic forward timers differ from the physical ledger")
+            stats.update(forward_profile=profile, forward_wave_ms=quantile_ms([w["forward_profile_ms"] for w in waves]),
+                         planner_ms={key: quantile_ms([w["planner"][key] for w in waves])
+                                     for key in ("chunk_selection_ms", "physical_rows_ms", "model_inputs_wall_ms")})
+        online[label] = stats
+
+    profiles, source = optimus_forward_profiles(paths["diagnostic"]/"forward-shapes.json")
+    if [x["round"] for x in source["references"]] != list(range(4, 33, 4)):
+        raise ValueError("missing registered replay waves")
+    frames = []
+    for profile, reference in zip(profiles, source["references"], strict=True):
+        if len(profile) != n:
+            raise ValueError("shape source does not have the registered occupancy")
+        visible = [r["k"][0] for r in profile]
+        frames.append(dict(**reference, k_range=[min(visible), max(visible)], shape_sha256=fingerprint(profile),
+                           qk_per_head=sum(r["k"][0]*r["q"][0] for r in profile)))
+
+    replay = lane/"replay"/"llada21.jsonl"
+    if (lane/"replay-exit").exists():
+        if (lane/"replay-exit").read_text().strip() != "0":
+            raise ValueError("same-shape replay did not exit successfully")
+        raw = replay.read_bytes()
+        rows = [json.loads(line) for line in raw.splitlines()]
+        for row, profile, frame in zip(rows, profiles, frames, strict=True):
+            routes = ("flashinfer_fa2", "sgl_fa3")
+            if (row["status"] != "measured" or row["source"] != source
+                    or row["source_states"] != json.loads(json.dumps(profile))
+                    or row["source_turn"] != frame["round"] or row["n"] != n
+                    or row["gpu_uuid"].removeprefix("GPU-") != gpu
+                    or row["S"] != frame["q"] or row["actual_q"] != [r["q"][0] for r in profile]
+                    or row["work"]["decoder"]["qk_pairs_per_head"] != frame["qk_per_head"]
+                    or set(row["samples"]) != set(routes)
+                    or any(len(row["samples"][route]) != 12 for route in routes)):
+                raise ValueError("SGLang replay does not match the registered Optimus shape and GPU")
+            frame["routes"] = {
+                route: {key: quantile_ms([sample[key] for sample in row["samples"][route]]) for key in
+                        ("forward_cuda_ms", "synchronized_forward_wall_ms", "iteration_wall_ms")}
+                for route in routes
+            }
+    return dict(n=n, gpu_uuid=gpu, seed=abba_batch["seed"], queue_sha256=abba_batch["queue_sha256"],
+                optimus=online, shape_file_sha256=source["shape_sha256"], frames=frames)
 
 
 if __name__ == "__main__":
