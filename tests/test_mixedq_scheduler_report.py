@@ -51,7 +51,9 @@ def test_near_host_keeps_disjoint_wall_and_nested_timers_separate():
         phase_wall_ms={"model_submit": 10, "sample_and_commit": 80},
         phase_thread_ms={"model_submit": 9, "sample_and_commit": 12},
         thread_wall_components={"wave_thread_ms": 29, "prefill_thread_ms": 5},
-        settlement_profile=dict(scores_ms=1, controller_ms=2, ledger_audit_ms=1, bookkeeping_ms=70),
+        settlement_profile=dict(scores_ms=1, controller_ms=2, ledger_audit_ms=1, bookkeeping_ms=70,
+                                reclaim=dict(wall_ms=65, thread_ms=1, calls=10, kv_rows=320,
+                                             other_bookkeeping_ms=5)),
         gc_events_ms=[[30, 0, 3]],
     )
     result = _summarize_near_host([wave, dict(wave, round=1)])
@@ -60,5 +62,7 @@ def test_near_host_keeps_disjoint_wall_and_nested_timers_separate():
     assert ms["non_thread_sample_and_commit"]["mean"] == 68
     assert ms["inline_gc"]["mean"] == 3
     assert result["longest_bookkeeping"][0]["bookkeeping_ms"] == 70
+    assert result["longest_bookkeeping"][0]["reclaim"]["wall_ms"] == 65
+    assert ms["reclaim_other_bookkeeping_ms"]["mean"] == 5
     with pytest.raises(ValueError, match="wall ledger"):
         _summarize_near_host([dict(wave, wall_ms=95), wave])

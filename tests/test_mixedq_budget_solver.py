@@ -6,8 +6,43 @@ from random import Random
 import pytest
 
 from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_priced
-from bdlm_serving.runtime.mixedq_native_planner import NativePricePlanner
+from bdlm_serving.runtime.mixedq_native_planner import NativePricePlanner, NumericPriceMenus
+from bdlm_serving.runtime.mixedq_stage_bias import advance_block_rounds, stage_offer
 from bdlm_serving.methods.t2t.mud_response import MUDResponse
+
+
+def test_stage_protection_counts_paid_tail_and_preserves_2b_gate():
+    assert advance_block_rounds(3, 1, head_paid=True, tail_paid=False, promotion=0) == (4, 1)
+    assert advance_block_rounds(3, 1, head_paid=True, tail_paid=True, promotion=1) == (2, 0)
+    assert advance_block_rounds(3, 0, head_paid=True, tail_paid=False, promotion=1) == (0, 0)
+    assert advance_block_rounds(3, 1, head_paid=True, tail_paid=True, promotion=2) == (0, 0)
+    assert stage_offer("off", 32, 0, 32, None, 4) == ("opening", 0)
+    assert stage_offer("open1", 32, 1, 32, None, 4) == ("middle", 0)
+    assert stage_offer("open2", 32, 1, 32, None, 4) == ("opening", 32)
+    assert stage_offer("open1-close", 32, 4, 8, "resident", 5) == ("closing", 64)
+    assert stage_offer("open1-close", 32, 4, 9, "resident", 5) == ("middle", 0)
+    assert stage_offer("open1-close", 32, 4, 1, None, 4) == ("middle", 0)
+    assert stage_offer("open1-close", 32, 4, 0, "eos_debt", 1) == ("mandatory", 0)
+
+
+@pytest.mark.skipif(not environ.get("MIXEDQ_NATIVE_PRICE_TEST"), reason="native price library was not built")
+def test_stage_bonus_changes_only_choice_inside_cap_and_never_changes_base_gain():
+    planner = NativePricePlanner(environ["MIXEDQ_NATIVE_PRICE_TEST"], bracket_only=True)
+    batch = NumericPriceMenus(2, column_state=True, reuse_workspace=True)
+    menu = (Action(4, 4, 2.), Action(32, 32, 1.5))
+    for index in range(2):
+        batch.set_menu(index, *planner._pack_menu(menu))
+    original = bytes(batch.rows)
+
+    def timing(rows, flags):
+        return {"status": "exact", "time_ms": 1.}
+
+    baseline, _ = planner.solve_numeric(batch, row_limit=36, lookup=timing)
+    capped, _ = planner.solve_numeric(batch, row_limit=8, lookup=timing, preferred=[32, 0])
+    biased, _ = planner.solve_numeric(batch, row_limit=36, lookup=timing, preferred=[32, 0], audit=True)
+    assert baseline.offers == capped.offers == [4, 4]
+    assert biased.offers == [32, 4] and biased.rows == 36 and biased.gains == [1.5, 2.]
+    assert bytes(batch.rows) == original
 
 
 def test_dp_matches_exhaustive_search_with_phase_cost_and_holes():

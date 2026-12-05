@@ -1,23 +1,43 @@
 #!/usr/bin/env bash
-# Reuse the sealed tuned executor; the only arm-level change is the soft Q target.
+# Reuse the sealed tuned executor for controlled cap, reclamation and stage comparisons.
 set -euo pipefail
 umask 077
-[[ $# == 3 || $# == 4 ]] || { echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus]" >&2; exit 2; }
+[[ $# == 3 || $# == 4 ]] || {
+  echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus|reclaim-probe|batched-reclaim|stage-bias]" >&2; exit 2;
+}
 run=$1
 export GPU=$2
 mode=$3
 preset=${4:-abba}
 [[ "$run" =~ ^[A-Za-z0-9][A-Za-z0-9_-]+$ && ( "$mode" == check || "$mode" == run ) ]]
 root=/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201
-src=$root/scheduler-standalone-prefill-moe-1796398295
+sealed=$root/scheduler-standalone-prefill-moe-1796398295
+src=$sealed
 baseline=$root/scheduler-tuned-runtime-rows-1796399624-q3963-first-h0
 deps=/data1/project_data/gx-loopep-20261119/fastenv
 export SCHEDULER_PROFILE_HOST=0
+export SCHEDULER_BATCH_KV_RECLAIMS=0
+export SCHEDULER_STAGE_BIAS=
+stages=()
 case "$preset:$GPU" in
   abba:0) n=256; seed=20261206; targets=(3072 3963 3963 3072) ;;
   abba:4) n=128; seed=20261204; targets=(1160 2009 2009 1160) ;;
   near-optimus:0) n=256; seed=20261206; targets=(2320) ;;
   near-optimus:4) n=128; seed=20261204; targets=(1160); export SCHEDULER_PROFILE_HOST=1 ;;
+  reclaim-probe:0|reclaim-probe:4|batched-reclaim:0|batched-reclaim:4)
+    n=128; seed=20261204; targets=(1160)
+    src=$root/$run-code
+    export SCHEDULER_PROFILE_HOST=1
+    if [[ "$preset" == batched-reclaim ]]; then export SCHEDULER_BATCH_KV_RECLAIMS=1; fi
+    ;;
+  stage-bias:0|stage-bias:4)
+    n=256; targets=(3963 3963 3963 3963); src=$root/$run-code
+    if [[ "$GPU" == 0 ]]; then
+      seed=20261206; stages=(off open1 open2 open1-close)
+    else
+      seed=20261204; stages=(open1-close open2 open1 off)
+    fi
+    ;;
   *) exit 2 ;;
 esac
 
@@ -46,7 +66,29 @@ export SCHEDULER_NUMERIC_EOS_MENU=1 SCHEDULER_BATCHED_QUOTE=1 SCHEDULER_BRACKET_
 export SCHEDULER_NATIVE_BUDGET_VALIDATOR=1 SCHEDULER_PACKED_PAID_HEAD=1 SCHEDULER_COMPACT_DECODER_AUDIT=1
 export SCHEDULER_UNIQUE_PROMPT_OWNERSHIP=1 SCHEDULER_TUNE_PREFILL_MOE=1 SCHEDULER_PROFILE_PREFILL=1
 
-sha256sum --check --quiet "$baseline/code.sha256"
+(cd "$sealed" && sha256sum --check --quiet "$baseline/code.sha256")
+if [[ "$src" != "$sealed" ]]; then
+  diff_rc=0
+  difference=$(LC_ALL=C diff -qr --exclude=__pycache__ "$sealed" "$src") || diff_rc=$?
+  expected=()
+  changed=(bdlm_serving/runtime/mixedq_request_srt.py tools/mixedq_h800_screen.sh tools/mixedq_scheduler32.py)
+  if [[ "$preset" == stage-bias ]]; then
+    changed=(bdlm_serving/runtime/mixedq_native_planner.py "${changed[@]}")
+  fi
+  for relative in "${changed[@]}"; do
+    if [[ "$preset" == reclaim-probe && "$relative" == tools/* ]]; then continue; fi
+    expected+=("Files $sealed/$relative and $src/$relative differ")
+  done
+  if [[ "$preset" == stage-bias ]]; then
+    expected+=("Only in $src/bdlm_serving/runtime: mixedq_stage_bias.py"
+               "Only in $src/tools: mixedq_llada_cap_recheck.sh")
+  fi
+  if [[ "$preset" == stage-bias ]]; then
+    difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
+    mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
+  fi
+  [[ "$diff_rc" == 1 && "$difference" == "$(printf '%s\n' "${expected[@]}")" ]]
+fi
 "$MIXEDQ_PY" -B - "$baseline/n256/1-tuned_decoder_moe/environment.json" <<'PY'
 import hashlib
 import json
@@ -69,12 +111,14 @@ if str(torch.__version__) != env["torch"]:
 PY
 printf 'GPU=%s n=%s FIFO seed=%s, soft targets: %s (host profiling: %s)\n' \
   "$GPU" "$n" "$seed" "${targets[*]}" "$SCHEDULER_PROFILE_HOST"
+if [[ "${#stages[@]}" -gt 0 ]]; then printf 'Stage order: %s\n' "${stages[*]}"; fi
 [[ "$mode" == run ]] || exit 0
 lane=$root/$run-h$GPU
 mkdir "$lane"
 trap 'rc=$?; printf "%s\n" "$rc" > "$lane/exit"' EXIT
 for i in "${!targets[@]}"; do
   export SCHEDULER_PRICE_ROW_TARGET=${targets[i]}
-  export RESULT_DIR=$lane/$((i+1))-q$SCHEDULER_PRICE_ROW_TARGET
+  export SCHEDULER_STAGE_BIAS=${stages[i]:-}
+  export RESULT_DIR=$lane/$((i+1))-q$SCHEDULER_PRICE_ROW_TARGET${SCHEDULER_STAGE_BIAS:+-$SCHEDULER_STAGE_BIAS}
   bash tools/mixedq_h800_screen.sh "$n"
 done

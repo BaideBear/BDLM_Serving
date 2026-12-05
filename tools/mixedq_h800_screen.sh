@@ -595,6 +595,7 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_NATIVE_BUDGET_VALIDATOR:-0} == 1 ]]; then args+=(--native-budget-validator); fi
     if [[ ${SCHEDULER_PACKED_PAID_HEAD:-0} == 1 ]]; then args+=(--packed-paid-head); fi
     if [[ ${SCHEDULER_COMPACT_DECODER_AUDIT:-0} == 1 ]]; then args+=(--compact-decoder-audit); fi
+    if [[ ${SCHEDULER_BATCH_KV_RECLAIMS:-0} == 1 ]]; then args+=(--batch-kv-reclaims); fi
     if [[ ${SCHEDULER_UNIQUE_PROMPT_OWNERSHIP:-0} == 1 ]]; then args+=(--unique-prompt-ownership); fi
     if [[ ${SCHEDULER_TUNE_PREFILL_MOE:-0} == 1 ]]; then args+=(--tune-prefill-moe); fi
     if [[ ${SCHEDULER_PAIRED_ORDINARY_CHOICE:-0} == 1 ]]; then args+=(--paired-ordinary-choice); fi
@@ -612,6 +613,7 @@ for backend in "$@"; do
     if [[ ${SCHEDULER_USE_SETWISE_SLOT_CHECKS:-0} == 1 ]]; then args+=(--use-setwise-slot-checks); fi
     if [[ ${SCHEDULER_USE_PRICE_SOLVER:-0} == 1 ]]; then args+=(--use-price-solver); fi
     if [[ -n ${SCHEDULER_PRICE_ROW_TARGET:-} ]]; then args+=(--price-row-target "$SCHEDULER_PRICE_ROW_TARGET"); fi
+    if [[ -n ${SCHEDULER_STAGE_BIAS:-} ]]; then args+=(--stage-bias "$SCHEDULER_STAGE_BIAS"); fi
     if [[ ${SCHEDULER_USE_READ_OWNERSHIP:-0} == 1 ]]; then args+=(--use-read-ownership); fi
     if [[ ${SCHEDULER_USE_HOST_EDITS:-0} == 1 ]]; then args+=(--use-host-edits); fi
     if [[ ${SCHEDULER_PAIRED_EARLY_SPAWN:-0} == 1 ]]; then args+=(--paired-early-spawn); fi

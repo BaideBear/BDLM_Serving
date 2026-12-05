@@ -1140,9 +1140,9 @@ def _summarize_row_target_abba(runs, tasks, scored):
     ])
 
 
-def read_steady_row_targets(windows, optimus, corpus, checkpoint, *, abba=False):
-    if not windows or (optimus is None) != abba or (abba and len(windows) != 4):
-        raise ValueError("provide an Optimus comparison or four standalone ABBA arms")
+def read_steady_row_targets(windows, optimus, corpus, checkpoint, *, abba=False, stage_bias=False):
+    if not windows or (abba and (optimus is not None or len(windows) != 4)):
+        raise ValueError("ABBA requires four standalone arms")
     from transformers import AutoTokenizer
     from bdlm_serving.evaluation import scoring
     from bdlm_serving.evaluation.response_extension import load_tasks
@@ -1150,8 +1150,8 @@ def read_steady_row_targets(windows, optimus, corpus, checkpoint, *, abba=False)
     mode = "tuned_decoder_moe"
     first = load_json(windows[0]/"summary.json")
     n, expected = first["n_target"], first["steady_windows"]
-    if abba:
-        if expected != 2:
+    if optimus is None:
+        if abba and expected != 2:
             raise ValueError("the registered ABBA measures two continuous 32-wave windows")
         first_path = windows[0]/f"1-{mode}"
         baseline = load_json(first_path/"environment.json")
@@ -1177,7 +1177,8 @@ def read_steady_row_targets(windows, optimus, corpus, checkpoint, *, abba=False)
                 or env["checkpoint_config_sha256"] != checkpoint_key or env["budget_solver"] != "price"
                 or not all(env.get(k) for k in ("tuned_prefill_moe", "unique_prompt_ownership", "compact_decoder_audit"))):
             raise ValueError(f"{path}: budget scan changed the cohort, hardware, or tuned runtime")
-        common.add(fingerprint({k: v for k, v in env.items() if k != "row_target"}))
+        variant_keys = {"row_target", "stage_bias"} if stage_bias else {"row_target"}
+        common.add(fingerprint({k: v for k, v in env.items() if k not in variant_keys}))
         blocks = summary["steady_windows"]
         stats = _summarize_steady_blocks(blocks, n, expected)
         if any(blocks[0][k] != window[k] for k in ("wall_ms", "M2T", "committed", "actual_Q")):
@@ -1212,7 +1213,7 @@ def read_steady_row_targets(windows, optimus, corpus, checkpoint, *, abba=False)
                   sglang=results)
     if abba:
         result["abba"] = _summarize_row_target_abba(results, tasks, scored)
-    else:
+    elif optimus is not None:
         result["optimus"] = opt
     return result
 
@@ -1677,6 +1678,15 @@ def main():
     near.add_argument("optimus_lane", type=Path)
     near.add_argument("--corpus", type=Path, required=True)
     near.add_argument("--checkpoint", type=Path, required=True)
+    reclaim = commands.add_parser("reclaim-probe")
+    reclaim.add_argument("windows", type=Path, nargs=2)
+    reclaim.add_argument("--control", type=Path, required=True)
+    reclaim.add_argument("--corpus", type=Path, required=True)
+    reclaim.add_argument("--checkpoint", type=Path, required=True)
+    stages = commands.add_parser("stage-bias")
+    stages.add_argument("lanes", type=Path, nargs=2)
+    stages.add_argument("--corpus", type=Path, required=True)
+    stages.add_argument("--checkpoint", type=Path, required=True)
     sweep = commands.add_parser("row-sweep")
     sweep.add_argument("windows", type=Path, nargs="+")
     row_targets = commands.add_parser("row-targets")
@@ -1750,6 +1760,12 @@ def main():
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "near-optimus":
         print(json.dumps(read_near_optimus(args.window, args.optimus_lane, args.corpus, args.checkpoint),
+                         ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "reclaim-probe":
+        print(json.dumps(read_reclaim_probe(args.windows, args.control, args.corpus, args.checkpoint),
+                         ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "stage-bias":
+        print(json.dumps(read_stage_bias(args.lanes, args.corpus, args.checkpoint),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-sweep":
         print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
@@ -1899,6 +1915,19 @@ def _summarize_near_host(waves):
             raise ValueError("settlement spans exceed the sample/commit wall interval")
         tail.append(dict(round=w["round"], actual_Q=w["actual_Q"], completed=w["completed"],
                          wall_ms=elapsed, thread_ms=cpu, **timings))
+        if "reclaim" in settlement:
+            reclaim = settlement["reclaim"]
+            if (not 0 <= reclaim["thread_ms"] <= reclaim["wall_ms"] + .1
+                    or not isclose(reclaim["wall_ms"]+reclaim["other_bookkeeping_ms"], timings["bookkeeping_ms"],
+                                   abs_tol=.001)
+                    or not 0 <= reclaim["calls"] <= w["completed"]
+                    or reclaim["kv_rows"] < w["completed"]
+                    or bool(reclaim["kv_rows"]) != bool(w["completed"])
+                    or bool(reclaim["calls"]) != bool(w["completed"])):
+                raise ValueError("reclaim timing and settlement work do not reconcile")
+            tail[-1]["reclaim"] = reclaim
+            for field in ("wall_ms", "thread_ms", "other_bookkeeping_ms"):
+                parts[f"reclaim_{field}"].append(reclaim[field])
     return dict(waves=len(waves), ms={key: dict(mean=sum(t)/len(t), **quantile_ms(t)) for key, t in parts.items()},
                 longest_bookkeeping=sorted(tail, key=lambda entry: entry["bookkeeping_ms"], reverse=True)[:5])
 
@@ -1929,6 +1958,87 @@ def read_near_optimus(window, lane, corpus, checkpoint):
     ours["first_window_host"] = _summarize_near_host(waves) if all(host_profiled) else None
     pair["opt_diagnostic"] = dict(decoder_F=stats["decoder_F"], admission=admission, profile=profile)
     return pair
+
+
+def read_reclaim_probe(windows, control, corpus, checkpoint):
+    old = next(batch for batch in load_json(control)["batches"] if batch["n"] == 128)
+    reference, = old["sglang"]
+    out = []
+    for window in windows:
+        if (window.parent.parent/"exit").read_text().strip() != "0":
+            raise ValueError("settlement probe did not exit successfully")
+        pair = read_steady_row_targets([window], None, corpus, checkpoint)
+        run, = pair["sglang"]
+        if (any(pair[k] != old[k] for k in ("n", "seed", "cohort", "corpus_sha256", "queue_sha256"))
+                or run["target_Q"] != reference["target_Q"] or run["underfilled"] or run["fallback_rounds"]):
+            raise ValueError("settlement probe changed the workload or underfilled")
+        path = window/"1-tuned_decoder_moe"/"rounds.jsonl"
+        waves = [json.loads(line) for line in path.read_text().splitlines()]
+        if any("reclaim" not in w["settlement_profile"] for w in waves):
+            raise ValueError("missing reclaim instrumentation")
+        run["first_window_host"] = _summarize_near_host(waves)
+        run["same_as_prior_h4"] = {
+            "same_device": pair["gpu_uuid"] == old["gpu_uuid"],
+            "same_cases": run["cases_sha256"] == reference["cases_sha256"],
+            **{key: run["first_window"][key] == reference["first_window"][key]
+               for key in ("transition_sha256", "decoder_metadata_sha256", "sample_steps_sha256")},
+        }
+        out.append(pair)
+    if len({b["gpu_uuid"] for b in out}) != 2:
+        raise ValueError("expected observations from two H800s")
+    return {"batches": out}
+
+
+def read_stage_bias(lanes, corpus, checkpoint):
+    from bdlm_serving.runtime.mixedq_stage_bias import STAGE_ARMS
+
+    batches = []
+    label = "1-tuned_decoder_moe"
+    for lane in lanes:
+        if (lane/"exit").read_text().strip() != "0":
+            raise ValueError(f"{lane}: lane did not finish")
+        windows = sorted(lane.glob("[1-4]-q*-*/n256"))
+        arms = {load_json(root/label/"environment.json")["stage_bias"]: root for root in windows}
+        order = tuple(arms)
+        if len(windows) != len(STAGE_ARMS) or order not in (STAGE_ARMS, STAGE_ARMS[::-1]):
+            raise ValueError(f"{lane}: incomplete or unexpected stage order {order}")
+        batch = read_steady_row_targets([arms[a] for a in STAGE_ARMS], None, corpus, checkpoint, stage_bias=True)
+        batch["order"] = order
+        targets, warmup = set(), set()
+        for arm, run in zip(STAGE_ARMS, batch["sglang"], strict=True):
+            run["stage_bias"] = arm
+            targets.add(run["target_Q"])
+            warmup.add(run["first_window"]["warmup_sample_steps_sha256"])
+            if run["underfilled"] or run["fallback_rounds"] or run["decoder_F"] != 64:
+                raise ValueError(f"{lane}: unqualified continuous window")
+            waves = [json.loads(s) for s in (arms[arm]/label/"rounds.jsonl").read_text().splitlines()]
+            slices = defaultdict(Counter)
+            for wave in waves:
+                if wave["actual_Q"] > max(run["target_Q"], wave["legal_row_floor"]):
+                    raise ValueError("a measured physical wave exceeded the registered envelope")
+                for row in wave["requests"]:
+                    if row["request_stage"] == "mandatory":
+                        stage = "mandatory"
+                    elif row["successor_offer"] in ("spawn", "resident") and row["M"] <= B//4:
+                        stage = "close_legal"
+                    elif row["M"] and row["block_rounds"] < 2:
+                        stage = f"block_round_{row['block_rounds']}"
+                    else:
+                        stage = "middle"
+                    slices[stage].update(requests=1, Q=row["actual_rows"], M2T=row["m2t"],
+                                         chose_B=int(row["offer"] == B), chose_2B=int(row["offer"] == 2*B))
+            run["first_window"]["actual_Q_p95"] = quantile_ms([w["actual_Q"] for w in waves])["p95"]
+            run["first_window"]["shared_stage_slices"] = dict(slices)
+            for block in run["blocks"]:
+                phases = ("opening", "middle", "closing", "mandatory")
+                if sum(block.get(f"stage_{p}_Q", 0) for p in phases) != block["actual_Q"]:
+                    raise ValueError("incomplete physical phase row ledger")
+        if len(targets) != 1 or len(warmup) != 1 or None in warmup:
+            raise ValueError("stage arms must share the same cap and capped neutral warmup")
+        batches.append(batch)
+    if len({b["gpu_uuid"] for b in batches}) != 2 or batches[0]["order"] != batches[1]["order"][::-1]:
+        raise ValueError("expected a counterbalanced two-card run")
+    return {"batches": batches}
 
 
 if __name__ == "__main__":

@@ -175,12 +175,30 @@ class NativePricePlanner:
                 return self._solve(ordered, b"".join(records), len(ordered), row_limit, lookup, audit, start)
         return solve_priced(menus, row_limit=row_limit, lookup=lookup, pack_records=True)
 
-    def solve_numeric(self, batch, *, row_limit, lookup, audit=False):
+    def solve_numeric(self, batch, *, row_limit, lookup, audit=False, preferred=None):
         self.profile_receipt = None
         start = perf_counter_ns() if self.profile else 0
-        return self._solve(None, batch.rows, batch.n, row_limit, lookup, audit, start, batch=batch)
+        if preferred is None:
+            return self._solve(None, batch.rows, batch.n, row_limit, lookup, audit, start, batch=batch)
+        records = np.frombuffer(batch.rows, dtype=_DTYPE).reshape(batch.n, _LANES)
+        offers = np.frombuffer(batch.offers, dtype=np.uint8).reshape(batch.n, _LANES)
+        preferred = np.asarray(preferred, dtype=np.uint8)[:, None]
+        boosted = (offers == preferred) & (records["rows"] > 0) & (preferred != 0)
+        gains = records["gain"]
+        original = records.copy()
+        gains[boosted] += 1.
+        try:
+            return self._solve(None, batch.rows, batch.n, row_limit, lookup, audit, start, batch=batch,
+                               reported_records=original)
+        finally:
+            gains[boosted] = original["gain"][boosted]
 
-    def _solve(self, menus, packed, n, row_limit, lookup, audit, start, *, batch=None):
+    def stage_widths(self, batch):
+        return np.count_nonzero(
+            np.frombuffer(batch.offers, dtype=np.uint8).reshape(batch.n, _LANES), axis=1).tolist()
+
+    def _solve(self, menus, packed, n, row_limit, lookup, audit, start, *, batch=None,
+               reported_records=None):
         if batch is not None and batch.price_workspace is not None:
             data, output = batch.price_workspace
         else:
@@ -215,17 +233,18 @@ class NativePricePlanner:
             if key not in candidates or value > candidates[key][0]:
                 candidates[key] = value, vector
         deduped_at = perf_counter_ns() if self.profile else 0
+        reported = records if reported_records is None else reported_records
         if batch is not None and batch.state_columns is not None:
             best, coverage = _best_price_vector(candidates, lookup)
             if best is None:
                 decision = None, coverage
             else:
                 total, _, _, timing, picks = best
-                decision = batch.selected_columns(records, picks, total, timing), coverage
+                decision = batch.selected_columns(reported, picks, total, timing), coverage
         else:
             decision = _rank_price_vectors(menus, candidates, lookup,
                                            materialize=(None if batch is None else
-                                                        lambda picks: batch.actions(records, picks)))
+                                                        lambda picks: batch.actions(reported, picks)))
         if self.profile:
             ranked_at = perf_counter_ns()
             self.profile_receipt = dict(

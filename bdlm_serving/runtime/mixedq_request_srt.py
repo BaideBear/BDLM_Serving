@@ -8,7 +8,7 @@ from bisect import bisect_left
 from dataclasses import dataclass, field
 from functools import partial
 from itertools import accumulate, islice
-from time import perf_counter_ns
+from time import perf_counter_ns, thread_time_ns
 
 import torch
 
@@ -36,6 +36,7 @@ class _Live:
     committed_prefix: CommittedPrefix | None = None
     active_residents: dict[int, ResidentSlot] = field(default_factory=dict)
     write_slots: dict[int, WriteSlot] = field(default_factory=dict)
+    block_rounds: tuple[int, int] = (0, 0)
 
 
 def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False):
@@ -282,7 +283,7 @@ class _Driver:
                  reuse_read_prefix=False, profile_decoder_plan=False, reuse_slot_entries=False,
                  use_sampled_logits=False, use_private_layout=False, batch_uploads=False,
                  prefix_ledger=False, private_device_validation=False, decoder_forward=None,
-                 unique_prompt_ownership=False, prefill_forward=None):
+                 unique_prompt_ownership=False, prefill_forward=None, batch_kv_reclaims=False):
         self.runner, self.bind, self.report = runner, bind, report
         self.decoder_forward = decoder_forward
         self.requests = runner.req_to_token_pool
@@ -380,6 +381,7 @@ class _Driver:
             if not (schedule_transport and frozen and type(self.allocator) is TokenToKVPoolAllocator):
                 raise ValueError("batched KV leases require the frozen page-size-one SGLang transport")
         self.batch_kv_leases = batch_kv_leases
+        self.batch_kv_reclaims = batch_kv_reclaims or batch_kv_leases
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
         self.unique_prompt_ownership = unique_prompt_ownership
@@ -796,6 +798,8 @@ class _Driver:
             if prompt_jobs:
                 self.settle_prompt_jobs(prompt_jobs)
             payment_profile = [] if self.profile_settlement else None
+            profile_reclaim = self.profile_settlement and getattr(self.decoder_timing, "thread_phases", False)
+            reclaim_ns = reclaim_cpu_ns = reclaim_calls = reclaimed_rows = 0
             settlement_start = perf_counter_ns() if payment_profile is not None else 0
             sampled_scores = self.sampled_scores(logits, quotes, plan)
             if payment_profile is not None:
@@ -880,20 +884,34 @@ class _Driver:
                 wave.append(paid)
                 if state.done:
                     slots = len(live.slots)
-                    if self.batch_kv_leases:
+                    if self.batch_kv_reclaims:
                         finished.append(live)
                     else:
+                        if profile_reclaim:
+                            reclaim_start, reclaim_cpu = perf_counter_ns(), thread_time_ns()
                         before = self.available()
                         self.release(live)
                         if self.available() != {"request_rows": before["request_rows"] + 1,
                                                 "kv_slots": before["kv_slots"] + slots}:
                             raise RuntimeError("Per-request allocator reclaim did not match its ownership")
+                        if profile_reclaim:
+                            reclaim_ns += perf_counter_ns()-reclaim_start
+                            reclaim_cpu_ns += thread_time_ns()-reclaim_cpu
+                            reclaim_calls += 1
+                            reclaimed_rows += slots
                     self.report["requests"][state.spec.request_id].update(
                         stop=state.stop_reason, output_ids=state.tokens,
                         pending_kv=len(debt), kv_slots_reclaimed=slots, request_rows_reclaimed=1,
                     )
             if finished:
+                if profile_reclaim:
+                    reclaim_start, reclaim_cpu = perf_counter_ns(), thread_time_ns()
                 self.release_wave(finished)
+                if profile_reclaim:
+                    reclaim_ns += perf_counter_ns()-reclaim_start
+                    reclaim_cpu_ns += thread_time_ns()-reclaim_cpu
+                    reclaim_calls += 1
+                    reclaimed_rows += sum(len(live.slots) for live in finished)
             if record_trace:
                 self.report["decoder_waves"].append(wave)
             self.decoder_wave += 1
@@ -905,6 +923,11 @@ class _Driver:
                     paid_prefix_reused=sum(payment_profile), paid_requests=len(payment_profile))
                 if self.prefix_ledger:
                     self.decoder_settlement_profile["prefix_ledger_rows"] = prefix_ledger_rows
+                if profile_reclaim:
+                    self.decoder_settlement_profile["reclaim"] = dict(
+                        wall_ms=reclaim_ns/1e6, thread_ms=reclaim_cpu_ns/1e6, calls=reclaim_calls,
+                        kv_rows=reclaimed_rows,
+                        other_bookkeeping_ms=(total_ns-score_ns-commit_ns-audit_ns-reclaim_ns)/1e6)
             if self.decoder_timing:
                 self.decoder_timing.mark("sample_and_commit")
             if one_wave:

@@ -2,6 +2,7 @@
 from argparse import ArgumentParser
 from collections import Counter
 from contextlib import contextmanager, nullcontext
+from copy import copy
 import gc
 import marshal
 from functools import lru_cache
@@ -24,6 +25,7 @@ from bdlm_serving.runtime.mixedq_native_planner import (
     load_native_budget_validator, load_native_paid_block, load_native_quote_state,
 )
 from bdlm_serving.runtime.mixedq_prefix_cost import ClosingPrefixCost
+from bdlm_serving.runtime.mixedq_stage_bias import STAGE_ARMS, advance_block_rounds, stage_offer
 from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
 
 
@@ -189,7 +191,8 @@ class BudgetPolicy:
                  reuse_menu=False, batch_planner=False, native_price=None, counted_menu=False,
                  gain_table=None, compact_state=False, native_quote_state=None, terminal_counts=False,
                  numeric_menus=None, numeric_menu_columns=False, profile_numeric_quotes=False,
-                 numeric_joint_menu=False, numeric_eos_menu=False, batched_quote=False, packed_paid_head=False):
+                 numeric_joint_menu=False, numeric_eos_menu=False, batched_quote=False, packed_paid_head=False,
+                 stage_mode=None):
         if shared_quote_menu and not rows_only:
             raise ValueError("the shared menu produces rows-only quotes")
         if quote_usage and not shared_quote_menu:
@@ -227,6 +230,7 @@ class BudgetPolicy:
         self.rows_only = rows_only
         self.bound_rows = bound_rows
         self.row_target = row_target
+        self.stage_mode = stage_mode
         self.head_close_bonus = head_close_bonus
         self.delay_early_spawn = delay_early_spawn
         self.shared_quote_menu = shared_quote_menu
@@ -431,7 +435,14 @@ class BudgetPolicy:
         physical_limit = self.db.config["runtime_row_limit"]
         minimum = batch.row_floor() if self.row_target is not None else None
         row_limit = (physical_limit if minimum is None else min(physical_limit, max(minimum, self.row_target)))
-        best, coverage = self.native_price.solve_numeric(batch, row_limit=row_limit, lookup=self.lookup, audit=audit)
+        stage = None
+        if self.stage_mode is not None:
+            metadata = states if columns is None else zip(*columns)
+            stage = [stage_offer(self.stage_mode, B, live.block_rounds[0], meta[2], meta[6], width)
+                     for live, meta, width in zip(ready, metadata, self.native_price.stage_widths(batch), strict=True)]
+        best, coverage = self.native_price.solve_numeric(
+            batch, row_limit=row_limit, lookup=self.lookup, audit=audit,
+            preferred=[q for _, q in stage] if stage and self.stage_mode != "off" else None)
         solver_ms = elapsed(start)
         if best is None:
             # The existing policy owns safety fallback, including the exact DP.
@@ -455,6 +466,10 @@ class BudgetPolicy:
                 zip(*columns, best.offers, best.paid_rows, best.gains, strict=True)
             ]
             paid_head_hits = sum(columns[-1])
+        if stage is not None:
+            for live, row, (label, preferred) in zip(ready, traces, stage, strict=True):
+                row.update(block_rounds=live.block_rounds[0], request_stage=label, preferred_offer=preferred,
+                           stage_bonus=int(row["offer"] == preferred))
         return traces, dict(preview_ms=preview_ms, solver_ms=solver_ms, coverage=coverage, solver="price",
                             price_fallback=False, numeric_menu_hits=native_hits, numeric_wave_fallback=False,
                             paid_head_hits=paid_head_hits,
@@ -619,6 +634,19 @@ class BudgetPolicy:
                                successor_offer=successor, paid_spawn_fired=state.spawn_fired,
                                deferred_early_spawn=defer_spawn,
                                alternatives=alternatives))
+        if self.stage_mode is not None:
+            for i, (live, row, menu) in enumerate(zip(ready, traces, menus, strict=True)):
+                rounds = live.block_rounds[0]
+                label, preferred = stage_offer(self.stage_mode, B, rounds, row["M"],
+                                               row["successor_offer"], len(menu))
+                row.update(block_rounds=rounds, request_stage=label, preferred_offer=preferred, stage_bonus=0)
+                if preferred:
+                    for a in menu:
+                        if a.offer == preferred:
+                            rewarded[i] = {preferred: a.gain}
+                            menus[i] = tuple(Action(x.offer, x.rows, x.gain+int(x.offer == preferred), x.flags)
+                                             for x in menu)
+                            break
         preview_ms = elapsed(start)
         start = perf_counter_ns()
         physical_limit = self.db.config["runtime_row_limit"]
@@ -683,6 +711,8 @@ class BudgetPolicy:
             raise RuntimeError("minimum legal FIFO wave exceeds the admitted row budget")
         for item, action, base in zip(traces, actions, rewarded, strict=True):
             item.update(offer=action.offer, quoted_rows=action.rows, predicted_m2t=base.get(action.offer, action.gain))
+            if self.stage_mode is not None:
+                item["stage_bonus"] = int(best is not None and action.offer in base)
             if self.head_close_bonus:
                 bonus = self.head_close_bonus if best is not None and action.offer in base else 0.
                 item.update(head_close_offers=sorted(base), head_close_bonus=bonus, adjusted_gain=action.gain)
@@ -859,7 +889,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
                profile_prefill=False, delayed_prefill=False, mixed_prefill=False, budget_validator=None,
                paid_block_factory=None, compact_decoder_audit=False, unique_prompt_ownership=False,
-               tune_prefill_moe=False):
+               tune_prefill_moe=False, batch_kv_reclaims=False):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -878,7 +908,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      prefill_kv_only=prefill_kv_only, reuse_ordered_visibility=reuse_ordered_visibility,
                      index_trace_groups=index_trace_groups, share_joint_reads=share_joint_reads,
                      host_edit_selection=host_edit_selection, reuse_read_ownership=reuse_read_ownership,
-                     batch_kv_leases=batch_kv_leases, batch_transport_checks=batch_transport_checks,
+                     batch_kv_leases=batch_kv_leases, batch_kv_reclaims=batch_kv_reclaims,
+                     batch_transport_checks=batch_transport_checks,
                      time_transport_checks=time_transport_checks, setwise_slot_checks=setwise_slot_checks,
                      profile_projection=profile_projection, reuse_projection_prefix=reuse_projection_prefix,
                      direct_projection_rows=direct_projection_rows, profile_settlement=profile_settlement,
@@ -1080,6 +1111,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 chosen, selection = policy.choose(ready, audit_menu_reuse=True)
             else:
                 chosen, selection = chooser.choose(ready)
+            if getattr(policy, "stage_mode", None) is not None:
+                billed = sum(row["quoted_rows"] for row in chosen)
+                floor = selection["legal_row_floor"]
+                if billed > max(policy.row_target, floor):
+                    raise RuntimeError("phase policy exceeded the decoder Q envelope")
             selection["planner_ms"] = elapsed(choose_start)
             if chooser is not policy and chooser.costs is not policy.costs:
                 policy.choose(ready)  # Prime the alternate time table without advancing this warmup state.
@@ -1161,6 +1197,17 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 state = live.state
                 committed = sum(t not in special for t in state.tokens[old:])
                 event = state.last_event
+                if getattr(policy, "stage_mode", None) is not None:
+                    start_block = bill["block_start"]
+                    positions = event["rows"]
+                    head_paid = positions[0] < start_block+B
+                    tail_paid = positions[-1] >= start_block+B
+                    advance, remainder = divmod(state.head-start_block, B)
+                    if remainder and not state.done:
+                        raise RuntimeError("live request advanced by a partial physical block")
+                    if not state.done:
+                        live.block_rounds = advance_block_rounds(
+                            *live.block_rounds, head_paid=head_paid, tail_paid=tail_paid, promotion=advance)
                 m2t = sum(before_id == state.mask_id and after_id != state.mask_id
                           for _, before_id, after_id in event["updates"])
                 row.update(actual_rows=bill["actual_q"], m2t=m2t, committed=committed)
@@ -1201,6 +1248,16 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 if physical_forwards != 1+len(prefill_q):
                     raise RuntimeError("physical forwards differ from the decoder and standalone prompt ledger")
             if steady_windows > 1 and WARMUP <= i < steady_end:
+                if getattr(policy, "stage_mode", None) is not None:
+                    steady_counts["cap_excess_waves"] += int(billed > policy.row_target)
+                    steady_counts["max_decoder_Q"] = max(steady_counts["max_decoder_Q"], billed)
+                    steady_counts["cap_excess_Q"] += max(0, billed-policy.row_target)
+                    for row in chosen:
+                        stage = row["request_stage"]
+                        steady_counts[f"stage_{stage}_requests"] += 1
+                        steady_counts[f"stage_{stage}_Q"] += row["actual_rows"]
+                        steady_counts[f"stage_{stage}_M2T"] += row["m2t"]
+                        steady_counts[f"stage_{stage}_preferred_selected"] += row["stage_bonus"]
                 steady_counts.update(dict(
                     committed=new_tokens, M2T=sum(row["m2t"] for row in chosen),
                     actual_Q=sum(row["actual_rows"] for row in chosen), prefill_Q=total_prompt_q,
@@ -1491,6 +1548,8 @@ def main():
                         help="bound paid history or also compact the first-window trace in an isolated steady run")
     parser.add_argument("--compact-decoder-audit", action="store_true",
                         help="index traced groups and emit compact paid receipts after the first window")
+    parser.add_argument("--batch-kv-reclaims", action="store_true",
+                        help="group finished decoder KV frees without batching allocation")
     parser.add_argument("--unique-prompt-ownership", action="store_true",
                         help="check standalone full-prompt slots once instead of per attention group")
     parser.add_argument("--tune-prefill-moe", action="store_true",
@@ -1501,6 +1560,8 @@ def main():
                         help="compare fast price search and exact DP on the same FIFO and startup states")
     parser.add_argument("--price-row-target", type=int,
                         help="use a common physical row target in a paired price or priced runtime comparison")
+    parser.add_argument("--stage-bias", choices=STAGE_ARMS,
+                        help="compare phase preferences inside the same decoder Q envelope")
     parser.add_argument("--use-price-solver", action="store_true",
                         help="use resource-price search with exact DP fallback for dynamic budgets")
     parser.add_argument("--paired-kv-leases", action="store_true",
@@ -1575,6 +1636,9 @@ def main():
     if args.price_row_target is not None and (args.price_row_target < 1 or not (
             args.paired_price_solver or priced_runtime_pair)):
         parser.error("a positive price target requires a paired price or priced runtime comparison")
+    if args.stage_bias is not None and not (
+            args.price_row_target and args.native_numeric_menus and args.decoder_moe_arm == "tuned_decoder_moe"):
+        parser.error("stage bias requires a shared row target and the isolated tuned numeric price path")
     if args.paired_price_solver and args.use_price_solver:
         parser.error("the price comparison selects its solver separately per arm")
     if args.use_prefill_kv_only and (args.phase_replay or args.paired_prefill_kv):
@@ -1906,9 +1970,13 @@ def main():
                                         profile_numeric_quotes=args.profile_numeric_quotes,
                                         numeric_joint_menu=args.numeric_joint_menu,
                                         numeric_eos_menu=args.numeric_eos_menu,
-                                        batched_quote=args.batched_quote, packed_paid_head=args.packed_paid_head))
+                                        batched_quote=args.batched_quote, packed_paid_head=args.packed_paid_head,
+                                        stage_mode=args.stage_bias))
             warmup_policy = None
-            if args.paired_price_solver or priced_runtime_pair:
+            if args.stage_bias is not None:
+                warmup_policy = copy(policy)
+                warmup_policy.stage_mode = "off"
+            elif args.paired_price_solver or priced_runtime_pair:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
                                              rows_only=rows_only, bound_rows=bound_rows,
                                              shared_quote_menu=shared_quote_menu,
@@ -1993,6 +2061,7 @@ def main():
                                              prefix_ledger=prefix_ledger,
                                              private_device_validation=private_device_validation,
                                              batch_kv_leases=batch_kv_leases, prefill_backend=prefill_backend,
+                                             batch_kv_reclaims=args.batch_kv_reclaims,
                                              batch_transport_checks=batch_transport_checks,
                                              time_transport_checks=args.paired_transport_checks,
                                              setwise_slot_checks=args.use_setwise_slot_checks or setwise_slot_checks,
@@ -2131,6 +2200,8 @@ def main():
                     metadata["profile_numeric_price"] = args.profile_numeric_price
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
+            if args.batch_kv_reclaims:
+                metadata["batch_kv_reclaims"] = True
             if args.paired_transport_checks:
                 metadata["batch_transport_checks"] = batch_transport_checks
             if args.paired_slot_checks or args.use_setwise_slot_checks:
@@ -2143,6 +2214,8 @@ def main():
             metadata["head_close_bonus"] = head_close_bonus
             if args.row_cap_sweep or row_target is not None:
                 metadata.update(row_target=row_target, warmup_row_target=None, candidate_preview="rows_only")
+            if args.stage_bias is not None:
+                metadata.update(stage_bias=args.stage_bias, warmup_row_target=row_target)
             if candidate is None:
                 metadata.pop("closing_timedb_sha256", None)
                 metadata.pop("closing_timedb_config_hash", None)
