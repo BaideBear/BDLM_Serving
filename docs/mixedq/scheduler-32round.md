@@ -3158,6 +3158,34 @@ CUDA kernel，不能对齐。改用 PyTorch profiler 的 CPU/CUDA 联合记录�
 | `scheduler-torch-trace-20261205-v1-h0/1-q2320/scheduler.chrome.json` | `7714832da5eb370f8143e5d5427f5f306e90742fb0acae34680bb08628178355` |
 | `scheduler-torch-trace-20261205-v1-128-h0/1-q1150/scheduler.chrome.json` | `323a1071f9116cd6302bc4e8eae754af61f13c8c23616b6852caaad903d9948e` |
 
+#### 同时复用小批 prefill 的 Q/K 连续化输入和 norm 输出
+
+同一 256 并发 FIFO、软目标 2,320，比较原路径与共享 scratch。旧轨迹中
+`cudaMalloc` 后紧跟 2,704 个工作项的 Q RMSNorm（169 行 × 16 头）。只复用
+norm 输出仍会从带步幅的 QKV 切片复制出连续输入；本次在 ≤512 行的独立 KV-only
+prefill 中，把连续化复制写入预分配缓冲，RMSNorm 同样显式写输出缓冲。各层按同一
+CUDA stream 顺序复用，不改计算、mask、KV 地址或 decoder。0 卡先候选，4 卡先对照。
+
+| GPU | 整波均值首窗 / 次窗：对照 → 候选 (ms) | 整波 P95 首窗 / 次窗：对照 → 候选 (ms) | 第 1 波 Q=169 模型调用：对照 → 候选 (ms) |
+| --- | ---: | ---: | ---: |
+| H800-0 | 162.88 / 127.13 → 141.80 / 127.63 | 221.74 / 209.49 → 225.95 / 202.50 | 941.57 → 220.25 |
+| H800-4 | 141.11 / 126.84 → 150.99 / 128.03 | 225.76 / 206.70 → 223.46 / 208.24 | 248.30 → 538.16 |
+
+两卡候选都使用 5 MiB scratch，各命中 3 个小组、120 次连续化复制及 120 次
+norm 输出写入。四臂均在第 1 波 Q=169 组观察到一次设备分配及 2 MiB reserved
+增量，首窗其余组与次窗均无设备分配。**这个候选没有消除分配，也没有可复现的
+跨卡收益，默认关闭。** 计数不能确定候选中的分配是否仍由原调用触发。
+即使移除上一轮正好捕获的 135.4 ms 单次停顿，按每个 32 波窗只发生一次计算，
+也仅省约 4.2 ms/波；不能用这个单点解释目前所有负载的等 Q 整波差距。
+
+每卡对拍两个 32 波窗的实算 decoder/prompt Q、M2T、交付、预算及采样指纹、
+全部 90 个逐题回执；四臂均退出 0。原始数据保留在 n164 的
+`scheduler-prompt-packed-qk-20261205-{packed,control}-h{0,4}`。
+复算 `python -m tools.mixedq_prompt_trace_report --prompt-scratch-ab PACKED CONTROL`，
+传入各自的 `1-tuned_decoder_moe` 目录；候选为 `SCHEDULER_PROMPT_QK_SCRATCH=2`。
+后续优先找每波反复付费的工作：在不提前提交 decoder 的前提下，拆分旧请求元数据
+准备和新 prompt 的依赖，并按稳态同 Q 墙钟验证。
+
 #### 打包上传 prompt 元数据
 
 将 prompt 的 `ForwardBatch` 整数列按 dtype 打包，Triton 的 Q/K 指针、索引和零向量也

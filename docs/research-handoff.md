@@ -41,6 +41,9 @@ CUDA API 与线程时间线确认阻塞点，不能把 CUDA event 的跨度当�
 其中 135.40 ms 落在 `aten::empty_like` 触发的 `cudaMalloc`；128 第 37 波本次
 未复现历史长尾。这是插桩归因，不是速度验收；下一步定位该次分配的真实调用点和
 张量，再决定局部复用或预置的对照。
+[共享 Q/K 输入和输出 scratch](mixedq/scheduler-32round.md#同时复用小批-prefill-的-qk-连续化输入和-norm-输出)
+双卡都命中 120 次连续化复制和 120 次 norm，但仍有 Q=169 的一次 2 MiB 设备分配。
+首窗一快一慢、次窗均未改善，不启用；把主线转回每波都付费的准备和等待。
 
 **12 月 5 日，Host KV 同期等 Q 对照。** [128 / 256 并发](mixedq/scheduler-32round.md#host-kv-与冻结-optimus-的同期等-q-对照)：
 各窗实际 decoder Q 差异均 ≤0.26%。128 的首窗比 Optimus 少用 12.77% 墙钟，

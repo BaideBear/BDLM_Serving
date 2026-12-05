@@ -958,7 +958,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      unique_prompt_ownership=unique_prompt_ownership, decoder_forward=tuned_forward,
                      prefill_forward=tuned_forward if tune_prefill_moe else None)
     prompt_scratch = None
-    if os.environ.get("SCHEDULER_PROMPT_QK_SCRATCH") == "1":
+    prompt_scratch_mode = os.environ.get("SCHEDULER_PROMPT_QK_SCRATCH", "0")
+    if prompt_scratch_mode not in {"0", "1", "2"}:
+        raise ValueError("prompt Q/K scratch must be 0 (off), 1 (output) or 2 (packed input and output)")
+    if prompt_scratch_mode != "0":
         from functools import partial
 
         from bdlm_serving.runtime.mixedq_prompt_scratch import PromptQKNormScratch
@@ -966,9 +969,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         if not prefill_kv_only or not tune_prefill_moe or mixed_prefill or delayed_prefill:
             raise ValueError("Q/K scratch requires standalone eager KV-only prefill with the tuned model")
         started = perf_counter_ns()
-        prompt_scratch = PromptQKNormScratch(runner.model, max_rows=512)
+        prompt_scratch = PromptQKNormScratch(runner.model, max_rows=512, pack_input=prompt_scratch_mode == "2")
         driver.prefill_forward = partial(prompt_scratch.run, tuned_forward)
-        report["prompt_qk_scratch"] = dict(bytes=prompt_scratch.bytes, setup_ms=elapsed(started), max_rows=512)
+        report["prompt_qk_scratch"] = dict(bytes=prompt_scratch.bytes, setup_ms=elapsed(started), max_rows=512,
+                                         packed_input=prompt_scratch_mode == "2")
     fa2_reuse = None
     if os.environ.get("SCHEDULER_FA2_WORKSPACE_REUSE") == "1":
         from bdlm_serving.runtime.mixedq_backends import DecoderFA2Workspace
@@ -1497,10 +1501,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
 
     trace_unpack_ms = 0.
     if prompt_scratch is not None:
-        if prompt_scratch.calls == 0:
+        if prompt_scratch.calls == 0 or (prompt_scratch_mode == "2" and not prompt_scratch.packed_copies):
             raise RuntimeError("prompt Q/K scratch was never used")
         report["prompt_qk_scratch"].update(eligible_groups=prompt_scratch.eligible_groups,
-                                            norm_calls=prompt_scratch.calls)
+                                            norm_calls=prompt_scratch.calls, packed_copies=prompt_scratch.packed_copies)
     if packed_trace is not None:
         tick = perf_counter_ns()
         rounds, warmup, sample_steps, initial_decoder_receipts, completed = marshal.loads(packed_trace)
