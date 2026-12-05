@@ -1,6 +1,6 @@
 import pytest
 
-from tools.mixedq_scheduler_report import _summarize_row_target_abba
+from tools.mixedq_scheduler_report import _summarize_near_host, _summarize_row_target_abba
 
 
 @pytest.fixture
@@ -42,3 +42,19 @@ def test_abba_rejects_wrong_order_and_fallback(arm):
     runs[2]["fallback_rounds"] = 1
     with pytest.raises(ValueError, match="fell back"):
         _summarize_row_target_abba(runs, {}, [])
+
+
+def test_near_host_keeps_disjoint_wall_and_nested_timers_separate():
+    wave = dict(
+        wall_ms=120, prefill_ms=10, iteration_wall_ms=90, forward_cuda_ms=4,
+        phase_wall_ms={"model_submit": 10, "sample_and_commit": 80},
+        phase_thread_ms={"model_submit": 9, "sample_and_commit": 12},
+        thread_wall_components={"wave_thread_ms": 29, "prefill_thread_ms": 5},
+        gc_events_ms=[[30, 0, 3]],
+    )
+    ms = _summarize_near_host([wave, wave])["ms"]
+    assert sum(ms[f"outer_{name}"]["mean"] for name in ("prefill", "decoder", "outside")) == 120
+    assert ms["non_thread_sample_and_commit"]["mean"] == 68
+    assert ms["inline_gc"]["mean"] == 3
+    with pytest.raises(ValueError, match="wall ledger"):
+        _summarize_near_host([dict(wave, wall_ms=95), wave])

@@ -7,6 +7,11 @@
 **12 月 3 日，连续组批调度。** [32 轮实验任务书（原文）](mixedq/scheduler-32round-plan-v2-2026-12-03.md)。
 在本轮 TimeDB 完成后，先用封存的 TPF 曲线与时延查表做多选背包，再对照 Native 和原版 Optimus。
 
+**12 月 5 日，近 Q 在线诊断。** [256 近 Q 对照与 128 线程计时](mixedq/scheduler-32round.md#decoder-实算-q-对齐后的在线差距)。
+同 FIFO 的 256 并发 SGLang/Optimus 实算 2,283.25/2,278.89 Q/波，交付
+3,634.52/4,216.76 token/s；实际补入工作量未对齐。128 同账本的结算尾延迟主要不在
+执行线程上，但具体等待原因未确认。新批 90 题两臂均为 57/90，GPU 0、4 已恢复占用。
+
 **12 月 5 日，同 FIFO Optimus 与模型前向重放。** [在线对照与形状证据](mixedq/scheduler-32round.md#同-fifo-的-optimus-基线与同形状模型前向)。
 同卡同 FIFO、128 / 256 并发的 Optimus 实测 2,530.32 / 4,216.76 token/s。
 在 16 个配对形状上，SGLang FA2/FA3 的同步模型调用均短于 Optimus。128 近 Q 的在线

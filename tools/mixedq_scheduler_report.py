@@ -1482,10 +1482,10 @@ def read_row_sweep(paths):
     return windows
 
 
-def read_optimus_admission(path, cap):
+def read_optimus_admission(path, cap, measured=MEASURED):
     raw = path.read_bytes()
     events = [json.loads(line) for line in raw.splitlines()]
-    if not events or any(not 0 <= e["completed_decoder_waves"] < WARMUP+MEASURED for e in events):
+    if not events or any(not 0 <= e["completed_decoder_waves"] < WARMUP+measured for e in events):
         raise ValueError(f"{path}: invalid Optimus admission trace")
     result = {"sha256": sha256(raw).hexdigest(), "events_total": len(events)}
     for name, events in (
@@ -1672,6 +1672,11 @@ def main():
     optimus_recheck = commands.add_parser("optimus-recheck")
     optimus_recheck.add_argument("lanes", type=Path, nargs="+")
     optimus_recheck.add_argument("--abba-summary", type=Path, required=True)
+    near = commands.add_parser("near-optimus")
+    near.add_argument("window", type=Path)
+    near.add_argument("optimus_lane", type=Path)
+    near.add_argument("--corpus", type=Path, required=True)
+    near.add_argument("--checkpoint", type=Path, required=True)
     sweep = commands.add_parser("row-sweep")
     sweep.add_argument("windows", type=Path, nargs="+")
     row_targets = commands.add_parser("row-targets")
@@ -1742,6 +1747,9 @@ def main():
         batches = load_json(args.abba_summary)["batches"]
         print(json.dumps({"batches": [read_optimus_recheck(lane, batch)
                                       for lane, batch in zip(args.lanes, batches, strict=True)]},
+                         ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "near-optimus":
+        print(json.dumps(read_near_optimus(args.window, args.optimus_lane, args.corpus, args.checkpoint),
                          ensure_ascii=False, allow_nan=False, indent=2))
     elif args.command == "row-sweep":
         print(json.dumps(read_row_sweep(args.windows), ensure_ascii=False, allow_nan=False, indent=2))
@@ -1852,6 +1860,66 @@ def read_optimus_recheck(lane, abba_batch):
             }
     return dict(n=n, gpu_uuid=gpu, seed=abba_batch["seed"], queue_sha256=abba_batch["queue_sha256"],
                 optimus=online, shape_file_sha256=source["shape_sha256"], frames=frames)
+
+
+def _summarize_near_host(waves):
+    parts = defaultdict(list)
+    for w in waves:
+        decoder = w["phase_wall_ms"]
+        wall = w["wall_ms"]
+        thread = w["thread_wall_components"]
+        if (not isclose(sum(decoder.values()), w["iteration_wall_ms"])
+                or wall + .001 < w["prefill_ms"] + w["iteration_wall_ms"]
+                or any(value < 0 for value in decoder.values())):
+            raise ValueError("SGLang per-wave wall ledger does not reconcile")
+        # The outer thread timer is read just after the outer wall timestamp.
+        # GPU events and GC observations are diagnostic views, not extra wall.
+        pairs = {
+            "wave": (wall, thread["wave_thread_ms"]),
+            "prefill": (w["prefill_ms"], thread["prefill_thread_ms"]),
+            **{name: (decoder[name], cpu) for name, cpu in w["phase_thread_ms"].items()},
+        }
+        disjoint = dict(prefill=w["prefill_ms"], decoder=w["iteration_wall_ms"],
+                        outside=wall-w["prefill_ms"]-w["iteration_wall_ms"])
+        for key, value in {**{f"outer_{k}": v for k, v in disjoint.items()},
+                           **{f"decoder_{k}": v for k, v in decoder.items()},
+                           "decoder_cuda": w["forward_cuda_ms"],
+                           "inline_gc": sum(event[2] for event in w["gc_events_ms"])}.items():
+            parts[key].append(value)
+        for name, (elapsed, cpu) in pairs.items():
+            if cpu < 0 or cpu > elapsed + .1:
+                raise ValueError(f"bad thread/wall observation for {name}")
+            parts[f"thread_{name}"].append(cpu)
+            parts[f"non_thread_{name}"].append(max(0, elapsed-cpu))
+    return dict(waves=len(waves), ms={key: dict(mean=sum(t)/len(t), **quantile_ms(t)) for key, t in parts.items()})
+
+
+def read_near_optimus(window, lane, corpus, checkpoint):
+    if any((run/"exit").read_text().strip() != "0" for run in (window.parent.parent, lane)):
+        raise ValueError("required near-Q runs did not exit successfully")
+    reference, diagnostic = (lane/arm/"elastic" for arm in ("reference", "diagnostic"))
+    pair = read_steady_row_targets([window], reference, corpus, checkpoint)
+    native, card, stats = _read_steady_optimus(diagnostic, 4, pair["n"])
+    if (card != pair["gpu_uuid"] or stats["underfilled"]
+            or any(native[k] != pair[k] for k in ("cohort", "seed", "queue_sha256"))):
+        raise ValueError("Optimus diagnostic does not match the online roster configuration")
+    admission = read_optimus_admission(diagnostic/"admission.jsonl", pair["n"], stats["decoder_F"])
+    profile = native["forward_profile"]
+    if profile["prefill_count"] != native["prefill_batches"]:
+        raise ValueError("Optimus prefill profile misses physical forwards")
+    raw = (window/"1-tuned_decoder_moe"/"rounds.jsonl").read_bytes()
+    waves = [json.loads(line) for line in raw.splitlines()]
+    if len(waves) != MEASURED or any(w["n_actual"] != pair["n"] for w in waves):
+        raise ValueError("near-Q audit needs the detailed full-occupancy first window")
+    ours = pair["sglang"][0]
+    if ours["underfilled"] or ours["fallback_rounds"] or pair["optimus"]["underfilled"]:
+        raise ValueError("near-Q interval underfilled or fell back")
+    host_profiled = ["thread_wall_components" in w for w in waves]
+    if any(host_profiled) != all(host_profiled):
+        raise ValueError("partial host timing inside the first window")
+    ours["first_window_host"] = _summarize_near_host(waves) if all(host_profiled) else None
+    pair["opt_diagnostic"] = dict(decoder_F=stats["decoder_F"], admission=admission, profile=profile)
+    return pair
 
 
 if __name__ == "__main__":

@@ -2,18 +2,22 @@
 # Reuse the sealed tuned executor; the only arm-level change is the soft Q target.
 set -euo pipefail
 umask 077
-[[ $# == 3 ]] || { echo "usage: $0 CAP_RUN_ID {0|4} {check|run}" >&2; exit 2; }
+[[ $# == 3 || $# == 4 ]] || { echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus]" >&2; exit 2; }
 run=$1
 export GPU=$2
 mode=$3
+preset=${4:-abba}
 [[ "$run" =~ ^[A-Za-z0-9][A-Za-z0-9_-]+$ && ( "$mode" == check || "$mode" == run ) ]]
 root=/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201
 src=$root/scheduler-standalone-prefill-moe-1796398295
 baseline=$root/scheduler-tuned-runtime-rows-1796399624-q3963-first-h0
 deps=/data1/project_data/gx-loopep-20261119/fastenv
-case "$GPU" in
-  0) n=256; seed=20261206; targets=(3072 3963 3963 3072) ;;
-  4) n=128; seed=20261204; targets=(1160 2009 2009 1160) ;;
+export SCHEDULER_PROFILE_HOST=0
+case "$preset:$GPU" in
+  abba:0) n=256; seed=20261206; targets=(3072 3963 3963 3072) ;;
+  abba:4) n=128; seed=20261204; targets=(1160 2009 2009 1160) ;;
+  near-optimus:0) n=256; seed=20261206; targets=(2320) ;;
+  near-optimus:4) n=128; seed=20261204; targets=(1160); export SCHEDULER_PROFILE_HOST=1 ;;
   *) exit 2 ;;
 esac
 
@@ -63,7 +67,8 @@ for key, field in [
 if str(torch.__version__) != env["torch"]:
     raise SystemExit("unexpected torch version")
 PY
-printf 'GPU=%s n=%s FIFO seed=%s, soft targets: %s\n' "$GPU" "$n" "$seed" "${targets[*]}"
+printf 'GPU=%s n=%s FIFO seed=%s, soft targets: %s (host profiling: %s)\n' \
+  "$GPU" "$n" "$seed" "${targets[*]}" "$SCHEDULER_PROFILE_HOST"
 [[ "$mode" == run ]] || exit 0
 lane=$root/$run-h$GPU
 mkdir "$lane"
