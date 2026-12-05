@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 [[ $# == 3 || $# == 4 ]] || {
-  echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus|equal-q-optimus|async-prefill|host-fa2-plan|packed-decoder-readback|reclaim-probe|batched-reclaim|stage-bias|stage-bias-tight|stage-bias-factorial|solver-comparison|solver-shadow|solver-replay]" >&2; exit 2;
+  echo "usage: $0 CAP_RUN_ID {0|4} {check|run} [abba|near-optimus|equal-q-optimus|host-kv-match128|host-kv-match256|async-prefill|host-fa2-plan|packed-decoder-readback|reclaim-probe|batched-reclaim|stage-bias|stage-bias-tight|stage-bias-factorial|solver-comparison|solver-shadow|solver-replay]" >&2; exit 2;
 }
 run=$1
 export GPU=$2
@@ -47,6 +47,15 @@ case "$preset:$GPU" in
   host-kv-leases:0|host-kv-leases:4)
     n=128; seed=20261204; targets=(1160 1160); prompt_checks=(1 1); src=$root/$run-code
     if [[ "$GPU" == 0 ]]; then host_kv_leases=(0 1); else host_kv_leases=(1 0); fi
+    ;;
+  host-kv-match128:0|host-kv-match128:4|host-kv-match256:0|host-kv-match256:4)
+    if [[ "$preset" == host-kv-match128 ]]; then
+      n=128; seed=20261204; targets=("${HOST_KV_ROW_TARGET:-1150}")
+    else
+      n=256; seed=20261206; targets=("${HOST_KV_ROW_TARGET:-2320}")
+    fi
+    [[ "${targets[0]}" =~ ^[1-9][0-9]{0,4}$ ]] || exit 2
+    prompt_checks=(1); host_kv_leases=(1); src=$root/$run-code
     ;;
   reclaim-probe:0|reclaim-probe:4|batched-reclaim:0|batched-reclaim:4)
     n=128; seed=20261204; targets=(1160)
@@ -117,7 +126,7 @@ export SCHEDULER_PAIRED_COUNTED_MENU=1 SCHEDULER_NUMERIC_MENU_COLUMNS=1 SCHEDULE
 export SCHEDULER_NUMERIC_EOS_MENU=1 SCHEDULER_BATCHED_QUOTE=1 SCHEDULER_BRACKET_PRICE=1
 export SCHEDULER_NATIVE_BUDGET_VALIDATOR=1 SCHEDULER_PACKED_PAID_HEAD=1 SCHEDULER_COMPACT_DECODER_AUDIT=1
 export SCHEDULER_UNIQUE_PROMPT_OWNERSHIP=1 SCHEDULER_TUNE_PREFILL_MOE=1 SCHEDULER_PROFILE_PREFILL=1
-if [[ "$preset" == async-prefill || "$preset" == host-fa2-plan || "$preset" == packed-decoder-readback || "$preset" == host-kv-leases ]]; then
+if [[ "$preset" == async-prefill || "$preset" == host-fa2-plan || "$preset" == packed-decoder-readback || "$preset" == host-kv-* ]]; then
   export SCHEDULER_PROFILE_PREFILL=0
 fi
 
@@ -127,7 +136,7 @@ if [[ "$src" != "$sealed" ]]; then
   difference=$(LC_ALL=C diff -qr --exclude=__pycache__ "$sealed" "$src") || diff_rc=$?
   expected=()
   changed=(bdlm_serving/runtime/mixedq_request_srt.py tools/mixedq_h800_screen.sh tools/mixedq_scheduler32.py)
-  if [[ "$preset" == async-prefill || "$preset" == host-kv-leases ]]; then
+  if [[ "$preset" == async-prefill || "$preset" == host-kv-* ]]; then
     changed=(bdlm_serving/runtime/mixedq_request_srt.py tools/mixedq_scheduler32.py)
   fi
   if [[ "$preset" == stage-bias* || "$preset" == solver-* ]]; then
@@ -143,7 +152,7 @@ if [[ "$src" != "$sealed" ]]; then
     if [[ "$preset" == reclaim-probe && "$relative" == tools/* ]]; then continue; fi
     expected+=("Files $sealed/$relative and $src/$relative differ")
   done
-  if [[ "$preset" == host-kv-leases ]]; then
+  if [[ "$preset" == host-kv-* ]]; then
     expected=("Only in $src/bdlm_serving/runtime: mixedq_host_kv.py" "${expected[@]}")
   fi
   if [[ "$preset" == stage-bias* || "$preset" == solver-* ]]; then

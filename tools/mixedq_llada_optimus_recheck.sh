@@ -2,12 +2,12 @@
 # Separate an uninstrumented FIFO reference from synchronized forward diagnostics.
 set -euo pipefail
 umask 077
-[[ $# == 3 ]] || { echo "usage: $0 RUN_ID {0|4} {check|run|replay|check-equal-q|equal-q}" >&2; exit 2; }
+[[ $# == 3 ]] || { echo "usage: $0 RUN_ID {0|4} {check|run|replay|check-equal-q|equal-q|check-equal-q128|equal-q128}" >&2; exit 2; }
 run=$1
 export GPU=$2
 mode=$3
 [[ "$run" =~ ^[A-Za-z0-9][A-Za-z0-9_-]+$ ]]
-case "$mode" in check|run|replay|check-equal-q|equal-q) ;; *) exit 2 ;; esac
+case "$mode" in check|run|replay|check-equal-q|equal-q|check-equal-q128|equal-q128) ;; *) exit 2 ;; esac
 root=/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201
 src=$root/scheduler-standalone-prefill-moe-1796398295
 case "$GPU" in
@@ -16,9 +16,10 @@ case "$GPU" in
   *) exit 2 ;;
 esac
 queue_card=$GPU
-if [[ "$mode" == *equal-q ]]; then
-  n=256; seed=20261206; queue_card=0
-fi
+case "$mode" in
+  *equal-q) n=256; seed=20261206; queue_card=0 ;;
+  *equal-q128) n=128; seed=20261204; queue_card=4 ;;
+esac
 lane=$root/$run-h$GPU
 
 cd "$src"
@@ -79,7 +80,7 @@ if (source/"upstream.commit").read_text().strip() != "7343a37b2a69337caa452f17b5
     raise SystemExit("unexpected Optimus source pin")
 PY
 printf 'GPU=%s n=%s FIFO seed=%s; mode=%s\n' "$GPU" "$n" "$seed" "$mode"
-[[ "$mode" == run || "$mode" == equal-q ]] || exit 0
+[[ "$mode" == run || "$mode" == equal-q || "$mode" == equal-q128 ]] || exit 0
 mkdir "$lane"
 trap 'rc=$?; printf "%s\n" "$rc" > "$lane/exit"' EXIT
 OPTIMUS_FORWARD_PROFILE=0 OPTIMUS_FRAMEWORK_SHAPE_ROUNDS= OPTIMUS_ADMISSION_TRACE=0 \
