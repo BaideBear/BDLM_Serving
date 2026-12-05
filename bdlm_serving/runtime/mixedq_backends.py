@@ -1,5 +1,51 @@
 """Page-size-one grouped attention. Input rows are already in attention-group order."""
+from contextlib import contextmanager
+from contextvars import ContextVar
 from itertools import accumulate
+
+_fa2_workspace = ContextVar("mixedq_decoder_fa2_workspace", default=None)
+
+
+class DecoderFA2Workspace:
+    """One wrapper for a serial eager decoder; replan all metadata each wave."""
+
+    def __init__(self, device):
+        import torch
+        from flashinfer.prefill import BatchPrefillWithPagedKVCacheWrapper
+
+        self.stream = torch.cuda.current_stream(device)
+        buffer = torch.empty(128 << 20, dtype=torch.uint8, device=self.stream.device)
+        self.wrapper = BatchPrefillWithPagedKVCacheWrapper(buffer, "NHD", backend="fa2")
+        self.generation = 0
+        self.claimed = False
+
+    @contextmanager
+    def wave(self):
+        import torch
+
+        if (_fa2_workspace.get() is not None
+                or torch.cuda.current_stream(self.stream.device) != self.stream
+                or torch.cuda.is_current_stream_capturing()):
+            raise RuntimeError("FA2 workspace requires its exclusive eager stream")
+        token = _fa2_workspace.set(self)
+        self.generation += 1
+        self.claimed = False
+        try:
+            yield
+            if not self.claimed:
+                raise RuntimeError("FA2 workspace did not receive a decoder plan")
+        finally:
+            _fa2_workspace.reset(token)
+
+    def claim(self):
+        if _fa2_workspace.get() is not self or self.claimed:
+            raise RuntimeError("expected one FA2 plan per decoder wave")
+        self.claimed = True
+        return self.wrapper, self.generation
+
+    def check(self, generation):
+        if _fa2_workspace.get() is not self or generation != self.generation:
+            raise RuntimeError("cannot execute an expired FA2 plan")
 
 
 class GroupedAttention:
@@ -120,12 +166,20 @@ class GroupedAttention:
             qptr = pointer([0, *accumulate(self.qlens)])
             kptr, indices = csr(pointer)
             ones = torch.ones(len(self.qlens), dtype=torch.int32, device=qptr.device)
-            ws = torch.empty(128 << 20, device=self.device, dtype=torch.uint8)
-            wrapper = BatchPrefillWithPagedKVCacheWrapper(ws, "NHD", backend="fa2")
+            reusable = _fa2_workspace.get()
+            if reusable is None:
+                ws = torch.empty(128 << 20, device=self.device, dtype=torch.uint8)
+                wrapper = BatchPrefillWithPagedKVCacheWrapper(ws, "NHD", backend="fa2")
+            else:
+                if qptr.is_cpu or kptr.is_cpu or indices.device != reusable.stream.device:
+                    raise RuntimeError("workspace reuse requires device-side FA2 metadata and matching device")
+                wrapper, generation = reusable.claim()
             wrapper.plan(qptr, kptr, indices, ones, hq, hkv, dim, 1,
                          q_data_type=dtype, kv_data_type=dtype, causal=False, sm_scale=scale)
 
             def run(q, k, v):
+                if reusable is not None:
+                    reusable.check(generation)
                 return wrapper.run(q, (k[:, None], v[:, None]))
         elif backend == "flashinfer_unified":
             from flashinfer.attention import BatchAttention

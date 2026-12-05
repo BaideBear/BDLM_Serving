@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from bdlm_serving.runtime import mixedq_timing as timing
-from tools.mixedq_prompt_trace_report import allocator_arm, audit_allocator, audit_prompt_scratch
+from tools.mixedq_prompt_trace_report import allocator_arm, audit_allocator, audit_fa2_workspace, audit_prompt_scratch
 
 
 @pytest.mark.parametrize("mode", ["True", "False"])
@@ -32,7 +32,7 @@ def test_allocator_ab_report_requires_matched_receipts_and_complete_counters(tmp
     windows = [
         dict(first_round=start, wall_ms=3200, decoder_F=32, actual_Q=256, M2T=64, committed=32,
              prefill_Q=64, prefill_F=32, request_rounds=32, underfilled=0, fallback_rounds=0,
-             numeric_fallback_rounds=0, standalone_prefill_wall_ms=256)
+             numeric_fallback_rounds=0, standalone_prefill_wall_ms=256, decoder_bind_ms=192)
         for start in (0, 32)
     ]
     rows = [
@@ -68,6 +68,11 @@ def test_allocator_ab_report_requires_matched_receipts_and_complete_counters(tmp
     receipt = dict(bytes=128, eligible_groups=1, norm_calls=40)
     (paths[0] / "summary.json").write_text(json.dumps(dict(summary, prompt_qk_scratch=receipt)))
     assert audit_prompt_scratch(*paths)["scratch_setup"] == receipt
+    with pytest.raises(ValueError, match="both windows"):
+        audit_fa2_workspace(*paths)
+    (paths[0] / "summary.json").write_text(json.dumps(dict(
+        summary, fa2_workspace_reuse=dict(waves=72, setup_ms=1))))
+    assert audit_fa2_workspace(*paths)["reuse"]["windows"][0]["decoder_bind_ms_per_wave"] == 6
     del rows[0]["groups"][0]["model_allocator_delta"]["num_ooms"]
     with pytest.raises(ValueError, match="counter was not captured"):
         allocator_arm(summary)

@@ -158,6 +158,28 @@ def audit_prompt_scratch(scratch, control):
                 control=dict(window_peak_allocated_bytes=b["window_peak_allocated_bytes"], windows=allocator_arm(b)))
 
 
+def audit_fa2_workspace(reuse, control):
+    _, (a, b), provenance = _paired_allocations((reuse, control))
+    setup = a.get("fa2_workspace_reuse", {})
+    if setup.get("waves", 0) < 72 or b.get("fa2_workspace_reuse") is not None:
+        raise ValueError("expected the persistent FA2 workspace to run both windows")
+
+    def arm(s):
+        rows = s["prompt_trace"]
+        windows = []
+        for start, window in zip((0, 32), s["steady_windows"], strict=True):
+            wall = sorted(r["wall_ms"] for r in rows[start:start+32])
+            windows.append(dict(wall_per_wave_ms=window["wall_ms"]/32,
+                                p95_wave_ms=wall[ceil(.95*len(wall))-1],
+                                actual_decoder_q=window["actual_Q"], m2t=window["M2T"],
+                                delivered_per_s=window["committed"]/(window["wall_ms"]/1000),
+                                decoder_bind_ms_per_wave=window["decoder_bind_ms"]/32,
+                                prefill_ms_per_wave=window["standalone_prefill_wall_ms"]/32))
+        return dict(windows=windows, window_peak_allocated_bytes=s["window_peak_allocated_bytes"])
+
+    return dict(**provenance, setup=setup, reuse=arm(a), control=arm(b))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", type=Path, help="traced 1-tuned_decoder_moe receipt")
@@ -167,8 +189,11 @@ def main():
                        help="instead compare traced allocator enabled and disabled receipts")
     modes.add_argument("--prompt-scratch-ab", action="store_true",
                        help="instead compare traced prompt Q/K scratch and control receipts")
+    modes.add_argument("--fa2-workspace-ab", action="store_true",
+                       help="instead compare traced persistent and per-wave FA2 workspace receipts")
     args = parser.parse_args()
-    report = audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab else audit
+    report = (audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab
+              else audit_fa2_workspace if args.fa2_workspace_ab else audit)
     print(json.dumps(report(args.trace, args.control), allow_nan=False, indent=2))
 
 

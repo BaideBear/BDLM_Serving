@@ -969,6 +969,17 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         prompt_scratch = PromptQKNormScratch(runner.model, max_rows=512)
         driver.prefill_forward = partial(prompt_scratch.run, tuned_forward)
         report["prompt_qk_scratch"] = dict(bytes=prompt_scratch.bytes, setup_ms=elapsed(started), max_rows=512)
+    fa2_reuse = None
+    if os.environ.get("SCHEDULER_FA2_WORKSPACE_REUSE") == "1":
+        from bdlm_serving.runtime.mixedq_backends import DecoderFA2Workspace
+
+        if (not driver.use_private_layout or not driver.direct_transport or delayed_prefill or mixed_prefill
+                or os.environ.get("SCHEDULER_HOST_KV_LEASES") != "1"
+                or os.environ.get("SCHEDULER_HOST_FA2_METADATA") == "1"):
+            raise ValueError("FA2 workspace reuse requires serial standalone prefill and private Host KV")
+        mark = perf_counter_ns()
+        fa2_reuse = DecoderFA2Workspace(runner.device)
+        fa2_setup_ms = elapsed(mark)
     capacity = driver.available()
     if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
@@ -1248,11 +1259,12 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     live.state.audit_prewrite_head = i < WARMUP
             timer.begin()
             record_decoder_trace = not (compact_decoder_audit and following and tail_delivery is None)
-            paid = driver.decode(one_wave=True, budget_source=None if ordered_budget else budget_source,
-                                 ordered_budget_source=ordered_budget_source if ordered_budget else None,
-                                 eligible=previous,
-                                 prompt_jobs=deferred if run_mixed else (),
-                                 ordered_budget_validator=budget_validator, record_trace=record_decoder_trace)
+            with fa2_reuse.wave() if fa2_reuse is not None else nullcontext():
+                paid = driver.decode(one_wave=True, budget_source=None if ordered_budget else budget_source,
+                                     ordered_budget_source=ordered_budget_source if ordered_budget else None,
+                                     eligible=previous,
+                                     prompt_jobs=deferred if run_mixed else (),
+                                     ordered_budget_validator=budget_validator, record_trace=record_decoder_trace)
             timing = timer.finish()
             if replay_results is not None:
                 actual = wave_outcome(ready, inputs, paid, special)
@@ -1499,6 +1511,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                            if steady_windows > 1 else {}),
                         **({"prompt_trace": prompt_trace.collect(steady_rounds)}
                            if prompt_trace is not None else {}),
+                        **({"fa2_workspace_reuse": dict(waves=fa2_reuse.generation, setup_ms=fa2_setup_ms)}
+                           if fa2_reuse is not None else {}),
                         **({"prompt_qk_scratch": report["prompt_qk_scratch"]}
                            if prompt_scratch is not None else {}),
                         **({"quality": dict(requests=list(quality_results.values()), followup=dict(followup),

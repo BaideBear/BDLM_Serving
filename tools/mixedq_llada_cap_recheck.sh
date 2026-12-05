@@ -122,6 +122,9 @@ if [[ ${SCHEDULER_PROMPT_QK_AB:-0} == 1 ]]; then
   [[ "$preset" == host-kv-match* && "$PYTORCH_ALLOC_CONF" == expandable_segments:True ]] || exit 2
   export SCHEDULER_PROMPT_TRACE=1 SCHEDULER_PROMPT_ALLOC_STATS=1
 fi
+if [[ ${SCHEDULER_FA2_WORKSPACE_AB:-0} == 1 ]]; then
+  [[ "$preset" == host-kv-match* && "$PYTORCH_ALLOC_CONF" == expandable_segments:True ]] || exit 2
+fi
 export CHECKPOINT=/data0/ysy/models/LLaDA2.1-mini
 export WORKLOAD_CORPUS="${root%/*}/response-extension-20261201/samples.json"
 export SCHEDULER_TPF_ATLAS="$root/scheduler32-inputs-1203/response-llada21.json"
@@ -173,6 +176,11 @@ if [[ "$src" != "$sealed" ]]; then
   done
   if [[ "$preset" == host-kv-* ]]; then
     expected=("Only in $src/bdlm_serving/runtime: mixedq_host_kv.py" "${expected[@]}")
+    if [[ ${SCHEDULER_FA2_WORKSPACE_AB:-0} == 1 ]]; then
+      expected+=("Files $sealed/bdlm_serving/runtime/mixedq_backends.py and $src/bdlm_serving/runtime/mixedq_backends.py differ")
+      difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
+      mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
+    fi
     if [[ ${SCHEDULER_PROMPT_QK_AB:-0} == 1 ]]; then
       expected=("${expected[0]}" "Only in $src/bdlm_serving/runtime: mixedq_prompt_scratch.py" "${expected[@]:1}")
       difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
