@@ -236,6 +236,48 @@ def _matched_host_kv_windows(paths):
     return dict(gpu_uuid=gpu, matched_quality_receipts=len(qa)), keys, windows
 
 
+def summarize_prompt_readiness(samples):
+    order = ("after_prefill", "before_layout", "after_layout", "forward_batch", "bind_host_checks",
+             "ownership_operands", "ownership_check_and_sync", "fa2_plan", "validate_batch",
+             "after_prelaunch_checks")
+    if set(samples) != {str(i) for i in range(64)}:
+        raise ValueError("prompt probe must cover both complete measured windows")
+    result = []
+    for start in (0, 32):
+        first_ready, times = defaultdict(int), defaultdict(list)
+        for i in range(start, start+32):
+            sample = samples[str(i)]
+            marks = sample["checkpoints"]
+            if not marks and "prompt_q" not in sample:
+                first_ready["no_prompt"] += 1
+                continue
+            if sample.get("prompt_q", 0) <= 0 or set(marks) != set(order):
+                raise ValueError(f"missing readiness checkpoint in wave {i}")
+            ready = [marks[k]["ready"] for k in order]
+            host_ms = [marks[k]["ms_since_submit"] for k in order]
+            if not ready[-1] or ready != sorted(ready) or host_ms != sorted(host_ms) or host_ms[0] < 0:
+                raise ValueError(f"invalid readiness timeline in wave {i}")
+            first_ready[order[ready.index(True)]] += 1
+            for stage, ms in zip(order, host_ms, strict=True):
+                times[stage].append(ms)
+        result.append(dict(first_wave=start, first_ready=dict(first_ready),
+                           host_ms_p50={k: median(v) for k, v in times.items()}))
+    return result
+
+
+def audit_prompt_readiness(traced, control):
+    info, _, windows = _matched_host_kv_windows((traced, control))
+    summary = read_json(traced, "summary.json")
+    rows = summarize_prompt_readiness(summary["prompt_ready_probe"])
+    for row, (_, probe, original) in zip(rows, windows, strict=True):
+        with_prompt = 32 - row["first_ready"].get("no_prompt", 0)
+        if not 0 < with_prompt <= probe["prefill_F"]:
+            raise ValueError("prompt readiness coverage is inconsistent with the prefill ledger")
+        row.update(prefill_F=probe["prefill_F"], traced_wall_ms=probe["wall_ms"]/32,
+                   control_wall_ms=original["wall_ms"]/32)
+    return dict(**info, windows=rows)
+
+
 def audit_separate_ownership(compact, control):
     """Compare two uninstrumented runs that proved the expected check on every wave."""
     info, keys, windows = _matched_host_kv_windows((compact, control))
@@ -426,6 +468,8 @@ def main():
                        help="instead compare packed prompt metadata and the original preparation")
     modes.add_argument("--separate-ownership-ab", action="store_true",
                        help="instead compare compact and expanded separate decoder ownership checks")
+    modes.add_argument("--prompt-readiness", action="store_true",
+                       help="audit the last prompt group's stream readiness against an unprobed run")
     modes.add_argument("--slot-prefix-ab", action="store_true",
                        help="instead compare slot-vector and ResidentSlot prefixes")
     modes.add_argument("--paid-key-ab", action="store_true",
@@ -442,6 +486,7 @@ def main():
     report = (audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab
               else audit_fa2_workspace if args.fa2_workspace_ab
               else audit_joint_prelaunch if args.joint_prelaunch_ab
+              else audit_prompt_readiness if args.prompt_readiness
               else audit_prompt_metadata if args.prompt_metadata_ab
               else audit_separate_ownership if args.separate_ownership_ab
               else audit_partitioned_paid_keys if args.paid_key_ab

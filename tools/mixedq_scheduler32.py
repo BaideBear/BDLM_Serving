@@ -1126,6 +1126,18 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     steady_boundary_ns = None
     steady_gc_start = 0
     steady_rounds = steady_windows*MEASURED
+    ready_waves = tuple(map(int, os.environ.get("SCHEDULER_PROMPT_READY_WAVES", "").split()))
+    ready_probe = None
+    if ready_waves:
+        from bdlm_serving.runtime.mixedq_timing import PromptReadyProbe
+
+        if not (defer_last_prompt_check and not defer_all_prompt_checks and driver.use_private_layout
+                and not driver.audit_private_layout and not driver.private_device_validation
+                and not delayed_prefill and not mixed_prefill and not replay_rounds
+                and all(0 <= wave < steady_rounds for wave in ready_waves)):
+            raise ValueError("prompt readiness probe needs standalone deferred prompt and separate private decoder bind")
+        ready_probe = PromptReadyProbe(torch.cuda.Event(), ready_waves)
+        driver.prompt_ready_probe = ready_probe
     window_end = WARMUP+MEASURED
     steady_end = WARMUP+steady_rounds
     steady_counts = Counter()
@@ -1207,6 +1219,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             if gc_events is not None:
                 thread_start, gc_start = thread_time_ns(), len(gc_events)
             prefill_start = perf_counter_ns()
+            if ready_probe is not None:
+                ready_probe.begin(i-WARMUP)
             original_forwards = driver.physical_forwards
             previous = tuple(driver.live) if delayed_prefill else None
             first_prefill = len(report["prefill_waves"])
@@ -1216,6 +1230,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 admitted, prefill_q, prefill_profile, deferred = fill(
                     defer_first=delayed_prefill, defer_last_check=defer_last_prompt_check and i >= WARMUP)
             prefill_ms = elapsed(prefill_start)
+            if ready_probe is not None:
+                ready_probe.mark("after_prefill")
             if gc_events is not None:
                 prefill_thread_ms = (thread_time_ns()-thread_start)/1e6
             ready = tuple(driver.live) if previous is None else previous
@@ -1331,6 +1347,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                      prompt_jobs=deferred if run_mixed else (),
                                      ordered_budget_validator=budget_validator, record_trace=record_decoder_trace)
             timing = timer.finish()
+            if ready_probe is not None:
+                ready_probe.end()
             if paid_keys_ab and WARMUP <= i < steady_end:
                 hits = sum(live.state.used_partitioned_paid_keys for live in ready)
                 if bool(hits) != partitioned_paid_keys:
@@ -1613,6 +1631,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                            if steady_windows > 1 else {}),
                         **({"prompt_trace": prompt_trace.collect(steady_rounds)}
                            if prompt_trace is not None else {}),
+                        **({"prompt_ready_probe": ready_probe.samples} if ready_probe is not None else {}),
                         **({"decoder_cpu_profile": cpu_profiles} if cpu_waves else {}),
                         **({"joint_prelaunch_checks": driver.joint_prelaunch_waves}
                            if driver.joint_prelaunch_checks else {}),

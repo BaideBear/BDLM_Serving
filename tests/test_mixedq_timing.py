@@ -9,6 +9,7 @@ from bdlm_serving.runtime import mixedq_timing as timing
 from tools.mixedq_prompt_trace_report import (
     allocator_arm, audit_allocator, audit_fa2_workspace, audit_intergroup_prompt_check,
     audit_joint_prelaunch, audit_prefill_linear, audit_prompt_metadata, audit_prompt_scratch,
+    summarize_prompt_readiness,
 )
 
 
@@ -50,6 +51,37 @@ def test_decoder_cpu_probe_requires_complete_coverage():
     assert report["controller"]["calls"] == 2
     assert any(row["call"].endswith(":compile_layout") for row in report["layout"]["self"])
     assert any(row["call"].endswith(":finish") and row["calls"] == 2 for row in report["controller"]["self"])
+
+
+def test_prompt_readiness_observes_without_synchronizing():
+    queries = iter((False, True, True))
+    records = []
+    event = SimpleNamespace(record=lambda: records.append(1), query=lambda: next(queries))
+    probe = timing.PromptReadyProbe(event, [0, 1])
+    probe.begin(0)
+    probe.end()
+    probe.begin(1)
+    probe.record(23)
+    probe.mark("after_prefill")
+    probe.mark("after_layout")
+    probe.mark("after_prelaunch_checks")
+    probe.end()
+    assert records == [1]
+    assert probe.samples[0] == {"checkpoints": {}}
+    assert probe.samples[1]["prompt_q"] == 23
+    assert [v["ready"] for v in probe.samples[1]["checkpoints"].values()] == [False, True, True]
+
+
+def test_prompt_readiness_summary_requires_all_stages():
+    order = ("after_prefill", "before_layout", "after_layout", "forward_batch", "bind_host_checks",
+             "ownership_operands", "ownership_check_and_sync", "fa2_plan", "validate_batch",
+             "after_prelaunch_checks")
+    samples = {str(i): dict(prompt_q=20, checkpoints={
+        name: dict(ready=j >= 3, ms_since_submit=j) for j, name in enumerate(order)}) for i in range(64)}
+    assert summarize_prompt_readiness(samples)[0]["first_ready"] == {"forward_batch": 32}
+    del samples["8"]["checkpoints"]["ownership_operands"]
+    with pytest.raises(ValueError, match="missing readiness checkpoint"):
+        summarize_prompt_readiness(samples)
 
 
 @pytest.mark.parametrize("mode", ["True", "False"])

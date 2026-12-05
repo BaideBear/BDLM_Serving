@@ -458,6 +458,7 @@ class _Driver:
         self.prompt_trace = None
         self.prefill_samples = []
         self.pending_prompt_check = None
+        self.prompt_ready_probe = None
         self.decoder_wave = 0
         self.physical_forwards = 0
         report["request_protocol"] = "fixed_request_v1" if frozen else "legacy_head_smoke"
@@ -651,7 +652,11 @@ class _Driver:
         packed_prompt = kv_only and getattr(self, "packed_prompt_metadata", False)
         timing = self.decoder_timing if selected is not None else self.prefill_timing
         prompt_trace = self.prompt_trace if kv_only else None
+        ready_probe = self.prompt_ready_probe
+        observe_ready = ready_probe is not None and ready_probe.tracking_prompt
         if selected is not None:
+            if observe_ready:
+                ready_probe.mark("before_layout")
             options = {"reuse_committed": True} if self.reuse_committed_residents else {}
             if self.use_committed_prefix:
                 options["use_prefix"] = True
@@ -711,6 +716,8 @@ class _Driver:
                 receipt = plan.receipt if plan is not None else _decoder_receipt(selected, self.frozen, **options)
             if timing:
                 timing.mark("receipt_and_validation_plan")
+            if observe_ready:
+                ready_probe.mark("after_layout")
         if selected is not None and self.schedule_transport and not direct_decoder:
             from sglang.srt.managers.schedule_batch import ScheduleBatch
             from sglang.srt.model_executor.forward_batch_info import ForwardBatch
@@ -747,9 +754,10 @@ class _Driver:
             if self.frozen and batch.seq_lens_cpu.tolist() != [end for _, _, end, _ in jobs]:
                 raise RuntimeError("Native sequence ends differ from the frozen projection")
         else:
-            bind_clock = (DecoderBindClock(prompt_pending=self.pending_prompt_check is not None)
+            bind_clock = (DecoderBindClock(prompt_pending=self.pending_prompt_check is not None,
+                                           readiness=ready_probe if observe_ready else None)
                           if timing and layout is not None and not self.audit_private_layout
-                          and self.profile_decoder_bind else None)
+                          and (self.profile_decoder_bind or observe_ready) else None)
             if packed_prompt:
                 batch = _forward_batch(self.runner, all_jobs, batch_uploads=True, async_uploads=True)
             elif layout is None:
@@ -844,6 +852,8 @@ class _Driver:
         else:
             self.drain_prelaunch_checks(deferred_bound)
             self.joint_prelaunch_waves += 1
+        if selected is not None and observe_ready:
+            ready_probe.mark("after_prelaunch_checks")
         if selected is not None and self.decoder_forward is not None:
             model_forward = self.decoder_forward
         elif kv_only and self.prefill_forward is not None:
@@ -866,6 +876,8 @@ class _Driver:
                     or outputs.shape != (batch.extend_num_tokens, self.runner.model.config.hidden_size)
                     or outputs.device != slots.device):
                 raise RuntimeError("Expected one finite hidden-state row per physical prefill input")
+            if defer_prompt_check and ready_probe is not None:
+                ready_probe.record(batch.extend_num_tokens)
             self.pending_prompt_check = _finite_extrema(outputs)
             if prompt_trace is not None:
                 prompt_trace.mark("finite_enqueue")

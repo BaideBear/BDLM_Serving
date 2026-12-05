@@ -354,15 +354,71 @@ class WaveTiming:
         return result
 
 
+class PromptReadyProbe:
+    """Observe a final prefill group's readiness without waiting for it."""
+
+    def __init__(self, event, waves):
+        self.event = event
+        self.waves = frozenset(waves)
+        self.active = None
+        self.samples = {}
+
+    @property
+    def tracking_prompt(self):
+        return self.active is not None and "prompt_q" in self.active
+
+    def begin(self, wave):
+        if self.active is not None:
+            raise RuntimeError("prompt readiness probe was not closed before the next wave")
+        if wave in self.waves:
+            self.active = self.samples[wave] = dict(checkpoints={})
+
+    def record(self, rows):
+        if self.active is None:
+            return
+        if "prompt_q" in self.active:
+            raise RuntimeError("prompt probe requires exactly one deferred prompt group per wave")
+        self.event.record()
+        self.active.update(prompt_q=rows, submitted_ns=time.perf_counter_ns())
+
+    def mark(self, stage):
+        sample = self.active
+        if self.tracking_prompt:
+            marks = sample["checkpoints"]
+            if stage in marks:
+                raise RuntimeError(f"duplicate prompt readiness checkpoint {stage}")
+            ready = self.event.query()
+            marks[stage] = dict(ready=ready, ms_since_submit=(time.perf_counter_ns()-sample["submitted_ns"])/1e6)
+
+    def end(self):
+        if self.active is None:
+            return
+        sample = self.active
+        self.active = None
+        if "prompt_q" not in sample:
+            return
+        sample.pop("submitted_ns")
+        marks = sample["checkpoints"]
+        if not marks.get("after_prelaunch_checks", {}).get("ready"):
+            raise RuntimeError("prompt completion not observed after mandatory prelaunch validation")
+        ready = [mark["ready"] for mark in marks.values()]
+        if ready != sorted(ready):
+            raise RuntimeError("prompt stream event became incomplete after completion")
+
+
 class DecoderBindClock:
     """Host intervals; no additional device events or synchronization."""
 
-    def __init__(self, *, prompt_pending):
+    def __init__(self, *, prompt_pending, readiness=None):
         self.wall_start = time.perf_counter_ns()
         self.thread_start = time.thread_time_ns()
         self.data = dict(prompt_pending=prompt_pending, stages={})
+        self.readiness = readiness
 
     def mark(self, stage):
+        if self.readiness is not None and stage in {"forward_batch", "bind_host_checks", "ownership_operands",
+                                                     "ownership_check_and_sync", "fa2_plan", "validate_batch"}:
+            self.readiness.mark(stage)
         wall, thread = time.perf_counter_ns(), time.thread_time_ns()
         self.data["stages"][stage] = dict(wall_ms=(wall-self.wall_start)/1e6,
                                           thread_ms=(thread-self.thread_start)/1e6)
