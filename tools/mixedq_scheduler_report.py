@@ -1558,6 +1558,48 @@ def plot_row_sweep(data, out):
     plt.close(fig)
 
 
+def plot_steady_row_targets(data, out):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    batches = sorted(data["batches"], key=lambda b: b["n"])
+    fig, grid = plt.subplots(len(batches), 3, squeeze=False,
+                             figsize=(12.5, 3.15 * len(batches)), layout="constrained")
+    for batch, axes in zip(batches, grid, strict=True):
+        grouped = defaultdict(list)
+        for run in batch["sglang"]:
+            grouped[run["target_Q"]].append(run)
+        baseline = batch["optimus"]
+        for ax, measure, label in zip(
+            axes,
+            (lambda r: r["wall_ms"] / r["decoder_F"], lambda r: r["tpf"], lambda r: r["committed_tps"]),
+            ("Wall (ms / wave)", "TPF (M2T / wave)", "Delivered token/s"),
+            strict=True,
+        ):
+            points = []
+            for target, runs in sorted(grouped.items()):
+                x = [r["actual_Q"] / r["decoder_F"] for r in runs]
+                y = [measure(r) for r in runs]
+                point = median(x), median(y)
+                points.append(point)
+                ax.scatter(x, y, facecolors="white", edgecolors="#067875", zorder=3)
+                ax.annotate(f"cap {target:,}", point, xytext=(0, 8),
+                            textcoords="offset points", ha="center", fontsize=7)
+            ax.plot(*zip(*points), color="#067875", linewidth=1.2, label="SGLang target medians")
+            ax.axhline(measure(baseline), color="#a44a18", linestyle="--", linewidth=1,
+                       label="Optimus IBS + T2T")
+            ax.scatter(baseline["actual_Q"] / baseline["decoder_F"], measure(baseline),
+                       color="#a44a18", marker="D", s=23, zorder=3)
+            ax.set(title=f"Batch {batch['n']}", xlabel="Actual Q / decoder wave", ylabel=label)
+            ax.grid(alpha=.18)
+            ax.margins(x=.13, y=.22)
+    handles, labels = grid[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside upper center", frameon=False, ncols=2)
+    fig.savefig(out, dpi=165)
+    plt.close(fig)
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -1576,6 +1618,9 @@ def main():
     row_targets.add_argument("--optimus", type=Path, required=True)
     row_targets.add_argument("--corpus", type=Path, required=True)
     row_targets.add_argument("--checkpoint", type=Path, required=True)
+    row_targets_plot = commands.add_parser("row-targets-plot")
+    row_targets_plot.add_argument("summary", type=Path)
+    row_targets_plot.add_argument("--out", type=Path, required=True)
     render = commands.add_parser("plot")
     render.add_argument("summary", type=Path)
     render.add_argument("--out", type=Path, required=True)
@@ -1635,6 +1680,8 @@ def main():
     elif args.command == "row-targets":
         print(json.dumps(read_steady_row_targets(args.windows, args.optimus, args.corpus, args.checkpoint),
                          ensure_ascii=False, allow_nan=False, indent=2))
+    elif args.command == "row-targets-plot":
+        plot_steady_row_targets(load_json(args.summary), args.out)
     elif args.command == "row-sweep-plot":
         plot_row_sweep(load_json(args.summary), args.out)
     elif args.command == "steady-moe":
