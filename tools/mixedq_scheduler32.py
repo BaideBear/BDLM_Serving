@@ -2141,6 +2141,19 @@ def main():
         env["decoder_moe_table_sha256"] = sha256(raw).hexdigest()
 
     def measure(runner, cfg, report, bind):
+        if os.environ.get("SCHEDULER_PREFILL_WIDTH_PROBE") == "1":
+            from tools.mixedq_llada_timedb_replay import standalone_prefill_width_probe
+
+            if not (args.tune_prefill_moe and decoder_moe_configs and args.use_prefill_kv_only
+                    and args.unique_prompt_ownership and args.count >= 64):
+                raise ValueError("prefill geometry probe requires the tuned standalone KV-only path")
+            forward = _configured_moe_forward(runner.forward, decoder_moe_configs)
+            cases = standalone_prefill_width_probe(runner, cfg, bind, prompts, forward)
+            args.out.mkdir()
+            dump(args.out/"summary.json", dict(status="complete", scope="isolated prefill KV width probe",
+                                               gpu_uuid=report["gpu_uuid"], queue_sha256=env["queue_sha256"],
+                                               cases=cases))
+            return
         if args.paired_logit_check:
             from bdlm_serving.runtime.mixedq_request_srt import _all_finite_logits
 

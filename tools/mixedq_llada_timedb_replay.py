@@ -22,7 +22,7 @@ def read_rows(path):
 class MixedLayerTrace:
     """Compare actual native activations at named boundaries on two isolated inputs."""
 
-    def __init__(self, runner, decoder_rows, prompt_rows, n_layers, stack):
+    def __init__(self, runner, decoder_rows, prompt_rows, n_layers, stack, *, stages=None):
         self.rows = {"decoder": decoder_rows, "prompt": prompt_rows}
         self.route = None
         self.refs = {part: {} for part in self.rows}
@@ -46,7 +46,7 @@ class MixedLayerTrace:
                 ("mlp_output", mlp, False),
                 ("residual_output", block, False),
             ):
-                if module is not None:
+                if module is not None and (stages is None or label in stages):
                     self.watch(stack, module, f"{i}.{label}", capture_input=capture_input)
 
     def watch(self, stack, module, name, *, capture_input=False):
@@ -89,6 +89,95 @@ class MixedLayerTrace:
                 raise RuntimeError(f"incomplete module trace for {part}")
             first[part] = next((name for name, row in stages.items() if row["different"]), None)
         return dict(first_difference=first, stages=self.metrics)
+
+
+def standalone_prefill_width_probe(runner, cfg, bind, prompts, forward):
+    """Repack fixed prompt jobs while retaining live KV ownership and slots."""
+    import torch
+
+    from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
+    from bdlm_serving.runtime.mixedq_request import RequestSpec
+    from bdlm_serving.runtime.mixedq_request_srt import _Driver, _forward_batch
+    from bdlm_serving.runtime.mixedq_srt import bind_prompt
+
+    if len(prompts) < 64:
+        raise ValueError("prefill probe requires at least 64 registered FIFO prompts")
+    driver = _Driver(runner, cfg, bind, {}, frozen=True, audit_kv=False, prefill_kv_only=True,
+                     prefill_backend="sglang_triton", unique_prompt_ownership=True)
+    capacity = driver.available()
+    pool = runner.token_to_kv_pool
+    buffers = [tensor for layer in range(driver.layers) for tensor in pool.get_kv_buffer(layer)]
+    cases = []
+    try:
+        jobs = []
+        for i, (_, ids) in enumerate(prompts[:64]):
+            spec = RequestSpec(f"prefill-probe-{i}", ids, 32, 512)
+            live = driver.admit(FrozenState(spec, 156895, (156892,), driver.vocab))
+            jobs.append((live, tuple(range(len(ids))), len(ids), 0))
+        driver.reserve_wave(jobs)
+
+        for n in (33, 64):
+            first, rest = jobs[:32], jobs[32:n]
+            row_counts = tuple(sum(job[2] for job in group) for group in (first, rest))
+            if sum(row_counts) > runner.server_args.max_prefill_tokens:
+                raise ValueError("merged probe exceeds the real prefill row limit")
+            slots = torch.tensor([slot for live, _, end, _ in jobs[:n] for slot in live.slots[:end]],
+                                 device=runner.device, dtype=torch.long)
+            if slots.numel() != sum(row_counts) or slots.unique().numel() != slots.numel():
+                raise RuntimeError("prefill probe failed to reserve unique physical rows")
+
+            def launch(group):
+                batch = _forward_batch(runner, group)
+                bind_prompt(batch, group, driver.prefill_backend, unique_ownership=True)
+                batch.bdlm_prefill_kv_only = True
+                hidden, used_graph = forward(batch)
+                if (used_graph or hidden.shape[0] != sum(job[2] for job in group)
+                        or not torch.isfinite(hidden).all().item()):
+                    raise RuntimeError("expected finite standalone eager prefill")
+
+            def run(merged, *, trace=None, reverse=False):
+                for buffer in buffers:
+                    buffer.index_fill_(0, slots, float("nan"))
+                groups = (("mixed", first + rest),) if merged else (("decoder", first), ("prompt", rest))
+                for name, group in reversed(groups) if reverse else groups:
+                    if trace is not None:
+                        trace.route = name
+                    launch(group)
+                stored = [buffer.index_select(0, slots) for buffer in buffers]
+                if not torch.stack([torch.isfinite(t).all() for t in stored]).all().item():
+                    raise RuntimeError("prefill did not write every requested KV slot")
+                return stored
+
+            with ExitStack() as stack:
+                trace = MixedLayerTrace(runner, *row_counts, 1, stack,
+                                        stages={"qkv_input", "qkv", "attention_output", "mlp_input", "mlp_output"})
+                split = run(False, trace=trace)
+                merged = run(True, trace=trace)
+                activation = trace.summarize()
+            repeated = run(False, reverse=True)
+            if not all(torch.equal(x.view(torch.int16), y.view(torch.int16))
+                       for x, y in zip(split, repeated, strict=True)):
+                raise RuntimeError("split prompt replay changed with group execution order")
+            del repeated
+            if not all(torch.equal(x.view(torch.int16), y.view(torch.int16))
+                       for x, y in zip(merged, run(True), strict=True)):
+                raise RuntimeError("merged prompt replay did not repeat")
+            differences = []
+            for i, (x, y) in enumerate(zip(split, merged, strict=True)):
+                for group, rows in enumerate((slice(0, row_counts[0]), slice(row_counts[0], None))):
+                    a, b = x[rows], y[rows]
+                    changed = (a.view(torch.int16) != b.view(torch.int16)).sum().item()
+                    differences.append(dict(layer=i//2+1, bank=("K", "V")[i%2], group=group,
+                                            changed=changed, total=a.numel(),
+                                            max_abs=(a.float()-b.float()).abs().max().item() if changed else 0.))
+            cases.append(dict(requests=n, group_q=row_counts, kv=differences, activations=activation))
+    finally:
+        for live in driver.live:
+            driver.release(live)
+        torch.cuda.synchronize(runner.device)
+    if driver.available() != capacity:
+        raise RuntimeError("prefill replay did not return all request and KV slots")
+    return cases
 
 
 class MixedPrefillProbe:

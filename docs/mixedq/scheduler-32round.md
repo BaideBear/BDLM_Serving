@@ -3461,6 +3461,32 @@ n164 原始回执 `scheduler-wide-prefill-20261206-v1[-control]-h{0,4}`。四臂
 分别设 `SCHEDULER_RUNTIME_PREFILL_WIDTH=64/32`。复算使用
 `python -m tools.mixedq_prompt_trace_report --prefill-width-ab CANDIDATE CONTROL`。
 
+##### 固定输入与物理槽位的 Prefill 分组对拍
+
+从同一 `extension90` FIFO 取前 33 或 64 条，固定 token ID、逻辑位置及物理 KV
+槽位，保持 tuned BF16 KV-only Triton 路由。只把 `32+1` 或 `32+32` 两次前向合为
+一次。每臂先将目标槽写为 NaN，再验证所有层的 K/V 都被完整写入；拆组反序复跑、
+合组原序复跑在两张卡均通过逐位一致性检查。这里单测 prefill，不运行 decoder，
+也不把诊断钩子的耗时用于速度对比。
+
+| 拆组 → 合组 | 实算 prompt 行数：先组 + 后组 | 先组首次 K/V 差异 | 后组首次 K/V 差异 |
+| --- | ---: | --- | --- |
+| `32+1` → `33` | 4,322 + 134 | 第 3 层：205 / 257 | 第 18 层：92 / 136 |
+| `32+32` → `64` | 4,322 + 5,025 | 第 3 层：205 / 257 | 第 3 层：251 / 414 |
+
+首次差异栏的计数为各 bank 中逐位不同的 BF16 元素数，两张卡一致。两组首层
+embedding、QKV 输入/输出、attention 输出投影、MLP 输入/输出均未测到差异。
+实验说明只改变组形状就能改变后续 decoder 读取的 KV；第 3 层 KV 是**最早观察到的
+差异**，不能据此定位具体算子。末组 Q=134 不是历史上发生分配长尾的 Q=169，
+本实验也不解释长尾。保留 32 组宽；后续优先在不改变分组、KV 检查和 decoder
+工作量的条件下，让已有请求的主机准备与 prompt GPU 前向重叠。
+
+原始回执位于 n164 `scheduler-prefill-width-probe-20261206-v3-h{0,4}/1-q2320/n256/summary.json`，
+SHA-256 依次为 `1f1ea4725ff87c646d050b680170fc80a2f31f3b91128db22ccadcfff2f89aa5`、
+`1693befcb9815e8e99ff9fc59cd0678ea89cada41229e0d701b4eb890ad3b238`。两臂退出 0，
+均恢复 holder。复现使用封存快照和 `SCHEDULER_COMBINED_HOST_KV=1 SCHEDULER_PREFILL_WIDTH_PROBE=1`
+配合 `host-kv-match256`；`v1/v2` 在产生回执之前退出，不计入结果。
+
 #### 打包上传 prompt 元数据
 
 将 prompt 的 `ForwardBatch` 整数列按 dtype 打包，Triton 的 Q/K 指针、索引和零向量也

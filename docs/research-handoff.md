@@ -75,6 +75,9 @@ decoder 布局与采样结算。
 [扩大 prefill 组宽](mixedq/scheduler-32round.md#扩大-prefill-组宽合并小尾组)：
 32 → 64 首窗少三次发射，双卡墙钟减 25.2% / 19.4%，但 decoder Q 和解码轨迹改变，
 90 题同为 57 分却只有 73 题输出 ID 相同。默认保留 32；本轮没有新增 Optimus 臂。
+[固定输入和物理槽位的分组对拍](mixedq/scheduler-32round.md#固定输入与物理槽位的-prefill-分组对拍)：
+双卡都在第 3 层观察到拆组与合组写入不同的 KV；同形状复跑逐位一致。
+保留 32 组宽，优先将已有请求的主机准备和独立 prompt 前向重叠。
 
 **12 月 5 日，Host KV 同期等 Q 对照。** [128 / 256 并发](mixedq/scheduler-32round.md#host-kv-与冻结-optimus-的同期等-q-对照)：
 各窗实际 decoder Q 差异均 ≤0.26%。128 的首窗比 Optimus 少用 12.77% 墙钟，

@@ -140,6 +140,10 @@ if [[ -v SCHEDULER_RUNTIME_PREFILL_WIDTH ]]; then
   [[ ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 && ${SCHEDULER_PAID_KEYS_AB:-0} == 0 &&
     ( "$SCHEDULER_RUNTIME_PREFILL_WIDTH" == 32 || "$SCHEDULER_RUNTIME_PREFILL_WIDTH" == 64 ) ]] || exit 2
 fi
+if [[ ${SCHEDULER_PREFILL_WIDTH_PROBE:-0} == 1 ]]; then
+  [[ ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 && ! -v SCHEDULER_RUNTIME_PREFILL_WIDTH &&
+    ${SCHEDULER_PAID_KEYS_AB:-0} == 0 ]] || exit 2
+fi
 
 if [[ ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 1 ]]; then
   [[ "$preset" == host-kv-match* && ${SCHEDULER_PREFIX_FACTS_AB:-0} == 0 &&
@@ -235,6 +239,9 @@ if [[ "$src" != "$sealed" ]]; then
   done
   if [[ "$preset" == host-kv-* ]]; then
     expected=("Only in $src/bdlm_serving/runtime: mixedq_host_kv.py" "${expected[@]}")
+    if [[ ${SCHEDULER_PREFILL_WIDTH_PROBE:-0} == 1 ]]; then
+      expected+=("Files $sealed/tools/mixedq_llada_timedb_replay.py and $src/tools/mixedq_llada_timedb_replay.py differ")
+    fi
     if [[ ${SCHEDULER_PAID_KEYS_AB:-0} == 1 ]]; then
       expected+=("Files $sealed/bdlm_serving/runtime/mixedq_llada_v1.py and $src/bdlm_serving/runtime/mixedq_llada_v1.py differ")
     fi
@@ -369,7 +376,7 @@ for i in "${!targets[@]}"; do
   if [[ "${#slot_prefix[@]}" -gt 0 ]]; then
     RESULT_DIR+=-slotprefix$SCHEDULER_PRIVATE_SLOT_PREFIX
   fi
-  if [[ ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ]]; then
+  if [[ ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 && ${SCHEDULER_PREFILL_WIDTH_PROBE:-0} == 0 ]]; then
     SCHEDULER_COMPACT_PRIVATE_OWNERSHIP=1 SCHEDULER_COMPACT_OWNERSHIP_AB=1 \
       SCHEDULER_PRIVATE_SLOT_PREFIX=1 SCHEDULER_PRIVATE_SLOT_PREFIX_AB=1 bash tools/mixedq_h800_screen.sh "$n"
   else
