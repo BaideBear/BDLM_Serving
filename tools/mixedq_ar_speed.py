@@ -60,7 +60,7 @@ def main():
     engine = sglang.Engine(
         model_path=str(args.checkpoint.resolve()), tp_size=1, dtype="bfloat16",
         max_running_requests=args.batch_size, disable_radix_cache=True,
-        random_seed=args.seed, decode_log_interval=args.decode_log_interval,
+        random_seed=args.seed, decode_log_interval=args.decode_log_interval, log_level="info",
     )
     try:
         warm_count = max(256, 2*args.batch_size)

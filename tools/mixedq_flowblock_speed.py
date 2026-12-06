@@ -38,8 +38,10 @@ def run(source, upstream, checkpoint, corpus, batch, count, out, seed):
     if torch.cuda.device_count() != 1:
         raise ValueError("use one guarded GPU")
     expected_uuid = os.environ.get("FLOWBLOCK_GPU_UUID")
-    if expected_uuid and str(torch.cuda.get_device_properties(0).uuid) != expected_uuid:
-        raise RuntimeError("numeric CUDA selector did not resolve to the guarded GPU UUID")
+    if expected_uuid:
+        visible_uuid = str(torch.cuda.get_device_properties(0).uuid)
+        if visible_uuid.lower().removeprefix("gpu-") != expected_uuid.lower().removeprefix("gpu-"):
+            raise RuntimeError(f"numeric CUDA selector resolved to {visible_uuid}, expected {expected_uuid}")
     prompts, _ = workload(corpus, checkpoint, seed, "extension90")
     tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True)
     warm = max(256, 2*batch)
