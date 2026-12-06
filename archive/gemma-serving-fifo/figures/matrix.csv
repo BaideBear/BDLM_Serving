@@ -25,7 +25,7 @@ mixedq-10,32,measured,618.9953863898501,83.40723659230848,75.47654377354183,gm-m
 mixedq-10,64,oom,,,,gm-mixedq-quoted-v2-h10-bs64
 mixedq-20,2,missing,,,,
 mixedq-20,4,missing,,,,
-mixedq-20,8,missing,,,,
+mixedq-20,8,measured,180.999323867478,78.20962316802905,86.17741592619362,gm-mixedq-quoted-v2-h20-bs8
 mixedq-20,16,missing,,,,
 mixedq-20,32,missing,,,,
 mixedq-20,64,missing,,,,
