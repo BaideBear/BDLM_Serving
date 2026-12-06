@@ -1,0 +1,441 @@
+"""SDAR B32 single-decision atlas sampler, with explicit execution boundaries.
+
+Three trajectories: native full B32, uniform non-2B, and opt-in active W2.
+Archived *stock* W2's fixed physical-64/virtual-tail controller is NOT this
+active W2 adaptation: requesting stock flow2 fails explicitly. Never label
+active W2 as archived stock W2. There is no LLaDA T2T or resolved-token edit.
+
+Each candidate forks tokens, RNG and already computed KV (no repeated prefill),
+executes one real projection/settlement, and is discarded. F/Q are actual
+projection receipts. M2T counts real MASK->nonMASK writes; delivery, padding
+transitions, dirty validation and observational gate forwards are separate.
+
+Default CLI mode check loads no weights. GPU execution needs --mode run AND
+--allow-gpu; this implementation has only CPU unit qualification.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+from hashlib import sha256
+from importlib import import_module
+import json
+from pathlib import Path
+import random
+
+from bdlm_serving.methods.t2t.active_coverage import ordinary_call
+from bdlm_serving.methods.t2t.budget_family import Law
+from bdlm_serving.methods.t2t.unified_rows import Block
+
+B = 32
+MENU = (4, 8, 16, 32)
+PATHS = ("native", "flow2", "uniform")
+CAP = 512
+
+
+class UnsupportedSdarAtlas(RuntimeError):
+    pass
+
+
+def _here_module(name):
+    return import_module("experiments.sdar-serving." + name)
+
+
+def digest(value):
+    return sha256(json.dumps(value, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+
+
+class AtlasRequest:
+    def __init__(self, backend, prompt, *, cap, mask_id, eos_ids, special_ids=()):
+        if (not prompt or mask_id in prompt or cap < 1 or not eos_ids
+                or mask_id in eos_ids):
+            raise ValueError("invalid prompt/cap/MASK/EOS")
+        self.backend, self.origin, self.end = backend, len(prompt), len(prompt) + cap
+        self.physical_end = (self.end + B - 1) // B * B
+        if backend.bank.capacity != self.physical_end:
+            raise ValueError("KV capacity must equal the rounded native canvas")
+        self.mask_id, self.eos_ids = mask_id, frozenset(eos_ids)
+        self.special = frozenset(special_ids) | self.eos_ids | {mask_id}
+        self.ids = list(prompt) + [mask_id] * (self.physical_end - self.origin)
+        self.head = self.origin // B * B
+        self.dirty, self.opened = set(), set()
+        self.gate, self.done, self.stall = None, False, 0
+        self.tokens, self.events = [], []
+        # Same aligned committed-prefix prefill boundary as SerialKernel SDAR.
+        self.prefill = dict(F=0, Q=0, phase="prefill")
+        if self.head:
+            rows = tuple(range(self.head))
+            _, self.prefill = backend.project(rows, self.ids[:self.head], set(rows), self.head, "prefill")
+
+    def fork(self):
+        other = copy.copy(self)
+        other.backend = self.backend.fork()
+        for field in ("ids", "tokens", "events"):
+            setattr(other, field, list(getattr(self, field)))
+        other.dirty, other.opened = set(self.dirty), set(self.opened)
+        other.gate = copy.deepcopy(self.gate)
+        return other
+
+    def span(self, start=None):
+        start = self.head if start is None else start
+        return tuple(range(start, min(start + B, self.physical_end)))
+
+    def masks(self, rows):
+        return {r for r in rows if self.ids[r] == self.mask_id}
+
+    def eos_in_head(self):
+        return any(self.ids[r] in self.eos_ids for r in self.span() if self.origin <= r < self.end)
+
+    def menu(self):
+        if self.done:
+            return []
+        successor = self.head + B
+        room = successor + B <= self.end
+        resident = successor in self.opened
+        cold = room and not (set(range(successor, successor + B)) & self.backend.bank.initialized)
+        fired = bool(self.gate and self.gate.get("head") == self.head
+                     and self.gate["complete"] and self.gate["fired"])
+        legal = room and not self.eos_in_head() and (resident or (cold and fired))
+        return list(MENU) + ([64] if legal else [])
+
+    def snapshot(self):
+        head = set(self.span())
+        eligible = {r for r in head if self.origin <= r < self.end}
+        return dict(head=self.head, origin=self.origin, end=self.end, physical_end=self.physical_end,
+                    M=len(self.masks(eligible)), U=len(eligible - self.backend.bank.initialized),
+                    D=len(eligible & self.dirty), valid=len(eligible),
+                    prompt_uninitialized=len({r for r in head if r < self.origin}
+                                             - self.backend.bank.initialized),
+                    mask_rows=sorted(self.masks(head)), dirty=sorted(self.dirty),
+                    initialized=sorted(self.backend.bank.initialized), opened=sorted(self.opened),
+                    ids_sha256=digest(self.ids),
+                    rng_sha256=digest(self.backend.generator.get_state().tolist()),
+                    gate=copy.deepcopy(self.gate),
+                    menu=self.menu(), done=self.done)
+
+    def _project(self, rows, phase):
+        clean = (self.backend.bank.initialized - self.dirty) | set(rows)
+        end = max(rows[-1] + 1, max((r + 1 for r in clean
+                    if r < (rows[-1] // B + 1) * B), default=0))
+        clean = {r for r in clean if r < end}
+        return self.backend.project(rows, [self.ids[r] for r in rows], clean, end, phase)
+
+    def _plan(self, q):
+        if q not in self.menu():
+            raise UnsupportedSdarAtlas(f"Q{q} is not legal in this exact state")
+        spans = [self.span()]
+        if q == 64:
+            spans.append(self.span(self.head + B))
+            # A legal 2B branch physically executes both blocks, even on drain.
+            return tuple(r for span in spans for r in span)
+        if q == B:
+            return spans[0]
+        rows = set(spans[0])
+        block = Block(self.head, len(rows), frozenset(self.masks(rows)),
+                      self.dirty & rows, self.backend.bank.initialized & rows)
+        plan = ordinary_call(
+            q, B, (block,), sampling_open=bool(block.masks), law=Law(1, 8),
+            frontier_width=0, separate_first_visits=True, resample_paid=True,
+        )
+        if not plan.rows:
+            raise RuntimeError("no physical work available before retirement")
+        return plan.rows
+
+    def _observed_gate(self, rows, confidence, before):
+        masked = {r for r in self.span() if before[r] == self.mask_id}
+        # Keep comparison in the sampler's tensor dtype (0.9 is not exactly
+        # representable in float32/BF16); Python-float comparison changes ties.
+        scores = dict(zip(rows, (confidence >= .9).tolist()))
+        seen = masked & scores.keys()
+        num = sum(scores[r] for r in seen)
+        complete = masked <= scores.keys()
+        ratio = num / len(masked) if masked else 0.
+        return dict(head=self.head, complete=complete, fired=complete and bool(masked) and ratio >= .8,
+                    num=num, den=len(masked), seen=len(seen), ratio=ratio,
+                    source="observed_mother", F=0, Q=0)
+
+    def shadow_gate(self):
+        """Read-only gate on a pre-mother fork, separately charged, no token writes."""
+        fork = self.fork()
+        rows = fork.span()
+        logits, bill = fork._project(rows, "gate_observation")
+        _, confidence = fork.backend.sample(logits)
+        gate = fork._observed_gate(rows, confidence[0], fork.ids)
+        gate.update(source="shadow_pre_mother", F=bill["F"], Q=bill["Q"])
+        return gate
+
+    def _retire(self):
+        retired = []
+        while not self.done:
+            rows = set(self.span())
+            if self.masks(rows) or rows & self.dirty or not rows <= self.backend.bank.initialized:
+                break
+            output = [self.ids[r] for r in sorted(rows) if self.origin <= r < self.end]
+            eos = next((i for i, t in enumerate(output) if t in self.eos_ids), None)
+            self.tokens.extend(output if eos is None else output[:eos + 1])
+            retired.append(self.head)
+            if eos is not None or self.head + B >= self.end:
+                self.done = True
+                break
+            self.head += B
+            self.opened.discard(self.head)
+        return retired
+
+    def step(self, q):
+        if self.stall >= 8 * B + 2:
+            raise RuntimeError("SDAR head failed to retire within the explicit progress bound")
+        before, head_before, delivered_before = list(self.ids), self.head, len(self.tokens)
+        rows = self._plan(q)
+        mask_rows = self.masks(rows)
+        dirty_before = set(self.dirty)
+        cold = set(rows) - self.backend.bank.initialized
+        phase = ("denoise" if mask_rows else "validation" if set(rows) & dirty_before
+                 else "context_initialization" if cold else "refresh")
+        logits, bill = self._project(rows, phase)
+        if q == 64:
+            if bill["Q"] != 64:
+                raise RuntimeError("Q64 branch failed to project both B32 blocks")
+            self.opened.add(self.head + B)
+        self.dirty.difference_update(rows)
+        updates, selected, gate = [], [], None
+        if mask_rows:
+            import torch
+            proposed, confidence = self.backend.sample(logits)
+            if (proposed.shape != confidence.shape or proposed.shape != (1, len(rows))
+                    or proposed.dtype != torch.long
+                    or not bool(((proposed >= 0) & (proposed < logits.shape[-1])).all())
+                    or not bool(confidence.isfinite().all())
+                    or not bool(((confidence >= 0) & (confidence <= 1)).all())):
+                raise RuntimeError("invalid SDAR sampler output")
+            draft = proposed[0].tolist()
+            gate = self._observed_gate(rows, confidence[0], before)
+            high = (confidence[0] > .9).tolist()
+            # SDAR fallback is per active B32 block, not LLaDA's T2T/write rule.
+            for block in sorted({r // B for r in mask_rows}):
+                candidates = [i for i, r in enumerate(rows) if r in mask_rows and r // B == block]
+                take = [i for i in candidates if high[i]]
+                if not take:
+                    eligible = torch.zeros_like(confidence[0], dtype=torch.bool)
+                    eligible[candidates] = True
+                    take = torch.topk(confidence[0].masked_fill(~eligible, -torch.inf),
+                                      k=1).indices.tolist()
+                selected += [rows[i] for i in take]
+                for i in take:
+                    r = rows[i]
+                    if draft[i] != self.mask_id:
+                        self.ids[r] = int(draft[i])
+                        updates.append([r, self.mask_id, int(draft[i])])
+                        self.dirty.add(r)
+        retired = self._retire()
+        self.stall = 0 if retired else self.stall + 1
+        self.gate = gate if self.head == head_before and not self.done else None
+        actual = len(updates)
+        in_cap = sum(self.origin <= r < self.end for r, _, _ in updates)
+        event = dict(**bill, offer=q, head_before=head_before, head_after=self.head,
+                     M2T=actual, M2T_in_cap=in_cap, padding_M2T=actual - in_cap, T2T=0,
+                     TPF=actual / bill["F"],
+                     accept_attempt_rows=selected, updates=updates,
+                     sampled_rows=list(rows) if mask_rows else [],
+                     cold_rows=sorted(cold),
+                     validation_rows=sorted(set(rows) & dirty_before),
+                     dirty_after=sorted(self.dirty), retired=retired, done=self.done,
+                     dN=sum(t not in self.special for t in self.tokens[delivered_before:]),
+                     delivered_ids=self.tokens[delivered_before:],
+                     gate=gate)
+        self.events.append(event)
+        return event
+
+
+def scan(request):
+    """No wide-logit reuse: every candidate is a real forked forward."""
+    before = request.snapshot()
+    arms = []
+    for q in request.menu():
+        branch = request.fork()
+        event = branch.step(q)
+        arms.append(dict(event, after_ids_sha256=digest(branch.ids)))
+    if request.snapshot() != before:
+        raise RuntimeError("candidate scan contaminated the mother request")
+    return arms
+
+
+def collect(request, path, seed, emit, *, flow2_variant="stock"):
+    if path not in PATHS:
+        raise ValueError("unknown trajectory")
+    if path == "flow2" and flow2_variant != "active":
+        raise UnsupportedSdarAtlas(
+            "stock FlowBlock W2 uses fixed physical-64 with virtual/inactive tails; "
+            "not qualified by this adapter. Use explicit active variant (labelled active_w2), "
+            "or select native/uniform; stock W2 is never silently replaced.")
+    rng = random.Random(seed ^ 0x5EED)
+    actual_path = "active_w2" if path == "flow2" else path
+    gate_f = gate_q = probe_f = probe_q = 0
+    while not request.done:
+        state = request.snapshot()
+        # response90 POST protocol: the first mother settles before scanning.
+        arms = scan(request) if request.events else []
+        probe_f += sum(a["F"] for a in arms)
+        probe_q += sum(a["Q"] for a in arms)
+        q = rng.choice(MENU) if path == "uniform" else (
+            64 if path == "flow2" and 64 in request.menu() else B)
+        pre = request.fork() if path == "uniform" else None
+        mother = request.step(q)
+        gate_bill = dict(F=0, Q=0)
+        if (pre is not None and request.head == pre.head and not request.done
+                and pre.masks(pre.span()) and pre.head + 2 * B <= pre.end
+                and not request.eos_in_head()):
+            gate = request.gate
+            if gate is None or not gate["complete"]:
+                request.gate = pre.shadow_gate()
+                gate_bill = {k: request.gate[k] for k in ("F", "Q")}
+        gate_f += gate_bill["F"]
+        gate_q += gate_bill["Q"]
+        if arms:
+            paired = next(arm for arm in arms if arm["offer"] == q)
+            if any(paired[k] != mother[k] for k in ("M2T", "Q", "F", "updates", "dN")):
+                raise RuntimeError("same-state mother/candidate parity failed")
+        emit(dict(kind="decision" if arms else "bootstrap_mother", path=actual_path,
+                  requested_path=path,
+                  variant="active_w2" if path == "flow2" else "sdar_native_acceptance",
+                  state=state, scan=arms, mother=mother, gate_observation=gate_bill))
+    forwards = sum(e["F"] for e in request.events)
+    m2t = sum(e["M2T"] for e in request.events)
+    return dict(path=actual_path, requested_path=path, status="complete", output_ids=list(request.tokens),
+                F=forwards, Q=sum(e["Q"] for e in request.events),
+                M2T=m2t, TPF=m2t / forwards if forwards else None,
+                M2T_in_cap=sum(e["M2T_in_cap"] for e in request.events),
+                padding_M2T=sum(e["padding_M2T"] for e in request.events),
+                gate_observation_F=gate_f, gate_observation_Q=gate_q,
+                probe_F=probe_f, probe_Q=probe_q,
+                dN=sum(t not in request.special for t in request.tokens))
+
+
+def frozen_inputs(original, extension, checkpoint):
+    atlas = _here_module("atlas_inputs")
+    frozen = atlas.qualify(Path(original), Path(extension), Path(checkpoint))
+    from transformers import AutoTokenizer
+    from bdlm_serving.evaluation.response_extension import load_tasks
+    tok = AutoTokenizer.from_pretrained(checkpoint, trust_remote_code=True, local_files_only=True)
+    rows = []
+    for cohort, path in (("frozen90", original), ("extension90", extension)):
+        for index, task in load_tasks(Path(path), cohort).items():
+            ids = atlas.chat_ids(tok, task)
+            rows.append(dict(task, index=index, cohort=cohort, input_ids=ids))
+    if ([r["index"] for r in rows] != list(range(180))
+            or digest([r["input_ids"] for r in rows]) != atlas.ORDERED_IDS_SHA
+            or any(digest(r["input_ids"]) != e["input_sha256"]
+                   for r, e in zip(rows, frozen["entries"]))):
+        raise ValueError("frozen atlas inputs changed between qualification and collection")
+    return tok, rows, frozen
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    for name in ("original", "extension", "checkpoint"):
+        p.add_argument("--" + name, type=Path, required=True)
+    p.add_argument("--mode", choices=("check", "run"), default="check")
+    p.add_argument("--output", type=Path)
+    p.add_argument("--paths", nargs="+", choices=PATHS, default=list(PATHS))
+    p.add_argument("--flow2-variant", choices=("stock", "active"), default="stock")
+    p.add_argument("--indices", type=int, nargs="+", default=list(range(180)))
+    p.add_argument("--device", default="cuda:0")
+    p.add_argument("--allow-gpu", action="store_true")
+    a = p.parse_args(argv)
+    if len(set(a.paths)) != len(a.paths) or len(set(a.indices)) != len(a.indices) or any(
+            i not in range(180) for i in a.indices):
+        p.error("paths/indices must be unique and indices must be in 0..179")
+    if a.mode == "run":
+        if not a.allow_gpu or not a.device.startswith("cuda:") or a.output is None:
+            p.error("run requires --allow-gpu, --device cuda:N and a fresh --output directory")
+        if "flow2" in a.paths and a.flow2_variant != "active":
+            raise UnsupportedSdarAtlas("stock flow2 unsupported; explicitly select active or native/uniform")
+    backend = _here_module("atlas_sampler_backend")
+    protocol = backend.checkpoint_protocol(a.checkpoint)
+    tok, rows, frozen = frozen_inputs(a.original, a.extension, a.checkpoint)
+    report = dict(schema="sdar-atlas-sampler-v1", inputs=frozen, protocol=protocol,
+                  checkpoint=str(a.checkpoint.resolve()),
+                  input_sources=[str(a.original.resolve()), str(a.extension.resolve())],
+                  backend="raw HF SDAR per-request projection reference; not serving throughput",
+                  requested_paths=a.paths,
+                  paths=["active_w2" if path == "flow2" and a.flow2_variant == "active"
+                         else path for path in a.paths],
+                  requested_indices=a.indices,
+                  requested_trajectory_count=len(a.indices) * len(a.paths),
+                  full_input_coverage=False, full_atlas_coverage=False,
+                  cap=CAP, menu=list(MENU), conditional_budget=64,
+                  flow2_variant=a.flow2_variant, stock_w2_supported=False,
+                  frozen_three_path_ready=False,
+                  row_selection="common response90 Law(1,8); dirty/cold first; no token editing",
+                  M2T_scope="actual physical MASK->nonMASK; M2T_in_cap/padding_M2T/dN separate",
+                  TPF_definition="sum(M2T)/generation F including validation; prefill/gate/probes separate",
+                  code_sha256={Path(file).name: sha256(Path(file).read_bytes()).hexdigest()
+                               for file in (__file__, backend.__file__)},
+                  gpu_executed=False, numerical_gpu_qualification=False)
+    if a.mode == "check":
+        print(json.dumps(report, sort_keys=True))
+        return 0
+    a.output.mkdir(parents=True, exist_ok=False)
+    report.update(status="initializing_model", gpu_executed=None, completed_trajectories=[])
+    (a.output / "manifest.json").write_text(json.dumps(report, indent=2))
+    import torch
+    from transformers import AutoModelForCausalLM
+    # No RMSNorm/attention implementation rewrite; use the pinned checkpoint.
+    try:
+        model = AutoModelForCausalLM.from_pretrained(
+            a.checkpoint, trust_remote_code=True, local_files_only=True, dtype=torch.bfloat16,
+        ).eval().to(a.device)
+    except BaseException as exc:
+        report.update(status="failed", stage="model_initialization",
+                      error=f"{type(exc).__name__}: {exc}")
+        (a.output / "manifest.json").write_text(json.dumps(report, indent=2))
+        raise
+    report.update(gpu_executed=True, status="model_loaded", completed_trajectories=[])
+    (a.output / "manifest.json").write_text(json.dumps(report, indent=2))
+    for row in rows:
+        if row["index"] not in a.indices:
+            continue
+        capacity = (len(row["input_ids"]) + CAP + B - 1) // B * B
+        try:
+            executor = backend.SdarBackend(model, capacity, row["seed"])
+            base = AtlasRequest(executor, row["input_ids"], cap=CAP, mask_id=protocol["mask_id"],
+                                eos_ids=protocol["eos_ids"], special_ids=tok.all_special_ids)
+        except BaseException as exc:
+            report.update(status="failed", stage=f"request_initialization/{row['index']}",
+                          error=f"{type(exc).__name__}: {exc}")
+            (a.output / "manifest.json").write_text(json.dumps(report, indent=2))
+            raise
+        for path in a.paths:
+            actual_path = "active_w2" if path == "flow2" else path
+            with (a.output / f"{row['index']:03d}-{actual_path}.jsonl").open("x") as stream:
+                def emit(value):
+                    stream.write(json.dumps(value, separators=(",", ":"), allow_nan=False) + "\n")
+                    stream.flush()
+                emit(dict(kind="start", index=row["index"], cohort=row["cohort"],
+                          task_id=row["task_id"], seed=row["seed"], path=actual_path,
+                          requested_path=path,
+                          input_sha256=digest(row["input_ids"]), prefill=base.prefill))
+                try:
+                    summary = collect(base.fork(), path, row["seed"], emit,
+                                      flow2_variant=a.flow2_variant)
+                    emit(dict(kind="summary", **summary))
+                    report["completed_trajectories"].append([row["index"], actual_path])
+                    (a.output / "manifest.json").write_text(json.dumps(report, indent=2))
+                except BaseException as exc:
+                    emit(dict(kind="failure", status="failed",
+                              error=f"{type(exc).__name__}: {exc}", metrics=None))
+                    report.update(status="failed", stage=f"trajectory/{row['index']}/{actual_path}",
+                                  error=f"{type(exc).__name__}: {exc}")
+                    (a.output / "manifest.json").write_text(json.dumps(report, indent=2))
+                    raise
+    expected = {(index, path) for index in a.indices for path in report["paths"]}
+    completed = [tuple(pair) for pair in report["completed_trajectories"]]
+    if set(completed) != expected or len(completed) != len(expected):
+        raise RuntimeError("completed trajectories do not match the recorded requested subset")
+    report.update(status="complete",
+                  full_input_coverage={index for index, _ in completed} == set(range(180)))
+    (a.output / "manifest.json").write_text(json.dumps(report, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -120,3 +120,21 @@ It uses SGLang's eager per-head RMSNorm path and omits the newer communicator's
 weight loader, attention types, rotary embedding, dense MLP, and logits code
 come from the pinned upstream model. Do not set this variable on a native
 baseline run. Staging does not establish that model loading or forward works.
+
+### SDAR TimeDB replay
+
+Preview the batch grid without starting a GPU:
+
+```bash
+python -m tools.mixedq_timedb_profile sdar --suite spread --per-batch-case-limit 200 --preview
+```
+
+After the mixed-Q GPU smoke passes, use the same arguments without `--preview`,
+adding `--input-manifest`, `--checkout`, `--checkpoint`, `--project-sources` and
+`--out` through the H800 guard. Each cohort starts from its real prompt prefill
+and one full Q32 denoising step. A Q64 quote is included only when this state
+permits it. The profiler restores the first two blocks' KV, token/debt state,
+and each request's sampler RNG outside the measured interval. It reports CUDA
+time for one packed SGLang model forward and wall time for selection, forward
+and settlement. Three warmup and ten measured repeats are required. The
+14 batch sizes and 200-point ceiling are not claims of measured coverage.

@@ -18,10 +18,11 @@ from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from tools.mixedq_timedb_spread import DRAIN, TAIL, Quote, quotas, select_cases
 
 
-TIERS = {"llada21": (4, 8, 16, 32, 64), "gemma": (32, 64, 128, 256, 512)}
-COUNTS = {"llada21": (1, 2, 4, 8, 16, 32, 64, 128, 256), "gemma": (1, 2, 4, 8, 16, 24, 32)}
-ODD_COUNTS = {"llada21": (3, 12, 24, 48, 96, 192), "gemma": (3, 6, 12, 20, 28)}
-VERIFIED_SERVICE_N = {"llada21": 64, "gemma": 24}
+TIERS = {"llada21": (4, 8, 16, 32, 64), "gemma": (32, 64, 128, 256, 512), "sdar": (4, 8, 16, 32, 64)}
+COUNTS = {"llada21": (1, 2, 4, 8, 16, 32, 64, 128, 256), "gemma": (1, 2, 4, 8, 16, 24, 32),
+          "sdar": (1, 2, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256)}
+ODD_COUNTS = {"llada21": (3, 12, 24, 48, 96, 192), "gemma": (3, 6, 12, 20, 28), "sdar": ()}
+VERIFIED_SERVICE_N = {"llada21": 64, "gemma": 24, "sdar": 0}
 CAP, PROMPT = 512, 32
 ROW_LIMIT = 8192
 
@@ -583,6 +584,18 @@ def run(args):
     if os.environ.get("SGLANG_MOE_CONFIG_DIR"):
         raise ValueError("TimeDB uses the pinned SGLang default expert tiles")
     spread = args.suite == "spread"
+    if args.model == "sdar":
+        import hashlib
+        from importlib import import_module
+
+        if (not spread or not args.per_batch_case_limit or not args.input_manifest or args.prompt_length != 32
+                or args.seed != 20261203 or (args.warmup, args.repeats) != (3, 10)
+                or os.environ.get("SGLANG_EXTERNAL_MODEL_PACKAGE") != "mixedq_sdar_models"):
+            raise ValueError("SDAR requires the registered spread protocol, tokenizer manifest and model plugin")
+        if hashlib.sha256(args.input_manifest.read_bytes()).hexdigest() != (
+                "cca1d4bf7e0305f91bcac4936d2b003d7b2d0bb291b25698967e34f2f66ee2ef"):
+            raise ValueError("wrong SDAR TimeDB input manifest")
+        sdar_protocol = import_module("experiments.sdar-serving.atlas_sampler_backend").checkpoint_protocol(args.checkpoint)
     counts = spread_counts(args.model, args.requests) if spread else ()
     cases = [] if spread else shape_manifest(args.model, args.suite, args.seed, args.dense)
     if args.shape_manifest:
@@ -627,6 +640,9 @@ def run(args):
         runtime["gemma_conditioning_chunk_rows"] = args.conditioning_chunk_rows
     if args.snapshot_storage != "cuda":
         runtime["gemma_snapshot_storage"] = args.snapshot_storage
+    if args.model == "sdar":
+        runtime.update(experts="none_dense", conditioning="none", sdar_protocol=sdar_protocol,
+                       snapshot="sdar-post-Q32-KV-and-request-RNG-v1")
     config_hash = fingerprint(runtime)
     args.out.mkdir()
     environment = dict(config=runtime, config_hash=config_hash, seed=args.seed, warmup=args.warmup,
@@ -669,7 +685,17 @@ def run(args):
             else:
                 profile_cases(args, cases, prompts, config_hash, open_case, raw)
 
-        if args.model == "llada21":
+        if args.model == "sdar":
+            module = import_module("experiments.sdar-serving.timedb_case")
+            config = json.loads((args.checkpoint/"config.json").read_bytes())
+            args.benchmark = False
+            limit = max(counts)
+            def exercise_sdar(runner, cfg, _, bind):
+                profile(partial(module.open_case, runner, cfg, bind, illegal_state=IllegalState))
+            srt.run(args, config, {}, srt.check_checkout(args.checkout, require_transport=True),
+                    exercise_loaded=exercise_sdar, max_tokens=limit*(args.prompt_length+CAP)+32,
+                    max_requests=limit, model_identity=("SDARForCausalLM", "mixedq_sdar_models.sdar"))
+        elif args.model == "llada21":
             config, _ = srt.check_checkpoint(args.checkpoint, srt.ROOT/"benchmarks/checkpoints/llada21.json")
             args.benchmark = False
             limit = max(counts) if spread else max(c["target_n"] for c in cases)

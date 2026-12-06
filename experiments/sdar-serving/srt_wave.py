@@ -1,0 +1,119 @@
+"""Bridge the SDAR request controller to a single packed SGLang forward.
+
+The timing workload uses aligned, already-tokenized 32-token prompts. This
+interface is not a serving prefill contract for arbitrary-length FIFO inputs.
+"""
+from importlib import import_module
+from types import SimpleNamespace
+
+import torch
+
+from bdlm_serving.runtime.batch import ModelFacade
+from bdlm_serving.runtime.mixedq_llada_v1 import Projection
+
+
+class _PaidBackend:
+    def __init__(self, capacity, seed, device):
+        self.bank = SimpleNamespace(capacity=capacity, initialized=set())
+        self.generator = torch.Generator(device=device).manual_seed(seed)
+        self.pending = None
+
+    def project(self, rows, inputs, clean, end, phase):
+        signature = (tuple(rows), tuple(inputs), frozenset(clean), end)
+        if self.pending is None or self.pending[0] != signature:
+            raise RuntimeError("SDAR controller requested rows without a matching paid projection")
+        _, logits, prefill = self.pending
+        if prefill != (phase == "prefill"):
+            raise RuntimeError("SDAR paid projection phase mismatch")
+        self.pending = None
+        self.bank.initialized.update(rows)
+        return logits, dict(F=1, Q=len(rows), phase=phase, rows=list(rows))
+
+    sample = ModelFacade.sdar_sample
+
+
+class TimedRequest:
+    def __init__(self, spec, seed, device):
+        if len(spec.prompt_ids) != 32 or spec.max_new_tokens != 512:
+            raise ValueError("SDAR TimeDB requires the registered prompt32/cap512 workload")
+        self.spec = spec
+        self.mask_id, self.origin = 151669, len(spec.prompt_ids)
+        self.backend = _PaidBackend(self.origin + spec.max_new_tokens, seed, device)
+        self.controller = None
+        self.version = 0
+
+    @property
+    def cached_end(self):
+        return self.origin if self.controller is not None else 0
+
+    @property
+    def ids(self):
+        return self.spec.prompt_ids if self.controller is None else self.controller.ids
+
+    @property
+    def ctrl(self):
+        # The SGLang binder reads initialized slot ownership, not sampler state.
+        return self.backend.bank
+
+    @property
+    def head(self):
+        return self.origin if self.controller is None else self.controller.head
+
+    @property
+    def dirty(self):
+        return self.controller.dirty
+
+    def finish_prefill(self, end):
+        if end != self.origin or self.controller is not None:
+            raise RuntimeError("expected one paid aligned SDAR prefill")
+        rows = tuple(range(end))
+        self.backend.pending = ((rows, self.spec.prompt_ids, frozenset(rows), end), None, True)
+        cls = import_module("experiments.sdar-serving.atlas_sampler").AtlasRequest
+        self.controller = cls(self.backend, self.spec.prompt_ids, cap=self.spec.max_new_tokens,
+                              mask_id=self.mask_id, eos_ids=(151645, 151643))
+        if self.backend.pending is not None:
+            raise RuntimeError("paid prefill was not consumed")
+
+    def select(self, offer):
+        state = self.controller
+        rows = tuple(state._plan(offer))
+        stop = (rows[-1] // 32 + 1) * 32
+        keys = frozenset(p for p in self.ctrl.initialized - state.dirty if p < stop).union(rows)
+        return Projection(rows, rows if state.masks(rows) else (), "sdar_decode",
+                          tuple(state.ids[p] for p in rows), keys, max(keys) + 1,
+                          tuple(p for p in rows if p in state.dirty), self.spec.request_id, self.version, offer)
+
+    def settle(self, call, logits):
+        if (call.request_id != self.spec.request_id or call.revision != self.version
+                or self.backend.pending is not None or logits.ndim != 2 or logits.shape[0] != len(call.rows)):
+            raise RuntimeError("SDAR settlement requires this request's current, complete paid rows")
+        self.backend.pending = ((call.rows, call.inputs, call.keys, call.end), logits.unsqueeze(0), False)
+        event = self.controller.step(call.requested_q)
+        if self.backend.pending is not None or event["F"] != 1 or event["Q"] != len(call.rows):
+            raise RuntimeError("SDAR request did not consume its physical projection")
+        self.version += 1
+        return event
+
+
+def execute(driver, offers):
+    selected = []
+    for live, offer in zip(driver.live, offers, strict=True):
+        call = live.state.select(offer)
+        selected.append((live, call, call.end))
+    jobs = [(live, call.rows, end, end-len(call.rows)) for live, call, end in selected]
+    before = driver.physical_forwards
+    logits, plan = driver.forward(jobs, selected=selected)
+    indptr = tuple(plan.request_qo_indptr)
+    if (driver.physical_forwards != before + 1 or len(indptr) != len(selected) + 1
+            or indptr[0] != 0 or indptr[-1] != logits.shape[0]
+            or tuple(plan.request_order_positions) != tuple(p for _, c, _ in selected for p in c.rows)):
+        raise RuntimeError("SDAR packed forward changed physical rows, order or forward count")
+    events = []
+    for i, (live, call, _) in enumerate(selected):
+        if indptr[i+1] - indptr[i] != len(call.rows):
+            raise RuntimeError("SDAR packed forward changed per-request offsets")
+        events.append(live.state.settle(call, logits[indptr[i]:indptr[i+1]]))
+        debt = {p for p in live.state.ctrl.initialized if live.kv_ids[p] != live.state.ids[p]}
+        if debt != live.state.dirty:
+            raise RuntimeError("SDAR KV slot versions disagree with post-sampling state")
+    return selected, events, plan
