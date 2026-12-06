@@ -126,3 +126,14 @@ The serialized input SHA-256 is
 `c3c1016e7abd43877606b583b85c45aa72ea4148a30ed93dac03ca3c301b3515`.
 These counts are not finite-FIFO throughput results or a count of distinct
 total-Q values after pooling phases.
+
+### Validating serving measurements
+
+On the cluster, `python -m experiments.gemma-serving.audit_speed METHOD BS RUN
+CORPUS CHECKPOINT` reads a complete native (`METHOD=native`) or Mixed-Q
+(`METHOD=mixedq`) run. It rebuilds the ordered tokenized requests, checks
+warmup and measurement separately, replays FIFO admission/refill/drain from
+the dispatch log, and reconciles request counters with physical decoder
+counters. Only the measurement phase supplies the three reported ratios.
+The command prints aggregates; raw token IDs stay on the cluster. It does
+not accept Optimus proxy runs, qualification runs, partial runs or OOMs.
