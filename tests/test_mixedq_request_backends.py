@@ -72,7 +72,8 @@ def test_decoder_logits_hook_preserves_unmarked_batches_and_checks_packed_rows()
     assert module(ids, hidden, None, batch) is hidden
 
 
-def test_private_device_validation_deduplicates_reads_but_rechecks_live_slots():
+@pytest.mark.parametrize("async_uploads", [False, True])
+def test_private_device_validation_deduplicates_reads_but_rechecks_live_slots(async_uploads):
     from bdlm_serving.runtime.mixedq_srt import PreparedReadOwnership, _private_device_columns_flag
 
     def group(index, kind, positions, slots):
@@ -91,19 +92,23 @@ def test_private_device_validation_deduplicates_reads_but_rechecks_live_slots():
                          positions=torch.tensor(positions), out_cache_loc=torch.tensor(writes),
                          req_pool_indices=torch.tensor(owners))
     full = PreparedReadOwnership(plan, owners, table)
-    fused = PreparedReadOwnership(plan, owners, table, deduplicate=True)
+    fused = PreparedReadOwnership(plan, owners, table, deduplicate=True, async_uploads=async_uploads)
+    def valid():
+        return _private_device_columns_flag(
+            fb, lengths, positions, writes, owners, table, fused, async_uploads=async_uploads).item()
+
     assert full.checked_rows == 7 and fused.checked_rows == 5
     assert torch.equal(full.slots, fused.slots)
-    assert _private_device_columns_flag(fb, lengths, positions, writes, owners, table, fused).item()
+    assert valid()
     table[1, 0] = 30  # Read-only, unselected by Q, present in both attention groups.
-    assert not _private_device_columns_flag(fb, lengths, positions, writes, owners, table, fused).item()
+    assert not valid()
     assert not full.matches(table)
     table[1, 0] = 10
     table[1, 4] = 30  # Tail-exclusive key.
-    assert not _private_device_columns_flag(fb, lengths, positions, writes, owners, table, fused).item()
+    assert not valid()
     table[1, 4] = 14
     fb.req_pool_indices[0] = 0
-    assert not _private_device_columns_flag(fb, lengths, positions, writes, owners, table, fused).item()
+    assert not valid()
     plan.groups = (group(0, "head", (0, 2), (11, 12)), tail, tail_only)
     with pytest.raises(ValueError, match="physical read prefix"):
         PreparedReadOwnership(plan, owners, table, deduplicate=True)

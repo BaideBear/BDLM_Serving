@@ -1674,6 +1674,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                         **({"decoder_cpu_profile": cpu_profiles} if cpu_waves else {}),
                         **({"joint_prelaunch_checks": driver.joint_prelaunch_waves}
                            if driver.joint_prelaunch_checks else {}),
+                        **({"async_joint_prelaunch_checks": driver.async_joint_prelaunch_waves}
+                           if driver.async_joint_prelaunch else {}),
                         **({"packed_prompt_groups": driver.packed_prompt_groups}
                            if driver.packed_prompt_metadata else {}),
                         **({"joint_prelaunch_ab": True} if joint_prelaunch_ab else {}),

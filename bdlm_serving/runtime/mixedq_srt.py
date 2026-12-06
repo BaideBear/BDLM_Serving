@@ -19,10 +19,13 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
 
 def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=False, device_validation=False,
                         host_fa2_metadata=False, defer_ownership=False, compact_ownership=False,
-                        split_read_prefix=False, bind_clock=None):
+                        split_read_prefix=False, bind_clock=None, async_prelaunch=False):
     """Bind one canonical request-ordered layout and check live device ownership."""
     if split_read_prefix and not (compact_ownership and reuse_read_ownership and not device_validation):
         raise ValueError("split read prefixes require the separate compact ownership check")
+    if async_prelaunch and not (defer_ownership and device_validation and host_fa2_metadata
+                                and backend == "flashinfer_fa2" and not compact_ownership):
+        raise ValueError("async prelaunch requires the joint FA2 check with expanded ownership")
     identity = tuple(range(layout.flat_size))
     return _bind_layout(
         forward_batch, backend, 16, 4, 128, None, [r.actual_q for r in layout.requests], layout.positions,
@@ -31,7 +34,8 @@ def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=
         () if split_read_prefix else [(g.request_index, g.read.positions) for g in layout.groups],
         identity, identity, ownership_plan=layout if reuse_read_ownership or device_validation else None,
         private_device_validation=device_validation, host_fa2_metadata=host_fa2_metadata,
-        defer_ownership=defer_ownership, compact_ownership=compact_ownership, bind_clock=bind_clock)
+        defer_ownership=defer_ownership, compact_ownership=compact_ownership, bind_clock=bind_clock,
+        async_prelaunch=async_prelaunch)
 
 
 def _prompt_layout(jobs, *, request_offset=0):
@@ -123,7 +127,8 @@ def selective_decoder_logits(runner):
 def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
                  qlens, reads, groups, pack, restore, *, ownership_plan=None, prompt_suffix=None,
                  private_device_validation=False, prompt_owners=None, host_fa2_metadata=False,
-                 defer_ownership=False, packed_prompt_metadata=False, compact_ownership=False, bind_clock=None):
+                 defer_ownership=False, packed_prompt_metadata=False, compact_ownership=False, bind_clock=None,
+                 async_prelaunch=False):
     import torch
     from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
     from sglang.srt.mem_cache.memory_pool import MHATokenToKVPool
@@ -201,11 +206,13 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
                               if private_device_validation else ownership_plan.groups)
             ownership = CompactReadOwnership(ownership_plan, owners, table, checked_groups)
         else:
-            ownership = PreparedReadOwnership(ownership_plan, owners, table, deduplicate=private_device_validation)
+            ownership = PreparedReadOwnership(ownership_plan, owners, table, deduplicate=private_device_validation,
+                                              async_uploads=async_prelaunch)
         if bind_clock is not None:
             bind_clock.mark("ownership_operands")
         if private_device_validation:
-            flag = _private_device_columns_flag(fb, lengths, positions, writes, owners, table, ownership)
+            flag = _private_device_columns_flag(fb, lengths, positions, writes, owners, table, ownership,
+                                                async_uploads=async_prelaunch)
             if bind_clock is not None:
                 bind_clock.mark("ownership_submit")
             if defer_ownership:
@@ -279,10 +286,10 @@ def _device_columns_match(fields, expected, device, *, async_uploads=False):
     return torch.cat(fields).eq(wanted).all()
 
 
-def _private_device_columns_flag(fb, lengths, positions, writes, owners, table, ownership):
+def _private_device_columns_flag(fb, lengths, positions, writes, owners, table, ownership, *, async_uploads=False):
     """Check the actual device batch and the live slots without a host readback."""
     match = _device_columns_match((fb.extend_seq_lens, fb.positions, fb.out_cache_loc, fb.req_pool_indices),
-                                  (lengths, positions, writes, owners), table.device)
+                                  (lengths, positions, writes, owners), table.device, async_uploads=async_uploads)
     return match & ownership.live_matches(table)
 
 
@@ -326,7 +333,7 @@ class PreparedReadOwnership:
 
     representation = "expanded"
 
-    def __init__(self, plan, owners, table, *, deduplicate=False):
+    def __init__(self, plan, owners, table, *, deduplicate=False, async_uploads=False):
         import torch
 
         self.plan, self.owners = plan, tuple(owners)
@@ -339,12 +346,17 @@ class PreparedReadOwnership:
             rows.extend([self.owners[group.request_index]] * group.read.kv_len)
             positions.extend(group.read.positions)
             slots.extend(group.read.slots)
-        self._indices = torch.tensor((rows, positions), dtype=torch.long, device=table.device)
-        self._checked_slots = table.new_tensor(slots)
+        def upload(values, dtype):
+            if async_uploads:
+                return torch.tensor(values, dtype=dtype, device="cpu").to(table.device, non_blocking=True)
+            return torch.tensor(values, dtype=dtype, device=table.device)
+
+        self._indices = upload((rows, positions), torch.long)
+        self._checked_slots = upload(slots, table.dtype)
         if len(groups) == len(plan.groups):
             self.slots = self._checked_slots
         else:
-            self.slots = table.new_tensor([slot for group in plan.groups for slot in group.read.slots])
+            self.slots = upload([slot for group in plan.groups for slot in group.read.slots], table.dtype)
 
     def live_matches(self, table):
         return table[self._indices[0], self._indices[1]].eq(self._checked_slots).all()

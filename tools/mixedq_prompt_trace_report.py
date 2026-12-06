@@ -194,6 +194,19 @@ def audit_joint_prelaunch(joint, control):
     return dict(**provenance, joint_checks_all_waves=count, joint=arm, control=reference)
 
 
+def audit_async_joint_prelaunch(candidate, control):
+    env, (a, b), provenance = _paired_allocations((candidate, control))
+    arm, ref = _binding_arm(a), _binding_arm(b)
+    exposure = [w["deferred_checks"] for w in arm["windows"]]
+    hits = a.get("async_joint_prelaunch_checks", 0)
+    if (env[0] != env[1] or not all(s.get("joint_prelaunch_ab") is True for s in (a, b))
+            or min(exposure) < 1 or exposure != [w["deferred_checks"] for w in ref["windows"]]
+            or not sum(exposure) <= hits == a.get("joint_prelaunch_checks") == b.get("joint_prelaunch_checks")
+            or "async_joint_prelaunch_checks" in b):
+        raise ValueError("async joint prelaunch A/B lacks identical coverage or the certified async path")
+    return dict(**provenance, async_checks_all_waves=hits, candidate=arm, control=ref)
+
+
 def audit_prompt_metadata(packed, control):
     _, (a, b), provenance = _paired_allocations((packed, control))
     count = a.get("packed_prompt_groups", 0)
@@ -521,6 +534,8 @@ def main():
                        help="instead compare traced persistent and per-wave FA2 workspace receipts")
     modes.add_argument("--joint-prelaunch-ab", action="store_true",
                        help="instead compare joined and separate prelaunch checks")
+    modes.add_argument("--async-joint-prelaunch-ab", action="store_true",
+                       help="compare asynchronous and blocking uploads within the joint check")
     modes.add_argument("--prompt-metadata-ab", action="store_true",
                        help="instead compare packed prompt metadata and the original preparation")
     modes.add_argument("--separate-ownership-ab", action="store_true",
@@ -557,7 +572,8 @@ def main():
               else audit_intergroup_prompt_check if args.intergroup_prompt_check_ab
               else audit_prefill_linear if args.prefill_linear_ab
               else audit_host_score_only if args.host_score_only_ab
-              else audit_slot_prefix if args.slot_prefix_ab else audit)
+              else audit_slot_prefix if args.slot_prefix_ab
+              else audit_async_joint_prelaunch if args.async_joint_prelaunch_ab else audit)
     print(json.dumps(report(args.trace, args.control), allow_nan=False, indent=2))
 
 

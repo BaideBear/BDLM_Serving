@@ -388,6 +388,8 @@ class _Driver:
         if host_fa2_metadata and not (use_private_layout and backend == "flashinfer_fa2"):
             raise ValueError("host FA2 metadata requires the private FA2 layout")
         self.host_fa2_metadata = host_fa2_metadata
+        self.async_joint_prelaunch = environ.get("SCHEDULER_ASYNC_JOINT_PRELAUNCH") == "1"
+        self.async_joint_prelaunch_waves = 0
         if packed_decoder_readback and not (frozen and batch_frozen_sampling and host_edit_selection
                                             and reduce_logit_extrema and not audit_kv):
             raise ValueError("packed readback requires frozen batched host sampling with finite extrema")
@@ -644,6 +646,11 @@ class _Driver:
 
     def forward(self, jobs, *, selected=None, direct_decoder=False, prompt_jobs=(),
                 defer_prompt_check=False, defer_decoder_check=False):
+        async_joint = self.async_joint_prelaunch
+        if async_joint and not (getattr(self, "joint_prelaunch_checks", False)
+                                and self.host_fa2_metadata and self.private_device_validation
+                                and not (self.compact_private_ownership or self.audit_kv or prompt_jobs)):
+            raise ValueError("async joint prelaunch requires standalone private FA2 with a joint device check")
         if self._decoder_finite_flag is not None:
             raise RuntimeError("previous decoder finite check has not been consumed")
         if defer_decoder_check and (not self.packed_decoder_readback or selected is None or prompt_jobs):
@@ -766,6 +773,8 @@ class _Driver:
             if self.frozen and batch.seq_lens_cpu.tolist() != [end for _, _, end, _ in jobs]:
                 raise RuntimeError("Native sequence ends differ from the frozen projection")
         else:
+            async_prelaunch = (async_joint and layout is not None and not self.audit_private_layout
+                               and self.pending_prompt_check is not None)
             bind_clock = (DecoderBindClock(prompt_pending=self.pending_prompt_check is not None,
                                            readiness=ready_probe if observe_ready else None)
                           if timing and layout is not None and not self.audit_private_layout
@@ -777,7 +786,8 @@ class _Driver:
             else:
                 pinned_uploads = self.decoder_pinned_uploads and self.pending_prompt_check is not None
                 batch = _forward_batch(self.runner, all_jobs, layout=layout,
-                                       batch_uploads=self.batch_uploads, pinned_uploads=pinned_uploads)
+                                       batch_uploads=self.batch_uploads,
+                                       async_uploads=async_prelaunch, pinned_uploads=pinned_uploads)
                 if observe_ready:
                     ready_probe.active["decoder_pinned_uploads"] = pinned_uploads
             if layout is not None and self.audit_private_layout:
@@ -820,7 +830,7 @@ class _Driver:
                                                 defer_ownership=defer_ownership,
                                                 compact_ownership=self.compact_private_ownership,
                                                 split_read_prefix=self.split_private_read_prefix,
-                                                bind_clock=bind_clock, **options)
+                                                bind_clock=bind_clock, async_prelaunch=async_prelaunch, **options)
                     if defer_ownership:
                         deferred_bound = bound
                     if self.audit_read_ownership and bound.read_ownership is not None:
@@ -836,8 +846,10 @@ class _Driver:
                     rows = sampled_decoder_rows([call for _, call, _ in selected], plan.request_qo_indptr)
                     if 0 < len(rows) < plan.flat_size:
                         compact_rows = len(rows)
-                        batch.bdlm_mixedq.sampled_logit_rows = torch.tensor(
-                            rows, dtype=torch.long, device=batch.input_ids.device)
+                        batch.bdlm_mixedq.sampled_logit_rows = (
+                            torch.tensor(rows, dtype=torch.long, device="cpu").to(
+                                batch.input_ids.device, non_blocking=True) if async_prelaunch
+                            else torch.tensor(rows, dtype=torch.long, device=batch.input_ids.device))
             if bind_clock is not None:
                 bind_clock.mark("sample_row_metadata")
                 timing.decoder_bind_split = bind_clock.data
@@ -869,6 +881,7 @@ class _Driver:
         else:
             self.drain_prelaunch_checks(deferred_bound)
             self.joint_prelaunch_waves += 1
+            self.async_joint_prelaunch_waves += int(async_prelaunch)
         if selected is not None and observe_ready:
             ready_probe.mark("after_prelaunch_checks")
         if selected is not None and self.decoder_forward is not None:

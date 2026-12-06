@@ -3124,6 +3124,31 @@ M2T 为 26,703 / 27,025；逐波 Q 布局、行为指纹、90 题回执均相同
 原始回执及复算脚本留在 n164；使用 `python -m tools.mixedq_prompt_trace_report
 --joint-prelaunch-ab JOINT CONTROL`。
 
+##### 联合校验路径内的非阻塞元数据上传
+
+H800-4、LLaDA 2.1-mini、256 并发、FIFO 种子 `20261206`、decoder Q 软目标
+2,320。在已封存的联合校验执行器上，两臂保留相同的同步预热、FA2 主机指针、设备列
+与实时 KV 所有权核验。候选只在有待验 prefill 的波将 `ForwardBatch` 整数列、
+所有权操作数和采样索引的上传改为同 stream 非阻塞；仍在 decoder 发射前读取联合
+标志。先跑候选，再跑对照；每臂计量两个连续 32 波窗口。
+
+| 窗口 | 实算 decoder Q（整窗） | 绑定 ms/波：对照 → 候选 | 独立 prefill ms/波 | 整波 ms/波 | 整波 P95 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 首窗 | 73,235 | 13.04 → 12.99 | 33.09 → 37.82 | 137.86 → 142.54 | 209.59 → 223.07 |
+| 次窗 | 72,893 | 14.77 → 14.37 | 26.63 → 26.38 | 130.54 → 129.29 | 207.25 → 202.20 |
+
+两窗各 32 波均实际走联合校验，候选全程 143 次命中异步路径；实际工作量、采样及
+decoder 元数据指纹、90 题逐题回执和峰值显存均一致。绑定只减少 0.04 / 0.40 ms/波，
+整波一慢一快，不支持默认启用。首窗的时延变化与独立 prefill 波动同量级，不能归给
+上传。它是基于展开所有权的隔离实验，不与分离式紧凑路径混算，也不是 Optimus 验收。
+
+首版候选在同步审计预热误触发运行时保护，未计入结果。修正后两臂退出 0，4 卡均
+恢复 holder 并核验心跳。n164 两臂为
+`async-joint-prelaunch-v2-20261206-launch-2GFnSh-{candidate,control}-h4/`，
+快照为同名前缀的 `-code`。审计 `async-joint-prelaunch-v2-20261206-launch.2GFnSh/audit-h4.json`，
+SHA-256 `f5bdfeabcbc6456f8bdeef72d1c942e89d9f11d27a00fb13b27e45ab0792957f`；
+复算用 `tools.mixedq_prompt_trace_report --async-joint-prelaunch-ab CANDIDATE CONTROL`。
+
 #### 对齐慢波的主机线程与 CUDA 活动
 
 在 n164 H800-0 使用冻结的 Host KV 执行器，分别抓取 256 并发的计量波

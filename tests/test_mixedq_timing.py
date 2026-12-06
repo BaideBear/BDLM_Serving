@@ -180,6 +180,12 @@ def test_allocator_ab_report_requires_matched_receipts_and_complete_counters(tmp
     (paths[1] / "summary.json").write_text(json.dumps(control))
     (paths[0] / "summary.json").write_text(json.dumps(dict(control, joint_prelaunch_checks=64)))
     assert audit_joint_prelaunch(*paths)["joint"]["windows"][0]["deferred_check_ms_per_wave"] == 1
+    control["joint_prelaunch_checks"] = 64
+    (paths[1] / "summary.json").write_text(json.dumps(control))
+    with pytest.raises(ValueError, match="certified async path"):
+        trace_report.audit_async_joint_prelaunch(*paths)
+    (paths[0] / "summary.json").write_text(json.dumps(dict(control, async_joint_prelaunch_checks=64)))
+    assert trace_report.audit_async_joint_prelaunch(*paths)["async_checks_all_waves"] == 64
     with pytest.raises(ValueError, match="measured packed-prompt"):
         audit_prompt_metadata(*paths)
     (paths[0] / "summary.json").write_text(json.dumps(dict(summary, packed_prompt_groups=63)))
