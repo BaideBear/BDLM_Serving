@@ -107,6 +107,19 @@ def test_pinned_decoder_audit_requires_actual_upload_hits(monkeypatch):
         trace_report.audit_decoder_pinned_upload("pinned", "blocking")
 
 
+def test_bounded_prefix_audit_requires_equal_split_coverage(monkeypatch):
+    counts = dict(underfilled=0, fallback_rounds=0, numeric_fallback_rounds=0, ownership_compact_waves=32,
+                  slot_prefix_waves=32, split_prefix_waves=32, split_prefix_groups=128, slot_prefix_groups=128,
+                  ownership_checked_rows=256, wall_ms=128, compiled_layout_ms=32, decoder_bind_ms=64,
+                  standalone_prefill_wall_ms=32, forward_cuda_ms=32)
+    control = dict(counts)
+    monkeypatch.setattr(trace_report, "_matched_host_kv_windows", lambda _: ({}, (), [(0, counts, control)]))
+    assert trace_report.audit_split_read_prefix("bounded", "full", both_split=True)["windows"][0]["checked_rows"] == 256
+    control["split_prefix_groups"] -= 1
+    with pytest.raises(ValueError, match="ownership coverage"):
+        trace_report.audit_split_read_prefix("bounded", "full", both_split=True)
+
+
 @pytest.mark.parametrize("mode", ["True", "False"])
 def test_allocator_ab_uses_same_timedb_without_weakening_other_fields(mode):
     reference = {"allocator": "expandable_segments:True", "model": "llada21"}

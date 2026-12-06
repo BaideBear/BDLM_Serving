@@ -3916,6 +3916,29 @@ n164 `scheduler-split-read-20261206-v2-{candidate,control}-h4` 两臂均退出 0
 4 卡已恢复 holder。审计 `scheduler-split-read-20261206-v2-audit/h4.json`，
 SHA-256 `e9cf68acfcf4e529568219daf62665771fd6c03e656d0602408f8979df1c7b01`。
 
+##### 分离前缀内的有界扫描
+
+两臂均使用分离式读图和紧凑设备所有权校验。候选在确认干净前缀后，只从当前块和后块
+收集驻留位置，并用驻留总数判断是否覆盖了全部非前缀位置；不匹配时回到全量差集。
+不可见驻留位置仍参与槽位检查，不省略跨请求冲突和设备所有权检查。前缀地址上下界
+复用不可变槽位元组的缓存值。H800-4、LLaDA 2.1-mini、256 并发、种子 `20261206`，
+软目标 Q2,320，同一快照只切 `SCHEDULER_BOUNDED_PREFIX_SCAN`，先对照后候选。
+
+| 32 波窗口 | 实算 decoder Q（整窗） | 布局 ms/波：对照 → 候选 | 独立 prefill ms/波 | 整波 ms/波 |
+| --- | ---: | ---: | ---: | ---: |
+| 首窗 | 73,235 | 10.27 → 9.87 | 65.46 → 48.95 | 157.78 → 141.78 |
+| 次窗 | 72,893 | 13.41 → 12.81 | 23.54 → 23.54 | 111.49 → 111.45 |
+
+两臂两窗均命中分离式读图 32/32 波，分别核验 1,649,507 / 1,829,982 个设备槽位；
+实际 Q、采样与布局指纹、90 题逐题回执一致。未单独计数有界扫描内的回退次数。
+首窗减时与独立 prefill 波动同量级；次窗布局省 0.60 ms，但整波只省 0.04 ms。
+不作为整波提速，不设为默认，也不计入 Optimus 验收。
+
+n164 两臂为 `bounded-prefix-256-launch-YozEV0-{control,candidate}-h4/`，均退出 0，
+并恢复验证 4 卡 holder。复算用 `tools.mixedq_prompt_trace_report --bounded-prefix-scan-ab
+CANDIDATE CONTROL`；审计 `bounded-prefix-256-launch.YozEV0/audit-h4.json`，
+SHA-256 `ac52517491b60cd38c40d2a9b7c0043cbc8a4a077ec90431078af6b838d7f37f`。
+
 ##### 128 并发：前缀快路径与 Optimus 的同期等 Q 对照
 
 在 H800-4 依次运行冻结 Optimus IBS + T2T、开启分离前缀读图的 Mixed-Q、以及

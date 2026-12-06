@@ -92,8 +92,10 @@ class PrivateDecoderLayout(NamedTuple):
 
 
 def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix_facts=False,
-                           split_read_prefix=False):
+                           split_read_prefix=False, bounded_prefix_scan=False):
     """Resolve physical groups independently of the frozen projection's read witness."""
+    if bounded_prefix_scan and not split_read_prefix:
+        raise ValueError("bounded prefix scan requires split read prefixes")
     seen_requests, seen_owners, occupied = set(), set(), set()
     requests, groups, positions, writes, inputs, owners, ends = [], [], [], [], [], [], []
     qptr = [0]
@@ -140,9 +142,15 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
             prefix_positions = prefix_slots = ()
             prefix_slot_set = frozenset()
         else:
-            active = ctrl.initialized.difference(prefix.position_set)
             prefix_positions = () if split_prefix else prefix.positions
             prefix_slots, prefix_slot_set = prefix.slots, prefix.slot_set
+            if bounded_prefix_scan and split_prefix and len(prefix_slots) == head:
+                # The prefix provider has already checked that [0, head) is clean and resident.
+                active = ctrl.initialized.intersection(range(head, head_end+block))
+                if len(ctrl.initialized) != head+len(active):
+                    active = ctrl.initialized.difference(prefix.position_set)
+            else:
+                active = ctrl.initialized.difference(prefix.position_set)
         prefix_len = len(prefix_slots)
         if split_prefix and prefix_len != head:
             raise MalformedReceipt("split read prefix must end at the active block")
@@ -156,7 +164,7 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
                 or not local_slots.isdisjoint(prefix_slot_set) or not occupied.isdisjoint(local_slots)
                 or not occupied.isdisjoint(prefix_slot_set)):
             raise CrossRequestAlias("private read or write slots alias a different KV position")
-        if reuse_prefix_facts and prefix is not None:
+        if (reuse_prefix_facts and prefix is not None) or (bounded_prefix_scan and split_prefix):
             prefix_min, prefix_max = prefix.slot_bounds
             prefix_outside = prefix_min <= 0 or prefix_max > max_slot
         else:

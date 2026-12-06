@@ -345,15 +345,16 @@ def audit_separate_ownership(compact, control):
     return dict(**info, windows=rows)
 
 
-def audit_split_read_prefix(candidate, control):
+def audit_split_read_prefix(candidate, control, *, both_split=False):
     info, keys, windows = _matched_host_kv_windows((candidate, control))
     rows = []
     for start, c, ref in windows:
         if any(w["underfilled"] or w["fallback_rounds"] or w["numeric_fallback_rounds"]
                or w.get("ownership_compact_waves") != 32 or w.get("slot_prefix_waves") != 32 for w in (c, ref)):
             raise ValueError("split read prefix requires full batches on the audited compact Host KV route")
-        if (c.get("split_prefix_waves") != 32 or ref.get("split_prefix_waves", 0)
+        if (c.get("split_prefix_waves") != 32 or ref.get("split_prefix_waves", 0) != (32 if both_split else 0)
                 or not 0 < c["split_prefix_groups"] == c["slot_prefix_groups"] == ref["slot_prefix_groups"]
+                or (both_split and ref["split_prefix_groups"] != c["split_prefix_groups"])
                 or not 0 < c["ownership_checked_rows"] == ref["ownership_checked_rows"]):
             raise ValueError("split read prefix changed ownership coverage or did not exercise its path")
 
@@ -546,6 +547,8 @@ def main():
                        help="compare pinned nonblocking decoder metadata uploads with blocking uploads")
     modes.add_argument("--split-read-prefix-ab", action="store_true",
                        help="compare compact split read positions with materialized read positions")
+    modes.add_argument("--bounded-prefix-scan-ab", action="store_true",
+                       help="compare two split-prefix runs differing in the bounded host scan")
     modes.add_argument("--slot-prefix-ab", action="store_true",
                        help="instead compare slot-vector and ResidentSlot prefixes")
     modes.add_argument("--paid-key-ab", action="store_true",
@@ -574,7 +577,9 @@ def main():
               else audit_host_score_only if args.host_score_only_ab
               else audit_slot_prefix if args.slot_prefix_ab
               else audit_async_joint_prelaunch if args.async_joint_prelaunch_ab else audit)
-    print(json.dumps(report(args.trace, args.control), allow_nan=False, indent=2))
+    result = (audit_split_read_prefix(args.trace, args.control, both_split=True)
+              if args.bounded_prefix_scan_ab else report(args.trace, args.control))
+    print(json.dumps(result, allow_nan=False, indent=2))
 
 
 if __name__ == "__main__":

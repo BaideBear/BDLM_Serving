@@ -1161,7 +1161,8 @@ def test_private_layout_matches_receipts_for_head_joint_and_tail_only(reuse_pref
     assert plan.slot_prefix_groups == (3 if slot_prefix else 0)
 
 
-def test_split_read_prefix_keeps_reference_positions_and_ownership_operands():
+@pytest.mark.parametrize("bounded_prefix_scan", [False, True])
+def test_split_read_prefix_keeps_reference_positions_and_ownership_operands(bounded_prefix_scan):
     from dataclasses import replace
     from bdlm_serving.runtime.mixedq_compact_ownership import pack_ownership
     from bdlm_serving.runtime.mixedq_plan import MalformedReceipt, build_plan
@@ -1174,7 +1175,8 @@ def test_split_read_prefix_keeps_reference_positions_and_ownership_operands():
                 _private_layout_example(2, (65, 66), 64, dirty_prefix=True))
     opts = dict(committed_prefix=_slot_prefix, max_slot=300)
     control = compile_private_layout(selected, **opts)
-    candidate = compile_private_layout(selected, split_read_prefix=True, **opts)
+    split_opts = dict(split_read_prefix=True, bounded_prefix_scan=bounded_prefix_scan, **opts)
+    candidate = compile_private_layout(selected, **split_opts)
     verify_private_layout(candidate, build_plan(_decoder_receipt(selected, True, use_prefix=True)))
     assert sum(type(g.read) is SplitPrefixRead for g in candidate.groups) == control.slot_prefix_groups == 3
     assert pack_ownership(candidate.groups, candidate.groups, candidate.owners, 96) == pack_ownership(
@@ -1183,7 +1185,10 @@ def test_split_read_prefix_keeps_reference_positions_and_ownership_operands():
     for dropped in (1, 32):
         wrong = replace(projection, keys=projection.keys-{dropped} | {35})
         with pytest.raises(MalformedReceipt, match="frozen projection"):
-            compile_private_layout(((live, wrong, end), *selected[1:]), split_read_prefix=True, **opts)
+            compile_private_layout(((live, wrong, end), *selected[1:]), **split_opts)
+    live.state.ctrl.initialized.add(len(live.slots) + 64)
+    with pytest.raises(MalformedReceipt, match="outside the allocated lease"):
+        compile_private_layout(selected, **split_opts)
 
 
 @pytest.mark.parametrize("reuse_prefix_facts, slot_prefix", [(False, False), (True, False), (False, True)])

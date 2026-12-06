@@ -413,6 +413,9 @@ class _Driver:
         if self.split_private_read_prefix and not (self.use_slot_prefix and self.compact_private_ownership
                                                    and reuse_read_ownership and not private_device_validation):
             raise ValueError("split read prefixes require compact separate ownership and private slot prefixes")
+        self.bounded_prefix_scan = environ.get("SCHEDULER_BOUNDED_PREFIX_SCAN") == "1"
+        if self.bounded_prefix_scan and not self.split_private_read_prefix:
+            raise ValueError("bounded prefix scan requires split read prefixes")
         self.audit_read_ownership = environ.get("SCHEDULER_COMPACT_OWNERSHIP_AB") == "1"
         self.decoder_ownership_receipt = None
         self.profile_decoder_bind = environ.get("SCHEDULER_PROFILE_DECODER_BIND") == "1"
@@ -701,7 +704,8 @@ class _Driver:
                         selected, committed_prefix=_slot_prefix if self.use_slot_prefix else _committed_prefix,
                         max_slot=self.runner.token_to_kv_pool.size,
                         reuse_prefix_facts=self.reuse_private_prefix_facts,
-                        split_read_prefix=self.split_private_read_prefix)
+                        split_read_prefix=self.split_private_read_prefix,
+                        bounded_prefix_scan=self.bounded_prefix_scan)
                     if profile is not None:
                         profile.update(compiled_layout_ms=(perf_counter_ns()-stamp)/1e6,
                                        groups=len(plan.groups), prefix_groups=layout.prefix_groups,
