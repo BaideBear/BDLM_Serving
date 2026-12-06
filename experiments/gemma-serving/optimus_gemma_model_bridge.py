@@ -614,25 +614,13 @@ class OptimusGemmaModelBridge(ModelSlot):
         identities = self.identities(getattr(context, "model_metas", None))
         token_ids = torch.as_tensor(context.input_ids, dtype=torch.long)
         positions = torch.as_tensor(context.position_ids, dtype=torch.long)
-        attention_mask = torch.as_tensor(context.attention_mask, dtype=torch.long)
         if token_ids.ndim == 2 and token_ids.shape[0] == 1:
             token_ids = token_ids[0]
         if positions.ndim == 2 and positions.shape[0] == 1:
             positions = positions[0]
-        if attention_mask.ndim == 2 and attention_mask.shape[0] == 1:
-            attention_mask = attention_mask[0]
-        if token_ids.numel() != attention_mask.numel():
-            raise OptimusGemmaModelBridgeError(
-                "engine prefill token/mask lengths differ"
-            )
         if token_ids.numel() != positions.numel():
             raise OptimusGemmaModelBridgeError(
                 "engine prefill token/position lengths differ"
-            )
-        mask_values = {int(value) for value in attention_mask.tolist()}
-        if not mask_values <= {0, 1}:
-            raise OptimusGemmaModelBridgeError(
-                "engine prefill attention mask is not binary"
             )
         q_seqlens = torch.as_tensor(
             getattr(context, "q_seqlens", [token_ids.numel()]),
@@ -651,6 +639,29 @@ class OptimusGemmaModelBridge(ModelSlot):
             torch.tensor(q_seqlens), 0
         ) - torch.tensor(q_seqlens)
         q_starts = tuple(int(value) for value in q_starts.tolist())
+        if any(n <= 0 for n in q_seqlens) or tuple(
+            int(v) for v in getattr(context, "q_start_loc", q_starts)
+        ) != q_starts:
+            raise OptimusGemmaModelBridgeError("invalid packed prefill row boundaries")
+        raw_mask = context.attention_mask
+        if raw_mask is None:
+            if len(set(q_seqlens)) != 1:
+                raise OptimusGemmaModelBridgeError("missing padding mask on ragged prefill")
+            attention_mask = torch.ones_like(token_ids)
+        else:
+            mask = torch.as_tensor(raw_mask, device=token_ids.device)
+            if not bool(((mask == 0) | (mask == 1)).all()):
+                raise OptimusGemmaModelBridgeError("engine prefill attention mask is not binary")
+            if mask.shape == (len(q_seqlens), max(q_seqlens)):
+                valid = (torch.arange(mask.shape[1], device=mask.device)[None, :] <
+                         torch.tensor(q_seqlens, device=mask.device)[:, None])
+                if not torch.equal(mask.bool(), valid):
+                    raise OptimusGemmaModelBridgeError("prefill padding disagrees with q_seqlens")
+                attention_mask = mask[valid].long()
+            elif tuple(mask.shape) in ((token_ids.numel(),), (1, token_ids.numel())):
+                attention_mask = mask.reshape(-1).long()
+            else:
+                raise OptimusGemmaModelBridgeError("engine prefill token/mask lengths differ")
 
         requests: list[NativePrefillPlan] = []
         decode_requests: list[NativePackedRequestPlan] = []

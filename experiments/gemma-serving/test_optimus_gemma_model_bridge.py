@@ -719,7 +719,7 @@ class OptimusGemmaModelBridgeTest(unittest.TestCase):
                 ],
                 input_ids=all_ids,
                 position_ids=all_positions,
-                attention_mask=torch.ones_like(all_ids),
+                attention_mask=None,  # Native StepContext omits it for equal-length packed rows.
                 q_seqlens=lengths,
                 q_start_loc=[0, 8],
                 history_lengths=[0, 0],
