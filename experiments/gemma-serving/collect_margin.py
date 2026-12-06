@@ -5,6 +5,7 @@ from hashlib import sha256
 from itertools import zip_longest
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -15,12 +16,21 @@ def paired(root, control, candidate):
         bs = receipt["batch_size"]
         if receipt["status"] != "measured" or receipt["method"] != "mixedq":
             raise ValueError("pair requires two measured Mixed-Q cells")
-        data = (root / receipt["run"] / f"{bs}-measurement.json").read_bytes()
+        run = root / receipt["run"]
+        data = (run / f"{bs}-measurement.json").read_bytes()
         if sha256(data).hexdigest() != receipt["result_sha256"]:
             raise ValueError("measurement changed since audit")
-        return json.loads(data)
+        uuid = (run / "gpu.uuid").read_text().strip()
+        if not re.fullmatch(r"GPU-[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", uuid):
+            raise ValueError("invalid recorded GPU UUID")
+        manifest = (run / "code.sha256").read_bytes()
+        if not manifest.strip():
+            raise ValueError("missing code manifest")
+        return json.loads(data), uuid, sha256(manifest).hexdigest()
 
-    a, b = map(load, (control, candidate))
+    (a, gpu_a, code_a), (b, gpu_b, code_b) = map(load, (control, candidate))
+    if code_a != code_b:
+        raise ValueError("different code manifests")
     if not (control["headroom_percent"] == 0 < candidate["headroom_percent"] and
             control["batch_size"] == candidate["batch_size"] and
             all(a[k] == b[k] for k in ("contract_sha256", "measurement_input_sha256",
@@ -47,6 +57,7 @@ def paired(root, control, candidate):
                 margins=[0, candidate["headroom_percent"]], requests=len(a["results"]),
                 measurement_input_sha256=a["measurement_input_sha256"],
                 result_sha256=[control["result_sha256"], candidate["result_sha256"]],
+                same_physical_gpu=gpu_a == gpu_b, code_manifest_sha256=code_a,
                 different_requests=dict(counts), dispatches=[len(x["dispatches"]) for x in (a, b)],
                 different_waves_by_ordinal=dict(waves), unmatched_trailing_waves=unpaired)
 

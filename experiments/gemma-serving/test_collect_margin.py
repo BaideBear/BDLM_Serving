@@ -37,6 +37,8 @@ def test_pair_does_not_confuse_different_ids_with_different_lengths(tmp_path):
     def cell(pct, output, extra_wave=False):
         run = tmp_path / str(pct)
         run.mkdir()
+        (run / "gpu.uuid").write_text(f"GPU-00000000-0000-0000-0000-{pct:012x}\n")
+        (run / "code.sha256").write_text("1"*64 + "  runner.py\n")
         path = run / "2-measurement.json"
         wave = dict(active=["r"], admitted=["r"], completed=["r"], decoder_q=4, decoder_forwards=1)
         report = dict(contract_sha256="same", measurement_input_sha256="same",
@@ -56,5 +58,11 @@ def test_pair_does_not_confuse_different_ids_with_different_lengths(tmp_path):
                                               decoder_q=1, decoder_forwards=1, decoder_m2t=0, any=1)
     assert out["different_waves_by_ordinal"]["completed"] == 1
     assert out["unmatched_trailing_waves"] == 1
+    assert out["same_physical_gpu"] is False
     with pytest.raises(ValueError, match="changed since audit"):
         paired(tmp_path, a, dict(b, result_sha256="wrong"))
+    (tmp_path / b["run"] / "gpu.uuid").write_bytes((tmp_path / a["run"] / "gpu.uuid").read_bytes())
+    assert paired(tmp_path, a, b)["same_physical_gpu"] is True
+    (tmp_path / b["run"] / "code.sha256").write_text("2"*64 + "  runner.py\n")
+    with pytest.raises(ValueError, match="different code manifests"):
+        paired(tmp_path, a, b)
