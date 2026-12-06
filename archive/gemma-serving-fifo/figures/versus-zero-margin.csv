@@ -1,7 +1,7 @@
 batch_size,headroom_percent,control_status,arm_status,tokens_per_second_change_pct,tpf_change_pct,mean_q_change_pct,physical_Q_change_pct,decoder_F_change_pct,delivered_tokens_change_pct,seconds_change_pct
-2,10,missing,measured,,,,,,,
-2,20,missing,missing,,,,,,,
-2,30,missing,missing,,,,,,,
+2,10,measured,measured,-0.3231858274356431,0.0,0.0,0.0,0.0,0.0,0.3242337048173903
+2,20,measured,missing,,,,,,,
+2,30,measured,missing,,,,,,,
 4,10,missing,measured,,,,,,,
 4,20,missing,missing,,,,,,,
 4,30,missing,missing,,,,,,,

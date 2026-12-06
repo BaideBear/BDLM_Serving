@@ -1,4 +1,5 @@
 batch_size,headroom_percent,decoder_F,participations,waves,fallback_waves,upgraded_waves,upgraded_requests,zero_gain_upgrades,base_rows,additional_rows,upgraded_wave_fraction,upgraded_participation_fraction,extra_q_per_participation
+2,0,12968,25930,12968,0,0,0,0,1857533,0,0.0,0.0,0.0
 2,10,12968,25930,12968,0,0,0,0,1857533,0,0.0,0.0,0.0
 4,10,6576,26288,6576,0,359,378,5,1852160,27387,0.05459245742092458,0.014379184418746195,1.0418061472915399
 8,0,3373,26910,3373,11,0,0,0,1901362,0,0.0,0.0,0.0

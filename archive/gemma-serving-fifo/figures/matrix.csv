@@ -11,7 +11,7 @@ optimus,8,missing,,,,
 optimus,16,missing,,,,
 optimus,32,missing,,,,
 optimus,64,missing,,,,
-mixedq-0,2,missing,,,,
+mixedq-0,2,measured,41.22347316471314,53.60288952157773,71.63644427304281,gm-mixedq-quoted-v2-h0-bs2
 mixedq-0,4,missing,,,,
 mixedq-0,8,measured,158.50340942780906,74.94597248319087,70.65633593459681,gm-mixedq-quoted-v2-h0-bs8
 mixedq-0,16,missing,,,,
