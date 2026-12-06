@@ -30,8 +30,15 @@ queue for inspection. These completion records do not replace the FIFO audits.
 ### What qualifies as Optimus IBS
 
 Use the original Optimus controller at `7343a37b2a69337caa452f17b59727dc6665f039`.
-Only adapt the Gemma model interface and scale the original chunk offers
-`4/8/16/32` to `32/64/128/256`. There is no IBS 512 tier in this comparison.
+Only adapt the Gemma model interface and multiply the original chunk offer
+by eight. Examples: `4/8/16/32` become `32/64/128/256`. These are not the
+only outputs of the native elastic scheduler: it considers each integer
+from 1 through 32. Preserve a decision of 17 as 136, including during drain.
+There is no IBS 512 tier in this comparison. Use `optimus_budget_units.py`
+with the original LLaDA speed baseline's two calibration files to preserve
+its decisions, and load the scheduler source itself from the clean checkout.
+This is a scaled LLaDA-calibrated controller, not a Gemma-calibrated latency
+model. The row selector downstream of the budget must remain native.
 The offers are not hard limits on physical rows. Do not add a budget policy,
 fallback, token filter, or early EOS rule. The FIFO driver supplies the common
 workload and records events; it is not a token selector.

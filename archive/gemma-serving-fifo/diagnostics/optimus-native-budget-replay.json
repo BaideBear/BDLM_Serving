@@ -1,0 +1,87 @@
+{
+    "kind": "scheduler-replay-not-gemma-speed",
+    "scale": 8,
+    "sources": {
+        "scheduler/scheduler.py": "14eb02a2e548ba678f562335c0f3959ba872028468c549d710775ba5959c0716",
+        "scheduler/estimators.py": "dd28a9bfb7350df9e51fd628b9f90bcc398e057526651549fa3289354f6aba26"
+    },
+    "calibration": {
+        "fwd_llada_mini_tp1.json": "1f8c2cd7eee5b06238d079d971909ab8c14637409f562ac9ec36ab54357ee4e5",
+        "unmask_llada_mini_sharegpt.json": "cc9924ed93126e40be7e62bcde9cdba9b8935d6896bb4e1dd2ceaeaf6232e821"
+    },
+    "replay": [
+        {
+            "batch": 16,
+            "verified_rounds": 2704,
+            "native_chunks": {
+                "8": 2587,
+                "16": 117
+            }
+        },
+        {
+            "batch": 32,
+            "verified_rounds": 1100,
+            "native_chunks": {
+                "8": 72,
+                "16": 1015,
+                "17": 2,
+                "18": 4,
+                "19": 4,
+                "22": 2,
+                "23": 1
+            }
+        },
+        {
+            "batch": 64,
+            "verified_rounds": 630,
+            "native_chunks": {
+                "8": 60,
+                "16": 553,
+                "17": 2,
+                "18": 3,
+                "19": 1,
+                "20": 2,
+                "21": 3,
+                "22": 4,
+                "23": 2
+            }
+        },
+        {
+            "batch": 128,
+            "verified_rounds": 466,
+            "native_chunks": {
+                "8": 339,
+                "16": 112,
+                "17": 2,
+                "18": 1,
+                "19": 6,
+                "20": 3,
+                "21": 2,
+                "22": 1
+            }
+        },
+        {
+            "batch": 256,
+            "verified_rounds": 326,
+            "native_chunks": {
+                "8": 214,
+                "16": 82,
+                "17": 7,
+                "18": 5,
+                "19": 7,
+                "20": 1,
+                "21": 1,
+                "22": 8,
+                "23": 1
+            }
+        }
+    ],
+    "gemma_full_batch_offers": {
+        "2": 128,
+        "4": 128,
+        "8": 128,
+        "16": 64,
+        "32": 128,
+        "64": 128
+    }
+}
