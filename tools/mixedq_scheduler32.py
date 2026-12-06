@@ -2,7 +2,6 @@
 from argparse import ArgumentParser
 from collections import Counter
 from contextlib import contextmanager, nullcontext
-from copy import copy
 import gc
 import marshal
 from functools import lru_cache
@@ -18,19 +17,18 @@ from time import perf_counter_ns, thread_time_ns
 
 from bdlm_serving.methods.t2t.mud_response import MUDResponse
 from bdlm_serving.runtime.mixedq_budget_input import BudgetGrant, BudgetVector, InvalidBudgetVector, OrderedBudgetVector
-from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_greedy, solve_priced
+from bdlm_serving.runtime.mixedq_budget_solver import Action, solve, solve_priced
 from bdlm_serving.runtime.mixedq_gain_table import GainTable
 from bdlm_serving.runtime.mixedq_native_planner import (
-    NATIVE_QUOTE_FIELDS, POSITION_KEYS, NativePricePlanner, NumericPriceChoice, NumericPriceMenus,
+    NATIVE_QUOTE_FIELDS, POSITION_KEYS, NativePricePlanner, NumericPriceMenus,
     load_native_budget_validator, load_native_paid_block, load_native_quote_state,
 )
 from bdlm_serving.runtime.mixedq_prefix_cost import ClosingPrefixCost
-from bdlm_serving.runtime.mixedq_stage_bias import STAGE_ARMS, advance_block_rounds, decoder_row_limit, stage_offer
 from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
 
 
 B, CAP, WARMUP, MEASURED = 32, 512, 8, 32
-COUNTS = (1, 8, 32, 64, 128, 256)
+COUNTS = (1, 8, 16, 32, 64, 128, 256)
 OFFERS = (4, 8, 16, B, 2*B)
 TAIL, CLOSING = 1, 2
 ATLAS_SHA = "a69be8496244f7fbfe4eb0f2c18cc6380fa67580291051a1471cca1a151fe766"
@@ -184,6 +182,12 @@ def _counted_menu_key(size, mud, counts, successor, law):
     return size, mud, dirty, required, mask, min(prefix, OFFERS[2]*law.num//law.den), joint, successor, law
 
 
+from experiments.fixed_batch_edge import edge as fixed_curve
+from experiments.soft_headroom10 import overlay as hroom
+from bdlm_serving.runtime.mixedq_native_planner import _DTYPE, _LANES
+from bdlm_serving.runtime.mixedq_budget_solver import Action as HrAction
+import numpy as hrnp
+
 class BudgetPolicy:
     def __init__(self, atlas, db, closing_db=None, prefix_cost=None, *, trace_alternatives=True,
                  rows_only=False, bound_rows=True, row_target=None, head_close_bonus=0., delay_early_spawn=False,
@@ -191,8 +195,7 @@ class BudgetPolicy:
                  reuse_menu=False, batch_planner=False, native_price=None, counted_menu=False,
                  gain_table=None, compact_state=False, native_quote_state=None, terminal_counts=False,
                  numeric_menus=None, numeric_menu_columns=False, profile_numeric_quotes=False,
-                 numeric_joint_menu=False, numeric_eos_menu=False, batched_quote=False, packed_paid_head=False,
-                 stage_mode=None, numeric_solver=None):
+                 numeric_joint_menu=False, numeric_eos_menu=False, batched_quote=False, packed_paid_head=False):
         if shared_quote_menu and not rows_only:
             raise ValueError("the shared menu produces rows-only quotes")
         if quote_usage and not shared_quote_menu:
@@ -230,9 +233,6 @@ class BudgetPolicy:
         self.rows_only = rows_only
         self.bound_rows = bound_rows
         self.row_target = row_target
-        self.stage_mode = stage_mode
-        self.numeric_solver = numeric_solver
-        self.audit_same_state = False
         self.head_close_bonus = head_close_bonus
         self.delay_early_spawn = delay_early_spawn
         self.shared_quote_menu = shared_quote_menu
@@ -264,26 +264,10 @@ class BudgetPolicy:
         self.numeric_scratch = None
 
     def lookup(self, rows, flags):
-        key = self.n, rows, flags
+        key = self.n, rows
         if key not in self.costs:
-            band = phase(flags)
-            use_closing = band == "closing" and self.closing_db is not None
-            db, context = (self.closing_db, "live_fifo") if use_closing else (self.db, "prompt32")
-            cell = db.lookup(self.n, rows, config_hash=db.config_hash, context=context, phase=band, online=False)
-            status, anchors = cell["status"], cell["matched_cells"]
-            if status == "interpolated":
-                status = "interp_S" if all(n == self.n for n, _ in anchors) else "interp_nS"
-            self.costs[key] = dict(status=status, phase=band, context=context, anchors=anchors,
-                                   time_ms=cell.get("iter", {}).get("p50_ms"), reason=cell.get("reason"))
-        baseline = self.costs[key]
-        if (self.prefix_cost is not None and baseline["context"] == "live_fifo"
-                and baseline["status"] != "unsupported"):
-            correction = self.prefix_cost.correction(self.n, rows, self.prefix_rows)
-            if correction is not None:
-                adjustment, clipped = correction
-                return dict(baseline, time_ms=baseline["time_ms"]+adjustment,
-                            prefix_adjustment_ms=adjustment, prefix_clipped=clipped)
-        return baseline
+            self.costs[key] = fixed_curve.lookup(self.db, self.n, rows)
+        return self.costs[key]
 
     def request_menu(self, state, head, mud, successor, *, counts=None):
         start = perf_counter_ns() if self.profile_quotes else 0
@@ -436,54 +420,14 @@ class BudgetPolicy:
         start = perf_counter_ns()
         physical_limit = self.db.config["runtime_row_limit"]
         minimum = batch.row_floor() if self.row_target is not None else None
-        row_limit = decoder_row_limit(physical_limit, self.row_target, minimum, strict=self.stage_mode is not None)
-        stage = None
-        if self.stage_mode is not None:
-            metadata = states if columns is None else zip(*columns)
-            stage = [stage_offer(self.stage_mode, B, live.block_rounds[0], meta[2], meta[6], width)
-                     for live, meta, width in zip(ready, metadata, self.native_price.stage_widths(batch), strict=True)]
-        solver = self.numeric_solver or "price"
-        if solver == "price":
-            best, coverage = self.native_price.solve_numeric(
-                batch, row_limit=row_limit, lookup=self.lookup, audit=audit,
-                preferred=[q for _, q in stage] if stage and self.stage_mode != "off" else None)
-        else:
-            solve_menu = solve_greedy if solver == "greedy" else solve
-            best, coverage = solve_menu(batch.legal_menus(), row_limit=row_limit, lookup=self.lookup)
-            if best is not None and columns is not None:
-                best = NumericPriceChoice(best.rows, best.time_receipt,
-                                          [a.offer for a in best.actions], [a.rows for a in best.actions],
-                                          [a.gain for a in best.actions])
+        row_limit = (physical_limit if minimum is None else min(physical_limit, max(minimum, self.row_target)))
+        best, coverage = self.native_price.solve_numeric(batch, row_limit=row_limit, lookup=self.lookup, audit=audit)
         solver_ms = elapsed(start)
         if best is None:
             # The existing policy owns safety fallback, including the exact DP.
             return None
         if best.rows > row_limit:
             raise RuntimeError("native numeric planner exceeded admitted rows")
-        comparison = {}
-        if self.audit_same_state:
-            if solver != "price" or columns is None or stage is not None:
-                raise RuntimeError("same-state audit requires neutral column-based price decisions")
-            menus = batch.legal_menus()
-            trial, _ = solve_greedy(menus, row_limit=row_limit, lookup=self.lookup)
-            exact, _ = solve(menus, row_limit=row_limit, lookup=self.lookup)
-            if exact is None:
-                raise RuntimeError("DP did not recover a supported price decision")
-            score = sum(best.gains)/best.time_receipt["time_ms"]
-            upper = exact.gain/exact.time_ms
-            if max(score, trial.gain/trial.time_ms if trial else 0.) > upper + 1e-9*max(1., upper):
-                raise RuntimeError("heuristic exceeded exact objective on the same quote menu")
-            comparison["same_state"] = dict(
-                menu_sha256=fingerprint([[(a.offer, a.rows, a.gain, a.flags) for a in m] for m in menus]),
-                row_limit=row_limit, price_score=score, dp_score=upper,
-                greedy_score=trial.gain/trial.time_ms if trial else None,
-                dp_rows=exact.rows, greedy_rows=trial.rows if trial else None,
-                dp_gain=exact.gain, dp_time_ms=exact.time_ms,
-                dp_changed=sum(a.offer != q for a, q in zip(exact.actions, best.offers, strict=True)),
-                greedy_changed=(sum(a.offer != q for a, q in zip(trial.actions, best.offers, strict=True))
-                                if trial else None))
-            if self.audit_same_state == "execute":
-                comparison["_dp_vector"] = [(a.offer, a.rows) for a in exact.actions]
         if columns is None:
             traces = [
                 dict(rid=rid, revision=rev, M=m, U=u, D=d, k=k, successor_offer=successor,
@@ -501,11 +445,12 @@ class BudgetPolicy:
                 zip(*columns, best.offers, best.paid_rows, best.gains, strict=True)
             ]
             paid_head_hits = sum(columns[-1])
-        if stage is not None:
-            for live, row, (label, preferred) in zip(ready, traces, stage, strict=True):
-                row.update(block_rounds=live.block_rounds[0], request_stage=label, preferred_offer=preferred,
-                           stage_bonus=int(row["offer"] == preferred))
-        return traces, dict(preview_ms=preview_ms, solver_ms=solver_ms, coverage=coverage, solver=solver,
+        if hroom.MODE != "control":
+            nums = hrnp.frombuffer(batch.rows, dtype=_DTYPE).reshape(self.n, _LANES).tolist()
+            offs = hrnp.frombuffer(batch.offers, dtype=hrnp.uint8).reshape(self.n, _LANES).tolist()
+            self._hr_menus = [[HrAction(o, r, g, f) for o, (g, r, f) in zip(oset, nset) if o and r]
+                              for oset, nset in zip(offs, nums)]
+        return traces, dict(preview_ms=preview_ms, solver_ms=solver_ms, coverage=coverage, solver="price",
                             price_fallback=False, numeric_menu_hits=native_hits, numeric_wave_fallback=False,
                             paid_head_hits=paid_head_hits,
                             terminal_quote_hits=terminal_hits,
@@ -516,7 +461,7 @@ class BudgetPolicy:
                             **({"native_price_profile": self.native_price.profile_receipt}
                                if self.native_price.profile_receipt is not None else {}),
                             **({"packed_paid_head_hits": packed_head_hits} if self.packed_paid_head else {}),
-                            **quote_profile, **comparison)
+                            **quote_profile)
 
     def choose(self, ready, *, audit_price=False, audit_row_target=None, audit_menu_reuse=False):
         if self.numeric_menus is not None and 1 <= len(ready) <= 512 and not audit_price:
@@ -669,19 +614,6 @@ class BudgetPolicy:
                                successor_offer=successor, paid_spawn_fired=state.spawn_fired,
                                deferred_early_spawn=defer_spawn,
                                alternatives=alternatives))
-        if self.stage_mode is not None:
-            for i, (live, row, menu) in enumerate(zip(ready, traces, menus, strict=True)):
-                rounds = live.block_rounds[0]
-                label, preferred = stage_offer(self.stage_mode, B, rounds, row["M"],
-                                               row["successor_offer"], len(menu))
-                row.update(block_rounds=rounds, request_stage=label, preferred_offer=preferred, stage_bonus=0)
-                if preferred:
-                    for a in menu:
-                        if a.offer == preferred:
-                            rewarded[i] = {preferred: a.gain}
-                            menus[i] = tuple(Action(x.offer, x.rows, x.gain+int(x.offer == preferred), x.flags)
-                                             for x in menu)
-                            break
         preview_ms = elapsed(start)
         start = perf_counter_ns()
         physical_limit = self.db.config["runtime_row_limit"]
@@ -689,7 +621,7 @@ class BudgetPolicy:
         minimum = None
         if self.row_target is not None:
             minimum = sum(min(action.rows for action in menu) for menu in menus)
-            row_limit = decoder_row_limit(physical_limit, self.row_target, minimum, strict=self.stage_mode is not None)
+            row_limit = min(physical_limit, max(minimum, self.row_target))
         price_fallback = False
         if self.price_search:
             if self.native_price is None:
@@ -731,9 +663,13 @@ class BudgetPolicy:
                 exact_Q=reference.rows if reference else None, price_Q=trial.rows if trial else None,
                 exact_flags=reference.flags if reference else None, price_flags=trial.flags if trial else None,
                 exact_ms=exact_ms, price_ms=trial_ms, price_coverage=trial_coverage)
+        self._hr_menus = menus if best is not None else None
         actions = fallback if best is None else best.actions
         fallback_reason = None if best else "no_supported_runtime"
-        if best is None and sum(a.rows for a in actions) > row_limit:
+        if best is None and not fixed_curve.curve.slice_for(self.db, self.n)[0] and not self.db._blocked:
+            actions = fixed_curve.no_clock(menus, row_limit)
+            fallback_reason = "missing_batch_gain_only"
+        elif best is None and sum(a.rows for a in actions) > row_limit:
             # Keep each request's mandatory payments while fitting the physical wave.
             # The menu already excludes shorter alternatives for mandatory settlements.
             actions = []
@@ -746,8 +682,6 @@ class BudgetPolicy:
             raise RuntimeError("minimum legal FIFO wave exceeds the admitted row budget")
         for item, action, base in zip(traces, actions, rewarded, strict=True):
             item.update(offer=action.offer, quoted_rows=action.rows, predicted_m2t=base.get(action.offer, action.gain))
-            if self.stage_mode is not None:
-                item["stage_bonus"] = int(best is not None and action.offer in base)
             if self.head_close_bonus:
                 bonus = self.head_close_bonus if best is not None and action.offer in base else 0.
                 item.update(head_close_offers=sorted(base), head_close_bonus=bonus, adjusted_gain=action.gain)
@@ -924,7 +858,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
                profile_prefill=False, delayed_prefill=False, mixed_prefill=False, budget_validator=None,
                paid_block_factory=None, compact_decoder_audit=False, unique_prompt_ownership=False,
-               tune_prefill_moe=False, batch_kv_reclaims=False, replay_rounds=()):
+               tune_prefill_moe=False, request_count=None):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -943,8 +877,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      prefill_kv_only=prefill_kv_only, reuse_ordered_visibility=reuse_ordered_visibility,
                      index_trace_groups=index_trace_groups, share_joint_reads=share_joint_reads,
                      host_edit_selection=host_edit_selection, reuse_read_ownership=reuse_read_ownership,
-                     batch_kv_leases=batch_kv_leases, batch_kv_reclaims=batch_kv_reclaims,
-                     batch_transport_checks=batch_transport_checks,
+                     batch_kv_leases=batch_kv_leases, batch_transport_checks=batch_transport_checks,
                      time_transport_checks=time_transport_checks, setwise_slot_checks=setwise_slot_checks,
                      profile_projection=profile_projection, reuse_projection_prefix=reuse_projection_prefix,
                      direct_projection_rows=direct_projection_rows, profile_settlement=profile_settlement,
@@ -953,8 +886,6 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                      reuse_slot_entries=reuse_slot_entries, use_sampled_logits=sampled_vocab_rows,
                      use_private_layout=use_private_layout, batch_uploads=batch_uploads,
                      prefix_ledger=prefix_ledger, private_device_validation=private_device_validation,
-                     host_fa2_metadata=os.environ.get("SCHEDULER_HOST_FA2_METADATA") == "1",
-                     packed_decoder_readback=os.environ.get("SCHEDULER_PACKED_DECODER_READBACK") == "1",
                      unique_prompt_ownership=unique_prompt_ownership, decoder_forward=tuned_forward,
                      prefill_forward=tuned_forward if tune_prefill_moe else None)
     capacity = driver.available()
@@ -962,18 +893,26 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
     if n*B > policy.db.config["runtime_row_limit"]:
         raise ValueError("FIFO cannot admit even one full head block per request under the row cap")
-    queue = enumerate(cycle(prompts))
+    finite = request_count is not None
+    if finite and (request_count < 2*n or complete_first_cycle or delayed_prefill or mixed_prefill
+                   or inspect_wave or trace_retention != "events"):
+        raise ValueError("fixed-count runs require compact traces and standalone dynamic refill")
+    queue = enumerate(islice(cycle(prompts), request_count) if finite else cycle(prompts))
+    finite_completed = set()
+    finite_stops = Counter()
     timer = WaveTiming(runner.device, thread_phases=gc_events is not None)
-    replay_rounds = frozenset(replay_rounds)
-    if replay_rounds:
-        if not ordered_budget or mixed_prefill:
-            raise ValueError("same-state decoder replay requires ordered grants and standalone prefill")
-        from tools.mixedq_budget_replay import replay_decoder_wave, wave_outcome
-        replay_timer = WaveTiming(runner.device)
     driver.decoder_timing_selected = compare_menu_reuse or profile_projection
     if profile_prefill:
         driver.prefill_timing = WaveTiming(runner.device)
     defer_last_prompt_check = os.environ.get("SCHEDULER_DEFER_LAST_PROMPT_CHECK") == "1"
+    if driver.audit_read_ownership and not (
+            steady_windows == 2 and driver.use_private_layout and driver.reuse_read_ownership
+            and not driver.private_device_validation and not mixed_prefill):
+        raise ValueError("ownership A/B requires two windows on the separate private decoder path")
+    slot_prefix_ab = os.environ.get("SCHEDULER_PRIVATE_SLOT_PREFIX_AB") == "1"
+    if slot_prefix_ab and not (profile_decoder_plan and steady_windows == 2 and driver.use_private_layout
+                               and not mixed_prefill and not delayed_prefill):
+        raise ValueError("slot prefix A/B requires two private layout windows with plan receipts")
     if defer_last_prompt_check and (profile_prefill or delayed_prefill or mixed_prefill or not prefill_kv_only):
         raise ValueError("deferred prompt validation needs standalone unprofiled KV-only prefill")
     max_prefill_q = runner.server_args.max_prefill_tokens
@@ -1039,16 +978,53 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     steady_boundary_ns = None
     steady_gc_start = 0
     steady_rounds = steady_windows*MEASURED
+    prime_mib = os.environ.get("SCHEDULER_PROMPT_PRIME_SMALL_POOL")
+    prime_charged = os.environ.get("SCHEDULER_PROMPT_PRIME_CHARGE") == "1"
+    prime_receipt = None
+    if prime_mib is not None or prime_charged:
+        from bdlm_serving.runtime.mixedq_timing import prime_prompt_small_pool
+
+        if (not prime_charged or prime_mib not in ("0", "4") or n != 256 or steady_windows != 2
+                or not prefill_kv_only or mixed_prefill or delayed_prefill or profile_prefill
+                or any(os.environ.get(key) == "1" for key in (
+                    "SCHEDULER_PROMPT_TRACE", "SCHEDULER_PROMPT_ALLOC_STATS", "SCHEDULER_LAYOUT_PHASES"))):
+            raise ValueError("charged small-pool trial requires two uninstrumented 256-request windows")
+    ready_waves = tuple(map(int, os.environ.get("SCHEDULER_PROMPT_READY_WAVES", "").split()))
+    ready_probe = None
+    if ready_waves:
+        from bdlm_serving.runtime.mixedq_timing import PromptReadyProbe
+
+        if not (defer_last_prompt_check and driver.use_private_layout
+                and not driver.audit_private_layout and not driver.private_device_validation
+                and not delayed_prefill and not mixed_prefill
+                and all(0 <= wave < steady_rounds for wave in ready_waves)):
+            raise ValueError("prompt readiness probe needs standalone deferred prompt and separate private decoder bind")
+        ready_probe = PromptReadyProbe(torch.cuda.Event(), ready_waves)
+        driver.prompt_ready_probe = ready_probe
+    driver.decoder_pinned_uploads = os.environ.get("SCHEDULER_DECODER_PINNED_UPLOADS") == "1"
+    if driver.decoder_pinned_uploads and not (
+            ready_probe is not None and driver.direct_transport
+            and os.environ.get("SCHEDULER_HOST_KV_LEASES") == "1"):
+        raise ValueError("decoder pinned-upload experiment requires private Host KV and the readiness probe")
     window_end = WARMUP+MEASURED
     steady_end = WARMUP+steady_rounds
     steady_counts = Counter()
     initial_decoder_receipts = None
     packed_trace = None
     trace_pack_ms = 0.
+    host_kv_leases = os.environ.get("SCHEDULER_HOST_KV_LEASES") == "1"
+    if host_kv_leases:
+        if delayed_prefill or mixed_prefill:
+            raise ValueError("host KV leases require standalone FIFO")
+        driver.begin_host_kv_leases()
     try:
         torch.cuda.reset_peak_memory_stats(runner.device)
+        initial_forwards = driver.physical_forwards
         tick = perf_counter_ns()
+        fifo_start = tick
         initial, initial_prefill_q, initial_prefill_profile, _ = fill()
+        if finite and driver.physical_forwards-initial_forwards != len(initial_prefill_q):
+            raise RuntimeError("initial physical forwards differ from the prompt ledger")
         timer.stream.synchronize()
         initial_ms = elapsed(tick)
         initial_peak_bytes = torch.cuda.max_memory_allocated(runner.device)
@@ -1058,7 +1034,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             quality_targets = {rid: dict(index=index, decoder_F=0, decoder_Q=0)
                                for (rid, _), (index, _) in zip(initial[:len(prompts)], prompts, strict=True)}
         for i in count():
-            if steady_windows > 1 and WARMUP < i <= steady_end and (i-WARMUP) % MEASURED == 0:
+            if finite and len(finite_completed) == request_count:
+                timer.stream.synchronize()
+                window_ms = elapsed(fifo_start)
+                break
+            if not finite and steady_windows > 1 and WARMUP < i <= steady_end and (i-WARMUP) % MEASURED == 0:
                 timer.stream.synchronize()
                 boundary_ns = perf_counter_ns()
                 if gc_events is not None:
@@ -1074,7 +1054,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                    historical_events_retained=retained, **steady_counts))
                 steady_boundary_ns = boundary_ns
                 steady_counts.clear()
-            if i == window_end:
+            if not finite and i == window_end:
                 timer.stream.synchronize()
                 window_ms = steady[0]["wall_ms"] if steady else elapsed(window_start)
                 window_peak_bytes = torch.cuda.max_memory_allocated(runner.device)
@@ -1092,13 +1072,17 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 tail_receipt = tail_delivery.finish(driver.live) if tail_delivery is not None else None
                 quality_start = perf_counter_ns()
                 quality_remaining = len(quality_targets)-len(quality_results)
-            following = i >= window_end
-            if i >= steady_end and len(quality_results) == len(quality_targets):
+            following = not finite and i >= window_end
+            if not finite and i >= steady_end and len(quality_results) == len(quality_targets):
                 break
-            if i == WARMUP:
+            if not finite and i == WARMUP:
                 torch.cuda.reset_peak_memory_stats(runner.device)
                 window_start = perf_counter_ns()
                 steady_boundary_ns = window_start
+                if prime_charged:
+                    prime_receipt = dict(prime_prompt_small_pool(runner.device, int(prime_mib)),
+                                         charged_first_window=True)
+                    steady_counts["prompt_small_pool_charged_ms"] = prime_receipt["setup_ms"]
                 if gc_events is not None:
                     steady_gc_start = len(gc_events)
                 before = inventory(driver.live)
@@ -1106,12 +1090,16 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             if gc_events is not None:
                 thread_start, gc_start = thread_time_ns(), len(gc_events)
             prefill_start = perf_counter_ns()
+            if ready_probe is not None:
+                ready_probe.begin(i-WARMUP)
             original_forwards = driver.physical_forwards
             previous = tuple(driver.live) if delayed_prefill else None
             first_prefill = len(report["prefill_waves"])
             admitted, prefill_q, prefill_profile, deferred = fill(
                 defer_first=delayed_prefill, defer_last_check=defer_last_prompt_check and i >= WARMUP)
             prefill_ms = elapsed(prefill_start)
+            if ready_probe is not None:
+                ready_probe.mark("after_prefill")
             if gc_events is not None:
                 prefill_thread_ms = (thread_time_ns()-thread_start)/1e6
             ready = tuple(driver.live) if previous is None else previous
@@ -1150,28 +1138,20 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     audited_quotes["states"] += 1
             inputs = [len(live.state.tokens) for live in ready]
             chooser = warmup_policy if i < WARMUP and warmup_policy is not None else policy
-            if getattr(policy, "same_state_probe", False):
-                chooser.audit_same_state = WARMUP <= i < WARMUP + MEASURED
-                if i-WARMUP in replay_rounds:
-                    chooser.audit_same_state = "execute"
             choose_start = perf_counter_ns()
             quote_wave = driver.decoder_wave
             if audit_price and i < WARMUP:
                 chosen, selection = chooser.choose(ready, audit_price=True, audit_row_target=policy.row_target)
-            elif compare_menu_reuse and i < WARMUP and (chooser is policy or policy.numeric_solver):
-                chosen, selection = chooser.choose(ready, audit_menu_reuse=True)
+            elif compare_menu_reuse and i < WARMUP and chooser is policy:
+                chosen, selection = policy.choose(ready, audit_menu_reuse=True)
             else:
                 chosen, selection = chooser.choose(ready)
-            if getattr(policy, "stage_mode", None) is not None or getattr(policy, "numeric_solver", None):
-                billed = sum(row["quoted_rows"] for row in chosen)
-                floor = selection["legal_row_floor"]
-                limit = policy.row_target if policy.stage_mode is not None else max(policy.row_target, floor)
-                if billed > limit:
-                    raise RuntimeError("phase policy exceeded the decoder Q envelope")
+            if isinstance(chooser, BudgetPolicy):
+                hroom.apply(chooser, chosen, selection, getattr(chooser, "_hr_menus", None))
             selection["planner_ms"] = elapsed(choose_start)
             if chooser is not policy and chooser.costs is not policy.costs:
                 policy.choose(ready)  # Prime the alternate time table without advancing this warmup state.
-            elif compare_menu_reuse and chooser is not policy and not policy.numeric_solver:
+            elif compare_menu_reuse and chooser is not policy:
                 policy.choose(ready, audit_menu_reuse=True)
             if inspect_wave is not None:
                 inspect_wave(driver, ready, chosen, i-WARMUP, timer)
@@ -1185,22 +1165,6 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 prefill_q.append(pending_q)
                 prefill_ms += elapsed(prefill_start)
 
-            replay_results = None
-            if i-WARMUP in replay_rounds:
-                target = policy.row_target
-                dp = selection.pop("_dp_vector")
-                price = [(row["offer"], row["quoted_rows"]) for row in chosen]
-                arms = (("price", price), ("dp", dp))
-                if (i-WARMUP) % 2:
-                    arms = arms[::-1]
-                replay_results = {}
-                for tag, rows in arms:
-                    offers, actual = zip(*rows, strict=True)
-                    if sum(actual) > target:
-                        raise RuntimeError("same-state replay exceeds the registered cap")
-                    replay_results[tag] = replay_decoder_wave(
-                        driver, ready, offers, actual, replay_timer, special, budget_validator)
-
             def budget_source(wave, _states):
                 return BudgetVector(wave, tuple(BudgetGrant(row["rid"], row["revision"], row["offer"])
                                                 for row in chosen))
@@ -1210,29 +1174,54 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
 
             driver.decoder_timing = timer
             driver.audit_private_layout = use_private_layout and i < WARMUP
+            audit_ownership_wave = not finite and driver.audit_read_ownership and WARMUP <= i < steady_end
+            if audit_ownership_wave:
+                driver.decoder_ownership_receipt = None
             if reuse_prewrite_head and i <= WARMUP:
                 for live in ready:
                     live.state.audit_prewrite_head = i < WARMUP
             timer.begin()
-            record_decoder_trace = not (compact_decoder_audit and following and tail_delivery is None)
+            hr_wall_start = perf_counter_ns()
+            record_decoder_trace = not finite and not (compact_decoder_audit and following and tail_delivery is None)
             paid = driver.decode(one_wave=True, budget_source=None if ordered_budget else budget_source,
                                  ordered_budget_source=ordered_budget_source if ordered_budget else None,
                                  eligible=previous,
                                  prompt_jobs=deferred if run_mixed else (),
                                  ordered_budget_validator=budget_validator, record_trace=record_decoder_trace)
             timing = timer.finish()
-            if replay_results is not None:
-                actual = wave_outcome(ready, inputs, paid, special)
-                if any(replay_results["price"][key] != value for key, value in actual.items()):
-                    raise RuntimeError(f"price replay changed the real decoder transition at wave {i-WARMUP}")
-                selection["same_state"].update(executed=replay_results, price_verified=True)
-                print(f"same-state replay wave={i-WARMUP} price={actual['M2T']} "
-                      f"dp={replay_results['dp']['M2T']}", flush=True)
+            hr_decoder_ms = elapsed(hr_wall_start)
+            if ready_probe is not None:
+                ready_probe.end()
+            if audit_ownership_wave:
+                receipt = driver.decoder_ownership_receipt
+                expected = "compact" if driver.compact_private_ownership else "expanded"
+                if receipt is None or receipt[:2] != (expected, False) or not 0 < receipt[2] == receipt[3]:
+                    raise RuntimeError("ownership A/B did not execute the expected full separate comparison")
+                method, _, checked, _ = receipt
+                steady_counts[f"ownership_{method}_waves"] += 1
+                steady_counts["ownership_checked_rows"] += checked
+                typed_prefix = os.environ.get("SCHEDULER_TYPED_KV_PREFIX")
+                if typed_prefix is not None:
+                    typed_rows = (driver.decoder_plan_profile or {}).get("typed_prefix_rows", 0)
+                    if expected != "compact" or not 0 <= typed_rows <= checked or (
+                            typed_prefix == "1") != (typed_rows > 0):
+                        raise RuntimeError("typed KV prefix did not exercise the registered compact mode")
+                    steady_counts.update(typed_prefix_rows=typed_rows, typed_prefix_waves=int(typed_rows > 0))
+                if "SCHEDULER_PACK_COMPACT_OWNERSHIP" in os.environ:
+                    packed = driver.decoder_packed_ownership_upload
+                    if packed != (os.environ["SCHEDULER_PACK_COMPACT_OWNERSHIP"] == "1"):
+                        raise RuntimeError("compact ownership operands did not use the expected upload")
+                    steady_counts["packed_ownership_upload_waves"] += packed
             if paid_block_factory is not None:
                 states = [live.state for live in ready]
                 timing["packed_heads_built"] = sum(s.packed_heads_built for s in states)
                 timing["packed_heads_published"] = sum(s._paid_head is not None and len(s._paid_head) == 4
                                                        for s in states)
+                if WARMUP <= i < steady_end and os.environ.get("SCHEDULER_NATIVE_PAID_SPAN_AB") == "1":
+                    steady_counts.update(native_paid_snapshots=timing["packed_heads_built"],
+                                         native_paid_span_snapshots=(timing["packed_heads_built"]
+                                             if os.environ.get("SCHEDULER_NATIVE_PAID_SPAN") == "1" else 0),
+                                         native_paid_snapshot_waves=1)
             if profile_vocab_rows:
                 timing["vocab_projection_rows"] = driver.decoder_vocab_rows
                 timing["sampled_vocab_rows"] = driver.decoder_compact_logits
@@ -1258,11 +1247,39 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 if details is None or details["groups"] < len(ready):
                     raise RuntimeError("decoder plan timing is missing attention groups")
                 timing["decoder_plan_profile"] = details
+                if slot_prefix_ab and WARMUP <= i < steady_end:
+                    prefix_groups = details["prefix_groups"]
+                    slots = details["slot_prefix_groups"]
+                    if not prefix_groups or slots != (prefix_groups if driver.use_slot_prefix else 0):
+                        raise RuntimeError("slot prefix A/B did not exercise the expected layout")
+                    steady_counts.update(slot_prefix_waves=1, prefix_groups=prefix_groups, slot_prefix_groups=slots,
+                                         compiled_layout_ms=details["compiled_layout_ms"])
+                    if os.environ.get("SCHEDULER_LAYOUT_PHASES") == "1":
+                        phases = details.get("layout_thread_phases_ns")
+                        if phases is None or phases["requests"] != len(ready):
+                            raise RuntimeError("layout phase profiling missed the measured roster")
+                        steady_counts.update({"layout_thread_ns_" + k: v for k, v in phases.items()
+                                              if k != "requests"})
+                        steady_counts.update(layout_phase_waves=1, layout_phase_requests=phases["requests"])
+                    if "indexed_prefix_reused_slots" in details:
+                        steady_counts.update(prefix_alias_index_waves=1,
+                                             prefix_alias_reused_slots=details["indexed_prefix_reused_slots"])
+                    if driver.split_private_read_prefix:
+                        if details.get("split_prefix_groups") != slots or slots <= 0:
+                            raise RuntimeError("split read prefix did not cover all slot prefix groups")
+                        steady_counts.update(split_prefix_waves=1, split_prefix_groups=slots)
+                    if driver.device_prefix_cache is not None:
+                        saved, staged, suffix = (details[k] for k in ("reused_rows", "staged_rows", "suffix_rows"))
+                        if saved < 0 or saved + staged + suffix != details["ownership_rows"]:
+                            raise RuntimeError("device prefix transport does not account for all checked slots")
+                        steady_counts.update(device_prefix_waves=1, device_prefix_saved_rows=saved,
+                                             device_prefix_staged_rows=staged, device_prefix_suffix_rows=suffix)
             if time_transport_checks:
                 checks = driver.transport_field_check_ms
                 if checks.keys() != {"schedule", "worker", "ready"}:
                     raise RuntimeError("expected transport checks at each decoder handoff")
                 timing["transport_field_check_ms"] = checks
+            closed_heads = 0
             retired, new_tokens = 0, 0
             finished = []
             for live, old, row, bill in zip(ready, inputs, chosen, paid, strict=True):
@@ -1272,17 +1289,6 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 state = live.state
                 committed = sum(t not in special for t in state.tokens[old:])
                 event = state.last_event
-                if getattr(policy, "stage_mode", None) is not None:
-                    start_block = bill["block_start"]
-                    positions = event["rows"]
-                    head_paid = positions[0] < start_block+B
-                    tail_paid = positions[-1] >= start_block+B
-                    advance, remainder = divmod(state.head-start_block, B)
-                    if remainder and not state.done:
-                        raise RuntimeError("live request advanced by a partial physical block")
-                    if not state.done:
-                        live.block_rounds = advance_block_rounds(
-                            *live.block_rounds, head_paid=head_paid, tail_paid=tail_paid, promotion=advance)
                 m2t = sum(before_id == state.mask_id and after_id != state.mask_id
                           for _, before_id, after_id in event["updates"])
                 row.update(actual_rows=bill["actual_q"], m2t=m2t, committed=committed)
@@ -1297,6 +1303,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 if row.get("head_close_bonus") and bill["block_start"] not in event["retired"]:
                     raise RuntimeError("a rewarded head settlement did not retire")
                 new_tokens += committed
+                closed_heads += int(bill["block_start"] in event["retired"])
                 retired += len(event["retired"])
                 target = quality_targets.get(row["rid"])
                 if target is not None:
@@ -1322,28 +1329,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 physical_forwards = driver.physical_forwards-original_forwards
                 if physical_forwards != 1+len(prefill_q):
                     raise RuntimeError("physical forwards differ from the decoder and standalone prompt ledger")
-            if steady_windows > 1 and WARMUP <= i < steady_end:
-                if getattr(policy, "stage_mode", None) is not None or getattr(policy, "numeric_solver", None):
-                    steady_counts["cap_excess_waves"] += int(billed > policy.row_target)
-                    steady_counts["max_decoder_Q"] = max(steady_counts["max_decoder_Q"], billed)
-                    steady_counts["cap_excess_Q"] += max(0, billed-policy.row_target)
-                if getattr(policy, "numeric_solver", None):
-                    steady_counts["solver_ms"] += selection["solver_ms"]
-                    steady_counts["planner_ms"] += selection["planner_ms"]
-                    steady_counts["solver_mode_mismatches"] += int(
-                        selection["solver"] != policy.numeric_solver or selection["numeric_wave_fallback"])
-                    prediction = selection["predicted_iter"]
-                    if prediction is not None:
-                        gain = sum(row["predicted_m2t"] for row in chosen)
-                        steady_counts["predicted_M2T"] += gain
-                        steady_counts["predicted_iter_ms"] += prediction["time_ms"]
-                if getattr(policy, "stage_mode", None) is not None:
-                    for row in chosen:
-                        stage = row["request_stage"]
-                        steady_counts[f"stage_{stage}_requests"] += 1
-                        steady_counts[f"stage_{stage}_Q"] += row["actual_rows"]
-                        steady_counts[f"stage_{stage}_M2T"] += row["m2t"]
-                        steady_counts[f"stage_{stage}_preferred_selected"] += row["stage_bonus"]
+            if not finite and steady_windows > 1 and WARMUP <= i < steady_end:
                 steady_counts.update(dict(
                     committed=new_tokens, M2T=sum(row["m2t"] for row in chosen),
                     actual_Q=sum(row["actual_rows"] for row in chosen), prefill_Q=total_prompt_q,
@@ -1352,6 +1338,18 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     forward_cuda_ms=timing["forward_cuda_ms"],
                     budget_total_ms=selection["planner_ms"]+timing["budget_vector_ms"],
                     fallback_rounds=bool(selection["fallback_reason"])))
+                if os.environ.get("SCHEDULER_HOST_KV_CLEAR_AB") == "1":
+                    lengths = [len(live.slots) for live in ready if live.state.done]
+                    if len(lengths) != len(finished) or any(not length for length in lengths):
+                        raise RuntimeError("retirement does not match the cleared request rows")
+                    slots = sum(lengths)
+                    if driver.batch_host_kv_clear:
+                        if driver.decoder_reclaim_clear != (len(lengths), slots, int(bool(slots))):
+                            raise RuntimeError("batched request clears did not cover the retired requests")
+                        steady_counts["batch_clear_waves"] += int(bool(slots))
+                    steady_counts.update(reclaim_cleared_slots=slots,
+                                         reclaim_clear_launches=(int(bool(slots)) if driver.batch_host_kv_clear
+                                                                 else len(lengths)))
                 if "numeric_wave_fallback" in selection:
                     steady_counts["numeric_fallback_rounds"] += selection["numeric_wave_fallback"]
                 if profile_settlement:
@@ -1367,6 +1365,32 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                             entry["phase_wall_ms"]["worker_and_bind"] for entry in prefill_profile)
                         steady_counts["prefill_forward_cuda_ms"] += sum(
                             entry["forward_cuda_ms"] for entry in prefill_profile)
+            if finite:
+                remaining = request_count-len(finite_completed)
+                if len(ready) != min(n, remaining):
+                    raise RuntimeError("fixed FIFO did not fill its available request rows")
+                if driver.physical_forwards-original_forwards != 1+len(prefill_q):
+                    raise RuntimeError("finite FIFO physical forwards differ from the decoder and prefill ledger")
+                rounds.append(dict(round=i+1, n_actual=len(ready), remaining_at_start=remaining,
+                                   actual_Q=sum(r["actual_rows"] for r in chosen),
+                                   M2T=sum(r["m2t"] for r in chosen), committed=new_tokens,
+                                   prefill_F=len(prefill_q)+(len(initial_prefill_q) if i == 0 else 0),
+                                   prefill_Q=total_prompt_q+(sum(initial_prefill_q) if i == 0 else 0),
+                                   completed=len(finished), fallback=selection["fallback_reason"],
+                                   planner_ms=selection["planner_ms"], decoder_ms=hr_decoder_ms,
+                                   closed_heads=closed_heads,
+                                   chosen_clock=(selection.get("predicted_iter") or {}).get("status"),
+                                   hr=selection.get("hr")))
+                for request in finished:
+                    rid = request["rid"]
+                    if rid in finite_completed:
+                        raise RuntimeError("fixed FIFO returned the same request twice")
+                    finite_completed.add(rid)
+                    finite_stops[request["reason"]] += 1
+                    driver.report["requests"].pop(rid)
+                driver.report["prefill_waves"].clear()
+                driver.report["decoder_waves"].clear()
+                continue
             if following:
                 followup["decoder_F"] += 1
                 followup["prefill_Q"] += total_prompt_q
@@ -1414,8 +1438,27 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         for live in driver.live:
             driver.release(live)
         torch.cuda.synchronize(runner.device)
+        if host_kv_leases:
+            driver.finish_host_kv_leases()
         if driver.available() != capacity:
             raise RuntimeError("continuous FIFO leaked SGLang request or KV slots")
+
+    if finite:
+        expected = {f"fifo-{i:04d}-task-{prompts[i % len(prompts)][0]:03d}" for i in range(request_count)}
+        if finite_completed != expected or driver.live:
+            raise RuntimeError("fixed FIFO completed a different request roster")
+        tokens = sum(r["committed"] for r in rounds)
+        m2t = sum(r["M2T"] for r in rounds)
+        return rounds, dict(
+            status="complete", n_target=n, request_count=request_count, decoder_F=len(rounds),
+            wall_ms=window_ms, requests_per_s=request_count/(window_ms/1000),
+            committed=tokens, committed_tps=tokens/(window_ms/1000),
+            M2T=m2t, tpf=m2t/len(rounds), actual_Q=sum(r["actual_Q"] for r in rounds),
+            prefill_F=sum(r["prefill_F"] for r in rounds),
+            prompt_Q=sum(r["prefill_Q"] for r in rounds), stop_reasons=dict(finite_stops),
+            active_hist=dict(Counter(r["n_actual"] for r in rounds)),
+            occupancy_when_work_remains=dict(Counter(r["n_actual"] for r in rounds if r["remaining_at_start"] >= n)),
+            fallback_waves=sum(r["fallback"] is not None for r in rounds), allocator_restored=True)
 
     trace_unpack_ms = 0.
     if packed_trace is not None:
@@ -1424,6 +1467,12 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         trace_unpack_ms = elapsed(tick)
     committed = sum(r["committed"] for r in rounds)
     decoder_metadata_hash = fingerprint(initial_decoder_receipts) if initial_decoder_receipts is not None else None
+    if driver.audit_read_ownership and (
+            len(steady) != 2 or any(w.get("ownership_expanded_waves", 0) + w.get("ownership_compact_waves", 0)
+                                    != MEASURED for w in steady)):
+        raise RuntimeError("ownership A/B has incomplete measured comparison coverage")
+    if slot_prefix_ab and (len(steady) != 2 or any(w.get("slot_prefix_waves") != MEASURED for w in steady)):
+        raise RuntimeError("slot prefix A/B has incomplete measured coverage")
     return rounds, dict(status="complete", n_target=n, decoder_F=len(rounds), wall_ms=window_ms,
                         committed=committed, committed_tps=committed/(window_ms/1000),
                         M2T=sum(r["M2T"] for r in rounds), actual_Q=sum(r["actual_Q"] for r in rounds),
@@ -1453,6 +1502,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                             "trace_retention": dict(mode=trace_retention, pack_ms=trace_pack_ms,
                                                     unpack_ms=trace_unpack_ms, packed_bytes=len(packed_trace or b""))}
                            if steady_windows > 1 else {}),
+                        **({"prompt_ready_probe": ready_probe.samples} if ready_probe is not None else {}),
+                        **({"prompt_small_pool_prime": prime_receipt} if prime_receipt is not None else {}),
                         **({"quality": dict(requests=list(quality_results.values()), followup=dict(followup),
                                              followup_ms=followup_ms, remaining_at_window_end=quality_remaining,
                                              quality_completed_at_wave=quality_completed_at,
@@ -1624,6 +1675,8 @@ def main():
                         help="compare default experts with an explicit decoder-only tiling table")
     parser.add_argument("--steady-windows", type=int, default=1,
                         help="measure consecutive 32-wave blocks with normal GC in the MoE quality comparison")
+    parser.add_argument("--fixed-request-count", type=int,
+                        help="warm the model separately, then measure a finite FIFO through completion")
     parser.add_argument("--reverse-quality-order", action="store_true",
                         help="run the tuned arm before the default arm in the MoE quality comparison")
     parser.add_argument("--decoder-moe-arm", choices=DECODER_MOE_ORDER[:2],
@@ -1634,8 +1687,6 @@ def main():
                         help="bound paid history or also compact the first-window trace in an isolated steady run")
     parser.add_argument("--compact-decoder-audit", action="store_true",
                         help="index traced groups and emit compact paid receipts after the first window")
-    parser.add_argument("--batch-kv-reclaims", action="store_true",
-                        help="group finished decoder KV frees without batching allocation")
     parser.add_argument("--unique-prompt-ownership", action="store_true",
                         help="check standalone full-prompt slots once instead of per attention group")
     parser.add_argument("--tune-prefill-moe", action="store_true",
@@ -1646,14 +1697,6 @@ def main():
                         help="compare fast price search and exact DP on the same FIFO and startup states")
     parser.add_argument("--price-row-target", type=int,
                         help="use a common physical row target in a paired price or priced runtime comparison")
-    parser.add_argument("--stage-bias", choices=STAGE_ARMS,
-                        help="compare phase preferences inside the same decoder Q envelope")
-    parser.add_argument("--numeric-solver", choices=("price", "greedy", "dp"),
-                        help="compare solvers with the same native candidate quotes")
-    parser.add_argument("--same-state-probe", action="store_true",
-                        help="compare shadow solvers on the first measured price window (diagnostic time only)")
-    parser.add_argument("--same-state-replay-rounds", type=int, choices=range(MEASURED), nargs="+", default=(),
-                        help="also execute price and DP from the same state for selected diagnostic rounds")
     parser.add_argument("--use-price-solver", action="store_true",
                         help="use resource-price search with exact DP fallback for dynamic budgets")
     parser.add_argument("--paired-kv-leases", action="store_true",
@@ -1711,6 +1754,12 @@ def main():
         parser.error("select the logit check separately for each comparison arm or historical replay")
     if args.audit_tail_delivery and args.phase_replay:
         parser.error("tail delivery auditing requires continuous request execution")
+    if args.fixed_request_count is not None and (
+            args.fixed_request_count < 2*args.count or args.steady_windows != 2
+            or args.decoder_moe_arm != "tuned_decoder_moe" or args.trace_retention != "events"
+            or args.complete_first_cycle or args.audit_tail_delivery or args.row_cap_sweep
+            or args.profile_host or args.mixed_prefill_probe_rounds):
+        parser.error("fixed request throughput requires the isolated tuned arm and compact FIFO traces")
     if args.early_spawn_row_target is not None and (not args.paired_early_spawn or args.early_spawn_row_target < 1):
         parser.error("a positive shared target requires the early-spawn comparison")
     priced_runtime_pair = args.use_price_solver and (
@@ -1728,16 +1777,6 @@ def main():
     if args.price_row_target is not None and (args.price_row_target < 1 or not (
             args.paired_price_solver or priced_runtime_pair)):
         parser.error("a positive price target requires a paired price or priced runtime comparison")
-    if args.stage_bias is not None and not (
-            args.price_row_target and args.native_numeric_menus and args.decoder_moe_arm == "tuned_decoder_moe"):
-        parser.error("stage bias requires a shared row target and the isolated tuned numeric price path")
-    if args.numeric_solver is not None and (args.stage_bias is not None or not (
-            args.price_row_target and args.native_numeric_menus and args.decoder_moe_arm == "tuned_decoder_moe")):
-        parser.error("the solver comparison requires the tuned numeric path, a shared row target and no stage bias")
-    if args.same_state_probe and (args.numeric_solver != "price" or not args.numeric_menu_columns):
-        parser.error("same-state probe requires the column-based numeric price arm")
-    if args.same_state_replay_rounds and not args.same_state_probe:
-        parser.error("same-state replay requires the numeric shadow probe")
     if args.paired_price_solver and args.use_price_solver:
         parser.error("the price comparison selects its solver separately per arm")
     if args.use_prefill_kv_only and (args.phase_replay or args.paired_prefill_kv):
@@ -2068,18 +2107,9 @@ def main():
                                         profile_numeric_quotes=args.profile_numeric_quotes,
                                         numeric_joint_menu=args.numeric_joint_menu,
                                         numeric_eos_menu=args.numeric_eos_menu,
-                                        batched_quote=args.batched_quote, packed_paid_head=args.packed_paid_head,
-                                        stage_mode=args.stage_bias, numeric_solver=args.numeric_solver))
-            if args.same_state_probe:
-                policy.same_state_probe = True
+                                        batched_quote=args.batched_quote, packed_paid_head=args.packed_paid_head))
             warmup_policy = None
-            if args.stage_bias is not None or args.numeric_solver is not None:
-                warmup_policy = copy(policy)
-                if args.stage_bias is not None:
-                    warmup_policy.stage_mode = "off"
-                else:
-                    warmup_policy.numeric_solver = "price"
-            elif args.paired_price_solver or priced_runtime_pair:
+            if args.paired_price_solver or priced_runtime_pair:
                 warmup_policy = BudgetPolicy(atlas, db, candidate, correction, trace_alternatives=False,
                                              rows_only=rows_only, bound_rows=bound_rows,
                                              shared_quote_menu=shared_quote_menu,
@@ -2112,9 +2142,7 @@ def main():
 
             projection = selective_decoder_logits(runner) if args.paired_live_prefill or sampled_vocab_rows else nullcontext()
             with observe_gc(args.profile_host) as events, projection:
-                rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
-                                             policy, inspect_wave=mixed_probe.measure if mixed_probe is not None else None,
-                                             replay_rounds=args.same_state_replay_rounds,
+                run_options = dict(inspect_wave=mixed_probe.measure if mixed_probe is not None else None,
                                              gc_events=events, batch_frozen_sampling=batch_frozen_sampling,
                                              audit_samples=(args.paired_sampling or args.paired_solver
                                                             or args.paired_resident_metadata or args.paired_committed_prefix
@@ -2165,7 +2193,6 @@ def main():
                                              prefix_ledger=prefix_ledger,
                                              private_device_validation=private_device_validation,
                                              batch_kv_leases=batch_kv_leases, prefill_backend=prefill_backend,
-                                             batch_kv_reclaims=args.batch_kv_reclaims,
                                              batch_transport_checks=batch_transport_checks,
                                              time_transport_checks=args.paired_transport_checks,
                                              setwise_slot_checks=args.use_setwise_slot_checks or setwise_slot_checks,
@@ -2175,6 +2202,21 @@ def main():
                                              compact_decoder_audit=args.compact_decoder_audit,
                                              unique_prompt_ownership=args.unique_prompt_ownership,
                                              tune_prefill_moe=args.tune_prefill_moe)
+                if args.fixed_request_count is not None:
+                    run_options["warmup_policy"] = None
+                    warm_count = max(256, 2*args.count)
+                    _, warm = run_window(runner, cfg, bind, prompts, special, args.count,
+                                         policy, request_count=warm_count, **run_options)
+                    print(f"fixed-request warmup done: {warm_count} requests in {warm['wall_ms']/1000:.2f}s",
+                          flush=True)
+                    rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
+                                                 policy, request_count=args.fixed_request_count, **run_options)
+                    summary.update(warmup_requests=warm_count, warmup_seconds=warm["wall_ms"]/1000,
+                                   queue_sha256=env["queue_sha256"], seed=args.seed, cohort=args.cohort,
+                                   model="llada21-mini", method="Mixed-Q")
+                else:
+                    rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
+                                                 policy, **run_options)
             path.mkdir()
             if mixed_probe is not None:
                 if {r["round"] for r in mixed_probe.cases} != mixed_probe.rounds:
@@ -2207,10 +2249,8 @@ def main():
             metadata["prefill_width"] = prefill_width
             if os.environ.get("SCHEDULER_DEFER_LAST_PROMPT_CHECK") == "1":
                 metadata["defer_last_prompt_check"] = True
-            if os.environ.get("SCHEDULER_HOST_FA2_METADATA") == "1":
-                metadata["host_fa2_metadata"] = True
-            if os.environ.get("SCHEDULER_PACKED_DECODER_READBACK") == "1":
-                metadata["packed_decoder_readback"] = True
+            if os.environ.get("SCHEDULER_HOST_KV_LEASES") == "1":
+                metadata["host_kv_leases"] = True
             if args.paired_prefill_attention:
                 metadata.update(prefill_attention=prefill_backend, decoder_attention="flashinfer_fa2")
             if args.paired_live_prefill:
@@ -2310,8 +2350,6 @@ def main():
                     metadata["profile_numeric_price"] = args.profile_numeric_price
             if args.paired_kv_leases:
                 metadata["batch_kv_leases"] = batch_kv_leases
-            if args.batch_kv_reclaims:
-                metadata["batch_kv_reclaims"] = True
             if args.paired_transport_checks:
                 metadata["batch_transport_checks"] = batch_transport_checks
             if args.paired_slot_checks or args.use_setwise_slot_checks:
@@ -2324,14 +2362,6 @@ def main():
             metadata["head_close_bonus"] = head_close_bonus
             if args.row_cap_sweep or row_target is not None:
                 metadata.update(row_target=row_target, warmup_row_target=None, candidate_preview="rows_only")
-            if args.stage_bias is not None:
-                metadata.update(stage_bias=args.stage_bias, warmup_row_target=row_target, strict_decoder_q_cap=True)
-            if args.numeric_solver is not None:
-                metadata.update(budget_solver=args.numeric_solver, warmup_row_target=row_target)
-            if args.same_state_probe:
-                metadata["same_state_probe"] = True
-            if args.same_state_replay_rounds:
-                metadata["same_state_replay_rounds"] = sorted(set(args.same_state_replay_rounds))
             if candidate is None:
                 metadata.pop("closing_timedb_sha256", None)
                 metadata.pop("closing_timedb_config_hash", None)

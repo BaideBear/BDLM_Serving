@@ -8,11 +8,13 @@ from bisect import bisect_left
 from dataclasses import dataclass, field
 from functools import partial
 from itertools import accumulate, islice
-from time import perf_counter_ns, thread_time_ns
+from os import environ
+from time import perf_counter_ns
 
 import torch
 
 from .mixedq_budget_input import align_vector, validate_ordered_vector
+from .mixedq_timing import DecoderBindClock
 from .mixedq_plan import (
     CommittedPrefix, CommittedRequestReceipt, MixedQReceipt, RequestReceipt, ResidentSlot,
     SetwiseJointReadPrefixReceipt, SetwiseJointReadReceipt, SetwiseReadPrefixReceipt,
@@ -34,17 +36,20 @@ class _Live:
     srt_req: object = None
     committed_residents: dict[int, ResidentSlot] = field(default_factory=dict)
     committed_prefix: CommittedPrefix | None = None
+    slot_prefix: object = None
     active_residents: dict[int, ResidentSlot] = field(default_factory=dict)
     write_slots: dict[int, WriteSlot] = field(default_factory=dict)
-    block_rounds: tuple[int, int] = (0, 0)
 
 
-def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False):
+def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False, pinned_uploads=False):
     from sglang.srt.model_executor.forward_batch_info import (
         CaptureHiddenMode, ForwardBatch, ForwardMode,
     )
 
     def tensor(data, dtype=torch.int64):
+        if pinned_uploads:
+            host = torch.tensor(data, dtype=dtype, device="cpu", pin_memory=True)
+            return host.to(runner.device, non_blocking=True)
         return torch.tensor(data, dtype=dtype, device=runner.device)
 
     if layout is None:
@@ -101,22 +106,47 @@ def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False):
     )
 
 
-def _committed_prefix(live):
+def _clean_prefix(live, cached):
     state = live.state
     head = state.head
     if not head or head > len(live.slots):
         return None
-    cached = live.committed_prefix
-    positions = cached.position_set if cached is not None and len(cached.positions) == head else frozenset(range(head))
+    positions = cached.position_set if cached is not None and len(cached.slots) == head else frozenset(range(head))
     if not positions.issubset(state.ctrl.initialized) or not positions.isdisjoint(state.dirty):
         return None
-    slots = tuple(live.slots[:head])
+    return positions, tuple(live.slots[:head])
+
+
+def _committed_prefix(live):
+    cached = live.committed_prefix
+    clean = _clean_prefix(live, cached)
+    if clean is None:
+        return None
+    _, slots = clean
     if cached is not None and cached.slots == slots:
         return cached
     previous = cached.residents if cached is not None and slots[:len(cached.slots)] == cached.slots else ()
-    added = tuple(ResidentSlot(p, slots[p], 0, read_only=True) for p in range(len(previous), head))
+    added = tuple(ResidentSlot(p, slots[p], 0, read_only=True) for p in range(len(previous), len(slots)))
     live.committed_prefix = CommittedPrefix(previous+added, epoch=0)
     return live.committed_prefix
+
+
+def _slot_prefix(live):
+    from .mixedq_plan import MalformedReceipt
+    from .mixedq_private_layout import SlotPrefix
+
+    cached = live.slot_prefix
+    clean = _clean_prefix(live, cached)
+    if clean is None:
+        return None
+    positions, slots = clean
+    if cached is not None and cached.slots == slots:
+        return cached
+    start = len(cached.slots) if cached is not None and slots[:len(cached.slots)] == cached.slots else 0
+    if any(type(slot) is not int or slot < 0 for slot in slots[start:]):
+        raise MalformedReceipt("slot prefix includes an invalid resident slot")
+    live.slot_prefix = SlotPrefix(slots, positions)
+    return live.slot_prefix
 
 
 def _resident_slots(live, frozen, reuse_committed, prefix=None, *, reuse_slot_entries=False):
@@ -241,17 +271,13 @@ def _decoder_plan(selected, frozen=False, *, reuse_ordered=False, **resident_opt
 
 
 def _all_finite_logits(logits, *, reduce_extrema=False, hidden_extrema=()):
-    return _finite_logits_flag(logits, reduce_extrema=reduce_extrema, hidden_extrema=hidden_extrema).item()
-
-
-def _finite_logits_flag(logits, *, reduce_extrema=False, hidden_extrema=()):
     if hidden_extrema:
-        return torch.isfinite(torch.stack((*hidden_extrema, *torch.aminmax(logits)))).all()
+        return torch.isfinite(torch.stack((*hidden_extrema, *torch.aminmax(logits)))).all().item()
     if reduce_extrema:
         # aminmax propagates NaN and detects either sign of infinity without
         # materializing a logits-sized boolean tensor.
-        return _finite_extrema(logits)
-    return torch.isfinite(logits).all()
+        return _finite_extrema(logits).item()
+    return torch.isfinite(logits).all().item()
 
 
 def _finite_extrema(values):
@@ -290,9 +316,8 @@ class _Driver:
                  profile_settlement=False, direct_transport=False,
                  reuse_read_prefix=False, profile_decoder_plan=False, reuse_slot_entries=False,
                  use_sampled_logits=False, use_private_layout=False, batch_uploads=False,
-                 host_fa2_metadata=False, packed_decoder_readback=False,
                  prefix_ledger=False, private_device_validation=False, decoder_forward=None,
-                 unique_prompt_ownership=False, prefill_forward=None, batch_kv_reclaims=False):
+                 unique_prompt_ownership=False, prefill_forward=None):
         self.runner, self.bind, self.report = runner, bind, report
         self.decoder_forward = decoder_forward
         self.requests = runner.req_to_token_pool
@@ -343,14 +368,9 @@ class _Driver:
                                        and backend == "flashinfer_fa2"):
             raise ValueError("compiled private layout requires the frozen direct decoder on FA2")
         self.use_private_layout = use_private_layout
-        if host_fa2_metadata and not (use_private_layout and backend == "flashinfer_fa2"):
-            raise ValueError("host FA2 metadata requires the private FA2 layout")
-        self.host_fa2_metadata = host_fa2_metadata
-        if packed_decoder_readback and not (frozen and batch_frozen_sampling and host_edit_selection
-                                            and reduce_logit_extrema and not audit_kv):
-            raise ValueError("packed readback requires frozen batched host sampling with finite extrema")
-        self.packed_decoder_readback = packed_decoder_readback
-        self._decoder_finite_flag = None
+        self.use_slot_prefix = environ.get("SCHEDULER_PRIVATE_SLOT_PREFIX") == "1"
+        if self.use_slot_prefix and not use_private_layout:
+            raise ValueError("slot prefix requires private layout")
         self.audit_private_layout = False
         if batch_uploads and not use_private_layout:
             raise ValueError("batched layout transfers require a compiled private decoder")
@@ -361,6 +381,29 @@ class _Driver:
         if private_device_validation and not use_private_layout:
             raise ValueError("private device validation requires a compiled decoder layout")
         self.private_device_validation = private_device_validation
+        self.compact_private_ownership = environ.get("SCHEDULER_COMPACT_PRIVATE_OWNERSHIP") == "1"
+        if self.compact_private_ownership and not (use_private_layout
+                                                  and (reuse_read_ownership or private_device_validation)):
+            raise ValueError("compact ownership requires compiled private layout and live read checks")
+        self.audit_read_ownership = environ.get("SCHEDULER_COMPACT_OWNERSHIP_AB") == "1"
+        self.split_private_read_prefix = environ.get("SCHEDULER_SPLIT_PRIVATE_READ_PREFIX") == "1"
+        if self.split_private_read_prefix and not (self.use_slot_prefix and self.compact_private_ownership
+                                                   and reuse_read_ownership and not private_device_validation):
+            raise ValueError("split read prefixes require compact separate ownership and private slot prefixes")
+        self.bounded_prefix_scan = environ.get("SCHEDULER_BOUNDED_PREFIX_SCAN") == "1"
+        if self.bounded_prefix_scan and not self.split_private_read_prefix:
+            raise ValueError("bounded prefix scan requires split read prefixes")
+        self.device_prefix_cache = None
+        if environ.get("SCHEDULER_DEVICE_PREFIX_CACHE") == "1":
+            if not self.split_private_read_prefix or backend != "flashinfer_fa2":
+                raise ValueError("device prefix cache requires split read prefixes and FA2")
+            from .mixedq_device_prefix import DevicePrefixCache
+
+            self.device_prefix_cache = DevicePrefixCache(self.requests.req_to_token)
+        self.decoder_ownership_receipt = None
+        self.profile_decoder_bind = environ.get("SCHEDULER_PROFILE_DECODER_BIND") == "1"
+        if self.profile_decoder_bind and not (use_private_layout and (private_device_validation or reuse_read_ownership)):
+            raise ValueError("decoder bind profiling requires compiled private layout and read ownership validation")
         self.decoder_compact_logits = False
         self.decoder_vocab_rows = None
         self.decoder_plan_profile = None
@@ -398,7 +441,10 @@ class _Driver:
             if not (schedule_transport and frozen and type(self.allocator) is TokenToKVPoolAllocator):
                 raise ValueError("batched KV leases require the frozen page-size-one SGLang transport")
         self.batch_kv_leases = batch_kv_leases
-        self.batch_kv_reclaims = batch_kv_reclaims or batch_kv_leases
+        self.batch_host_kv_clear = environ.get("SCHEDULER_BATCH_HOST_KV_CLEAR") == "1"
+        if self.batch_host_kv_clear and environ.get("SCHEDULER_HOST_KV_LEASES") != "1":
+            raise ValueError("batched request clears require the exclusive host KV allocator")
+        self.decoder_reclaim_clear = (0, 0, 0)
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
         self.unique_prompt_ownership = unique_prompt_ownership
@@ -408,6 +454,8 @@ class _Driver:
         self.prefill_timing = None
         self.prefill_samples = []
         self.pending_prompt_check = None
+        self.prompt_ready_probe = None
+        self.decoder_pinned_uploads = False
         self.decoder_wave = 0
         self.physical_forwards = 0
         report["request_protocol"] = "fixed_request_v1" if frozen else "legacy_head_smoke"
@@ -417,10 +465,59 @@ class _Driver:
         report.update(prefill_waves=[], decoder_waves=[], requests={})
 
     def available(self):
+        host = getattr(self, "host_kv_leases", None)
         return {"request_rows": self.requests.available_size(),
-                "kv_slots": self.allocator.available_size()}
+                "kv_slots": host.available if host is not None else self.allocator.available_size()}
+
+    def begin_host_kv_leases(self):
+        from sglang.srt.mem_cache.allocator import TokenToKVPoolAllocator
+
+        from .mixedq_host_kv import HostKVLeases
+
+        native = self.allocator
+        if (not self.frozen or not self.direct_transport or not self.use_private_layout
+                or self.live or getattr(self, "host_kv_leases", None) is not None or self.batch_kv_leases
+                or type(native) is not TokenToKVPoolAllocator or not native.is_not_in_free_group
+                or native.available_size() != native.size or self.requests.available_size() != self.requests.size):
+            raise ValueError("host KV leases need an exclusive empty runner and device ownership validation")
+        free, released = native.backup_state()
+        host = HostKVLeases(free.tolist(), released.tolist(), need_sort=native.need_sort)
+        native.restore_state((free[:0], released[:0]))
+        self.host_kv_leases = host
+
+    def finish_host_kv_leases(self):
+        host = getattr(self, "host_kv_leases", None)
+        if host is None or self.allocator.available_size() or not self.allocator.is_not_in_free_group:
+            raise RuntimeError("unexpected concurrent or missing host KV allocator")
+        free, released = host.finish()
+        pages = self.allocator.free_pages
+        self.allocator.restore_state((pages.new_tensor(free), pages.new_tensor(released)))
+        self.host_kv_leases = None
+
+    def _reserve_host_wave(self, jobs):
+        table = self.requests.req_to_token
+        indices, slots = [], []
+        for live, _, end, _ in jobs:
+            start = len(live.slots)
+            if end > table.shape[1]:
+                raise RuntimeError("Invalid KV extension")
+            if start >= end:
+                continue
+            lease = self.host_kv_leases.alloc(end-start)
+            if lease is None:
+                raise RuntimeError("SGLang KV allocator exhausted")
+            live.allocations.append(lease)
+            live.slots.extend(lease)
+            indices.extend(range(live.row*table.shape[1]+start, live.row*table.shape[1]+end))
+            slots.extend(lease)
+        if slots:
+            packed = torch.tensor((indices, slots), dtype=torch.long).to(table.device, non_blocking=True)
+            table.view(-1).index_copy_(0, packed[0], packed[1].to(table.dtype))
 
     def reserve(self, live, end):
+        if getattr(self, "host_kv_leases", None) is not None:
+            self._reserve_host_wave(((live, (), end, 0),))
+            return
         start = len(live.slots)
         if end > self.requests.req_to_token.shape[1]:
             raise RuntimeError("Invalid KV extension")
@@ -435,6 +532,9 @@ class _Driver:
 
     def reserve_wave(self, jobs):
         """Retain lease order while amortizing the slot download and table update."""
+        if getattr(self, "host_kv_leases", None) is not None:
+            self._reserve_host_wave(jobs)
+            return
         if not self.batch_kv_leases:
             for live, _, end, _ in jobs:
                 self.reserve(live, end)
@@ -472,20 +572,46 @@ class _Driver:
     def release(self, live):
         if not live.released:
             self.requests.req_to_token[live.row, :len(live.slots)].zero_()
-            for allocation in live.allocations:
+            self._return_cleared_lease(live)
+
+    def _return_cleared_lease(self, live):
+        if getattr(self, "device_prefix_cache", None) is not None:
+            self.device_prefix_cache.invalidate(live.row)
+        for allocation in live.allocations:
+            if getattr(self, "host_kv_leases", None) is None:
                 self.allocator.free(allocation)
-            self.requests.free(live.row)
-            live.allocations.clear()
-            live.committed_residents.clear()
-            live.committed_prefix = None
-            live.released = True
+            else:
+                self.host_kv_leases.release(allocation)
+        self.requests.free(live.row)
+        live.allocations.clear()
+        live.committed_residents.clear()
+        live.committed_prefix = None
+        live.slot_prefix = None
+        live.released = True
 
     def release_wave(self, finished):
         if not finished:
             return
         before = self.available()
         slots = sum(len(live.slots) for live in finished)
-        if len(finished) > 1:
+        if getattr(self, "batch_host_kv_clear", False):
+            from .mixedq_host_kv import clear_request_rows
+
+            if self.host_kv_leases is None or any(live.released for live in finished):
+                raise RuntimeError("batched request clears require retired live host leases")
+            table = self.requests.req_to_token
+            if len(finished) == 1:
+                self.release(finished[0])
+                launched = int(bool(slots))
+            else:
+                launched = int(clear_request_rows(table, ((live.row, len(live.slots)) for live in finished)))
+                for live in finished:
+                    self._return_cleared_lease(live)
+            self.decoder_reclaim_clear = (len(finished), slots, launched)
+        elif getattr(self, "host_kv_leases", None) is not None:
+            for live in finished:
+                self.release(live)
+        elif len(finished) > 1:
             # The native allocator would otherwise concatenate the full free list for each lease.
             if not self.allocator.is_not_in_free_group:
                 raise RuntimeError("Cannot reclaim wave leases inside another native free group")
@@ -508,11 +634,7 @@ class _Driver:
             raise RuntimeError("Expected one finite hidden-state row per physical prefill input")
 
     def forward(self, jobs, *, selected=None, direct_decoder=False, prompt_jobs=(),
-                defer_prompt_check=False, defer_decoder_check=False):
-        if self._decoder_finite_flag is not None:
-            raise RuntimeError("previous decoder finite check has not been consumed")
-        if defer_decoder_check and (not self.packed_decoder_readback or selected is None or prompt_jobs):
-            raise ValueError("deferred decoder finite check requires standalone packed decoder readback")
+                defer_prompt_check=False):
         if defer_prompt_check and (selected is not None or prompt_jobs or not self.prefill_kv_only
                                    or self.prefill_timing is not None or self.audit_kv):
             raise ValueError("deferred prompt validation requires unprofiled KV-only prefill")
@@ -524,7 +646,11 @@ class _Driver:
         all_jobs = [*jobs, *prompt_jobs] if prompt_jobs else jobs
         kv_only = selected is None and self.prefill_kv_only
         timing = self.decoder_timing if selected is not None else self.prefill_timing
+        ready_probe = self.prompt_ready_probe
+        observe_ready = ready_probe is not None and ready_probe.tracking_prompt
         if selected is not None:
+            if observe_ready:
+                ready_probe.mark("before_layout")
             options = {"reuse_committed": True} if self.reuse_committed_residents else {}
             if self.use_committed_prefix:
                 options["use_prefix"] = True
@@ -540,17 +666,35 @@ class _Driver:
                 profile = {} if self.profile_decoder_plan else None
                 stamp = perf_counter_ns() if profile is not None else 0
                 if self.use_private_layout and not prompt_jobs:
-                    from .mixedq_private_layout import compile_private_layout, verify_private_layout
+                    from .mixedq_private_layout import SplitPrefixRead, compile_private_layout, verify_private_layout
 
                     if len(jobs) != len(selected) or any(
                             live is not job[0] or call.rows != job[1] or end != job[2] or end-len(call.rows) != job[3]
                             for (live, call, end), job in zip(selected, jobs, strict=True)):
                         raise RuntimeError("compiled decoder layout and the paid jobs must share the same roster")
+                    layout_phases = {} if profile is not None and environ.get("SCHEDULER_LAYOUT_PHASES") == "1" else None
+                    prefix_alias_index = getattr(self, "prefix_alias_index", None)
+                    if prefix_alias_index is None and environ.get("SCHEDULER_PREFIX_ALIAS_INDEX") == "1":
+                        from .mixedq_private_layout import PrefixAliasIndex
+
+                        if not (self.split_private_read_prefix and environ.get("SCHEDULER_HOST_KV_LEASES") == "1"):
+                            raise ValueError("prefix alias index requires private split-prefix Host KV")
+                        self.prefix_alias_index = prefix_alias_index = PrefixAliasIndex()
                     plan = layout = compile_private_layout(
-                        selected, committed_prefix=_committed_prefix, max_slot=self.runner.token_to_kv_pool.size)
+                        selected, committed_prefix=_slot_prefix if self.use_slot_prefix else _committed_prefix,
+                        max_slot=self.runner.token_to_kv_pool.size, split_read_prefix=self.split_private_read_prefix,
+                        bounded_prefix_scan=self.bounded_prefix_scan, phase_profile=layout_phases,
+                        prefix_alias_index=prefix_alias_index)
                     if profile is not None:
+                        if layout_phases is not None:
+                            profile["layout_thread_phases_ns"] = layout_phases
+                        if prefix_alias_index is not None:
+                            profile["indexed_prefix_reused_slots"] = prefix_alias_index.reused_slots
                         profile.update(compiled_layout_ms=(perf_counter_ns()-stamp)/1e6,
-                                       groups=len(plan.groups), prefix_groups=layout.prefix_groups)
+                                       groups=len(plan.groups), prefix_groups=layout.prefix_groups,
+                                       slot_prefix_groups=layout.slot_prefix_groups)
+                        if self.split_private_read_prefix:
+                            profile["split_prefix_groups"] = sum(type(g.read) is SplitPrefixRead for g in plan.groups)
                     if self.audit_private_layout:
                         reference = build_plan(_decoder_receipt(selected, self.frozen, **options))
                         _check_decoder_visibility(reference, selected, self.frozen,
@@ -578,6 +722,8 @@ class _Driver:
                 receipt = plan.receipt if plan is not None else _decoder_receipt(selected, self.frozen, **options)
             if timing:
                 timing.mark("receipt_and_validation_plan")
+            if observe_ready:
+                ready_probe.mark("after_layout")
         if selected is not None and self.schedule_transport and not direct_decoder:
             from sglang.srt.managers.schedule_batch import ScheduleBatch
             from sglang.srt.model_executor.forward_batch_info import ForwardBatch
@@ -614,8 +760,18 @@ class _Driver:
             if self.frozen and batch.seq_lens_cpu.tolist() != [end for _, _, end, _ in jobs]:
                 raise RuntimeError("Native sequence ends differ from the frozen projection")
         else:
-            batch = (_forward_batch(self.runner, all_jobs) if layout is None
-                     else _forward_batch(self.runner, all_jobs, layout=layout, batch_uploads=self.batch_uploads))
+            bind_clock = (DecoderBindClock(prompt_pending=self.pending_prompt_check is not None,
+                                           readiness=ready_probe if observe_ready else None)
+                          if timing and layout is not None and not self.audit_private_layout
+                          and (self.profile_decoder_bind or observe_ready) else None)
+            if layout is None:
+                batch = _forward_batch(self.runner, all_jobs)
+            else:
+                pinned_uploads = self.decoder_pinned_uploads and self.pending_prompt_check is not None
+                batch = _forward_batch(self.runner, all_jobs, layout=layout,
+                                       batch_uploads=self.batch_uploads, pinned_uploads=pinned_uploads)
+                if observe_ready:
+                    ready_probe.active["decoder_pinned_uploads"] = pinned_uploads
             if layout is not None and self.audit_private_layout:
                 reference_batch = _forward_batch(self.runner, all_jobs)
                 for name in ("input_ids", "positions", "req_pool_indices", "seq_lens", "out_cache_loc",
@@ -624,6 +780,8 @@ class _Driver:
                     if actual.dtype != expected.dtype or not torch.equal(actual, expected):
                         raise RuntimeError(f"compiled decoder batch changes the reference field {name}")
                 del reference_batch
+            if bind_clock is not None:
+                bind_clock.mark("forward_batch")
             if self.frozen and plan is None:
                 from .mixedq_srt import bind_prompt
                 prompt_options = {"unique_ownership": True} if self.unique_prompt_ownership else {}
@@ -644,10 +802,25 @@ class _Driver:
 
                     bound = bind_private_layout(batch, layout, self.backend,
                                                 device_validation=self.private_device_validation,
-                                                host_fa2_metadata=self.host_fa2_metadata, **options)
+                                                compact_ownership=self.compact_private_ownership,
+                                                split_read_prefix=self.split_private_read_prefix,
+                                                bind_clock=bind_clock,
+                                                device_prefix_cache=self.device_prefix_cache, **options)
+                    if self.audit_read_ownership and bound.read_ownership is not None:
+                        self.decoder_ownership_receipt = (
+                            bound.read_ownership.representation, bound.fused_read_ownership,
+                            bound.read_ownership.checked_rows, bound.read_ownership.slots.numel())
+                        own = bound.read_ownership
+                        self.decoder_packed_ownership_upload = (
+                            getattr(own, "packed_upload", False)
+                            and own.fields.untyped_storage().data_ptr() == own.slots.untyped_storage().data_ptr())
                     if self.decoder_plan_profile is not None and bound.read_ownership is not None:
+                        self.decoder_plan_profile["typed_prefix_rows"] = getattr(
+                            bound.read_ownership, "typed_prefix_rows", 0)
                         self.decoder_plan_profile.update(ownership_rows=bound.read_ownership.checked_rows,
                                                          attention_read_rows=bound.read_ownership.slots.numel())
+                        if self.device_prefix_cache is not None:
+                            self.decoder_plan_profile.update(bound.read_ownership.prefix_stats)
                 if self.use_sampled_logits:
                     from .mixedq_llada_v1 import sampled_decoder_rows
 
@@ -656,6 +829,9 @@ class _Driver:
                         compact_rows = len(rows)
                         batch.bdlm_mixedq.sampled_logit_rows = torch.tensor(
                             rows, dtype=torch.long, device=batch.input_ids.device)
+            if bind_clock is not None:
+                bind_clock.mark("sample_row_metadata")
+                timing.decoder_bind_split = bind_clock.data
         if timing:
             timing.mark("worker_and_bind")
         # Prove each K and V row is overwritten at every layer and the old
@@ -678,6 +854,8 @@ class _Driver:
         # CPU planning and binding may run ahead of prompt completion. Never
         # launch a second model forward with uncertified prompt KV.
         self.drain_prompt_check()
+        if selected is not None and observe_ready:
+            ready_probe.mark("after_prelaunch_checks")
         if selected is not None and self.decoder_forward is not None:
             model_forward = self.decoder_forward
         elif kv_only and self.prefill_forward is not None:
@@ -695,6 +873,8 @@ class _Driver:
                     or outputs.shape != (batch.extend_num_tokens, self.runner.model.config.hidden_size)
                     or outputs.device != slots.device):
                 raise RuntimeError("Expected one finite hidden-state row per physical prefill input")
+            if defer_prompt_check and ready_probe is not None:
+                ready_probe.record(batch.extend_num_tokens)
             self.pending_prompt_check = _finite_extrema(outputs)
             if not defer_prompt_check:
                 self.drain_prompt_check()
@@ -708,14 +888,9 @@ class _Driver:
             hidden_extrema = batch.bdlm_mixedq.decoder_hidden_extrema if compact_rows is not None else ()
             if (not isinstance(logits, torch.Tensor)
                     or logits.shape != (expected_rows, self.vocab)
-                    or logits.device != slots.device):
-                raise RuntimeError("Expected finite vocabulary logits for every requested row")
-            finite_flag = _finite_logits_flag(logits,
-                                             reduce_extrema=selected is not None and self.reduce_logit_extrema,
-                                             hidden_extrema=hidden_extrema)
-            if defer_decoder_check:
-                self._decoder_finite_flag = finite_flag
-            elif not finite_flag.item():
+                    or logits.device != slots.device
+                    or not _all_finite_logits(logits, reduce_extrema=selected is not None and self.reduce_logit_extrema,
+                                              hidden_extrema=hidden_extrema)):
                 raise RuntimeError("Expected finite vocabulary logits for every requested row")
             if selected is not None:
                 self.decoder_compact_logits = compact_rows is not None
@@ -774,12 +949,9 @@ class _Driver:
             return (None,) * len(calls)
         from .mixedq_llada_v1 import collect_sampled_scores
 
-        scores = collect_sampled_scores(logits, calls, plan.request_qo_indptr,
-                                        host_edit_selection=self.host_edit_selection,
-                                        packed_logits=self.decoder_compact_logits,
-                                        finite_flag=self._decoder_finite_flag)
-        self._decoder_finite_flag = None
-        return scores
+        return collect_sampled_scores(logits, calls, plan.request_qo_indptr,
+                                      host_edit_selection=self.host_edit_selection,
+                                      packed_logits=self.decoder_compact_logits)
 
     def decode(self, *, one_wave=False, budget_source=None, ordered_budget_source=None, eligible=None,
                prompt_jobs=(), ordered_budget_validator=None, record_trace=True):
@@ -838,17 +1010,13 @@ class _Driver:
             self.reserve_wave(jobs)
             if self.decoder_timing:
                 self.decoder_timing.mark("selection_and_reserve")
-            defer_decoder_check = self.packed_decoder_readback and not prompt_jobs
             if eligible is None and not self.direct_transport:
-                logits, plan = self.forward(jobs, selected=selected, defer_decoder_check=defer_decoder_check)
+                logits, plan = self.forward(jobs, selected=selected)
             else:
-                logits, plan = self.forward(jobs, selected=selected, direct_decoder=True, prompt_jobs=prompt_jobs,
-                                            defer_decoder_check=defer_decoder_check)
+                logits, plan = self.forward(jobs, selected=selected, direct_decoder=True, prompt_jobs=prompt_jobs)
             if prompt_jobs:
                 self.settle_prompt_jobs(prompt_jobs)
             payment_profile = [] if self.profile_settlement else None
-            profile_reclaim = self.profile_settlement and getattr(self.decoder_timing, "thread_phases", False)
-            reclaim_ns = reclaim_cpu_ns = reclaim_calls = reclaimed_rows = 0
             settlement_start = perf_counter_ns() if payment_profile is not None else 0
             sampled_scores = self.sampled_scores(logits, quotes, plan)
             if payment_profile is not None:
@@ -860,6 +1028,8 @@ class _Driver:
             # canonical transport order in both modes.
             groups_by_request = None
             if record_trace:
+                from .mixedq_private_layout import SplitPrefixRead
+
                 trace_groups = plan.groups[::-1] if self.single_schedule_plan else plan.groups
                 if self.frozen and self.index_trace_groups:
                     groups_by_request = [[] for _ in selected]
@@ -868,6 +1038,8 @@ class _Driver:
             wave, finished = [], []
             sampled_offset = 0
             prefix_ledger_rows = 0
+            if self.batch_host_kv_clear:
+                self.decoder_reclaim_clear = (0, 0, 0)
             for i, (live, call, end) in enumerate(selected):
                 state = live.state
                 offset = plan.request_qo_indptr[i]
@@ -892,8 +1064,8 @@ class _Driver:
                                  if call.sampled else ())
                     changed, retired = state.finish_call(call, proposals)
                 audit_start = perf_counter_ns() if payment_profile is not None else 0
-                debt, prefix_rows = _check_kv_ledger(
-                    live, self.frozen, live.committed_prefix if self.prefix_ledger else None)
+                prefix = (live.slot_prefix if self.use_slot_prefix else live.committed_prefix) if self.prefix_ledger else None
+                debt, prefix_rows = _check_kv_ledger(live, self.frozen, prefix)
                 prefix_ledger_rows += prefix_rows
                 if payment_profile is not None:
                     commit_ns += audit_start-begin
@@ -911,7 +1083,8 @@ class _Driver:
                                     block_start=plan.requests[i].block_start,
                                     head_q=plan.requests[i].head_q, tail_q=plan.requests[i].tail_q,
                                     groups=[dict(kind=g.kind, read_count=g.read.kv_len,
-                                                 read_end=max(g.read.positions)+1)
+                                                 read_end=(g.read.last_position if type(g.read) is SplitPrefixRead
+                                                           else max(g.read.positions))+1)
                                             for g in request_groups],
                                     retired_blocks=state.last_event["retired"],
                                     promoted=state.last_event["promoted"])
@@ -933,34 +1106,20 @@ class _Driver:
                 wave.append(paid)
                 if state.done:
                     slots = len(live.slots)
-                    if self.batch_kv_reclaims:
+                    if self.batch_kv_leases or self.batch_host_kv_clear:
                         finished.append(live)
                     else:
-                        if profile_reclaim:
-                            reclaim_start, reclaim_cpu = perf_counter_ns(), thread_time_ns()
                         before = self.available()
                         self.release(live)
                         if self.available() != {"request_rows": before["request_rows"] + 1,
                                                 "kv_slots": before["kv_slots"] + slots}:
                             raise RuntimeError("Per-request allocator reclaim did not match its ownership")
-                        if profile_reclaim:
-                            reclaim_ns += perf_counter_ns()-reclaim_start
-                            reclaim_cpu_ns += thread_time_ns()-reclaim_cpu
-                            reclaim_calls += 1
-                            reclaimed_rows += slots
                     self.report["requests"][state.spec.request_id].update(
                         stop=state.stop_reason, output_ids=state.tokens,
                         pending_kv=len(debt), kv_slots_reclaimed=slots, request_rows_reclaimed=1,
                     )
             if finished:
-                if profile_reclaim:
-                    reclaim_start, reclaim_cpu = perf_counter_ns(), thread_time_ns()
                 self.release_wave(finished)
-                if profile_reclaim:
-                    reclaim_ns += perf_counter_ns()-reclaim_start
-                    reclaim_cpu_ns += thread_time_ns()-reclaim_cpu
-                    reclaim_calls += 1
-                    reclaimed_rows += sum(len(live.slots) for live in finished)
             if record_trace:
                 self.report["decoder_waves"].append(wave)
             self.decoder_wave += 1
@@ -972,11 +1131,6 @@ class _Driver:
                     paid_prefix_reused=sum(payment_profile), paid_requests=len(payment_profile))
                 if self.prefix_ledger:
                     self.decoder_settlement_profile["prefix_ledger_rows"] = prefix_ledger_rows
-                if profile_reclaim:
-                    self.decoder_settlement_profile["reclaim"] = dict(
-                        wall_ms=reclaim_ns/1e6, thread_ms=reclaim_cpu_ns/1e6, calls=reclaim_calls,
-                        kv_rows=reclaimed_rows,
-                        other_bookkeeping_ms=(total_ns-score_ns-commit_ns-audit_ns-reclaim_ns)/1e6)
             if self.decoder_timing:
                 self.decoder_timing.mark("sample_and_commit")
             if one_wave:

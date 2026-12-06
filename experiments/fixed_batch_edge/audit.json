@@ -1,0 +1,290 @@
+{
+  "completed": 10,
+  "queue": [
+    "eaf25258dc1b63b9b85de2cfc1f1994c1839631d3b1360d2d8ff8534c677c54e"
+  ],
+  "rows": [
+    {
+      "n": 16,
+      "arm": "control",
+      "gpu": "h4",
+      "waves": 2038,
+      "tpf": 50.04,
+      "tps": 1164.95,
+      "qpf": 137.5,
+      "fallback": {
+        "none": 2002,
+        "missing_batch_gain_only": 36
+      },
+      "full_waves": 1951,
+      "full_fallback": 0,
+      "full_min_fallback": 0,
+      "chosen_clock": {
+        "interp_S": 1464,
+        "exact": 519,
+        "none": 36,
+        "edge_high": 19
+      },
+      "full_close_any": 1356,
+      "full_close_all": 0,
+      "full_close_per_wave": 1.1896463352127113,
+      "full_close_median": 1,
+      "full_m2t": 1951,
+      "upgrades": 0
+    },
+    {
+      "n": 16,
+      "arm": "include-zero",
+      "gpu": "h4",
+      "waves": 1485,
+      "tpf": 74.01,
+      "tps": 1378.47,
+      "qpf": 330.4,
+      "fallback": {
+        "none": 1442,
+        "missing_batch_gain_only": 43
+      },
+      "full_waves": 1436,
+      "full_fallback": 0,
+      "full_min_fallback": 0,
+      "chosen_clock": {
+        "interp_S": 1081,
+        "exact": 360,
+        "none": 43,
+        "edge_low": 1
+      },
+      "full_close_any": 1165,
+      "full_close_all": 0,
+      "full_close_per_wave": 1.644150417827298,
+      "full_close_median": 1.0,
+      "full_m2t": 1436,
+      "upgrades": 1441
+    },
+    {
+      "n": 32,
+      "arm": "control",
+      "gpu": "h0",
+      "waves": 1082,
+      "tpf": 96.63,
+      "tps": 1702.07,
+      "qpf": 268.7,
+      "fallback": {
+        "none": 1037,
+        "missing_batch_gain_only": 45
+      },
+      "full_waves": 969,
+      "full_fallback": 0,
+      "full_min_fallback": 0,
+      "chosen_clock": {
+        "exact": 280,
+        "interp_S": 746,
+        "none": 45,
+        "edge_high": 10,
+        "edge_low": 1
+      },
+      "full_close_any": 890,
+      "full_close_all": 0,
+      "full_close_per_wave": 2.353973168214654,
+      "full_close_median": 2,
+      "full_m2t": 969,
+      "upgrades": 0
+    },
+    {
+      "n": 32,
+      "arm": "include-zero",
+      "gpu": "h0",
+      "waves": 872,
+      "tpf": 123.13,
+      "tps": 1884.22,
+      "qpf": 459.3,
+      "fallback": {
+        "none": 808,
+        "missing_batch_gain_only": 64
+      },
+      "full_waves": 788,
+      "full_fallback": 0,
+      "full_min_fallback": 0,
+      "chosen_clock": {
+        "interp_S": 650,
+        "exact": 158,
+        "none": 64
+      },
+      "full_close_any": 748,
+      "full_close_all": 0,
+      "full_close_per_wave": 2.8756345177664975,
+      "full_close_median": 3.0,
+      "full_m2t": 788,
+      "upgrades": 792
+    },
+    {
+      "n": 64,
+      "arm": "control",
+      "gpu": "h4",
+      "waves": 546,
+      "tpf": 192.25,
+      "tps": 2565.26,
+      "qpf": 546.1,
+      "fallback": {
+        "none": 498,
+        "missing_batch_gain_only": 48
+      },
+      "full_waves": 470,
+      "full_fallback": 0,
+      "full_min_fallback": 0,
+      "chosen_clock": {
+        "interp_S": 385,
+        "exact": 113,
+        "none": 48
+      },
+      "full_close_any": 469,
+      "full_close_all": 0,
+      "full_close_per_wave": 4.670212765957447,
+      "full_close_median": 4.0,
+      "full_m2t": 470,
+      "upgrades": 0
+    },
+    {
+      "n": 64,
+      "arm": "include-zero",
+      "gpu": "h4",
+      "waves": 482,
+      "tpf": 225.2,
+      "tps": 2797.7,
+      "qpf": 855.8,
+      "fallback": {
+        "none": 411,
+        "missing_batch_gain_only": 71
+      },
+      "full_waves": 390,
+      "full_fallback": 0,
+      "full_min_fallback": 0,
+      "chosen_clock": {
+        "interp_S": 356,
+        "exact": 52,
+        "none": 71,
+        "edge_high": 2,
+        "edge_low": 1
+      },
+      "full_close_any": 388,
+      "full_close_all": 0,
+      "full_close_per_wave": 5.633333333333334,
+      "full_close_median": 6.0,
+      "full_m2t": 390,
+      "upgrades": 395
+    },
+    {
+      "n": 128,
+      "arm": "control",
+      "gpu": "h0",
+      "waves": 330,
+      "tpf": 315.76,
+      "tps": 3518.25,
+      "qpf": 944.5,
+      "fallback": {
+        "none": 257,
+        "missing_batch_gain_only": 73
+      },
+      "full_waves": 218,
+      "full_fallback": 0,
+      "full_min_fallback": 0,
+      "chosen_clock": {
+        "interp_S": 215,
+        "exact": 34,
+        "none": 73,
+        "edge_high": 7,
+        "edge_low": 1
+      },
+      "full_close_any": 217,
+      "full_close_all": 0,
+      "full_close_per_wave": 9.18348623853211,
+      "full_close_median": 9.0,
+      "full_m2t": 218,
+      "upgrades": 0
+    },
+    {
+      "n": 128,
+      "arm": "include-zero",
+      "gpu": "h0",
+      "waves": 290,
+      "tpf": 375.03,
+      "tps": 3693.52,
+      "qpf": 1443.9,
+      "fallback": {
+        "none": 197,
+        "missing_batch_gain_only": 93
+      },
+      "full_waves": 177,
+      "full_fallback": 0,
+      "full_min_fallback": 0,
+      "chosen_clock": {
+        "interp_S": 164,
+        "exact": 33,
+        "none": 93
+      },
+      "full_close_any": 176,
+      "full_close_all": 0,
+      "full_close_per_wave": 11.192090395480227,
+      "full_close_median": 11,
+      "full_m2t": 177,
+      "upgrades": 180
+    },
+    {
+      "n": 256,
+      "arm": "control",
+      "gpu": "h0",
+      "waves": 221,
+      "tpf": 466.19,
+      "tps": 3902.15,
+      "qpf": 1528.1,
+      "fallback": {
+        "none": 138,
+        "missing_batch_gain_only": 83
+      },
+      "full_waves": 90,
+      "full_fallback": 0,
+      "full_min_fallback": 0,
+      "chosen_clock": {
+        "interp_S": 93,
+        "exact": 32,
+        "none": 83,
+        "edge_high": 12,
+        "edge_low": 1
+      },
+      "full_close_any": 89,
+      "full_close_all": 0,
+      "full_close_per_wave": 17.72222222222222,
+      "full_close_median": 17.5,
+      "full_m2t": 90,
+      "upgrades": 0
+    },
+    {
+      "n": 256,
+      "arm": "include-zero",
+      "gpu": "h0",
+      "waves": 190,
+      "tpf": 569.25,
+      "tps": 4254.92,
+      "qpf": 2176.9,
+      "fallback": {
+        "none": 93,
+        "missing_batch_gain_only": 97
+      },
+      "full_waves": 76,
+      "full_fallback": 0,
+      "full_min_fallback": 0,
+      "chosen_clock": {
+        "interp_S": 80,
+        "exact": 8,
+        "none": 97,
+        "edge_high": 4,
+        "edge_low": 1
+      },
+      "full_close_any": 75,
+      "full_close_all": 0,
+      "full_close_per_wave": 21.17105263157895,
+      "full_close_median": 21.5,
+      "full_m2t": 76,
+      "upgrades": 79
+    }
+  ]
+}

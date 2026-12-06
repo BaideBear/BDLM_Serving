@@ -30,6 +30,28 @@ def host_nvtx(phase):
     return torch.cuda.nvtx.range(f"mixedq-host|{phase}")
 
 
+def prime_prompt_small_pool(device, mib):
+    """Populate native small-pool capacity on the current inference stream."""
+    import torch
+
+    if type(mib) is not int or mib not in (0, 2, 4, 32):
+        raise ValueError("unsupported small-pool diagnostic size")
+    start, page = time.perf_counter_ns(), 1 << 20
+    before = torch.cuda.memory_stats(device)
+    pages = [torch.empty(page, dtype=torch.uint8, device=device) for _ in range(mib)]
+    live = torch.cuda.memory_stats(device)
+    pages.clear()
+    after = torch.cuda.memory_stats(device)
+    active, reserved = "allocated_bytes.small_pool.current", "reserved_bytes.small_pool.current"
+    if (live[active] - before[active] < mib * page or after[active] != before[active]
+            or after[reserved] - before[reserved] < 0):
+        raise RuntimeError("priming did not leave the requested space in the native small pool")
+    return dict(mib=mib, setup_ms=(time.perf_counter_ns()-start)/1e6,
+                transient_active_bytes=live[active]-before[active],
+                reserved_small_bytes_before=before[reserved], reserved_small_bytes_after=after[reserved],
+                device_allocs=after["num_device_alloc"]-before["num_device_alloc"])
+
+
 class WaveTiming:
     def __init__(self, device, *, detail=False, thread_phases=False):
         import torch
@@ -67,6 +89,7 @@ class WaveTiming:
             self.thread_phase_start_ns = time.thread_time_ns()
             self.thread_times = {}
         self._interval_names = []
+        self.decoder_bind_split = None
 
     def mark(self, name):
         if name in self.phases:
@@ -128,6 +151,8 @@ class WaveTiming:
                                           stream_wait=(finished-wait_start)/1e6)
         if self.thread_phases:
             result["phase_thread_ms"] = self.thread_times.copy()
+        if self.decoder_bind_split is not None:
+            result["decoder_bind_split"] = self.decoder_bind_split
         if self.detail:
             intervals, counts = {}, {}
             for name, (begin, end) in zip(self._interval_names, self._interval_events):
@@ -135,3 +160,74 @@ class WaveTiming:
                 counts[name] = counts.get(name, 0) + 1
             result.update(phase_device_ms=intervals, phase_device_calls=counts)
         return result
+
+
+class PromptReadyProbe:
+    """Observe a final prefill group's readiness without waiting for it."""
+
+    def __init__(self, event, waves):
+        self.event = event
+        self.waves = frozenset(waves)
+        self.active = None
+        self.samples = {}
+
+    @property
+    def tracking_prompt(self):
+        return self.active is not None and "prompt_q" in self.active
+
+    def begin(self, wave):
+        if self.active is not None:
+            raise RuntimeError("prompt readiness probe was not closed before the next wave")
+        if wave in self.waves:
+            self.active = self.samples[wave] = dict(checkpoints={})
+
+    def record(self, rows):
+        if self.active is None:
+            return
+        if "prompt_q" in self.active:
+            raise RuntimeError("prompt probe requires exactly one deferred prompt group per wave")
+        self.event.record()
+        self.active.update(prompt_q=rows, submitted_ns=time.perf_counter_ns())
+
+    def mark(self, stage):
+        sample = self.active
+        if self.tracking_prompt:
+            marks = sample["checkpoints"]
+            if stage in marks:
+                raise RuntimeError(f"duplicate prompt readiness checkpoint {stage}")
+            ready = self.event.query()
+            marks[stage] = dict(ready=ready, ms_since_submit=(time.perf_counter_ns()-sample["submitted_ns"])/1e6)
+
+    def end(self):
+        if self.active is None:
+            return
+        sample = self.active
+        self.active = None
+        if "prompt_q" not in sample:
+            return
+        sample.pop("submitted_ns")
+        marks = sample["checkpoints"]
+        if not marks.get("after_prelaunch_checks", {}).get("ready"):
+            raise RuntimeError("prompt completion not observed after mandatory prelaunch validation")
+        ready = [mark["ready"] for mark in marks.values()]
+        if ready != sorted(ready):
+            raise RuntimeError("prompt stream event became incomplete after completion")
+
+
+class DecoderBindClock:
+    """Host intervals; no additional device events or synchronization."""
+
+    def __init__(self, *, prompt_pending, readiness=None):
+        self.wall_start = time.perf_counter_ns()
+        self.thread_start = time.thread_time_ns()
+        self.data = dict(prompt_pending=prompt_pending, stages={})
+        self.readiness = readiness
+
+    def mark(self, stage):
+        if self.readiness is not None and stage in {"forward_batch", "bind_host_checks", "ownership_operands",
+                                                     "ownership_check_and_sync", "fa2_plan", "validate_batch"}:
+            self.readiness.mark(stage)
+        wall, thread = time.perf_counter_ns(), time.thread_time_ns()
+        self.data["stages"][stage] = dict(wall_ms=(wall-self.wall_start)/1e6,
+                                          thread_ms=(thread-self.thread_start)/1e6)
+        self.wall_start, self.thread_start = wall, thread

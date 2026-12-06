@@ -248,51 +248,27 @@ def sampled_decoder_rows(calls, qo_indptr):
                  for p in call.sampled)
 
 
-def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=False, packed_logits=False,
-                           finite_flag=None):
+def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=False, packed_logits=False):
     """Stage the sampled rows' FP32 confidence and top token once per decoder wave."""
-    if finite_flag is not None and (
-            not host_edit_selection or finite_flag.dtype != torch.bool
-            or finite_flag.shape != () or finite_flag.device != logits.device):
-        raise ValueError("expected a scalar finite flag on the logits device with host editing")
-
-    def require_finite(flag):
-        if not flag.item():
-            raise RuntimeError("Expected finite vocabulary logits for every requested row")
-
     if packed_logits:
         if logits.shape[0] != sum(len(call.sampled) for call in calls):
             raise ValueError("packed logits must have one row for each requested sample")
         if not logits.shape[0]:
-            if finite_flag is not None:
-                require_finite(finite_flag)
             return (None,) * len(calls)
         pieces = logits.split(128)
     else:
         rows = sampled_decoder_rows(calls, qo_indptr)
         if not rows:
-            if finite_flag is not None:
-                require_finite(finite_flag)
             return (None,) * len(calls)
         selected_rows = torch.tensor(rows, device=logits.device, dtype=torch.long)
         pieces = (logits.index_select(0, indices) for indices in selected_rows.split(128))
     # Bound the temporary full-vocabulary FP32 tensors independently of physical batch size.
     drafts, confidences = zip(*(_draft_confidence(piece) for piece in pieces))
-    if finite_flag is not None:
-        count = sum(draft.numel() for draft in drafts)
-        # Token IDs fit int32. Bitcast confidence, rather than rounding it.
-        packed = torch.cat((finite_flag.reshape(1).to(torch.int32),
-                            *(t.flatten().to(torch.int32) for t in drafts),
-                            *(t.flatten().view(torch.int32) for t in confidences))).cpu()
-        require_finite(packed[0])
-        drafts = packed[1:1+count].tolist()
-        confidences = packed[1+count:].view(torch.float32).tolist()
-    else:
-        drafts = torch.cat(drafts).cpu()
-        confidences = torch.cat(confidences).cpu()
-        if host_edit_selection:
-            drafts = drafts.flatten().tolist()
-            confidences = confidences.flatten().tolist()
+    drafts = torch.cat(drafts).cpu()
+    confidences = torch.cat(confidences).cpu()
+    if host_edit_selection:
+        drafts = drafts.flatten().tolist()
+        confidences = confidences.flatten().tolist()
     scores = []
     start = 0
     for call in calls:

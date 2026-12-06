@@ -1,0 +1,26 @@
+method,concurrency,TPF,delivered_token_per_s,actual_Q_per_forward,status
+Mixed-Q: new baseline,16,50.04,1164.95,137.5,complete
+Mixed-Q: new baseline,32,96.63,1702.07,268.7,complete
+Mixed-Q: new baseline,64,192.25,2565.26,546.1,complete
+Mixed-Q: new baseline,128,315.76,3518.25,944.5,complete
+Mixed-Q: new baseline,256,466.19,3902.15,1528.1,complete
+Mixed-Q: +10% time allowance,16,74.01,1378.47,330.4,complete
+Mixed-Q: +10% time allowance,32,123.13,1884.22,459.3,complete
+Mixed-Q: +10% time allowance,64,225.2,2797.7,855.8,complete
+Mixed-Q: +10% time allowance,128,375.03,3693.52,1443.9,complete
+Mixed-Q: +10% time allowance,256,569.25,4254.92,2176.9,complete
+Optimus IBS + T2T,16,31.733727810650887,623.3921022160877,132.7965976331361,complete
+Optimus IBS + T2T,32,75.90272727272728,1259.4085076398735,393.1618181818182,complete
+Optimus IBS + T2T,64,133.54603174603176,2040.1224585995858,691.9507936507937,complete
+Optimus IBS + T2T,128,174.43991416309012,2523.054797602167,747.0300429184549,complete
+Optimus IBS + T2T,256,258.74233128834356,3585.4892534461974,1108.4539877300613,complete
+SGLang native,16,,726.2017714232531,,complete
+SGLang native,32,,1054.7290461101736,,complete
+SGLang native,64,,1355.8336296239727,,complete
+SGLang native,128,,1730.7740912376573,,complete
+SGLang native,256,,1877.426669957673,,complete
+FlowBlock W2 (static),16,19.03255963894262,84.81757164986534,1024.0,complete
+FlowBlock W2 (static),32,27.620952677459528,111.66597249481376,2048.0,complete
+FlowBlock W2 (static),64,42.154521718490386,145.48524909414962,4096.0,complete
+FlowBlock W2 (static),128,73.99875,147.25413449175687,8192.0,complete
+FlowBlock W2 (static),256,,,,warmup OOM

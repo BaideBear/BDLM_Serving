@@ -3,12 +3,15 @@ import ctypes as C
 from importlib.util import module_from_spec, spec_from_file_location
 from functools import partial
 from math import isfinite
+from os import environ
 from pathlib import Path
 from struct import Struct
 from time import perf_counter_ns
 from typing import NamedTuple
 
 import numpy as np
+
+from bdlm_serving.methods.t2t.unified_rows import Block
 
 from .mixedq_budget_solver import Action, _best_price_vector, _numpy_price_vectors, _rank_price_vectors, solve_priced
 
@@ -42,12 +45,28 @@ def load_native_budget_validator(library):
 
 
 def load_native_paid_block(library):
-    from bdlm_serving.methods.t2t.unified_rows import Block
-
     module = _load_quote_module(library)
     if getattr(module, "PACKED_PAID_HEAD", None) != 1:
         raise ImportError("native LLaDA paid block ABI mismatch")
-    return partial(module.snapshot_paid_block, POSITION_KEYS, Block)
+    factory = _native_span_block if environ.get("SCHEDULER_NATIVE_PAID_SPAN") == "1" else Block
+    return partial(module.snapshot_paid_block, POSITION_KEYS, factory)
+
+
+def _native_span_block(start, size, masks, dirty, resident):
+    """Consume the exact int position keys and frozensets built by live_head_bits."""
+    if (type(start) is not int or start < 0 or type(size) is not int or not 1 <= size <= 32
+            or type(masks) is not frozenset or type(dirty) is not frozenset
+            or type(resident) is not frozenset):
+        raise ValueError("invalid native paid block")
+    # Only snapshot_paid_block uses this factory, with our immutable position
+    # key table and sets built by iterating the validated interval in C++.
+    block = object.__new__(Block)
+    object.__setattr__(block, "start", start)
+    object.__setattr__(block, "size", size)
+    object.__setattr__(block, "masks", masks)
+    object.__setattr__(block, "dirty", dirty)
+    object.__setattr__(block, "resident", resident)
+    return block
 
 
 def load_native_quote_state(library, *, live_head=False, numeric_menus=False, numeric_columns=False,
@@ -106,13 +125,6 @@ class NumericPriceMenus:
     def set_state(self, index, metadata):
         for column, value in zip(self.state_columns, metadata, strict=True):
             column[index] = value
-
-    def legal_menus(self):
-        rows = np.frombuffer(self.rows, dtype=_DTYPE).reshape(self.n, _LANES).tolist()
-        offers = np.frombuffer(self.offers, dtype=np.uint8).reshape(self.n, _LANES).tolist()
-        return tuple(tuple(Action(offer, count, gain, flags)
-                           for offer, (gain, count, flags) in zip(lanes, menu, strict=True) if count)
-                     for lanes, menu in zip(offers, rows, strict=True))
 
     def actions(self, records, picks):
         request = np.arange(self.n)
@@ -182,30 +194,12 @@ class NativePricePlanner:
                 return self._solve(ordered, b"".join(records), len(ordered), row_limit, lookup, audit, start)
         return solve_priced(menus, row_limit=row_limit, lookup=lookup, pack_records=True)
 
-    def solve_numeric(self, batch, *, row_limit, lookup, audit=False, preferred=None):
+    def solve_numeric(self, batch, *, row_limit, lookup, audit=False):
         self.profile_receipt = None
         start = perf_counter_ns() if self.profile else 0
-        if preferred is None:
-            return self._solve(None, batch.rows, batch.n, row_limit, lookup, audit, start, batch=batch)
-        records = np.frombuffer(batch.rows, dtype=_DTYPE).reshape(batch.n, _LANES)
-        offers = np.frombuffer(batch.offers, dtype=np.uint8).reshape(batch.n, _LANES)
-        preferred = np.asarray(preferred, dtype=np.uint8)[:, None]
-        boosted = (offers == preferred) & (records["rows"] > 0) & (preferred != 0)
-        gains = records["gain"]
-        original = records.copy()
-        gains[boosted] += 1.
-        try:
-            return self._solve(None, batch.rows, batch.n, row_limit, lookup, audit, start, batch=batch,
-                               reported_records=original)
-        finally:
-            gains[boosted] = original["gain"][boosted]
+        return self._solve(None, batch.rows, batch.n, row_limit, lookup, audit, start, batch=batch)
 
-    def stage_widths(self, batch):
-        return np.count_nonzero(
-            np.frombuffer(batch.offers, dtype=np.uint8).reshape(batch.n, _LANES), axis=1).tolist()
-
-    def _solve(self, menus, packed, n, row_limit, lookup, audit, start, *, batch=None,
-               reported_records=None):
+    def _solve(self, menus, packed, n, row_limit, lookup, audit, start, *, batch=None):
         if batch is not None and batch.price_workspace is not None:
             data, output = batch.price_workspace
         else:
@@ -240,18 +234,17 @@ class NativePricePlanner:
             if key not in candidates or value > candidates[key][0]:
                 candidates[key] = value, vector
         deduped_at = perf_counter_ns() if self.profile else 0
-        reported = records if reported_records is None else reported_records
         if batch is not None and batch.state_columns is not None:
             best, coverage = _best_price_vector(candidates, lookup)
             if best is None:
                 decision = None, coverage
             else:
                 total, _, _, timing, picks = best
-                decision = batch.selected_columns(reported, picks, total, timing), coverage
+                decision = batch.selected_columns(records, picks, total, timing), coverage
         else:
             decision = _rank_price_vectors(menus, candidates, lookup,
                                            materialize=(None if batch is None else
-                                                        lambda picks: batch.actions(reported, picks)))
+                                                        lambda picks: batch.actions(records, picks)))
         if self.profile:
             ranked_at = perf_counter_ns()
             self.profile_receipt = dict(

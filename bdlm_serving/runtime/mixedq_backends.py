@@ -49,21 +49,20 @@ class GroupedAttention:
 
         return run
 
-    def prepare(self, backend, hq, hkv, dim, dtype, *, scale=None, read_indices=None,
-                host_fa2_metadata=False):
+    def prepare(self, backend, hq, hkv, dim, dtype, *, scale=None, read_indices=None, fa2_clock=None):
         """Prepare outside the timed attention call. No implicit backend substitution."""
         import torch
 
         def i32(values):
             return torch.tensor(values, device=self.device, dtype=torch.int32)
 
-        def csr(pointer=i32):
+        def csr():
             indptr = [0, *accumulate(map(len, self.reads))]
             indices = (i32([slot for group in self.reads for slot in group])
                        if read_indices is None else read_indices.to(torch.int32))
             if indices.device != self.device or indices.shape != (indptr[-1],):
                 raise ValueError("prepared read indices differ in shape or device")
-            return pointer(indptr), indices
+            return i32(indptr), indices
 
         if backend == "sglang_triton_bucketed":
             return self._prepare_triton_buckets(hq, hkv, dim, dtype, scale)
@@ -113,17 +112,19 @@ class GroupedAttention:
         elif backend == "flashinfer_fa2":
             from flashinfer.prefill import BatchPrefillWithPagedKVCacheWrapper
 
-            def host_i32(values):
-                return torch.tensor(values, dtype=torch.int32, device="cpu")
-
-            pointer = host_i32 if host_fa2_metadata else i32
-            qptr = pointer([0, *accumulate(self.qlens)])
-            kptr, indices = csr(pointer)
-            ones = torch.ones(len(self.qlens), dtype=torch.int32, device=qptr.device)
+            qptr = i32([0, *accumulate(self.qlens)])
+            kptr, indices = csr()
+            ones = torch.ones(len(self.qlens), dtype=torch.int32, device=self.device)
+            if fa2_clock is not None:
+                fa2_clock.mark("fa2_metadata")
             ws = torch.empty(128 << 20, device=self.device, dtype=torch.uint8)
             wrapper = BatchPrefillWithPagedKVCacheWrapper(ws, "NHD", backend="fa2")
+            if fa2_clock is not None:
+                fa2_clock.mark("fa2_workspace")
             wrapper.plan(qptr, kptr, indices, ones, hq, hkv, dim, 1,
                          q_data_type=dtype, kv_data_type=dtype, causal=False, sm_scale=scale)
+            if fa2_clock is not None:
+                fa2_clock.mark("fa2_plan")
 
             def run(q, k, v):
                 return wrapper.run(q, (k[:, None], v[:, None]))

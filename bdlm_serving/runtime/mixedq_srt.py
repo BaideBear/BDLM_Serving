@@ -18,15 +18,21 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
 
 
 def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=False, device_validation=False,
-                        host_fa2_metadata=False):
+                        compact_ownership=False, split_read_prefix=False, bind_clock=None, device_prefix_cache=None):
     """Bind one canonical request-ordered layout and check live device ownership."""
+    if split_read_prefix and not (compact_ownership and reuse_read_ownership and not device_validation):
+        raise ValueError("split read prefixes require the separate compact ownership check")
+    if device_prefix_cache is not None and not (split_read_prefix and backend == "flashinfer_fa2"):
+        raise ValueError("device prefix cache requires split read prefixes and FA2")
     identity = tuple(range(layout.flat_size))
     return _bind_layout(
         forward_batch, backend, 16, 4, 128, None, [r.actual_q for r in layout.requests], layout.positions,
         layout.write_slots, tuple(len(g.query_positions) for g in layout.groups),
-        tuple(g.read.slots for g in layout.groups), [(g.request_index, g.read.positions) for g in layout.groups],
+        tuple(g.read.slots for g in layout.groups),
+        () if split_read_prefix else [(g.request_index, g.read.positions) for g in layout.groups],
         identity, identity, ownership_plan=layout if reuse_read_ownership or device_validation else None,
-        private_device_validation=device_validation, host_fa2_metadata=host_fa2_metadata)
+        private_device_validation=device_validation, compact_ownership=compact_ownership,
+        bind_clock=bind_clock, device_prefix_cache=device_prefix_cache)
 
 
 def _prompt_layout(jobs, *, request_offset=0):
@@ -113,7 +119,8 @@ def selective_decoder_logits(runner):
 
 def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
                  qlens, reads, groups, pack, restore, *, ownership_plan=None, prompt_suffix=None,
-                 private_device_validation=False, prompt_owners=None, host_fa2_metadata=False):
+                 private_device_validation=False, prompt_owners=None, compact_ownership=False, bind_clock=None,
+                 device_prefix_cache=None):
     import torch
     from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
     from sglang.srt.mem_cache.memory_pool import MHATokenToKVPool
@@ -162,7 +169,11 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
         raise ValueError("invalid request rows in the SGLang request-to-token pool")
     # Validate physical ownership before writes. Host receipt validity alone cannot
     # prove this: a stale receipt can be internally consistent after pool reuse.
+    if compact_ownership and not (ownership_plan is not None and prompt_owners is None and prompt_suffix is None):
+        raise ValueError("compact ownership requires private decoder device validation")
     ownership = None
+    if bind_clock is not None:
+        bind_clock.mark("bind_host_checks")
     if prompt_owners is not None:
         matches = _check_prompt_device_ownership(fb, lengths, positions, writes, owners, table)
     elif ownership_plan is None:
@@ -176,15 +187,32 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
         matches = torch.equal(table[owner_rows, positions],
                               torch.tensor(addresses, dtype=table.dtype, device=device))
     else:
-        ownership = PreparedReadOwnership(ownership_plan, owners, table, deduplicate=private_device_validation)
-        matches = (_check_private_device_columns(fb, lengths, positions, writes, owners, table, ownership)
-                   if private_device_validation else ownership.matches(table))
+        if device_prefix_cache is not None:
+            ownership = device_prefix_cache.prepare(ownership_plan, owners, table)
+        elif compact_ownership:
+            from .mixedq_compact_ownership import CompactReadOwnership
+
+            checked_groups = (_private_ownership_groups(ownership_plan.groups)
+                              if private_device_validation else ownership_plan.groups)
+            ownership = CompactReadOwnership(ownership_plan, owners, table, checked_groups)
+        else:
+            ownership = PreparedReadOwnership(ownership_plan, owners, table, deduplicate=private_device_validation)
+        if bind_clock is not None:
+            bind_clock.mark("ownership_operands")
+        if private_device_validation:
+            matches = _check_private_device_columns(fb, lengths, positions, writes, owners, table, ownership,
+                                                     bind_clock=bind_clock)
+        else:
+            matches = ownership.matches(table)
+            if bind_clock is not None:
+                bind_clock.mark("ownership_check_and_sync")
     if not matches:
         raise ValueError("receipt does not match SGLang request-to-token ownership")
     result = PreparedMixedQ()
     result.device, result.rows, result.pool = device, rows, pool
     result.backend = backend
     result.read_ownership = ownership
+    result.fused_read_ownership = private_device_validation
     result.hq, result.hkv, result.dim = hq, hkv, dim
     result.scale = float(dim ** -0.5 if scale is None else scale)
     def perm(order):
@@ -194,10 +222,11 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     result.to_groups = perm(pack)
     result.to_request = perm(restore)
     if prompt_suffix is None:
+        if bind_clock is not None:
+            bind_clock.mark("adapter_fields")
         result.op = GroupedAttention(qlens, reads, device).prepare(
             backend, hq, hkv, dim, torch.bfloat16, scale=result.scale,
-            read_indices=ownership.slots if ownership is not None else None,
-            host_fa2_metadata=host_fa2_metadata)
+            read_indices=ownership.slots if ownership is not None else None, fa2_clock=bind_clock)
     else:
         offset, prompt_backend = prompt_suffix
         decoder_rows = sum(qlens[:offset])
@@ -216,6 +245,8 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     except Exception:
         fb.bdlm_mixedq = None
         raise
+    if bind_clock is not None:
+        bind_clock.mark("validate_batch")
     return result
 
 
@@ -230,11 +261,17 @@ def _device_columns_match(fields, expected, device):
     return torch.cat(fields).eq(wanted).all()
 
 
-def _check_private_device_columns(fb, lengths, positions, writes, owners, table, ownership):
+def _check_private_device_columns(fb, lengths, positions, writes, owners, table, ownership, *, bind_clock=None):
     """Check the actual device batch and the live slots in one synchronized decision."""
     match = _device_columns_match((fb.extend_seq_lens, fb.positions, fb.out_cache_loc, fb.req_pool_indices),
                                   (lengths, positions, writes, owners), table.device)
-    return bool((match & ownership.live_matches(table)).item())
+    flag = match & ownership.live_matches(table)
+    if bind_clock is not None:
+        bind_clock.mark("ownership_submit")
+    result = bool(flag.item())
+    if bind_clock is not None:
+        bind_clock.mark("ownership_readback")
+    return result
 
 
 def _check_prompt_device_ownership(fb, lengths, positions, writes, owners, table):
@@ -272,6 +309,8 @@ def _private_ownership_groups(groups):
 
 class PreparedReadOwnership:
     """GPU operands for two independent checks against the live request table."""
+
+    representation = "expanded"
 
     def __init__(self, plan, owners, table, *, deduplicate=False):
         import torch

@@ -1,5 +1,7 @@
 # 单请求预算实验：共识与交接
 
+2026-12-06：[LLaDA 2.1-mini Mixed-Q 五档服务速度冻结版](../experiments/fixed_batch_edge/README.md)，标签 `mixedq-llada-edge-r2-20261206`。以同一标签下的执行代码、五方法数表及 H800 实测回执为准。
+
 归档主线：`BaideBear/BDLM_Serving:main`；原研究分支 `T2T_experiments` 的路径与历史保留。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。

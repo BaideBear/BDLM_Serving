@@ -610,73 +610,7 @@ def metadata_replay(fixture, width, routes, args, rebuild_plan, plan, qs, restor
     return result
 
 
-def fixed_address_graph_replay(fixture, plan, qs, route, restore, config, args, rng):
-    """Compare one already-bound launch; KV reset and graph capture are not timed."""
-    import torch
-
-    eager = fixture.bind_plan(plan, qs, route)
-    ids = eager.graph_input_ids
-    run = with_llada_moe_config(eager, config) if config else eager
-    stream = torch.cuda.current_stream(fixture.runner.device)
-    side = torch.cuda.Stream(device=fixture.runner.device)
-    graph = torch.cuda.CUDAGraph()
-    start = time.perf_counter_ns()
-    side.wait_stream(stream)
-    with torch.cuda.stream(side):
-        for _ in range(max(args.warmup, 3)):
-            restore()
-            run()
-    side.synchronize()
-    with torch.cuda.graph(graph, stream=side):
-        output = run(return_logits=True)
-    stream.wait_stream(side)
-    capture_wall_ms = (time.perf_counter_ns() - start) / 1e6
-
-    writes = ids.new_tensor(plan.writes.slots)
-    # Check both the original token IDs and different IDs written into the same input address.
-    original = ids.clone()
-    changed = (original + 1).remainder(fixture.vocab)
-    audits = []
-    for values in (original, changed):
-        ids.copy_(values)
-        restore()
-        reference = run(return_logits=True)
-        written = [buf.index_select(0, writes) for buf in fixture.buffers]
-        restore()
-        graph.replay()
-        top1_matches = torch.equal(output.argmax(dim=-1), reference.argmax(dim=-1))
-        kv_matches = all(torch.equal(buf.index_select(0, writes), expected)
-                         for buf, expected in zip(fixture.buffers, written, strict=True))
-        if not top1_matches or not kv_matches or not torch.equal(output, reference):
-            difference = logit_difference(output, reference)
-            raise RuntimeError(f"fixed-address replay differs: logits={difference}, "
-                               f"top1_matches={top1_matches}, kv_matches={kv_matches}")
-        audits.append(dict(bitwise_logits=True, bitwise_written_kv=True, top1_matches=True))
-        del reference, written
-    ids.copy_(original)
-    samples = {label: [] for label in ("bound_eager", "graph_replay")}
-    for repeat in range(args.repeats * args.rounds):
-        order = [("bound_eager", run), ("graph_replay", graph.replay)]
-        rng.shuffle(order)
-        for label, launch in order:
-            restore()
-            events = [torch.cuda.Event(enable_timing=True) for _ in range(2)]
-            stream.synchronize()
-            start = time.perf_counter_ns()
-            events[0].record(stream)
-            launch()
-            events[1].record(stream)
-            submit = time.perf_counter_ns()
-            events[1].synchronize()
-            samples[label].append(dict(repeat=repeat, cuda_ms=events[0].elapsed_time(events[1]),
-                                       submit_ms=(submit-start)/1e6,
-                                       synchronized_wall_ms=(time.perf_counter_ns()-start)/1e6))
-    return dict(graph_audits=audits, samples=samples, capture_wall_ms=capture_wall_ms,
-                attention_route=route, padded_rows=0)
-
-
-def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_configs=None,
-                 reference_moe_configs=None):
+def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_configs=None):
     import torch
 
     from bdlm_serving.runtime.mixedq_timing import WaveTiming
@@ -725,35 +659,18 @@ def replay_bench(fixture, profiles, width, routes, args, report, out, *, moe_con
             print(json.dumps(row, allow_nan=False, separators=(",", ":")), file=out, flush=True)
             print("metadata profile", n, row["S"], row["status"], flush=True)
             continue
-        selected_configs = {}
-        for label, configs in (("native_config", moe_configs), ("native_default", reference_moe_configs)):
-            if configs:
-                anchor = min(configs, key=lambda q: abs(q - row["S"]))
-                selected_configs[label] = configs[anchor]
-                field = "llada_moe_config" if label == "native_config" else "llada_moe_reference_config"
-                row[field] = dict(anchor_q=anchor, config=configs[anchor])
-
-        if args.compare_fixed_address_graph:
-            configs = moe_configs or {}
-            config = configs[min(configs, key=lambda q: abs(q-row["S"]))] if configs else None
-            row.update(scope="already-bound decoder only; fixed addresses and attention metadata",
-                       graph="fixed_address_pair", layout_sha256=layout_digest, work=work["work"])
-            try:
-                row.update(fixed_address_graph_replay(fixture, plan, qs, args.compare_fixed_address_graph,
-                                                       restore, config, args, rng), status="measured")
-            except RuntimeError as exc:
-                row.update(status="graph_failed", error=str(exc))
-                print(json.dumps(row, allow_nan=False, separators=(",", ":")), file=out, flush=True)
-                raise
-            print(json.dumps(row, allow_nan=False, separators=(",", ":")), file=out, flush=True)
-            continue
+        selected_config = None
+        if moe_configs:
+            anchor = min(moe_configs, key=lambda q: abs(q-row["S"]))
+            selected_config = moe_configs[anchor]
+            row["llada_moe_config"] = dict(anchor_q=anchor, config=selected_config)
 
         def bind(selected_plan, route):
-            if not selected_configs:
+            if selected_config is None:
                 return fixture.bind_plan(selected_plan, qs, route)
             attention, moe = route.split("@", 1)
             forward = fixture.bind_plan(selected_plan, qs, attention)
-            return with_llada_moe_config(forward, selected_configs[moe]) if moe in selected_configs else forward
+            return with_llada_moe_config(forward, selected_config) if moe == "native_config" else forward
 
         arms = {route: [] for route in routes}
         reuse = {route: [] for route in routes} if args.compare_plan_reuse else None
@@ -1391,7 +1308,6 @@ class LLaDAFixture:
             if return_logits:
                 return value.full_logits
 
-        forward.graph_input_ids = batch.input_ids
         return forward
 
     def prepare(self, plan, qs, route):
@@ -1406,22 +1322,15 @@ def run_llada(args, count, report, out):
     from tools.mixedq_llada_runner import ROOT, check_checkpoint, check_checkout, run
 
     routes = ("flashinfer_fa2","sgl_fa3")
-    def load_moe_configs(path, label):
-        if path is None:
-            return None
-        raw = path.read_bytes()
-        configs = {int(q): config for q, config in json.loads(raw).items()}
-        if not configs or min(configs) < 1 or not all(configs.values()):
+    moe_configs = None
+    if args.llada_moe_config:
+        raw = args.llada_moe_config.read_bytes()
+        moe_configs = {int(q): config for q, config in json.loads(raw).items()}
+        if not moe_configs or min(moe_configs) < 1 or not all(moe_configs.values()):
             raise ValueError("expected a nonempty SGLang MoE configuration map keyed by actual Q")
-        report[f"moe_{label}_sha256"] = hashlib.sha256(raw).hexdigest()
-        report[f"moe_{label}_file"] = path.name
-        return configs
-
-    moe_configs = load_moe_configs(args.llada_moe_config, "config")
-    reference_moe_configs = load_moe_configs(args.llada_moe_reference_config, "reference_config")
-    if moe_configs:
         routes = ("flashinfer_fa2@native_default", "flashinfer_fa2@native_config")
-        report.update(comparison="llada_native_moe_tiles")
+        report.update(comparison="llada_native_moe_tiles", moe_config_sha256=hashlib.sha256(raw).hexdigest(),
+                      moe_config_file=args.llada_moe_config.name)
     if args.compare_llada_optimus:
         routes += ("optimus_native_ragged_paged",)
     if args.uniform_backend:
@@ -1446,7 +1355,7 @@ def run_llada(args, count, report, out):
                 receipt["phase"] = "decoder_grid"
                 if profiles:
                     replay_bench(fixture, profiles, 32, routes, args, dict(receipt, draw=index), out,
-                                 moe_configs=moe_configs, reference_moe_configs=reference_moe_configs)
+                                 moe_configs=moe_configs)
                 else:
                     bench(fixture, 32, routes, args, receipt, out)
             finally:
@@ -1753,8 +1662,6 @@ def main():
     p.add_argument("--seed", type=int, default=20261202)
     p.add_argument("--profile-trace", type=Path, help="sealed server wave trace used for ragged physical shape draws")
     p.add_argument("--optimus-shapes", type=Path, help="replay native Optimus timed decoder geometry and query IDs")
-    p.add_argument("--compare-fixed-address-graph", choices=("flashinfer_fa2", "sgl_fa3"),
-                   help="compare a prebound LLaDA forward with fixed-address CUDA Graph replay")
     trace_selection = p.add_mutually_exclusive_group()
     trace_selection.add_argument("--trace-turns", nargs="+", type=int,
                                  help="replay complete decoder waves by turn")
@@ -1812,15 +1719,9 @@ def main():
                    help="attribute one separately instrumented LLaDA forward to the native sparse MoE blocks")
     p.add_argument("--llada-moe-config", type=Path,
                    help="paired LLaDA trace replay with a native SGLang MoE tile map and fixed attention")
-    p.add_argument("--llada-moe-reference-config", type=Path,
-                   help="use the active SGLang tile map instead of untuned defaults as the reference")
     p.add_argument("--compare-llada-optimus", action="store_true",
                    help="compare the native Optimus callable on 32-slot-aligned LLaDA snapshots")
     args = p.parse_args()
-    if args.compare_fixed_address_graph and (args.model != "llada21"
-            or not (args.optimus_shapes or args.trace_turns) or args.compare_plan_reuse
-            or args.compare_attention_metadata):
-        p.error("fixed-address graph replay requires LLaDA and selected observed waves")
     if args.optimus_shapes and (args.model != "llada21" or args.profile_trace or args.batch_sizes
                                 or args.uniform_q or args.only or args.match_at or args.compare_llada_optimus):
         p.error("Optimus replay uses its own captured LLaDA shapes")
@@ -1851,12 +1752,9 @@ def main():
         p.error("the isolated layer check requires Gemma expert backend comparison")
     if args.profile_llada_moe and (not args.profile_trace or args.model != "llada21" or args.compare_plan_reuse):
         p.error("LLaDA MoE instrumentation requires a LLaDA trace and no plan reuse comparison")
-    if args.llada_moe_config and (not (args.profile_trace or args.optimus_shapes) or args.model != "llada21"
-                                  or args.compare_plan_reuse or args.profile_llada_moe
-                                  or args.compare_llada_optimus or args.compare_attention_metadata):
+    if args.llada_moe_config and (not args.profile_trace or args.model != "llada21"
+                                  or args.compare_plan_reuse or args.profile_llada_moe):
         p.error("MoE tiles require standalone LLaDA trace replay")
-    if args.llada_moe_reference_config and not args.llada_moe_config:
-        p.error("the MoE reference tile map requires a candidate tile map")
     if args.compare_llada_optimus and (args.model != "llada21" or args.profile_trace or args.uniform_backend):
         p.error("the native Optimus comparison requires an aligned static LLaDA snapshot")
     width = 32 if args.model == "llada21" else 256

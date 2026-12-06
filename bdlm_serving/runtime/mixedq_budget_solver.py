@@ -1,7 +1,6 @@
 """Finite-menu schedulers for a two-coordinate batch timing model."""
 from collections import Counter
 from dataclasses import dataclass
-from heapq import heappop, heappush
 from math import isfinite
 
 import numpy as np
@@ -216,57 +215,6 @@ def _rank_price_vectors(menus, candidates, lookup, *, materialize=None):
                else tuple(menu[j] for menu, j in zip(menus, picks, strict=True)))
     return Decision(actions, total, batch_flags, value, timing["time_ms"],
                     dict(coverage), timing), coverage
-
-
-def solve_greedy(menus, *, row_limit, lookup):
-    """Greedy marginal M2T/row upgrades, ranked at 13 Q checkpoints and the endpoint."""
-    _check_menus(menus)
-    picks = [min(range(len(menu)), key=lambda j: (menu[j].rows, -menu[j].gain, menu[j].flags))
-             for menu in menus]
-    current = [menu[j] for menu, j in zip(menus, picks, strict=True)]
-    total = sum(a.rows for a in current)
-    if total > row_limit:
-        return None, {"over_capacity": 1}
-    limit = min(row_limit, sum(max(a.rows for a in menu) for menu in menus))
-    checkpoints = iter(sorted({total+(limit-total)*i//12 for i in range(13)}))
-    checkpoint = next(checkpoints)
-    candidates, heap = {}, []
-
-    def record():
-        flags = 0
-        for a in current:
-            flags |= a.flags
-        candidates[total, flags] = (sum(a.gain for a in current), tuple(picks))
-
-    def upgrade(i):
-        old = current[i]
-        options = [(-((a.gain-old.gain)/(a.rows-old.rows)), a.rows-old.rows, i, j)
-                   for j, a in enumerate(menus[i])
-                   if 0 < a.rows-old.rows <= limit-total and a.gain > old.gain]
-        if options:
-            heappush(heap, min(options))
-
-    record()
-    checkpoint = next(checkpoints, limit+1)
-    for i in range(len(menus)):
-        upgrade(i)
-    while heap:
-        _, extra, i, j = heappop(heap)
-        if total+extra > limit:
-            upgrade(i)
-            continue
-        if total < checkpoint < total+extra:
-            record()
-            while checkpoint < total+extra:
-                checkpoint = next(checkpoints, limit+1)
-        picks[i], current[i] = j, menus[i][j]
-        total += extra
-        if total == checkpoint:
-            record()
-            checkpoint = next(checkpoints, limit+1)
-        upgrade(i)
-    record()
-    return _rank_price_vectors(menus, candidates, lookup)
 
 
 def solve_priced(menus, *, row_limit, lookup, pack_records=False, probes_per_mask=13):
