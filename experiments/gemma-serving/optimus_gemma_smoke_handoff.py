@@ -76,13 +76,14 @@ class Handoff:
         identity = holder_identity(snapshot, self.gpu, self.uuid)
         if set(self.holder.compute_pids(self.uuid)) != {identity[0]}:
             raise RuntimeError("external compute process present; holder is not sole owner")
-        return snapshot
+        return snapshot, identity
 
     def verify_progress(self, expected=None):
-        first = self.sole_holder()
+        first, first_id = self.sole_holder()
         time.sleep(self.interval)
-        second = self.sole_holder()
-        if holder_identity(first, self.gpu, self.uuid) != holder_identity(second, self.gpu, self.uuid):
+        second, second_id = self.sole_holder()
+        # Compare identities observed while fresh, not the current age of old evidence.
+        if first_id != second_id:
             raise RuntimeError("holder identity changed while observing progress")
         if second["heartbeat"]["iterations"] <= first["heartbeat"]["iterations"]:
             raise RuntimeError("holder iterations did not advance")

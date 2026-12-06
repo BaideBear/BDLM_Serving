@@ -158,6 +158,14 @@ class SmokeTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "identity"):
             guard.holder_identity(snapshot, 4, UUID)
 
+    def test_slow_second_snapshot_does_not_expire_first_evidence(self):
+        holder = FakeHolder()
+        # Each snapshot and its validation happen together; elapsed time between
+        # snapshots can exceed the heartbeat freshness limit on a busy host.
+        with patch.object(guard.time, "time", side_effect=[100., 101., 120., 121.]):
+            latest = guard.Handoff(holder, 0, UUID, {}, interval=0).verify_progress()
+        self.assertEqual(latest["heartbeat"]["iterations"], 2)
+
     def test_remap_never_starts_holder_on_wrong_device(self):
         holder, journal = FakeHolder(), {}
         original_stop = holder.stop
