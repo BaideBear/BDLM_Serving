@@ -1,10 +1,54 @@
 """Emit audited Mixed-Q summaries for terminal sweep cells, on the cluster."""
 import argparse
+from collections import Counter
 from hashlib import sha256
+from itertools import zip_longest
 import json
 from pathlib import Path
 import subprocess
 import sys
+
+
+def paired(root, control, candidate):
+    """Compare sealed measured runs on-cluster; never export request content."""
+    def load(receipt):
+        bs = receipt["batch_size"]
+        if receipt["status"] != "measured" or receipt["method"] != "mixedq":
+            raise ValueError("pair requires two measured Mixed-Q cells")
+        data = (root / receipt["run"] / f"{bs}-measurement.json").read_bytes()
+        if sha256(data).hexdigest() != receipt["result_sha256"]:
+            raise ValueError("measurement changed since audit")
+        return json.loads(data)
+
+    a, b = map(load, (control, candidate))
+    if not (control["headroom_percent"] == 0 < candidate["headroom_percent"] and
+            control["batch_size"] == candidate["batch_size"] and
+            all(a[k] == b[k] for k in ("contract_sha256", "measurement_input_sha256",
+                                       "input_manifest_sha256", "time_sha256", "response_sha256",
+                                       "request_order"))):
+        raise ValueError("not a matched control/candidate pair")
+    fields = ("output_ids", "stop", "committed_tokens", "decoder_q", "decoder_forwards", "decoder_m2t")
+    counts = Counter({k: 0 for k in (*fields, "any")})
+    for left, right in zip(a["results"], b["results"], strict=True):
+        if left["rid"] != right["rid"]:
+            raise ValueError("misaligned request identity")
+        different = [k for k in fields if left[k] != right[k]]
+        counts.update(different)
+        counts["any"] += bool(different)
+    wave_fields = ("active", "admitted", "completed", "decoder_q", "decoder_forwards")
+    waves = Counter({k: 0 for k in wave_fields})
+    unpaired = 0
+    for left, right in zip_longest(a["dispatches"], b["dispatches"]):
+        if left is None or right is None:
+            unpaired += 1
+        else:
+            waves.update(k for k in wave_fields if left[k] != right[k])
+    return dict(schema="gemma-serving-paired-v1", batch_size=control["batch_size"],
+                margins=[0, candidate["headroom_percent"]], requests=len(a["results"]),
+                measurement_input_sha256=a["measurement_input_sha256"],
+                result_sha256=[control["result_sha256"], candidate["result_sha256"]],
+                different_requests=dict(counts), dispatches=[len(x["dispatches"]) for x in (a, b)],
+                different_waves_by_ordinal=dict(waves), unmatched_trailing_waves=unpaired)
 
 
 def terminal(root, pct, bs):
@@ -41,7 +85,11 @@ def main():
         parser.add_argument(arg, type=Path)
     parser.add_argument("--pct", nargs="+", type=int, choices=(0, 10, 20, 30), default=(10, 0, 20, 30))
     parser.add_argument("--bs", nargs="+", type=int, choices=(2, 4, 8, 16, 32, 64), default=(2, 4, 8, 16, 32, 64))
+    parser.add_argument("--paired", action="store_true", help="only emit measured candidate/control pairs")
     a = parser.parse_args()
+    if a.paired and 0 not in a.pct:
+        parser.error("--paired requires 0 in --pct")
+    audited = {}
     for pct in a.pct:
         for bs in a.bs:
             result = terminal(a.root.resolve(), pct, bs)
@@ -55,7 +103,14 @@ def main():
                         pct, bs, f"gm-mixedq-quoted-v2-h{pct}-bs{bs}"):
                     raise ValueError("auditor returned a different cell")
             if result is not None:
-                print(json.dumps(result), flush=True)
+                if not a.paired:
+                    print(json.dumps(result), flush=True)
+                elif result["status"] == "measured":
+                    audited[pct, bs] = result
+    if a.paired:
+        for pct, bs in sorted(audited):
+            if pct and (0, bs) in audited:
+                print(json.dumps(paired(a.root, audited[0, bs], audited[pct, bs])), flush=True)
 
 
 if __name__ == "__main__":

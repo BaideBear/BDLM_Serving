@@ -210,3 +210,13 @@ instead of zero metrics for observed OOM (see `archive/gemma-serving-fifo`).
 By default the plot requires every method and concurrency; `--partial` marks
 the figure as partial and leaves missing points blank. Never fill those points
 from a sequential reference or an old single-request response curve.
+
+On n164, `python -m experiments.gemma-serving.collect_margin ROOT CORPUS CHECKPOINT
+--paired --pct 0 10 20 30 --bs 2 4 8 16 32 64` compares each measured candidate
+to the measured 0% arm at the same BS. Unfinished and OOM cells have no paired
+record. This is a post-run audit: it uses no GPU. It checks both measurement
+hashes and the request manifest, compares full output token IDs by request ID,
+and compares FIFO admission, active set and completion by dispatch ordinal.
+After the first divergence the wave counters describe different trajectories,
+not necessarily independent scheduler decisions. Token-ID disagreement is
+not a task quality score.
