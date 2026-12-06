@@ -65,3 +65,15 @@ choice, not a B32-specific tuning result. Their reference `generate.py`
 confidence using the sampled token's probability **after** temperature,
 top-k and top-p. Record the actual score definition per arm: equal numeric
 thresholds do not imply equal acceptance on different probability vectors.
+
+### Frozen serving inputs
+
+Run `python -m experiments.sdar-serving.qualify_inputs CORPUS CHECKPOINT
+LLADA_BS64_ENVIRONMENT` before timing. On n164 the 90 ordered texts produced
+50 to 438 SDAR input IDs per prompt. Their ordered token-ID list hashes to
+`8ebfa62af96cd5551805b5f36dd02e49ace365f0178496128f84f529ebf32310`.
+The operative special token is `<|MASK|>` (`151669`); `<MASK>` as written
+in `added_tokens.json` encodes as three ordinary tokens with the actual
+checkpoint tokenizer. Use `tokenizer.mask_token_id`, not the file's literal.
+This check verifies serving **inputs** only; it does not run the model or
+qualify any SDAR throughput/TPF result.
