@@ -256,7 +256,14 @@ def owned_children(child, start):
 
 def foreign_compute(holder, uuid, child, start, previous):
     """Account for a known child exiting between the driver and /proc reads."""
-    visible = set(holder.compute_pids(uuid))
+    def visible_now():
+        try:
+            return set(holder.compute_pids(uuid))
+        except subprocess.TimeoutExpired:
+            # A timeout is not a PID list. Require a fresh successful observation.
+            return set(holder.compute_pids(uuid))
+
+    visible = visible_now()
     owned = owned_children(child, start)
     unknown = visible - set(owned)
     if unknown:
@@ -264,7 +271,7 @@ def foreign_compute(holder, uuid, child, start, previous):
         # A vanished, known worker must also disappear from the fresh GPU list.
         retired = {pid for pid in unknown if pid in previous and process_info(pid) is None}
         if retired:
-            unknown -= retired - set(holder.compute_pids(uuid))
+            unknown -= retired - visible_now()
     return unknown, owned
 
 

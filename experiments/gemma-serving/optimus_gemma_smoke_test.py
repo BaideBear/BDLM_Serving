@@ -63,6 +63,18 @@ class FakeHolder:
 
 
 class SmokeTests(unittest.TestCase):
+    def test_driver_timeout_requires_a_fresh_successful_pid_list(self):
+        holder = FakeHolder()
+        timeout = subprocess.TimeoutExpired("nvidia-smi", 10)
+        with patch.object(holder, "compute_pids", side_effect=[timeout, [321, 999]]), \
+                patch.object(guard, "owned_children", return_value={321: {}}):
+            foreign, _ = guard.foreign_compute(holder, UUID, None, 1, {})
+        self.assertEqual(foreign, {999})
+        with patch.object(holder, "compute_pids", side_effect=timeout) as query:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                guard.foreign_compute(holder, UUID, None, 1, {})
+        self.assertEqual(query.call_count, 2)
+
     def test_driver_can_report_a_just_retired_owned_checker(self):
         holder = FakeHolder()
         with patch.object(holder, "compute_pids", side_effect=[[321, 654], [321]]), \
