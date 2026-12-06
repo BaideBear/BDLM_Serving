@@ -93,6 +93,40 @@ def test_native_paid_span_requires_runtime_coverage_in_both_windows(tmp_path, mo
             {"first_wave": 0, "native_snapshots": 255}, {"first_wave": 32, "native_snapshots": 255}]
 
 
+@pytest.mark.parametrize("change", (
+    {},
+    {"prefix_alias_index_waves": 31},
+    {"typed_prefix_rows": 4097},
+    {"typed_prefix_waves": 0},
+    {"layout_phase_waves": 32},
+    {"split_prefix_groups": 255},
+    {"ownership_checked_rows": 4095},
+))
+def test_layout_binding_coverage_requires_both_paths_without_weakening_kv_checks(monkeypatch, change):
+    control = dict(
+        first_round=0, decoder_F=32, ownership_compact_waves=32, ownership_checked_rows=4096,
+        slot_prefix_waves=32, prefix_groups=256, slot_prefix_groups=256, split_prefix_groups=256,
+        split_prefix_waves=32, wall_ms=2048, prefill_Q=1024, prefill_F=32, actual_Q=2048,
+        compiled_layout_ms=320, decoder_bind_ms=256, standalone_prefill_wall_ms=640, forward_cuda_ms=960,
+    )
+    candidate = dict(
+        control, prefix_alias_index_waves=32, prefix_alias_reused_slots=2400,
+        typed_prefix_waves=32, typed_prefix_rows=3100,
+    ) | change
+    monkeypatch.setattr(host_kv_report, "_matched_host_kv_windows",
+                        lambda _: ({"matched_quality_receipts": 90}, ("actual_Q",), [(0, candidate, control)]))
+    if change:
+        with pytest.raises(ValueError, match="lacks matched runtime coverage"):
+            host_kv_report._layout_binding_coverage(None, None)
+    else:
+        result = host_kv_report._layout_binding_coverage(None, None)
+        assert result["matched_quality_receipts"] == 90
+        window, = result["windows"]
+        assert window["layout_ms_per_wave"] == 10
+        assert window["typed_prefix_rows"] == 3100
+        assert window["ownership_checked_rows"] == 4096
+
+
 def test_equal_q_independently_measures_wall_tpf_delivery_and_matching():
     opt = dict(decoder_F=64, actual_Q=100_000, M2T=200, committed=200, wall_ms=640)
     higher_tpf = dict(opt, actual_Q=100_500, M2T=400, committed=240, wall_ms=700)

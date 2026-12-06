@@ -56,8 +56,36 @@ def _native_paid_span_coverage(candidate):
     return result
 
 
+def _layout_binding_coverage(candidate, control):
+    """Verify that both incremental layout and typed binding actually executed."""
+    info, keys, windows = _matched_host_kv_windows((candidate, control))
+    rows = _combined_windows(windows)
+    for row, (_, c, ref) in zip(rows, windows, strict=True):
+        checked = c["ownership_checked_rows"]
+        reused, typed = c.get("prefix_alias_reused_slots", 0), c.get("typed_prefix_rows", 0)
+        if (checked != ref.get("ownership_checked_rows") or not 0 < reused <= checked
+                or not 0 < typed <= checked
+                or c.get("prefix_alias_index_waves") != MEASURED
+                or c.get("typed_prefix_waves") != MEASURED
+                or any(w.get("split_prefix_waves") != MEASURED or w.get("layout_phase_waves", 0)
+                       or w.get("device_prefix_waves", 0) or w.get("packed_ownership_upload_waves", 0)
+                       for w in (c, ref))
+                or not 0 < c.get("split_prefix_groups", 0) == ref.get("split_prefix_groups")
+                or ref.get("prefix_alias_index_waves", 0) or ref.get("typed_prefix_waves", 0)):
+            raise ValueError("layout and binding combination lacks matched runtime coverage")
+        row.update(
+            {k: c[k] for k in keys}, reused_prefix_slots=reused, typed_prefix_rows=typed,
+            layout_ms_per_wave=c["compiled_layout_ms"]/MEASURED,
+            binding_ms_per_wave=c["decoder_bind_ms"]/MEASURED,
+            prefill_ms_per_wave=c["standalone_prefill_wall_ms"]/MEASURED,
+            forward_cuda_ms_per_wave=c["forward_cuda_ms"]/MEASURED,
+        )
+    return dict(**info, windows=rows)
+
+
 def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, combined_control=None,
-              require_combined=False, split_read_control=None, require_native_paid_span=False):
+              require_combined=False, split_read_control=None, require_native_paid_span=False,
+              layout_binding_control=None):
     for lane in (mixed_lane, optimus_lane):
         if (lane / "exit").read_text().strip() != "0":
             raise ValueError(f"{lane}: the run and holder restore must exit successfully")
@@ -86,8 +114,11 @@ def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, co
     split_read = {} if split_read_control is None else {
         "split_read_ab": audit_split_read_prefix(candidate, split_read_control),
     }
-    paid_span = {} if not require_native_paid_span else {
+    paid_span = {} if not (require_native_paid_span or layout_binding_control is not None) else {
         "native_paid_span": _native_paid_span_coverage(candidate),
+    }
+    layout_binding = {} if layout_binding_control is None else {
+        "layout_binding": _layout_binding_coverage(candidate, layout_binding_control),
     }
     diagnostic = env.get("closing_timedb_sha256") == HISTORICAL_CLOSING_DIAGNOSTIC_SHA
     coordinate_profile = env.get("diagnostic") == "closing_coordinate_profile"
@@ -95,7 +126,8 @@ def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, co
                 historical_closing_diagnostic=diagnostic,
                 closing_coordinate_profile=coordinate_profile,
                 meets_latency_goal=not (diagnostic or coordinate_profile) and pooled["meets_latency_goal"]
-                and all(w["meets_latency_goal"] for w in windows), **combined, **split_read, **paid_span)
+                and all(w["meets_latency_goal"] for w in windows),
+                **combined, **split_read, **paid_span, **layout_binding)
 
 
 def main():
@@ -114,11 +146,14 @@ def main():
                         help="same-GPU base combined 1-tuned_decoder_moe receipt without split read enabled")
     parser.add_argument("--require-native-paid-span", action="store_true",
                         help="require measured use of the native paid snapshot path in both windows")
+    parser.add_argument("--layout-binding-control", type=Path,
+                        help="same-GPU split-read and native paid span receipt without the layout/binding combination")
     args = parser.parse_args()
     print(json.dumps(read_pair(args.mixed_lane, args.optimus_lane, args.n, args.row_target,
                                args.corpus, args.checkpoint, combined_control=args.combined_control,
                                require_combined=args.require_combined, split_read_control=args.split_read_control,
-                               require_native_paid_span=args.require_native_paid_span),
+                               require_native_paid_span=args.require_native_paid_span,
+                               layout_binding_control=args.layout_binding_control),
                      allow_nan=False, indent=2))
 
 
