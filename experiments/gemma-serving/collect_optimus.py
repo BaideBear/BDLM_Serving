@@ -1,8 +1,41 @@
-"""Export one measured native Optimus cell on n164, never raw output tokens."""
+"""Export a measured native Optimus cell or a verified CUDA OOM, without token logs."""
 import argparse
 import json
 from pathlib import Path
 import sys
+
+
+def verified_oom(run, expected, journal, read, sha):
+    terminal = read(run / "formal-guard-receipt.json")
+    outcome = read(run / "formal-outcome.json")
+    if any(obj.get(k) != v for obj in (terminal, outcome, journal) for k, v in expected.items()):
+        raise ValueError("OOM evidence belongs to a different batch or release")
+    if not (journal.get("ok") is False and journal.get("holder_restored") is True
+            and journal.get("restoration_required") is False and journal.get("gpu_started") is True
+            and type(journal.get("formal_exit_code")) is int and journal["formal_exit_code"] > 0
+            and terminal.get("status") == "failed" and terminal.get("holder_restored") is True
+            and terminal.get("backend_launched") is True and terminal.get("formal_result") is False
+            and outcome.get("status") == "oom" and outcome.get("oom_witnessed") is True
+            and outcome.get("exception_type") in ("torch.OutOfMemoryError", "torch.cuda.OutOfMemoryError")
+            and outcome.get("formal_result") is False and outcome.get("packed_observer") is False):
+        raise ValueError("not a witnessed native formal CUDA OOM with verified restoration")
+    stage = outcome["stage"]
+    names = ["handoff.json", "formal-outcome.json"]
+    if stage in ("warmup", "measurement"):
+        name = f"{stage}-receipt.json"
+        phase = read(run / name)
+        if (any(phase.get(k) != v for k, v in expected.items()) or phase.get("phase") != stage
+                or any(phase.get(k) != outcome[k] for k in ("status", "oom_witnessed", "exception_type"))
+                or terminal["phases"][stage]["terminal_status"] != "oom"):
+            raise ValueError("phase does not corroborate OOM")
+        names.append(name)
+    elif stage not in ("device_initialization", "setup"):
+        raise ValueError("unexpected OOM stage")
+    if any(terminal["files"].get(name) != sha(run / name) for name in names):
+        raise ValueError("formal OOM evidence changed")
+    return dict(schema="gemma-serving-audit-v1", method="optimus", status="oom",
+                batch_size=expected["batch_size"], stage=stage, run=run.name,
+                release_sha256=expected["release_sha256"], failure_sha256=sha(run / "formal-outcome.json"))
 
 
 def check_rows(phase):
@@ -27,7 +60,7 @@ def collect(release, run):
     sys.path.insert(0, str(release / "repo/experiments/gemma-serving"))
     from optimus_gemma_smoke_bootstrap import read_release
     from optimus_gemma_formal_matrix import verify_guard
-    from optimus_gemma_formal import read, sha, verify_smoke
+    from optimus_gemma_formal import binding, read, sha, verify_smoke
     runtime = read_release(release)["runtime"]
     journal = read(run / "handoff.json")
     if journal["mode"] != "formal":
@@ -35,6 +68,8 @@ def collect(release, run):
     if verify_smoke(release, journal["smoke_gate"]["path"]) != journal["smoke_gate"]:
         raise ValueError("smoke receipt mismatch")
     bs = journal["batch_size"]
+    if journal.get("ok") is False:
+        return verified_oom(run, binding(release, bs, "formal"), journal, read, sha)
     outcome = verify_guard(run, release, bs, journal["gpu"], journal["uuid"])
     payload = read(run / "result.json")
     warm, measured = payload["warmup"], payload["measurement"]

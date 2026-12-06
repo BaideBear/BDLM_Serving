@@ -108,3 +108,15 @@ digest, both split sizes, and the digest of the full manifest:
 `cca1d4bf7e0305f91bcac4936d2b003d7b2d0bb291b25698967e34f2f66ee2ef`.
 The 256 prompts per split supply cohorts; they are not 256 timing points.
 Keep the limit at 200 measured shapes per batch size.
+
+### Mixed-Q SGLang model plugin (not the native baseline)
+
+`stage_mixedq_model.py UPSTREAM_SDAR_PY NEW_PARENT` creates a separate
+external model package for the archived Mixed-Q SGLang checkout. It accepts
+only the pinned SGLang 0.5.9 SDAR model file. Put `NEW_PARENT` on `PYTHONPATH`
+and set `SGLANG_EXTERNAL_MODEL_PACKAGE=mixedq_sdar_models` for this arm only.
+It uses SGLang's eager per-head RMSNorm path and omits the newer communicator's
+`is_next_layer_sparse=False` argument (all 36 SDAR layers are dense). The
+weight loader, attention types, rotary embedding, dense MLP, and logits code
+come from the pinned upstream model. Do not set this variable on a native
+baseline run. Staging does not establish that model loading or forward works.
