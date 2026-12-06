@@ -213,12 +213,23 @@ if [[ $entry == tools.mixedq_moe_width ]]; then
   exit 0
 fi
 case "$entry" in
+  experiments.gemma-serving.mixedq_cli|experiments.gemma-serving.native_cli) ;;
   tools.mixedq_llada_sampler_probe) ;;
   tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_gemma_decision_audit|tools.mixedq_gemma_wave_replay|tools.mixedq_workload|tools.mixedq_scheduler_smoke|tools.mixedq_decoder_grid|tools.mixedq_attention_path|integrations.sglang.gemma_runner_probe) ;;
   tools.mixedq_attention_smoke|tools.mixedq_srt_layer|tools.mixedq_llada_runner|tools.mixedq_precision|tools.mixedq_request_smoke|tools.mixedq_optimus_error|tools.mixedq_uniform_forward|tools.mixedq_gemma_reference|tools.mixedq_gemma_operator_replay|tools.mixedq_gemma_capacity|tools.mixedq_llada_hf_reference|tools.mixedq_llada_decision_audit|tools.mixedq_device_roof|tools.mixedq_shape_grid|tools.mixedq_timedb_profile|tools.mixedq_scheduler32|tools.mixedq_scheduler32_native|tools.mixedq_optimus_native) ;;
   *) exit 2 ;;
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
+if [[ $entry == experiments.gemma-serving.* ]]; then
+  sha256sum experiments/gemma-serving/{fifo_contract,native_fifo}.py \
+    integrations/sglang/{gemma_runner,gemma_entry,gemma_expert_groups}.py >> "$RESULT_DIR/code.sha256"
+  if [[ $entry == experiments.gemma-serving.native_cli ]]; then
+    sha256sum experiments/gemma-serving/native_{acceptance,request,sglang,projection,slots}.py >> "$RESULT_DIR/code.sha256"
+  else
+    sha256sum experiments/gemma-serving/mixedq_{fifo,policy,quotes}.py \
+      integrations/sglang/{gemma_cohort,gemma_fixed}.py >> "$RESULT_DIR/code.sha256"
+  fi
+fi
 if [[ $entry == tools.mixedq_scheduler32 && -n ${SCHEDULER_SAME_STATE_REPLAY_ROUNDS:-} ]]; then
   sha256sum tools/mixedq_budget_replay.py >> "$RESULT_DIR/code.sha256"
 fi
@@ -330,6 +341,10 @@ fi
 failed=0
 for backend in "$@"; do
   args=("$backend" --out "$RESULT_DIR/$backend.json")
+  if [[ $entry == experiments.gemma-serving.native_cli ]]; then
+    args=(--checkpoint "$CHECKPOINT" --sglang-checkout "$SGLANG_CHECKOUT" --corpus "$WORKLOAD_CORPUS"
+          --batch-size "$backend" --mode fifo --out "$RESULT_DIR/fifo" --memory-mode v4)
+  fi
   if [[ $entry == tools.mixedq_srt_layer && ${SRT_LAYER_REUSE_READ_OWNERSHIP:-0} == 1 ]]; then
     args+=(--reuse-read-ownership)
   fi
