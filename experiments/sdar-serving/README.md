@@ -78,6 +78,19 @@ checkpoint tokenizer. Use `tokenizer.mask_token_id`, not the file's literal.
 This check verifies serving **inputs** only; it does not run the model or
 qualify any SDAR throughput/TPF result.
 
+For the SGLang and Optimus **client** plans, run
+`python -m experiments.sdar-serving.check_fifo_replay CORPUS CHECKPOINT LLADA_BS64_ENVIRONMENT`.
+Both phases restart at the head of the same 90-text order. The 256 warmup
+requests and the 2,048 timed requests have separate per-request seeds and
+identities. The verifier compares `(rid, input_ids, seed, max_new_tokens)`
+for every client and checks both phase hashes against the n164 preflight.
+Use `fixed-batch-edge-r2-include-zero-n64-h4/b64/n64/1-tuned_decoder_moe/environment.json`
+under the Mixed-Q runtime root for that reference. This comparison is not
+yet evidence of Mixed-Q workload parity or GPU stop/acceptance behavior.
+Native SGLang uses the argmax token's unfiltered softmax confidence; the
+SDAR atlas uses sampled-token confidence after filtering. Label these
+separately even when their numeric thresholds match.
+
 ### Atlas inputs (separate from the serving FIFO)
 
 Run `python -B -m experiments.sdar-serving.atlas_inputs ORIGINAL EXTENSION CHECKPOINT`
