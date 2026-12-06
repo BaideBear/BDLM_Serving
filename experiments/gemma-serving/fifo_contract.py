@@ -84,6 +84,7 @@ def apply_gemma_native_template(tokenizer: Any, prompt: str) -> tuple[int, ...]:
         messages,
         tokenize=True,
         add_generation_prompt=True,
+        return_dict=False,
     )
     if hasattr(encoded, "tolist"):
         encoded = encoded.tolist()
@@ -152,8 +153,11 @@ def _validate_extension90_tasks(tasks: Mapping[int, Mapping[str, Any]] | Iterabl
 def load_extension90_snapshot(corpus_path: str | Path) -> tuple[list[dict[str, Any]], str]:
     path = Path(corpus_path)
     tasks = load_tasks(path, COHORT)
-    rows = _validate_extension90_tasks(tasks)
     manifest = json.loads((ROOT / "benchmarks/response_extension/manifest.json").read_text())
+    rows = _validate_extension90_tasks([
+        dict(tasks[entry["index"]], prompt_sha256=entry["prompt_sha256"])
+        for entry in manifest["samples"]
+    ])
     return rows, manifest["samples_sha256"]
 
 

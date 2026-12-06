@@ -9,7 +9,8 @@ class FakeNativeGemmaTokenizer:
     def __init__(self):
         self.calls = []
 
-    def apply_chat_template(self, messages, *, tokenize, add_generation_prompt):
+    def apply_chat_template(self, messages, *, tokenize, add_generation_prompt, return_dict):
+        assert return_dict is False
         self.calls.append(
             {
                 "messages": messages,

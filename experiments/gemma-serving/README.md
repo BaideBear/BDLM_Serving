@@ -20,6 +20,13 @@ Mixed-Q policy reference: `mixedq-llada-edge-r2-20261206` (base `f632bffd1e`), f
 - **FIFO input authority:** n164 `fixed-batch-edge-r2-include-zero-n64-h4/b64/n64/1-tuned_decoder_moe/{environment,summary}.json`. Use exactly the registered extension90 corpus (`samples.json` SHA-256 `316dad3b6584e48322e4ae9dd78dd1f87b00ab6cfa03f0d622880da7a73a9818`). Replay the same ordered user texts at every BS: one `Random(20261206).shuffle` in original corpus order, cyclic, starting at ordinal zero separately for warmup and measurement. SHA-256 of the 90 task indices in compact JSON: `b9d2da03e78e0cde17df49f9c16d259adef2e2a250e740d8c9e0ac621747ed65`. All serving arms share the native Gemma template and token IDs, not LLaDA vocabulary IDs. Stop at model EOS or 512 generated tokens; do not pad or truncate the text to the TimeDB fixture's 256-token prompt. This 512 output cap is unrelated to the archived Gemma single-request response trajectory cap of 1024.
 - Status: no verified finite-FIFO three-arm results yet; do not plot historical single-request TPF as serving TPF.
 
+Before timing, run `python experiments/gemma-serving/qualify_inputs.py CORPUS CHECKPOINT REFERENCE`
+using the registered `samples.json`, the local DiffusionGemma checkpoint, and the BS64
+`environment.json` containing `prompt_order`. The native tokenizer and processor
+must agree on every ID. The 90 ordered Gemma prompts span 52 to 440 tokens;
+the compact JSON list of token-ID lists has SHA-256
+`45eb744f247f15455a34d6d559f46d42479a663a010f8a10df3bba62bfe76b3f`.
+
 Speed fixture parity on H800-4: `check_speed_replay.py` compared
 `gemma-timedb-host-exact-retest-h4-1204-run/profile` against
 `gm-sampling-parity-1206-h4/profile`, using
