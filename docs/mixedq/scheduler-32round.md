@@ -3978,6 +3978,30 @@ n164 `scheduler-set-visible-128-20261206-{control,candidate}-h4` 均退出 0，
 `set_active_visibility_requests`。候选设 `SCHEDULER_SET_ACTIVE_VISIBILITY=1`，
 两臂均设 `SCHEDULER_SET_ACTIVE_VISIBILITY_AB=1`。
 
+#### 256 并发：后移 prefill 组间同步
+
+对照在每个非末组 prefill 后立即读取有限值检查标志；候选把该读取挪到下一组
+模型发射之前，使其准备可以和上一组 GPU 工作重叠。没有省略任何检查，也没有让两个
+模型前向并发。两臂都保留末组的延迟校验、相同的组宽和分离式 decoder KV 校验。
+在 H800-4 先跑对照再跑候选，固定 `extension90` FIFO、种子 `20261206`、
+decoder Q 软目标 2,320，预热 8 波后计量两个连续 32 波窗口。
+
+| 窗口 | 物理 prefill 次数 / 后移检查次数 | 实算 decoder Q（整窗） | Prefill ms/波：对照 → 候选 | 整波 ms：对照 → 候选 |
+| --- | ---: | ---: | ---: | ---: |
+| 首窗 | 35 / 3 | 73,235 | 132.48 → 126.88 | 226.88 → 219.84 |
+| 次窗 | 32 / 0 | 72,893 | 24.26 → 23.66 | 117.34 → 115.87 |
+
+两窗的实际 decoder / prompt Q、M2T、交付、采样和布局指纹、90 题逐题回执全部一致。
+首窗只后移 3 次检查；次窗没有干预机会，却也快 1.47 ms/波，说明不能直接把均值差
+算作该机制的收益。该路径在这一负载上不能覆盖常态，默认关闭，不计作 Optimus 验收。
+0 卡只有对照臂模型运行结束，holder 交接未通过（退出 92），不列入速度证据。
+
+n164 原始回执为 `scheduler-intergroup-prompt-check-20261206-v1{,-control}-h4/`，
+两臂均退出 0 并恢复 4 卡 holder。复算用 `python -m tools.mixedq_prompt_trace_report
+--intergroup-prompt-check-ab CANDIDATE CONTROL`，传入两臂的 `1-tuned_decoder_moe` 目录。
+封存审计 `scheduler-intergroup-prompt-check-20261206-v1-audit-h4.json`，SHA-256
+`86c0ee99ea8bbb6f459850763ececead66b1b9c01d228cbb6572333d7e66f949`。
+
 #### 各负载的 20% 验收口径
 
 单独按模型、负载和种子判定。墙钟须从波次准入计到采样与结算完成，按两个连续 32 波
