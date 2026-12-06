@@ -14,6 +14,6 @@ batch_size,headroom_percent,control_status,arm_status,tokens_per_second_change_p
 32,10,missing,measured,,,,,,,
 32,20,missing,missing,,,,,,,
 32,30,missing,missing,,,,,,,
-64,10,missing,missing,,,,,,,
+64,10,missing,oom,,,,,,,
 64,20,missing,missing,,,,,,,
 64,30,missing,missing,,,,,,,
