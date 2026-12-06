@@ -1072,6 +1072,8 @@ class _Driver:
                     audit_ns += perf_counter_ns()-audit_start
                 paid = dict(request_id=state.spec.request_id,
                             requested_q=call.requested_q if self.frozen else state.spec.q, actual_q=len(call.rows))
+                if getattr(self, "verify_runtime_path", False):
+                    paid["path"] = (tuple(call.rows), tuple(call.sampled), tuple(call.paid_dirty))
                 if record_trace:
                     paid.update(positions=call.rows, read_kv=end, sampled=call.sampled, dirty_before=dirty_before,
                                 paid_dirty=call.paid_dirty, changed=changed,

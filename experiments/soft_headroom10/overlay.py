@@ -10,6 +10,7 @@ import os
 CFG = json.loads(Path(__file__).with_name("settings.json").read_text())
 MODE = os.environ.get("MIXEDQ_HEADROOM_ARM", "control")
 assert MODE in CFG["arms"]
+REUSE_FRONTIER = os.environ.get("MIXEDQ_REUSE_FRONTIER") == "1"
 
 
 @lru_cache(None)
@@ -33,12 +34,14 @@ def apply(policy, traces, receipt, menus):
     if MODE == "control" or receipt["fallback_reason"] or menus is None:
         return
     t0 = receipt["predicted_iter"]
+    row_lookup = getattr(policy, "edge_runtime_lookup", None) if REUSE_FRONTIER else None
     counts = Counter()
     base = []
     for m, tr in zip(menus, traces, strict=True):
         a, = [x for x in m if x.offer == tr["offer"]]
         base.append(a)
-        counts[a.flags] += 1
+        if row_lookup is None:
+            counts[a.flags] += 1
     rows0 = hr["base_q"]
     margin = CFG["decoder_latency_margin"] * t0["time_ms"]
     phys = policy.db.config["runtime_row_limit"]
@@ -56,11 +59,15 @@ def apply(policy, traces, receipt, menus):
     # actions. Scan every prefix on each frontier, even beyond rejected points.
     best = None
     seen = 0
+    ordered = ([sorted((b for b in menu if b.offer > a.offer and b.rows > a.rows),
+                       key=lambda b: b.offer) for menu, a in zip(menus, base, strict=True)]
+               if row_lookup is not None else None)
     for depth in (1, 2, 4):
         candidates = []
         for i, (menu, a, tr) in enumerate(zip(menus, base, traces, strict=True)):
-            ups = sorted((b for b in menu if b.offer > a.offer and b.rows > a.rows),
-                         key=lambda b: b.offer)
+            ups = (ordered[i] if ordered is not None else
+                   sorted((b for b in menu if b.offer > a.offer and b.rows > a.rows),
+                          key=lambda b: b.offer))
             if not ups:
                 continue
             b = ups[min(depth, len(ups))-1]
@@ -77,13 +84,16 @@ def apply(policy, traces, receipt, menus):
             rows += b.rows-a.rows
             if rows > phys:
                 break
-            counts1[a.flags] -= 1
-            counts1[b.flags] += 1
-            flags = 0
-            for f, k in counts1.items():
-                if k: flags |= f
             gain -= ng
-            t = policy.lookup(rows, flags)
+            if row_lookup is not None:
+                t = row_lookup(rows)
+            else:
+                counts1[a.flags] -= 1
+                counts1[b.flags] += 1
+                flags = 0
+                for f, k in counts1.items():
+                    if k: flags |= f
+                t = policy.lookup(rows, flags)
             if t["status"] == "unsupported" or t["phase"] != band0:
                 continue  # no cross-phase difference-error calibration
             seen += 1

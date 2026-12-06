@@ -1,5 +1,6 @@
 """Bind one validated LLaDA step to a patched, eager SGLang ForwardBatch."""
 from contextlib import contextmanager, nullcontext
+import os
 
 from .mixedq_backends import GroupedAttention
 from .mixedq_timing import detailed_forward
@@ -158,6 +159,18 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
         owners = prompt_owners
     elif private_device_validation:
         owners = ownership_plan.owners
+    elif ownership_plan is not None and os.environ.get("MIXEDQ_BIND_ONE_READ") == "1":
+        cols = (fb.extend_seq_lens, fb.positions, fb.out_cache_loc, fb.req_pool_indices)
+        n = fb.batch_size
+        for col, size in zip(cols, (n, rows, rows, n), strict=True):
+            if (col is None or col.shape != (size,) or col.device != device
+                    or col.dtype not in (torch.int32, torch.int64)):
+                raise ValueError("invalid decoder binding column")
+        values = torch.cat(cols).tolist()
+        if (values[:n] != lengths or tuple(values[n:n+rows]) != positions
+                or tuple(values[n+rows:n+2*rows]) != writes):
+            raise ValueError("ForwardBatch decoder columns differ from the receipt")
+        owners = values[n+2*rows:]
     else:
         if fb.extend_seq_lens is None or fb.extend_seq_lens.tolist() != lengths:
             raise ValueError("ForwardBatch extend lengths differ from the real row counts")

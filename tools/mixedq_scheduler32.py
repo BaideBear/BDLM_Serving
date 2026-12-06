@@ -269,6 +269,9 @@ class BudgetPolicy:
             self.costs[key] = fixed_curve.lookup(self.db, self.n, rows)
         return self.costs[key]
 
+    def edge_runtime_lookup(self, rows):
+        return self.lookup(rows, 0)
+
     def request_menu(self, state, head, mud, successor, *, counts=None):
         start = perf_counter_ns() if self.profile_quotes else 0
         offers = OFFERS if successor is not None else OFFERS[:-1]
@@ -967,6 +970,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         return admitted, group_q, profile, deferred
 
     rounds, warmup, completed = [], [], []
+    driver.verify_runtime_path = finite and os.environ.get("MIXEDQ_VERIFY_RUNTIME_PATH") == "1"
+    retain_timing = finite and os.environ.get("MIXEDQ_RETAIN_PHASES") == "1"
     sample_steps = [] if audit_samples else None
     tail_delivery = TailDelivery(B, special) if audit_tail_delivery else None
     tail_audit_ms = 0.
@@ -1381,6 +1386,18 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                    closed_heads=closed_heads,
                                    chosen_clock=(selection.get("predicted_iter") or {}).get("status"),
                                    hr=selection.get("hr")))
+                if retain_timing:
+                    rounds[-1]["runtime_timing"] = {
+                        "forward_cuda_ms": timing["forward_cuda_ms"],
+                        "phases": timing["phase_wall_ms"],
+                        "refill_ms": prefill_ms,
+                        "initial_ms": initial_ms if i == 0 else 0,
+                    }
+                if driver.verify_runtime_path:
+                    witness = [(b["request_id"], b["requested_q"], b["path"], live.state.last_event["updates"],
+                                live.state.tokens[old:], live.state.last_event["retired"])
+                               for live, old, b in zip(ready, inputs, paid, strict=True)]
+                    rounds[-1]["path_sha256"] = sha256(repr(witness).encode()).hexdigest()
                 for request in finished:
                     rid = request["rid"]
                     if rid in finite_completed:
