@@ -95,6 +95,27 @@ under the Mixed-Q runtime directory hashes to
 It contains IDs, hashes, lengths and seeds, not prompts or answers. The
 540 trajectories (180 inputs times three paths) are planned, not measured.
 
+### Exporting measured M2T probes
+
+Run these commands on the cluster after every sampling shard has completed:
+
+```bash
+index=$(python -m experiments.sdar-serving.atlas_export --out response-sdar.json shard-*/)
+python -m bdlm_serving.runtime.mixedq_gain_table response-sdar.json gain-sdar.npz \
+    --model sdar --index-sha256 "$index"
+```
+
+The export checks the frozen 180-input registry, requires one GPU trajectory
+per input and path, and checks physical probe F/Q against the trajectory
+summary. Native and uniform records pair scans with the pre-mother state;
+stock W2 records pair scans with the post-mother state. An unscanned
+bootstrap or terminal record is not a zero. Each retained outcome is the
+probe's own physical M2T, not the mother's M2T or final token delivery.
+The exported corpus includes both cohorts; the archived estimator fits only
+`frozen90`. Keep the raw traces for replay; the compact file is for fitting,
+not for reconstructing tokens. Export checks do not establish GPU numerical
+parity with the reference model.
+
 ### TimeDB inputs (separate from the atlas and FIFO)
 
 Run `python -m experiments.sdar-serving.timedb_inputs CHECKPOINT NEW_DIRECTORY`.
