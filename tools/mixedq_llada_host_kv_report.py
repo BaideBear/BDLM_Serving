@@ -42,8 +42,22 @@ def _combined_coverage(candidate, control=None):
     return dict(windows=_combined_windows(windows))
 
 
+def _native_paid_span_coverage(candidate):
+    """Reject a run in which the candidate was merely configured but not used."""
+    summary = load_json(candidate / "summary.json")
+    result = []
+    for start, w in zip((0, MEASURED), summary["steady_windows"], strict=True):
+        built = w.get("native_paid_snapshots", 0)
+        if (w.get("first_round") != start or w.get("decoder_F") != MEASURED
+                or w.get("native_paid_snapshot_waves") != MEASURED
+                or type(built) is not int or not 0 < built == w.get("native_paid_span_snapshots")):
+            raise ValueError("the native paid span path did not cover both measured windows")
+        result.append(dict(first_wave=start, native_snapshots=built))
+    return result
+
+
 def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, combined_control=None,
-              require_combined=False, split_read_control=None):
+              require_combined=False, split_read_control=None, require_native_paid_span=False):
     for lane in (mixed_lane, optimus_lane):
         if (lane / "exit").read_text().strip() != "0":
             raise ValueError(f"{lane}: the run and holder restore must exit successfully")
@@ -53,7 +67,8 @@ def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, co
     mixed, = pair["sglang"]
     opt = pair["optimus"]
     meta = load_json(optimus_path / "summary.json")
-    env = load_json(mixed_path / "1-tuned_decoder_moe" / "environment.json")
+    candidate = mixed_path / "1-tuned_decoder_moe"
+    env = load_json(candidate / "environment.json")
     if (pair["n"] != n or pair["seed"] != SEED_BY_CONCURRENCY[n]
             or mixed["target_Q"] != row_target or mixed["decoder_F"] != 2 * MEASURED
             or mixed["underfilled"] or opt["underfilled"] or mixed["fallback_rounds"]
@@ -66,10 +81,13 @@ def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, co
     windows = [equal_q_metrics(a, b) for a, b in zip(mixed["blocks"], opt["blocks"], strict=True)]
     pooled = equal_q_metrics(mixed, opt)
     combined = {} if combined_control is None and not require_combined else {
-        "combined_fast_paths": _combined_coverage(mixed_path / "1-tuned_decoder_moe", combined_control),
+        "combined_fast_paths": _combined_coverage(candidate, combined_control),
     }
     split_read = {} if split_read_control is None else {
-        "split_read_ab": audit_split_read_prefix(mixed_path / "1-tuned_decoder_moe", split_read_control),
+        "split_read_ab": audit_split_read_prefix(candidate, split_read_control),
+    }
+    paid_span = {} if not require_native_paid_span else {
+        "native_paid_span": _native_paid_span_coverage(candidate),
     }
     diagnostic = env.get("closing_timedb_sha256") == HISTORICAL_CLOSING_DIAGNOSTIC_SHA
     coordinate_profile = env.get("diagnostic") == "closing_coordinate_profile"
@@ -77,7 +95,7 @@ def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, co
                 historical_closing_diagnostic=diagnostic,
                 closing_coordinate_profile=coordinate_profile,
                 meets_latency_goal=not (diagnostic or coordinate_profile) and pooled["meets_latency_goal"]
-                and all(w["meets_latency_goal"] for w in windows), **combined, **split_read)
+                and all(w["meets_latency_goal"] for w in windows), **combined, **split_read, **paid_span)
 
 
 def main():
@@ -94,10 +112,13 @@ def main():
                         help="require coverage of both fast paths, even without an older Mixed-Q receipt")
     parser.add_argument("--split-read-control", type=Path,
                         help="same-GPU base combined 1-tuned_decoder_moe receipt without split read enabled")
+    parser.add_argument("--require-native-paid-span", action="store_true",
+                        help="require measured use of the native paid snapshot path in both windows")
     args = parser.parse_args()
     print(json.dumps(read_pair(args.mixed_lane, args.optimus_lane, args.n, args.row_target,
                                args.corpus, args.checkpoint, combined_control=args.combined_control,
-                               require_combined=args.require_combined, split_read_control=args.split_read_control),
+                               require_combined=args.require_combined, split_read_control=args.split_read_control,
+                               require_native_paid_span=args.require_native_paid_span),
                      allow_nan=False, indent=2))
 
 

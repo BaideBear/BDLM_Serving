@@ -77,6 +77,22 @@ def test_combined_host_kv_without_historical_control_does_not_claim_a_matched_tr
         host_kv_report._combined_coverage(tmp_path)
 
 
+@pytest.mark.parametrize("change", ({}, {"native_paid_span_snapshots": 0},
+                                    {"native_paid_span_snapshots": 254}, {"native_paid_snapshot_waves": 31},
+                                    {"first_round": 0}))
+def test_native_paid_span_requires_runtime_coverage_in_both_windows(tmp_path, monkeypatch, change):
+    first = dict(first_round=0, decoder_F=32, native_paid_snapshot_waves=32,
+                 native_paid_snapshots=255, native_paid_span_snapshots=255)
+    second = first | {"first_round": 32} | change
+    monkeypatch.setattr(host_kv_report, "load_json", lambda _: dict(steady_windows=[first, second]))
+    if change:
+        with pytest.raises(ValueError, match="did not cover"):
+            host_kv_report._native_paid_span_coverage(tmp_path)
+    else:
+        assert host_kv_report._native_paid_span_coverage(tmp_path) == [
+            {"first_wave": 0, "native_snapshots": 255}, {"first_wave": 32, "native_snapshots": 255}]
+
+
 def test_equal_q_independently_measures_wall_tpf_delivery_and_matching():
     opt = dict(decoder_F=64, actual_Q=100_000, M2T=200, committed=200, wall_ms=640)
     higher_tpf = dict(opt, actual_Q=100_500, M2T=400, committed=240, wall_ms=700)
