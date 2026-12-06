@@ -52,3 +52,22 @@ these are timing-fixture checks, not FIFO throughput results.
 |---|---:|---:|---:|
 | S-773 joint writeback | 4322 | 382.42 / 380.90 | 1038.48 / 1036.55 |
 | S-698 head | 4357 | 382.83 / 382.44 | 1013.45 / 1040.22 |
+
+### BS64 timing evidence (not FIFO throughput)
+
+H800-0, P256, 200 selected shapes, nominal total-Q ceiling 4096:
+`bash experiments/gemma-serving/profile.sh 0 64 4096 200 gm-bs64-timedb-spread-1206`.
+Ten shapes completed all 3 warmups + 10 measured iterations (100 timed repeats).
+Their actual total Q ranged from 2048 to 2154. Case S-010 (head, quoted 2160 Q)
+and S-133 (joint writeback, quoted 2528 Q) ran out of memory before producing
+a physical-Q receipt. The remaining 188 shapes were skipped by the profiler's
+capacity guard, not individually run or observed OOMs. Do not transfer that
+guard to a different serving implementation as a measured FIFO capacity.
+
+| Actual total Q | 2048 | 2070 | 2080 | 2092 | 2102 | 2114 | 2125 | 2137 | 2148 | 2154 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Median whole iteration, ms | 1283.80 | 1291.96 | 1294.34 | 1270.96 | 1259.71 | 1250.78 | 1254.58 | 1250.08 | 1269.45 | 1292.84 |
+
+On n164 these run files are under `gm-bs64-timedb-spread-1206-h0/profile`;
+the SHA-256 of `raw_iterations.jsonl` is
+`bdd485c0172c1ef54a69361251f8ea9d88c6cbffe2ad59ff8970a59ba44a5b24`.
