@@ -178,6 +178,22 @@ def test_first_window_bind_phases_checks_real_stage_coverage(tmp_path):
         trace_report.first_window_bind_phases(tmp_path)
 
 
+def test_typed_prefix_audit_requires_cached_rows_without_losing_live_checks(monkeypatch):
+    control = dict(typed_prefix_waves=0, typed_prefix_rows=0, ownership_compact_waves=32,
+                   slot_prefix_waves=32, split_prefix_waves=32, ownership_checked_rows=256,
+                   slot_prefix_groups=64, underfilled=0, fallback_rounds=0, numeric_fallback_rounds=0,
+                   wall_ms=128, standalone_prefill_wall_ms=32, decoder_bind_ms=32, compiled_layout_ms=32,
+                   forward_cuda_ms=32, M2T=64, committed=64)
+    candidate = dict(control, typed_prefix_waves=32, typed_prefix_rows=200)
+    monkeypatch.setattr(trace_report, "_matched_host_kv_windows", lambda _: ({}, (), [(0, candidate, control)]))
+    monkeypatch.setattr(trace_report, "first_window_bind_phases", lambda _: {})
+    row, = trace_report.audit_packed_ownership_upload("typed", "original", typed_prefix=True)["windows"]
+    assert row["typed_prefix_rows"] == 200 and row["checked_rows"] == 256
+    candidate["typed_prefix_rows"] = 257
+    with pytest.raises(ValueError, match="cached row coverage"):
+        trace_report.audit_packed_ownership_upload("typed", "original", typed_prefix=True)
+
+
 @pytest.mark.parametrize("mode", ["True", "False"])
 def test_allocator_ab_uses_same_timedb_without_weakening_other_fields(mode):
     reference = {"allocator": "expandable_segments:True", "model": "llada21"}

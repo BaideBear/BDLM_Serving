@@ -6,10 +6,34 @@ from .mixedq_private_layout import SplitPrefixRead
 
 
 def pack_ownership(groups, checked_groups, owners, table_width):
-    headers, sparse, slots, offsets = [], [], [], {}
+    return _pack_ownership(groups, checked_groups, owners, table_width, typed_prefix=False)[:4]
+
+
+def _pack_ownership(groups, checked_groups, owners, table_width, *, typed_prefix):
+    headers, sparse, offsets = [], [], {}
+    if typed_prefix:
+        import numpy as np
+
+        slots = np.empty(sum(group.read.kv_len for group in groups), dtype=np.int32)
+    else:
+        slots = []
+    offset = typed_rows = 0
     for group in groups:
-        offsets[id(group)] = len(slots)
-        slots.extend(group.read.slots)
+        read = group.read
+        offsets[id(group)] = offset
+        end = offset + read.kv_len
+        if not typed_prefix:
+            slots.extend(read.slots)
+        elif isinstance(read, SplitPrefixRead) and read.prefix is not None:
+            dense = read.dense_prefix
+            if not 0 < dense <= read.kv_len or read.slots[:dense] != read.prefix.slots:
+                raise ValueError("typed KV prefix differs from the validated read order")
+            slots[offset:offset+dense] = read.prefix.int32_slots
+            slots[offset+dense:end] = read.slots[dense:]
+            typed_rows += dense
+        else:
+            slots[offset:end] = read.slots
+        offset = end
     largest = checked = 0
     for group in checked_groups:
         read = group.read
@@ -24,7 +48,7 @@ def pack_ownership(groups, checked_groups, owners, table_width):
         sparse.extend(suffix)
         largest = max(largest, length)
         checked += length
-    return headers + sparse, slots, largest, checked
+    return headers + sparse, slots, largest, checked, typed_rows
 
 
 class CompactReadOwnership:
@@ -35,10 +59,13 @@ class CompactReadOwnership:
     def __init__(self, plan, owners, table, checked_groups):
         import torch
 
-        fields, slots, largest, self.checked_rows = pack_ownership(
-            plan.groups, checked_groups, owners, table.shape[1])
         self.shape = table.shape
         self.packed_upload = environ.get("SCHEDULER_PACK_COMPACT_OWNERSHIP") == "1"
+        typed_prefix = environ.get("SCHEDULER_TYPED_KV_PREFIX") == "1"
+        if typed_prefix and (self.packed_upload or table.dtype != torch.int32):
+            raise ValueError("typed KV prefix requires separate operands and an int32 request table")
+        fields, slots, largest, self.checked_rows, self.typed_prefix_rows = _pack_ownership(
+            plan.groups, checked_groups, owners, table.shape[1], typed_prefix=typed_prefix)
         if self.packed_upload:
             if table.dtype != torch.int32:
                 raise ValueError("packed compact ownership requires an int32 request table")
@@ -48,7 +75,7 @@ class CompactReadOwnership:
                 table.device, non_blocking=True)
             self.fields, self.slots = operands.split((n_fields, len(slots)))
         else:
-            self.slots = table.new_tensor(slots)
+            self.slots = torch.from_numpy(slots).to(table.device) if typed_prefix else table.new_tensor(slots)
             self.fields = torch.tensor(fields, dtype=torch.int32, device=table.device)
         self.groups = len(checked_groups)
         self.largest = largest

@@ -1,6 +1,7 @@
 """Compare a passive prompt trace with its uninstrumented FIFO run."""
 import argparse
 from collections import defaultdict
+from functools import partial
 import json
 from math import ceil, isclose, isfinite
 from pathlib import Path
@@ -405,11 +406,12 @@ def audit_combined_bind_profile(candidate, control):
                 windows=[dict(first_wave=start, **{k: c[k] for k in keys}) for start, c, _ in windows])
 
 
-def audit_packed_ownership_upload(candidate, control):
+def audit_packed_ownership_upload(candidate, control, *, typed_prefix=False):
     info, keys, windows = _matched_host_kv_windows((candidate, control))
+    mode = "typed_prefix_waves" if typed_prefix else "packed_ownership_upload_waves"
     rows = []
     for start, c, ref in windows:
-        if (c["packed_ownership_upload_waves"] != 32 or ref["packed_ownership_upload_waves"] != 0
+        if (c.get(mode) != 32 or ref.get(mode) != 0
                 or any(w.get("ownership_compact_waves") != 32 or w.get("slot_prefix_waves") != 32
                        or w["underfilled"] or w["fallback_rounds"] or w["numeric_fallback_rounds"]
                        for w in (c, ref))
@@ -423,8 +425,15 @@ def audit_packed_ownership_upload(candidate, control):
                         decoder_cuda_ms=w["forward_cuda_ms"]/32,
                         tpf=w["M2T"]/32, delivered_tps=1000*w["committed"]/w["wall_ms"])
 
-        rows.append(dict(first_wave=start, **{key: c[key] for key in keys},
-                         packed_upload_waves=c["packed_ownership_upload_waves"],
+        coverage = dict(packed_upload_waves=c[mode])
+        if typed_prefix:
+            typed_rows = c.get("typed_prefix_rows", 0)
+            if (not 0 < typed_rows <= c["ownership_checked_rows"] or ref.get("typed_prefix_rows") != 0
+                    or any(w.get("split_prefix_waves") != 32 or w.get("packed_ownership_upload_waves", 0)
+                           for w in (c, ref))):
+                raise ValueError("typed prefix A/B has invalid cached row coverage")
+            coverage = dict(typed_prefix_waves=c[mode], typed_prefix_rows=typed_rows)
+        rows.append(dict(first_wave=start, **{key: c[key] for key in keys}, **coverage,
                          checked_rows=c["ownership_checked_rows"], candidate=per_wave(c), control=per_wave(ref)))
     return dict(**info, windows=rows, binding={
         "candidate": first_window_bind_phases(candidate), "control": first_window_bind_phases(control),
@@ -659,6 +668,8 @@ def main():
                        help="instead compare compact and expanded separate decoder ownership checks")
     modes.add_argument("--packed-ownership-upload-ab", action="store_true",
                        help="compare one upload with two for already-compact ownership operands")
+    modes.add_argument("--typed-prefix-ab", action="store_true",
+                       help="compare cached int32 prefixes with fresh conversion for compact ownership")
     modes.add_argument("--combined-bind-profile", action="store_true",
                        help="attribute binding costs on the active split-prefix decoder path")
     modes.add_argument("--prompt-readiness", action="store_true",
@@ -694,6 +705,7 @@ def main():
               else audit_prompt_metadata if args.prompt_metadata_ab
               else audit_separate_ownership if args.separate_ownership_ab
               else audit_packed_ownership_upload if args.packed_ownership_upload_ab
+              else partial(audit_packed_ownership_upload, typed_prefix=True) if args.typed_prefix_ab
               else audit_combined_bind_profile if args.combined_bind_profile
               else audit_prompt_readiness if args.prompt_readiness
               else audit_decoder_pinned_upload if args.decoder_pinned_upload_ab

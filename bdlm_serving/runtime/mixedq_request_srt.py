@@ -877,6 +877,8 @@ class _Driver:
                             getattr(own, "packed_upload", False)
                             and own.fields.untyped_storage().data_ptr() == own.slots.untyped_storage().data_ptr())
                     if self.decoder_plan_profile is not None and bound.read_ownership is not None:
+                        self.decoder_plan_profile["typed_prefix_rows"] = getattr(
+                            bound.read_ownership, "typed_prefix_rows", 0)
                         self.decoder_plan_profile.update(ownership_rows=bound.read_ownership.checked_rows,
                                                          attention_read_rows=bound.read_ownership.slots.numel())
                         if self.device_prefix_cache is not None:

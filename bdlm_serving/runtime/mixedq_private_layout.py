@@ -74,6 +74,12 @@ class SlotPrefix:
     def slot_bounds(self):
         return min(self.slots), max(self.slots)
 
+    @cached_property
+    def int32_slots(self):
+        import numpy as np
+
+        return np.frombuffer(np.asarray(self.slots, dtype=np.int32).tobytes(), dtype=np.int32)
+
 
 class PrivateDecoderLayout(NamedTuple):
     requests: tuple

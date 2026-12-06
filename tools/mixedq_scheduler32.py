@@ -1400,6 +1400,13 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 method, _, checked, _ = receipt
                 steady_counts[f"ownership_{method}_waves"] += 1
                 steady_counts["ownership_checked_rows"] += checked
+                typed_prefix = os.environ.get("SCHEDULER_TYPED_KV_PREFIX")
+                if typed_prefix is not None:
+                    typed_rows = (driver.decoder_plan_profile or {}).get("typed_prefix_rows", 0)
+                    if expected != "compact" or not 0 <= typed_rows <= checked or (
+                            typed_prefix == "1") != (typed_rows > 0):
+                        raise RuntimeError("typed KV prefix did not exercise the registered compact mode")
+                    steady_counts.update(typed_prefix_rows=typed_rows, typed_prefix_waves=int(typed_rows > 0))
                 if packed_upload is not None:
                     packed = driver.decoder_packed_ownership_upload
                     if packed != (packed_upload == "1"):
