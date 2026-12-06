@@ -1,0 +1,1 @@
+{"schema": "gemma-serving-audit-v1", "status": "oom", "method": "mixedq", "run": "gm-mixedq-quoted-v2-h0-bs64", "batch_size": 64, "headroom_percent": 0, "stage": "measurement", "failure_sha256": "642911707fdb0e5ecc054e04d111d423f60559b9bb3a347f07f5302f329e697e"}

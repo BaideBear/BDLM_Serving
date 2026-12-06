@@ -14,6 +14,6 @@ batch_size,headroom_percent,control_status,arm_status,tokens_per_second_change_p
 32,10,measured,measured,3.138768569000423,1.4351153966875758,6.786974579298838,1.2182932261427144,-1.3651877133105803,1.2533772441687583,-1.8280141899991167
 32,20,measured,missing,,,,,,,
 32,30,measured,missing,,,,,,,
-64,10,missing,oom,,,,,,,
-64,20,missing,missing,,,,,,,
-64,30,missing,missing,,,,,,,
+64,10,oom,oom,,,,,,,
+64,20,oom,missing,,,,,,,
+64,30,oom,missing,,,,,,,
