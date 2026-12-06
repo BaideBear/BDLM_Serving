@@ -208,6 +208,20 @@ class EngineLifecycleUnmaskTap:
             return
         output_mask = output_mask.detach().cpu().view(len(running), -1)
         next_ids = next_ids.detach().cpu().view(len(running), -1)
+        # Optimus returns a dense output mask even when sampling only a
+        # subset. Untouched MASK rows have no proposal and keep their noise.
+        offsets = getattr(model_inputs, "processing_mask_dense_offsets", None)
+        sampled = None
+        if offsets is not None:
+            sampled = [[] for _ in running]
+            width = output_mask.shape[1]
+            for offset in offsets.tolist():
+                seq, row = divmod(int(offset), width)
+                if not 0 <= seq < len(running) or row in sampled[seq]:
+                    raise EngineLifecycleGlueError("invalid native sparse sampling offsets")
+                sampled[seq].append(row)
+        elif getattr(model_inputs, "processing_indices", None) is not None:
+            raise EngineLifecycleGlueError("missing native IBS sampling offsets")
         deltas: dict[int, int] = {}
         for position, (snapshot, message) in enumerate(
             zip(snapshots, running, strict=True)
@@ -238,6 +252,14 @@ class EngineLifecycleUnmaskTap:
                 index for index, old in enumerate(active_prior)
                 if int(old) == DLLM_MASKED
             ]
+            if sampled is not None:
+                selected = sampled[position]
+                masked = set(evaluated)
+                if not set(selected).issubset(masked) or any(
+                    int(row_mask[i]) != DLLM_MASKED for i in masked.difference(selected)
+                ):
+                    raise EngineLifecycleGlueError("native unmask disagrees with sampling offsets")
+                evaluated = selected
             accepted_flags = tuple(
                 int(row_mask[index]) != DLLM_MASKED for index in evaluated
             )

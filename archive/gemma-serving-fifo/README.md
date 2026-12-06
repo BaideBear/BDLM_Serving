@@ -62,6 +62,21 @@ The model's own self-conditioning still observes the physical decoder rows.
 This is an integration check, **not** a formal FIFO speed measurement and
 not evidence of bounded memory use over 2,304 requests.
 
+The `v7o` BS2 formal run was interrupted in warmup: the Gemma adapter
+redrew noise for unselected MASK rows. In native sparse IBS, the returned
+mask spans the full physical block, but `processing_mask_dense_offsets`
+identifies the rows actually sampled. Updating noise on all unresolved rows
+changes future model inputs and consumes extra RNG draws. Do not include
+this run in the curves or classify it as OOM. The `v7p` adapter consumes the
+engine's offsets directly. The paired-request test checks both the resulting
+canvas and RNG state against an explicit selected-row update.
+
+Input audit with the frozen FIFO contract and checkpoint tokenizer: prompt
+lengths are 52 to 440 tokens in both phases. No prompt is an exact multiple
+of the 256-token physical block. The warmup contains 24 of 256 requests
+longer than one block, and measurement contains 184 of 2,048. These are
+request counts, including repetitions, not distinct prompt counts.
+
 - [Three-metric comparison](figures/serving.png) and [full matrix](figures/matrix.csv):
   TPF counts M2T per physical decoder forward across the batch. Mean Q is
   physical decoder Q divided by request participations, not by the nominal

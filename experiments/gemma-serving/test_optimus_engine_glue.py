@@ -182,6 +182,37 @@ class OptimusEngineGlueTest(unittest.TestCase):
         self.assertEqual(tap.errors, [])
         tap.uninstall()
 
+    def test_sparse_canvas_only_settles_native_dense_offsets(self):
+        from optimus_canvas import GemmaCanvas
+        bridge = RecordingBridge()
+        runner = fake_runner()
+        runner._admissions[2] = runner._admissions[1]
+        glue = EngineLifecycleGlue(bridge)
+        glue.bind_runner(runner)
+        tap = glue.unmask_tap
+        messages = [SimpleNamespace(seq_id=i, session_id=i, num_history_ids=3,
+                                   dllm_block_length=4, dllm_mask=np.zeros(4),
+                                   valid_ids=np.arange(3), num_valid_ids=3) for i in (1, 2)]
+        make = lambda i: GemmaCanvas(seed=i, vocab_size=256, block_size=4,
+                                     output_cap=4, device="cpu")
+        canvases = {i: make(i) for i in (1, 2)}
+        def settle(identity, *, absolute_positions, proposal_ids, accepted):
+            canvases[identity[0]].settle_evaluated_masks(
+                torch.tensor(absolute_positions)-3, proposal_ids, accepted)
+        bridge.settle_native_unmask = settle
+        outputs = SimpleNamespace(
+            extra_outputs=SimpleNamespace(dllm_mask=torch.tensor([[0, 0, 1, 0],[0, 0, 0, 0]])),
+            next_token_ids=torch.arange(8))
+        tap._emit_events(tap._snapshots(messages), messages, outputs, SimpleNamespace(
+            is_decoding=True, processing_mask_dense_offsets=torch.tensor([2, 4])))
+        self.assertEqual([e.absolute_positions for e in tap.unmask_events], [(5,), (3,)])
+        for i, row, token, accepted in [(1, 2, 2, True), (2, 0, 4, False)]:
+            expected = make(i)
+            expected.settle_evaluated_masks(torch.tensor([row]), torch.tensor([token]),
+                                            torch.tensor([accepted]))
+            self.assertTrue(torch.equal(canvases[i].inputs(torch.arange(4)), expected.inputs(torch.arange(4))))
+            self.assertTrue(torch.equal(canvases[i].generator.get_state(), expected.generator.get_state()))
+
     def test_native_all_unmasked_block_emits_engine_commit_event(self):
         bridge = RecordingBridge()
         glue = EngineLifecycleGlue(bridge)
