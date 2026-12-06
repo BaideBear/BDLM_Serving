@@ -6,6 +6,17 @@ import json
 from pathlib import Path
 
 
+def chat_ids(tok, task):
+    msgs = [{"role": "user", "content": task["prompt"]}]
+    text = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+    rows = tok.encode(text, add_special_tokens=False)
+    direct = tok.apply_chat_template(msgs, tokenize=True, add_generation_prompt=True,
+                                     return_dict=False)
+    if not rows or rows != direct:
+        raise ValueError(f"chat input mismatch at task {task['index']}")
+    return rows
+
+
 def qualify(corpus, checkpoint, reference):
     from transformers import AutoTokenizer
 
@@ -28,16 +39,7 @@ def qualify(corpus, checkpoint, reference):
     if (mask != 151669 or tok.convert_ids_to_tokens(mask) != tok.mask_token or
             tok.encode(tok.mask_token, add_special_tokens=False) != [mask]):
         raise ValueError("MASK does not round-trip to one SDAR token")
-    ids = []
-    for task in tasks:
-        msgs = [{"role": "user", "content": task["prompt"]}]
-        text = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
-        rows = tok.encode(text, add_special_tokens=False)
-        direct = tok.apply_chat_template(msgs, tokenize=True, add_generation_prompt=True,
-                                         return_dict=False)
-        if not rows or rows != direct:
-            raise ValueError(f"chat input mismatch at task {task['index']}")
-        ids.append(rows)
+    ids = [chat_ids(tok, task) for task in tasks]
     digest = fifo.canonical_sha256(ids)
     if digest != "8ebfa62af96cd5551805b5f36dd02e49ace365f0178496128f84f529ebf32310":
         raise ValueError("SDAR token IDs differ from the frozen B32 serving fixture")

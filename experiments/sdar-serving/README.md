@@ -77,3 +77,20 @@ in `added_tokens.json` encodes as three ordinary tokens with the actual
 checkpoint tokenizer. Use `tokenizer.mask_token_id`, not the file's literal.
 This check verifies serving **inputs** only; it does not run the model or
 qualify any SDAR throughput/TPF result.
+
+### Atlas inputs (separate from the serving FIFO)
+
+Run `python -B -m experiments.sdar-serving.atlas_inputs ORIGINAL EXTENSION CHECKPOINT`
+on the cluster. Use `runtime/t2t-native-1125/prefix90/samples.json` and
+`runtime/response-extension-20261201/samples.json` in that order. This uses the
+registered original 30/90 and extension manifests, checks both tokenization
+paths, rejects duplicate inputs and checks the ordered 180-input digest.
+
+The n164 CPU preflight found 30 GSM8K, 30 MATH-500, 30 HumanEval, 30 MBPP
+and 60 MMLU inputs, spanning 31 to 438 prompt tokens. The ordered token-ID
+digest is `78eb5cb4bb009f2fc188ed5386aa4bc6abe75d4aba1c0a769e60b1f06ee0a493`.
+The cluster-side per-item receipt `sdar-atlas-inputs-1207-v1/entries.json`
+under the Mixed-Q runtime directory hashes to
+`197a6b2b540601c37fe93b954fe771c109ab29c5a5989e87648fe393b017afe4`.
+It contains IDs, hashes, lengths and seeds, not prompts or answers. The
+540 trajectories (180 inputs times three paths) are planned, not measured.
