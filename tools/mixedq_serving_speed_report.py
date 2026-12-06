@@ -114,6 +114,11 @@ def load_point(lane, method, batch):
             raise ValueError(f"{path}: inconsistent over-cap count")
         generate = flowblock_generate_wall(base / "flowblock.log", data["warmup_requests"],
                                            [offset for offset, _ in expected], native)
+        trace = path.parent / "flowblock_blocks_rank_0.jsonl"
+        if trace.is_file():
+            forwards = validated_flowblock_forwards(trace, data["warmup_requests"], batch)
+            point.update(native_decoder_forwards=sum(forwards),
+                         native_packed_projected_q_rows=sum(forwards) * batch * 2 * 32)
         point.update(native_tokens=native, native_token_rate=native / wall,
                      native_requests_over_cap=over_cap, static_batches=len(batches),
                      upstream_generate_seconds=generate)
@@ -152,9 +157,19 @@ def flowblock_native_forwards(path, warmup):
         for line in rows:
             row = json.loads(line)
             if row["sorted_sample_index"] >= warmup:
-                if row["mode"] != "flowblock_joint_packed":
-                    raise ValueError(f"{path}: forward ledger is not from the native packed path")
+                if (row["mode"], row["window_size"], row["block_length"]) != (
+                    "flowblock_joint_packed", 2, 32
+                ):
+                    raise ValueError(f"{path}: not the registered native packed W2 trace")
                 yield row["sorted_sample_index"] - warmup, row["total_forward_calls"]
+
+
+def validated_flowblock_forwards(path, warmup, batch):
+    rows = list(flowblock_native_forwards(path, warmup))
+    if ([offset for offset, _ in rows] != list(range(0, COUNT, batch))
+            or any(n <= 0 for _, n in rows)):
+        raise ValueError(f"{path}: native decoder forward ledger does not match batch roster")
+    return [n for _, n in rows]
 
 
 def attach_flowblock_m2t(point, root, probe_lane):
@@ -199,9 +214,8 @@ def attach_flowblock_m2t(point, root, probe_lane):
         total += 1
     if total != COUNT:
         raise ValueError(f"{probe}: output ledger does not cover the requested roster")
-    known_forwards = list(flowblock_native_forwards(ref.parent / "flowblock_blocks_rank_0.jsonl", warmup))
-    probe_forwards = list(zip(range(0, COUNT, batch), forwards))
-    forward_match = known_forwards == probe_forwards
+    native_trace = ref.parent / "flowblock_blocks_rank_0.jsonl"
+    forward_match = validated_flowblock_forwards(native_trace, warmup, batch) == forwards
     point.update(m2t_output_matches=matches, m2t_forwards_match=forward_match,
                  m2t_probe_summary=str(probe))
     if matches == COUNT and forward_match:

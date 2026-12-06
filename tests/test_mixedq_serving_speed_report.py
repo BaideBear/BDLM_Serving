@@ -77,6 +77,7 @@ def test_probe_only_attaches_tpf_after_full_output_and_forward_match(tmp_path, m
     (probe / "upstream.jsonl").write_text("\n".join(outputs))
     (ref / "flowblock_blocks_rank_0.jsonl").write_text("\n".join(
         json.dumps({"mode": "flowblock_joint_packed", "sorted_sample_index": 256 + k,
+                    "window_size": 2, "block_length": 32,
                     "total_forward_calls": 5 if mismatch == "forward" and k == 0 else 4})
         for k in range(0, COUNT, 16)
     ))
@@ -84,6 +85,9 @@ def test_probe_only_attaches_tpf_after_full_output_and_forward_match(tmp_path, m
     points = summarize(tmp_path, "v1-h4", probe_lane)
     point = next(p for p in points if p["method"] == "flowblock" and p["batch"] == 16)
     assert point["wall_seconds"] == 64
+    expected_forwards = 4 * n + int(mismatch == "forward")
+    assert point["native_decoder_forwards"] == expected_forwards
+    assert point["native_packed_projected_q_rows"] == expected_forwards * 16 * 64
     if mismatch is None:
         assert point["tpf"] == 2.0
         assert point["m2t_status"] == "validated"
