@@ -1058,6 +1058,13 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             raise ValueError("decoder CPU probes require distinct measured standalone private decoder waves")
     prompt_trace = None
     allocator_history = os.environ.get("SCHEDULER_PROMPT_ALLOC_HISTORY", "")
+    prime_mib = os.environ.get("SCHEDULER_PROMPT_PRIME_SMALL_POOL")
+    prime_receipt = None
+    if prime_mib is not None and (prime_mib not in ("0", "32") or n != 256 or steady_windows != 2
+                                  or os.environ.get("SCHEDULER_PROMPT_ALLOC_STATS") != "1"
+                                  or os.environ.get("SCHEDULER_PROMPT_TRACE") != "1"
+                                  or allocator_history):
+        raise ValueError("small-pool diagnostic needs two traced 256-request windows without allocator stacks")
     if allocator_history and (os.environ.get("SCHEDULER_PROMPT_TRACE") != "1" or n != 256):
         raise ValueError("prompt allocator history requires the 256-request prompt trace")
     if os.environ.get("SCHEDULER_PROMPT_TRACE") == "1":
@@ -1239,6 +1246,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             if i >= steady_end and len(quality_results) == quality_size:
                 break
             if i == WARMUP:
+                if prime_mib is not None:
+                    from bdlm_serving.runtime.mixedq_timing import prime_prompt_small_pool
+
+                    prime_receipt = prime_prompt_small_pool(runner.device, int(prime_mib))
                 torch.cuda.reset_peak_memory_stats(runner.device)
                 window_start = perf_counter_ns()
                 steady_boundary_ns = window_start
@@ -1720,6 +1731,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                            if steady_windows > 1 else {}),
                         **({"prompt_trace": prompt_trace.collect(steady_rounds)}
                            if prompt_trace is not None else {}),
+                        **({"prompt_small_pool_prime": prime_receipt} if prime_receipt is not None else {}),
                         **({"prompt_ready_probe": ready_probe.samples} if ready_probe is not None else {}),
                         **({"decoder_cpu_profile": cpu_profiles} if cpu_waves else {}),
                         **({"joint_prelaunch_checks": driver.joint_prelaunch_waves}

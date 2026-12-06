@@ -146,6 +146,34 @@ def audit_allocator(enabled, disabled):
                 disabled=dict(window_peak_allocated_bytes=b["window_peak_allocated_bytes"], windows=allocator_arm(b)))
 
 
+def audit_small_pool_prime(candidate, control):
+    env, summaries, provenance = _paired_allocations((candidate, control))
+    arms = {}
+    for name, mib, e, summary in zip(("candidate", "control"), (32, 0), env, summaries, strict=True):
+        receipt = summary.get("prompt_small_pool_prime", {})
+        if (e.get("allocator_timedb_diagnostic") is not None or receipt.get("mib") != mib
+                or receipt.get("transient_active_bytes", -1) < mib * (1 << 20)
+                or not 0 <= receipt.get("reserved_small_bytes_before", -1) <=
+                   receipt.get("reserved_small_bytes_after", -1)
+                or receipt.get("device_allocs", -1) < 0
+                or (not mib and (receipt["device_allocs"] or receipt["transient_active_bytes"]
+                                 or receipt["reserved_small_bytes_before"] != receipt["reserved_small_bytes_after"]))):
+            raise ValueError("small-pool prime receipt does not match the diagnostic arm")
+        windows = allocator_arm(summary)
+        wave = summary["prompt_trace"][1]
+        if wave["wave"] != 1 or wave["prefill_q"] != [4834, 169]:
+            raise ValueError("small-pool prime comparison requires the registered two-group prompt wave")
+        arms[name] = dict(
+            setup=receipt,
+            windows=windows,
+            wave_one_prefill_ms=wave["prefill_ms"],
+            wave_one_groups=[dict(q=g["q"], delta=g["model_allocator_delta"],
+                                  model_submit=g["phases"]["model_submit"],
+                                  model_stream_ms=g["model_stream_ms"]) for g in wave["groups"]],
+        )
+    return dict(**provenance, diagnostic_only=True, **arms)
+
+
 def audit_prompt_scratch(scratch, control):
     env, (a, b), provenance = _paired_allocations((scratch, control))
     info = a.get("prompt_qk_scratch", {})
@@ -732,6 +760,8 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--allocator-ab", action="store_true",
                        help="instead compare traced allocator enabled and disabled receipts")
+    modes.add_argument("--prompt-small-pool-prime-ab", action="store_true",
+                       help="compare traced 32 MiB small-pool priming against zero priming")
     modes.add_argument("--prompt-scratch-ab", action="store_true",
                        help="instead compare traced prompt Q/K scratch and control receipts")
     modes.add_argument("--fa2-workspace-ab", action="store_true",
@@ -782,6 +812,7 @@ def main():
                        help="compare frozen settlement with and without per-request logits views")
     args = parser.parse_args()
     report = (audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab
+              else audit_small_pool_prime if args.prompt_small_pool_prime_ab
               else audit_fa2_workspace if args.fa2_workspace_ab
               else audit_joint_prelaunch if args.joint_prelaunch_ab
               else audit_prompt_metadata if args.prompt_metadata_ab

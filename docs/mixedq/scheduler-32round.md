@@ -3240,6 +3240,40 @@ M2T 为 26,703 / 27,025，交付为 18,219 / 18,905，三项轨迹指纹和 90 �
 | `scheduler-allocator-history-20261206-v1-h4/1-q2320/prompt-allocator-wave1-q169.json` | `9d796ab1647f97f2d20cb8fa4bf7d129f5ebdf8ae4a0b10529fb61fefa221e90` |
 | `scheduler-allocator-history-20261206-v1-packed-h4/1-q2320/prompt-allocator-wave1-q169.json` | `83e146d95b50276624d19122daa2cddeb0b1871c1b81f72c36e1841a2e8a67a5` |
 
+##### 小块分配池预留诊断
+
+2026-12-06，H800-4，复用此前检出 2 MiB 扩段的诊断快照。两臂均用相同
+LLaDA 2.1-mini、256 并发、软目标 Q2,320、`extension90` FIFO seed `20261206`、
+allocator 和逐组探针。第 8 波预热后、开始计量前，候选在同一推理流同时申请
+32 个 1 MiB 临时块，随后全部释放，留下 allocator 可复用空间；对照只读取计数。
+不改 prompt 分组、模型调用或预算策略。
+
+| 项目 | 对照 | 预留 32 MiB |
+| --- | ---: | ---: |
+| 计量前额外准备墙钟 | 0.27 ms | 3,490.36 ms |
+| 小块池 reserved，准备前 → 后 | 4 → 4 MiB | 4 → 34 MiB |
+| 准备期间设备分配 | 0 | 15 |
+| 第 1 波 Q4,834 组模型提交墙钟 | 19.34 ms | 19.21 ms |
+| 同波 Q169 组设备分配 / reserved 增量 | 1 / 2 MiB | 0 / 0 |
+| Q169 组模型提交墙钟 / 主线程 CPU | 318.38 / 45.90 ms | 40.37 / 40.35 ms |
+| 同波独立 prefill 墙钟 | 378.11 ms | 100.45 ms |
+| 首窗 / 次窗整波墙钟（ms/波） | 142.39 / 126.36 | 137.88 / 127.36 |
+
+两个窗口逐波 decoder/prompt Q 和分组一致，冻结轨迹与 90 题回执一致。控制臂唯一
+被探针捕获的 prompt 模型设备分配在 Q169 组，候选在全部计量 prompt 组无设备分配。
+结果支持该次长尾与扩段路径有关，但不证明此前每个慢波均由 allocator 触发，也
+未分解设备 API 与主机等待时间。预留把 15 次设备分配移到计量前，总准备代价达
+3.49 秒；本轮是因果诊断，**不启用预留，不计入 Optimus 速度验收**。下一轮应
+验证最小预留或复用已映射空间，并把冷启动代价单列；稳态约 18.55 ms/波的差距仍需
+独立优化。
+
+n164 原始路径 `small-pool-prime-256-v2-{control,candidate}-h4`，两臂正常退出；
+4 卡恢复 holder `2078329` 并确认心跳递增。复算
+`tools.mixedq_prompt_trace_report --prompt-small-pool-prime-ab CANDIDATE CONTROL`，
+两臂目录均取 `1-q2320/n256/1-tuned_decoder_moe`。远端
+`small-pool-prime-256-v1-launch/audit-h4.json` SHA-256
+`4415789e89bc05ccc2f7fff62012d73f24f97a391a1a9ec6293db1bdd4fd1a8c`。
+
 #### 复用已提交前缀的布局校验数据
 
 从此前 256 并发的 H800-4 对照回执中拆出两个稳态窗口：布局平均 18.72 / 22.02

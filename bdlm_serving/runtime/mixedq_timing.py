@@ -204,6 +204,29 @@ class PromptAllocatorHistory:
         return receipt
 
 
+def prime_prompt_small_pool(device, mib):
+    """Populate native small-pool capacity on the current inference stream."""
+    import torch
+
+    if type(mib) is not int or mib not in (0, 32):
+        raise ValueError("small-pool diagnostic accepts 0 or 32 MiB")
+    start, page = time.perf_counter_ns(), 1 << 20
+    before = torch.cuda.memory_stats(device)
+    # Keep all pages live at once; a loop with one temporary would reuse a single page.
+    pages = [torch.empty(page, dtype=torch.uint8, device=device) for _ in range(mib)]
+    live = torch.cuda.memory_stats(device)
+    pages.clear()
+    after = torch.cuda.memory_stats(device)
+    active, reserved = "allocated_bytes.small_pool.current", "reserved_bytes.small_pool.current"
+    if (live[active] - before[active] < mib * page or after[active] != before[active]
+            or after[reserved] - before[reserved] < 0):
+        raise RuntimeError("priming did not leave the requested space in the native small pool")
+    return dict(mib=mib, setup_ms=(time.perf_counter_ns()-start)/1e6,
+                transient_active_bytes=live[active]-before[active],
+                reserved_small_bytes_before=before[reserved], reserved_small_bytes_after=after[reserved],
+                device_allocs=after["num_device_alloc"]-before["num_device_alloc"])
+
+
 class PromptTrace:
     """Record measured prompt groups; read events after the runner's final sync."""
 
