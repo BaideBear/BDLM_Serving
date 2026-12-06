@@ -1133,6 +1133,27 @@ def test_private_layout_matches_receipts_for_head_joint_and_tail_only():
     assert plan.prefix_groups == 3
 
 
+def test_shared_sample_map_keeps_empty_partial_and_full_requests_separate():
+    from bdlm_serving.runtime.mixedq_llada_v1 import sampled_decoder_rows
+    from bdlm_serving.runtime.mixedq_private_layout import compile_private_layout
+    from bdlm_serving.runtime.mixedq_request_srt import _committed_prefix
+
+    selected = []
+    for i, (rows, sampled) in enumerate((
+            ((32,), ()), ((33, 64, 65), (65, 33)), ((65, 66), (65, 66)))):
+        live, call, end = _private_layout_example(i, rows, 64)
+        selected.append((live, replace(call, sampled=sampled), end))
+    options = dict(committed_prefix=_committed_prefix, max_slot=300)
+    plain = compile_private_layout(selected, **options)
+    shared = compile_private_layout(selected, share_sample_map=True, **options)
+    assert shared._replace(sample_map=None) == plain
+    sm = shared.sample_map
+    assert sm.indices == sampled_decoder_rows([c for _, c, _ in selected], plain.request_qo_indptr)
+    assert sm.indices == (3, 1, 4, 5)
+    assert sm.offsets == (0, 0, 2, 4)
+    assert sm.old_ids == ((), (65, 33), (65, 66))
+
+
 def test_private_layout_rejects_stale_projection_and_invisible_slot_aliases():
     from dataclasses import replace
     from bdlm_serving.runtime.mixedq_budget_input import InvalidBudgetVector

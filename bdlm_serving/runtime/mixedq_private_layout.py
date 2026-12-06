@@ -82,6 +82,12 @@ class SlotPrefix:
         return np.frombuffer(np.asarray(self.slots, dtype=np.int32).tobytes(), dtype=np.int32)
 
 
+class SampleMap(NamedTuple):
+    indices: tuple
+    offsets: tuple
+    old_ids: tuple
+
+
 class PrivateDecoderLayout(NamedTuple):
     requests: tuple
     groups: tuple
@@ -93,6 +99,7 @@ class PrivateDecoderLayout(NamedTuple):
     sequence_ends: tuple
     prefix_groups: int
     slot_prefix_groups: int = 0
+    sample_map: SampleMap | None = None
 
     @property
     def flat_size(self):
@@ -140,13 +147,15 @@ class PrefixAliasIndex:
 
 def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix_facts=False,
                            split_read_prefix=False, bounded_prefix_scan=False, phase_profile=None,
-                           prefix_alias_index=None, checked_layouts=None):
+                           prefix_alias_index=None, checked_layouts=None, share_sample_map=False):
     """Resolve physical groups independently of the frozen projection's read witness."""
     if bounded_prefix_scan and not split_read_prefix:
         raise ValueError("bounded prefix scan requires split read prefixes")
     seen_requests, seen_owners, occupied = set(), set(), set()
     requests, groups, positions, writes, inputs, owners, ends = [], [], [], [], [], [], []
     qptr = [0]
+    if share_sample_map:
+        sampled_indices, sample_offsets, old_ids = [], [0], []
     prefix_groups = slot_prefix_groups = 0
     block = LLADA_BLOCK
     tiers = q_tiers()
@@ -297,6 +306,18 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
             slot_prefix_groups += bool(split)+has_tail
         effective_q = call.requested_q if has_tail else min(block, call.requested_q)
         requests.append(_Request(effective_q, head, len(rows), split, len(rows)-split))
+        if share_sample_map:
+            base = len(positions)
+            if call.sampled == rows:
+                sampled_indices.extend(range(base, base+len(rows)))
+                old_ids.append(call.inputs)
+            elif call.sampled:
+                local = tuple(map(rows.index, call.sampled))
+                sampled_indices.extend(base+i for i in local)
+                old_ids.append(tuple(map(call.inputs.__getitem__, local)))
+            else:
+                old_ids.append(())
+            sample_offsets.append(len(sampled_indices))
         positions.extend(rows)
         writes.extend(slots[p] for p in rows)
         inputs.extend(call.inputs)
@@ -309,7 +330,9 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
     if not groups or len(positions) > 8192 or len(groups) > 2048:
         raise PlanLimitExceeded("private decoder batch lies outside the bounded layout")
     layout = PrivateDecoderLayout(tuple(requests), tuple(groups), tuple(positions), tuple(writes), tuple(qptr),
-                                  tuple(inputs), tuple(owners), tuple(ends), prefix_groups, slot_prefix_groups)
+                                  tuple(inputs), tuple(owners), tuple(ends), prefix_groups, slot_prefix_groups,
+                                  SampleMap(tuple(sampled_indices), tuple(sample_offsets), tuple(old_ids))
+                                  if share_sample_map else None)
     if checked_layouts is not None:
         checked_layouts.append((layout, max_slot))
     if phase:

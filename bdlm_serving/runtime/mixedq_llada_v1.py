@@ -354,19 +354,19 @@ def _device_wave_edits(drafts, confidence, calls, states):
 
 
 def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=False, packed_logits=False,
-                           device_edit_states=None, carry_context=None):
+                           device_edit_states=None, carry_context=None, shared=None):
     """Stage the sampled rows' FP32 confidence and top token once per decoder wave."""
     if packed_logits:
-        if logits.shape[0] != sum(len(call.sampled) for call in calls):
+        if logits.shape[0] != (shared[0].offsets[-1] if shared else sum(len(call.sampled) for call in calls)):
             raise ValueError("packed logits must have one row for each requested sample")
         if not logits.shape[0]:
             return (None,) * len(calls)
         pieces = logits.split(128)
     else:
-        rows = sampled_decoder_rows(calls, qo_indptr)
+        rows = shared[0].indices if shared else sampled_decoder_rows(calls, qo_indptr)
         if not rows:
             return (None,) * len(calls)
-        selected_rows = torch.tensor(rows, device=logits.device, dtype=torch.long)
+        selected_rows = shared[2] if shared else torch.tensor(rows, device=logits.device, dtype=torch.long)
         pieces = (logits.index_select(0, indices) for indices in selected_rows.split(128))
     # Bound the temporary full-vocabulary FP32 tensors independently of physical batch size.
     drafts, confidences = zip(*(_draft_confidence(piece) for piece in pieces))
@@ -376,7 +376,7 @@ def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=Fals
         from .mixedq_gpu_inputs import settle
         if packed_logits:
             selected_rows = carry_context[-1]
-        return settle(drafts, confidences, calls, selected_rows, carry_context[:-1])
+        return settle(drafts, confidences, calls, selected_rows, carry_context[:-1], shared=shared)
     if device_edit_states is not None:
         return _device_wave_edits(drafts, confidences, calls, device_edit_states)
     drafts = drafts.cpu()

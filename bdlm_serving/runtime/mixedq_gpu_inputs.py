@@ -120,26 +120,33 @@ def _settle(draft, conf, indices, ptr, ids, positions, owners, generations, tags
     tl.store(out+t, new*2 + (prob >= 0.50).to(tl.int32), live)
 
 
-def settle(drafts, conf, calls, indices, context):
+def settle(drafts, conf, calls, indices, context, *, shared=None):
     from itertools import accumulate
     from .mixedq_llada_v1 import _HostScores, _WaveEdits
     (ids, positions, owners, generations, tags, tokens, width, mask) = context
-    lengths = [len(c.sampled) for c in calls]
-    ptr = indices.new_tensor([0, *accumulate(lengths)])
+    if shared:
+        sm, ptr, _ = shared
+        offsets = sm.offsets
+    else:
+        offsets = [0, *accumulate(len(c.sampled) for c in calls)]
+        ptr = indices.new_tensor(offsets)
     out = drafts.new_empty(drafts.numel(), dtype=torch.int32)
     _settle[(len(calls),)](drafts, conf, indices, ptr, ids, positions, owners, generations,
                            tags, tokens, out, mask, width, 64)
     packed = out.cpu().tolist()
-    result, start = [], 0
-    for c, n in zip(calls, lengths, strict=True):
-        if n:
-            values = packed[start:start+n]
-            mapping = dict(zip(c.rows, c.inputs, strict=True))
-            olds = [mapping[p] for p in c.sampled]
+    result = []
+    for i, c in enumerate(calls):
+        start, end = offsets[i], offsets[i+1]
+        if end > start:
+            values = packed[start:end]
+            if shared:
+                olds = list(sm.old_ids[i])
+            else:
+                mapping = dict(zip(c.rows, c.inputs, strict=True))
+                olds = [mapping[p] for p in c.sampled]
             edits = {p: v >> 1 for p, old, v in zip(c.sampled, olds, values) if old != v >> 1}
             # The paid path only reads confidence for the >=.50 spawn gate.
             result.append(_WaveEdits(_HostScores([], [v & 1 for v in values]), olds, edits, mask))
         else:
             result.append(None)
-        start += n
     return result

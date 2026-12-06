@@ -672,6 +672,7 @@ class _Driver:
         plan = None
         layout = None
         self.carry_context = None
+        self.shared_sample_context = None
         checked_layouts = [] if getattr(self, "reuse_bind_bounds", False) else None
         compact_rows = None
         all_jobs = [*jobs, *prompt_jobs] if prompt_jobs else jobs
@@ -715,7 +716,8 @@ class _Driver:
                         selected, committed_prefix=_slot_prefix if self.use_slot_prefix else _committed_prefix,
                         max_slot=self.runner.token_to_kv_pool.size, split_read_prefix=self.split_private_read_prefix,
                         bounded_prefix_scan=self.bounded_prefix_scan, phase_profile=layout_phases,
-                        prefix_alias_index=prefix_alias_index, checked_layouts=checked_layouts)
+                        prefix_alias_index=prefix_alias_index, checked_layouts=checked_layouts,
+                        share_sample_map=environ.get("MIXEDQ_SHARE_SAMPLE_MAP") == "1")
                     if profile is not None:
                         if layout_phases is not None:
                             profile["layout_thread_phases_ns"] = layout_phases
@@ -857,11 +859,29 @@ class _Driver:
                 if self.use_sampled_logits:
                     from .mixedq_llada_v1 import sampled_decoder_rows
 
-                    rows = sampled_decoder_rows([call for _, call, _ in selected], plan.request_qo_indptr)
+                    sm = getattr(plan, "sample_map", None)
+                    if sm is not None:
+                        if self.carry is None:
+                            raise ValueError("shared sample map requires the resident token path")
+                        rows = sm.indices
+                        if environ.get("MIXEDQ_SAMPLE_MAP_WITNESS") == "1":
+                            calls = [c for _, c, _ in selected]
+                            expected = sampled_decoder_rows(calls, plan.request_qo_indptr)
+                            if (rows != expected or sm.offsets[0] != 0 or sm.offsets[-1] != len(rows)
+                                    or any(sm.offsets[i+1]-sm.offsets[i] != len(c.sampled)
+                                           or old != tuple(live.state.ctrl.ids[p] for p in c.sampled)
+                                           for i, ((live,c,_),old) in enumerate(zip(selected, sm.old_ids, strict=True)))):
+                                raise RuntimeError("shared sample map differs from independent state")
+                            print(f"MIXEDQ_SAMPLE_MAP {plan.flat_size} {len(rows)}", flush=True)
+                        device_map = torch.tensor(sm.offsets+rows, dtype=torch.long, device=batch.input_ids.device)
+                        ptr, row_ids = device_map.split((len(sm.offsets), len(rows)))
+                        self.shared_sample_context = sm, ptr, row_ids
+                    else:
+                        rows = sampled_decoder_rows([call for _, call, _ in selected], plan.request_qo_indptr)
                     if 0 < len(rows) < plan.flat_size:
                         compact_rows = len(rows)
-                        batch.bdlm_mixedq.sampled_logit_rows = torch.tensor(
-                            rows, dtype=torch.long, device=batch.input_ids.device)
+                        batch.bdlm_mixedq.sampled_logit_rows = (row_ids if sm is not None else torch.tensor(
+                            rows, dtype=torch.long, device=batch.input_ids.device))
                 if self.carry is not None:
                     if layout is None or prompt_jobs:
                         raise ValueError("unsupported interleaved cross-wave token payment")
@@ -992,7 +1012,8 @@ class _Driver:
         return collect_sampled_scores(logits, calls, plan.request_qo_indptr,
                                       host_edit_selection=self.host_edit_selection,
                                       packed_logits=self.decoder_compact_logits, device_edit_states=device_edit_states,
-                                      carry_context=getattr(self, "carry_context", None))
+                                      carry_context=getattr(self, "carry_context", None),
+                                      shared=getattr(self, "shared_sample_context", None))
 
     def decode(self, *, one_wave=False, budget_source=None, ordered_budget_source=None, eligible=None,
                prompt_jobs=(), ordered_budget_validator=None, record_trace=True):
