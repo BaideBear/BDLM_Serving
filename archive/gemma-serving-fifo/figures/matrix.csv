@@ -1,5 +1,5 @@
 method,batch_size,status,tpf,tokens_per_second,mean_q,run
-native,2,missing,,,,
+native,2,measured,146.11581843191198,92.03446713694743,256.0,gm-native-fifo-bs2-formal-v1
 native,4,measured,292.22802197802196,99.21792428862197,256.0,gm-native-fifo-bs4-formal-v1
 native,8,measured,574.1196120689655,99.6794501011496,256.0,gm-native-fifo-bs8-formal-v1
 native,16,measured,1135.995735607676,99.35933431304478,256.0,gm-native-fifo-bs16-formal-v1
