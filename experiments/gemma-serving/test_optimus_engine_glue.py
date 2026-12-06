@@ -1,6 +1,7 @@
 """CPU-only tests for the real-engine lifecycle glue and FIFO contract."""
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 from typing import Any
 
@@ -78,6 +79,22 @@ def fake_runner(prompt=(1, 2, 3), seed=1234, rid="r0"):
 
 
 class OptimusEngineGlueTest(unittest.TestCase):
+    def test_finishing_one_session_only_releases_its_model_state(self):
+        calls = []
+        async def end(session):
+            calls.append(("end", session))
+        bridge = RecordingBridge()
+        bridge.release_native_request = lambda identity: calls.append(("release", identity))
+        runner = fake_runner()
+        runner.instance = SimpleNamespace(async_end=end)
+        glue = EngineLifecycleGlue(bridge)
+        glue.bind_runner(runner)
+        glue._register_rid((1, 9), "a")
+        glue._register_rid((2, 17), "b")
+        asyncio.run(runner.finish_native_session(1))
+        self.assertEqual(calls, [("end", 1), ("release", (1, 9))])
+        self.assertEqual(glue._live_sessions, {2: (2, 17)})
+
     def test_identity_transport_true_prompt_mask_suffix_and_fifo_geometry(self):
         bridge = RecordingBridge()
         runner = fake_runner(prompt=(1, 2, 3), seed=1234, rid="r0")

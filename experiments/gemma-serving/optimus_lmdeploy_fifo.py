@@ -1187,6 +1187,9 @@ class NativeOptimusFifoRunner:
             admission.cap_exact = (
                 len(raw) == cap if admission.finish_reason == "length" else True
             )
+            finish = getattr(self, "finish_native_session", None)
+            if finish is not None:
+                await finish(admission.session_id)
             admission.finished = True
         except Exception as exc:  # noqa: BLE001
             admission.error = f"{type(exc).__name__}: {exc}"

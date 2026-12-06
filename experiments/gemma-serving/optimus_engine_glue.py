@@ -347,6 +347,7 @@ class EngineLifecycleGlue:
         self._pending_prefill: dict[tuple[int, int], EnginePrefillEvent] = {}
         self._identity_by_message: dict[tuple[int, int], tuple[int, int]] = {}
         self._rid_by_identity: dict[tuple[int, int], str] = {}
+        self._live_sessions: dict[int, tuple[int, int]] = {}
 
     def bind_runner(self, runner: Any) -> None:
         """Attach to an already-constructed FIFO runner without editing it."""
@@ -355,7 +356,13 @@ class EngineLifecycleGlue:
         self._runner = runner
         runner.batch_tap = self.batch_tap
         runner.unmask_tap = self.unmask_tap
+        runner.finish_native_session = self.finish_native_session
         self.bridge.bind_engine_glue(self)
+
+    async def finish_native_session(self, session_id: int) -> None:
+        identity = self._live_sessions.pop(session_id)
+        await self._runner.instance.async_end(session_id)
+        self.bridge.release_native_request(identity)
 
     def attach_forward_tap(self, forward_tap: Any) -> None:
         self.bridge.attach(forward_tap)
@@ -502,4 +509,5 @@ class EngineLifecycleGlue:
                 f"native identity {identity!r} changed rid {existing!r}->{rid!r}"
             )
         self._rid_by_identity[identity] = rid
+        self._live_sessions[identity[0]] = identity
 

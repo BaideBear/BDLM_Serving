@@ -273,6 +273,13 @@ class OptimusGemmaModelBridge(ModelSlot):
     # ------------------------------------------------------------------
     # Native identity / canvas interfaces
     # ------------------------------------------------------------------
+    def release_native_request(self, identity: tuple[int, int]) -> None:
+        self.encoder_bridge.forget(identity)
+        self.lifecycle.close(native_rid(identity))
+        for owned in (self._canvases, self._banks, self._prompt_lengths,
+                      self._engine_prefill_events, self._last_input_expression_audit):
+            owned.pop(identity, None)
+
     @staticmethod
     def identities(model_metas: Sequence[Any] | None) -> tuple[tuple[int, int], ...]:
         if model_metas is None:
