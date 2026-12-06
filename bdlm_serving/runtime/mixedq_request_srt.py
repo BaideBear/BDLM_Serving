@@ -39,9 +39,10 @@ class _Live:
     slot_prefix: object = None
     active_residents: dict[int, ResidentSlot] = field(default_factory=dict)
     write_slots: dict[int, WriteSlot] = field(default_factory=dict)
+    token_generation: int = 0
 
 
-def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False, pinned_uploads=False):
+def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False, pinned_uploads=False, carry=None):
     from sglang.srt.model_executor.forward_batch_info import (
         CaptureHiddenMode, ForwardBatch, ForwardMode,
     )
@@ -74,7 +75,8 @@ def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False, pinned_upl
 
         (device_ids, device_positions, device_writes, device_owners, device_ends,
          device_lengths, device_prefixes, device_offsets, non_padded, packet) = columns(
-             layout, runner.req_to_token_pool.req_to_token, pinned=pinned_uploads, keep_reference=mode == "resident")
+             layout, runner.req_to_token_pool.req_to_token, pinned=pinned_uploads, keep_reference=mode == "resident",
+             carry=carry, generations=tuple(job[0].token_generation for job in jobs) if carry else ())
         non_padded = non_padded.squeeze(0)
     elif batch_uploads:
         n = len(lengths)
@@ -338,6 +340,15 @@ class _Driver:
         self.vocab = config["vocab_size"]
         self.layers = config["num_hidden_layers"]
         self.live = []
+        self.token_generation = 0
+        self.carry = self.carry_context = None
+        if environ.get("MIXEDQ_CARRY_TOKENS") == "1":
+            if not (frozen and use_private_layout and batch_frozen_sampling and host_edit_selection
+                    and environ.get("MIXEDQ_GPU_INPUT_PACKET") == "resident"):
+                raise ValueError("cross-wave token cache needs the checked private decoder packet and host sampler")
+            count = self.requests.req_to_token.shape[0]*64
+            self.carry = (torch.full((count,), -1, dtype=torch.int64, device=runner.device),
+                          torch.empty(count, dtype=torch.int32, device=runner.device))
         self.schedule_transport = schedule_transport
         if single_schedule_plan and not (schedule_transport and frozen):
             raise ValueError("single decoder plan requires frozen SGLang transport")
@@ -660,6 +671,7 @@ class _Driver:
             raise ValueError("mixed prefill requires direct frozen decoder jobs")
         plan = None
         layout = None
+        self.carry_context = None
         checked_layouts = [] if getattr(self, "reuse_bind_bounds", False) else None
         compact_rows = None
         all_jobs = [*jobs, *prompt_jobs] if prompt_jobs else jobs
@@ -788,7 +800,8 @@ class _Driver:
             else:
                 pinned_uploads = self.decoder_pinned_uploads and self.pending_prompt_check is not None
                 batch = _forward_batch(self.runner, all_jobs, layout=layout,
-                                       batch_uploads=self.batch_uploads, pinned_uploads=pinned_uploads)
+                                       batch_uploads=self.batch_uploads, pinned_uploads=pinned_uploads,
+                                       carry=self.carry)
                 if observe_ready:
                     ready_probe.active["decoder_pinned_uploads"] = pinned_uploads
             if layout is not None and self.audit_private_layout:
@@ -849,6 +862,13 @@ class _Driver:
                         compact_rows = len(rows)
                         batch.bdlm_mixedq.sampled_logit_rows = torch.tensor(
                             rows, dtype=torch.long, device=batch.input_ids.device)
+                if self.carry is not None:
+                    if layout is None or prompt_jobs:
+                        raise ValueError("unsupported interleaved cross-wave token payment")
+                    self.carry_context = (batch.input_ids, batch.positions, batch.req_pool_indices,
+                                          batch._mixedq_input_packet[-len(selected):], *self.carry,
+                                          self.requests.req_to_token.shape[1], selected[0][0].state.mask_id,
+                                          batch.bdlm_mixedq.sampled_logit_rows if compact_rows else None)
             if bind_clock is not None:
                 bind_clock.mark("sample_row_metadata")
                 timing.decoder_bind_split = bind_clock.data
@@ -971,7 +991,8 @@ class _Driver:
 
         return collect_sampled_scores(logits, calls, plan.request_qo_indptr,
                                       host_edit_selection=self.host_edit_selection,
-                                      packed_logits=self.decoder_compact_logits, device_edit_states=device_edit_states)
+                                      packed_logits=self.decoder_compact_logits, device_edit_states=device_edit_states,
+                                      carry_context=getattr(self, "carry_context", None))
 
     def decode(self, *, one_wave=False, budget_source=None, ordered_budget_source=None, eligible=None,
                prompt_jobs=(), ordered_budget_validator=None, record_trace=True):
@@ -1193,6 +1214,9 @@ class _Driver:
         if rows is None:
             raise RuntimeError("SGLang request pool exhausted")
         live = _Live(state, rows[0], srt_req=req)
+        if self.carry is not None:
+            self.token_generation += 1
+            live.token_generation = self.token_generation
         self.live.append(live)
         if req is not None:
             req.req_pool_idx = live.row

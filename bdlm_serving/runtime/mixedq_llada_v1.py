@@ -354,7 +354,7 @@ def _device_wave_edits(drafts, confidence, calls, states):
 
 
 def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=False, packed_logits=False,
-                           device_edit_states=None):
+                           device_edit_states=None, carry_context=None):
     """Stage the sampled rows' FP32 confidence and top token once per decoder wave."""
     if packed_logits:
         if logits.shape[0] != sum(len(call.sampled) for call in calls):
@@ -372,6 +372,11 @@ def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=Fals
     drafts, confidences = zip(*(_draft_confidence(piece) for piece in pieces))
     drafts = torch.cat(drafts)
     confidences = torch.cat(confidences)
+    if carry_context is not None:
+        from .mixedq_gpu_inputs import settle
+        if packed_logits:
+            selected_rows = carry_context[-1]
+        return settle(drafts, confidences, calls, selected_rows, carry_context[:-1])
     if device_edit_states is not None:
         return _device_wave_edits(drafts, confidences, calls, device_edit_states)
     drafts = drafts.cpu()

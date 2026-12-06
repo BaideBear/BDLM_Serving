@@ -6,7 +6,7 @@ import triton.language as tl
 
 @triton.jit
 def _expand(src, table, wide, narrow, rows, n, stride0, stride1, owners_max, width,
-            tile: tl.constexpr):
+            tags, tokens, carry: tl.constexpr, tile: tl.constexpr):
     req = tl.program_id(0)
     i = tl.arange(0, tile)
     hdr = src + 2 * rows
@@ -18,6 +18,12 @@ def _expand(src, table, wide, narrow, rows, n, stride0, stride1, owners_max, wid
     pos = tl.load(src + rows + at, at < stop, other=0)
     token = tl.load(src + at, at < stop, other=0)
     ok = (at < stop) & (pos >= 0) & (pos < width) & (owner >= 0) & (owner < owners_max)
+    if carry:
+        generation = tl.load(src + 3*rows + 3*n + 1 + req)
+        idx = owner.to(tl.int64)*64 + pos % 64
+        key = generation.to(tl.int64)*width + pos
+        hit = tl.load(tags+idx, ok, other=-1) == key
+        token = tl.where(hit & ok, tl.load(tokens+idx, hit & ok, other=0), token)
     slot = tl.load(table + owner.to(tl.int64)*stride0 + pos.to(tl.int64)*stride1, ok, other=0)
     tl.store(wide + at, token, at < stop)
     tl.store(wide + rows + at, pos, at < stop)
@@ -65,16 +71,68 @@ def matches(fb, ownership, table):
     return bool((flags.all() & ownership.live_matches(table)).item())
 
 
-def columns(layout, table, *, pinned=False, keep_reference=False):
+def columns(layout, table, *, pinned=False, keep_reference=False, carry=None, generations=()):
     n, rows = len(layout.requests), layout.flat_size
     ptr = layout.request_qo_indptr
     if not n or max(r.actual_q for r in layout.requests) > 64:
         raise ValueError("expected a nonempty private LLaDA decoder wave with <=64 Q per request")
     host = torch.tensor((*layout.input_ids, *layout.positions, *layout.owners, *layout.sequence_ends, *ptr,
-                         *(layout.write_slots if keep_reference else ())),
+                         *(layout.write_slots if keep_reference else ()), *generations),
                         dtype=torch.int32, device="cpu", pin_memory=pinned)
     src = host.to(table.device, non_blocking=True)
     wide = torch.empty(3*rows+2*n, device=table.device, dtype=torch.int64)
     narrow = torch.empty(3*n+1, device=table.device, dtype=torch.int32)
-    _expand[(n,)](src, table, wide, narrow, rows, n, *table.stride(), *table.shape, 64)
+    _expand[(n,)](src, table, wide, narrow, rows, n, *table.stride(), *table.shape,
+                   *(carry if carry else (src, src)), carry is not None, 64)
     return (*wide.split((rows, rows, rows, n, n)), *narrow.split((n, n, n, 1)), src if keep_reference else None)
+
+
+@triton.jit
+def _settle(draft, conf, indices, ptr, ids, positions, owners, generations, tags, tokens, out,
+            mask, width, tile: tl.constexpr):
+    r = tl.program_id(0)
+    lane = tl.arange(0, tile)
+    start, end = tl.load(ptr+r), tl.load(ptr+r+1)
+    t = start + lane
+    live = t < end
+    row = tl.load(indices+t, live, 0)
+    pos = tl.load(positions+row, live, 0)
+    old = tl.load(ids+row, live, 0)
+    prob = tl.load(conf+t, live, -float("inf"))
+    mid = live & (old == mask)
+    first = tl.min(tl.where(mid, lane, 64), 0)
+    first_block = tl.sum(tl.where(lane == first, pos // 32, 0), 0)
+    group = mid & (pos // 32 == first_block)
+    best = tl.max(tl.where(group, prob, -float("inf")), 0)
+    weak = tl.min(tl.where(group & (prob == best), lane, 64), 0)
+    change = (mid & ((prob > 0.85) | ((lane == weak) & (best <= 0.85)))) | (~mid & (prob > 0.50))
+    new = tl.where(change, tl.load(draft+t, live, 0), old).to(tl.int32)
+    idx = tl.load(owners+r)*64 + pos % 64
+    tl.store(tokens+idx, new, live)
+    tl.store(tags+idx, tl.load(generations+r).to(tl.int64)*width + pos, live)
+    tl.store(out+t, new*2 + (prob >= 0.50).to(tl.int32), live)
+
+
+def settle(drafts, conf, calls, indices, context):
+    from itertools import accumulate
+    from .mixedq_llada_v1 import _HostScores, _WaveEdits
+    (ids, positions, owners, generations, tags, tokens, width, mask) = context
+    lengths = [len(c.sampled) for c in calls]
+    ptr = indices.new_tensor([0, *accumulate(lengths)])
+    out = drafts.new_empty(drafts.numel(), dtype=torch.int32)
+    _settle[(len(calls),)](drafts, conf, indices, ptr, ids, positions, owners, generations,
+                           tags, tokens, out, mask, width, 64)
+    packed = out.cpu().tolist()
+    result, start = [], 0
+    for c, n in zip(calls, lengths, strict=True):
+        if n:
+            values = packed[start:start+n]
+            mapping = dict(zip(c.rows, c.inputs, strict=True))
+            olds = [mapping[p] for p in c.sampled]
+            edits = {p: v >> 1 for p, old, v in zip(c.sampled, olds, values) if old != v >> 1}
+            # The paid path only reads confidence for the >=.50 spawn gate.
+            result.append(_WaveEdits(_HostScores([], [v & 1 for v in values]), olds, edits, mask))
+        else:
+            result.append(None)
+        start += n
+    return result
