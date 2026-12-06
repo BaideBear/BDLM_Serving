@@ -103,7 +103,10 @@ def main():
     backend = "sglang_dense_native_generate" if native else "mixedq_sglang_gemma"
     audit_phase(warm, contract.warmup_requests, a.bs, backend)
     out = audit_phase(report, contract.measurement_requests, a.bs, backend)
-    print(json.dumps(dict(method=a.method, batch_size=a.bs, run=a.run.name, **out)))
+    print(json.dumps(dict(schema="gemma-serving-audit-v1", status="measured",
+                          method=a.method, batch_size=a.bs, run=a.run.name,
+                          measurement_input_sha256=contract.measurement_input_sha256,
+                          **out)))
 
 
 if __name__ == "__main__":

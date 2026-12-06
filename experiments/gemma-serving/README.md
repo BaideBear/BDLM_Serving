@@ -137,3 +137,10 @@ the dispatch log, and reconciles request counters with physical decoder
 counters. Only the measurement phase supplies the three reported ratios.
 The command prints aggregates; raw token IDs stay on the cluster. It does
 not accept Optimus proxy runs, qualification runs, partial runs or OOMs.
+
+Use `python -m experiments.gemma-serving.plot_speed SUMMARIES.jsonl OUT` to
+render audited summaries as three panels and a CSV. Supply a failure receipt
+instead of zero metrics for observed OOM (see `archive/gemma-serving-fifo`).
+By default the plot requires every method and concurrency; `--partial` marks
+the figure as partial and leaves missing points blank. Never fill those points
+from a sequential reference or an old single-request response curve.

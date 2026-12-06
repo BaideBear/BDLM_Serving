@@ -1,0 +1,1 @@
+{"schema":"gemma-serving-audit-v1","method":"native","batch_size":64,"status":"oom","run":"native-srt-fifo64-1207-v4","stage":"warmup","failure_sha256":"1e505c34effb395e2a55e55d1e554064f11b588d8d4d352d5e905566d0a94ce2"}

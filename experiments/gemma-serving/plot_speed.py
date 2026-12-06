@@ -1,0 +1,84 @@
+"""Plot sanitized audited FIFO summaries. Missing or OOM points break a line."""
+import argparse
+import csv
+import json
+import math
+from pathlib import Path
+
+SIZES = (2, 4, 8, 16, 32, 64)
+METHODS = {"native": "SGLang native", "optimus": "Optimus IBS", "mixedq": "Mixed-Q"}
+INPUT_SHA = "4025003d89f6c011ec7fdf45ae1465e392ef2bda923d507cc1fd7eacdaa4fdcf"
+METRICS = (("tpf", "M2T / physical decoder forward"),
+           ("tokens_per_second", "Delivered tokens / second"),
+           ("mean_q", "Physical Q / request participation"))
+
+
+def assemble(records, partial):
+    cells = {}
+    for r in records:
+        key = r["method"], r["batch_size"]
+        if key[0] not in METHODS or key[1] not in SIZES or key in cells:
+            raise ValueError(f"unexpected or duplicate cell: {key}")
+        if r["schema"] != "gemma-serving-audit-v1" or not r["run"]:
+            raise ValueError("not an audited summary")
+        if r["status"] == "measured":
+            if (r["requests"] != 2048 or r["full_waves"] < 1 or
+                    r["measurement_input_sha256"] != INPUT_SHA):
+                raise ValueError(f"not the full matched serving workload: {key}")
+            if key[0] == "optimus" and r.get("native_batch_rows_verified") is not True:
+                raise ValueError("Optimus is missing the native engine/row audit")
+            for field, numerator, denominator in (
+                    ("tpf", "m2t", "decoder_F"), ("tokens_per_second", "delivered_tokens", "seconds"),
+                    ("mean_q", "physical_Q", "participations")):
+                value = r[numerator] / r[denominator]
+                if not math.isfinite(value) or value < 0 or not math.isclose(r[field], value):
+                    raise ValueError(f"inconsistent {field} for {key}")
+        elif r["status"] != "oom" or not r.get("failure_sha256"):
+            raise ValueError(f"unsupported or unevidenced status: {key}")
+        cells[key] = r
+    missing = [(m, b) for m in METHODS for b in SIZES if (m, b) not in cells]
+    if missing and not partial:
+        raise ValueError(f"matrix incomplete: {missing}")
+    return cells
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("summaries", type=Path, help="one audited JSON object per line")
+    p.add_argument("output", type=Path)
+    p.add_argument("--partial", action="store_true")
+    a = p.parse_args()
+    records = [json.loads(s) for s in a.summaries.read_text().splitlines() if s.strip()]
+    cells = assemble(records, a.partial)
+    import matplotlib
+    matplotlib.use("agg")
+    import matplotlib.pyplot as plt
+    a.output.mkdir(parents=True, exist_ok=True)
+    with (a.output / "matrix.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(("method", "batch_size", "status", *(k for k, _ in METRICS), "run"))
+        for method in METHODS:
+            for b in SIZES:
+                r = cells.get((method, b), {})
+                w.writerow((method, b, r.get("status", "missing"),
+                            *(r.get(k) if r.get("status") == "measured" else None
+                              for k, _ in METRICS), r.get("run")))
+    fig, axes = plt.subplots(1, 3, figsize=(14, 4.5), layout="constrained")
+    for ax, (field, label) in zip(axes, METRICS):
+        for (method, name), style in zip(METHODS.items(), ("o--", "s--", "D-")):
+            rows = [cells.get((method, b), {}) for b in SIZES]
+            ax.plot(range(6), [r[field] if r.get("status") == "measured" else math.nan
+                               for r in rows], style, label=name)
+        ax.set(xticks=range(6), xticklabels=SIZES, xlabel="Maximum concurrent requests",
+               ylabel=label)
+        ax.grid(axis="y", alpha=.22)
+    axes[0].legend(frameon=False)
+    ooms = [f"{METHODS[m]} BS{b}" for (m, b), r in cells.items() if r["status"] == "oom"]
+    note = ("Partial matrix. " if a.partial else "") + ("OOM: " + ", ".join(ooms) if ooms else "")
+    fig.suptitle("DiffusionGemma serving" + ("\n" + note if note else ""))
+    fig.savefig(a.output / "serving.png", dpi=160)
+    plt.close(fig)
+
+
+if __name__ == "__main__":
+    main()
