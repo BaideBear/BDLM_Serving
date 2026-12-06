@@ -10,6 +10,37 @@ Report decoder M2T per physical decoder forward, committed non-special tokens pe
 
 Mixed-Q policy reference: `mixedq-llada-edge-r2-20261206` (base `f632bffd1e`), fixed-batch interpolation/extrapolation and the +10% headroom policy allowing zero immediate gain; keep model-specific legal actions and real state transitions. No row-map or other opt-in performance experiment is implicit.
 
+### What qualifies as Optimus IBS
+
+Use the original Optimus controller at `7343a37b2a69337caa452f17b59727dc6665f039`.
+Only adapt the Gemma model interface and scale the original chunk offers
+`4/8/16/32` to `32/64/128/256`. There is no IBS 512 tier in this comparison.
+The offers are not hard limits on physical rows. Do not add a budget policy,
+fallback, token filter, or early EOS rule. The FIFO driver supplies the common
+workload and records events; it is not a token selector.
+For timed serving, run the original Optimus scheduling and batching path.
+Reproducing its decisions inside our SGLang runner is not an Optimus speed
+baseline. A serial replay of the original controller is useful for checking
+rows and transitions, but cannot supply throughput for a multi-request batch.
+
+The historical Gemma reference is `bdlm_serving/runtime/diffusiongemma_optimus.py`
+in IBS mode with `caps=()`. It loads the hash-locked Optimus `sequence.py` and
+`unmasking.py`. For each request, `DelayedCacheState.fill_processing_buffers`
+produces the ordered block-local positions. Feed all of `buf[:n]` to the
+decoder (with the Gemma offsets); the original sparse unmasker and
+`update_from_mask` determine acceptance and the next controller state.
+Batch packing may translate addresses, but must preserve every request's row
+sequence. Hashes for our own adapter files alone do not establish this.
+
+Before publishing any new FIFO Optimus result, verify the original controller
+sources and compare its ordered positions against the rows actually presented
+to the decoder at all four offers, including cache refresh, partial windows
+and block completion. Check acceptance and frontier updates with the same
+logits. Previously generated FIFO pilots using `DynamicGemmaRequest`, and the
+subsequent `CombinedRequest._execute_offer` path, are diagnostics only:
+exclude both from baseline tables and plots. This exclusion is scoped to the
+proxy runs, not the separately audited historical single-request results.
+
 ## Profile and response evidence
 
 - The P256 spread TimeDB and its exact retests contain no 64-request slice. Other historical n64 uniform forward probes are capacity/latency evidence only. Do not combine them with the TimeDB or use them as measured TPF.
