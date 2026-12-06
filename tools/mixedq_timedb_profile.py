@@ -30,6 +30,8 @@ def spread_counts(model, requests):
     if not requests:
         return COUNTS[model]
     supported = set(COUNTS[model]) | set(ODD_COUNTS[model])
+    if model == "gemma":
+        supported.add(64)
     if set(requests)-supported:
         raise ValueError("spread requested a batch size outside the registered grid")
     return tuple(sorted(set(requests)))
@@ -80,7 +82,7 @@ def shape_manifest(model, suite, seed, dense=False):
     return cases
 
 
-def fixed_inputs(tokenizer, model, seed, prompt_length=PROMPT):
+def fixed_inputs(tokenizer, model, seed, prompt_length=PROMPT, *, min_count=0):
     # Use ordinary vocabulary IDs, excluding added/reserved/special entries.
     excluded = set(tokenizer.all_special_ids) | set(tokenizer.get_added_vocab().values())
     universe = sorted({i for i in tokenizer.get_vocab().values() if 1024 <= i < 8192} - excluded)
@@ -91,7 +93,7 @@ def fixed_inputs(tokenizer, model, seed, prompt_length=PROMPT):
     for split, shift in (("train", 0), ("holdout", 1)):
         rng = Random(seed+shift)
         prompts = []
-        for i in range(max(COUNTS[model])):
+        for i in range(max(max(COUNTS[model]), min_count)):
             ids = rng.sample(universe, prompt_length-int(bos is not None))
             if bos is not None:
                 ids.insert(0, bos)
@@ -597,7 +599,8 @@ def run(args):
         from transformers import AutoTokenizer
 
         tokenizer = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True, trust_remote_code=False)
-        prompts = fixed_inputs(tokenizer, args.model, args.seed, args.prompt_length)
+        prompts = fixed_inputs(tokenizer, args.model, args.seed, args.prompt_length,
+                              min_count=max(counts, default=0))
     runtime = dict(model=args.model, checkpoint_config=fingerprint(json.loads((args.checkpoint/"config.json").read_text())),
                    upstream=srt.PIN, project_sources=args.project_sources, GPU=str(torch.cuda.get_device_properties(0).uuid),
                    cuda=torch.version.cuda, torch=str(torch.__version__), flashinfer=version("flashinfer-python"),
@@ -754,20 +757,22 @@ def main():
         p.error("CUDA profiler capture needs detailed shape replay")
     if args.logit_workspace_rows and (not args.shape_manifest or not 0 < args.logit_workspace_rows <= ROW_LIMIT):
         p.error("the fixed logits workspace needs an exact Gemma shape replay and valid row capacity")
+    replay = args.shape_manifest or (args.model == "gemma" and args.suite == "spread" and args.reuse_cohort)
     if args.conditioning_workspace_rows and (
-            not args.shape_manifest or not 0 < args.conditioning_workspace_rows <= ROW_LIMIT):
-        p.error("the conditioning workspace needs an exact Gemma shape replay and valid row capacity")
-    if args.conditioning_chunk_rows and (not args.shape_manifest or not 0 < args.conditioning_chunk_rows <= ROW_LIMIT):
-        p.error("conditioning chunks need an exact Gemma shape replay and valid row capacity")
-    if args.snapshot_storage == "cpu" and not args.shape_manifest:
-        p.error("host snapshot storage requires an exact Gemma shape replay")
+            not replay or not 0 < args.conditioning_workspace_rows <= ROW_LIMIT):
+        p.error("the conditioning workspace needs Gemma cohort replay and valid row capacity")
+    if args.conditioning_chunk_rows and (not replay or not 0 < args.conditioning_chunk_rows <= ROW_LIMIT):
+        p.error("conditioning chunks need Gemma cohort replay and valid row capacity")
+    if args.snapshot_storage == "cpu" and not replay:
+        p.error("host snapshot storage requires Gemma cohort replay")
     if args.write_input_manifest:
         if not args.checkpoint or args.preview or args.input_manifest:
             p.error("writing a fixed manifest needs a checkpoint tokenizer")
         from transformers import AutoTokenizer
 
         tokenizer = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True, trust_remote_code=False)
-        prompts = fixed_inputs(tokenizer, args.model, args.seed, args.prompt_length)
+        counts = spread_counts(args.model, args.requests) if args.suite == "spread" else ()
+        prompts = fixed_inputs(tokenizer, args.model, args.seed, args.prompt_length, min_count=max(counts, default=0))
         with args.write_input_manifest.open("x") as outfile:
             for row in prompts["train"]+prompts["holdout"]:
                 emit(outfile, row)
