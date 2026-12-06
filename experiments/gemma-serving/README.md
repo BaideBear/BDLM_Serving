@@ -71,3 +71,27 @@ guard to a different serving implementation as a measured FIFO capacity.
 On n164 these run files are under `gm-bs64-timedb-spread-1206-h0/profile`;
 the SHA-256 of `raw_iterations.jsonl` is
 `bdd485c0172c1ef54a69361251f8ea9d88c6cbffe2ad59ff8970a59ba44a5b24`.
+
+### TimeDB input for the serving comparison
+
+At fixed batch size, `tools/mixedq_timedb_spread.py` seeds the extrema and
+uniform-offer anchors, then fills gaps in log2 physical query rows within
+each execution phase. The ceiling is 200 shapes per batch size, not 200
+linear intervals or 200 timed repeats. At BS64 the manifest has 133 head
+and 67 joint-writeback candidates, covering 197 distinct planned physical
+Q totals. The ten successful shapes above are all head shapes. There is no
+measured BS64 joint-writeback time.
+
+`timing_inputs.py ROOT OUTPUT` assembles the static P256 input from sealed
+raw iterations on n164. It replaces 234 corrected cases by original run
+and case ID. A sample is the median of ten timed whole-iteration records;
+OOMs and skipped shapes are not timings. Accepted shape counts by batch:
+
+| Batch | 1 | 2 | 4 | 8 | 16 | 24 | 32 | 64 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Shapes | 5 | 15 | 53 | 200 | 200 | 200 | 200 | 10 |
+
+The serialized input SHA-256 is
+`c3c1016e7abd43877606b583b85c45aa72ea4148a30ed93dac03ca3c301b3515`.
+These counts are not finite-FIFO throughput results or a count of distinct
+total-Q values after pooling phases.

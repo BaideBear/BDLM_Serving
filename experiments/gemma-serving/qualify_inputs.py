@@ -4,10 +4,10 @@ import hashlib
 import json
 from pathlib import Path
 
-from fifo_contract import apply_gemma_native_template, llada_extension90_task_order, load_extension90_snapshot
-
-
-GEMMA_IDS_SHA = "45eb744f247f15455a34d6d559f46d42479a663a010f8a10df3bba62bfe76b3f"
+if __package__:
+    from .fifo_contract import GEMMA_IDS_SHA, apply_gemma_native_template, llada_extension90_task_order, load_extension90_snapshot
+else:
+    from fifo_contract import GEMMA_IDS_SHA, apply_gemma_native_template, llada_extension90_task_order, load_extension90_snapshot
 
 
 def qualify(corpus, checkpoint, reference):
