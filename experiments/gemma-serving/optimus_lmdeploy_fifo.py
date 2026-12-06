@@ -223,6 +223,11 @@ def _identity_from_meta(
     """
     if not isinstance(meta, Mapping):
         return None
+    if tuple(keys) == ("bdlm_gemma_native_identity",):
+        pair = meta.get(keys[0])
+        if isinstance(pair, (list, tuple)) and len(pair) == 2 and all(type(x) is int for x in pair):
+            return (pair[1], pair[0])  # Native transport stores (session_id, seq_id).
+        return None
     if container is not None:
         nested = meta.get(container)
         if isinstance(nested, Mapping):
@@ -241,6 +246,19 @@ def _identity_from_meta(
 # ----------------------------------------------------------------------
 # hook 1: the real decoder batch entry (F and physical Q)
 # ----------------------------------------------------------------------
+DISPATCH_KEY = "_gemma_fifo_dispatch"
+
+
+def _dispatch_rows(inputs):
+    metas = getattr(inputs, "model_metas", None) or ()
+    tags = [m.get(DISPATCH_KEY) if isinstance(m, Mapping) else None for m in metas]
+    if not any(tag is not None for tag in tags):
+        return None
+    if not all(isinstance(tag, tuple) and len(tag) == 3 for tag in tags):
+        raise FifoLedgerError("incomplete dispatch metadata")
+    return tuple(tags)
+
+
 class ModelBatchTap:
     """Wrap ``InputsMakerAsync.create_model_inputs``.
 
@@ -390,8 +408,19 @@ class ModelBatchTap:
         if self._pending is not None:
             self.pending_after.append(int(self._pending()))
 
+    def dispatch_index(self, tags, inputs_id):
+        if tags is None:
+            return self.index_by_inputs.get(inputs_id)
+        index = tags[0][0]
+        if not (type(index) is int and 0 <= index < len(self.records)):
+            raise FifoLedgerError("unknown dispatch index")
+        expected = tuple((index, r.session_id, r.seq_id) for r in self.records[index].rows)
+        if tags != expected:
+            raise FifoLedgerError("dispatch request order or identity changed")
+        return index
+
     def attach_m2t(self, model_inputs: Any, m2t: Mapping[int, int]) -> None:
-        index = self.index_by_inputs.get(id(model_inputs))
+        index = self.dispatch_index(_dispatch_rows(model_inputs), id(model_inputs))
         if index is None:
             return
         self.m2t_by_forward[index] = dict(m2t)
@@ -444,6 +473,7 @@ class ModelForwardRecord:
     token_rows: int
     seq_length: list[int]
     processing_rows: int | None
+    dispatch_rows: tuple | None = None
 
     @property
     def rows_agree(self) -> bool:
@@ -647,6 +677,7 @@ class ModelForwardTap:
             token_rows=token_rows,
             seq_length=lengths,
             processing_rows=(sum(_tolist(processing)) if processing is not None else None),
+            dispatch_rows=_dispatch_rows(inputs),
         )
         if not record.rows_agree:
             self.errors.append(
@@ -1043,7 +1074,7 @@ class NativeOptimusFifoRunner:
             else:
                 # bridge did not supply it; use the aligned-mask delta recorded
                 # for this forward
-                batch_index = self.batch_tap.index_by_inputs.get(forward.inputs_id)
+                batch_index = self.batch_tap.dispatch_index(forward.dispatch_rows, forward.inputs_id)
                 if batch_index is not None:
                     window.m2t_total += sum(
                         self.batch_tap.m2t_by_forward.get(batch_index, {}).values()
@@ -1240,7 +1271,7 @@ class NativeOptimusFifoRunner:
                 # report is treated the same as no report so a defensive
                 # bridge cannot create a phantom decoder forward.
                 continue
-            batch_index = self.batch_tap.index_by_inputs.get(forward.inputs_id)
+            batch_index = self.batch_tap.dispatch_index(forward.dispatch_rows, forward.inputs_id)
             if batch_index is None:
                 raise FifoLedgerError(
                     f"decoder forward {forward.index} has no matching batch entry; "

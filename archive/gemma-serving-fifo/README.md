@@ -41,6 +41,17 @@ interpreting a change: [paired metrics versus 0%](figures/versus-zero-margin.csv
 
 ## Reading the evidence
 
+Native Optimus BS2 integration check (`gm-optimus-native-bs2-smoke-v7l`,
+n164, not a timing result): the first request has a 122-token prompt. On
+decode the native controller sends positions 0 through 255; the adapter
+expected positions 122 through 377. The native history lengths were `[0,0]`
+and the two physical Q lengths `[256,179]`. Prompt rows and new canvas rows
+share the first native physical block. The adapter rejected it; the first
+unmask observation also fell before its canvas origin. The probe recorded
+one completed decoder call, but not a complete request or valid M2T count.
+Do not count the missing transitions as zeros, drop native-selected prompt
+rows, or change the workload to align prompt lengths.
+
 - [Three-metric comparison](figures/serving.png) and [full matrix](figures/matrix.csv):
   TPF counts M2T per physical decoder forward across the batch. Mean Q is
   physical decoder Q divided by request participations, not by the nominal

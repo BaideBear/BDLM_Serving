@@ -103,6 +103,8 @@ class OptimusEngineGlueTest(unittest.TestCase):
         )
         model_inputs = maker.create_model_inputs([message], True)
         identity = glue.bridge.identities(model_inputs.model_metas)[0]
+        self.assertEqual(glue.batch_tap.identity_rows, 1)
+        self.assertFalse(glue.batch_tap.identity_mismatches)
         event = glue.consume_prefill_event(identity)
         self.assertEqual(identity, (1, 77))
         self.assertEqual(event.true_prompt_ids, (1, 2, 3))

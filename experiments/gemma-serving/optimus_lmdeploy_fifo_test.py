@@ -84,6 +84,20 @@ class FakeMessages(list):
     pass
 
 
+def test_dispatch_survives_device_copy_and_rejects_row_swap():
+    tap = fifo.ModelBatchTap()
+    seqs = [FakeSeq(8, 10), FakeSeq(9, 11)]
+    cpu = FakeModelInputs([4, 4], [8, 8], [4, 4], True)
+    tap._record(seqs, False, cpu)
+    metas = [{fifo.DISPATCH_KEY: (0, s.session_id, s.seq_id)} for s in seqs]
+    device_copy = SimpleNamespace(model_metas=metas)
+    tap.attach_m2t(device_copy, {8: 2, 9: 3})
+    assert tap.m2t_by_forward == {0: {8: 2, 9: 3}}
+    device_copy.model_metas = metas[::-1]
+    with pytest.raises(fifo.FifoLedgerError, match="order or identity"):
+        tap.attach_m2t(device_copy, {9: 3, 8: 2})
+
+
 class FakeInputsMaker:
     """Mirrors InputsMakerAsync.create_model_inputs (incl. decode padding)."""
 

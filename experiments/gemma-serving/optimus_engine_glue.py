@@ -122,6 +122,10 @@ class _EngineLifecycleBatchTap(fifo.ModelBatchTap):
         if is_prefill:
             self.glue.observe_prefill(messages, model_inputs)
         super()._record(messages, is_prefill, model_inputs)
+        # to_device constructs a new ModelInputs; its model_metas survive.
+        record = self.records[-1]
+        for meta, row in zip(model_inputs.model_metas, record.rows, strict=True):
+            meta[fifo.DISPATCH_KEY] = (record.index, row.session_id, row.seq_id)
 
 
 class EngineLifecycleUnmaskTap:

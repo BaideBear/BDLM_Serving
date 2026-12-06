@@ -899,7 +899,10 @@ class OptimusGemmaModelBridge(ModelSlot):
                 for position in native_positions
             ):
                 raise OptimusGemmaModelBridgeError(
-                    f"{rid!r}: native decoder positions are outside active block"
+                    f"{rid!r}: native decoder positions are outside active block "
+                    f"[{origin}, {origin + self.block_length}); "
+                    f"selected={native_positions}, prompt={self.prompt_length(identity)}, "
+                    f"native_history={history_lengths}, q_lengths={q_seqlens}"
                 )
             relative = tuple(position - origin for position in native_positions)
             # Model expression: LMDeploy may provide configured placeholder IDs
