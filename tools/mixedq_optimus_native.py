@@ -150,6 +150,8 @@ def main():
                         help="time the original chunk choice, physical row fill, and complete model inputs")
     parser.add_argument("--elastic-steady-windows", type=int, default=1,
                         help="measure this many contiguous blocks of 32 decoder waves after warmup")
+    parser.add_argument("--elastic-request-count", type=int,
+                        help="measure this many requests to terminal completion after a separate warmup")
     parser.add_argument("--framework-shape-rounds", nargs="+", type=int, default=(),
                         help="archive exact inputs of selected native IBS decoder shapes for framework replay")
     parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="extension90")
@@ -159,6 +161,8 @@ def main():
     args = parser.parse_args()
     if (args.framework_shape_rounds or args.elastic_planner_profile) and args.elastic_corpus is None:
         parser.error("framework or planner diagnostics require the elastic benchmark")
+    if args.elastic_request_count is not None and args.elastic_corpus is None:
+        parser.error("a fixed elastic request count requires a corpus")
     if args.elastic_steady_windows < 1 or (args.elastic_steady_windows > 1 and not args.elastic_corpus):
         parser.error("steady windows require a positive count and the elastic benchmark")
 
@@ -190,7 +194,8 @@ def main():
                         backlog=args.elastic_backlog, trace_admission=args.elastic_admission_trace,
                         profile_forward=args.elastic_forward_profile,
                         framework_shape_rounds=args.framework_shape_rounds,
-                        profile_planner=args.elastic_planner_profile, steady_windows=args.elastic_steady_windows))
+                        profile_planner=args.elastic_planner_profile, steady_windows=args.elastic_steady_windows,
+                        request_count=args.elastic_request_count))
         return
     if args.qualify_t2t is not None:
         os.environ["OPTIMUS_LLADA21_T2T"] = "1"

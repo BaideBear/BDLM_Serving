@@ -1,0 +1,67 @@
+# 服务速度对照：五档请求并发
+
+本轮暂停 runtime 优化。Mixed-Q 从已封存的零显存池预留版本启动，
+不使用工作树里未验证的 segmented KV slots 改动。本轮比较完整服务速度，
+不是相同 decoder Q 的前向验收，不能用这组结果替代原验收。
+
+| 执行路径 | 测试内容 |
+| --- | --- |
+| Mixed-Q | 已封存的 LLaDA 2.1-mini / SGLang Mixed-Q 动态预算与补位 |
+| Optimus | 冻结的 LLaDA 2.1-mini / Optimus IBS + T2T，不改其策略或后端 |
+| FlowBlock | 上游 `Red-EAD/FlowBlock@8f730a2173140792a4324736efdcba27a2bdee75`，LLaDA 2.1-mini；默认 W2，原生静态批处理 |
+| AR | SGLang 原生自回归服务，不开启 speculative decoding；checkpoint 单列 |
+
+Mixed-Q、Optimus 和 AR 的最大活跃请求数是 **16、32、64、128、256**；原生
+FlowBlock 以相同数值作为每个静态批最初提交的请求数。这不是 Q 上限、
+每批的输入行数或 HTTP 客户端线程数。四臂各档均从相同有序 prompt 清单获取
+测量请求，统一贪心、遵守 EOS，目标新 token 上限为 512。三个 LLaDA 臂对齐输入
+token ID；AR 共用 prompt 文本但使用自身 tokenizer，token/s 受 tokenizer
+与模型生成长度影响，不能用它单独做等工作量结论。记录实际输出长度，
+将 requests/s 和完成固定请求数的总墙钟作为同时可比较的指标。
+
+## Timing
+
+- 初始方案：每档先在同一已加载模型上用独立请求预热，预热请求数取
+  `max(256, 2*batch_size)`，另计预热墙钟，不入主表；不复用同一请求的 KV。
+- 计时阶段运行固定 **2,048 个**测量请求，使用相同随机种子的 `extension90`
+  文本顺序循环生成唯一请求 ID。禁用跨请求 prefix cache，防止重复提示让
+  某臂实际跳过 prefill。使用同一张卡配对；两张卡均可用时按 batch 档拆分。
+- 三条动态路径保持待处理队列非空。每有请求结束尽快补位，不等待原来一批全部结束。
+  验证实际 decoder 活跃请求数，不把客户端未完成请求数当成 GPU batch。
+- 主指标是首个测量请求提交到最后一个终态之间的墙钟（含 prefill、补位和
+  最后排空）、requests/s、交付 token/s。另报满载段、排空段、实际
+  batch 直方图、停因、总输出 token。尾段待处理的请求不足一满批是有限
+  工作量的自然结果；不能剔出主计时，也不能将其混成稳态未满批。
+- 记录可审计的 M2T/decoder-forward、实际 decoder Q 时才报 TPF/Q；
+  AR 的输出 tokens/forward 单列，不和 MASK→token 口径混列。
+  失败、OOM、未达到实际满批或欠缺证据，各自明示，不以缩档补数。
+
+## Native FlowBlock
+
+该 pin 的 `dInfer/evaluations/eval_dinfer_sglang.py` 将输入按 `batch_size`
+切片，并等待 `generate` 返回才运行下一片。原生 `flowblock_packed.py`
+为一次 `generate` 固定输入行、cache、block 状态和 `done`，单行结束后
+只跳过，不会从服务队列补位。`decoding/serving.py` 的队列只接收完整
+`generate` 作业，且其 `init_generator` 不选择 Joint FlowBlock。当前
+不能仅靠修改 CLI 或套 HTTP 客户端实现同一 forward 中的动态满批。
+
+本轮按用户指定**保留原生静态批处理，不实现补位层**。完整计时仍覆盖所有
+测量批次；完成较早的行等待本批结束是此路径的固有成本，不删慢行、不以
+实际活跃不足判定其运行失败。表和曲线必须标记 `FlowBlock (static batch)`；
+不把它当成四臂都使用连续补位的等调度对照。
+
+测量入口 `tools.mixedq_flowblock_speed` 保留上游的输入 padding 和整批生成。
+短 prompt 行若因同批长 prompt 的 padding 在原生循环中多算了生成位置，
+保留这部分墙钟；单列上游报告的超长请求数和按 512 截断的输出计数。
+混合语料统一 W2、acceptance ratio 开块阈值 `.8`、解码阈值 `.9`，
+使用上游 `async_packed` 模式；其批间仍是静态的。
+
+## 执行状态
+
+- Optimus 的固定请求入口在 n164 H800-4 完成 `batch_size=16` 的首个正式档：
+  256 条预热耗时 21.48 s，2,048 条测量耗时 129.31 s，
+  15.84 requests/s、623.39 交付 token/s。有至少 16 条未完成请求时，
+  实际满批 2,541/2,544 个 decoder 波。远端 `speed-matrix-optimus-v1-h4/b16`；
+  五档任务使用 `tools/mixedq_optimus_speed_matrix.sh`。
+- FlowBlock 上游提交已传到 n164 并核对工作树干净，计时入口已上传。
+  仍需在独立环境补齐上游 `lm_eval` 等依赖并跑 GPU 冒烟；暂无测速结果。

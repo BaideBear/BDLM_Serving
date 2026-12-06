@@ -16,7 +16,8 @@ SCENARIO = "dataset_sharegpt.model_llada_mini.tp_1"
 
 async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
               prefill_rows=8192, backlog=None, trace_admission=False, profile_forward=False,
-              framework_shape_rounds=(), profile_planner=False, steady_windows=1):
+              framework_shape_rounds=(), profile_planner=False, steady_windows=1,
+              request_count=None):
     from lmdeploy.messages import GenerationConfig, PytorchEngineConfig
     from lmdeploy.pytorch.engine import Engine
     from lmdeploy.pytorch.engine.engine_loop import EngineLoop
@@ -49,6 +50,13 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
     start = finish = steady_boundary = None
     measured = steady_windows*MEASURED
     prefills = 0
+    if request_count is not None and (request_count < 2*concurrency or steady_windows != 1
+                                     or trace_admission or profile_forward or profile_planner
+                                     or framework_shape_rounds):
+        raise ValueError("fixed-request run needs at least two batches and no wave-window profiling")
+    finite_capture = False
+    submitted = finite_cursor = 0
+    completions = []
     original_schedule = ChunkedDecodeScheduler.schedule
     original_outputs = EngineLoop._make_infer_outputs
     original_admission = Scheduler.schedule
@@ -77,7 +85,8 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
         chunk = original_schedule(scheduler, batch_size)
         if current_plan is not None:
             current_plan["chunk_selection_ms"] = (perf_counter_ns()-timestamp)/1e6
-        decisions.append((batch_size, chunk))
+        if request_count is None or finite_capture:
+            decisions.append((batch_size, chunk))
         return chunk
 
     def resolve_filler(maker, *args, **kwargs):
@@ -109,7 +118,7 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
 
     def observed(loop, batched_outputs, running, model_inputs):
         nonlocal waves, start, finish, prefills, steady_boundary
-        if cutoff.is_set():
+        if cutoff.is_set() or (request_count is not None and not finite_capture):
             return original_outputs(loop, batched_outputs, running, model_inputs)
         before = [msg.num_new_tokens for msg in running]
         result = original_outputs(loop, batched_outputs, running, model_inputs)
@@ -143,6 +152,11 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
                 raise RuntimeError("a decoded Optimus wave attempted unconfirmed delivery")
             delivered += sum(int(t) not in special for t in msg.generated_ids[old:])
         waves += 1
+        if request_count is not None:
+            rows.append(dict(round=waves, actual_n=n, actual_q=q, m2t=m2t, committed=delivered,
+                             chunk=chunk, remaining_at_start=request_count-len(completions),
+                             submitted=submitted))
+            return result
         if waves == WARMUP:
             start = perf_counter_ns()
             steady_boundary = start
@@ -201,22 +215,41 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
     tasks = []
     done = None
 
-    async def supply():
+    async def supply(finite_size=None, *, sid_base=0):
+        nonlocal finite_cursor, submitted
         client = engine.create_instance()
         settings = GenerationConfig(max_new_tokens=CAP, stop_token_ids=[156892], temperature=1., top_k=1)
         while not cutoff.is_set():
-            sid, (task, ids) = next(generator)
+            if finite_size is None:
+                sid, (task, ids) = next(generator)
+            else:
+                if finite_cursor >= finite_size:
+                    return
+                offset = finite_cursor
+                finite_cursor += 1
+                sid = sid_base+offset
+                task, ids = prompts[offset % len(prompts)]
+                submitted_at = perf_counter_ns()
+                if finite_capture:
+                    submitted += 1
             active[sid] = task
             stream = client.async_stream_infer(sid, input_ids=list(ids), gen_config=settings,
                                                sequence_start=True, sequence_end=True, stream_output=True)
+            last = None
             try:
                 async for output in stream:
                     if output.status.name not in {"SUCCESS", "FINISH"}:
                         raise RuntimeError(f"Optimus session {sid} returned {output.status.name}")
+                    last = output.status.name
             finally:
                 await stream.aclose()
                 await client.async_end(sid)
                 active.pop(sid)
+            if finite_size is not None and last != "FINISH":
+                raise RuntimeError(f"Optimus session {sid} ended without FINISH")
+            if finite_capture:
+                completions.append(dict(offset=offset, task=task,
+                                        elapsed_ms=(perf_counter_ns()-submitted_at)/1e6))
 
     try:
         engine = Engine.from_pretrained(str(checkpoint), engine_config=config)
@@ -224,13 +257,30 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
         # client only after its terminal notification leaves the native prefetch
         # with nothing to admit during the intervening decoder steps.
         suppliers = concurrency + (min(concurrency, 32) if backlog is None else backlog)
-        tasks = [asyncio.create_task(supply()) for _ in range(suppliers)]
-        done = asyncio.create_task(cutoff.wait())
-        completed, _ = await asyncio.wait([done, *tasks], return_when=asyncio.FIRST_COMPLETED)
-        for task in completed:
-            task.result()
-        if not cutoff.is_set() or len(rows) != measured:
-            raise RuntimeError("Optimus did not complete its measured decoder window")
+        if request_count is None:
+            tasks = [asyncio.create_task(supply()) for _ in range(suppliers)]
+            done = asyncio.create_task(cutoff.wait())
+            completed, _ = await asyncio.wait([done, *tasks], return_when=asyncio.FIRST_COMPLETED)
+            for task in completed:
+                task.result()
+            if not cutoff.is_set() or len(rows) != measured:
+                raise RuntimeError("Optimus did not complete its measured decoder window")
+        else:
+            warm_count = max(256, 2*concurrency)
+            warm_start = perf_counter_ns()
+            tasks = [asyncio.create_task(supply(warm_count)) for _ in range(suppliers)]
+            await asyncio.gather(*tasks)
+            warm_seconds = (perf_counter_ns()-warm_start)/1e9
+            finite_cursor = 0
+            finite_capture = True
+            start = perf_counter_ns()
+            tasks = [asyncio.create_task(supply(request_count, sid_base=warm_count)) for _ in range(suppliers)]
+            await asyncio.gather(*tasks)
+            finish = perf_counter_ns()
+            finite_capture = False
+            if (submitted != request_count or not rows or active
+                    or sorted(x["offset"] for x in completions) != list(range(request_count))):
+                raise RuntimeError("Optimus did not finish the registered fixed workload")
     finally:
         for task in tasks:
             task.cancel()
@@ -269,6 +319,15 @@ async def run(checkpoint, source, corpus, seed, cohort, concurrency, out, *,
                   wall_ms=1000*wall, actual_q=sum(r["actual_q"] for r in rows),
                   artifacts_sha256=loaded_artifacts,
                   window_boundaries=f"after completed decoder waves {WARMUP} and {WARMUP+measured}")
+    if request_count is not None:
+        eligible = [r for r in rows if r["remaining_at_start"] >= concurrency]
+        report.update(request_count=request_count, requests_per_s=request_count/wall,
+                      warmup_requests=warm_count, warmup_seconds=warm_seconds,
+                      window_boundaries="first submit through all measured sessions closed",
+                      occupancy_when_work_remains=dict(Counter(r["actual_n"] for r in eligible)))
+        with (out/"completions.jsonl").open("x") as stream:
+            for row in completions:
+                print(json.dumps(row), file=stream)
     if steady:
         for block in steady:
             start_ix = block["first_round"]

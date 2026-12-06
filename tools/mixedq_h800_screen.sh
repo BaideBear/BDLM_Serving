@@ -549,6 +549,7 @@ for backend in "$@"; do
       if [[ ${OPTIMUS_FORWARD_PROFILE:-0} == 1 ]]; then args+=(--elastic-forward-profile); fi
       if [[ ${OPTIMUS_PLANNER_PROFILE:-0} == 1 ]]; then args+=(--elastic-planner-profile); fi
       if [[ -n ${OPTIMUS_STEADY_WINDOWS:-} ]]; then args+=(--elastic-steady-windows "$OPTIMUS_STEADY_WINDOWS"); fi
+      if [[ -n ${OPTIMUS_REQUEST_COUNT:-} ]]; then args+=(--elastic-request-count "$OPTIMUS_REQUEST_COUNT"); fi
       if [[ -n ${OPTIMUS_FRAMEWORK_SHAPE_ROUNDS:-} ]]; then
         read -r -a framework_shape_rounds <<< "$OPTIMUS_FRAMEWORK_SHAPE_ROUNDS"
         args+=(--framework-shape-rounds "${framework_shape_rounds[@]}")
