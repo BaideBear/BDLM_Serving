@@ -88,8 +88,10 @@ def main():
     if native:
         qual = load("fifo/qualification.json")
         require(qual["performance_qualified"], "native failed qualification")
-    warm = load("fifo/warmup.json" if native else f"{a.bs}-warmup.json")
-    report = load("fifo/result.json" if native else f"{a.bs}-measurement.json")
+    warm_path = a.run / ("fifo/warmup.json" if native else f"{a.bs}-warmup.json")
+    report_path = a.run / ("fifo/result.json" if native else f"{a.bs}-measurement.json")
+    warm_bytes, report_bytes = warm_path.read_bytes(), report_path.read_bytes()
+    warm, report = json.loads(warm_bytes), json.loads(report_bytes)
     require(report["status"] == "complete" and report["formal_finite_fifo"] is True and
             report["measurement_input_sha256"] == contract.measurement_input_sha256 and
             report["contract_sha256"] == contract.contract_sha256, "not a formal contract run")
@@ -106,6 +108,8 @@ def main():
     print(json.dumps(dict(schema="gemma-serving-audit-v1", status="measured",
                           method=a.method, batch_size=a.bs, run=a.run.name,
                           measurement_input_sha256=contract.measurement_input_sha256,
+                          warmup_sha256=sha256(warm_bytes).hexdigest(),
+                          result_sha256=sha256(report_bytes).hexdigest(),
                           **out)))
 
 

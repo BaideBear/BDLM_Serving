@@ -3,7 +3,7 @@ native,2,missing,,,,
 native,4,missing,,,,
 native,8,measured,574.1196120689655,99.6794501011496,256.0,gm-native-fifo-bs8-formal-v1
 native,16,measured,1135.995735607676,99.35933431304478,256.0,gm-native-fifo-bs16-formal-v1
-native,32,missing,,,,
+native,32,measured,2157.0121457489877,98.74578784837564,256.0,gm-native-fifo-bs32-formal-v1
 native,64,oom,,,,native-srt-fifo64-1207-v4
 optimus,2,missing,,,,
 optimus,4,missing,,,,
