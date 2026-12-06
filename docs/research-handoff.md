@@ -1,5 +1,7 @@
 # 单请求预算实验：共识与交接
 
+2026-12-06：[SGLang v1.0.0 的 LLaDA logits 后处理移植与 H800 整队列对比](../experiments/runtime_edge/UPSTREAM-LLADA.md)。候选用开关启用，不替换已冻结的默认实现。
+
 2026-12-06：[LLaDA 2.1-mini Mixed-Q 五档服务速度冻结版](../experiments/fixed_batch_edge/README.md)，标签 `mixedq-llada-edge-r2-20261206`。以同一标签下的执行代码、五方法数表及 H800 实测回执为准。
 
 归档主线：`BaideBear/BDLM_Serving:main`；原研究分支 `T2T_experiments` 的路径与历史保留。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。

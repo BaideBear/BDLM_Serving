@@ -19,13 +19,17 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
 
 
 def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=False, device_validation=False,
-                        compact_ownership=False, split_read_prefix=False, bind_clock=None, device_prefix_cache=None):
+                        compact_ownership=False, split_read_prefix=False, bind_clock=None, device_prefix_cache=None,
+                        checked_layout=None):
     """Bind one canonical request-ordered layout and check live device ownership."""
     if split_read_prefix and not (compact_ownership and reuse_read_ownership and not device_validation):
         raise ValueError("split read prefixes require the separate compact ownership check")
     if device_prefix_cache is not None and not (split_read_prefix and backend == "flashinfer_fa2"):
         raise ValueError("device prefix cache requires split read prefixes and FA2")
-    identity = tuple(range(layout.flat_size))
+    reuse_bounds = checked_layout is not None
+    if reuse_bounds and (checked_layout[0] is not layout or checked_layout[1] != forward_batch.token_to_kv_pool.size):
+        raise ValueError("checked private layout or slot bound changed before binding")
+    identity = None if reuse_bounds else tuple(range(layout.flat_size))
     return _bind_layout(
         forward_batch, backend, 16, 4, 128, None, [r.actual_q for r in layout.requests], layout.positions,
         layout.write_slots, tuple(len(g.query_positions) for g in layout.groups),
@@ -33,7 +37,7 @@ def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=
         () if split_read_prefix else [(g.request_index, g.read.positions) for g in layout.groups],
         identity, identity, ownership_plan=layout if reuse_read_ownership or device_validation else None,
         private_device_validation=device_validation, compact_ownership=compact_ownership,
-        bind_clock=bind_clock, device_prefix_cache=device_prefix_cache)
+        bind_clock=bind_clock, device_prefix_cache=device_prefix_cache, private_bounds_checked=reuse_bounds)
 
 
 def _prompt_layout(jobs, *, request_offset=0):
@@ -121,7 +125,7 @@ def selective_decoder_logits(runner):
 def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
                  qlens, reads, groups, pack, restore, *, ownership_plan=None, prompt_suffix=None,
                  private_device_validation=False, prompt_owners=None, compact_ownership=False, bind_clock=None,
-                 device_prefix_cache=None):
+                 device_prefix_cache=None, private_bounds_checked=False):
     import torch
     from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
     from sglang.srt.mem_cache.memory_pool import MHATokenToKVPool
@@ -143,11 +147,11 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     if fb.extend_num_tokens != rows:
         raise ValueError("ForwardBatch extend lengths differ from the real row counts")
     # Slot zero is SRT's dummy row. Reject all bad addresses before any write.
-    if prompt_owners is None:
+    if prompt_owners is None and not private_bounds_checked:
         for slots in reads:
             if min(slots) <= 0 or max(slots) > pool.size:
                 raise ValueError("an attention group references a dummy or out-of-pool slot")
-    elif len(set(writes)) != rows or min(writes) <= 0 or max(writes) > pool.size:
+    elif prompt_owners is not None and (len(set(writes)) != rows or min(writes) <= 0 or max(writes) > pool.size):
         # Full prompt read groups are prefixes of these exact writes.
         raise ValueError("prompt writes alias or reference a dummy or out-of-pool slot")
     def check(t, values, label):
@@ -229,6 +233,8 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     result.hq, result.hkv, result.dim = hq, hkv, dim
     result.scale = float(dim ** -0.5 if scale is None else scale)
     def perm(order):
+        if order is None and private_bounds_checked:
+            return None
         if order == tuple(range(rows)):
             return None
         return torch.tensor(order, dtype=torch.long, device=device)

@@ -427,6 +427,9 @@ class _Driver:
         if host_edit_selection and not batch_frozen_sampling:
             raise ValueError("host edit selection requires the batched frozen sampler")
         self.host_edit_selection = host_edit_selection
+        self.stage_wave_edits = host_edit_selection and environ.get("MIXEDQ_STAGE_WAVE_EDITS") == "1"
+        self.device_wave_edits = host_edit_selection and environ.get("MIXEDQ_DEVICE_WAVE_EDITS") == "1"
+        self.reuse_bind_bounds = environ.get("MIXEDQ_REUSE_BIND_BOUNDS") == "1"
         if reuse_read_ownership and not (schedule_transport and frozen):
             raise ValueError("KV ownership reuse requires the frozen SGLang transport")
         self.reuse_read_ownership = reuse_read_ownership
@@ -642,6 +645,7 @@ class _Driver:
             raise ValueError("mixed prefill requires direct frozen decoder jobs")
         plan = None
         layout = None
+        checked_layouts = [] if getattr(self, "reuse_bind_bounds", False) else None
         compact_rows = None
         all_jobs = [*jobs, *prompt_jobs] if prompt_jobs else jobs
         kv_only = selected is None and self.prefill_kv_only
@@ -684,7 +688,7 @@ class _Driver:
                         selected, committed_prefix=_slot_prefix if self.use_slot_prefix else _committed_prefix,
                         max_slot=self.runner.token_to_kv_pool.size, split_read_prefix=self.split_private_read_prefix,
                         bounded_prefix_scan=self.bounded_prefix_scan, phase_profile=layout_phases,
-                        prefix_alias_index=prefix_alias_index)
+                        prefix_alias_index=prefix_alias_index, checked_layouts=checked_layouts)
                     if profile is not None:
                         if layout_phases is not None:
                             profile["layout_thread_phases_ns"] = layout_phases
@@ -801,6 +805,7 @@ class _Driver:
                     from .mixedq_srt import bind_private_layout
 
                     bound = bind_private_layout(batch, layout, self.backend,
+                                                checked_layout=checked_layouts[0] if checked_layouts else None,
                                                 device_validation=self.private_device_validation,
                                                 compact_ownership=self.compact_private_ownership,
                                                 split_read_prefix=self.split_private_read_prefix,
@@ -944,14 +949,14 @@ class _Driver:
         ), self.prefill_max_requests)):
             self.pay_prompt_jobs(jobs)
 
-    def sampled_scores(self, logits, calls, plan):
+    def sampled_scores(self, logits, calls, plan, *, device_edit_states=None):
         if not self.batch_frozen_sampling:
             return (None,) * len(calls)
         from .mixedq_llada_v1 import collect_sampled_scores
 
         return collect_sampled_scores(logits, calls, plan.request_qo_indptr,
                                       host_edit_selection=self.host_edit_selection,
-                                      packed_logits=self.decoder_compact_logits)
+                                      packed_logits=self.decoder_compact_logits, device_edit_states=device_edit_states)
 
     def decode(self, *, one_wave=False, budget_source=None, ordered_budget_source=None, eligible=None,
                prompt_jobs=(), ordered_budget_validator=None, record_trace=True):
@@ -1018,7 +1023,15 @@ class _Driver:
                 self.settle_prompt_jobs(prompt_jobs)
             payment_profile = [] if self.profile_settlement else None
             settlement_start = perf_counter_ns() if payment_profile is not None else 0
-            sampled_scores = self.sampled_scores(logits, quotes, plan)
+            device_edits = self.frozen and getattr(self, "device_wave_edits", False)
+            if device_edits:
+                sampled_scores = self.sampled_scores(logits, quotes, plan, device_edit_states=[r.state for r in ready])
+            else:
+                sampled_scores = self.sampled_scores(logits, quotes, plan)
+            staged_edits = self.frozen and (getattr(self, "stage_wave_edits", False) or device_edits)
+            if staged_edits and not device_edits:
+                from .mixedq_llada_v1 import prepare_wave_edits
+                sampled_scores = prepare_wave_edits(selected, sampled_scores)
             if payment_profile is not None:
                 score_ns = perf_counter_ns()-settlement_start
                 commit_ns = audit_ns = 0
@@ -1051,7 +1064,10 @@ class _Driver:
                     tail_slots = tuple(live.slots[successor:successor+B]) if resident_tail else ()
                 begin = perf_counter_ns() if payment_profile is not None else 0
                 if self.frozen:
-                    if self.decoder_compact_logits:
+                    if staged_edits:
+                        # Payment uses this only as the identity of the paid scores.
+                        request_logits = sampled_scores[i]
+                    elif self.decoder_compact_logits:
                         stop = sampled_offset+len(call.sampled)
                         request_logits = logits[sampled_offset:stop]
                         sampled_offset = stop

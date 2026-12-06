@@ -223,6 +223,29 @@ class _HostScores:
     confidence: list
 
 
+class _WaveEdits(NamedTuple):
+    scores: _HostScores
+    olds: list
+    edits: dict
+    mask: int
+
+
+def prepare_wave_edits(selected, scores):
+    """Stage host decisions before mutating any request. Project/sample still verify payment."""
+    out = []
+    for (live, call, _), score in zip(selected, scores, strict=True):
+        if not call.sampled:
+            out.append(None)
+            continue
+        if not isinstance(score, _HostScores):
+            raise ValueError("batched settlement requires host scores")
+        ctrl = live.state.ctrl
+        olds = [ctrl.ids[p] for p in call.sampled]
+        edits = _select_host_edits(call.sampled, olds, score, ctrl.mask_id)
+        out.append(_WaveEdits(score, olds, edits, ctrl.mask_id))
+    return out
+
+
 def _select_host_edits(sampled, old_ids, scores, mask_id):
     owner = next((pos // B for pos, old in zip(sampled, old_ids, strict=True) if old == mask_id), None)
     weak = None
@@ -248,7 +271,49 @@ def sampled_decoder_rows(calls, qo_indptr):
                  for p in call.sampled)
 
 
-def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=False, packed_logits=False):
+def _joint_transfers(drafts, confidence, old, pos, owner, mask, count):
+    """Ragged equivalent of SGLang JointThreshold, with our owner/tie semantics."""
+    is_mask = old == mask
+    block = pos // B
+    sentinel = torch.iinfo(torch.long).max
+    first = torch.full((count,), sentinel, device=pos.device)
+    first.scatter_reduce_(0, owner, torch.where(is_mask, block, sentinel), reduce="amin")
+    eligible = is_mask & (block == first[owner])
+    best = confidence.new_full((count,), -float("inf"))
+    best.scatter_reduce_(0, owner, torch.where(eligible, confidence, -float("inf")), reduce="amax")
+    weak = eligible & (confidence == best[owner]) & (confidence <= _MASK_THRESHOLD)
+    rank = torch.arange(old.numel(), device=old.device)
+    fallback = torch.full_like(first, sentinel)
+    fallback.scatter_reduce_(0, owner, torch.where(weak, rank, sentinel), reduce="amin")
+    transfer = torch.where(is_mask, confidence > _MASK_THRESHOLD, confidence > .50) | (rank == fallback[owner])
+    return torch.where(transfer, drafts, old)
+
+
+def _device_wave_edits(drafts, confidence, calls, states):
+    # Only sampled rows go through LM postprocessing, including for a 2B call.
+    host = []
+    parts = []
+    for i, (call, state) in enumerate(zip(calls, states, strict=True)):
+        olds = [state.ctrl.ids[p] for p in call.sampled]
+        parts.append(olds)
+        host.extend((o, p, i, state.mask_id) for o, p in zip(olds, call.sampled))
+    old, pos, owner, mask = torch.tensor(host, dtype=torch.long, device=drafts.device).T
+    updates = _joint_transfers(drafts.flatten(), confidence.flatten(), old, pos, owner, mask, len(calls))
+    # One return transfer; keep gate confidence bitwise FP32 (including >= .50).
+    packet = torch.stack((updates.int(), confidence.flatten().view(torch.int32))).cpu()
+    ids = packet[0].tolist()
+    conf = packet[1].view(torch.float32).tolist()
+    start, out = 0, []
+    for c, state, olds in zip(calls, states, parts, strict=True):
+        end = start + len(olds)
+        edits = {p: v for p, o, v in zip(c.sampled, olds, ids[start:end]) if o != v}
+        out.append(_WaveEdits(_HostScores([], conf[start:end]), olds, edits, state.mask_id) if olds else None)
+        start = end
+    return out
+
+
+def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=False, packed_logits=False,
+                           device_edit_states=None):
     """Stage the sampled rows' FP32 confidence and top token once per decoder wave."""
     if packed_logits:
         if logits.shape[0] != sum(len(call.sampled) for call in calls):
@@ -264,8 +329,12 @@ def collect_sampled_scores(logits, calls, qo_indptr, *, host_edit_selection=Fals
         pieces = (logits.index_select(0, indices) for indices in selected_rows.split(128))
     # Bound the temporary full-vocabulary FP32 tensors independently of physical batch size.
     drafts, confidences = zip(*(_draft_confidence(piece) for piece in pieces))
-    drafts = torch.cat(drafts).cpu()
-    confidences = torch.cat(confidences).cpu()
+    drafts = torch.cat(drafts)
+    confidences = torch.cat(confidences)
+    if device_edit_states is not None:
+        return _device_wave_edits(drafts, confidences, calls, device_edit_states)
+    drafts = drafts.cpu()
+    confidences = confidences.cpu()
     if host_edit_selection:
         drafts = drafts.flatten().tolist()
         confidences = confidences.flatten().tolist()
@@ -314,13 +383,15 @@ class _Payment:
     def sample(self, logits, rows, sampled, old_ids, mask_id):
         if not self.used or logits is not self.logits:
             raise RuntimeError("Sampler received unpaid logits")
-        host_scores = isinstance(self.sampled_scores, _HostScores)
-        if self.sampled_scores is None:
+        staged = self.sampled_scores if type(self.sampled_scores) is _WaveEdits else None
+        scores = staged.scores if staged is not None else self.sampled_scores
+        host_scores = isinstance(scores, _HostScores)
+        if scores is None:
             token, conf = _draft_confidence(logits[[rows.index(p) for p in sampled]])
         elif tuple(sampled) != self.call.sampled:
             raise RuntimeError("Paid sampler rows differ from the frozen controller")
         elif host_scores:
-            conf = self.sampled_scores.confidence
+            conf = scores.confidence
         else:
             token, conf = self.sampled_scores
         if self.gate_rows:
@@ -328,6 +399,10 @@ class _Payment:
             accepted = (sum(conf[i] >= .50 for i in observed) if host_scores
                         else int((conf[observed] >= .50).sum().item()))
             self.spawn_fired = 5*accepted >= 4*len(observed)
+        if staged is not None:
+            if staged.olds != old_ids or staged.mask != mask_id:
+                raise RuntimeError("staged edits no longer match the paid token inputs")
+            return staged.edits
         if host_scores:
             return _select_host_edits(sampled, old_ids, self.sampled_scores, mask_id)
         return select_edits(sampled, old_ids, token.T, conf.T, mask_id)

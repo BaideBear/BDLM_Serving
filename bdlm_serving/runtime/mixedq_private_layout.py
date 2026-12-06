@@ -140,7 +140,7 @@ class PrefixAliasIndex:
 
 def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix_facts=False,
                            split_read_prefix=False, bounded_prefix_scan=False, phase_profile=None,
-                           prefix_alias_index=None):
+                           prefix_alias_index=None, checked_layouts=None):
     """Resolve physical groups independently of the frozen projection's read witness."""
     if bounded_prefix_scan and not split_read_prefix:
         raise ValueError("bounded prefix scan requires split read prefixes")
@@ -310,6 +310,8 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
         raise PlanLimitExceeded("private decoder batch lies outside the bounded layout")
     layout = PrivateDecoderLayout(tuple(requests), tuple(groups), tuple(positions), tuple(writes), tuple(qptr),
                                   tuple(inputs), tuple(owners), tuple(ends), prefix_groups, slot_prefix_groups)
+    if checked_layouts is not None:
+        checked_layouts.append((layout, max_slot))
     if phase:
         phase_profile.update(phases, final_output=thread_time_ns()-stamp, requests=len(requests))
     return layout
