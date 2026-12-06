@@ -53,7 +53,7 @@ def _identity(value: Identity | Sequence[Any] | Mapping[str, Any] | Any) -> Iden
 
 def _one_tensor(value: Any, *, source: str, dtype: torch.dtype = torch.long) -> torch.Tensor:
     if isinstance(value, torch.Tensor):
-        row = value.detach().to(device="cpu", dtype=dtype)
+        row = value.detach().to(dtype=dtype)
     else:
         row = torch.tensor(value, dtype=dtype)
     if row.ndim != 2 or row.shape[0] != 1:
@@ -291,10 +291,6 @@ class OptimusGemmaEncoderKVBridge:
             self.block_length,
             1,
         )
-        if not torch.equal(_prepared_ids, ids[:, -self.block_length:]):
-            raise OptimusGemmaEncoderError(
-                "native encoder preparation did not preserve the commit block"
-            )
         if not torch.equal(_prepared_ids, ids):
             raise OptimusGemmaEncoderError(
                 "native encoder preparation did not preserve the prompt"
@@ -353,6 +349,9 @@ class OptimusGemmaEncoderKVBridge:
             source="engine.full_encoder_attention_mask",
             dtype=torch.long,
         )
+        ids = ids.to(old_ids.device)
+        positions = positions.to(old_positions.device)
+        mask = mask.to(old_mask.device)
         self._aligned(ids, positions, mask)
         if int(cache.get_seq_length()) != int(old_ids.shape[1]):
             raise OptimusGemmaEncoderError("cache and native input ledger disagree")

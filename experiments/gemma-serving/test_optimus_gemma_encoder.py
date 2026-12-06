@@ -14,6 +14,13 @@ def transformers_diffusion_gemma():
 
 
 class OptimusGemmaEncoderTest(unittest.TestCase):
+    def test_input_normalization_keeps_device(self):
+        from optimus_gemma_encoder import _one_tensor
+        source = torch.empty((1, 8), device="meta", dtype=torch.int32)
+        normalized = _one_tensor(source, source="embedding input")
+        self.assertEqual(normalized.device, source.device)
+        self.assertEqual(normalized.dtype, torch.long)
+
     def test_identity_helper_is_required_not_guessed(self):
         from optimus_gemma_encoder import (
             OptimusGemmaEncoderError,
