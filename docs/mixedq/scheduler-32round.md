@@ -4059,6 +4059,39 @@ Q488 的次窗匹配 Q 且墙钟少 35.15%，首窗仍不匹配；两者均未�
 复现用 `SCHEDULER_HISTORICAL_CLOSING_DIAGNOSTIC=1` 与 `host-kv-match32`；
 启动器核验历史表 SHA，等 Q 汇总器将该 SHA 标成诊断，不允许作为上线门槛通过。
 
+##### 32 并发：当前运行时的收尾采样与留出
+
+H800-4，LLaDA 2.1-mini，沿用与 8 并发相同的诊断执行器和当前 KV-only prefill，
+不读取历史 n32 收尾表来选择执行方案。预先固定训练队列种子 `20261204` 及实算总 Q
+目标 384/480/576；独立队列种子 `20261207` 留出 Q432/528。每档预热 8 波，取
+首个 32 波窗口。五档的 160 波均命中相应实算 Q，均在执行前判为收尾，并在执行后确认。
+
+| 训练实算 Q | 收尾波 | Decoder 路径 P50 / P95 (ms) | GPU 前向 P50 / P95 (ms) |
+| ---: | ---: | ---: | ---: |
+| 384 | 32 | 27.36 / 34.52 | 19.08 / 19.92 |
+| 480 | 32 | 29.29 / 36.76 | 20.24 / 20.57 |
+| 576 | 32 | 30.89 / 37.67 | 21.11 / 21.64 |
+
+| 留出实算 Q | 覆盖 | Decoder 绝对误差 P50 / P95 | GPU 前向绝对误差 P50 / P95 |
+| ---: | ---: | ---: | ---: |
+| 432 | 32/32 | 5.19% / 10.67% | 2.70% / 5.14% |
+| 528 | 32/32 | 5.03% / 13.34% | 2.40% / 5.16% |
+| 合计 | 64/64 | 5.04% / 13.13% | 2.62% / 5.14% |
+
+直接按 Q 插值，覆盖率达到 100%，但 decoder 路径仍未过 P50 ≤5%、P95 ≤10% 的
+留出门槛，不接入正式 TimeDB。以每波 `decoder 路径时长 − GPU 前向时长` 的差值
+做诊断，两档绝对误差 P95 分别为 3.75 和 4.80 ms；GPU 前向单独仅为 0.96 和
+1.01 ms。差值并不是纯 CPU 时间，含发射、等待和采样等成本。下一步先测量波次准备与
+采样结算，不再把模型前向当作当前 n32 误差的唯一来源。本试验不是在线速度验收。
+
+回执 `scheduler-light-closing-profile32-20261206-q{384,480,576,432,528}-h4/`；
+五臂均退出 0 并独立验证 holder 恢复。审计
+`scheduler-light-closing-profile32-20261206-h4-audit.json`，SHA-256
+`7485d5ac1ce28f129c885e0e362a45a6499d0748990de16225bbbfcc34aa2bd9`。
+入口为 `host-kv-match32` 加 `SCHEDULER_COMBINED_HOST_KV=1`、
+`SCHEDULER_PROFILE_CLOSING_COORDINATE=1`、`HOST_KV_ROW_TARGET` 和
+`SCHEDULER_CLOSING_PROFILE_SEED`；复算用 `tools.mixedq_llada_closing_profile --train … --holdout …`。
+
 ##### 8 并发：收尾时延的真机采样
 
 在同一 H800-4 运行时上，用 `SCHEDULER_PROFILE_CLOSING_COORDINATE=1` 从每个请求的
