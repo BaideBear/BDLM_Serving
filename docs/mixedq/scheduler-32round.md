@@ -4103,6 +4103,27 @@ n164 两臂为 `light-closing-bind32-launch-RRWd38-{20261204,20261207}-h4/`；
 SHA-256 `3f1419cacfe61576cfe6750fab36e01286e91e525228d855bf58301115c82efe`。
 复算用 `tools.mixedq_llada_closing_profile --bind …`。
 
+在 H800-4 上固定队列 `20261207` 与每波实算 Q480，先跑 pinned 非阻塞上传，再跑
+原阻塞上传，均计量连续两个 32 波窗。只改变有待验 prefill 时的 decoder 整数列
+上传方式；两臂都启用相同的就绪探针，保留 KV 所有权与有限值检查。表中箭头统一为
+原阻塞 → pinned，子阶段为命中波的 P50，整波为窗口平均，单位 ms。
+
+| 窗口 | 候选命中 | `ForwardBatch` 构造 | 构造后至主机字段检查 | 布局完成至发射前校验完成 | 整波 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 首窗 | 31/32 | 2.404 → 0.222 | 0.218 → 2.086 | 3.747 → 3.573 | 61.34 → 76.40 |
+| 次窗 | 27/32 | 1.090 → 0.220 | 0.238 → 1.107 | 2.558 → 2.541 | 50.76 → 49.67 |
+
+每窗实算 decoder Q 均为 15,360，两臂逐窗工作量、采样和布局指纹、90 题回执一致。
+次窗构造减少 0.870 ms，紧接的区间增加 0.869 ms；首窗也是等待后移为主。首窗整波
+增加约 15 ms，与独立 prefill 增量 15.10 ms 同量级，不能归为上传变更。未见可复现的
+整波收益，保持关闭；这是内部定位，不是 Optimus 在线验收。若继续优化，应将更多
+独立主机工作放在发射前屏障之前，并明确验证可重叠时长，而不是只把拷贝改为非阻塞。
+
+n164 两臂为 `light-closing-pinned32-20261206-launch-g2zXS1-{candidate,control}-h4/`，
+均退出 0、恢复 4 卡 holder。审计 `light-closing-pinned32-20261206-launch.g2zXS1/pinned-audit.json`，
+SHA-256 `4d548795882527853426f199215ef98e02f5bf98c98704972fc8152f23d601e3`；
+复算用 `tools.mixedq_prompt_trace_report --decoder-pinned-upload-ab CANDIDATE CONTROL`。
+
 ##### 8 并发：收尾时延的真机采样
 
 在同一 H800-4 运行时上，用 `SCHEDULER_PROFILE_CLOSING_COORDINATE=1` 从每个请求的
