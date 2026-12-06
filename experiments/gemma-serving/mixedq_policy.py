@@ -752,7 +752,7 @@ class EdgeR2Policy:
                     if count:
                         flags |= flag
                 gain -= negated_gain
-                timing = self.lookup(rows, flags)
+                timing = self.lookup(rows, flags, active_concurrency=len(menus))
                 if timing["status"] == "unsupported" or timing.get("phase") != t0.get("phase"):
                     continue
                 checked += 1

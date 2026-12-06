@@ -295,6 +295,19 @@ def test_no_clock_fallback_never_quotes_latency():
     assert receipt["predicted_iter"] is None
 
 
+def test_drain_prices_headroom_upgrade_on_same_active_slice_as_base():
+    db = policy.StaticTimeDB(
+        [policy.TimeSample(n, q, ms) for n, times in
+         ((1, (10., 10.95)), (2, (20., 23.))) for q, ms in zip((32, 64), times)],
+        runtime_row_limit=128, calibration_errors={1: 0., 2: 0.},
+    )
+    receipt = policy.EdgeR2Policy(db, 2, row_target=32).plan_menus(
+        [[Action(32, 32, 1), Action(64, 64, 1)]])
+    assert receipt["base_actual_q"] == 32
+    assert receipt["actual_q"] == 64
+    assert receipt["predicted_iter"]["anchors"] == [(1, 64)]
+
+
 def test_rejects_mismatched_menu_count_and_bad_arm():
     db = linear_db()
     with pytest.raises(policy.PolicyInputError, match="expected 1"):

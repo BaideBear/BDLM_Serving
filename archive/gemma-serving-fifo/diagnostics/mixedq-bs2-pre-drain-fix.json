@@ -1,0 +1,21 @@
+{
+  "status": "superseded_policy",
+  "run": "gm-mixedq-fifo-bs2-formal-v1",
+  "source": "ae337cf",
+  "reason": "Candidate headroom timing used configured BS instead of active BS during drain. Not pooled with the corrected policy.",
+  "requests": 2048,
+  "warmup_requests": 256,
+  "measurement_input_sha256": "4025003d89f6c011ec7fdf45ae1465e392ef2bda923d507cc1fd7eacdaa4fdcf",
+  "measurement_sha256": "c04d7c1310871a50ab719f45925a39e50d51e3d8f5e719a597085a4215fd23c6",
+  "warmup_sha256": "68a2d5e257a95f4ac1448eabfaad48f886712083d99dba687717625266a37466",
+  "decoder_F": 12968,
+  "full_waves": 12962,
+  "physical_Q": 1857533,
+  "participations": 25930,
+  "m2t": 534586,
+  "delivered_tokens": 62459,
+  "seconds": 1147.98147175,
+  "tpf": 41.22347316471314,
+  "tokens_per_second": 54.40767254264703,
+  "mean_q": 71.63644427304281
+}
