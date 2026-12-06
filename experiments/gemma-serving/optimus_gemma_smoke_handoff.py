@@ -254,6 +254,20 @@ def owned_children(child, start):
         parents.update(found)
 
 
+def foreign_compute(holder, uuid, child, start, previous):
+    """Account for a known child exiting between the driver and /proc reads."""
+    visible = set(holder.compute_pids(uuid))
+    owned = owned_children(child, start)
+    unknown = visible - set(owned)
+    if unknown:
+        # Never whitelist a PID just because it appeared in our tree once.
+        # A vanished, known worker must also disappear from the fresh GPU list.
+        retired = {pid for pid in unknown if pid in previous and process_info(pid) is None}
+        if retired:
+            unknown -= retired - set(holder.compute_pids(uuid))
+    return unknown, owned
+
+
 def stop_child(child, start=None):
     if child is None and start is None:
         return
@@ -448,10 +462,11 @@ def main(argv=None):
                 journal["gpu_started"] = True
                 journal[f"{a.mode}_pid"] = child.pid
                 deadline = time.monotonic() + a.timeout_seconds
+                previous = {}
                 while child.poll() is None:
-                    visible_pids = set(holder.compute_pids(a.expected_uuid))
-                    owned = set(owned_children(child, child_start)) | {child.pid}
-                    foreign = visible_pids - owned
+                    foreign, previous = foreign_compute(
+                        holder, a.expected_uuid, child, child_start, previous,
+                    )
                     if foreign:
                         journal["foreign_compute_pids"] = sorted(foreign)
                         raise RuntimeError(f"external compute appeared during {a.mode}; stopping our child")

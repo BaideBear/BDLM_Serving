@@ -63,6 +63,22 @@ class FakeHolder:
 
 
 class SmokeTests(unittest.TestCase):
+    def test_driver_can_report_a_just_retired_owned_checker(self):
+        holder = FakeHolder()
+        with patch.object(holder, "compute_pids", side_effect=[[321, 654], [321]]), \
+                patch.object(guard, "owned_children", return_value={321: {}}), \
+                patch.object(guard, "process_info", return_value=None):
+            foreign, _ = guard.foreign_compute(holder, UUID, None, 1, {654: {}})
+        self.assertEqual(foreign, set())
+
+    def test_reused_live_unknown_and_persistent_driver_pids_still_block(self):
+        holder = FakeHolder()
+        with patch.object(holder, "compute_pids", side_effect=[[4, 5, 6], [5, 6]]), \
+                patch.object(guard, "owned_children", return_value={}), \
+                patch.object(guard, "process_info", side_effect=lambda p: {} if p == 4 else None):
+            foreign, _ = guard.foreign_compute(holder, UUID, None, 1, {4: {}, 5: {}})
+        self.assertEqual(foreign, {4, 5, 6})
+
     def test_no_execute_never_invokes_a_subprocess(self):
         with patch.object(guard.subprocess, "run") as run:
             with self.assertRaises(SystemExit):

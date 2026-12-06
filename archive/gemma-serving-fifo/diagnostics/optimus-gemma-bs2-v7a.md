@@ -21,3 +21,17 @@ Formal timing requires a successful two-request GPU run, physical row and
 device checks, and verified holder restoration for this exact release. Read
 the GPU run directory for the subsequent outcome. Do not infer a speed or OOM
 measurement from this deployment record.
+
+## GPU observation
+
+The native checker advanced to building the uni executor. A live process-tree
+sample showed PID 1905259 descending from the smoke process 1903213. The guard
+subsequently reported that same PID as foreign and stopped its own process
+before any packed two-request result. It restored the original holder settings
+and verified 39,560 iterations. This was not a measured OOM or a speed result.
+
+The guard reads the driver process list and `/proc` sequentially, not atomically.
+The follow-up change handles a previously observed child missing from both
+`/proc` and a fresh driver read. Unknown, live reused, or still GPU-visible
+unowned PIDs continue to stop the run. The precise timing of the old reads was
+not recorded; the new code still needs a real GPU run.
