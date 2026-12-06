@@ -19,6 +19,13 @@ Retain upgrades, zero-gain upgrades, extra physical rows, M2T/F, delivered
 token/s and Q/participation. Do not reuse legacy drainfix rows or retry an
 actual OOM for the same configuration. `margin_sweep.sh` runs the 24 cells;
 `audit_speed.py --headroom-percent P` checks the setting in both phases.
+The queue can share the same 24 cells across H800 0 and 4: use
+`GEMMA_FROZEN_CODE=/path/to/sealed/tree bash margin_sweep.sh GPU [CELL_LIMIT]`
+after the previous owner returns the card. The optional limit releases a helper
+worker after that many cells. Each cell has a separate lock and completion
+record; neither worker advances to the next margin until every earlier cell
+is complete or has an observed OOM. An unsealed prior attempt stops the
+queue for inspection. These completion records do not replace the FIFO audits.
 
 ### What qualifies as Optimus IBS
 
