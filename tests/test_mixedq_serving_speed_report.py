@@ -1,0 +1,71 @@
+import json
+
+import pytest
+
+from tools.mixedq_serving_speed_report import COUNT, ar_active_samples, load_point, markdown, summarize
+
+
+def write_flowblock(root, queue, offsets=None):
+    lane = root / "speed-matrix-flowblock-v1-h4"
+    static = lane / "b16" / "static"
+    static.mkdir(parents=True)
+    (lane / "b16.exit").write_text("0\n")
+    (static / "summary.json").write_text(json.dumps(dict(
+        status="complete", batch_size=16, request_count=COUNT, seed=20261206,
+        warmup_requests=256, wall_seconds=64.0, requests_per_s=32.0,
+        native_generated_tokens=1280, native_lengths_over_cap=1,
+        capped_output_tokens=1024, capped_output_tokens_per_s=16.0,
+        batches=[{"offset": k, "n": 16} for k in
+                 (offsets if offsets is not None else range(0, COUNT, 16))],
+        queue_sha256=queue,
+    )))
+    return lane
+
+
+def test_partial_report_distinguishes_success_failure_and_pending(tmp_path):
+    lane = write_flowblock(tmp_path, "same")
+    (lane / "b32.exit").write_text("92\n")
+    points = summarize(tmp_path, "v1-h4")
+    flow = next(p for p in points if p["method"] == "flowblock" and p["batch"] == 16)
+    assert flow["output_tokens_per_s"] == 16.0
+    assert flow["native_token_rate"] == 20.0
+    assert flow["tpf"] is None
+    assert "failed (92)" in markdown(points)
+    assert sum(p["status"] == "pending" for p in points) == 18
+
+
+def test_static_batch_ledger_must_cover_all_requests_in_order(tmp_path):
+    lane = write_flowblock(tmp_path, "same", offsets=list(range(16, COUNT, 16)) + [0])
+    with pytest.raises(ValueError, match="static batch ledger"):
+        load_point(lane, "flowblock", 16)
+
+
+def test_queue_hash_must_match_across_diffusion_methods(tmp_path):
+    write_flowblock(tmp_path, "flow")
+    lane = tmp_path / "speed-matrix-optimus-v1-h4"
+    path = lane / "b16" / "elastic"
+    path.mkdir(parents=True)
+    (lane / "b16.exit").write_text("0\n")
+    (path / "summary.json").write_text(json.dumps(dict(
+        status="complete", n_target=16, request_count=COUNT, seed=20261206,
+        warmup_requests=256, wall_ms=64000.0, requests_per_s=32.0,
+        physical_decoder_F=64, m2t=512, tpf=8.0, committed=384,
+        committed_tps=6.0, actual_q=1024, occupancy_when_work_remains={"16": 1},
+        queue_sha256="different",
+    )))
+    with pytest.raises(ValueError, match="queues disagree"):
+        summarize(tmp_path, "v1-h4")
+
+
+def test_ar_log_counts_samples_only_inside_finished_measurement(tmp_path):
+    path = tmp_path / "ar.log"
+    path.write_text(
+        "Decode batch, #running-req: 16\n"
+        "AR_BEGIN_MEASUREMENT\n"
+        "Decode batch, #running-req: 8\n"
+        "Decode batch, #running-req: 8\n"
+    )
+    assert ar_active_samples(path) == {}
+    with path.open("a") as out:
+        out.write("AR_END_MEASUREMENT\nDecode batch, #running-req: 2\n")
+    assert ar_active_samples(path) == {8: 2}

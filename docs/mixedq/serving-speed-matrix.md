@@ -55,6 +55,8 @@ token ID；AR 共用 prompt 文本但使用自身 tokenizer，token/s 受 tokeni
 保留这部分墙钟；单列上游报告的超长请求数和按 512 截断的输出计数。
 混合语料统一 W2、acceptance ratio 开块阈值 `.8`、解码阈值 `.9`，
 使用上游 `async_packed` 模式；其批间仍是静态的。
+原生 evaluator 的日志 `tpf` 是该批最终输出数除以该批 `nfe`，然后再除以批大小，
+不能替代 `MASK→token / decoder forward`。本轮不为 FlowBlock 和 AR 填同口径 TPF。
 
 ## 执行状态
 
@@ -79,6 +81,12 @@ H800-4 的 B16 冒烟已通过：256 条预热、两批各 16 条计时请求，
 秒，计时段有一条超过 512 的原生输出。此数不进正式表，GPU 4 已在冒烟结束
 后恢复占卡。五档正式测试由 `tools/mixedq_baseline_speed_matrix.sh` 执行，
 远端目录 `speed-matrix-flowblock-v1-h4`。
+
+FlowBlock B16 正式回执退出码为 0。计时完成 **128 个静态批、2,048 条请求**，
+墙钟 **994.58 s**、**2.06 requests/s**；上游原生输出计数 87,159，
+即 **87.63 token/s**。其中 23 条原生计数超过 512；按 512 截断后为
+84,358、**84.82 token/s**。该档的输入 token ID 顺序指纹与另两条 LLaDA
+路径一致。没有可比的正式 M2T/forward 计数。
 
 Mixed-Q 使用从 `small-pool-online-256-v1-code` 派生的封存执行器，保留原
 预算策略。五档的规划行目标预先固定为 `145/290/580/1160/2320`，由已验证的
@@ -105,6 +113,21 @@ B16 的 2,048 条请求中，2,025 条以 EOS 结束，23 条达到 512 token �
 也频繁回退；两档 TPF 均低于 Optimus。五档没有匹配实际 decoder Q 或输出
 token 数，不能替代同 Q 的前向耗时验收；本轮也没有用速度结果推断生成质量。
 
+### 实算 Q 与前向次数
+
+| 最大活跃请求 | Mixed-Q 总 decoder Q | Optimus 总 decoder Q | Mixed-Q Q/forward | Optimus Q/forward | Mixed-Q decoder forwards | Optimus decoder forwards |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 | 219,325 | 359,082 | 82.0 | 132.8 | 2,674 | 2,704 |
+| 32 | 201,743 | 432,478 | 128.5 | 393.2 | 1,570 | 1,100 |
+| 64 | 198,354 | 435,929 | 241.3 | 692.0 | 822 | 630 |
+| 128 | 302,511 | 348,116 | 760.1 | 747.0 | 398 | 466 |
+| 256 | 313,584 | 361,356 | 1,295.8 | 1,108.5 | 242 | 326 |
+
+这里的 Q/forward 覆盖全部计时 decoder 波，不只取满载期。B64 的 Mixed-Q
+总 decoder Q 少 54.5%，但多做 192 次 decoder forward，完成相同数目的请求还慢
+0.93 秒。B256 则是每次 decoder forward 的 Q 更多、前向次数更少。固定请求数的
+墙钟包含 prefill 和调度，因此不能用这些比值单独归因某个算子或用来验收同 Q 提速。
+
 AR 预备使用集群已有的 `lmsys/longchat-7b-v1.5-32k` checkpoint，走原生
 SGLang AR engine，关闭跨请求前缀复用，不使用投机解码。与三个 diffusion 臂
 共用原始 prompt 文本顺序，但使用 AR 自身的 tokenizer。B16 首次因
@@ -114,3 +137,16 @@ SentencePiece `0.2.1` 后通过，完成 256 条预热、32 条计时请求（4.
 FlowBlock 之后，远端目录 `speed-matrix-ar-v1-h4`。正式计时保留 SGLang
 scheduler 的实际活跃请求日志采样；该采样不等于逐波无遗漏的占用率统计，
 也不使用在途请求数代替。
+
+## 复算四路对照
+
+在有正式结果目录的机器上运行：
+
+```bash
+python -m tools.mixedq_serving_speed_report /path/to/mixedq-srt-1201
+```
+
+默认读取 `speed-matrix-*-v1-h4`。未写入每档退出回执的配置保持待定；仅退出码
+为 0 且计时账本符合 2,048 条请求协议的点进入正式表。`--format json` 另含
+两条动态扩散路径的实际 decoder Q、FlowBlock 截断前后的输出计数和 AR 的
+decoder 活跃数日志样本。没有逐波日志证据时不宣称实际满并发。
