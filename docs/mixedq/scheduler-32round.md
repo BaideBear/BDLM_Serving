@@ -3973,6 +3973,32 @@ H800 独立用例逐项对拍 FA2 索引，覆盖冷启动、复用、增长、�
 `device-prefix-256-retry.VFyg1J/cuda-unit-h4-r3/device-prefix.log`，退出 0，
 holder `1488631` 心跳已核验。
 
+##### 256 并发：合并结束请求的设备表清零
+
+在私有 Host KV 路径只切 `SCHEDULER_BATCH_HOST_KV_CLEAR`。原版逐请求清
+request-to-token 表；候选把同一波已结束请求的有效区间合并成一次发射，再按原顺序
+归还请求行和物理 KV 槽。没有清除未结束请求或已结束请求的区间外数据，未更改
+预算、注意力、采样或分配顺序。H800-4、LLaDA 2.1-mini、256 并发、
+FIFO seed `20261206`、软目标 Q2,320，先对照后候选；各预热 8 波，计量两个 32 波窗。
+
+| 窗口 | 实算 decoder Q | 清零槽位 | 清表发射数：对照 → 候选 | 采样结算 ms/波 | Prefill ms/波 | 整波 ms/波 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 首窗 | 73,235 | 95,260 | 583 → 32 | 22.27 → 24.09 | 59.59 → 38.66 | 151.64 → 130.08 |
+| 次窗 | 72,893 | 100,995 | 572 → 32 | 19.66 → 21.68 | 23.72 → 23.75 | 114.63 → 113.28 |
+
+两臂相同的 prompt Q、decoder Q、M2T、交付、逐槽核验覆盖、解码指纹与 90 题回执。
+减少约 94% 的清表发射并未改善采样结算。首窗墙钟差与 prefill 波动同量级；次窗
+整波快约 1.18%，但被优化的阶段反而慢约 2.02 ms/波。**保留关闭**，不计入 Optimus
+验收，不据此说清表内核是关键路径。局部发射计数不包含打包/上传清表参数。
+
+真机结果在 `batch-clear-256-b39zaH-{control,candidate}-h4`，两个 arm 均退出 0
+并恢复 holder。`batch-clear-256.b39zaH/audit-h4.json` SHA-256
+`25df3927d1e7698a4137077d539d5c6113020d3446bc103a5c813a99e2ae57f9`；
+复算用 `tools.mixedq_prompt_trace_report --batched-host-kv-clear-ab CANDIDATE CONTROL`。
+独立 CUDA 用例验证非连续表上只清指定范围，非法或重复请求行会拒绝；回执
+`batch-clear-256.b39zaH/cuda-unit-h4/device-prefix.log`，退出 0，holder `1547477`
+心跳递增。本地相关回归 123 通过、11 跳过。
+
 ##### 128 并发：前缀快路径与 Optimus 的同期等 Q 对照
 
 在 H800-4 依次运行冻结 Optimus IBS + T2T、开启分离前缀读图的 Mixed-Q、以及

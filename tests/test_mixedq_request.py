@@ -167,8 +167,8 @@ def test_failure_reclaims_both_native_ownership_kinds(monkeypatch):
     driver = _Driver(runner, dict(vocab_size=100, num_hidden_layers=1), None, report)
     monkeypatch.setattr(torch.cuda, "synchronize", lambda _device: None)
 
-    def fail(jobs):
-        assert len(jobs) == 2
+    def fail(jobs, *, defer_prompt_check=False):
+        assert jobs and not defer_prompt_check
         raise RuntimeError("forward failed")
 
     monkeypatch.setattr(driver, "forward", fail)
@@ -195,7 +195,8 @@ def test_prefill_request_cap_drains_same_ragged_fifo(monkeypatch):
                    for i, size in enumerate(sizes)]
     monkeypatch.setattr(driver, "reserve_wave", lambda jobs: None)
 
-    def fake_forward(jobs):
+    def fake_forward(jobs, *, defer_prompt_check=False):
+        assert not defer_prompt_check
         for live, _, end, _ in jobs:
             live.kv_ids = live.state.ids[:end]
 
@@ -226,7 +227,8 @@ def test_decoder_receipt_compaction_preserves_billing_and_safety(monkeypatch, re
     driver.live = [live]
     monkeypatch.setattr(driver, "reserve_wave", lambda _jobs: None)
 
-    def forward(jobs, selected):
+    def forward(jobs, selected, *, defer_decoder_check=False):
+        assert not defer_decoder_check
         _, rows, _, _ = jobs[0]
         assert live is selected[0][0] and len(rows) == 4
         if failure == "kv":

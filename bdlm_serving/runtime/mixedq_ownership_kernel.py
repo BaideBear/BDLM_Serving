@@ -3,6 +3,15 @@ import triton.language as tl
 
 
 @triton.jit
+def clear_retired_rows(table, fields, stride_row, stride_col, tile: tl.constexpr):
+    row, chunk = tl.program_id(1), tl.program_id(0)
+    owner = tl.load(fields + 2 * row)
+    length = tl.load(fields + 2 * row + 1)
+    col = chunk * tile + tl.arange(0, tile)
+    tl.store(table + owner.to(tl.int64) * stride_row + col * stride_col, 0, col < length)
+
+
+@triton.jit
 def stage_prefix_slots(mirror, operands, width, copy_base, values_base, tile: tl.constexpr):
     chunk, group = tl.program_id(0), tl.program_id(1)
     copy = operands + copy_base + 4 * group

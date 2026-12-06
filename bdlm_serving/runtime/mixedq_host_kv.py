@@ -3,6 +3,31 @@ from collections import deque
 from itertools import chain
 
 
+def clear_request_rows(table, rows):
+    """Queue one clear of the retired leases before their pool rows can be reused."""
+    import torch
+    import triton
+
+    from .mixedq_ownership_kernel import clear_retired_rows
+
+    owners = set()
+    pairs = []
+    width = table.shape[1]
+    for row, length in rows:
+        if not (0 <= row < table.shape[0] and 0 <= length <= width) or row in owners:
+            raise ValueError("invalid or duplicate retired request row")
+        owners.add(row)
+        if length:
+            pairs.append((row, length))
+    if not pairs:
+        return False
+    fields = torch.tensor(pairs, device="cpu", dtype=torch.int32).to(table.device, non_blocking=True)
+    tile = 256
+    clear_retired_rows[(triton.cdiv(max(length for _, length in pairs), tile), len(pairs))](
+        table, fields, table.stride(0), table.stride(1), tile)
+    return True
+
+
 class HostKVLeases:
     def __init__(self, free, released, *, need_sort):
         self.free = deque(free)

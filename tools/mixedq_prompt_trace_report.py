@@ -421,6 +421,30 @@ def audit_partitioned_paid_keys(candidate, control):
     return dict(**info, windows=rows)
 
 
+def audit_batched_host_kv_clear(candidate, control):
+    info, keys, windows = _matched_host_kv_windows((candidate, control))
+    rows = []
+    for start, c, ref in windows:
+        launched = c.get("reclaim_clear_launches", 0)
+        slots = c.get("reclaim_cleared_slots", 0)
+        if (ref.get("batch_clear_waves", 0) or not 0 < launched < ref["completed"]
+                or launched != c.get("batch_clear_waves") or ref.get("reclaim_clear_launches") != ref["completed"]
+                or not 0 < slots == ref.get("reclaim_cleared_slots")
+                or any(w.get("ownership_compact_waves") != 32
+                       or w["underfilled"] or w["fallback_rounds"] or w["numeric_fallback_rounds"] for w in (c, ref))
+                or not 0 < c["ownership_checked_rows"] == ref["ownership_checked_rows"]):
+            raise ValueError("batched clears did not preserve the frozen lease and ownership coverage")
+
+        def arm(w):
+            return dict(wall_ms=w["wall_ms"]/32, sample_commit_ms=w["decoder_sample_commit_ms"]/32,
+                        prefill_ms=w["standalone_prefill_wall_ms"]/32, cuda_ms=w["forward_cuda_ms"]/32)
+
+        rows.append(dict(first_wave=start, **{k: c[k] for k in keys}, cleared_slots=slots,
+                         candidate_launches=launched, control_launches=ref["completed"],
+                         candidate=arm(c), control=arm(ref)))
+    return dict(**info, windows=rows)
+
+
 def audit_wider_prefill(candidate, control):
     gpu, (a, b), (qa, qb) = _host_kv_pair((candidate, control), wider_prefill=True)
     if len(qa) != 90 or len(qb) != 90:
@@ -564,6 +588,8 @@ def main():
                        help="instead compare slot-vector and ResidentSlot prefixes")
     modes.add_argument("--paid-key-ab", action="store_true",
                        help="compare partitioned and materialized paid visibility checks")
+    modes.add_argument("--batched-host-kv-clear-ab", action="store_true",
+                       help="compare batched and per-request clearing of retired request rows")
     modes.add_argument("--prefill-width-ab", action="store_true",
                        help="compare widths 64 and 32 on the combined Host KV path")
     modes.add_argument("--intergroup-prompt-check-ab", action="store_true",
@@ -582,6 +608,7 @@ def main():
               else audit_prompt_metadata if args.prompt_metadata_ab
               else audit_separate_ownership if args.separate_ownership_ab
               else audit_partitioned_paid_keys if args.paid_key_ab
+              else audit_batched_host_kv_clear if args.batched_host_kv_clear_ab
               else audit_wider_prefill if args.prefill_width_ab
               else audit_intergroup_prompt_check if args.intergroup_prompt_check_ab
               else audit_prefill_linear if args.prefill_linear_ab

@@ -1547,6 +1547,18 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     forward_cuda_ms=timing["forward_cuda_ms"],
                     budget_total_ms=selection["planner_ms"]+timing["budget_vector_ms"],
                     fallback_rounds=bool(selection["fallback_reason"])))
+                if os.environ.get("SCHEDULER_HOST_KV_CLEAR_AB") == "1":
+                    lengths = [len(live.slots) for live in ready if live.state.done]
+                    if len(lengths) != len(finished) or any(not length for length in lengths):
+                        raise RuntimeError("retirement does not match the cleared request rows")
+                    slots = sum(lengths)
+                    if driver.batch_host_kv_clear:
+                        if driver.decoder_reclaim_clear != (len(lengths), slots, int(bool(slots))):
+                            raise RuntimeError("batched request clears did not cover the retired requests")
+                        steady_counts["batch_clear_waves"] += int(bool(slots))
+                    steady_counts.update(reclaim_cleared_slots=slots,
+                                         reclaim_clear_launches=(int(bool(slots)) if driver.batch_host_kv_clear
+                                                                 else len(lengths)))
                 if defer_all_prompt_checks:
                     steady_counts["intergroup_checks_deferred"] += max(0, len(prefill_q)-1)
                 if "numeric_wave_fallback" in selection:

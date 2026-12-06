@@ -87,7 +87,32 @@ def test_device_prefix_reconstructs_fa2_indices_and_rechecks_live_table():
     assert wave(groups(p), 160).matches(table)
 
 
+def test_batched_retirement_clears_exact_ranges_on_cuda():
+    import torch
+
+    from bdlm_serving.runtime.mixedq_host_kv import clear_request_rows
+
+    if not torch.cuda.is_available():
+        raise SkipTest("requires CUDA and Triton")
+    table = torch.full((608, 5), 71, dtype=torch.int32, device="cuda").T
+    assert clear_request_rows(table, [(3, 271), (0, 517), (2, 0)])
+    expected = torch.full_like(table, 71)
+    expected[3, :271] = 0
+    expected[0, :517] = 0
+    assert torch.equal(table, expected)
+    assert not clear_request_rows(table, [(2, 0)])
+    for malformed in ([(3, 1), (3, 2)], [(1, 609)], [(5, 10)]):
+        try:
+            clear_request_rows(table, malformed)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("invalid clear was accepted")
+    assert torch.equal(table, expected)
+
+
 if __name__ == "__main__":
     test_prefix_stage_colds_hits_growth_and_reassignment()
     test_device_prefix_reconstructs_fa2_indices_and_rechecks_live_table()
-    print("device prefix packing and CUDA ownership checks passed")
+    test_batched_retirement_clears_exact_ranges_on_cuda()
+    print("device prefix ownership and exact batched row clearing passed")

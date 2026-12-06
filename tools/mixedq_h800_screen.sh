@@ -12,6 +12,11 @@ if [[ $entry == tools.mixedq_llada_sampler_probe ]]; then
   [[ -r "$CHECKPOINT/config.json" && $# == 1 && $1 == sample ]]
   "$MIXEDQ_PY" -c 'import torch'
 fi
+if [[ $entry == tests.test_mixedq_device_prefix ]]; then
+  [[ $# == 0 ]]
+  PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" "$MIXEDQ_PY" -c \
+    'import torch, triton; from bdlm_serving.runtime.mixedq_device_prefix import DevicePrefixCache'
+fi
 if [[ $entry == tools.mixedq_decoder_grid ]]; then
   : "${CHECKPOINT:?model checkpoint}" "${SGLANG_CHECKOUT:?pinned SGLang checkout}"
   if [[ " $* " == *" gemma "* && ${SGLANG_EXTERNAL_MODEL_PACKAGE:-} != integrations.sglang ]]; then
@@ -130,9 +135,8 @@ export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}" MAX_JOBS=3
 export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
 if [[ $entry == tests.test_mixedq_device_prefix ]]; then
-  [[ $# == 0 ]]
   sha256sum tests/test_mixedq_device_prefix.py \
-    bdlm_serving/runtime/mixedq_{device_prefix,compact_ownership,ownership_kernel,private_layout}.py \
+    bdlm_serving/runtime/mixedq_{device_prefix,compact_ownership,host_kv,ownership_kernel,private_layout}.py \
     > "$RESULT_DIR/code.sha256"
   timeout --kill-after=10s 180s "$MIXEDQ_PY" tests/test_mixedq_device_prefix.py \
     > "$RESULT_DIR/device-prefix.log" 2>&1

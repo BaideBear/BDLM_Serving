@@ -468,6 +468,10 @@ class _Driver:
         self.batch_kv_leases = batch_kv_leases
         self.batch_kv_reclaims = batch_kv_reclaims or batch_kv_leases
         self.host_kv_leases = None
+        self.batch_host_kv_clear = environ.get("SCHEDULER_BATCH_HOST_KV_CLEAR") == "1"
+        if self.batch_host_kv_clear and environ.get("SCHEDULER_HOST_KV_LEASES") != "1":
+            raise ValueError("batched request clears require the exclusive host KV allocator")
+        self.decoder_reclaim_clear = (0, 0, 0)
         self.backend, self.audit_kv = backend, audit_kv
         self.prefill_backend = prefill_backend or backend
         self.unique_prompt_ownership = unique_prompt_ownership
@@ -595,27 +599,44 @@ class _Driver:
 
     def release(self, live):
         if not live.released:
-            if getattr(self, "device_prefix_cache", None) is not None:
-                self.device_prefix_cache.invalidate(live.row)
             self.requests.req_to_token[live.row, :len(live.slots)].zero_()
-            for allocation in live.allocations:
-                if getattr(self, "host_kv_leases", None) is None:
-                    self.allocator.free(allocation)
-                else:
-                    self.host_kv_leases.release(allocation)
-            self.requests.free(live.row)
-            live.allocations.clear()
-            live.committed_residents.clear()
-            live.committed_prefix = None
-            live.slot_prefix = None
-            live.released = True
+            self._return_cleared_lease(live)
+
+    def _return_cleared_lease(self, live):
+        if getattr(self, "device_prefix_cache", None) is not None:
+            self.device_prefix_cache.invalidate(live.row)
+        for allocation in live.allocations:
+            if getattr(self, "host_kv_leases", None) is None:
+                self.allocator.free(allocation)
+            else:
+                self.host_kv_leases.release(allocation)
+        self.requests.free(live.row)
+        live.allocations.clear()
+        live.committed_residents.clear()
+        live.committed_prefix = None
+        live.slot_prefix = None
+        live.released = True
 
     def release_wave(self, finished):
         if not finished:
             return
         before = self.available()
         slots = sum(len(live.slots) for live in finished)
-        if getattr(self, "host_kv_leases", None) is not None:
+        if getattr(self, "batch_host_kv_clear", False):
+            from .mixedq_host_kv import clear_request_rows
+
+            if self.host_kv_leases is None or any(live.released for live in finished):
+                raise RuntimeError("batched request clears require retired live host leases")
+            table = self.requests.req_to_token
+            if len(finished) == 1:
+                self.release(finished[0])
+                launched = int(bool(slots))
+            else:
+                launched = int(clear_request_rows(table, ((live.row, len(live.slots)) for live in finished)))
+                for live in finished:
+                    self._return_cleared_lease(live)
+            self.decoder_reclaim_clear = (len(finished), slots, launched)
+        elif getattr(self, "host_kv_leases", None) is not None:
             for live in finished:
                 self.release(live)
         elif len(finished) > 1:
@@ -1110,6 +1131,8 @@ class _Driver:
             wave, finished = [], []
             sampled_offset = 0
             prefix_ledger_rows = 0
+            if self.batch_host_kv_clear:
+                self.decoder_reclaim_clear = (0, 0, 0)
             cpu_probe = self.decoder_cpu_profile
             for i, (live, call, end) in enumerate(selected):
                 state = live.state
@@ -1187,7 +1210,7 @@ class _Driver:
                 wave.append(paid)
                 if state.done:
                     slots = len(live.slots)
-                    if self.batch_kv_reclaims:
+                    if self.batch_kv_reclaims or self.batch_host_kv_clear:
                         finished.append(live)
                     else:
                         if profile_reclaim:
