@@ -57,6 +57,9 @@ def controlled_env(release, *, visible=""):
         PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1",
         HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", TOKENIZERS_PARALLELISM="false",
         CUDA_VISIBLE_DEVICES=visible, OPTIMUS_SOURCE=r["native_root"],
+        # make_dummy() has no request identity or Gemma noise canvas.
+        # The independent, real-request FIFO warmup is still mandatory.
+        LMDEPLOY_SKIP_WARMUP="1",
     )
     return env
 
@@ -130,6 +133,10 @@ def check(release, batch_size=2):
     import optimus_diffusion_gemma_adapter as adapter
     import optimus_lmdeploy_cli as cli
     from lmdeploy.pytorch.config import ModelConfig
+    from lmdeploy.pytorch.envs import skip_warmup
+
+    if not skip_warmup:
+        raise ValueError("Gemma cannot forward identity-free LMDeploy startup dummy inputs")
 
     for name in ("lmdeploy", "scheduler.scheduler", "scheduler.estimators"):
         module = importlib.import_module(name)
@@ -182,6 +189,7 @@ def check(release, batch_size=2):
         "schema": "optimus-gemma-smoke-deployment-v1",
         "batch_size": batch_size,
         "deployment_ok": True, "gpu_smoke_ready": not blockers, "blockers": blockers,
+        "lmdeploy_dummy_warmup_skipped": bool(skip_warmup),
         "gpu_executed": False, "cuda_initialized": False, "modules": locations,
         "native_root": str(native), "calibration_data_directory": str(artifact_dir),
         "controllers": controllers, "packed_alias_identity": True,

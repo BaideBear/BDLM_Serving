@@ -107,6 +107,12 @@ an explicit GPU index and matching UUID, and a new run directory. A complete
 handoff must verify the restarted holder. A smoke receipt is never a formal
 timing result, even when both model requests finish.
 
+For Gemma the worker sets LMDeploy's native `LMDEPLOY_SKIP_WARMUP=1`.
+This skips the internal `make_dummy()` startup forwards: these synthetic
+inputs have neither a sequence identity nor a request-local Gemma canvas.
+Real requests still require native identities, and formal throughput still
+requires the separate 256-request FIFO warmup followed by 2048 timed requests.
+
 Set `OPTIMUS` to the clean Gemma adapter checkout, `CHECKPOINT` to the pinned
 Gemma checkpoint, and `HF_DEPS` to the directory containing the matching
 Transformers package. Use the native Optimus Python environment. The adapter

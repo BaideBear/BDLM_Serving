@@ -276,8 +276,11 @@ class SmokeTests(unittest.TestCase):
             deploy.stage(source, release, runtime)
             data = boot.read_release(release)
             self.assertGreater(len(data["files"]), 20)
-            with patch.dict(os.environ, {"PYTHONPATH": "/calibration/engine:/sglang"}):
+            with patch.dict(os.environ, {"PYTHONPATH": "/calibration/engine:/sglang",
+                                         "LMDEPLOY_SKIP_WARMUP": "0"}):
                 env = boot.controlled_env(release)
+                self.assertEqual(boot.controlled_env(release, visible=UUID)["LMDEPLOY_SKIP_WARMUP"], "1")
+            self.assertEqual(env["LMDEPLOY_SKIP_WARMUP"], "1")
             self.assertNotIn("/calibration", env["PYTHONPATH"])
             self.assertNotIn("/sglang", env["PYTHONPATH"])
             self.assertEqual(env["CUDA_VISIBLE_DEVICES"], "")
