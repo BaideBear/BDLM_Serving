@@ -108,6 +108,22 @@ class SmokeTests(unittest.TestCase):
             guard.atomic_run(handoff, lambda: None, cleanup)
         self.assertTrue(journal["holder_restored"])
 
+    def test_surviving_cpu_descendant_blocks_holder_restart(self):
+        holder, journal = FakeHolder(), {}
+        handoff = guard.Handoff(holder, 4, UUID, journal, interval=0)
+        # It is not yet in compute_pids, but can still initialize CUDA later.
+        with patch.object(guard, "owned_children",
+                          return_value={777: dict(pid=777, state="S")}):
+            with self.assertRaisesRegex(RuntimeError, "descendants still alive"):
+                guard.atomic_run(
+                    handoff, lambda: None, lambda: None,
+                    lambda: guard.assert_quiescent(None, 1, journal),
+                )
+        self.assertFalse(holder.running)
+        self.assertTrue(journal["restoration_required"])
+        self.assertEqual(journal["surviving_owned_pids"], [777])
+        self.assertEqual(holder.calls, [("stop", 4)])
+
     def test_foreign_task_aborts_without_stopping_holder(self):
         holder, journal = FakeHolder(), {}
         holder.foreign = [999]

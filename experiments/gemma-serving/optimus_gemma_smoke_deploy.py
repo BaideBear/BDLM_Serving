@@ -31,6 +31,8 @@ MODULES = (
 OWN = (
     "optimus_gemma_smoke_deploy.py", "optimus_gemma_smoke_bootstrap.py",
     "optimus_gemma_smoke_handoff.py", "optimus_gemma_smoke_test.py",
+    "optimus_gemma_formal.py", "optimus_gemma_formal_matrix.py",
+    "optimus_gemma_formal_test.py",
 )
 NATIVE_HASHES = {
     "sequence.py": "99c80047d517113579e04fd57443471a759a738dc30b206ba1342e0d4f9b3da2",

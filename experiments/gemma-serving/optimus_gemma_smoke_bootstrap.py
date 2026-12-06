@@ -1,8 +1,10 @@
-"""Controlled import bootstrap and read-only packed-smoke observation.
+"""Controlled bootstrap for qualification smoke and gated formal native CLI.
 
 --mode check uses CPU only, never constructs an Engine, never queries a GPU,
 and emits deployment_ok separately from gpu_smoke_ready. --mode smoke is an
 internal entry requiring a UUID and an inherited handoff lease from our guard.
+--mode formal additionally requires a sealed smoke receipt for this release;
+it records native phase returns without attaching the packed observation probe.
 The FIFO CLI and model bridge remain unmodified snapshot copies.
 """
 from __future__ import annotations
@@ -21,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from optimus_gemma_smoke_deploy import MODULES, sha
+import optimus_gemma_formal as formal
 
 
 def read_release(release):
@@ -101,7 +104,9 @@ def bootstrap(release):
     return data
 
 
-def check(release):
+def check(release, batch_size=2):
+    if batch_size not in formal.BATCH_SIZES:
+        raise ValueError("unsupported batch size")
     data = bootstrap(release)
     r = data["runtime"]
     native = Path(r["native_root"]).resolve(strict=True)
@@ -151,7 +156,7 @@ def check(release):
     installation = cfg.install(adapter_class=bridge.OptimusGemmaModelBridge)
     blockers = []
     try:
-        policy = cfg.Policy(max_batches=2, cache_owner="hf")
+        policy = cfg.Policy(max_batches=batch_size, cache_owner="hf")
         try:
             engine_cfg = cfg.engine_config(policy, **cli.fifo.native_dllm_kwargs())
         except Exception as error:
@@ -166,15 +171,16 @@ def check(release):
         installation.close()
     # CPU-only frozen contract check, no new token rendering decisions.
     from qualify_inputs import load_frozen_contract
-    contract = load_frozen_contract(Path(r["corpus"]), r["checkpoint"], 2)
+    contract = load_frozen_contract(Path(r["corpus"]), r["checkpoint"], batch_size)
     if getattr(bridge.OptimusGemmaModelBridge, "optimus_kv_cache_owner", None) != "hf":
         blockers.append("bridge must implement and declare optimus_kv_cache_owner='hf'")
     if not memory["fits_reservation"]:
-        blockers.append("BS2 planned memory exceeds the explicit 80 GiB audit budget")
+        blockers.append(f"BS{batch_size} planned memory exceeds the explicit 80 GiB audit budget")
     if torch.cuda.is_initialized():
         raise ValueError("CPU deployment check initialized CUDA")
     return {
         "schema": "optimus-gemma-smoke-deployment-v1",
+        "batch_size": batch_size,
         "deployment_ok": True, "gpu_smoke_ready": not blockers, "blockers": blockers,
         "gpu_executed": False, "cuda_initialized": False, "modules": locations,
         "native_root": str(native), "calibration_data_directory": str(artifact_dir),
@@ -186,6 +192,7 @@ def check(release):
         "logical_blocks": engine_cfg.num_gpu_blocks, "memory_plan": memory,
         "frozen_input_contract": contract.contract_sha256,
         "native_bs2_offer": wrapper.schedule(2),
+        "native_batch_offer": wrapper.schedule(batch_size),
         "holder_api_sha256": sha(r["holder_api"]),
         "release_sha256": sha(Path(release) / "release.json"),
     }
@@ -210,46 +217,61 @@ def observe_packed(bridge_class, events):
         bridge_class._decoder_packed = original
 
 
-def smoke(release, run_dir, uuid, lease_fd):
+def smoke(release, run_dir, uuid, lease_fd, *, mode="smoke", batch_size=2,
+          smoke_receipt=None):
+    if mode not in ("smoke", "formal") or batch_size not in formal.BATCH_SIZES:
+        raise ValueError("invalid mode or batch size")
+    if mode == "smoke" and batch_size != 2:
+        raise ValueError("qualification smoke requires BS2")
+    gate = None
+    if mode == "formal":
+        if smoke_receipt is None:
+            raise ValueError("formal requires an exact-release verified smoke receipt")
+        gate = formal.verify_smoke(release, smoke_receipt)
+    run_dir = Path(run_dir)
+    # Guard creates a new directory. This exclusive marker also prevents a
+    # controlled child from being replayed in the same transaction directory.
+    with (run_dir / "backend-entry.json").open("x") as entry:
+        json.dump(dict(**formal.binding(release, batch_size, mode),
+                       smoke_gate=gate), entry, indent=2)
     # A caller cannot accidentally select smoke by omitting the guard.
     os.fstat(lease_fd)
     import fcntl
     fcntl.flock(lease_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     if os.environ.get("CUDA_VISIBLE_DEVICES") != uuid or not uuid.startswith("GPU-"):
         raise ValueError("guard must select the device by exact UUID")
-    report = check(release)
+    report = check(release, batch_size)
     if not report["gpu_smoke_ready"]:
         raise ValueError("deployment not smoke-ready: " + "; ".join(report["blockers"]))
     import optimus_lmdeploy_cli as cli
     import optimus_gemma_model_bridge as bridge
     import torch
-    run_dir = Path(run_dir)
-    if torch.cuda.device_count() != 1:
-        raise ValueError("smoke must see exactly one CUDA device")
-    properties = torch.cuda.get_device_properties(0)
-    actual_uuid = str(properties.uuid)
-    if actual_uuid.lower().removeprefix("gpu-") != uuid.lower().removeprefix("gpu-"):
-        raise ValueError(f"CUDA runtime selected unexpected UUID: {actual_uuid}")
-    (run_dir / "device.json").write_text(json.dumps({
-        "expected_uuid": uuid, "actual_uuid": actual_uuid,
-        "cuda_visible_devices": os.environ["CUDA_VISIBLE_DEVICES"],
-        "logical_device": 0, "name": properties.name,
-        "physical_index": int(os.environ["OPTIMUS_SMOKE_PHYSICAL_GPU"]),
-    }, indent=2))
+
+    def device_receipt():
+        if torch.cuda.device_count() != 1:
+            raise ValueError("guarded run must see exactly one CUDA device")
+        properties = torch.cuda.get_device_properties(0)
+        actual_uuid = str(properties.uuid)
+        if actual_uuid.lower().removeprefix("gpu-") != uuid.lower().removeprefix("gpu-"):
+            raise ValueError(f"CUDA runtime selected unexpected UUID: {actual_uuid}")
+        formal.write(run_dir / "device.json", {
+            "expected_uuid": uuid, "actual_uuid": actual_uuid,
+            "cuda_visible_devices": os.environ["CUDA_VISIBLE_DEVICES"],
+            "logical_device": 0, "name": properties.name,
+            "physical_index": int(os.environ["OPTIMUS_SMOKE_PHYSICAL_GPU"]),
+        })
     data = read_release(release)
     r = data["runtime"]
     events = []
     # CLI validates the physical-index permission, while CUDA uses UUID mapping.
-    args = [
-        "--mode", "smoke", "--allow-gpu", "--allow-gpu-0-4", "--gpu",
-        os.environ["OPTIMUS_SMOKE_PHYSICAL_GPU"], "--batch-size", "2",
-        "--smoke-requests", "2", "--block-length", "256", "--chunk-size", "256",
-        "--model-path", r["checkpoint"], "--corpus", r["corpus"],
-        "--optimus-source", r["native_root"],
-        "--controls", str(Path(release) / "repo/third_party/controls.json"),
-        "--calibration", report["calibration_data_directory"],
-        "--output", str(run_dir / "result.json"),
-    ]
+    args = formal.cli_args(release, r, report, run_dir,
+                           os.environ["OPTIMUS_SMOKE_PHYSICAL_GPU"], batch_size, mode=mode)
+    if mode == "formal":
+        return formal.execute_formal(
+            cli, args, run_dir, formal.binding(release, batch_size, mode),
+            (torch.cuda.OutOfMemoryError,), prepare=device_receipt,
+        )
+    device_receipt()
     try:
         with observe_packed(bridge.OptimusGemmaModelBridge, events):
             rc = cli.main(args)
@@ -270,20 +292,24 @@ def smoke(release, run_dir, uuid, lease_fd):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--release", type=Path, required=True)
-    p.add_argument("--mode", choices=("check", "smoke"), default="check")
+    p.add_argument("--mode", choices=("check", "smoke", "formal"), default="check")
+    p.add_argument("--batch-size", type=int, choices=formal.BATCH_SIZES, default=2)
+    p.add_argument("--smoke-receipt", type=Path)
     p.add_argument("--report", type=Path)
     p.add_argument("--run-dir", type=Path)
     p.add_argument("--uuid")
     p.add_argument("--lease-fd", type=int)
     p.add_argument("--controlled-child", action="store_true", help=argparse.SUPPRESS)
     a = p.parse_args(argv)
+    formal.matching_launcher(a.release, __file__)
     if not a.controlled_child:
         if a.mode != "check":
-            p.error("smoke is available only through the handoff guard")
+            p.error("GPU modes are available only through the handoff guard")
         r = read_release(a.release)["runtime"]
         command = [
             r["native_python"], "-B", str(HERE / Path(__file__).name),
             "--release", str(a.release.resolve()), "--mode", "check", "--controlled-child",
+            "--batch-size", str(a.batch_size),
         ]
         if a.report:
             command += ["--report", str(a.report.absolute())]
@@ -291,11 +317,12 @@ def main(argv=None):
                               cwd=a.release, check=False).returncode
     try:
         if a.mode == "check":
-            result = check(a.release)
+            result = check(a.release, a.batch_size)
         else:
             if a.lease_fd is None or a.run_dir is None or a.uuid is None:
                 p.error("guard lease, run directory and UUID required")
-            result = smoke(a.release, a.run_dir, a.uuid, a.lease_fd)
+            result = smoke(a.release, a.run_dir, a.uuid, a.lease_fd,
+                           mode=a.mode, batch_size=a.batch_size, smoke_receipt=a.smoke_receipt)
         rc = 0
     except Exception as error:
         result = {"deployment_ok": False, "gpu_smoke_ready": False,

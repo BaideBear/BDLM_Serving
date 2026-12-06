@@ -315,6 +315,126 @@ class ConfigTests(unittest.TestCase):
             7_208_960 * cfg.num_gpu_blocks,
         )
 
+    def test_model_checker_without_config_install_reproduces_native_failure(self):
+        self.assertIsNone(config._INSTALLATION)
+        from lmdeploy.pytorch.check_env.model import ModelChecker
+        from lmdeploy.pytorch.config import ModelConfig
+
+        hf = self.hf()
+        with self.assertRaisesRegex(
+            AttributeError,
+            "'DiffusionGemmaConfig' object has no attribute 'hidden_size'",
+        ):
+            ModelConfig.from_hf_config(hf, model_path=str(CHECKPOINT), dtype="auto")
+        checker = ModelChecker(
+            model_path=str(CHECKPOINT),
+            trust_remote_code=True,
+            dtype="auto",
+            device_type="cpu",
+        )
+        self.assertEqual(checker.check_config("5.12.0").model_type, "diffusion_gemma")
+
+    def test_real_cpu_model_checker_uses_spawn_safe_gemma_builder(self):
+        self.install()
+        import optimus_gemma_config_worker as worker
+        import lmdeploy.pytorch.engine.engine_checker as engine_checker
+        from lmdeploy.pytorch.check_env.model import ModelChecker
+        from lmdeploy.pytorch.config import ModelConfig
+        from optimus_gemma_config_worker import GemmaModelConfig
+
+        self.assertIs(
+            engine_checker.EngineChecker.handle,
+            worker.gemma_engine_checker_handle,
+        )
+        checker = ModelChecker(
+            model_path=str(CHECKPOINT),
+            trust_remote_code=True,
+            dtype="auto",
+            device_type="cpu",
+        )
+        # Real checker body: transformers config, version compatibility, and
+        # ModelConfig.from_hf_config/check_dtype.  No CUDA is entered.
+        checker.check()
+        native = ModelConfig.from_pretrained(str(CHECKPOINT), dtype="auto")
+        self.assertIsInstance(native, GemmaModelConfig)
+        self.assertEqual(native.hidden_size, 2816)
+        self.assertEqual(native.model_paradigm, "dllm")
+        self.assertEqual(native.dllm_mask_token, 0)
+        self.assertFalse(torch.cuda.is_initialized())
+
+    def test_real_spawned_engine_checker_rebuilds_registry_and_policy(self):
+        self.install()
+        import multiprocessing as mp
+        import os
+        from concurrent.futures import ProcessPoolExecutor
+        import optimus_gemma_config_worker as worker
+        import lmdeploy.pytorch.engine.engine_checker as engine_checker
+        from lmdeploy.pytorch.check_env.model import ModelChecker
+
+        # Production dispatch submits this module-level function plus the
+        # explicit EngineChecker; no dynamically assigned bound method crosses
+        # spawn.
+        self.assertIs(
+            engine_checker.EngineChecker.handle,
+            worker.gemma_engine_checker_handle,
+        )
+        policy = config.Policy(
+            max_batches=7,
+            cache_owner="hf",
+        )
+        engine_cfg = config.engine_config(
+            policy,
+        )
+        parent_checker = engine_checker.EngineChecker(
+            model_path=str(CHECKPOINT),
+            engine_config=engine_cfg,
+            trust_remote_code=True,
+        )
+        # A CPU-only spawned regression does not need Triton/CUDA or native
+        # distribution checks.  Keep the real EngineChecker type and its real
+        # check(), but attach only its real ModelChecker dependency.
+        from lmdeploy.pytorch.check_env.model import ModelChecker
+
+        model_dependency = ModelChecker(
+            model_path=str(CHECKPOINT),
+            trust_remote_code=True,
+            dtype="auto",
+            device_type="cpu",
+        )
+        parent_checker._required_checker[:] = [model_dependency]
+        self.assertIs(type(parent_checker), engine_checker.EngineChecker)
+        self.assertEqual(
+            [type(item) for item in parent_checker._required_checker],
+            [ModelChecker],
+        )
+        self.assertEqual(
+            parent_checker.engine_config.max_batch_size,
+            policy.max_batches,
+        )
+        parent_pid = os.getpid()
+        context = mp.get_context("spawn")
+        with ProcessPoolExecutor(max_workers=1, mp_context=context) as executor:
+            future = executor.submit(
+                worker.gemma_engine_checker_spawn,
+                parent_checker,
+            )
+            observed = future.result(timeout=120)
+        self.assertNotEqual(observed["pid"], parent_pid)
+        self.assertEqual(
+            observed["model_config_type"],
+            "optimus_gemma_config_worker.GemmaModelConfig",
+        )
+        self.assertEqual(observed["hidden_size"], 2816)
+        self.assertEqual(observed["num_layers"], 30)
+        self.assertEqual(observed["vocab_size"], 262144)
+        self.assertEqual(observed["model_paradigm"], "dllm")
+        self.assertEqual(observed["dllm_mask_token"], 0)
+        self.assertEqual(observed["optimus_kv_cache_owner"], "hf")
+        self.assertEqual(observed["policy_max_batches"], 7)
+        self.assertIn("OptimusGemmaModelBridge", observed["registry_adapter_mro"])
+        self.assertFalse(observed["packed_alias_in_child"])
+        self.assertFalse(torch.cuda.is_initialized())
+
     def test_registry_idempotent_and_restored(self):
         from lmdeploy.pytorch.configurations import AutoModelConfigBuilder
         from lmdeploy.pytorch.models.module_map import CUSTOM_MODULE_MAP

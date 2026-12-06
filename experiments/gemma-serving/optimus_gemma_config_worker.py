@@ -40,6 +40,113 @@ def validate_cache(config, cache):
         raise GemmaConfigError("HF overrides changed layer geometry after config construction")
 
 
+def _install_gemma_checker_registry(max_batches: int | None = None):
+    import optimus_gemma_config as config
+    if config._INSTALLATION is None:
+        from optimus_gemma_model_bridge import OptimusGemmaModelBridge
+        receipt = config.install(adapter_class=OptimusGemmaModelBridge)
+        # The CUDA checker child starts with no registry.  Rebuild the
+        # controlled HF-ownership policy, not the Installation default.
+        policy_kwargs = {"cache_owner": "hf"}
+        if max_batches is not None:
+            policy_kwargs["max_batches"] = int(max_batches)
+        receipt.policy = config.Policy(**policy_kwargs)
+    elif getattr(config._INSTALLATION.adapter_class, "optimus_kv_cache_owner", None) != "hf":
+        raise config.GemmaConfigError("installed Gemma adapter does not own HF KV")
+
+
+def gemma_engine_checker_spawn(checker):
+    """Explicit module-level target for native CUDA checker spawn.
+
+    A bound replacement of ``_handle_impl`` is not spawn-portable: pickle
+    reconstructs it by ``getattr(checker, name)`` in a fresh child whose
+    imported native class lacks that dynamic attribute.  Submitting this
+    module function plus the explicit checker rebuilds the controlled Gemma
+    registry first, then runs all original registered checks.
+    """
+    engine_config = getattr(checker, "engine_config", None)
+    max_batches = getattr(engine_config, "max_batch_size", None)
+    _install_gemma_checker_registry(max_batches)
+    from lmdeploy.pytorch.check_env.base import BaseChecker
+    BaseChecker.handle(checker)
+    # EngineChecker does not retain model_path at top level; its required
+    # ModelChecker does.  Find that explicit checker for the observed result.
+    from lmdeploy.pytorch.check_env.model import ModelChecker
+
+    model_checker = checker
+    if not hasattr(model_checker, "trust_remote_code"):
+        pending = [checker]
+        model_checker = None
+        while pending and model_checker is None:
+            current = pending.pop()
+            if isinstance(current, ModelChecker):
+                model_checker = current
+                continue
+            pending.extend(getattr(current, "_required_checker", ()))
+        if model_checker is None:
+            raise RuntimeError("native EngineChecker has no registered ModelChecker")
+    from lmdeploy.pytorch.config import ModelConfig
+    from lmdeploy.pytorch.transformers import config_from_pretrained
+    import optimus_gemma_config as config
+    import os
+    import sys
+    hf_config = config_from_pretrained(
+        model_checker.model_path,
+        trust_remote_code=model_checker.trust_remote_code,
+    )
+    model_config = ModelConfig.from_hf_config(
+        hf_config,
+        model_path=model_checker.model_path,
+        dtype=model_checker.dtype,
+    )
+    return {
+        "pid": os.getpid(),
+        "model_config_type": type(model_config).__module__ + "." + type(model_config).__name__,
+        "hidden_size": model_config.hidden_size,
+        "num_layers": model_config.num_layers,
+        "vocab_size": model_config.vocab_size,
+        "model_paradigm": model_config.model_paradigm,
+        "dllm_mask_token": model_config.dllm_mask_token,
+        "optimus_kv_cache_owner": model_config.gemma_policy.cache_owner,
+        "policy_max_batches": model_config.gemma_policy.max_batches,
+        "registry_adapter_mro": [
+            cls.__name__ for cls in config._INSTALLATION.adapter_class.__mro__
+        ],
+        "packed_alias_in_child": (
+            "lmdeploy.pytorch.models.packed_batch" in sys.modules
+        ),
+    }
+
+
+def gemma_engine_checker_handle(checker):
+    """Runtime replacement preserving native checks and spawn semantics.
+
+    This preserves native spawn dispatch.  ``BaseChecker.handle`` in the child
+    calls the real ``EngineChecker.check`` and all registered dependencies; no
+    validation is duplicated here.
+    """
+    import multiprocessing as mp
+    from concurrent.futures import ProcessPoolExecutor
+    from lmdeploy.pytorch import envs
+
+    if not envs.enable_check_env:
+        return
+    device_type = checker.engine_config.device_type
+    current = mp.current_process()
+    if not current.daemon and device_type == "cuda":
+        context = mp.get_context("spawn")
+        with ProcessPoolExecutor(mp_context=context) as executor:
+            try:
+                return executor.submit(gemma_engine_checker_spawn, checker).result()
+            except SystemExit:
+                exit(1)
+            except BaseException as exc:
+                checker.log_and_exit(exc, mod_name="Engine")
+    _install_gemma_checker_registry(checker.engine_config.max_batch_size)
+    from lmdeploy.pytorch.check_env.base import BaseChecker
+    return BaseChecker.handle(checker)
+
+
 def kv_plan(config, *, device_bytes=None):
     return memory_plan(
         config.hf_config, config.gemma_policy,
@@ -205,6 +312,7 @@ class Installation:
         import lmdeploy.pytorch.engine.model_agent as agent
         import lmdeploy.pytorch.engine.executor.uni_executor as uni
         import lmdeploy.pytorch.engine.executor.base as executor_base
+        import lmdeploy.pytorch.engine.engine_checker as engine_checker
         import lmdeploy.pytorch.models.module_map as maps
         from lmdeploy.pytorch.configurations import AutoModelConfigBuilder
 
@@ -293,6 +401,11 @@ class Installation:
         self._replace(uni, "build_model_agent", dispatch)
         self._replace(agent, "CacheEngine", GemmaCacheEngine)
         self._replace(executor_base, "CacheEngine", GemmaCacheEngine)
+        self._replace(
+            engine_checker.EngineChecker,
+            "handle",
+            gemma_engine_checker_handle,
+        )
 
     def close(self):
         from lmdeploy.pytorch.configurations import AutoModelConfigBuilder

@@ -1,4 +1,8 @@
-"""Explicit, atomic n164 holder -> packed BS2 smoke -> verified holder handoff.
+"""Atomic n164 holder -> qualification smoke or gated formal -> holder handoff.
+
+Default smoke qualifies packed BS2. Formal BS2/4/8/16/32/64 requires a verified
+smoke-receipt.json from exactly this release, and never installs a packed probe.
+Every invocation requires a new run directory; failures/OOM are never retried.
 
 No GPU operation without --execute. Run with the EXISTING holder's Python.
 Uses the holder's real per-GPU flock for the whole transaction, so its CLI
@@ -23,6 +27,7 @@ from types import SimpleNamespace
 
 from optimus_gemma_smoke_bootstrap import controlled_env, read_release
 from optimus_gemma_smoke_deploy import sha
+import optimus_gemma_formal as formal
 
 
 class Journal(dict):
@@ -293,7 +298,18 @@ def stop_child(child, start=None):
     raise RuntimeError("owned smoke descendants survived SIGKILL; holder restoration must wait")
 
 
-def atomic_run(handoff, work, cleanup):
+def assert_quiescent(child, start, journal):
+    if child is None and start is None:
+        return
+    if start is None:
+        raise RuntimeError("missing process identity; holder restoration must wait")
+    remaining = [v["pid"] for v in owned_children(child, start).values() if v["state"] != "Z"]
+    if remaining:
+        journal["surviving_owned_pids"] = sorted(remaining)
+        raise RuntimeError("owned descendants still alive; holder restoration must wait")
+
+
+def atomic_run(handoff, work, cleanup, quiescent=None):
     """Restoration takes priority over smoke success, errors, or interrupts."""
     result = None
     try:
@@ -308,6 +324,8 @@ def atomic_run(handoff, work, cleanup):
             try:
                 cleanup()
             finally:
+                if quiescent is not None:
+                    quiescent()
                 handoff.restore()
         finally:
             for sig, handler in previous.items():
@@ -321,13 +339,29 @@ def main(argv=None):
     p.add_argument("--run-dir", type=Path, required=True)
     p.add_argument("--gpu", type=int, choices=(0, 4), required=True)
     p.add_argument("--expected-uuid", required=True)
-    p.add_argument("--timeout-seconds", type=int, default=600)
+    p.add_argument("--mode", choices=("smoke", "formal"), default="smoke")
+    p.add_argument("--batch-size", type=int, choices=formal.BATCH_SIZES, default=2)
+    p.add_argument("--smoke-receipt", type=Path)
+    p.add_argument("--timeout-seconds", type=int)
     p.add_argument("--execute", action="store_true")
     a = p.parse_args(argv)
-    if not a.execute or not a.expected_uuid.startswith("GPU-") or not 30 <= a.timeout_seconds <= 1800:
-        p.error("--execute, an exact GPU UUID, and a 30..1800 second timeout are required")
+    if a.timeout_seconds is None:
+        a.timeout_seconds = 600 if a.mode == "smoke" else 7200
+    maximum = 1800 if a.mode == "smoke" else 86400
+    if not a.execute or not a.expected_uuid.startswith("GPU-") or not 30 <= a.timeout_seconds <= maximum:
+        p.error(f"--execute, an exact GPU UUID, and a 30..{maximum} second timeout are required")
+    if a.mode == "smoke" and a.batch_size != 2:
+        p.error("qualification smoke requires BS2")
     release = a.release.resolve(strict=True)
     data = read_release(release)
+    formal.matching_launcher(release, __file__)
+    run_binding = formal.binding(release, a.batch_size, a.mode)
+    gate = None
+    if a.mode == "formal":
+        if a.smoke_receipt is None:
+            p.error("--smoke-receipt required for formal")
+        # Gate before importing/querying the holder or creating any run files.
+        gate = formal.verify_smoke(release, a.smoke_receipt)
     r = data["runtime"]
     if os.path.abspath(sys.executable) != os.path.abspath(r["holder_python"]):
         p.error("run this guard with the configured holder_python")
@@ -341,13 +375,19 @@ def main(argv=None):
     journal = Journal(run_dir / "handoff.json", {
         "schema": "optimus-gemma-smoke-handoff-v1", "gpu": a.gpu,
         "uuid": a.expected_uuid, "holder_restored": False, "gpu_started": False,
+        **run_binding, "smoke_gate": gate,
     })
     child = None
     child_start = None
     lock = None
     rc = 1
+    cancellation_seen = False
 
     def interrupted(sig, _frame):
+        nonlocal cancellation_seen
+        if cancellation_seen:
+            return
+        cancellation_seen = True
         raise InterruptedError(f"received signal {sig}")
 
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
@@ -356,7 +396,8 @@ def main(argv=None):
         with (run_dir / "preflight.log").open("w") as log:
             subprocess.run(
                 [r["native_python"], "-B", str(bootstrap), "--release", str(release),
-                 "--mode", "check", "--controlled-child", "--report", str(check_report)],
+                 "--mode", "check", "--batch-size", str(a.batch_size),
+                 "--controlled-child", "--report", str(check_report)],
                 env=controlled_env(release), cwd=release, stdout=log, stderr=log,
                 check=True, timeout=180,
             )
@@ -365,6 +406,13 @@ def main(argv=None):
             raise RuntimeError("CPU preflight blocks handoff: " + "; ".join(check_result["blockers"]))
         if sha(r["holder_api"]) != check_result["holder_api_sha256"]:
             raise RuntimeError("holder source changed since preflight")
+        read_release(release)
+        if (formal.binding(release, a.batch_size, a.mode) != run_binding
+                or check_result.get("release_sha256") != run_binding["release_sha256"]
+                or check_result.get("batch_size") != a.batch_size):
+            raise RuntimeError("release or batch changed during preflight")
+        if gate is not None and formal.verify_smoke(release, a.smoke_receipt) != gate:
+            raise RuntimeError("smoke evidence changed during preflight")
         spec = importlib.util.spec_from_file_location("_gemma_existing_holder", r["holder_api"])
         holder = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(holder)  # stdlib only; native worker is not invoked.
@@ -378,13 +426,19 @@ def main(argv=None):
             env = controlled_env(release, visible=a.expected_uuid)
             env["OPTIMUS_SMOKE_PHYSICAL_GPU"] = str(a.gpu)
             if holder.compute_pids(a.expected_uuid):
-                raise RuntimeError("new compute process appeared before smoke launch")
+                raise RuntimeError(f"new compute process appeared before {a.mode} launch")
             child_start = process_info(os.getpid())["start"]
-            with (run_dir / "smoke.log").open("w") as log:
+            command = [
+                r["native_python"], "-B", "-u", str(bootstrap), "--release", str(release),
+                "--mode", a.mode, "--batch-size", str(a.batch_size),
+                "--controlled-child", "--run-dir", str(run_dir),
+                "--uuid", a.expected_uuid, "--lease-fd", str(lock.fileno()),
+            ]
+            if gate is not None:
+                command += ["--smoke-receipt", gate["path"]]
+            with (run_dir / f"{a.mode}.log").open("w") as log:
                 child = subprocess.Popen(
-                    [r["native_python"], "-B", "-u", str(bootstrap), "--release", str(release),
-                     "--mode", "smoke", "--controlled-child", "--run-dir", str(run_dir),
-                     "--uuid", a.expected_uuid, "--lease-fd", str(lock.fileno())],
+                    command,
                     env=env, cwd=release, stdout=log, stderr=log,
                     start_new_session=True, pass_fds=(lock.fileno(),),
                 )
@@ -392,7 +446,7 @@ def main(argv=None):
                 if process is not None:
                     child_start = process["start"]
                 journal["gpu_started"] = True
-                journal["smoke_pid"] = child.pid
+                journal[f"{a.mode}_pid"] = child.pid
                 deadline = time.monotonic() + a.timeout_seconds
                 while child.poll() is None:
                     visible_pids = set(holder.compute_pids(a.expected_uuid))
@@ -400,32 +454,42 @@ def main(argv=None):
                     foreign = visible_pids - owned
                     if foreign:
                         journal["foreign_compute_pids"] = sorted(foreign)
-                        raise RuntimeError("external compute appeared during smoke; stopping our child")
+                        raise RuntimeError(f"external compute appeared during {a.mode}; stopping our child")
                     if time.monotonic() >= deadline:
                         raise subprocess.TimeoutExpired(child.args, a.timeout_seconds)
                     time.sleep(.5)
                 code = child.returncode
-            journal["smoke_exit_code"] = code
+            journal[f"{a.mode}_exit_code"] = code
             if code:
-                raise RuntimeError(f"smoke child failed with {code}")
+                raise RuntimeError(f"{a.mode} child failed with {code}")
             device = json.loads((run_dir / "device.json").read_text())
             normalized = lambda value: value.lower().removeprefix("gpu-")
             if (normalized(device["actual_uuid"]) != normalized(a.expected_uuid)
                     or device["physical_index"] != a.gpu):
                 raise RuntimeError("smoke CUDA runtime device receipt differs from handoff")
             journal["actual_cuda_device"] = device
+            if a.mode == "formal":
+                return formal.validate_outcome(run_dir, run_binding)
             return validate_smoke(run_dir)
 
-        journal.update(atomic_run(transaction, work, lambda: stop_child(child, child_start)))
+        journal.update(atomic_run(
+            transaction, work, lambda: stop_child(child, child_start),
+            lambda: assert_quiescent(child, child_start, journal),
+        ))
         journal["ok"] = True
+        if a.mode == "smoke":
+            formal.seal_smoke(release, run_dir)
         rc = 0
     except BaseException as error:
-        journal.update(ok=False, error=f"{type(error).__name__}: {error}")
+        journal.update(ok=False, error=f"{type(error).__name__}: {error}",
+                       error_type=type(error).__name__)
         rc = 92 if journal.get("restoration_required") else 1
     finally:
         if lock is not None:
             lock.close()
         journal.save()
+        if a.mode == "formal":
+            formal.finalize_guard(run_dir, run_binding, journal)
     print(json.dumps(journal, indent=2))
     return rc
 
