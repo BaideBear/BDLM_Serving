@@ -849,7 +849,7 @@ class OptimusGemmaModelBridgeTest(unittest.TestCase):
             position_ids=decode_positions,
             q_seqlens=decode_q,
             q_start_loc=[0, 2],
-            history_lengths=prompt_lengths,
+            history_lengths=torch.tensor(prompt_lengths),
             decoder_attention_mask=None,
             attn_metadata=None,
             cache_config=SimpleNamespace(block_size=1),

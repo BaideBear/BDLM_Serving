@@ -871,9 +871,8 @@ class OptimusGemmaModelBridge(ModelSlot):
             )
         q_starts = torch.cumsum(torch.tensor(q_seqlens), 0) - torch.tensor(q_seqlens)
         q_starts = tuple(int(value) for value in q_starts.tolist())
-        history_lengths = list(
-            getattr(context, "history_lengths", None) or []
-        )
+        lengths = getattr(context, "history_lengths", None)
+        history_lengths = [] if lengths is None else torch.as_tensor(lengths).flatten().tolist()
         requests: list[NativePackedRequestPlan] = []
         cursor = 0
         for identity, q_len, q_start in zip(
