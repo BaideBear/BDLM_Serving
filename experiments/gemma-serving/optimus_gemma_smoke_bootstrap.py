@@ -147,6 +147,12 @@ def check(release, batch_size=2):
     # Real scheduler initialization using calibration DATA only.
     artifact_dir = calibration / "scheduler/estimator_configs"
     wrapper = budgets.from_original(native, artifact_dir)
+    if Path.cwd().resolve() != native:
+        raise ValueError("native scheduler startup needs the upstream working directory")
+    scheduler_api = importlib.import_module("scheduler.scheduler")
+    initial_scheduler = scheduler_api.build_chunked_decode_scheduler()
+    if type(initial_scheduler) is not scheduler_api.ChunkedDecodeScheduler:
+        raise ValueError("native default scheduler calibration failed in the worker cwd")
     packed = importlib.import_module("optimus_packed")
     assert importlib.import_module("lmdeploy.pytorch.models.packed_batch") is packed
     assert importlib.import_module("gemma_smoke_overlay.packed_batch") is packed
@@ -166,6 +172,10 @@ def check(release, batch_size=2):
         policy = cfg.Policy(max_batches=batch_size, cache_owner="hf")
         try:
             engine_cfg = cfg.engine_config(policy, **cli.fifo.native_dllm_kwargs())
+            from lmdeploy.pytorch.engine.config_builder import ConfigBuilder
+            dllm = ConfigBuilder.build_misc_config(engine_cfg).dllm_config
+            if not (dllm.chunked_decode_enabled and dllm.chunked_decode_use_scheduler):
+                blockers.append("worker did not enable the native chunked scheduler")
         except Exception as error:
             blockers.append(f"production FIFO engine_config: {type(error).__name__}: {error}")
             engine_cfg = cfg.engine_config(policy)
@@ -192,6 +202,7 @@ def check(release, batch_size=2):
         "lmdeploy_dummy_warmup_skipped": bool(skip_warmup),
         "gpu_executed": False, "cuda_initialized": False, "modules": locations,
         "native_root": str(native), "calibration_data_directory": str(artifact_dir),
+        "scheduler_startup_cwd": str(Path.cwd()), "initial_scheduler_verified": True,
         "controllers": controllers, "packed_alias_identity": True,
         "bridge_base": bridge.OptimusGemmaModelBridge.__mro__[1].__name__,
         "versions": dict(lmdeploy=lmdeploy.__version__, torch=torch.__version__,
@@ -322,7 +333,7 @@ def main(argv=None):
         if a.report:
             command += ["--report", str(a.report.absolute())]
         return subprocess.run(command, env=controlled_env(a.release),
-                              cwd=a.release, check=False).returncode
+                              cwd=r["native_root"], check=False).returncode
     try:
         if a.mode == "check":
             result = check(a.release, a.batch_size)

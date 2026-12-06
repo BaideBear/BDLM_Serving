@@ -419,7 +419,7 @@ def main(argv=None):
                 [r["native_python"], "-B", str(bootstrap), "--release", str(release),
                  "--mode", "check", "--batch-size", str(a.batch_size),
                  "--controlled-child", "--report", str(check_report)],
-                env=controlled_env(release), cwd=release, stdout=log, stderr=log,
+                env=controlled_env(release), cwd=r["native_root"], stdout=log, stderr=log,
                 check=True, timeout=180,
             )
         check_result = json.loads(check_report.read_text())
@@ -460,7 +460,7 @@ def main(argv=None):
             with (run_dir / f"{a.mode}.log").open("w") as log:
                 child = subprocess.Popen(
                     command,
-                    env=env, cwd=release, stdout=log, stderr=log,
+                    env=env, cwd=r["native_root"], stdout=log, stderr=log,
                     start_new_session=True, pass_fds=(lock.fileno(),),
                 )
                 process = process_info(child.pid)
