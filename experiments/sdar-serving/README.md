@@ -102,6 +102,16 @@ qualify the *packed SDAR model rows* on GPU before reporting TPF or average
 Q. In delayed-cache decode, upstream `StepContext` replaces `seq_length`
 with `processing_q_lens` and gathers `input_ids` before model execution.
 The earlier, pre-gather input length is not evidence for the physical Q.
+`optimus_counters.py` checks the returned packed lengths, position order,
+per-request ownership, and hidden-state row count. On prefill, generated
+suffix rows count as decoder work and true prompt positions are reported
+separately. On decode, even a prompt-position refresh counts as decoder work.
+`python -m experiments.sdar-serving.check_optimus_rows` exercised the pinned
+Optimus `ModelInputs.to_device`, position builder and native gather on n164
+with GPUs hidden: two B32 input windows, packed positions `[2,6,9,32]`,
+request Q counts `3+1` rather than `32+32`. This is a software check, not a
+model forward or timed sample. The per-position GPU reads belong to
+qualification; their wall time is not an uninstrumented speed measurement.
 
 ### Atlas inputs (separate from the serving FIFO)
 

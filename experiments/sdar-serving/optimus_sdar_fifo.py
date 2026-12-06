@@ -41,6 +41,7 @@ import importlib  # noqa: E402
 
 # the shared directory name contains a hyphen, so it cannot be a dotted import
 fifo = importlib.import_module("experiments.gemma-serving.optimus_lmdeploy_fifo")
+counters = importlib.import_module("experiments.sdar-serving.optimus_counters")
 
 
 # SDAR native IBS: B32 is the native block, so no scaling factor applies.
@@ -211,7 +212,11 @@ async def run_phase(engine: Any, plan: Sequence["fifo.PlannedRequest"], *, batch
     from lmdeploy.pytorch.engine import model_agent
 
     instance = engine.create_instance()
-    runner = fifo.NativeOptimusFifoRunner(
+    session_base = 257 if phase == "measurement" else 1
+    batches = counters.BatchTap({session_base + i: len(req.input_ids)
+                                 for i, req in enumerate(plan)})
+    forwards = counters.ForwardTap(batches)
+    runner = counters.Runner(
         instance,
         plan,
         batch_size=batch_size,
@@ -221,12 +226,16 @@ async def run_phase(engine: Any, plan: Sequence["fifo.PlannedRequest"], *, batch
         scheduler=getattr(engine, "scheduler", None),
         special_ids=special_ids,
         gen_config_factory=lambda req: GenerationConfig(**generation_kwargs(req, eos_ids)),
-        session_id_base=257 if phase == "measurement" else 1,
+        session_id_base=session_base,
+        batch_tap=batches,
+        forward_tap=forwards,
+        unmask_tap=counters.UnmaskTap(batches),
     )
     runner.finish_native_session = instance.async_end
     runner.begin_phase(phase)
     snapshot = await runner.run()
     snapshot["window"] = runner.end_phase()
+    snapshot["packed_model_audit"] = forwards.audit(snapshot)
     snapshot["phase"] = phase
     snapshot["receipt"] = runner.phase_receipt(phase)
     return snapshot
