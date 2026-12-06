@@ -1,9 +1,9 @@
 """SDAR B32 single-decision atlas sampler, with explicit execution boundaries.
 
-Three trajectories: native full B32, uniform non-2B, and opt-in active W2.
-Archived *stock* W2's fixed physical-64/virtual-tail controller is NOT this
-active W2 adaptation: requesting stock flow2 fails explicitly. Never label
-active W2 as archived stock W2. There is no LLaDA T2T or resolved-token edit.
+Three trajectories: native full B32, uniform non-2B, and archived stock W2.
+Stock W2 retains fixed physical64 and virtual tails in atlas_sampler_flow2.
+The opt-in active W2 remains separately labelled active_w2. There is no
+LLaDA T2T or resolved-token edit.
 
 Each candidate forks tokens, RNG and already computed KV (no repeated prefill),
 executes one real projection/settlement, and is discarded. F/Q are actual
@@ -55,6 +55,7 @@ class AtlasRequest:
         if backend.bank.capacity != self.physical_end:
             raise ValueError("KV capacity must equal the rounded native canvas")
         self.mask_id, self.eos_ids = mask_id, frozenset(eos_ids)
+        self.primary_eos_id = next(iter(eos_ids))
         self.special = frozenset(special_ids) | self.eos_ids | {mask_id}
         self.ids = list(prompt) + [mask_id] * (self.physical_end - self.origin)
         self.head = self.origin // B * B
@@ -259,14 +260,14 @@ def scan(request):
     return arms
 
 
-def collect(request, path, seed, emit, *, flow2_variant="stock"):
+def collect(request, path, seed, emit, *, flow2_variant="stock", flowblock_source=None):
     if path not in PATHS:
         raise ValueError("unknown trajectory")
-    if path == "flow2" and flow2_variant != "active":
-        raise UnsupportedSdarAtlas(
-            "stock FlowBlock W2 uses fixed physical-64 with virtual/inactive tails; "
-            "not qualified by this adapter. Use explicit active variant (labelled active_w2), "
-            "or select native/uniform; stock W2 is never silently replaced.")
+    if flow2_variant not in ("stock", "active"):
+        raise ValueError("unknown flow2 variant")
+    if path == "flow2" and flow2_variant == "stock":
+        return _here_module("atlas_sampler_flow2").collect_stock(
+            request, emit, source=flowblock_source)
     rng = random.Random(seed ^ 0x5EED)
     actual_path = "active_w2" if path == "flow2" else path
     gate_f = gate_q = probe_f = probe_q = 0
@@ -337,6 +338,8 @@ def main(argv=None):
     p.add_argument("--output", type=Path)
     p.add_argument("--paths", nargs="+", choices=PATHS, default=list(PATHS))
     p.add_argument("--flow2-variant", choices=("stock", "active"), default="stock")
+    p.add_argument("--flowblock-source", type=Path,
+                   help="pinned dInfer/python/dinfer/decoding directory; defaults to submodule")
     p.add_argument("--indices", type=int, nargs="+", default=list(range(180)))
     p.add_argument("--device", default="cuda:0")
     p.add_argument("--allow-gpu", action="store_true")
@@ -344,11 +347,13 @@ def main(argv=None):
     if len(set(a.paths)) != len(a.paths) or len(set(a.indices)) != len(a.indices) or any(
             i not in range(180) for i in a.indices):
         p.error("paths/indices must be unique and indices must be in 0..179")
+    stock_source = None
     if a.mode == "run":
         if not a.allow_gpu or not a.device.startswith("cuda:") or a.output is None:
             p.error("run requires --allow-gpu, --device cuda:N and a fresh --output directory")
-        if "flow2" in a.paths and a.flow2_variant != "active":
-            raise UnsupportedSdarAtlas("stock flow2 unsupported; explicitly select active or native/uniform")
+        if "flow2" in a.paths and a.flow2_variant == "stock":
+            # Verify immutable source before loading checkpoint weights.
+            stock_source = _here_module("atlas_sampler_flow2").source_directory(a.flowblock_source)
     backend = _here_module("atlas_sampler_backend")
     protocol = backend.checkpoint_protocol(a.checkpoint)
     tok, rows, frozen = frozen_inputs(a.original, a.extension, a.checkpoint)
@@ -363,13 +368,18 @@ def main(argv=None):
                   requested_trajectory_count=len(a.indices) * len(a.paths),
                   full_input_coverage=False, full_atlas_coverage=False,
                   cap=CAP, menu=list(MENU), conditional_budget=64,
-                  flow2_variant=a.flow2_variant, stock_w2_supported=False,
+                  flow2_variant=a.flow2_variant, stock_w2_supported=True,
+                  flowblock_source=str(stock_source) if stock_source else (
+                      str(a.flowblock_source) if a.flowblock_source else None),
+                  stock_w2_source_verified=stock_source is not None,
                   frozen_three_path_ready=False,
+                  stock_w2_qualification="CPU tensor/controller regression; no GPU numerical qualification",
                   row_selection="common response90 Law(1,8); dirty/cold first; no token editing",
                   M2T_scope="actual physical MASK->nonMASK; M2T_in_cap/padding_M2T/dN separate",
                   TPF_definition="sum(M2T)/generation F including validation; prefill/gate/probes separate",
                   code_sha256={Path(file).name: sha256(Path(file).read_bytes()).hexdigest()
-                               for file in (__file__, backend.__file__)},
+                               for file in (__file__, backend.__file__,
+                                            Path(__file__).with_name("atlas_sampler_flow2.py"))},
                   gpu_executed=False, numerical_gpu_qualification=False)
     if a.mode == "check":
         print(json.dumps(report, sort_keys=True))
@@ -405,7 +415,8 @@ def main(argv=None):
             (a.output / "manifest.json").write_text(json.dumps(report, indent=2))
             raise
         for path in a.paths:
-            actual_path = "active_w2" if path == "flow2" else path
+            actual_path = ("active_w2" if path == "flow2" and a.flow2_variant == "active"
+                           else path)
             with (a.output / f"{row['index']:03d}-{actual_path}.jsonl").open("x") as stream:
                 def emit(value):
                     stream.write(json.dumps(value, separators=(",", ":"), allow_nan=False) + "\n")
@@ -413,10 +424,14 @@ def main(argv=None):
                 emit(dict(kind="start", index=row["index"], cohort=row["cohort"],
                           task_id=row["task_id"], seed=row["seed"], path=actual_path,
                           requested_path=path,
-                          input_sha256=digest(row["input_ids"]), prefill=base.prefill))
+                          input_sha256=digest(row["input_ids"]),
+                          prefill=(None if path == "flow2" and a.flow2_variant == "stock"
+                                   else base.prefill),
+                          shared_request_prefill=base.prefill))
                 try:
                     summary = collect(base.fork(), path, row["seed"], emit,
-                                      flow2_variant=a.flow2_variant)
+                                      flow2_variant=a.flow2_variant,
+                                      flowblock_source=a.flowblock_source)
                     emit(dict(kind="summary", **summary))
                     report["completed_trajectories"].append([row["index"], actual_path])
                     (a.output / "manifest.json").write_text(json.dumps(report, indent=2))
@@ -432,7 +447,9 @@ def main(argv=None):
     if set(completed) != expected or len(completed) != len(expected):
         raise RuntimeError("completed trajectories do not match the recorded requested subset")
     report.update(status="complete",
-                  full_input_coverage={index for index, _ in completed} == set(range(180)))
+                  full_input_coverage={index for index, _ in completed} == set(range(180)),
+                  full_atlas_coverage=set(completed) == {
+                      (index, path) for index in range(180) for path in PATHS})
     (a.output / "manifest.json").write_text(json.dumps(report, indent=2))
     return 0
 

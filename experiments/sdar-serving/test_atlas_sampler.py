@@ -2,6 +2,7 @@
 import copy
 from importlib import import_module
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -61,19 +62,26 @@ class ToySDAR(nn.Module):
     def get_input_embeddings(self):
         return self.embedding
 
-    def forward(self, input_ids, *, attention_mask, position_ids, past_key_values,
-                use_cache, store_kv, cache_position=None, return_dict=True):
-        assert use_cache and input_ids.device.type == "cpu"
-        assert position_ids.shape == input_ids.shape
+    def forward(self, input_ids=None, *, attention_mask, position_ids, past_key_values,
+                use_cache, store_kv, cache_position=None, return_dict=True, inputs_embeds=None):
+        x = self.embedding(input_ids) if inputs_embeds is None else inputs_embeds
+        assert use_cache and x.device.type == "cpu"
+        assert position_ids.shape == x.shape[:2]
         if cache_position is not None:
             assert torch.equal(cache_position, position_ids[0])
-        self.forward_calls.append(dict(Q=input_ids.shape[1], rows=position_ids[0].tolist()))
+        self.forward_calls.append(dict(Q=x.shape[1], rows=position_ids[0].tolist()))
         frequencies = torch.arange(1, 9, dtype=torch.float32) * .03
-        x = self.embedding(input_ids) + .1 * torch.sin(position_ids[..., None] * frequencies)
+        x = x + .1 * torch.sin(position_ids[..., None] * frequencies)
         for index, layer in enumerate(self.model.layers):
             x = x + layer.self_attn(x, past_key_values, index, attention_mask, store_kv)
         logits = self.lm_head(x)
         self.last_logits = logits.detach().clone()
+        if getattr(self, "record_trace", False):
+            self.logits_trace.append(logits.clone())
+            present = getattr(past_key_values, "present", None)
+            legacy = (list(zip(present[::2], present[1::2])) if present is not None
+                      else past_key_values.to_legacy_cache())
+            self.kv_trace.append([(k.clone(), v.clone()) for k, v in legacy])
         return SimpleNamespace(logits=logits, past_key_values=past_key_values)
 
 
@@ -373,10 +381,10 @@ def test_three_explicit_paths_and_full_accounting():
                    or e["state"]["head"] + 32 in e["state"]["opened"] for e in emitted)
 
 
-def test_stock_w2_and_real_cpu_checkpoint_are_explicitly_unsupported(case):
+def test_stock_source_missing_and_real_cpu_checkpoint_fail_before_execution(case, tmp_path):
     calls = len(case.backend.model.forward_calls)
-    with pytest.raises(sampler.UnsupportedSdarAtlas, match="stock FlowBlock W2"):
-        sampler.collect(case, "flow2", 123, lambda _: None)
+    with pytest.raises(FileNotFoundError):
+        sampler.collect(case, "flow2", 123, lambda _: None, flowblock_source=tmp_path)
     assert len(case.backend.model.forward_calls) == calls
     with pytest.raises(ValueError, match="source"):
         backend.SdarBackend(ToySDAR(), 64, 123)  # no synthetic bypass in production CLI
@@ -436,7 +444,7 @@ def test_cli_requires_gpu_opt_in_and_does_not_load_weights():
     with patch.object(sampler, "_here_module", side_effect=AssertionError("must validate before import")):
         with pytest.raises(SystemExit):
             sampler.main(args)
-        with pytest.raises(sampler.UnsupportedSdarAtlas, match="stock flow2"):
+        with pytest.raises(AssertionError, match="must validate before import"):
             sampler.main(args + ["--allow-gpu", "--output", "/not-written"])
 
 
@@ -449,7 +457,7 @@ def test_check_cli_is_weight_free_and_reports_stock_boundary(capsys):
                              "--checkpoint", "/not-read"]) == 0
         load.assert_not_called()
     report = json.loads(capsys.readouterr().out)
-    assert not report["gpu_executed"] and not report["stock_w2_supported"]
+    assert not report["gpu_executed"] and report["stock_w2_supported"]
     assert not report["frozen_three_path_ready"] and not report["numerical_gpu_qualification"]
 
 
@@ -502,3 +510,328 @@ def test_checkpoint_protocol_checks_hashes_and_actual_sampling_config(tmp_path):
         (tmp_path / "config.json").write_text("{}")
         with pytest.raises(ValueError, match="unsupported SDAR checkpoint revision"):
             backend.checkpoint_protocol(tmp_path)
+
+
+@pytest.fixture
+def stock_source():
+    flow = import_module("experiments.sdar-serving.atlas_sampler_flow2")
+    explicit = os.environ.get("SDAR_ATLAS_FLOWBLOCK_SOURCE")
+    if explicit is not None:
+        return flow.source_directory(explicit)  # explicit bad source must fail, never skip
+    try:
+        return flow.source_directory()
+    except FileNotFoundError:
+        pytest.skip("pinned FlowBlock submodule missing; set SDAR_ATLAS_FLOWBLOCK_SOURCE")
+
+
+def stock_runner(case, stock_source, **kw):
+    flow = import_module("experiments.sdar-serving.atlas_sampler_flow2")
+    return flow.StockW2(case, source=stock_source, **kw)
+
+
+def historical_stock(case, stock_source):
+    """Execute the pre-existing controller, not a second rewritten W2 loop."""
+    from bdlm_serving.methods.flowblock import control
+    native = case.backend
+    class Facade:
+        device = native.device
+        model = SimpleNamespace(word_embeddings=native.model.get_input_embeddings(),
+                                layers=native.model.model.layers)
+        _sample_with_temperature_topk_topp = staticmethod(lambda logits, **_: native.sample(logits))
+        def __call__(self, tokens=None, **kw):
+            kw.pop("output_attentions", None)
+            return native.model(tokens, store_kv=True, cache_position=kw["position_ids"][0], **kw)
+    with patch.object(control, "control_directory", return_value=stock_source):
+        runner = control.FlowBlockControl(
+            Facade(), 2, case.mask_id, case.primary_eos_id,
+            dict(confidence_threshold=.9, editing_threshold=1., max_post_steps=0),
+            ignore_prompt_eos=True)
+        gates, scatters = [], []
+        old_gate, old_write = (runner.owner._spawn_signal_per_row_packed,
+                               runner.owner._packed_kv_writeback)
+        def gate(*args):
+            value = old_gate(*args)
+            gates.append(float(value.item()))
+            return value
+        def write(data, *args):
+            old_write(data, *args)
+            scatters.append(data.clone())
+        runner.owner._spawn_signal_per_row_packed = gate
+        runner.owner._packed_kv_writeback = write
+        raw, events, extra = runner.run(
+            torch.tensor([case.ids[:case.origin]]), case.end-case.origin)
+        extra.update(gates=gates, scatters=scatters)
+    return raw[0].tolist(), events, extra
+
+
+@pytest.mark.parametrize("prompt,cap,confident", [
+    ([1, 2, 3], 70, True), (list(range(1, 36)), 40, True), ([1, 2, 3], 5, False)])
+def test_stock_observer_matches_real_historical_loop(stock_source, prompt, cap, confident):
+    base = make_request(prompt, cap=cap, model=ToySDAR(confident=confident))
+    reference = make_request(prompt, cap=cap, model=copy.deepcopy(base.backend.model))
+    for model in (base.backend.model, reference.backend.model):
+        model.record_trace = True
+        model.logits_trace, model.kv_trace = [], []
+    raw, calls, extra = historical_stock(reference, stock_source)
+    runner = stock_runner(base, stock_source, scan_candidates=False)
+    scatters = []
+    old_write = runner.owner._packed_kv_writeback
+    def write(data, *args):
+        old_write(data, *args)
+        scatters.append(data.clone())
+    runner.owner._packed_kv_writeback = write
+    output = runner.run()
+    assert output["raw_ids"] == raw
+    assert output["F"] == extra["official_metrics"][0]["steps"] == len(calls)-1
+    assert output["Q"] == sum(c["q_tokens"] for c in calls[1:]) == 64*output["F"]
+    assert torch.equal(runner.backend.generator.get_state(), reference.backend.generator.get_state())
+    assert [g["ratio"] for e in runner.events for g in e["mother"]["gates"]] == extra["gates"]
+    for actual, expected in zip(scatters, extra["scatters"], strict=True):
+        assert torch.equal(actual, expected)
+    for actual, expected in zip(base.backend.model.logits_trace,
+                                reference.backend.model.logits_trace, strict=True):
+        assert torch.equal(actual, expected)
+    for actual, expected in zip(base.backend.model.kv_trace,
+                                reference.backend.model.kv_trace, strict=True):
+        for (ak, av), (ek, ev) in zip(actual, expected, strict=True):
+            assert torch.equal(ak, ek) and torch.equal(av, ev)
+    assert all(e["mother"]["T2T"] == 0 for e in runner.events)
+    assert output["M2T"] == output["M2T_in_cap"]+output["padding_M2T"]
+    assert output["TPF"] == output["M2T"]/output["F"]
+
+
+def test_stock_virtual_tail_physical_billing_and_token_replay(stock_source):
+    case = make_request([1, 2, 3], cap=70)
+    runner = stock_runner(case, stock_source)
+    records = []
+    result = runner.run(records.append)
+    replay = records[0]["initial_ids"]
+    assert records[0]["kind"] == "source"
+    decisions = records[1:]
+    assert decisions[0]["mother"]["active_blocks"] == 1
+    assert decisions[0]["mother"]["inactive_physical_rows"] == 32
+    assert any(e["mother"]["virtual_query_rows"] == 32 for e in decisions)
+    for event in decisions:
+        mother = event["mother"]
+        assert mother["Q"] == 64 and mother["layer_query_rows"] == [64, 64]
+        assert mother["layer_kv_writes"] == [64, 64] and mother["lm_head_rows"] == 64
+        assert mother["write_rows"] == list(range(mother["head_before"], mother["head_before"]+64))
+        for row, old, new in mother["updates"]+mother["control_updates"]:
+            assert replay[row] == old
+            replay[row] = new
+        assert sampler.digest(replay) == mother["tokens_sha256"]
+    assert replay == result["raw_ids"]
+    assert len(result["output_ids"]) == 70
+    assert result["M2T"] == 93 and result["M2T_in_cap"] == 70 and result["padding_M2T"] == 23
+    assert result["Q"] == 64*len(decisions)
+    assert result["probe_Q"] == sum(a["Q"] for e in decisions for a in e["scan"])
+    assert result["gate_observation_F"] == 0
+
+
+def test_stock_scans_do_not_resample_or_mutate_mother_and_forks_import_scatter(stock_source):
+    case = make_request([1, 2, 3], cap=94)
+    plain = stock_runner(case.fork(), stock_source, scan_candidates=False)
+    probed = stock_runner(case.fork(), stock_source)
+    expected, actual = plain.run(), probed.run()
+    for key in ("raw_ids", "output_ids", "M2T", "F", "Q", "TPF"):
+        assert actual[key] == expected[key]
+    assert torch.equal(plain.backend.generator.get_state(), probed.backend.generator.get_state())
+    assert [e["mother"] for e in plain.events] == [e["mother"] for e in probed.events]
+    assert actual["probe_F"] > 0
+    for e in probed.events:
+        if e["terminal"]:
+            assert e["scan"] == [] and e["state"] is None
+            continue
+        state = e["state"]
+        assert [a["offer"] for a in e["scan"]] == state["menu"]
+        assert 64 not in state["menu"] or state["head"]+32 < state["end"]
+        for arm in e["scan"]:
+            assert arm["Q"] == arm["offer"] and arm["F"] == 1
+            assert arm["T2T"] == 0
+            if arm["offer"] <= 32:
+                assert max(arm["rows"]) < state["head"]+32
+            else:
+                assert arm["rows"] == list(range(state["head"], state["head"]+64))
+    # Inspect a real post-state inside the callback, before the source advances.
+    captured = []
+    inspecting = stock_runner(case.fork(), stock_source, scan_candidates=False)
+    original_bridge = inspecting.bridge
+    def inspect_bridge(ids, data, head, tail, finished):
+        fork = original_bridge(ids, data, head, tail, finished)
+        captured.append(fork)
+        for index, (k, v) in enumerate(fork.backend.bank.buffers):
+            n = min(fork.physical_end, data.shape[4])
+            assert torch.equal(k[..., :n, :], data[index, 0, ..., :n, :])
+            assert torch.equal(v[..., :n, :], data[index, 1, ..., :n, :])
+            assert k.data_ptr() != data[index, 0].data_ptr()
+        snapshot = fork.snapshot()
+        child = fork.fork()
+        child.step(child.menu()[0])
+        assert fork.snapshot() == snapshot
+        return fork
+    inspecting.bridge = inspect_bridge
+    inspecting.run()
+    assert captured and any(f.dirty for f in captured)
+
+
+@pytest.mark.parametrize("eos", [37, 38])
+def test_stock_two_eos_prompt_exclusion_and_control_fill_is_not_m2t(stock_source, eos):
+    case = make_request([37, 38, 1], cap=96)
+    case.eos_ids = frozenset([37, 38])
+    case.special |= {37}
+    runner = stock_runner(case, stock_source)
+    def sampled(logits):
+        shape = logits.shape[:2]
+        ids = torch.full(shape, 3, dtype=torch.long)
+        ids[:, 0] = eos
+        return ids, torch.ones(shape)
+    runner.owner.decoder._top1_and_confidence = sampled
+    result = runner.run()
+    assert result["output_ids"] == [3]*29+[eos]
+    assert result["M2T"] < sum(t != case.mask_id for t in result["raw_ids"])-case.origin
+    assert any(e["mother"]["control_updates"] for e in runner.events)
+    assert all(e["mother"]["T2T"] == 0 for e in runner.events)
+    assert result["raw_ids"][:case.origin] == [37, 38, 1]
+    replay = list(case.ids)
+    for e in runner.events:
+        for row, old, new in e["mother"]["updates"]+e["mother"]["control_updates"]:
+            assert replay[row] == old
+            replay[row] = new
+    assert replay == result["raw_ids"]
+
+
+def test_stock_gate_is_source_ratio_and_ties_keep_stock_fallback(stock_source):
+    case = make_request([1, 2, 3], cap=96)
+    runner = stock_runner(case, stock_source, scan_candidates=False)
+    def tied(logits):
+        return torch.full(logits.shape[:2], 3, dtype=torch.long), torch.full(logits.shape[:2], .9)
+    runner.owner.decoder._top1_and_confidence = tied
+    result = runner.run()
+    first = runner.events[0]
+    # >=.9 fires the real gate, >.9 accepts none, stock argmax accepts first MASK.
+    assert first["mother"]["gates"][0]["num"] == 29
+    assert first["mother"]["gates"][0]["ratio"] == 1.
+    assert first["mother"]["gates"][0]["fired"]
+    assert first["mother"]["updates"] == [[3, 39, 3]]
+    assert first["state"]["opened"] == [32]
+    assert first["state"]["gate"]["source"] == "stock_W2_acceptance_ratio"
+    assert result["status"] == "complete" and result["M2T_in_cap"] == 96
+
+
+def test_stock_locally_finished_tail_is_retained_and_scan_never_edits_it(stock_source):
+    case = make_request([1, 2, 3], cap=70)
+    def position_sample(be, logits):
+        rows = torch.tensor(be.model.forward_calls[-1]["rows"])
+        if rows.numel() != logits.shape[1]:
+            offset = runner.pending["slot"]*32
+            rows = rows[offset:offset+32]
+        confidence = torch.where((rows >= 27) & (rows < 32), .1, .95)[None]
+        return torch.full(logits.shape[:2], 3, dtype=torch.long), confidence
+    with patch.object(backend.SdarBackend, "sample", position_sample):
+        runner = stock_runner(case, stock_source)
+        result = runner.run()
+    finished_tail = [e for e in runner.events if e["state"] and any(
+        b["finished"] and b["start"] == e["state"]["head"]+32
+        for b in e["source_blocks"])]
+    assert finished_tail
+    for e in finished_tail:
+        tail = e["state"]["head"]+32
+        joint = next(a for a in e["scan"] if a["offer"] == 64)
+        assert joint["Q"] == 64
+        assert not any(row >= tail for row, _, _ in joint["updates"])
+        assert tail in e["state"]["source_finished"]
+    assert result["output_ids"] == [3]*70
+
+
+def test_stock_cli_real_controller_with_cpu_model_and_fresh_subset_manifest(stock_source, tmp_path):
+    model = ToySDAR()
+    class MockLoader:
+        def eval(self):
+            return self
+        def to(self, device):
+            assert device == "cuda:0"
+            return model  # actual operations all remain CPU
+    original_backend = backend.SdarBackend
+    def cpu_backend(model, capacity, seed):
+        return original_backend(model, capacity, seed, strict_checkpoint=False)
+    out = tmp_path/"stock"
+    tasks = [dict(index=0, cohort="frozen90", task_id="synthetic/0",
+                  seed=17000, input_ids=[1, 2, 3])]
+    with patch.object(backend, "checkpoint_protocol", return_value=dict(mask_id=39, eos_ids=[38])), \
+            patch.object(sampler, "frozen_inputs", return_value=(
+                SimpleNamespace(all_special_ids=[38, 39]), tasks, {})), \
+            patch.object(backend, "SdarBackend", side_effect=cpu_backend), \
+            patch("transformers.AutoModelForCausalLM.from_pretrained", return_value=MockLoader()):
+        args = ["--original", "/not-read", "--extension", "/not-read", "--checkpoint", "/not-read",
+                "--mode", "run", "--allow-gpu", "--paths", "flow2", "--indices", "0",
+                "--flowblock-source", str(stock_source), "--output", str(out)]
+        sampler.main(args)
+        with pytest.raises(FileExistsError):
+            sampler.main(args)
+    manifest = json.loads((out/"manifest.json").read_text())
+    rows = [json.loads(s) for s in (out/"000-flow2.jsonl").read_text().splitlines()]
+    assert manifest["completed_trajectories"] == [[0, "flow2"]]
+    assert manifest["stock_w2_source_verified"] and manifest["status"] == "complete"
+    assert not manifest["full_atlas_coverage"] and not manifest["numerical_gpu_qualification"]
+    assert rows[0]["prefill"] is None
+    assert rows[-1]["prefill"]["F"] == 1 and rows[-1]["prefill"]["Q"] == 32
+    assert rows[-1]["path"] == "flow2" and rows[-1]["variant"] == "stock_w2_sdar"
+    assert not (out/"000-active_w2.jsonl").exists()
+
+
+def test_stock_source_hash_and_full_cache_mode_fail_closed(stock_source, tmp_path, monkeypatch):
+    flow = import_module("experiments.sdar-serving.atlas_sampler_flow2")
+    # Read-only hash check with a fake digest, no edits to upstream files.
+    with patch.object(flow, "sha256", return_value=SimpleNamespace(hexdigest=lambda: "drift")):
+        with pytest.raises(ValueError, match="not the pinned"):
+            flow.source_directory(stock_source)
+    monkeypatch.setenv("PACKED_FULL_CACHE", "1")
+    with pytest.raises(sampler.UnsupportedSdarAtlas, match="compact"):
+        stock_runner(make_request(), stock_source)
+
+
+def test_stock_step_limit_mask_failure_has_no_success_receipt(stock_source):
+    case = make_request([1, 2, 3], cap=7)
+    runner = stock_runner(case, stock_source, scan_candidates=False)
+    runner.owner.decoder._top1_and_confidence = lambda logits: (
+        torch.full(logits.shape[:2], 39, dtype=torch.long), torch.ones(logits.shape[:2]))
+    records = []
+    with pytest.raises(sampler.UnsupportedSdarAtlas, match="unresolved output MASK"):
+        runner.run(records.append)
+    assert len(runner.calls) == 34  # real B32 prefill + 33 witnessed physical64 forwards
+    assert not any(e.get("terminal") or e.get("kind") == "summary" for e in records)
+    assert all(e["mother"]["M2T"] == 0 for e in records if "mother" in e)
+
+
+def test_stock_fresh_request_and_single_use_enforced_before_forward(stock_source):
+    case = make_request()
+    case.ids[case.origin] = 3
+    with pytest.raises(sampler.UnsupportedSdarAtlas, match="fresh"):
+        stock_runner(case, stock_source)
+    runner = stock_runner(make_request(cap=7), stock_source, scan_candidates=False)
+    runner.run()
+    count = len(runner.calls)
+    with pytest.raises(sampler.UnsupportedSdarAtlas, match="single-use"):
+        runner.run()
+    assert len(runner.calls) == count
+
+
+@pytest.mark.parametrize("path", ["native", "uniform", "flow2"])
+def test_real_sampler_records_feed_paired_estimator_export(path, stock_source, tmp_path):
+    """Exercise actual record timing and counters through the frozen output cap."""
+    exporter = import_module("experiments.sdar-serving.atlas_export")
+    base = make_request([1, 2, 3], cap=512)
+    entry = dict(index=0, dataset="fixture", cohort="frozen90", task_id="0",
+                 seed=123, input_sha256=sampler.digest(base.ids[:base.origin]))
+    raw = tmp_path / "trace.jsonl"
+    with raw.open("w") as stream:
+        def emit(record):
+            stream.write(json.dumps(record) + "\n")
+        emit(dict(entry, kind="start", path=path))
+        receipt = sampler.collect(base, path, entry["seed"], emit, flowblock_source=stock_source)
+        emit(dict(kind="summary", **receipt))
+    exported, _ = exporter.compact(raw, entry, path, base.eos_ids)
+    states = exported[-1]
+    assert exported[4] == "cap" and states
+    assert sum(len(s[7]) for s in states) == receipt["probe_F"]
+    assert sum(arm[3] for s in states for arm in s[7]) == receipt["probe_Q"]
