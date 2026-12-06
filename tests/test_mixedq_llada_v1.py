@@ -927,9 +927,11 @@ def test_numeric_wave_preserves_frozen_menus_and_fallbacks(mode):
 
 @pytest.mark.skipif(not environ.get("MIXEDQ_NATIVE_QUOTE_TEST"), reason="native quote library was not built")
 @pytest.mark.parametrize("sample_eos", [False, True])
-def test_native_paid_block_follows_real_paid_retirement_and_eos(sample_eos):
+@pytest.mark.parametrize("native_span", ["0", "1"])
+def test_native_paid_block_follows_real_paid_retirement_and_eos(sample_eos, native_span, monkeypatch):
     from bdlm_serving.runtime.mixedq_native_planner import load_native_paid_block
 
+    monkeypatch.setenv("SCHEDULER_NATIVE_PAID_SPAN", native_span)
     m = _modules()
     capture = load_native_paid_block(environ["MIXEDQ_NATIVE_QUOTE_TEST"])
     spec = m.RequestSpec("paid-block", PROMPT30, 8, 40)

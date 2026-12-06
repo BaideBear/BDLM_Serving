@@ -304,6 +304,9 @@ if [[ "$src" != "$sealed" ]]; then
       if [[ ${SCHEDULER_DEVICE_PREFIX_AB:-0} == 1 ]]; then
         expected+=("Only in $src/bdlm_serving/runtime: mixedq_device_prefix.py")
       fi
+      if [[ ${SCHEDULER_NATIVE_PAID_SPAN_AB:-0} == 1 ]]; then
+        expected+=("Files $sealed/bdlm_serving/runtime/mixedq_native_planner.py and $src/bdlm_serving/runtime/mixedq_native_planner.py differ")
+      fi
       difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
       mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
     fi

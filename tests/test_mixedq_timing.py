@@ -149,6 +149,19 @@ def test_batched_clear_audit_rejects_incomplete_retirement(monkeypatch):
         trace_report.audit_batched_host_kv_clear("batch", "single")
 
 
+def test_native_paid_span_audit_requires_counter_match(monkeypatch):
+    control = dict(underfilled=0, fallback_rounds=0, numeric_fallback_rounds=0, native_paid_snapshots=512,
+                   native_paid_snapshot_waves=32, wall_ms=128, decoder_sample_commit_ms=64,
+                   standalone_prefill_wall_ms=32)
+    candidate = dict(control, native_paid_span_snapshots=512)
+    monkeypatch.setattr(trace_report, "_matched_host_kv_windows", lambda _: ({}, (), [(32, candidate, control)]))
+    row, = trace_report.audit_native_paid_span("span", "strict")["windows"]
+    assert row["native_snapshots"] == 512 and row["candidate"]["sample_commit_ms"] == 2.0
+    candidate["native_paid_span_snapshots"] -= 1
+    with pytest.raises(ValueError, match="both registered factories"):
+        trace_report.audit_native_paid_span("span", "strict")
+
+
 @pytest.mark.parametrize("mode", ["True", "False"])
 def test_allocator_ab_uses_same_timedb_without_weakening_other_fields(mode):
     reference = {"allocator": "expandable_segments:True", "model": "llada21"}

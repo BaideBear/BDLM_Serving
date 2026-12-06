@@ -3,12 +3,15 @@ import ctypes as C
 from importlib.util import module_from_spec, spec_from_file_location
 from functools import partial
 from math import isfinite
+from os import environ
 from pathlib import Path
 from struct import Struct
 from time import perf_counter_ns
 from typing import NamedTuple
 
 import numpy as np
+
+from bdlm_serving.methods.t2t.unified_rows import Block
 
 from .mixedq_budget_solver import Action, _best_price_vector, _numpy_price_vectors, _rank_price_vectors, solve_priced
 
@@ -42,12 +45,28 @@ def load_native_budget_validator(library):
 
 
 def load_native_paid_block(library):
-    from bdlm_serving.methods.t2t.unified_rows import Block
-
     module = _load_quote_module(library)
     if getattr(module, "PACKED_PAID_HEAD", None) != 1:
         raise ImportError("native LLaDA paid block ABI mismatch")
-    return partial(module.snapshot_paid_block, POSITION_KEYS, Block)
+    factory = _native_span_block if environ.get("SCHEDULER_NATIVE_PAID_SPAN") == "1" else Block
+    return partial(module.snapshot_paid_block, POSITION_KEYS, factory)
+
+
+def _native_span_block(start, size, masks, dirty, resident):
+    """Consume the exact int position keys and frozensets built by live_head_bits."""
+    if (type(start) is not int or start < 0 or type(size) is not int or not 1 <= size <= 32
+            or type(masks) is not frozenset or type(dirty) is not frozenset
+            or type(resident) is not frozenset):
+        raise ValueError("invalid native paid block")
+    # Only snapshot_paid_block uses this factory, with our immutable position
+    # key table and sets built by iterating the validated interval in C++.
+    block = object.__new__(Block)
+    object.__setattr__(block, "start", start)
+    object.__setattr__(block, "size", size)
+    object.__setattr__(block, "masks", masks)
+    object.__setattr__(block, "dirty", dirty)
+    object.__setattr__(block, "resident", resident)
+    return block
 
 
 def load_native_quote_state(library, *, live_head=False, numeric_menus=False, numeric_columns=False,

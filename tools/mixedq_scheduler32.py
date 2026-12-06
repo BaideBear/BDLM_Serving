@@ -1407,6 +1407,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 timing["packed_heads_built"] = sum(s.packed_heads_built for s in states)
                 timing["packed_heads_published"] = sum(s._paid_head is not None and len(s._paid_head) == 4
                                                        for s in states)
+                if WARMUP <= i < steady_end and os.environ.get("SCHEDULER_NATIVE_PAID_SPAN_AB") == "1":
+                    steady_counts.update(native_paid_snapshots=timing["packed_heads_built"],
+                                         native_paid_span_snapshots=(timing["packed_heads_built"]
+                                             if os.environ.get("SCHEDULER_NATIVE_PAID_SPAN") == "1" else 0),
+                                         native_paid_snapshot_waves=1)
             if profile_vocab_rows:
                 timing["vocab_projection_rows"] = driver.decoder_vocab_rows
                 timing["sampled_vocab_rows"] = driver.decoder_compact_logits

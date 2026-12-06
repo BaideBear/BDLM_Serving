@@ -4,7 +4,7 @@ from collections import defaultdict
 import json
 from math import ceil, isclose
 from pathlib import Path
-from statistics import median
+from statistics import mean, median
 
 def read_json(directory, name):
     return json.loads((directory / name).read_bytes())
@@ -445,6 +445,35 @@ def audit_batched_host_kv_clear(candidate, control):
     return dict(**info, windows=rows)
 
 
+def audit_native_paid_span(candidate, control):
+    info, keys, windows = _matched_host_kv_windows((candidate, control))
+    rows = []
+    for start, c, ref in windows:
+        built = c.get("native_paid_snapshots", 0)
+        if (not 0 < built == ref.get("native_paid_snapshots")
+                or c.get("native_paid_span_snapshots") != built or ref.get("native_paid_span_snapshots", 0)
+                or any(w.get("native_paid_snapshot_waves") != 32
+                       or w["underfilled"] or w["fallback_rounds"] or w["numeric_fallback_rounds"] for w in (c, ref))):
+            raise ValueError("native paid span A/B did not use both registered factories")
+
+        def arm(w, directory):
+            phases = dict(wall_ms=w["wall_ms"]/32, sample_commit_ms=w["decoder_sample_commit_ms"]/32,
+                          prefill_ms=w["standalone_prefill_wall_ms"]/32)
+            if start == 0:
+                with (directory / "rounds.jsonl").open() as raw:
+                    rounds = [json.loads(line) for line in raw]
+                if [r["round"] for r in rounds] != list(range(32)) or (
+                        sum(r["packed_heads_built"] for r in rounds) != built):
+                    raise ValueError("native paid span A/B does not have the expected first-window profile")
+                phases.update({key: mean(r["settlement_profile"][key] for r in rounds) for key in
+                               ("controller_ms", "ledger_audit_ms", "scores_ms", "bookkeeping_ms")})
+            return phases
+
+        rows.append(dict(first_wave=start, **{k: c[k] for k in keys}, native_snapshots=built,
+                         candidate=arm(c, candidate), control=arm(ref, control)))
+    return dict(**info, windows=rows)
+
+
 def audit_wider_prefill(candidate, control):
     gpu, (a, b), (qa, qb) = _host_kv_pair((candidate, control), wider_prefill=True)
     if len(qa) != 90 or len(qb) != 90:
@@ -590,6 +619,8 @@ def main():
                        help="compare partitioned and materialized paid visibility checks")
     modes.add_argument("--batched-host-kv-clear-ab", action="store_true",
                        help="compare batched and per-request clearing of retired request rows")
+    modes.add_argument("--native-paid-span-ab", action="store_true",
+                       help="compare native paid snapshots with and without repeated Python row validation")
     modes.add_argument("--prefill-width-ab", action="store_true",
                        help="compare widths 64 and 32 on the combined Host KV path")
     modes.add_argument("--intergroup-prompt-check-ab", action="store_true",
@@ -609,6 +640,7 @@ def main():
               else audit_separate_ownership if args.separate_ownership_ab
               else audit_partitioned_paid_keys if args.paid_key_ab
               else audit_batched_host_kv_clear if args.batched_host_kv_clear_ab
+              else audit_native_paid_span if args.native_paid_span_ab
               else audit_wider_prefill if args.prefill_width_ab
               else audit_intergroup_prompt_check if args.intergroup_prompt_check_ab
               else audit_prefill_linear if args.prefill_linear_ab
