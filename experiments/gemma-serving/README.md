@@ -27,6 +27,19 @@ must agree on every ID. The 90 ordered Gemma prompts span 52 to 440 tokens;
 the compact JSON list of token-ID lists has SHA-256
 `45eb744f247f15455a34d6d559f46d42479a663a010f8a10df3bba62bfe76b3f`.
 
+`mixedq_quotes.py` constructs the online physical-row menus without executing a
+decoder, advancing an RNG, or allocating a prospective tail sampler. After a wave,
+compare the current head's accepted set with its pre-wave snapshot. A new tail
+requires at least 80% new accepts among previously unaccepted positions; an
+existing tail does not require another signal. Both routes require space in the
+generation cap, no accepted head EOS, and a zero verification cursor. A promotion
+clears the previous head's signal. For ordinary projections use the frozen
+`ordinary_call`; on verification use the frozen `close_call` and zero expected
+M2T. These are execution eligibility and accounting checks, not new TPF samples.
+Run `PYTHONPATH=. python experiments/gemma-serving/test_mixedq_quotes.py` in the
+pinned Gemma environment. The checks compare address tuples and sampling eligibility
+with the actual frozen `step` up to its projection boundary; they do not measure speed.
+
 Speed fixture parity on H800-4: `check_speed_replay.py` compared
 `gemma-timedb-host-exact-retest-h4-1204-run/profile` against
 `gm-sampling-parity-1206-h4/profile`, using

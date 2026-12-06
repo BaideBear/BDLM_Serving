@@ -4,6 +4,8 @@
 
 **独立审查入口：** [固定 Request 与 Q–TPF 采样清单](request-tpf-review-checklist.md)，包含冻结行为、采样探针差异、指标口径、验收见证和只读复算命令。
 
+**Gemma 并发测速**：[六档三臂实验口径与复现入口](../experiments/gemma-serving/README.md)。不按并发重复采单请求 TPF；调度沿用历史 180 题采样及其训练/留出划分。速度用 LLaDA BS64 的相同文本顺序、512 输出上限和 FIFO 计时边界，直接从执行账本统计整批 M2T/F。BS64 新采的是运行时间，不是 TPF。
+
 **12 月 6 日，暂停 runtime 优化，先测端到端服务速度。**
 [五档请求并发的四路对照](mixedq/serving-speed-matrix.md)固定每档预热后完成 2,048 条，
 FlowBlock 保留原生静态批，其他三臂动态补位。以完成请求墙钟和交付吞吐为主，
