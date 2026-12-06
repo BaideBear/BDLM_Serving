@@ -1,0 +1,117 @@
+{
+  "batch_size": 8,
+  "change_sets": {
+    "current_uncommitted_policy_changes": {
+      "included_in_3a878e2": false,
+      "included_in_current_policy": true,
+      "mixedq_bs8_formal_receipt": false,
+      "mixedq_policy_sha256": "5a6d02125dd6560edfd363af7fd9167dfe7db275d6bd488010dee608ef9333ed",
+      "source": "worktree",
+      "summary": [
+        "global blocked fallback gate",
+        "model-specific B=256/2B=512 safe-default selection",
+        "unsupported safe/default versus cheapest fallback accounting",
+        "native sub-64 contract oracle regression"
+      ]
+    },
+    "drainfix_3a878e2": {
+      "commit": "3a878e2",
+      "included_in_current_policy": true,
+      "mixedq_bs8_formal_receipt": true,
+      "summary": "Use active batch for Gemma drain headroom; first measured native BS8 archive."
+    }
+  },
+  "comparison": "mixedq_policy_before_vs_after_active_concurrency_fix",
+  "conclusion": {
+    "commit_3a878e2_bs8_formal_available": true,
+    "commit_3a878e2_receipt_valid_for_current_change_set": false,
+    "commit_3a878e2_vs_pre_fix_policy_behavior": "unknown_without_pre_fix_paired_receipt",
+    "current_change_set_bs8_formal_required": true,
+    "current_change_set_may_affect_unsupported_or_blocked_fallback_waves": true,
+    "current_change_set_vs_3a878e2_behavior": "unknown_without_current_change_set_rerun_or_paired_replay",
+    "drain_partial_waves_affected_by_drainfix_3a878e2": true,
+    "full_active_waves_affected_by_drainfix_3a878e2": false,
+    "old_policy_comparison_requires_run": true,
+    "requires_paired_or_rerun": true
+  },
+  "created_at": "2026-12-07T01:00:00+08:00",
+  "evidence": {
+    "mixedq_corrected_bs8": {
+      "change_set": "drainfix_3a878e2",
+      "committed_non_special_tokens": 62006,
+      "completed_requests": 2048,
+      "contract_sha256": "dee135bd56c3f1dc8d7570a4a686715c966c3b5c003cdeb0ebe61b6aec319e66",
+      "decoder_forwards": 3259,
+      "decoder_m2t": 533884,
+      "decoder_occupancy_histogram": {
+        "1": 5,
+        "3": 3,
+        "4": 2,
+        "5": 2,
+        "6": 1,
+        "8": 3246
+      },
+      "formal_finite_fifo": true,
+      "formal_measurement_complete": true,
+      "measurement_input_sha256": "4025003d89f6c011ec7fdf45ae1465e392ef2bda923d507cc1fd7eacdaa4fdcf",
+      "offers": {
+        "128": 3463,
+        "256": 2956,
+        "32": 13999,
+        "64": 5588
+      },
+      "participations": 26006,
+      "phase": "measurement",
+      "physical_decoder_q": 1897689,
+      "response_sha256": "a20e081d2e6b186b4e75b5e51cca683bd57e21efbadac57efa72d83da9ed46db",
+      "scope": "measurement",
+      "status": "complete",
+      "time_sha256": "c3c1016e7abd43877606b583b85c45aa72ea4148a30ed93dac03ca3c301b3515",
+      "valid_for_current_change_set": false,
+      "wall_seconds": 830.86495654
+    },
+    "mixedq_current_change_set_bs8": null,
+    "mixedq_pre_fix_bs8": null,
+    "native_bs8": {
+      "decoder_F": 928,
+      "delivered_tokens": 61940,
+      "full_waves": 922,
+      "m2t": 532783,
+      "measurement_input_sha256": "4025003d89f6c011ec7fdf45ae1465e392ef2bda923d507cc1fd7eacdaa4fdcf",
+      "method": "native",
+      "physical_Q": 1894144,
+      "policy_affected": false,
+      "requests": 2048,
+      "result_sha256": "5783ec074b679894b65bc39ffcfc2f4b54e30d804e692d7dc8011e4562634239",
+      "run": "gm-native-fifo-bs8-formal-v1",
+      "status": "measured"
+    }
+  },
+  "required_mixedq_retests_after_policy_changes": [
+    {
+      "batch_size": 2,
+      "reason": "pre-drain BS2 receipt is superseded; current change set has no formal receipt"
+    },
+    {
+      "batch_size": 4,
+      "reason": "no current-change-set Mixed-Q Gemma BS4 FIFO receipt"
+    },
+    {
+      "batch_size": 8,
+      "reason": "3a878e2 BS8 receipt does not cover current global-blocked/safe-default/native-oracle changes"
+    },
+    {
+      "batch_size": 16,
+      "reason": "no current-change-set Mixed-Q Gemma BS16 FIFO receipt"
+    },
+    {
+      "batch_size": 32,
+      "reason": "no current-change-set Mixed-Q Gemma BS32 FIFO receipt"
+    },
+    {
+      "batch_size": 64,
+      "reason": "no current-change-set Gemma Mixed-Q BS64 FIFO receipt; archived native BS64 is OOM"
+    }
+  ],
+  "schema": "gemma-serving-policy-change-sidecar-v2"
+}

@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 from bdlm_serving.runtime.mixedq_budget_solver import Action
+from .mixedq_policy import archived_default_offer
 from .mixedq_quotes import B, head_snapshot, mud, opening_signal, quote_menu
 from .native_fifo import NativeResult, NativeWave
 
@@ -21,6 +22,26 @@ class Lane:
     enc_q: int = 0
 
 
+def planner_input(quotes, coords, atlas):
+    by_offer = {q.offer: q for q in quotes}
+    default = by_offer[archived_default_offer(B, by_offer)]
+    mandatory = not any(q.sample for q in quotes)
+    menu = []
+    for q in quotes:
+        if mandatory and q.offer != default.offer:
+            continue
+        gain = 0.
+        if q.sample:
+            estimate = atlas.estimate(*coords, q.offer)
+            if estimate is None:
+                continue
+            gain = estimate["m2t"]
+        menu.append(Action(q.offer, len(q.positions), gain, q.flags))
+    if not menu:
+        raise RuntimeError("no eligible measured response or close action")
+    return menu, Action(default.offer, len(default.positions), 0., default.flags)
+
+
 class MixedQBackend:
     def __init__(self, runner, *, max_active, span, special_ids, atlas, policy):
         import torch
@@ -32,9 +53,10 @@ class MixedQBackend:
         self.free = deque(range(max_active))
         self.executor = ThreadPoolExecutor(max_workers=max_active)
         self.stream = torch.cuda.current_stream(runner.model.hf_model.device)
-        self.identity = dict(backend="mixedq_sglang_gemma", policy="edge-r2-include-zero",
+        self.identity = dict(backend="mixedq_sglang_gemma", policy="edge-r2-quoted-default-v2",
                              experts="sglang_fused_tanh", sliding="flashinfer_fa2", full="sglang_triton")
         self.offers = Counter()
+        self.planning = Counter()
         validate_expert_backend(runner.model.hf_model, self.identity["experts"])
         install_expert_groups(runner.model.hf_model)
         bank = runner.model._packed_decoder
@@ -63,35 +85,32 @@ class MixedQBackend:
     def advance(self, active):
         from integrations.sglang.gemma_cohort import _tick
 
-        menus, projections, before = [], [], []
+        menus, defaults, projections, before = [], [], [], []
         for lane in active:
             req = lane.live[0]
             quotes = quote_menu(req, lane.signal)
             before.append(head_snapshot(req))
             coords = mud(req)
             projections.append({x.offer: x for x in quotes})
-            mandatory = not any(x.sample for x in quotes)
-            menu = []
-            for x in quotes:
-                if mandatory and x.offer != B:
-                    continue
-                gain = 0.
-                if x.sample:
-                    estimate = self.atlas.estimate(*coords, x.offer)
-                    if estimate is None:
-                        continue
-                    gain = estimate["m2t"]
-                menu.append(Action(x.offer, len(x.positions), gain, x.flags))
-            if not menu:
-                raise RuntimeError("no eligible measured response or close action")
+            menu, default = planner_input(quotes, coords, self.atlas)
             menus.append(menu)
-        selected = self.policy.plan_menus(menus, rids=[x.source.rid for x in active])
+            defaults.append(default)
+        selected = self.policy.plan_menus(menus, quoted_defaults=defaults, rids=[x.source.rid for x in active])
+        for decision, opt in zip(selected["actions"], projections, strict=True):
+            quote = opt[decision["offer"]]
+            if (decision["quoted_rows"], decision["flags"]) != (len(quote.positions), quote.flags):
+                raise RuntimeError("selected rows/flags differ from physical quote")
         offers = [a["offer"] for a in selected["actions"]]
         previous = self.runner.forward_pass_id
         events, bill = _tick(self.runner, [x.live for x in active], self.executor,
                              self.stream, offers=offers, expert_backend=self.identity["experts"])
         if self.runner.forward_pass_id != previous + 1:
             raise RuntimeError("expected one physical decoder call")
+        h = selected.get("headroom", {})
+        self.planning.update(waves=1, fallback_waves=int(selected["fallback_reason"] is not None),
+                             upgraded_waves=int(bool(h.get("changed"))), upgraded_requests=h.get("changed", 0),
+                             zero_gain_upgrades=h.get("zero", 0), base_rows=selected["base_actual_q"],
+                             additional_rows=selected["actual_q"] - selected["base_actual_q"])
         finished, total_m2t = [], 0
         for lane, state, opt, offer, event, charged in zip(
                 active, before, projections, offers, events, bill["actual_q"], strict=True):

@@ -21,15 +21,25 @@ def save(path, data):
     tmp.replace(path)
 
 
+def margin_policy(db, batch, percent):
+    from .mixedq_policy import EdgeR2Policy
+    if percent not in (0, 10, 20, 30):
+        raise ValueError(f"unsupported headroom percentage: {percent}")
+    return EdgeR2Policy(db, batch, arm="control" if percent == 0 else "include_zero",
+                        latency_margin=percent / 100)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("batch", type=int, choices=(2, 4, 8, 16, 32, 64))
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--headroom-percent", type=int, choices=(0, 10, 20, 30),
+                        default=os.environ.get("GEMMA_HEADROOM_PERCENT", "10"))
     args = parser.parse_args()
     pilot = os.environ.get("GEMMA_FIFO_PILOT") == "1"
     inputs = Path(os.environ["GEMMA_SERVING_INPUTS"])
     from bdlm_serving.methods.t2t.mud_response import MUDResponse
-    from .mixedq_policy import StaticTimeDB, EdgeR2Policy
+    from .mixedq_policy import StaticTimeDB
     from .mixedq_fifo import MixedQBackend
     from integrations.sglang.gemma_runner import open_gemma_runner
     from bdlm_serving.runtime.mixedq_gemma_packed import GemmaAttentionRoute
@@ -61,20 +71,27 @@ def main():
             bank.reuse_canonical_plan = bank.share_encoder_requirements = True
             backend = MixedQBackend(runner, max_active=args.batch, span=span,
                                     special_ids=tok.all_special_ids, atlas=atlas,
-                                    policy=EdgeR2Policy(db, args.batch))
+                                    policy=margin_policy(db, args.batch, args.headroom_percent))
             try:
                 for stage, rows in [("warmup", contract.warmup_requests),
                                     ("measurement", contract.measurement_requests)]:
                     if pilot:
                         rows = rows[:2 if stage == "warmup" else args.batch + 1]
-                    backend.policy = EdgeR2Policy(db, args.batch)
+                    backend.policy = margin_policy(db, args.batch, args.headroom_percent)
                     backend.offers.clear()
+                    backend.planning.clear()
                     queue = [NativeRequest(r.rid, r.input_ids, r.seed, r.max_new_tokens) for r in rows]
                     print(f"{stage}: {len(queue)} requests; BS{args.batch}", flush=True)
                     with torch.inference_mode():
                         result = run_fifo(queue, backend, max_active=args.batch)
+                    ledger = backend.planning
+                    if (ledger["waves"] != result["decoder_forwards"] or
+                            ledger["base_rows"] + ledger["additional_rows"] != result["decoder_query_rows"]):
+                        raise RuntimeError("planner rows or wave count differ from the physical decoder ledger")
                     result.update(status="pilot_complete" if pilot else "complete", phase=stage,
                                   formal_finite_fifo=not pilot, offers=dict(backend.offers),
+                                  planning=dict(backend.planning), policy_arm=backend.policy.arm,
+                                  latency_margin=backend.policy.latency_margin,
                                   time_sha256=TIME_SHA, response_sha256=ATLAS_SHA,
                                   contract_sha256=contract.contract_sha256,
                                   measurement_input_sha256=contract.measurement_input_sha256)

@@ -6,7 +6,8 @@ import math
 from pathlib import Path
 
 SIZES = (2, 4, 8, 16, 32, 64)
-METHODS = {"native": "SGLang native", "optimus": "Optimus IBS", "mixedq": "Mixed-Q"}
+METHODS = {"native": "SGLang native", "optimus": "Optimus IBS",
+           **{f"mixedq-{p}": f"Mixed-Q {p}%" for p in (0, 10, 20, 30)}}
 INPUT_SHA = "4025003d89f6c011ec7fdf45ae1465e392ef2bda923d507cc1fd7eacdaa4fdcf"
 METRICS = (("tpf", "M2T / physical decoder forward"),
            ("tokens_per_second", "Delivered tokens / second"),
@@ -16,7 +17,14 @@ METRICS = (("tpf", "M2T / physical decoder forward"),
 def assemble(records, partial):
     cells = {}
     for r in records:
-        key = r["method"], r["batch_size"]
+        if r.get("diagnostic_only"):
+            raise ValueError("legacy diagnostic receipts do not belong in the matrix")
+        method = r["method"]
+        if method == "mixedq":
+            if r.get("headroom_percent") not in (0, 10, 20, 30):
+                raise ValueError("missing measured Mixed-Q headroom setting")
+            method = f"mixedq-{r['headroom_percent']}"
+        key = method, r["batch_size"]
         if key[0] not in METHODS or key[1] not in SIZES or key in cells:
             raise ValueError(f"unexpected or duplicate cell: {key}")
         if r["schema"] != "gemma-serving-audit-v1" or not r["run"]:
@@ -65,7 +73,7 @@ def main():
                               for k, _ in METRICS), r.get("run")))
     fig, axes = plt.subplots(1, 3, figsize=(14, 4.5), layout="constrained")
     for ax, (field, label) in zip(axes, METRICS):
-        for (method, name), style in zip(METHODS.items(), ("o--", "s--", "D-")):
+        for (method, name), style in zip(METHODS.items(), ("o--", "s--", "D-", "^-", "v-", "P-"), strict=True):
             rows = [cells.get((method, b), {}) for b in SIZES]
             values = [r[field] if r.get("status") == "measured" else math.nan
                       for r in rows]
@@ -74,7 +82,7 @@ def main():
             line, = ax.plot(range(len(SIZES)), values, style, label=name)
             for x, value in enumerate(values):
                 if math.isfinite(value):
-                    dy = {"native": 7, "optimus": -15, "mixedq": 16}[method]
+                    dy = {"native": 7, "optimus": -15}.get(method, 12)
                     ax.annotate(f"{value:,.2f}", (x, value), (0, dy),
                                 textcoords="offset points", ha="center",
                                 fontsize=8, color=line.get_color())

@@ -35,7 +35,17 @@ from math import ceil, inf, isfinite
 from statistics import median
 from typing import Any, Iterable, Mapping, Protocol, Sequence, runtime_checkable
 
-from bdlm_serving.runtime.mixedq_budget_solver import Action, Decision, solve, solve_priced
+import numpy as np
+
+from bdlm_serving.runtime.mixedq_budget_solver import (
+    Action,
+    Decision,
+    solve,
+    solve_priced,
+    _numpy_price_vectors,
+    _pack_price_inputs,
+    _rank_price_vectors,
+)
 
 
 EDGE_R2_PROVENANCE = "archive/mixedq-llada-edge-r2-20261206@f632bff"
@@ -115,6 +125,9 @@ class TimeDB(Protocol):
     def slice_for(self, concurrency: int) -> TimeSlice:
         """Return one measured slice for exactly ``concurrency`` active requests."""
 
+    def blocked_any(self) -> bool:
+        """Return archived ``bool(TimeDB._blocked)`` over every active n."""
+
 
 @dataclass(frozen=True)
 class TimeSample:
@@ -182,13 +195,14 @@ class StaticTimeDB:
             self._slices[concurrency] = TimeSlice(
                 concurrency=concurrency,
                 points=points,
-                blocked=frozenset(blocked_map[concurrency]),
+                blocked=frozenset(blocked_map.get(concurrency, set())),
                 calibration_error_ms=float(error),
                 context=context,
                 phase=phase,
             )
         if not self._slices:
             raise PolicyInputError("TimeDB has no samples")
+        self._blocked_any = bool(blocked_map)
 
     def slice_for(self, concurrency: int) -> TimeSlice:
         if concurrency in self._slices:
@@ -200,6 +214,9 @@ class StaticTimeDB:
             context="missing",
             phase="missing",
         )
+
+    def blocked_any(self) -> bool:
+        return self._blocked_any
 
 
 def residual_error(points: Sequence[TimePoint]) -> float:
@@ -467,6 +484,127 @@ def no_clock(menus: Sequence[Sequence[Action]], cap: int) -> list[Action]:
     return chosen
 
 
+def archived_default_offer(
+    block_rows: int,
+    quoted_offers: Iterable[int],
+) -> int:
+    """Apply archived ``default_q = B if B in quoted else 2B`` selection."""
+
+    offers = set(quoted_offers)
+    if block_rows in offers:
+        return block_rows
+    if 2 * block_rows in offers:
+        return 2 * block_rows
+    raise PolicyInputError(
+        f"quoted offers have neither B={block_rows} nor 2B={2 * block_rows}"
+    )
+
+
+def frozen_safe_action(
+    menu: Sequence[Action],
+    *,
+    block_rows: int,
+    quoted_default: Action | None = None,
+) -> Action:
+    """Return the archived safe/default action for one model-specific menu.
+
+    Missing predictions do not replace physical quotes with nominal rows.
+    """
+
+    by_offer = {action.offer: action for action in menu}
+    if quoted_default is None:
+        return by_offer[archived_default_offer(block_rows, by_offer)]
+    default_offer = archived_default_offer(block_rows, (*by_offer, quoted_default.offer))
+    if default_offer != quoted_default.offer or quoted_default.rows < 1:
+        raise PolicyInputError("invalid physical default quote")
+    predicted = by_offer.get(default_offer)
+    if predicted is None:
+        return Action(default_offer, quoted_default.rows, 0., quoted_default.flags)
+    if (predicted.rows, predicted.flags) != (quoted_default.rows, quoted_default.flags):
+        raise PolicyInputError("physical default and predicted action disagree")
+    return predicted
+
+
+def frozen_safe_actions(
+    menus: Sequence[Sequence[Action]],
+    *,
+    block_rows: int,
+) -> list[Action]:
+    """Select archived Request fallbacks before any cheapest-menu fallback.
+
+    The unsupported-runtime branch uses this safe action unchanged and
+    substitutes per-request cheapest rows only when the safe wave exceeds the
+    admitted row budget.
+    """
+
+    return [
+        frozen_safe_action(menu, block_rows=block_rows)
+        for menu in menus
+    ]
+
+
+def native_pack_reference_decision(
+    menus: Sequence[Sequence[Action]],
+    *,
+    row_limit: int,
+    lookup: Any,
+    probes_per_mask: int = 13,
+) -> Decision | None:
+    """Contract oracle for archived native packing when every action is ≤64.
+
+    Archived ``NativePricePlanner._solve`` is audited against
+    ``_numpy_price_vectors`` and both paths rank candidates with
+    ``_rank_price_vectors``.  This function therefore provides a no-binary
+    oracle for the sub-64 case.  It returns ``None`` exactly when
+    ``NativePricePlanner._pack_menu`` would reject a menu.
+    """
+
+    if not menus or any(not menu for menu in menus):
+        return None
+    if any(
+        not 1 <= len(menu) <= 5
+        or any(
+            type(action.rows) is not int
+            or not 1 <= action.rows <= 64
+            or type(action.flags) is not int
+            or not 0 <= action.flags <= 3
+            or not isfinite(float(action.gain))
+            or float(action.gain) < 0
+            for action in menu
+        )
+        for menu in menus
+    ):
+        return None
+    if type(row_limit) is not int or row_limit < 1:
+        return None
+
+    ordered = tuple(tuple(sorted(menu, key=lambda action: action.rows)) for menu in menus)
+    width = max(map(len, ordered))
+    rows, gains, flags, allowed = _pack_price_inputs(ordered, width)
+    request = np.arange(len(ordered))
+    candidates: dict[tuple[int, int], tuple[float, tuple[int, ...]]] = {}
+    for picks in _numpy_price_vectors(
+        rows,
+        gains,
+        flags,
+        allowed,
+        row_limit,
+        probes_per_mask=probes_per_mask,
+    ):
+        picked = records = np.zeros(len(ordered), dtype=[("gain", np.float64), ("rows", np.int32), ("flags", np.int32)])
+        for request_index, pick in enumerate(picks):
+            action = ordered[request_index][pick]
+            records[request_index] = action.gain, action.rows, action.flags
+        total = int(picked["rows"].sum())
+        batch_flags = int(np.bitwise_or.reduce(picked["flags"]))
+        value = float(picked["gain"].sum())
+        key = total, batch_flags
+        if key not in candidates or value > candidates[key][0]:
+            candidates[key] = value, tuple(picks)
+    decision, _ = _rank_price_vectors(ordered, candidates, lookup)
+    return decision
+
+
 @dataclass
 class EdgeR2Policy:
     """Archived edge-r2 allocator for one configured serving concurrency."""
@@ -478,6 +616,7 @@ class EdgeR2Policy:
     reference_concurrency: int = REFERENCE_CONCURRENCY
     reference_rows: int = REFERENCE_SOFT_ROWS
     physical_block_scale: int = GEMMA_ROWS_PER_LLADA_ROW
+    model_block_rows: int = GEMMA_BLOCK_ROWS
     latency_margin: float = DEFAULT_LATENCY_MARGIN
     allow_no_clock_fallback: bool = True
     _headroom_last: dict[str, int] = field(default_factory=dict, init=False, repr=False)
@@ -500,6 +639,8 @@ class EdgeR2Policy:
             raise PolicyInputError("row_target must be a positive integer when supplied")
         if type(self.physical_block_scale) is not int or self.physical_block_scale < 1:
             raise PolicyInputError("physical_block_scale must be a positive integer")
+        if type(self.model_block_rows) is not int or self.model_block_rows < 1:
+            raise PolicyInputError("model_block_rows must be a positive integer")
         if self.row_target is None:
             self.row_target = self.physical_block_scale * soft_row_target(
                 self.configured_concurrency,
@@ -544,6 +685,7 @@ class EdgeR2Policy:
         menus: Sequence[Sequence[Action]] | Sequence[Mapping[str, Any]],
         *,
         rids: Sequence[str] | None = None,
+        quoted_defaults: Sequence[Action] | None = None,
     ) -> dict[str, Any]:
         converted = _menus_from(menus)
         active_concurrency = len(converted)
@@ -587,17 +729,41 @@ class EdgeR2Policy:
             )
         else:
             best = priced
-        actions = best.actions if best is not None else [min(menu, key=lambda a: (a.rows, -a.gain, a.offer)) for menu in converted]
+        safe_actions = (frozen_safe_actions(converted, block_rows=self.model_block_rows)
+                        if quoted_defaults is None else [
+                            frozen_safe_action(menu, block_rows=self.model_block_rows, quoted_default=quote)
+                            for menu, quote in zip(converted, quoted_defaults, strict=True)
+                        ])
+        actions = best.actions if best is not None else safe_actions
         fallback_reason = None if best is not None else "no_supported_runtime"
-        if best is None and not timing_slice.points and not timing_slice.blocked and self.allow_no_clock_fallback:
+        missing_time_slice = not timing_slice.points
+        globally_blocked = self.timedb.blocked_any()
+        allow_no_clock = bool(self.allow_no_clock_fallback)
+        use_no_clock = (
+            best is None
+            and missing_time_slice
+            and not globally_blocked
+            and allow_no_clock
+        )
+        if use_no_clock:
             actions = no_clock(converted, row_limit)
             fallback_reason = "missing_batch_gain_only"
+            fallback_start = "cheapest_legal"
+            fallback_final = "missing_batch_gain_only"
         elif best is None and sum(action.rows for action in actions) > row_limit:
             actions = [
                 min(menu, key=lambda action: (action.rows, -action.gain, action.offer))
                 for menu in converted
             ]
             fallback_reason = "no_supported_runtime_use_minimum_legal_rows"
+            fallback_start = "safe_default"
+            fallback_final = "cheapest_legal"
+        elif best is None:
+            fallback_start = "safe_default"
+            fallback_final = "safe_default"
+        else:
+            fallback_start = "planner"
+            fallback_final = "planner"
         if sum(action.rows for action in actions) > row_limit:
             raise PolicyInputError("minimum legal FIFO wave exceeds the admitted row budget")
 
@@ -643,8 +809,10 @@ class EdgeR2Policy:
             "base_time_receipt": best.time_receipt if best is not None else None,
             "predicted_iter": best.time_receipt if best is not None else None,
             "fallback_reason": fallback_reason,
-            "solver": "price" if best is not None or not price_fallback else "dp",
+            "solver": "price",
             "price_fallback": price_fallback,
+            "fallback_start": fallback_start,
+            "fallback_final": fallback_final,
             "base_allocator_path": (
                 "native_numeric_then_solve_priced"
                 if native_packed_menu_compatible(converted)
@@ -781,6 +949,7 @@ class EdgeR2Policy:
                 offer=upgraded.offer,
                 quoted_rows=upgraded.rows,
                 predicted_m2t=upgraded.gain,
+                flags=upgraded.flags,
             )
         self._headroom_last = {
             trace["rid"]: last[trace["rid"]]

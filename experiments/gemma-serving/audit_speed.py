@@ -75,6 +75,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("method", choices=("mixedq", "native"))
     p.add_argument("bs", type=int, choices=(2, 4, 8, 16, 32, 64))
+    p.add_argument("--headroom-percent", type=int, choices=(0, 10, 20, 30))
     for name in ("run", "corpus", "checkpoint"):
         p.add_argument(name, type=Path)
     a = p.parse_args()
@@ -95,11 +96,27 @@ def main():
     require(report["status"] == "complete" and report["formal_finite_fifo"] is True and
             report["measurement_input_sha256"] == contract.measurement_input_sha256 and
             report["contract_sha256"] == contract.contract_sha256, "not a formal contract run")
+    fields = {}
     if native:
+        require(a.headroom_percent is None, "native does not have a headroom setting")
         require(report["memory_mode"] == "v4", "not frozen native runtime")
     else:
-        require(report["backend"]["policy"] == "edge-r2-include-zero" and
-                report["time_sha256"] == "c3c1016e7abd43877606b583b85c45aa72ea4148a30ed93dac03ca3c301b3515" and
+        if a.headroom_percent is not None:
+            pct = a.headroom_percent
+            for phase in (warm, report):
+                ledger = phase["planning"]
+                require(phase["backend"]["policy"] == "edge-r2-quoted-default-v2" and
+                        phase["policy_arm"] == ("include_zero" if pct else "control") and
+                        phase["latency_margin"] == pct/100 and
+                        ledger["waves"] == phase["decoder_forwards"] and
+                        ledger["base_rows"] + ledger["additional_rows"] == phase["decoder_query_rows"] and
+                        (pct or not (ledger["upgraded_requests"] or ledger["additional_rows"])),
+                        "headroom setting/physical ledger mismatch")
+            fields.update(headroom_percent=pct, planning=report["planning"])
+        else:
+            require(report["backend"]["policy"] == "edge-r2-include-zero", "specify headroom for a v2 run")
+            fields["diagnostic_only"] = True
+        require(report["time_sha256"] == "c3c1016e7abd43877606b583b85c45aa72ea4148a30ed93dac03ca3c301b3515" and
                 report["response_sha256"] == "a20e081d2e6b186b4e75b5e51cca683bd57e21efbadac57efa72d83da9ed46db",
                 "not frozen Mixed-Q policy/input")
     backend = "sglang_dense_native_generate" if native else "mixedq_sglang_gemma"
@@ -110,7 +127,7 @@ def main():
                           measurement_input_sha256=contract.measurement_input_sha256,
                           warmup_sha256=sha256(warm_bytes).hexdigest(),
                           result_sha256=sha256(report_bytes).hexdigest(),
-                          **out)))
+                          **fields, **out)))
 
 
 if __name__ == "__main__":

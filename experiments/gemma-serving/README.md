@@ -10,6 +10,16 @@ Report decoder M2T per physical decoder forward, committed non-special tokens pe
 
 Mixed-Q policy reference: `mixedq-llada-edge-r2-20261206` (base `f632bffd1e`), fixed-batch interpolation/extrapolation and the +10% headroom policy allowing zero immediate gain; keep model-specific legal actions and real state transitions. No row-map or other opt-in performance experiment is implicit.
 
+**Four-arm Gemma completion criterion (2026-12-07).** Run 10%, then control (0%),
+then 20%, then 30%, each at BS 2, 4, 8, 16, 32 and 64. Control disables the
+upgrade pass; positive margins allow zero immediate gain. The only changed
+parameter is the headroom arm/margin. All four use the same 256 warmup and
+2,048 measured requests, 512-token cap, frozen response atlas and timing file.
+Retain upgrades, zero-gain upgrades, extra physical rows, M2T/F, delivered
+token/s and Q/participation. Do not reuse legacy drainfix rows or retry an
+actual OOM for the same configuration. `margin_sweep.sh` runs the 24 cells;
+`audit_speed.py --headroom-percent P` checks the setting in both phases.
+
 ### What qualifies as Optimus IBS
 
 Use the original Optimus controller at `7343a37b2a69337caa452f17b59727dc6665f039`.

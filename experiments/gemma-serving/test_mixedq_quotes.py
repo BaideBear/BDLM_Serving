@@ -61,6 +61,16 @@ def check_projection(case):
 
 
 class QuoteTests(unittest.TestCase):
+    def test_fifo_uses_seven_physical_rows_for_partial_close(self):
+        from importlib import import_module
+        planner_input = import_module("experiments.gemma-serving.mixedq_fifo").planner_input
+        r = sample_state("partial_verify")
+        options = quote_menu(r, False)
+        predicted, default = planner_input(options, mud(r), None)
+        self.assertEqual(predicted, [default])
+        self.assertEqual((default.offer, default.rows, default.gain), (B, 7, 0.))
+        self.assertEqual(default.flags, next(q.flags for q in options if q.offer == B))
+
     def test_parity(self):
         for case in ("cold", "warm", "writeback", "eos", "verify", "partial_verify", "park", "rebuild"):
             with self.subTest(case=case):
