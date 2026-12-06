@@ -26,3 +26,15 @@ def test_all_margins_at_one_bs_are_distinct():
 def test_unidentified_or_mislabeled_receipts_cannot_enter_plot(bad):
     with pytest.raises(ValueError):
         assemble([bad], partial=True)
+
+
+def test_headroom_counts_use_request_participations_not_served_requests():
+    counts = import_module("experiments.gemma-serving.plot_speed").upgrade_counts
+    r = dict(batch_size=2, headroom_percent=10, decoder_F=3, participations=5,
+             physical_Q=24, planning=dict(waves=3, fallback_waves=0, upgraded_waves=1,
+             upgraded_requests=2, zero_gain_upgrades=1, base_rows=20, additional_rows=4))
+    row = counts(r)
+    assert (row["upgraded_wave_fraction"], row["upgraded_participation_fraction"],
+            row["extra_q_per_participation"]) == (1/3, 2/5, 4/5)
+    with pytest.raises(ValueError, match="headroom"):
+        counts(dict(r, headroom_percent=0))

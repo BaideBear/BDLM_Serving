@@ -13,6 +13,27 @@ METRICS = (("tpf", "M2T / physical decoder forward"),
            ("tokens_per_second", "Delivered tokens / second"),
            ("mean_q", "Physical Q / request participation"))
 
+def upgrade_counts(r):
+    p = r["planning"]
+    waves, parts = r["decoder_F"], r["participations"]
+    if (any(type(p[k]) is not int or p[k] < 0 for k in (
+            "waves", "fallback_waves", "upgraded_waves", "upgraded_requests",
+            "zero_gain_upgrades", "base_rows", "additional_rows")) or
+            p["waves"] != waves or not 0 <= p["fallback_waves"] <= waves or
+            not 0 <= p["upgraded_waves"] <= min(waves, p["upgraded_requests"]) or
+            not 0 <= p["zero_gain_upgrades"] <= p["upgraded_requests"] <= parts or
+            bool(p["upgraded_waves"]) != bool(p["upgraded_requests"]) or
+            p["additional_rows"] < p["upgraded_requests"] or
+            bool(p["upgraded_requests"]) != bool(p["additional_rows"]) or
+            p["base_rows"] + p["additional_rows"] != r["physical_Q"] or
+            (r["headroom_percent"] == 0 and p["upgraded_requests"])):
+        raise ValueError("inconsistent observed headroom counts")
+    return dict(batch_size=r["batch_size"], headroom_percent=r["headroom_percent"],
+                decoder_F=waves, participations=parts, **p,
+                upgraded_wave_fraction=p["upgraded_waves"]/waves,
+                upgraded_participation_fraction=p["upgraded_requests"]/parts,
+                extra_q_per_participation=p["additional_rows"]/parts)
+
 
 def assemble(records, partial):
     cells = {}
@@ -39,6 +60,8 @@ def assemble(records, partial):
                 raise ValueError(f"not the full matched serving workload: {key}")
             if key[0] == "optimus" and r.get("native_batch_rows_verified") is not True:
                 raise ValueError("Optimus is missing the native engine/row audit")
+            if method.startswith("mixedq-"):
+                upgrade_counts(r)
             for field, numerator, denominator in (
                     ("tpf", "m2t", "decoder_F"), ("tokens_per_second", "delivered_tokens", "seconds"),
                     ("mean_q", "physical_Q", "participations")):
@@ -75,6 +98,18 @@ def main():
                 w.writerow((method, b, r.get("status", "missing"),
                             *(r.get(k) if r.get("status") == "measured" else None
                               for k, _ in METRICS), r.get("run")))
+    with (a.output / "headroom.csv").open("w", newline="") as f:
+        cols = ("batch_size", "headroom_percent", "decoder_F", "participations",
+                "waves", "fallback_waves", "upgraded_waves", "upgraded_requests",
+                "zero_gain_upgrades", "base_rows", "additional_rows",
+                "upgraded_wave_fraction", "upgraded_participation_fraction", "extra_q_per_participation")
+        w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
+        w.writeheader()
+        for b in SIZES:
+            for pct in (0, 10, 20, 30):
+                r = cells.get((f"mixedq-{pct}", b))
+                if r and r["status"] == "measured":
+                    w.writerow(upgrade_counts(r))
     fig, axes = plt.subplots(1, 3, figsize=(14, 4.5), layout="constrained")
     for ax, (field, label) in zip(axes, METRICS):
         for (method, name), style in zip(METHODS.items(), ("o--", "s--", "D-", "^-", "v-", "P-"), strict=True):
