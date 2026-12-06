@@ -1,0 +1,22 @@
+{
+  "schema": "gemma-serving-audit-v1",
+  "run": "gm-mixedq-fifo-bs16-drainfix-v1",
+  "method": "mixedq",
+  "batch_size": 16,
+  "status": "measured",
+  "diagnostic_only": true,
+  "measurement_input_sha256": "4025003d89f6c011ec7fdf45ae1465e392ef2bda923d507cc1fd7eacdaa4fdcf",
+  "warmup_sha256": "580e5432ba2c27e52f93ef9533d38f48d71a25398e75f1591e2961a6e65bee7c",
+  "result_sha256": "432faf270c98e9f4be9c6eacd0431e889c5c2abdd404720445f825ca4a46287d",
+  "requests": 2048,
+  "full_waves": 1640,
+  "decoder_F": 1653,
+  "physical_Q": 1965441,
+  "participations": 26335,
+  "m2t": 535620,
+  "delivered_tokens": 62741,
+  "seconds": 758.537472088,
+  "tpf": 324.0290381125227,
+  "tokens_per_second": 82.7131187432244,
+  "mean_q": 74.63227643820011
+}

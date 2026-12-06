@@ -20,10 +20,14 @@ def assemble(records, partial):
         if r.get("diagnostic_only"):
             raise ValueError("legacy diagnostic receipts do not belong in the matrix")
         method = r["method"]
+        if method not in ("native", "optimus", "mixedq"):
+            raise ValueError(f"unexpected method: {method}")
         if method == "mixedq":
-            if r.get("headroom_percent") not in (0, 10, 20, 30):
+            if type(r.get("headroom_percent")) is not int or r["headroom_percent"] not in (0, 10, 20, 30):
                 raise ValueError("missing measured Mixed-Q headroom setting")
             method = f"mixedq-{r['headroom_percent']}"
+        elif "headroom_percent" in r:
+            raise ValueError("baseline receipt must not have a Mixed-Q headroom setting")
         key = method, r["batch_size"]
         if key[0] not in METHODS or key[1] not in SIZES or key in cells:
             raise ValueError(f"unexpected or duplicate cell: {key}")
@@ -63,7 +67,7 @@ def main():
     import matplotlib.pyplot as plt
     a.output.mkdir(parents=True, exist_ok=True)
     with (a.output / "matrix.csv").open("w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(("method", "batch_size", "status", *(k for k, _ in METRICS), "run"))
         for method in METHODS:
             for b in SIZES:
