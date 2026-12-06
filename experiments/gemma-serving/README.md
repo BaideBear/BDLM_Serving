@@ -84,6 +84,29 @@ subsequent `CombinedRequest._execute_offer` path, are diagnostics only:
 exclude both from baseline tables and plots. This exclusion is scoped to the
 proxy runs, not the separately audited historical single-request results.
 
+### Reproduce the Optimus worker construction check
+
+Set `OPTIMUS` to the clean Gemma adapter checkout, `CHECKPOINT` to the pinned
+Gemma checkpoint, and `HF_DEPS` to the directory containing the matching
+Transformers package. Use the native Optimus Python environment. The adapter
+imports `packed_batch` as an LMDeploy sibling: on a **new adapter copy**, install
+`experiments/gemma-serving/optimus_packed.py` as
+`$OPTIMUS/engine/lmdeploy/pytorch/models/packed_batch.py`. No upstream controller
+file needs to change. From this repository's root, run:
+
+```bash
+CUDA_VISIBLE_DEVICES="" PYTHONPATH="$HF_DEPS:$OPTIMUS/engine" \
+  python experiments/gemma-serving/optimus_gemma_config_test.py \
+  --checkpoint "$CHECKPOINT" --native-source "$OPTIMUS" \
+  --adapter-file experiments/gemma-serving/optimus_diffusion_gemma_adapter.py
+```
+
+This constructs LMDeploy's `UniExecutor` and model worker using CPU/meta
+tensors, and checks checkpoint headers against the model. It does **not**
+transfer checkpoint weights, qualify the final packed serving bridge, or
+measure GPU capacity or throughput. The compact receipt is
+`archive/gemma-serving-fifo/diagnostics/optimus-native-worker-construction.json`.
+
 ## Profile and response evidence
 
 - The P256 spread TimeDB and its exact retests contain no 64-request slice. Other historical n64 uniform forward probes are capacity/latency evidence only. Do not combine them with the TimeDB or use them as measured TPF.

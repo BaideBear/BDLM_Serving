@@ -1,0 +1,49 @@
+{
+  "schema": "optimus-gemma-config-cpu-build-v1",
+  "actual_types": {
+    "cache_engine": "optimus_gemma_config_worker.GemmaCacheEngine",
+    "executor": "lmdeploy.pytorch.engine.executor.uni_executor.UniExecutor",
+    "hf_model": "transformers.models.diffusion_gemma.modeling_diffusion_gemma.DiffusionGemmaForBlockDiffusion",
+    "model": "optimus_gemma_config_worker.ConfiguredGemmaAdapter",
+    "model_config": "optimus_gemma_config_worker.GemmaModelConfig",
+    "strategy": "lmdeploy.pytorch.strategies.dllm.DLLMStrategyFactory",
+    "worker": "optimus_gemma_config_worker.GemmaModelAgent"
+  },
+  "adapter_sha256": "59402b30d030c65788efa61134b1b3f8698d03f0103b288efaedefc0ba311df0",
+  "controller_source_sha256": {
+    "engine.py": "7ed5116fd75fd65c11a00532c87470fa1f7794d7f418cb7ffd16e7df88b76ef0",
+    "model_agent.py": "5ea73a930b57755aea7fdaf5231eba061d5b7c0ebe12680c891d19be2e9d757d",
+    "model_inputs.py": "9158d8fafa2fdfec5ec8c06da6535d54cf782a78393cb5b07f25959a97f9b84f",
+    "sampling.py": "81b89b488a30d9457a999e76ef5064a8abcdd822460d010f0691070e4902d20b",
+    "sequence.py": "99c80047d517113579e04fd57443471a759a738dc30b206ba1342e0d4f9b3da2",
+    "unmasking.py": "bbc3c3328e5497aa08aed6e04150ab0383f95dc06b4ff570a69adaed4a769746"
+  },
+  "checkpoint_index_keys": 1047,
+  "checkpoint_headers": {
+    "all_shapes_match_actual_worker": true,
+    "index_sha256": "6e33e8465d55fe6c7bc0a5453c7a4b341e6467d032c6ded82aaf439f61dac69a",
+    "keys": 1047,
+    "shard_header_sha256": {
+      "model-00001-of-00011.safetensors": "c7b4772d3cd3d9120a5e003f6c53e6b489a5a7930a262238b292cb4082f895be",
+      "model-00002-of-00011.safetensors": "520e7b6f0eb2300ceee5df0bf501a862f25f1d4557b5449dedaaf61f2bb78b83",
+      "model-00003-of-00011.safetensors": "77ee0f0390ff0eb0eef5f4ae710ae8a2cb832c1f2793b46979270d9e2fd3eacf",
+      "model-00004-of-00011.safetensors": "f309460fb6cfc514e6aa212caf55326b4ad62fcc759beb867ab10edb8f1edb63",
+      "model-00005-of-00011.safetensors": "811297b84587f781aba57f487ac3b998dfe915b29aa63c3a2492dc03a4fea410",
+      "model-00006-of-00011.safetensors": "b1bde87bed1f47234a87a6a6302c4e6d55b083d2e3cabddba2647328c76cbb55",
+      "model-00007-of-00011.safetensors": "a3397347e20e09153a78c9bcd32aa058cc65c4efc027aa2d6ca0bf5c37f6feb1",
+      "model-00008-of-00011.safetensors": "5455c3185a7419ece95ccad00c4351e42775cb66dd71632b6327a1ed084f9fbb",
+      "model-00009-of-00011.safetensors": "2a0a44c2755e089466755c8c02d123546fdc50b2c044c49a0c19dd46fec7b597",
+      "model-00010-of-00011.safetensors": "bd02dfa8059eb38c5b71ec8be36444170fb20dcd9f49b71a9ab7cbee5d57a62a",
+      "model-00011-of-00011.safetensors": "40daac48522b6a890b3d9d03710fdef0d3c8fc9cec313fad7fbe5c2b79f9566e"
+    },
+    "shards": 11,
+    "tensor_bytes": 51647562456,
+    "tensor_payloads_read": false
+  },
+  "uncovered_tensor_groups": 0,
+  "weights_transferred": false,
+  "cuda_initialized": false,
+  "formal_timing_qualified": false,
+  "tests_run": 13,
+  "tests_ok": true
+}
