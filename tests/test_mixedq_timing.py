@@ -162,6 +162,22 @@ def test_native_paid_span_audit_requires_counter_match(monkeypatch):
         trace_report.audit_native_paid_span("span", "strict")
 
 
+def test_first_window_bind_phases_checks_real_stage_coverage(tmp_path):
+    phases = ("forward_batch", "bind_host_checks", "ownership_operands", "ownership_check_and_sync", "fa2_plan")
+    rows = [dict(round=i, decoder_bind_split=dict(prompt_pending=i != 0, stages={
+        name: dict(wall_ms=i, thread_ms=i/2) for name in phases
+    })) for i in range(32)]
+    path = tmp_path / "rounds.jsonl"
+    path.write_text("\n".join(map(json.dumps, rows)))
+    report = trace_report.first_window_bind_phases(tmp_path)
+    assert report["prompt_pending"] == 31
+    assert report["stages"]["ownership_operands"]["thread_ms"]["median"] == 7.75
+    del rows[17]["decoder_bind_split"]["stages"]["fa2_plan"]
+    path.write_text("\n".join(map(json.dumps, rows)))
+    with pytest.raises(ValueError, match="bind stages"):
+        trace_report.first_window_bind_phases(tmp_path)
+
+
 @pytest.mark.parametrize("mode", ["True", "False"])
 def test_allocator_ab_uses_same_timedb_without_weakening_other_fields(mode):
     reference = {"allocator": "expandable_segments:True", "model": "llada21"}

@@ -1,5 +1,7 @@
 """Validate current KV ownership with compact metadata from a private layout."""
 
+from os import environ
+
 from .mixedq_private_layout import SplitPrefixRead
 
 
@@ -36,8 +38,18 @@ class CompactReadOwnership:
         fields, slots, largest, self.checked_rows = pack_ownership(
             plan.groups, checked_groups, owners, table.shape[1])
         self.shape = table.shape
-        self.slots = table.new_tensor(slots)
-        self.fields = torch.tensor(fields, dtype=torch.int32, device=table.device)
+        self.packed_upload = environ.get("SCHEDULER_PACK_COMPACT_OWNERSHIP") == "1"
+        if self.packed_upload:
+            if table.dtype != torch.int32:
+                raise ValueError("packed compact ownership requires an int32 request table")
+            n_fields = len(fields)
+            fields.extend(slots)
+            operands = torch.tensor(fields, dtype=torch.int32, device="cpu").to(
+                table.device, non_blocking=True)
+            self.fields, self.slots = operands.split((n_fields, len(slots)))
+        else:
+            self.slots = table.new_tensor(slots)
+            self.fields = torch.tensor(fields, dtype=torch.int32, device=table.device)
         self.groups = len(checked_groups)
         self.largest = largest
 

@@ -1034,6 +1034,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             steady_windows == 2 and driver.use_private_layout and driver.reuse_read_ownership
             and not driver.private_device_validation and not mixed_prefill and not replay_rounds):
         raise ValueError("ownership A/B requires two windows on the separate private decoder path")
+    packed_upload = os.environ.get("SCHEDULER_PACK_COMPACT_OWNERSHIP")
+    if packed_upload is not None and (
+            packed_upload not in ("0", "1") or not driver.audit_read_ownership
+            or not driver.compact_private_ownership or driver.device_prefix_cache is not None):
+        raise ValueError("compact upload A/B requires separate compact ownership without a device prefix cache")
     slot_prefix_ab = os.environ.get("SCHEDULER_PRIVATE_SLOT_PREFIX_AB") == "1"
     if slot_prefix_ab and not (profile_decoder_plan and steady_windows == 2 and driver.use_private_layout
                                and not mixed_prefill and not delayed_prefill and not replay_rounds):
@@ -1395,6 +1400,11 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 method, _, checked, _ = receipt
                 steady_counts[f"ownership_{method}_waves"] += 1
                 steady_counts["ownership_checked_rows"] += checked
+                if packed_upload is not None:
+                    packed = driver.decoder_packed_ownership_upload
+                    if packed != (packed_upload == "1"):
+                        raise RuntimeError("compact ownership upload did not exercise the configured mode")
+                    steady_counts["packed_ownership_upload_waves"] += packed
             if replay_results is not None:
                 actual = wave_outcome(ready, inputs, paid, special)
                 if any(replay_results["price"][key] != value for key, value in actual.items()):

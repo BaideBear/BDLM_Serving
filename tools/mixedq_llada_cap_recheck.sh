@@ -141,10 +141,15 @@ if [[ ${SCHEDULER_PREFIX_FACTS_AB:-0} == 1 || ${SCHEDULER_COMPACT_OWNERSHIP_AB:-
     ${SCHEDULER_PACKED_PROMPT_AB:-0} == 0 && ${SCHEDULER_FA2_WORKSPACE_AB:-0} == 0 &&
     ${SCHEDULER_PROMPT_QK_AB:-0} == 0 && ${SCHEDULER_ALLOCATOR_TIMEDB_DIAGNOSTIC:-0} == 0 ]] || exit 2
 fi
+if [[ ${SCHEDULER_COMBINED_BIND_DIAGNOSTIC:-0} == 1 ]]; then
+  [[ "$preset" == host-kv-match256 && ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 &&
+    ${SCHEDULER_SPLIT_PRIVATE_READ_PREFIX:-0} == 1 && ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 1 &&
+    ${SCHEDULER_COMBINED_PROMPT_TRACE:-0} == 0 && ${SCHEDULER_PROFILE_CLOSING_COORDINATE:-0} == 0 ]] || exit 2
+fi
 if [[ ${SCHEDULER_PRIVATE_SLOT_PREFIX_AB:-0} == 1 || ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ]]; then
-  [[ -z ${SCHEDULER_DECODER_CPU_WAVES:-} &&
+  [[ ${SCHEDULER_COMBINED_BIND_DIAGNOSTIC:-0} == 1 || ( -z ${SCHEDULER_DECODER_CPU_WAVES:-} &&
     ( ${SCHEDULER_PROFILE_DECODER_BIND:-0} == 0 ||
-      ( ${SCHEDULER_PROFILE_CLOSING_COORDINATE:-0} == 1 && ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ) ) ]] || exit 2
+      ( ${SCHEDULER_PROFILE_CLOSING_COORDINATE:-0} == 1 && ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 ) ) ) ]] || exit 2
 fi
 if [[ ${SCHEDULER_PAID_KEYS_AB:-0} == 1 || ${SCHEDULER_PARTITIONED_PAID_KEYS:-0} == 1 ]]; then
   [[ ${SCHEDULER_COMBINED_HOST_KV:-0} == 1 && ${SCHEDULER_PAID_KEYS_AB:-0} == 1 ]] || exit 2
@@ -354,6 +359,11 @@ if [[ "$src" != "$sealed" ]]; then
     mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
   fi
   [[ "$diff_rc" == 1 && "$difference" == "$(printf '%s\n' "${expected[@]}")" ]]
+fi
+if [[ -n ${SCHEDULER_DECODER_CPU_WAVES:-} ]] &&
+   ! grep -Fq 'SCHEDULER_DECODER_CPU_WAVES' tools/mixedq_scheduler32.py; then
+  printf '%s\n' 'The selected snapshot does not support decoder call-stack profiling.' >&2
+  exit 2
 fi
 "$MIXEDQ_PY" -B -m "$MIXEDQ_ENTRY" --help >/dev/null
 "$MIXEDQ_PY" -B - "$baseline/n256/1-tuned_decoder_moe/environment.json" <<'PY'

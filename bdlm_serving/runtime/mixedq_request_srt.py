@@ -425,6 +425,7 @@ class _Driver:
             self.device_prefix_cache = DevicePrefixCache(self.requests.req_to_token)
         self.audit_read_ownership = environ.get("SCHEDULER_COMPACT_OWNERSHIP_AB") == "1"
         self.decoder_ownership_receipt = None
+        self.decoder_packed_ownership_upload = False
         self.profile_decoder_bind = environ.get("SCHEDULER_PROFILE_DECODER_BIND") == "1"
         if self.profile_decoder_bind and not (use_private_layout and (private_device_validation or reuse_read_ownership)):
             raise ValueError("decoder bind profiling requires compiled private layout and read ownership validation")
@@ -869,9 +870,12 @@ class _Driver:
                     if defer_ownership:
                         deferred_bound = bound
                     if self.audit_read_ownership and bound.read_ownership is not None:
+                        own = bound.read_ownership
                         self.decoder_ownership_receipt = (
-                            bound.read_ownership.representation, bound.fused_read_ownership,
-                            bound.read_ownership.checked_rows, bound.read_ownership.slots.numel())
+                            own.representation, bound.fused_read_ownership, own.checked_rows, own.slots.numel())
+                        self.decoder_packed_ownership_upload = (
+                            getattr(own, "packed_upload", False)
+                            and own.fields.untyped_storage().data_ptr() == own.slots.untyped_storage().data_ptr())
                     if self.decoder_plan_profile is not None and bound.read_ownership is not None:
                         self.decoder_plan_profile.update(ownership_rows=bound.read_ownership.checked_rows,
                                                          attention_read_rows=bound.read_ownership.slots.numel())

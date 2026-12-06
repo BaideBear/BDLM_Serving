@@ -36,9 +36,25 @@ def test_compact_ownership_packing_preserves_full_separate_check_coverage():
     assert largest == 262 and checked == len(slots) == 525
 
 
+def test_packed_operands_preserve_fields_slots_and_table_dtype(monkeypatch):
+    groups = groups_for_check()
+    plan = SimpleNamespace(groups=groups)
+    table = torch.zeros((3, 336), dtype=torch.int32)
+    ref = CompactReadOwnership(plan, (2, 0), table, groups)
+    monkeypatch.setenv("SCHEDULER_PACK_COMPACT_OWNERSHIP", "1")
+    packed = CompactReadOwnership(plan, (2, 0), table, groups)
+    assert packed.packed_upload
+    assert torch.equal(ref.fields, packed.fields) and torch.equal(ref.slots, packed.slots)
+    assert packed.fields.untyped_storage().data_ptr() == packed.slots.untyped_storage().data_ptr()
+    with pytest.raises(ValueError, match="int32 request table"):
+        CompactReadOwnership(plan, (2, 0), table.to(torch.int64), groups)
+
+
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA and Triton")
 @pytest.mark.parametrize("deduplicate", [False, True])
-def test_compact_ownership_matches_reference_and_rechecks_stale_device_slots(deduplicate):
+@pytest.mark.parametrize("packed_upload", [False, True])
+def test_compact_ownership_matches_reference_and_rechecks_stale_device_slots(deduplicate, packed_upload, monkeypatch):
+    monkeypatch.setenv("SCHEDULER_PACK_COMPACT_OWNERSHIP", str(int(packed_upload)))
     groups = groups_for_check()
     owners = (2, 0)
     plan = SimpleNamespace(groups=groups)

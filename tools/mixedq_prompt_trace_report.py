@@ -2,7 +2,7 @@
 import argparse
 from collections import defaultdict
 import json
-from math import ceil, isclose
+from math import ceil, isclose, isfinite
 from pathlib import Path
 from statistics import mean, median
 
@@ -377,6 +377,60 @@ def audit_split_read_prefix(candidate, control, *, both_split=False, device_cach
     return dict(**info, windows=rows)
 
 
+def first_window_bind_phases(directory):
+    with (directory / "rounds.jsonl").open() as raw:
+        rows = [json.loads(line) for line in raw]
+    if [r["round"] for r in rows] != list(range(32)):
+        raise ValueError("binding breakdown needs all 32 first-window waves")
+    stages = [r.get("decoder_bind_split", {}).get("stages", {}) for r in rows]
+    required = {"forward_batch", "bind_host_checks", "ownership_operands", "ownership_check_and_sync", "fa2_plan"}
+    clocks = ("wall_ms", "thread_ms")
+    if (not required <= stages[0].keys() or any(s.keys() != stages[0].keys() for s in stages)
+            or any(set(c) != set(clocks) or any(not isfinite(v) or v < 0 for v in c.values())
+                   for s in stages for c in s.values())):
+        raise ValueError("missing or inconsistent decoder bind stages")
+    return dict(waves=len(rows), prompt_pending=sum(r["decoder_bind_split"]["prompt_pending"] for r in rows),
+                stages={name: {clock: {
+                    "mean": mean(w[name][clock] for w in stages),
+                    "median": median(w[name][clock] for w in stages),
+                } for clock in clocks} for name in stages[0]})
+
+
+def audit_combined_bind_profile(candidate, control):
+    info, keys, windows = _matched_host_kv_windows((candidate, control))
+    if any(w.get("split_prefix_waves") != 32 or w.get("ownership_compact_waves") != 32
+           for _, c, ref in windows for w in (c, ref)):
+        raise ValueError("binding probe must cover the combined split-prefix path")
+    return dict(**info, diagnostic_only=True, binding=first_window_bind_phases(candidate),
+                windows=[dict(first_wave=start, **{k: c[k] for k in keys}) for start, c, _ in windows])
+
+
+def audit_packed_ownership_upload(candidate, control):
+    info, keys, windows = _matched_host_kv_windows((candidate, control))
+    rows = []
+    for start, c, ref in windows:
+        if (c["packed_ownership_upload_waves"] != 32 or ref["packed_ownership_upload_waves"] != 0
+                or any(w.get("ownership_compact_waves") != 32 or w.get("slot_prefix_waves") != 32
+                       or w["underfilled"] or w["fallback_rounds"] or w["numeric_fallback_rounds"]
+                       for w in (c, ref))
+                or c["ownership_checked_rows"] <= 0
+                or any(c[k] != ref[k] for k in ("ownership_checked_rows", "slot_prefix_groups"))):
+            raise ValueError("compact operand upload A/B does not have identical check coverage")
+
+        def per_wave(w):
+            return dict(wall_ms=w["wall_ms"]/32, prefill_ms=w["standalone_prefill_wall_ms"]/32,
+                        bind_ms=w["decoder_bind_ms"]/32, layout_ms=w["compiled_layout_ms"]/32,
+                        decoder_cuda_ms=w["forward_cuda_ms"]/32,
+                        tpf=w["M2T"]/32, delivered_tps=1000*w["committed"]/w["wall_ms"])
+
+        rows.append(dict(first_wave=start, **{key: c[key] for key in keys},
+                         packed_upload_waves=c["packed_ownership_upload_waves"],
+                         checked_rows=c["ownership_checked_rows"], candidate=per_wave(c), control=per_wave(ref)))
+    return dict(**info, windows=rows, binding={
+        "candidate": first_window_bind_phases(candidate), "control": first_window_bind_phases(control),
+    })
+
+
 def audit_slot_prefix(slots, control):
     info, keys, windows = _matched_host_kv_windows((slots, control))
     rows = []
@@ -603,6 +657,10 @@ def main():
                        help="instead compare packed prompt metadata and the original preparation")
     modes.add_argument("--separate-ownership-ab", action="store_true",
                        help="instead compare compact and expanded separate decoder ownership checks")
+    modes.add_argument("--packed-ownership-upload-ab", action="store_true",
+                       help="compare one upload with two for already-compact ownership operands")
+    modes.add_argument("--combined-bind-profile", action="store_true",
+                       help="attribute binding costs on the active split-prefix decoder path")
     modes.add_argument("--prompt-readiness", action="store_true",
                        help="audit the last prompt group's stream readiness against an unprobed run")
     modes.add_argument("--decoder-pinned-upload-ab", action="store_true",
@@ -633,11 +691,13 @@ def main():
     report = (audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab
               else audit_fa2_workspace if args.fa2_workspace_ab
               else audit_joint_prelaunch if args.joint_prelaunch_ab
-              else audit_decoder_pinned_upload if args.decoder_pinned_upload_ab
-              else audit_split_read_prefix if args.split_read_prefix_ab
-              else audit_prompt_readiness if args.prompt_readiness
               else audit_prompt_metadata if args.prompt_metadata_ab
               else audit_separate_ownership if args.separate_ownership_ab
+              else audit_packed_ownership_upload if args.packed_ownership_upload_ab
+              else audit_combined_bind_profile if args.combined_bind_profile
+              else audit_prompt_readiness if args.prompt_readiness
+              else audit_decoder_pinned_upload if args.decoder_pinned_upload_ab
+              else audit_split_read_prefix if args.split_read_prefix_ab
               else audit_partitioned_paid_keys if args.paid_key_ab
               else audit_batched_host_kv_clear if args.batched_host_kv_clear_ab
               else audit_native_paid_span if args.native_paid_span_ab
