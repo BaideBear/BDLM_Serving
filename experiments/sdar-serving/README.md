@@ -95,6 +95,27 @@ under the Mixed-Q runtime directory hashes to
 It contains IDs, hashes, lengths and seeds, not prompts or answers. The
 540 trajectories (180 inputs times three paths) are planned, not measured.
 
+On n164, the committed sampler and exporter were staged from `f2a5ba7`
+under `runtime/mixedq-srt-1201/sdar-atlas-f2a5ba7`. To repeat the
+input-only preflight without holding a GPU:
+
+```bash
+cd /data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/sdar-atlas-f2a5ba7
+PY=/data1/project_data/gx-megrez-20261122/dbo-v0112/venv/bin/python
+CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 "$PY" -B -m experiments.sdar-serving.atlas_sampler \
+    --mode check --original ../../t2t-native-1125/prefix90/samples.json \
+    --extension ../../response-extension-20261201/samples.json \
+    --checkpoint ../../../models/SDAR-8B-Chat-b32
+```
+
+This preflight reproduced the ordered digest above with Torch 2.9.0+cu128
+and Transformers 4.57.1; `../venv/bin/python` in this staging directory
+does not supply Torch on its own. The three archived control files in
+`/data1/project_data/gx-erqw-20261123/sources/flowblock-controls` match
+`third_party/controls.json`; pass that directory via `--flowblock-source`
+for stock W2 GPU qualification. A successful input check does not load
+the weights or establish GPU numerical parity.
+
 ### Exporting measured M2T probes
 
 Run these commands on the cluster after every sampling shard has completed:
