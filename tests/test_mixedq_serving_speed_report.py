@@ -2,7 +2,9 @@ import json
 
 import pytest
 
-from tools.mixedq_serving_speed_report import COUNT, ar_active_samples, load_point, markdown, summarize
+from tools.mixedq_serving_speed_report import (
+    COUNT, ar_active_samples, flowblock_generate_wall, load_point, markdown, summarize,
+)
 
 
 def write_flowblock(root, queue, offsets=None):
@@ -69,3 +71,17 @@ def test_ar_log_counts_samples_only_inside_finished_measurement(tmp_path):
     with path.open("a") as out:
         out.write("AR_END_MEASUREMENT\nDecode batch, #running-req: 2\n")
     assert ar_active_samples(path) == {8: 2}
+
+
+def test_flowblock_sums_generate_time_only_for_counted_batches(tmp_path):
+    log = tmp_path / "flowblock.log"
+    log.write_text(
+        "[iter  240]nfe=  99, token number= 500, sample_time=5.0000\n"
+        "[iter  256]nfe=  29, token number= 100, sample_time=2.2500\n"
+        "[iter  272]nfe=  33, token number= 200, sample_time=3.0000\n"
+    )
+    assert flowblock_generate_wall(log, 256, [0, 16], 300) == 5.25
+    with pytest.raises(ValueError, match="batch roster"):
+        flowblock_generate_wall(log, 256, [0, 32], 300)
+    with pytest.raises(ValueError, match="token ledger"):
+        flowblock_generate_wall(log, 256, [0, 16], 299)

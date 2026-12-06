@@ -88,6 +88,15 @@ FlowBlock B16 正式回执退出码为 0。计时完成 **128 个静态批、2,0
 84,358、**84.82 token/s**。该档的输入 token ID 顺序指纹与另两条 LLaDA
 路径一致。没有可比的正式 M2T/forward 计数。
 
+同一组 128 个批次，按上游日志逐批对齐后，`generate_with_batch_mode` 的
+调用墙钟合计 545.74 秒，约占外层计时的 54.9%；只除以这个时间，原生输出
+为 159.71 token/s，不能作为服务吞吐。剩余约 448.84 秒包含输入构造、
+逐请求输出拷贝和统计、批末同步和原生 evaluator 每批调用的 `gc.collect()`、
+`torch.cuda.empty_cache()`、`torch.cuda.ipc_collect()`。现有日志未单独计量
+这些操作，不能把差额全部归因于静态调度、某个清理调用或模型 kernel。
+横向速度表采用包含这些工作的外层墙钟；FlowBlock 原生脚本在循环结束后才
+批量反分词并写结果文件，这两项不计入墙钟，不把该数冒充为文本 API 的响应耗时。
+
 Mixed-Q 使用从 `small-pool-online-256-v1-code` 派生的封存执行器，保留原
 预算策略。五档的规划行目标预先固定为 `145/290/580/1160/2320`，由已验证的
 256 请求、2320 行目标线性缩放。行目标是规划输入，不等同于实测 Q，也不是
@@ -149,4 +158,5 @@ python -m tools.mixedq_serving_speed_report /path/to/mixedq-srt-1201
 默认读取 `speed-matrix-*-v1-h4`。未写入每档退出回执的配置保持待定；仅退出码
 为 0 且计时账本符合 2,048 条请求协议的点进入正式表。`--format json` 另含
 两条动态扩散路径的实际 decoder Q、FlowBlock 截断前后的输出计数和 AR 的
-decoder 活跃数日志样本。没有逐波日志证据时不宣称实际满并发。
+decoder 活跃数日志样本。FlowBlock 日志存在时，另外核对计时批次和原生输出
+总数，并输出上游 generation 调用的合计时间。没有逐波日志证据时不宣称实际满并发。

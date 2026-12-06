@@ -17,6 +17,9 @@ METHODS = {
 }
 COUNT = 2048
 SEED = 20261206
+FLOWBLOCK_BATCH = re.compile(
+    r"\[iter\s+(\d+)\]nfe=\s*\d+,\s*token number=\s*(\d+),\s*sample_time=(\d+(?:\.\d+)?)"
+)
 
 
 def close(actual, expected):
@@ -41,6 +44,23 @@ def ar_active_samples(log):
                         if match:
                             active[int(match[1])] += 1
     return {}
+
+
+def flowblock_generate_wall(log, warmup, offsets, native_tokens):
+    """The native generation timer covers less than the enclosing batch timer."""
+    if not log.is_file():
+        return None
+    batches = []
+    with log.open() as lines:
+        for line in lines:
+            match = FLOWBLOCK_BATCH.search(line)
+            if match and int(match[1]) >= warmup:
+                batches.append((int(match[1]) - warmup, int(match[2]), float(match[3])))
+    if [offset for offset, _, _ in batches] != offsets:
+        raise ValueError(f"{log}: native generation log does not match the measured batch roster")
+    if sum(tokens for _, tokens, _ in batches) != native_tokens:
+        raise ValueError(f"{log}: native generation log does not match the output token ledger")
+    return math.fsum(seconds for _, _, seconds in batches)
 
 
 def load_point(lane, method, batch):
@@ -89,8 +109,11 @@ def load_point(lane, method, batch):
             raise ValueError(f"{path}: invalid native / capped output accounting")
         if (native > tokens) != (over_cap > 0):
             raise ValueError(f"{path}: inconsistent over-cap count")
+        generate = flowblock_generate_wall(base / "flowblock.log", data["warmup_requests"],
+                                           [offset for offset, _ in expected], native)
         point.update(native_tokens=native, native_token_rate=native / wall,
-                     native_requests_over_cap=over_cap, static_batches=len(batches))
+                     native_requests_over_cap=over_cap, static_batches=len(batches),
+                     upstream_generate_seconds=generate)
         rate = data["capped_output_tokens_per_s"]
     else:
         tokens = data["generated_tokens"]
