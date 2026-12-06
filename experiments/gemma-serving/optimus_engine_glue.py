@@ -189,6 +189,7 @@ class EngineLifecycleUnmaskTap:
                     "seq_id": seq_id,
                     "session_id": session_id,
                     "mask": self._mask(message),
+                    "history_start": int(message.num_history_ids),
                     "valid_ids": self._valid_ids(message),
                     "num_valid_ids": self._as_int(
                         getattr(message, "num_valid_ids", None)
@@ -227,6 +228,8 @@ class EngineLifecycleUnmaskTap:
                     f"{rid!r}: native active window shorter than block"
                 )
             active_prior = prior_mask[start:]
+            block_start = snapshot["history_start"] + start
+            block_end = block_start + block_length
             if len(active_prior) != len(row_mask):
                 raise EngineLifecycleGlueError(
                     f"{rid!r}: prior/output active mask widths differ"
@@ -243,7 +246,7 @@ class EngineLifecycleUnmaskTap:
                     identity=identity,
                     rid=rid,
                     absolute_positions=tuple(
-                        int(snapshot["num_valid_ids"]) - block_length + index
+                        block_start + index
                         for index in evaluated
                     ),
                     proposal_ids=tuple(
@@ -260,25 +263,20 @@ class EngineLifecycleUnmaskTap:
                 )
                 deltas[int(snapshot["seq_id"])] = sum(accepted_flags)
 
-            after_num_valid = self._as_int(
-                getattr(message, "num_valid_ids", None)
-            )
-            before_num_valid = int(snapshot["num_valid_ids"])
-            committed_all = all(
-                int(value) == DLLM_UNMASKED for value in active_prior
-            )
-            if (
-                committed_all
-                and after_num_valid - before_num_valid == block_length
-            ):
-                committed = tuple(
-                    int(value)
-                    for value in snapshot["valid_ids"][-block_length:]
-                )
+            deltas.setdefault(int(snapshot["seq_id"]), 0)
+            if int(message.num_history_ids) == block_end:
+                # Only the CACHED transition advances the IBS history cursor.
+                # An exactly aligned prompt can be cached without new tokens.
+                if block_end <= len(self.glue.true_prompt_for_session(snapshot["session_id"])):
+                    continue
+                valid = self._valid_ids(message)[:block_end]
+                if len(valid) != block_end:
+                    raise EngineLifecycleGlueError(f"{rid!r}: cached block exceeds valid token ledger")
+                committed = valid[block_start:block_end]
                 event = EngineBlockCommitEvent(
                     identity=identity,
                     rid=rid,
-                    block_start=before_num_valid - block_length,
+                    block_start=block_start,
                     block_length=block_length,
                     token_ids=committed,
                 )
@@ -286,10 +284,10 @@ class EngineLifecycleUnmaskTap:
                 self.glue.bridge.commit_native_block(
                     identity=identity,
                     full_encoder_token_ids=torch.tensor(
-                        snapshot["valid_ids"], dtype=torch.long
+                        valid, dtype=torch.long
                     ),
                     full_engine_positions=torch.arange(
-                        len(snapshot["valid_ids"]), dtype=torch.long
+                        block_end, dtype=torch.long
                     ),
                 )
         if self.glue.batch_tap is not None:

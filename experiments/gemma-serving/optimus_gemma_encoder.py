@@ -361,7 +361,8 @@ class OptimusGemmaEncoderKVBridge:
                 f"(cache={previous_length}, old={old_ids.shape[1]}, new={ids.shape[1]})"
             )
         appended = int(ids.shape[1]) - int(old_ids.shape[1])
-        if appended != self.block_length:
+        partial_first = (self._commits[ident] == 0 and appended == -previous_length % self.block_length)
+        if appended != self.block_length and not partial_first:
             raise OptimusGemmaEncoderError(
                 f"native commit appended {appended} positions, expected {self.block_length}"
             )
@@ -379,10 +380,10 @@ class OptimusGemmaEncoderKVBridge:
             incremental_positions,
             cache,
             False,
-            self.block_length,
+            appended,
             1,
         )
-        if not torch.equal(_prepared_ids, ids[:, -self.block_length:]):
+        if not torch.equal(_prepared_ids, ids[:, -appended:]):
             raise OptimusGemmaEncoderError(
                 "native encoder preparation did not preserve the commit block"
             )
@@ -393,7 +394,7 @@ class OptimusGemmaEncoderKVBridge:
             position_ids=incremental_positions,
         )
         cache = output.past_key_values
-        expected = previous_length + self.block_length
+        expected = previous_length + appended
         if cache is None or int(cache.get_seq_length()) != expected:
             raise OptimusGemmaEncoderError(
                 f"encoder KV length after commit is "

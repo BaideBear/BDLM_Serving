@@ -156,6 +156,7 @@ class NativePackedDecodePlan:
     self_conditioning_logits: torch.Tensor | None
     self_conditioning_mask: torch.Tensor | None
     source: str
+    native_sampling_rows: torch.Tensor | None = None
 
     @property
     def total_q(self) -> int:
@@ -353,7 +354,7 @@ class OptimusGemmaModelBridge(ModelSlot):
         )
         if positions.ndim != 1:
             raise OptimusGemmaModelBridgeError("unmask positions must be 1-D")
-        origin = self.active_block_origin(identity)
+        origin = self.prompt_length(identity)
         if bool(((positions - origin) < 0).any()):
             raise OptimusGemmaModelBridgeError(
                 "unmask position is before the active canvas origin"
@@ -381,10 +382,7 @@ class OptimusGemmaModelBridge(ModelSlot):
         return value
 
     def active_block_origin(self, identity: tuple[int, int]) -> int:
-        return self.prompt_length(identity) + (
-            self.lifecycle.committed_block_count(native_rid(identity))
-            * self.block_length
-        )
+        return int(self.lifecycle.encoder_kv_handle(native_rid(identity)).get_seq_length())
 
     def ensure_bank(self, identity: tuple[int, int]) -> Any:
         _require_wave_kv()
@@ -481,6 +479,7 @@ class OptimusGemmaModelBridge(ModelSlot):
             raise OptimusGemmaModelBridgeError(
                 "commit token/position counts differ"
             )
+        previous = self.active_block_origin(identity)
         encoder_receipt = self.encoder_bridge.commit_block(
             identity=identity,
             full_token_ids=tokens.unsqueeze(0),
@@ -491,10 +490,10 @@ class OptimusGemmaModelBridge(ModelSlot):
             rid,
             engine_positions=EngineSpan.make(
                 rid,
-                positions[-self.block_length:].tolist(),
+                positions[previous:].tolist(),
                 source="engine.commit_positions",
             ),
-            encoder_token_ids=tokens[-self.block_length:].tolist(),
+            encoder_token_ids=tokens[previous:].tolist(),
             model_output=SimpleNamespace(
                 encoder_past_key_values=encoder_receipt.cache
             ),
@@ -800,7 +799,7 @@ class OptimusGemmaModelBridge(ModelSlot):
                     token_ids=canvas_suffix_ids,
                     encoder_cache=self.lifecycle.encoder_kv_handle(rid),
                     self_conditioning=self_conditioning,
-                    block_origin=len(true_prompt),
+                    block_origin=max(0, int(request_positions[-1]) + 1 - self.block_length),
                     source="engine.prefill_decoder_suffix",
                 )
             )
@@ -893,7 +892,13 @@ class OptimusGemmaModelBridge(ModelSlot):
                 raise OptimusGemmaModelBridgeError(
                     f"{rid!r}: native selected positions must be sorted"
                 )
-            origin = self.active_block_origin(identity)
+            enc_len = self.active_block_origin(identity)
+            origin = int(history_lengths[len(requests)]) if history_lengths else enc_len
+            if origin != enc_len and not (
+                enc_len == self.prompt_length(identity) and
+                origin == (enc_len // self.block_length) * self.block_length
+            ) and not (enc_len == self.prompt_length(identity) and origin + self.block_length == enc_len):
+                raise OptimusGemmaModelBridgeError(f"{rid!r}: native history {origin} incompatible with encoder {enc_len}")
             if any(
                 position < origin or position >= origin + self.block_length
                 for position in native_positions
@@ -909,7 +914,12 @@ class OptimusGemmaModelBridge(ModelSlot):
             # for masked rows.  DiffusionGemma upstream uses a random vocabulary
             # canvas; adapter._make_views only slices rows.  Map exactly the
             # native selected positions through this request's current canvas.
-            canvas_tokens = self.canvas_inputs(identity, relative)
+            prompt_end = self.prompt_length(identity)
+            prompt_count = sum(p < prompt_end for p in native_positions)
+            canvas_tokens = torch.cat((
+                request_ids[:prompt_count],
+                self.canvas_inputs(identity, tuple(p - prompt_end for p in native_positions[prompt_count:])),
+            ))
             context_tokens = tuple(
                 int(value) for value in request_ids.tolist()
             )
@@ -926,11 +936,6 @@ class OptimusGemmaModelBridge(ModelSlot):
             }
             cache = self.lifecycle.encoder_kv_handle(rid)
             encoder_length = int(cache.get_seq_length())
-            if history_lengths and int(history_lengths[len(requests)]) != encoder_length:
-                raise OptimusGemmaModelBridgeError(
-                    f"{rid!r}: history {history_lengths[len(requests)]} != encoder "
-                    f"cache length {encoder_length}"
-                )
             self_conditioning = self.lifecycle.self_conditioning_inputs(
                 rid,
                 engine_positions=EngineSpan.make(
@@ -976,6 +981,9 @@ class OptimusGemmaModelBridge(ModelSlot):
             self_conditioning_logits=sc_logits,
             self_conditioning_mask=sc_mask,
             source="native.decoder_positions",
+            native_sampling_rows=getattr(
+                getattr(context, "source_inputs", None), "processing_mask_row_indices", None
+            ),
         )
 
     def _audit_native_kv(self, past_key_values: Any, context: Any) -> None:
@@ -1260,7 +1268,7 @@ class OptimusGemmaModelBridge(ModelSlot):
                 bank = self.ensure_bank(request.identity)
                 bank.begin(
                     request.decoder_positions,
-                    request.block_origin,
+                    bank.canvas_origin if bank.live else request.block_origin,
                     device=plan.token_ids.device,
                     causal=True,
                 )
@@ -1470,11 +1478,21 @@ class OptimusGemmaModelBridge(ModelSlot):
             return full_logits if native_rows is None else full_logits.index_select(1, native_rows)
 
         _, plan, pending_hidden = pending
-        if hidden_states is not pending_hidden:
+        rows = plan.native_sampling_rows
+        if rows is None and hidden_states is not pending_hidden:
             raise OptimusGemmaModelBridgeError(
                 "get_logits called with a foreign native decoder hidden state"
             )
-        logits = super().get_logits(hidden_states)
+        if rows is not None:
+            if rows.ndim != 1 or hidden_states.shape != (
+                1, rows.numel(), pending_hidden.shape[-1]
+            ) or not torch.equal(hidden_states, pending_hidden.index_select(1, rows)):
+                raise OptimusGemmaModelBridgeError(
+                    "native sampling hidden states differ from processing_mask_row_indices"
+                )
+        # Gemma's next decoder invocation conditions on the physical decoder
+        # rows. Optimus samples only its original sub-selection of those rows.
+        logits = super().get_logits(pending_hidden)
         if logits.ndim != 3 or logits.shape[0] != 1:
             raise OptimusGemmaModelBridgeError(
                 f"native logits must be [1,Q,vocab], got {tuple(logits.shape)}"
@@ -1492,7 +1510,7 @@ class OptimusGemmaModelBridge(ModelSlot):
                 logits=logits[0, cursor:cursor + request.q_len],
             )
             cursor += request.q_len
-        return logits
+        return logits if rows is None else logits.index_select(1, rows)
 
 
 def model_registration_target(

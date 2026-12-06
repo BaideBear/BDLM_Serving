@@ -833,6 +833,7 @@ class OptimusGemmaModelBridgeTest(unittest.TestCase):
         # populated request-scoped self-conditioning.
         decode_rows = ((0, 2), (1, 2))
         decode_q = [2, 2]
+        sampling_rows = torch.tensor([1, 3])
         # Real decode contexts also carry DLLM placeholders plus paged-block
         # sentinels.  Neither may become Gemma model input or HF cache input.
         decode_ids = torch.zeros((1, 4), dtype=torch.long)
@@ -845,6 +846,7 @@ class OptimusGemmaModelBridgeTest(unittest.TestCase):
                 for identity in identities
             ],
             input_ids=decode_ids,
+            source_inputs=SimpleNamespace(processing_mask_row_indices=sampling_rows),
             block_offsets=torch.tensor([[-1, -1], [-1, -1]], dtype=torch.long),
             position_ids=decode_positions,
             q_seqlens=decode_q,
@@ -893,8 +895,10 @@ class OptimusGemmaModelBridgeTest(unittest.TestCase):
             self.assertFalse(proof["last_paged_kv_audit"]["block_table_forwarded"])
             self.assertFalse(proof["paged_sentinels_forwarded"])
             decode_hidden = mixed.forward(**prepared)
-            decode_logits = mixed.get_logits(decode_hidden)
-        self.assertEqual(tuple(decode_logits.shape), (1, 4, 64))
+            with self.assertRaisesRegex(Exception, "processing_mask_row_indices"):
+                mixed.get_logits(decode_hidden.index_select(1, torch.tensor([0, 2])))
+            decode_logits = mixed.get_logits(decode_hidden.index_select(1, sampling_rows))
+        self.assertEqual(tuple(decode_logits.shape), (1, 2, 64))
         self.assertTrue(torch.isfinite(decode_logits).all())
         self.assertEqual(mixed.last_packed_stats["physical_compute_rows"], 4)
         self.assertEqual(mixed.last_packed_stats["padded_rows"], 0)
@@ -936,7 +940,7 @@ class OptimusGemmaModelBridgeTest(unittest.TestCase):
                 independent_decode_logits.append(single.get_logits(hidden)[0])
         torch.testing.assert_close(
             decode_logits[0],
-            torch.cat(independent_decode_logits, dim=0),
+            torch.cat(independent_decode_logits, dim=0).index_select(0, sampling_rows),
             rtol=0,
             atol=2e-5,
         )

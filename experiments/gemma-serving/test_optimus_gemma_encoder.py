@@ -156,6 +156,16 @@ class OptimusGemmaEncoderTest(unittest.TestCase):
         self.assertTrue(
             torch.equal(bridge._tokens[(103, 3)], padded_native_tokens[:, :3])
         )
+        with mock.patch.object(moe, "_grouped_mm", cpu_grouped_mm):
+            for length, increment in ((8, 5), (16, 8)):
+                full = torch.arange(21, 21 + length).reshape(1, -1)
+                update = bridge.commit_block(
+                    identity=(103, 3), full_token_ids=full,
+                    full_engine_positions=torch.arange(length).reshape(1, -1),
+                    full_attention_mask=torch.ones_like(full),
+                )
+                self.assertEqual(update.incremental_length, increment)
+                self.assertEqual(update.cache.get_seq_length(), length)
 
         commit_tokens = (
             torch.cat(

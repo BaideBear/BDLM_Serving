@@ -412,7 +412,11 @@ class OptimusGemmaLifecycle:
             source="engine.encoder_token_ids",
             count=len(span.positions),
         )
-        if len(span.positions) != state.block_length:
+        prompt_end = state.prompt.prompt_positions[-1] + 1
+        first_suffix = tuple(range(prompt_end, prompt_end + (-prompt_end % state.block_length)))
+        if len(span.positions) != state.block_length and not (
+            not state.committed_blocks and span.positions == first_suffix and first_suffix
+        ):
             raise LifecycleContractError(
                 f"{rid!r}: Optimus IBS commits exactly {state.block_length} "
                 f"engine positions, got {len(span.positions)}"

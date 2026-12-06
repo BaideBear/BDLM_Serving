@@ -52,6 +52,16 @@ one completed decoder call, but not a complete request or valid M2T count.
 Do not count the missing transitions as zeros, drop native-selected prompt
 rows, or change the workload to align prompt lengths.
 
+The subsequent `gm-optimus-native-bs2-smoke-v7n` check passed on n164 H800
+GPU 0: two native requests, 17 physical decoder forwards, packed BS2
+verified, holder restored. Release manifest SHA-256:
+`d064acf15692f5d52d769760c1cf9f7cb175592ff4bbfc45af2040827ff9791a`.
+The model adapter handles mixed prompt/generation rows in the first physical
+block and returns logits at the original controller's `processing_mask_row_indices`.
+The model's own self-conditioning still observes the physical decoder rows.
+This is an integration check, **not** a formal FIFO speed measurement and
+not evidence of bounded memory use over 2,304 requests.
+
 - [Three-metric comparison](figures/serving.png) and [full matrix](figures/matrix.csv):
   TPF counts M2T per physical decoder forward across the batch. Mean Q is
   physical decoder Q divided by request participations, not by the nominal

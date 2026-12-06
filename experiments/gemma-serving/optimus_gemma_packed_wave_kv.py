@@ -166,6 +166,12 @@ class PackedWaveKV:
                 v_slice,
                 native_mask,
             )
+            # Known prompt positions may also be native Q rows in the initial
+            # IBS block. Their encoder KV is authoritative; do not count the
+            # decoder copy a second time in the softmax.
+            overlap = sum(p < span.encoder_len for p in span.bank.live)
+            if overlap:
+                request_mask[..., span.encoder_len:span.encoder_len + overlap] = False
             keys.append(key)
             values.append(value)
             request_masks.append(request_mask)

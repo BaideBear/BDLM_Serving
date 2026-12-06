@@ -134,6 +134,7 @@ class OptimusEngineGlueTest(unittest.TestCase):
             dllm_mask=prior_active,
             valid_ids=valid_ids,
             num_valid_ids=len(valid_ids),
+            num_history_ids=3,
             dllm_block_length=block,
         )
 
@@ -180,13 +181,14 @@ class OptimusEngineGlueTest(unittest.TestCase):
             dllm_mask=prior_active,
             valid_ids=valid_ids,
             num_valid_ids=len(valid_ids),
+            num_history_ids=3,
             dllm_block_length=block,
         )
 
         def update_running(running, batched_outputs, model_inputs):
             # The native sequence strategy promotes the completed block and
             # appends a fresh masked block.
-            message.num_valid_ids += block
+            message.num_history_ids += block
             message.valid_ids = np.concatenate(
                 (valid_ids, np.full(block, 99, dtype=np.int64))
             )
@@ -213,6 +215,33 @@ class OptimusEngineGlueTest(unittest.TestCase):
         self.assertEqual(committed_positions, tuple(range(len(valid_ids))))
         self.assertEqual(tap.errors, [])
         tap.uninstall()
+
+    def test_mixed_prefill_and_aligned_prompt_use_physical_history(self):
+        for prompt_len in (3, 8, 11):
+            with self.subTest(prompt_len=prompt_len):
+                prompt = tuple(range(prompt_len))
+                glue = EngineLifecycleGlue(RecordingBridge())
+                glue.bind_runner(fake_runner(prompt=prompt))
+                tap = EngineLifecycleUnmaskTap(glue)
+                end = ((prompt_len + 7) // 8) * 8
+                prior = np.array([1] * prompt_len + [0] * (end-prompt_len))
+                msg = SimpleNamespace(session_id=1, seq_id=9, num_history_ids=0,
+                                      dllm_block_length=8, num_valid_ids=prompt_len,
+                                      valid_ids=np.arange(prompt_len), dllm_mask=prior)
+                snap = tap._snapshots([msg])
+                out = SimpleNamespace(extra_outputs=SimpleNamespace(dllm_mask=torch.ones(8)),
+                                      next_token_ids=torch.arange(end-8, end))
+                msg.num_valid_ids, msg.valid_ids, msg.num_history_ids = end, np.arange(end), end-8
+                tap._emit_events(snap, [msg], out, SimpleNamespace(is_decoding=False))
+                if prompt_len != end:
+                    self.assertEqual(tap.unmask_events[0].absolute_positions, tuple(range(prompt_len, end)))
+                self.assertFalse(tap.commit_events)
+                msg.dllm_mask = np.ones(8)
+                snap = tap._snapshots([msg])
+                msg.num_history_ids = end
+                out.extra_outputs.dllm_mask = torch.full((8,), 2)
+                tap._emit_events(snap, [msg], out, SimpleNamespace(is_decoding=True))
+                self.assertEqual(len(tap.commit_events), int(prompt_len != end))
 
     def test_bridge_reports_once_through_fifo_decoder_bridge_contract(self):
         tap = fifo.ModelForwardTap(require_controller=False)
