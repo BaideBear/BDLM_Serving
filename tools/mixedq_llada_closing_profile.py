@@ -14,6 +14,14 @@ from bdlm_serving.runtime.mixedq_timedb import SCHEMA, TimeDB, fingerprint, perc
 CLOCKS = {"iter": "iteration_wall_ms", "fwd": "forward_cuda_ms"}
 MEASURED = 32
 QUEUE_FIELDS = {"seed", "queue_sha256", "prompt_order", "row_target"}
+PHASES = {
+    "reserve": ("selected_grants", "selection_and_reserve"),
+    "layout": ("receipt_and_validation_plan",),
+    "bind": ("worker_and_bind",),
+    "submit_through_logits": ("model_submit", "logit_checks_and_kv_ledger"),
+    "sample_and_commit": ("sample_and_commit",),
+    "finish_and_wait": ("final_bookkeeping", "stream_wait"),
+}
 
 
 def code_fingerprint(manifest, source_dir):
@@ -138,6 +146,76 @@ def error_report(rows):
                 covered=sum(r["status"] != "unsupported" for r in rows), errors=errors)
 
 
+def summarize_phases(arms, report):
+    """Compare held-out wall phases against their own training medians, not CUDA time."""
+    def phase_values(wave):
+        marks = wave["phase_wall_ms"]
+        raw = [marks[mark] for fields in PHASES.values() for mark in fields]
+        if (any(not isfinite(v) or v < 0 for v in raw)
+                or abs(sum(raw)-wave[CLOCKS["iter"]]) > .05):
+            raise ValueError("wall phase marks do not partition the decoder iteration")
+        return {k: sum(marks[mark] for mark in fields) for k, fields in PHASES.items()}
+
+    training = {}
+    for arm, anchor in zip(arms[0], report["training"], strict=True):
+        rows = [phase_values(w) for w in arm["waves"]
+                if w["actual_Q"] == anchor["actual_Q"] and w["profile_prospective_phase"] == "closing"]
+        training[anchor["actual_Q"]] = {k: median(row[k] for row in rows) for k in PHASES}
+    axis = sorted(training)
+    result = []
+    for arm in arms[1]:
+        measured, errors = {k: [] for k in PHASES}, {k: [] for k in PHASES}
+        for wave in arm["waves"]:
+            if wave["profile_prospective_phase"] != "closing":
+                continue
+            q = wave["actual_Q"]
+            if q in training:
+                lo = hi = q
+                frac = 0.
+            else:
+                pair = next(((lo, hi) for lo, hi in zip(axis, axis[1:]) if lo < q < hi), None)
+                if pair is None:
+                    continue
+                lo, hi = pair
+                frac = (q-lo)/(hi-lo)
+            for k, value in phase_values(wave).items():
+                expected = training[lo][k] + frac*(training[hi][k]-training[lo][k])
+                measured[k].append(value)
+                errors[k].append(abs(expected-value))
+        result.append(dict(**arm["receipt"], by_phase={
+            k: dict(actual=percentiles(measured[k]), absolute_error=percentiles(errors[k]))
+            for k in PHASES if measured[k]}))
+    return result
+
+
+def summarize_bind(runs):
+    """Summarize the exact-Q closing waves on the split binding probe."""
+    if len({fingerprint(run["runtime"]) for run in runs}) != 1:
+        raise ValueError("binding probes used different runtimes")
+    results = []
+    for run in runs:
+        receipt = run["receipt"]
+        rows = [w for w in run["waves"] if w["profile_prospective_phase"] == "closing"
+                and w["actual_Q"] == receipt["target_Q"]]
+        if not rows:
+            raise ValueError("no exact-Q closing waves in the binding probe")
+        for pending in (True, False):
+            selected = [w for w in rows if w["decoder_bind_split"]["prompt_pending"] is pending]
+            if not selected:
+                continue
+            stages = [w["decoder_bind_split"]["stages"] for w in selected]
+            if (not {"forward_batch", "fa2_plan", "ownership_operands"} <= stages[0].keys()
+                    or any(s.keys() != stages[0].keys() for s in stages)
+                    or any(not isfinite(v) or v < 0 for s in stages for c in s.values() for v in c.values())):
+                raise ValueError("inconsistent or missing binding stage clocks")
+            results.append(dict(**receipt, prompt_pending=pending, waves=len(selected),
+                                binding_wall=percentiles([w["phase_wall_ms"]["worker_and_bind"] for w in selected]),
+                                by_stage={
+                                    stage: {clock: percentiles([s[stage][clock] for s in stages])
+                                            for clock in ("wall_ms", "thread_ms")} for stage in stages[0]}))
+    return results
+
+
 def compare_abba(runs):
     a, b, br, ar = runs
     envelopes = {(r["receipt"]["n"], r["receipt"]["target_Q"], fingerprint(r["runtime"])) for r in runs}
@@ -180,14 +258,21 @@ def main():
     parser.add_argument("--train", type=Path, nargs="+")
     parser.add_argument("--holdout", type=Path, nargs="+")
     parser.add_argument("--abba", type=Path, nargs=4)
+    parser.add_argument("--bind", type=Path, nargs="+")
+    parser.add_argument("--phase-breakdown", action="store_true",
+                        help="also score disjoint wall phases against training-only anchors")
     args = parser.parse_args()
-    if args.abba and not (args.train or args.holdout):
+    if args.bind and not (args.abba or args.train or args.holdout or args.phase_breakdown):
+        summary = summarize_bind([read_coordinate_run(path) for path in args.bind])
+    elif args.abba and not (args.train or args.holdout or args.phase_breakdown or args.bind):
         summary = compare_abba([read_coordinate_run(path) for path in args.abba])
-    elif args.train and args.holdout and not args.abba:
-        summary = evaluate([read_coordinate_run(path) for path in args.train],
-                           [read_coordinate_run(path) for path in args.holdout])
+    elif args.train and args.holdout and not (args.abba or args.bind):
+        arms = tuple([read_coordinate_run(path) for path in paths] for paths in (args.train, args.holdout))
+        summary = evaluate(*arms)
+        if args.phase_breakdown:
+            summary["wall_phase_breakdown"] = summarize_phases(arms, summary)
     else:
-        parser.error("use --abba alone or --train and --holdout together")
+        parser.error("use --bind alone, --abba alone, or --train and --holdout together")
     print(json.dumps(summary, ensure_ascii=False, allow_nan=False, indent=2))
 
 

@@ -3702,6 +3702,8 @@ n164 原始回执 `scheduler-intergroup-prompt-check-20261206-v1[-control]-h4/1-
 `63d1c7a27782ff982a8fbd0797afe2808018531598c1f80fb009ead0d4f23bd2`、
 `edfeb062cd24c034cd2fbdfd7d7f18e94d87aec4a53d0a9055a4d3d8dbf7f2ce`。
 复算：`python -m tools.mixedq_prompt_trace_report --intergroup-prompt-check-ab CANDIDATE CONTROL`。
+封存审计 `scheduler-intergroup-prompt-check-20261206-v1-audit-h4.json`，SHA-256
+`86c0ee99ea8bbb6f459850763ececead66b1b9c01d228cbb6572333d7e66f949`。
 
 ##### 采样置信度的独立算子初筛
 
@@ -3978,30 +3980,6 @@ n164 `scheduler-set-visible-128-20261206-{control,candidate}-h4` 均退出 0，
 `set_active_visibility_requests`。候选设 `SCHEDULER_SET_ACTIVE_VISIBILITY=1`，
 两臂均设 `SCHEDULER_SET_ACTIVE_VISIBILITY_AB=1`。
 
-#### 256 并发：后移 prefill 组间同步
-
-对照在每个非末组 prefill 后立即读取有限值检查标志；候选把该读取挪到下一组
-模型发射之前，使其准备可以和上一组 GPU 工作重叠。没有省略任何检查，也没有让两个
-模型前向并发。两臂都保留末组的延迟校验、相同的组宽和分离式 decoder KV 校验。
-在 H800-4 先跑对照再跑候选，固定 `extension90` FIFO、种子 `20261206`、
-decoder Q 软目标 2,320，预热 8 波后计量两个连续 32 波窗口。
-
-| 窗口 | 物理 prefill 次数 / 后移检查次数 | 实算 decoder Q（整窗） | Prefill ms/波：对照 → 候选 | 整波 ms：对照 → 候选 |
-| --- | ---: | ---: | ---: | ---: |
-| 首窗 | 35 / 3 | 73,235 | 132.48 → 126.88 | 226.88 → 219.84 |
-| 次窗 | 32 / 0 | 72,893 | 24.26 → 23.66 | 117.34 → 115.87 |
-
-两窗的实际 decoder / prompt Q、M2T、交付、采样和布局指纹、90 题逐题回执全部一致。
-首窗只后移 3 次检查；次窗没有干预机会，却也快 1.47 ms/波，说明不能直接把均值差
-算作该机制的收益。该路径在这一负载上不能覆盖常态，默认关闭，不计作 Optimus 验收。
-0 卡只有对照臂模型运行结束，holder 交接未通过（退出 92），不列入速度证据。
-
-n164 原始回执为 `scheduler-intergroup-prompt-check-20261206-v1{,-control}-h4/`，
-两臂均退出 0 并恢复 4 卡 holder。复算用 `python -m tools.mixedq_prompt_trace_report
---intergroup-prompt-check-ab CANDIDATE CONTROL`，传入两臂的 `1-tuned_decoder_moe` 目录。
-封存审计 `scheduler-intergroup-prompt-check-20261206-v1-audit-h4.json`，SHA-256
-`86c0ee99ea8bbb6f459850763ececead66b1b9c01d228cbb6572333d7e66f949`。
-
 #### 各负载的 20% 验收口径
 
 单独按模型、负载和种子判定。墙钟须从波次准入计到采样与结算完成，按两个连续 32 波
@@ -4091,6 +4069,39 @@ H800-4，LLaDA 2.1-mini，沿用与 8 并发相同的诊断执行器和当前 KV
 入口为 `host-kv-match32` 加 `SCHEDULER_COMBINED_HOST_KV=1`、
 `SCHEDULER_PROFILE_CLOSING_COORDINATE=1`、`HOST_KV_ROW_TARGET` 和
 `SCHEDULER_CLOSING_PROFILE_SEED`；复算用 `tools.mixedq_llada_closing_profile --train … --holdout …`。
+
+同一批留出波进一步按互不重叠的主机墙钟阶段复算。用训练点各阶段中位数独立插值，
+不重训总时延模型，也不直接相加各阶段的 P95。提交模型和 logits 核验之间可能转移
+异步等待，故将其合在一个区间。
+
+| 留出 Q | 布局 | 批次绑定 | 模型提交至 logits 核验 | 采样结算 |
+| ---: | ---: | ---: | ---: | ---: |
+| 432 | 1.00 | 4.02 | 0.96 | 0.29 |
+| 528 | 0.41 | 4.16 | 1.01 | 1.43 |
+
+表为绝对误差 P95（ms）。绑定误差在两档都最大，应先检查绑定内的上传、所有权核验、
+FA2 准备。留出数据未加入拟合，原验收结果不变。复算加 `--phase-breakdown`；
+审计 `scheduler-light-closing-profile32-20261206-h4-phases.json`，SHA-256
+`bf9d745969923ff425b68546cd4a8ae4f7033db971ee2b7d23de4f9acf050913`。
+
+再以实算 Q480、两个 FIFO 种子打开同一执行器的细分绑定探针，只读主机时钟，不增加
+GPU 同步。在各首窗，31 波有等待验证的 prefill，另 1 波没有。以下只统计前者，
+单位 ms，P50 / P95。
+
+| FIFO 种子 | 批次绑定 | `ForwardBatch` 构造和上传 | 所有权操作数 | 所有权核验与同步 | FA2 plan |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 20261204 | 2.83 / 7.07 | 1.28 / 5.23 | 0.42 / 0.64 | 0.10 / 0.45 | 0.29 / 0.64 |
+| 20261207 | 3.38 / 7.50 | 2.11 / 6.08 | 0.42 / 0.44 | 0.10 / 0.51 | 0.28 / 0.32 |
+
+两条队列各自唯一无待验 prefill 的波中，`ForwardBatch` 分别为 0.219 / 0.221 ms。
+这只是定位证据，不是因果对照。构造和上传区间内的线程 CPU 时间与墙钟接近，尚不能区分
+同步 CUDA API 内主动等待与实际主机准备工作，也不能从计时直接扣除。下一项只替换整数列
+的上传方式，保留两臂相同的 readiness 探针与校验屏障，以配对账本判断等待是否只是后移。
+
+n164 两臂为 `light-closing-bind32-launch-RRWd38-{20261204,20261207}-h4/`；
+均退出 0 并恢复 holder。审计 `light-closing-bind32-launch.RRWd38/bind-audit.json`，
+SHA-256 `3f1419cacfe61576cfe6750fab36e01286e91e525228d855bf58301115c82efe`。
+复算用 `tools.mixedq_llada_closing_profile --bind …`。
 
 ##### 8 并发：收尾时延的真机采样
 

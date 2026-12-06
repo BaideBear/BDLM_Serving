@@ -1,6 +1,8 @@
 import pytest
 
-from tools.mixedq_llada_closing_profile import code_fingerprint, compare_abba, evaluate
+from tools.mixedq_llada_closing_profile import (
+    PHASES, code_fingerprint, compare_abba, evaluate, summarize_bind, summarize_phases,
+)
 
 
 def run(q, seed, *, error=0.0):
@@ -34,6 +36,27 @@ def test_fifo_seed_overlap_and_per_run_error_cannot_pass():
     assert not report["passes_holdout_gate"]
 
 
+def test_wall_phase_breakdown_joins_submit_and_readback_without_extrapolating():
+    train = [run(q, 1) for q in (80, 120, 160)]
+    holdout = [run(q, 2) for q in (100, 170)]
+    for arm in train + holdout:
+        for wave in arm["waves"]:
+            wall = wave["iteration_wall_ms"]
+            marks = dict.fromkeys((mark for fields in PHASES.values() for mark in fields), 0.)
+            marks["worker_and_bind"] = 8 if arm["receipt"]["seed"] == 2 else 4
+            marks["model_submit"] = 2 if arm["receipt"]["seed"] == 2 else 10
+            marks["logit_checks_and_kv_ledger"] = wall - marks["worker_and_bind"] - marks["model_submit"]
+            wave["phase_wall_ms"] = marks
+    report = evaluate(train, holdout)
+    covered, outside = summarize_phases((train, holdout), report)
+    assert covered["by_phase"]["bind"]["absolute_error"]["p95_ms"] == 4
+    assert covered["by_phase"]["submit_through_logits"]["actual"]["p50_ms"] == 12
+    assert outside["by_phase"] == {}
+    holdout[0]["waves"][0]["phase_wall_ms"]["worker_and_bind"] += 1
+    with pytest.raises(ValueError, match="do not partition"):
+        summarize_phases((train, holdout), report)
+
+
 def test_snapshot_paths_do_not_hide_code_drift(tmp_path):
     a, b = tmp_path/"run-a", tmp_path/"run-b"
     manifest = tmp_path/"code.sha256"
@@ -43,6 +66,23 @@ def test_snapshot_paths_do_not_hide_code_drift(tmp_path):
     assert source == code_fingerprint(manifest, b)
     manifest.write_text(f"{'1'*64}  {b}/lib/runner.so\n")
     assert source != code_fingerprint(manifest, b)
+
+
+def test_binding_probe_separates_pending_prefills():
+    arm = run(480, 1)
+    for i, wave in enumerate(arm["waves"]):
+        wave["phase_wall_ms"] = {"worker_and_bind": 3+i}
+        wave["decoder_bind_split"] = dict(prompt_pending=i == 0, stages={
+            name: dict(wall_ms=i+1., thread_ms=.8)
+            for name in ("forward_batch", "fa2_plan", "ownership_operands")
+        })
+    pending, other = summarize_bind([arm])
+    assert pending["waves"] == 1
+    assert other["waves"] == 2
+    assert other["by_stage"]["forward_batch"]["wall_ms"]["p50_ms"] == 2.5
+    del arm["waves"][1]["decoder_bind_split"]["stages"]["fa2_plan"]
+    with pytest.raises(ValueError, match="missing binding"):
+        summarize_bind([arm])
 
 
 def test_abba_only_pairs_identical_work():
