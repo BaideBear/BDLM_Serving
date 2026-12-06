@@ -1151,6 +1151,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 chosen, selection = policy.choose(ready, audit_menu_reuse=True)
             else:
                 chosen, selection = chooser.choose(ready)
+            choose_only_ms = elapsed(choose_start) if retain_timing else None
             if isinstance(chooser, BudgetPolicy):
                 hroom.apply(chooser, chosen, selection, getattr(chooser, "_hr_menus", None))
             selection["planner_ms"] = elapsed(choose_start)
@@ -1388,6 +1389,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                    hr=selection.get("hr")))
                 if retain_timing:
                     rounds[-1]["runtime_timing"] = {
+                        "planner_split_ms": dict(preview=selection.get("preview_ms"), solver=selection.get("solver_ms"),
+                                                 choose_total=choose_only_ms, with_headroom=selection["planner_ms"]),
                         "forward_cuda_ms": timing["forward_cuda_ms"],
                         "phases": timing["phase_wall_ms"],
                         "refill_ms": prefill_ms,

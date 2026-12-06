@@ -67,7 +67,16 @@ def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False, pinned_upl
         ids, positions, owners, writes = layout.input_ids, layout.positions, layout.owners, layout.write_slots
     rows = len(positions)
     offsets = [0, *accumulate(lengths[:-1])]
-    if batch_uploads:
+    packet = None
+    mode = environ.get("MIXEDQ_GPU_INPUT_PACKET")
+    if layout is not None and mode in ("1", "resident"):
+        from .mixedq_gpu_inputs import columns
+
+        (device_ids, device_positions, device_writes, device_owners, device_ends,
+         device_lengths, device_prefixes, device_offsets, non_padded, packet) = columns(
+             layout, runner.req_to_token_pool.req_to_token, pinned=pinned_uploads, keep_reference=mode == "resident")
+        non_padded = non_padded.squeeze(0)
+    elif batch_uploads:
         n = len(lengths)
         device_ids, device_positions, device_writes, device_owners, device_ends = tensor(
             (*ids, *positions, *writes, *owners, *ends)).split((rows, rows, rows, n, n))
@@ -79,7 +88,7 @@ def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False, pinned_upl
         device_owners, device_ends = tensor(owners), tensor(ends)
         device_lengths, device_prefixes = tensor(lengths, torch.int32), tensor(prefixes, torch.int32)
         device_offsets, non_padded = tensor(offsets, torch.int32), tensor(rows, torch.int32)
-    return ForwardBatch(
+    batch = ForwardBatch(
         forward_mode=ForwardMode.DLLM_EXTEND,
         batch_size=len(jobs),
         input_ids=device_ids,
@@ -104,6 +113,10 @@ def _forward_batch(runner, jobs, *, layout=None, batch_uploads=False, pinned_upl
         token_to_kv_pool=runner.token_to_kv_pool,
         attn_backend=runner.attn_backend,
     )
+    if packet is not None:
+        batch._mixedq_input_packet = packet
+        batch._mixedq_packet_layout = layout
+    return batch
 
 
 def _clean_prefix(live, cached):

@@ -159,9 +159,11 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
                 or t.shape != (rows,) or tuple(t.tolist()) != values):
             raise ValueError(f"ForwardBatch {label} differs from the receipt")
     table = fb.req_to_token_pool.req_to_token
+    packet_check = (os.environ.get("MIXEDQ_GPU_INPUT_PACKET") in ("1", "resident") and compact_ownership
+                    and ownership_plan is not None and prompt_owners is None and prompt_suffix is None)
     if prompt_owners is not None:
         owners = prompt_owners
-    elif private_device_validation:
+    elif private_device_validation or packet_check:
         owners = ownership_plan.owners
     elif ownership_plan is not None and os.environ.get("MIXEDQ_BIND_ONE_READ") == "1":
         cols = (fb.extend_seq_lens, fb.positions, fb.out_cache_loc, fb.req_pool_indices)
@@ -216,7 +218,13 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
             ownership = PreparedReadOwnership(ownership_plan, owners, table, deduplicate=private_device_validation)
         if bind_clock is not None:
             bind_clock.mark("ownership_operands")
-        if private_device_validation:
+        if packet_check and getattr(fb, "_mixedq_input_packet", None) is not None:
+            from .mixedq_gpu_inputs import matches as packet_matches
+
+            if fb._mixedq_packet_layout is not ownership_plan:
+                raise ValueError("input packet does not belong to this decoder layout")
+            matches = packet_matches(fb, ownership, table)
+        elif private_device_validation or packet_check:
             matches = _check_private_device_columns(fb, lengths, positions, writes, owners, table, ownership,
                                                      bind_clock=bind_clock)
         else:
