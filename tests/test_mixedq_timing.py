@@ -194,6 +194,48 @@ def test_typed_prefix_audit_requires_cached_rows_without_losing_live_checks(monk
         trace_report.audit_packed_ownership_upload("typed", "original", typed_prefix=True)
 
 
+def test_layout_phase_audit_needs_both_work_and_clock_coverage(monkeypatch):
+    base = dict(request_rounds=8192, compiled_layout_ms=512, split_prefix_waves=32,
+                ownership_compact_waves=32)
+    candidate = dict(base, layout_phase_waves=32, layout_phase_requests=8192)
+    for phase in ("projection", "prefix", "slots_and_aliases", "visibility",
+                  "read_groups", "request_output", "final_output"):
+        candidate["layout_thread_ns_" + phase] = 32_000_000
+    monkeypatch.setattr(trace_report, "_matched_host_kv_windows",
+                        lambda _: ({}, ("request_rounds",), [(0, candidate, base)]))
+    report = trace_report.audit_layout_phases("profile", "control")
+    assert report["diagnostic_only"]
+    assert report["windows"][0]["measured_compiler_thread_ms"] == 7
+    assert report["windows"][0]["control_layout_wall_ms"] == 16
+    candidate["layout_phase_requests"] -= 1
+    with pytest.raises(ValueError, match="phase probe"):
+        trace_report.audit_layout_phases("profile", "control")
+
+@pytest.mark.parametrize("candidate_delta, control_delta", [
+    ({"prefix_alias_index_waves": 31}, {}),
+    ({"prefix_alias_reused_slots": 0}, {}),
+    ({"ownership_checked_rows": 199}, {}),
+    ({}, {"layout_phase_waves": 1}),
+])
+def test_prefix_alias_index_audit_rejects_incomplete_isolation(
+    monkeypatch, candidate_delta, control_delta
+):
+    base = dict(
+        split_prefix_waves=32, ownership_compact_waves=32, split_prefix_groups=96,
+        ownership_checked_rows=200, compiled_layout_ms=320, decoder_bind_ms=256,
+        standalone_prefill_wall_ms=640, wall_ms=3200,
+    )
+    control = base.copy()
+    candidate = dict(base, prefix_alias_index_waves=32, prefix_alias_reused_slots=100)
+    monkeypatch.setattr(trace_report, "_matched_host_kv_windows",
+                        lambda _: ({}, (), [(0, candidate, control)]))
+    assert trace_report.audit_prefix_alias_index("indexed", "control")["windows"][0]["checked_slots"] == 200
+    candidate.update(candidate_delta)
+    control.update(control_delta)
+    with pytest.raises(ValueError, match="prefix alias index"):
+        trace_report.audit_prefix_alias_index("indexed", "control")
+
+
 @pytest.mark.parametrize("mode", ["True", "False"])
 def test_allocator_ab_uses_same_timedb_without_weakening_other_fields(mode):
     reference = {"allocator": "expandable_segments:True", "model": "llada21"}

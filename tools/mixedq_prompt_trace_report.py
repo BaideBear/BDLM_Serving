@@ -406,6 +406,49 @@ def audit_combined_bind_profile(candidate, control):
                 windows=[dict(first_wave=start, **{k: c[k] for k in keys}) for start, c, _ in windows])
 
 
+def audit_layout_phases(candidate, control):
+    info, keys, windows = _matched_host_kv_windows((candidate, control))
+    phase_names = ("projection", "prefix", "slots_and_aliases", "visibility",
+                   "read_groups", "request_output", "final_output")
+    rows = []
+    for start, c, ref in windows:
+        expected = {"layout_thread_ns_" + phase for phase in phase_names}
+        present = {k for k in c if k.startswith("layout_thread_ns_")}
+        if (c.get("layout_phase_waves") != 32 or c.get("layout_phase_requests") != c["request_rounds"]
+                or ref.get("layout_phase_waves", 0) or present != expected
+                or c.get("split_prefix_waves") != 32 or c.get("ownership_compact_waves") != 32
+                or any(type(c[k]) is not int or c[k] <= 0 for k in expected)):
+            raise ValueError("layout phase probe has missing or inconsistent coverage")
+        phases = {phase: c["layout_thread_ns_" + phase]/32e6 for phase in phase_names}
+        rows.append(dict(first_wave=start, **{k: c[k] for k in keys}, phases_thread_ms=phases,
+                         measured_compiler_thread_ms=sum(phases.values()),
+                         profiled_layout_wall_ms=c["compiled_layout_ms"]/32,
+                         control_layout_wall_ms=ref["compiled_layout_ms"]/32))
+    return dict(**info, diagnostic_only=True, windows=rows)
+
+
+def audit_prefix_alias_index(candidate, control):
+    info, keys, windows = _matched_host_kv_windows((candidate, control))
+    rows = []
+    for start, c, ref in windows:
+        reused = c.get("prefix_alias_reused_slots", 0)
+        checked = c.get("ownership_checked_rows", 0)
+        if (c.get("prefix_alias_index_waves") != 32 or ref.get("prefix_alias_index_waves", 0)
+                or not 0 < reused <= checked or checked != ref.get("ownership_checked_rows")
+                or c.get("split_prefix_groups") != ref.get("split_prefix_groups")
+                or any(w.get("split_prefix_waves") != 32 or w.get("ownership_compact_waves") != 32
+                       or w.get("layout_phase_waves", 0) for w in (c, ref))):
+            raise ValueError("prefix alias index has missing reuse or unequal device coverage")
+
+        def per_wave(w):
+            return dict(layout_ms=w["compiled_layout_ms"]/32, bind_ms=w["decoder_bind_ms"]/32,
+                        prefill_ms=w["standalone_prefill_wall_ms"]/32, wall_ms=w["wall_ms"]/32)
+
+        rows.append(dict(first_wave=start, **{k: c[k] for k in keys}, reused_prefix_slots=reused,
+                         checked_slots=checked, candidate=per_wave(c), control=per_wave(ref)))
+    return dict(**info, windows=rows)
+
+
 def audit_packed_ownership_upload(candidate, control, *, typed_prefix=False):
     info, keys, windows = _matched_host_kv_windows((candidate, control))
     mode = "typed_prefix_waves" if typed_prefix else "packed_ownership_upload_waves"
@@ -672,6 +715,10 @@ def main():
                        help="compare cached int32 prefixes with fresh conversion for compact ownership")
     modes.add_argument("--combined-bind-profile", action="store_true",
                        help="attribute binding costs on the active split-prefix decoder path")
+    modes.add_argument("--layout-phases", action="store_true",
+                       help="attribute layout compiler work with a matched uninstrumented receipt")
+    modes.add_argument("--prefix-alias-index-ab", action="store_true",
+                       help="compare incremental prefix alias checking with per-wave reconstruction")
     modes.add_argument("--prompt-readiness", action="store_true",
                        help="audit the last prompt group's stream readiness against an unprobed run")
     modes.add_argument("--decoder-pinned-upload-ab", action="store_true",
@@ -707,6 +754,8 @@ def main():
               else audit_packed_ownership_upload if args.packed_ownership_upload_ab
               else partial(audit_packed_ownership_upload, typed_prefix=True) if args.typed_prefix_ab
               else audit_combined_bind_profile if args.combined_bind_profile
+              else audit_layout_phases if args.layout_phases
+              else audit_prefix_alias_index if args.prefix_alias_index_ab
               else audit_prompt_readiness if args.prompt_readiness
               else audit_decoder_pinned_upload if args.decoder_pinned_upload_ab
               else audit_split_read_prefix if args.split_read_prefix_ab

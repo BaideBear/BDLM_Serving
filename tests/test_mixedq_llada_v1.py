@@ -1178,7 +1178,12 @@ def test_split_read_prefix_keeps_reference_positions_and_ownership_operands(boun
     opts = dict(committed_prefix=_slot_prefix, max_slot=300)
     control = compile_private_layout(selected, **opts)
     split_opts = dict(split_read_prefix=True, bounded_prefix_scan=bounded_prefix_scan, **opts)
-    candidate = compile_private_layout(selected, **split_opts)
+    phases = {}
+    candidate = compile_private_layout(selected, phase_profile=phases, **split_opts)
+    assert candidate == compile_private_layout(selected, **split_opts)
+    assert phases["requests"] == len(selected)
+    assert all(phases[name] > 0 for name in ("projection", "prefix", "slots_and_aliases", "visibility",
+                                             "read_groups", "request_output", "final_output"))
     verify_private_layout(candidate, build_plan(_decoder_receipt(selected, True, use_prefix=True)))
     assert sum(type(g.read) is SplitPrefixRead for g in candidate.groups) == control.slot_prefix_groups == 3
     assert pack_ownership(candidate.groups, candidate.groups, candidate.owners, 96) == pack_ownership(
@@ -1191,6 +1196,44 @@ def test_split_read_prefix_keeps_reference_positions_and_ownership_operands(boun
     live.state.ctrl.initialized.add(len(live.slots) + 64)
     with pytest.raises(MalformedReceipt, match="outside the allocated lease"):
         compile_private_layout(selected, **split_opts)
+
+
+def test_prefix_alias_index_matches_full_layout_across_reuse_and_rejects_parked_alias():
+    from bdlm_serving.runtime.mixedq_plan import CrossRequestAlias, MalformedReceipt
+    from bdlm_serving.runtime.mixedq_private_layout import PrefixAliasIndex, compile_private_layout
+    from bdlm_serving.runtime.mixedq_request_srt import _slot_prefix
+
+    first = _private_layout_example(0, (32,), 4)
+    second = _private_layout_example(1, (33, 64), 64)
+    options = dict(committed_prefix=_slot_prefix, max_slot=300, split_read_prefix=True)
+    index = PrefixAliasIndex()
+
+    def same(*rows):
+        assert compile_private_layout(rows, prefix_alias_index=index, **options) == compile_private_layout(
+            rows, **options)
+
+    same(first, second)
+    same(second, first)
+    assert index.reused_slots == 64
+    one, two = first[0], second[0]
+    parked = one.slots[75]
+    one.slots[75] = two.slots[1]
+    with pytest.raises(CrossRequestAlias):
+        compile_private_layout((first, second), prefix_alias_index=index, **options)
+    one.slots[75] = parked
+
+    previous = two.slots[1]
+    two.slots[1] = one.slots[0]
+    with pytest.raises(CrossRequestAlias):
+        compile_private_layout((first, second), prefix_alias_index=index, **options)
+    two.slots[1] = previous
+    same(first, second)
+    same(second)
+    recycled = _private_layout_example(0, (32,), 4)
+    same(recycled, second)
+    with pytest.raises(MalformedReceipt, match="out-of-pool"):
+        compile_private_layout((recycled, second), prefix_alias_index=index, **{**options, "max_slot": 31})
+    same(recycled, second)
 
 
 @pytest.mark.parametrize("reuse_prefix_facts, slot_prefix", [(False, False), (True, False), (False, True)])

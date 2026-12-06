@@ -2,6 +2,7 @@
 from bisect import bisect_left
 from dataclasses import dataclass
 from functools import cached_property
+from time import thread_time_ns
 from typing import NamedTuple
 
 from .mixedq_budget_input import InvalidBudgetVector
@@ -98,8 +99,48 @@ class PrivateDecoderLayout(NamedTuple):
         return len(self.positions)
 
 
+class PrefixAliasIndex:
+    """Track disjoint immutable prefix slots for the current request roster."""
+
+    def __init__(self):
+        self._rows = {}
+        self.slots = set()
+        self.reused_slots = 0
+
+    def update(self, owners_and_prefixes, max_slot):
+        rows = {}
+        for owner, prefix in owners_and_prefixes:
+            if type(owner) is not int or owner < 0 or owner in rows:
+                raise MalformedReceipt("private decoder pool rows must be unique")
+            if prefix is not None:
+                if type(prefix) is not SlotPrefix or not prefix.slots:
+                    raise MalformedReceipt("expected an immutable dense slot prefix")
+                low, high = prefix.slot_bounds
+                if low <= 0 or high > max_slot:
+                    raise MalformedReceipt("out-of-pool or dummy slot in private decoder layout")
+            rows[owner] = prefix
+        slots = self.slots
+        self.reused_slots = 0
+        for owner, old in self._rows.items():
+            if old is not None and rows.get(owner) is not old:
+                slots.difference_update(old.slot_set)
+        for owner, prefix in rows.items():
+            if prefix is not None:
+                if self._rows.get(owner) is prefix:
+                    self.reused_slots += len(prefix.slots)
+                    continue
+                values = prefix.slot_set
+                if len(values) != len(prefix.slots) or not slots.isdisjoint(values):
+                    self._rows = {}
+                    slots.clear()
+                    raise CrossRequestAlias("private read or write slots alias a different KV position")
+                slots.update(values)
+        self._rows = rows
+
+
 def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix_facts=False,
-                           split_read_prefix=False, bounded_prefix_scan=False):
+                           split_read_prefix=False, bounded_prefix_scan=False, phase_profile=None,
+                           prefix_alias_index=None):
     """Resolve physical groups independently of the frozen projection's read witness."""
     if bounded_prefix_scan and not split_read_prefix:
         raise ValueError("bounded prefix scan requires split read prefixes")
@@ -109,6 +150,29 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
     prefix_groups = slot_prefix_groups = 0
     block = LLADA_BLOCK
     tiers = q_tiers()
+    if phase_profile is not None:
+        phases = dict.fromkeys(("projection", "prefix", "slots_and_aliases", "visibility", "read_groups",
+                                "request_output"), 0)
+        stamp = thread_time_ns()
+
+        def phase(name):
+            nonlocal stamp
+            now = thread_time_ns()
+            phases[name] += now-stamp
+            stamp = now
+    else:
+        phase = None
+    indexed_slots = None
+    prefixes = None
+    if prefix_alias_index is not None:
+        if not split_read_prefix or phase_profile is not None:
+            raise ValueError("prefix alias index requires an uninstrumented split prefix layout")
+        selected = tuple(selected)
+        prefixes = tuple(committed_prefix(live) for live, _, _ in selected)
+        prefix_alias_index.update(((live.row, prefix)
+                                   for (live, _, _), prefix in zip(selected, prefixes, strict=True)),
+                                  max_slot)
+        indexed_slots = prefix_alias_index.slots
     for request_index, (live, call, end) in enumerate(selected):
         state = live.state
         ctrl = state.ctrl
@@ -141,8 +205,10 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
         if (tuple(ctrl.ids[p] for p in rows) != call.inputs or not row_set.issuperset(call.sampled)
                 or tuple(sorted(ctrl.dirty.intersection(row_set))) != call.paid_dirty):
             raise InvalidBudgetVector("decoder inputs, sampling rows or paid debt disagree with the live projection")
+        if phase:
+            phase("projection")
 
-        prefix = committed_prefix(live)
+        prefix = committed_prefix(live) if prefixes is None else prefixes[request_index]
         split_prefix = split_read_prefix and type(prefix) is SlotPrefix
         if prefix is None:
             active = ctrl.initialized
@@ -161,17 +227,23 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
         prefix_len = len(prefix_slots)
         if split_prefix and prefix_len != head:
             raise MalformedReceipt("split read prefix must end at the active block")
+        if phase:
+            phase("prefix")
         occupied_positions = active | row_set
         if (len(active)+prefix_len > 65536 or min(occupied_positions) < prefix_len
                 or max(occupied_positions) >= len(live.slots)):
             raise MalformedReceipt("decoder position outside the allocated lease")
         slots = live.slots
         local_slots = {slots[p] for p in occupied_positions}
-        if (len(local_slots) != len(occupied_positions) or len(prefix_slot_set) != len(prefix_slots)
-                or not local_slots.isdisjoint(prefix_slot_set) or not occupied.isdisjoint(local_slots)
-                or not occupied.isdisjoint(prefix_slot_set)):
+        bad_prefix_alias = (
+            (len(prefix_slot_set) != len(prefix_slots) or not local_slots.isdisjoint(prefix_slot_set)
+             or not occupied.isdisjoint(prefix_slot_set)) if indexed_slots is None
+            else not indexed_slots.isdisjoint(local_slots))
+        if len(local_slots) != len(occupied_positions) or not occupied.isdisjoint(local_slots) or bad_prefix_alias:
             raise CrossRequestAlias("private read or write slots alias a different KV position")
-        if (reuse_prefix_facts and prefix is not None) or (bounded_prefix_scan and split_prefix):
+        if indexed_slots is not None:
+            prefix_outside = False  # Rechecked against the live pool while building the index.
+        elif (reuse_prefix_facts and prefix is not None) or (bounded_prefix_scan and split_prefix):
             prefix_min, prefix_max = prefix.slot_bounds
             prefix_outside = prefix_min <= 0 or prefix_max > max_slot
         else:
@@ -180,11 +252,16 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
                 or min(local_slots) <= 0 or max(local_slots) > max_slot or
                 prefix_outside):
             raise MalformedReceipt("out-of-pool or dummy slot in private decoder layout")
-        occupied.update(prefix_slot_set)
+        if indexed_slots is None:
+            occupied.update(prefix_slot_set)
         occupied.update(local_slots)
+        if phase:
+            phase("slots_and_aliases")
 
         visible_end = head_end+block if has_tail else head_end
         ordered = sorted(p for p in ((active-ctrl.dirty) | row_set) if p < visible_end)
+        if phase:
+            phase("visibility")
         all_slots = prefix_slots+tuple(slots[p] for p in ordered)
         if split_prefix:
             # Active positions are unique and disjoint from the dense prefix.
@@ -213,6 +290,8 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
             if has_tail:
                 groups.append(_Group(request_index, "tail", rows[split:],
                                      _Read(visible_end, all_positions, all_slots, prefix_len)))
+        if phase:
+            phase("read_groups")
         prefix_groups += (bool(split)+has_tail) if prefix is not None else 0
         if type(prefix) is SlotPrefix:
             slot_prefix_groups += bool(split)+has_tail
@@ -224,11 +303,16 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
         owners.append(live.row)
         ends.append(end)
         qptr.append(len(positions))
+        if phase:
+            phase("request_output")
 
     if not groups or len(positions) > 8192 or len(groups) > 2048:
         raise PlanLimitExceeded("private decoder batch lies outside the bounded layout")
-    return PrivateDecoderLayout(tuple(requests), tuple(groups), tuple(positions), tuple(writes), tuple(qptr),
-                                tuple(inputs), tuple(owners), tuple(ends), prefix_groups, slot_prefix_groups)
+    layout = PrivateDecoderLayout(tuple(requests), tuple(groups), tuple(positions), tuple(writes), tuple(qptr),
+                                  tuple(inputs), tuple(owners), tuple(ends), prefix_groups, slot_prefix_groups)
+    if phase:
+        phase_profile.update(phases, final_output=thread_time_ns()-stamp, requests=len(requests))
+    return layout
 
 
 def verify_private_layout(layout, reference):

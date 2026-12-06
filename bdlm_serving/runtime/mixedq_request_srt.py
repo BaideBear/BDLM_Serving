@@ -432,6 +432,13 @@ class _Driver:
         self.decoder_compact_logits = False
         self.decoder_vocab_rows = None
         self.decoder_plan_profile = None
+        self.prefix_alias_index = None
+        if environ.get("SCHEDULER_PREFIX_ALIAS_INDEX") == "1":
+            from .mixedq_private_layout import PrefixAliasIndex
+
+            if not (self.split_private_read_prefix and environ.get("SCHEDULER_HOST_KV_LEASES") == "1"):
+                raise ValueError("prefix alias index requires private split-prefix Host KV")
+            self.prefix_alias_index = PrefixAliasIndex()
         self.decoder_cpu_profile = None
         if setwise_slot_checks and not frozen:
             raise ValueError("setwise slot checks require frozen LLaDA receipts")
@@ -731,13 +738,19 @@ class _Driver:
                     compile_layout = compile_private_layout
                     if self.decoder_cpu_profile is not None:
                         compile_layout = partial(self.decoder_cpu_profile.run, "layout", compile_private_layout)
+                    layout_phases = {} if profile is not None and environ.get("SCHEDULER_LAYOUT_PHASES") == "1" else None
                     plan = layout = compile_layout(
                         selected, committed_prefix=_slot_prefix if self.use_slot_prefix else _committed_prefix,
                         max_slot=self.runner.token_to_kv_pool.size,
                         reuse_prefix_facts=self.reuse_private_prefix_facts,
                         split_read_prefix=self.split_private_read_prefix,
-                        bounded_prefix_scan=self.bounded_prefix_scan)
+                        bounded_prefix_scan=self.bounded_prefix_scan, phase_profile=layout_phases,
+                        prefix_alias_index=self.prefix_alias_index)
                     if profile is not None:
+                        if layout_phases is not None:
+                            profile["layout_thread_phases_ns"] = layout_phases
+                        if self.prefix_alias_index is not None:
+                            profile["indexed_prefix_reused_slots"] = self.prefix_alias_index.reused_slots
                         profile.update(compiled_layout_ms=(perf_counter_ns()-stamp)/1e6,
                                        groups=len(plan.groups), prefix_groups=layout.prefix_groups,
                                        slot_prefix_groups=layout.slot_prefix_groups)

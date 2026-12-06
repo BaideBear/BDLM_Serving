@@ -1461,6 +1461,16 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                         raise RuntimeError("slot prefix A/B did not exercise the expected layout")
                     steady_counts.update(slot_prefix_waves=1, prefix_groups=prefix_groups, slot_prefix_groups=slots,
                                          compiled_layout_ms=details["compiled_layout_ms"])
+                    if os.environ.get("SCHEDULER_LAYOUT_PHASES") == "1":
+                        phases = details.get("layout_thread_phases_ns")
+                        if phases is None or phases["requests"] != len(ready):
+                            raise RuntimeError("layout phase profiling missed the measured roster")
+                        steady_counts.update({"layout_thread_ns_" + k: v for k, v in phases.items()
+                                              if k != "requests"})
+                        steady_counts.update(layout_phase_waves=1, layout_phase_requests=phases["requests"])
+                    if "indexed_prefix_reused_slots" in details:
+                        steady_counts.update(prefix_alias_index_waves=1,
+                                             prefix_alias_reused_slots=details["indexed_prefix_reused_slots"])
                     if driver.split_private_read_prefix:
                         if details.get("split_prefix_groups") != slots or slots <= 0:
                             raise RuntimeError("split read prefix did not cover all slot prefix groups")
