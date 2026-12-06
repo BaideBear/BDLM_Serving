@@ -12,6 +12,20 @@ if [[ $entry == tools.mixedq_llada_sampler_probe ]]; then
   [[ -r "$CHECKPOINT/config.json" && $# == 1 && $1 == sample ]]
   "$MIXEDQ_PY" -c 'import torch'
 fi
+if [[ $entry == tools.mixedq_flowblock_speed ]]; then
+  : "${FLOWBLOCK_SOURCE:?clean upstream checkout}" "${CHECKPOINT:?model checkpoint}" \
+    "${WORKLOAD_CORPUS:?serving workload corpus}"
+  [[ $# == 1 && $1 =~ ^(16|32|64|128|256)$ ]]
+  [[ -r "$CHECKPOINT/config.json" && -r "$WORKLOAD_CORPUS" ]]
+  CUDA_VISIBLE_DEVICES="" "$MIXEDQ_PY" -m "$entry" --source "$FLOWBLOCK_SOURCE" --check \
+    >"$RESULT_DIR/preflight.log" 2>&1
+fi
+if [[ $entry == tools.mixedq_ar_speed ]]; then
+  : "${CHECKPOINT:?model checkpoint}" "${WORKLOAD_CORPUS:?serving workload corpus}"
+  [[ $# == 1 && $1 =~ ^(16|32|64|128|256)$ ]]
+  [[ -r "$CHECKPOINT/config.json" && -r "$WORKLOAD_CORPUS" ]]
+  "$MIXEDQ_PY" -m "$entry" --help >"$RESULT_DIR/preflight.log" 2>&1
+fi
 if [[ $entry == tests.test_mixedq_device_prefix ]]; then
   [[ $# == 0 ]]
   PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" "$MIXEDQ_PY" -c \
@@ -134,6 +148,23 @@ export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES="$uuid" PYTHONPATH="$PW
 export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}" MAX_JOBS=3
 export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
+if [[ $entry == tools.mixedq_flowblock_speed ]]; then
+  sha256sum tools/mixedq_flowblock_speed.py tools/mixedq_scheduler32.py >"$RESULT_DIR/code.sha256"
+  # vLLM's NVML index translation requires a numeric CUDA device selector.
+  export CUDA_VISIBLE_DEVICES="$GPU" FLOWBLOCK_GPU_UUID="$uuid"
+  timeout --kill-after=10s "${BACKEND_TIMEOUT:-2700}s" "$MIXEDQ_PY" -u -m "$entry" \
+    --source "$FLOWBLOCK_SOURCE" --checkpoint "$CHECKPOINT" --corpus "$WORKLOAD_CORPUS" \
+    --batch-size "$1" --request-count "${FLOWBLOCK_REQUEST_COUNT:-2048}" \
+    --out "$RESULT_DIR/static" >"$RESULT_DIR/flowblock.log" 2>&1
+  exit 0
+fi
+if [[ $entry == tools.mixedq_ar_speed ]]; then
+  sha256sum tools/mixedq_ar_speed.py >"$RESULT_DIR/code.sha256"
+  timeout --kill-after=10s "${BACKEND_TIMEOUT:-2700}s" "$MIXEDQ_PY" -u -m "$entry" \
+    --checkpoint "$CHECKPOINT" --corpus "$WORKLOAD_CORPUS" --batch-size "$1" \
+    --request-count "${AR_REQUEST_COUNT:-2048}" --out "$RESULT_DIR/ar" >"$RESULT_DIR/ar.log" 2>&1
+  exit 0
+fi
 if [[ $entry == tests.test_mixedq_device_prefix ]]; then
   sha256sum tests/test_mixedq_device_prefix.py \
     bdlm_serving/runtime/mixedq_{device_prefix,compact_ownership,host_kv,ownership_kernel,private_layout}.py \
@@ -616,6 +647,7 @@ for backend in "$@"; do
     fi
     if [[ ${SCHEDULER_PROFILE_PREFILL:-0} == 1 ]]; then args+=(--profile-prefill); fi
     if [[ ${SCHEDULER_COMPLETE_FIRST_CYCLE:-0} == 1 ]]; then args+=(--complete-first-cycle); fi
+    if [[ -n ${SCHEDULER_FIXED_REQUEST_COUNT:-} ]]; then args+=(--fixed-request-count "$SCHEDULER_FIXED_REQUEST_COUNT"); fi
     if [[ -n ${SCHEDULER_STEADY_WINDOWS:-} ]]; then args+=(--steady-windows "$SCHEDULER_STEADY_WINDOWS"); fi
     if [[ ${SCHEDULER_REVERSE_QUALITY_ORDER:-0} == 1 ]]; then args+=(--reverse-quality-order); fi
     if [[ -n ${SCHEDULER_DECODER_MOE_ARM:-} ]]; then args+=(--decoder-moe-arm "$SCHEDULER_DECODER_MOE_ARM"); fi

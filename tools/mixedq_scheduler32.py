@@ -30,7 +30,7 @@ from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
 
 
 B, CAP, WARMUP, MEASURED = 32, 512, 8, 32
-COUNTS = (1, 8, 32, 64, 128, 256)
+COUNTS = (1, 8, 16, 32, 64, 128, 256)
 OFFERS = (4, 8, 16, B, 2*B)
 TAIL, CLOSING = 1, 2
 ATLAS_SHA = "a69be8496244f7fbfe4eb0f2c18cc6380fa67580291051a1471cca1a151fe766"
@@ -934,7 +934,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                batch_transport_checks=False, time_transport_checks=False, setwise_slot_checks=False,
                profile_prefill=False, delayed_prefill=False, mixed_prefill=False, budget_validator=None,
                paid_block_factory=None, compact_decoder_audit=False, unique_prompt_ownership=False,
-               tune_prefill_moe=False, batch_kv_reclaims=False, replay_rounds=()):
+               tune_prefill_moe=False, batch_kv_reclaims=False, replay_rounds=(), request_count=None):
     import torch
     from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
     from bdlm_serving.runtime.mixedq_request import RequestSpec
@@ -999,7 +999,13 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
     if n*B > policy.db.config["runtime_row_limit"]:
         raise ValueError("FIFO cannot admit even one full head block per request under the row cap")
-    queue = enumerate(cycle(prompts))
+    finite = request_count is not None
+    if finite and (request_count < 2*n or complete_first_cycle or delayed_prefill or mixed_prefill
+                   or inspect_wave or replay_rounds or trace_retention != "events"):
+        raise ValueError("fixed-count runs require compact traces and standalone dynamic refill")
+    queue = enumerate(islice(cycle(prompts), request_count) if finite else cycle(prompts))
+    finite_completed = set()
+    finite_stops = Counter()
     timer = WaveTiming(runner.device, thread_phases=gc_events is not None)
     replay_rounds = frozenset(replay_rounds)
     if replay_rounds:
@@ -1207,18 +1213,26 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         driver.begin_host_kv_leases()
     try:
         torch.cuda.reset_peak_memory_stats(runner.device)
+        initial_forwards = driver.physical_forwards
         tick = perf_counter_ns()
+        fifo_start = tick
         initial, initial_prefill_q, initial_prefill_profile, _ = fill(wave=0)
+        if finite and driver.physical_forwards-initial_forwards != len(initial_prefill_q):
+            raise RuntimeError("initial physical forwards differ from the prompt ledger")
         timer.stream.synchronize()
         initial_ms = elapsed(tick)
         initial_peak_bytes = torch.cuda.max_memory_allocated(runner.device)
         for i in count():
+            if finite and len(finite_completed) == request_count:
+                timer.stream.synchronize()
+                window_ms = elapsed(fifo_start)
+                break
             if nsys_waves and i == WARMUP+nsys_offset:
                 trace = capture_host_trace(timer.stream)
                 trace.__enter__()
             if nsys_waves and i == WARMUP+nsys_offset+nsys_waves:
                 trace.__exit__(None, None, None)
-            if steady_windows > 1 and WARMUP < i <= steady_end and (i-WARMUP) % MEASURED == 0:
+            if not finite and steady_windows > 1 and WARMUP < i <= steady_end and (i-WARMUP) % MEASURED == 0:
                 timer.stream.synchronize()
                 boundary_ns = perf_counter_ns()
                 if gc_events is not None:
@@ -1234,7 +1248,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                    historical_events_retained=retained, **steady_counts))
                 steady_boundary_ns = boundary_ns
                 steady_counts.clear()
-            if i == window_end:
+            if not finite and i == window_end:
                 timer.stream.synchronize()
                 window_ms = steady[0]["wall_ms"] if steady else elapsed(window_start)
                 window_peak_bytes = torch.cuda.max_memory_allocated(runner.device)
@@ -1252,10 +1266,10 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 tail_receipt = tail_delivery.finish(driver.live) if tail_delivery is not None else None
                 quality_start = perf_counter_ns()
                 quality_remaining = quality_size-len(quality_results)
-            following = i >= window_end
-            if i >= steady_end and len(quality_results) == quality_size:
+            following = not finite and i >= window_end
+            if not finite and i >= steady_end and len(quality_results) == quality_size:
                 break
-            if i == WARMUP:
+            if not finite and i == WARMUP:
                 if prime_mib is not None and not prime_charged:
                     prime_receipt = prime_prompt_small_pool(runner.device, int(prime_mib))
                 torch.cuda.reset_peak_memory_stats(runner.device)
@@ -1390,14 +1404,14 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             driver.audit_private_layout = use_private_layout and i < WARMUP
             if cpu_waves and i-WARMUP in cpu_waves:
                 driver.decoder_cpu_profile = DecoderCpuProfile()
-            audit_ownership_wave = driver.audit_read_ownership and WARMUP <= i < steady_end
+            audit_ownership_wave = not finite and driver.audit_read_ownership and WARMUP <= i < steady_end
             if audit_ownership_wave:
                 driver.decoder_ownership_receipt = None
             if reuse_prewrite_head and i <= WARMUP:
                 for live in ready:
                     live.state.audit_prewrite_head = i < WARMUP
             timer.begin()
-            record_decoder_trace = not (compact_decoder_audit and following and tail_delivery is None)
+            record_decoder_trace = not finite and not (compact_decoder_audit and following and tail_delivery is None)
             with fa2_reuse.wave() if fa2_reuse is not None else nullcontext():
                 paid = driver.decode(one_wave=True, budget_source=None if ordered_budget else budget_source,
                                      ordered_budget_source=ordered_budget_source if ordered_budget else None,
@@ -1572,7 +1586,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 physical_forwards = driver.physical_forwards-original_forwards
                 if physical_forwards != 1+len(prefill_q):
                     raise RuntimeError("physical forwards differ from the decoder and standalone prompt ledger")
-            if steady_windows > 1 and WARMUP <= i < steady_end:
+            if not finite and steady_windows > 1 and WARMUP <= i < steady_end:
                 if getattr(policy, "stage_mode", None) is not None or getattr(policy, "numeric_solver", None):
                     steady_counts["cap_excess_waves"] += int(billed > policy.row_target)
                     steady_counts["max_decoder_Q"] = max(steady_counts["max_decoder_Q"], billed)
@@ -1636,6 +1650,28 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                             entry["phase_wall_ms"]["worker_and_bind"] for entry in prefill_profile)
                         steady_counts["prefill_forward_cuda_ms"] += sum(
                             entry["forward_cuda_ms"] for entry in prefill_profile)
+            if finite:
+                remaining = request_count-len(finite_completed)
+                if len(ready) != min(n, remaining):
+                    raise RuntimeError("fixed FIFO did not fill its available request rows")
+                if driver.physical_forwards-original_forwards != 1+len(prefill_q):
+                    raise RuntimeError("finite FIFO physical forwards differ from the decoder and prefill ledger")
+                rounds.append(dict(round=i+1, n_actual=len(ready), remaining_at_start=remaining,
+                                   actual_Q=sum(r["actual_rows"] for r in chosen),
+                                   M2T=sum(r["m2t"] for r in chosen), committed=new_tokens,
+                                   prefill_F=len(prefill_q)+(len(initial_prefill_q) if i == 0 else 0),
+                                   prefill_Q=total_prompt_q+(sum(initial_prefill_q) if i == 0 else 0),
+                                   completed=len(finished), fallback=selection["fallback_reason"]))
+                for request in finished:
+                    rid = request["rid"]
+                    if rid in finite_completed:
+                        raise RuntimeError("fixed FIFO returned the same request twice")
+                    finite_completed.add(rid)
+                    finite_stops[request["reason"]] += 1
+                    driver.report["requests"].pop(rid)
+                driver.report["prefill_waves"].clear()
+                driver.report["decoder_waves"].clear()
+                continue
             if following:
                 followup["decoder_F"] += 1
                 followup["prefill_Q"] += total_prompt_q
@@ -1687,6 +1723,23 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             driver.finish_host_kv_leases()
         if driver.available() != capacity:
             raise RuntimeError("continuous FIFO leaked SGLang request or KV slots")
+
+    if finite:
+        expected = {f"fifo-{i:04d}-task-{prompts[i % len(prompts)][0]:03d}" for i in range(request_count)}
+        if finite_completed != expected or driver.live:
+            raise RuntimeError("fixed FIFO completed a different request roster")
+        tokens = sum(r["committed"] for r in rounds)
+        m2t = sum(r["M2T"] for r in rounds)
+        return rounds, dict(
+            status="complete", n_target=n, request_count=request_count, decoder_F=len(rounds),
+            wall_ms=window_ms, requests_per_s=request_count/(window_ms/1000),
+            committed=tokens, committed_tps=tokens/(window_ms/1000),
+            M2T=m2t, tpf=m2t/len(rounds), actual_Q=sum(r["actual_Q"] for r in rounds),
+            prefill_F=sum(r["prefill_F"] for r in rounds),
+            prompt_Q=sum(r["prefill_Q"] for r in rounds), stop_reasons=dict(finite_stops),
+            active_hist=dict(Counter(r["n_actual"] for r in rounds)),
+            occupancy_when_work_remains=dict(Counter(r["n_actual"] for r in rounds if r["remaining_at_start"] >= n)),
+            fallback_waves=sum(r["fallback"] is not None for r in rounds), allocator_restored=True)
 
     trace_unpack_ms = 0.
     if prompt_scratch is not None:
@@ -1930,6 +1983,8 @@ def main():
                         help="compare default experts with an explicit decoder-only tiling table")
     parser.add_argument("--steady-windows", type=int, default=1,
                         help="measure consecutive 32-wave blocks with normal GC in the MoE quality comparison")
+    parser.add_argument("--fixed-request-count", type=int,
+                        help="warm the model separately, then measure a finite FIFO through completion")
     parser.add_argument("--reverse-quality-order", action="store_true",
                         help="run the tuned arm before the default arm in the MoE quality comparison")
     parser.add_argument("--decoder-moe-arm", choices=DECODER_MOE_ORDER[:2],
@@ -2017,6 +2072,12 @@ def main():
         parser.error("select the logit check separately for each comparison arm or historical replay")
     if args.audit_tail_delivery and args.phase_replay:
         parser.error("tail delivery auditing requires continuous request execution")
+    if args.fixed_request_count is not None and (
+            args.fixed_request_count < 2*args.count or args.steady_windows != 2
+            or args.decoder_moe_arm != "tuned_decoder_moe" or args.trace_retention != "events"
+            or args.complete_first_cycle or args.audit_tail_delivery or args.row_cap_sweep
+            or args.profile_host or args.mixed_prefill_probe_rounds or args.same_state_replay_rounds):
+        parser.error("fixed request throughput requires the isolated tuned arm and compact FIFO traces")
     if args.early_spawn_row_target is not None and (not args.paired_early_spawn or args.early_spawn_row_target < 1):
         parser.error("a positive shared target requires the early-spawn comparison")
     priced_runtime_pair = args.use_price_solver and (
@@ -2470,8 +2531,7 @@ def main():
 
             projection = selective_decoder_logits(runner) if args.paired_live_prefill or sampled_vocab_rows else nullcontext()
             with observe_gc(args.profile_host) as events, projection:
-                rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
-                                             policy, inspect_wave=mixed_probe.measure if mixed_probe is not None else None,
+                run_options = dict(inspect_wave=mixed_probe.measure if mixed_probe is not None else None,
                                              replay_rounds=args.same_state_replay_rounds,
                                              gc_events=events, batch_frozen_sampling=batch_frozen_sampling,
                                              audit_samples=(args.paired_sampling or args.paired_solver
@@ -2533,6 +2593,21 @@ def main():
                                              compact_decoder_audit=args.compact_decoder_audit,
                                              unique_prompt_ownership=args.unique_prompt_ownership,
                                              tune_prefill_moe=args.tune_prefill_moe)
+                if args.fixed_request_count is not None:
+                    run_options["warmup_policy"] = None
+                    warm_count = max(256, 2*args.count)
+                    _, warm = run_window(runner, cfg, bind, prompts, special, args.count,
+                                         policy, request_count=warm_count, **run_options)
+                    print(f"fixed-request warmup done: {warm_count} requests in {warm['wall_ms']/1000:.2f}s",
+                          flush=True)
+                    rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
+                                                 policy, request_count=args.fixed_request_count, **run_options)
+                    summary.update(warmup_requests=warm_count, warmup_seconds=warm["wall_ms"]/1000,
+                                   queue_sha256=env["queue_sha256"], seed=args.seed, cohort=args.cohort,
+                                   model="llada21-mini", method="Mixed-Q")
+                else:
+                    rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
+                                                 policy, **run_options)
             path.mkdir()
             if mixed_probe is not None:
                 if {r["round"] for r in mixed_probe.cases} != mixed_probe.rounds:
