@@ -83,6 +83,10 @@ def shape_manifest(model, suite, seed, dense=False):
 
 
 def fixed_inputs(tokenizer, model, seed, prompt_length=PROMPT, *, min_count=0):
+    return fixed_input_pools(tokenizer, seed, prompt_length, max(max(COUNTS[model]), min_count))
+
+
+def fixed_input_pools(tokenizer, seed, prompt_length, count):
     # Use ordinary vocabulary IDs, excluding added/reserved/special entries.
     excluded = set(tokenizer.all_special_ids) | set(tokenizer.get_added_vocab().values())
     universe = sorted({i for i in tokenizer.get_vocab().values() if 1024 <= i < 8192} - excluded)
@@ -93,7 +97,7 @@ def fixed_inputs(tokenizer, model, seed, prompt_length=PROMPT, *, min_count=0):
     for split, shift in (("train", 0), ("holdout", 1)):
         rng = Random(seed+shift)
         prompts = []
-        for i in range(max(max(COUNTS[model]), min_count)):
+        for i in range(count):
             ids = rng.sample(universe, prompt_length-int(bos is not None))
             if bos is not None:
                 ids.insert(0, bos)

@@ -94,3 +94,17 @@ under the Mixed-Q runtime directory hashes to
 `197a6b2b540601c37fe93b954fe771c109ab29c5a5989e87648fe393b017afe4`.
 It contains IDs, hashes, lengths and seeds, not prompts or answers. The
 540 trajectories (180 inputs times three paths) are planned, not measured.
+
+### TimeDB inputs (separate from the atlas and FIFO)
+
+Run `python -m experiments.sdar-serving.timedb_inputs CHECKPOINT NEW_DIRECTORY`.
+This uses the LLaDA profiler's prompt generator, length 32, cap 512, seed
+20261203 and two independent pools of 256 prompts. Do not copy the LLaDA
+input IDs: those start with BOS 156891, outside SDAR's 151936-token
+vocabulary. The SDAR tokenizer has no BOS. The registered SDAR manifest
+on n164 is `sdar-timedb-reg1207/inputs-v1/input_manifest.jsonl` under
+the Mixed-Q runtime directory. CPU validation checks every row and its
+digest, both split sizes, and the digest of the full manifest:
+`cca1d4bf7e0305f91bcac4936d2b003d7b2d0bb291b25698967e34f2f66ee2ef`.
+The 256 prompts per split supply cohorts; they are not 256 timing points.
+Keep the limit at 200 measured shapes per batch size.
