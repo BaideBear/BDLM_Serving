@@ -3,7 +3,7 @@ import json
 import pytest
 
 from tools.mixedq_serving_speed_report import (
-    COUNT, ar_active_samples, flowblock_generate_wall, load_point, markdown, summarize,
+    COUNT, ar_decode_samples, flowblock_generate_wall, load_point, markdown, summarize,
 )
 
 
@@ -118,15 +118,20 @@ def test_queue_hash_must_match_across_diffusion_methods(tmp_path):
 def test_ar_log_counts_samples_only_inside_finished_measurement(tmp_path):
     path = tmp_path / "ar.log"
     path.write_text(
-        "Decode batch, #running-req: 16\n"
+        "Decode batch, #running-req: 16, #queue-req: 8\n"
         "AR_BEGIN_MEASUREMENT\n"
-        "Decode batch, #running-req: 8\n"
+        "Prefill batch, #running-req: 10, #queue-req: 17\n"
+        "Decode batch, #running-req: 8, #queue-req: 3\n"
+        "Decode batch, #running-req: 5, #queue-req: 0\n"
         "Decode batch, #running-req: 8\n"
     )
-    assert ar_active_samples(path) == {}
+    assert ar_decode_samples(path) == {}
     with path.open("a") as out:
         out.write("AR_END_MEASUREMENT\nDecode batch, #running-req: 2\n")
-    assert ar_active_samples(path) == {8: 2}
+    assert ar_decode_samples(path) == {
+        "all": {5: 1, 8: 2}, "backlogged": {8: 1},
+        "queue_empty": {5: 1}, "queue_unknown": {8: 1},
+    }
 
 
 def test_flowblock_sums_generate_time_only_for_counted_batches(tmp_path):

@@ -27,23 +27,33 @@ def close(actual, expected):
     return math.isclose(actual, expected, rel_tol=1e-8, abs_tol=1e-9)
 
 
-def ar_active_samples(log):
-    """Count only log samples emitted inside the measurement window."""
+def ar_decode_samples(log):
+    """Count sampled decode occupancy and separate backlog from drain."""
     if not log.is_file():
         return {}
     active = Counter()
+    by_queue = {"backlogged": Counter(), "queue_empty": Counter(), "queue_unknown": Counter()}
+    measuring = False
     with log.open() as lines:
         for line in lines:
             if "AR_END_MEASUREMENT" in line:
-                break
+                if measuring:
+                    return {
+                        "all": dict(sorted(active.items())),
+                        **{k: dict(sorted(v.items())) for k, v in by_queue.items()},
+                    }
+                return {}
             if "AR_BEGIN_MEASUREMENT" in line:
-                for event in lines:
-                    if "AR_END_MEASUREMENT" in event:
-                        return dict(sorted(active.items()))
-                    if "Decode batch" in event:
-                        match = re.search(r"#running-req:\s*(\d+)", event)
-                        if match:
-                            active[int(match[1])] += 1
+                measuring = True
+            if measuring and "Decode batch" in line:
+                match = re.search(r"#running-req:\s*(\d+)", line)
+                if match:
+                    running = int(match[1])
+                    queue = re.search(r"#queue-req:\s*(\d+)", line)
+                    active[running] += 1
+                    group = ("queue_unknown" if queue is None else
+                             "backlogged" if int(queue[1]) else "queue_empty")
+                    by_queue[group][running] += 1
     return {}
 
 
@@ -130,10 +140,13 @@ def load_point(lane, method, batch):
                 or any(not 0 <= length <= 512 or n < 0 for length, n in hist.items())
                 or sum(data["stop_reasons"].values()) != COUNT):
             raise ValueError(f"{path}: invalid AR completion ledger")
-        samples = ar_active_samples(base / "ar.log")
-        if max(samples, default=0) > batch:
+        samples = ar_decode_samples(base / "ar.log")
+        active = samples.get("all", {})
+        if max(active, default=0) > batch:
             raise ValueError(f"{path}: SGLang logged more active requests than allowed")
-        point.update(model=Path(data["checkpoint"]).name, active_log_samples=samples,
+        point.update(model=Path(data["checkpoint"]).name, active_log_samples=active,
+                     active_log_samples_by_queue={k: v for k, v in samples.items() if k != "all"},
+                     decode_log_interval=data["decode_log_interval"],
                      prompt_text_sha256=data["prompt_text_sha256"])
         rate = data["generated_tokens_per_s"]
     if tokens < 0 or not close(rate, tokens / wall):
