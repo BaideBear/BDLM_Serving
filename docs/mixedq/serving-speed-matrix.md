@@ -94,14 +94,15 @@ H800-4 的 B16 冒烟已通过：256 条预热、两批各 16 条计时请求，
 后恢复占卡。五档正式测试由 `tools/mixedq_baseline_speed_matrix.sh` 执行，
 远端目录 `speed-matrix-flowblock-v1-h4`。
 
-FlowBlock B16 和 B32 的正式回执退出码均为 0，每档实测 **2,048 条请求**。
-两档的输入 token ID 顺序指纹与另两条 LLaDA 路径一致。未插桩速度回执没有
+FlowBlock B16、B32 和 B64 的正式回执退出码均为 0，每档实测 **2,048 条请求**。
+三档的输入 token ID 顺序指纹与另两条 LLaDA 路径一致。未插桩速度回执没有
 可比的 M2T/forward 计数。
 
 | 静态批大小 | 计时批数 | 外层墙钟 (s) | Requests/s | 原生输出 token/s | 按 512 截断 token/s | 超 512 请求数 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 16 | 128 | 994.58 | 2.06 | 87.63 | 84.82 | 23 |
 | 32 | 64 | 755.60 | 2.71 | 115.48 | 111.67 | 23 |
+| 64 | 32 | 580.00 | 3.53 | 150.52 | 145.49 | 23 |
 
 同一组 128 个批次，按上游日志逐批对齐后，`generate_with_batch_mode` 的
 调用墙钟合计 545.74 秒，约占外层计时的 54.9%；只除以这个时间，原生输出
@@ -169,6 +170,12 @@ scheduler 的实际活跃请求日志采样；该采样不等于逐波无遗漏�
 ```bash
 python -m tools.mixedq_serving_speed_report /path/to/mixedq-srt-1201
 ```
+
+复算独立的 FlowBlock TPF 时，将 `--flowblock-m2t-lane` 指向集群上的
+`speed-matrix-flowblock-m2t-v1-h0` 目录。仅在同档的
+全部 2,048 条输出文本及长度一致、且每个静态批的 decoder forward 数
+与未插桩的原生 trace 一致时，才在 TPF 栏标注 `(probe)`；时间和吞吐仍来自
+未插桩回执。没有匹配的 probe 会在 JSON 中标明状态，避免把探针值当作速度臂实测。
 
 默认读取 `speed-matrix-*-v1-h4`。未写入每档退出回执的配置保持待定；仅退出码
 为 0 且计时账本符合 2,048 条请求协议的点进入正式表。`--format json` 另含

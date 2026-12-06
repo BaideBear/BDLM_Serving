@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from itertools import zip_longest
 import json
 import math
 from pathlib import Path
@@ -138,7 +139,79 @@ def load_point(lane, method, batch):
     return point
 
 
-def summarize(root, suffix):
+def flowblock_outputs(path, warmup):
+    with path.open() as rows:
+        for i, line in enumerate(rows):
+            if i >= warmup:
+                row = json.loads(line)
+                yield row["answer"], row["generated_length"]
+
+
+def flowblock_native_forwards(path, warmup):
+    with path.open() as rows:
+        for line in rows:
+            row = json.loads(line)
+            if row["sorted_sample_index"] >= warmup:
+                if row["mode"] != "flowblock_joint_packed":
+                    raise ValueError(f"{path}: forward ledger is not from the native packed path")
+                yield row["sorted_sample_index"] - warmup, row["total_forward_calls"]
+
+
+def attach_flowblock_m2t(point, root, probe_lane):
+    """Attach only matching observations, never probe timings."""
+    batch = point["batch"]
+    marker = probe_lane / f"b{batch}.exit"
+    point["m2t_status"] = "pending"
+    if not marker.is_file():
+        return
+    rc = int(marker.read_text())
+    if rc:
+        point.update(m2t_status="probe_failed", m2t_probe_exit_code=rc)
+        return
+    if point["status"] != "complete":
+        point["m2t_status"] = "awaiting_speed_receipt"
+        return
+    ref = root / point["summary"]
+    probe = probe_lane / f"b{batch}" / "static" / "summary.json"
+    ref_data, data = (json.loads(p.read_text()) for p in (ref, probe))
+    common = ("method", "model", "upstream", "batch_size", "request_count", "seed",
+              "warmup_requests", "queue_sha256")
+    if data["status"] != "complete" or any(data[k] != ref_data[k] for k in common):
+        raise ValueError(f"{probe}: probe does not match the speed protocol")
+
+    obs = data["m2t_probe"]
+    counts = obs["batches"]
+    forwards = [row["decoder_forwards"] for row in counts]
+    m2t = [row["m2t"] for row in counts]
+    if (obs["wall_is_instrumented"] is not True or len(forwards) != COUNT // batch
+            or any(v <= 0 for v in forwards) or any(v < 0 for v in m2t)
+            or sum(forwards) != obs["decoder_forwards"] or sum(m2t) != obs["m2t"]
+            or not close(obs["tpf"], sum(m2t) / sum(forwards))):
+        raise ValueError(f"{probe}: invalid probe count ledger")
+
+    warmup = data["warmup_requests"]
+    outputs = (flowblock_outputs(p.parent / "upstream.jsonl", warmup) for p in (ref, probe))
+    matches = total = 0
+    for a, b in zip_longest(*outputs):
+        if a is None or b is None:
+            raise ValueError(f"{probe}: output ledger length mismatch")
+        matches += a == b
+        total += 1
+    if total != COUNT:
+        raise ValueError(f"{probe}: output ledger does not cover the requested roster")
+    known_forwards = list(flowblock_native_forwards(ref.parent / "flowblock_blocks_rank_0.jsonl", warmup))
+    probe_forwards = list(zip(range(0, COUNT, batch), forwards))
+    forward_match = known_forwards == probe_forwards
+    point.update(m2t_output_matches=matches, m2t_forwards_match=forward_match,
+                 m2t_probe_summary=str(probe))
+    if matches == COUNT and forward_match:
+        point.update(tpf=obs["tpf"], m2t=obs["m2t"], decoder_forwards=obs["decoder_forwards"],
+                     tpf_source="separate_matching_probe", m2t_status="validated")
+    else:
+        point.update(m2t_status="parity_not_verified", independent_probe_tpf=obs["tpf"])
+
+
+def summarize(root, suffix, flowblock_m2t_lane=None):
     points = [
         load_point(root / f"speed-matrix-{method}-{suffix}", method, batch)
         for batch in BATCHES for method in METHODS
@@ -146,6 +219,10 @@ def summarize(root, suffix):
     for key in ("queue_sha256", "prompt_text_sha256"):
         if len({p[key] for p in points if key in p}) > 1:
             raise ValueError(f"measured queues disagree on {key}")
+    if flowblock_m2t_lane is not None:
+        for p in points:
+            if p["method"] == "flowblock":
+                attach_flowblock_m2t(p, root, flowblock_m2t_lane)
     return points
 
 
@@ -163,6 +240,8 @@ def markdown(points):
             f"{p[key]:,.2f}" if p.get(key) is not None else "-"
             for key in ("wall_seconds", "requests_per_s", "output_tokens_per_s", "tpf")
         ]
+        if p.get("tpf_source") == "separate_matching_probe":
+            fields[-1] += " (probe)"
         rows.append("| " + " | ".join([str(p["batch"]), label, status, *fields]) + " |")
     return "\n".join(rows)
 
@@ -171,11 +250,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--suffix", default="v1-h4")
+    parser.add_argument("--flowblock-m2t-lane", type=Path)
     parser.add_argument("--format", choices=("markdown", "json"), default="markdown")
     args = parser.parse_args()
     if not args.root.is_dir():
         parser.error("run root must exist")
-    points = summarize(args.root, args.suffix)
+    points = summarize(args.root, args.suffix, args.flowblock_m2t_lane)
     print(json.dumps(points, indent=2) if args.format == "json" else markdown(points))
 
 
