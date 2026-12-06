@@ -109,6 +109,32 @@ class FifoLedgerError(RuntimeError):
 # ----------------------------------------------------------------------
 # observed records
 # ----------------------------------------------------------------------
+def audit_delivery(
+    raw: Sequence[int], delivered: Sequence[int], special_ids: Sequence[int]
+) -> dict[str, Any]:
+    """Re-derive the delivered stream from the raw ids and audit both counts.
+
+    The measurement point is the only place that can prove the split, so the
+    delivered ids are recomputed here instead of being trusted.
+    """
+    specials = {int(t) for t in special_ids}
+    raw_ids = [int(t) for t in raw]
+    delivered_ids = [int(t) for t in delivered]
+    expected = [t for t in raw_ids if t not in specials]
+    removed = [t for t in raw_ids if t in specials]
+    matches = expected == delivered_ids
+    return {
+        "raw_tokens": len(raw_ids),
+        "delivered_tokens": len(delivered_ids),
+        "raw_count_matches_ids": len(raw_ids) == len(raw),
+        "delivered_recomputed": expected,
+        "special_removed": removed,
+        "special_ids_applied": sorted(specials),
+        "delivered_matches_filter": matches,
+        "cap_basis": "raw" if specials else "delivered",
+    }
+
+
 @dataclass(frozen=True)
 class ObservedRow:
     """One request row inside one physical decoder forward."""
@@ -872,6 +898,7 @@ class Admission:
     raw_output_ids: list[int] = field(default_factory=list)
     special_filtered: bool = False
     cap_exact: bool = True
+    delivery_audit: dict[str, Any] = field(default_factory=dict)
     finish_reason: str | None = None
     stream_semantics: str | None = None
     cap_hit: bool = False
@@ -1118,8 +1145,16 @@ class NativeOptimusFifoRunner:
                 admission.cap_hit = True
             else:
                 admission.finish_reason = "eos"
+            admission.delivery_audit = audit_delivery(raw, delivered, specials)
+            if not admission.delivery_audit["delivered_matches_filter"]:
+                raise NativeFifoUnavailable(
+                    f"request {admission.plan.rid}: delivered ids do not match the "
+                    "special-id filter over the raw stream"
+                )
+            # The frozen reference caps at max_new_tokens with no exceptions, so
+            # the only validated length basis is an exact hit.
             admission.cap_exact = (
-                len(delivered) == cap if admission.finish_reason == "length" else True
+                len(raw) == cap if admission.finish_reason == "length" else True
             )
             admission.finished = True
         except Exception as exc:  # noqa: BLE001
@@ -1488,6 +1523,7 @@ class NativeOptimusFifoRunner:
                     "raw_output_ids": list(admission.raw_output_ids),
                     "special_filtered": admission.special_filtered,
                     "cap_exact": admission.cap_exact,
+                    "delivery_audit": dict(admission.delivery_audit),
                     "finish_reason": admission.finish_reason,
                     "cap_hit": admission.cap_hit,
                     "stream_semantics": admission.stream_semantics,

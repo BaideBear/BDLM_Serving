@@ -257,6 +257,51 @@ def resolve_engine_bridge(
     return None, "no live bridge instance exposing " + BIND_METHOD, trail
 
 
+def resolve_special_ids(
+    model_path: str | None, contract: Any = None, tokenizer: Any = None
+) -> tuple[tuple[int, ...], str]:
+    """Special ids of the INSTALLED Gemma tokenizer, never an implicit empty set.
+
+    An empty tuple means "no special ids", which silently changes the delivered
+    counts, so an unresolvable tokenizer is an error rather than a default.
+    """
+    declared = getattr(contract, "special_ids", None)
+    if declared is not None:
+        ids = tuple(int(t) for t in declared)   # exact list, order preserved
+        if ids:
+            return ids, "contract.special_ids"
+    if tokenizer is not None:
+        ids = tuple(int(t) for t in (tokenizer.all_special_ids or ()))
+        if not ids:
+            raise fifo.NativeFifoUnavailable(
+                "the supplied tokenizer reported no special ids; refusing to "
+                "run with an implicit empty filter"
+            )
+        return ids, "tokenizer.all_special_ids"
+    if model_path is None:
+        raise fifo.NativeFifoUnavailable(
+            "special ids need the installed Gemma tokenizer or a model path"
+        )
+    try:
+        from transformers import AutoProcessor  # noqa: PLC0415
+
+        processor = AutoProcessor.from_pretrained(
+            model_path, local_files_only=True
+        )
+        ids = tuple(int(t) for t in (processor.tokenizer.all_special_ids or ()))
+    except Exception as exc:  # noqa: BLE001
+        raise fifo.NativeFifoUnavailable(
+            f"cannot read the installed Gemma tokenizer special ids: "
+            f"{type(exc).__name__}: {exc}"
+        ) from exc
+    if not ids:
+        raise fifo.NativeFifoUnavailable(
+            "the installed tokenizer reported no special ids; refusing to run "
+            "with an implicit empty filter"
+        )
+    return ids, "AutoProcessor.tokenizer.all_special_ids"
+
+
 def build_lifecycle_glue(bridge: Any, prompt_by_session, seed_by_session):
     """One fresh glue per phase: session/seed state never leaks across phases."""
     from optimus_engine_glue import EngineLifecycleGlue  # noqa: PLC0415
@@ -282,6 +327,7 @@ def run_phase(
     optimus_source: str | None = None,
     controls: str | None = None,
     bridge: Any = None,
+    special_ids: Sequence[int] | None = None,
 ) -> dict[str, Any]:
     """Submit one phase through the real session API and return its ledger.
 
@@ -334,7 +380,7 @@ def run_phase(
         batch_tap=batch_tap,
         forward_tap=forward_tap,
         gen_config_factory=gen_config_factory,
-        special_ids=getattr(contract, "special_ids", None) if contract else None,
+        special_ids=tuple(special_ids or ()),
         optimus_source=optimus_source,
         controls=controls,
     )
@@ -363,6 +409,7 @@ def run_phase(
     )
     snapshot["controller_check"] = forward_tap.controller_check
     snapshot["receipt"] = runner.phase_receipt(phase)
+    snapshot["special_ids"] = list(special_ids or ())
     snapshot["lifecycle_glue"] = (
         {
             "status": "bound",
@@ -536,6 +583,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps({"schema": SCHEMA, "status": "blocked", "ok": False,
                           "error": str(exc)}, indent=1, sort_keys=True))
         return 3
+    try:
+        special_ids, special_source = resolve_special_ids(args.model_path, contract)
+    except fifo.NativeFifoUnavailable as exc:
+        try:
+            engine.stop()
+        except Exception:  # noqa: BLE001
+            pass
+        print(json.dumps({"schema": SCHEMA, "status": "blocked", "ok": False,
+                          "stage": "special_ids", "error": str(exc)},
+                         indent=1, sort_keys=True))
+        return 3
+
     bridge, bridge_reason, bridge_trail = resolve_engine_bridge(engine, _installation)
     if bridge is None:
         try:
@@ -559,7 +618,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 engine, smoke_requests(contract, args.smoke_requests),
                 batch_size=args.batch_size, phase="smoke",
                 optimus_source=args.optimus_source, controls=args.controls,
-                bridge=bridge,
+                bridge=bridge, special_ids=special_ids,
             )
             warmup = measurement = None
         else:
@@ -567,13 +626,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 engine, contract.warmup_requests,
                 batch_size=args.batch_size, phase="warmup",
                 optimus_source=args.optimus_source, controls=args.controls,
-                bridge=bridge,
+                bridge=bridge, special_ids=special_ids,
             )
             measurement = run_phase(
                 engine, contract.measurement_requests,
                 batch_size=args.batch_size, phase="measurement",
                 optimus_source=args.optimus_source, controls=args.controls,
-                bridge=bridge,
+                bridge=bridge, special_ids=special_ids,
             )
             phase = None
     finally:
@@ -612,6 +671,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "pre_engine": controller_check,
                 "first_decoder": phase.get("controller_check"),
             },
+            "special_ids": {"ids": list(special_ids), "source": special_source},
             "lifecycle_glue": phase.get("lifecycle_glue"),
             "phase": phase,
             "identity_ok": bool(
@@ -638,6 +698,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "pre_engine": controller_check,
             "first_decoder": measurement.get("controller_check"),
         },
+        "special_ids": {"ids": list(special_ids), "source": special_source},
         "lifecycle_glue": {
             "warmup": warmup.get("lifecycle_glue"),
             "measurement": measurement.get("lifecycle_glue"),
@@ -659,6 +720,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "waves": measurement["waves"],
                 "requests": measurement["requests"],
             },
+            special_ids=special_ids,
         )
     except Exception as exc:  # noqa: BLE001 - the audit outcome is data
         payload["summary_error"] = f"{type(exc).__name__}: {exc}"

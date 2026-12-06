@@ -484,6 +484,8 @@ def _validate_request(
     m2t_by_rid: Counter[str],
     ordinal: int,
     row: Mapping[str, Any],
+    *,
+    special_ids: Sequence[int] | None = None,
 ) -> tuple[str, dict[str, Any]]:
     rid = row.get("rid")
     if not isinstance(rid, str) or rid not in expected:
@@ -499,8 +501,35 @@ def _validate_request(
     finish = row.get("finish_reason")
     if finish not in ("eos", "length"):
         raise ResultRejected(f"{rid} has invalid finish reason {finish!r}")
-    if finish == "length" and output_tokens != contract.generation_cap:
+    # Delivered (non-special) tokens can be fewer than the raw stream when the
+    # engine emits specials.  When the row carries the audited raw count, the
+    # length rule is checked against it; otherwise the original rule stands.
+    raw_tokens = row.get("raw_output_tokens")
+    if raw_tokens is not None:
+        # The frozen reference is capped at generation_cap with no exceptions.
+        raw_tokens = _require_int(raw_tokens, f"{rid} raw_output_tokens")
+        if raw_tokens < output_tokens:
+            raise ResultRejected(f"{rid} has fewer raw than delivered tokens")
+        raw_ids = row.get("raw_output_ids")
+        if not isinstance(raw_ids, list) or len(raw_ids) != raw_tokens:
+            raise ResultRejected(
+                f"{rid} raw token count disagrees with raw_output_ids"
+            )
+        if raw_tokens > contract.generation_cap:
+            raise ResultRejected(f"{rid} raw stream exceeded generation cap")
+        if finish == "length" and raw_tokens != contract.generation_cap:
+            raise ResultRejected(f"{rid} claimed length stop below cap")
+        if special_ids is not None:
+            specials = {int(t) for t in special_ids}
+            recomputed = [int(t) for t in raw_ids if int(t) not in specials]
+            if recomputed != list(output_ids):
+                raise ResultRejected(
+                    f"{rid} delivered ids do not match the tokenizer filter over "
+                    "raw_output_ids"
+                )
+    elif finish == "length" and output_tokens != contract.generation_cap:
         raise ResultRejected(f"{rid} claimed length stop below cap")
+
     forwards = _require_int(row.get("decoder_forwards"), f"{rid} decoder_forwards")
     decoder_q = _require_int(row.get("decoder_q"), f"{rid} decoder_q")
     m2t = _require_int(row.get("m2t"), f"{rid} m2t")
@@ -534,8 +563,22 @@ def _validate_request(
     }
 
 
-def summarize_fifo_result(contract: FifoContract, result: Mapping[str, Any]) -> dict[str, Any]:
-    """Audit an independently recorded finite-FIFO run and return its metrics."""
+def summarize_fifo_result(
+    contract: FifoContract,
+    result: Mapping[str, Any],
+    *,
+    tokenizer: Any = None,
+    special_ids: Sequence[int] | None = None,
+) -> dict[str, Any]:
+    """Audit an independently recorded finite-FIFO run and return its metrics.
+
+    When the caller supplies the installed tokenizer (or the special ids it
+    resolves to), the delivered ids of every raw-carrying row are re-derived
+    from ``raw_output_ids`` and compared, so the filter is confirmed externally
+    instead of taken from the row.
+    """
+    if special_ids is None and tokenizer is not None:
+        special_ids = tuple(int(t) for t in (getattr(tokenizer, "all_special_ids", ()) or ()))
 
     if not isinstance(result, Mapping):
         raise ResultRejected("result must be an object")
@@ -600,6 +643,7 @@ def summarize_fifo_result(contract: FifoContract, result: Mapping[str, Any]) -> 
             m2t_by_rid,
             ordinal,
             row,
+            special_ids=special_ids,
         )
         if rid in seen:
             raise ResultRejected(f"measurement request {rid} is repeated")

@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -2067,7 +2068,9 @@ def test_cap_stop_with_special_tokens_is_flagged_when_counts_disagree():
     assert row["finish_reason"] == "length"
     assert row["raw_output_tokens"] == 3
     assert row["output_tokens"] == 2
-    assert row["cap_exact"] is False
+    # stop basis validated: the raw stream hit the cap exactly
+    assert row["cap_exact"] is True
+    assert row["delivery_audit"]["special_removed"] == [1]
 
 
 def test_request_seed_reaches_the_generation_config(monkeypatch):
@@ -2111,3 +2114,190 @@ def test_missing_seed_does_not_inject_a_random_seed():
         assert "random_seed" not in captured
     finally:
         _sys.modules.pop("lmdeploy.messages", None)
+
+
+# ----------------------------------------------------------------------
+# special-id resolution + delivery audit at the measurement point
+# ----------------------------------------------------------------------
+def test_special_ids_come_from_the_contract_when_declared():
+    contract = SimpleNamespace(special_ids=[2, 1])
+    ids, source = cli.resolve_special_ids("/ckpt", contract)
+    assert ids == (2, 1)          # exact installed list, not sorted/deduped
+    assert source == "contract.special_ids"
+
+
+def test_special_ids_fall_back_to_the_installed_tokenizer():
+    class Tok:
+        all_special_ids = [8, 0]
+
+    ids, source = cli.resolve_special_ids("/ckpt", None, tokenizer=Tok())
+    assert ids == (8, 0)          # order preserved exactly
+    assert source == "tokenizer.all_special_ids"
+
+
+def test_special_ids_are_never_silently_empty():
+    class Tok:
+        all_special_ids = []
+
+    with pytest.raises(fifo.NativeFifoUnavailable):
+        cli.resolve_special_ids("/nope", None, tokenizer=Tok())
+
+
+def test_missing_tokenizer_and_model_path_is_an_error():
+    with pytest.raises(fifo.NativeFifoUnavailable):
+        cli.resolve_special_ids(None, None)
+
+
+def test_delivery_audit_recomputes_the_delivered_stream():
+    audit = fifo.audit_delivery(raw=[11, 2, 12, 1], delivered=[11, 12], special_ids=(1, 2))
+    assert audit["delivered_matches_filter"] is True
+    assert audit["special_removed"] == [2, 1]
+    assert audit["raw_tokens"] == 4 and audit["delivered_tokens"] == 2
+    assert audit["cap_basis"] == "raw"
+
+
+def test_delivery_audit_detects_a_wrong_delivered_stream():
+    audit = fifo.audit_delivery(raw=[11, 2], delivered=[11, 2], special_ids=(2,))
+    assert audit["delivered_matches_filter"] is False
+
+
+def test_run_phase_audits_and_records_special_ids():
+    plan_engine = _StreamEngine({1: [[11], [2, 12]]})
+    runner = fifo.NativeOptimusFifoRunner(
+        plan_engine, _plan(1), batch_size=1, gen_config_factory=_gen_config,
+        special_ids=(2,),
+    )
+    snapshot = asyncio.run(runner.run())
+    row = snapshot["requests"][0]
+    assert row["output_ids"] == [11, 12]
+    assert row["raw_output_ids"] == [11, 2, 12]
+    assert row["delivery_audit"]["delivered_matches_filter"] is True
+    assert row["delivery_audit"]["special_removed"] == [2]
+
+
+def test_a_broken_filter_fails_closed_at_the_measurement_point():
+    class BadRunner(fifo.NativeOptimusFifoRunner):
+        pass
+
+    engine = _StreamEngine({1: [[11]]})
+    runner = BadRunner(engine, _plan(1), batch_size=1, gen_config_factory=_gen_config,
+                       special_ids=(2,))
+    original = fifo.audit_delivery
+    fifo.audit_delivery = lambda raw, delivered, specs: {
+        "raw_tokens": len(raw), "delivered_tokens": len(delivered),
+        "special_removed": [], "special_ids_applied": list(specs),
+        "delivered_matches_filter": False, "cap_basis": "raw",
+    }
+    try:
+        snapshot = asyncio.run(runner.run())
+    finally:
+        fifo.audit_delivery = original
+    row = snapshot["requests"][0]
+    assert "do not match the special-id filter" in (row["error"] or "")
+
+
+def test_contract_accepts_a_length_stop_when_raw_reached_the_cap():
+    """Delivered non-special may be < cap while the raw stream hit it."""
+    import fifo_contract as fc
+
+    contract = _tiny_contract()
+    row = {
+        "rid": "r0", "phase": "measurement", "output_tokens": 2,
+        "output_ids": [1, 2], "raw_output_tokens": 512,
+        "raw_output_ids": [1, 2] + [7] * 510,
+        "finish_reason": "length", "decoder_forwards": 1, "decoder_q": 8,
+        "m2t": 1, "encoder_calls": 0, "encoder_q": 0,
+    }
+    rid, view = _validate(row)
+    assert rid == "r0" and view["output_tokens"] == 2
+
+
+def test_contract_still_rejects_a_length_stop_below_the_cap_without_raw():
+    import fifo_contract as fc
+
+    contract = _tiny_contract()
+    row = {
+        "rid": "r0", "phase": "measurement", "output_tokens": 2,
+        "output_ids": [1, 2], "finish_reason": "length",
+        "decoder_forwards": 1, "decoder_q": 8, "m2t": 1,
+        "encoder_calls": 0, "encoder_q": 0,
+    }
+    with pytest.raises(fc.ResultRejected):
+        fc._validate_request(
+            contract, {"r0": contract.measurement_requests[0]},
+            Counter({"r0": 1}), Counter({"r0": 8}), Counter({"r0": 1}), 0, row,
+        )
+
+
+# ----------------------------------------------------------------------
+# cap+1 convention and forged/incorrect payload regressions
+# ----------------------------------------------------------------------
+def _cap_row(**over):
+    row = {
+        "rid": "r0", "phase": "measurement", "output_tokens": 2,
+        "output_ids": [1, 2], "finish_reason": "length",
+        "decoder_forwards": 1, "decoder_q": 8, "m2t": 1,
+        "encoder_calls": 0, "encoder_q": 0,
+        "raw_output_tokens": 512, "raw_output_ids": [1, 2] + [7] * 510,
+    }
+    row.update(over)
+    return row
+
+
+def _validate(row, *, permit_eos=False, special_ids=None):
+    import fifo_contract as fc
+
+    contract = _tiny_contract()
+    object.__setattr__(contract, "generation_cap", 512)
+    return fc._validate_request(
+        contract, {"r0": contract.measurement_requests[0]},
+        Counter({"r0": 1}), Counter({"r0": 8}), Counter({"r0": 1}), 0, row,
+        special_ids=special_ids,
+    )
+
+
+
+
+
+def test_raw_carrying_row_must_supply_raw_output_ids():
+    row = _cap_row()
+    row.pop("raw_output_ids")
+    with pytest.raises(Exception) as excinfo:
+        _validate(row, permit_eos=False)
+    assert "raw token count disagrees with raw_output_ids" in str(excinfo.value)
+
+
+def test_raw_stream_may_not_exceed_the_frozen_cap_at_all():
+    row = _cap_row(raw_output_tokens=513, raw_output_ids=[1, 2] + [7] * 511)
+    with pytest.raises(Exception) as excinfo:
+        _validate(row, permit_eos=False)
+    assert "raw stream exceeded generation cap" in str(excinfo.value)
+
+
+def test_forged_raw_count_is_rejected():
+    row = _cap_row(raw_output_tokens=600, raw_output_ids=[1, 2] + [7] * 510)
+    with pytest.raises(Exception) as excinfo:
+        _validate(row)
+    assert "raw token count disagrees with raw_output_ids" in str(excinfo.value)
+
+
+def test_audit_flags_raw_tokens_that_do_not_reproduce_the_delivered_ids():
+    audit = fifo.audit_delivery(raw=[11, 2, 12], delivered=[11, 12], special_ids=(2,))
+    assert audit["delivered_matches_filter"] is True
+    forged = fifo.audit_delivery(raw=[11, 2, 12], delivered=[11, 99], special_ids=(2,))
+    assert forged["delivered_matches_filter"] is False
+    assert forged["delivered_recomputed"] == [11, 12]
+
+
+def test_runner_records_the_recomputed_delivery():
+    engine = _StreamEngine({1: [[9], [1]]})
+    runner = fifo.NativeOptimusFifoRunner(
+        engine, _plan(1), batch_size=1, gen_config_factory=_gen_config,
+        special_ids=(1,),
+    )
+    row = asyncio.run(runner.run())["requests"][0]
+    assert row["delivery_audit"]["delivered_recomputed"] == [9]
+    assert row["output_ids"] == [9]
+    # no invented EOS evidence: a trailing special is not an EOS witness
+    assert "final_eos_witnessed" not in row
+    assert "final_eos_witnessed" not in row["delivery_audit"]
