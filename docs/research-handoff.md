@@ -1,5 +1,7 @@
 # 单请求预算实验：共识与交接
 
+2026-12-06：[LLaDA BS256：可见性、采样分数交接与精简结算记录](../experiments/runtime_edge/EXTERNAL.md)。只改模型外；以无探针整队列判断吞吐，不把诊断局部收益作为默认加速。
+
 2026-12-06：[SGLang v1.0.0 的 LLaDA logits 后处理移植与 H800 整队列对比](../experiments/runtime_edge/UPSTREAM-LLADA.md)。候选用开关启用，不替换已冻结的默认实现。
 
 2026-12-06：[LLaDA 2.1-mini Mixed-Q 五档服务速度冻结版](../experiments/fixed_batch_edge/README.md)，标签 `mixedq-llada-edge-r2-20261206`。以同一标签下的执行代码、五方法数表及 H800 实测回执为准。

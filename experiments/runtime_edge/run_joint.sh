@@ -16,4 +16,5 @@ case "$arm" in
     *) exit 2 ;;
 esac
 case "$label" in *witness*) export MIXEDQ_VERIFY_RUNTIME_PATH=1 ;; esac
+case "$label" in *phases*) export MIXEDQ_RETAIN_PHASES=1 ;; esac
 exec bash tools/mixedq_serving_speed_matrix.sh "$label" "$gpu" 256

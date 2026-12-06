@@ -427,6 +427,8 @@ class _Driver:
         if host_edit_selection and not batch_frozen_sampling:
             raise ValueError("host edit selection requires the batched frozen sampler")
         self.host_edit_selection = host_edit_selection
+        self.use_score_receipts = host_edit_selection and environ.get("MIXEDQ_SCORE_RECEIPTS") == "1"
+        self.compact_event = frozen and environ.get("MIXEDQ_COMPACT_EVENT") == "1"
         self.stage_wave_edits = host_edit_selection and environ.get("MIXEDQ_STAGE_WAVE_EDITS") == "1"
         self.device_wave_edits = host_edit_selection and environ.get("MIXEDQ_DEVICE_WAVE_EDITS") == "1"
         self.reuse_bind_bounds = environ.get("MIXEDQ_REUSE_BIND_BOUNDS") == "1"
@@ -1037,6 +1039,8 @@ class _Driver:
                 commit_ns = audit_ns = 0
             payment_options = (dict(reuse_paid_prefix=self.reuse_paid_prefix, payment_profile=payment_profile)
                                if self.reuse_paid_prefix or payment_profile is not None else {})
+            if not record_trace and getattr(self, "compact_event", False):
+                payment_options["compact_event"] = True
             # Preserve the historical tail/head trace order; the worker uses the
             # canonical transport order in both modes.
             groups_by_request = None
@@ -1064,9 +1068,12 @@ class _Driver:
                     tail_slots = tuple(live.slots[successor:successor+B]) if resident_tail else ()
                 begin = perf_counter_ns() if payment_profile is not None else 0
                 if self.frozen:
-                    if staged_edits:
+                    if staged_edits or (getattr(self, "use_score_receipts", False)
+                                        and (sampled_scores[i] is not None or not call.sampled)):
                         # Payment uses this only as the identity of the paid scores.
                         request_logits = sampled_scores[i]
+                        if self.decoder_compact_logits:
+                            sampled_offset += len(call.sampled)
                     elif self.decoder_compact_logits:
                         stop = sampled_offset+len(call.sampled)
                         request_logits = logits[sampled_offset:stop]

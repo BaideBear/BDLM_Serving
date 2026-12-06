@@ -25,7 +25,13 @@ replace("tools/mixedq_scheduler32.py", stamps + ([] if light else [
     ('driver.decoder_timing = timer\n            driver.audit_private_layout',
      'driver.decoder_timing = timer\n            driver.profile_settlement = True\n            driver.audit_private_layout'),
 ]))
-if light:
+if "--settlement-only" in sys.argv[2:]:
+    replace("tools/mixedq_scheduler32.py", [
+        ('"settlement_ms": driver.decoder_settlement_profile,',
+         '"settlement_ms": driver.decoder_settlement_profile,\n'
+         '                        "compact_events": sum("dirty_before" not in r.state.last_event for r in ready),'),
+    ])
+if light or "--settlement-only" in sys.argv[2:]:
     sys.exit(0)
 replace("bdlm_serving/runtime/mixedq_request_srt.py", [
     ('        self.drain_prompt_check()\n        if selected is not None and observe_ready:',

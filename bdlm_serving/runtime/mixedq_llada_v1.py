@@ -1,7 +1,8 @@
 """Split the sealed LLaDA controller at its projection boundary for SRT batching."""
 from copy import copy
 from dataclasses import dataclass
-from functools import cached_property
+from functools import cached_property, lru_cache
+from os import environ
 from struct import pack, unpack
 from time import perf_counter_ns
 from typing import NamedTuple
@@ -64,6 +65,15 @@ class _Planned(Exception):
     pass
 
 
+_SET_WINDOWS = environ.get("MIXEDQ_SET_WINDOWS") == "1"
+
+
+@lru_cache(maxsize=256)
+def _window_positions(start, end):
+    # Only immutable geometry is shared, never a request's resident or dirty KV.
+    return frozenset(range(start, end))
+
+
 def _bounded_visibility(ctrl, rows, prefix):
     if (prefix is None or not rows or rows[0] < ctrl.head
             or not prefix.issubset(ctrl.initialized) or not prefix.isdisjoint(ctrl.dirty)):
@@ -71,8 +81,12 @@ def _bounded_visibility(ctrl, rows, prefix):
     if rows != tuple(sorted(set(rows))) or rows[-1] >= ctrl.end:
         raise RuntimeError("Invalid physical query set")
     upper = (rows[-1] // B + 1)*B
-    active = {p for p in range(ctrl.head, upper)
-              if p in ctrl.initialized and p not in ctrl.dirty}
+    if _SET_WINDOWS and upper - ctrl.head <= 2*B:
+        active = ctrl.initialized.intersection(_window_positions(ctrl.head, upper))
+        active.difference_update(ctrl.dirty)
+    else:
+        active = {p for p in range(ctrl.head, upper)
+                  if p in ctrl.initialized and p not in ctrl.dirty}
     active.update(rows)
     return prefix.union(active), max(active)+1
 
@@ -84,6 +98,32 @@ class _Boundary(Request):
         if self.backend is _ROWS_ONLY:
             raise _Planned((rows, tuple(sampled), phase))
         self.backend.sampling = (tuple(sampled), phase)
+        if (type(self.backend) is _Payment and self.backend.compact_event
+                and self.arm == "S" and type(self.records) is _PaidEventCount
+                and kw.get("token") is None):
+            # The FIFO collector consumes this transition, not a detailed history.
+            # Keep projection, sampler, retirement, and PaidEOS's outer step intact.
+            event, logits = self._project(rows, phase)
+            edits = (self.backend.sample(logits, rows, sampled, [self.ids[r] for r in sampled], self.mask_id)
+                     if sampled else {})
+            row_set, sampled_set = set(rows), set(sampled)
+            if not sampled_set.issuperset(edits) or not row_set.issuperset(sampled_set):
+                raise RuntimeError("Attempted an unmeasured token change")
+            updates = [(r, self.ids[r], v) for r, v in sorted(edits.items()) if self.ids[r] != v]
+            debt = self.dirty - row_set
+            for r, _, value in updates:
+                self.ids[r] = value
+                debt.add(r)
+            self.dirty = debt
+            head = self.head
+            retired, promoted, _ = self._retire()
+            self.stall = 0 if retired else self.stall+1
+            self.version += 1
+            event.update(F_index=len(self.records)+1, head_start=head, offer=self.q,
+                         tail_rows=list(kw.get("tail_rows", ())), updates=updates,
+                         retired=retired, promoted=promoted)
+            self.records.append(event)
+            return event
         return super()._call(rows, sampled, phase, **kw)
 
     def block(self, start):
@@ -123,7 +163,8 @@ class _Boundary(Request):
                     raise RuntimeError("Physical query/forward accounting mismatch")
                 self.initialized.update(rows)
                 backend.reused_prefix = True
-                masked = [p for p in range(self.head, end) if p not in keys]
+                masked = ([] if _SET_WINDOWS and len(keys) == end else
+                          [p for p in range(self.head, end) if p not in keys])
                 return dict(**proof, phase=phase, rows=list(rows), masked_kv=masked), logits
         return super()._project(rows, phase)
 
@@ -358,6 +399,7 @@ class _Payment:
         self.call, self.logits = call, logits
         self.sampling = ((), "prefill") if prefill else None
         self.used = False
+        self.compact_event = False
         self.gate_rows = gate_rows
         self.spawn_fired = None
         self.sampled_scores = sampled_scores
@@ -764,7 +806,8 @@ class FrozenState:
                               self.spec.request_id, self.ctrl.version, q)
         raise RuntimeError("Frozen step did not request a projection")
 
-    def finish(self, call, logits, *, sampled_scores=None, reuse_paid_prefix=False, payment_profile=None):
+    def finish(self, call, logits, *, sampled_scores=None, reuse_paid_prefix=False, payment_profile=None,
+               compact_event=False):
         prepared, self._prepared_choice = self._prepared_choice, None
         self.reused_ordinary_choice = False
         self.reused_joint_choice = False
@@ -798,6 +841,7 @@ class FrozenState:
                                                if prewrite_head is not None else None,
                                                selected_choice=choice, paid_block_factory=self.paid_block_factory,
                                                audit_paid_block=self.audit_prewrite_head)
+        payment.compact_event = compact_event
         try:
             self.last_event = event = self.ctrl.step()
             if (not payment.used or event["rows"] != list(call.rows)

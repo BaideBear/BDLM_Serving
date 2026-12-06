@@ -117,6 +117,42 @@ def test_runtime_spawn_uses_paid_full_head_and_same_block(batch_sampling):
             assert successor_offer(state) is None
 
 
+@pytest.mark.parametrize("retain", [True, False])
+@pytest.mark.parametrize("scenario", ["eos_joint", "ordinary"])
+def test_compact_external_settlement(retain, scenario, monkeypatch):
+    m = _modules()
+    from bdlm_serving.runtime import mixedq_llada_v1 as rt
+
+    q = 64 if scenario == "eos_joint" else 8
+    oracle = _oracle_eos if scenario == "eos_joint" else _oracle_generic
+    spec = m.RequestSpec("paid", PROMPT, q, 80)
+    pair = [m.FrozenState(spec, MASK, (EOS,), VOCAB, observe_spawn=True,
+                          retain_paid_history=retain) for _ in range(2)]
+    for state in pair:
+        state.finish_prefill(len(PROMPT))
+    for step in range(100):
+        calls = []
+        for j, state in enumerate(pair):
+            monkeypatch.setattr(rt, "_SET_WINDOWS", bool(j))
+            call = state.select(q, reuse_prefix=True, permit_head_only_2b=True)
+            calls.append(call)
+            logits = oracle(m.torch, call.rows, call.inputs, call.keys, call.end, step)
+            scores = rt.collect_sampled_scores(logits, [call], [0, len(call.rows)], host_edit_selection=True)[0]
+            state.finish(call, scores if j else logits, sampled_scores=scores, reuse_paid_prefix=True,
+                         compact_event=bool(j))
+        a, b = pair
+        assert calls[0] == calls[1]
+        assert {k: a.last_event[k] for k in b.last_event} == b.last_event
+        assert ("dirty_before" in b.last_event) == retain
+        for attr in ("ids", "tokens", "dirty", "initialized", "head", "version", "stall", "early_resident",
+                     "eos_stop", "resampled_blocks", "promoted", "discarded", "done", "failed"):
+            assert getattr(a.ctrl, attr) == getattr(b.ctrl, attr), attr
+        assert a.spawn_fired == b.spawn_fired
+        if a.done:
+            break
+    assert pair[0].done
+
+
 def test_batched_frozen_sampler_stages_only_sampled_rows_in_request_order():
     m = _modules()
     from bdlm_serving.runtime.mixedq_llada_v1 import collect_sampled_scores, sampled_decoder_rows
