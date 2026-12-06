@@ -23,6 +23,15 @@ Reproducing its decisions inside our SGLang runner is not an Optimus speed
 baseline. A serial replay of the original controller is useful for checking
 rows and transitions, but cannot supply throughput for a multi-request batch.
 
+On n164, use `runtime/mixedq-srt-1201/optimus-native-source-7343a37-1204`
+as the model adapter's source base. Both `sequence.py` and `unmasking.py`
+there match `third_party/controls.json`. Do not base the adapter on
+`optimus-t2t-ibs-7343a37-calibration-1204-v3`: it records the same upstream
+commit but its `sequence.py` SHA starts with `8ca5da87`, and its
+`t2t_confirmed` branch can override the block-completion decision. Before
+timing, verify the files actually imported by the worker, not only those in
+the intended source directory.
+
 The historical Gemma reference is `bdlm_serving/runtime/diffusiongemma_optimus.py`
 in IBS mode with `caps=()`. It loads the hash-locked Optimus `sequence.py` and
 `unmasking.py`. For each request, `DelayedCacheState.fill_processing_buffers`
