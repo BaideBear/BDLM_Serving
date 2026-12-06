@@ -1656,6 +1656,7 @@ class ChunkedBudgetMount:
         self._module: Any = None
         self._original: Callable[..., Any] | None = None
         self.mounted: Any = None
+        self.live_inputs_maker: Any = None
         self.native_source: Any = None
         self.errors: list[str] = []
 
@@ -1723,6 +1724,7 @@ class ChunkedBudgetMount:
             self.native_source = native
             self.mounted = mounted
             maker.chunked_decode_scheduler = mounted
+            self.live_inputs_maker = maker
             return maker
 
         module.build_inputs_maker = patched

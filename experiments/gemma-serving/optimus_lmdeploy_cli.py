@@ -30,6 +30,7 @@ import importlib
 import json
 import os
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Sequence
@@ -328,6 +329,7 @@ def run_phase(
     controls: str | None = None,
     bridge: Any = None,
     special_ids: Sequence[int] | None = None,
+    run_coroutine=asyncio.run,
 ) -> dict[str, Any]:
     """Submit one phase through the real session API and return its ledger.
 
@@ -338,7 +340,7 @@ def run_phase(
     contribute no decoder F.
     """
     if inputs_maker_module is None:
-        from lmdeploy.pytorch.engine import inputs_maker as inputs_maker_module  # noqa: PLC0415
+        raise fifo.NativeFifoUnavailable("FIFO needs the running engine's inputs maker")
     if model_agent_module is None:
         from lmdeploy.pytorch.engine import model_agent as model_agent_module  # noqa: PLC0415
 
@@ -400,7 +402,7 @@ def run_phase(
         runner.forward_tap = forward_tap
 
     runner.begin_phase(phase)
-    snapshot = asyncio.run(runner.run())
+    snapshot = run_coroutine(runner.run())
     snapshot["window"] = runner.end_phase()
     snapshot["phase"] = phase
     snapshot["seeds"] = snapshot["window"]["seeds"]
@@ -421,6 +423,31 @@ def run_phase(
         else {"status": "absent"}
     )
     return snapshot
+
+
+@contextmanager
+def native_phase_loop(engine, mount):
+    """Keep the engine, request queue and both FIFO phases on their owner loop."""
+    async def start():
+        engine.start()
+        # Engine.async_loop constructs the maker before its first suspension.
+        await asyncio.sleep(0)
+        task = engine.req_manager._loop_task
+        if task.done():
+            task.result()
+            raise fifo.NativeFifoUnavailable("native engine stopped during startup")
+        maker = mount.live_inputs_maker
+        if not callable(getattr(maker, "create_model_inputs", None)):
+            raise fifo.NativeFifoUnavailable("native engine did not build its live inputs maker")
+        return maker
+
+    with asyncio.Runner() as loop:
+        try:
+            maker = loop.run(start())
+            yield dict(inputs_maker_module=maker, run_coroutine=loop.run)
+        finally:
+            engine.stop()
+            mount.uninstall()
 
 
 SMOKE_REQUESTS = 2
@@ -610,15 +637,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         }, indent=1, sort_keys=True))
         return 3
 
-    engine.start()
-    try:
+    with native_phase_loop(engine, mount) as execution:
         if args.mode == "smoke":
             # Real prefill -> packed decode -> commit/EOS on a frozen slice.
             phase = run_phase(
                 engine, smoke_requests(contract, args.smoke_requests),
                 batch_size=args.batch_size, phase="smoke",
                 optimus_source=args.optimus_source, controls=args.controls,
-                bridge=bridge, special_ids=special_ids,
+                bridge=bridge, special_ids=special_ids, **execution,
             )
             warmup = measurement = None
         else:
@@ -626,20 +652,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                 engine, contract.warmup_requests,
                 batch_size=args.batch_size, phase="warmup",
                 optimus_source=args.optimus_source, controls=args.controls,
-                bridge=bridge, special_ids=special_ids,
+                bridge=bridge, special_ids=special_ids, **execution,
             )
             measurement = run_phase(
                 engine, contract.measurement_requests,
                 batch_size=args.batch_size, phase="measurement",
                 optimus_source=args.optimus_source, controls=args.controls,
-                bridge=bridge, special_ids=special_ids,
+                bridge=bridge, special_ids=special_ids, **execution,
             )
             phase = None
-    finally:
-        try:
-            engine.stop()
-        except Exception:  # noqa: BLE001
-            pass
 
     engine_block = {
         "dllm_block_length": config.dllm_block_length,

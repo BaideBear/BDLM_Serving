@@ -910,6 +910,7 @@ def test_budget_object_is_mounted_on_the_live_maker():
     maker = module.build_inputs_maker(object())
 
     assert units.calls == [(native, {"k": 1})]
+    assert mount.live_inputs_maker is maker
     assert maker.chunked_decode_scheduler is mount.mounted
     assert maker.chunked_decode_scheduler.schedule(64) == 168   # 21 x 8, done upstream
     assert mount.errors == []
@@ -1398,6 +1399,34 @@ def test_run_phase_submits_the_frozen_raw_ids_unchanged():
     assert snapshot["seeds"] == {"r0": 7}
     assert snapshot["phase"] == "measurement"
     assert "window" in snapshot
+
+
+def test_native_engine_and_both_phases_share_loop_and_live_maker():
+    maker = FakeInputsMaker()
+    released = []
+    mount = SimpleNamespace(live_inputs_maker=None, uninstall=lambda: released.append(True))
+    manager = SimpleNamespace()
+    loops = []
+
+    async def engine_loop():
+        loops.append(asyncio.get_running_loop())
+        mount.live_inputs_maker = maker
+        await asyncio.Event().wait()
+
+    def start():
+        manager._loop_task = asyncio.create_task(engine_loop())
+
+    engine = SimpleNamespace(req_manager=manager, start=start, stop=lambda: manager._loop_task.cancel())
+    async def phase():
+        loops.append(asyncio.get_running_loop())
+        assert not manager._loop_task.done()
+
+    with cli.native_phase_loop(engine, mount) as kw:
+        assert kw["inputs_maker_module"] is maker
+        for _ in range(2):
+            kw["run_coroutine"](phase())
+    assert loops[0] is loops[1] is loops[2]
+    assert released == [True] and manager._loop_task.cancelled()
 
 
 # ----------------------------------------------------------------------
