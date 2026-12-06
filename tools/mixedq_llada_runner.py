@@ -252,7 +252,7 @@ def passes_screen(*metrics):
     )
 
 
-def exercise(runner, args, config, report, bind):
+def exercise(runner, args, config, report, bind, *, geometry=GEOMETRY):
     import torch
 
     req_pool = runner.req_to_token_pool
@@ -291,7 +291,7 @@ def exercise(runner, args, config, report, bind):
             args.q,
         )
         prepared = bind(
-            mixed, plan, args.backend, hq=GEOMETRY[0], hkv=GEOMETRY[1], dim=GEOMETRY[2]
+            mixed, plan, args.backend, hq=geometry[0], hkv=geometry[1], dim=geometry[2]
         )
         if prepared is None or mixed.bdlm_mixedq is not prepared:
             raise RuntimeError(
@@ -344,7 +344,7 @@ def exercise(runner, args, config, report, bind):
 
 
 def run(args, config, report, expected_import, *, exercise_loaded=None,
-        max_tokens=None, max_requests=None):
+        max_tokens=None, max_requests=None, model_identity=(ARCH, "sglang.srt.models.llada2")):
     if args.benchmark:
         from tools import mixedq_runner_pairs as pairs
 
@@ -411,12 +411,13 @@ def run(args, config, report, expected_import, *, exercise_loaded=None,
         ep_size=1,
     )
     model_config = ModelConfig.from_server_args(server)
-    if ARCH not in ModelRegistry.get_supported_archs():
+    expected_arch, expected_module = model_identity
+    if config["architectures"] != [expected_arch] or expected_arch not in ModelRegistry.get_supported_archs():
         raise RuntimeError(
-            f"{ARCH} was not registered; inspect SGLang model import warnings"
+            f"{expected_arch} checkpoint/registry mismatch; inspect SGLang model import warnings"
         )
     model_class, architecture = get_model_architecture(model_config)
-    if architecture != ARCH or model_class.__module__ != "sglang.srt.models.llada2":
+    if architecture != expected_arch or model_class.__module__ != expected_module:
         raise RuntimeError(
             f"Refusing substituted architecture {architecture}: {model_class}"
         )
@@ -441,7 +442,7 @@ def run(args, config, report, expected_import, *, exercise_loaded=None,
             type(runner.model) is not model_class
             or type(runner.attn_backend) is not TritonAttnBackend
         ):
-            raise RuntimeError("ModelRunner did not load the native LLaDA2/Triton path")
+            raise RuntimeError(f"ModelRunner did not load the expected {expected_arch}/Triton path")
         props = torch.cuda.get_device_properties(0)
         report.update(
             gpu=name,
