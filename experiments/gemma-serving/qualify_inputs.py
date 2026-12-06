@@ -5,9 +5,32 @@ import json
 from pathlib import Path
 
 if __package__:
-    from .fifo_contract import GEMMA_IDS_SHA, apply_gemma_native_template, llada_extension90_task_order, load_extension90_snapshot
+    from .fifo_contract import GEMMA_IDS_SHA, apply_gemma_native_template, build_fifo_contract, canonical_sha256, llada_extension90_task_order, load_extension90_snapshot
 else:
-    from fifo_contract import GEMMA_IDS_SHA, apply_gemma_native_template, llada_extension90_task_order, load_extension90_snapshot
+    from fifo_contract import GEMMA_IDS_SHA, apply_gemma_native_template, build_fifo_contract, canonical_sha256, llada_extension90_task_order, load_extension90_snapshot
+
+
+# Actual submitted request manifests from the audited Mixed-Q runs. These
+# hash inputs only; timing, outputs and the chosen concurrency are excluded.
+PHASE_INPUTS = {
+    "warmup": "82d9f59250ec2f46998d52cff016a7aa99592ff070578808b163321220f460ac",
+    "measurement": "896af23daafa615b9e9100cb809cfa3d9dde856c011af8c109cacb391cd6f040",
+}
+
+
+def load_frozen_contract(corpus, checkpoint, batch_size):
+    from transformers import AutoProcessor
+
+    tasks, source = load_extension90_snapshot(corpus)
+    tokenizer = AutoProcessor.from_pretrained(checkpoint, local_files_only=True).tokenizer
+    contract = build_fifo_contract(tasks, tokenizer, batch_size=batch_size, corpus_manifest_sha256=source)
+    for phase, expected in PHASE_INPUTS.items():
+        rows = getattr(contract, f"{phase}_requests")
+        digest = canonical_sha256([dict(rid=r.rid, input_ids=r.input_ids, seed=r.seed,
+                                        max_new_tokens=r.max_new_tokens, arrival_ns=0) for r in rows])
+        if digest != expected:
+            raise ValueError(f"{phase} differs from measured Gemma input manifest: {digest}")
+    return contract
 
 
 def qualify(corpus, checkpoint, reference):
