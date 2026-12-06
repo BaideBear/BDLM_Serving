@@ -86,6 +86,21 @@ proxy runs, not the separately audited historical single-request results.
 
 ### Reproduce the Optimus worker construction check
 
+For the integrated Gemma/Optimus BS2 smoke, `optimus_gemma_smoke_deploy.py`
+packages the model bridge, native FIFO driver and controller hash checks in a
+new release directory. On n164, run `optimus_gemma_smoke_bootstrap.py --mode
+check --release <release> --report <deployment.json>` using the configured
+native interpreter. This checks the real LMDeploy configuration and frozen
+tokenized workload **without running a GPU forward**. For release v5 the
+native scheduler offers 128 Gemma rows at BS2 (16 original rows times 8).
+See `archive/gemma-serving-fifo/diagnostics/optimus-gemma-deployment-v5.json`.
+
+`optimus_gemma_smoke_handoff.py` runs the separate two-request smoke after a
+successful deployment check. It requires the configured holder interpreter,
+an explicit GPU index and matching UUID, and a new run directory. A complete
+handoff must verify the restarted holder. A smoke receipt is never a formal
+timing result, even when both model requests finish.
+
 Set `OPTIMUS` to the clean Gemma adapter checkout, `CHECKPOINT` to the pinned
 Gemma checkpoint, and `HF_DEPS` to the directory containing the matching
 Transformers package. Use the native Optimus Python environment. The adapter

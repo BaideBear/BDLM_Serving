@@ -1,0 +1,19 @@
+{
+  "schema": "optimus-gemma-smoke-deployment-v1",
+  "deployment_ok": true,
+  "gpu_smoke_ready": true,
+  "gpu_executed": false,
+  "cuda_initialized": false,
+  "native_bs2_offer": 128,
+  "versions": {
+    "lmdeploy": "0.11.1",
+    "torch": "2.8.0+cu128",
+    "transformers": "5.12.0"
+  },
+  "blockers": [],
+  "release_sha256": "38c134187aa2422f70695c2befacdb893cc40834927d8b039292d7dbbf3e9b6a",
+  "bridge_base": "DiffusionGemmaForBlockDiffusion",
+  "frozen_input_contract": "46ee806046c596f3aa5880577783ce6c8b4a75fc8cb9fc56c96fd4a63a466e65",
+  "native_commit": "7343a37b2a69337caa452f17b59727dc6665f039",
+  "timing_result": false
+}
