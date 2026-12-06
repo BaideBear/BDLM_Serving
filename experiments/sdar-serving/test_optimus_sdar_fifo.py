@@ -5,6 +5,7 @@ No GPU, no lmdeploy import at module scope, no model weights.
 from __future__ import annotations
 
 import importlib
+import asyncio
 import json
 import sys
 from types import SimpleNamespace
@@ -192,6 +193,66 @@ def test_physical_ledger_uses_the_snapshot_waves_only():
     assert ledger["delivered_tokens"] == 5
     assert ledger["q_ratio"] == 1
     assert ledger["requests"][0]["rid"] == "sdar-0000"
+
+
+@pytest.mark.parametrize("bad", [None, False, -1, "0"])
+def test_unobserved_transition_is_not_a_zero(bad):
+    with pytest.raises(HERE.SdarFifoError, match="M2T"):
+        HERE.physical_ledger({"waves": [{"q": 4, "active": 1, "m2t": bad}],
+                              "requests": [{}]})
+
+
+def test_observed_zero_is_valid_but_missing_owner_is_not():
+    wave = {"q": 5, "active": 1, "m2t": 0, "groups": [{"m2t": 0}]}
+    data = {"waves": [wave], "requests": [dict(rid="r", decoder_forwards=1,
+            decoder_q=5, m2t=0, output_tokens=0, finish_reason="eos")]}
+    assert HERE.physical_ledger(data)["m2t_total"] == 0
+    del wave["groups"][0]["m2t"]
+    with pytest.raises(HERE.SdarFifoError, match="per-request"):
+        HERE.physical_ledger(data)
+
+
+def test_sdar_generation_options_pin_eos_seed_and_cap():
+    request = fifo.PlannedRequest(rid="r", input_ids=(17,), seed=29, max_new_tokens=512)
+    assert HERE.generation_kwargs(request, (151645, 151643)) == dict(
+        max_new_tokens=512, random_seed=29, do_sample=True, temperature=.6,
+        top_k=20, top_p=.95, stop_token_ids=[151645, 151643])
+
+
+def test_warmup_and_measure_share_live_engine_maker_and_event_loop():
+    maker = SimpleNamespace(create_model_inputs=lambda *_: None)
+    original = lambda owner: maker
+    factory = SimpleNamespace(build_inputs_maker=original)
+    events = []
+
+    class Engine:
+        def start(self):
+            self.loop = asyncio.get_running_loop()
+            async def main():
+                self.maker = factory.build_inputs_maker(self)
+                await asyncio.Event().wait()
+            self.req_manager = SimpleNamespace(_loop_task=self.loop.create_task(main()))
+
+        def stop(self):
+            self.req_manager._loop_task.cancel()
+
+        async def wait_tasks(self):
+            await asyncio.gather(self.req_manager._loop_task, return_exceptions=True)
+            events.append("shutdown")
+
+    async def phase(engine, plan, **options):
+        assert engine.loop is asyncio.get_running_loop()
+        assert options["maker"] is engine.maker is maker
+        events.append(options["phase"])
+        return {"waves": [dict(q=4, m2t=1, active=1)],
+                "requests": [dict(rid="r", decoder_forwards=1, decoder_q=4,
+                                  m2t=1, output_tokens=1, finish_reason="length")]}
+
+    asyncio.run(HERE.run_engine_phases(Engine(), [("warmup", []), ("measurement", [])],
+                maker_module=factory, batch_size=16, eos_ids=[1], special_ids=[1],
+                phase_fn=phase))
+    assert events == ["warmup", "measurement", "shutdown"]
+    assert factory.build_inputs_maker is original
 
 
 def test_smoke_plan_takes_the_first_requests_unchanged():

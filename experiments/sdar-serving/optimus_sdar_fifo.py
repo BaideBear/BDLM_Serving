@@ -23,10 +23,12 @@ Not claimed
 from __future__ import annotations
 
 import asyncio
+from dataclasses import asdict
 import json
 import sys
 from pathlib import Path
 from typing import Any, Sequence
+from unittest.mock import patch
 
 
 HERE = Path(__file__).resolve().parent
@@ -159,11 +161,26 @@ def physical_ledger(snapshot: dict[str, Any]) -> dict[str, Any]:
     """Physical accounting straight from the FIFO snapshot (no re-derivation)."""
     waves = snapshot.get("waves") or []
     rows = snapshot.get("requests") or []
+    if not waves or not rows or snapshot.get("m2t_complete") is False:
+        raise SdarFifoError("no complete physical decoder ledger")
+    if snapshot.get("runner_errors") or snapshot.get("reconciliation", {}).get("ok") is False:
+        raise SdarFifoError("FIFO delivery or request reconciliation failed")
+    for key in ("batch_tap_errors", "forward_tap_errors", "unmask_errors", "admission_errors"):
+        if snapshot.get("hooks", {}).get(key):
+            raise SdarFifoError(f"incomplete native observations: {key}")
+    for i, wave in enumerate(waves):
+        if type(wave.get("m2t")) is not int or wave["m2t"] < 0:
+            raise SdarFifoError(f"missing or invalid M2T at decoder forward {i}")
+        if "groups" in wave and (not wave["groups"] or any(
+                type(group.get("m2t")) is not int or group["m2t"] < 0
+                for group in wave["groups"]) or sum(
+                    group["m2t"] for group in wave["groups"]) != wave["m2t"]):
+            raise SdarFifoError(f"incomplete per-request M2T at decoder forward {i}")
     return {
         "schema": "sdar-physical-ledger-v1",
         "decoder_forwards": len(waves),
         "physical_decoder_q": sum(int(w["q"]) for w in waves),
-        "m2t_total": sum(int(w["m2t"] or 0) for w in waves),
+        "m2t_total": sum(w["m2t"] for w in waves),
         "active_participations": sum(int(w["active"]) for w in waves),
         "delivered_tokens": sum(int(r["output_tokens"]) for r in rows),
         "requests": [
@@ -181,28 +198,71 @@ def physical_ledger(snapshot: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def run_phase(engine: Any, plan: Sequence["fifo.PlannedRequest"], *, batch_size: int,
-              phase: str, special_ids: Sequence[int] | None = None) -> dict[str, Any]:
+def generation_kwargs(request, eos_ids):
+    return dict(max_new_tokens=request.max_new_tokens, random_seed=request.seed,
+                do_sample=True, temperature=0.6, top_k=20, top_p=0.95,
+                stop_token_ids=list(eos_ids))
+
+
+async def run_phase(engine: Any, plan: Sequence["fifo.PlannedRequest"], *, batch_size: int,
+                    phase: str, maker: Any, eos_ids, special_ids) -> dict[str, Any]:
     """One timed FIFO phase on the native engine (no Gemma glue)."""
-    from lmdeploy.pytorch.engine import inputs_maker, model_agent
+    from lmdeploy.messages import GenerationConfig
+    from lmdeploy.pytorch.engine import model_agent
 
     instance = engine.create_instance()
     runner = fifo.NativeOptimusFifoRunner(
         instance,
         plan,
         batch_size=batch_size,
-        inputs_maker=inputs_maker,
+        inputs_maker=maker,
         model_agent_module=model_agent,
         strategy=getattr(engine, "seq_strategy", None),
         scheduler=getattr(engine, "scheduler", None),
         special_ids=special_ids,
+        gen_config_factory=lambda req: GenerationConfig(**generation_kwargs(req, eos_ids)),
+        session_id_base=257 if phase == "measurement" else 1,
     )
+    runner.finish_native_session = instance.async_end
     runner.begin_phase(phase)
-    snapshot = asyncio.run(runner.run())
+    snapshot = await runner.run()
     snapshot["window"] = runner.end_phase()
     snapshot["phase"] = phase
     snapshot["receipt"] = runner.phase_receipt(phase)
     return snapshot
+
+
+async def run_engine_phases(engine, phases, *, maker_module, batch_size, eos_ids, special_ids,
+                            phase_fn=run_phase):
+    """Capture the upstream factory result without changing its selection policy."""
+    original = maker_module.build_inputs_maker
+    live = []
+
+    def observe(owner):
+        maker = original(owner)
+        if owner is engine:
+            live.append(maker)
+        return maker
+
+    try:
+        with patch.object(maker_module, "build_inputs_maker", observe):
+            engine.start()
+            await asyncio.sleep(0)
+            task = engine.req_manager._loop_task
+            if task.done():
+                task.result()
+            if len(live) != 1 or not callable(getattr(live[0], "create_model_inputs", None)):
+                raise SdarFifoError("native engine did not construct one live inputs maker")
+        results = {}
+        for name, requests in phases:
+            result = await phase_fn(engine, requests, batch_size=batch_size, phase=name,
+                                    maker=live[0], eos_ids=eos_ids, special_ids=special_ids)
+            physical_ledger(result)
+            results[name] = result
+        return results
+    finally:
+        engine.stop()
+        await engine.wait_tasks()
 
 
 def dependencies(*, upstream: str = UPSTREAM_SOURCE) -> dict[str, Any]:
@@ -283,19 +343,26 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.mode == "smoke":
         plan = smoke_plan(plan, args.smoke_requests)
 
-    engine, config = build_engine(args.model_path, batch_size=args.batch_size)
-    engine.start()
-    try:
-        if args.mode == "run":
-            warm = plan_from_frozen_inputs(frozen, "warmup")
-            run_phase(engine, warm, batch_size=args.batch_size, phase="warmup")
-        snapshot = run_phase(engine, plan, batch_size=args.batch_size,
-                             phase="measurement" if args.mode == "run" else "smoke")
-    finally:
-        try:
-            engine.stop()
-        except Exception:  # noqa: BLE001
-            pass
+    from lmdeploy.pytorch.engine import inputs_maker
+    from transformers import AutoTokenizer
+
+    tok = AutoTokenizer.from_pretrained(args.model_path, local_files_only=True,
+                                        trust_remote_code=True)
+    eos = frozen.generation_eos_ids
+    special = set(tok.all_special_ids) | set(eos) | {frozen.mask_id}
+    phase = "measurement" if args.mode == "run" else "smoke"
+    phases = ([("warmup", plan_from_frozen_inputs(frozen, "warmup"))]
+              if args.mode == "run" else []) + [(phase, plan)]
+
+    async def execute():
+        engine, config = build_engine(args.model_path, batch_size=args.batch_size)
+        results = await run_engine_phases(engine, phases, maker_module=inputs_maker,
+                                          batch_size=args.batch_size, eos_ids=eos,
+                                          special_ids=sorted(special))
+        return asdict(config), results
+
+    config, results = asyncio.run(execute())
+    snapshot = results[phase]
 
     payload = {
         "schema": SCHEMA,
@@ -312,6 +379,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         },
         "physical_ledger": physical_ledger(snapshot),
         "phase": snapshot,
+        "warmup_receipt": results.get("warmup", {}).get("receipt"),
     }
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)

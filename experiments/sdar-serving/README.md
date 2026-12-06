@@ -91,6 +91,18 @@ Native SGLang uses the argmax token's unfiltered softmax confidence; the
 SDAR atlas uses sampled-token confidence after filtering. Label these
 separately even when their numeric thresholds match.
 
+SDAR Optimus observes the inputs maker returned by the native engine factory.
+The engine starts once, on the same event loop as warmup, measurement and
+session release. The client supplies the frozen seed and output cap, both
+generation EOS IDs, and SDAR's generation options. These settings do not
+replace the native IBS controller or prove which options its sampler uses.
+A missing per-forward or per-request M2T observation invalidates the result;
+an observed zero is a valid measurement. The entry is still diagnostic:
+qualify the *packed SDAR model rows* on GPU before reporting TPF or average
+Q. In delayed-cache decode, upstream `StepContext` replaces `seq_length`
+with `processing_q_lens` and gathers `input_ids` before model execution.
+The earlier, pre-gather input length is not evidence for the physical Q.
+
 ### Atlas inputs (separate from the serving FIFO)
 
 Run `python -B -m experiments.sdar-serving.atlas_inputs ORIGINAL EXTENSION CHECKPOINT`
