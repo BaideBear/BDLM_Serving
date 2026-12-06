@@ -27,6 +27,12 @@ record; neither worker advances to the next margin until every earlier cell
 is complete or has an observed OOM. An unsealed prior attempt stops the
 queue for inspection. These completion records do not replace the FIFO audits.
 
+From the local checkout, `bash experiments/gemma-serving/fetch_margin.sh 20 8`
+audits this cell on n164 and retrieves its small summary and, if both cells
+were measured, its matched 0% comparison. Reruns check existing receipts
+byte-for-byte. An unfinished cell writes nothing. No request text, token
+sequences, weights or trace logs are transferred.
+
 ### What qualifies as Optimus IBS
 
 Use the original Optimus controller at `7343a37b2a69337caa452f17b59727dc6665f039`.
