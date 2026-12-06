@@ -42,6 +42,16 @@ model. The row selector downstream of the budget must remain native.
 The offers are not hard limits on physical rows. Do not add a budget policy,
 fallback, token filter, or early EOS rule. The FIFO driver supplies the common
 workload and records events; it is not a token selector.
+
+**Prefill is not synonymous with encoder-only.** `optimus_prefill.py` built
+fresh upstream `SchedulerSequenceDLLM` objects for all 90 distinct tokenized
+texts on n164. True prompt lengths were 52–440. All 90 native prefill views
+had a suffix of generation MASKs (4–248 positions) up to the next block
+boundary. `get_prefill_dllm_mask()` distinguishes prompt and generated slots.
+Only the real prompt is encoder input. Record any physical decoder call and
+its observed generated MASK-to-token changes, even in a prefill dispatch;
+count neither prompt tokens nor untouched alignment slots as generated tokens.
+This source/fixture check does not establish numerical parity or GPU speed.
 For timed serving, run the original Optimus scheduling and batching path.
 Reproducing its decisions inside our SGLang runner is not an Optimus speed
 baseline. A serial replay of the original controller is useful for checking
