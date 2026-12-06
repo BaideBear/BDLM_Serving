@@ -7,6 +7,33 @@ from tools import mixedq_gemma_operator_replay as gemma
 from tools import mixedq_request_smoke as llada
 
 
+@pytest.mark.parametrize("hq,hkv", [(16, 4), (32, 8)])
+def test_all_tp1_bind_routes_use_checkpoint_heads(monkeypatch, hq, hkv):
+    from bdlm_serving.runtime import mixedq_srt
+    from bdlm_serving.runtime.mixedq_request_srt import _tp1_attention_kwargs
+    from tools.mixedq_llada_runner import make_plan
+
+    geometry = _tp1_attention_kwargs(dict(num_attention_heads=hq, num_key_value_heads=hkv, head_dim=128))
+    layouts = []
+
+    def capture(_fb, _backend, q, kv, dim, *args, **kwargs):
+        layouts.append((q, kv, dim))
+        return SimpleNamespace()
+
+    monkeypatch.setattr(mixedq_srt, "_bind_layout", capture)
+    plan, _, _ = make_plan((4, 16), (tuple(range(1, 33)), tuple(range(41, 73))))
+    jobs = ((SimpleNamespace(row=0, state=SimpleNamespace(origin=1), slots=(81,)), (0,), 1, 0),)
+    private = SimpleNamespace(flat_size=plan.flat_size, requests=plan.requests, groups=plan.groups,
+                              positions=plan.request_order_positions, write_slots=plan.writes.slots)
+    mixedq_srt.bind(None, plan, "sglang_triton", **geometry)
+    mixedq_srt.bind_private_layout(None, private, "flashinfer_fa2", **geometry)
+    mixedq_srt.bind_prompt(None, jobs, "sglang_triton", **geometry)
+    mixedq_srt.bind_prompt(None, jobs, "sglang_triton", packed_metadata=True, unique_ownership=True, **geometry)
+    mixedq_srt.bind_prompt_decode(None, plan, jobs, decoder_backend="flashinfer_fa2",
+                                  prompt_backend="sglang_triton", **geometry)
+    assert layouts == [(hq, hkv, 128)] * 5
+
+
 def test_mixed_prompt_decode_keeps_physical_block_reads_and_decoder_permutation(monkeypatch):
     from bdlm_serving.runtime import mixedq_srt
     from tools.mixedq_llada_runner import make_plan

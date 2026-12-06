@@ -17,7 +17,7 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
         ownership_plan=plan if reuse_read_ownership else None)
 
 
-def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=False, device_validation=False,
+def bind_private_layout(forward_batch, layout, backend, *, hq=16, hkv=4, dim=128, reuse_read_ownership=False, device_validation=False,
                         host_fa2_metadata=False, defer_ownership=False, compact_ownership=False,
                         split_read_prefix=False, bind_clock=None, async_prelaunch=False, device_prefix_cache=None):
     """Bind one canonical request-ordered layout and check live device ownership."""
@@ -30,7 +30,7 @@ def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=
         raise ValueError("async prelaunch requires the joint FA2 check with expanded ownership")
     identity = tuple(range(layout.flat_size))
     return _bind_layout(
-        forward_batch, backend, 16, 4, 128, None, [r.actual_q for r in layout.requests], layout.positions,
+        forward_batch, backend, hq, hkv, dim, None, [r.actual_q for r in layout.requests], layout.positions,
         layout.write_slots, tuple(len(g.query_positions) for g in layout.groups),
         tuple(g.read.slots for g in layout.groups),
         () if split_read_prefix else [(g.request_index, g.read.positions) for g in layout.groups],
@@ -69,7 +69,7 @@ def bind_prompt(fb, jobs, backend, *, hq=16, hkv=4, dim=128, unique_ownership=Fa
                         writes, qlens, reads, groups, identity, identity, **ownership)
 
 
-def bind_prompt_decode(fb, plan, prompts, *, decoder_backend, prompt_backend):
+def bind_prompt_decode(fb, plan, prompts, *, decoder_backend, prompt_backend, hq=16, hkv=4, dim=128):
     """Bind old decoder rows followed by complete prompts for other requests."""
     lengths, positions, writes, qlens, reads, groups = _prompt_layout(prompts, request_offset=len(plan.requests))
     decoder_rows = plan.flat_size
@@ -81,7 +81,7 @@ def bind_prompt_decode(fb, plan, prompts, *, decoder_backend, prompt_backend):
         raise ValueError("mixed prefill requires separately owned prompt and decoder KV slots")
     prompt_rows = tuple(range(decoder_rows, decoder_rows+len(positions)))
     result = _bind_layout(
-        fb, decoder_backend, 16, 4, 128, None, [r.actual_q for r in plan.requests] + lengths,
+        fb, decoder_backend, hq, hkv, dim, None, [r.actual_q for r in plan.requests] + lengths,
         plan.request_order_positions + positions, decoder_writes + writes,
         (*plan.group_qlens, *qlens), (*plan.group_read_slots, *reads),
         [(g.request_index, g.read.positions) for g in plan.groups] + groups,

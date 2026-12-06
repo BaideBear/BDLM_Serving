@@ -311,6 +311,18 @@ def _check_kv_ledger(live, frozen, prefix=None):
     return debt, prefix_rows
 
 
+def _tp1_attention_kwargs(config):
+    names = ("num_attention_heads", "num_key_value_heads", "head_dim")
+    if not any(name in config for name in names):
+        if config.get("architectures"):
+            raise ValueError("checkpoint is missing attention geometry")
+        return {}  # Legacy synthetic runner configurations.
+    values = tuple(config.get(name) for name in names)
+    if any(type(v) is not int or v <= 0 for v in values) or values[0] % values[1]:
+        raise ValueError(f"invalid TP1 attention geometry: {values}")
+    return dict(zip(("hq", "hkv", "dim"), values))
+
+
 class _Driver:
     def __init__(self, runner, config, bind, report, schedule_transport=False,
                  backend="sglang_triton", audit_kv=True, frozen=False, prefill_backend=None,
@@ -333,6 +345,7 @@ class _Driver:
         self.allocator = runner.token_to_kv_pool_allocator
         self.vocab = config["vocab_size"]
         self.layers = config["num_hidden_layers"]
+        self.attention_kwargs = _tp1_attention_kwargs(config)
         self.live = []
         self.schedule_transport = schedule_transport
         if single_schedule_plan and not (schedule_transport and frozen):
@@ -800,7 +813,7 @@ class _Driver:
                       for live, positions, _, _ in jobs for p in positions}
             bind_options = {"reuse_read_ownership": True} if self.reuse_read_ownership else {}
             descriptor = batch_owner.prepare_for_bdlm_mixedq(
-                receipt, tokens, bind=partial(self.bind, backend=self.backend, **bind_options))
+                receipt, tokens, bind=partial(self.bind, backend=self.backend, **self.attention_kwargs, **bind_options))
             descriptor.batch_field_checks = self.batch_transport_checks
             if self.time_transport_checks:
                 self.transport_field_check_ms = descriptor.field_check_ms = {}
@@ -853,7 +866,7 @@ class _Driver:
                 prompt_options = {"unique_ownership": True} if self.unique_prompt_ownership else {}
                 if packed_prompt:
                     prompt_options["packed_metadata"] = True
-                bind_prompt(batch, jobs, self.prefill_backend, **prompt_options)
+                bind_prompt(batch, jobs, self.prefill_backend, **self.attention_kwargs, **prompt_options)
                 if packed_prompt:
                     self.packed_prompt_groups += 1
                 if kv_only:
@@ -862,11 +875,11 @@ class _Driver:
                 from .mixedq_srt import bind_prompt_decode
 
                 bind_prompt_decode(batch, plan, prompt_jobs, decoder_backend=self.backend,
-                                   prompt_backend=self.prefill_backend)
+                                   prompt_backend=self.prefill_backend, **self.attention_kwargs)
             elif plan is not None:
                 options = {"reuse_read_ownership": True} if self.reuse_read_ownership else {}
                 if layout is None:
-                    self.bind(batch, plan, self.backend, **options)
+                    self.bind(batch, plan, self.backend, **self.attention_kwargs, **options)
                 else:
                     from .mixedq_srt import bind_private_layout
 
@@ -879,7 +892,7 @@ class _Driver:
                                                 compact_ownership=self.compact_private_ownership,
                                                 split_read_prefix=self.split_private_read_prefix,
                                                 bind_clock=bind_clock, async_prelaunch=async_prelaunch,
-                                                device_prefix_cache=self.device_prefix_cache, **options)
+                                                device_prefix_cache=self.device_prefix_cache, **self.attention_kwargs, **options)
                     if defer_ownership:
                         deferred_bound = bound
                     if self.audit_read_ownership and bound.read_ownership is not None:
