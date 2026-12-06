@@ -238,18 +238,35 @@ def attach_flowblock_m2t(point, root, probe_lane):
         point.update(m2t_status="parity_not_verified", independent_probe_tpf=obs["tpf"])
 
 
-def summarize(root, suffix, flowblock_m2t_lane=None):
+def summarize(root, suffix, flowblock_m2t_lane=None, *, flowblock_b256_retry_lane=None,
+              flowblock_b256_retry_m2t_lane=None):
+    if flowblock_b256_retry_m2t_lane is not None and flowblock_b256_retry_lane is None:
+        raise ValueError("a B256 retry probe requires its matching retry speed lane")
+    if (flowblock_b256_retry_m2t_lane is not None and flowblock_m2t_lane is not None
+            and flowblock_b256_retry_m2t_lane.resolve() == flowblock_m2t_lane.resolve()):
+        raise ValueError("B256 retry probe lane must differ from the original probe lane")
     points = [
         load_point(root / f"speed-matrix-{method}-{suffix}", method, batch)
         for batch in BATCHES for method in METHODS
     ]
+    if flowblock_b256_retry_lane is not None:
+        flowblock_b256_retry_lane = flowblock_b256_retry_lane.resolve()
+        if flowblock_b256_retry_lane.parent != root.resolve():
+            raise ValueError("B256 retry speed lane must be directly under the run root")
+        if flowblock_b256_retry_lane == (root / f"speed-matrix-flowblock-{suffix}").resolve():
+            raise ValueError("B256 retry speed lane must differ from the original lane")
+        retry = load_point(flowblock_b256_retry_lane, "flowblock", 256)
+        retry["variant"] = "expandable_segments"
+        points.append(retry)
     for key in ("queue_sha256", "prompt_text_sha256"):
         if len({p[key] for p in points if key in p}) > 1:
             raise ValueError(f"measured queues disagree on {key}")
-    if flowblock_m2t_lane is not None:
-        for p in points:
-            if p["method"] == "flowblock":
-                attach_flowblock_m2t(p, root, flowblock_m2t_lane)
+    for p in points:
+        if p["method"] != "flowblock":
+            continue
+        lane = flowblock_b256_retry_m2t_lane if "variant" in p else flowblock_m2t_lane
+        if lane is not None:
+            attach_flowblock_m2t(p, root, lane)
     return points
 
 
@@ -260,6 +277,8 @@ def markdown(points):
     ]
     for p in points:
         label, _ = METHODS[p["method"]]
+        if p.get("variant") == "expandable_segments":
+            label += " + expandable segments"
         status = p["status"]
         if status == "failed":
             status += f" ({p['exit_code']})"
@@ -278,11 +297,19 @@ def main():
     parser.add_argument("root", type=Path)
     parser.add_argument("--suffix", default="v1-h4")
     parser.add_argument("--flowblock-m2t-lane", type=Path)
+    parser.add_argument("--flowblock-b256-retry-lane", type=Path)
+    parser.add_argument("--flowblock-b256-retry-m2t-lane", type=Path)
     parser.add_argument("--format", choices=("markdown", "json"), default="markdown")
     args = parser.parse_args()
     if not args.root.is_dir():
         parser.error("run root must exist")
-    points = summarize(args.root, args.suffix, args.flowblock_m2t_lane)
+    if args.flowblock_b256_retry_m2t_lane and not args.flowblock_b256_retry_lane:
+        parser.error("--flowblock-b256-retry-m2t-lane requires --flowblock-b256-retry-lane")
+    points = summarize(
+        args.root, args.suffix, args.flowblock_m2t_lane,
+        flowblock_b256_retry_lane=args.flowblock_b256_retry_lane,
+        flowblock_b256_retry_m2t_lane=args.flowblock_b256_retry_m2t_lane,
+    )
     print(json.dumps(points, indent=2) if args.format == "json" else markdown(points))
 
 

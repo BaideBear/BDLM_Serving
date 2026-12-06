@@ -74,6 +74,7 @@ AR 不存在 MASK→token 操作，不填同口径 TPF。
 | ---: | ---: | ---: | ---: | ---: | --- |
 | 16 | 2,048 | 177,117 | 9,306 | 19.03 | 2,048/2,048 输出文本和长度一致，128/128 批 forward 数一致 |
 | 32 | 2,048 | 177,437 | 6,424 | 27.62 | 2,048/2,048 输出文本和长度一致，64/64 批 forward 数一致 |
+| 64 | 2,048 | 177,597 | 4,213 | 42.15 | 2,048/2,048 输出文本和长度一致，32/32 批 forward 数一致 |
 
 ## 执行状态
 
@@ -225,6 +226,11 @@ python -m tools.mixedq_serving_speed_report /path/to/mixedq-srt-1201
 全部 2,048 条输出文本及长度一致、且每个静态批的 decoder forward 数
 与未插桩的原生 trace 一致时，才在 TPF 栏标注 `(probe)`；时间和吞吐仍来自
 未插桩回执。没有匹配的 probe 会在 JSON 中标明状态，避免把探针值当作速度臂实测。
+
+要同时复算 B256 默认配置和分配器复测，传入 `--flowblock-b256-retry-lane`
+指向 `speed-matrix-flowblock-b256-expandable-v1-h4`，并用
+`--flowblock-b256-retry-m2t-lane` 指向 `speed-matrix-flowblock-m2t-b256-expandable-v1-h4`。
+复测作为额外一行，原失败行保留；复测的 TPF 只认对应的独立探针。
 
 默认读取 `speed-matrix-*-v1-h4`。未写入每档退出回执的配置保持待定；仅退出码
 为 0 且计时账本符合 2,048 条请求协议的点进入正式表。`--format json` 另含
