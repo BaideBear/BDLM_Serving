@@ -1059,11 +1059,19 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     prompt_trace = None
     allocator_history = os.environ.get("SCHEDULER_PROMPT_ALLOC_HISTORY", "")
     prime_mib = os.environ.get("SCHEDULER_PROMPT_PRIME_SMALL_POOL")
+    prime_charged = os.environ.get("SCHEDULER_PROMPT_PRIME_CHARGE") == "1"
     prime_receipt = None
+    if prime_charged and (
+            prime_mib not in ("0", "4") or n != 256 or steady_windows != 2 or not prefill_kv_only
+            or mixed_prefill or delayed_prefill or profile_prefill or allocator_history
+            or any(os.environ.get(key) == "1" for key in (
+                "SCHEDULER_PROMPT_TRACE", "SCHEDULER_PROMPT_ALLOC_STATS", "SCHEDULER_LAYOUT_PHASES"))):
+        raise ValueError("charged small-pool trial requires two uninstrumented 256-request windows")
     if prime_mib is not None:
         from bdlm_serving.runtime.mixedq_timing import PROMPT_SMALL_POOL_PRIME_MIBS, prime_prompt_small_pool
 
-        if (prime_mib not in tuple(map(str, PROMPT_SMALL_POOL_PRIME_MIBS)) or n != 256 or steady_windows != 2
+        if not prime_charged and (
+                prime_mib not in tuple(map(str, PROMPT_SMALL_POOL_PRIME_MIBS)) or n != 256 or steady_windows != 2
                 or os.environ.get("SCHEDULER_PROMPT_ALLOC_STATS") != "1"
                 or os.environ.get("SCHEDULER_PROMPT_TRACE") != "1" or allocator_history):
             raise ValueError("small-pool diagnostic needs two traced 256-request windows without allocator stacks")
@@ -1248,11 +1256,15 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             if i >= steady_end and len(quality_results) == quality_size:
                 break
             if i == WARMUP:
-                if prime_mib is not None:
+                if prime_mib is not None and not prime_charged:
                     prime_receipt = prime_prompt_small_pool(runner.device, int(prime_mib))
                 torch.cuda.reset_peak_memory_stats(runner.device)
                 window_start = perf_counter_ns()
                 steady_boundary_ns = window_start
+                if prime_charged:
+                    prime_receipt = dict(prime_prompt_small_pool(runner.device, int(prime_mib)),
+                                         charged_first_window=True)
+                    steady_counts["prompt_small_pool_charged_ms"] = prime_receipt["setup_ms"]
                 if gc_events is not None:
                     steady_gc_start = len(gc_events)
                 before = inventory(driver.live)

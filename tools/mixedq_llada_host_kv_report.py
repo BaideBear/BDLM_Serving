@@ -1,9 +1,12 @@
 """Verify a completed same-card Host KV vs. frozen Optimus pair."""
 import argparse
 import json
+from math import isfinite
 from pathlib import Path
 
-from tools.mixedq_prompt_trace_report import _matched_host_kv_windows, audit_split_read_prefix
+from tools.mixedq_prompt_trace_report import (
+    _matched_host_kv_windows, audit_split_read_prefix, first_window_prefill_tail,
+)
 from tools.mixedq_scheduler_report import MEASURED, equal_q_metrics, load_json, read_steady_row_targets
 
 
@@ -83,9 +86,32 @@ def _layout_binding_coverage(candidate, control):
     return dict(**info, windows=rows)
 
 
+def audit_charged_small_pool_prime(candidate, control):
+    info, _, windows = _matched_host_kv_windows((candidate, control))
+    results = {}
+    for index, (name, arm, mib) in enumerate((("candidate", candidate, 4), ("control", control, 0)), 1):
+        summary = load_json(arm / "summary.json")
+        receipt = summary.get("prompt_small_pool_prime", {})
+        setup = receipt.get("setup_ms", -1)
+        before, after = (receipt.get(f"reserved_small_bytes_{step}", -1) for step in ("before", "after"))
+        first, second = (row[index] for row in windows)
+        if (summary.get("prompt_trace") is not None or receipt.get("mib") != mib
+                or receipt.get("charged_first_window") is not True or not isfinite(setup)
+                or not 0 <= setup < first["wall_ms"] or first.get("prompt_small_pool_charged_ms") != setup
+                or second.get("prompt_small_pool_charged_ms", 0)
+                or receipt.get("transient_active_bytes", -1) < mib * (1 << 20)
+                or not 0 <= before <= after or receipt.get("device_allocs", -1) < 0
+                or (not mib and (before != after or receipt["device_allocs"] or receipt["transient_active_bytes"]))):
+            raise ValueError("small-pool setup must be verified and charged to the first window")
+        results[name] = dict(setup=receipt, wall_ms_per_wave=[w["wall_ms"]/MEASURED for w in (first, second)])
+    _, c, ref = windows[0]
+    return dict(**info, **results, prefill_tail=first_window_prefill_tail(
+        candidate, control, c["standalone_prefill_wall_ms"], ref["standalone_prefill_wall_ms"]))
+
+
 def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, combined_control=None,
               require_combined=False, split_read_control=None, require_native_paid_span=False,
-              layout_binding_control=None):
+              layout_binding_control=None, charged_prime_control=None):
     for lane in (mixed_lane, optimus_lane):
         if (lane / "exit").read_text().strip() != "0":
             raise ValueError(f"{lane}: the run and holder restore must exit successfully")
@@ -120,6 +146,9 @@ def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, co
     layout_binding = {} if layout_binding_control is None else {
         "layout_binding": _layout_binding_coverage(candidate, layout_binding_control),
     }
+    prime = {} if charged_prime_control is None else {
+        "charged_prime": audit_charged_small_pool_prime(candidate, charged_prime_control),
+    }
     diagnostic = env.get("closing_timedb_sha256") == HISTORICAL_CLOSING_DIAGNOSTIC_SHA
     coordinate_profile = env.get("diagnostic") == "closing_coordinate_profile"
     return dict(n=n, row_target=row_target, pair=pair, pooled=pooled, windows=windows,
@@ -127,7 +156,7 @@ def read_pair(mixed_lane, optimus_lane, n, row_target, corpus, checkpoint, *, co
                 closing_coordinate_profile=coordinate_profile,
                 meets_latency_goal=not (diagnostic or coordinate_profile) and pooled["meets_latency_goal"]
                 and all(w["meets_latency_goal"] for w in windows),
-                **combined, **split_read, **paid_span, **layout_binding)
+                **combined, **split_read, **paid_span, **layout_binding, **prime)
 
 
 def main():
@@ -148,12 +177,15 @@ def main():
                         help="require measured use of the native paid snapshot path in both windows")
     parser.add_argument("--layout-binding-control", type=Path,
                         help="same-GPU split-read and native paid span receipt without the layout/binding combination")
+    parser.add_argument("--charged-prime-control", type=Path,
+                        help="same-GPU zero-priming receipt with layout/binding and the charged setup counter")
     args = parser.parse_args()
     print(json.dumps(read_pair(args.mixed_lane, args.optimus_lane, args.n, args.row_target,
                                args.corpus, args.checkpoint, combined_control=args.combined_control,
                                require_combined=args.require_combined, split_read_control=args.split_read_control,
                                require_native_paid_span=args.require_native_paid_span,
-                               layout_binding_control=args.layout_binding_control),
+                               layout_binding_control=args.layout_binding_control,
+                               charged_prime_control=args.charged_prime_control),
                      allow_nan=False, indent=2))
 
 

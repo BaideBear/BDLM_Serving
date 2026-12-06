@@ -4284,6 +4284,41 @@ n164 原始路径 `layout-bind-equalq256-20261206-v1-{mixed,optimus}-h4`，两�
 `layout-bind-equalq256-20261206-v1-audit/h4.json` SHA-256
 `4db9031ff16b95b78d49b73831e044958a9ba491c48ff37a50fbb645efc4ac4a`。
 
+##### 256 并发：计入小块池准备的同期对照
+
+2026-12-06，在 H800-4 上依次测组合版 4 MiB、组合版 0 MiB 和冻结 Optimus
+IBS + T2T。仍是 LLaDA 2.1-mini、`extension90`、FIFO seed `20261206`，
+预热 8 波后测两个连续 32 波窗口。Mixed-Q 两臂都关闭逐组分配探针，
+从首窗开始计时后才执行准备，并核对首窗账本恰好计入一次。三臂各窗实际
+decoder Q/波为 Mixed-Q 2,288.59 / 2,277.91、Optimus 2,285.66 / 2,272.13，
+偏差不超过 0.26%。两条 Mixed-Q 的实际 prompt 分组、decoder 工作量、
+解码轨迹和 90 题回执一致。
+
+| 方法 | 准备时间（ms，已计入首窗） | 首窗 / 次窗（ms/波） | 两窗合计（ms/波） | 首窗 / 次窗 TPF | 合计交付 token/s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mixed-Q 4 MiB | 565.52 | 137.60 / 108.01 | 122.81 | 834.47 / 844.53 | 4,723 |
+| Mixed-Q 0 MiB | 0.24 | 138.64 / 108.46 | 123.55 | 834.47 / 844.53 | 4,695 |
+| Optimus IBS + T2T | 不适用 | 114.05 / 113.20 | 113.63 | 529.53 / 516.53 | 4,273 |
+
+4 MiB 臂的准备阶段执行了两次设备分配，小块池由 2 增至 6 MiB。两条 Mixed-Q
+最大 prefill 差仍出现在零起第 1 波的 5,003 prompt Q（4,834 + 169），
+整波内独立 prefill 为 0 MiB 的 694.26 ms 对 4 MiB 的 97.54 ms。
+这次没有按组计数，不能判断 Q169 是否仍发生设备分配。把准备时间计回后，
+4 MiB 的首窗只省 1.04 ms/波，两窗总时间只降 0.60%。该臂对 Optimus
+首窗慢 20.65%，次窗快 4.59%；即使在次窗，目标为 90.56 ms/波，仍差
+17.45 ms/波。合计交付吞吐高 10.53%，但不代表整波同 Q 时延通过。
+**保留预留开关为实验选项，默认关闭。** 不再把移动单个 prefill 慢波作为
+稳态提速主线。
+
+三臂正常退出，4 卡恢复 holder `2195627` 并确认心跳递增。
+n164 原始路径 `small-pool-online-256-v1-{candidate,control,optimus}-h4`；
+复算沿用 `tools.mixedq_llada_host_kv_report`，候选另传
+`--charged-prime-control`，值为 0 MiB 臂的 `1-q2320/n256/1-tuned_decoder_moe`。
+`small-pool-online-256-v1-launch/` 下 `candidate-audit-h4.json` 与
+`control-audit-h4.json` 的 SHA-256 分别为
+`fe7cc1a9924e577e8b734e69800742e3f71c07d42dbf87a43358fc5fc66a4b32`、
+`7d5192cd53de78ac6dab904b66c14d2745f650e1ea7a5e331aef517e384d8c52`。
+
 ##### 128 并发：前缀快路径与 Optimus 的同期等 Q 对照
 
 在 H800-4 依次运行冻结 Optimus IBS + T2T、开启分离前缀读图的 Mixed-Q、以及

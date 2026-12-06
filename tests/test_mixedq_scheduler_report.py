@@ -139,6 +139,43 @@ def test_equal_q_independently_measures_wall_tpf_delivery_and_matching():
     assert not equal_q_metrics(different_q, opt)["beats_wall"]
 
 
+@pytest.mark.parametrize("change", ("none", "first_omits", "twice", "traced", "uncharged"))
+def test_charged_small_pool_prime_audits_first_window(monkeypatch, tmp_path, change):
+    candidate, control = (tmp_path / k for k in ("candidate", "control"))
+    base = dict(mib=0, setup_ms=.2, transient_active_bytes=0, charged_first_window=True,
+                reserved_small_bytes_before=4 << 20, reserved_small_bytes_after=4 << 20, device_allocs=0)
+    primed = dict(base, mib=4, setup_ms=100., transient_active_bytes=4 << 20,
+                  reserved_small_bytes_after=6 << 20, device_allocs=1)
+    summaries = {arm / "summary.json": dict(prompt_small_pool_prime=receipt)
+                 for arm, receipt in ((candidate, primed), (control, base))}
+    first = dict(wall_ms=3200., standalone_prefill_wall_ms=1400., prompt_small_pool_charged_ms=100.)
+    second = dict(wall_ms=3000.)
+    windows = [
+        (0, first, dict(first, prompt_small_pool_charged_ms=.2)),
+        (32, second, dict(second)),
+    ]
+    if change == "first_omits":
+        first.pop("prompt_small_pool_charged_ms")
+    elif change == "twice":
+        second["prompt_small_pool_charged_ms"] = 100.
+    elif change == "traced":
+        summaries[candidate / "summary.json"]["prompt_trace"] = []
+    elif change == "uncharged":
+        primed["charged_first_window"] = False
+    monkeypatch.setattr(host_kv_report, "load_json", summaries.__getitem__)
+    monkeypatch.setattr(host_kv_report, "_matched_host_kv_windows",
+                        lambda _: ({"matched_quality_receipts": 90}, (), windows))
+    monkeypatch.setattr(host_kv_report, "first_window_prefill_tail", lambda *args: {"waves": 32})
+    if change != "none":
+        with pytest.raises(ValueError, match="charged to the first window"):
+            host_kv_report.audit_charged_small_pool_prime(candidate, control)
+    else:
+        result = host_kv_report.audit_charged_small_pool_prime(candidate, control)
+        assert result["matched_quality_receipts"] == 90
+        assert result["candidate"]["wall_ms_per_wave"] == [100., 93.75]
+        assert result["candidate"]["setup"]["setup_ms"] == 100.
+
+
 def test_host_kv_pair_requires_split_read_audit_when_requested(tmp_path, monkeypatch):
     mixed, optimus, control = (tmp_path / k for k in ("mixed", "optimus", "control"))
     for lane in (mixed, optimus):
