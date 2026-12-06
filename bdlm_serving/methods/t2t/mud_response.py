@@ -33,7 +33,7 @@ class MUDResponse:
     """Fit the published M2T/F estimator from the checked atlas numeric export."""
 
     def __init__(self, data, *, model, index_sha256):
-        B = {"llada21": 32, "gemma": 256}[model]
+        B = {"llada21": 32, "gemma": 256, "sdar": 32}[model]
         if (data["model"], data["B"], data["index_sha256"]) != (model, B, index_sha256):
             raise ValueError("response corpus identity mismatch")
         self.B = B
