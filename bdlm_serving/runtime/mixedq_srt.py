@@ -19,10 +19,12 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
 
 def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=False, device_validation=False,
                         host_fa2_metadata=False, defer_ownership=False, compact_ownership=False,
-                        split_read_prefix=False, bind_clock=None, async_prelaunch=False):
+                        split_read_prefix=False, bind_clock=None, async_prelaunch=False, device_prefix_cache=None):
     """Bind one canonical request-ordered layout and check live device ownership."""
     if split_read_prefix and not (compact_ownership and reuse_read_ownership and not device_validation):
         raise ValueError("split read prefixes require the separate compact ownership check")
+    if device_prefix_cache is not None and not (split_read_prefix and backend == "flashinfer_fa2"):
+        raise ValueError("device prefix cache requires split read prefixes and FA2")
     if async_prelaunch and not (defer_ownership and device_validation and host_fa2_metadata
                                 and backend == "flashinfer_fa2" and not compact_ownership):
         raise ValueError("async prelaunch requires the joint FA2 check with expanded ownership")
@@ -35,7 +37,7 @@ def bind_private_layout(forward_batch, layout, backend, *, reuse_read_ownership=
         identity, identity, ownership_plan=layout if reuse_read_ownership or device_validation else None,
         private_device_validation=device_validation, host_fa2_metadata=host_fa2_metadata,
         defer_ownership=defer_ownership, compact_ownership=compact_ownership, bind_clock=bind_clock,
-        async_prelaunch=async_prelaunch)
+        async_prelaunch=async_prelaunch, device_prefix_cache=device_prefix_cache)
 
 
 def _prompt_layout(jobs, *, request_offset=0):
@@ -128,7 +130,7 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
                  qlens, reads, groups, pack, restore, *, ownership_plan=None, prompt_suffix=None,
                  private_device_validation=False, prompt_owners=None, host_fa2_metadata=False,
                  defer_ownership=False, packed_prompt_metadata=False, compact_ownership=False, bind_clock=None,
-                 async_prelaunch=False):
+                 async_prelaunch=False, device_prefix_cache=None):
     import torch
     from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
     from sglang.srt.mem_cache.memory_pool import MHATokenToKVPool
@@ -199,7 +201,9 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
         matches = torch.equal(table[owner_rows, positions],
                               torch.tensor(addresses, dtype=table.dtype, device=device))
     else:
-        if compact_ownership:
+        if device_prefix_cache is not None:
+            ownership = device_prefix_cache.prepare(ownership_plan, owners, table)
+        elif compact_ownership:
             from .mixedq_compact_ownership import CompactReadOwnership
 
             checked_groups = (_private_ownership_groups(ownership_plan.groups)

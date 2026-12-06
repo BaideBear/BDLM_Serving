@@ -25,6 +25,7 @@ class SplitPrefixRead(NamedTuple):
     dense_prefix: int
     active_positions: tuple
     slots: tuple
+    prefix: "SlotPrefix | None" = None
 
     @property
     def positions(self):
@@ -189,10 +190,10 @@ def compile_private_layout(selected, *, committed_prefix, max_slot, reuse_prefix
                 head_reads = bisect_left(ordered, head_end)
                 groups.append(_Group(request_index, "head", rows[:split],
                                      SplitPrefixRead(head_end, prefix_len, tuple(ordered[:head_reads]),
-                                                     all_slots[:prefix_len+head_reads])))
+                                                     all_slots[:prefix_len+head_reads], prefix)))
             if has_tail:
                 groups.append(_Group(request_index, "tail", rows[split:],
-                                     SplitPrefixRead(visible_end, prefix_len, tuple(ordered), all_slots)))
+                                     SplitPrefixRead(visible_end, prefix_len, tuple(ordered), all_slots, prefix)))
         else:
             all_positions = prefix_positions+tuple(ordered)
             keys = (prefix.position_set.union(ordered) if reuse_prefix_facts and prefix is not None

@@ -345,7 +345,7 @@ def audit_separate_ownership(compact, control):
     return dict(**info, windows=rows)
 
 
-def audit_split_read_prefix(candidate, control, *, both_split=False):
+def audit_split_read_prefix(candidate, control, *, both_split=False, device_cache=False):
     info, keys, windows = _matched_host_kv_windows((candidate, control))
     rows = []
     for start, c, ref in windows:
@@ -365,6 +365,15 @@ def audit_split_read_prefix(candidate, control, *, both_split=False):
 
         rows.append(dict(first_wave=start, **{k: c[k] for k in keys}, split_prefix_groups=c["split_prefix_groups"],
                          checked_rows=c["ownership_checked_rows"], candidate=arm(c), control=arm(ref)))
+        if device_cache:
+            saved = c.get("device_prefix_saved_rows", 0)
+            staged = c.get("device_prefix_staged_rows", 0)
+            suffix = c.get("device_prefix_suffix_rows", 0)
+            if (c.get("device_prefix_waves") != 32 or ref.get("device_prefix_waves", 0)
+                    or min(saved, staged, suffix) <= 0 or saved+staged+suffix != c["ownership_checked_rows"]):
+                raise ValueError("device prefix cache upload counters do not cover the checked slots")
+            rows[-1].update(device_staged_prefix_rows=staged, uploaded_suffix_rows=suffix,
+                            saved_slot_rows=saved, saved_slot_fraction=saved/c["ownership_checked_rows"])
     return dict(**info, windows=rows)
 
 
@@ -549,6 +558,8 @@ def main():
                        help="compare compact split read positions with materialized read positions")
     modes.add_argument("--bounded-prefix-scan-ab", action="store_true",
                        help="compare two split-prefix runs differing in the bounded host scan")
+    modes.add_argument("--device-prefix-cache-ab", action="store_true",
+                       help="compare split-prefix runs with and without device-resident prefix slots")
     modes.add_argument("--slot-prefix-ab", action="store_true",
                        help="instead compare slot-vector and ResidentSlot prefixes")
     modes.add_argument("--paid-key-ab", action="store_true",
@@ -577,7 +588,9 @@ def main():
               else audit_host_score_only if args.host_score_only_ab
               else audit_slot_prefix if args.slot_prefix_ab
               else audit_async_joint_prelaunch if args.async_joint_prelaunch_ab else audit)
-    result = (audit_split_read_prefix(args.trace, args.control, both_split=True)
+    result = (audit_split_read_prefix(args.trace, args.control, both_split=True, device_cache=True)
+              if args.device_prefix_cache_ab else
+              audit_split_read_prefix(args.trace, args.control, both_split=True)
               if args.bounded_prefix_scan_ab else report(args.trace, args.control))
     print(json.dumps(result, allow_nan=False, indent=2))
 

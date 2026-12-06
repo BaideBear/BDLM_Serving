@@ -3939,6 +3939,40 @@ n164 两臂为 `bounded-prefix-256-launch-YozEV0-{control,candidate}-h4/`，均�
 CANDIDATE CONTROL`；审计 `bounded-prefix-256-launch.YozEV0/audit-h4.json`，
 SHA-256 `ac52517491b60cd38c40d2a9b7c0043cbc8a4a077ec90431078af6b838d7f37f`。
 
+##### 256 并发：设备常驻已提交前缀槽位
+
+在分离前缀读图的原对照上，只切 `SCHEDULER_DEVICE_PREFIX_CACHE`。候选把洁净已提交
+前缀槽号存到独立的设备镜像；前缀不变时不重传，晋升时上传增量，变脏或租约释放时
+删除对应的缓存记录。每波仍用原次序组装 FA2 页表，对实时 SGLang request-to-token
+表做逐槽核验。没有改变注意力、预算分配、采样、KV 内容或 prefill。
+
+H800-4、LLaDA 2.1-mini、256 并发、FIFO seed `20261206`、软目标 Q2,320。相同
+代码快照，先对照，后候选；各预热 8 波，计量两个 32 波整窗。每行表示对照 → 候选。
+
+| 窗口 | 实算 decoder Q | 核验槽位 | 少上传槽号 | 绑定 ms/波 | Prefill ms/波 | 整波 ms/波 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 首窗 | 73,235 | 1,649,507 | 78.53% | 7.98 → 9.83 | 46.11 → 58.88 | 138.53 → 148.55 |
+| 次窗 | 72,893 | 1,829,982 | 81.15% | 8.20 → 10.54 | 23.57 → 24.01 | 114.55 → 114.26 |
+
+两臂的实际 decoder Q、prompt Q、M2T、交付量、布局与采样指纹以及 90 题逐题回执
+均相同。候选两窗共上传 178,240 个前缀增量槽号和 520,833 个活动/回退槽号，累计
+少传 2,780,416 个槽号；该比例只针对槽号载荷，不是总传输字节或 KV 张量字节。
+两窗 decoder CUDA 时间分别为 36.78 → 36.75 和 35.81 → 35.84 ms/波。**保留关闭**：
+少传槽号没有转化成绑定减时，且整波无稳定收益。首窗 prefill 同时变慢，不能把
+10.01 ms 的墙钟差全归于候选；次窗仅快约 0.25%。本实验不是对 Optimus 的验收。
+
+真机对照在 `device-prefix-256-r2-VFyg1J-{control,candidate}-h4`，两臂退出 0、
+按协议恢复 holder。首轮部署因快照混用了不同版本的绑定与后端 API，在初始
+prefill 停止、未计时，未用其结果；正式两臂只在上一份已跑通的快照上加本次补丁，
+两份运行代码清单的文件散列一致。原始答卷与日志留在 n164。审计回执
+`device-prefix-256-retry.VFyg1J/audit-h4.json` 的 SHA-256 为
+`1e6204f02a5ed38f87ca3e03b707307e8e9e0360525d45b44a4c1d38b47cbb23`，复算用
+`tools.mixedq_prompt_trace_report --device-prefix-cache-ab CANDIDATE CONTROL`。
+H800 独立用例逐项对拍 FA2 索引，覆盖冷启动、复用、增长、变脏回退、释放重建，
+并证明在实时设备表改坏前缀或活动行后仍会拒绝。回执
+`device-prefix-256-retry.VFyg1J/cuda-unit-h4-r3/device-prefix.log`，退出 0，
+holder `1488631` 心跳已核验。
+
 ##### 128 并发：前缀快路径与 Optimus 的同期等 Q 对照
 
 在 H800-4 依次运行冻结 Optimus IBS + T2T、开启分离前缀读图的 Mixed-Q、以及

@@ -301,6 +301,9 @@ if [[ "$src" != "$sealed" ]]; then
       for module in mixedq_compact_ownership mixedq_ownership_kernel; do
         expected+=("Only in $src/bdlm_serving/runtime: $module.py")
       done
+      if [[ ${SCHEDULER_DEVICE_PREFIX_AB:-0} == 1 ]]; then
+        expected+=("Only in $src/bdlm_serving/runtime: mixedq_device_prefix.py")
+      fi
       difference=$(printf '%s\n' "$difference" | LC_ALL=C sort)
       mapfile -t expected < <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort)
     fi

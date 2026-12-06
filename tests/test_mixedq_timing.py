@@ -120,6 +120,21 @@ def test_bounded_prefix_audit_requires_equal_split_coverage(monkeypatch):
         trace_report.audit_split_read_prefix("bounded", "full", both_split=True)
 
 
+def test_device_prefix_audit_requires_a_saved_upload_on_the_candidate_only(monkeypatch):
+    control = dict(underfilled=0, fallback_rounds=0, numeric_fallback_rounds=0, ownership_compact_waves=32,
+                   slot_prefix_waves=32, split_prefix_waves=32, split_prefix_groups=128, slot_prefix_groups=128,
+                   ownership_checked_rows=256, wall_ms=128, compiled_layout_ms=32, decoder_bind_ms=64,
+                   standalone_prefill_wall_ms=32, forward_cuda_ms=32)
+    candidate = dict(control, device_prefix_waves=32, device_prefix_saved_rows=224,
+                     device_prefix_staged_rows=16, device_prefix_suffix_rows=16)
+    monkeypatch.setattr(trace_report, "_matched_host_kv_windows", lambda _: ({}, (), [(0, candidate, control)]))
+    row, = trace_report.audit_split_read_prefix("cached", "original", both_split=True, device_cache=True)["windows"]
+    assert row["saved_slot_fraction"] == 0.875
+    control["device_prefix_waves"] = 32
+    with pytest.raises(ValueError, match="upload counters"):
+        trace_report.audit_split_read_prefix("cached", "original", both_split=True, device_cache=True)
+
+
 @pytest.mark.parametrize("mode", ["True", "False"])
 def test_allocator_ab_uses_same_timedb_without_weakening_other_fields(mode):
     reference = {"allocator": "expandable_segments:True", "model": "llada21"}

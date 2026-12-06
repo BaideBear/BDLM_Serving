@@ -1443,6 +1443,12 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                         if details.get("split_prefix_groups") != slots or slots <= 0:
                             raise RuntimeError("split read prefix did not cover all slot prefix groups")
                         steady_counts.update(split_prefix_waves=1, split_prefix_groups=slots)
+                    if driver.device_prefix_cache is not None:
+                        saved, staged, suffix = (details[k] for k in ("reused_rows", "staged_rows", "suffix_rows"))
+                        if saved < 0 or saved + staged + suffix != details["ownership_rows"]:
+                            raise RuntimeError("device prefix transport does not account for all checked slots")
+                        steady_counts.update(device_prefix_waves=1, device_prefix_saved_rows=saved,
+                                             device_prefix_staged_rows=staged, device_prefix_suffix_rows=suffix)
             if time_transport_checks:
                 checks = driver.transport_field_check_ms
                 if checks.keys() != {"schedule", "worker", "ready"}:

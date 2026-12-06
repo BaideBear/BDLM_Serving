@@ -129,6 +129,15 @@ export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES="$uuid" PYTHONPATH="$PW
 export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}" MAX_JOBS=3
 export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
+if [[ $entry == tests.test_mixedq_device_prefix ]]; then
+  [[ $# == 0 ]]
+  sha256sum tests/test_mixedq_device_prefix.py \
+    bdlm_serving/runtime/mixedq_{device_prefix,compact_ownership,ownership_kernel,private_layout}.py \
+    > "$RESULT_DIR/code.sha256"
+  timeout --kill-after=10s 180s "$MIXEDQ_PY" tests/test_mixedq_device_prefix.py \
+    > "$RESULT_DIR/device-prefix.log" 2>&1
+  exit 0
+fi
 if [[ $entry == tools.mixedq_moe_width ]]; then
   : "${MOE_WIDTH_ROOT:?pinned runtime root}" "${CHECKPOINT:?model checkpoint}"
   [[ $# -gt 0 ]]

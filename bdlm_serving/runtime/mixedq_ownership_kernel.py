@@ -3,6 +3,30 @@ import triton.language as tl
 
 
 @triton.jit
+def stage_prefix_slots(mirror, operands, width, copy_base, values_base, tile: tl.constexpr):
+    chunk, group = tl.program_id(0), tl.program_id(1)
+    copy = operands + copy_base + 4 * group
+    owner, start, size, source = tl.load(copy), tl.load(copy + 1), tl.load(copy + 2), tl.load(copy + 3)
+    i = chunk * tile + tl.arange(0, tile)
+    value = tl.load(operands + values_base + source + i, i < size, other=0)
+    tl.store(mirror + owner.to(tl.int64) * width + start + i, value, i < size)
+
+
+@triton.jit
+def assemble_prefix_slots(mirror, operands, out, width, source_base, values_base, tile: tl.constexpr):
+    chunk, group = tl.program_id(0), tl.program_id(1)
+    header = operands + group * 5
+    owner, out_start, size = tl.load(header), tl.load(header + 1), tl.load(header + 2)
+    src = operands + source_base + group * 2
+    prefix_len, suffix_start = tl.load(src), tl.load(src + 1)
+    i = chunk * tile + tl.arange(0, tile)
+    prefix = tl.load(mirror + owner.to(tl.int64) * width + i, (i < size) & (i < prefix_len), other=0)
+    suffix = tl.load(operands + values_base + suffix_start + i - prefix_len,
+                     (i < size) & (i >= prefix_len), other=0)
+    tl.store(out + out_start + i, tl.where(i < prefix_len, prefix, suffix), i < size)
+
+
+@triton.jit
 def check_ownership(table, slots, fields, flags, sparse_base, tiles, stride_row, stride_col, tile: tl.constexpr):
     chunk, group = tl.program_id(0), tl.program_id(1)
     header = fields + group * 5

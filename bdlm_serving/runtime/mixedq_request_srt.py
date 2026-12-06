@@ -416,6 +416,13 @@ class _Driver:
         self.bounded_prefix_scan = environ.get("SCHEDULER_BOUNDED_PREFIX_SCAN") == "1"
         if self.bounded_prefix_scan and not self.split_private_read_prefix:
             raise ValueError("bounded prefix scan requires split read prefixes")
+        self.device_prefix_cache = None
+        if environ.get("SCHEDULER_DEVICE_PREFIX_CACHE") == "1":
+            if not self.split_private_read_prefix or backend != "flashinfer_fa2":
+                raise ValueError("device prefix cache requires split read prefixes and FA2")
+            from .mixedq_device_prefix import DevicePrefixCache
+
+            self.device_prefix_cache = DevicePrefixCache(self.requests.req_to_token)
         self.audit_read_ownership = environ.get("SCHEDULER_COMPACT_OWNERSHIP_AB") == "1"
         self.decoder_ownership_receipt = None
         self.profile_decoder_bind = environ.get("SCHEDULER_PROFILE_DECODER_BIND") == "1"
@@ -588,6 +595,8 @@ class _Driver:
 
     def release(self, live):
         if not live.released:
+            if getattr(self, "device_prefix_cache", None) is not None:
+                self.device_prefix_cache.invalidate(live.row)
             self.requests.req_to_token[live.row, :len(live.slots)].zero_()
             for allocation in live.allocations:
                 if getattr(self, "host_kv_leases", None) is None:
@@ -834,7 +843,8 @@ class _Driver:
                                                 defer_ownership=defer_ownership,
                                                 compact_ownership=self.compact_private_ownership,
                                                 split_read_prefix=self.split_private_read_prefix,
-                                                bind_clock=bind_clock, async_prelaunch=async_prelaunch, **options)
+                                                bind_clock=bind_clock, async_prelaunch=async_prelaunch,
+                                                device_prefix_cache=self.device_prefix_cache, **options)
                     if defer_ownership:
                         deferred_bound = bound
                     if self.audit_read_ownership and bound.read_ownership is not None:
@@ -844,6 +854,8 @@ class _Driver:
                     if self.decoder_plan_profile is not None and bound.read_ownership is not None:
                         self.decoder_plan_profile.update(ownership_rows=bound.read_ownership.checked_rows,
                                                          attention_read_rows=bound.read_ownership.slots.numel())
+                        if self.device_prefix_cache is not None:
+                            self.decoder_plan_profile.update(bound.read_ownership.prefix_stats)
                 if self.use_sampled_logits:
                     from .mixedq_llada_v1 import sampled_decoder_rows
 
