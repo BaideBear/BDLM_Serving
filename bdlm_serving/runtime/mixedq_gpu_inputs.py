@@ -2,11 +2,12 @@
 import torch
 import triton
 import triton.language as tl
+from os import environ
 
 
 @triton.jit
 def _expand(src, table, wide, narrow, rows, n, stride0, stride1, owners_max, width,
-            tags, tokens, carry: tl.constexpr, tile: tl.constexpr):
+            tags, tokens, hits, carry: tl.constexpr, diagnostic: tl.constexpr, tile: tl.constexpr):
     req = tl.program_id(0)
     i = tl.arange(0, tile)
     hdr = src + 2 * rows
@@ -24,6 +25,8 @@ def _expand(src, table, wide, narrow, rows, n, stride0, stride1, owners_max, wid
         key = generation.to(tl.int64)*width + pos
         hit = tl.load(tags+idx, ok, other=-1) == key
         token = tl.where(hit & ok, tl.load(tokens+idx, hit & ok, other=0), token)
+        if diagnostic:
+            tl.store(hits+req, tl.sum((hit & ok).to(tl.int32), 0))
     slot = tl.load(table + owner.to(tl.int64)*stride0 + pos.to(tl.int64)*stride1, ok, other=0)
     tl.store(wide + at, token, at < stop)
     tl.store(wide + rows + at, pos, at < stop)
@@ -82,8 +85,12 @@ def columns(layout, table, *, pinned=False, keep_reference=False, carry=None, ge
     src = host.to(table.device, non_blocking=True)
     wide = torch.empty(3*rows+2*n, device=table.device, dtype=torch.int64)
     narrow = torch.empty(3*n+1, device=table.device, dtype=torch.int32)
+    diagnostic = carry is not None and environ.get("MIXEDQ_CARRY_HITS") == "1"
+    hits = narrow.new_empty(n) if diagnostic else src
     _expand[(n,)](src, table, wide, narrow, rows, n, *table.stride(), *table.shape,
-                   *(carry if carry else (src, src)), carry is not None, 64)
+                   *(carry if carry else (src, src)), hits, carry is not None, diagnostic, 64)
+    if diagnostic:
+        print(f"MIXEDQ_CARRY {hits.sum().item()} {rows}", flush=True)
     return (*wide.split((rows, rows, rows, n, n)), *narrow.split((n, n, n, 1)), src if keep_reference else None)
 
 
