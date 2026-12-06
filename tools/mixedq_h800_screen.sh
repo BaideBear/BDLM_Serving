@@ -152,10 +152,12 @@ if [[ $entry == tools.mixedq_flowblock_speed ]]; then
   sha256sum tools/mixedq_flowblock_speed.py tools/mixedq_scheduler32.py >"$RESULT_DIR/code.sha256"
   # vLLM's NVML index translation requires a numeric CUDA device selector.
   export CUDA_VISIBLE_DEVICES="$GPU" FLOWBLOCK_GPU_UUID="$uuid"
+  flowblock_probe_flags=()
+  [[ ${FLOWBLOCK_M2T_PROBE:-0} == 0 ]] || flowblock_probe_flags+=(--m2t-probe)
   timeout --kill-after=10s "${BACKEND_TIMEOUT:-2700}s" "$MIXEDQ_PY" -u -m "$entry" \
     --source "$FLOWBLOCK_SOURCE" --checkpoint "$CHECKPOINT" --corpus "$WORKLOAD_CORPUS" \
     --batch-size "$1" --request-count "${FLOWBLOCK_REQUEST_COUNT:-2048}" \
-    --out "$RESULT_DIR/static" >"$RESULT_DIR/flowblock.log" 2>&1
+    --out "$RESULT_DIR/static" "${flowblock_probe_flags[@]}" >"$RESULT_DIR/flowblock.log" 2>&1
   exit 0
 fi
 if [[ $entry == tools.mixedq_ar_speed ]]; then

@@ -98,6 +98,8 @@ def load_point(lane, method, batch):
                      fallback_waves=data.get("fallback_waves"))
         rate = data["committed_tps"]
     elif method == "flowblock":
+        if "m2t_probe" in data:
+            raise ValueError(f"{path}: instrumented FlowBlock run cannot enter the speed matrix")
         batches = data["batches"]
         expected = [(offset, batch) for offset in range(0, COUNT, batch)]
         if [(record["offset"], record["n"]) for record in batches] != expected:

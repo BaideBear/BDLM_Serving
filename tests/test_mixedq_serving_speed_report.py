@@ -42,6 +42,16 @@ def test_static_batch_ledger_must_cover_all_requests_in_order(tmp_path):
         load_point(lane, "flowblock", 16)
 
 
+def test_instrumented_flowblock_run_is_not_a_speed_receipt(tmp_path):
+    lane = write_flowblock(tmp_path, "same")
+    summary = lane / "b16" / "static" / "summary.json"
+    data = json.loads(summary.read_text())
+    data["m2t_probe"] = {"wall_is_instrumented": True}
+    summary.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="instrumented FlowBlock run"):
+        load_point(lane, "flowblock", 16)
+
+
 def test_queue_hash_must_match_across_diffusion_methods(tmp_path):
     write_flowblock(tmp_path, "flow")
     lane = tmp_path / "speed-matrix-optimus-v1-h4"

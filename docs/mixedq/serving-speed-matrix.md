@@ -56,7 +56,19 @@ token ID；AR 共用 prompt 文本但使用自身 tokenizer，token/s 受 tokeni
 混合语料统一 W2、acceptance ratio 开块阈值 `.8`、解码阈值 `.9`，
 使用上游 `async_packed` 模式；其批间仍是静态的。
 原生 evaluator 的日志 `tpf` 是该批最终输出数除以该批 `nfe`，然后再除以批大小，
-不能替代 `MASK→token / decoder forward`。本轮不为 FlowBlock 和 AR 填同口径 TPF。
+不能替代 `MASK→token / decoder forward`。正式速度表不由这个数反推 TPF。
+`--m2t-probe` 是独立计数模式：在原生 packed slot 解码调用前后比较 token，
+仅计活跃且未完成的行上非 prompt 位置的 MASK→token（不计提交时 EOS 补尾），
+分母为原生 packed decoder 的调用数，不含 prefill。探针不改原生返回值；
+其额外 GPU 计数可能改变实耗，因此带探针的回执不能进入正式速度表。
+AR 不存在 MASK→token 操作，不填同口径 TPF。
+
+探针在 H800-0 的 B16 上完成 256 条预热和 32 条计时检查，退出码 0。
+两批分别计得 1,682 / 102 和 1,772 / 156 次 MASK→token / decoder forward，
+合计 TPF 为 13.39。32 条反分词文本和生成长度均与 H800-4 未插桩正式 B16
+的同序请求相同；这不是内部 token ID 或全部 2,048 条相同的证明。
+完整探针矩阵单列在 `speed-matrix-flowblock-m2t-v1-h0`，五个批大小都使用相同的
+2,048 条测量请求。待退出和逐条核对后，才在速度墙钟之外列出独立 TPF。
 
 ## 执行状态
 
@@ -82,11 +94,14 @@ H800-4 的 B16 冒烟已通过：256 条预热、两批各 16 条计时请求，
 后恢复占卡。五档正式测试由 `tools/mixedq_baseline_speed_matrix.sh` 执行，
 远端目录 `speed-matrix-flowblock-v1-h4`。
 
-FlowBlock B16 正式回执退出码为 0。计时完成 **128 个静态批、2,048 条请求**，
-墙钟 **994.58 s**、**2.06 requests/s**；上游原生输出计数 87,159，
-即 **87.63 token/s**。其中 23 条原生计数超过 512；按 512 截断后为
-84,358、**84.82 token/s**。该档的输入 token ID 顺序指纹与另两条 LLaDA
-路径一致。没有可比的正式 M2T/forward 计数。
+FlowBlock B16 和 B32 的正式回执退出码均为 0，每档实测 **2,048 条请求**。
+两档的输入 token ID 顺序指纹与另两条 LLaDA 路径一致。未插桩速度回执没有
+可比的 M2T/forward 计数。
+
+| 静态批大小 | 计时批数 | 外层墙钟 (s) | Requests/s | 原生输出 token/s | 按 512 截断 token/s | 超 512 请求数 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 | 128 | 994.58 | 2.06 | 87.63 | 84.82 | 23 |
+| 32 | 64 | 755.60 | 2.71 | 115.48 | 111.67 | 23 |
 
 同一组 128 个批次，按上游日志逐批对齐后，`generate_with_batch_mode` 的
 调用墙钟合计 545.74 秒，约占外层计时的 54.9%；只除以这个时间，原生输出

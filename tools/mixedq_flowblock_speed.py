@@ -1,6 +1,7 @@
 """Run the pinned, unmodified FlowBlock evaluator on the serving FIFO."""
 
 import argparse
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import socket
 import subprocess
 import sys
 from time import perf_counter
+from unittest.mock import patch
 
 from bdlm_serving.runtime.mixedq_timedb import fingerprint
 from tools.mixedq_scheduler32 import CAP, workload
@@ -31,7 +33,38 @@ def upstream_module(source):
     return upstream
 
 
-def run(source, upstream, checkpoint, corpus, batch, count, out, seed):
+def observe_m2t(stack, cls, state, torch):
+    """Count native slot updates without changing inputs or returned tensors."""
+    native_decode = cls._joint_decode_slot_packed
+    native_generate = cls.flowblock_joint_generate_packed
+
+    def decode(self, logits, tokens, prompt, post_edit, finished, active):
+        result = native_decode(self, logits, tokens, prompt, post_edit, finished, active)
+        if state["measuring"]:
+            mask = self.decoder.mask_id
+            changed = (tokens == mask) & (result[0] != mask) & ~prompt
+            updating = (active & ~finished).unsqueeze(1)
+            state["updates"].append((changed & updating).sum())
+        return result
+
+    def generate(self, *args, **kwargs):
+        result = native_generate(self, *args, **kwargs)
+        if state["measuring"]:
+            metrics, = self.last_generation_metrics
+            forwards = metrics["total_forward_calls"]
+            updates = state["updates"]
+            if forwards <= 0 or not updates:
+                raise RuntimeError("native decoder did not emit a complete measurement batch")
+            state["counts"].append(dict(decoder_forwards=forwards,
+                                        m2t=int(torch.stack(updates).sum().item())))
+            updates.clear()
+        return result
+
+    stack.enter_context(patch.object(cls, "_joint_decode_slot_packed", decode))
+    stack.enter_context(patch.object(cls, "flowblock_joint_generate_packed", generate))
+
+
+def run(source, upstream, checkpoint, corpus, batch, count, out, seed, *, m2t_probe=False):
     import torch
     from transformers import AutoTokenizer
 
@@ -64,6 +97,7 @@ def run(source, upstream, checkpoint, corpus, batch, count, out, seed):
     args.padded_gen_lens = [CAP]*len(inputs)
     batches = []
     clocks = {}
+    observation = {"measuring": False, "updates": [], "counts": []}
     native_trange = upstream.trange
 
     def timed_trange(*values, **options):
@@ -77,24 +111,25 @@ def run(source, upstream, checkpoint, corpus, batch, count, out, seed):
                 if i == warm:
                     torch.cuda.synchronize()
                     clocks["measurement"] = perf_counter()
+                observation["measuring"] = m2t_probe and i >= warm
                 start = perf_counter()
                 yield i
                 torch.cuda.synchronize()
                 if i >= warm:
                     batches.append(dict(offset=i-warm, n=min(batch, len(inputs)-i),
                                         wall_seconds=perf_counter()-start))
+            observation["measuring"] = False
             clocks["finish"] = perf_counter()
 
         return measured()
 
-    # Only observe the outer evaluation loop; the upstream generation path is untouched.
-    upstream.trange = timed_trange
-    try:
+    with ExitStack() as stack:
+        stack.enter_context(patch.object(upstream, "trange", timed_trange))
+        if m2t_probe:
+            observe_m2t(stack, upstream.FlowBlockJointDiffusionLLM, observation, torch)
         os.chdir(source)
         upstream.set_seed(seed)
         upstream.run_benchmark(1, 0, 0, tokenizer, args)
-    finally:
-        upstream.trange = native_trange
     if len(batches) != count//batch or sum(b["n"] for b in batches) != count:
         raise RuntimeError("native evaluator did not execute the full static measurement")
     with (out/"upstream.jsonl").open() as f:
@@ -113,6 +148,14 @@ def run(source, upstream, checkpoint, corpus, batch, count, out, seed):
                    capped_output_tokens=sum(min(n, CAP) for n in measured_lengths),
                    capped_output_tokens_per_s=sum(min(n, CAP) for n in measured_lengths)/wall,
                    batches=batches)
+    if m2t_probe:
+        counts = observation["counts"]
+        if len(counts) != len(batches):
+            raise RuntimeError("native observation count does not match the timed batch count")
+        m2t = sum(c["m2t"] for c in counts)
+        forwards = sum(c["decoder_forwards"] for c in counts)
+        summary["m2t_probe"] = dict(batches=counts, m2t=m2t, decoder_forwards=forwards,
+                                    tpf=m2t/forwards, wall_is_instrumented=True)
     with (out/"summary.json").open("x") as f:
         json.dump(summary, f, indent=2)
 
@@ -127,6 +170,7 @@ def main():
     parser.add_argument("--request-count", type=int, default=2048)
     parser.add_argument("--seed", type=int, default=20261206)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--m2t-probe", action="store_true")
     args = parser.parse_args()
     source = args.source.resolve(strict=True)
     if not args.check and (not all((args.checkpoint, args.corpus, args.out, args.batch_size))
@@ -136,7 +180,8 @@ def main():
     upstream = upstream_module(source)
     if not args.check:
         run(source, upstream, args.checkpoint.resolve(strict=True), args.corpus.resolve(strict=True),
-            args.batch_size, args.request_count, args.out.resolve(), args.seed)
+            args.batch_size, args.request_count, args.out.resolve(), args.seed,
+            m2t_probe=args.m2t_probe)
 
 
 if __name__ == "__main__":
