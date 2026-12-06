@@ -16,5 +16,19 @@ Mixed-Q policy reference: `mixedq-llada-edge-r2-20261206` (base `f632bffd1e`), f
 - `profile.sh GPU BS ROW_LIMIT SHAPES LABEL` uses the existing state-restored spread sampler: model forward and sampler settlement inside the timed iteration, KV snapshot restore outside. Both physical row count and CUDA forward time are retained. Host-stored snapshots are not host-offloaded serving KV.
 - Initial qualification command: `bash experiments/gemma-serving/profile.sh 0 64 2304 4 gm-fifo64-pilot-v1`. Record actual coverage and OOM separately. Four selected shapes are only a pilot; `--requests 64` is opt-in and does not expand the historical default grid.
 - Inputs: `TIMEDB_SEED=20261203`, 64 train + 64 holdout, each exactly 256 tokens. The expanded manifests preserve every old prompt and sampler seed in the 32+32 manifest. Only train states build the initial time slice.
-- A request's response curve depends on state and legal budget, not the batch-size label. To qualify BS64 for planning, check the coverage of its observed `(M,U,D,k,q)` and record predicted and observed M2T for the actual waves; do not interpret a timing cell as a response sample.
+- **Do not resample single-request TPF at any BS.** Reuse the Gemma 180-question response index on n164 (`results/response-extension-20261201/index-180.json`, SHA-256 `a90ddb595f59dd41273b7bf6e970a576257b587fba385596f29d150c4b5dcb65`). All 540 indexed file hashes were verified; all recorded decision snapshots were settled, nonterminal, marked mother unchanged, and had exactly the four base probes plus 512 iff open-legal or tail-usable. Frozen90: 5,499 states / 22,224 probes / 228 Q512; extension90: 1,224 / 4,902 / 6. Archive verification did not invoke a model. Measure realized batch M2T during the normal FIFO run from existing counters, without counterfactual probes.
+- **FIFO input authority:** n164 `fixed-batch-edge-r2-include-zero-n64-h4/b64/n64/1-tuned_decoder_moe/{environment,summary}.json`. Use exactly the registered extension90 corpus (`samples.json` SHA-256 `316dad3b6584e48322e4ae9dd78dd1f87b00ab6cfa03f0d622880da7a73a9818`). Replay the same ordered user texts at every BS: one `Random(20261206).shuffle` in original corpus order, cyclic, starting at ordinal zero separately for warmup and measurement. SHA-256 of the 90 task indices in compact JSON: `b9d2da03e78e0cde17df49f9c16d259adef2e2a250e740d8c9e0ac621747ed65`. All serving arms share the native Gemma template and token IDs, not LLaDA vocabulary IDs. Stop at model EOS or 512 generated tokens; do not pad or truncate the text to the TimeDB fixture's 256-token prompt. This 512 output cap is unrelated to the archived Gemma single-request response trajectory cap of 1024.
 - Status: no verified finite-FIFO three-arm results yet; do not plot historical single-request TPF as serving TPF.
+
+Speed fixture parity on H800-4: `check_speed_replay.py` compared
+`gemma-timedb-host-exact-retest-h4-1204-run/profile` against
+`gm-sampling-parity-1206-h4/profile`, using
+`gm-sampling-parity-h4-two-shapes-1206.jsonl`. Inputs, per-request offers
+and actual Q, state IDs, visibility, transition hashes and forward counts
+matched on all 13 repeats of both shapes. Median times below exclude warmup;
+these are timing-fixture checks, not FIFO throughput results.
+
+| BS32 case | Actual Q | Decoder forward old / replay (ms) | Whole iteration old / replay (ms) |
+|---|---:|---:|---:|
+| S-773 joint writeback | 4322 | 382.42 / 380.90 | 1038.48 / 1036.55 |
+| S-698 head | 4357 | 382.83 / 382.44 | 1013.45 / 1040.22 |
