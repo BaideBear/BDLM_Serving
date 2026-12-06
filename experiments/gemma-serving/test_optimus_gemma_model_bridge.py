@@ -724,7 +724,7 @@ class OptimusGemmaModelBridgeTest(unittest.TestCase):
                 q_start_loc=[0, 8],
                 history_lengths=[0, 0],
                 block_offsets=None,
-                attn_metadata=None,
+                attn_metadata=SimpleNamespace(block_offsets=torch.empty(0, dtype=torch.int32)),
                 cache_config=SimpleNamespace(block_size=1),
                 is_decoding=False,
             )
@@ -732,7 +732,9 @@ class OptimusGemmaModelBridgeTest(unittest.TestCase):
         with cpu_grouped_mm():
             offer(mixed, 0, seeds[0])
             offer(mixed, 1, seeds[1])
-            prepared = mixed.prepare_inputs_for_generation(None, context=mixed_context())
+            context = mixed_context()
+            prepared = mixed.prepare_inputs_for_generation(None, context=context)
+            self.assertIs(prepared["attn_metadata"], context.attn_metadata)
             self.assertEqual(prepared["q_seqlens"], [5, 3])
             self.assertEqual(prepared["q_start_loc"], [0, 5])
             self.assertEqual(
@@ -766,7 +768,10 @@ class OptimusGemmaModelBridgeTest(unittest.TestCase):
                 "packed_lifecycle_dynamic_cache",
             )
             mixed_hidden = mixed.forward(**prepared)
-            mixed_logits = mixed.get_logits(mixed_hidden)
+            with self.assertRaisesRegex(bridge_module.OptimusGemmaModelBridgeError,
+                                        "original block-tail rows"):
+                mixed.get_logits(mixed_hidden.flip([1]))
+            mixed_logits = mixed.get_logits(mixed_hidden[0][None])
 
         self.assertEqual(tuple(mixed_hidden.shape), (1, 16, 16))
         self.assertEqual(tuple(mixed_logits.shape), (1, 16, 64))

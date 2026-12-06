@@ -1174,7 +1174,7 @@ class OptimusGemmaModelBridge(ModelSlot):
                 input_ids=decode.token_ids,
                 position_ids=decode.positions,
                 past_key_values=decode.encoder_cache,
-                attn_metadata=None,
+                attn_metadata=context.attn_metadata,
                 self_conditioning_logits=None,
                 self_conditioning_mask=None,
                 decoder_attention_mask=None,
@@ -1216,6 +1216,9 @@ class OptimusGemmaModelBridge(ModelSlot):
         **kwargs,
     ):
         """Run exactly one packed HF decoder call with per-rid resident KV."""
+        # GraphRunner needs the native page table before calling this method.
+        # The packed decoder uses request-local KV and the plan's row spans.
+        kwargs.pop("attn_metadata", None)
         if plan.encoder_cache is not past_key_values:
             raise OptimusGemmaModelBridgeError(
                 "forward past_key_values changed under native plan"
@@ -1395,10 +1398,23 @@ class OptimusGemmaModelBridge(ModelSlot):
         kind = pending[0]
         if kind == "prefill":
             _, prefill_plan, full_hidden, suffix_hidden = pending
+            native_rows = None
             if hidden_states is not full_hidden:
-                raise OptimusGemmaModelBridgeError(
-                    "get_logits called with a foreign native prefill hidden state"
-                )
+                # Native DLLM slice_outputs gathers the last physical block
+                # per request before calling get_logits on prefill.
+                pieces = []
+                for start, length in zip(prefill_plan.original_q_starts,
+                                         prefill_plan.original_q_lengths, strict=True):
+                    if length < self.block_length and len(prefill_plan.requests) > 1:
+                        raise OptimusGemmaModelBridgeError("short native batched prefill")
+                    end = start + length
+                    pieces.append(torch.arange(max(start, end - self.block_length), end,
+                                               device=full_hidden.device))
+                native_rows = torch.cat(pieces)
+                if not torch.equal(hidden_states, full_hidden.index_select(1, native_rows)):
+                    raise OptimusGemmaModelBridgeError(
+                        "native prefill hidden states differ from the original block-tail rows"
+                    )
             suffix_logits = super().get_logits(suffix_hidden)
             if suffix_logits.ndim != 3 or suffix_logits.shape[0] != 1:
                 raise OptimusGemmaModelBridgeError(
@@ -1449,7 +1465,7 @@ class OptimusGemmaModelBridge(ModelSlot):
                     "native prefill suffix logits did not consume all rows"
                 )
             self._pending = None
-            return full_logits
+            return full_logits if native_rows is None else full_logits.index_select(1, native_rows)
 
         _, plan, pending_hidden = pending
         if hidden_states is not pending_hidden:
