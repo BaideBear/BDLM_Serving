@@ -229,11 +229,38 @@ def test_prefix_alias_index_audit_rejects_incomplete_isolation(
     candidate = dict(base, prefix_alias_index_waves=32, prefix_alias_reused_slots=100)
     monkeypatch.setattr(trace_report, "_matched_host_kv_windows",
                         lambda _: ({}, (), [(0, candidate, control)]))
+    monkeypatch.setattr(trace_report, "first_window_prefill_tail", lambda *args: {})
     assert trace_report.audit_prefix_alias_index("indexed", "control")["windows"][0]["checked_slots"] == 200
     candidate.update(candidate_delta)
     control.update(control_delta)
     with pytest.raises(ValueError, match="prefix alias index"):
         trace_report.audit_prefix_alias_index("indexed", "control")
+
+
+def test_first_window_prefill_tail_keeps_the_slow_wave_and_matches_prompt_groups(tmp_path):
+    candidate, control = tmp_path / "candidate", tmp_path / "control"
+    candidate.mkdir()
+    control.mkdir()
+    ref = [dict(round=i, actual_Q=100, prefill_Q=80, prefill_group_q=[50, 30],
+                M2T=10, committed=5, prefill_ms=2., wall_ms=5.) for i in range(32)]
+    trial = [dict(w, wall_ms=4.) for w in ref]
+    trial[1].update(prefill_ms=202., wall_ms=204.)
+
+    def write(directory, waves):
+        (directory / "rounds.jsonl").write_text("".join(json.dumps(w) + "\n" for w in waves))
+
+    write(control, ref)
+    write(candidate, trial)
+    result = trace_report.first_window_prefill_tail(candidate, control, 264., 64.)
+    assert result["total_prefill_delta_ms"] == 200.
+    assert result["median_paired_wall_delta_ms"] == -1.
+    assert result["max_abs_prefill_delta_wave"]["wave"] == 1
+    with pytest.raises(ValueError, match="prefill ledger"):
+        trace_report.first_window_prefill_tail(candidate, control, 64., 64.)
+    trial[1]["prefill_group_q"] = [40, 40]
+    write(candidate, trial)
+    with pytest.raises(ValueError, match="identical per-wave work"):
+        trace_report.first_window_prefill_tail(candidate, control, 264., 64.)
 
 
 @pytest.mark.parametrize("mode", ["True", "False"])

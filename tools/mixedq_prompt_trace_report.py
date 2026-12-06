@@ -427,6 +427,38 @@ def audit_layout_phases(candidate, control):
     return dict(**info, diagnostic_only=True, windows=rows)
 
 
+def first_window_prefill_tail(candidate, control, candidate_total, control_total):
+    def load(directory, total):
+        with (directory / "rounds.jsonl").open() as raw:
+            waves = [json.loads(line) for line in raw]
+        if ([w["round"] for w in waves] != list(range(32))
+                or any(not isfinite(w[k]) or w[k] < 0 for w in waves for k in ("prefill_ms", "wall_ms"))
+                or not isclose(sum(w["prefill_ms"] for w in waves), total, abs_tol=0.01)):
+            raise ValueError("first-window waves do not reconcile with the prefill ledger")
+        return waves
+
+    pairs = list(zip(load(candidate, candidate_total), load(control, control_total), strict=True))
+    match = ("actual_Q", "prefill_Q", "prefill_group_q", "M2T", "committed")
+    if any(any(c[k] != ref[k] for k in match) for c, ref in pairs):
+        raise ValueError("first-window prefill tail requires identical per-wave work")
+
+    def prefill_delta(pair):
+        c, ref = pair
+        return c["prefill_ms"] - ref["prefill_ms"]
+
+    c, ref = max(pairs, key=lambda pair: abs(prefill_delta(pair)))
+    return dict(
+        waves=len(pairs),
+        median_paired_wall_delta_ms=median(c["wall_ms"] - ref["wall_ms"] for c, ref in pairs),
+        total_prefill_delta_ms=candidate_total-control_total,
+        max_abs_prefill_delta_wave=dict(
+            wave=c["round"], prompt_q=c["prefill_Q"], prompt_groups_q=c["prefill_group_q"],
+            candidate_prefill_ms=c["prefill_ms"], control_prefill_ms=ref["prefill_ms"],
+            candidate_wall_ms=c["wall_ms"], control_wall_ms=ref["wall_ms"],
+        ),
+    )
+
+
 def audit_prefix_alias_index(candidate, control):
     info, keys, windows = _matched_host_kv_windows((candidate, control))
     rows = []
@@ -446,6 +478,9 @@ def audit_prefix_alias_index(candidate, control):
 
         rows.append(dict(first_wave=start, **{k: c[k] for k in keys}, reused_prefix_slots=reused,
                          checked_slots=checked, candidate=per_wave(c), control=per_wave(ref)))
+        if start == 0:
+            rows[-1]["prefill_tail"] = first_window_prefill_tail(
+                candidate, control, c["standalone_prefill_wall_ms"], ref["standalone_prefill_wall_ms"])
     return dict(**info, windows=rows)
 
 
