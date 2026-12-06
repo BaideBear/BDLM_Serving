@@ -1,0 +1,22 @@
+{
+  "run": "gm-mixedq-fifo-bs8-drainfix-v1",
+  "method": "mixedq",
+  "batch_size": 8,
+  "code_revision": "3a878e2",
+  "status": "accounting_audited_policy_parity_pending",
+  "measurement_input_sha256": "4025003d89f6c011ec7fdf45ae1465e392ef2bda923d507cc1fd7eacdaa4fdcf",
+  "result_sha256": "3b49c90e48ede395acfbe97947c77e8445f59b2d16adc6fcfeddee4204a6e37a",
+  "warmup_sha256": "e7d0e4b7c71309a57db676b757fbf60368bcdc603636cc4bad09e3bead37ece4",
+  "requests": 2048,
+  "full_waves": 3246,
+  "decoder_F": 3259,
+  "physical_Q": 1897689,
+  "participations": 26006,
+  "m2t": 533884,
+  "delivered_tokens": 62006,
+  "seconds": 830.86495654,
+  "tpf": 163.81834918686712,
+  "tokens_per_second": 74.62825277673734,
+  "mean_q": 72.97119895408751,
+  "offers": {"32":13999,"64":5588,"128":3463,"256":2956,"512":0}
+}
