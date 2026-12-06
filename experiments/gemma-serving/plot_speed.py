@@ -77,6 +77,22 @@ def assemble(records, partial):
     return cells
 
 
+def matched_margins(cells):
+    for bs in SIZES:
+        base = cells.get(("mixedq-0", bs), {})
+        for pct in (10, 20, 30):
+            arm = cells.get((f"mixedq-{pct}", bs), {})
+            row = dict(batch_size=bs, headroom_percent=pct,
+                       control_status=base.get("status", "missing"),
+                       arm_status=arm.get("status", "missing"))
+            if row["control_status"] == row["arm_status"] == "measured":
+                for k in ("tokens_per_second", "tpf", "mean_q", "physical_Q",
+                          "decoder_F", "delivered_tokens", "seconds"):
+                    if base[k] > 0:
+                        row[f"{k}_change_pct"] = 100 * (arm[k] - base[k]) / base[k]
+            yield row
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("summaries", type=Path, help="one audited JSON object per line")
@@ -89,6 +105,13 @@ def main():
     matplotlib.use("agg")
     import matplotlib.pyplot as plt
     a.output.mkdir(parents=True, exist_ok=True)
+    with (a.output / "versus-zero-margin.csv").open("w", newline="") as f:
+        fields = ("tokens_per_second", "tpf", "mean_q", "physical_Q", "decoder_F",
+                  "delivered_tokens", "seconds")
+        w = csv.DictWriter(f, fieldnames=("batch_size", "headroom_percent", "control_status",
+                           "arm_status", *(f"{k}_change_pct" for k in fields)), lineterminator="\n")
+        w.writeheader()
+        w.writerows(matched_margins(cells))
     with (a.output / "matrix.csv").open("w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(("method", "batch_size", "status", *(k for k, _ in METRICS), "run"))

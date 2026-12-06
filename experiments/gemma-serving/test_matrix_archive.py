@@ -38,3 +38,18 @@ def test_headroom_counts_use_request_participations_not_served_requests():
             row["extra_q_per_participation"]) == (1/3, 2/5, 4/5)
     with pytest.raises(ValueError, match="headroom"):
         counts(dict(r, headroom_percent=0))
+
+
+def test_matched_margin_never_compares_different_batch_or_oom():
+    compare = import_module("experiments.gemma-serving.plot_speed").matched_margins
+    control = dict(status="measured", tokens_per_second=100, tpf=4, mean_q=20,
+                   physical_Q=330, decoder_F=10, delivered_tokens=1000, seconds=10)
+    cells = {("mixedq-0", 4): control,
+             ("mixedq-10", 4): dict(control, mean_q=15, physical_Q=363),
+             ("mixedq-10", 8): control, ("mixedq-20", 4): dict(status="oom")}
+    rows = {(r["batch_size"], r["headroom_percent"]): r for r in compare(cells)}
+    assert len(rows) == 18
+    assert rows[4, 10]["mean_q_change_pct"] == -25
+    assert rows[4, 10]["physical_Q_change_pct"] == 10
+    assert "tpf_change_pct" not in rows[8, 10]
+    assert "tpf_change_pct" not in rows[4, 20]
