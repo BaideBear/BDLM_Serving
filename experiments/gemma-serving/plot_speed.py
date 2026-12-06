@@ -67,10 +67,21 @@ def main():
     for ax, (field, label) in zip(axes, METRICS):
         for (method, name), style in zip(METHODS.items(), ("o--", "s--", "D-")):
             rows = [cells.get((method, b), {}) for b in SIZES]
-            ax.plot(range(6), [r[field] if r.get("status") == "measured" else math.nan
-                               for r in rows], style, label=name)
+            values = [r[field] if r.get("status") == "measured" else math.nan
+                      for r in rows]
+            if not any(map(math.isfinite, values)):
+                continue
+            line, = ax.plot(range(len(SIZES)), values, style, label=name)
+            for x, value in enumerate(values):
+                if math.isfinite(value):
+                    dy = {"native": 7, "optimus": -15, "mixedq": 16}[method]
+                    ax.annotate(f"{value:,.2f}", (x, value), (0, dy),
+                                textcoords="offset points", ha="center",
+                                fontsize=8, color=line.get_color())
         ax.set(xticks=range(6), xticklabels=SIZES, xlabel="Maximum concurrent requests",
                ylabel=label)
+        ax.set_xlim(-.35, len(SIZES) - .65)
+        ax.set_ylim(0, ax.get_ylim()[1] * 1.12)
         ax.grid(axis="y", alpha=.22)
     axes[0].legend(frameon=False)
     ooms = [f"{METHODS[m]} BS{b}" for (m, b), r in cells.items() if r["status"] == "oom"]

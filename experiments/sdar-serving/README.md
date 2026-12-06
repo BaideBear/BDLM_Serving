@@ -1,0 +1,67 @@
+# Serving speed matrix: Gemma first, then SDAR B32
+
+## Order and acceptance
+
+1. Finish the [Gemma FIFO matrix](../gemma-serving/README.md) first. The six
+   concurrency limits are 2, 4, 8, 16, 32, 64. Record actual OOMs without
+   retries. Do not replace the archived 180-question response atlas. Missing
+   TimeDB bins, capacity skips and OOMs are not zero-time measurements.
+2. For SDAR, freeze the model, tokenizer, generation options, Mixed-Q policy
+   revision and input manifest before any measurements. Use the exact text
+   and ordering from the LLaDA BS64 speed workload, render it with SDAR's own
+   chat template, then compare the tokenized workload **across all three SDAR
+   arms**. Input hashes need not match those of a different tokenizer.
+3. Qualify the three SDAR model execution paths. Confirm `SDARForCausalLM`
+   actually runs on SGLang for the native baseline; a Transformers runner or
+   an unrelated AR architecture is not a substitute. Optimus must use its
+   original IBS selector, scheduler, batched forward, and acceptance pipeline.
+   The native upstream checkout contains `pytorch/models/sdar.py` and
+   `pytorch/configurations/sdar.py` under `engine/lmdeploy/`. File presence
+   alone does not qualify a serving run. Check block promotion, EOS and actual
+   Q rows against per-step traces. Do not add LLaDA-specific edit steps.
+4. Collect an SDAR-specific TPF atlas: the original 90 items plus the frozen
+   30 MBPP and 60 randomly selected MMLU extension items. Use the established
+   B32 native, W2, and random legal single-block-budget paths. Probe the same
+   restored state, count that forward's MASK-to-token transitions, and
+   retain 2B only where the back block can open or is already open.
+5. Collect the SDAR runtime database at fixed batch sizes, using the archived
+   shape selection protocol (up to 200 points **per batch**, not 200 requests).
+   Record physical Q, timed full forward/settlement and unsupported shapes
+   explicitly. Include small active batches needed during FIFO drain.
+6. Run the native SGLang, native Optimus, and archived-policy Mixed-Q FIFO
+   measurements for maximum live requests 16, 32, 64, 128 and 256. Request
+   budgets for Mixed-Q are 4/8/16/32 and conditional 64. Keep the same
+   warmup/measurement split, seed, EOS/output cap and refill/drain timing
+   protocol as the matched LLaDA run; archive the resolved values and hashes.
+7. Report three distinct ratios for each completed measurement: observed M2T
+   / physical decoder forwards; delivered nonspecial tokens / measured FIFO
+   wall seconds; physical decoder Q / request participations in those forwards.
+   Exclude warmup. Audit counters from source artifacts and publish aggregate
+   tables, plots, code and hashes; keep raw traces on n164.
+
+## SDAR configuration evidence
+
+The n164 checkpoint is `models/SDAR-8B-Chat-b32` under the project root.
+`config.json` identifies `SDARForCausalLM` (SHA-256
+`41cd57f096e860c654353d7aa6f4e19285159879e30d0bb984c3434d803e2f74`).
+`generation_config.json` specifies `do_sample=true`, temperature `0.6`,
+top-k `20`, top-p `0.95`, and EOS `[151645,151643]`. Pin and test the resolved
+EOS set, not just the single ID in `config.json`.
+
+At Optimus `7343a37`, `scripts/run_offline_eval.py:344` passes
+`dllm_confidence_threshold=0.9` to the engine. The script SHA-256 on n164 is
+`c9edfa5e2c472e47fc58bdce5d0830355f75fe3d4e6a7e1f63e751d32725c9a6`.
+This is direct evidence for the **Optimus confidence threshold**, not the
+FlowBlock opening condition or a claim that the checkpoint recommends 0.9.
+The checkpoint README's B4 greedy setting is for its SDAR-vs-Qwen table.
+It does not override this experiment's B32.
+
+The authors' `JetAstra/SDAR` README (blob
+`ffdb8cd00d0777abd54db2227f16b118e82cbfef`) also sets the dynamic
+threshold to `0.9` in its JetEngine and LMDeploy examples, including the
+8B chat example. Those examples use B4; this corroborates the threshold
+choice, not a B32-specific tuning result. Their reference `generate.py`
+(blob `a24d2a824bf2b3e4469d6404acf0d5a0f256fb73`) computes acceptance
+confidence using the sampled token's probability **after** temperature,
+top-k and top-p. Record the actual score definition per arm: equal numeric
+thresholds do not imply equal acceptance on different probability vectors.
