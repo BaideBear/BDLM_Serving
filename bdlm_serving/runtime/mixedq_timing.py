@@ -8,6 +8,7 @@ import time
 
 _active_forward = ContextVar("mixedq_detail_forward", default=None)
 _host_nvtx = ContextVar("mixedq_host_nvtx", default=None)
+PROMPT_SMALL_POOL_PRIME_MIBS = (0, 2, 4, 32)
 
 
 def check_allocator_timedb(calibrated, expected, *, diagnostic=False):
@@ -208,8 +209,8 @@ def prime_prompt_small_pool(device, mib):
     """Populate native small-pool capacity on the current inference stream."""
     import torch
 
-    if type(mib) is not int or mib not in (0, 32):
-        raise ValueError("small-pool diagnostic accepts 0 or 32 MiB")
+    if type(mib) is not int or mib not in PROMPT_SMALL_POOL_PRIME_MIBS:
+        raise ValueError("unsupported small-pool diagnostic size")
     start, page = time.perf_counter_ns(), 1 << 20
     before = torch.cuda.memory_stats(device)
     # Keep all pages live at once; a loop with one temporary would reuse a single page.

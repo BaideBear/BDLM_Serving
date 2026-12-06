@@ -146,12 +146,17 @@ def audit_allocator(enabled, disabled):
                 disabled=dict(window_peak_allocated_bytes=b["window_peak_allocated_bytes"], windows=allocator_arm(b)))
 
 
-def audit_small_pool_prime(candidate, control):
+def audit_small_pool_prime(candidate, control, *, prime_mib=32):
+    from bdlm_serving.runtime.mixedq_timing import PROMPT_SMALL_POOL_PRIME_MIBS
+
+    if prime_mib not in PROMPT_SMALL_POOL_PRIME_MIBS or not prime_mib:
+        raise ValueError("expected a nonzero small-pool diagnostic size")
     env, summaries, provenance = _paired_allocations((candidate, control))
     arms = {}
-    for name, mib, e, summary in zip(("candidate", "control"), (32, 0), env, summaries, strict=True):
+    for name, mib, e, summary in zip(("candidate", "control"), (prime_mib, 0), env, summaries, strict=True):
         receipt = summary.get("prompt_small_pool_prime", {})
         if (e.get("allocator_timedb_diagnostic") is not None or receipt.get("mib") != mib
+                or not isfinite(receipt.get("setup_ms", -1)) or receipt.get("setup_ms", -1) < 0
                 or receipt.get("transient_active_bytes", -1) < mib * (1 << 20)
                 or not 0 <= receipt.get("reserved_small_bytes_before", -1) <=
                    receipt.get("reserved_small_bytes_after", -1)
@@ -166,6 +171,7 @@ def audit_small_pool_prime(candidate, control):
         arms[name] = dict(
             setup=receipt,
             windows=windows,
+            setup_and_measured_windows_ms=receipt["setup_ms"] + sum(w["wall_ms"] for w in summary["steady_windows"]),
             wave_one_prefill_ms=wave["prefill_ms"],
             wave_one_groups=[dict(q=g["q"], delta=g["model_allocator_delta"],
                                   model_submit=g["phases"]["model_submit"],
@@ -761,7 +767,7 @@ def main():
     modes.add_argument("--allocator-ab", action="store_true",
                        help="instead compare traced allocator enabled and disabled receipts")
     modes.add_argument("--prompt-small-pool-prime-ab", action="store_true",
-                       help="compare traced 32 MiB small-pool priming against zero priming")
+                       help="compare traced small-pool priming against zero priming")
     modes.add_argument("--prompt-scratch-ab", action="store_true",
                        help="instead compare traced prompt Q/K scratch and control receipts")
     modes.add_argument("--fa2-workspace-ab", action="store_true",
@@ -810,9 +816,11 @@ def main():
                        help="compare exact-shape projection prewarm with an input-only control")
     modes.add_argument("--host-score-only-ab", action="store_true",
                        help="compare frozen settlement with and without per-request logits views")
+    parser.add_argument("--prime-mib", type=int, default=32,
+                        help="expected nonzero size of the small-pool priming arm")
     args = parser.parse_args()
     report = (audit_allocator if args.allocator_ab else audit_prompt_scratch if args.prompt_scratch_ab
-              else audit_small_pool_prime if args.prompt_small_pool_prime_ab
+              else partial(audit_small_pool_prime, prime_mib=args.prime_mib) if args.prompt_small_pool_prime_ab
               else audit_fa2_workspace if args.fa2_workspace_ab
               else audit_joint_prelaunch if args.joint_prelaunch_ab
               else audit_prompt_metadata if args.prompt_metadata_ab

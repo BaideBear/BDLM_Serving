@@ -282,35 +282,41 @@ def test_allocator_ab_uses_same_timedb_without_weakening_other_fields(mode):
     assert reference == {"allocator": "expandable_segments:True", "model": "llada21"}
 
 
-@pytest.mark.parametrize("change", ("none", "missing_allocation", "changed_geometry", "control_allocated"))
-def test_small_pool_prime_audit_requires_observed_allocation_and_registered_prompt(monkeypatch, change):
+@pytest.mark.parametrize("prime_mib", (2, 4, 32))
+@pytest.mark.parametrize("change", ("none", "missing_allocation", "changed_geometry", "control_allocated", "wrong_mib"))
+def test_small_pool_prime_audit_requires_observed_allocation_and_registered_prompt(monkeypatch, prime_mib, change):
     page = 1 << 20
     groups = [dict(q=q, model_allocator_delta={"num_device_alloc": 0},
                    phases={"model_submit": {"wall_ms": 2., "thread_ms": 1.}}, model_stream_ms=3.)
               for q in (4834, 169)]
     wave = dict(wave=1, prefill_q=[4834, 169], prefill_ms=5., groups=groups)
-    zero = dict(mib=0, transient_active_bytes=0, reserved_small_bytes_before=2*page,
+    zero = dict(mib=0, setup_ms=0., transient_active_bytes=0, reserved_small_bytes_before=2*page,
                 reserved_small_bytes_after=2*page, device_allocs=0)
-    filled = dict(zero, mib=32, transient_active_bytes=32*page,
-                  reserved_small_bytes_after=34*page, device_allocs=16)
-    cand = dict(prompt_small_pool_prime=filled, prompt_trace=[None, wave])
-    ref = dict(prompt_small_pool_prime=zero, prompt_trace=[None, wave])
+    filled = dict(zero, mib=prime_mib, setup_ms=2.5, transient_active_bytes=prime_mib*page,
+                  reserved_small_bytes_after=(2+prime_mib)*page, device_allocs=prime_mib//2)
+    cand = dict(prompt_small_pool_prime=filled, prompt_trace=[None, wave],
+                steady_windows=[{"wall_ms": 11.}, {"wall_ms": 13.}])
+    ref = dict(cand, prompt_small_pool_prime=zero)
     if change == "missing_allocation":
         filled["transient_active_bytes"] = 0
     elif change == "changed_geometry":
         wave["prefill_q"] = [5003]
     elif change == "control_allocated":
         zero["device_allocs"] = 1
+    elif change == "wrong_mib":
+        filled["mib"] = 0
     monkeypatch.setattr(trace_report, "_paired_allocations",
                         lambda _: (({}, {}), (cand, ref), {"matched_quality_receipts": 90}))
     monkeypatch.setattr(trace_report, "allocator_arm", lambda _: [])
     if change == "none":
-        result = trace_report.audit_small_pool_prime(None, None)
+        result = trace_report.audit_small_pool_prime(None, None, prime_mib=prime_mib)
         assert result["diagnostic_only"]
         assert result["candidate"]["wave_one_groups"][1]["q"] == 169
+        assert result["candidate"]["setup"]["mib"] == prime_mib
+        assert result["candidate"]["setup_and_measured_windows_ms"] == 26.5
     else:
         with pytest.raises(ValueError, match="small-pool prime"):
-            trace_report.audit_small_pool_prime(None, None)
+            trace_report.audit_small_pool_prime(None, None, prime_mib=prime_mib)
 
 
 def test_allocator_ab_report_requires_matched_receipts_and_complete_counters(tmp_path):

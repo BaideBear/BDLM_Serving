@@ -1060,11 +1060,13 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
     allocator_history = os.environ.get("SCHEDULER_PROMPT_ALLOC_HISTORY", "")
     prime_mib = os.environ.get("SCHEDULER_PROMPT_PRIME_SMALL_POOL")
     prime_receipt = None
-    if prime_mib is not None and (prime_mib not in ("0", "32") or n != 256 or steady_windows != 2
-                                  or os.environ.get("SCHEDULER_PROMPT_ALLOC_STATS") != "1"
-                                  or os.environ.get("SCHEDULER_PROMPT_TRACE") != "1"
-                                  or allocator_history):
-        raise ValueError("small-pool diagnostic needs two traced 256-request windows without allocator stacks")
+    if prime_mib is not None:
+        from bdlm_serving.runtime.mixedq_timing import PROMPT_SMALL_POOL_PRIME_MIBS, prime_prompt_small_pool
+
+        if (prime_mib not in tuple(map(str, PROMPT_SMALL_POOL_PRIME_MIBS)) or n != 256 or steady_windows != 2
+                or os.environ.get("SCHEDULER_PROMPT_ALLOC_STATS") != "1"
+                or os.environ.get("SCHEDULER_PROMPT_TRACE") != "1" or allocator_history):
+            raise ValueError("small-pool diagnostic needs two traced 256-request windows without allocator stacks")
     if allocator_history and (os.environ.get("SCHEDULER_PROMPT_TRACE") != "1" or n != 256):
         raise ValueError("prompt allocator history requires the 256-request prompt trace")
     if os.environ.get("SCHEDULER_PROMPT_TRACE") == "1":
@@ -1247,8 +1249,6 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                 break
             if i == WARMUP:
                 if prime_mib is not None:
-                    from bdlm_serving.runtime.mixedq_timing import prime_prompt_small_pool
-
                     prime_receipt = prime_prompt_small_pool(runner.device, int(prime_mib))
                 torch.cuda.reset_peak_memory_stats(runner.device)
                 window_start = perf_counter_ns()
