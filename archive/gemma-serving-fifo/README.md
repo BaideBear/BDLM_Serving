@@ -1,0 +1,56 @@
+# DiffusionGemma: how much time should Mixed-Q spend on a larger Q budget?
+
+This is a serving-speed comparison, not a new quality evaluation or a
+reconstruction of the 180-question TPF atlas. The independent variable is the
+allowed increase in **predicted round time**, not a percentage increase in Q.
+At 0% the planner still chooses its base budgets; only the additional upgrades
+are disabled. The positive-margin arms may upgrade requests with zero predicted
+immediate gain.
+
+The four sweeps ran in order: 10%, 0%, 20%, 30%. For each cell, the FIFO
+workload uses the same ordered input texts, seed `20261206`, EOS stopping and
+512-token output cap. There are 256 real warmup requests before 2,048 timed
+requests. The batch dimension is the maximum number of active requests; the
+final drain is included. Output length and the number of decoder forwards are
+outcomes, not fixed inputs.
+
+## Measured throughput
+
+Delivered nonspecial tokens per wall-clock second. Bold marks the highest
+**measured Mixed-Q** value in each row, not a statistically established winner.
+
+| Maximum active requests | Mixed-Q 0% | Mixed-Q 10% | Mixed-Q 20% | Mixed-Q 30% | SGLang native |
+|---:|---:|---:|---:|---:|---:|
+| 2 | 53.60 | 53.43 | 53.92 | **63.38** | 92.03 |
+| 4 | 65.05 | 64.83 | 73.02 | **77.99** | 99.22 |
+| 8 | 74.95 | 75.96 | 78.21 | **84.80** | 99.68 |
+| 16 | 80.86 | 80.76 | **90.82** | 87.60 | 99.36 |
+| 32 | 80.87 | 83.41 | 90.48 | **92.33** | 98.75 |
+| 64 | OOM (timed) | OOM (warmup) | OOM (warmup) | OOM (warmup) | OOM (warmup) |
+
+All 24 Mixed-Q cells have terminal receipts: 20 complete measurements and
+four serving OOMs. In the BS64 30% run the float32 logits allocation requested
+5.71 GiB with 5.00 GiB free. No shortened run or inferred throughput is
+substituted for an OOM.
+
+Increasing the margin is not uniformly beneficial. At BS2 the 10% policy
+did not grant a single upgrade. At BS16, increasing the margin from 20% to
+30% raised M2T per forward from 380.58 to 438.32, but delivered throughput
+fell from 90.82 to 87.60. Check both the numerator and denominator before
+interpreting a change: [paired metrics versus 0%](figures/versus-zero-margin.csv).
+
+## Reading the evidence
+
+- [Three-metric comparison](figures/serving.png) and [full matrix](figures/matrix.csv):
+  TPF counts M2T per physical decoder forward across the batch. Mean Q is
+  physical decoder Q divided by request participations, not by the nominal
+  batch size. Neither measure is delivered tokens per second.
+- [Upgrade counts](figures/headroom.csv) record how many requests were
+  upgraded, including those with zero predicted immediate gain.
+- `mixedq-h<P>-bs<B>.jsonl` is a verified per-cell receipt, including
+  the stage and error digest for an observed OOM. A missing cell is never
+  interpreted as OOM. [Paired diagnostics](diagnostics/) compare the same
+  ordered inputs against 0%, without assuming identical generated tokens.
+- [Runner, auditor and plot scripts](../../experiments/gemma-serving/).
+  The aggregate figure only draws methods with measured cells; a missing
+  Optimus row is not an estimate of Optimus performance.
