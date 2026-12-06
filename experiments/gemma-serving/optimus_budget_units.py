@@ -47,6 +47,23 @@ def from_original(source, calibration):
     return GemmaChunkUnits(native)
 
 
+def from_live_scheduler(native, calibration):
+    """Bind the real engine's scheduler class to the frozen B32 calibration.
+
+    LMDeploy chooses its initial estimator files by scenario name. Gemma has
+    no upstream scenario; explicitly load the measured LLaDA calibration with
+    the same upstream factory rather than inheriting unknown default files.
+    """
+    module = import_module("scheduler.scheduler")
+    if type(native) is not module.ChunkedDecodeScheduler:
+        raise TypeError("Gemma scaling requires the live native Optimus scheduler")
+    if native._use_fix_scheduling or (native._min_chunk_size, native._max_chunk_size) != (1, 32):
+        raise ValueError("unexpected native Optimus scheduling mode or bounds")
+    if not calibration:
+        raise ValueError("Gemma needs the frozen native calibration directory")
+    return from_original(Path(module.__file__).resolve().parents[1], Path(calibration))
+
+
 def replay(wrapper, lane):
     """Read the existing LLaDA run on the cluster; return only aggregates."""
     hist = Counter()
