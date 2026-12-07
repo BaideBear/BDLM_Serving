@@ -23,6 +23,8 @@ applies numeric normalization before the same scorer and is not official.
 | LLaDA2.1-mini | Native | 16 | 1328 | 565.48 | n/a | n/a | n/a | 1186 | 1191 |
 | LLaDA2.1-mini | Native | 32 | 1344 | 728.19 | n/a | n/a | n/a | 1181 | 1188 |
 | LLaDA2.1-mini | Native | 64 | 1344 | 990.15 | n/a | n/a | n/a | 1180 | 1193 |
+| LLaDA2.1-mini | Native | 128 | 1408 | 1202.66 | n/a | n/a | n/a | 1180 | 1193 |
+| LLaDA2.1-mini | Native | 256 | 1536 | 1430.80 | n/a | n/a | n/a | 1182 | 1192 |
 | LLaDA2.1-mini | Mixed-Q, 10% | 16 | 1328 | 1284.17 | 47.14 | 331.74 | n/a | 1162 | 1173 |
 | LLaDA2.1-mini | Mixed-Q, 10% | 32 | 1344 | 1632.81 | 83.84 | 468.77 | n/a | 1173 | 1177 |
 | LLaDA2.1-mini | Mixed-Q, 10% | 64 | 1344 | 1866.66 | 144.30 | 805.77 | n/a | 1168 | 1170 |
@@ -34,9 +36,12 @@ with 2.07 GiB free. The registered holder was restored; no retry. BS256 is an
 independent registered configuration, not a retry of BS128. It also failed at
 `torch.isfinite(logits).all()` requesting 2.33 GiB, with only 540.62 MiB free.
 
-SDAR throughput counts delivered non-special tokens. LLaDA uses its scheduler's
-`committed_tps`; do not infer a native speedup until both arms' numerators and
-timing have been checked. Missing counters are not zero.
+Throughput counts non-special tokens delivered during the formal FIFO. Recounting
+every LLaDA Mixed-Q `outputs.jsonl` (including repeated requests) with the
+checkpoint tokenizer reproduced its `committed` counters exactly: 267409,
+273103, 274090, 287051, 311567. Dividing each by its measured formal duration
+reproduced `committed_tps`. Native counts the same non-special output IDs after
+stopping its clock. Missing counters are not zero.
 
 Evidence roots (relative to the n164 runtime directory):
 
@@ -44,8 +49,10 @@ Evidence roots (relative to the n164 runtime directory):
 - SDAR greedy: `gsm8k-sdar-greedy-mDF5kBp7/mixedq`. Older stochastic runs are excluded.
 - LLaDA: `gsm8k-llada-edge-X74yLVuC/qualified-bs*/b*/n*`. The outer summary proves
   the first-pass export; `1-tuned_decoder_moe/summary.json` contains the measurements.
-- LLaDA native: `gsm8k-llada-native-6OF3s8e7/native/bs16/native-gsm`.
+- LLaDA native: `gsm8k-llada-native-6OF3s8e7/native/bs*/native-gsm`. At BS16:
   After 256 warmup requests, 264,393 non-special tokens were delivered in
   467.558 s. Forward and transition counters were not exported by this run.
+  At BS256 the formal FIFO delivered 304,820 non-special tokens in 213.042 s,
+  after a separate 512-request warmup. All five batches used the same speed numerator.
 - n32 `~/sdar-gsm-score-2pKqKpPh/audit-v1-*`: per-question audit, hash of the
   scored output and of the diagnostic extractor. Raw generations remain off Git.
