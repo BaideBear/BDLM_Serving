@@ -179,6 +179,7 @@ def run_fifo(requests, backend: NativeBackend, *, max_active=1,
             m2t += wave.decoder_m2t or 0
             dispatches.append(dict(active=live_ids, admitted=tuple(admitted), completed=done_ids,
                                    decoder_forwards=len(wave.decoder_active_counts),
+                                   decoder_m2t=wave.decoder_m2t,
                                    decoder_q=wave.decoder_q,
                                    decoder_participations=sum(wave.decoder_active_counts)))
             for result in wave.completed:

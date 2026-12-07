@@ -109,6 +109,8 @@ def run(a):
         from bdlm_serving.runtime.mixedq_request_srt import _Driver
 
         tokenizer = AutoTokenizer.from_pretrained(a.checkpoint, local_files_only=True, trust_remote_code=True)
+        report["output_special_ids"] = sorted(set(tokenizer.all_special_ids) |
+                                              set(frozen.generation_eos_ids) | {frozen.mask_id})
         def save_phase(phase, result):
             nonlocal stage
             summary = metrics(result)
