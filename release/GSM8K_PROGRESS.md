@@ -21,6 +21,8 @@ applies numeric normalization before the same scorer and is not official.
 | SDAR | Native | 256 | 1536 | 492.47 | 226.97 | 6819.52 | n/a | 147 | 1184 |
 | SDAR | Mixed-Q greedy, 0% | 256 | OOM | n/a | n/a | n/a | n/a | n/a | n/a |
 | LLaDA2.1-mini | Native | 16 | 1328 | 565.48 | n/a | n/a | n/a | 1186 | 1191 |
+| LLaDA2.1-mini | Native | 32 | 1344 | 728.19 | n/a | n/a | n/a | 1181 | 1188 |
+| LLaDA2.1-mini | Native | 64 | 1344 | 990.15 | n/a | n/a | n/a | 1180 | 1193 |
 | LLaDA2.1-mini | Mixed-Q, 10% | 16 | 1328 | 1284.17 | 47.14 | 331.74 | n/a | 1162 | 1173 |
 | LLaDA2.1-mini | Mixed-Q, 10% | 32 | 1344 | 1632.81 | 83.84 | 468.77 | n/a | 1173 | 1177 |
 | LLaDA2.1-mini | Mixed-Q, 10% | 64 | 1344 | 1866.66 | 144.30 | 805.77 | n/a | 1168 | 1170 |
