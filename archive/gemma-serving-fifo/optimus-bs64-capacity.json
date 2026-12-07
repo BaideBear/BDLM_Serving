@@ -1,0 +1,13 @@
+{
+  "schema": "gemma-serving-audit-v1",
+  "method": "optimus",
+  "batch_size": 64,
+  "run": "gm-optimus-fifo-v7w-gpu4/bs64",
+  "status": "capacity_precheck",
+  "backend_launched": false,
+  "peak_memory_measured": false,
+  "planned_total_bytes": 107267703512,
+  "device_budget_bytes": 85899345920,
+  "deployment_sha256": "8b22381e352a09d124c1cd18cbae3ae4413217392deb872b57e67e5c6d1eb3a0",
+  "guard_sha256": "b15ef678dd55949c5e6783e8be216a8b598537e79930ccb5a9bb99175b881138"
+}

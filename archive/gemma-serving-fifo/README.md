@@ -191,6 +191,16 @@ Neither result implies a fully packed decoder. BS64 stopped **before GPU
 launch**: estimated reservation 107,267,703,512 bytes versus 85,899,345,920
 allowed. This is not a measured OOM and supplies no throughput point.
 
+At BS32 the original Optimus run completed both request phases but its
+summary rejected a peak physical decoder width of 22. An [independent audit
+of that sealed run](diagnostics/optimus-bs32-v7w-max-live.md) verified peak
+**client** concurrency of 32, 256 warmups and 2,048 timed requests. The
+point in the figure is **60.42 TPF, 99.24 delivered tokens/s, 122.41 actual
+Q per participation**. The original failed guard is unchanged. At BS64 the
+[preflight receipt](optimus-bs64-capacity.json) has no TPF or speed value.
+Rebuild the complete status matrix and figure with
+`python -m experiments.gemma-serving.plot_speed archive/gemma-serving-fifo archive/gemma-serving-fifo/figures`.
+
 Input audit with the frozen FIFO contract and checkpoint tokenizer: prompt
 lengths are 52 to 440 tokens in both phases. No prompt is an exact multiple
 of the 256-token physical block. The warmup contains 24 of 256 requests

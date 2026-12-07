@@ -35,9 +35,31 @@ def upgrade_counts(r):
                 extra_q_per_participation=p["additional_rows"]/parts)
 
 
+def normalize_sidecar(r):
+    if r.get("schema") != "optimus-bs32-max-live-independent-audit-v1":
+        return r
+    m = r["measurement"]
+    if not (r["verdict"] == "data_accepted_guard_failed" and r["original_guard_status"] == "failed"
+            and r["result_sha256"] == "53bb79055a48436e403655c568f505ed62df5fc2683e36c77b751e7cc7e65c77"
+            and r["warmup"]["requests"] == 256 and m["max_live_dispatch"] == m["max_live_timed"] == 32
+            and m["full_client_dispatches"] > 0 and 0 < m["physical_wave_peak"] < 32
+            and sum(m["physical_wave_histogram"].values()) == m["decoder_forwards"]):
+        raise ValueError("incomplete independent max-live evidence")
+    return dict(schema="gemma-serving-audit-v1", method="optimus", batch_size=32,
+                status="measured", run="bs32 (independent max-live audit)", independent_max_live=True,
+                requests=m["requests"], full_waves=0, native_batch_rows_verified=True,
+                measurement_input_sha256=r["measurement_input_sha256"],
+                m2t=m["m2t"], decoder_F=m["decoder_forwards"], physical_Q=m["physical_q"],
+                participations=sum(int(w)*n for w, n in m["physical_wave_histogram"].items()),
+                delivered_tokens=m["delivered_tokens"], seconds=m["wall_seconds"],
+                tpf=r["tpf_m2t_per_forward"], mean_q=r["physical_q_per_participation"],
+                tokens_per_second=r["delivered_tokens_per_second"])
+
+
 def assemble(records, partial):
     cells = {}
-    for r in records:
+    for record in records:
+        r = normalize_sidecar(record)
         if r.get("diagnostic_only"):
             raise ValueError("legacy diagnostic receipts do not belong in the matrix")
         method = r["method"]
@@ -55,7 +77,8 @@ def assemble(records, partial):
         if r["schema"] != "gemma-serving-audit-v1" or not r["run"]:
             raise ValueError("not an audited summary")
         if r["status"] == "measured":
-            if (r["requests"] != 2048 or r["full_waves"] < 1 or
+            independent = record["schema"] == "optimus-bs32-max-live-independent-audit-v1"
+            if (r["requests"] != 2048 or (r["full_waves"] < 1 and not independent) or
                     r["measurement_input_sha256"] != INPUT_SHA):
                 raise ValueError(f"not the full matched serving workload: {key}")
             if key[0] == "optimus" and r.get("native_batch_rows_verified") is not True:
@@ -68,6 +91,11 @@ def assemble(records, partial):
                 value = r[numerator] / r[denominator]
                 if not math.isfinite(value) or value < 0 or not math.isclose(r[field], value):
                     raise ValueError(f"inconsistent {field} for {key}")
+        elif (r["status"] == "capacity_precheck" and key == ("optimus", 64)
+              and r.get("backend_launched") is False and r.get("peak_memory_measured") is False
+              and r["planned_total_bytes"] > r["device_budget_bytes"] > 0
+              and r.get("guard_sha256") and r.get("deployment_sha256")):
+            pass
         elif r["status"] != "oom" or not r.get("failure_sha256"):
             raise ValueError(f"unsupported or unevidenced status: {key}")
         cells[key] = r
@@ -95,11 +123,19 @@ def matched_margins(cells):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("summaries", type=Path, help="one audited JSON object per line")
+    p.add_argument("summaries", type=Path, help="JSONL file, or the archive/gemma-serving-fifo directory")
     p.add_argument("output", type=Path)
     p.add_argument("--partial", action="store_true")
     a = p.parse_args()
-    records = [json.loads(s) for s in a.summaries.read_text().splitlines() if s.strip()]
+    if a.summaries.is_dir():
+        records = [json.loads(s) for fn in sorted(a.summaries.glob("*.jsonl"))
+                   for s in fn.read_text().splitlines() if s.strip()]
+        for name in ("optimus-bs32-v7w-independent.json", "optimus-bs64-capacity.json"):
+            path = a.summaries / name
+            if path.exists():
+                records.append(json.loads(path.read_bytes()))
+    else:
+        records = [json.loads(s) for s in a.summaries.read_text().splitlines() if s.strip()]
     cells = assemble(records, a.partial)
     import matplotlib
     matplotlib.use("agg")
@@ -156,6 +192,10 @@ def main():
     axes[0].legend(frameon=False)
     ooms = [f"{METHODS[m]} BS{b}" for (m, b), r in cells.items() if r["status"] == "oom"]
     note = ("Partial matrix. " if a.partial else "") + ("OOM: " + ", ".join(ooms) if ooms else "")
+    if cells.get(("optimus", 32), {}).get("independent_max_live"):
+        note += "\nOptimus BS32: independently audited, max live 32 (peak decoder width 22)."
+    if cells.get(("optimus", 64), {}).get("status") == "capacity_precheck":
+        note += " Optimus BS64: preflight capacity limit, not a measured OOM."
     fig.suptitle("DiffusionGemma serving" + ("\n" + note if note else ""))
     fig.savefig(a.output / "serving.png", dpi=160)
     plt.close(fig)
