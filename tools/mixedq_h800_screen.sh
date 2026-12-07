@@ -7,6 +7,13 @@ mkdir "$RESULT_DIR"
 RESULT_DIR=$(cd "$RESULT_DIR" && pwd)
 cd "$(dirname "$0")/.."
 entry=${MIXEDQ_ENTRY:-tools.mixedq_attention_smoke}
+if [[ $entry == experiments.sdar-serving.mixedq_model_smoke ||
+      ( $entry == tools.mixedq_timedb_profile && ${1:-} == sdar ) ]]; then
+  CUDA_VISIBLE_DEVICES="" PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" \
+    "$MIXEDQ_PY" -B -m experiments.sdar-serving.profile_preflight \
+    --checkpoint "${CHECKPOINT:?}" --checkout "${SGLANG_CHECKOUT:?}" --inputs "${TIMEDB_INPUT_MANIFEST:?}" \
+    --plugin-root "${SDAR_PLUGIN_ROOT:?}" --upstream "${SDAR_UPSTREAM_MODEL:?}" > "$RESULT_DIR/preflight.json"
+fi
 if [[ $entry == tools.mixedq_llada_sampler_probe ]]; then
   : "${CHECKPOINT:?model checkpoint}"
   [[ -r "$CHECKPOINT/config.json" && $# == 1 && $1 == sample ]]
@@ -213,6 +220,7 @@ if [[ $entry == tools.mixedq_moe_width ]]; then
   exit 0
 fi
 case "$entry" in
+  experiments.sdar-serving.mixedq_model_smoke) ;;
   experiments.gemma-serving.mixedq_cli|experiments.gemma-serving.native_cli) ;;
   tools.mixedq_llada_sampler_probe) ;;
   tools.mixedq_gemma_load_grid|tools.mixedq_gemma_packed_check|tools.mixedq_gemma_decision_audit|tools.mixedq_gemma_wave_replay|tools.mixedq_workload|tools.mixedq_scheduler_smoke|tools.mixedq_decoder_grid|tools.mixedq_attention_path|integrations.sglang.gemma_runner_probe) ;;
@@ -220,6 +228,12 @@ case "$entry" in
   *) exit 2 ;;
 esac
 sha256sum "${entry//./\/}.py" bdlm_serving/runtime/mixedq*.py > "$RESULT_DIR/code.sha256"
+if [[ $entry == experiments.sdar-serving.mixedq_model_smoke ||
+      ( $entry == tools.mixedq_timedb_profile && ${1:-} == sdar ) ]]; then
+  sha256sum experiments/sdar-serving/{srt_wave,timedb_case,atlas_sampler,atlas_sampler_backend,mixedq_model_smoke}.py \
+    "$SDAR_PLUGIN_ROOT"/mixedq_sdar_models/{__init__,sdar,qknorm}.py \
+    "$TIMEDB_INPUT_MANIFEST" >> "$RESULT_DIR/code.sha256"
+fi
 if [[ $entry == experiments.gemma-serving.* ]]; then
   sha256sum experiments/gemma-serving/{fifo_contract,native_fifo}.py \
     integrations/sglang/{gemma_runner,gemma_entry,gemma_expert_groups}.py >> "$RESULT_DIR/code.sha256"
@@ -341,7 +355,9 @@ fi
 failed=0
 for backend in "$@"; do
   args=("$backend" --out "$RESULT_DIR/$backend.json")
-  if [[ $entry == experiments.gemma-serving.native_cli ]]; then
+  if [[ $entry == experiments.sdar-serving.mixedq_model_smoke ]]; then
+    args=(--checkpoint "$CHECKPOINT" --checkout "$SGLANG_CHECKOUT" --output "$RESULT_DIR/$backend.json" --execute)
+  elif [[ $entry == experiments.gemma-serving.native_cli ]]; then
     args=(--checkpoint "$CHECKPOINT" --sglang-checkout "$SGLANG_CHECKOUT" --corpus "$WORKLOAD_CORPUS"
           --batch-size "$backend" --mode fifo --out "$RESULT_DIR/fifo" --memory-mode v4)
   fi
@@ -784,6 +800,7 @@ for backend in "$@"; do
     if [[ ${TIMEDB_DENSE:-0} == 1 ]]; then args+=(--dense); fi
     if [[ ${TIMEDB_SETTLE_GEMMA_HEAD:-0} == 1 ]]; then args+=(--settle-gemma-head); fi
     if [[ ${TIMEDB_REUSE_COHORT:-0} == 1 ]]; then args+=(--reuse-cohort); fi
+    if [[ ${TIMEDB_SDAR_FIRST_OPEN:-0} == 1 ]]; then args+=(--sdar-first-open); fi
     if [[ -n ${TIMEDB_PROFILE_ROW_LIMIT:-} ]]; then args+=(--profile-row-limit "$TIMEDB_PROFILE_ROW_LIMIT"); fi
     if [[ -n ${TIMEDB_HIGH_LOAD_ABORT_MS:-} ]]; then args+=(--high-load-abort-ms "$TIMEDB_HIGH_LOAD_ABORT_MS"); fi
     if [[ -n ${TIMEDB_PREPARE_BATCH:-} ]]; then args+=(--prepare-batch "$TIMEDB_PREPARE_BATCH"); fi

@@ -14,8 +14,25 @@ from tools.mixedq_timedb_spread import TAIL, Quote
 wave = import_module("experiments.sdar-serving.srt_wave")
 
 
+def first_open_anchor(driver, illegal_state):
+    """Advance native-width single-head steps, stopping at the first legal 2B."""
+    for step in range(1, 259):
+        states = [live.state.controller for live in driver.live]
+        if any(state.done for state in states):
+            raise illegal_state("a request terminated before the registered cohort reached a legal Q64")
+        eligible = [i for i, state in enumerate(states) if 64 in state.menu()]
+        if eligible:
+            return dict(preparation_steps=step, eligible_requests=eligible,
+                        gate_evidence=[dict(head=states[i].head, **{
+                            k: states[i].gate[k] for k in ("num", "den", "complete", "fired")
+                        }) for i in eligible])
+        if step < 258:
+            wave.execute(driver, [32] * len(states))
+    raise illegal_state("no legal Q64 in 258 real Q32 mother steps")
+
+
 @contextmanager
-def open_case(runner, config, bind, inputs, *, illegal_state):
+def open_case(runner, config, bind, inputs, *, illegal_state, first_open=False):
     driver = _Driver(runner, config, bind, {}, schedule_transport=True, backend="flashinfer_fa2",
                      prefill_backend="sglang_triton", audit_kv=False, frozen=True, single_schedule_plan=True)
     before = driver.available()
@@ -28,6 +45,7 @@ def open_case(runner, config, bind, inputs, *, illegal_state):
             if i % 16 == 0 or i == len(inputs):
                 driver.prefill()
         wave.execute(driver, [32] * len(inputs))
+        witness = first_open_anchor(driver, illegal_state) if first_open else None
         if any(live.state.controller.done for live in driver.live):
             raise illegal_state("SDAR warm anchor has already terminated")
         bases = [(deepcopy(live.state), list(live.kv_ids)) for live in driver.live]
@@ -58,6 +76,7 @@ def open_case(runner, config, bind, inputs, *, illegal_state):
                 raise RuntimeError("timed SDAR wave escaped restored slot window")
             return dict(actual_q=[e["Q"] for e in events], S_phys=plan.flat_size, **clocks,
                         transition_sha256=fingerprint([(e["updates"], e["retired"], e["done"]) for e in events]),
+                        **({"open_anchor": witness} if first_open else {}),
                         **phase_fields({"decoder": [(len(g.query_positions), g.read.kv_len) for g in plan.groups]},
                                        [g.kind for g in plan.groups], [r.block_start for r in plan.requests],
                                        {e["phase"] for e in events}, 0, any(e["retired"] or e["done"] for e in events)))

@@ -465,6 +465,8 @@ def profile_group(args, cases, prompts, config_hash, open_case, raw, resources, 
             continue
         inputs = prompts[case["split"]][:n]
         anchor = "settled-head" if args.settle_gemma_head else "first-warm-head"
+        if getattr(args, "sdar_first_open", False):
+            anchor = "first-observed-open"
         state_ids = [f'{r["prompt_sha256"]}:{anchor}:n{n}' for r in inputs]
         case_start = perf_counter()
         consecutive_slow = 0
@@ -559,7 +561,8 @@ def profile_spread(args, counts, prompts, config_hash, open_case, raw, previous,
                     continue
                 anchor_s = perf_counter()-start
                 cases, reachable = select_cases(quotes, TIERS[args.model], args.profile_row_limit, limit,
-                                                 previous=existing, blocked=blocked)
+                                                 previous=existing, blocked=blocked,
+                                                 joint_only=getattr(args, "sdar_first_open", False))
                 if not per_batch and registered+len(cases) > args.case_limit:
                     raise RuntimeError("spread profile exceeded its registered case ceiling")
                 unused += budget-len(cases)
@@ -644,6 +647,8 @@ def run(args):
         runtime.update(experts="none_dense", conditioning="none", sdar_protocol=sdar_protocol,
                        request_policy="llada-frozen-rows-p1of8-sdar-mask-only-v1",
                        snapshot="sdar-post-Q32-KV-and-request-RNG-v1")
+        if args.sdar_first_open:
+            runtime["snapshot"] = "sdar-first-observed-open-joint-only-v1"
     config_hash = fingerprint(runtime)
     args.out.mkdir()
     environment = dict(config=runtime, config_hash=config_hash, seed=args.seed, warmup=args.warmup,
@@ -692,7 +697,8 @@ def run(args):
             args.benchmark = False
             limit = max(counts)
             def exercise_sdar(runner, cfg, _, bind):
-                profile(partial(module.open_case, runner, cfg, bind, illegal_state=IllegalState))
+                profile(partial(module.open_case, runner, cfg, bind, illegal_state=IllegalState,
+                                first_open=args.sdar_first_open))
             srt.run(args, config, {}, srt.check_checkout(args.checkout, require_transport=True),
                     exercise_loaded=exercise_sdar, max_tokens=limit*(args.prompt_length+CAP)+32,
                     max_requests=limit, model_identity=("SDARForCausalLM", "mixedq_sdar_models.sdar"))
@@ -754,6 +760,8 @@ def main():
                    help="host-store the replay KV checkpoint and restore before each timed wave")
     p.add_argument("--write-input-manifest", type=Path, help="freeze tokenizer inputs before opening a GPU run")
     p.add_argument("--prompt-length", type=int, default=PROMPT)
+    p.add_argument("--sdar-first-open", action="store_true",
+                   help="profile only joint waves from the first observed legal SDAR Q64 state")
     p.add_argument("--case-limit", type=int, default=100, help="maximum attempted spread cases on this model")
     p.add_argument("--per-batch-case-limit", type=int, choices=range(1, 201), metavar="1..200",
                    help="spread cases per fixed batch including configurations from a prior profile")
@@ -771,6 +779,8 @@ def main():
     p.add_argument("--high-load-abort-ms", type=int, default=0,
                    help="end a high-Q shape after two consecutive slow post-warmup waves")
     args = p.parse_args()
+    if args.sdar_first_open and (args.model != "sdar" or args.suite != "spread" or args.prior_profile):
+        p.error("first-open needs a separate SDAR spread profile")
     if (not 0 < args.profile_row_limit <= ROW_LIMIT or min(args.high_load_abort_ms, args.prepare_batch) < 0
             or min(args.prompt_length, args.case_limit) < 1):
         p.error("invalid profiling safety envelope")

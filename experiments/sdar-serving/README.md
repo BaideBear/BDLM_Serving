@@ -120,6 +120,16 @@ Regression witness (zero-based positions in a full block): 0..7 decoded,
 are 7..14, the SDAR draw rows are 8..14. The old cold-first policy projected
 16..23. Do not merge pre-alignment pilots into this configuration's TimeDB.
 
+The ordinary timing sweep starts from the first Q32 payment. A snapshot
+without an open signal has no Q64 timing, not a zero timing. For a separate
+joint-only diagnostic set `TIMEDB_SDAR_FIRST_OPEN=1` in the same H800 guard.
+It advances the same registered input cohort with real, untimed Q32 payments
+until at least one request is legally eligible for Q64. Only vectors including
+an actual tail are timed; the gate counts and number of preparation steps go
+in each receipt. If a request terminates first, that batch has no paired
+anchor and is recorded as unavailable. Keep this cohort's hash, limits and
+timings separate from the first-warm-head spread.
+
 SDAR Optimus observes the inputs maker returned by the native engine factory.
 The engine starts once, on the same event loop as warmup, measurement and
 session release. The client supplies the frozen seed and output cap, both

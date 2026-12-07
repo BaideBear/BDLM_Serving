@@ -114,13 +114,15 @@ def _priority(points, anchors, limit, prior=()):
     return sorted(chosen, key=lambda item: (item[1], item[0]))
 
 
-def select_cases(quotes, tiers, row_limit, limit, *, previous=(), blocked=None):
+def select_cases(quotes, tiers, row_limit, limit, *, previous=(), blocked=None, joint_only=False):
     """Return distinct actual-Q and phase cases, plus counts of the attainable coordinates."""
     if not quotes or not 0 < limit <= 200 or len(previous) > limit or any(
             q.offer not in tiers or not 0 < q.rows <= q.offer or q.flags not in PHASES
             for options in quotes for q in options):
         raise ValueError("invalid fixed-batch coverage request")
     points = _reachable(quotes, tiers, row_limit)
+    if joint_only:
+        points = {key: value for key, value in points.items() if key[1] & TAIL}
     reachable = dict(Counter(PHASES[flags] for _, flags in points))
     blocked = blocked or {}
     by_offer = [{quote.offer: quote for quote in options} for options in quotes]
