@@ -90,6 +90,31 @@ def _require_total(capacity_report: dict[str, Any], *, arm: str, batch: int,
     return required
 
 
+def _select_max_tokens(args, plan, capacity_report) -> tuple[int, dict[str, Any] | None]:
+    if args.bs256_kv_pool is None:
+        return _require_total(
+            capacity_report, arm=args.arm, batch=args.batch,
+            allow_overflow=args.allow_capacity_overflow,
+        ), None
+    if plan.batch != 256:
+        raise ValueError("--bs256-kv-pool is only valid with --batch 256")
+    available = capacity_report["available"].get("available_tokens")
+    lengths = [item.templated_prompt_tokens for item in plan.measurement]
+    bounds = capacity_mod.bs256_pool_bounds(lengths, available)
+    if not bounds["valid"]:
+        raise capacity_mod.CapacityError(
+            f"BS256 bounded pool has no feasible range: {bounds}"
+        )
+    floor, ceiling = bounds["valid_range"]
+    if not floor <= args.bs256_kv_pool <= ceiling:
+        raise capacity_mod.CapacityError(
+            f"--bs256-kv-pool {args.bs256_kv_pool} is outside [{floor}, {ceiling}]; "
+            "the floor is the 256-prompt queue-window admission bound plus "
+            "64 decode tokens per request"
+        )
+    return args.bs256_kv_pool, bounds
+
+
 def _write_plan_files(output: Path, payload: dict[str, Any], queue,
                       *, tokenizer, workload, plan, capacity_report) -> None:
     output.mkdir(parents=True, exist_ok=False)
@@ -140,6 +165,7 @@ def _plan(args) -> dict[str, Any]:
             )
         except Exception as exc:
             source_error = f"{type(exc).__name__}: {exc}"
+    max_tokens, pool_bounds = _select_max_tokens(args, queue, capacity_report)
     payload = {
         "schema": "sdar-gsm-plan-v1",
         "arm": args.arm,
@@ -160,10 +186,8 @@ def _plan(args) -> dict[str, Any]:
         "min_templated_prompt_tokens": queue.min_templated_prompt_tokens,
         "max_raw_prompt_tokens": queue.max_raw_prompt_tokens,
         "max_prefix_tokens": queue.max_prefix_tokens,
-        "max_total_tokens": _require_total(
-            capacity_report, arm=args.arm, batch=args.batch,
-            allow_overflow=args.allow_capacity_overflow,
-        ),
+        "max_total_tokens": max_tokens,
+        "bs256_kv_pool_bounds": pool_bounds,
         "queue_sha256": queue.queue_sha256,
         "capacity": capacity_report,
         "source_contract": source,
@@ -204,11 +228,10 @@ def _run(args) -> dict[str, Any]:
         mem_fraction_static=args.mem_fraction_static,
         activation_reserve_gb=args.activation_reserve_gb,
     )
-    required = _require_total(
-        capacity_report, arm=args.arm, batch=args.batch,
-        allow_overflow=args.allow_capacity_overflow,
-    )
+    required, bs256_bounds = _select_max_tokens(args, queue, capacity_report)
     max_total_tokens = args.max_total_tokens or required
+    if args.max_total_tokens and args.bs256_kv_pool is not None:
+        raise ValueError("--max-total-tokens and --bs256-kv-pool are mutually exclusive")
     if max_total_tokens < required and not args.allow_capacity_overflow:
         raise capacity_mod.CapacityError(
             f"--max-total-tokens {max_total_tokens} is below the templated-prompt "
@@ -271,6 +294,8 @@ def _run(args) -> dict[str, Any]:
         tokenizer_name=_tokenizer_name(tokenizer, args.checkpoint),
     )
     receipt["capacity"] = capacity_report
+    if bs256_bounds is not None:
+        receipt["bs256_kv_pool_bounds"] = bs256_bounds
     # Scoring is a separate gated process.  The measurement process exports
     # outputs only; it never grades, decodes during the timed interval, or
     # writes a score that could be mistaken for an in-band measurement.
@@ -448,6 +473,8 @@ def parse_args(argv=None):
     parser.add_argument("--mem-fraction-static", type=float, default=0.80)
     parser.add_argument("--activation-reserve-gb", type=float, default=4.0)
     parser.add_argument("--max-total-tokens", type=int)
+    parser.add_argument("--bs256-kv-pool", type=int,
+                        help="optional bounded KV pool for BS256 only")
     parser.add_argument("--allow-capacity-overflow", action="store_true")
     parser.add_argument("--expected-workload-sha256")
     parser.add_argument("--expected-caliber", type=Path)
@@ -466,6 +493,10 @@ def parse_args(argv=None):
         parser.error("--official-scorer is required for --mode score")
     if args.mode == "score" and args.checkpoint is None:
         parser.error("--checkpoint is required for --mode score (offline decoding)")
+    if args.bs256_kv_pool is not None and args.batch != 256:
+        parser.error("--bs256-kv-pool is only valid with --batch 256")
+    if args.bs256_kv_pool is not None and args.max_total_tokens is not None:
+        parser.error("--bs256-kv-pool and --max-total-tokens are mutually exclusive")
     return args
 
 

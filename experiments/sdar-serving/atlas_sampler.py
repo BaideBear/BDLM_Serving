@@ -220,7 +220,13 @@ class AtlasRequest:
             for block in sorted({r // B for r in mask_rows}):
                 candidates = [i for i, r in enumerate(sampled) if r in mask_rows and r // B == block]
                 take = [i for i in candidates if high[i]]
-                if not take and (not self.frozen_mixedq or block == min(mask_rows) // B):
+                if not take and getattr(self.backend, "native_block_fallback", False):
+                    # Keep native topk tie-breaking in physical B32 coordinates.
+                    scores = confidence.new_full((B,), -torch.inf)
+                    offsets = [sampled[i] % B for i in candidates]
+                    scores[offsets] = confidence[0, candidates]
+                    take = [candidates[offsets.index(int(scores.topk(1).indices[0]))]]
+                elif not take and (not self.frozen_mixedq or block == min(mask_rows) // B):
                     eligible = torch.zeros_like(confidence[0], dtype=torch.bool)
                     eligible[candidates] = True
                     scores = confidence[0].masked_fill(~eligible, -torch.inf)

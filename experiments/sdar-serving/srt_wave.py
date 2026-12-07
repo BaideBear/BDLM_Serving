@@ -53,6 +53,16 @@ class _PaidBackend:
 
     sample = ModelFacade.sdar_sample
 
+    def use_native_greedy(self):
+        self.sample = self._native_greedy
+        self.native_block_fallback = True
+
+    @staticmethod
+    def _native_greedy(logits):
+        ids = logits.argmax(dim=-1)
+        confidence = logits.softmax(dim=-1).gather(-1, ids.unsqueeze(-1)).squeeze(-1)
+        return ids, confidence
+
 
 class ServingRequest:
     def __init__(self, spec, seed, device, *, special_ids=()):

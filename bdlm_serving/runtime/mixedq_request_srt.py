@@ -136,6 +136,9 @@ def _committed_prefix(live):
 
 
 def _slot_prefix(live):
+    if environ.get("MIXEDQ_SEALED_SLOT_PREFIX", "1") == "1":
+        from .mixedq_sealed_slots import sealed_slot_prefix
+        return sealed_slot_prefix(live)
     from .mixedq_plan import MalformedReceipt
     from .mixedq_private_layout import SlotPrefix
 
@@ -211,7 +214,8 @@ def _write_slots(live, positions, reuse_slot_entries):
 
 
 def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=False, share_joint_reads=False,
-                     setwise_slot_checks=False, reuse_read_prefix=False, reuse_slot_entries=False):
+                     setwise_slot_checks=False, reuse_read_prefix=False, reuse_slot_entries=False,
+                     sealed_active_window=False):
     receipts = []
     for live, call, end in selected:
         state = live.state
@@ -221,7 +225,12 @@ def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=Fals
         # retain the nominal grant in the request record, not as an illegal 2B launch.
         q = call.requested_q if frozen else state.spec.q
         effective = min(q, B) if frozen and not tail else q
-        prefix = _committed_prefix(live) if use_prefix else None
+        if sealed_active_window:
+            from .mixedq_sealed_slots import sealed_residents
+            prefix, residents = sealed_residents(live, B)
+        else:
+            prefix = _committed_prefix(live) if use_prefix else None
+            residents = _resident_slots(live, frozen, reuse_committed, prefix, reuse_slot_entries=reuse_slot_entries)
         receipt_type = RequestReceipt if prefix is None else CommittedRequestReceipt
         prefix_option = {} if prefix is None else {"committed_prefix": prefix}
         receipts.append(receipt_type(
@@ -235,7 +244,7 @@ def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=Fals
             head_end=state.head + B,
             kv_epoch=0,  # No sharing, migration, or rebind within a request.
             writes=_write_slots(live, call.rows, reuse_slot_entries),
-            resident=_resident_slots(live, frozen, reuse_committed, prefix, reuse_slot_entries=reuse_slot_entries),
+            resident=residents,
             # Legacy smoke admitted stale rows. v1 excludes unpaid dirty KV.
             allow_dirty_reads=not frozen,
             sampler_eligible=bool(call.sampled),
@@ -338,7 +347,11 @@ class _Driver:
                  use_sampled_logits=False, use_private_layout=False, batch_uploads=False,
                  host_fa2_metadata=False, packed_decoder_readback=False,
                  prefix_ledger=False, private_device_validation=False, decoder_forward=None,
-                 unique_prompt_ownership=False, prefill_forward=None, batch_kv_reclaims=False):
+                 unique_prompt_ownership=False, prefill_forward=None, batch_kv_reclaims=False,
+                 sealed_active_window=False):
+        if sealed_active_window and not (frozen and use_committed_prefix and setwise_slot_checks and reuse_read_prefix):
+            raise ValueError("sealed active window requires frozen, private committed-prefix reads")
+        self.sealed_active_window = sealed_active_window
         self.runner, self.bind, self.report = runner, bind, report
         self.decoder_forward = decoder_forward
         self.requests = runner.req_to_token_pool
@@ -728,6 +741,8 @@ class _Driver:
             if observe_ready:
                 ready_probe.mark("before_layout")
             options = {"reuse_committed": True} if self.reuse_committed_residents else {}
+            if self.sealed_active_window:
+                options["sealed_active_window"] = True
             if self.use_committed_prefix:
                 options["use_prefix"] = True
             if self.share_joint_reads:

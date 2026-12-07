@@ -233,3 +233,40 @@ def capacity_table(
         "cap": cap,
         "rows": rows,
     }
+
+
+def bs256_pool_bounds(
+    prompt_lengths: list[int],
+    available_tokens: int | None,
+    *,
+    min_output_tokens: int = 64,
+) -> dict[str, Any]:
+    """Bound an explicit BS256 pool without using the max-prompt upper bound.
+
+    The floor is the largest contiguous 256-prompt queue window plus a small
+    decode reserve per request.  It is an operational admission floor, not a
+    proof that every request can reach its 512-token cap.  The ceiling is the
+    memory-feasibility estimate.
+    """
+    if len(prompt_lengths) < 256:
+        raise CapacityError("BS256 pool bounds require at least 256 prompt lengths")
+    if any(type(value) is not int or value <= 0 for value in prompt_lengths):
+        raise CapacityError("prompt lengths must be positive integers")
+    window_max = max(
+        sum(prompt_lengths[start:start + 256])
+        for start in range(len(prompt_lengths) - 255)
+    )
+    floor = window_max + 256 * min_output_tokens
+    ceiling = available_tokens
+    valid = ceiling is not None and floor <= ceiling
+    return {
+        "schema": "sdar-gsm-bs256-pool-bounds-v1",
+        "window_max_prompt_tokens": window_max,
+        "min_output_tokens": min_output_tokens,
+        "floor_tokens": floor,
+        "ceiling_tokens": ceiling,
+        "valid": valid,
+        "valid_range": [floor, ceiling] if valid else None,
+        "guarantee": "admission floor plus small decode reserve; not a "
+                     "512-token-cap guarantee",
+    }

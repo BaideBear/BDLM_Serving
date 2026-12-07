@@ -65,6 +65,7 @@ def _backend_class():
 
         def open(self, request):
             live = super().open(request)
+            live.state.backend.use_native_greedy()
             self.ledger[request.rid] = [0, 0, 0, 0]
             self.t2t_by_rid[request.rid] = 0
             return live
@@ -146,7 +147,10 @@ def run_mixedq(
     )
     expected_import = srt.check_checkout(Path(checkout), require_transport=True)
     receipt: dict[str, Any] = {
-        "schema": "sdar-gsm-mixedq-receipt-v1",
+        "schema": "sdar-gsm-mixedq-greedy-receipt-v2",
+        "decode": {"token": "argmax", "confidence": "unfiltered_softmax",
+                   "threshold": 0.9, "comparison": "strict_gt", "do_sample": False,
+                   "fallback": "topk1_per_eligible_physical_block", "t2t": False},
         "arm": "mixedq",
         "status": "starting",
         "gpu_started": False,
@@ -155,6 +159,7 @@ def run_mixedq(
         "unique_count": plan.unique_count,
         "cap": plan.cap,
         "headroom_percent": headroom_percent,
+        "kv_layout": "sealed-prefix-two-active-blocks-v1",
         "timing_sha256": timing_sha256,
         "gains_sha256": gains_sha256,
         "atlas_sha256": atlas_sha256,
@@ -180,6 +185,10 @@ def run_mixedq(
             frozen=True,
             audit_kv=False,
             single_schedule_plan=True,
+            use_committed_prefix=True,
+            setwise_slot_checks=True,
+            reuse_read_prefix=True,
+            sealed_active_window=True,
             backend="flashinfer_fa2",
             prefill_backend="sglang_triton",
             prefill_max_requests=16,
