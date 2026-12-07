@@ -5,8 +5,8 @@ native,8,measured,574.1196120689655,99.6794501011496,256.0,gm-native-fifo-bs8-fo
 native,16,measured,1135.995735607676,99.35933431304478,256.0,gm-native-fifo-bs16-formal-v1
 native,32,measured,2157.0121457489877,98.74578784837564,256.0,gm-native-fifo-bs32-formal-v1
 native,64,oom,,,,native-srt-fifo64-1207-v4
-optimus,2,missing,,,,
-optimus,4,missing,,,,
+optimus,2,measured,34.66768613208449,76.78930771549415,125.94332808593389,bs2
+optimus,4,measured,49.0033679105483,90.06284210131099,125.15047584844676,bs4
 optimus,8,missing,,,,
 optimus,16,missing,,,,
 optimus,32,missing,,,,

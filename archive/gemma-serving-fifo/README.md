@@ -165,6 +165,12 @@ any trailing output. Release `gm-optimus-live-v7w-1207` has manifest SHA-256
 The GPU 4 smoke passed (`gm-optimus-native-bs2-smoke-v7w`, receipt SHA-256
 `e88d0b1d42d5738a2954c96496e5515a4db6265f18ac398b2cb6490ae23ac35a`).
 Formal shard roots: `gm-optimus-fifo-v7w-gpu0` and `gm-optimus-fifo-v7w-gpu4`.
+The first audited measurements are BS2 (TPF 34.67, 76.79 delivered token/s,
+mean Q 125.94) and BS4 (49.00, 90.06, 125.15). At BS4, 92 of 7,423
+physical decoder forwards had four participants; the mean was 1.50.
+Maximum live requests is not the per-forward physical width. Both metrics
+include drain; TPF counts M2T, not final delivered output. See
+`optimus-bs{2,4}.jsonl` for the independent reconstruction and wall times.
 
 Input audit with the frozen FIFO contract and checkpoint tokenizer: prompt
 lengths are 52 to 440 tokens in both phases. No prompt is an exact multiple

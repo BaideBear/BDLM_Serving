@@ -1,0 +1,39 @@
+from importlib import import_module
+import fcntl
+from types import SimpleNamespace as NS
+
+import pytest
+
+guard = import_module("experiments.sdar-serving.gpu_handoff")
+
+
+def test_child_cannot_override_qualified_device_or_output(tmp_path):
+    for option in ("--dev", "--device=cuda:1", "--gpu", "--mode", "--", "--out"):
+        with pytest.raises(ValueError):
+            guard.child_args("atlas", 0, tmp_path, [option])
+    atlas = guard.child_args("atlas", 4, tmp_path, ["--indices", "0"])
+    assert atlas[-4:] == ["--mode", "run", "--device", "cuda:0"]
+    optimus = guard.child_args("optimus", 4, tmp_path, ["--batch-size", "32"])
+    assert optimus[-4:] == ["--mode", "smoke", "--gpu", "4"]
+
+
+def test_uuid_lease_and_cuda_runtime_must_all_agree(tmp_path, monkeypatch):
+    directory = tmp_path / "state"
+    directory.mkdir()
+    uuid = guard.UUID[4]
+    cuda = NS(device_count=lambda: 1, get_device_properties=lambda i: NS(uuid=uuid[4:]))
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", uuid)
+    with (directory / "gpu-4.lock").open("w") as lock, (directory / "other").open("w") as wrong:
+        monkeypatch.setenv("SDAR_HOLDER_FD", str(wrong.fileno()))
+        with pytest.raises(ValueError, match="lease"):
+            guard.verify_device(4, torch_module=NS(cuda=cuda), holder=tmp_path)
+        monkeypatch.setenv("SDAR_HOLDER_FD", str(lock.fileno()))
+        with pytest.raises(ValueError, match="was not locked"):
+            guard.verify_device(4, torch_module=NS(cuda=cuda), holder=tmp_path)
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert guard.verify_device(4, torch_module=NS(cuda=cuda), holder=tmp_path) == uuid
+        with pytest.raises(ValueError, match="selected by"):
+            guard.verify_device(0, torch_module=NS(cuda=cuda), holder=tmp_path)
+        cuda.get_device_properties = lambda i: NS(uuid=guard.UUID[0])
+        with pytest.raises(ValueError, match="CUDA runtime"):
+            guard.verify_device(4, torch_module=NS(cuda=cuda), holder=tmp_path)

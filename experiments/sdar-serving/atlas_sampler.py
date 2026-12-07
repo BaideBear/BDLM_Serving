@@ -20,6 +20,7 @@ import copy
 from hashlib import sha256
 from importlib import import_module
 import json
+import os
 from pathlib import Path
 import random
 
@@ -348,16 +349,18 @@ def main(argv=None):
             i not in range(180) for i in a.indices):
         p.error("paths/indices must be unique and indices must be in 0..179")
     stock_source = None
+    device_uuid = None
     if a.mode == "run":
-        if not a.allow_gpu or not a.device.startswith("cuda:") or a.output is None:
-            p.error("run requires --allow-gpu, --device cuda:N and a fresh --output directory")
+        if not a.allow_gpu or a.device != "cuda:0" or a.output is None:
+            p.error("run requires a guarded single CUDA device and a fresh --output directory")
+        device_uuid = _here_module("gpu_handoff").verify_device(int(os.environ.get("SDAR_PHYSICAL_GPU", "-1")))
         if "flow2" in a.paths and a.flow2_variant == "stock":
             # Verify immutable source before loading checkpoint weights.
             stock_source = _here_module("atlas_sampler_flow2").source_directory(a.flowblock_source)
     backend = _here_module("atlas_sampler_backend")
     protocol = backend.checkpoint_protocol(a.checkpoint)
     tok, rows, frozen = frozen_inputs(a.original, a.extension, a.checkpoint)
-    report = dict(schema="sdar-atlas-sampler-v1", inputs=frozen, protocol=protocol,
+    report = dict(schema="sdar-atlas-sampler-v1", inputs=frozen, protocol=protocol, device_uuid=device_uuid,
                   checkpoint=str(a.checkpoint.resolve()),
                   input_sources=[str(a.original.resolve()), str(a.extension.resolve())],
                   backend="raw HF SDAR per-request projection reference; not serving throughput",

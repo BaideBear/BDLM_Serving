@@ -139,6 +139,26 @@ under the Mixed-Q runtime directory hashes to
 It contains IDs, hashes, lengths and seeds, not prompts or answers. The
 540 trajectories (180 inputs times three paths) are planned, not measured.
 
+For the first GPU qualification, after Gemma has finished, run from the
+staged repository with the holder's Python. `HOLDER_PY` is the registered
+`dbo-v0112/venv/bin/python` (also the SDAR atlas interpreter). Use fresh
+output directories and absolute paths:
+
+```bash
+"$HOLDER_PY" -m experiments.sdar-serving.gpu_handoff atlas \
+  --gpu 0 --python "$HOLDER_PY" --run-dir "$FRESH_RUN" --execute -- \
+  --original "$ORIGINAL90" --extension "$EXTENSION90" --checkpoint "$SDAR" \
+  --flowblock-source "$FLOWBLOCK_CONTROLS" --indices 0
+```
+
+The guard acquires the same per-device lock as `gpu-hold`. Both the sampler
+and the SDAR Optimus smoke require its inherited, already-locked descriptor
+and verify the physical CUDA UUID on logical device zero. Qualify the three
+paths on one input before scheduling the census. In `optimus` mode,
+use the native Optimus interpreter and supply the frozen
+corpus and reference; this entry only launches a smoke, never a formal FIFO
+run. Guard restoration is not proof that a numerical qualification passed.
+
 On n164, the committed sampler and exporter were staged from `f2a5ba7`
 under `runtime/mixedq-srt-1201/sdar-atlas-f2a5ba7`. To repeat the
 input-only preflight without holding a GPU:

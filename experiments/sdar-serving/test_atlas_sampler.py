@@ -475,7 +475,8 @@ def test_mocked_cli_subset_has_explicit_target_and_is_not_full_atlas(tmp_path):
     tasks = [dict(index=i, cohort="frozen90" if i < 90 else "extension90",
                   task_id=f"synthetic/{i}", seed=17000 + i, input_ids=[1, 2, 3]) for i in range(180)]
     out = tmp_path / "new"
-    with patch.object(backend, "checkpoint_protocol", return_value=dict(mask_id=39, eos_ids=[38])), \
+    with patch.object(sampler._here_module("gpu_handoff"), "verify_device", return_value="mock"), \
+            patch.object(backend, "checkpoint_protocol", return_value=dict(mask_id=39, eos_ids=[38])), \
             patch.object(backend, "SdarBackend", side_effect=cpu_backend), \
             patch.object(sampler, "frozen_inputs", return_value=(
                 SimpleNamespace(all_special_ids=[38, 39]), tasks, dict(planned_trajectories=540))), \
@@ -757,7 +758,8 @@ def test_stock_cli_real_controller_with_cpu_model_and_fresh_subset_manifest(stoc
     out = tmp_path/"stock"
     tasks = [dict(index=0, cohort="frozen90", task_id="synthetic/0",
                   seed=17000, input_ids=[1, 2, 3])]
-    with patch.object(backend, "checkpoint_protocol", return_value=dict(mask_id=39, eos_ids=[38])), \
+    with patch.object(sampler._here_module("gpu_handoff"), "verify_device", return_value="mock"), \
+            patch.object(backend, "checkpoint_protocol", return_value=dict(mask_id=39, eos_ids=[38])), \
             patch.object(sampler, "frozen_inputs", return_value=(
                 SimpleNamespace(all_special_ids=[38, 39]), tasks, {})), \
             patch.object(backend, "SdarBackend", side_effect=cpu_backend), \

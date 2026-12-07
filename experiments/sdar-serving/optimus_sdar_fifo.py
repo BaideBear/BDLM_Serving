@@ -328,8 +328,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         fifo.require_run_permission(allow_gpu=args.allow_gpu, mode=args.mode)
         if args.gpu is None:
             raise fifo.FifoGuardError(f"--mode {args.mode} needs --gpu")
-        fifo.validate_gpu(args.gpu, allow_reserved=False)
-    except fifo.FifoGuardError as exc:
+        device_uuid = importlib.import_module("experiments.sdar-serving.gpu_handoff").verify_device(args.gpu)
+        fifo.validate_gpu(args.gpu, allow_reserved=True)
+    except (fifo.FifoGuardError, ValueError, OSError) as exc:
         print(json.dumps({"schema": SCHEMA, "ok": False, "error": str(exc)}))
         return 2
 
@@ -376,6 +377,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     payload = {
         "schema": SCHEMA,
         "status": args.mode,
+        "device_uuid": device_uuid,
         "formal_result": False,  # Native GPU counters and the serving path must be qualified first.
         "batch_size": args.batch_size,
         "engine_config": config,
