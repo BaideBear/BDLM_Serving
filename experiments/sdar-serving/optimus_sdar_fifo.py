@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import asdict
+from enum import Enum
 from hashlib import sha256
 import json
 import sys
@@ -444,7 +445,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     }
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(payload, indent=1, sort_keys=True))
+        def encode_config_value(value):
+            if isinstance(value, Enum):
+                return value.value
+            raise TypeError(f"Unexpected receipt value: {type(value).__name__}")
+
+        args.output.write_text(json.dumps(payload, indent=1, sort_keys=True,
+                                          default=encode_config_value, allow_nan=False))
     print(json.dumps({"schema": SCHEMA, "status": args.mode,
                       "output": str(args.output) if args.output else None,
                       "decoder_forwards": payload["physical_ledger"]["decoder_forwards"]},
