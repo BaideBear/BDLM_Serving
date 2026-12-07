@@ -17,6 +17,19 @@ def test_child_cannot_override_qualified_device_or_output(tmp_path):
     assert optimus[-4:] == ["--mode", "smoke", "--gpu", "4"]
 
 
+def test_mixedq_fifo_has_guard_owned_run_mode_and_independent_output(tmp_path):
+    args = guard.child_args("mixedq-fifo", 4, tmp_path, ["--indices", "1"])
+    assert args[:4] == ["-B", "-u", "-m", "experiments.sdar-serving.mixedq_cli"]
+    assert args[-7:] == [
+        "--allow-gpu", "--output", str(tmp_path / "mixedq-fifo"),
+        "--mode", "run", "--device", "cuda:0",
+    ]
+    assert str(tmp_path / "atlas") not in args
+    for option in ("--output", "--mode=check", "--allow-gpu", "--device=cuda:1"):
+        with pytest.raises(ValueError):
+            guard.child_args("mixedq-fifo", 4, tmp_path, [option])
+
+
 def test_uuid_lease_and_cuda_runtime_must_all_agree(tmp_path, monkeypatch):
     directory = tmp_path / "state"
     directory.mkdir()

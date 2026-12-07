@@ -14,7 +14,36 @@ HERE = Path(__file__).resolve().parent
 HOLDER = Path("/data1/project_data/gx-megrez-20261122/gpu-holders")
 HOLDER_PY = "/data1/project_data/gx-megrez-20261122/dbo-v0112/venv/bin/python"
 UUID = {0: "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb", 4: "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e"}
-ENTRIES = {"atlas": "atlas_sampler", "optimus": "optimus_sdar_fifo"}
+ENTRIES = {
+    "atlas": "atlas_sampler",
+    "sglang-atlas": "sglang_atlas",
+    "mixedq-fifo": "mixedq_cli",
+    "optimus": "optimus_sdar_fifo",
+}
+
+
+def scoped_compute_pids(uuid):
+    """Fail closed if the selected GPU's process roster cannot be observed."""
+    if uuid not in UUID.values():
+        raise ValueError("unknown SDAR GPU UUID")
+    command = [
+        "nvidia-smi", "-i", uuid,
+        "--query-compute-apps=gpu_uuid,pid", "--format=csv,noheader,nounits",
+    ]
+    for attempt in range(2):
+        try:
+            text = subprocess.check_output(command, text=True, timeout=30)
+            break
+        except subprocess.TimeoutExpired:
+            if attempt == 1:
+                raise
+    pids = []
+    for line in text.splitlines():
+        fields = [part.strip() for part in line.split(",")]
+        if len(fields) != 2 or fields[0] != uuid or not fields[1].isdigit():
+            raise ValueError(f"invalid GPU process roster for {uuid}")
+        pids.append(int(fields[1]))
+    return pids
 
 
 def verify_device(gpu, *, torch_module=None, holder=HOLDER):
@@ -45,9 +74,11 @@ def child_args(kind, gpu, run, args):
            for arg in args if arg.startswith("--")):
         raise ValueError("execution mode, device and output are owned by the guard")
     module = f"experiments.sdar-serving.{ENTRIES[kind]}"
-    target = run / ("atlas" if kind == "atlas" else "smoke.json")
+    target = run / ("mixedq-fifo" if kind == "mixedq-fifo" else
+                    "atlas" if kind in ("atlas", "sglang-atlas") else "smoke.json")
     return ["-B", "-u", "-m", module, *args, "--allow-gpu", "--output", str(target),
-            *(["--mode", "run", "--device", "cuda:0"] if kind == "atlas"
+            *(["--mode", "run", "--device", "cuda:0"]
+              if kind in ("atlas", "sglang-atlas", "mixedq-fifo")
               else ["--mode", "smoke", "--gpu", str(gpu)])]
 
 
@@ -75,6 +106,7 @@ def main(argv=None):
     spec = importlib.util.spec_from_file_location("_sdar_holder", HOLDER / "gpu_hold.py")
     holder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(holder)
+    holder.compute_pids = scoped_compute_pids
     run.mkdir(parents=True, exist_ok=False)
     journal = guard.Journal(run / "handoff.json", dict(kind=a.kind, gpu=a.gpu, uuid=UUID[a.gpu],
                             gpu_started=False, holder_restored=False, restoration_required=False))
