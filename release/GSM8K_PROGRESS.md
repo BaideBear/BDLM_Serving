@@ -15,11 +15,21 @@ applies numeric normalization before the same scorer and is not official.
 | SDAR | Native | 32 | 1344 | 465.03 | 39.61 | 1001.09 | n/a | 135 | 1194 |
 | SDAR | Mixed-Q greedy, 0% | 32 | 1344 | 571.20 | 67.44 | 272.96 | 0 | 195 | 1162 |
 | SDAR | Native | 64 | 1344 | 493.89 | 72.86 | 1973.06 | n/a | 136 | 1193 |
+| SDAR | Mixed-Q greedy, 0% | 64 | 1344 | 570.95 | 129.19 | 514.89 | 0 | 188 | 1152 |
 | SDAR | Native | 128 | 1408 | 491.22 | 133.09 | 3837.70 | n/a | 139 | 1183 |
+| SDAR | Mixed-Q greedy, 0% | 128 | OOM | n/a | n/a | n/a | n/a | n/a | n/a |
 | SDAR | Native | 256 | 1536 | 492.47 | 226.97 | 6819.52 | n/a | 147 | 1184 |
+| SDAR | Mixed-Q greedy, 0% | 256 | OOM | n/a | n/a | n/a | n/a | n/a | n/a |
 | LLaDA2.1-mini | Mixed-Q, 10% | 16 | 1328 | 1284.17 | 47.14 | 331.74 | n/a | 1162 | 1173 |
 | LLaDA2.1-mini | Mixed-Q, 10% | 32 | 1344 | 1632.81 | 83.84 | 468.77 | n/a | 1173 | 1177 |
 | LLaDA2.1-mini | Mixed-Q, 10% | 64 | 1344 | 1866.66 | 144.30 | 805.77 | n/a | 1168 | 1170 |
+| LLaDA2.1-mini | Mixed-Q, 10% | 128 | 1408 | 2078.13 | 265.00 | 1488.51 | n/a | 1162 | 1171 |
+| LLaDA2.1-mini | Mixed-Q, 10% | 256 | 1536 | 2215.98 | 447.37 | 2451.42 | n/a | 1150 | 1158 |
+
+At SDAR Mixed-Q BS128 the prompt-prefill finite-logits check requested 2.33 GiB
+with 2.07 GiB free. The registered holder was restored; no retry. BS256 is an
+independent registered configuration, not a retry of BS128. It also failed at
+`torch.isfinite(logits).all()` requesting 2.33 GiB, with only 540.62 MiB free.
 
 SDAR throughput counts delivered non-special tokens. LLaDA uses its scheduler's
 `committed_tps`; do not infer a native speedup until both arms' numerators and
