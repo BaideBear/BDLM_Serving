@@ -191,7 +191,9 @@ def run_mixedq(
             sealed_active_window=True,
             backend="flashinfer_fa2",
             prefill_backend="sglang_triton",
-            prefill_max_requests=16,
+            # Bound prompt logits workspace independently of the decoder roster.
+            prefill_max_requests=4 if plan.batch >= 128 else 16,
+            prefill_reduce_extrema=plan.batch >= 128,
         )
         backend = backend_cls(
             driver,

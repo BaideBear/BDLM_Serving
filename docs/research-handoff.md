@@ -2,6 +2,8 @@
 
 2026-12-08：[真实测试集 GSM8K 正式结果](../release/GSM8K_PROGRESS.md)。
 SDAR Mixed-Q 与原生均采用 greedy；旧随机版本只留作历史。LLaDA Mixed-Q 仍为 10%。
+GSM8K 的 SDAR BS128/256 已缩小 prompt 微批并用极值检查补测；原 OOM 保留。
+LLaDA 原生五档解码计数来自独立、逐请求输出一致的复跑，吞吐仍取原测速。
 
 2026-12-07：[Mixed-Q 时间余量消融](../archive/mixedq-margin-sweep/README.md)后，固定后续实验的时间余量：LLaDA 2.1-mini 为 10%，SDAR B32 为 0%，各并发档不单独选参。SDAR 保留软 Q 预算，只关闭基于时间余量的追加升档；此前的 10% SDAR 测点仍作为历史对照。
 

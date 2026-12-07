@@ -348,7 +348,7 @@ class _Driver:
                  host_fa2_metadata=False, packed_decoder_readback=False,
                  prefix_ledger=False, private_device_validation=False, decoder_forward=None,
                  unique_prompt_ownership=False, prefill_forward=None, batch_kv_reclaims=False,
-                 sealed_active_window=False):
+                 sealed_active_window=False, prefill_reduce_extrema=False):
         if sealed_active_window and not (frozen and use_committed_prefix and setwise_slot_checks and reuse_read_prefix):
             raise ValueError("sealed active window requires frozen, private committed-prefix reads")
         self.sealed_active_window = sealed_active_window
@@ -470,6 +470,7 @@ class _Driver:
             raise ValueError("setwise slot checks require frozen LLaDA receipts")
         self.setwise_slot_checks = setwise_slot_checks
         self.reduce_logit_extrema = reduce_logit_extrema
+        self.prefill_reduce_extrema = prefill_reduce_extrema
         if prefill_kv_only and not frozen:
             raise ValueError("KV-only prefill requires the frozen LLaDA request")
         self.prefill_kv_only = prefill_kv_only
@@ -1010,7 +1011,8 @@ class _Driver:
                     or logits.device != slots.device):
                 raise RuntimeError("Expected finite vocabulary logits for every requested row")
             finite_flag = _finite_logits_flag(logits,
-                                             reduce_extrema=selected is not None and self.reduce_logit_extrema,
+                                             reduce_extrema=(self.prefill_reduce_extrema if selected is None
+                                                             else self.reduce_logit_extrema),
                                              hidden_extrema=hidden_extrema)
             if defer_decoder_check:
                 self._decoder_finite_flag = finite_flag

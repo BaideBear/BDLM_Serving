@@ -71,18 +71,13 @@ def render():
             if j == 0:
                 ax.set_ylabel(model, weight="bold", fontsize=10)
             if key == "T2T count":
-                ax.set_ylim(-.25,1)
-                ax.set_yticks([0,1])
-                ax.text(.06,.70,"Native: not recorded" if i == 0 else "Not recorded",
+                if i == 0:
+                    ax.set_ylim(-.25,1)
+                    ax.set_yticks([0,1])
+                ax.text(.06,.12,"Native: not recorded" if i == 0 else "Mixed-Q: not recorded",
                         transform=ax.transAxes, fontsize=8, color="#5c6872")
-            elif model == "LLaDA2.1-mini" and key in ("TPF","Q/F"):
-                ax.text(.05,.83,"Native: not recorded",transform=ax.transAxes,
-                        fontsize=8,color="#5c6872")
-            if i == 0 and j == 0:
-                ax.text(.53,.12,"Mixed-Q: OOM\nat 128 and 256", transform=ax.transAxes,
-                        fontsize=8, color=STYLES[1][1])
     fig.text(.045,.082,"Horizontal axis: maximum concurrent requests. Speed includes repeats; scoring uses the first answer only.",fontsize=10)
-    fig.text(.045,.041,"Normalized accuracy is a format diagnostic, not the official score. Missing measurements are not plotted.",fontsize=9,color="#40515c")
+    fig.text(.045,.041,"LLaDA native counters: separate instrumented replay. Throughput: original uninstrumented runs. Normalized accuracy is not the official score.",fontsize=9,color="#40515c")
     fig.savefig(ROOT / "gsm8k-overview.png", dpi=155, facecolor="white")
     plt.close(fig)
 

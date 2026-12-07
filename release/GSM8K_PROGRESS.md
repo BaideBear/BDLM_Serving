@@ -17,14 +17,14 @@ applies numeric normalization before the same scorer and is not official.
 | SDAR | Native | 64 | 1344 | 493.89 | 72.86 | 1973.06 | n/a | 136 | 1193 |
 | SDAR | Mixed-Q greedy, 0% | 64 | 1344 | 570.95 | 129.19 | 514.89 | 0 | 188 | 1152 |
 | SDAR | Native | 128 | 1408 | 491.22 | 133.09 | 3837.70 | n/a | 139 | 1183 |
-| SDAR | Mixed-Q greedy, 0% | 128 | OOM | n/a | n/a | n/a | n/a | n/a | n/a |
+| SDAR | Mixed-Q greedy, 0% | 128 | 1408 | 564.25 | 243.08 | 1029.24 | 0 | 196 | 1161 |
 | SDAR | Native | 256 | 1536 | 492.47 | 226.97 | 6819.52 | n/a | 147 | 1184 |
-| SDAR | Mixed-Q greedy, 0% | 256 | OOM | n/a | n/a | n/a | n/a | n/a | n/a |
-| LLaDA2.1-mini | Native | 16 | 1328 | 565.48 | n/a | n/a | n/a | 1186 | 1191 |
-| LLaDA2.1-mini | Native | 32 | 1344 | 728.19 | n/a | n/a | n/a | 1181 | 1188 |
-| LLaDA2.1-mini | Native | 64 | 1344 | 990.15 | n/a | n/a | n/a | 1180 | 1193 |
-| LLaDA2.1-mini | Native | 128 | 1408 | 1202.66 | n/a | n/a | n/a | 1180 | 1193 |
-| LLaDA2.1-mini | Native | 256 | 1536 | 1430.80 | n/a | n/a | n/a | 1182 | 1192 |
+| SDAR | Mixed-Q greedy, 0% | 256 | 1536 | 539.70 | 455.95 | 1997.09 | 0 | 192 | 1156 |
+| LLaDA2.1-mini | Native | 16 | 1328 | 565.48 | 30.92 | 508.28 | 40983 | 1186 | 1191 |
+| LLaDA2.1-mini | Native | 32 | 1344 | 728.19 | 49.59 | 1006.06 | 41724 | 1181 | 1188 |
+| LLaDA2.1-mini | Native | 64 | 1344 | 990.15 | 86.86 | 1984.92 | 41231 | 1180 | 1193 |
+| LLaDA2.1-mini | Native | 128 | 1408 | 1202.66 | 144.69 | 3792.20 | 43626 | 1180 | 1193 |
+| LLaDA2.1-mini | Native | 256 | 1536 | 1430.80 | 240.05 | 6448.37 | 46675 | 1182 | 1192 |
 | LLaDA2.1-mini | Mixed-Q, 10% | 16 | 1328 | 1284.17 | 47.14 | 331.74 | n/a | 1162 | 1173 |
 | LLaDA2.1-mini | Mixed-Q, 10% | 32 | 1344 | 1632.81 | 83.84 | 468.77 | n/a | 1173 | 1177 |
 | LLaDA2.1-mini | Mixed-Q, 10% | 64 | 1344 | 1866.66 | 144.30 | 805.77 | n/a | 1168 | 1170 |
@@ -32,9 +32,29 @@ applies numeric normalization before the same scorer and is not official.
 | LLaDA2.1-mini | Mixed-Q, 10% | 256 | 1536 | 2215.98 | 447.37 | 2451.42 | n/a | 1150 | 1158 |
 
 At SDAR Mixed-Q BS128 the prompt-prefill finite-logits check requested 2.33 GiB
-with 2.07 GiB free. The registered holder was restored; no retry. BS256 is an
+with 2.07 GiB free. The registered holder was restored. BS256 was an
 independent registered configuration, not a retry of BS128. It also failed at
 `torch.isfinite(logits).all()` requesting 2.33 GiB, with only 540.62 MiB free.
+Both historical failures are retained. The two replacement runs bound prompt
+microbatches at four requests (previously 16) and reduce min/max before testing
+finiteness. Decoder concurrency, native-greedy selection, 0% headroom, and the
+BS256 KV pool (320,000 rows) did not change. The timings include prefill.
+Receipts and offline score audits: `gsm8k-sdar-prefillfix-EVLrfvKV/{mixedq,audit-v1}`.
+
+**LLaDA native counter source.** Throughput and scores refer to the original
+uninstrumented runs. TPF, Q/F and T2T use a separate same-queue JointThreshold
+replay (post-warmup decoder only, including KV-persistence forwards).
+All 6,960 measured request outputs match the originals token-for-token.
+For prompt length `P`, completion length `L` including stop, and `r=P mod 32`,
+the request decodes `K=ceil((r+L)/32)` blocks and opens `32*K-r` MASK positions.
+In every replay block zero positions remained MASK and none returned to MASK,
+so the sum of these reconstructed positions equals the measured M2T count
+(including positions in the final block beyond the delivered suffix).
+`Q=32*sum(width_f)` uses actual decoder batch widths; T2T and physical forwards
+were counted, not estimated from output length. Matching completions do not
+prove identical internal scheduling in the historical run.
+[Per-batch reconciliation](results/gsm8k/llada-native-counters.json);
+[SDAR repair receipts and scores](results/gsm8k/sdar-prefill-retest.json).
 
 Throughput counts non-special tokens delivered during the formal FIFO. Recounting
 every LLaDA Mixed-Q `outputs.jsonl` (including repeated requests) with the

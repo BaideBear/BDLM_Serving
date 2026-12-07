@@ -1,0 +1,86 @@
+{
+  "128": {
+    "measurement": {
+      "actual_q_per_participation": 9.347503579098067,
+      "completed_requests": 1408,
+      "decoder_forwards": 1015,
+      "decoder_m2t": 246730,
+      "decoder_q": 1044677,
+      "decoder_request_participations": 111760,
+      "decoder_t2t": 0,
+      "delivered_non_special": 230245,
+      "delivered_tokens_per_second": 564.2477263796459,
+      "m2t_per_participation": 2.2076771653543306,
+      "q_per_forward": 1029.2384236453202,
+      "requests_per_second": 3.4505018512564503,
+      "t2t_per_forward": 0.0,
+      "tpf": 243.08374384236453,
+      "truncations": 6,
+      "wall_seconds": 408.056584432
+    },
+    "warmup": 256,
+    "audit": {
+      "schema": "gsm8k-numeric-audit-v1",
+      "index": 0,
+      "input": "../mixedq/bs128/sdar-gsm/outputs.jsonl",
+      "input_sha256": "9c5b97fb0ac5040789be517492f8fa2223e6bf73ed9342367cce0f66441222f0",
+      "script_sha256": "396c068108722cd32b10ccc3e845a700c6f51a444861d71ee1443f1b5127d80d",
+      "counts": {
+        "total": 1319,
+        "strict": 196,
+        "normalized": 1161,
+        "answer_is_uses": 437,
+        "answer_is_correct": 365,
+        "hash_uses": 488,
+        "hash_correct": 432,
+        "boxed_uses": 378,
+        "boxed_correct": 356,
+        "last_number_uses": 16,
+        "last_number_correct": 8
+      }
+    },
+    "receipt_sha256": "2e7588997614433c2c20cd79e207e9d5cdf9019c2f610fc625dfabf2e7d1d6f4"
+  },
+  "256": {
+    "measurement": {
+      "actual_q_per_participation": 9.734119804703958,
+      "completed_requests": 1536,
+      "decoder_forwards": 590,
+      "decoder_m2t": 269013,
+      "decoder_q": 1178286,
+      "decoder_request_participations": 121047,
+      "decoder_t2t": 0,
+      "delivered_non_special": 251086,
+      "delivered_tokens_per_second": 539.7043619533479,
+      "m2t_per_participation": 2.2223846935487868,
+      "q_per_forward": 1997.0949152542373,
+      "requests_per_second": 3.301601443172229,
+      "t2t_per_forward": 0.0,
+      "tpf": 455.9542372881356,
+      "truncations": 7,
+      "wall_seconds": 465.228776531
+    },
+    "warmup": 256,
+    "audit": {
+      "schema": "gsm8k-numeric-audit-v1",
+      "index": 1,
+      "input": "../mixedq/bs256/sdar-gsm/outputs.jsonl",
+      "input_sha256": "5ad184af74c4de41c290ff663d3cc77d291f150a1bb2c09c7019242f144295ca",
+      "script_sha256": "396c068108722cd32b10ccc3e845a700c6f51a444861d71ee1443f1b5127d80d",
+      "counts": {
+        "total": 1319,
+        "strict": 192,
+        "normalized": 1156,
+        "answer_is_uses": 412,
+        "answer_is_correct": 348,
+        "boxed_uses": 400,
+        "boxed_correct": 375,
+        "hash_uses": 489,
+        "hash_correct": 425,
+        "last_number_uses": 18,
+        "last_number_correct": 8
+      }
+    },
+    "receipt_sha256": "2ed9db99443e11dc2a80460eee78ecdf5b790cffd9877a446aac350eecb13a8f"
+  }
+}

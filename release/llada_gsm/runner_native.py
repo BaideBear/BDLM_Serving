@@ -31,6 +31,9 @@ def generate_phase(engine, plan, rows, *, phase: str, seed: int, special_ids) ->
         raise ValueError(f"{phase} phase is empty")
     inputs = [list(row.input_ids) for row in rows]
     rids = [row.rid for row in rows]
+    import os
+    if phase == "measurement" and os.environ.get("LLADA_GSM_COUNTER_REPLAY") == "1":
+        (Path(os.environ["LLADA_GSM_NATIVE_RUN_DIR"]) / "measurement.enabled").touch(exist_ok=False)
     started_ns = perf_counter_ns()
     raw_outputs = engine.generate(input_ids=inputs, rid=rids, sampling_params=dict(SAMPLING))
     stopped_ns = perf_counter_ns()
