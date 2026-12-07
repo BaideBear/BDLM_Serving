@@ -1053,11 +1053,13 @@ class _Driver:
                                              **timing.finish()))
 
     def prefill(self):
+        from .mixedq_srt import prompt_prefill_end
+
         while jobs := list(islice((
             (live, tuple(range(s.cached_end, end)), end, s.cached_end)
             for live in self.live
             if not live.released and (s := live.state).cached_end < (
-                end := s.origin if self.frozen else min(s.cached_end + B, s.origin)
+                end := prompt_prefill_end(s) if self.frozen else min(s.cached_end + B, s.origin)
             )
         ), self.prefill_max_requests)):
             self.pay_prompt_jobs(jobs)

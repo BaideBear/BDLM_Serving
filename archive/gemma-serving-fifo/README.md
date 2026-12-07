@@ -172,6 +172,25 @@ Maximum live requests is not the per-forward physical width. Both metrics
 include drain; TPF counts M2T, not final delivered output. See
 `optimus-bs{2,4}.jsonl` for the independent reconstruction and wall times.
 
+The same release completed BS8 and BS16. The table compares the highest
+measured Mixed-Q throughput at each concurrency with native IBS and SGLang.
+All runs used the same 2,048 measured requests and include the final drain.
+
+| Max requests | Method | M2T per physical forward | Delivered token/s | Q per participation |
+|---:|---|---:|---:|---:|
+| 8 | Optimus IBS | 55.80 | 99.42 | 125.37 |
+| 8 | Mixed-Q 30% | 219.22 | 84.80 | 110.53 |
+| 8 | SGLang native | 574.12 | 99.68 | 256.00 |
+| 16 | Optimus IBS | 56.66 | 95.26 | 124.82 |
+| 16 | Mixed-Q 20% | 380.58 | 90.82 | 92.76 |
+| 16 | SGLang native | 1136.00 | 99.36 | 256.00 |
+
+For Optimus BS8, there were 10,980 request participations in 6,528 decoder
+forwards (mean width 1.68). At BS16 the counts were 11,450 and 6,393 (1.79).
+Neither result implies a fully packed decoder. BS64 stopped **before GPU
+launch**: estimated reservation 107,267,703,512 bytes versus 85,899,345,920
+allowed. This is not a measured OOM and supplies no throughput point.
+
 Input audit with the frozen FIFO contract and checkpoint tokenizer: prompt
 lengths are 52 to 440 tokens in both phases. No prompt is an exact multiple
 of the 256-token physical block. The warmup contains 24 of 256 requests

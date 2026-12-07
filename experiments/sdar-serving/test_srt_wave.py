@@ -95,3 +95,40 @@ def test_fifo_admission_preserves_partial_prompt_and_seed(length):
     if length != 32:
         with pytest.raises(ValueError, match="TimeDB"):
             wave.TimedRequest(a.request_spec(), a.seed, "cpu")
+
+
+def test_packed_driver_prefill_keeps_ragged_sdar_suffix_for_decoder(monkeypatch):
+    from bdlm_serving.runtime.mixedq_request_srt import _Driver, _Live
+    from bdlm_serving.runtime.mixedq_srt import _prompt_layout
+
+    runner = SimpleNamespace(req_to_token_pool=object(), token_to_kv_pool_allocator=object())
+    driver = _Driver(runner, dict(vocab_size=100, num_hidden_layers=1), None, {},
+                     frozen=True, prefill_max_requests=2)
+    sizes = (17, 50, 32, 438)
+    for i, size in enumerate(sizes):
+        state = wave.ServingRequest(RequestSpec(str(i), tuple(range(size)), 32, 512), i, "cpu")
+        driver.live.append(_Live(state, i, slots=list(range(i*1024, i*1024+size))))
+    monkeypatch.setattr(driver, "reserve_wave", lambda jobs: None)
+    layout_lengths = []
+
+    def forward(jobs, *, defer_prompt_check):
+        lengths, _, _, _, reads, _ = _prompt_layout(jobs)
+        layout_lengths.append(lengths)
+        for live, _, end, _ in jobs:
+            live.kv_ids = list(live.state.ids[:end])
+            assert not set(live.slots[end:]).intersection(slot for group in reads for slot in group)
+
+    monkeypatch.setattr(driver, "forward", forward)
+    driver.prefill()
+    driver.prefill()
+    assert layout_lengths == [[32, 32], [416]]
+    for live, size in zip(driver.live, sizes, strict=True):
+        end = size // 32 * 32
+        assert live.kv_ids == list(live.state.spec.prompt_ids[:end])
+        assert live.state.ctrl.initialized == set(range(end))
+        first = live.state.select(32)
+        assert first.rows == tuple(range(end, end+32))
+        assert first.inputs[:size-end] == live.state.spec.prompt_ids[end:]
+    live = driver.live[1]
+    with pytest.raises(ValueError):
+        _prompt_layout([(live, tuple(range(50)), 50, 0)])

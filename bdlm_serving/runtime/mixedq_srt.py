@@ -40,10 +40,17 @@ def bind_private_layout(forward_batch, layout, backend, *, hq=16, hkv=4, dim=128
         async_prelaunch=async_prelaunch, device_prefix_cache=device_prefix_cache)
 
 
+def prompt_prefill_end(state):
+    end = getattr(state, "prefill_end", state.origin)
+    if end != state.origin and end != state.origin // 32 * 32:
+        raise ValueError("partial prompt prefill must end at the last full B32 block")
+    return end
+
+
 def _prompt_layout(jobs, *, request_offset=0):
     lengths, positions, writes, qlens, reads, groups = [], [], [], [], [], []
     for i, (live, rows, end, prefix) in enumerate(jobs, request_offset):
-        if not rows or rows != tuple(range(end)) or prefix or end != live.state.origin or end > len(live.slots):
+        if not rows or rows != tuple(range(end)) or prefix or end != prompt_prefill_end(live.state) or end > len(live.slots):
             raise ValueError("Expected a full unpadded prompt")
         lengths.append(end)
         positions.extend(rows)
