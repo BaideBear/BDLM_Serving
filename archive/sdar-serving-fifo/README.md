@@ -53,6 +53,7 @@ the upstream `LowConfidence` baseline.
 | [32](optimus-bs32.json) | 4.712 | 88.009 | 28.19 | 91,335 | 61,508 |
 | [64](optimus-bs64.json) | 7.168 | 101.696 | 24.99 | 83,954 | 61,161 |
 | [128](optimus-bs128.json) | 15.675 | 152.883 | 18.59 | 80,152 | 61,032 |
+| [256](optimus-bs256.json) | 48.511 | 306.829 | 8.67 | 65,089 | 52,026 |
 
 The frozen upstream engine returns `generated_ids`, and its streaming API slices
 at `output_offset`. These are incremental **generated** IDs, not repeated streams
@@ -72,3 +73,7 @@ post-EOS output: 1,176 requests at BS64 and 1,196 at BS128. Respectively,
 303 and 262 of those requests have an ordinary ID at least 32 positions beyond
 the first EOS. The compact receipts retain both
 counts and the digest of the complete raw run on n164.
+At BS256, 1,189 streams contained ordinary tokens after EOS; 244 contained
+an ordinary token at least 32 positions past EOS. All 3,741 forwards and
+212.135 seconds are included. Native SGLang ran out of memory at this batch
+size, so there is no measured native-to-Optimus throughput ratio at BS256.
