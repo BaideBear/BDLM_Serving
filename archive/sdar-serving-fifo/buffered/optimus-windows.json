@@ -1,0 +1,202 @@
+[
+  {
+    "F": 490,
+    "M2T": 3677,
+    "Q": 92988,
+    "batch": 16,
+    "full": 102,
+    "kind": "decode",
+    "participations": 3722,
+    "stage": "all_submitted"
+  },
+  {
+    "F": 13,
+    "M2T": 85,
+    "Q": 169,
+    "batch": 16,
+    "full": 0,
+    "kind": "prefill_and_decode",
+    "participations": 15,
+    "stage": "all_submitted"
+  },
+  {
+    "F": 11440,
+    "M2T": 189734,
+    "Q": 3782133,
+    "batch": 16,
+    "full": 11440,
+    "kind": "decode",
+    "participations": 183040,
+    "stage": "unsubmitted"
+  },
+  {
+    "F": 1797,
+    "M2T": 19918,
+    "Q": 27997,
+    "batch": 16,
+    "full": 0,
+    "kind": "prefill_and_decode",
+    "participations": 1964,
+    "stage": "unsubmitted"
+  },
+  {
+    "F": 607,
+    "M2T": 8446,
+    "Q": 177762,
+    "batch": 32,
+    "full": 91,
+    "kind": "decode",
+    "participations": 8549,
+    "stage": "all_submitted"
+  },
+  {
+    "F": 27,
+    "M2T": 233,
+    "Q": 393,
+    "batch": 32,
+    "full": 0,
+    "kind": "prefill_and_decode",
+    "participations": 30,
+    "stage": "all_submitted"
+  },
+  {
+    "F": 7285,
+    "M2T": 234380,
+    "Q": 3381938,
+    "batch": 32,
+    "full": 7285,
+    "kind": "decode",
+    "participations": 233120,
+    "stage": "unsubmitted"
+  },
+  {
+    "F": 1696,
+    "M2T": 19763,
+    "Q": 27773,
+    "batch": 32,
+    "full": 0,
+    "kind": "prefill_and_decode",
+    "participations": 1949,
+    "stage": "unsubmitted"
+  },
+  {
+    "F": 593,
+    "M2T": 13472,
+    "Q": 191286,
+    "batch": 64,
+    "full": 74,
+    "kind": "decode",
+    "participations": 13489,
+    "stage": "all_submitted"
+  },
+  {
+    "F": 39,
+    "M2T": 582,
+    "Q": 831,
+    "batch": 64,
+    "full": 0,
+    "kind": "prefill_and_decode",
+    "participations": 60,
+    "stage": "all_submitted"
+  },
+  {
+    "F": 2522,
+    "M2T": 168255,
+    "Q": 1264886,
+    "batch": 64,
+    "full": 2522,
+    "kind": "decode",
+    "participations": 161408,
+    "stage": "unsubmitted"
+  },
+  {
+    "F": 1290,
+    "M2T": 19425,
+    "Q": 27335,
+    "batch": 64,
+    "full": 0,
+    "kind": "prefill_and_decode",
+    "participations": 1919,
+    "stage": "unsubmitted"
+  },
+  {
+    "F": 580,
+    "M2T": 24425,
+    "Q": 246482,
+    "batch": 128,
+    "full": 67,
+    "kind": "decode",
+    "participations": 24460,
+    "stage": "all_submitted"
+  },
+  {
+    "F": 53,
+    "M2T": 1177,
+    "Q": 1739,
+    "batch": 128,
+    "full": 0,
+    "kind": "prefill_and_decode",
+    "participations": 123,
+    "stage": "all_submitted"
+  },
+  {
+    "F": 905,
+    "M2T": 121962,
+    "Q": 719184,
+    "batch": 128,
+    "full": 905,
+    "kind": "decode",
+    "participations": 115840,
+    "stage": "unsubmitted"
+  },
+  {
+    "F": 773,
+    "M2T": 18842,
+    "Q": 26427,
+    "batch": 128,
+    "full": 0,
+    "kind": "prefill_and_decode",
+    "participations": 1856,
+    "stage": "unsubmitted"
+  },
+  {
+    "F": 604,
+    "M2T": 50288,
+    "Q": 287184,
+    "batch": 256,
+    "full": 79,
+    "kind": "decode",
+    "participations": 51646,
+    "stage": "all_submitted"
+  },
+  {
+    "F": 74,
+    "M2T": 2494,
+    "Q": 3524,
+    "batch": 256,
+    "full": 0,
+    "kind": "prefill_and_decode",
+    "participations": 247,
+    "stage": "all_submitted"
+  },
+  {
+    "F": 418,
+    "M2T": 103915,
+    "Q": 264414,
+    "batch": 256,
+    "full": 418,
+    "kind": "decode",
+    "participations": 107008,
+    "stage": "unsubmitted"
+  },
+  {
+    "F": 361,
+    "M2T": 17517,
+    "Q": 24642,
+    "batch": 256,
+    "full": 0,
+    "kind": "prefill_and_decode",
+    "participations": 1732,
+    "stage": "unsubmitted"
+  }
+]
