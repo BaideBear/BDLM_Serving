@@ -21,15 +21,15 @@ from .workload import build_queue, load_llada_tokenizer, load_workload
 ARCHITECTURE = "LLaDA2MoeModelLM"
 ALGORITHM = "JointThreshold"
 BLOCK_SIZE = 32
-THRESHOLD = 0.9
+THRESHOLD = 0.5
 SAMPLING = {"temperature": 0, "top_p": 1, "top_k": 1, "max_new_tokens": 512,
             "ignore_eos": False}
 
 
-def generate_phase(engine, plan, rows, *, phase: str, seed: int) -> dict[str, Any]:
+def generate_phase(engine, plan, rows, *, phase: str, seed: int, special_ids) -> dict[str, Any]:
     if not rows:
         raise ValueError(f"{phase} phase is empty")
-    inputs = [row.input_ids for row in rows]
+    inputs = [list(row.input_ids) for row in rows]
     rids = [row.rid for row in rows]
     started_ns = perf_counter_ns()
     raw_outputs = engine.generate(input_ids=inputs, rid=rids, sampling_params=dict(SAMPLING))
@@ -40,6 +40,7 @@ def generate_phase(engine, plan, rows, *, phase: str, seed: int) -> dict[str, An
     seen: set[str] = set()
     outputs = []
     completion_tokens = 0
+    delivered = 0
     finish_reasons: dict[str, int] = {}
     for item in raw_outputs:
         rid = item["meta_info"]["id"]
@@ -56,8 +57,13 @@ def generate_phase(engine, plan, rows, *, phase: str, seed: int) -> dict[str, An
                 raise RuntimeError(f"native {rid} completion_tokens={tokens} outside cap")
             completion_tokens += tokens
         text = item.get("text")
+        ids = item.get("output_ids")
+        if not isinstance(ids, list) or not all(type(t) is int for t in ids):
+            raise RuntimeError(f"missing engine output token IDs for {rid}")
+        delivered += sum(t not in special_ids for t in ids)
         outputs.append({
-            "rid": rid, "ordinal": by_rid[rid].ordinal, "queue_index": by_rid[rid].queue_index,
+            "rid": rid, "phase": phase, "output_ids": ids,
+            "ordinal": by_rid[rid].ordinal, "queue_index": by_rid[rid].queue_index,
             "first_pass": bool(by_rid[rid].first_pass), "task_id": by_rid[rid].task_id,
             "seed": by_rid[rid].seed,
             "text_present": isinstance(text, str),
@@ -72,7 +78,7 @@ def generate_phase(engine, plan, rows, *, phase: str, seed: int) -> dict[str, An
     return {
         "phase": phase, "request_count": len(rows), "started_ns": started_ns,
         "stopped_ns": stopped_ns, "wall_seconds": (stopped_ns - started_ns) / 1e9,
-        "completion_tokens": completion_tokens, "finish_reasons": finish_reasons,
+        "completion_tokens": completion_tokens, "delivered_non_special": delivered, "finish_reasons": finish_reasons,
         "outputs": outputs,
     }
 
@@ -109,7 +115,8 @@ def run_native(*, workload_path: str | Path, checkpoint: str | Path, output: str
             f"max_total_tokens {max_total_tokens} cannot hold {plan.batch} full prompts plus cap")
     algorithm_config = output / "joint-threshold.json"
     algorithm_config.write_text(json.dumps(
-        {"block_size": BLOCK_SIZE, "threshold": THRESHOLD}, sort_keys=True) + "\n")
+        {"block_size": BLOCK_SIZE, "threshold": THRESHOLD, "edit_threshold": 0.0,
+         "max_post_edit_steps": 16}, sort_keys=True) + "\n")
     import sglang
     import importlib
     handoff = importlib.import_module("experiments.sdar-serving.gpu_handoff")
@@ -121,6 +128,7 @@ def run_native(*, workload_path: str | Path, checkpoint: str | Path, output: str
         "max_running_requests": plan.batch,
         "max_total_tokens": max_total_tokens,
         "disable_radix_cache": True, "random_seed": 20261206,
+        "attention_backend": "flashinfer",
         "dllm_algorithm": ALGORITHM,
         "dllm_algorithm_config": str(algorithm_config),
     }
@@ -149,9 +157,11 @@ def run_native(*, workload_path: str | Path, checkpoint: str | Path, output: str
         engine = sglang.Engine(**kwargs)
         receipt["gpu_started"] = True
         write_json(output / "receipt.json", receipt)
-        warmup = generate_phase(engine, plan, plan.warmup, phase="warmup", seed=20261206)
+        specials = set(tokenizer.all_special_ids) | {156895}
+        warmup = generate_phase(engine, plan, plan.warmup, phase="warmup", seed=20261206,
+                                special_ids=specials)
         measurement = generate_phase(engine, plan, plan.measurement, phase="measurement",
-                                     seed=20261206)
+                                     seed=20261206, special_ids=specials)
         summary = {
             "schema": "llada-gsm-native-speed-v1", "arm": "native", "status": "complete",
             "batch": plan.batch, "unique_count": plan.unique_count,
@@ -162,7 +172,7 @@ def run_native(*, workload_path: str | Path, checkpoint: str | Path, output: str
                                                     "completion_tokens", "finish_reasons")},
             "measurement": {key: measurement[key] for key in (
                 "request_count", "started_ns", "stopped_ns", "wall_seconds",
-                "completion_tokens", "finish_reasons")},
+                "completion_tokens", "delivered_non_special", "finish_reasons")},
             "speed": native_metrics(measurement),
             "native_counters": native_counter_audit(),
             "quality_status": "pending_score_phase",

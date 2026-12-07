@@ -53,7 +53,7 @@ class QueueSourceUnavailable(RuntimeError):
 class Sample:
     task_id: str
     prompt: str
-    reference: str
+    reference: str | dict
     seed: int
     index: int
 
@@ -62,7 +62,8 @@ class Sample:
             "index": self.index,
             "task_id": self.task_id,
             "prompt_sha256": sha256(self.prompt.encode("utf-8")).hexdigest(),
-            "reference_sha256": sha256(self.reference.encode("utf-8")).hexdigest(),
+            "reference_sha256": (sha256(self.reference.encode("utf-8")).hexdigest()
+                                 if isinstance(self.reference, str) else _canonical_sha256(self.reference)),
             "seed": self.seed,
         }
 
@@ -107,6 +108,11 @@ def load_workload(path: str | Path, *, expected_unique: int | None = GSM8K_UNIQU
         raise WorkloadError(f"workload is not JSON: {path}: {exc}") from exc
     if not isinstance(raw, Mapping):
         raise WorkloadError("workload top level must be a JSON object")
+    other = False
+    if raw.get("schema") == "other-scoring-workload/v1":
+        from release.eval_manifest import checked
+        other = checked(path, raw)
+        expected_unique = raw["count"]
     rows = raw.get("samples")
     if not isinstance(rows, list) or not rows:
         raise WorkloadError("workload top level must contain a nonempty 'samples' list")
@@ -130,7 +136,7 @@ def load_workload(path: str | Path, *, expected_unique: int | None = GSM8K_UNIQU
         seen.add(task_id)
         if not isinstance(prompt, str) or not prompt.strip():
             raise WorkloadError(f"samples[{index}].prompt must be a nonempty string")
-        if not isinstance(reference, str) or not reference.strip():
+        if not other and (not isinstance(reference, str) or not reference.strip()):
             raise WorkloadError(f"samples[{index}].reference must be a nonempty string")
         if type(seed) is not int or seed < 0 or seed >= (1 << 63):
             raise WorkloadError(f"samples[{index}].seed must be an integer in [0, 2**63)")
@@ -142,7 +148,7 @@ def load_workload(path: str | Path, *, expected_unique: int | None = GSM8K_UNIQU
         )
     payload = _canonical_sha256([asdict(sample) for sample in samples])
     metadata = {key: value for key, value in raw.items() if key != "samples"}
-    manifest = None
+    manifest = raw if other else None
     if metadata.get("schema") == "gsm8k-workload/v1":
         try:
             gsm8k = importlib.import_module("release.gsm8k_workload")
@@ -189,7 +195,8 @@ def measurement_count(unique_count: int, batch: int) -> int:
         raise WorkloadError(
             f"measurement count {count} is not a multiple of batch {batch}"
         )
-    if count < unique_count or count - unique_count >= batch:
+    minimum = max(unique_count, module.MIN_REQUESTS[batch])
+    if count < minimum or count - minimum >= batch:
         raise WorkloadError(
             f"measurement count {count} is not the smallest complete-batch cover of {unique_count}"
         )

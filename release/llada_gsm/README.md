@@ -42,7 +42,8 @@ release/llada_gsm/score.sh --workload manifest.json --inputs run/mixedq-b256/b25
 - Mixed-Q 入口为 `run.sh --arm mixedq`；`LLADA_GSM_MIXEDQ_CODE_ROOT`
   指向 `stage_sealed` 生成的目录。每档使用新的输出目录。
 - `score.sh` 只消费已导出的答案，不触发推理。
-- 原生臂使用 SGLang `JointThreshold`，`block_size=32`、`threshold=0.9`、贪心、
+- 原生臂使用历史 SGLang 0.5.9 `JointThreshold`，`block_size=32`、`threshold=0.5`、
+  `edit_threshold=0.0`、`max_post_edit_steps=16`、FlashInfer、贪心、
   EOS 开启、512 cap、关闭跨请求 radix cache；每档 warmup 为 `max(256,2*BS)`。
 - 所有前台 GPU 命令用 `python -m release.phase_gate measure -- ...`；评分用
   `python -m release.phase_gate score -- ...`，后者隐藏 CUDA 并持排他锁。

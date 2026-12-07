@@ -37,19 +37,14 @@ WORKLOAD_DIR=$(cd "$(dirname "$WORKLOAD")" && pwd)
 WORKLOAD_ABS=$WORKLOAD_DIR/$(basename "$WORKLOAD")
 CHECKPOINT_ABS=$(cd "$CHECKPOINT" && pwd)
 OUTPUT_ABS=$(mkdir -p "$(dirname "$OUTPUT")" && cd "$(dirname "$OUTPUT")" && pwd)/$(basename "$OUTPUT")
-case $BATCH in
-  16) COUNT=1328;;
-  32|64) COUNT=1344;;
-  128) COUNT=1408;;
-  256) COUNT=1536;;
-esac
 if [[ $ARM == mixedq ]]; then
   root=${LLADA_GSM_MIXEDQ_CODE_ROOT:?set to the stage_sealed output}
   [[ -s "$root/.gsm-sealed-v1" ]] || { echo "missing sealed edge-r2 copy" >&2; exit 2; }
+  export PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}"
+  COUNT=$(python -B -c 'import sys; from release.llada_gsm.launch_contract import formal_count; print(formal_count(sys.argv[1], int(sys.argv[2])))' "$WORKLOAD_ABS" "$BATCH")
   export LLADA_GSM_MIXEDQ_ROOT="$root" LLADA_GSM_TARGET="$TARGET" LLADA_GSM_REPO="$REPO"
   export LLADA_GSM_WORKLOAD="$WORKLOAD_ABS" LLADA_GSM_CHECKPOINT="$CHECKPOINT_ABS" LLADA_GSM_OUTPUT="$OUTPUT_ABS"
   export LLADA_GSM_MIXEDQ_SHADOW=1 MIXEDQ_SPEED_REQUEST_COUNT="$COUNT" MIXEDQ_HEADROOM_ARM=include_zero
-  export PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}"
   if $DRY_RUN; then
     exec python -B -m release.llada_gsm.launch_contract --arm mixedq --batch "$BATCH" --gpu "$GPU" \
         --code-root "$root" --workload "$WORKLOAD_ABS" --output "$OUTPUT_ABS" --checkpoint "$CHECKPOINT_ABS"

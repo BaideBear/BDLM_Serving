@@ -9,7 +9,10 @@ import os
 from pathlib import Path
 
 BATCHES = (16, 32, 64, 128, 256)
-EXPECTED_COUNTS = {16: 1328, 32: 1344, 64: 1344, 128: 1408, 256: 1536}
+def formal_count(workload, batch):
+    from .workload import load_workload, measurement_count
+    tasks = load_workload(workload, require_manifest=True)
+    return measurement_count(tasks.unique_count, batch)
 
 
 def _file(path: str) -> Path:
@@ -43,7 +46,7 @@ def native(args, target: Path, repo: Path) -> dict:
     return {
         "schema": "llada-gsm-launch-contract-v1", "arm": "native", "dry_run": True,
         "gpu_started": False, "batch": args.batch,
-        "measurement_count": EXPECTED_COUNTS[args.batch],
+        "measurement_count": formal_count(workload, args.batch),
         "workload": str(workload), "checkpoint": str(checkpoint), "output": str(_absolute(args.output)),
         "holder": {
             "module": "release.llada_gsm.holder", "physical_gpu": args.gpu,
@@ -79,7 +82,7 @@ def mixedq(args, target: Path, repo: Path) -> dict:
     return {
         "schema": "llada-gsm-launch-contract-v1", "arm": "mixedq", "dry_run": True,
         "gpu_started": False, "batch": args.batch,
-        "measurement_count": EXPECTED_COUNTS[args.batch],
+        "measurement_count": formal_count(workload, args.batch),
         "workload": str(workload), "code_root": str(code_root), "output": str(_absolute(args.output)),
         "edge_r2_scheduler_sha256_observed": digest,
         "edge_r2_scheduler_sha256_runtime_expected": (

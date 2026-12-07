@@ -20,6 +20,7 @@ applies numeric normalization before the same scorer and is not official.
 | SDAR | Mixed-Q greedy, 0% | 128 | OOM | n/a | n/a | n/a | n/a | n/a | n/a |
 | SDAR | Native | 256 | 1536 | 492.47 | 226.97 | 6819.52 | n/a | 147 | 1184 |
 | SDAR | Mixed-Q greedy, 0% | 256 | OOM | n/a | n/a | n/a | n/a | n/a | n/a |
+| LLaDA2.1-mini | Native | 16 | 1328 | 565.48 | n/a | n/a | n/a | 1186 | 1191 |
 | LLaDA2.1-mini | Mixed-Q, 10% | 16 | 1328 | 1284.17 | 47.14 | 331.74 | n/a | 1162 | 1173 |
 | LLaDA2.1-mini | Mixed-Q, 10% | 32 | 1344 | 1632.81 | 83.84 | 468.77 | n/a | 1173 | 1177 |
 | LLaDA2.1-mini | Mixed-Q, 10% | 64 | 1344 | 1866.66 | 144.30 | 805.77 | n/a | 1168 | 1170 |
@@ -41,5 +42,8 @@ Evidence roots (relative to the n164 runtime directory):
 - SDAR greedy: `gsm8k-sdar-greedy-mDF5kBp7/mixedq`. Older stochastic runs are excluded.
 - LLaDA: `gsm8k-llada-edge-X74yLVuC/qualified-bs*/b*/n*`. The outer summary proves
   the first-pass export; `1-tuned_decoder_moe/summary.json` contains the measurements.
+- LLaDA native: `gsm8k-llada-native-6OF3s8e7/native/bs16/native-gsm`.
+  After 256 warmup requests, 264,393 non-special tokens were delivered in
+  467.558 s. Forward and transition counters were not exported by this run.
 - n32 `~/sdar-gsm-score-2pKqKpPh/audit-v1-*`: per-question audit, hash of the
   scored output and of the diagnostic extractor. Raw generations remain off Git.

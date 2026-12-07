@@ -43,7 +43,7 @@ def native_metrics(raw: Mapping[str, Any]) -> dict[str, Any]:
     count = raw["request_count"]
     if wall <= 0:
         raise ValueError("native wall clock must be positive")
-    completion_tokens = raw.get("completion_tokens")
+    completion_tokens = raw["delivered_non_special"]
     return {
         "wall_seconds": wall,
         "requests_per_second": count / wall,
@@ -65,7 +65,7 @@ def native_counter_audit() -> dict[str, Any]:
         "schema": "llada-gsm-native-counter-audit-v1",
         "observed": False,
         "source": "native SGLang Engine.generate completion metadata",
-        "available_fields": {"completion_tokens", "finish_reason"},
+        "available_fields": ["output_ids", "completion_tokens", "finish_reason"],
         "decoder_forwards": None,
         "decoder_q": None,
         "decoder_m2t": None,

@@ -1,0 +1,188 @@
+{
+  "assets": {
+    "google_research/instruction_following_eval/README.md": {
+      "bytes": 1457,
+      "repository": "google_research",
+      "sha256": "fef3c44408e4b39837af345095ccce7da798853fd60ea94a1de63afa9d3d67b3",
+      "url": "https://raw.githubusercontent.com/google-research/google-research/cd1487a47bbe6d08ab025cd7a522ca3da0c79a58/instruction_following_eval/README.md"
+    },
+    "google_research/instruction_following_eval/data/input_data.jsonl": {
+      "bytes": 207111,
+      "repository": "google_research",
+      "sha256": "67ffeee0fcb87c317c5b08a2de85557b4a7e96ada6178aa645b4954fe4b53d49",
+      "url": "https://raw.githubusercontent.com/google-research/google-research/cd1487a47bbe6d08ab025cd7a522ca3da0c79a58/instruction_following_eval/data/input_data.jsonl"
+    },
+    "google_research/instruction_following_eval/evaluation_lib.py": {
+      "bytes": 6984,
+      "repository": "google_research",
+      "sha256": "35decc06000718487f44d7deafa6d3f48a8ec0886281edf40162c0265b7d248c",
+      "url": "https://raw.githubusercontent.com/google-research/google-research/cd1487a47bbe6d08ab025cd7a522ca3da0c79a58/instruction_following_eval/evaluation_lib.py"
+    },
+    "google_research/instruction_following_eval/evaluation_main.py": {
+      "bytes": 2449,
+      "repository": "google_research",
+      "sha256": "e6df07a04d25a0e7134933ba2400c26e0129a243e449c88df55043e583fc4b4a",
+      "url": "https://raw.githubusercontent.com/google-research/google-research/cd1487a47bbe6d08ab025cd7a522ca3da0c79a58/instruction_following_eval/evaluation_main.py"
+    },
+    "google_research/instruction_following_eval/instructions.py": {
+      "bytes": 55162,
+      "repository": "google_research",
+      "sha256": "60e086f5342a03ce8e18b64bbcccf86308f523c08aa826707a562150a52f3edf",
+      "url": "https://raw.githubusercontent.com/google-research/google-research/cd1487a47bbe6d08ab025cd7a522ca3da0c79a58/instruction_following_eval/instructions.py"
+    },
+    "google_research/instruction_following_eval/instructions_registry.py": {
+      "bytes": 7240,
+      "repository": "google_research",
+      "sha256": "ec92d72c264f6d906978613085db262356174300370a3fffe6fefd5969ce9cfc",
+      "url": "https://raw.githubusercontent.com/google-research/google-research/cd1487a47bbe6d08ab025cd7a522ca3da0c79a58/instruction_following_eval/instructions_registry.py"
+    },
+    "google_research/instruction_following_eval/instructions_util.py": {
+      "bytes": 19538,
+      "repository": "google_research",
+      "sha256": "a73797261eee5bf447e279d82a2b700b1bdd3cb1193412dbab1270a85832bc6b",
+      "url": "https://raw.githubusercontent.com/google-research/google-research/cd1487a47bbe6d08ab025cd7a522ca3da0c79a58/instruction_following_eval/instructions_util.py"
+    },
+    "google_research/instruction_following_eval/requirements.txt": {
+      "bytes": 35,
+      "repository": "google_research",
+      "sha256": "1b1716c9ac21b9cc2bd0d7354ed8f7b6982ccf35598529601a7c08508acec94a",
+      "url": "https://raw.githubusercontent.com/google-research/google-research/cd1487a47bbe6d08ab025cd7a522ca3da0c79a58/instruction_following_eval/requirements.txt"
+    },
+    "google_research/mbpp/README.md": {
+      "bytes": 1422,
+      "repository": "google_research",
+      "sha256": "02d63a4ffdad806c3c87b5ea2aa91e946f6eec0c2869643b09831650883f41be",
+      "url": "https://raw.githubusercontent.com/google-research/google-research/cd1487a47bbe6d08ab025cd7a522ca3da0c79a58/mbpp/README.md"
+    },
+    "google_research/mbpp/mbpp.jsonl": {
+      "bytes": 563743,
+      "repository": "google_research",
+      "sha256": "ccf64ceae9c5403bf50a044cb6d505bfd2a2963ee58338ba268fd65beab92a9f",
+      "url": "https://raw.githubusercontent.com/google-research/google-research/cd1487a47bbe6d08ab025cd7a522ca3da0c79a58/mbpp/mbpp.jsonl"
+    },
+    "hf_code_eval/code_eval.py": {
+      "bytes": 9178,
+      "repository": "hf_code_eval",
+      "sha256": "5bf43a92a8548f834396a3a2c0cfcd8b015d10e25bb3c1ed0ef93b6033d9e0a5",
+      "url": "https://huggingface.co/spaces/evaluate-metric/code_eval/resolve/b9bbd07a81faa38c020f938c01bfdcbf035b7f9b/code_eval.py"
+    },
+    "hf_code_eval/execute.py": {
+      "bytes": 6102,
+      "repository": "hf_code_eval",
+      "sha256": "1c905e8de742d67e73f9bf4cd217d8ccd5e327bfc0f8db9d89077d7551e9cdb6",
+      "url": "https://huggingface.co/spaces/evaluate-metric/code_eval/resolve/b9bbd07a81faa38c020f938c01bfdcbf035b7f9b/execute.py"
+    },
+    "hf_code_eval/requirements.txt": {
+      "bytes": 84,
+      "repository": "hf_code_eval",
+      "sha256": "32520baf273bbb5af6d39ad48c31c5b418dd107056a0de81f2f70c437bba287c",
+      "url": "https://huggingface.co/spaces/evaluate-metric/code_eval/resolve/b9bbd07a81faa38c020f938c01bfdcbf035b7f9b/requirements.txt"
+    },
+    "human_eval/data/HumanEval.jsonl.gz": {
+      "bytes": 44877,
+      "repository": "human_eval",
+      "sha256": "b796127e635a67f93fb35c04f4cb03cf06f38c8072ee7cee8833d7bee06979ef",
+      "url": "https://raw.githubusercontent.com/openai/human-eval/b9453e8f1865df0a0057a1383767caa400acfbcf/data/HumanEval.jsonl.gz"
+    },
+    "human_eval/human_eval/__init__.py": {
+      "bytes": 0,
+      "repository": "human_eval",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://raw.githubusercontent.com/openai/human-eval/b9453e8f1865df0a0057a1383767caa400acfbcf/human_eval/__init__.py"
+    },
+    "human_eval/human_eval/data.py": {
+      "bytes": 1529,
+      "repository": "human_eval",
+      "sha256": "e1351f0ded89b072490180ce94ce33b88bac4e38b26f08eb26ab0714586585ab",
+      "url": "https://raw.githubusercontent.com/openai/human-eval/b9453e8f1865df0a0057a1383767caa400acfbcf/human_eval/data.py"
+    },
+    "human_eval/human_eval/evaluate_functional_correctness.py": {
+      "bytes": 635,
+      "repository": "human_eval",
+      "sha256": "fe8cf3b5074c180f045517dc5efedaea608aa6887a077885aeafae5b194e9217",
+      "url": "https://raw.githubusercontent.com/openai/human-eval/b9453e8f1865df0a0057a1383767caa400acfbcf/human_eval/evaluate_functional_correctness.py"
+    },
+    "human_eval/human_eval/evaluation.py": {
+      "bytes": 3438,
+      "repository": "human_eval",
+      "sha256": "e926d5e9b8f1ec040096cd5952e8cf79f8dc0b7fb80ba6667ce604ffea0397bc",
+      "url": "https://raw.githubusercontent.com/openai/human-eval/b9453e8f1865df0a0057a1383767caa400acfbcf/human_eval/evaluation.py"
+    },
+    "human_eval/human_eval/execution.py": {
+      "bytes": 6582,
+      "repository": "human_eval",
+      "sha256": "79901c6f5b59701c465b164aed290fa53abc35abc80a5378fc10f4dac1f9a84c",
+      "url": "https://raw.githubusercontent.com/openai/human-eval/b9453e8f1865df0a0057a1383767caa400acfbcf/human_eval/execution.py"
+    },
+    "human_eval/requirements.txt": {
+      "bytes": 16,
+      "repository": "human_eval",
+      "sha256": "eccea7623d46bd795f2257da161a162bae2429b1e5ffa5dd8ba92968e164d18f",
+      "url": "https://raw.githubusercontent.com/openai/human-eval/b9453e8f1865df0a0057a1383767caa400acfbcf/requirements.txt"
+    },
+    "human_eval/setup.py": {
+      "bytes": 571,
+      "repository": "human_eval",
+      "sha256": "cb6647a9cef9be06ecfecfcdce857444b0e1ec837f51465143d6126c29d92d41",
+      "url": "https://raw.githubusercontent.com/openai/human-eval/b9453e8f1865df0a0057a1383767caa400acfbcf/setup.py"
+    },
+    "lm_eval/lm_eval/api/samplers.py": {
+      "bytes": 8327,
+      "repository": "lm_eval",
+      "sha256": "e9320a0e36f942a6ab2bc9e7619c9ab22ff42cea68c6c323a16ecd633f274e51",
+      "url": "https://raw.githubusercontent.com/EleutherAI/lm-evaluation-harness/ad3f4d0cad1cfcdb815f1e795f7947e49ed9f2e9/lm_eval/api/samplers.py"
+    },
+    "lm_eval/lm_eval/api/task.py": {
+      "bytes": 74751,
+      "repository": "lm_eval",
+      "sha256": "859a4872626c353c849f49fafe6a8d147a8e7e003db9c7070a004380eccd95f5",
+      "url": "https://raw.githubusercontent.com/EleutherAI/lm-evaluation-harness/ad3f4d0cad1cfcdb815f1e795f7947e49ed9f2e9/lm_eval/api/task.py"
+    },
+    "lm_eval/lm_eval/tasks/humaneval/humaneval.yaml": {
+      "bytes": 623,
+      "repository": "lm_eval",
+      "sha256": "dd448f236e88f9f61a00c3c5f6703216d21aae9c6ca64cdb63139acd39fdddc6",
+      "url": "https://raw.githubusercontent.com/EleutherAI/lm-evaluation-harness/ad3f4d0cad1cfcdb815f1e795f7947e49ed9f2e9/lm_eval/tasks/humaneval/humaneval.yaml"
+    },
+    "lm_eval/lm_eval/tasks/ifeval/ifeval.yaml": {
+      "bytes": 729,
+      "repository": "lm_eval",
+      "sha256": "3d8a3eb32de03f6a23ac87b46951d972a4ec7cb137e753365c0271594e38f84b",
+      "url": "https://raw.githubusercontent.com/EleutherAI/lm-evaluation-harness/ad3f4d0cad1cfcdb815f1e795f7947e49ed9f2e9/lm_eval/tasks/ifeval/ifeval.yaml"
+    },
+    "lm_eval/lm_eval/tasks/mbpp/mbpp.yaml": {
+      "bytes": 766,
+      "repository": "lm_eval",
+      "sha256": "e527105e271ab1c57d692dabbf35306e61d2ffdefa5c08785baa6c493ee2a078",
+      "url": "https://raw.githubusercontent.com/EleutherAI/lm-evaluation-harness/ad3f4d0cad1cfcdb815f1e795f7947e49ed9f2e9/lm_eval/tasks/mbpp/mbpp.yaml"
+    },
+    "lm_eval/lm_eval/tasks/mbpp/utils.py": {
+      "bytes": 3434,
+      "repository": "lm_eval",
+      "sha256": "eecfcc264a63801d4ac478fac80b0f18c3faf16a107baf641a4fd498e81de7df",
+      "url": "https://raw.githubusercontent.com/EleutherAI/lm-evaluation-harness/ad3f4d0cad1cfcdb815f1e795f7947e49ed9f2e9/lm_eval/tasks/mbpp/utils.py"
+    },
+    "lm_eval/pyproject.toml": {
+      "bytes": 3732,
+      "repository": "lm_eval",
+      "sha256": "d001f46d2e1fc84f93013dcf68a02883ea436bb9dbf9755cd9e4ca47611147b6",
+      "url": "https://raw.githubusercontent.com/EleutherAI/lm-evaluation-harness/ad3f4d0cad1cfcdb815f1e795f7947e49ed9f2e9/pyproject.toml"
+    }
+  },
+  "repositories": {
+    "google_research": {
+      "revision": "cd1487a47bbe6d08ab025cd7a522ca3da0c79a58"
+    },
+    "hf_code_eval": {
+      "revision": "b9bbd07a81faa38c020f938c01bfdcbf035b7f9b"
+    },
+    "human_eval": {
+      "revision": "b9453e8f1865df0a0057a1383767caa400acfbcf"
+    },
+    "lm_eval": {
+      "revision": "ad3f4d0cad1cfcdb815f1e795f7947e49ed9f2e9",
+      "tag": "v0.4.9.2"
+    }
+  },
+  "schema": "other-scoring-sources/v1"
+}

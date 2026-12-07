@@ -41,6 +41,7 @@ def tokenizer():
 @pytest.fixture
 def fake_queue_module(monkeypatch):
     module = types.ModuleType("release.benchmark_queue")
+    module.MIN_REQUESTS = {b: b for b in (16, 32, 64, 128, 256)}
 
     def measurement_count(unique_count, batch):
         return (unique_count + batch - 1) // batch * batch

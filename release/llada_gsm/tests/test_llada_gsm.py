@@ -208,7 +208,7 @@ class TestMixedQSameInferenceExport(unittest.TestCase):
         plan_rows = tuple(QueueItem(f"m-{index:05d}", "measurement", index, index,
                                     f"gsm8k/test/{index:04d}", (), 17000 + index, CAP, True)
                           for index in range(2))
-        plan = QueuePlan((), plan_rows, 2, 2, 16, CAP, 1, 1, "queue-sha", "workload-sha")
+        plan = QueuePlan(plan_rows, plan_rows, 2, 2, 16, CAP, 1, 1, "queue-sha", "workload-sha")
 
         class FakeBaseDriver:
             def __init__(self, *args, **kwargs):
@@ -230,6 +230,9 @@ class TestMixedQSameInferenceExport(unittest.TestCase):
             with patch.object(runtime, "_Driver", FakeBaseDriver):
                 target = Path(directory) / "n16"
                 shadow.install_output_export(original, plan, target)
+                self.assertEqual(original.run_window(request_count=2), "speed-result")
+                self.assertFalse(target.with_suffix(".outputs.pending.jsonl").exists())
+                self.assertFalse(shadow.EXPORT_RECEIPT["written"])
                 self.assertEqual(original.run_window(request_count=2), "speed-result")
             rows = [json.loads(line) for line in
                     target.with_suffix(".outputs.pending.jsonl").read_text().splitlines()]
@@ -303,7 +306,7 @@ class TestLaunchContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             workload = root / "manifest.json"
-            workload.write_text('{"samples":[]}')
+            write_json(workload, official_manifest())
             checkpoint = root / "checkpoint"
             checkpoint.mkdir()
             output = "relative-output"

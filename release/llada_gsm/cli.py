@@ -77,7 +77,7 @@ def _run(args) -> dict[str, Any]:
         parser.error("run through release.phase_gate measure via release/llada_gsm/run.sh")
     from .runner_native import run_native
     return run_native(workload_path=args.workload, checkpoint=args.checkpoint,
-                      output=args.output, batch=args.batch, gpu=0,
+                      output=args.output, batch=args.batch, gpu=args.gpu,
                       gpu_uuid=args.gpu_uuid,
                       mem_fraction_static=args.mem_fraction_static,
                       max_total_tokens=args.max_total_tokens)

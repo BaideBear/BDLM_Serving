@@ -45,7 +45,7 @@ class QueueSourceUnavailable(RuntimeError):
 class Sample:
     task_id: str
     prompt: str
-    reference: str
+    reference: str | dict
     seed: int
     index: int
 
@@ -55,7 +55,8 @@ class Sample:
             "task_id": self.task_id,
             "prompt_sha256": _text_sha256(self.prompt),
             "prompt_utf8_bytes": len(self.prompt.encode("utf-8")),
-            "reference_sha256": _text_sha256(self.reference),
+            "reference_sha256": (_text_sha256(self.reference) if isinstance(self.reference, str)
+                                 else _canonical_sha256(self.reference)),
             "seed": self.seed,
         }
 
@@ -109,7 +110,13 @@ def load_workload(path: str | Path, *, expected_unique: int | None = GSM8K_UNIQU
     if not isinstance(rows, list) or not rows:
         raise WorkloadError("workload top level must contain a nonempty 'samples' list")
     manifest: Mapping[str, Any] | None = None
-    if raw.get("schema") is not None:
+    other = raw.get("schema") == "other-scoring-workload/v1"
+    if other:
+        from release.eval_manifest import checked
+        checked(path, raw)
+        expected_unique = raw["count"]
+        manifest = raw
+    elif raw.get("schema") is not None:
         from release.gsm8k_workload import SCHEMA, validate_manifest
         if raw["schema"] != SCHEMA:
             raise WorkloadError(f"workload schema must be {SCHEMA!r}")
@@ -138,7 +145,7 @@ def load_workload(path: str | Path, *, expected_unique: int | None = GSM8K_UNIQU
         if not isinstance(prompt, str) or not prompt:
             raise WorkloadError(
                 f"samples[{index}].prompt must be a nonempty string; refusing to synthesize a 5-shot prompt")
-        if not isinstance(reference, str) or not reference:
+        if not other and (not isinstance(reference, str) or not reference):
             raise WorkloadError(f"samples[{index}].reference must be a nonempty string")
         if type(seed) is not int or seed < 0 or seed >= (1 << 63):
             raise WorkloadError(f"samples[{index}].seed must be an integer in [0, 2**63)")

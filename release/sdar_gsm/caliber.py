@@ -31,9 +31,9 @@ def build_caliber(
 ) -> dict[str, Any]:
     return {
         "schema": "sdar-gsm-caliber-v1",
-        "dataset": "gsm8k/main",
-        "split": "test",
-        "k_shot": 5,
+        "dataset": workload.metadata.get("task", "gsm8k/main") if workload.metadata.get("schema") == "other-scoring-workload/v1" else "gsm8k/main",
+        "split": workload.metadata.get("split", "test"),
+        "k_shot": workload.metadata.get("num_fewshot", 5),
         "cap": plan.cap,
         "unique_count": workload.unique_count,
         "queue_count": plan.count,

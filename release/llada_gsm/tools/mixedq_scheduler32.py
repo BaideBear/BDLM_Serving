@@ -88,16 +88,24 @@ def install_output_export(original, plan, output_dir: Path):
 
     runtime._Driver = CaptureDriver
     historical_run_window = original.run_window
+    next_window = 0
 
     def run_window_with_export(*args, request_count=None, **kwargs):
-        nonlocal capturing
+        nonlocal capturing, next_window
+        # The pinned fixed-FIFO scheduler calls warmup then measurement per arm.
+        formal = next_window == 1
+        expected_count = plan.count if formal else plan.warmup_count
+        if request_count != expected_count:
+            raise RuntimeError(f"unexpected {'measurement' if formal else 'warmup'} "
+                               f"window count {request_count}, expected {expected_count}")
         CAPTURE_ROWS.clear()
-        capturing = request_count == plan.count
+        capturing = formal
         try:
             result = historical_run_window(*args, request_count=request_count, **kwargs)
         finally:
             capturing = False
-        if request_count != plan.count:
+        next_window = 1 - next_window
+        if not formal:
             return result
         if len(CAPTURE_ROWS) != plan.count:
             raise RuntimeError(

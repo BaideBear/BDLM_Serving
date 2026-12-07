@@ -19,20 +19,47 @@ export SDAR_TIMING_SHA256=70b088e921e8c92926a954fdd63d7ba5048e3c4b1b096e5c608991
 export SDAR_ATLAS_SHA256=766e9d4969d4b42e52c5ba3a036e9e616de8c96b4dfa89064d32bad49b873947
 export PYTORCH_ALLOC_CONF=expandable_segments:True
 : "${GSM_WORKLOAD:?set GSM_WORKLOAD to the pinned manifest.json}"
-test "$(sha256sum "$GSM_WORKLOAD" | cut -d' ' -f1)" = ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67
+export PYTHONPATH="$src${PYTHONPATH:+:$PYTHONPATH}"
+unique=$("$SDAR_RUNTIME/venv/bin/python" - "$GSM_WORKLOAD" <<'PY'
+import hashlib, json, sys
+from pathlib import Path
+path = Path(sys.argv[1])
+data = path.read_bytes()
+if hashlib.sha256(data).hexdigest() == "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67":
+    print(1319)
+else:
+    from release.eval_manifest import checked
+    raw = json.loads(data)
+    if not checked(path, raw): raise ValueError("unknown formal workload")
+    print(raw["count"])
+PY
+)
 mkdir "$dest"
 for bs in "$@"; do
     [[ $bs =~ ^(16|32|64|128|256)$ ]]
     run=$dest/bs$bs
-    bash "$src/release/sdar_gsm/run_gsm_$arm.sh" "$gpu" "$bs" "$run"
-    python3 - "$run" "$bs" <<'PY'
+    if ! bash "$src/release/sdar_gsm/run_gsm_$arm.sh" "$gpu" "$bs" "$run"; then
+        python3 - "$run" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+r = json.loads((p/"sdar-gsm"/"receipt.json").read_text())
+h = json.loads((p/"handoff.json").read_text())
+if not (r["status"] == "failed" and "OutOfMemoryError" in r.get("error","") and h.get("holder_restored")):
+    raise SystemExit("not a terminal OOM with restored holder")
+print(f"{p.name}: OOM; no retry")
+PY
+        continue
+    fi
+    python3 - "$run" "$bs" "$unique" <<'PY'
 import json, sys
 from pathlib import Path
 run = Path(sys.argv[1])
 bs = int(sys.argv[2])
 handoff = json.loads((run / "handoff.json").read_text())
 r = json.loads((run / "sdar-gsm" / "receipt.json").read_text())
-expected = ((1319 + bs - 1) // bs) * bs
+from release.benchmark_queue import measurement_count
+expected = measurement_count(int(sys.argv[3]), bs)
 if not (handoff.get("exit_code") == 0 and handoff.get("holder_restored")
         and r["status"] == "complete" and r["outputs_exported"] and r["batch"] == bs
         and r["summary"]["measurement"]["completed_requests"] == expected

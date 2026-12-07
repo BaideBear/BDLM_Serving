@@ -63,9 +63,10 @@ def contract(gpu: int, run_dir: str | Path, python: str, child_args: list[str]) 
 
 
 def main(argv=None) -> None:
+    import sys
     handoff = importlib.import_module("experiments.sdar-serving.gpu_handoff")
     install_entry(handoff)
-    handoff.main(argv)
+    handoff.main(["llada-gsm-native", *(sys.argv[1:] if argv is None else argv)])
 
 
 if __name__ == "__main__":
