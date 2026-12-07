@@ -6,7 +6,7 @@
 
 | 顺序 | 任务配置 | k-shot | 质量指标 |
 |---|---|---:|---|
-| 1 | [gsm8k/main](https://github.com/EleutherAI/lm-evaluation-harness/blob/v0.4.9.2/lm_eval/tasks/gsm8k/gsm8k.yaml)，示例来自 train，评测用 test | 5 | 最终数值 exact match，主报 strict-match |
+| 1 | [gsm8k/main](https://github.com/EleutherAI/lm-evaluation-harness/blob/v0.4.9.2/lm_eval/tasks/gsm8k/gsm8k.yaml)，示例来自 train，评测用 test | 5 | 调用作者 `openai/grade-school-math` 的 `is_correct`，不自行提取数值，不混用其他 strict-match 规则 |
 | 2 | [humaneval](https://github.com/EleutherAI/lm-evaluation-harness/blob/v0.4.9.2/lm_eval/tasks/humaneval/humaneval.yaml)，给原函数 prompt | 0 | pass@1 |
 | 3 | [mbpp/full](https://github.com/EleutherAI/lm-evaluation-harness/blob/v0.4.9.2/lm_eval/tasks/mbpp/mbpp.yaml)，用任务定义提供的 3 个示例，不用旧的 sanitized 30 题子集 | 3 | pass@1 |
 | 4 | [ifeval](https://github.com/EleutherAI/lm-evaluation-harness/blob/v0.4.9.2/lm_eval/tasks/ifeval/ifeval.yaml)，直接发送原指令；其官方评测数据在该配置中名为 train | 0 | prompt 与 instruction 级的 strict / loose 四项 |
@@ -23,3 +23,7 @@
 | HumanEval | 164 | 176 | 192 | 256 | 512 | 1024 |
 | MBPP | 500 | 512 | 512 | 512 | 512 | 1024 |
 | IFEval | 541 | 544 | 544 | 576 | 640 | 1024 |
+
+**计时与判分隔离。** 正式推理只做正常交付、原有的计数及停止逻辑。不得为评分在热路径增加 GPU→CPU 拷贝、同步、文本解码、文件写入或正确性检查。先完成有效推理，记录原有终点墙钟，再导出已有输出及序号；若引擎尚不能保留实际交付输出，先解决这一点，不用另一轮生成的答案替代。本组两卡的全部测速完成后才独立运行原作者的评分器；包括程序测试在内的判分与绘图均不与同机测速重叠。两类前台命令从同一系统用户启动，外层分别用 `python -m release.phase_gate measure -- <command>` 和 `python -m release.phase_gate score -- <command>`。冲突退出 75，不启动子程序。与不同用户的无关作业不能靠此锁隔离。
+
+GSM8K 完整后先出图验收：横轴为最大并发，原来的吞吐、TPF、实际 Q 指标保留，增加官方全题准确率；每个模型内配对比较原生与 Mixed-Q。缺测不连线，不用零填充。
