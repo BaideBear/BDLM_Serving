@@ -92,13 +92,33 @@ It verifies all three input plans, not actual GPU dispatch or stopping.
 Mixed-Q uses `mixedq_fifo.phase_plan` to create an `Admission`. Its `admit`
 method preserves the request ID, input tokens, cap and RNG seed. It rounds
 the KV capacity up to a full block but keeps the raw output cap at 512.
-Only the complete prefix blocks enter dedicated prefill; the prompt suffix
-stays in the first bidirectional decode block. The TimeDB entry still
+Mixed-Q now prefills the complete unpadded prompt and projects only valid
+generated rows in its first and last decode blocks. The native SDAR reference
+still prefills complete prefix blocks only. The TimeDB entry
 requires exactly 32 prompt tokens. The serving loop must verify its paid
 prefill rows and actual GPU dispatch against this input contract.
 Native SGLang uses the argmax token's unfiltered softmax confidence; the
 SDAR atlas uses sampled-token confidence after filtering. Label these
 separately even when their numeric thresholds match.
+
+### Mixed-Q policy for SDAR B32
+
+The SGLang adapter uses `FrozenAtlasRequest`; the legacy `AtlasRequest` is
+not interchangeable with it. The former calls the same `ordinary()` as
+the frozen LLaDA request, with `p=1/8`. Dirty rows are paid first. Cold rows
+do not take precedence over an earlier MASK. Optional clean right-edge
+prefix rows get fresh KV but are not edited. On a sampling call Q32 covers
+the valid head; a pure single-block drain pays only the debt. With a legal
+Q64 both valid blocks are projected, with at most one weak fallback in the
+earliest sampled block containing MASK. Natural threshold hits may write
+both blocks. A contiguous head EOS stops sampling and all outstanding dirty
+rows are settled. Projecting a row, sampling a MASK and delivering a token
+are three separate events.
+
+Regression witness (zero-based positions in a full block): 0..7 decoded,
+8..31 MASK, 0..15 resident, no dirty rows, Q8. The frozen physical rows
+are 7..14, the SDAR draw rows are 8..14. The old cold-first policy projected
+16..23. Do not merge pre-alignment pilots into this configuration's TimeDB.
 
 SDAR Optimus observes the inputs maker returned by the native engine factory.
 The engine starts once, on the same event loop as warmup, measurement and

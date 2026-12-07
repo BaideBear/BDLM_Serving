@@ -642,6 +642,7 @@ def run(args):
         runtime["gemma_snapshot_storage"] = args.snapshot_storage
     if args.model == "sdar":
         runtime.update(experts="none_dense", conditioning="none", sdar_protocol=sdar_protocol,
+                       request_policy="llada-frozen-rows-p1of8-sdar-mask-only-v1",
                        snapshot="sdar-post-Q32-KV-and-request-RNG-v1")
     config_hash = fingerprint(runtime)
     args.out.mkdir()

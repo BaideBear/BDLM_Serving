@@ -1,7 +1,6 @@
 """Bridge the SDAR request controller to a single packed SGLang forward.
 
-TimeDB and serving use the same paid projection/settlement contract. Only
-full prompt blocks are prefilled; a prompt suffix remains in the first head.
+TimeDB and serving share full unpadded prompt prefill and the LLaDA row policy.
 """
 from importlib import import_module
 from types import SimpleNamespace
@@ -38,7 +37,7 @@ class ServingRequest:
             raise ValueError("expected a nonempty SDAR prompt and cap512")
         self.spec = spec
         self.mask_id, self.origin = 151669, len(spec.prompt_ids)
-        self.prefill_end = self.origin // 32 * 32
+        self.prefill_end = self.origin
         self.special_ids = tuple(special_ids)
         capacity = (self.origin + spec.max_new_tokens + 31) // 32 * 32
         self.backend = _PaidBackend(capacity, seed, device)
@@ -62,7 +61,7 @@ class ServingRequest:
 
     @property
     def head(self):
-        return self.prefill_end if self.controller is None else self.controller.head
+        return self.origin // 32 * 32 if self.controller is None else self.controller.head
 
     @property
     def dirty(self):
@@ -70,11 +69,11 @@ class ServingRequest:
 
     def finish_prefill(self, end):
         if end != self.prefill_end or self.controller is not None:
-            raise RuntimeError("expected the aligned SDAR prompt prefix")
+            raise RuntimeError("expected the complete SDAR prompt")
         if end:
             rows = tuple(range(end))
             self.backend.pending = ((rows, self.spec.prompt_ids[:end], frozenset(rows), end), None, True)
-        cls = import_module("experiments.sdar-serving.atlas_sampler").AtlasRequest
+        cls = import_module("experiments.sdar-serving.atlas_sampler").FrozenAtlasRequest
         self.controller = cls(self.backend, self.spec.prompt_ids, cap=self.spec.max_new_tokens,
                               mask_id=self.mask_id, eos_ids=(151645, 151643), special_ids=self.special_ids)
         if self.backend.pending is not None:
@@ -82,10 +81,10 @@ class ServingRequest:
 
     def select(self, offer):
         state = self.controller
-        rows = tuple(state._plan(offer))
+        rows, sampled = state._call_plan(offer)
         stop = (rows[-1] // 32 + 1) * 32
         keys = frozenset(p for p in self.ctrl.initialized - state.dirty if p < stop).union(rows)
-        return Projection(rows, rows if state.masks(rows) else (), "sdar_decode",
+        return Projection(rows, sampled, "sdar_decode",
                           tuple(state.ids[p] for p in rows), keys, max(keys) + 1,
                           tuple(p for p in rows if p in state.dirty), self.spec.request_id, self.version, offer)
 

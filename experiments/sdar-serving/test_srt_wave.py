@@ -80,24 +80,24 @@ def test_fifo_admission_preserves_partial_prompt_and_seed(length):
     a = fifo.Admission("r", tuple(range(length)), 512, 123)
     state = a.admit("cpu", special_ids=(7,))
     prefix = length // 32 * 32
-    if prefix:
-        state.finish_prefill(prefix)
-    assert state.ctrl.initialized == set(range(prefix))
-    assert state.head == state.cached_end == prefix
+    state.finish_prefill(length)
+    assert state.ctrl.initialized == set(range(length))
+    assert state.head == prefix
+    assert state.cached_end == length
     assert state.controller.ids[:length] == list(a.input_ids)
     assert state.backend.generator.initial_seed() == a.seed
     assert state.controller.end == length + 512
     assert state.ctrl.capacity == ((length + 512 + 31) // 32) * 32
     call = state.select(32)
-    assert call.rows == tuple(range(prefix, prefix + 32))
-    assert call.inputs[:length - prefix] == a.input_ids[prefix:]
+    assert call.rows == tuple(range(length, prefix + 32))
+    assert set(call.inputs) == {state.mask_id}
     assert 7 in state.controller.special
     if length != 32:
         with pytest.raises(ValueError, match="TimeDB"):
             wave.TimedRequest(a.request_spec(), a.seed, "cpu")
 
 
-def test_packed_driver_prefill_keeps_ragged_sdar_suffix_for_decoder(monkeypatch):
+def test_packed_driver_prefills_complete_ragged_prompt(monkeypatch):
     from bdlm_serving.runtime.mixedq_request_srt import _Driver, _Live
     from bdlm_serving.runtime.mixedq_srt import _prompt_layout
 
@@ -121,14 +121,51 @@ def test_packed_driver_prefill_keeps_ragged_sdar_suffix_for_decoder(monkeypatch)
     monkeypatch.setattr(driver, "forward", forward)
     driver.prefill()
     driver.prefill()
-    assert layout_lengths == [[32, 32], [416]]
+    assert layout_lengths == [[17, 50], [32, 438]]
     for live, size in zip(driver.live, sizes, strict=True):
         end = size // 32 * 32
-        assert live.kv_ids == list(live.state.spec.prompt_ids[:end])
-        assert live.state.ctrl.initialized == set(range(end))
+        assert live.kv_ids == list(live.state.spec.prompt_ids)
+        assert live.state.ctrl.initialized == set(range(size))
         first = live.state.select(32)
-        assert first.rows == tuple(range(end, end+32))
-        assert first.inputs[:size-end] == live.state.spec.prompt_ids[end:]
+        assert first.rows == tuple(range(size, end+32))
+        assert set(first.inputs) == {live.state.mask_id}
     live = driver.live[1]
     with pytest.raises(ValueError):
-        _prompt_layout([(live, tuple(range(50)), 50, 0)])
+        _prompt_layout([(live, tuple(range(32)), 32, 0)])
+
+
+def test_paid_q8_matches_llada_and_q32_drains_only_debt():
+    live = Driver().live[0]
+    s = live.state
+    c = s.controller
+    c.ids[32:40] = [3]*8
+    c.backend.bank.initialized.update(range(32, 48))
+    q = s.select(8)
+    assert q.rows == tuple(range(39, 47))
+    assert q.sampled == tuple(range(40, 47))
+    c.ids[32:64] = [3]*32
+    c.backend.bank.initialized.update(range(32, 64))
+    c.dirty.add(63)
+    assert s.select(32).rows == (63,)
+    assert s.select(32).sampled == ()
+
+
+def test_dual_low_confidence_only_head_fallback_eos_settles_all_dirty():
+    s = Driver().live[0].state
+    c = s.controller
+    c.gate = dict(head=32, complete=True, fired=True)
+    def weak(logits):
+        return (torch.full(logits.shape[:2], 3, dtype=torch.long),
+                torch.full(logits.shape[:2], .5))
+    c.backend.sample = weak
+    q = s.select(64)
+    e = s.settle(q, torch.zeros(64, 40))
+    assert e["accept_attempt_rows"] == [32] and e["M2T"] == 1
+    c.ids[32] = c.primary_eos_id
+    c.dirty.add(71)
+    c.ids[71] = 4
+    c._retire()
+    call = s.select(4)
+    assert call.rows == (32, 71) and call.sampled == ()
+    e = s.settle(call, torch.zeros(2, 40))
+    assert e["M2T"] == 0 and e["done"] and c.tokens == [c.primary_eos_id]

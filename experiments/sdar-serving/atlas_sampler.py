@@ -47,6 +47,8 @@ def digest(value):
 
 
 class AtlasRequest:
+    frozen_mixedq = False
+
     def __init__(self, backend, prompt, *, cap, mask_id, eos_ids, special_ids=()):
         if (not prompt or mask_id in prompt or cap < 1 or not eos_ids
                 or mask_id in eos_ids):
@@ -65,9 +67,10 @@ class AtlasRequest:
         self.tokens, self.events = [], []
         # Same aligned committed-prefix prefill boundary as SerialKernel SDAR.
         self.prefill = dict(F=0, Q=0, phase="prefill")
-        if self.head:
-            rows = tuple(range(self.head))
-            _, self.prefill = backend.project(rows, self.ids[:self.head], set(rows), self.head, "prefill")
+        prefill_end = self.origin if self.frozen_mixedq else self.head
+        if prefill_end:
+            rows = tuple(range(prefill_end))
+            _, self.prefill = backend.project(rows, self.ids[:prefill_end], set(rows), prefill_end, "prefill")
 
     def fork(self):
         other = copy.copy(self)
@@ -187,43 +190,45 @@ class AtlasRequest:
         if self.stall >= 8 * B + 2:
             raise RuntimeError("SDAR head failed to retire within the explicit progress bound")
         before, head_before, delivered_before = list(self.ids), self.head, len(self.tokens)
-        rows = self._plan(q)
-        mask_rows = self.masks(rows)
+        rows, sampled = self._call_plan(q)
+        mask_rows = self.masks(sampled)
         dirty_before = set(self.dirty)
         cold = set(rows) - self.backend.bank.initialized
         phase = ("denoise" if mask_rows else "validation" if set(rows) & dirty_before
                  else "context_initialization" if cold else "refresh")
         logits, bill = self._project(rows, phase)
         if q == 64:
-            if bill["Q"] != 64:
+            if bill["Q"] != len(rows) or (not self.frozen_mixedq and bill["Q"] != 64):
                 raise RuntimeError("Q64 branch failed to project both B32 blocks")
             self.opened.add(self.head + B)
         self.dirty.difference_update(rows)
         updates, selected, gate = [], [], None
         if mask_rows:
             import torch
-            proposed, confidence = self.backend.sample(logits)
-            if (proposed.shape != confidence.shape or proposed.shape != (1, len(rows))
+            subset = logits if sampled == rows else logits[:, [rows.index(r) for r in sampled]]
+            proposed, confidence = self.backend.sample(subset)
+            if (proposed.shape != confidence.shape or proposed.shape != (1, len(sampled))
                     or proposed.dtype != torch.long
                     or not bool(((proposed >= 0) & (proposed < logits.shape[-1])).all())
                     or not bool(confidence.isfinite().all())
                     or not bool(((confidence >= 0) & (confidence <= 1)).all())):
                 raise RuntimeError("invalid SDAR sampler output")
             draft = proposed[0].tolist()
-            gate = self._observed_gate(rows, confidence[0], before)
+            gate = self._observed_gate(sampled, confidence[0], before)
             high = (confidence[0] > .9).tolist()
             # SDAR fallback is per active B32 block, not LLaDA's T2T/write rule.
             for block in sorted({r // B for r in mask_rows}):
-                candidates = [i for i, r in enumerate(rows) if r in mask_rows and r // B == block]
+                candidates = [i for i, r in enumerate(sampled) if r in mask_rows and r // B == block]
                 take = [i for i in candidates if high[i]]
-                if not take:
+                if not take and (not self.frozen_mixedq or block == min(mask_rows) // B):
                     eligible = torch.zeros_like(confidence[0], dtype=torch.bool)
                     eligible[candidates] = True
-                    take = torch.topk(confidence[0].masked_fill(~eligible, -torch.inf),
-                                      k=1).indices.tolist()
-                selected += [rows[i] for i in take]
+                    scores = confidence[0].masked_fill(~eligible, -torch.inf)
+                    take = ([int(scores.argmax())] if self.frozen_mixedq else
+                            torch.topk(scores, k=1).indices.tolist())
+                selected += [sampled[i] for i in take]
                 for i in take:
-                    r = rows[i]
+                    r = sampled[i]
                     if draft[i] != self.mask_id:
                         self.ids[r] = int(draft[i])
                         updates.append([r, self.mask_id, int(draft[i])])
@@ -237,7 +242,7 @@ class AtlasRequest:
                      M2T=actual, M2T_in_cap=in_cap, padding_M2T=actual - in_cap, T2T=0,
                      TPF=actual / bill["F"],
                      accept_attempt_rows=selected, updates=updates,
-                     sampled_rows=list(rows) if mask_rows else [],
+                     sampled_rows=list(sampled) if mask_rows else [],
                      cold_rows=sorted(cold),
                      validation_rows=sorted(set(rows) & dirty_before),
                      dirty_after=sorted(self.dirty), retired=retired, done=self.done,
@@ -246,6 +251,68 @@ class AtlasRequest:
                      gate=gate)
         self.events.append(event)
         return event
+
+    def _call_plan(self, q):
+        rows = self._plan(q)
+        return rows, rows
+
+
+class FrozenAtlasRequest(AtlasRequest):
+    """Mixed-Q probes/serving: LLaDA physical-row law, SDAR MASK-only sampler."""
+    frozen_mixedq = True
+    eos_stop = None
+
+    def span(self, start=None):
+        start = self.head if start is None else start
+        return tuple(range(max(start, self.origin), min(start + B, self.end)))
+
+    def _call_plan(self, q):
+        from experiments.t2t.serving_slots.ordered_p.llada_open32 import ordinary
+        if q not in self.menu():
+            raise UnsupportedSdarAtlas(f"Q{q} is not legal in this exact state")
+        if self.eos_stop is not None:
+            return tuple(sorted(self.dirty)[:q]), ()
+        rows, sampled = [], []
+        for start in ((self.head, self.head+B) if q == 64 else (self.head,)):
+            span = self.span(start)
+            active = set(span)
+            block = Block(span[0], len(span), self.masks(span),
+                          self.dirty & active, self.backend.bank.initialized & active)
+            call = ordinary(min(B, q), block, Law(1, 8))
+            rows.extend(span if q == 64 else call.rows)
+            sampled.extend(p for p in call.sampled if p in block.masks)
+        if not rows:
+            raise RuntimeError("empty projection on a live Mixed-Q request")
+        return tuple(rows), tuple(sampled)
+
+    def _plan(self, q):
+        return self._call_plan(q)[0]
+
+    def _retire(self):
+        retired = []
+        while self.eos_stop is None and not self.done:
+            for pos in self.span():
+                if self.ids[pos] == self.mask_id:
+                    break
+                if self.ids[pos] in self.eos_ids:
+                    self.eos_stop = pos + 1
+                    break
+            if self.eos_stop is not None:
+                break
+            span = self.span()
+            if self.masks(span) or self.dirty.intersection(span) or not self.backend.bank.initialized.issuperset(span):
+                break
+            self.tokens.extend(self.ids[pos] for pos in span)
+            retired.append(self.head)
+            if self.head+B >= self.end:
+                self.done = True
+            else:
+                self.head += B
+                self.opened.discard(self.head)
+        if self.eos_stop is not None and not self.dirty:
+            self.tokens.extend(self.ids[max(self.origin, self.head):self.eos_stop])
+            self.done = True
+        return retired
 
 
 def scan(request):
