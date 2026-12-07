@@ -37,6 +37,7 @@ def main():
                         default=os.environ.get("GEMMA_HEADROOM_PERCENT", "10"))
     args = parser.parse_args()
     pilot = os.environ.get("GEMMA_FIFO_PILOT") == "1"
+    first_block_full = os.environ.get("GEMMA_FIRST_BLOCK_FULL", "0") == "1"
     inputs = Path(os.environ["GEMMA_SERVING_INPUTS"])
     from bdlm_serving.methods.t2t.mud_response import MUDResponse
     from .mixedq_policy import StaticTimeDB
@@ -70,7 +71,7 @@ def main():
             bank.logit_storage, bank.conditioning_chunk_rows = "shared", 256
             bank.reuse_canonical_plan = bank.share_encoder_requirements = True
             backend = MixedQBackend(runner, max_active=args.batch, span=span,
-                                    special_ids=tok.all_special_ids, atlas=atlas,
+                                    special_ids=tok.all_special_ids, atlas=atlas, first_block_full=first_block_full,
                                     policy=margin_policy(db, args.batch, args.headroom_percent))
             try:
                 for stage, rows in [("warmup", contract.warmup_requests),
@@ -85,6 +86,9 @@ def main():
                     with torch.inference_mode():
                         result = run_fifo(queue, backend, max_active=args.batch)
                     ledger = backend.planning
+                    if first_block_full and (ledger["request_first_blocks"] != len(queue)
+                                             or ledger["first_rows"] != 256 * ledger["first_blocks"]):
+                        raise RuntimeError("incomplete first-block accounting")
                     if (ledger["waves"] != result["decoder_forwards"] or
                             ledger["base_rows"] + ledger["additional_rows"] != result["decoder_query_rows"]):
                         raise RuntimeError("planner rows or wave count differ from the physical decoder ledger")

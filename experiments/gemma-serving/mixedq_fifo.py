@@ -1,7 +1,7 @@
 """Execute live Mixed-Q allocations through one packed SGLang Gemma decoder call."""
 from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from bdlm_serving.runtime.mixedq_budget_solver import Action
 from .mixedq_policy import archived_default_offer
@@ -20,6 +20,31 @@ class Lane:
     forwards: int = 0
     enc_f: int = 0
     enc_q: int = 0
+    visited: set = field(default_factory=set)
+
+
+def first_block_menu(quotes, req, visited):
+    if req.ordinal not in visited:
+        only = tuple(x for x in quotes if x.offer == B and x.sample and
+                     x.positions == tuple(range(req.origin + B*req.ordinal, req.origin + B*(req.ordinal+1))))
+        if len(only) != 1:
+            raise RuntimeError("new Gemma head lacks a full sampled Q256 quote")
+        return only
+    # Do not create a successor on a writeback-only forward. Joint sampling
+    # still charges the new block's B rows as part of the legal 2B action.
+    return tuple(x for x in quotes if x.offer != 2*B or req.ordinal+1 in visited or x.sample)
+
+
+def check_first_parts(lane, event, ledger):
+    for part in event["parts"]:
+        ordinal = part["ordinal"]
+        if not part["rows"] or ordinal in lane.visited:
+            continue
+        if set(part["rows"]) != set(range(B)) or set(part["sampled"]) != set(range(B)):
+            raise RuntimeError("first Gemma block projection must sample every physical row")
+        lane.visited.add(ordinal)
+        ledger.update(first_blocks=1, first_rows=B, first_m2t=len(part["admitted"]),
+                      request_first_blocks=int(ordinal == 0))
 
 
 def planner_input(quotes, coords, atlas):
@@ -43,11 +68,12 @@ def planner_input(quotes, coords, atlas):
 
 
 class MixedQBackend:
-    def __init__(self, runner, *, max_active, span, special_ids, atlas, policy):
+    def __init__(self, runner, *, max_active, span, special_ids, atlas, policy, first_block_full=False):
         import torch
         from integrations.sglang.gemma_expert_groups import install_expert_groups, validate_expert_backend
 
         self.runner, self.atlas, self.policy = runner, atlas, policy
+        self.first_block_full = first_block_full
         self.max_active, self.span = max_active, span
         self.special_ids = set(special_ids)
         self.free = deque(range(max_active))
@@ -55,6 +81,8 @@ class MixedQBackend:
         self.stream = torch.cuda.current_stream(runner.model.hf_model.device)
         self.identity = dict(backend="mixedq_sglang_gemma", policy="edge-r2-quoted-default-v2",
                              experts="sglang_fused_tanh", sliding="flashinfer_fa2", full="sglang_triton")
+        if first_block_full:
+            self.identity["first_block_forward"] = "full_B_with_sampling"
         self.offers = Counter()
         self.planning = Counter()
         validate_expert_backend(runner.model.hf_model, self.identity["experts"])
@@ -89,6 +117,8 @@ class MixedQBackend:
         for lane in active:
             req = lane.live[0]
             quotes = quote_menu(req, lane.signal)
+            if self.first_block_full:
+                quotes = first_block_menu(quotes, req, lane.visited)
             before.append(head_snapshot(req))
             coords = mud(req)
             projections.append({x.offer: x for x in quotes})
@@ -117,6 +147,8 @@ class MixedQBackend:
             req, adapter, _ = lane.live
             if tuple(event["positions"]) != opt[offer].positions or charged != len(opt[offer].positions):
                 raise RuntimeError("real Gemma projection differs from selected physical quote")
+            if self.first_block_full:
+                check_first_parts(lane, event, self.planning)
             n = sum(len(p["admitted"]) for p in event["parts"])
             total_m2t += n
             lane.m2t += n
