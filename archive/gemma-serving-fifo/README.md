@@ -71,6 +71,33 @@ this run in the curves or classify it as OOM. The `v7p` adapter consumes the
 engine's offsets directly. The paired-request test checks both the resulting
 canvas and RNG state against an explicit selected-row update.
 
+`v7p` subsequently finished all 256 warmup and 2,048 measured BS2 clients,
+but is **not a valid speed result**. The low-level client did not supply the
+checkpoint's generation EOS IDs `[1,106,50]`. All measured streams reached
+512 raw IDs; 2,039 continued past an EOS (255 of 256 in warmup). Filtering
+special IDs at delivery cannot undo those model calls. Independently, 98.47%
+of measured wall time had two clients in flight, whereas only 1,538 of
+33,331 physical decoder forwards contained two requests. The strict physical
+occupancy check rejected wave 9 with 2,046 clients still queued. Do not
+publish this arm by relaxing the occupancy check. n164 raw result SHA-256:
+`60adfedb90d12609a83ef5661c964291790b81e9680ea393154793e3c1e013a1`.
+
+**Gemma EOS qualification, 2026-12-07, n164 H800 GPU 0.** Supplying
+the checkpoint stop IDs alone (`v7q`) did not fix the first block.
+`gm-optimus-native-bs2-smoke-v7r/stop-observation.json` shows that native
+stopping received `[1,50,106]` but ignored offsets below 256 in the first
+block (history 0). The first frozen request produced EOS 106 at raw output
+index 5 and 129 trailing IDs. The Gemma adapter now supplies the frozen
+unpadded prompt length as `output_start_pos` of the native stopping criteria;
+the input IDs, seed, selection and unmask policy are unchanged. The client
+rejects post-EOS output rather than truncating it. In
+`gm-optimus-native-bs2-smoke-v7s` both streams finished at the first EOS 106:
+6 and 79 raw IDs, 3 and 76 delivered non-special IDs. The sealed H800 smoke
+recorded 8 physical forwards and restored the holder. Release SHA-256:
+`b260a7ed0ecf90b9a88ac3575854573e7a9f79a1fbfcf37fd5b07c3ea01b0cf9`.
+This checks first-block stopping on two inputs, not rolling FIFO occupancy,
+EOS versus length-cap precedence, or the six formal throughput cells.
+
 Input audit with the frozen FIFO contract and checkpoint tokenizer: prompt
 lengths are 52 to 440 tokens in both phases. No prompt is an exact multiple
 of the 256-token physical block. The warmup contains 24 of 256 requests

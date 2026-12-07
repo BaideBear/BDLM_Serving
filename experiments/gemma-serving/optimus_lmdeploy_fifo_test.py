@@ -1386,6 +1386,7 @@ class _RunPhaseEngine:
     def __init__(self):
         self.instance = _RecordingInstance()
         self.inputs_maker = FakeInputsMaker()
+        self.inputs_maker.model_agent_strategy = SimpleNamespace(make_stopping_criteria=lambda seqs: None)
         self.model_agent = _FakeModelAgent()
         self.strategy = FakeStrategy({})
         self.scheduler = FakeScheduler()
@@ -2344,3 +2345,32 @@ def test_runner_records_the_recomputed_delivery():
     # no invented EOS evidence: a trailing special is not an EOS witness
     assert "final_eos_witnessed" not in row
     assert "final_eos_witnessed" not in row["delivery_audit"]
+
+
+def test_low_level_gemma_client_stop_receipt(tmp_path):
+    import optimus_lmdeploy_cli as cli
+    (tmp_path / "generation_config.json").write_text('{"eos_token_id":[1,106,50]}')
+    stops = cli.gemma_stop_ids(tmp_path)
+    assert cli.audit_gemma_stops([{"rid": "r", "raw_output_ids": [9, 106]}], stops)[
+        "streams_ending_in_eos"] == 1
+    with pytest.raises(ValueError, match="past a generated EOS"):
+        cli.audit_gemma_stops([{"rid": "r", "raw_output_ids": [9, 106, 1]}], stops)
+
+
+def test_stop_origin_is_prompt_not_padded_canvas():
+    from types import SimpleNamespace
+    import torch
+    from optimus_lmdeploy_cli import gemma_stop_boundary
+
+    class Strategy:
+        def make_stopping_criteria(self, seqs):
+            return SimpleNamespace(output_start_pos=torch.tensor([256] * len(seqs)))
+
+    s = Strategy()
+    seq = SimpleNamespace(session_id=1, num_valid_ids=256, num_new_tokens=135)
+    with gemma_stop_boundary(s, {1: range(121)}):
+        assert s.make_stopping_criteria([seq]).output_start_pos.tolist() == [121]
+        seq.num_new_tokens += 1
+        with pytest.raises(ValueError, match="output origin"):
+            s.make_stopping_criteria([seq])
+    assert s.make_stopping_criteria([seq]).output_start_pos.tolist() == [256]

@@ -218,6 +218,38 @@ def check(release, batch_size=2):
 
 
 @contextmanager
+def observe_stops(events):
+    from lmdeploy.pytorch.strategies.dllm.model_agent import DLLMStoppingCriteria
+    original = DLLMStoppingCriteria.step
+
+    def observed(self, token_ids, stop_words, inputs=None, extra_inputs=None):
+        result = original(self, token_ids, stop_words, inputs, extra_inputs)
+        stopped, pos, _ = result
+        n = stopped.numel()
+        ids = token_ids.reshape(n, -1)[:, :self.block_length]
+        if stop_words is None:
+            words = [[] for _ in range(n)]
+        else:
+            w = stop_words.detach().cpu()
+            words = (w.reshape(1, -1).expand(n, -1) if w.ndim == 1 else
+                     w.reshape(n, -1, w.shape[-1])[:, 0]).tolist()
+        for i, row in enumerate(ids.detach().cpu().tolist()):
+            valid = {v for v in words[i] if v >= 0}
+            matches = [j for j, t in enumerate(row) if t in valid]
+            events.append(dict(history=int(inputs.history_lengths[i]),
+                               output_start=int(self.output_start_pos[i]),
+                               stop_ids=sorted(valid), first_match=matches[0] if matches else None,
+                               stopped=bool(stopped[i]), returned_pos=int(pos[i])))
+        return result
+
+    DLLMStoppingCriteria.step = observed
+    try:
+        yield
+    finally:
+        DLLMStoppingCriteria.step = original
+
+
+@contextmanager
 def observe_packed(bridge_class, events):
     original = bridge_class._decoder_packed
 
@@ -292,9 +324,11 @@ def smoke(release, run_dir, uuid, lease_fd, *, mode="smoke", batch_size=2,
         )
     device_receipt()
     try:
-        with observe_packed(bridge.OptimusGemmaModelBridge, events):
+        stop_events = []
+        with observe_packed(bridge.OptimusGemmaModelBridge, events), observe_stops(stop_events):
             rc = cli.main(args)
     finally:
+        (run_dir / "stop-observation.json").write_text(json.dumps(stop_events))
         (run_dir / "packed-observation.json").write_text(json.dumps({
             "schema": "optimus-gemma-packed-observation-v1", "calls": events,
             "formal_result": False,

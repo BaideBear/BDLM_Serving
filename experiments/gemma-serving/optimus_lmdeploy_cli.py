@@ -258,6 +258,25 @@ def resolve_engine_bridge(
     return None, "no live bridge instance exposing " + BIND_METHOD, trail
 
 
+def gemma_stop_ids(checkpoint):
+    ids = json.loads((Path(checkpoint) / "generation_config.json").read_bytes())["eos_token_id"]
+    if ids != [1, 106, 50]:
+        raise ValueError(f"unexpected Gemma generation EOS IDs: {ids}")
+    return tuple(ids)
+
+
+def audit_gemma_stops(rows, stop_ids):
+    witnesses = 0
+    for row in rows:
+        raw = row["raw_output_ids"]
+        first = next((i for i, token in enumerate(raw) if token in stop_ids), None)
+        if first is not None and first != len(raw) - 1:
+            raise ValueError(f"{row['rid']}: native output continued past a generated EOS "
+                             f"(id={raw[first]}, index={first}, trailing={len(raw)-1-first})")
+        witnesses += int(bool(raw) and raw[-1] in stop_ids)
+    return {"stop_token_ids": list(stop_ids), "streams_ending_in_eos": witnesses}
+
+
 def resolve_special_ids(
     model_path: str | None, contract: Any = None, tokenizer: Any = None
 ) -> tuple[tuple[int, ...], str]:
@@ -402,7 +421,11 @@ def run_phase(
         runner.forward_tap = forward_tap
 
     runner.begin_phase(phase)
-    snapshot = run_coroutine(runner.run())
+    if glue is not None and gen_config_factory is not None:
+        with gemma_stop_boundary(inputs_maker_module.model_agent_strategy, prompt_by_session):
+            snapshot = run_coroutine(runner.run())
+    else:
+        snapshot = run_coroutine(runner.run())
     snapshot["window"] = runner.end_phase()
     snapshot["phase"] = phase
     snapshot["seeds"] = snapshot["window"]["seeds"]
@@ -423,6 +446,31 @@ def run_phase(
         else {"status": "absent"}
     )
     return snapshot
+
+
+@contextmanager
+def gemma_stop_boundary(strategy, prompts):
+    """Only correct the output origin in the per-forward stopping metadata."""
+    original = strategy.make_stopping_criteria
+    override = vars(strategy).get("make_stopping_criteria")
+
+    def make(seqs):
+        result = original(seqs)
+        origins = [len(prompts[s.session_id]) for s in seqs]
+        for s, start in zip(seqs, origins):
+            if s.num_valid_ids - s.num_new_tokens != start:
+                raise ValueError(f"Gemma session {s.session_id}: output origin differs from frozen prompt")
+        result.output_start_pos = result.output_start_pos.new_tensor(origins)
+        return result
+
+    strategy.make_stopping_criteria = make
+    try:
+        yield
+    finally:
+        if override is None:
+            del strategy.make_stopping_criteria
+        else:
+            strategy.make_stopping_criteria = override
 
 
 @contextmanager
@@ -637,7 +685,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         }, indent=1, sort_keys=True))
         return 3
 
+    from lmdeploy.messages import GenerationConfig
+    stop_ids = gemma_stop_ids(args.model_path)
+
+    def generation_config(req):
+        return GenerationConfig(max_new_tokens=req.max_new_tokens, temperature=0.0,
+                                random_seed=req.seed, stop_token_ids=list(stop_ids))
+
     with native_phase_loop(engine, mount) as execution:
+        execution = {**execution, "gen_config_factory": generation_config}
         if args.mode == "smoke":
             # Real prefill -> packed decode -> commit/EOS on a frozen slice.
             phase = run_phase(
@@ -661,6 +717,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 bridge=bridge, special_ids=special_ids, **execution,
             )
             phase = None
+
+    for completed in (phase, warmup, measurement):
+        if completed is not None:
+            completed["generation_stop_audit"] = audit_gemma_stops(completed["requests"], stop_ids)
+    if phase is not None and not phase["generation_stop_audit"]["streams_ending_in_eos"]:
+        raise ValueError("frozen Gemma smoke did not witness generation EOS")
 
     engine_block = {
         "dllm_block_length": config.dllm_block_length,
