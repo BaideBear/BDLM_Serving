@@ -451,6 +451,25 @@ def _validate_occupancy(waves: Sequence[Mapping[str, Any]], views: Sequence[dict
                 raise ResultRejected(f"trailing partial wave {i} still claims remaining work")
 
 
+def validate_client_dispatches(dispatches, rids, bs):
+    if not isinstance(dispatches, list) or not dispatches:
+        raise ResultRejected("missing client refill ledger")
+    active, cursor = set(), 0
+    for d in dispatches:
+        added, done = d["admitted"], d["completed"]
+        target = min(bs - len(active), len(rids) - cursor)
+        if added != rids[cursor:cursor + target]:
+            raise ResultRejected("client did not fill every free FIFO slot in order")
+        cursor += len(added)
+        active.update(added)
+        if (not done or len(set(done)) != len(done) or not set(done) <= active
+                or d["pending"] != len(rids) - cursor or d["active_before_wait"] != len(active)):
+            raise ResultRejected("client queue or completion ledger mismatch")
+        active.difference_update(done)
+    if active or cursor != len(rids):
+        raise ResultRejected("client FIFO not drained")
+
+
 def _validate_warmup_receipt(contract: FifoContract, receipt: Mapping[str, Any] | None) -> None:
     if not isinstance(receipt, Mapping):
         raise ResultRejected("measurement result is missing the separate warmup receipt")
@@ -569,6 +588,7 @@ def summarize_fifo_result(
     *,
     tokenizer: Any = None,
     special_ids: Sequence[int] | None = None,
+    occupancy_basis: str = "physical_full",
 ) -> dict[str, Any]:
     """Audit an independently recorded finite-FIFO run and return its metrics.
 
@@ -605,9 +625,15 @@ def summarize_fifo_result(
     if not isinstance(waves, list) or not waves:
         raise ResultRejected("result has no physical decoder waves")
     views = [_expected_wave_view(i, wave) for i, wave in enumerate(waves)]
-    _validate_occupancy(waves, views, contract.batch_size)
-
     expected_rids = [request.rid for request in contract.measurement_requests]
+    if occupancy_basis == "physical_full":
+        _validate_occupancy(waves, views, contract.batch_size)
+    elif occupancy_basis == "max_live_requests":
+        validate_client_dispatches(result.get("client_dispatches"), expected_rids, contract.batch_size)
+        if max(view["active"] for view in views) != contract.batch_size:
+            raise ResultRejected("decoder never reached target width or exceeded it")
+    else:
+        raise ResultRejected("unknown occupancy basis")
     expected = {request.rid: request for request in contract.measurement_requests}
     appearances: Counter[str] = Counter()
     q_by_rid: Counter[str] = Counter()
@@ -713,9 +739,14 @@ def summarize_fifo_result(
         "decoder_forward_count": decoder_forwards,
         "active_participations": active_participations,
         "occupancy": {
+            "basis": occupancy_basis,
             "waves": decoder_forwards,
             "full_waves": full_waves,
-            "drain_waves": drain_waves,
+            "partial_waves": drain_waves,
+            "partial_while_queued": sum(v["active"] < contract.batch_size and
+                                        v["work_remaining_after"] > 0 for v in views),
+            "drain_waves": sum(v["active"] < contract.batch_size and
+                               v["work_remaining_after"] == 0 for v in views),
             "active_histogram": dict(sorted(histogram.items())),
             "mean_active": active_participations / decoder_forwards,
             "full_wave_fraction": full_waves / decoder_forwards,

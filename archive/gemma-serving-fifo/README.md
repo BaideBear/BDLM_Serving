@@ -127,6 +127,28 @@ physical decoder forward while the client queue is nonempty. These are not
 equivalent tests. Preserve this distinction when comparing maximum-request
 concurrency; keep physical occupancy separately visible.
 
+**Formal maximum-live-request protocol (v7v).** Leave the native IBS
+scheduler intact. Record the client admissions, completions, active count
+and pending count at every asynchronous refill. Replay those events against
+the frozen order: fill every vacancy before waiting, never exceed the cap,
+and drain every request. Report the physical width histogram independently;
+include all decoder forwards in TPF even if the native scheduler splits a
+backlogged batch. Keep the old physical-full validator as a separate mode.
+Neither EOS-invalid runs nor diagnostic smoke runs are speed results.
+The final code qualified on eight frozen requests on GPU 4. The formal jobs
+use 256 warmup and 2,048 distinct request IDs per cell (repeated frozen
+texts), EOS or 512 raw tokens, same seed protocol across methods.
+
+Under the n164 Mixed-Q runtime directory, `gm-optimus-live-v7v-1207` has
+release digest `ee122d7fcec30f640bc61dbda0e14bf7089ca493a0b5f9f9d649d7b24c86826f`.
+Smoke `gm-optimus-native-bs2-smoke-v7v/smoke-receipt.json` has digest
+`d6e283a8abdd1195772ed5238558452152e511b938d664dded03aa693efbc103`.
+Launch `bash experiments/gemma-serving/optimus_formal_shard.sh RELEASE
+SMOKE_RECEIPT NEW_RUN_ROOT GPU EXPECTED_UUID` once per card. The recorded
+run roots are `gm-optimus-fifo-v7v-gpu0` (2, 8, 32) and
+`gm-optimus-fifo-v7v-gpu4` (4, 16, 64). Each shard stops on an error.
+Queue membership does not certify a completed cell.
+
 Input audit with the frozen FIFO contract and checkpoint tokenizer: prompt
 lengths are 52 to 440 tokens in both phases. No prompt is an exact multiple
 of the 256-token physical block. The warmup contains 24 of 256 requests

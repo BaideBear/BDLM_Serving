@@ -239,6 +239,38 @@ def test_reject_contract_mismatch(contract_bs64):
         fifo.summarize_fifo_result(contract_bs64, result)
 
 
+def test_client_cap_and_physical_width_are_distinct():
+    ds = [dict(admitted=["a", "b"], completed=["a"], active_before_wait=2, pending=1),
+          dict(admitted=["c"], completed=["b", "c"], active_before_wait=2, pending=0)]
+    fifo.validate_client_dispatches(ds, ["a", "b", "c"], 2)
+    for key, bad in (("admitted", ["b"]), ("completed", ["c"]),
+                     ("active_before_wait", 1), ("pending", 0)):
+        with pytest.raises(fifo.ResultRejected):
+            fifo.validate_client_dispatches([dict(ds[0], **{key: bad}), ds[1]], ["a", "b", "c"], 2)
+    with pytest.raises(fifo.ResultRejected, match="drained"):
+        fifo.validate_client_dispatches(ds[:1], ["a", "b", "c"], 2)
+
+
+def test_backlogged_split_forward_not_discarded_in_client_report(contract_bs64):
+    result = accepted_result(contract_bs64)
+    dispatches = []
+    for wave in result["waves"]:
+        ids = [g["rid"] for g in wave["groups"]]
+        dispatches.append(dict(admitted=ids, completed=ids, active_before_wait=len(ids),
+                               pending=wave["work_remaining_after"]))
+    result["client_dispatches"] = dispatches
+    first = result["waves"][0]
+    result["waves"][:1] = [dict(first, groups=first["groups"][:1]),
+                           dict(first, groups=first["groups"][1:])]
+    with pytest.raises(fifo.ResultRejected, match="partial while"):
+        fifo.summarize_fifo_result(contract_bs64, result)
+    summary = fifo.summarize_fifo_result(contract_bs64, result, occupancy_basis="max_live_requests")
+    assert summary["occupancy"]["partial_while_queued"] == 2
+    assert summary["occupancy"]["drain_waves"] == 0
+    assert summary["m2t_ledger"]["per_decoder_forward"] == 2048 / 33
+    assert summary["physical_decoder_q"]["q_per_active"] == 150
+
+
 def test_oom_has_no_performance_data(contract_bs64):
     result = accepted_result(contract_bs64)
     result["status"] = "oom"

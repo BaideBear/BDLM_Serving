@@ -1030,6 +1030,7 @@ class NativeOptimusFifoRunner:
         self._admissions: dict[int, Admission] = {}
         self.admit_order: list[str] = []
         self.finish_order: list[str] = []
+        self.client_dispatches: list[dict[str, Any]] = []
         self.errors: list[str] = []
         self.phase_windows: list[PhaseWindow] = []
         self.run_started_ns: int | None = None
@@ -1223,6 +1224,7 @@ class NativeOptimusFifoRunner:
             self.run_started_ns = time.monotonic_ns()
             active: dict[asyncio.Task[None], Admission] = {}
             while self._pending or active:
+                first = len(self.admit_order)
                 while self._pending and len(active) < self.batch_size:
                     plan = self._pending.popleft()
                     session_id = self.session_id_base + len(self.admit_order)
@@ -1240,8 +1242,10 @@ class NativeOptimusFifoRunner:
                 done, _ = await asyncio.wait(
                     active.keys(), return_when=asyncio.FIRST_COMPLETED
                 )
-                for task in done:
-                    active.pop(task)
+                finished = [active.pop(task).plan.rid for task in done]
+                self.client_dispatches.append(dict(
+                    admitted=self.admit_order[first:], completed=finished,
+                    pending=len(self._pending), active_before_wait=len(active) + len(done)))
             self.run_finished_ns = time.monotonic_ns()
         finally:
             for tap in reversed(installed):
@@ -1447,6 +1451,7 @@ class NativeOptimusFifoRunner:
             "batch_size": self.batch_size,
             "planned": [plan.rid for plan in self.plan],
             "admitted": list(self.admit_order),
+            "client_dispatches": self.client_dispatches,
             "finished": list(self.finish_order),
             "fifo_admission_ok": list(self.admit_order)
             == [plan.rid for plan in self.plan],

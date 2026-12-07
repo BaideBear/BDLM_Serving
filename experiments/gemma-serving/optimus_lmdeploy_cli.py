@@ -343,6 +343,7 @@ def run_phase(
     inputs_maker_module: Any = None,
     model_agent_module: Any = None,
     gen_config_factory: Any = None,
+    generation_stop_ids: Sequence[int] | None = None,
     contract: Any = None,
     optimus_source: str | None = None,
     controls: str | None = None,
@@ -434,6 +435,10 @@ def run_phase(
     )
     snapshot["controller_check"] = forward_tap.controller_check
     snapshot["receipt"] = runner.phase_receipt(phase)
+    if generation_stop_ids is not None:
+        from fifo_contract import validate_client_dispatches
+        validate_client_dispatches(snapshot["client_dispatches"], snapshot["planned"], batch_size)
+        snapshot["generation_stop_audit"] = audit_gemma_stops(snapshot["requests"], generation_stop_ids)
     snapshot["special_ids"] = list(special_ids or ())
     snapshot["lifecycle_glue"] = (
         {
@@ -693,7 +698,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                                 random_seed=req.seed, stop_token_ids=list(stop_ids))
 
     with native_phase_loop(engine, mount) as execution:
-        execution = {**execution, "gen_config_factory": generation_config}
+        execution = {**execution, "gen_config_factory": generation_config,
+                     "generation_stop_ids": stop_ids}
         if args.mode == "smoke":
             # Real prefill -> packed decode -> commit/EOS on a frozen slice.
             phase = run_phase(
@@ -718,9 +724,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             phase = None
 
-    for completed in (phase, warmup, measurement):
-        if completed is not None:
-            completed["generation_stop_audit"] = audit_gemma_stops(completed["requests"], stop_ids)
     if phase is not None and not phase["generation_stop_audit"]["streams_ending_in_eos"]:
         raise ValueError("frozen Gemma smoke did not witness generation EOS")
 
@@ -802,8 +805,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "warmup": (warmup or {}).get("receipt", {}),
                 "waves": measurement["waves"],
                 "requests": measurement["requests"],
+                "client_dispatches": measurement["client_dispatches"],
             },
             special_ids=special_ids,
+            occupancy_basis="max_live_requests",
         )
     except Exception as exc:  # noqa: BLE001 - the audit outcome is data
         payload["summary_error"] = f"{type(exc).__name__}: {exc}"

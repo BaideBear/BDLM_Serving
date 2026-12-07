@@ -126,7 +126,8 @@ def collect(release, run):
         "started_monotonic_ns": measured["window"]["started_ns"],
         "finished_monotonic_ns": measured["window"]["ended_ns"],
         "warmup": warm["receipt"], "waves": measured["waves"], "requests": measured["requests"],
-    }, tokenizer=tokenizer)
+        "client_dispatches": measured["client_dispatches"],
+    }, tokenizer=tokenizer, occupancy_basis="max_live_requests")
     # JSON converts integer histogram keys into strings on disk.
     if json.loads(json.dumps(summary)) != outcome["summary"] or summary["occupancy"]["full_waves"] < 1:
         raise ValueError("reconstructed FIFO summary differs or target occupancy never reached")
@@ -136,6 +137,7 @@ def collect(release, run):
                 decoder_F=summary["decoder_forward_count"], physical_Q=summary["physical_decoder_q"]["total"],
                 participations=summary["active_participations"], m2t=summary["m2t_ledger"]["total"],
                 delivered_tokens=summary["output_ledger"]["committed_tokens"], seconds=summary["wall_seconds"],
+                occupancy=summary["occupancy"], refill=refill_diagnostic(measured),
                 tpf=summary["m2t_ledger"]["per_decoder_forward"], mean_q=summary["physical_decoder_q"]["q_per_active"],
                 tokens_per_second=summary["output_ledger"]["committed_tokens_per_second"],
                 native_batch_rows_verified=True, result_sha256=outcome["result_sha256"],

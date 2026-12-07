@@ -21,7 +21,7 @@ from optimus_gemma_smoke_bootstrap import read_release
 import optimus_gemma_formal as formal
 
 
-def commands(release, run_root, runtime, gpu, uuid, receipt, timeout):
+def commands(release, run_root, runtime, gpu, uuid, receipt, timeout, batches=formal.BATCH_SIZES):
     script = Path(release) / "repo/experiments/gemma-serving/optimus_gemma_smoke_handoff.py"
     return [(bs, [
         runtime["holder_python"], "-B", str(script), "--release", str(release),
@@ -29,7 +29,7 @@ def commands(release, run_root, runtime, gpu, uuid, receipt, timeout):
         "--smoke-receipt", str(receipt), "--run-dir", str(Path(run_root) / f"bs{bs}"),
         "--gpu", str(gpu), "--expected-uuid", uuid,
         "--timeout-seconds", str(timeout), "--execute",
-    ]) for bs in formal.BATCH_SIZES]
+    ]) for bs in batches]
 
 
 def run_guard(command):
@@ -91,8 +91,12 @@ def main(argv=None):
     parser.add_argument("--gpu", type=int, choices=(0, 4), required=True)
     parser.add_argument("--expected-uuid", required=True)
     parser.add_argument("--timeout-seconds", type=int, default=7200)
+    parser.add_argument("--batches", nargs="+", type=int, choices=formal.BATCH_SIZES,
+                        default=list(formal.BATCH_SIZES))
     parser.add_argument("--execute", action="store_true")
     args = parser.parse_args(argv)
+    if len(set(args.batches)) != len(args.batches):
+        parser.error("each batch size must occur only once")
     if not args.expected_uuid.startswith("GPU-") or not 30 <= args.timeout_seconds <= 86400:
         parser.error("exact UUID and 30..86400 second per-BS timeout required")
     release = args.release.resolve(strict=True)
@@ -103,14 +107,14 @@ def main(argv=None):
     if root.exists():
         parser.error("matrix run root must be new")
     plan = commands(release, root, data["runtime"], args.gpu, args.expected_uuid,
-                    gate["path"], args.timeout_seconds)
+                    gate["path"], args.timeout_seconds, args.batches)
     if not args.execute:
         print(json.dumps(dict(executed=False, smoke_gate=gate, commands=plan), indent=2))
         return 0
     root.mkdir(parents=True, exist_ok=False)
     journal = dict(schema="optimus-gemma-formal-matrix-v1",
                    release_sha256=gate["release_sha256"], smoke_gate=gate,
-                   planned_batch_sizes=list(formal.BATCH_SIZES), attempts=[], status="running")
+                   planned_batch_sizes=args.batches, attempts=[], status="running")
     formal.write(root / "matrix.json", journal)
     try:
         for bs, command in plan:
