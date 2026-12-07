@@ -1,5 +1,8 @@
 # 单请求预算实验：共识与交接
 
+2026-12-08：[真实测试集 GSM8K 正式结果](../release/GSM8K_PROGRESS.md)。
+SDAR Mixed-Q 与原生均采用 greedy；旧随机版本只留作历史。LLaDA Mixed-Q 仍为 10%。
+
 2026-12-07：[Mixed-Q 时间余量消融](../archive/mixedq-margin-sweep/README.md)后，固定后续实验的时间余量：LLaDA 2.1-mini 为 10%，SDAR B32 为 0%，各并发档不单独选参。SDAR 保留软 Q 预算，只关闭基于时间余量的追加升档；此前的 10% SDAR 测点仍作为历史对照。
 
 2026-12-07：SDAR 原生 SGLang 的 BS128/256 [提前排队补测](../archive/sdar-serving-fifo/buffered/README.md)已补齐；两档均保留 CUDA Graph，BS256 另外缩小静态显存池。默认配置的失败记录不覆盖。

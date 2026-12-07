@@ -1,0 +1,35 @@
+# GSM8K: full-set throughput and quality
+
+H800, full GSM8K test (1,319 unique questions), frozen 5-shot prompts, 512
+new-token cap. Measure the full finite FIFO after a separate warmup. Repeated
+requests fill the final batch and count for speed but not quality. TPF is
+MASK-to-token transitions per physical decoder forward, not block delivery.
+Q/F is actual decoder query rows per physical forward. Quality columns are
+correct counts out of 1,319. Strict uses the pinned scorer directly; audit v1
+applies numeric normalization before the same scorer and is not official.
+
+| Model | Arm | BS | Timed requests | token/s | TPF | Q/F | T2T count | Strict | Audit v1 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| SDAR | Native | 16 | 1328 | 383.59 | 21.59 | 507.60 | n/a | 136 | 1188 |
+| SDAR | Mixed-Q greedy, 0% | 16 | 1328 | 525.03 | 34.37 | 140.66 | 0 | 194 | 1148 |
+| SDAR | Native | 32 | 1344 | 465.03 | 39.61 | 1001.09 | n/a | 135 | 1194 |
+| SDAR | Mixed-Q greedy, 0% | 32 | 1344 | 571.20 | 67.44 | 272.96 | 0 | 195 | 1162 |
+| SDAR | Native | 64 | 1344 | 493.89 | 72.86 | 1973.06 | n/a | 136 | 1193 |
+| SDAR | Native | 128 | 1408 | 491.22 | 133.09 | 3837.70 | n/a | 139 | 1183 |
+| SDAR | Native | 256 | 1536 | 492.47 | 226.97 | 6819.52 | n/a | 147 | 1184 |
+| LLaDA2.1-mini | Mixed-Q, 10% | 16 | 1328 | 1284.17 | 47.14 | 331.74 | n/a | 1162 | 1173 |
+| LLaDA2.1-mini | Mixed-Q, 10% | 32 | 1344 | 1632.81 | 83.84 | 468.77 | n/a | 1173 | 1177 |
+| LLaDA2.1-mini | Mixed-Q, 10% | 64 | 1344 | 1866.66 | 144.30 | 805.77 | n/a | 1168 | 1170 |
+
+SDAR throughput counts delivered non-special tokens. LLaDA uses its scheduler's
+`committed_tps`; do not infer a native speedup until both arms' numerators and
+timing have been checked. Missing counters are not zero.
+
+Evidence roots (relative to the n164 runtime directory):
+
+- SDAR native: `gsm8k-sdar-r2-ikjKfMjb/native` and `gsm8k-sdar-native-ws2g-GNqXhEbA/native`.
+- SDAR greedy: `gsm8k-sdar-greedy-mDF5kBp7/mixedq`. Older stochastic runs are excluded.
+- LLaDA: `gsm8k-llada-edge-X74yLVuC/qualified-bs*/b*/n*`. The outer summary proves
+  the first-pass export; `1-tuned_decoder_moe/summary.json` contains the measurements.
+- n32 `~/sdar-gsm-score-2pKqKpPh/audit-v1-*`: per-question audit, hash of the
+  scored output and of the diagnostic extractor. Raw generations remain off Git.
