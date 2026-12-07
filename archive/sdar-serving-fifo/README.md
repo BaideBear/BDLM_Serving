@@ -42,3 +42,28 @@ participations. Checkpoint-specific Mixed-Q and Optimus scores cannot be
 inferred from this row. See the [runner and sampling
 protocol](../../experiments/sdar-serving/README.md) for the semantics of
 the upstream `LowConfidence` baseline.
+
+### Native Optimus IBS comparison
+
+![Three serving metrics by concurrency; missing measurements are left blank](comparison.png)
+
+| Max requests | M2T / batch forward | Delivered token/s | Q / participation | Ordinary tokens before first EOS | Ordinary tokens after first EOS |
+|---:|---:|---:|---:|---:|---:|
+| [16](optimus-bs16.json) | 3.931 | 77.113 | 29.32 | 80,100 | 59,679 |
+| [32](optimus-bs32.json) | 4.712 | 88.009 | 28.19 | 91,335 | 61,508 |
+
+The frozen upstream engine returns `generated_ids`, and its streaming API slices
+at `output_offset`. These are incremental **generated** IDs, not repeated streams
+or the prompt. Count ordinary IDs strictly before the first configured generation
+EOS (151645 or 151643); keep the entire measured wall interval, physical Q and
+M2T. No upstream selection or stopping code was changed. The native SGLang rows
+above had zero ordinary IDs following EOS across all 8,192 timed request outputs.
+
+For IBS, 1,177/2,048 (BS16) and 1,175/2,048 (BS32) timed streams returned
+ordinary IDs after EOS. In 340 and 335 requests respectively, an ordinary ID was
+at least 32 positions beyond the first EOS; same-block overgeneration alone
+does not explain this. These points measure useful delivered tokens per second
+of the **unmodified** engine. They do not estimate how fast a hypothetical engine
+that stopped earlier would be. The ledger does not timestamp each streamed ID;
+the number of post-EOS forwards is unknown. The compact receipts retain both
+counts and the digest of the complete raw run on n164.

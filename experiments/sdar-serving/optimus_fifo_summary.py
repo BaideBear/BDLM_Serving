@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 
 from .gpu_handoff import UUID
+from .native_contract import GENERATION_EOS_IDS
 from .native_fifo_summary import require
 from .qualify_inputs import FROZEN_IDS_SHA256
 
@@ -51,7 +52,9 @@ def summarize(run, bs):
     rows = a["requests"]
     require(set(parts) == set(roster) and sorted(r["rid"] for r in rows) == roster,
             "decoder or output request coverage differs from measured roster")
-    delivered = 0
+    eos_ids = set(frozen["generation_eos_ids"])
+    require(eos_ids == set(GENERATION_EOS_IDS), "different generation EOS configuration")
+    delivered = stream_tokens = suffix_requests = eos_seen = later_block_requests = 0
     for r in rows:
         rid = r["rid"]
         raw_ids = r["raw_output_ids"]
@@ -63,7 +66,15 @@ def summarize(run, bs):
                 and (r["finish_reason"] != "length" or len(raw_ids) == 512)
                 and r["output_ids"] == [t for t in raw_ids if t not in specials]
                 and r["output_tokens"] == len(r["output_ids"]), f"invalid request {rid}")
-        delivered += r["output_tokens"]
+        require(eos_ids <= specials and r["stream_semantics"] == "incremental",
+                f"invalid stream contract {rid}")
+        stop = next((i for i, token in enumerate(raw_ids) if token in eos_ids), len(raw_ids))
+        valid = sum(token not in specials for token in raw_ids[:stop])
+        eos_seen += int(stop < len(raw_ids))
+        stream_tokens += r["output_tokens"]
+        suffix_requests += int(valid < r["output_tokens"])
+        later_block_requests += int(any(token not in specials for token in raw_ids[stop+32:]))
+        delivered += valid
     f, m, q, n = len(waves), sum(edits.values()), sum(paid.values()), sum(parts.values())
     w, packed = a["window"], a["packed_model_audit"]
     require((f, m, q) == (w["decoder_forwards"], w["m2t_total"], w["decoder_rows"])
@@ -72,6 +83,11 @@ def summarize(run, bs):
     seconds = (w["ended_ns"] - w["started_ns"]) / 1e9
     require(seconds > 0 and math.isclose(seconds, w["wall_seconds"]), "invalid timed interval")
     return dict(method="optimus_ibs", batch=bs, measured_requests=len(rows), delivered=delivered,
+                delivery_basis="non_special_before_first_generation_eos",
+                stream_non_special_tokens=stream_tokens, requests_with_visible_eos=eos_seen,
+                requests_with_post_eos_non_special=suffix_requests,
+                requests_with_non_special_at_least_one_block_past_eos=later_block_requests,
+                post_eos_non_special_tokens=stream_tokens-delivered,
                 F=f, M2T=m, Q=q, request_participations=n, wall_seconds=seconds, TPF=m/f,
                 tokens_per_second=delivered/seconds, mean_q=q/n, run=run.name,
                 ordered_prompt_ids_sha256=FROZEN_IDS_SHA256, result_sha256=hashlib.sha256(raw).hexdigest())
