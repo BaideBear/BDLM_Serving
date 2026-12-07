@@ -78,6 +78,22 @@ def test_sdar_entry_never_uses_mixedq_token_selection():
         assert banned not in joined
 
 
+def test_live_maker_requires_upstream_elastic_scheduler(monkeypatch):
+    class Scheduler:
+        _min_chunk_size = 1
+        _max_chunk_size = 32
+        _use_fix_scheduling = False
+    monkeypatch.setitem(sys.modules, "scheduler.scheduler", SimpleNamespace(ChunkedDecodeScheduler=Scheduler))
+    maker = SimpleNamespace(chunked_decode_scheduler=Scheduler())
+    assert HERE.check_live_scheduler(maker)["max_chunk"] == 32
+    maker.chunked_decode_scheduler._use_fix_scheduling = True
+    with pytest.raises(HERE.SdarFifoError):
+        HERE.check_live_scheduler(maker)
+    maker.chunked_decode_scheduler = None
+    with pytest.raises(HERE.SdarFifoError):
+        HERE.check_live_scheduler(maker)
+
+
 def test_engine_build_does_not_install_a_gemma_adapter():
     installed = []
 

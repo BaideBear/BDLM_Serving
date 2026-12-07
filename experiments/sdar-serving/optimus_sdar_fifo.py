@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import asdict
+from hashlib import sha256
 import json
 import sys
 from pathlib import Path
@@ -53,10 +54,48 @@ SDAR_UNMASKING_STRATEGY = fifo.DLLM_UNMASKING_STRATEGY
 UPSTREAM_SOURCE = "/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201/optimus-native-source-7343a37-1204"
 
 SCHEMA = "optimus-sdar-fifo-v1"
+UPSTREAM_COMMIT = "7343a37b2a69337caa452f17b59727dc6665f039"
 
 
 class SdarFifoError(RuntimeError):
     """The SDAR baseline cannot be built as configured."""
+
+
+def upstream_identity(upstream, *, load=importlib.import_module):
+    root = Path(upstream).resolve(strict=True)
+    if (root / "upstream.commit").read_text().strip() != UPSTREAM_COMMIT:
+        raise SdarFifoError("unexpected Optimus revision")
+    controls = json.loads((REPO / "third_party/controls.json").read_bytes())["Optimus"]["files"]
+    files = {}
+    for module in (
+        "lmdeploy.pytorch.strategies.dllm.sequence", "lmdeploy.pytorch.strategies.dllm.unmasking",
+        "lmdeploy.pytorch.engine.inputs_maker", "lmdeploy.pytorch.models.sdar",
+        "scheduler.scheduler", "scheduler.estimators",
+    ):
+        rel = Path(*module.split(".")).with_suffix(".py")
+        expected = root / ("engine" if module.startswith("lmdeploy.") else "") / rel
+        actual = Path(load(module).__file__).resolve(strict=True)
+        if actual != expected:
+            raise SdarFifoError(f"{module} imported from unexpected path: {actual}")
+        digest = sha256(actual.read_bytes()).hexdigest()
+        if module.startswith("lmdeploy.pytorch.strategies.") and digest != controls[actual.name]:
+            raise SdarFifoError(f"native selection/unmasking source mismatch: {module}")
+        files[str(actual.relative_to(root))] = digest
+    for name in ("fwd_default", "unmask_default"):
+        rel = Path("scheduler/estimator_configs") / (name + ".json")
+        if rel.resolve() != root / rel:
+            raise SdarFifoError(f"run from the upstream root to resolve the native estimator: {rel}")
+        files[str(rel)] = sha256(rel.read_bytes()).hexdigest()
+    return dict(upstream_commit=UPSTREAM_COMMIT, files=files)
+
+
+def check_live_scheduler(maker):
+    cls = importlib.import_module("scheduler.scheduler").ChunkedDecodeScheduler
+    actual = getattr(maker, "chunked_decode_scheduler", None)
+    if type(actual) is not cls or actual._use_fix_scheduling:
+        raise SdarFifoError("live maker has no upstream elastic chunk scheduler")
+    return dict(scheduler_class=f"{cls.__module__}.{cls.__qualname__}",
+                min_chunk=actual._min_chunk_size, max_chunk=actual._max_chunk_size)
 
 
 def budget_units(batch_size: int, native_chunk: int) -> int:
@@ -211,6 +250,7 @@ async def run_phase(engine: Any, plan: Sequence["fifo.PlannedRequest"], *, batch
     from lmdeploy.messages import GenerationConfig
     from lmdeploy.pytorch.engine import model_agent
 
+    scheduler_identity = check_live_scheduler(maker)
     instance = engine.create_instance()
     session_base = 257 if phase == "measurement" else 1
     batches = counters.BatchTap({session_base + i: len(req.input_ids)
@@ -236,6 +276,7 @@ async def run_phase(engine: Any, plan: Sequence["fifo.PlannedRequest"], *, batch
     snapshot = await runner.run()
     snapshot["window"] = runner.end_phase()
     snapshot["packed_model_audit"] = forwards.audit(snapshot)
+    snapshot["chunk_scheduler"] = scheduler_identity
     snapshot["phase"] = phase
     snapshot["receipt"] = runner.phase_receipt(phase)
     return snapshot
@@ -271,7 +312,13 @@ async def run_engine_phases(engine, phases, *, maker_module, batch_size, eos_ids
         return results
     finally:
         engine.stop()
-        await engine.wait_tasks()
+        try:
+            await engine.wait_tasks()
+        except asyncio.CancelledError:
+            # Upstream Engine.stop cancels its main loop; preserve the phase's
+            # result/exception while still propagating external cancellation.
+            if asyncio.current_task().cancelling():
+                raise
 
 
 def dependencies(*, upstream: str = UPSTREAM_SOURCE) -> dict[str, Any]:
@@ -320,6 +367,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     report = dependencies(upstream=args.upstream)
+    if report["ready"]:
+        report["source_identity"] = upstream_identity(args.upstream)
     if args.mode == "preflight":
         print(json.dumps(report, indent=1, sort_keys=True))
         return 0 if report["ready"] else 3
@@ -378,6 +427,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "schema": SCHEMA,
         "status": args.mode,
         "device_uuid": device_uuid,
+        "source_identity": report["source_identity"],
         "formal_result": False,  # Native GPU counters and the serving path must be qualified first.
         "batch_size": args.batch_size,
         "engine_config": config,
