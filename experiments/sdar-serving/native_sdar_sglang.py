@@ -613,6 +613,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--output", "--out", dest="out", type=Path, required=True)
     parser.add_argument("--batch-size", type=int, required=True)
     parser.add_argument("--client-backlog", type=int, default=0)
+    parser.add_argument("--disable-cuda-graph", action="store_true")
+    parser.add_argument("--mem-fraction-static", type=float)
     parser.add_argument("--warmup-count", type=int, default=WARMUP_REQUESTS)
     parser.add_argument("--measure-count", type=int, default=MEASUREMENT_REQUESTS)
     parser.add_argument("--source-contract", type=Path)
@@ -624,6 +626,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="key=value forwarded to native ServerArgs; explicit overrides only",
     )
     args = parser.parse_args(argv)
+    if args.mem_fraction_static is not None and not 0 < args.mem_fraction_static <= 1:
+        parser.error("mem-fraction-static must be in (0,1]")
     if not 0 <= args.client_backlog <= args.batch_size:
         parser.error("client backlog must be between zero and the engine batch size")
     client_limit = args.batch_size + args.client_backlog
@@ -665,6 +669,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "gpu_started": False,
         "engine_limit": args.batch_size,
         "client_limit": client_limit,
+        "disable_cuda_graph_requested": args.disable_cuda_graph,
+        "mem_fraction_static_requested": args.mem_fraction_static,
+        "flashinfer_workspace_bytes_env": os.environ.get("SGLANG_FLASHINFER_WORKSPACE_SIZE"),
     }
     (args.out / "run-receipt.json").write_text(
         json.dumps(receipt, sort_keys=True, indent=2) + "\n"
@@ -678,6 +685,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     for item in args.server_override:
         key, value = item.split("=", 1)
         overrides[key] = value
+    if args.disable_cuda_graph:
+        overrides["disable_cuda_graph"] = True
+    if args.mem_fraction_static is not None:
+        overrides["mem_fraction_static"] = args.mem_fraction_static
     server_args = build_server_args(
         checkpoint=args.checkpoint,
         algorithm_config_path=prepared["algorithm_config_path"],

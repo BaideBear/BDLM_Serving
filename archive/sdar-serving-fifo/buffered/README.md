@@ -9,6 +9,8 @@
 | SGLang 原生 | 16 | 10.33 | 10.74 | 124.98 | 330.43 |
 | SGLang 原生 | 32 | 22.31 | 19.52 | 221.11 | 714.00 |
 | SGLang 原生 | 64 | 59.08 | 46.72 | 226.92 | 1,890.44 |
+| SGLang 原生 | 128 | 116.05 | 90.62 | 226.42 | 3,713.49 |
+| SGLang 原生 | 256 | 214.31 | 169.18 | 233.25 | 6,857.90 |
 | Optimus 原生 IBS | 16 | 13.74 | 15.53 | 190.26 | 284.08 |
 | Optimus 原生 IBS | 32 | 25.34 | 27.33 | 308.23 | 373.15 |
 | Optimus 原生 IBS | 64 | 39.80 | 45.39 | 385.72 | 334.01 |
@@ -20,7 +22,9 @@
 | Mixed-Q +10% | 128 | 100.73 | 301.25 | 526.74 | 967.37 |
 | Mixed-Q +10% | 256 | 170.35 | 554.95 | 558.67 | 1,965.29 |
 
-SGLang BS128 默认工作区在 CUDA Graph 捕获阶段不足：`batch_prefill_tmp_v` 需要 534,773,760 字节，分配器仅有 402,653,184 字节；没有测速值。旧协议 BS128 的 2 GiB 工作区结果不能替代它。BS256 的旧 2 GiB 运行在接入任何请求前已发生显存 OOM；本页没有 BS256 的新实测值。
+原生 SGLang 的两项补测均保留 CUDA Graph、原生 LowConfidence 解码和提前排队协议。BS128 的默认 FlashInfer 工作区只有 384 MiB，捕获需要 510 MiB；将 `SGLANG_FLASHINFER_WORKSPACE_SIZE` 设为 `2147483648` 后，2,048 条正式请求用时 140.90 秒，730 次 decoder forward 中 644 次满 128。BS256 同用 2 GiB 工作区。历史配置（静态显存比例 0.835）在捕获时申请 2.25 GiB，但仅余 1.26 GiB；本次只关闭图的尝试 `sdar-native-buffer256-ws2g-eager-r1` 在预热的原生 attention 路径报 `batch_size must be equal to batch_size_k`，不是 OOM，不计成绩。最终保留图、仅将静态显存比例设为 0.75；2,048 条正式请求用时 136.78 秒，391 次 decoder forward 中 293 次满 256。以上均是各配置单次实测。
+
+复现：使用 `experiments/sdar-serving/run_native_smoke.sh` 的 formal FIFO 入口，`SDAR_CLIENT_BACKLOG` 等于本档 BS，两个成功配置均设置上述 2 GiB 工作区且不关闭 CUDA Graph，仅 BS256 设置 `SDAR_MEM_FRACTION_STATIC=0.75`。用 `experiments.sdar-serving.native_fifo_summary` 从集群逐请求和逐轮记录校验；运行目录名与原始账本哈希见 `verified.jsonl`。
 
 BS16 的 Optimus 物理记录包含 1,810 次带 decoder 行的 prefill（平均解码宽度 1.09）及 11,930 次纯解码（平均 15.65）。仍有未提交请求时，11,440 次纯解码均满 16。不能从总均值 13.74 推断稳态缺少补位。
 

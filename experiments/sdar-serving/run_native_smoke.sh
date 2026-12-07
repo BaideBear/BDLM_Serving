@@ -29,11 +29,20 @@ holder=/data1/project_data/gx-megrez-20261122/dbo-v0112/venv/bin/python
 if [[ $kind == native-fifo ]]; then
     "$holder" -B -m experiments.sdar-serving.audit_native_smoke "$smoke"
 fi
+graph_args=()
+case "${SDAR_DISABLE_CUDA_GRAPH:-0}" in
+    0) ;;
+    1) graph_args+=(--disable-cuda-graph) ;;
+    *) exit 2 ;;
+esac
+if [[ -n ${SDAR_MEM_FRACTION_STATIC:-} ]]; then
+    graph_args+=(--mem-fraction-static "$SDAR_MEM_FRACTION_STATIC")
+fi
 "$holder" -B -u -m experiments.sdar-serving.gpu_handoff "$kind" --gpu "$gpu" \
     --python "$native/bootstrap/bin/python" --run-dir "$run" --timeout "$seconds" --execute -- \
     --corpus "$root/runtime/response-extension-20261201/samples.json" \
     --checkpoint "$root/models/SDAR-8B-Chat-b32" --sglang-root "$native/site/sglang" --batch-size "$bs" \
-    --client-backlog "${SDAR_CLIENT_BACKLOG:-0}"
+    --client-backlog "${SDAR_CLIENT_BACKLOG:-0}" "${graph_args[@]}"
 if [[ $kind == native-smoke ]]; then
     "$holder" -B -m experiments.sdar-serving.audit_native_smoke "$run"
 fi
