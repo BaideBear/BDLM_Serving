@@ -332,6 +332,16 @@ history but share the loaded model and allocator. Keep the per-phase `.json.gz`
 ledgers on the cluster; use the small `measurement-summary.json` for reporting.
 A failed or OOM run is not a throughput observation.
 
+For the guarded mixed-budget FIFO launcher, set `SDAR_ROOT`, `SDAR_RUNTIME`,
+`SDAR_MIXEDQ_SOURCE`, and the approved `SDAR_TIMING`, `SDAR_GAINS` files.
+Use the frozen `SDAR_TIMING_SHA256`, `SDAR_GAINS_SHA256` and
+`SDAR_ATLAS_SHA256` values from the build receipts (the atlas hash is the
+exported JSON byte digest, not the trajectory-index digest). Run
+`bash experiments/sdar-serving/run_mixedq_fifo.sh check 0 16 10 NEW_ABSOLUTE_DIR`
+for configuration and input validation without GPU acquisition. Use `run`
+instead of `check` for the measured experiment. The same qualified inputs
+must be used across the five batch sizes; the guard restores the holder.
+
 For the upstream SGLang native baseline, `run_native_smoke.sh GPU NEW_RUN_DIR`
 runs the first two measured requests to EOS or the output cap. It uses the
 cluster paths `SDAR_ROOT`, `SDAR_RUNTIME`, and `SDAR_NATIVE_SOURCE`.
