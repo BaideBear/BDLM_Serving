@@ -1,0 +1,80 @@
+from importlib import import_module
+from types import SimpleNamespace
+
+import pytest
+
+from bdlm_serving.runtime.mixedq_request import RequestSpec
+
+budget = import_module("experiments.sdar-serving.budget_wave")
+wave = import_module("experiments.sdar-serving.srt_wave")
+edge = import_module("experiments.gemma-serving.mixedq_policy")
+Driver = import_module("experiments.sdar-serving.test_srt_wave").Driver
+
+
+class Gains:
+    def __init__(self):
+        self.calls = []
+
+    def get(self, m, u, d, q):
+        self.calls.append((m, u, d, q))
+        return min(q, m)
+
+
+def test_partial_head_and_conditional_tail_quote_do_not_mutate_request():
+    state = wave.ServingRequest(RequestSpec("r", (7,)*46, 32, 512), 4, "cpu")
+    state.finish_prefill(46)
+    gains = Gains()
+    snap = state.controller.snapshot()
+    actions, _, quotes = budget.menu_for(state, gains)
+    assert [(a.offer, a.rows) for a in actions] == [(4, 4), (8, 8), (16, 16), (32, 18)]
+    assert gains.calls == [(18, 18, 0, q) for q in (4, 8, 16, 32)]
+    assert quotes[32].rows == tuple(range(46, 64))
+    assert state.controller.snapshot() == snap
+    state.controller.gate = dict(head=32, complete=True, fired=True)
+    _, _, quotes = budget.menu_for(state, gains)
+    assert quotes[64].rows == tuple(range(46, 96))
+    assert quotes[64].flags == budget.TAIL
+    state.controller.gate = None
+    state.controller.opened.add(64)
+    assert 64 in budget.menu_for(state, gains)[2]
+
+
+def test_eos_with_one_dirty_row_cannot_generate_or_query_gain_table():
+    state = Driver().live[0].state
+    ctrl = state.controller
+    ctrl.ids[32] = 151645
+    ctrl.eos_stop = 33
+    ctrl.dirty.add(32)
+    ctrl.backend.bank.initialized.add(32)
+    table = Gains()
+    actions, safe, _ = budget.menu_for(state, table)
+    assert not table.calls and actions == [safe]
+    assert (safe.offer, safe.rows, safe.gain, safe.flags) == (32, 1, 0., budget.DRAIN)
+
+
+def test_plan_execute_uses_one_packed_forward_and_mixes_writeback_and_decode():
+    driver = Driver()
+    wave.execute(driver, [4, 16])
+    # The second request now finishes its contiguous prefix at the first EOS;
+    # settle the sixteen actual dirty rows, not a nominal Q32.
+    ctrl = driver.live[1].state.controller
+    ctrl.eos_stop = 33
+    ctrl.ids[32] = 151645
+    db = edge.StaticTimeDB([edge.TimeSample(2, k, 10 + k / 20) for k in (8, 16, 24, 32, 48, 64)],
+                           runtime_row_limit=128)
+    policy = budget.make_policy(db, 2, margin_percent=0)
+    assert policy.physical_block_scale == 1 and policy.row_target == 18
+    receipt, calls, events, _ = budget.advance(driver, policy, Gains())
+    assert driver.physical_forwards == 2
+    assert receipt["actual_q"] == sum(e["Q"] for e in events)
+    assert calls[1][1].requested_q == 32 and events[1]["Q"] == 16 and events[1]["M2T"] == 0
+
+
+def test_wrong_planner_cost_or_rid_is_rejected_before_paid_forward():
+    driver = Driver()
+    for rid, rows in [("bad", 4), ("0", 10)]:
+        bad = SimpleNamespace(plan_menus=lambda *args, **kw: dict(
+            actions=[dict(rid=rid, offer=4, quoted_rows=rows, flags=0)]*2, actual_q=8))
+        with pytest.raises(RuntimeError, match="action"):
+            budget.advance(driver, bad, Gains())
+    assert driver.physical_forwards == 0
