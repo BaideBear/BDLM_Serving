@@ -56,7 +56,7 @@ def make_policy(timedb, batch, *, margin_percent=10):
                              latency_margin=margin_percent / 100.)
 
 
-def advance(driver, policy, gains):
+def advance(driver, policy, gains, *, reserve=False):
     wave = import_module("experiments.sdar-serving.srt_wave")
     menus, defaults, quotes = zip(*(menu_for(live.state, gains) for live in driver.live))
     ids = [live.state.spec.request_id for live in driver.live]
@@ -72,7 +72,7 @@ def advance(driver, policy, gains):
         picked.append(quote)
     if sum(len(x.rows) for x in picked) != decision["actual_q"]:
         raise RuntimeError("allocator total does not match physical quotes")
-    selected, events, plan = wave.execute(driver, [a["offer"] for a in actions])
+    selected, events, plan = wave.execute(driver, [a["offer"] for a in actions], reserve=reserve)
     for quote, (_, call, _), event in zip(picked, selected, events, strict=True):
         if ((call.rows, call.sampled) != (quote.rows, quote.sampled)
                 or event["Q"] != len(quote.rows) or event["T2T"] != 0):

@@ -107,12 +107,14 @@ class TimedRequest(ServingRequest):
         super().__init__(spec, seed, device)
 
 
-def execute(driver, offers):
+def execute(driver, offers, *, reserve=False):
     selected = []
     for live, offer in zip(driver.live, offers, strict=True):
         call = live.state.select(offer)
         selected.append((live, call, call.end))
     jobs = [(live, call.rows, end, end-len(call.rows)) for live, call, end in selected]
+    if reserve:
+        driver.reserve_wave(jobs)
     before = driver.physical_forwards
     logits, plan = driver.forward(jobs, selected=selected)
     indptr = tuple(plan.request_qo_indptr)

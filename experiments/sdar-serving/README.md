@@ -290,3 +290,15 @@ and each request's sampler RNG outside the measured interval. It reports CUDA
 time for one packed SGLang model forward and wall time for selection, forward
 and settlement. Three warmup and ten measured repeats are required. The
 14 batch sizes and 200-point ceiling are not claims of measured coverage.
+## SDAR FIFO measurement boundary
+
+`mixedq_fifo.MixedQBackend` uses the same finite FIFO and observed-wave
+accounting as the native client. Use exactly 256 separate warmup requests
+and 2,048 measured requests, including at BS256. The measured interval
+contains admission, prompt prefill, planning, decoder forwards, release,
+refill and final drain. One packed forward is one F, irrespective of how
+many requests participated. Count Q from the rows actually forwarded;
+count M2T from observed transitions and delivered tokens after removing
+special IDs. A writeback can contribute F and Q without contributing M2T.
+`test_mixedq_fifo.py` checks staggered EOS, refill and drain; it is a driver
+contract test, not a GPU performance result.

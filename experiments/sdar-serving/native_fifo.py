@@ -263,6 +263,17 @@ def load_frozen_tasks(corpus_path: str | Path) -> tuple[list[dict[str, Any]], st
     return load_extension90_snapshot(corpus_path)
 
 
+def run_phases(warmup, measurement, backend, *, max_active, **clock_options):
+    """SDAR pins the request count, including at concurrency 256."""
+    warmup, measurement = tuple(warmup), tuple(measurement)
+    if len(warmup) != WARMUP_REQUESTS or len(measurement) != MEASUREMENT_REQUESTS:
+        raise SdarFifoPlanError("SDAR entry requires exactly 256 warmup/2048 timed requests")
+    if {r.rid for r in warmup} & {r.rid for r in measurement}:
+        raise SdarFifoPlanError("warmup and measurement request IDs overlap")
+    return {phase: run_fifo(requests, backend, max_active=max_active, **clock_options)
+            for phase, requests in (("warmup", warmup), ("measurement", measurement))}
+
+
 def run_prepared_fifo(
     warmup: Sequence[NativeRequest],
     measurement: Sequence[NativeRequest],
@@ -279,7 +290,7 @@ def run_prepared_fifo(
             "native SGLang backend must expose an observed physical ledger; "
             "client active counts are not decoder Q/forwards"
         )
-    report = run_warmed_fifo(
+    report = run_phases(
         warmup,
         measurement,
         backend,

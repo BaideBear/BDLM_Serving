@@ -25,3 +25,71 @@ def phase_plan(frozen, phase):
     if (frozen.mask_id, frozen.generation_eos_ids, frozen.output_cap) != (151669, (151645, 151643), 512):
         raise ValueError("unexpected SDAR model contract")
     return inputs.phase_requests(frozen.ordered_ids, phase, Admission)
+
+
+class MixedQBackend:
+    """One refillable SGLang lane per client; one packed decoder call per wave."""
+
+    def __init__(self, driver, policy, gains, *, device, special_ids, synchronize):
+        self.driver, self.policy, self.gains = driver, policy, gains
+        self.device, self.special_ids = device, tuple(special_ids)
+        self.synchronize = synchronize
+        self.max_active = policy.configured_concurrency
+        self.identity = dict(backend="sdar_sglang_mixedq", block_size=32)
+        self.ledger = {}
+        self.budget = import_module("experiments.sdar-serving.budget_wave")
+        self.fifo = import_module("experiments.sdar-serving.native_fifo")._native_fifo
+
+    def open(self, request):
+        if request.rid in self.ledger or len(self.ledger) >= self.max_active:
+            raise RuntimeError("duplicate request or full SDAR batch")
+        state = Admission(request.rid, request.input_ids, request.max_new_tokens, request.seed
+                          ).admit(self.device, special_ids=self.special_ids)
+        live = self.driver.admit(state)
+        self.ledger[request.rid] = [0, 0, 0]
+        return live
+
+    def advance(self, active):
+        if not active or tuple(map(id, active)) != tuple(map(id, self.driver.live)):
+            raise RuntimeError("FIFO and SGLang rosters differ")
+        self.driver.prefill()
+        decision, _, events, _ = self.budget.advance(
+            self.driver, self.policy, self.gains, reserve=True)
+        completed = []
+        for live, event in zip(active, events, strict=True):
+            state = live.state
+            ctrl = state.controller
+            rid = state.spec.request_id
+            counts = self.ledger[rid]
+            for i, key in enumerate(("F", "Q", "M2T")):
+                counts[i] += event[key]
+            if ctrl.done:
+                tokens = tuple(ctrl.tokens)
+                completed.append(self.fifo.NativeResult(
+                    rid=rid, output_ids=tokens, committed_tokens=sum(t not in ctrl.special for t in tokens),
+                    stop="eos" if ctrl.eos_stop is not None else "cap",
+                    decoder_forwards=counts[0], decoder_q=counts[1], decoder_m2t=counts[2],
+                    generation_encoder_forwards=0, generation_encoder_q=0, prefill_q=ctrl.prefill["Q"]))
+        self.synchronize()
+        return self.fifo.NativeWave(tuple(completed), decision["actual_q"], (len(active),),
+                                    sum(event["M2T"] for event in events))
+
+    def release(self, live):
+        idx = next(i for i, entry in enumerate(self.driver.live) if entry is live)
+        self.driver.release(live)
+        del self.driver.live[idx]
+        del self.ledger[live.state.spec.request_id]
+
+    def run(self, frozen):
+        native = import_module("experiments.sdar-serving.native_fifo")
+        def clients(phase):
+            return tuple(native.NativeRequest(rid=a.rid, input_ids=a.input_ids, seed=a.seed,
+                                              max_new_tokens=a.max_new_tokens) for a in phase_plan(frozen, phase))
+        if self.driver.live or self.ledger:
+            raise RuntimeError("SDAR measurement must start with an empty roster")
+        before = self.driver.available()
+        report = native.run_phases(clients("warmup"), clients("measurement"), self,
+                                   max_active=self.max_active)
+        if self.driver.live or self.ledger or self.driver.available() != before:
+            raise RuntimeError("SDAR FIFO leaked a request or KV slot")
+        return dict(schema="sdar-sglang-mixedq-fifo-v1", **report)
