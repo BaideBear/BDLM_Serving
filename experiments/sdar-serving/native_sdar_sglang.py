@@ -117,6 +117,7 @@ def build_server_args(
         raise ValueError("max_active must be a positive integer")
     kwargs = {
         "model_path": str(checkpoint),
+        "trust_remote_code": True,  # Offline SDAR checkpoint supplies its own SDARConfig.
         "dllm_algorithm": ALGORITHM,
         "dllm_algorithm_config": str(algorithm_config_path),
         "max_running_requests": max_active,

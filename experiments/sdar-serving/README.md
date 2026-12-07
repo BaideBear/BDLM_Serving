@@ -331,3 +331,11 @@ Warmup and measurement use separate request IDs, KV leases and planner
 history but share the loaded model and allocator. Keep the per-phase `.json.gz`
 ledgers on the cluster; use the small `measurement-summary.json` for reporting.
 A failed or OOM run is not a throughput observation.
+
+For the upstream SGLang native baseline, `run_native_smoke.sh GPU NEW_RUN_DIR`
+runs the first two measured requests to EOS or the output cap. It uses the
+cluster paths `SDAR_ROOT`, `SDAR_RUNTIME`, and `SDAR_NATIVE_SOURCE`.
+`audit_native_smoke` checks the physical GPU and holder restoration, excludes
+warmup request IDs, and reconciles every physical forward and M2T event by
+request against the archived report. Two requests sharing a forward count as
+one batch F, not two. The smoke does not measure formal throughput.

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Execute only the two-request native baseline qualification, under the H800 lease.
+set -euo pipefail
+umask 077
+gpu=${1:?physical GPU}; run=${2:?absolute new run directory}
+[[ $gpu == 0 || $gpu == 4 ]]
+[[ $run == /* && ! -e $run ]]
+root=${SDAR_ROOT:?experiment root}
+d=${SDAR_RUNTIME:?runtime root}
+src=${SDAR_NATIVE_SOURCE:?staged source}
+native=$d/sglang-upstream-native-059-v1
+deps=/data1/project_data/gx-loopep-20261119/fastenv
+cd "$src"
+export PYTHONPATH="$src:$native/site:$native/site/nvidia_cutlass_dsl/dsl_packages:$deps/lib/python3.12/site-packages"
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+export PATH="$deps/bin:/usr/local/cuda/bin:$PATH" CUDA_HOME=/usr/local/cuda
+if [[ -x $native/gcc10/usr/bin/g++-10 ]]; then
+    export CXX="$native/gcc10/usr/bin/g++-10" CC="$native/gcc10/usr/bin/gcc-10"
+    export NVCC_CCBIN="$CXX"
+fi
+holder=/data1/project_data/gx-megrez-20261122/dbo-v0112/venv/bin/python
+"$holder" -B -u -m experiments.sdar-serving.gpu_handoff native-smoke --gpu "$gpu" \
+    --python "$native/bootstrap/bin/python" --run-dir "$run" --timeout 1800 --execute -- \
+    --corpus "$root/runtime/response-extension-20261201/samples.json" \
+    --checkpoint "$root/models/SDAR-8B-Chat-b32" --sglang-root "$native/site/sglang" --batch-size 16
+"$holder" -B -m experiments.sdar-serving.audit_native_smoke "$run"
