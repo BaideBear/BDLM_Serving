@@ -1,0 +1,255 @@
+"""SDAR Mixed-Q arm for the formal GSM8K queue.
+
+The registered ``MixedQBackend`` is subclassed, not edited, so the historical
+256/2048 SDAR replay and its validators remain intact.  The subclass adds the
+per-request T2T count that the SDAR controller already emits.
+"""
+from __future__ import annotations
+
+import importlib
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, Mapping
+
+from .runner_common import combine_phases, output_rows, write_json, write_jsonl
+from .workload import QueuePlan
+
+
+def _digest(path: str | Path) -> str:
+    from hashlib import sha256
+
+    digest = sha256()
+    with Path(path).open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def load_mixedq_inputs(*, checkpoint: str | Path, timing: str | Path,
+                       timing_sha256: str, gains: str | Path,
+                       gains_sha256: str, atlas_sha256: str, batch: int):
+    from bdlm_serving.runtime.mixedq_gain_table import GainTable
+
+    policy_timing = importlib.import_module("experiments.sdar-serving.policy_timing")
+    if _digest(timing) != timing_sha256:
+        raise ValueError("SDAR timing input digest mismatch")
+    if _digest(gains) != gains_sha256:
+        raise ValueError("SDAR gain-table digest mismatch")
+    table = GainTable(gains, atlas_sha256=atlas_sha256, block_size=32,
+                      offers=policy_timing.OFFERS, model="sdar")
+    if any(table.get(32, 32, 0, q) is None for q in policy_timing.OFFERS):
+        raise ValueError("SDAR gain table lacks a legal budget")
+    db = policy_timing.load_policy_time(timing, timing_sha256)
+    timing_payload = json.loads(Path(timing).read_bytes())
+    config = json.loads((Path(checkpoint) / "config.json").read_bytes())
+    if policy_timing.fingerprint(config) != timing_payload["runtime"]["checkpoint_config"]:
+        raise ValueError("SDAR timing table and serving checkpoint differ")
+    if batch not in timing_payload["required_batches"]:
+        raise ValueError(f"SDAR timing input has no required slice for BS{batch}")
+    if not db.slice_for(batch).points:
+        raise ValueError(f"SDAR timing input has no qualified points for BS{batch}")
+    return table, db, timing_payload, config
+
+
+def _backend_class():
+    base = importlib.import_module("experiments.sdar-serving.mixedq_fifo").MixedQBackend
+
+    class GSMMixedQBackend(base):
+        """MixedQBackend with an observed per-request T2T ledger."""
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.t2t_by_rid: dict[str, int] = {}
+            self.t2t_total = 0
+
+        def open(self, request):
+            live = super().open(request)
+            self.ledger[request.rid] = [0, 0, 0, 0]
+            self.t2t_by_rid[request.rid] = 0
+            return live
+
+        def advance(self, active):
+            fifo = importlib.import_module("experiments.gemma-serving.native_fifo")
+            if not active or tuple(map(id, active)) != tuple(map(id, self.driver.live)):
+                raise RuntimeError("FIFO and SGLang rosters differ")
+            self.driver.prefill()
+            decision, _, events, _ = self.budget.advance(
+                self.driver, self.policy, self.gains, reserve=True,
+            )
+            completed = []
+            wave_t2t = 0
+            for live, event in zip(active, events):
+                state = live.state
+                ctrl = state.controller
+                rid = state.spec.request_id
+                counts = self.ledger[rid]
+                for i, key in enumerate(("F", "Q", "M2T", "T2T")):
+                    counts[i] += event[key]
+                self.t2t_by_rid[rid] = counts[3]
+                wave_t2t += event["T2T"]
+                if ctrl.done:
+                    tokens = tuple(ctrl.tokens)
+                    completed.append(fifo.NativeResult(
+                        rid=rid,
+                        output_ids=tokens,
+                        committed_tokens=sum(t not in ctrl.special for t in tokens),
+                        stop="eos" if ctrl.eos_stop is not None else "cap",
+                        decoder_forwards=counts[0],
+                        decoder_q=counts[1],
+                        decoder_m2t=counts[2],
+                        generation_encoder_forwards=0,
+                        generation_encoder_q=0,
+                        prefill_q=ctrl.prefill["Q"],
+                    ))
+            self.t2t_total += wave_t2t
+            self.synchronize()
+            return fifo.NativeWave(
+                tuple(completed),
+                decision["actual_q"],
+                (len(active),),
+                sum(event["M2T"] for event in events),
+            )
+
+    return GSMMixedQBackend
+
+
+def run_mixedq(
+    *,
+    plan: QueuePlan,
+    checkpoint: str | Path,
+    checkout: str | Path,
+    timing: str | Path,
+    timing_sha256: str,
+    gains: str | Path,
+    gains_sha256: str,
+    atlas_sha256: str,
+    output: str | Path,
+    tokenizer,
+    max_total_tokens: int,
+    headroom_percent: int = 0,
+) -> dict[str, Any]:
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=False)
+    srt = importlib.import_module("tools.mixedq_llada_runner")
+    policy_timing = importlib.import_module("experiments.sdar-serving.policy_timing")
+    budget_wave = importlib.import_module("experiments.sdar-serving.budget_wave")
+    fifo = importlib.import_module("experiments.gemma-serving.native_fifo")
+    gains_table, db, timing_payload, config = load_mixedq_inputs(
+        checkpoint=checkpoint,
+        timing=timing,
+        timing_sha256=timing_sha256,
+        gains=gains,
+        gains_sha256=gains_sha256,
+        atlas_sha256=atlas_sha256,
+        batch=plan.batch,
+    )
+    expected_import = srt.check_checkout(Path(checkout), require_transport=True)
+    receipt: dict[str, Any] = {
+        "schema": "sdar-gsm-mixedq-receipt-v1",
+        "arm": "mixedq",
+        "status": "starting",
+        "gpu_started": False,
+        "batch": plan.batch,
+        "queue_count": plan.count,
+        "unique_count": plan.unique_count,
+        "cap": plan.cap,
+        "headroom_percent": headroom_percent,
+        "timing_sha256": timing_sha256,
+        "gains_sha256": gains_sha256,
+        "atlas_sha256": atlas_sha256,
+        "checkout": str(checkout),
+        "queue_sha256": plan.queue_sha256,
+        "max_total_tokens": int(max_total_tokens),
+        "checkpoint_config_fingerprint": policy_timing.fingerprint(config),
+        "timing_runtime": timing_payload["runtime"],
+    }
+    captured: dict[str, Any] = {}
+    backend_cls = _backend_class()
+
+    def factory():
+        return budget_wave.make_policy(db, plan.batch, margin_percent=headroom_percent)
+
+    def exercise_loaded(runner, config, report, bind):
+        import torch
+        from bdlm_serving.runtime.mixedq_request_srt import _Driver
+
+        driver = _Driver(
+            runner, config, bind, {},
+            schedule_transport=True,
+            frozen=True,
+            audit_kv=False,
+            single_schedule_plan=True,
+            backend="flashinfer_fa2",
+            prefill_backend="sglang_triton",
+            prefill_max_requests=16,
+        )
+        backend = backend_cls(
+            driver,
+            factory(),
+            gains_table,
+            device=runner.device,
+            special_ids=tokenizer.all_special_ids,
+            synchronize=lambda: torch.cuda.synchronize(runner.device),
+        )
+        warmup = fifo.run_fifo(
+            plan.warmup_requests(), backend, max_active=plan.batch,
+        )
+        measurement = fifo.run_fifo(
+            plan.measurement_requests(), backend, max_active=plan.batch,
+        )
+        if driver.live or backend.ledger:
+            raise RuntimeError("SDAR GSM FIFO leaked a request or KV slot")
+        captured["warmup"] = warmup
+        captured["measurement"] = measurement
+        captured["t2t_by_rid"] = dict(backend.t2t_by_rid)
+        captured["t2t_warmup"] = sum(
+            backend.t2t_by_rid.get(item.rid, 0) for item in plan.warmup
+        )
+        captured["t2t_measurement"] = sum(
+            backend.t2t_by_rid.get(item.rid, 0) for item in plan.measurement
+        )
+        report["gpu_started"] = True
+        report["sglang_patch_import"] = str(expected_import)
+
+    args = SimpleNamespace(
+        benchmark=False,
+        checkpoint=Path(checkpoint),
+        deterministic=False,
+    )
+    try:
+        runner_report: dict[str, Any] = {}
+        srt.run(
+            args,
+            config,
+            runner_report,
+            expected_import,
+            exercise_loaded=exercise_loaded,
+            max_requests=plan.batch,
+            max_tokens=int(max_total_tokens),
+            model_identity=("SDARForCausalLM", "mixedq_sdar_models.sdar"),
+        )
+        if "measurement" not in captured:
+            raise RuntimeError("Mixed-Q exercise did not run the formal measurement")
+        summary = combine_phases(
+            captured["warmup"],
+            captured["measurement"],
+            warmup_t2t=captured["t2t_warmup"],
+            measurement_t2t=captured["t2t_measurement"],
+        )
+        outputs = output_rows(
+            plan,
+            captured["measurement"],
+            t2t_by_rid=captured["t2t_by_rid"],
+        )
+        write_jsonl(output / "outputs.jsonl", outputs)
+        write_jsonl(output / "queue-manifest.jsonl",
+                    [item.manifest() for item in (*plan.warmup, *plan.measurement)])
+        receipt.update(status="complete", runner=runner_report, summary=summary,
+                       outputs_exported=True)
+        return receipt
+    except Exception as exc:
+        receipt.update(status="failed", error=f"{type(exc).__name__}: {exc}")
+        raise
+    finally:
+        write_json(output / "receipt.json", receipt)
