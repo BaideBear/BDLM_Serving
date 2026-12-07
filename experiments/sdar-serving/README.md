@@ -78,15 +78,24 @@ checkpoint tokenizer. Use `tokenizer.mask_token_id`, not the file's literal.
 This check verifies serving **inputs** only; it does not run the model or
 qualify any SDAR throughput/TPF result.
 
-For the SGLang and Optimus **client** plans, run
+For the SGLang, Optimus and Mixed-Q **client admission** plans, run
 `python -m experiments.sdar-serving.check_fifo_replay CORPUS CHECKPOINT LLADA_BS64_ENVIRONMENT`.
 Both phases restart at the head of the same 90-text order. The 256 warmup
 requests and the 2,048 timed requests have separate per-request seeds and
 identities. The verifier compares `(rid, input_ids, seed, max_new_tokens)`
 for every client and checks both phase hashes against the n164 preflight.
 Use `fixed-batch-edge-r2-include-zero-n64-h4/b64/n64/1-tuned_decoder_moe/environment.json`
-under the Mixed-Q runtime root for that reference. This comparison is not
-yet evidence of Mixed-Q workload parity or GPU stop/acceptance behavior.
+under the Mixed-Q runtime root for that reference. The n164 receipt
+`sdar-three-clients-o7mYxd/three-clients.json` has SHA-256
+`ee4cc88fc5dd487d61cbfcbcd0976176a20f1c4bf88cb70aabef4c3135207d52`.
+It verifies all three input plans, not actual GPU dispatch or stopping.
+Mixed-Q uses `mixedq_fifo.phase_plan` to create an `Admission`. Its `admit`
+method preserves the request ID, input tokens, cap and RNG seed. It rounds
+the KV capacity up to a full block but keeps the raw output cap at 512.
+Only the complete prefix blocks enter dedicated prefill; the prompt suffix
+stays in the first bidirectional decode block. The TimeDB entry still
+requires exactly 32 prompt tokens. The serving loop must verify its paid
+prefill rows and actual GPU dispatch against this input contract.
 Native SGLang uses the argmax token's unfiltered softmax confidence; the
 SDAR atlas uses sampled-token confidence after filtering. Label these
 separately even when their numeric thresholds match.

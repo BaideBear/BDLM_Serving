@@ -72,3 +72,26 @@ def test_restore_controller_and_rng_is_independent_for_every_request():
     _, second, _ = wave.execute(driver, (4, 16))
     assert [e["updates"] for e in first] == [e["updates"] for e in second]
     assert all(live.state.backend is live.state.controller.backend for live in driver.live)
+
+
+@pytest.mark.parametrize("length", [17, 32, 50, 438])
+def test_fifo_admission_preserves_partial_prompt_and_seed(length):
+    fifo = import_module("experiments.sdar-serving.mixedq_fifo")
+    a = fifo.Admission("r", tuple(range(length)), 512, 123)
+    state = a.admit("cpu", special_ids=(7,))
+    prefix = length // 32 * 32
+    if prefix:
+        state.finish_prefill(prefix)
+    assert state.ctrl.initialized == set(range(prefix))
+    assert state.head == state.cached_end == prefix
+    assert state.controller.ids[:length] == list(a.input_ids)
+    assert state.backend.generator.initial_seed() == a.seed
+    assert state.controller.end == length + 512
+    assert state.ctrl.capacity == ((length + 512 + 31) // 32) * 32
+    call = state.select(32)
+    assert call.rows == tuple(range(prefix, prefix + 32))
+    assert call.inputs[:length - prefix] == a.input_ids[prefix:]
+    assert 7 in state.controller.special
+    if length != 32:
+        with pytest.raises(ValueError, match="TimeDB"):
+            wave.TimedRequest(a.request_spec(), a.seed, "cpu")

@@ -15,6 +15,7 @@ def verify(corpus, checkpoint, reference):
     from transformers import AutoTokenizer
     native = import_module("experiments.sdar-serving.native_fifo")
     optimus = import_module("experiments.sdar-serving.optimus_sdar_fifo")
+    mixedq = import_module("experiments.sdar-serving.mixedq_fifo")
     inputs = import_module("experiments.sdar-serving.qualify_inputs")
     fifo = import_module("experiments.gemma-serving.fifo_contract")
     frozen, report = inputs._qualify(corpus, checkpoint, reference)
@@ -26,17 +27,21 @@ def verify(corpus, checkpoint, reference):
         clients = optimus.plan_from_frozen_inputs(frozen, phase)
         other = native_plan[f"{phase}_requests"]
         rows = []
-        for a, b in zip(clients, other, strict=True):
+        admissions = mixedq.phase_plan(frozen, phase)
+        for a, b, c in zip(clients, other, admissions, strict=True):
             fields = ("rid", "input_ids", "seed", "max_new_tokens")
             row = [getattr(a, k) for k in fields]
             if row != [getattr(b, k) for k in fields]:
                 raise ValueError(f"SDAR {phase} replay differs for {a.rid}")
+            spec = c.request_spec()
+            if row != [spec.request_id, spec.prompt_ids, c.seed, spec.max_new_tokens]:
+                raise ValueError(f"Mixed-Q {phase} admission differs for {a.rid}")
             rows.append(row)
         phases[phase] = dict(count=len(rows), sha256=fifo.canonical_sha256(rows))
         if phases[phase]["sha256"] != PHASE_SHA[phase]:
             raise ValueError(f"both {phase} clients differ from the frozen SDAR reference")
-    return dict(schema="sdar-fifo-replay-v1", phases=phases, inputs=report,
-                clients=["native_sglang", "native_optimus"], gpu_executed=False)
+    return dict(schema="sdar-fifo-replay-v2", phases=phases, inputs=report,
+                clients=["native_sglang", "native_optimus", "mixedq_admission"], gpu_executed=False)
 
 
 if __name__ == "__main__":

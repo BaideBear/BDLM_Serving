@@ -1,7 +1,7 @@
 """Bridge the SDAR request controller to a single packed SGLang forward.
 
-The timing workload uses aligned, already-tokenized 32-token prompts. This
-interface is not a serving prefill contract for arbitrary-length FIFO inputs.
+TimeDB and serving use the same paid projection/settlement contract. Only
+full prompt blocks are prefilled; a prompt suffix remains in the first head.
 """
 from importlib import import_module
 from types import SimpleNamespace
@@ -32,19 +32,24 @@ class _PaidBackend:
     sample = ModelFacade.sdar_sample
 
 
-class TimedRequest:
-    def __init__(self, spec, seed, device):
-        if len(spec.prompt_ids) != 32 or spec.max_new_tokens != 512:
-            raise ValueError("SDAR TimeDB requires the registered prompt32/cap512 workload")
+class ServingRequest:
+    def __init__(self, spec, seed, device, *, special_ids=()):
+        if not spec.prompt_ids or spec.max_new_tokens != 512 or 151669 in spec.prompt_ids:
+            raise ValueError("expected a nonempty SDAR prompt and cap512")
         self.spec = spec
         self.mask_id, self.origin = 151669, len(spec.prompt_ids)
-        self.backend = _PaidBackend(self.origin + spec.max_new_tokens, seed, device)
+        self.prefill_end = self.origin // 32 * 32
+        self.special_ids = tuple(special_ids)
+        capacity = (self.origin + spec.max_new_tokens + 31) // 32 * 32
+        self.backend = _PaidBackend(capacity, seed, device)
         self.controller = None
         self.version = 0
+        if not self.prefill_end:
+            self.finish_prefill(0)
 
     @property
     def cached_end(self):
-        return self.origin if self.controller is not None else 0
+        return self.prefill_end if self.controller is not None else 0
 
     @property
     def ids(self):
@@ -57,20 +62,21 @@ class TimedRequest:
 
     @property
     def head(self):
-        return self.origin if self.controller is None else self.controller.head
+        return self.prefill_end if self.controller is None else self.controller.head
 
     @property
     def dirty(self):
         return self.controller.dirty
 
     def finish_prefill(self, end):
-        if end != self.origin or self.controller is not None:
-            raise RuntimeError("expected one paid aligned SDAR prefill")
-        rows = tuple(range(end))
-        self.backend.pending = ((rows, self.spec.prompt_ids, frozenset(rows), end), None, True)
+        if end != self.prefill_end or self.controller is not None:
+            raise RuntimeError("expected the aligned SDAR prompt prefix")
+        if end:
+            rows = tuple(range(end))
+            self.backend.pending = ((rows, self.spec.prompt_ids[:end], frozenset(rows), end), None, True)
         cls = import_module("experiments.sdar-serving.atlas_sampler").AtlasRequest
         self.controller = cls(self.backend, self.spec.prompt_ids, cap=self.spec.max_new_tokens,
-                              mask_id=self.mask_id, eos_ids=(151645, 151643))
+                              mask_id=self.mask_id, eos_ids=(151645, 151643), special_ids=self.special_ids)
         if self.backend.pending is not None:
             raise RuntimeError("paid prefill was not consumed")
 
@@ -93,6 +99,13 @@ class TimedRequest:
             raise RuntimeError("SDAR request did not consume its physical projection")
         self.version += 1
         return event
+
+
+class TimedRequest(ServingRequest):
+    def __init__(self, spec, seed, device):
+        if len(spec.prompt_ids) != 32 or spec.max_new_tokens != 512:
+            raise ValueError("SDAR TimeDB requires the registered prompt32/cap512 workload")
+        super().__init__(spec, seed, device)
 
 
 def execute(driver, offers):
