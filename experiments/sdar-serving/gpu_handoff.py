@@ -19,6 +19,9 @@ ENTRIES = {
     "sglang-atlas": "sglang_atlas",
     "mixedq-fifo": "mixedq_cli",
     "optimus": "optimus_sdar_fifo",
+    "optimus-fifo": "optimus_sdar_fifo",
+    "native-smoke": "native_sdar_sglang",
+    "native-fifo": "native_sdar_sglang",
 }
 
 
@@ -74,6 +77,11 @@ def child_args(kind, gpu, run, args):
            for arg in args if arg.startswith("--")):
         raise ValueError("execution mode, device and output are owned by the guard")
     module = f"experiments.sdar-serving.{ENTRIES[kind]}"
+    if kind in ("native-smoke", "native-fifo", "optimus-fifo"):
+        mode = {"native-smoke": "smoke", "native-fifo": "fifo", "optimus-fifo": "run"}[kind]
+        return ["-B", "-u", "-m", module, *args, "--allow-gpu", "--output",
+                str(run / ("optimus.json" if kind == "optimus-fifo" else "native")),
+                "--mode", mode, "--gpu", str(gpu)]
     target = run / ("mixedq-fifo" if kind == "mixedq-fifo" else
                     "atlas" if kind in ("atlas", "sglang-atlas") else "smoke.json")
     return ["-B", "-u", "-m", module, *args, "--allow-gpu", "--output", str(target),

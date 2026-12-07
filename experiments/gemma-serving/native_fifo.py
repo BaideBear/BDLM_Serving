@@ -156,7 +156,9 @@ def run_fifo(requests, backend: NativeBackend, *, max_active=1,
             wave = backend.advance(tuple(active.values()))
             if not isinstance(wave, NativeWave):
                 raise TypeError("advance must return NativeWave")
-            if not wave.decoder_active_counts:
+            if not wave.decoder_active_counts and not (
+                getattr(backend, "allow_completion_only", False) and wave.completed
+            ):
                 raise RuntimeError("backend made no decoder progress")
             if any(n > len(active) for n in wave.decoder_active_counts):
                 raise RuntimeError("physical decoder occupancy exceeds admitted requests")

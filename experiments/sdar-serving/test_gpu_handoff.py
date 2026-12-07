@@ -30,6 +30,18 @@ def test_mixedq_fifo_has_guard_owned_run_mode_and_independent_output(tmp_path):
             guard.child_args("mixedq-fifo", 4, tmp_path, [option])
 
 
+@pytest.mark.parametrize("kind,module,mode,leaf", [
+    ("native-smoke", "native_sdar_sglang", "smoke", "native"),
+    ("native-fifo", "native_sdar_sglang", "fifo", "native"),
+    ("optimus-fifo", "optimus_sdar_fifo", "run", "optimus.json"),
+])
+def test_native_and_optimus_routes(kind, module, mode, leaf, tmp_path):
+    command = guard.child_args(kind, 0, tmp_path, ["--batch-size", "16"])
+    assert command[3] == "experiments.sdar-serving." + module
+    assert command[-7:] == ["--allow-gpu", "--output", str(tmp_path/leaf),
+                            "--mode", mode, "--gpu", "0"]
+
+
 def test_uuid_lease_and_cuda_runtime_must_all_agree(tmp_path, monkeypatch):
     directory = tmp_path / "state"
     directory.mkdir()
