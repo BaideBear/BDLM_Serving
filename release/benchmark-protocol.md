@@ -11,6 +11,17 @@
 | 3 | [mbpp/full](https://github.com/EleutherAI/lm-evaluation-harness/blob/v0.4.9.2/lm_eval/tasks/mbpp/mbpp.yaml)，用任务定义提供的 3 个示例，不用旧的 sanitized 30 题子集 | 3 | pass@1 |
 | 4 | [ifeval](https://github.com/EleutherAI/lm-evaluation-harness/blob/v0.4.9.2/lm_eval/tasks/ifeval/ifeval.yaml)，直接发送原指令；其官方评测数据在该配置中名为 train | 0 | prompt 与 instruction 级的 strict / loose 四项 |
 
+**离线评分来源。** 下面区分“作者发布的评分程序”和“作者提供测试、第三方负责执行”。这些条目记录的是口径，不是已运行的实验结果。
+
+| 任务 | 交给评分器的内容 | 评分入口和报告口径 |
+|---|---|---|
+| GSM8K | 每道题第一次正式生成的续写、作者的原始参考答案 | 直接调用固定版本的 [`dataset.py:is_correct`](https://github.com/openai/grade-school-math/blob/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/dataset.py)。不另做宽松匹配。 |
+| HumanEval | 每题一行 `task_id`、`completion`；只传续写，不把题目中的函数头重复拼进去 | 使用 [OpenAI HumanEval](https://github.com/openai/human-eval) 的 `evaluate_functional_correctness`，指定 `k=1`，用作者原题和测试；164 个独立任务各取一次。 |
+| MBPP full | 仅 test：题号 11 至 510，共 500 题。每题取一次生成，配 [Google 原版 MBPP](https://github.com/google-research/google-research/tree/master/mbpp) 的 `test_list` | 原发布目录未提供独立评分脚本。采用已选 [lm-eval v0.4.9.2 MBPP 配置](https://github.com/EleutherAI/lm-evaluation-harness/blob/v0.4.9.2/lm_eval/tasks/mbpp/mbpp.yaml) 及其 [`utils.pass_at_1`](https://github.com/EleutherAI/lm-evaluation-harness/blob/v0.4.9.2/lm_eval/tasks/mbpp/utils.py)，由 Hugging Face `code_eval` 执行该题的三个原版断言。全部通过该题才算对。对外注明“Google 原版测试 + HF 执行器”；不换成 sanitized 或 MBPP+。 |
+| IFEval | 官方 `input_data.jsonl`；逐题提交原 `prompt` 和原样 `response`，保留空白、标点和换行 | 运行 [Google Research `instruction_following_eval.evaluation_main`](https://github.com/google-research/google-research/tree/master/instruction_following_eval)；质量主图用 prompt-level strict，附表同时给 prompt/instruction 各自的 strict/loose。不要自行实现 loose 清洗。 |
+
+代码题只在独立、禁网、无凭据、限制资源的 CPU 沙箱运行。打分前核对完整题号集合；基准原题、测试、执行器及依赖版本应随该次评分回执记录。不得用另一次生成的输出补分。
+
 1. 每组独立运行 BS16/32/64/128/256。BS 是最大在途请求数，不是强制填充到相同 decoder 宽度。持续供给等待请求，并记录实际批宽和排空轮次。
 2. 每个配置分别预热：沿用 LLaDA 的 `max(256,2×BS)` 条、SDAR 的 256 条。预热不计分、不计时。保留热模型、清空请求状态；统一两臂的 KV 缓存策略，避免把预热或重复题目的跨请求缓存命中误报为加速。
 3. 每个模型 × 方法 × BS 遍历整个评测 split。冻结完整题 ID 清单和输入哈希；正式 FIFO 第一遍逐题一次，之后按同一顺序循环补到整批。不再固定 2,048 条。BS64/128/256 的正式请求数分别至少 250/500/1,000，BS16/32 不另设下限。统一两个方法的队列、种子与缓存策略。重复请求计速度但不计质量；只用每题第一次正式输出打分，按 ID 核验覆盖集合，不按完成先后挑答案。保留失败及触顶记录，不缩小分母；512 个新 token 是共同测速上限，不是各任务的官方默认生成长度。
