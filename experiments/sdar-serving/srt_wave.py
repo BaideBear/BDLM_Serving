@@ -3,12 +3,35 @@
 TimeDB and serving share full unpadded prompt prefill and the LLaDA row policy.
 """
 from importlib import import_module
+from os import environ
 from types import SimpleNamespace
 
 import torch
 
 from bdlm_serving.runtime.batch import ModelFacade
 from bdlm_serving.runtime.mixedq_llada_v1 import Projection
+
+
+_atlas = import_module("experiments.sdar-serving.atlas_sampler")
+
+
+class ServingController(_atlas.FrozenAtlasRequest):
+    def menu(self):
+        if not self.done and self.eos_stop is not None and self.dirty:
+            rows = sorted(self.dirty)[:32]
+            tail = self.head + 32
+            if rows[-1] >= tail:
+                if (tail not in self.opened or rows[-1] >= tail + 32
+                        or not self.backend.bank.initialized.issuperset(rows)):
+                    raise ValueError("EOS writeback requires an already resident tail")
+                return [64]
+        return super().menu()
+
+    def _call_plan(self, q):
+        if q == 64 and self.eos_stop is not None and self.menu() == [64]:
+            # Only widen the addressable window. Keep the original B-row drain.
+            return tuple(sorted(self.dirty)[:32]), ()
+        return super()._call_plan(q)
 
 
 class _PaidBackend:
@@ -73,7 +96,7 @@ class ServingRequest:
         if end:
             rows = tuple(range(end))
             self.backend.pending = ((rows, self.spec.prompt_ids[:end], frozenset(rows), end), None, True)
-        cls = import_module("experiments.sdar-serving.atlas_sampler").FrozenAtlasRequest
+        cls = ServingController if environ.get("SDAR_RESIDENT_EOS_DRAIN") == "1" else _atlas.FrozenAtlasRequest
         self.controller = cls(self.backend, self.spec.prompt_ids, cap=self.spec.max_new_tokens,
                               mask_id=self.mask_id, eos_ids=(151645, 151643), special_ids=self.special_ids)
         if self.backend.pending is not None:

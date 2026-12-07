@@ -1,0 +1,212 @@
+[
+  {
+    "arm": "control",
+    "source": "fixed-batch-edge-r2-control-n16-h4/b16/n16/1-tuned_decoder_moe/summary.json",
+    "n_target": 16,
+    "seed": 20261206,
+    "queue_sha256": "eaf25258dc1b63b9b85de2cfc1f1994c1839631d3b1360d2d8ff8534c677c54e",
+    "warmup_requests": 256,
+    "warmup_seconds": 12.212464918,
+    "request_count": 2048,
+    "wall_ms": 65996.541431,
+    "committed": 76883,
+    "M2T": 101987,
+    "actual_Q": 280169,
+    "decoder_F": 2038,
+    "prefill_F": 1342,
+    "prompt_Q": 275532,
+    "stop_reasons": {
+      "eos": 2026,
+      "max_new_tokens": 22
+    }
+  },
+  {
+    "arm": "include-zero",
+    "source": "fixed-batch-edge-r2-include-zero-n16-h4/b16/n16/1-tuned_decoder_moe/summary.json",
+    "n_target": 16,
+    "seed": 20261206,
+    "queue_sha256": "eaf25258dc1b63b9b85de2cfc1f1994c1839631d3b1360d2d8ff8534c677c54e",
+    "warmup_requests": 256,
+    "warmup_seconds": 12.196929925000001,
+    "request_count": 2048,
+    "wall_ms": 57729.755785,
+    "committed": 79579,
+    "M2T": 109901,
+    "actual_Q": 490706,
+    "decoder_F": 1485,
+    "prefill_F": 1175,
+    "prompt_Q": 275532,
+    "stop_reasons": {
+      "eos": 2026,
+      "max_new_tokens": 22
+    }
+  },
+  {
+    "arm": "control",
+    "source": "fixed-batch-edge-r2-control-n32-h0/b32/n32/1-tuned_decoder_moe/summary.json",
+    "n_target": 32,
+    "seed": 20261206,
+    "queue_sha256": "eaf25258dc1b63b9b85de2cfc1f1994c1839631d3b1360d2d8ff8534c677c54e",
+    "warmup_requests": 256,
+    "warmup_seconds": 10.368307699999999,
+    "request_count": 2048,
+    "wall_ms": 45098.517438,
+    "committed": 76761,
+    "M2T": 104552,
+    "actual_Q": 290747,
+    "decoder_F": 1082,
+    "prefill_F": 882,
+    "prompt_Q": 275532,
+    "stop_reasons": {
+      "eos": 2026,
+      "max_new_tokens": 22
+    }
+  },
+  {
+    "arm": "include-zero",
+    "source": "fixed-batch-edge-r2-include-zero-n32-h0/b32/n32/1-tuned_decoder_moe/summary.json",
+    "n_target": 32,
+    "seed": 20261206,
+    "queue_sha256": "eaf25258dc1b63b9b85de2cfc1f1994c1839631d3b1360d2d8ff8534c677c54e",
+    "warmup_requests": 256,
+    "warmup_seconds": 9.419659866,
+    "request_count": 2048,
+    "wall_ms": 41201.619134,
+    "committed": 77633,
+    "M2T": 107369,
+    "actual_Q": 400517,
+    "decoder_F": 872,
+    "prefill_F": 737,
+    "prompt_Q": 275532,
+    "stop_reasons": {
+      "eos": 2026,
+      "max_new_tokens": 22
+    }
+  },
+  {
+    "arm": "control",
+    "source": "fixed-batch-edge-r2-control-n64-h4/b64/n64/1-tuned_decoder_moe/summary.json",
+    "n_target": 64,
+    "seed": 20261206,
+    "queue_sha256": "eaf25258dc1b63b9b85de2cfc1f1994c1839631d3b1360d2d8ff8534c677c54e",
+    "warmup_requests": 256,
+    "warmup_seconds": 8.596921287999999,
+    "request_count": 2048,
+    "wall_ms": 29892.128546,
+    "committed": 76681,
+    "M2T": 104971,
+    "actual_Q": 298174,
+    "decoder_F": 546,
+    "prefill_F": 467,
+    "prompt_Q": 275532,
+    "stop_reasons": {
+      "eos": 2026,
+      "max_new_tokens": 22
+    }
+  },
+  {
+    "arm": "include-zero",
+    "source": "fixed-batch-edge-r2-include-zero-n64-h4/b64/n64/1-tuned_decoder_moe/summary.json",
+    "n_target": 64,
+    "seed": 20261206,
+    "queue_sha256": "eaf25258dc1b63b9b85de2cfc1f1994c1839631d3b1360d2d8ff8534c677c54e",
+    "warmup_requests": 256,
+    "warmup_seconds": 8.953229381,
+    "request_count": 2048,
+    "wall_ms": 28073.732719,
+    "committed": 78542,
+    "M2T": 108545,
+    "actual_Q": 412503,
+    "decoder_F": 482,
+    "prefill_F": 390,
+    "prompt_Q": 275532,
+    "stop_reasons": {
+      "eos": 2026,
+      "max_new_tokens": 22
+    }
+  },
+  {
+    "arm": "control",
+    "source": "fixed-batch-edge-r2-control-n128-h0/b128/n128/1-tuned_decoder_moe/summary.json",
+    "n_target": 128,
+    "seed": 20261206,
+    "queue_sha256": "eaf25258dc1b63b9b85de2cfc1f1994c1839631d3b1360d2d8ff8534c677c54e",
+    "warmup_requests": 256,
+    "warmup_seconds": 9.158400756999999,
+    "request_count": 2048,
+    "wall_ms": 21663.305048,
+    "committed": 76217,
+    "M2T": 104202,
+    "actual_Q": 311693,
+    "decoder_F": 330,
+    "prefill_F": 224,
+    "prompt_Q": 275532,
+    "stop_reasons": {
+      "eos": 2026,
+      "max_new_tokens": 22
+    }
+  },
+  {
+    "arm": "include-zero",
+    "source": "fixed-batch-edge-r2-include-zero-n128-h0/b128/n128/1-tuned_decoder_moe/summary.json",
+    "n_target": 128,
+    "seed": 20261206,
+    "queue_sha256": "eaf25258dc1b63b9b85de2cfc1f1994c1839631d3b1360d2d8ff8534c677c54e",
+    "warmup_requests": 256,
+    "warmup_seconds": 8.922706907,
+    "request_count": 2048,
+    "wall_ms": 21307.323377,
+    "committed": 78699,
+    "M2T": 108759,
+    "actual_Q": 418721,
+    "decoder_F": 290,
+    "prefill_F": 182,
+    "prompt_Q": 275532,
+    "stop_reasons": {
+      "eos": 2026,
+      "max_new_tokens": 22
+    }
+  },
+  {
+    "arm": "control",
+    "source": "fixed-batch-edge-r2-control-n256-h0/b256/n256/1-tuned_decoder_moe/summary.json",
+    "n_target": 256,
+    "seed": 20261206,
+    "queue_sha256": "eaf25258dc1b63b9b85de2cfc1f1994c1839631d3b1360d2d8ff8534c677c54e",
+    "warmup_requests": 512,
+    "warmup_seconds": 10.673968614,
+    "request_count": 2048,
+    "wall_ms": 19293.226419,
+    "committed": 75285,
+    "M2T": 103027,
+    "actual_Q": 337720,
+    "decoder_F": 221,
+    "prefill_F": 106,
+    "prompt_Q": 275532,
+    "stop_reasons": {
+      "eos": 2026,
+      "max_new_tokens": 22
+    }
+  },
+  {
+    "arm": "include-zero",
+    "source": "fixed-batch-edge-r2-include-zero-n256-h0/b256/n256/1-tuned_decoder_moe/summary.json",
+    "n_target": 256,
+    "seed": 20261206,
+    "queue_sha256": "eaf25258dc1b63b9b85de2cfc1f1994c1839631d3b1360d2d8ff8534c677c54e",
+    "warmup_requests": 512,
+    "warmup_seconds": 12.388830802000001,
+    "request_count": 2048,
+    "wall_ms": 18357.094355,
+    "committed": 78108,
+    "M2T": 108157,
+    "actual_Q": 413607,
+    "decoder_F": 190,
+    "prefill_F": 91,
+    "prompt_Q": 275532,
+    "stop_reasons": {
+      "eos": 2026,
+      "max_new_tokens": 22
+    }
+  }
+]

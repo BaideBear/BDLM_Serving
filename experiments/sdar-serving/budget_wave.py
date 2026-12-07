@@ -31,11 +31,12 @@ def menu_for(state, gains):
         required = ctrl.dirty if ctrl.eos_stop is not None else cold | debt
         closes = not sampled and (ctrl.eos_stop is not None or not masks) and required.issubset(rows)
         quotes[q] = Quote(rows, sampled, (TAIL if rows[-1] >= ctrl.head+B else 0) | (DRAIN if closes else 0))
-    default = quotes[B]
+    default_q = B if B in quotes else 2 * B
+    default = quotes[default_q]
     mandatory = ctrl.eos_stop is not None or all(not item.sampled for item in quotes.values())
     actions = []
     for q, item in quotes.items():
-        if mandatory and q != B:
+        if mandatory and q != default_q:
             continue
         gain = gains.get(*mud, q) if item.sampled else 0.
         if gain is not None:
@@ -44,7 +45,7 @@ def menu_for(state, gains):
             actions.append(Action(q, len(item.rows), gain, item.flags))
     if not actions:
         raise ValueError("SDAR gain table has no prediction for this menu")
-    return actions, Action(B, len(default.rows), 0., default.flags), quotes
+    return actions, Action(default_q, len(default.rows), 0., default.flags), quotes
 
 
 def make_policy(timedb, batch, *, margin_percent=10):

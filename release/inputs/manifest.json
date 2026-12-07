@@ -1,0 +1,62 @@
+[
+  {
+    "file": "release/inputs/sdar/atlas.json",
+    "cluster_source": "sdar-mixedq-buffered-h10-r1/atlas.json",
+    "sha256": "766e9d4969d4b42e52c5ba3a036e9e616de8c96b4dfa89064d32bad49b873947",
+    "bytes": 1839934
+  },
+  {
+    "file": "release/inputs/sdar/time.json",
+    "cluster_source": "sdar-mixedq-buffered-h10-r1/time.json",
+    "sha256": "70b088e921e8c92926a954fdd63d7ba5048e3c4b1b096e5c608991509dde25e3",
+    "bytes": 293145
+  },
+  {
+    "file": "release/inputs/sdar/gains.npz",
+    "cluster_source": "sdar-mixedq-buffered-h10-r1/gains.npz",
+    "sha256": "8cb321ec98edb3083f3fb00140016888525bdd01f6d7ba60d93186ca06f8950c",
+    "bytes": 389896
+  },
+  {
+    "file": "release/inputs/gemma/response-gemma.json",
+    "cluster_source": "gemma-serving-inputs-1206/response-gemma.json",
+    "sha256": "a20e081d2e6b186b4e75b5e51cca683bd57e21efbadac57efa72d83da9ed46db",
+    "bytes": 947848
+  },
+  {
+    "file": "release/inputs/gemma/timing-gemma.json",
+    "cluster_source": "gemma-serving-inputs-1206/timing-gemma.json",
+    "sha256": "c3c1016e7abd43877606b583b85c45aa72ea4148a30ed93dac03ca3c301b3515",
+    "bytes": 85833
+  },
+  {
+    "file": "release/inputs/llada21/response-llada21.json",
+    "cluster_source": "scheduler32-inputs-1203/response-llada21.json",
+    "sha256": "199d42c4edee22299c541ed224492fd9789ee4798b1c6e24f7c75821250cf974",
+    "bytes": 2695390
+  },
+  {
+    "file": "release/inputs/llada21/gain-table.npz",
+    "cluster_source": "fixed-batch-edge-r2-code/gain-table.npz",
+    "sha256": "4e7d5b7075dd81b0fb39c902fb68c4337522effb9edf750fe9e07496f9d499a4",
+    "bytes": 400053
+  },
+  {
+    "file": "release/inputs/llada21/closing-timedb.json",
+    "cluster_source": "scheduler32-replay-batched-closing-1204-h0-fit/timedb.json",
+    "sha256": "3cdd03bd3c85d159ab727eb600abf44706bce7aa450d6a4bbf92c0dbb590cac9",
+    "bytes": 25853
+  },
+  {
+    "file": "release/inputs/llada21/moe.json",
+    "cluster_source": "llada-moe-http-h4-1796235548/configs/triton_3_5_1/E=256,N=512,device_name=NVIDIA_H800_PCIe.json",
+    "sha256": "6d27be294c22553df233d8d0b979439b17bf2947edec5527e7339bcbc6e94a47",
+    "bytes": 3233
+  },
+  {
+    "file": "docs/mixedq/timedb/per-batch-200/llada21/timedb.json",
+    "cluster_source": "timedb-per-batch200-llada21-p32-h0-1796307973/stats/timedb.json",
+    "sha256": "50c68cbacf890c58838e58bf13538678ed53da24696ce201826e0edcf4b1cfb6",
+    "bytes": 1576505
+  }
+]

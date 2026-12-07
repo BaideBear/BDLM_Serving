@@ -1,5 +1,7 @@
 # BDLM Serving
 
+**Serving 发布入口：** [代码、baseline、测试脚本、采样依赖与结果](release/README.md)。[新版测速协议与 k-shot](release/benchmark-protocol.md)和历史 FIFO 测速分开归档。
+
 本仓库归档块扩散模型的单请求解码实验，重点是 LLaDA 2.1 与 DiffusionGemma。`T2T_experiments` 的代码、结果和历史已整合到 `main`，原文件路径保留。
 
 | 要查什么 | 入口 |

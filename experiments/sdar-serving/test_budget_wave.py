@@ -78,3 +78,21 @@ def test_wrong_planner_cost_or_rid_is_rejected_before_paid_forward():
         with pytest.raises(RuntimeError, match="action"):
             budget.advance(driver, bad, Gains())
     assert driver.physical_forwards == 0
+
+
+def test_eos_resident_writeback_keeps_original_rows_and_price(monkeypatch):
+    monkeypatch.setenv("SDAR_RESIDENT_EOS_DRAIN", "1")
+    state = Driver().live[0].state
+    c = state.controller
+    c.eos_stop = 33
+    c.ids[32] = c.primary_eos_id
+    c.dirty = set(range(32, 52)) | set(range(64, 84))
+    c.backend.bank.initialized.update(c.dirty)
+    with pytest.raises(ValueError, match="resident tail"):
+        budget.menu_for(state, Gains())
+    c.opened.add(64)
+    actions, default, quotes = budget.menu_for(state, Gains())
+    assert actions == [default] and list(quotes) == [64]
+    assert (default.rows, default.flags) == (32, budget.TAIL)
+    assert state.select(64).rows == tuple(sorted(c.dirty)[:32])
+    assert not state.select(64).sampled

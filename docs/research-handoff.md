@@ -1,5 +1,7 @@
 # 单请求预算实验：共识与交接
 
+2026-12-07：[Mixed-Q 时间余量消融](../archive/mixedq-margin-sweep/README.md)后，固定后续实验的时间余量：LLaDA 2.1-mini 为 10%，SDAR B32 为 0%，各并发档不单独选参。SDAR 保留软 Q 预算，只关闭基于时间余量的追加升档；此前的 10% SDAR 测点仍作为历史对照。
+
 2026-12-07：SDAR 原生 SGLang 的 BS128/256 [提前排队补测](../archive/sdar-serving-fifo/buffered/README.md)已补齐；两档均保留 CUDA Graph，BS256 另外缩小静态显存池。默认配置的失败记录不覆盖。
 
 2026-12-07：[SDAR 提前排队的独立对照](../archive/sdar-serving-fifo/buffered/README.md)。BS 是引擎上限，客户端可以预送另一批。Mixed-Q 首版使用 10% 耗时余量，缺少本模型的预算响应或合法 Q64 时间切片时不发布正式点。

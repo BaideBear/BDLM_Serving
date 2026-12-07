@@ -150,7 +150,12 @@ def test_paid_q8_matches_llada_and_q32_drains_only_debt():
     assert s.select(32).sampled == ()
 
 
-def test_dual_low_confidence_only_head_fallback_eos_settles_all_dirty():
+@pytest.mark.parametrize("fixed", [False, True])
+def test_dual_low_confidence_only_head_fallback_eos_settles_all_dirty(monkeypatch, fixed):
+    if fixed:
+        monkeypatch.setenv("SDAR_RESIDENT_EOS_DRAIN", "1")
+    else:
+        monkeypatch.delenv("SDAR_RESIDENT_EOS_DRAIN", raising=False)
     s = Driver().live[0].state
     c = s.controller
     c.gate = dict(head=32, complete=True, fired=True)
@@ -165,7 +170,11 @@ def test_dual_low_confidence_only_head_fallback_eos_settles_all_dirty():
     c.dirty.add(71)
     c.ids[71] = 4
     c._retire()
-    call = s.select(4)
+    if fixed:
+        assert c.menu() == [64]
+        with pytest.raises(wave._atlas.UnsupportedSdarAtlas):
+            s.select(32)
+    call = s.select(64 if fixed else 4)
     assert call.rows == (32, 71) and call.sampled == ()
     e = s.settle(call, torch.zeros(2, 40))
     assert e["M2T"] == 0 and e["done"] and c.tokens == [c.primary_eos_id]
