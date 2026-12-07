@@ -341,3 +341,23 @@ request against the archived report. Two requests sharing a forward count as
 one batch F, not two. The smoke does not measure formal throughput.
 With `GPU NEW_RUN_DIR PASSED_SMOKE_DIR BS` the same wrapper verifies the
 smoke receipt before starting the formal 256/2048 FIFO in a fresh process.
+`native_fifo_summary RUN BS` (via `python -m experiments.sdar-serving.native_fifo_summary`)
+reconstructs the timed point directly from physical ledger events and both
+request rosters. The native matrix continuation verifies each result before
+starting the next concurrency. It does not combine warmup or prompt-only
+forwards with decoder measurements.
+
+### Two-path SDAR sampling checkpoint (2026-12-07)
+
+| SGLang sampling path | Requests | Scanned states | Q64 offers | Physical probe forwards | Actual probe Q |
+|---|---:|---:|---:|---:|---:|
+| Native parent trajectory | 180 | 5,112 | 773 | 21,221 | 295,217 |
+| Uniform-budget parent trajectory | 180 | 7,592 | 1,465 | 31,833 | 472,209 |
+
+The cluster receipt `sdar-native-uniform-180-attribution-r1.json` lists the
+360 individual files under `runtime/mixedq-srt-1201`. The request registry
+digest is the same `78eb5cb4...0a493` specified above. The counts come from
+scans in these files and the `probe_F`/`probe_Q` trajectory summaries;
+they exclude the parent forwards. Attribution and coverage are verified;
+this is not numerical replay qualification, a stock W2 result, or a
+serving throughput measurement.
