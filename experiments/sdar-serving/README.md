@@ -302,3 +302,21 @@ count M2T from observed transitions and delivered tokens after removing
 special IDs. A writeback can contribute F and Q without contributing M2T.
 `test_mixedq_fifo.py` checks staggered EOS, refill and drain; it is a driver
 contract test, not a GPU performance result.
+
+Build the SDAR scheduling cost input on the cluster after both kinds of
+profile are sealed:
+
+```bash
+python -m experiments.sdar-serving.policy_timing \
+  /path/to/post-Q32/profile /path/to/first-observed-open/profile \
+  --batches 16 32 64 128 256 --out /path/to/timing-sdar.json
+```
+
+The input is for the finite FIFO experiment and is not online service
+qualification. The compiler uses the median of ten measured full-iteration
+times after three warmups, keyed by active requests and physical total Q.
+It checks the registered SDAR prompts, paid Q, number of forwards, state and
+transition identity across repetitions. A successor observation must include a
+real open-gate witness for each request offered Q64. A missing measurement is
+not a zero cost. The digest printed by the compiler identifies the file for
+`load_policy_time`. Use the same file across all headroom arms.
