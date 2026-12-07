@@ -80,7 +80,7 @@ class MixedQBackend:
         del self.driver.live[idx]
         del self.ledger[live.state.spec.request_id]
 
-    def run(self, frozen):
+    def run(self, frozen, *, policy_factory=None, finish_phase=None):
         native = import_module("experiments.sdar-serving.native_fifo")
         def clients(phase):
             return tuple(native.NativeRequest(rid=a.rid, input_ids=a.input_ids, seed=a.seed,
@@ -88,8 +88,17 @@ class MixedQBackend:
         if self.driver.live or self.ledger:
             raise RuntimeError("SDAR measurement must start with an empty roster")
         before = self.driver.available()
-        report = native.run_phases(clients("warmup"), clients("measurement"), self,
-                                   max_active=self.max_active)
-        if self.driver.live or self.ledger or self.driver.available() != before:
-            raise RuntimeError("SDAR FIFO leaked a request or KV slot")
+        warmup, measured = clients("warmup"), clients("measurement")
+        if (len(warmup), len(measured)) != (256, 2048) or {r.rid for r in warmup} & {r.rid for r in measured}:
+            raise RuntimeError("invalid SDAR FIFO split")
+        report = {}
+        for phase, queue in (("warmup", warmup), ("measurement", measured)):
+            if policy_factory is not None:
+                self.policy = policy_factory()
+                if self.policy.configured_concurrency != self.max_active:
+                    raise ValueError("phase changed the concurrency contract")
+            result = native.run_fifo(queue, self, max_active=self.max_active)
+            if self.driver.live or self.ledger or self.driver.available() != before:
+                raise RuntimeError("SDAR FIFO leaked a request or KV slot")
+            report[phase] = result if finish_phase is None else finish_phase(phase, result)
         return dict(schema="sdar-sglang-mixedq-fifo-v1", **report)

@@ -320,3 +320,14 @@ transition identity across repetitions. A successor observation must include a
 real open-gate witness for each request offered Q64. A missing measurement is
 not a zero cost. The digest printed by the compiler identifies the file for
 `load_policy_time`. Use the same file across all headroom arms.
+
+`python -m experiments.sdar-serving.mixedq_cli --help` lists the finite FIFO
+entry arguments. Default `--mode check` checks the gain file (model, atlas
+identity, five budget columns and file digest), the measured cost file
+(digest, checkpoint and configured concurrency), the frozen prompt token IDs,
+and the patched SGLang checkout, without starting GPU inference. In run mode
+the child must inherit the authorized n164 GPU lease and the SDAR plugin.
+Warmup and measurement use separate request IDs, KV leases and planner
+history but share the loaded model and allocator. Keep the per-phase `.json.gz`
+ledgers on the cluster; use the small `measurement-summary.json` for reporting.
+A failed or OOM run is not a throughput observation.
