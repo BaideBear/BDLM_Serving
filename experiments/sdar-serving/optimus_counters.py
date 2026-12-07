@@ -132,6 +132,29 @@ class UnmaskTap(fifo.DllmUnmaskTap):
 
 
 class Runner(fifo.NativeOptimusFifoRunner):
+    def _admission_order_problems(self, first_seen):
+        """Check the FIFO at the client; physical decode order is engine-owned."""
+        planned = [p.rid for p in self.plan]
+        if self.admit_order != planned or set(first_seen) != set(planned):
+            return ["client FIFO order or decoder request coverage differs from the plan"]
+        active = set()
+        admitted = []
+        for dispatch in self.client_dispatches:
+            new, done = dispatch["admitted"], dispatch["completed"]
+            if len(set(new)) != len(new) or active.intersection(new):
+                return ["duplicate live admission"]
+            admitted.extend(new)
+            active.update(new)
+            if (dispatch["pending"] != len(planned) - len(admitted)
+                    or len(active) != dispatch["active_before_wait"]
+                    or len(active) != min(self.batch_size, len(planned) - len(admitted) + len(active))
+                    or len(set(done)) != len(done) or not done or not set(done) <= active):
+                return ["invalid FIFO refill, completion or live concurrency"]
+            active.difference_update(done)
+        if active or admitted != planned:
+            return ["incomplete client FIFO history"]
+        return []
+
     def build_waves(self):
         waves = super().build_waves()
         for wave in waves:

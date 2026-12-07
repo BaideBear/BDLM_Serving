@@ -5,6 +5,17 @@ import pytest
 
 mod = import_module("experiments.sdar-serving.optimus_counters")
 
+def test_fifo_admits_in_order_but_allows_native_execution_reordering():
+    runner = NS(plan=[NS(rid=r) for r in "abc"], admit_order=list("abc"), batch_size=2,
+                client_dispatches=[
+                    dict(admitted=list("ab"), completed=["b"], pending=1, active_before_wait=2),
+                    dict(admitted=["c"], completed=list("ca"), pending=0, active_before_wait=2)])
+    check = mod.Runner._admission_order_problems
+    assert check(runner, list("bac")) == []
+    assert check(runner, list("bc"))
+    runner.client_dispatches[0]["completed"] = ["c"]
+    assert check(runner, list("abc"))
+
 
 def create(prefill, sizes, history, indices, packed_sizes):
     return NS(is_decoding=not prefill, seq_length=sizes, history_lengths=history,

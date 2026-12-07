@@ -1397,11 +1397,7 @@ class NativeOptimusFifoRunner:
             for group in wave["groups"]:
                 if group["rid"] not in first_seen:
                     first_seen.append(group["rid"])
-        if first_seen != self.admit_order[: len(first_seen)]:
-            problems.append(
-                f"first-appearance order {first_seen[:8]} != admission order "
-                f"{self.admit_order[:8]}"
-            )
+        problems.extend(self._admission_order_problems(first_seen))
 
         missing = [rid for rid in self.admit_order if rid not in first_seen]
         if missing:
@@ -1431,6 +1427,12 @@ class NativeOptimusFifoRunner:
             )
 
         return {"ok": not problems, "problems": problems}
+
+    def _admission_order_problems(self, first_seen):
+        if first_seen != self.admit_order[: len(first_seen)]:
+            return [f"first-appearance order {first_seen[:8]} != admission order "
+                    f"{self.admit_order[:8]}"]
+        return []
 
     @staticmethod
     def _session_of(group: Mapping[str, Any], rid_by_session: Mapping[int, str]) -> int:
