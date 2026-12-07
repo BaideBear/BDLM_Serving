@@ -131,6 +131,39 @@ class UnmaskTap(fifo.DllmUnmaskTap):
         return list(map(int, seq.dllm_mask[-int(seq.dllm_block_length):]))
 
 
+class NativeCountAudit(UnmaskTap):
+    """Smoke only: compare each dispatch with Optimus' own GPU unmask count."""
+
+    def __init__(self, batch_tap):
+        super().__init__(batch_tap)
+        self.calls = {}
+
+    def install(self, strategy):
+        super().install(strategy)
+        observed = strategy.update_running
+
+        def checked(running, batched_outputs, model_inputs):
+            count = batched_outputs.decode_unmasked_token_counts
+            index = self.batch_tap.dispatch_index(fifo._dispatch_rows(model_inputs),
+                                                  id(model_inputs))
+            result = observed(running, batched_outputs, model_inputs)
+            if count is None or index is None or index in self.calls:
+                raise ValueError("missing native count or ambiguous dispatch")
+            self.calls[index] = int(count.item() if hasattr(count, "item") else count)
+            return result
+
+        strategy.update_running = checked
+
+    def summary(self):
+        observed = self.batch_tap.m2t_by_forward
+        if set(self.calls) != set(observed) or len(self.calls) != len(self.batch_tap.records):
+            raise ValueError("incomplete independent M2T audit")
+        diffs = [i for i, n in self.calls.items() if n != sum(observed[i].values())]
+        return dict(calls=len(self.calls), native_m2t=sum(self.calls.values()),
+                    ledger_m2t=sum(sum(x.values()) for x in observed.values()),
+                    mismatched_calls=len(diffs), first_mismatch=diffs[:1])
+
+
 class Runner(fifo.NativeOptimusFifoRunner):
     def _admission_order_problems(self, first_seen):
         """Check the FIFO at the client; physical decode order is engine-owned."""

@@ -25,6 +25,9 @@ def summarize(run, bs):
     require((frozen["ordered_ids_sha256"], frozen["output_cap"], frozen["seed"], frozen["count"])
             == (FROZEN_IDS_SHA256, 512, 20261206, 90), "different frozen workload")
     a = p["phase"]
+    engine_limit, client_limit = p.get("engine_limit", bs), p.get("client_limit", bs)
+    require(engine_limit == bs and bs <= client_limit <= 2 * bs and a["batch_size"] == client_limit,
+            "unexpected engine/client concurrency")
     require(a["phase"] == "measurement" and a["fifo_admission_ok"] and a["m2t_complete"]
             and not a["runner_errors"] and a["reconciliation"]["ok"], "invalid timed phase")
     roster = [f"sdar-fifo-measure-{i:05d}" for i in range(2048)]
@@ -90,6 +93,8 @@ def summarize(run, bs):
                 post_eos_non_special_tokens=stream_tokens-delivered,
                 F=f, M2T=m, Q=q, request_participations=n, wall_seconds=seconds, TPF=m/f,
                 tokens_per_second=delivered/seconds, mean_q=q/n, run=run.name,
+                engine_limit=engine_limit, client_limit=client_limit, q_per_forward=q/f,
+                mean_decoder_width=n/f, full_forwards=sum(w["active"] == bs for w in waves),
                 ordered_prompt_ids_sha256=FROZEN_IDS_SHA256, result_sha256=hashlib.sha256(raw).hexdigest())
 
 

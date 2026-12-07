@@ -40,5 +40,5 @@ PY
 fi
 "$holder" -B -u -m experiments.sdar-serving.gpu_handoff "$kind" --gpu "$gpu" \
     --python "$py" --run-dir "$out" --timeout "$timeout" --execute -- \
-    --batch-size "$bs" --corpus "$root/runtime/response-extension-20261201/samples.json" \
+    --batch-size "$bs" --client-backlog "${SDAR_CLIENT_BACKLOG:-0}" --corpus "$root/runtime/response-extension-20261201/samples.json" \
     --reference "$reference" --model-path "$root/models/SDAR-8B-Chat-b32" --upstream "$upstream"

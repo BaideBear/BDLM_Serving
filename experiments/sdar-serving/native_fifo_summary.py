@@ -20,6 +20,10 @@ def summarize(run, batch):
     handoff = json.loads((run / "handoff.json").read_bytes())
     data = json.loads((run / "native/result.json").read_bytes())
     rec = data["run"]
+    engine_limit = rec.get("engine_limit", batch)
+    client_limit = rec.get("client_limit", batch)
+    require(engine_limit == batch and batch <= client_limit <= 2 * batch,
+            "unexpected engine/client concurrency")
     require(handoff["kind"] == "native-fifo" and handoff["ok"] and handoff["gpu_started"]
             and handoff["holder_restored"] and not handoff["restoration_required"]
             and handoff["exit_code"] == 0 and UUID[handoff["gpu"]] == handoff["uuid"] == rec["gpu_uuid"],
@@ -36,7 +40,7 @@ def summarize(run, batch):
         ids = [f"sdar-fifo-{prefix}-{i:05d}" for i in range(count)]
         p = data[phase]
         require(ids == plan[f"{phase}_request_ids"] == p["request_order"] == [r["rid"] for r in p["results"]]
-                and p["completed_requests"] == count and p["max_active_limit"] == batch
+                and p["completed_requests"] == count and p["max_active_limit"] == client_limit
                 and p["input_manifest_sha256"] == plan[f"{phase}_input_sha256"], f"invalid {phase} roster")
         group.update(dict.fromkeys(ids, phase))
     digest = hashlib.sha256()
@@ -85,6 +89,9 @@ def summarize(run, batch):
     return dict(method="sglang_native", batch=batch, measured_requests=len(p["results"]),
                 wall_seconds=sec, F=f, M2T=m2t, Q=rows, request_participations=part,
                 delivered=output, TPF=m2t/f, tokens_per_second=output/sec, mean_q=rows/part,
+                engine_limit=engine_limit, client_limit=client_limit, q_per_forward=rows/f,
+                mean_decoder_width=part/f,
+                full_forwards=p["decoder_occupancy_histogram"].get(str(batch), 0),
                 measurement_input_sha256=MEASURE_DIGEST, raw_ledger_sha256=digest.hexdigest(),
                 source_contract_sha256=rec["source_contract_sha256"], run=run.name)
 

@@ -1,5 +1,7 @@
 # 单请求预算实验：共识与交接
 
+2026-12-07：[SDAR 提前排队的独立对照](../archive/sdar-serving-fifo/buffered/README.md)。BS 是引擎上限，客户端可以预送另一批。Mixed-Q 首版使用 10% 耗时余量，缺少本模型的预算响应或合法 Q64 时间切片时不发布正式点。
+
 **SDAR B32**：[SGLang 采样口径与复现入口](../experiments/sdar-serving/README.md)。选行复用 LLaDA；概率、MASK 阈值和 T2T 能力遵循 SDAR。TimeDB 的当前块测点与合法开后块的测点分开核验，不能把尚未覆盖的 Q64 当成零耗时。三方交付吞吐另测。
 
 2026-12-07：[SDAR 实测对照与首个 EOS 审计](../archive/sdar-serving-fifo/README.md)。原生 Optimus IBS 的流会返回 EOS 之后的普通 token；交付吞吐只数首个 EOS 之前的普通 token，分母仍是完整 FIFO 耗时。TPF 和实际 Q 仍按模型真实执行计数。保留原始引擎，不按截断后的输出长度推算节省时间。

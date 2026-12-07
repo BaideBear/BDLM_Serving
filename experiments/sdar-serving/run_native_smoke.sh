@@ -32,7 +32,8 @@ fi
 "$holder" -B -u -m experiments.sdar-serving.gpu_handoff "$kind" --gpu "$gpu" \
     --python "$native/bootstrap/bin/python" --run-dir "$run" --timeout "$seconds" --execute -- \
     --corpus "$root/runtime/response-extension-20261201/samples.json" \
-    --checkpoint "$root/models/SDAR-8B-Chat-b32" --sglang-root "$native/site/sglang" --batch-size "$bs"
+    --checkpoint "$root/models/SDAR-8B-Chat-b32" --sglang-root "$native/site/sglang" --batch-size "$bs" \
+    --client-backlog "${SDAR_CLIENT_BACKLOG:-0}"
 if [[ $kind == native-smoke ]]; then
     "$holder" -B -m experiments.sdar-serving.audit_native_smoke "$run"
 fi

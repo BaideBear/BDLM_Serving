@@ -275,13 +275,16 @@ async def run_phase(engine: Any, plan: Sequence["fifo.PlannedRequest"], *, batch
         session_id_base=session_base,
         batch_tap=batches,
         forward_tap=forwards,
-        unmask_tap=counters.UnmaskTap(batches),
+        unmask_tap=(counters.NativeCountAudit if phase == "smoke" else counters.UnmaskTap)(batches),
     )
     runner.finish_native_session = instance.async_end
     runner.begin_phase(phase)
     snapshot = await runner.run()
     snapshot["window"] = runner.end_phase()
     snapshot["packed_model_audit"] = forwards.audit(snapshot)
+    if phase == "smoke":
+        snapshot["independent_m2t_audit"] = runner.unmask_tap.summary()
+        snapshot["dispatch_clock_ns"] = [forwards.forward_ns[f.index] for f in forwards.records]
     snapshot["chunk_scheduler"] = scheduler_identity
     snapshot["phase"] = phase
     snapshot["receipt"] = runner.phase_receipt(phase)
@@ -362,10 +365,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--reference", type=Path, default=None)
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--client-backlog", type=int, default=0)
     parser.add_argument("--smoke-requests", type=int, default=2)
     parser.add_argument("--gpu", type=int, default=None)
     parser.add_argument("--allow-gpu", action="store_true")
     args = parser.parse_args(argv)
+    if not 0 <= args.client_backlog <= args.batch_size:
+        parser.error("client backlog must be between zero and the engine batch size")
+    client_limit = args.batch_size + args.client_backlog
 
     if args.batch_size not in SDAR_BATCH_SIZES:
         print(json.dumps({"schema": SCHEMA, "ok": False,
@@ -422,12 +429,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     async def execute():
         engine, config = build_engine(args.model_path, batch_size=args.batch_size)
         results = await run_engine_phases(engine, phases, maker_module=inputs_maker,
-                                          batch_size=args.batch_size, eos_ids=eos,
+                                          batch_size=client_limit, eos_ids=eos,
                                           special_ids=sorted(special))
         return asdict(config), results
 
     config, results = asyncio.run(execute())
     snapshot = results[phase]
+    for result in results.values():
+        if any(wave["active"] > args.batch_size for wave in result["waves"]):
+            raise SdarFifoError("physical decoder width exceeded the engine limit")
 
     payload = {
         "schema": SCHEMA,
@@ -436,6 +446,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "source_identity": report["source_identity"],
         "formal_result": False,  # Native GPU counters and the serving path must be qualified first.
         "batch_size": args.batch_size,
+        "engine_limit": args.batch_size,
+        "client_limit": client_limit,
         "engine_config": config,
         "frozen_inputs": {
             "ordered_ids_sha256": frozen.ordered_ids_sha256,

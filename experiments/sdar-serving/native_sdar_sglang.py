@@ -455,6 +455,8 @@ class SGLangNativeBackend:
                 f"physical ledger contains {unknown_rows} unattributed native rows"
             )
         active_counts = tuple(int(row["active_requests"]) for row in physical)
+        if max(active_counts, default=0) > getattr(self, "engine_limit", self.max_active):
+            raise RuntimeError("physical decoder width exceeded the engine limit")
         decoder_q = sum(int(row["physical_q"]) for row in physical)
         for row in physical:
             if sum(row["rows_by_seq"].values()) != row["physical_q"]:
@@ -610,6 +612,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         default=_contract.DEFAULT_SGLANG_ROOT)
     parser.add_argument("--output", "--out", dest="out", type=Path, required=True)
     parser.add_argument("--batch-size", type=int, required=True)
+    parser.add_argument("--client-backlog", type=int, default=0)
     parser.add_argument("--warmup-count", type=int, default=WARMUP_REQUESTS)
     parser.add_argument("--measure-count", type=int, default=MEASUREMENT_REQUESTS)
     parser.add_argument("--source-contract", type=Path)
@@ -621,6 +624,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="key=value forwarded to native ServerArgs; explicit overrides only",
     )
     args = parser.parse_args(argv)
+    if not 0 <= args.client_backlog <= args.batch_size:
+        parser.error("client backlog must be between zero and the engine batch size")
+    client_limit = args.batch_size + args.client_backlog
     if args.mode != "prepare":
         from .gpu_handoff import verify_device
         if not args.allow_gpu or args.gpu is None:
@@ -657,6 +663,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "corpus_manifest_sha256": corpus_sha,
         "prepared": prepared,
         "gpu_started": False,
+        "engine_limit": args.batch_size,
+        "client_limit": client_limit,
     }
     (args.out / "run-receipt.json").write_text(
         json.dumps(receipt, sort_keys=True, indent=2) + "\n"
@@ -684,17 +692,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     receipt["output_special_ids"] = sorted(special_ids)
     backend = SGLangNativeBackend(
         engine,
-        max_active=args.batch_size,
+        max_active=client_limit,
         special_ids=special_ids,
         ledger_path=prepared["ledger_path"],
     )
     try:
+        backend.engine_limit = args.batch_size
         if args.mode == "smoke":
             report = {"smoke": planner.run_fifo(built["measurement_requests"][:2], backend,
                                                max_active=min(2, args.batch_size))}
         else:
             report = planner.run_phases(built["warmup_requests"], built["measurement_requests"],
-                                        backend, max_active=args.batch_size)
+                                        backend, max_active=client_limit)
         report["source_contract_sha256"] = source["contract_sha256"]
         report["measurement_input_sha256"] = plan.measurement_input_sha256
         report["warmup_input_sha256"] = plan.warmup_input_sha256
