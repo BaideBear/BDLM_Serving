@@ -205,7 +205,12 @@ def physical_ledger(snapshot: dict[str, Any]) -> dict[str, Any]:
     if not waves or not rows or snapshot.get("m2t_complete") is False:
         raise SdarFifoError("no complete physical decoder ledger")
     if snapshot.get("runner_errors") or snapshot.get("reconciliation", {}).get("ok") is False:
-        raise SdarFifoError("FIFO delivery or request reconciliation failed")
+        detail = {
+            "phase": snapshot.get("phase"),
+            "runner_errors": snapshot.get("runner_errors", [])[:8],
+            "reconciliation": snapshot.get("reconciliation", {}).get("problems", [])[:8],
+        }
+        raise SdarFifoError(f"FIFO delivery or request reconciliation failed: {detail}")
     for key in ("batch_tap_errors", "forward_tap_errors", "unmask_errors", "admission_errors"):
         if snapshot.get("hooks", {}).get(key):
             raise SdarFifoError(f"incomplete native observations: {key}")

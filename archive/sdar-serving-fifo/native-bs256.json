@@ -1,0 +1,12 @@
+{
+  "method": "sglang_native",
+  "batch": 256,
+  "status": "oom",
+  "stage": "cuda_graph_capture",
+  "workspace_bytes": 2147483648,
+  "requested_gib": 2.25,
+  "free_gib": 1.26,
+  "run": "sdar-native-bs256-ws2g-r1",
+  "run_log_sha256": "bf528db365fb043e0f8a31a644fc9b3be0c54518fb74cef039046331e613fd06",
+  "handoff_sha256": "c60924dd94cbef362f58d550a3ece18bdf9d514fe138d34043968ef912c694ba"
+}
