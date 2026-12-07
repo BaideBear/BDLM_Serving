@@ -2374,3 +2374,22 @@ def test_stop_origin_is_prompt_not_padded_canvas():
         with pytest.raises(ValueError, match="output origin"):
             s.make_stopping_criteria([seq])
     assert s.make_stopping_criteria([seq]).output_start_pos.tolist() == [256]
+
+
+def test_gemma_native_commit_uses_first_generated_stop_before_length():
+    from types import SimpleNamespace as NS
+    import torch
+    from optimus_engine_glue import gemma_commit_stops, DLLM_UNMASKED, DLLM_MASKED
+
+    ids = torch.tensor([[106, 8, 1, 106], [5, 106, 9, 50],
+                        [5, 106, 9, 50], [5, 9, 8, 106]])
+    masks = torch.full_like(ids, DLLM_UNMASKED)
+    masks[2, 0] = DLLM_MASKED
+    outputs = NS(next_token_ids=ids, extra_outputs=NS(dllm_mask=masks),
+                 stopped=torch.tensor([False, True, False, True]),
+                 stop_pos=torch.tensor([0, 3, 0, 1]))
+    rows = [dict(history_start=0, mask=range(12), num_valid_ids=10)]
+    rows.extend(dict(history_start=16, mask=range(4), num_valid_ids=16) for _ in range(3))
+    assert gemma_commit_stops(rows, outputs, 4, (1, 106, 50)) == 2
+    assert outputs.stopped.tolist() == [True, True, False, True]
+    assert outputs.stop_pos.tolist() == [2, 1, 0, 1]

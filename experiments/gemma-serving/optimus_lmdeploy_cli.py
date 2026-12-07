@@ -417,6 +417,7 @@ def run_phase(
         glue = build_lifecycle_glue(
             bridge, prompt_by_session.get, seed_by_session.get
         )
+        glue.generation_stop_ids = tuple(generation_stop_ids or ())
         glue.bind_runner(runner)
         glue.attach_forward_tap(forward_tap)
         runner.forward_tap = forward_tap
@@ -439,6 +440,7 @@ def run_phase(
         from fifo_contract import validate_client_dispatches
         validate_client_dispatches(snapshot["client_dispatches"], snapshot["planned"], batch_size)
         snapshot["generation_stop_audit"] = audit_gemma_stops(snapshot["requests"], generation_stop_ids)
+        snapshot["generation_stop_audit"]["native_stop_positions_corrected"] = glue.adjusted_eos_rows if glue is not None else 0
     snapshot["special_ids"] = list(special_ids or ())
     snapshot["lifecycle_glue"] = (
         {

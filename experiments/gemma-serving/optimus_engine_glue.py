@@ -11,8 +11,8 @@ supplies the two objects normally passed to ``NativeOptimusFifoRunner``:
   emits accepted outcomes and completed-block commit events from the native
   output mask/tokens.
 
-No confidence threshold, acceptance decision, row selection, EOS decision, or
-native row ordering is changed here.
+Gemma's generated EOS is inclusive and precedes a later length stop. No
+confidence threshold, acceptance decision, row selection or ordering changes.
 """
 from __future__ import annotations
 
@@ -37,6 +37,30 @@ DLLM_UNMASKED = int(fifo.DLLM_UNMASKED)
 
 class EngineLifecycleGlueError(ValueError):
     """The real engine did not provide a coherent lifecycle event."""
+
+
+def gemma_commit_stops(snapshots, outputs, block_size, stop_ids):
+    """Set the stop metadata *before* native update_running publishes a block."""
+    masks = outputs.extra_outputs.dllm_mask.view(len(snapshots), block_size).numpy()
+    ids = outputs.next_token_ids.view(len(snapshots), block_size).numpy()
+    complete = np.flatnonzero((masks == DLLM_UNMASKED).all(axis=1))
+    changes = 0
+    for i in complete:
+        s = snapshots[i]
+        # Prefill can span several physical blocks; only its last block is returned.
+        origin = s["history_start"] + len(s["mask"]) - block_size
+        first_new = s["num_valid_ids"] - origin
+        if not 0 <= first_new <= block_size:
+            raise EngineLifecycleGlueError("Gemma publication outside native valid interval")
+        suffix = ids[i, first_new:]
+        hits = np.flatnonzero(np.isin(suffix, stop_ids))
+        if hits.size:
+            pos = first_new + int(hits[0])
+            if not bool(outputs.stopped[i]) or pos < int(outputs.stop_pos[i]):
+                outputs.stopped[i] = True
+                outputs.stop_pos[i] = pos
+                changes += 1
+    return changes
 
 
 @dataclass(frozen=True)
@@ -155,6 +179,11 @@ class EngineLifecycleUnmaskTap:
 
         def tapped(running: Any, batched_outputs: Any, model_inputs: Any) -> Any:
             snapshots = self._snapshots(running)
+            if self.glue.generation_stop_ids:
+                self.glue.adjusted_eos_rows += gemma_commit_stops(
+                    snapshots, batched_outputs, int(running[0].dllm_block_length),
+                    self.glue.generation_stop_ids,
+                )
             result = original(running, batched_outputs, model_inputs)
             self.forward_steps += 1
             if not bool(getattr(model_inputs, "is_decoding", True)):
@@ -360,6 +389,8 @@ class EngineLifecycleGlue:
         seed_by_session: Mapping[int, int] | Callable[[int], int | None] | None = None,
     ) -> None:
         self.bridge = bridge
+        self.generation_stop_ids = ()
+        self.adjusted_eos_rows = 0
         self._prompt_by_session = prompt_by_session
         self._seed_by_session = seed_by_session
         self._runner: Any = None

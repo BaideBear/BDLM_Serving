@@ -149,6 +149,23 @@ run roots are `gm-optimus-fifo-v7v-gpu0` (2, 8, 32) and
 `gm-optimus-fifo-v7v-gpu4` (4, 16, 64). Each shard stops on an error.
 Queue membership does not certify a completed cell.
 
+**EOS regressions and retest (v7w).** Neither v7v shard passed warmup.
+At BS2 request `gemma-fifo-warm-00019` produced EOS 106 at zero-based
+index 5 followed by 153 raw tokens. At BS4 `gemma-fifo-warm-00014`
+produced EOS 1 at index 489 followed by 22 raw tokens (512 total).
+These were errors, not OOMs. No measurement was started. The upstream
+DLLM stop checker prefers a length stop when both conditions hold; this
+explains how the BS4 symptom can occur, but is not proof of the BS2 cause.
+The v7w Gemma adapter checks the new-token suffix of every fully unmasked
+block before native sequence publication. It passes the earlier inclusive
+stop position to the native sequence update, without changing IBS selection,
+acceptance, batching or the client's raw output. The phase audit still rejects
+any trailing output. Release `gm-optimus-live-v7w-1207` has manifest SHA-256
+`a192a63b344976bceb681b3624e686b4b2613ecb67fd5133164558e03b1e6fe6`.
+The GPU 4 smoke passed (`gm-optimus-native-bs2-smoke-v7w`, receipt SHA-256
+`e88d0b1d42d5738a2954c96496e5515a4db6265f18ac398b2cb6490ae23ac35a`).
+Formal shard roots: `gm-optimus-fifo-v7w-gpu0` and `gm-optimus-fifo-v7w-gpu4`.
+
 Input audit with the frozen FIFO contract and checkpoint tokenizer: prompt
 lengths are 52 to 440 tokens in both phases. No prompt is an exact multiple
 of the 256-token physical block. The warmup contains 24 of 256 requests

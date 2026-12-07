@@ -106,8 +106,13 @@ def collect(release, run):
     outcome = verify_guard(run, release, bs, journal["gpu"], journal["uuid"])
     payload = read(run / "result.json")
     warm, measured = payload["warmup"], payload["measurement"]
+    from optimus_lmdeploy_cli import audit_gemma_stops, gemma_stop_ids
+    stops = gemma_stop_ids(Path(runtime["checkpoint"]))
     for phase in (warm, measured):
         check_rows(phase)
+        expected_stop_audit = audit_gemma_stops(phase["requests"], stops)
+        if any(phase["generation_stop_audit"].get(k) != v for k, v in expected_stop_audit.items()):
+            raise ValueError("raw EOS evidence disagrees with phase audit")
     sys.path.insert(1, str(release / "repo"))
     from fifo_contract import summarize_fifo_result
     from qualify_inputs import load_frozen_contract
