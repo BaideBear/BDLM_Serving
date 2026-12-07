@@ -46,23 +46,26 @@ def first_pass_rows(
 ) -> tuple[dict[str, Mapping[str, Any]], list[str], list[str]]:
     """Select exactly one first-pass output per task from the formal queue."""
     unique = workload.unique_count
+    task_ids = workload.task_ids
     first_pass: dict[str, Mapping[str, Any]] = {}
     for row in outputs:
         if row.get("phase") != "measurement":
             continue
         ordinal = _require_int(row, "ordinal")
+        if ordinal < 0:
+            raise ScoringError("negative measurement ordinal")
         if row.get("queue_index") != ordinal % unique:
             raise ScoringError(
                 f"output ordinal {ordinal} has queue_index {row.get('queue_index')!r}, "
                 f"expected {ordinal % unique}"
             )
+        task_id = row.get("task_id")
+        if task_id != task_ids[ordinal % unique]:
+            raise ScoringError(f"task_id does not match queue at ordinal {ordinal}")
+        if row.get("first_pass") is not (ordinal < unique):
+            raise ScoringError(f"incorrect first_pass at ordinal {ordinal}")
         if ordinal >= unique:
             continue
-        if row.get("first_pass") is not True:
-            raise ScoringError(f"first-pass ordinal {ordinal} is not marked first_pass")
-        task_id = row.get("task_id")
-        if not isinstance(task_id, str) or not task_id:
-            raise ScoringError(f"output at ordinal {ordinal} lacks task_id")
         if task_id in first_pass:
             raise ScoringError(f"duplicate first-pass output for task {task_id!r}")
         first_pass[task_id] = row
@@ -99,19 +102,29 @@ def score_official(
     completions: dict[str, str] = {}
     for sample in workload.samples:
         ids = first_pass[sample.task_id].get("output_ids")
-        if (not isinstance(ids, list) or not ids
+        if (not isinstance(ids, list)
                 or any(type(value) is not int or value < 0 for value in ids)):
             return {
                 "schema": "sdar-gsm-score-v1",
                 "status": "unaccepted",
                 "unique_count": unique,
                 "scored": len(first_pass),
-                "reason": f"output for {sample.task_id!r} has no exported token IDs",
+                "reason": f"output for {sample.task_id!r} has missing or invalid token IDs",
+                "quality_publishable": False,
+                "metric": "openai/grade-school-math:dataset.py:is_correct",
+            }
+        row = first_pass[sample.task_id]
+        if not ids and (row.get("stop") != "eos" or row.get("output_source") not in
+                        ("native-explicit-response", "mixedq-controller")):
+            return {
+                "schema": "sdar-gsm-score-v1", "status": "unaccepted",
+                "unique_count": unique, "scored": 0,
+                "reason": f"empty output for {sample.task_id!r} has no verified EOS/source",
                 "quality_publishable": False,
                 "metric": "openai/grade-school-math:dataset.py:is_correct",
             }
         try:
-            completions[sample.task_id] = tokenizer.decode(
+            completions[sample.task_id] = "" if not ids else tokenizer.decode(
                 list(ids), skip_special_tokens=True,
             )
         except Exception as exc:

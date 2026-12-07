@@ -241,6 +241,7 @@ def run_mixedq(
             plan,
             captured["measurement"],
             t2t_by_rid=captured["t2t_by_rid"],
+            output_source="mixedq-controller",
         )
         write_jsonl(output / "outputs.jsonl", outputs)
         write_jsonl(output / "queue-manifest.jsonl",

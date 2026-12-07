@@ -83,6 +83,7 @@ def output_rows(
     result: Mapping[str, Any],
     *,
     t2t_by_rid: Mapping[str, int] | None = None,
+    output_source: str | None = None,
 ) -> list[dict[str, Any]]:
     by_rid = {item.rid: item for item in plan.measurement}
     timing = result["requests"]
@@ -109,6 +110,7 @@ def output_rows(
             "task_id": item.task_id,
             "seed": item.seed,
             "output_ids": list(item_result["output_ids"]),
+            "output_source": output_source,
             "stop": item_result["stop"],
             "truncated": item_result["stop"] == "cap",
             "committed_tokens": item_result["committed_tokens"],

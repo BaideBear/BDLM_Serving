@@ -16,6 +16,26 @@ from .runner_common import combine_phases, output_rows, write_json, write_jsonl
 from .workload import QueuePlan
 
 
+def explicit_output_ids(result):
+    meta = result.get("meta_info") or {}
+    ids = result.get("output_ids")
+    if ids is None:
+        ids = meta.get("output_ids")
+    if ids is None:
+        raise ValueError("native response omitted output_ids in both result and meta_info")
+    if hasattr(ids, "tolist"):
+        ids = ids.tolist()
+    if not isinstance(ids, (list, tuple)):
+        raise ValueError("native output_ids is not a sequence")
+    if not ids:
+        reason = meta.get("finish_reason")
+        if isinstance(reason, Mapping):
+            reason = reason.get("type") or reason.get("name")
+        if reason not in ("eos", "stop") or result.get("text"):
+            raise ValueError("empty native output_ids without a confirmed empty stop")
+    return tuple(ids)
+
+
 def _native_modules():
     native = importlib.import_module("experiments.sdar-serving.native_sdar_sglang")
     contract = importlib.import_module("experiments.sdar-serving.native_contract")
@@ -100,7 +120,10 @@ def run_native(
     engine = native.observed_engine_class()(server_args=server_args)
     receipt["gpu_started"] = True
     special_ids = set(tokenizer.all_special_ids) | {native.MASK_ID}
-    backend = native.SGLangNativeBackend(
+    class ExplicitOutputBackend(native.SGLangNativeBackend):
+        _output_ids = staticmethod(explicit_output_ids)
+
+    backend = ExplicitOutputBackend(
         engine,
         max_active=2 * plan.batch,
         special_ids=special_ids,
@@ -127,7 +150,7 @@ def run_native(
                     f"{warmup[source_key] + measurement[source_key]} != {ledger[key]}"
                 )
         summary = combine_phases(warmup, measurement)
-        outputs = output_rows(plan, measurement)
+        outputs = output_rows(plan, measurement, output_source="native-explicit-response")
         write_jsonl(output / "outputs.jsonl", outputs)
         write_jsonl(output / "queue-manifest.jsonl",
                     [item.manifest() for item in (*plan.warmup, *plan.measurement)])
