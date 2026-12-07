@@ -58,11 +58,13 @@ def audit(root):
                 (ledger["physical_forwards"], ledger["physical_q"], ledger["mask_to_token"])):
         raise ValueError("raw native ledger disagrees with summary")
     for r in smoke["results"]:
+        # Older receipts stored already-filtered output IDs.
+        delivered = sum(x not in receipt.get("output_special_ids", ()) for x in r["output_ids"])
         if (r["decoder_q"] != ledger["rows_by_seq"][r["rid"]] or r["decoder_q"] != 32*r["decoder_forwards"]
                 or r["decoder_forwards"] != participation[r["rid"]]
                 or r["decoder_m2t"] != ledger["m2t_by_seq"][r["rid"]]
                 or not 0 < r["decoder_m2t"] <= r["decoder_q"]
-                or r["committed_tokens"] != len(r["output_ids"]) or r["stop"] not in ("cap", "eos")):
+                or r["committed_tokens"] != delivered or r["stop"] not in ("cap", "eos")):
             raise ValueError("native request ledger mismatch")
     for key, source in (("physical_forwards", "decoder_forwards"), ("physical_q", "decoder_query_rows"),
                         ("mask_to_token", "decoder_m2t")):

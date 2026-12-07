@@ -339,3 +339,5 @@ cluster paths `SDAR_ROOT`, `SDAR_RUNTIME`, and `SDAR_NATIVE_SOURCE`.
 warmup request IDs, and reconciles every physical forward and M2T event by
 request against the archived report. Two requests sharing a forward count as
 one batch F, not two. The smoke does not measure formal throughput.
+With `GPU NEW_RUN_DIR PASSED_SMOKE_DIR BS` the same wrapper verifies the
+smoke receipt before starting the formal 256/2048 FIFO in a fresh process.

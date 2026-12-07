@@ -503,7 +503,7 @@ class SGLangNativeBackend:
                 )
             completed_results.append(_driver.NativeResult(
                 rid=lane.request.rid,
-                output_ids=delivered,
+                output_ids=tuple(output_ids),
                 committed_tokens=len(delivered),
                 stop=finish,
                 decoder_forwards=forward_rows,
@@ -681,6 +681,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     engine = observed_engine_class()(server_args=server_args)
     receipt["gpu_started"] = True
     special_ids = set(tokenizer.all_special_ids) | {MASK_ID}
+    receipt["output_special_ids"] = sorted(special_ids)
     backend = SGLangNativeBackend(
         engine,
         max_active=args.batch_size,

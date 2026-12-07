@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
-# Execute only the two-request native baseline qualification, under the H800 lease.
+# Default is qualification; a formal FIFO requires a successful smoke receipt.
 set -euo pipefail
 umask 077
-gpu=${1:?physical GPU}; run=${2:?absolute new run directory}
+gpu=${1:?physical GPU}; run=${2:?absolute new run directory}; kind=native-smoke; bs=16; seconds=1800
+if [[ $# == 4 ]]; then
+    smoke=$3; bs=$4
+    [[ $smoke == /* && $bs =~ ^(16|32|64|128|256)$ ]]
+    kind=native-fifo; seconds=86400
+else
+    [[ $# == 2 ]]
+fi
 [[ $gpu == 0 || $gpu == 4 ]]
 [[ $run == /* && ! -e $run ]]
 root=${SDAR_ROOT:?experiment root}
@@ -19,8 +26,13 @@ if [[ -x $native/gcc10/usr/bin/g++-10 ]]; then
     export NVCC_CCBIN="$CXX"
 fi
 holder=/data1/project_data/gx-megrez-20261122/dbo-v0112/venv/bin/python
-"$holder" -B -u -m experiments.sdar-serving.gpu_handoff native-smoke --gpu "$gpu" \
-    --python "$native/bootstrap/bin/python" --run-dir "$run" --timeout 1800 --execute -- \
+if [[ $kind == native-fifo ]]; then
+    "$holder" -B -m experiments.sdar-serving.audit_native_smoke "$smoke"
+fi
+"$holder" -B -u -m experiments.sdar-serving.gpu_handoff "$kind" --gpu "$gpu" \
+    --python "$native/bootstrap/bin/python" --run-dir "$run" --timeout "$seconds" --execute -- \
     --corpus "$root/runtime/response-extension-20261201/samples.json" \
-    --checkpoint "$root/models/SDAR-8B-Chat-b32" --sglang-root "$native/site/sglang" --batch-size 16
-"$holder" -B -m experiments.sdar-serving.audit_native_smoke "$run"
+    --checkpoint "$root/models/SDAR-8B-Chat-b32" --sglang-root "$native/site/sglang" --batch-size "$bs"
+if [[ $kind == native-smoke ]]; then
+    "$holder" -B -m experiments.sdar-serving.audit_native_smoke "$run"
+fi

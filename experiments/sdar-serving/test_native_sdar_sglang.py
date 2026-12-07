@@ -140,7 +140,7 @@ class NativeSdarSglangBackendTest(unittest.TestCase):
         ) for index in (1, 2))
         engine = FakeEngine({
             "r1": [10] * 256,
-            "r2": [20] * 256,
+            "r2": [20] * 255 + [151669],
         })
         ledger = Path(tempfile.mkdtemp()) / "ledger.jsonl"
         write_ledger(ledger)
@@ -160,6 +160,8 @@ class NativeSdarSglangBackendTest(unittest.TestCase):
         self.assertEqual(report["decoder_m2t"], 5)
         self.assertEqual(report["results"][0]["output_ids"], tuple([10] * 256))
         self.assertEqual(report["results"][0]["decoder_m2t"], 2)
+        self.assertEqual(len(report["results"][1]["output_ids"]), 256)
+        self.assertEqual(report["results"][1]["committed_tokens"], 255)
         self.assertEqual(report["results"][1]["decoder_m2t"], 3)
         self.assertEqual(report["results"][0]["decoder_q"], 64)
         self.assertEqual(report["results"][1]["decoder_q"], 64)
