@@ -360,14 +360,15 @@ assert not [p for p in g.owned_children(None,start).values() if p["state"]!="Z"]
         subprocess.run([sys.executable, "-B", "-c", driver], env=env, check=True, timeout=30)
 
     def test_validator_demands_physical_packed_evidence(self):
+        rids = [str(i) for i in range(guard.formal.REFILL_SMOKE_REQUESTS)]
         phase = dict(
-            reconciliation=dict(ok=True), fifo_admission_ok=True, finished=["a", "b"],
-            lifecycle_glue=dict(status="bound", prefill_events=2, unmask_events=1),
+            reconciliation=dict(ok=True), fifo_admission_ok=True, finished=rids,
+            lifecycle_glue=dict(status="bound", prefill_events=len(rids), unmask_events=1),
             physical_forwards=1,
             waves=[dict(active=2, physical_forward=1, decoder_q=8, rows_agree=True)],
         )
         payload = dict(status="smoke", formal_result=False, batch_size=2, identity_ok=True,
-                       smoke_requests=["a", "b"], phase=phase)
+                       smoke_requests=rids, phase=phase)
         observation = dict(calls=[dict(requests=2, q_lengths=[3, 5], stats=dict(
             mode="packed_varlen", batch=2, physical_compute_rows=8, padded_rows=0))])
         with tempfile.TemporaryDirectory() as temp:

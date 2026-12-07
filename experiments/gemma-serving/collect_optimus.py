@@ -1,8 +1,41 @@
 """Export a measured native Optimus cell or a verified CUDA OOM, without token logs."""
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 import sys
+
+
+def refill_diagnostic(phase):
+    """Native physical occupancy vs. time with BS clients in flight; not a speed result."""
+    check_rows(phase)
+    bs = phase["batch_size"]
+    pending, drain = Counter(), Counter()
+    for w in phase["waves"]:
+        hist = pending if w["work_remaining_after"] > 0 else drain
+        hist[w["active"]] += 1
+    events = Counter()
+    start, stop = (phase["window"][k] for k in ("started_ns", "ended_ns"))
+    for r in phase["requests"]:
+        a, f = r["arrival_ns"], r["finish_ns"]
+        if not start <= a <= f <= stop:
+            raise ValueError("client lifetime outside measurement window")
+        events[a] += 1
+        events[f] -= 1
+    active, last, full_ns = 0, start, 0
+    for t, delta in sorted(events.items()):
+        full_ns += (t - last) if active == bs else 0
+        active += delta
+        if not 0 <= active <= bs:
+            raise ValueError("client concurrency outside declared range")
+        last = t
+    if active or stop <= start:
+        raise ValueError("incomplete client timing")
+    return dict(batch_size=bs, requests=len(phase["requests"]),
+                client_full_wall_fraction=full_ns/(stop-start),
+                queued_forward_hist=dict(sorted(pending.items())),
+                no_queue_forward_hist=dict(sorted(drain.items())),
+                partial_while_queued=sum(n for k, n in pending.items() if k < bs))
 
 
 def verified_oom(run, expected, journal, read, sha):

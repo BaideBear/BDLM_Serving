@@ -98,6 +98,35 @@ recorded 8 physical forwards and restored the holder. Release SHA-256:
 This checks first-block stopping on two inputs, not rolling FIFO occupancy,
 EOS versus length-cap precedence, or the six formal throughput cells.
 
+**Rolling refill qualification (8 frozen requests, BS2, not timed for
+comparison).** n164 `gm-optimus-native-bs2-smoke-v7t` finished all eight at
+their first EOS (raw lengths 6, 79, 6, 224, 6, 74, 6, 6). With six requests
+initially in reserve, the native ledger reported:
+
+| At native input creation | Decoder forwards with 1 participant | With 2 |
+|---|---:|---:|
+| Client queue still had requests | 30 | 1 |
+| No requests left in client queue | 2 | 0 |
+
+Two clients were in flight for 99.27% of the smoke phase wall clock, using
+each request's actual arrival and finish timestamps. The sole BS2 forward
+was initial prefill. Thus underfill was not confined to drain. The native
+async loop prefetches before consuming its current output; BS2's native
+decode prefetch threshold is zero ready requests (the check is `> 0`).
+This is consistent with the physical underfill; no prefetch rule was changed.
+Run `collect_optimus.refill_diagnostic(smoke["phase"])` on the raw ledger.
+The smoke ledger SHA-256 is
+`0f8152b75c4cfc8a76ebe1a0cab6ed0dbbf29e876d85d462fd3f654fee7ce472`.
+The guard restored GPU 0. No speed cell was promoted.
+
+**Acceptance discrepancy:** `audit_speed.audit_phase` for native SGLang
+and Mixed-Q checks client dispatch refill, decoder occupancy never above
+the limit, and at least one physical forward at the target. The Optimus
+`fifo_contract._validate_occupancy` additionally rejects *any* partial
+physical decoder forward while the client queue is nonempty. These are not
+equivalent tests. Preserve this distinction when comparing maximum-request
+concurrency; keep physical occupancy separately visible.
+
 Input audit with the frozen FIFO contract and checkpoint tokenizer: prompt
 lengths are 52 to 440 tokens in both phases. No prompt is an exact multiple
 of the 256-token physical block. The warmup contains 24 of 256 requests

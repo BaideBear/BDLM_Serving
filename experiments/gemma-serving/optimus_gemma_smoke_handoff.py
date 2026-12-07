@@ -179,15 +179,18 @@ def validate_smoke(run_dir):
     output = json.loads(output_path.read_text())
     packed = json.loads((run_dir / "packed-observation.json").read_text())
     phase = output["phase"]
+    requested = output.get("smoke_requests", [])
+    finished = phase.get("finished", [])
+    n = formal.REFILL_SMOKE_REQUESTS
     if not (
         output.get("status") == "smoke" and output.get("formal_result") is False
         and output.get("batch_size") == 2 and output.get("identity_ok") is True
-        and len(output.get("smoke_requests", [])) == 2
+        and len(set(requested)) == len(requested) == n
         and phase.get("reconciliation", {}).get("ok") is True
         and phase.get("fifo_admission_ok") is True
-        and len(phase.get("finished", [])) == 2 and not phase.get("runner_errors")
+        and len(finished) == n and set(finished) == set(requested) and not phase.get("runner_errors")
         and phase.get("lifecycle_glue", {}).get("status") == "bound"
-        and phase["lifecycle_glue"].get("prefill_events", 0) >= 2
+        and phase["lifecycle_glue"].get("prefill_events", 0) >= n
         and phase["lifecycle_glue"].get("unmask_events", 0) > 0
     ):
         raise RuntimeError("native smoke identity/prefill/unmask/completion evidence incomplete")

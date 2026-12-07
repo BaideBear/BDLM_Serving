@@ -15,6 +15,7 @@ import time
 from optimus_gemma_smoke_deploy import sha
 
 BATCH_SIZES = (2, 4, 8, 16, 32, 64)
+REFILL_SMOKE_REQUESTS = 8
 
 
 def read(path):
@@ -133,7 +134,7 @@ def cli_args(release, runtime, report, run_dir, gpu, batch_size, *, mode):
         "--output", str(Path(run_dir) / "result.json"),
     ]
     if mode == "smoke":
-        args += ["--smoke-requests", "2"]
+        args += ["--smoke-requests", str(REFILL_SMOKE_REQUESTS)]
     return args
 
 

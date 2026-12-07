@@ -65,16 +65,17 @@ def smoke_fixture(release, run_dir):
     """Synthetic successful guard evidence; never used as a real qualification."""
     run_dir.mkdir()
     device = dict(expected_uuid=UUID, actual_uuid=UUID, physical_index=0)
+    rids = [str(i) for i in range(formal.REFILL_SMOKE_REQUESTS)]
     phase = dict(
-        reconciliation=dict(ok=True), fifo_admission_ok=True, finished=["a", "b"],
+        reconciliation=dict(ok=True), fifo_admission_ok=True, finished=rids,
         runner_errors=[], hooks={},
-        lifecycle_glue=dict(status="bound", prefill_events=2, unmask_events=1),
+        lifecycle_glue=dict(status="bound", prefill_events=len(rids), unmask_events=1),
         physical_forwards=1,
         waves=[dict(active=2, physical_forward=1, decoder_q=3, rows_agree=True)],
     )
     formal.write(run_dir / "result.json", dict(
         status="smoke", formal_result=False, batch_size=2, identity_ok=True,
-        smoke_requests=["a", "b"], phase=phase,
+        smoke_requests=rids, phase=phase,
     ))
     formal.write(run_dir / "smoke-entry.json",
                  dict(output=str(run_dir / "result.json"), cli_exit_code=0))

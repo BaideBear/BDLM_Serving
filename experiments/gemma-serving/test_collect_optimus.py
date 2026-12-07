@@ -21,6 +21,19 @@ def test_measured_row_sources():
     check_rows(phase([("a", 32, "decoder_ownership"), ("b", 64, "decoder_ownership")]))
 
 
+def test_client_occupancy_is_not_physical_occupancy():
+    report = phase([("a", 8, "single_request_wave")])
+    report.update(batch_size=2, window=dict(started_ns=10, ended_ns=20),
+                  requests=[dict(arrival_ns=10, finish_ns=20),
+                            dict(arrival_ns=11, finish_ns=15),
+                            dict(arrival_ns=15, finish_ns=18)])
+    report["waves"][0]["work_remaining_after"] = 1
+    summary = import_module("experiments.gemma-serving.collect_optimus").refill_diagnostic(report)
+    assert summary["client_full_wall_fraction"] == 0.7
+    assert summary["queued_forward_hist"] == {1: 1}
+    assert summary["partial_while_queued"] == 1
+
+
 @pytest.mark.parametrize("field", ["ambiguous_split", "physical_q", "physical_f",
                                    "duplicate_owner", "input_row_mismatch", "missing_m2t"])
 def test_invalid_rows_are_not_exportable(field):
