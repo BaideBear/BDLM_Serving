@@ -120,6 +120,13 @@ Regression witness (zero-based positions in a full block): 0..7 decoded,
 are 7..14, the SDAR draw rows are 8..14. The old cold-first policy projected
 16..23. Do not merge pre-alignment pilots into this configuration's TimeDB.
 
+To inspect a live sweep, run `timedb_coverage.py PROFILE --points` on the
+cluster. Use its small JSON output (not `raw_iterations.jsonl`) with
+`python tools/mixedq_timedb_slices.py . report.html --model sdar --sdar-coverage snapshot.json`.
+Each marker is one complete physical `(batch, actual Q, phase)` timing
+coordinate. Missing batches and missing dual-block cases are unmeasured,
+not zero latency. This report does not authorize online scheduler lookup.
+
 The ordinary timing sweep starts from the first Q32 payment. A snapshot
 without an open signal has no Q64 timing, not a zero timing. For a separate
 joint-only diagnostic set `TIMEDB_SDAR_FIRST_OPEN=1` in the same H800 guard.

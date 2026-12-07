@@ -15,6 +15,7 @@ from matplotlib.ticker import FuncFormatter, MaxNLocator
 
 
 MODELS = (("llada21", "LLaDA 2.1"), ("gemma", "DiffusionGemma"))
+SUPPORTED_MODELS = MODELS + (("sdar", "SDAR-8B-Chat B32"),)
 METRICS = (("iter", "整轮 P50", "#2354bd"), ("fwd", "完整前向 P50", "#08766c"))
 PHASES = (("head", "当前块", "o"), ("joint", "双块", "D"),
           ("joint_writeback", "双块含头块写回", "D"), ("closing", "关闭块", "s"),
@@ -116,10 +117,34 @@ def annotated_cells(sources, identifier):
     return prompts.pop(), cells.values()
 
 
-def render(root, output, models, font, sources=()):
+def audited_cells(report):
+    if report["model"] != "sdar" or report["status"] not in {"sealed", "running-or-interrupted"}:
+        raise ValueError("expected an audited SDAR timing snapshot")
+    cells, counts = [], []
+    for b in report["batches"]:
+        points = b["points"]
+        if b["complete"] != len(points) or b["with_successor"] != sum(p["tail"] for p in points):
+            raise ValueError("coverage count disagrees with point list")
+        counts.append(f'BS{b["batch"]}: {len(points)}')
+        for p in points:
+            cells.append(dict(n=b["batch"], S=p["actual_Q"], phase=p["phase"],
+                              iter=dict(p50_ms=p["iteration_ms"]), fwd=dict(p50_ms=p["forward_ms"]),
+                              measurement_source=report["snapshot"]))
+    note = (f'{"已封存" if report["status"] == "sealed" else "尚未封存"}；'
+            f'每点预热 {report["warmup"]} 次、正式计时 {report["repeats"]} 次。'
+            f'已测 {len(cells)} 点，其中含后块 {sum(b["with_successor"] for b in report["batches"])} 点。'
+            f'以下是各档实测点数，0 表示无完整测点，不代表耗时为零。{"；".join(counts)}。'
+            f'配置：{report["config_hash"]}')
+    return report["prompt_length"], cells, note
+
+
+def render(root, output, models, font, sources=(), coverage=None):
     sections, total = [], 0
     for identifier, model in models:
-        if sources:
+        coverage_note = ""
+        if coverage:
+            prompt, cells, coverage_note = audited_cells(json.loads(coverage.read_text()))
+        elif sources:
             prompt, cells = annotated_cells(sources, identifier)
         else:
             dataset = json.loads((root/identifier/"timedb.json").read_text())
@@ -136,13 +161,16 @@ def render(root, output, models, font, sources=()):
         sections.append(f'''
 <section class="model" id="{identifier}">
   <h2>{model} <span class="prompt">输入 {prompt} token</span></h2>
+  {f'<p>{escape(coverage_note)}</p>' if coverage_note else ''}
   <nav class="batch-index" aria-label="{model} Batch 目录"><span>Batch</span>{links}</nav>
   <div class="slices">{figures}</div>
 </section>''')
         total += len(slices)
     links = "".join(f'<a href="#{identifier}">{model}</a>' for identifier, model in models)
-    display = ("每个坐标采用最近一次有效测量，数值表逐点注明配置。"
+    display = ("仅展示逐次记录核验通过的完整测点；整轮包括模型前向及其前后处理，不是交付吞吐。" if coverage else
+               "每个坐标采用最近一次有效测量，数值表逐点注明配置。"
                if sources else "折线连接同一执行阶段的实测点。")
+    gemma_note = "Gemma 的双块测点含头块写回。" if any(key == "gemma" for key, _ in models) else ""
     output.write_text(f'''<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -178,7 +206,7 @@ def render(root, output, models, font, sources=()):
   <header>
     <h1>Mixed-Q 运行时 · 固定 Batch 切片</h1>
     <p class="meta">H800 · BF16 · 固定输入 · {total} 张图</p>
-    <p class="note">每张图独立设置坐标范围。{display}圆点表示当前块，菱形表示双块。Gemma 的双块测点含头块写回。容量边界和未成功的配置见归档覆盖表。</p>
+    <p class="note">每张图独立设置坐标范围。{display}圆点表示当前块，菱形表示双块。{gemma_note}容量边界和未成功的配置见归档覆盖表。</p>
     <nav class="models" aria-label="模型目录">{links}</nav>
   </header>
   {"".join(sections)}
@@ -192,7 +220,9 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="parent of the sealed model TimeDB folders")
     parser.add_argument("output", type=Path)
-    parser.add_argument("--model", choices=[identifier for identifier, _ in MODELS])
+    parser.add_argument("--model", choices=[identifier for identifier, _ in SUPPORTED_MODELS])
+    parser.add_argument("--sdar-coverage", type=Path,
+                        help="plot a single audited timedb_coverage.py --points snapshot without sealing it")
     parser.add_argument("--measured-source", action="append", nargs=2, metavar=("LABEL", "PATH"),
                         help="one-model report with per-point provenance, in precedence order")
     parser.add_argument("--font", type=Path, default=DEFAULT_FONT if DEFAULT_FONT.exists() else None,
@@ -200,9 +230,11 @@ def main():
     args = parser.parse_args()
     if args.measured_source and not args.model:
         parser.error("annotated measurement sources require an explicit model")
-    models = tuple(pair for pair in MODELS if not args.model or pair[0] == args.model)
+    if args.sdar_coverage and (args.model != "sdar" or args.measured_source):
+        parser.error("--sdar-coverage requires --model sdar and cannot merge other sources")
+    models = tuple(pair for pair in SUPPORTED_MODELS if pair[0] == args.model) if args.model else MODELS
     sources = [(label, Path(path)) for label, path in args.measured_source or []]
-    render(args.root, args.output, models, args.font, sources)
+    render(args.root, args.output, models, args.font, sources, args.sdar_coverage)
 
 
 if __name__ == "__main__":

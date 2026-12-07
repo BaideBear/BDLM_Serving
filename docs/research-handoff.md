@@ -1,5 +1,7 @@
 # 单请求预算实验：共识与交接
 
+**SDAR B32**：[SGLang 采样口径与复现入口](../experiments/sdar-serving/README.md)。选行复用 LLaDA；概率、MASK 阈值和 T2T 能力遵循 SDAR。TimeDB 的当前块测点与合法开后块的测点分开核验，不能把尚未覆盖的 Q64 当成零耗时。三方交付吞吐另测。
+
 2026-12-07：[Gemma 每个物理块首轮全采样消融](../archive/gemma-serving-fifo/fullfirst.md)。仅在 30% 时间余量版本上比较，保留原策略作对照，不替换已冻结版本。
 
 归档主线：`BaideBear/BDLM_Serving:main`；原研究分支 `T2T_experiments` 的路径与历史保留。从本页恢复，不从某次聊天、临时工作树或占用率截图推断实验状态。前四节是持续有效的约定；末节是带时间戳的交接，不是实时看板。

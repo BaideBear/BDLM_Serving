@@ -54,7 +54,8 @@ def summary(profile):
         if k in points[bs]:
             raise ValueError(f"duplicate completed coordinate: {bs}/{k}")
         points[bs][k] = tuple(median(repeats[i][j] for i in range(w, w+n)) for j in (0, 1))
-    return dict(status="sealed" if sealed else "running-or-interrupted", config_hash=env["config_hash"],
+    return dict(model=cfg["model"], prompt_length=cfg["prompt_length"],
+                status="sealed" if sealed else "running-or-interrupted", config_hash=env["config_hash"],
                 snapshot=cfg["snapshot"], warmup=w, repeats=n,
                 batches=[dict(batch=b, complete=len(points[b]), partial=partial[b],
                               with_successor=sum(k[2] for k in points[b]),
