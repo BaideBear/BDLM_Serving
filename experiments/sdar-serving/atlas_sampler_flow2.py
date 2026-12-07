@@ -60,6 +60,7 @@ class _ScanRequest(atlas.AtlasRequest):
 
 class StockW2:
     """One mother; expose post-settlement snapshots and independent scans."""
+    scan_request_cls = _ScanRequest
     def __init__(self, request, *, source=None, observe=True, scan_candidates=True):
         _require(not request.events and not request.tokens and not request.dirty
                  and not request.opened and not request.done
@@ -275,7 +276,7 @@ class StockW2:
         _require(not any(ids[r] == base.mask_id for start in finished
                          for r in range(start, min(start+B, len(ids)))),
                  "stock locally finished with unresolved MASK; scan unsupported")
-        branch = object.__new__(_ScanRequest)
+        branch = object.__new__(self.scan_request_cls)
         branch.backend = self.backend.fork()
         branch.backend.bank.buffers = [(layer[0, :, :, :base.physical_end].clone(),
                                         layer[1, :, :, :base.physical_end].clone())

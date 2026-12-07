@@ -17,6 +17,7 @@ UUID = {0: "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb", 4: "GPU-d3bdc2bc-d19d-e98
 ENTRIES = {
     "atlas": "atlas_sampler",
     "sglang-atlas": "sglang_atlas",
+    "stock-w2": "sglang_stock_w2",
     "mixedq-fifo": "mixedq_cli",
     "optimus": "optimus_sdar_fifo",
     "optimus-fifo": "optimus_sdar_fifo",
@@ -83,10 +84,11 @@ def child_args(kind, gpu, run, args):
                 str(run / ("optimus.json" if kind == "optimus-fifo" else "native")),
                 "--mode", mode, "--gpu", str(gpu)]
     target = run / ("mixedq-fifo" if kind == "mixedq-fifo" else
+                    "stock-w2" if kind == "stock-w2" else
                     "atlas" if kind in ("atlas", "sglang-atlas") else "smoke.json")
     return ["-B", "-u", "-m", module, *args, "--allow-gpu", "--output", str(target),
             *(["--mode", "run", "--device", "cuda:0"]
-              if kind in ("atlas", "sglang-atlas", "mixedq-fifo")
+              if kind in ("atlas", "sglang-atlas", "stock-w2", "mixedq-fifo")
               else ["--mode", "smoke", "--gpu", str(gpu)])]
 
 

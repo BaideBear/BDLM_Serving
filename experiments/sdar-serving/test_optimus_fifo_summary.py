@@ -22,7 +22,7 @@ def test_audit_recomputes_physical_and_delivery_counts(tmp_path):
     waves = [dict(q=64, m2t=32, active=16, groups=groups[i:i+16]) for i in range(0, 2048, 16)]
     window = dict(started_ns=10, ended_ns=1000000010, wall_seconds=1.,
                   decoder_forwards=128, m2t_total=4096, decoder_rows=8192)
-    phase = dict(phase="measurement", fifo_admission_ok=True, m2t_complete=True,
+    phase = dict(phase="measurement", batch_size=16, fifo_admission_ok=True, m2t_complete=True,
                  runner_errors=[], reconciliation={"ok": True}, receipt=receipt("measurement", ids),
                  planned=ids, admitted=ids, finished=ids, requests=rows, waves=waves, window=window,
                  packed_model_audit=dict(prompt_rows=4, packed_model_rows=8196,

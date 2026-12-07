@@ -801,6 +801,7 @@ for backend in "$@"; do
     if [[ ${TIMEDB_SETTLE_GEMMA_HEAD:-0} == 1 ]]; then args+=(--settle-gemma-head); fi
     if [[ ${TIMEDB_REUSE_COHORT:-0} == 1 ]]; then args+=(--reuse-cohort); fi
     if [[ ${TIMEDB_SDAR_FIRST_OPEN:-0} == 1 ]]; then args+=(--sdar-first-open); fi
+    if [[ ${TIMEDB_SDAR_STAGGERED_OPEN:-0} == 1 ]]; then args+=(--sdar-staggered-open); fi
     if [[ -n ${TIMEDB_PROFILE_ROW_LIMIT:-} ]]; then args+=(--profile-row-limit "$TIMEDB_PROFILE_ROW_LIMIT"); fi
     if [[ -n ${TIMEDB_HIGH_LOAD_ABORT_MS:-} ]]; then args+=(--high-load-abort-ms "$TIMEDB_HIGH_LOAD_ABORT_MS"); fi
     if [[ -n ${TIMEDB_PREPARE_BATCH:-} ]]; then args+=(--prepare-batch "$TIMEDB_PREPARE_BATCH"); fi

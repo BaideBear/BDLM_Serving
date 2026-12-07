@@ -30,6 +30,13 @@ def test_mixedq_fifo_has_guard_owned_run_mode_and_independent_output(tmp_path):
             guard.child_args("mixedq-fifo", 4, tmp_path, [option])
 
 
+def test_stock_w2_is_a_separate_guarded_modelrunner_route(tmp_path):
+    args = guard.child_args("stock-w2", 4, tmp_path, ["--indices", "0"])
+    assert args[3] == "experiments.sdar-serving.sglang_stock_w2"
+    assert args[-7:] == ["--allow-gpu", "--output", str(tmp_path/"stock-w2"),
+                         "--mode", "run", "--device", "cuda:0"]
+
+
 @pytest.mark.parametrize("kind,module,mode,leaf", [
     ("native-smoke", "native_sdar_sglang", "smoke", "native"),
     ("native-fifo", "native_sdar_sglang", "fifo", "native"),

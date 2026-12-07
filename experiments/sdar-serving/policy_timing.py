@@ -13,6 +13,7 @@ from bdlm_serving.runtime.mixedq_timedb import fingerprint
 
 HEAD = "sdar-post-Q32-KV-and-request-RNG-v1"
 JOINT = "sdar-first-observed-open-joint-only-v1"
+STAGGERED = "sdar-staggered-open-joint-only-v1"
 OFFERS = (4, 8, 16, 32, 64)
 POLICY = "llada-frozen-rows-p1of8-sdar-mask-only-v1"
 INPUT_SHA = "cca1d4bf7e0305f91bcac4936d2b003d7b2d0bb291b25698967e34f2f66ee2ef"
@@ -32,7 +33,7 @@ def check_row(row, shape, config_hash, snapshot):
             and not row["encoder_calls"] and not row["admission_count"]
             and isfinite(row["T_iter_ms"]) and 0 < row["T_fwd_ms"] <= row["T_iter_ms"]):
         raise ValueError("inconsistent SDAR physical measurement")
-    if snapshot == JOINT:
+    if snapshot in (JOINT, STAGGERED):
         witness = row["open_anchor"]
         eligible, gates = witness["eligible_requests"], witness["gate_evidence"]
         if not (tail and 64 in offered and witness["preparation_steps"] > 0
@@ -42,6 +43,12 @@ def check_row(row, shape, config_hash, snapshot):
                         and 5*g["num"] >= 4*g["den"] for g in gates)
                 and all(i in eligible for i, q in enumerate(offered) if q == 64)):
             raise ValueError("Q64 measurement lacks a matching open witness")
+        if snapshot == STAGGERED:
+            steps = witness["lane_q32_steps"]
+            if not (len(steps) == n and all(type(s) is int and 0 <= s <= 258 for s in steps)
+                    and max(steps) == witness["preparation_steps"] and all(steps[i] for i in eligible)
+                    and len({s.partition(":")[0] for s in row["state_ids"]}) == n):
+                raise ValueError("invalid staggered preparation or repeated prompt")
     elif snapshot != HEAD or tail or 64 in offered:
         raise ValueError("unregistered SDAR head anchor")
     return n, sum(actual), row["phase"], tail
@@ -53,7 +60,7 @@ def read_profile(path):
     digest = fingerprint(cfg)
     if not (json.loads((path/"terminal.json").read_bytes()) == dict(status="complete", config_hash=digest)
             and env["config_hash"] == digest and cfg["model"] == "sdar"
-            and cfg["request_policy"] == POLICY and cfg["snapshot"] in (HEAD, JOINT)
+            and cfg["request_policy"] == POLICY and cfg["snapshot"] in (HEAD, JOINT, STAGGERED)
             and cfg["prompt_length"] == 32 and cfg["cap"] == 512
             and env["warmup"] == 3 and env["repeats"] == 10 and env["seed"] == 20261203):
         raise ValueError("expected a sealed SDAR B32 profile")
@@ -134,7 +141,7 @@ def assemble(paths, required_batches):
             if key in seen:
                 raise ValueError("duplicate timing coordinate within an anchor")
             seen.add(key)
-            coverage[v["concurrency"]].add(cfg["snapshot"])
+            coverage[v["concurrency"]].add(JOINT if cfg["snapshot"] == STAGGERED else cfg["snapshot"])
         samples.extend(values)
         sources.append(source)
         blocked.update(rejected)

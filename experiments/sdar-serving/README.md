@@ -371,3 +371,25 @@ scans in these files and the `probe_F`/`probe_Q` trajectory summaries;
 they exclude the parent forwards. Attribution and coverage are verified;
 this is not numerical replay qualification, a stock W2 result, or a
 serving throughput measurement.
+
+### Mixed-Q 10% FIFO after sampling
+
+`run_h10_after_sampling.sh` is the n164 continuation for the buffered SDAR
+comparison. Run it once with a new cluster output directory, `SDAR_ROOT`,
+`SDAR_RUNTIME`, `SDAR_MIXEDQ_SOURCE`, and the live W2 and TimeDB controller
+PIDs (`SDAR_W2_PID`, `SDAR_TIME_PID`). A controller exiting is not success:
+the next stage verifies its manifest or handoff before consuming its files.
+The time table requires single-block and legal two-block samples at all five
+batch sizes on the same runtime. The staggered supplement for BS16 and BS256
+uses the same `expandable_segments:True` allocator as the original profiles.
+
+For the 360 native/uniform trajectories, pass the cluster attribution receipt
+above to `atlas_export --attribution`. Its SHA-256 pins the file choices.
+For the historical shard that failed at index 16, only its 14 fully completed
+trajectories (indices 9–15) are listed; index 16 comes from its successful
+replacement. SGLang files start with the bootstrap forward, not a synthetic
+start record. Verify request identity, input length, final EOS or length cap,
+and physical counters before merging. The 180 stock-W2 traces are separate
+inputs; only the complete 540-trajectory atlas may produce a serving table.
+After the inputs are sealed, the FIFO matrix runs BS16/64/256 on GPU0 and
+BS32/128 on GPU4. Keep OOM receipts and do not retry them.

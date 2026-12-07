@@ -31,21 +31,60 @@ def first_open_anchor(driver, illegal_state):
     raise illegal_state("no legal Q64 in 258 real Q32 mother steps")
 
 
+def staggered_open_anchor(driver, inputs, admit, illegal_state):
+    """Hold ready lanes; only advance every eighth lane to seek a real gate."""
+    lanes = list(driver.live)
+    steps = [1] * len(lanes)  # one shared Q32 warmup was actually issued
+    def replace_done(i):
+        old = lanes[i]
+        driver.release(old)
+        driver.live = [live for live in driver.live if live is not old]
+        lanes[i] = admit(inputs[i])
+        driver.prefill()
+        steps[i] = 0  # fresh prefilled request, no reused terminal KV or RNG
+    for i, live in enumerate(lanes):
+        if live.state.controller.done:
+            replace_done(i)
+    search = set(range(0, len(lanes), 8))
+    for _ in range(257):
+        active = sorted(i for i in search if 64 not in lanes[i].state.controller.menu())
+        if not active:
+            break
+        wave.execute(driver, [32]*len(active), lives=[lanes[i] for i in active])
+        for i in active:
+            steps[i] += 1
+            if lanes[i].state.controller.done:
+                replace_done(i)
+                search.remove(i)
+    driver.live = lanes
+    eligible = [i for i, live in enumerate(lanes) if 64 in live.state.controller.menu()]
+    if not eligible:
+        raise illegal_state("no natural Q64 gate in staggered cohort")
+    return dict(preparation_steps=max(steps), lane_q32_steps=steps, eligible_requests=eligible,
+                gate_evidence=[dict(head=lanes[i].state.head, **{
+                    k: lanes[i].state.controller.gate[k] for k in ("num","den","complete","fired")
+                }) for i in eligible])
+
+
 @contextmanager
-def open_case(runner, config, bind, inputs, *, illegal_state, first_open=False):
+def open_case(runner, config, bind, inputs, *, illegal_state, first_open=False, staggered=False):
     driver = _Driver(runner, config, bind, {}, schedule_transport=True, backend="flashinfer_fa2",
                      prefill_backend="sglang_triton", audit_kv=False, frozen=True, single_schedule_plan=True)
     before = driver.available()
     try:
-        for i, row in enumerate(inputs, 1):
+        def admit(row):
             spec = RequestSpec(row["prompt_id"], tuple(row["token_ids"]), 32, CAP)
             state = wave.TimedRequest(spec, row["seed"], runner.device)
             live = driver.admit(state)
             driver.reserve(live, state.origin + CAP)
+            return live
+        for i, row in enumerate(inputs, 1):
+            admit(row)
             if i % 16 == 0 or i == len(inputs):
                 driver.prefill()
         wave.execute(driver, [32] * len(inputs))
-        witness = first_open_anchor(driver, illegal_state) if first_open else None
+        witness = (staggered_open_anchor(driver, inputs, admit, illegal_state) if staggered
+                   else first_open_anchor(driver, illegal_state) if first_open else None)
         if any(live.state.controller.done for live in driver.live):
             raise illegal_state("SDAR warm anchor has already terminated")
         bases = [(deepcopy(live.state), list(live.kv_ids)) for live in driver.live]

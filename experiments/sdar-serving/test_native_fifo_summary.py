@@ -27,6 +27,7 @@ def write_run(root, fault=None):
             results = [dict(rid=i, decoder_q=32, decoder_m2t=length, decoder_forwards=1,
                             output_ids=[3]*length+[99], stop="eos", committed_tokens=length) for i in ids]
             report[phase] = dict(results=results, request_order=ids, completed_requests=n, max_active_limit=16,
+                decoder_occupancy_histogram={"16": n//16},
                 input_manifest_sha256=sha, decoder_forwards=n//16, decoder_query_rows=32*n,
                 decoder_m2t=n*length, decoder_request_participations=n, committed_non_special_tokens=n*length,
                 wall_seconds=4 if phase == "measurement" else 200)

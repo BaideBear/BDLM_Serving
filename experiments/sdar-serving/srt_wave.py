@@ -107,9 +107,9 @@ class TimedRequest(ServingRequest):
         super().__init__(spec, seed, device)
 
 
-def execute(driver, offers, *, reserve=False):
+def execute(driver, offers, *, reserve=False, lives=None):
     selected = []
-    for live, offer in zip(driver.live, offers, strict=True):
+    for live, offer in zip(driver.live if lives is None else lives, offers, strict=True):
         call = live.state.select(offer)
         selected.append((live, call, call.end))
     jobs = [(live, call.rows, end, end-len(call.rows)) for live, call, end in selected]
