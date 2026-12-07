@@ -837,3 +837,12 @@ def test_real_sampler_records_feed_paired_estimator_export(path, stock_source, t
     assert exported[4] == "cap" and states
     assert sum(len(s[7]) for s in states) == receipt["probe_F"]
     assert sum(arm[3] for s in states for arm in s[7]) == receipt["probe_Q"]
+    replay = import_module("experiments.sdar-serving.atlas_replay").replay
+    assert replay(raw, path, entry, [1, 2, 3], 39, [38])["mother_M2T"] == receipt["M2T"]
+    records = [json.loads(line) for line in raw.read_text().splitlines()]
+    arm = next(a for r in records for a in r.get("scan", []) if a["updates"])
+    # A counterfeit write preserves every aggregate, including physical Q and M2T.
+    arm["updates"][0][0] = 0
+    raw.write_text("".join(json.dumps(r) + "\n" for r in records))
+    with pytest.raises(ValueError, match="invalid MASK write"):
+        replay(raw, path, entry, [1, 2, 3], 39, [38])

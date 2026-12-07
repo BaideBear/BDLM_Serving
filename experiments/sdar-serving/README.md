@@ -201,6 +201,15 @@ The exported corpus includes both cohorts; the archived estimator fits only
 not for reconstructing tokens. Export checks do not establish GPU numerical
 parity with the reference model.
 
+For the first GPU question, run
+`python -m experiments.sdar-serving.atlas_replay SHARD --index 0` on n164.
+This separately replays the raw mother and candidate writes from the frozen
+prompt. It checks physical rows, per-layer projection counts, token hashes,
+MASK transitions, M/U/D, padding and the first EOS or length cap. The W2
+mother's virtual slots and terminal EOS writes are checked separately. A
+pass checks token and position accounting, not KV tensor values or logits;
+it does not qualify a one-question shard as a full atlas.
+
 ### TimeDB inputs (separate from the atlas and FIFO)
 
 Run `python -m experiments.sdar-serving.timedb_inputs CHECKPOINT NEW_DIRECTORY`.
