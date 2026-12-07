@@ -46,3 +46,55 @@ First completed warmups (256 clients; old 30% -> first-B 30%):
 These counters describe work performed, not formal throughput or quality.
 Delivered lengths changed; evaluate the policy using the timed queue
 including drain and matched-question grades.
+
+### Reading the formal results
+
+![Paired FIFO results](figures/fullfirst.png)
+
+All five paired cells completed. Arrows compare original Mixed-Q at 30%
+headroom with first-B at the same headroom.
+
+| BS | Delivered tokens/s | Change | M2T / batch forward | Actual Q / participating request | Correct / 90 |
+|---:|---:|---:|---:|---:|---:|
+| 2 | 63.38 -> 72.39 | +14.2% | 53.97 -> 70.90 | 102.39 -> 134.34 | 75 -> 77 |
+| 4 | 77.99 -> 87.76 | +12.5% | 116.38 -> 151.14 | 110.84 -> 146.07 | 75 -> 76 |
+| 8 | 84.80 -> 97.44 | +14.9% | 219.22 -> 313.56 | 110.53 -> 153.06 | 76 -> 77 |
+| 16 | 87.60 -> 103.10 | +17.7% | 438.32 -> 607.62 | 113.42 -> 148.53 | 76 -> 76 |
+| 32 | 92.33 -> 102.00 | +10.5% | 891.27 -> 1122.49 | 116.53 -> 143.33 | 76 -> 76 |
+
+Physical forward counts fell at every concurrency: 9903 -> 7559,
+4598 -> 3547, 2453 -> 1707, 1228 -> 887, and 606 -> 482 in ascending
+BS order. Actual Q per delivered token rose slightly at BS2/4, but fell at
+BS8/16/32. A speed gain is therefore not synonymous with reducing total Q.
+This is one timed queue per configuration and the same questions recur
+across batch sizes. It is not five independent quality replications.
+
+`fullfirst-bsN.json` is the original paired audit, including the original
+unfiltered grade. For quality use **`fullfirst-answers-bsN.json`**. Gemma
+can emit the exact token prefix `<|channel>thought\n<channel|>` before
+the visible answer. Decoding the entire sequence with special tokens
+skipped retains the word `thought`; for instance a visible `B` no longer
+matches the repository's whole-answer regex. Neither of the BS8 or BS16
+arms originally matched a single MMLU answer out of 60.
+
+`fullfirst_grade.py` removes only the exact tokenized empty channel at
+offset zero, then applies the same tokenizer and original scorer to both
+arms. No extraction of a letter from arbitrary prose; nonempty or malformed
+channels are not stripped. The 90 questions are the first occurrence of
+each measured task, **not** 2,048 independently graded questions. Use
+`quality_pairs` in the answers receipt for corrected item-level transitions.
+This is an offline correction: no changes were made to requests, sampling,
+timed outputs, measured wall time, or the planner.
+
+From the release directory, run the following after `comparison.json`
+exists (environment and argument paths are the same as `fullfirst_run.sh`):
+
+```sh
+python -m experiments.gemma-serving.fullfirst_grade "$old" "$trial" "$corpus" "$checkpoint" "$bs"
+```
+
+To regenerate the figure from compact archived receipts:
+
+```sh
+python experiments/gemma-serving/plot_fullfirst.py
+```

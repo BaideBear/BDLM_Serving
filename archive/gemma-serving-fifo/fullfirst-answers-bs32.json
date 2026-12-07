@@ -1,0 +1,1 @@
+{"old": {"empty_channels_removed": 89, "mmlu_correct": 48, "mmlu_valid_format": 59, "mbpp_correct": 28, "quality90": 76, "legacy_quality90": 28}, "first_B": {"empty_channels_removed": 90, "mmlu_correct": 49, "mmlu_valid_format": 60, "mbpp_correct": 27, "quality90": 76, "legacy_quality90": 27}, "quality_pairs": {"1to1": 75, "0to0": 13, "1to0": 1, "0to1": 1}}
