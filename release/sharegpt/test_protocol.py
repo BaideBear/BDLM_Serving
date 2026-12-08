@@ -58,6 +58,14 @@ def test_report_wont_publish_missing_pairs(tmp_path):
     assert selection["count"] == len(set(selection["source_indexes"])) == 1024
 
 
+def test_decode_throughput_preserves_mixed_forward_cost():
+    row = dict(delivered=240, wall_seconds=20, phase_cuda={
+        "prefill": {"cuda_ms": 4000}, "decode": {"cuda_ms": 3000},
+        "mixed": {"cuda_ms": 5000},
+    })
+    assert report.decode_rates(row) == (30., 15.)
+
+
 def test_audit_output_rows_checks_order_stop_and_cap(tmp_path):
     expected = [dict(task_id=f"sharegpt/{i}", seed=i) for i in range(2)]
     rows = [dict(sample, phase="measurement", ordinal=i, queue_index=i,

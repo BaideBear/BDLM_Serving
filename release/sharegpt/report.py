@@ -10,6 +10,15 @@ ARMS = ("native", "mixedq")
 PHASES = ("prefill", "decode", "mixed")
 
 
+def decode_rates(row):
+    phase = row["phase_cuda"]
+    forward_seconds = (phase["decode"]["cuda_ms"] + phase["mixed"]["cuda_ms"]) / 1000
+    wall_without_pure_prefill = row["wall_seconds"] - phase["prefill"]["cuda_ms"] / 1000
+    if min(forward_seconds, wall_without_pure_prefill) <= 0:
+        raise ValueError("Invalid decode throughput denominator")
+    return row["delivered"] / forward_seconds, row["delivered"] / wall_without_pure_prefill
+
+
 def collect(root, allow_incomplete=False):
     pairs = []
     missing = []
@@ -79,7 +88,23 @@ def markdown(data):
         "JSON 保留原始 `decoder_q`，对比使用 `decode_position_q`。",
         "",
         "— 表示本轮未采集相应解码账本，不能从交付 token 反推。",
+        "",
+        "## 解码吞吐对照",
+        "",
+        "CUDA 口径为实际交付 token ÷（纯 decode + 混合 forward 的 CUDA 时间）；"
+        "扣纯 prefill 的墙钟口径保留混合轮及调度、提交等开销。"
+        "两种口径都不能从混合轮中拆掉 prompt 计算，也不是用户侧 TPOT。",
+        "",
+        "| 模型 | BS | CUDA：原生 → Mixed-Q（token/s） | CUDA 加速 | "
+        "扣纯 prefill 的墙钟：原生 → Mixed-Q（token/s） | 墙钟口径加速 |",
+        "|---|---:|---:|---:|---:|---:|",
     ]
+    for pair in data["pairs"]:
+        native, mixedq = (decode_rates(pair[arm]) for arm in ARMS)
+        cells = [pair["model"], str(pair["batch"])]
+        for left, right in zip(native, mixedq):
+            cells.extend((f"{left:.2f} → {right:.2f}", f"{right / left:.3f}×"))
+        lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
 
