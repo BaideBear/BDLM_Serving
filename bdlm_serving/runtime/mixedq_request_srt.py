@@ -828,8 +828,8 @@ class _Driver:
                 reqs=reqs, device=self.runner.device, req_to_token_pool=self.requests,
                 model_config=self.runner.model_config, dllm_config=reqs[0].dllm_config,
             )
-            tokens = {(live.state.spec.request_id, p): live.state.ids[p]
-                      for live, positions, _, _ in jobs for p in positions}
+            # Row-ordered values; prepare_schedule_batch consumes them directly.
+            tokens = [live.state.ids[p] for live, positions, _, _ in jobs for p in positions]
             bind_options = {"reuse_read_ownership": True} if self.reuse_read_ownership else {}
             descriptor = batch_owner.prepare_for_bdlm_mixedq(
                 receipt, tokens, bind=partial(self.bind, backend=self.backend, **self.attention_kwargs, **bind_options))

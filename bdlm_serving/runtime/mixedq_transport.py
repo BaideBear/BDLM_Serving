@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from itertools import accumulate
 from time import perf_counter_ns
-from typing import TYPE_CHECKING, Callable, Mapping
+from typing import Sequence, TYPE_CHECKING, Callable, Mapping
 from weakref import ref
 
 from .mixedq_plan import MixedQPlan, MixedQReceipt, build_plan
@@ -224,9 +224,16 @@ def prepare_schedule_batch(
              "receipt IDs must cover exactly the distinct live request IDs")
     plan = build_plan(replace(receipt, requests=tuple(by_rid[rid] for rid in rids)))
     _require(all(req.actual_q > 0 for req in plan.requests), "empty request rows")
-    keys = tuple((r.request_id, p) for r in plan.receipt.requests for p in r.query_positions)
-    _require(set(token_ids) == set(keys), "token inputs must cover exactly the chosen rows")
-    tokens = tuple(token_ids[key] for key in keys)
+    count = sum(len(r.query_positions) for r in plan.receipt.requests)
+    if isinstance(token_ids, Sequence) and not isinstance(token_ids, (str, bytes, Mapping)):
+        # Row-ordered values from the caller: same order the plan walks, so no
+        # (rid, position) keys are needed.
+        tokens = tuple(token_ids)
+        _require(len(tokens) == count, "token inputs must cover exactly the chosen rows")
+    else:
+        keys = tuple((r.request_id, p) for r in plan.receipt.requests for p in r.query_positions)
+        _require(set(token_ids) == set(keys), "token inputs must cover exactly the chosen rows")
+        tokens = tuple(token_ids[key] for key in keys)
     _require(all(type(token) is int and 0 <= token < 2**63 for token in tokens),
              "invalid selected token IDs")
     pool = batch.req_to_token_pool
@@ -257,7 +264,7 @@ def prepare_schedule_batch(
     batch.orig_seq_lens = orig_seq_lens
     batch.seq_lens_sum = sum(payload._ends)
     batch.extend_lens, batch.prefix_lens = list(payload._qlens), list(payload._prefix)
-    batch.extend_num_tokens = len(keys)
+    batch.extend_num_tokens = count
     batch.extend_logprob_start_lens = [0] * len(rows)
     for row in rows:
         pool._bdlm_mixedq_leases[row] = payload._lease
