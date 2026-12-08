@@ -202,6 +202,10 @@ def main() -> None:
             }
         return historical_dump(path, value)
 
+    from release.fixed_quality.policy import configured_arm, install_llada
+
+    if (fixed_arm := configured_arm()) is not None:
+        install_llada(original, fixed_arm)
     install_output_export(original, plan, out)
     original.dump = sealed_dump
     original.workload = gsm_workload

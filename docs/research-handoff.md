@@ -1,5 +1,10 @@
 # 单请求预算实验：共识与交接
 
+2026-12-08：[五档固定 Q 的质量实验](../release/fixed_quality/README.md)已启动。
+LLaDA 与 SDAR 在 GSM8K、HumanEval、MBPP full、IFEval 上固定 BS64，
+比较四档块内预算与允许按 FlowBlock 信号进 2B 的 B 档。只给每题第一遍答卷打分；
+以 n164 逐格验收和 n32 离线评分回执为准，不与此前 80 组混合。
+
 2026-12-08：[真实测试集 GSM8K 正式结果](../release/GSM8K_PROGRESS.md)。
 SDAR Mixed-Q 与原生均采用 greedy；旧随机版本只留作历史。LLaDA Mixed-Q 仍为 10%。
 GSM8K 的 SDAR BS128/256 已缩小 prompt 微批并用极值检查补测；原 OOM 保留。

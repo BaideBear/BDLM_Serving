@@ -62,6 +62,21 @@ def _backend_class():
             super().__init__(*args, **kwargs)
             self.t2t_by_rid: dict[str, int] = {}
             self.t2t_total = 0
+            from release.fixed_quality.policy import SDARFixed, configured_arm
+
+            if (arm := configured_arm()) is not None:
+                if self.max_active != 64:
+                    raise ValueError("fixed quality requires BS64")
+                self.budget = SDARFixed(arm)
+
+        def fixed_quality_receipt(self):
+            from release.fixed_quality.policy import Ledger, SDARFixed
+
+            if not isinstance(self.budget, SDARFixed):
+                return None
+            ledger = self.budget.ledger
+            self.budget.ledger = Ledger(ledger.arm)
+            return ledger.receipt()
 
         def open(self, request):
             live = super().open(request)
@@ -206,9 +221,14 @@ def run_mixedq(
         warmup = fifo.run_fifo(
             plan.warmup_requests(), backend, max_active=plan.batch,
         )
+        fixed_warmup = backend.fixed_quality_receipt()
         measurement = fifo.run_fifo(
             plan.measurement_requests(), backend, max_active=plan.batch,
         )
+        if (fixed := backend.fixed_quality_receipt()) is not None:
+            if fixed["requests"] != plan.count or fixed_warmup["requests"] != len(plan.warmup):
+                raise RuntimeError("fixed SDAR budget ledger has an incomplete roster")
+            receipt.update(fixed_quality=fixed, fixed_quality_warmup=fixed_warmup)
         if driver.live or backend.ledger:
             raise RuntimeError("SDAR GSM FIFO leaked a request or KV slot")
         captured["warmup"] = warmup

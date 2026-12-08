@@ -1,0 +1,54 @@
+# 五档固定 Q：质量实验
+
+2026-12-08 启动。LLaDA 2.1-mini、SDAR-8B-Chat-b32 各跑 GSM8K（1,319）、
+HumanEval（164）、MBPP full（500）和 IFEval（541）。每个数据集比较
+`B/8`、`B/4`、`B/2`、`B`、`B（允许 2B）`，共 40 组。`B=32`，固定
+最大在途请求数 64、最大生成 512 token，沿用正式题单、模板、few-shot、
+种子和补位方式。只报告质量。补位重复请求照常运行，但只给第一遍输出打分。
+
+## 固定预算行为
+
+两模型都只覆盖预算选择，不修改既有选行逻辑、采样行为和 KV 布局。
+固定预算不经过动态预算求解或时间余量。前三档只在当前块内选行；
+两档 B 在未进入联合执行时都刷新当前块的所有有效行。仅 `q32-2b`：
+前向前若既有 FlowBlock 信号允许开块，或者后块已经打开，选 Q64
+并计算两块全部有效行（允许首块与 prompt 部分重叠）；块内双向、块间自回归。
+EOS 后的无采样写回独立记账，不算联合前向。单块组核对后块不被选中。
+
+SDAR 延用原生 greedy（阈值 `p > 0.9`，无达标位置时 top-1，T2T 关闭）和
+正式 last-logits prefill；LLaDA 延用 edge-r2 冻结运行时、原采样和 T2T、KV-only
+prefill。本轮 SDAR 基础代码从 `1d8236c6` 派生，LLaDA 冻结调度器指纹
+见各组 `b64/code.sha256`。未使用曾被否决的缩小 prefill 微批补测配方。
+
+## 执行与验收
+
+- n164 只用物理 0（LLaDA）与 4（SDAR）。`run_lane.sh` 使用正式入口和原有
+  holder 交接。入口签名为 `bash release/fixed_quality/run_lane.sh ROOT MODEL GPU`。
+  该脚本是 n164 本轮部署入口，`ROOT/{llada,sdar,control}` 是对应的隔离代码副本；
+  题单和运行时依赖见脚本。两条队列先跑 HumanEval 的两个 B 档，再跑其余组。
+- `verify_cell.py` 核对退出、holder 恢复、题单摘要、实际双块见证、首遍题号、
+  BS、输出上限和答卷 SHA-256。必须有 `*.verified.json` 才能登记完成。
+  若只验收失败，修验收后重用原答卷；确需重跑才归档失败目录，不覆盖它。
+- `sync_scores.sh N164_ROOT N32_ROOT --once` 在可信中转机搬运已验收答卷并
+  触发 n32 离线评分。`--watch` 每分钟同步，40 组评分齐全后退出。n32 的
+  `repo` 放本包及 `release/other_scoring`，`score-sources` 放原题与固定评分器，
+  `gsm8k` 放冻结题单及 `dataset.py`；其他题单放 `manifests`，同权重版本的
+  tokenizer 文件放 `tokenizers/{llada,sdar}`。`venv` 的包版本与源码摘要单独记录。
+  原始答卷只保留在受控运行目录，不上 Git。
+
+## 评分
+
+采用正式 80 组 v2 的双列口径。GSM8K 报原样官方裁决和数值规范化后用同一
+官方函数裁决；规范化依次识别 `####`、`\boxed{}`、`answer is`、最后数字，
+最后数字是启发式，独立记录命中。HumanEval 和 MBPP 报原样与单候选抽取；
+代码候选只看语法和题面入口，不按测试结果挑选。HumanEval 仍执行官方原题测试；
+MBPP 使用锁定的 HF 执行器与原题三条断言，抽取列不冒称默认 harness 分。
+IFEval 跑 Google 官方 strict / loose，主结果为 prompt-level strict；
+同时保留 instruction-level 回执。空答卷保留在分母。HumanEval/MBPP 的模型
+代码仅在 n32 禁网沙箱执行，单题 3 秒；评分不使用 GPU。
+
+本轮在 n164 的实验目录是
+`/data1/project_data/gx-erqw-20261123/runtime/fixed-quality-v1-7z9dk4rx`。
+截至首轮同步前，HumanEval 的两个 B 档在两个模型均已验收，纯 B 没有双块，
+允许 2B 触发的双块执行分别为 LLaDA 8,468 次、SDAR 757 次（按请求的联合执行
+计数，不是整批 forward 次数）；其余组按队列继续执行。
