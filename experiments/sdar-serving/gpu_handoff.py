@@ -92,7 +92,7 @@ def child_args(kind, gpu, run, args):
               else ["--mode", "smoke", "--gpu", str(gpu)])]
 
 
-def main(argv=None):
+def main(argv=None, *, holder_interval=1.0):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kind", choices=ENTRIES)
     parser.add_argument("--gpu", type=int, choices=UUID, required=True)
@@ -124,7 +124,7 @@ def main(argv=None):
     with (holder.STATE / f"gpu-{a.gpu}.lock").open("a") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         guard.enable_subreaper()
-        tx = guard.Handoff(holder, a.gpu, UUID[a.gpu], journal)
+        tx = guard.Handoff(holder, a.gpu, UUID[a.gpu], journal, interval=holder_interval)
 
         def interrupt(sig, _frame):
             raise InterruptedError(f"guard received signal {sig}")

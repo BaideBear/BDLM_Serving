@@ -40,7 +40,9 @@ def main(argv=None) -> None:
         ]
 
     handoff.child_args = child_args
-    handoff.main(argv)
+    # The registered n164 holder publishes progress every two seconds.
+    interval = 2.5 if os.getenv("BDLM_FIXED_Q_ARM") else 1.0
+    handoff.main(argv, holder_interval=interval)
 
 
 if __name__ == "__main__":

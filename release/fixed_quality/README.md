@@ -26,6 +26,8 @@ prefill。本轮 SDAR 基础代码从 `1d8236c6` 派生，LLaDA 冻结调度器�
   holder 交接。入口签名为 `bash release/fixed_quality/run_lane.sh ROOT MODEL GPU`。
   该脚本是 n164 本轮部署入口，`ROOT/{llada,sdar,control}` 是对应的隔离代码副本；
   题单和运行时依赖见脚本。两条队列先跑 HumanEval 的两个 B 档，再跑其余组。
+  SDAR 固定预算入口以 2.5 秒观察 holder 进度（心跳每 2 秒发布），不跳过
+  身份、占卡独占性及迭代增长核验。
 - `verify_cell.py` 核对退出、holder 恢复、题单摘要、实际双块见证、首遍题号、
   BS、输出上限和答卷 SHA-256。必须有 `*.verified.json` 才能登记完成。
   若只验收失败，修验收后重用原答卷；确需重跑才归档失败目录，不覆盖它。
