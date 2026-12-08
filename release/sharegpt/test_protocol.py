@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from release import eval_manifest, sharegpt_workload
-from release.sharegpt import report
+from release.sharegpt import audit_outputs, report
 from release.verify_sharegpt_pair import from_sdar, verify_phases
 
 
@@ -56,6 +56,37 @@ def test_report_wont_publish_missing_pairs(tmp_path):
     assert "0/10" in report.markdown(partial)
     selection = json.loads(Path(__file__).with_name("selection.json").read_bytes())
     assert selection["count"] == len(set(selection["source_indexes"])) == 1024
+
+
+def test_audit_output_rows_checks_order_stop_and_cap(tmp_path):
+    expected = [dict(task_id=f"sharegpt/{i}", seed=i) for i in range(2)]
+    rows = [dict(sample, phase="measurement", ordinal=i, queue_index=i,
+                 first_pass=True, rid=f"r{i}", output_ids=[7, 8][:i + 1])
+            for i, sample in enumerate(expected)]
+    rows[0]["stop"] = "eos"
+    rows[1]["finish_reason"] = "length"
+    path = tmp_path / "outputs.jsonl"
+
+    def write(data):
+        path.write_text("".join(json.dumps(row) + "\n" for row in data))
+
+    write(rows)
+    assert audit_outputs.audit_rows(path, expected, cap=2) == {
+        "measured_requests": 2, "termination": {"eos": 1, "cap": 1},
+        "mean_output_ids": 1.5, "empty_outputs": 0,
+    }
+    write(rows[::-1])
+    with pytest.raises(ValueError, match="measurement queue"):
+        audit_outputs.audit_rows(path, expected, cap=2)
+    write([rows[0], dict(rows[1], output_ids=[7])])
+    with pytest.raises(ValueError, match="wrong token count"):
+        audit_outputs.audit_rows(path, expected, cap=2)
+    write([rows[0], dict(rows[1], output_ids=[7, 8, 9])])
+    with pytest.raises(ValueError, match="over-cap"):
+        audit_outputs.audit_rows(path, expected, cap=2)
+    write(rows[:1])
+    with pytest.raises(ValueError, match="Incomplete output coverage"):
+        audit_outputs.audit_rows(path, expected, cap=2)
 
 
 def test_report_uses_decode_positions_and_keeps_original_native_ledger(tmp_path):

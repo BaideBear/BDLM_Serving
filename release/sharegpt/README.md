@@ -4,6 +4,7 @@
 16 / 32 / 64 / 128 / 256。每个档位用同一张 n164 H800 做原生 SGLang 与
 Mixed-Q 配对，共 20 组。本轮只测速度，不做质量评分，不与此前四数据集的结果合并。
 经核验的测点见[结果表](RESULTS.md)和[机器可读汇总](results.json)，未完成的配对不填数。
+逐请求覆盖率与结束原因见[输出验收](output-audit.json)。
 
 ## 输入与执行
 
@@ -64,3 +65,9 @@ bash release/run_sharegpt_lane.sh ROOT sdar 4 paired-v1 16 32 64 128 256
 用 `python release/sharegpt/report.py ROOT/runs/paired-v1 --format md` 生成结果表，
 `--format json` 生成数值汇总。最终汇总必须包含全部十个配对；进行中用
 `--allow-incomplete` 生成阶段性汇总，未验收档位在 JSON 的 `unverified` 单列。
+
+最终验收另运行 `python release/sharegpt/audit_outputs.py ROOT/runs/paired-v1
+ROOT/input/manifest.json release/sharegpt/selection.json`：按选样文件核对每臂的
+1,024 条正式输出、顺序、首次执行标记和结束条件。验收只导出聚合计数，不导出
+原始对话、答卷或 token ID。`mean_output_ids` 按输出 ID 数统计，不是端到端
+吞吐计算使用的非特殊 token 数。

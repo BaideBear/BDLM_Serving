@@ -1,0 +1,168 @@
+{
+  "schema": "sharegpt-output-audit/v1",
+  "manifest_sha256": "1cb755b2f809f0de7f284613838a774037aae862a0672fbc5a3e8db3cb36ba29",
+  "runs": [
+    {
+      "model": "llada",
+      "batch": 16,
+      "arm": "native",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 441,
+        "cap": 583
+      },
+      "mean_output_ids": 389.8369140625,
+      "empty_outputs": 0
+    },
+    {
+      "model": "llada",
+      "batch": 16,
+      "arm": "mixedq",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 437,
+        "cap": 587
+      },
+      "mean_output_ids": 386.8505859375,
+      "empty_outputs": 0
+    },
+    {
+      "model": "llada",
+      "batch": 32,
+      "arm": "native",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 432,
+        "cap": 592
+      },
+      "mean_output_ids": 390.9765625,
+      "empty_outputs": 0
+    },
+    {
+      "model": "llada",
+      "batch": 32,
+      "arm": "mixedq",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 445,
+        "cap": 579
+      },
+      "mean_output_ids": 388.7099609375,
+      "empty_outputs": 0
+    },
+    {
+      "model": "llada",
+      "batch": 64,
+      "arm": "native",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 440,
+        "cap": 584
+      },
+      "mean_output_ids": 389.009765625,
+      "empty_outputs": 0
+    },
+    {
+      "model": "llada",
+      "batch": 64,
+      "arm": "mixedq",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 432,
+        "cap": 592
+      },
+      "mean_output_ids": 389.8125,
+      "empty_outputs": 0
+    },
+    {
+      "model": "sdar",
+      "batch": 16,
+      "arm": "native",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 899,
+        "cap": 125
+      },
+      "mean_output_ids": 221.62109375,
+      "empty_outputs": 0
+    },
+    {
+      "model": "sdar",
+      "batch": 16,
+      "arm": "mixedq",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 859,
+        "cap": 165
+      },
+      "mean_output_ids": 237.2509765625,
+      "empty_outputs": 0
+    },
+    {
+      "model": "sdar",
+      "batch": 32,
+      "arm": "native",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 907,
+        "cap": 117
+      },
+      "mean_output_ids": 221.740234375,
+      "empty_outputs": 0
+    },
+    {
+      "model": "sdar",
+      "batch": 32,
+      "arm": "mixedq",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 836,
+        "cap": 188
+      },
+      "mean_output_ids": 238.3994140625,
+      "empty_outputs": 0
+    },
+    {
+      "model": "sdar",
+      "batch": 64,
+      "arm": "native",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 903,
+        "cap": 121
+      },
+      "mean_output_ids": 221.7900390625,
+      "empty_outputs": 0
+    },
+    {
+      "model": "sdar",
+      "batch": 64,
+      "arm": "mixedq",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 843,
+        "cap": 181
+      },
+      "mean_output_ids": 236.234375,
+      "empty_outputs": 0
+    }
+  ],
+  "unverified": [
+    {
+      "model": "llada",
+      "batch": 128
+    },
+    {
+      "model": "llada",
+      "batch": 256
+    },
+    {
+      "model": "sdar",
+      "batch": 128
+    },
+    {
+      "model": "sdar",
+      "batch": 256
+    }
+  ]
+}

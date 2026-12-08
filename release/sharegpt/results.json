@@ -140,6 +140,75 @@
       "throughput_ratio": 1.8446252914524723
     },
     {
+      "model": "llada",
+      "batch": 64,
+      "native": {
+        "queue_sha256": "ca362532b874a2e151903ee5caae349361cfd4f73eb2557ee268e755e1b82c88",
+        "gpu_uuid": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "wall_seconds": 397.704695144,
+        "delivered": 397905,
+        "phase_cuda": {
+          "decode": {
+            "cuda_ms": 22882.022146224976,
+            "decode_q": 792960,
+            "forwards": 666,
+            "prompt_q": 0
+          },
+          "mixed": {
+            "cuda_ms": 290621.367061615,
+            "decode_q": 13084393,
+            "forwards": 6664,
+            "prompt_q": 560695
+          },
+          "prefill": {
+            "cuda_ms": 14309.771025657654,
+            "decode_q": 0,
+            "forwards": 1399,
+            "prompt_q": 87104
+          }
+        },
+        "requests_per_second": 2.574774732365763,
+        "delivered_per_second": 1000.5036522285145,
+        "decode_position_q": 13877353
+      },
+      "mixedq": {
+        "queue_sha256": "ca362532b874a2e151903ee5caae349361cfd4f73eb2557ee268e755e1b82c88",
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "wall_seconds": 213.950845582,
+        "delivered": 398736,
+        "decoder_forwards": 4446,
+        "m2t": 405640,
+        "decoder_q": 4088880,
+        "phase_cuda": {
+          "prefill": {
+            "forwards": 852,
+            "prompt_q": 104147,
+            "decode_q": 0,
+            "cuda_ms": 15104.837121009827
+          },
+          "decode": {
+            "forwards": 4446,
+            "prompt_q": 0,
+            "decode_q": 4088880,
+            "cuda_ms": 110911.52403068542
+          },
+          "mixed": {
+            "forwards": 0,
+            "prompt_q": 0,
+            "decode_q": 0,
+            "cuda_ms": 0.0
+          }
+        },
+        "requests_per_second": 4.786146075816915,
+        "delivered_per_second": 1863.680411803646,
+        "token_efficiency": 0.0992056504470662,
+        "tpf": 91.23706702654071,
+        "decode_position_q": 4088880,
+        "ledger_token_efficiency": 0.0992056504470662
+      },
+      "throughput_ratio": 1.8627422375245686
+    },
+    {
       "model": "sdar",
       "batch": 16,
       "native": {
@@ -300,13 +369,90 @@
         "ledger_token_efficiency": 0.1776603286869209
       },
       "throughput_ratio": 1.64699149390879
+    },
+    {
+      "model": "sdar",
+      "batch": 64,
+      "native": {
+        "queue_sha256": "bc0826b26fcac0ccefc4098f516ba202d68596951f316c76a84946a90a7594e3",
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "wall_seconds": 440.82245367,
+        "delivered": 226210,
+        "decoder_forwards": 4515,
+        "m2t": 245508,
+        "decoder_q": 8570688,
+        "t2t": null,
+        "kv_pool_tokens": 65088,
+        "headroom_percent": null,
+        "phase_cuda": {
+          "decode": {
+            "cuda_ms": 14481.300679206848,
+            "decode_q": 274240,
+            "forwards": 462,
+            "prompt_q": 0
+          },
+          "mixed": {
+            "cuda_ms": 350115.42908477783,
+            "decode_q": 7744714,
+            "forwards": 4053,
+            "prompt_q": 551734
+          },
+          "prefill": {
+            "cuda_ms": 13159.968579292297,
+            "decode_q": 0,
+            "forwards": 1110,
+            "prompt_q": 74400
+          }
+        },
+        "requests_per_second": 2.322930675320289,
+        "delivered_per_second": 513.1544414689479,
+        "token_efficiency": 0.030615963129355772,
+        "tpf": 54.37607973421927,
+        "decode_position_q": 8018954,
+        "ledger_token_efficiency": 0.028645074934474338
+      },
+      "mixedq": {
+        "queue_sha256": "bc0826b26fcac0ccefc4098f516ba202d68596951f316c76a84946a90a7594e3",
+        "gpu_uuid": "d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "wall_seconds": 276.274269431,
+        "delivered": 241061,
+        "decoder_forwards": 2847,
+        "m2t": 250109,
+        "decoder_q": 1398505,
+        "t2t": 0,
+        "kv_pool_tokens": 65088,
+        "headroom_percent": 0,
+        "phase_cuda": {
+          "decode": {
+            "cuda_ms": 80935.80280208588,
+            "decode_q": 1398505,
+            "forwards": 2847,
+            "prompt_q": 0
+          },
+          "mixed": {
+            "cuda_ms": 0.0,
+            "decode_q": 0,
+            "forwards": 0,
+            "prompt_q": 0
+          },
+          "prefill": {
+            "cuda_ms": 12481.328996658325,
+            "decode_q": 0,
+            "forwards": 786,
+            "prompt_q": 91356
+          }
+        },
+        "requests_per_second": 3.706461706003157,
+        "delivered_per_second": 872.5423489363544,
+        "token_efficiency": 0.17884026156502836,
+        "tpf": 87.85001756234632,
+        "decode_position_q": 1398505,
+        "ledger_token_efficiency": 0.17884026156502836
+      },
+      "throughput_ratio": 1.7003503788033645
     }
   ],
   "unverified": [
-    {
-      "model": "llada",
-      "batch": 64
-    },
     {
       "model": "llada",
       "batch": 128
@@ -314,10 +460,6 @@
     {
       "model": "llada",
       "batch": 256
-    },
-    {
-      "model": "sdar",
-      "batch": 64
     },
     {
       "model": "sdar",
