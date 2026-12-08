@@ -2,6 +2,72 @@
   "schema": "sharegpt-serving-results/v1",
   "pairs": [
     {
+      "model": "llada",
+      "batch": 16,
+      "native": {
+        "queue_sha256": "ca362532b874a2e151903ee5caae349361cfd4f73eb2557ee268e755e1b82c88",
+        "gpu_uuid": "ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "wall_seconds": 728.816825703,
+        "delivered": 398751,
+        "phase_cuda": {
+          "decode": {
+            "cuda_ms": 202169.01880025864,
+            "decode_q": 4008256,
+            "forwards": 8007,
+            "prompt_q": 0
+          },
+          "mixed": {
+            "cuda_ms": 432221.8404388428,
+            "decode_q": 8131509,
+            "forwards": 16839,
+            "prompt_q": 489003
+          },
+          "prefill": {
+            "cuda_ms": 19758.598297595978,
+            "decode_q": 0,
+            "forwards": 2289,
+            "prompt_q": 87104
+          }
+        },
+        "requests_per_second": 1.4050169588391064,
+        "delivered_per_second": 547.1210130410669
+      },
+      "mixedq": {
+        "queue_sha256": "ca362532b874a2e151903ee5caae349361cfd4f73eb2557ee268e755e1b82c88",
+        "gpu_uuid": "GPU-ceadb3cd-e63f-1446-a2d5-a291144f8efb",
+        "wall_seconds": 429.758913779,
+        "delivered": 395698,
+        "decoder_forwards": 16322,
+        "m2t": 403105,
+        "decoder_q": 5469104,
+        "phase_cuda": {
+          "prefill": {
+            "forwards": 977,
+            "prompt_q": 104147,
+            "decode_q": 0,
+            "cuda_ms": 16561.33379840851
+          },
+          "decode": {
+            "forwards": 16322,
+            "prompt_q": 0,
+            "decode_q": 5469104,
+            "cuda_ms": 312020.24257183075
+          },
+          "mixed": {
+            "forwards": 0,
+            "prompt_q": 0,
+            "decode_q": 0,
+            "cuda_ms": 0.0
+          }
+        },
+        "requests_per_second": 2.382731264363218,
+        "delivered_per_second": 920.7441365683562,
+        "token_efficiency": 0.07370585748597942,
+        "tpf": 24.6970346771229
+      },
+      "throughput_ratio": 1.6828893693016413
+    },
+    {
       "model": "sdar",
       "batch": 16,
       "native": {
@@ -80,10 +146,6 @@
     }
   ],
   "unverified": [
-    {
-      "model": "llada",
-      "batch": 16
-    },
     {
       "model": "llada",
       "batch": 32

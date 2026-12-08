@@ -75,13 +75,16 @@ def from_llada_native(path, bs):
 
 def from_llada_mixedq(path, bs):
     require((path / "exit").read_text().strip() == "0", "LLaDA Mixed-Q launcher failed")
-    candidates = [(p, read(p)) for p in (path / f"b{bs}").rglob("summary.json")]
-    matches = [(p, row) for p, row in candidates if "_llada_gsm_audit" in row]
-    require(len(matches) == 1, "expected one sealed LLaDA Mixed-Q receipt")
-    summary, data = matches[0]
-    audit = data["_llada_gsm_audit"]
     result = path / f"b{bs}"
-    plan = read(summary.parent.parent / "gsm-plan.json")
+    output = result / f"n{bs}"
+    top = read(output / "summary.json")
+    runs = [read(p) for p in output.glob("*/summary.json")]
+    require(len(runs) == 1, "expected one sealed LLaDA Mixed-Q execution receipt")
+    data = runs[0]
+    audit = data["_llada_gsm_audit"]
+    require(top["status"] == "complete" and audit == top["_llada_gsm_audit"],
+            "LLaDA Mixed-Q execution and output receipts disagree")
+    plan = read(result / "gsm-plan.json")
     require(plan["cap"] == 512 and plan["queue_sha256"] == audit["queue_sha256"],
             "LLaDA Mixed-Q queue or output cap changed")
     uuid = (result / "gpu.uuid").read_text().strip()
@@ -91,7 +94,7 @@ def from_llada_mixedq(path, bs):
             data["allocator_restored"] and audit["headroom_percent"] == 10
             and data["request_count"] == 1024 and data["warmup_requests"] == max(256, 2 * bs)
             and audit["output_export"]["rows"] == 1024
-            and (summary.parent / "outputs.jsonl").is_file(), "incomplete LLaDA Mixed-Q run")
+            and (output / "outputs.jsonl").is_file(), "incomplete LLaDA Mixed-Q run")
     require(not data.get("gpu_uuid") or gpu_key(data["gpu_uuid"]) == gpu_key(uuid),
             "LLaDA Mixed-Q summary and launcher GPU differ")
     return dict(queue_sha256=audit["queue_sha256"], gpu_uuid=uuid,
