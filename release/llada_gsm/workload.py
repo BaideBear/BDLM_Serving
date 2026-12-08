@@ -110,9 +110,9 @@ def load_workload(path: str | Path, *, expected_unique: int | None = GSM8K_UNIQU
     if not isinstance(rows, list) or not rows:
         raise WorkloadError("workload top level must contain a nonempty 'samples' list")
     manifest: Mapping[str, Any] | None = None
-    other = raw.get("schema") == "other-scoring-workload/v1"
+    from release.eval_manifest import SERVING_MANIFESTS, checked
+    other = raw.get("schema") in SERVING_MANIFESTS
     if other:
-        from release.eval_manifest import checked
         checked(path, raw)
         expected_unique = raw["count"]
         manifest = raw

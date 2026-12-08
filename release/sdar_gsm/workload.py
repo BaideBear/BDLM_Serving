@@ -108,10 +108,10 @@ def load_workload(path: str | Path, *, expected_unique: int | None = GSM8K_UNIQU
         raise WorkloadError(f"workload is not JSON: {path}: {exc}") from exc
     if not isinstance(raw, Mapping):
         raise WorkloadError("workload top level must be a JSON object")
-    other = False
-    if raw.get("schema") == "other-scoring-workload/v1":
-        from release.eval_manifest import checked
-        other = checked(path, raw)
+    from release.eval_manifest import SERVING_MANIFESTS, checked
+    other = raw.get("schema") in SERVING_MANIFESTS
+    if other:
+        checked(path, raw)
         expected_unique = raw["count"]
     rows = raw.get("samples")
     if not isinstance(rows, list) or not rows:

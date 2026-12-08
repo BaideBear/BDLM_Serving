@@ -10,6 +10,7 @@
 | 历史脚本和结果 | [历史实验目录](../archive/) · [单请求消融](../experiments/t2t/) · [30题 baselines](../experiments/baselines/) · [LLaDA 五方法图与原始计数](../experiments/fixed_batch_edge/) · [Gemma FIFO](../archive/gemma-serving-fifo/) |
 | 本轮时间余量 | [运行](../experiments/sdar-serving/run_margin_sweep.sh) · [EOS 修复单项](../experiments/sdar-serving/run_resident_drain_check.sh) · [汇总](../experiments/sdar-serving/collect_margin_sweep.py) · [画图](../experiments/sdar-serving/plot_margin_sweep.py) · [40 项正式结果](../archive/mixedq-margin-sweep/) · [SDAR 补位后的基线](../archive/sdar-serving-fifo/buffered/) |
 | 新测试内容 | [GSM8K、HumanEval、MBPP、IFEval：默认 k-shot、测速和评分协议](benchmark-protocol.md)。旧结果不是新题单的结果。 |
+| ShareGPT 服务测速 | [五档并发协议、选样与分阶段计时](sharegpt/README.md)。只测速，不评分。 |
 
 从发布分支执行 `git submodule update --init` 取得上游源码。只查看表、重画图不需要模型：
 

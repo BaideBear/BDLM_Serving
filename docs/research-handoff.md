@@ -1,5 +1,11 @@
 # 单请求预算实验：共识与交接
 
+2026-12-08：[ShareGPT 五档并发服务测速](../release/sharegpt/README.md)。
+LLaDA 与 SDAR 的原生 SGLang / Mixed-Q 共 20 组；统一用从 94,145 条源会话
+抽取的 1,024 条首轮请求，不做质量评分。沿用正式 FIFO 和预热，分开累计纯 prefill、
+纯 decode 和混合 forward 的 GPU 时间。n164 只用物理 0、4 卡，实时状态以
+`runtime/sharegpt-serving-v1` 的回执为准。
+
 2026-12-08：[五档固定 Q 的质量实验](../release/fixed_quality/README.md)已完成 40/40 组。
 LLaDA 与 SDAR 在 GSM8K、HumanEval、MBPP full、IFEval 上固定 BS64，
 比较四档块内预算与允许按 FlowBlock 信号进 2B 的 B 档。只给每题第一遍答卷打分；

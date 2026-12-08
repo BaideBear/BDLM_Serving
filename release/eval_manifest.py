@@ -3,6 +3,9 @@ from hashlib import sha256
 from pathlib import Path
 
 from release.other_scoring.adapters import SCHEMA, validate_manifest
+from release.sharegpt_workload import SCHEMA as SHAREGPT_SCHEMA, verified as verify_sharegpt
+
+SERVING_MANIFESTS = (SCHEMA, SHAREGPT_SCHEMA)
 
 PINNED = {
     "humaneval": "4f4ab2c0b81f07a052e48020d7afb9402df89cae337d83786e92ac5a50bb331f",
@@ -12,6 +15,8 @@ PINNED = {
 
 
 def checked(path, raw):
+    if raw.get("schema") == SHAREGPT_SCHEMA:
+        return verify_sharegpt(path, raw)
     if raw.get("schema") != SCHEMA:
         return False
     if sha256(Path(path).read_bytes()).hexdigest() != PINNED.get(raw.get("task")):
