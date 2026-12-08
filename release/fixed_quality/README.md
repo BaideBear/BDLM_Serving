@@ -44,6 +44,8 @@ prefill。本轮 SDAR 基础代码从 `1d8236c6` 派生，LLaDA 冻结调度器�
   `ROOT-sdar-ifeval-gpu0`；正式目录的空 `sdar/ifeval/q4` 仅用于拦住尚在跑的旧队列，
   不是回执。两条 SDAR 队列结束且五档均验收后，将整套答卷移入正式目录，
   在新路径重建验收回执后再离线评分，避免档位在两卡各跑一部分。
+  用 `promote_dataset.sh ROOT STAGE MODEL DATASET LANE ...` 执行这一步；
+  脚本拒绝仍有写入队列、档位不全或目标已有答卷的情形。
   SDAR 固定预算入口以 2.5 秒观察 holder 进度（心跳每 2 秒发布），不跳过
   身份、占卡独占性及迭代增长核验。
 - `verify_cell.py` 核对退出、holder 恢复、题单摘要、实际双块见证、首遍题号、

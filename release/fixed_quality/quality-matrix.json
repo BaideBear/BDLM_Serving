@@ -744,7 +744,22 @@
     "dataset": "mbpp",
     "arm": "q4",
     "total": 500,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "fde65db049bdf0823f77a7a4c2f54d627c19fbfa0f2b2385078cd3934bb12fb6",
+    "manifest_sha256": "3a5982a2f4308b392eae4336006b3611c296303b9dc026f7335e7ae603a8d621",
+    "first_pass": 500,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 260,
+      "raw": 13
+    },
+    "empty": 0,
+    "score_receipt_sha256": "13dc34a79cf9cf99d79eac11c5ec8dd83ec6f7e14bebfac843b1a53d92a4f432",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "1c905e8de742d67e73f9bf4cd217d8ccd5e327bfc0f8db9d89077d7551e9cdb6"
   },
   {
     "model": "sdar",
