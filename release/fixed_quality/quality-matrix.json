@@ -477,7 +477,37 @@
     "dataset": "ifeval",
     "arm": "q32-2b",
     "total": 541,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "3aa29df176ebe9fa16a35b0c4da32cebbb4d55c05e8f12fb1ee407c5b360a51d",
+    "manifest_sha256": "dfee736950f4e5193ce6b5db3968ef9d2949a92c5179c1b9c935074937c70f11",
+    "first_pass": 541,
+    "joint_spawn": 2540,
+    "joint_resident": 3396,
+    "joint_requests": 515,
+    "eos_writebacks": 6,
+    "scores": {
+      "loose": 419,
+      "strict": 412
+    },
+    "empty": 0,
+    "score_receipt_sha256": "6fc8035933d6eb156aaee42acd503a9cd3d8c8466a1b8c3605b03c60e8c4f448",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "67ffeee0fcb87c317c5b08a2de85557b4a7e96ada6178aa645b4954fe4b53d49",
+    "paired_vs_q32": {
+      "metric": "strict",
+      "gained": 21,
+      "lost": 22
+    },
+    "instruction_scores": {
+      "loose": {
+        "passed": 697,
+        "total": 834
+      },
+      "strict": {
+        "passed": 689,
+        "total": 834
+      }
+    }
   },
   {
     "model": "sdar",
@@ -643,7 +673,22 @@
     "dataset": "humaneval",
     "arm": "q16",
     "total": 164,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "f27db846b293cfbccf55e2e9fb86368f35156361a7e05a20068f822c40f3d7da",
+    "manifest_sha256": "4f4ab2c0b81f07a052e48020d7afb9402df89cae337d83786e92ac5a50bb331f",
+    "first_pass": 164,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 113,
+      "raw": 79
+    },
+    "empty": 0,
+    "score_receipt_sha256": "99526a590673823738ed4a32265147f4612ab4eb39223cea6959be87bf5b0dc9",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "79901c6f5b59701c465b164aed290fa53abc35abc80a5378fc10f4dac1f9a84c"
   },
   {
     "model": "sdar",
