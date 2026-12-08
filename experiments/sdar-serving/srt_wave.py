@@ -134,12 +134,12 @@ class ServingRequest:
                           tuple(state.ids[p] for p in rows), keys, max(keys) + 1,
                           tuple(p for p in rows if p in state.dirty), self.spec.request_id, self.version, offer)
 
-    def settle(self, call, logits):
+    def settle(self, call, logits, scores=None):
         if (call.request_id != self.spec.request_id or call.revision != self.version
                 or self.backend.pending is not None or logits.ndim != 2 or logits.shape[0] != len(call.rows)):
             raise RuntimeError("SDAR settlement requires this request's current, complete paid rows")
         self.backend.pending = ((call.rows, call.inputs, call.keys, call.end), logits.unsqueeze(0), False)
-        event = self.controller.step(call.requested_q)
+        event = self.controller.step(call.requested_q, scores)
         if self.backend.pending is not None or event["F"] != 1 or event["Q"] != len(call.rows):
             raise RuntimeError("SDAR request did not consume its physical projection")
         self.version += 1
@@ -151,6 +151,52 @@ class TimedRequest(ServingRequest):
         if len(spec.prompt_ids) != 32 or spec.max_new_tokens != 512:
             raise ValueError("SDAR TimeDB requires the registered prompt32/cap512 workload")
         super().__init__(spec, seed, device)
+
+
+BATCH_SAMPLE = environ.get("SCHEDULER_SDAR_BATCH_SAMPLE", "1") != "0"
+
+
+def _sample_batch(selected, logits, indptr, chunk=256):
+    """One argmax+softmax per chunk of sampled rows instead of one per request.
+
+    Each request keeps its own rows: the math is row-wise, so the returned
+    slices are identical to calling the sampler per request. Requests without
+    sampled positions get ``None`` and never call the sampler.
+    """
+    import torch
+    scores = [None] * len(selected)
+    pending, pending_rows = [], 0
+
+    def flush():
+        nonlocal pending, pending_rows
+        if not pending:
+            return
+        tensor = torch.cat([piece for _, piece in pending], 0) if len(pending) > 1 else pending[0][1]
+        ids = tensor.argmax(dim=-1)
+        conf = tensor.softmax(dim=-1).gather(-1, ids.unsqueeze(-1)).squeeze(-1)
+        cursor = 0
+        for index, piece in pending:
+            width = piece.shape[0]
+            scores[index] = (ids[cursor:cursor+width].unsqueeze(0),
+                             conf[cursor:cursor+width].unsqueeze(0))
+            cursor += width
+        pending, pending_rows = [], 0
+
+    for index, (live, call, _) in enumerate(selected):
+        if not call.sampled or not getattr(live.state.backend, "native_block_fallback", False):
+            continue
+        base = indptr[index]
+        rows = call.rows
+        piece = logits[base:base+len(rows)]
+        if call.sampled != rows:
+            idx = torch.tensor([rows.index(p) for p in call.sampled], device=logits.device)
+            piece = piece.index_select(0, idx)
+        if pending_rows + piece.shape[0] > chunk:
+            flush()
+        pending.append((index, piece))
+        pending_rows += piece.shape[0]
+    flush()
+    return scores
 
 
 def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
@@ -168,11 +214,12 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
             or indptr[0] != 0 or indptr[-1] != logits.shape[0]
             or tuple(plan.request_order_positions) != tuple(p for _, c, _ in selected for p in c.rows)):
         raise RuntimeError("SDAR packed forward changed physical rows, order or forward count")
+    scores = _sample_batch(selected, logits, indptr) if BATCH_SAMPLE else [None] * len(selected)
     events = []
     for i, (live, call, _) in enumerate(selected):
         if indptr[i+1] - indptr[i] != len(call.rows):
             raise RuntimeError("SDAR packed forward changed per-request offsets")
-        events.append(live.state.settle(call, logits[indptr[i]:indptr[i+1]]))
+        events.append(live.state.settle(call, logits[indptr[i]:indptr[i+1]], scores[i]))
         if not FAST or driver.physical_forwards % DEBT_AUDIT_EVERY == 0:
             debt = {p for p in live.state.ctrl.initialized if live.kv_ids[p] != live.state.ids[p]}
             if debt != live.state.dirty:

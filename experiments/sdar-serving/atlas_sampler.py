@@ -196,7 +196,7 @@ class AtlasRequest:
             self.opened.discard(self.head)
         return retired
 
-    def step(self, q):
+    def step(self, q, scores=None):
         if self.stall >= 8 * B + 2:
             raise RuntimeError("SDAR head failed to retire within the explicit progress bound")
         # Only the live span is ever read back from this snapshot.
@@ -216,8 +216,13 @@ class AtlasRequest:
         updates, selected, gate = [], [], None
         if mask_rows:
             import torch
-            subset = logits if sampled == rows else logits[:, [rows.index(r) for r in sampled]]
-            proposed, confidence = self.backend.sample(subset)
+            if scores is None:
+                subset = logits if sampled == rows else logits[:, [rows.index(r) for r in sampled]]
+                proposed, confidence = self.backend.sample(subset)
+            else:
+                # Wave-level sampling: the caller already ran one argmax/softmax
+                # over this request's sampled rows and handed back the slice.
+                proposed, confidence = scores
             if (proposed.shape != confidence.shape or proposed.shape != (1, len(sampled))
                     or proposed.dtype != torch.long):
                 raise RuntimeError("invalid SDAR sampler output")
