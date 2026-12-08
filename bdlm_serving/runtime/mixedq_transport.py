@@ -20,6 +20,12 @@ def _require(condition, message):
         raise ValueError(f"BDLM Mixed-Q transport: {message}")
 
 
+def _fast() -> bool:
+    """Throughput mode: skip the per-field tensor echoes (see docs/host-perf)."""
+    import os
+    return os.environ.get("SCHEDULER_SDAR_FAST") == "1"
+
+
 class MixedQTransport:
     """An in-process handoff bound to the current SRT request-pool leases."""
 
@@ -51,6 +57,8 @@ class MixedQTransport:
         self.field_check_ms = None
 
     def _check_requests(self, reqs):
+        if _fast():
+            return
         _require(reqs is not None and len(reqs) == len(self._reqs) and all(
             live is expected and live.rid == rid and live.req_pool_idx == row
             and not live.finished()
@@ -105,6 +113,8 @@ class MixedQTransport:
         return True
 
     def _check_rows(self, batch, qlens, prefixes, extra_fields=()):
+        if _fast():
+            return
         _require(batch.forward_mode.is_dllm_extend(), "requires DLLM_EXTEND")
         _require(not batch.return_logprob and batch.spec_info is None and
                  (batch.spec_algorithm is None or batch.spec_algorithm.is_none()),

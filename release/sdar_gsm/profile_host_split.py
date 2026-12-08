@@ -24,6 +24,8 @@ from time import perf_counter_ns, thread_time_ns
 def profile(reference, destination, gpu, count):
     import torch
     from bdlm_serving.runtime import mixedq_request_srt as req
+    from bdlm_serving.runtime import mixedq_transport as tx
+    from sglang.srt.model_executor.forward_batch_info import ForwardBatch
     from . import cli, runner_mixedq
     from .workload import build_queue, load_workload
     from sglang.srt.model_executor.model_runner import ModelRunner
@@ -98,6 +100,9 @@ def profile(reference, destination, gpu, count):
         (req, "_check_decoder_visibility", "visibility", {}),
         (ScheduleBatch, "prepare_for_bdlm_mixedq", "schedule_prepare", {}),
         (ScheduleBatch, "get_model_worker_batch", "worker_batch", {}),
+        (ScheduleBatch, "__init__", "sched_init", {}),
+        (tx, "build_plan", "build_plan", {}),
+        (ForwardBatch, "init_new", "fb_init", {"static": True}),
         (budget, "menu_for", "menu", {}),
         (policy.EdgeR2Policy, "plan_menus", "planner", {}),
         (wave, "execute", "execute", {}),
