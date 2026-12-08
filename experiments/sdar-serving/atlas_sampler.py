@@ -153,10 +153,13 @@ class AtlasRequest:
         return plan.rows
 
     def _observed_gate(self, rows, confidence, before):
-        masked = {r for r in self.span() if before.get(r) == self.mask_id}
         # Keep comparison in the sampler's tensor dtype (0.9 is not exactly
         # representable in float32/BF16); Python-float comparison changes ties.
-        scores = dict(zip(rows, (confidence >= .9).tolist()))
+        return self._gate_from_flags(rows, (confidence >= .9).tolist(), before)
+
+    def _gate_from_flags(self, rows, flags, before):
+        masked = {r for r in self.span() if before.get(r) == self.mask_id}
+        scores = dict(zip(rows, flags))
         seen = masked & scores.keys()
         num = sum(scores[r] for r in seen)
         complete = masked <= scores.keys()
@@ -228,9 +231,18 @@ class AtlasRequest:
                   or not bool(confidence.isfinite().all())
                   or not bool(((confidence >= 0) & (confidence <= 1)).all())):
                 raise RuntimeError("invalid SDAR sampler output")
-            draft = proposed[0].tolist()
-            gate = self._observed_gate(sampled, confidence[0], before)
-            high = (confidence[0] > .9).tolist()
+            # One device-to-host copy per request: sampled token ids plus both
+            # threshold masks, each computed on the device in the sampler's
+            # dtype so ties stay identical to the per-mask path.
+            packed = torch.cat((
+                proposed[0].to(torch.int32),
+                (confidence[0] >= .9).to(torch.int32),
+                (confidence[0] > .9).to(torch.int32),
+            )).cpu().tolist()
+            count = len(sampled)
+            draft = packed[:count]
+            gate = self._gate_from_flags(sampled, [bool(v) for v in packed[count:2*count]], before)
+            high = [bool(v) for v in packed[2*count:]]
             # SDAR fallback is per active B32 block, not LLaDA's T2T/write rule.
             for block in sorted({r // B for r in mask_rows}):
                 candidates = [i for i, r in enumerate(sampled) if r in mask_rows and r // B == block]
