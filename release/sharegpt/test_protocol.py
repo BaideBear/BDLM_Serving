@@ -79,7 +79,9 @@ def test_audit_output_rows_checks_order_stop_and_cap(tmp_path):
         path.write_text("".join(json.dumps(row) + "\n" for row in data))
 
     write(rows)
-    assert audit_outputs.audit_rows(path, expected, cap=2) == {
+    checked = audit_outputs.audit_rows(path, expected, cap=2)
+    assert len(checked.pop("measurement_output_identity_sha256")) == 64
+    assert checked == {
         "measured_requests": 2, "termination": {"eos": 1, "cap": 1},
         "mean_output_ids": 1.5, "empty_outputs": 0,
     }
@@ -95,6 +97,37 @@ def test_audit_output_rows_checks_order_stop_and_cap(tmp_path):
     write(rows[:1])
     with pytest.raises(ValueError, match="Incomplete output coverage"):
         audit_outputs.audit_rows(path, expected, cap=2)
+
+
+def test_audit_checks_full_queue_within_pair_and_measured_queue_across_batches(
+        tmp_path, monkeypatch):
+    monkeypatch.setattr(audit_outputs, "MODELS", ("llada",))
+    monkeypatch.setattr(audit_outputs, "BATCHES", (128, 256))
+    expected = [dict(task_id="sharegpt/1", seed=123)]
+    for bs in (128, 256):
+        point = tmp_path / "llada" / f"bs{bs}"
+        receipt = {"model": "llada", "batch": bs}
+        for arm in audit_outputs.ARMS:
+            receipt[arm] = {"queue_sha256": f"warmup-plus-measured-{bs}"}
+            path = audit_outputs.output_path(point, "llada", bs, arm)
+            path.parent.mkdir(parents=True)
+            row = dict(expected[0], phase="measurement", ordinal=0, queue_index=0,
+                       first_pass=True, rid=f"{bs}-{arm}", output_ids=[7], stop="eos")
+            path.write_text(json.dumps(row) + "\n")
+        (point / "pair.json").write_text(json.dumps(receipt))
+    runs, missing = audit_outputs.audit(tmp_path, expected)
+    assert len(runs) == 4 and not missing
+    assert len({run["measurement_output_identity_sha256"] for run in runs}) == 1
+
+    path = audit_outputs.output_path(point, "llada", 256, "mixedq")
+    path.write_text(json.dumps(dict(row, seed=0)) + "\n")
+    with pytest.raises(ValueError, match="measurement queue"):
+        audit_outputs.audit(tmp_path, expected)
+
+    receipt["mixedq"]["queue_sha256"] = "different-within-pair"
+    (point / "pair.json").write_text(json.dumps(receipt))
+    with pytest.raises(ValueError, match="Paired queue fingerprints"):
+        audit_outputs.audit(tmp_path, expected)
 
 
 def test_report_uses_decode_positions_and_keeps_original_native_ledger(tmp_path):

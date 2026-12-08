@@ -12,7 +12,8 @@
         "cap": 583
       },
       "mean_output_ids": 389.8369140625,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "llada",
@@ -24,7 +25,8 @@
         "cap": 587
       },
       "mean_output_ids": 386.8505859375,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "llada",
@@ -36,7 +38,8 @@
         "cap": 592
       },
       "mean_output_ids": 390.9765625,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "llada",
@@ -48,7 +51,8 @@
         "cap": 579
       },
       "mean_output_ids": 388.7099609375,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "llada",
@@ -60,7 +64,8 @@
         "cap": 584
       },
       "mean_output_ids": 389.009765625,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "llada",
@@ -72,7 +77,8 @@
         "cap": 592
       },
       "mean_output_ids": 389.8125,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "llada",
@@ -84,7 +90,8 @@
         "cap": 601
       },
       "mean_output_ids": 389.6044921875,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "llada",
@@ -96,7 +103,34 @@
         "cap": 586
       },
       "mean_output_ids": 390.3671875,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
+    },
+    {
+      "model": "llada",
+      "batch": 256,
+      "arm": "native",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 441,
+        "cap": 583
+      },
+      "mean_output_ids": 389.755859375,
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
+    },
+    {
+      "model": "llada",
+      "batch": 256,
+      "arm": "mixedq",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 436,
+        "cap": 588
+      },
+      "mean_output_ids": 389.236328125,
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "sdar",
@@ -108,7 +142,8 @@
         "cap": 125
       },
       "mean_output_ids": 221.62109375,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "sdar",
@@ -120,7 +155,8 @@
         "cap": 165
       },
       "mean_output_ids": 237.2509765625,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "sdar",
@@ -132,7 +168,8 @@
         "cap": 117
       },
       "mean_output_ids": 221.740234375,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "sdar",
@@ -144,7 +181,8 @@
         "cap": 188
       },
       "mean_output_ids": 238.3994140625,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "sdar",
@@ -156,7 +194,8 @@
         "cap": 121
       },
       "mean_output_ids": 221.7900390625,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "sdar",
@@ -168,7 +207,8 @@
         "cap": 181
       },
       "mean_output_ids": 236.234375,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "sdar",
@@ -180,7 +220,8 @@
         "cap": 120
       },
       "mean_output_ids": 220.892578125,
-      "empty_outputs": 0
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "sdar",
@@ -192,17 +233,35 @@
         "cap": 164
       },
       "mean_output_ids": 235.2666015625,
-      "empty_outputs": 0
-    }
-  ],
-  "unverified": [
-    {
-      "model": "llada",
-      "batch": 256
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     },
     {
       "model": "sdar",
-      "batch": 256
+      "batch": 256,
+      "arm": "native",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 903,
+        "cap": 121
+      },
+      "mean_output_ids": 220.7119140625,
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
+    },
+    {
+      "model": "sdar",
+      "batch": 256,
+      "arm": "mixedq",
+      "measured_requests": 1024,
+      "termination": {
+        "eos": 848,
+        "cap": 176
+      },
+      "mean_output_ids": 234.8818359375,
+      "empty_outputs": 0,
+      "measurement_output_identity_sha256": "102eaccbfa3ced85f8e887ee440f2f8163d1c56699aef61becbcbe60cb2e28a6"
     }
-  ]
+  ],
+  "unverified": []
 }

@@ -37,6 +37,7 @@ def audit_rows(path, expected, cap=CAP):
     stops = Counter()
     request_ids = set()
     lengths = []
+    measurement_digest = sha256()
     with path.open(encoding="utf-8") as handle:
         for i, line in enumerate(handle):
             where = f"{path}:{i + 1}"
@@ -60,6 +61,12 @@ def audit_rows(path, expected, cap=CAP):
                 raise ValueError(f"Unknown termination reason at {where}")
             if stop == "cap" and len(ids) != cap:
                 raise ValueError(f"Cap termination has the wrong token count at {where}")
+            identity = [row[key] for key in (
+                "ordinal", "queue_index", "task_id", "seed", "first_pass"
+            )]
+            measurement_digest.update(
+                (json.dumps([*identity, cap], separators=(",", ":")) + "\n").encode()
+            )
             stops[stop] += 1
             lengths.append(len(ids))
     if len(lengths) != len(expected):
@@ -69,6 +76,7 @@ def audit_rows(path, expected, cap=CAP):
         "termination": {key: stops[key] for key in ("eos", "cap")},
         "mean_output_ids": sum(lengths) / len(lengths),
         "empty_outputs": lengths.count(0),
+        "measurement_output_identity_sha256": measurement_digest.hexdigest(),
     }
 
 
@@ -84,7 +92,6 @@ def output_path(pair, model, bs, arm):
 def audit(root, samples, allow_incomplete=False):
     rows, missing = [], []
     for model in MODELS:
-        queue_hashes = set()
         for bs in BATCHES:
             directory = root / model / f"bs{bs}"
             receipt = directory / "pair.json"
@@ -94,12 +101,13 @@ def audit(root, samples, allow_incomplete=False):
             pair = json.loads(receipt.read_bytes())
             if (pair["model"], pair["batch"]) != (model, bs):
                 raise ValueError(f"Invalid pair identity: {receipt}")
+            # The full queue includes warmup, whose count may vary across BS.
+            queue_hash = pair["native"]["queue_sha256"]
+            if not queue_hash or queue_hash != pair["mixedq"]["queue_sha256"]:
+                raise ValueError(f"Paired queue fingerprints differ: {receipt}")
             for arm in ARMS:
-                queue_hashes.add(pair[arm]["queue_sha256"])
                 rows.append(dict(model=model, batch=bs, arm=arm,
                                  **audit_rows(output_path(directory, model, bs, arm), samples)))
-        if len(queue_hashes) > 1:
-            raise ValueError(f"Queue fingerprint changed across {model} batches")
     if missing and not allow_incomplete:
         raise ValueError(f"{len(missing)} unverified pairs: {missing}")
     return rows, missing
