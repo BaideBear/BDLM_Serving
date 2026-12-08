@@ -766,21 +766,58 @@
     "dataset": "mbpp",
     "arm": "q8",
     "total": 500,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "31306dbf60d001848041d52b0e70570d3662dc9e377bce00cefd9ea4722990e4",
+    "manifest_sha256": "3a5982a2f4308b392eae4336006b3611c296303b9dc026f7335e7ae603a8d621",
+    "first_pass": 500,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 249,
+      "raw": 11
+    },
+    "empty": 0,
+    "score_receipt_sha256": "b84fd88952ee36e57341225da57a98562b64072e91143fe538443973b9f23119",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "1c905e8de742d67e73f9bf4cd217d8ccd5e327bfc0f8db9d89077d7551e9cdb6"
   },
   {
     "model": "sdar",
     "dataset": "mbpp",
     "arm": "q16",
     "total": 500,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "50efb0eb21a17152953e62fe99463894b3ae9e623dae0fcb3f3628596442ea5a",
+    "manifest_sha256": "3a5982a2f4308b392eae4336006b3611c296303b9dc026f7335e7ae603a8d621",
+    "first_pass": 500,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 256,
+      "raw": 23
+    },
+    "empty": 0,
+    "score_receipt_sha256": "eef8b316a29d35cd7ea4c1041ffccefe57d094332d92a72c5266776bb8aa90f3",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "1c905e8de742d67e73f9bf4cd217d8ccd5e327bfc0f8db9d89077d7551e9cdb6"
   },
   {
     "model": "sdar",
     "dataset": "mbpp",
     "arm": "q32",
     "total": 500,
-    "state": "pending"
+    "state": "verified",
+    "outputs_sha256": "958aab1ece904966fd369f9811e1462a16a6fb89753a26e85693f0794d485684",
+    "manifest_sha256": "3a5982a2f4308b392eae4336006b3611c296303b9dc026f7335e7ae603a8d621",
+    "first_pass": 500,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0
   },
   {
     "model": "sdar",
