@@ -99,6 +99,16 @@ class AtlasRequest:
         return any(self.ids[r] in self.eos_ids for r in self.span() if self.origin <= r < self.end)
 
     def menu(self):
+        # Quoting validates each offer against the menu and the allocator asks
+        # for the list again; within one wave the answer cannot change.
+        cached = getattr(self, "_menu_cache", None)
+        if cached is not None:
+            return list(cached)
+        value = tuple(self._compute_menu())
+        self._menu_cache = value
+        return list(value)
+
+    def _compute_menu(self):
         if self.done:
             return []
         successor = self.head + B
@@ -291,6 +301,7 @@ class AtlasRequest:
         self.events.append(event)
         self._block_cache = None
         self._coverage_cache = None
+        self._menu_cache = None
         return event
 
     def _call_plan(self, q):

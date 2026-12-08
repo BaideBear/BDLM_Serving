@@ -86,6 +86,9 @@ class Coverage:
     cold: tuple
     prefix: tuple
     rank: tuple
+    rows: tuple = ()
+    slots: tuple = ()
+    cold_set: frozenset = frozenset()
 
 
 def prepare_coverage(blocks, b, *, frontier_width, separate_first_visits):
@@ -114,9 +117,30 @@ def prepare_coverage(blocks, b, *, frontier_width, separate_first_visits):
             rank.extend(sorted(x.masks-dirty, key=lambda i: (i >= end, i >= end and i in x.resident, i)))
         else:
             rank.extend(sorted(x.masks-dirty))
+    rows = tuple(i for span in spans for i in span)
+    slots = tuple(prefix)
+    cold_set = frozenset(missing-dirty if separate_first_visits else ())
+    known = frozenset(dirty | masks | set(slots) | cold_set)
+    if (any(type(i) is not int for i in known) or not known.issubset(rows)
+            or len(slots) != len(set(slots)) or set(slots) & (dirty | masks | cold_set)
+            or dirty & cold_set):
+        raise ValueError("Invalid row roles or row outside the admitted spans")
     return Coverage(tuple(spans), frozenset(dirty), frozenset(masks), frozenset(missing),
-                    tuple(missing-dirty if separate_first_visits else ()),
-                    tuple(prefix), tuple(rank))
+                    tuple(cold_set), slots, tuple(rank), rows, slots, cold_set)
+
+
+def select_from_coverage(coverage, q, b, *, sampling_open, law, allow_native=True):
+    """The q-dependent half of ``select_active_rows`` on prepared coverage."""
+    if (type(q) is not int or type(b) is not int or type(sampling_open) is not bool
+            or not isinstance(law, Law) or type(allow_native) is not bool):
+        raise ValueError("Invalid physical block size, sampling flag or law")
+    if q > 2*b or any(len(s) > b for s in coverage.spans):
+        raise ValueError("Invalid offer or active span for this model")
+    if sampling_open and allow_native and len(coverage.rows) <= q:
+        return Selection(coverage.rows, True, None)
+    p = (choose(q, b, coverage.dirty, coverage.masks, coverage.slots, cold=coverage.cold_set, law=law)
+         if sampling_open else choose(q, b, coverage.dirty, (), (), law=law))
+    return Selection(p.rows, False, p)
 
 
 def ordinary_from_coverage(coverage, q, b, *, sampling_open, law, separate_first_visits,
@@ -128,9 +152,8 @@ def ordinary_from_coverage(coverage, q, b, *, sampling_open, law, separate_first
         raise ValueError("Invalid ordinary call profile or coverage")
     spans, dirty, masks, missing = coverage.spans, coverage.dirty, coverage.masks, coverage.missing
     prefix, rank = coverage.prefix, coverage.rank
-    decision = select_active_rows(q, b, spans, dirty, masks, prefix, sampling_open=sampling_open,
-                                  law=law, cold=coverage.cold,
-                                  allow_native=allow_subblock_full or q >= b)
+    decision = select_from_coverage(coverage, q, b, sampling_open=sampling_open, law=law,
+                                    allow_native=allow_subblock_full or q >= b)
     if decision.native_sample:
         cold = tuple(i for i in decision.rows if i in missing and i not in dirty)
         sampled = cold if cold and separate_first_visits else decision.rows
