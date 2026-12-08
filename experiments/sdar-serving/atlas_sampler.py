@@ -290,6 +290,7 @@ class AtlasRequest:
                      gate=gate)
         self.events.append(event)
         self._block_cache = None
+        self._coverage_cache = None
         return event
 
     def _call_plan(self, q):
@@ -324,8 +325,20 @@ class FrozenAtlasRequest(AtlasRequest):
         self._block_cache = (start, block)
         return block
 
+    def _coverage(self, start, block):
+        cache = getattr(self, "_coverage_cache", None)
+        if cache is None:
+            cache = self._coverage_cache = {}
+        hit = cache.get(start)
+        if hit is not None:
+            return hit
+        from bdlm_serving.methods.t2t.active_coverage import prepare_coverage
+        coverage = prepare_coverage((block,), B, frontier_width=0, separate_first_visits=False)
+        cache[start] = coverage
+        return coverage
+
     def _call_plan(self, q):
-        from experiments.t2t.serving_slots.ordered_p.llada_open32 import ordinary
+        from bdlm_serving.methods.t2t.active_coverage import ordinary_from_coverage
         if q not in self.menu():
             raise UnsupportedSdarAtlas(f"Q{q} is not legal in this exact state")
         if self.eos_stop is not None:
@@ -334,7 +347,10 @@ class FrozenAtlasRequest(AtlasRequest):
         for start in ((self.head, self.head+B) if q == 64 else (self.head,)):
             span = self.span(start)
             block = self._block(start)
-            call = ordinary(min(B, q), block, _LAW)
+            call = ordinary_from_coverage(
+                self._coverage(start, block), min(B, q), B,
+                sampling_open=bool(block.masks), law=_LAW,
+                separate_first_visits=False, resample_paid=False)
             rows.extend(span if q == 64 else call.rows)
             sampled.extend(p for p in call.sampled if p in block.masks)
         if not rows:

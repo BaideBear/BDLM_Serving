@@ -75,25 +75,31 @@ class OrdinaryCall:
     full: bool
 
 
-def ordinary_call(q, b, blocks, *, sampling_open, law, frontier_width,
-                  separate_first_visits, resample_paid, allow_subblock_full=False):
-    """Select one real projection on already admitted, sampler-eligible blocks.
+@dataclass(frozen=True)
+class Coverage:
+    """q-independent part of one ordinary decision on a fixed block set."""
 
-    Absolute row IDs throughout. `frontier_width` is measured in physical rows;
-    zero keeps ordinary address order. The last two flags describe the sampler:
-    first visits may require an SC-free cohort, and some adapters may consume
-    a measured warm writeback logit in a mixed sampling call. Neither flag
-    permits sampling on a pure drain. At q < B a ragged first/last block
-    keeps sparse eligibility, even if it happens to fit; `allow_subblock_full`
-    reproduces the original coverage hypothesis for replay. Native close/commit
-    is not an ordinary call.
+    spans: tuple
+    dirty: frozenset
+    masks: frozenset
+    missing: frozenset
+    cold: tuple
+    prefix: tuple
+    rank: tuple
+
+
+def prepare_coverage(blocks, b, *, frontier_width, separate_first_visits):
+    """Set unions and sorts that do not depend on the Q offer.
+
+    The allocator quotes several offers against the same blocks; only
+    ``select_active_rows`` depends on q, so this runs once per wave instead of
+    once per offer.
     """
     from .unified_rows import Block
     blocks = tuple(blocks)
-    if (type(q) is not int or type(b) is not int or type(allow_subblock_full) is not bool
-            or any(not isinstance(x, Block) for x in blocks) or type(frontier_width) is not int
-            or not 0 <= frontier_width <= b or type(separate_first_visits) is not bool
-            or type(resample_paid) is not bool):
+    if (type(b) is not int or any(not isinstance(x, Block) for x in blocks)
+            or type(frontier_width) is not int or not 0 <= frontier_width <= b
+            or type(separate_first_visits) is not bool):
         raise ValueError("Invalid ordinary call profile or block")
     spans = [range(x.start, x.start+x.size) for x in blocks]
     dirty = set().union(*(x.dirty for x in blocks))
@@ -108,12 +114,24 @@ def ordinary_call(q, b, blocks, *, sampling_open, law, frontier_width,
             rank.extend(sorted(x.masks-dirty, key=lambda i: (i >= end, i >= end and i in x.resident, i)))
         else:
             rank.extend(sorted(x.masks-dirty))
+    return Coverage(tuple(spans), frozenset(dirty), frozenset(masks), frozenset(missing),
+                    tuple(missing-dirty if separate_first_visits else ()),
+                    tuple(prefix), tuple(rank))
+
+
+def ordinary_from_coverage(coverage, q, b, *, sampling_open, law, separate_first_visits,
+                           resample_paid, allow_subblock_full=False):
+    if (type(q) is not int or type(b) is not int or type(allow_subblock_full) is not bool
+            or not isinstance(coverage, Coverage) or type(sampling_open) is not bool
+            or not isinstance(law, Law) or type(separate_first_visits) is not bool
+            or type(resample_paid) is not bool):
+        raise ValueError("Invalid ordinary call profile or coverage")
+    spans, dirty, masks, missing = coverage.spans, coverage.dirty, coverage.masks, coverage.missing
+    prefix, rank = coverage.prefix, coverage.rank
     decision = select_active_rows(q, b, spans, dirty, masks, prefix, sampling_open=sampling_open,
-                                  law=law, cold=missing-dirty if separate_first_visits else (),
+                                  law=law, cold=coverage.cold,
                                   allow_native=allow_subblock_full or q >= b)
     if decision.native_sample:
-        # An adapter requiring separate SC cohorts can project the whole span
-        # without advancing warm rows alongside first visits.
         cold = tuple(i for i in decision.rows if i in missing and i not in dirty)
         sampled = cold if cold and separate_first_visits else decision.rows
         return OrdinaryCall(decision.rows, sampled, tuple(sorted(dirty)), (), True)
@@ -129,3 +147,14 @@ def ordinary_call(q, b, blocks, *, sampling_open, law, frontier_width,
     else:
         sampled = tuple(sorted((*selected, *p.prefix)))
     return OrdinaryCall(rows, sampled, p.dirty, p.prefix, False)
+
+
+def ordinary_call(q, b, blocks, *, sampling_open, law, frontier_width,
+                  separate_first_visits, resample_paid, allow_subblock_full=False):
+    """Select one real projection on already admitted, sampler-eligible blocks."""
+    coverage = prepare_coverage(blocks, b, frontier_width=frontier_width,
+                                separate_first_visits=separate_first_visits)
+    return ordinary_from_coverage(coverage, q, b, sampling_open=sampling_open, law=law,
+                                  separate_first_visits=separate_first_visits,
+                                  resample_paid=resample_paid,
+                                  allow_subblock_full=allow_subblock_full)
