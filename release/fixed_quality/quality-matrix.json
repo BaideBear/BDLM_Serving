@@ -413,14 +413,64 @@
     "dataset": "ifeval",
     "arm": "q16",
     "total": 541,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "ae58898c69935210717e1bbe4d7db8644b264b07bbb6e6c97156455115c57bc5",
+    "manifest_sha256": "dfee736950f4e5193ce6b5db3968ef9d2949a92c5179c1b9c935074937c70f11",
+    "first_pass": 541,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "loose": 430,
+      "strict": 420
+    },
+    "empty": 0,
+    "score_receipt_sha256": "729eb6317322d2b560f46a97d6b7d4e5104ff828faa1c8fc300aae9f005ba057",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "67ffeee0fcb87c317c5b08a2de85557b4a7e96ada6178aa645b4954fe4b53d49",
+    "instruction_scores": {
+      "loose": {
+        "passed": 705,
+        "total": 834
+      },
+      "strict": {
+        "passed": 693,
+        "total": 834
+      }
+    }
   },
   {
     "model": "llada",
     "dataset": "ifeval",
     "arm": "q32",
     "total": 541,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "342b2be7cb56c38eafe149a2e3e6f64982297d4d73ff23a6a2622c9a46edf8b8",
+    "manifest_sha256": "dfee736950f4e5193ce6b5db3968ef9d2949a92c5179c1b9c935074937c70f11",
+    "first_pass": 541,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "loose": 424,
+      "strict": 413
+    },
+    "empty": 0,
+    "score_receipt_sha256": "4dcafbd74d0dd380405e13d3def193c1cd934c49d82bdeff4f7a807a562a93e8",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "67ffeee0fcb87c317c5b08a2de85557b4a7e96ada6178aa645b4954fe4b53d49",
+    "instruction_scores": {
+      "loose": {
+        "passed": 704,
+        "total": 834
+      },
+      "strict": {
+        "passed": 693,
+        "total": 834
+      }
+    }
   },
   {
     "model": "llada",
@@ -549,14 +599,44 @@
     "dataset": "humaneval",
     "arm": "q4",
     "total": 164,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "9614b7216f44b45d5cc21ca28a03d9a5d56b6bc9075725b413e5ecb60d935dda",
+    "manifest_sha256": "4f4ab2c0b81f07a052e48020d7afb9402df89cae337d83786e92ac5a50bb331f",
+    "first_pass": 164,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 123,
+      "raw": 83
+    },
+    "empty": 0,
+    "score_receipt_sha256": "7eb2c45a81382ee5f7c4fdd0c48d0f226073b762a4e653cd6966ce883dcac9ae",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "79901c6f5b59701c465b164aed290fa53abc35abc80a5378fc10f4dac1f9a84c"
   },
   {
     "model": "sdar",
     "dataset": "humaneval",
     "arm": "q8",
     "total": 164,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "f9bc3b02fd2a85066dc1712ee7498b12e36f757b0f964708be0fbbae81f4b3f7",
+    "manifest_sha256": "4f4ab2c0b81f07a052e48020d7afb9402df89cae337d83786e92ac5a50bb331f",
+    "first_pass": 164,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 116,
+      "raw": 80
+    },
+    "empty": 0,
+    "score_receipt_sha256": "643af0a8b102d3351b9023756870c2cabcadf52eadfe9205a5849bf09a33a124",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "79901c6f5b59701c465b164aed290fa53abc35abc80a5378fc10f4dac1f9a84c"
   },
   {
     "model": "sdar",

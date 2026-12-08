@@ -6,6 +6,16 @@ root=${1:?staging directory}
 model=${2:?llada or sdar}
 gpu=${3:?physical 0 or 4}
 [[ "$root" = /* && "$model" =~ ^(llada|sdar)$ && "$gpu" =~ ^(0|4)$ ]]
+shift 3
+datasets=(gsm8k humaneval mbpp ifeval)
+if (($#)); then
+    [[ "$1" == --datasets && $# -ge 2 ]]
+    shift
+    datasets=("$@")
+    for ds in "${datasets[@]}"; do
+        [[ "$ds" =~ ^(gsm8k|humaneval|mbpp|ifeval)$ ]]
+    done
+fi
 runtime=$(dirname "$root")
 sdar_root=$(dirname "$runtime")
 common=$runtime/mixedq-srt-1201
@@ -53,9 +63,14 @@ run_cell() {
 }
 
 # Exercise the joint path, then its pure-B control before scheduling the remainder.
-run_cell humaneval q32-2b
-run_cell humaneval q32
-for ds in gsm8k humaneval mbpp ifeval; do
+for ds in "${datasets[@]}"; do
+    if [[ "$ds" == humaneval ]]; then
+        run_cell humaneval q32-2b
+        run_cell humaneval q32
+        break
+    fi
+done
+for ds in "${datasets[@]}"; do
     for arm in q4 q8 q16 q32 q32-2b; do
         if [[ "$ds" == humaneval && "$arm" == q32* ]]; then continue; fi
         run_cell "$ds" "$arm"

@@ -34,10 +34,16 @@ prefill。本轮 SDAR 基础代码从 `1d8236c6` 派生，LLaDA 冻结调度器�
 
 ## 执行与验收
 
-- n164 只用物理 0（LLaDA）与 4（SDAR）。`run_lane.sh` 使用正式入口和原有
-  holder 交接。入口签名为 `bash release/fixed_quality/run_lane.sh ROOT MODEL GPU`。
+- n164 只用物理 0 与 4。`run_lane.sh` 使用正式入口和原有 holder 交接。
+  入口为 `bash release/fixed_quality/run_lane.sh ROOT MODEL GPU [--datasets DATASET ...]`；
+  不指定数据集则全跑，同一模型的数据集可整组划给另一张卡。
   该脚本是 n164 本轮部署入口，`ROOT/{llada,sdar,control}` 是对应的隔离代码副本；
-  题单和运行时依赖见脚本。两条队列先跑 HumanEval 的两个 B 档，再跑其余组。
+  题单和运行时依赖见脚本。包含 HumanEval 时先跑它的两个 B 档，再跑其余组。
+  本轮从 0 卡跑 LLaDA、4 卡跑 SDAR 起步；0 卡完成 LLaDA 后接手 SDAR IFEval
+  的全部五档，4 卡保留 SDAR HumanEval 和 MBPP。IFEval 先写入同目录层级的
+  `ROOT-sdar-ifeval-gpu0`；正式目录的空 `sdar/ifeval/q4` 仅用于拦住尚在跑的旧队列，
+  不是回执。两条 SDAR 队列结束且五档均验收后，将整套答卷移入正式目录，
+  在新路径重建验收回执后再离线评分，避免档位在两卡各跑一部分。
   SDAR 固定预算入口以 2.5 秒观察 holder 进度（心跳每 2 秒发布），不跳过
   身份、占卡独占性及迭代增长核验。
 - `verify_cell.py` 核对退出、holder 恢复、题单摘要、实际双块见证、首遍题号、
