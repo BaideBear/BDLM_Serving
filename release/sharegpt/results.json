@@ -1,0 +1,120 @@
+{
+  "schema": "sharegpt-serving-results/v1",
+  "pairs": [
+    {
+      "model": "sdar",
+      "batch": 16,
+      "native": {
+        "queue_sha256": "bc0826b26fcac0ccefc4098f516ba202d68596951f316c76a84946a90a7594e3",
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "wall_seconds": 484.673921687,
+        "delivered": 226041,
+        "decoder_forwards": 16438,
+        "m2t": 245508,
+        "decoder_q": 8291200,
+        "t2t": null,
+        "kv_pool_tokens": 18208,
+        "headroom_percent": null,
+        "phase_cuda": {
+          "decode": {
+            "cuda_ms": 57367.793785095215,
+            "decode_q": 1128832,
+            "forwards": 2449,
+            "prompt_q": 0
+          },
+          "mixed": {
+            "cuda_ms": 346843.47341156006,
+            "decode_q": 6627825,
+            "forwards": 13989,
+            "prompt_q": 534543
+          },
+          "prefill": {
+            "cuda_ms": 21067.192553520203,
+            "decode_q": 0,
+            "forwards": 1856,
+            "prompt_q": 74400
+          }
+        },
+        "requests_per_second": 2.1127606710007685,
+        "delivered_per_second": 466.3774754235202,
+        "token_efficiency": 0.02961067155538402,
+        "tpf": 14.93539360019467
+      },
+      "mixedq": {
+        "queue_sha256": "bc0826b26fcac0ccefc4098f516ba202d68596951f316c76a84946a90a7594e3",
+        "gpu_uuid": "d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "wall_seconds": 357.408234001,
+        "delivered": 242086,
+        "decoder_forwards": 10446,
+        "m2t": 252319,
+        "decoder_q": 1464669,
+        "t2t": 0,
+        "kv_pool_tokens": 18208,
+        "headroom_percent": 0,
+        "phase_cuda": {
+          "decode": {
+            "cuda_ms": 154038.3252849579,
+            "decode_q": 1464669,
+            "forwards": 10446,
+            "prompt_q": 0
+          },
+          "mixed": {
+            "cuda_ms": 0.0,
+            "decode_q": 0,
+            "forwards": 0,
+            "prompt_q": 0
+          },
+          "prefill": {
+            "cuda_ms": 14033.354454040527,
+            "decode_q": 0,
+            "forwards": 963,
+            "prompt_q": 91356
+          }
+        },
+        "requests_per_second": 2.865071094017199,
+        "delivered_per_second": 677.3375008459449,
+        "token_efficiency": 0.17227032182697935,
+        "tpf": 24.15460463335248
+      },
+      "throughput_ratio": 1.452337508862002
+    }
+  ],
+  "unverified": [
+    {
+      "model": "llada",
+      "batch": 16
+    },
+    {
+      "model": "llada",
+      "batch": 32
+    },
+    {
+      "model": "llada",
+      "batch": 64
+    },
+    {
+      "model": "llada",
+      "batch": 128
+    },
+    {
+      "model": "llada",
+      "batch": 256
+    },
+    {
+      "model": "sdar",
+      "batch": 32
+    },
+    {
+      "model": "sdar",
+      "batch": 64
+    },
+    {
+      "model": "sdar",
+      "batch": 128
+    },
+    {
+      "model": "sdar",
+      "batch": 256
+    }
+  ]
+}

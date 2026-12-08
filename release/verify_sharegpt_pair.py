@@ -40,13 +40,14 @@ def verify_phases(payload):
 def from_sdar(path, bs):
     handoff = read(path / f"bs{bs}" / "handoff.json")
     data = read(path / f"bs{bs}" / "sdar-gsm" / "receipt.json")
-    verify_handoff(handoff, data)
+    uuid = data.get("gpu_uuid") or (data.get("runner") or {}).get("gpu_uuid")
+    verify_handoff(handoff, uuid)
     require(data["status"] == "complete" and data["outputs_exported"]
             and data["batch"] == bs and data["cap"] == 512, "incomplete SDAR run")
     warm, measured = (data["summary"][key] for key in ("warmup", "measurement"))
     require(warm["completed_requests"] == 256, "SDAR warmup count changed")
     require(measured["completed_requests"] == 1024, "SDAR measured count changed")
-    return dict(queue_sha256=data["queue_sha256"], gpu_uuid=data["gpu_uuid"],
+    return dict(queue_sha256=data["queue_sha256"], gpu_uuid=uuid,
                 wall_seconds=measured["wall_seconds"], delivered=measured["delivered_non_special"],
                 decoder_forwards=measured["decoder_forwards"], m2t=measured["decoder_m2t"],
                 decoder_q=measured["decoder_q"], t2t=measured["decoder_t2t"],
@@ -60,7 +61,7 @@ def from_llada_native(path, bs):
     handoff = read(point / "handoff.json")
     data = read(point / "native-gsm" / "summary.json")
     receipt = read(point / "native-gsm" / "receipt.json")
-    verify_handoff(handoff, receipt)
+    verify_handoff(handoff, receipt["gpu_uuid"])
     require(receipt["status"] == data["status"] == "complete"
             and data["batch"] == bs and receipt["queue"]["cap"] == 512,
             "incomplete LLaDA native run")
@@ -106,10 +107,10 @@ def gpu_key(uuid):
     return uuid[4:] if uuid.startswith("gpu-") else uuid
 
 
-def verify_handoff(handoff, receipt):
+def verify_handoff(handoff, uuid):
     require(handoff["exit_code"] == 0 and handoff["holder_restored"] and handoff["gpu_started"],
             "GPU handoff failed")
-    require(receipt["gpu_uuid"] and gpu_key(handoff["uuid"]) == gpu_key(receipt["gpu_uuid"]),
+    require(uuid and gpu_key(handoff["uuid"]) == gpu_key(uuid),
             "GPU receipt and handoff differ")
 
 

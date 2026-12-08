@@ -6,7 +6,7 @@ import pytest
 
 from release import eval_manifest, sharegpt_workload
 from release.sharegpt import report
-from release.verify_sharegpt_pair import verify_phases
+from release.verify_sharegpt_pair import from_sdar, verify_phases
 
 
 def test_selection_is_distinct_reproducible_and_checks_both_templates():
@@ -56,3 +56,33 @@ def test_report_wont_publish_missing_pairs(tmp_path):
     assert "0/10" in report.markdown(partial)
     selection = json.loads(Path(__file__).with_name("selection.json").read_bytes())
     assert selection["count"] == len(set(selection["source_indexes"])) == 1024
+
+
+def test_sdar_mixedq_runner_uuid_must_match_handoff(tmp_path):
+    point = tmp_path / "bs16"
+    (point / "sdar-gsm").mkdir(parents=True)
+    (point / "handoff.json").write_text(json.dumps(dict(
+        exit_code=0, holder_restored=True, gpu_started=True, uuid="GPU-test")))
+    receipt = dict(runner={"gpu_uuid": "test"}, status="complete", outputs_exported=True,
+                   batch=16, cap=512, queue_sha256="queue", max_total_tokens=100,
+                   headroom_percent=0, summary={
+                       "warmup": {"completed_requests": 256},
+                       "measurement": dict(
+                           completed_requests=1024, wall_seconds=10,
+                           delivered_non_special=20, decoder_forwards=1, decoder_m2t=1,
+                           decoder_q=32, decoder_t2t=0, forward_cuda={
+                               "schema": "sharegpt-forward-cuda/v1",
+                               "phases": {
+                                   "prefill": dict(forwards=1, cuda_ms=1, prompt_q=32, decode_q=0),
+                                   "decode": dict(forwards=1, cuda_ms=1, prompt_q=0, decode_q=32),
+                                   "mixed": dict(forwards=0, cuda_ms=0, prompt_q=0, decode_q=0),
+                               },
+                           }),
+                   })
+    path = point / "sdar-gsm" / "receipt.json"
+    path.write_text(json.dumps(receipt))
+    assert from_sdar(tmp_path, 16)["gpu_uuid"] == "test"
+    receipt["runner"]["gpu_uuid"] = "wrong"
+    path.write_text(json.dumps(receipt))
+    with pytest.raises(ValueError, match="GPU receipt and handoff differ"):
+        from_sdar(tmp_path, 16)

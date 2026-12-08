@@ -3,6 +3,7 @@
 对 LLaDA 2.1-mini 和 SDAR-8B-Chat-b32 各测最大引擎并发
 16 / 32 / 64 / 128 / 256。每个档位用同一张 n164 H800 做原生 SGLang 与
 Mixed-Q 配对，共 20 组。本轮只测速度，不做质量评分，不与此前四数据集的结果合并。
+经核验的测点见[结果表](RESULTS.md)和[机器可读汇总](results.json)，未完成的配对不填数。
 
 ## 输入与执行
 
@@ -59,3 +60,7 @@ bash release/run_sharegpt_lane.sh ROOT sdar 4 paired-v1 16 32 64 128 256
 每个配对通过验证后才产生 `pair.json`，包含两臂的 CUDA 计时、Q 行数和端到端指标。
 首批正在跑时，支持设置 `BDLM_SHAREGPT_FOLLOW_SESSION=sharegpt-<model>-bs16`
 后从 BS32 接续；发现失败时保留原日志，不覆盖已有结果。
+
+用 `python release/sharegpt/report.py ROOT/runs/paired-v1 --format md` 生成结果表，
+`--format json` 生成数值汇总。最终汇总必须包含全部十个配对；进行中用
+`--allow-incomplete` 生成阶段性汇总，未验收档位在 JSON 的 `unverified` 单列。
