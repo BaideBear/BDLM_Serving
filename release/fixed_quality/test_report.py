@@ -79,3 +79,22 @@ class ReportTest(unittest.TestCase):
         write(self.sp, self.score)
         with self.assertRaisesRegex(ValueError, "unexpected score receipt"):
             self.collect()
+
+    def test_joint_pair_reports_opposite_flips_at_equal_score(self):
+        self.score["detail"]["audit"]["1"] = False
+        self.score["scores"]["audit"] = 1
+        write(self.ip, self.receipt)
+        write(self.sp, self.score)
+        joint = dict(self.receipt, arm="q32-2b", outputs_sha256="e" * 64,
+                     ledger=dict(self.receipt["ledger"], arm="q32-2b", allows_joint=True,
+                                 joint_requests=1, offer_counts={
+                                     "requested_q32": 255, "requested_q64_joint_spawn": 1,
+                                 }))
+        write(self.ip.with_name("q32-2b.verified.json"), joint)
+        score = dict(self.score, inference=joint, detail=dict(self.score["detail"],
+                     audit={"0": False, "1": True}))
+        write(self.sp.with_name("llada-gsm8k-q32-2b.json"), score)
+        rows = self.collect()
+        paired = [r["paired_vs_q32"] for r in rows if "paired_vs_q32" in r]
+        self.assertEqual(paired, [{"metric": "audit", "gained": 1, "lost": 1}])
+        self.assertIn("| 1 | 1 | +0 | +0.00 |", report.markdown(rows))

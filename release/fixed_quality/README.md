@@ -49,6 +49,7 @@ bash release/fixed_quality/snapshot_report.sh N164_ROOT N32_ROOT /path/to/report
 
 最终发布加 `--require-complete`，不足 40 组即报错。校验固定档位、题单与
 答卷指纹、评分器、tokenizer、完整题号和逐题布尔裁决；跨块另列执行计数。
+两个 B 档都有评分时，按相同题号比较主口径，分列由错转对和由对转错的题数。
 
 ## 评分
 

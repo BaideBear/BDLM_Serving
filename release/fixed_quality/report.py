@@ -49,6 +49,8 @@ def collect(runs, scores, manifests):
     inference_paths, score_paths, result = set(), set(), []
     for model in MODELS:
         for dataset, total in DATASETS.items():
+            base_verdicts = None
+            primary = "strict" if dataset == "ifeval" else "audit"
             for arm, q in ARMS.items():
                 cell = f"{model}/{dataset}/{arm}"
                 ip = runs / f"{cell}.verified.json"
@@ -114,6 +116,15 @@ def collect(runs, scores, manifests):
                            score_receipt_sha256=sha256(score_hash).hexdigest(),
                            tokenizer_sha256=score["tokenizer_sha256"],
                            scorer_source_sha256=detail["source_sha256"])
+                if arm == "q32":
+                    base_verdicts = detail[primary]
+                elif arm == "q32-2b" and base_verdicts is not None:
+                    enabled = detail[primary]
+                    row["paired_vs_q32"] = {
+                        "metric": primary,
+                        "gained": sum(enabled[k] and not passed for k, passed in base_verdicts.items()),
+                        "lost": sum(passed and not enabled[k] for k, passed in base_verdicts.items()),
+                    }
                 if dataset == "ifeval":
                     instr = detail["instruction"]
                     if (instr.keys() != metrics or
@@ -157,6 +168,20 @@ def markdown(rows):
                     passed = row["scores"][ifeval if dataset == "ifeval" else normal]
                     values.append(f"{passed}/{total}（{100 * passed / total:.2f}%）")
                 lines.append("| " + " | ".join(values) + " |")
+        lines.append("")
+    paired = [row for row in rows if "paired_vs_q32" in row]
+    if paired:
+        lines.extend(["## 允许 2B 后，有多少题的判定发生了变化？", "",
+                      "按主口径逐题配对，比较纯 Q=32 与允许 2B 的同一批题目。",
+                      "净变化等于新答对减去新答错；只列出两档均已评分的组合。", "",
+                      "| 模型 | 数据集 | 错 → 对 | 对 → 错 | 净变化 | 分数变化（百分点） |",
+                      "|---|---|---:|---:|---:|---:|"])
+        for row in paired:
+            gains = row["paired_vs_q32"]
+            delta = gains["gained"] - gains["lost"]
+            lines.append(f"| {MODELS[row['model']]} | {LABELS[row['dataset']]} | "
+                         f"{gains['gained']} | {gains['lost']} | {delta:+d} | "
+                         f"{100 * delta / row['total']:+.2f} |")
         lines.append("")
     lines.extend(["## 跨块执行核验", "",
                   "仅列已验收的 2B 档；其余已验收档均没有跨块选行。次数按请求计，不是整批 forward 次数。",
