@@ -73,7 +73,8 @@ def advance(driver, policy, gains, *, reserve=False):
         picked.append(quote)
     if sum(len(x.rows) for x in picked) != decision["actual_q"]:
         raise RuntimeError("allocator total does not match physical quotes")
-    selected, events, plan = wave.execute(driver, [a["offer"] for a in actions], reserve=reserve)
+    selected, events, plan = wave.execute(driver, [a["offer"] for a in actions], reserve=reserve,
+                                           quotes=picked)
     for quote, (_, call, _), event in zip(picked, selected, events, strict=True):
         if ((call.rows, call.sampled) != (quote.rows, quote.sampled)
                 or event["Q"] != len(quote.rows) or event["T2T"] != 0):

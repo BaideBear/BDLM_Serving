@@ -1,6 +1,17 @@
 """Physical Q selection for an ordinary decoder call, independent of checkpoint."""
 from dataclasses import dataclass
 from fractions import Fraction
+import os
+
+
+def _strict() -> bool:
+    """Per-element validation of hot-path row sets, off unless explicitly requested.
+
+    The checks below are self-audits on values this module builds itself; the
+    serving lane pays them once per request per wave. ``BDLM_STRICT_ROWS=1``
+    restores the original element-wise validation for audits.
+    """
+    return os.environ.get("BDLM_STRICT_ROWS") == "1"
 
 
 @dataclass(frozen=True)
@@ -27,7 +38,11 @@ class Block:
             raise ValueError("Invalid valid-row interval")
         for key in ("masks", "dirty", "resident"):
             rows = frozenset(getattr(self, key))
-            if any(type(i) is not int or not self.start <= i < self.start+self.size for i in rows):
+            if rows and _strict():
+                if any(type(i) is not int or not self.start <= i < self.start+self.size for i in rows):
+                    raise ValueError("Expected absolute row IDs inside the block")
+            elif rows and not (self.start <= min(rows) and max(rows) < self.start+self.size):
+                # O(n) in C instead of a per-element Python generator.
                 raise ValueError("Expected absolute row IDs inside the block")
             object.__setattr__(self, key, rows)
 

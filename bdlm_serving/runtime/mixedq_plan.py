@@ -50,8 +50,14 @@ from bisect import bisect_left
 from dataclasses import InitVar, dataclass, field
 from enum import Enum
 from functools import cached_property
+import os
 from time import perf_counter_ns
 from typing import Sequence, TypeVar
+
+
+def _strict_rows() -> bool:
+    """Element-wise receipt validation, enabled only for audits."""
+    return os.environ.get("BDLM_STRICT_ROWS") == "1"
 
 
 LLADA_MODEL_ID = "llada21"
@@ -282,10 +288,19 @@ class RequestReceipt:
         _need_bool("sampler_eligible", self.sampler_eligible)
         if self.tail_end is not None:
             _need_int("tail_end", self.tail_end, minimum=0)
-        if any(not isinstance(w, WriteSlot) for w in self.writes):
-            raise MalformedReceipt("writes must contain WriteSlot values")
-        if any(not isinstance(r, ResidentSlot) for r in self.resident):
-            raise MalformedReceipt("resident must contain ResidentSlot values")
+        # Element-wise type walks run once per request per decoder wave. They
+        # cannot fail for receipts this module builds; keep them behind the
+        # strict switch and assert the container type cheaply otherwise.
+        if _strict_rows():
+            if any(not isinstance(w, WriteSlot) for w in self.writes):
+                raise MalformedReceipt("writes must contain WriteSlot values")
+            if any(not isinstance(r, ResidentSlot) for r in self.resident):
+                raise MalformedReceipt("resident must contain ResidentSlot values")
+        else:
+            if self.writes and type(self.writes[0]) is not WriteSlot:
+                raise MalformedReceipt("writes must contain WriteSlot values")
+            if self.resident and type(self.resident[0]) is not ResidentSlot:
+                raise MalformedReceipt("resident must contain ResidentSlot values")
 
 
 @dataclass(frozen=True)

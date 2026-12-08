@@ -32,6 +32,12 @@ B = 32
 MENU = (4, 8, 16, 32)
 PATHS = ("native", "flow2", "uniform")
 CAP = 512
+# Host fast path: the sampler's shape/dtype guards stay on the host, the three
+# value-range guards move to device-side assertions so a wave no longer pays
+# three synchronising reductions per request.  A violation still aborts at the
+# next synchronising read (`tolist` below), only the Python frame that raises
+# the message changes.  Off by default so the frozen receipts stay reproducible.
+FAST = os.environ.get("SCHEDULER_SDAR_FAST") == "1"
 
 
 class UnsupportedSdarAtlas(RuntimeError):
@@ -147,7 +153,7 @@ class AtlasRequest:
         return plan.rows
 
     def _observed_gate(self, rows, confidence, before):
-        masked = {r for r in self.span() if before[r] == self.mask_id}
+        masked = {r for r in self.span() if before.get(r) == self.mask_id}
         # Keep comparison in the sampler's tensor dtype (0.9 is not exactly
         # representable in float32/BF16); Python-float comparison changes ties.
         scores = dict(zip(rows, (confidence >= .9).tolist()))
@@ -189,7 +195,8 @@ class AtlasRequest:
     def step(self, q):
         if self.stall >= 8 * B + 2:
             raise RuntimeError("SDAR head failed to retire within the explicit progress bound")
-        before, head_before, delivered_before = list(self.ids), self.head, len(self.tokens)
+        # Only the live span is ever read back from this snapshot.
+        before, head_before, delivered_before = {r: self.ids[r] for r in self.span()}, self.head, len(self.tokens)
         rows, sampled = self._call_plan(q)
         mask_rows = self.masks(sampled)
         dirty_before = set(self.dirty)
@@ -208,10 +215,18 @@ class AtlasRequest:
             subset = logits if sampled == rows else logits[:, [rows.index(r) for r in sampled]]
             proposed, confidence = self.backend.sample(subset)
             if (proposed.shape != confidence.shape or proposed.shape != (1, len(sampled))
-                    or proposed.dtype != torch.long
-                    or not bool(((proposed >= 0) & (proposed < logits.shape[-1])).all())
-                    or not bool(confidence.isfinite().all())
-                    or not bool(((confidence >= 0) & (confidence <= 1)).all())):
+                    or proposed.dtype != torch.long):
+                raise RuntimeError("invalid SDAR sampler output")
+            if FAST and proposed.is_cuda:
+                torch._assert_async(((proposed >= 0) & (proposed < logits.shape[-1])).all(),
+                                    "invalid SDAR sampler token id")
+                torch._assert_async(confidence.isfinite().all(),
+                                    "non-finite SDAR sampler confidence")
+                torch._assert_async(((confidence >= 0) & (confidence <= 1)).all(),
+                                    "SDAR sampler confidence outside [0,1]")
+            elif (not bool(((proposed >= 0) & (proposed < logits.shape[-1])).all())
+                  or not bool(confidence.isfinite().all())
+                  or not bool(((confidence >= 0) & (confidence <= 1)).all())):
                 raise RuntimeError("invalid SDAR sampler output")
             draft = proposed[0].tolist()
             gate = self._observed_gate(sampled, confidence[0], before)

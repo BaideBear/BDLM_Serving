@@ -13,6 +13,12 @@ from bdlm_serving.runtime.mixedq_llada_v1 import Projection
 
 
 _atlas = import_module("experiments.sdar-serving.atlas_sampler")
+# See atlas_sampler.FAST.  The post-settlement scan re-derives the controller's
+# dirty set by walking every initialised position for every request and wave.
+# It is an audit: `settle` already maintains `state.dirty`, and the full
+# comparison still runs on every DEBT_AUDIT_EVERY-th physical forward.
+FAST = environ.get("SCHEDULER_SDAR_FAST") == "1"
+DEBT_AUDIT_EVERY = 64
 
 
 class ServingController(_atlas.FrozenAtlasRequest):
@@ -114,9 +120,14 @@ class ServingRequest:
         if self.backend.pending is not None:
             raise RuntimeError("paid prefill was not consumed")
 
-    def select(self, offer):
+    def select(self, offer, quote=None):
         state = self.controller
-        rows, sampled = state._call_plan(offer)
+        if quote is None:
+            rows, sampled = state._call_plan(offer)
+        else:
+            # The allocator already quoted this offer in this wave; reuse the
+            # same (rows, sampled) instead of recomputing the ordinary call.
+            rows, sampled = quote.rows, quote.sampled
         stop = (rows[-1] // 32 + 1) * 32
         keys = frozenset(p for p in self.ctrl.initialized - state.dirty if p < stop).union(rows)
         return Projection(rows, sampled, "sdar_decode",
@@ -142,10 +153,10 @@ class TimedRequest(ServingRequest):
         super().__init__(spec, seed, device)
 
 
-def execute(driver, offers, *, reserve=False, lives=None):
+def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
     selected = []
-    for live, offer in zip(driver.live if lives is None else lives, offers, strict=True):
-        call = live.state.select(offer)
+    for index, (live, offer) in enumerate(zip(driver.live if lives is None else lives, offers, strict=True)):
+        call = live.state.select(offer, None if quotes is None else quotes[index])
         selected.append((live, call, call.end))
     jobs = [(live, call.rows, end, end-len(call.rows)) for live, call, end in selected]
     if reserve:
@@ -162,7 +173,8 @@ def execute(driver, offers, *, reserve=False, lives=None):
         if indptr[i+1] - indptr[i] != len(call.rows):
             raise RuntimeError("SDAR packed forward changed per-request offsets")
         events.append(live.state.settle(call, logits[indptr[i]:indptr[i+1]]))
-        debt = {p for p in live.state.ctrl.initialized if live.kv_ids[p] != live.state.ids[p]}
-        if debt != live.state.dirty:
-            raise RuntimeError("SDAR KV slot versions disagree with post-sampling state")
+        if not FAST or driver.physical_forwards % DEBT_AUDIT_EVERY == 0:
+            debt = {p for p in live.state.ctrl.initialized if live.kv_ids[p] != live.state.ids[p]}
+            if debt != live.state.dirty:
+                raise RuntimeError("SDAR KV slot versions disagree with post-sampling state")
     return selected, events, plan
