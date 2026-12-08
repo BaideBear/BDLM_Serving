@@ -206,7 +206,7 @@ class AtlasRequest:
             self.opened.discard(self.head)
         return retired
 
-    def step(self, q, scores=None):
+    def step(self, q, scores=None, host_pack=None):
         if self.stall >= 8 * B + 2:
             raise RuntimeError("SDAR head failed to retire within the explicit progress bound")
         # Only the live span is ever read back from this snapshot.
@@ -247,18 +247,25 @@ class AtlasRequest:
                   or not bool(confidence.isfinite().all())
                   or not bool(((confidence >= 0) & (confidence <= 1)).all())):
                 raise RuntimeError("invalid SDAR sampler output")
-            # One device-to-host copy per request: sampled token ids plus both
-            # threshold masks, each computed on the device in the sampler's
-            # dtype so ties stay identical to the per-mask path.
-            packed = torch.cat((
-                proposed[0].to(torch.int32),
-                (confidence[0] >= .9).to(torch.int32),
-                (confidence[0] > .9).to(torch.int32),
-            )).cpu().tolist()
+            # One device-to-host copy per wave (host_pack) or per request:
+            # sampled token ids plus both threshold masks, computed on the
+            # device in the sampler's dtype so ties stay identical.
             count = len(sampled)
-            draft = packed[:count]
-            gate = self._gate_from_flags(sampled, [bool(v) for v in packed[count:2*count]], before)
-            high = [bool(v) for v in packed[2*count:]]
+            if host_pack is not None:
+                draft, ge_flags, gt_flags = host_pack
+                if not (len(draft) == len(ge_flags) == len(gt_flags) == count):
+                    raise RuntimeError("wave sampler pack differs from the frozen rows")
+            else:
+                packed = torch.cat((
+                    proposed[0].to(torch.int32),
+                    (confidence[0] >= .9).to(torch.int32),
+                    (confidence[0] > .9).to(torch.int32),
+                )).cpu().tolist()
+                draft = packed[:count]
+                ge_flags = packed[count:2*count]
+                gt_flags = packed[2*count:3*count]
+            gate = self._gate_from_flags(sampled, [bool(v) for v in ge_flags], before)
+            high = [bool(v) for v in gt_flags]
             # SDAR fallback is per active B32 block, not LLaDA's T2T/write rule.
             for block in sorted({r // B for r in mask_rows}):
                 candidates = [i for i, r in enumerate(sampled) if r in mask_rows and r // B == block]

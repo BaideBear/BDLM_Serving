@@ -134,12 +134,12 @@ class ServingRequest:
                           tuple(state.ids[p] for p in rows), keys, max(keys) + 1,
                           tuple(p for p in rows if p in state.dirty), self.spec.request_id, self.version, offer)
 
-    def settle(self, call, logits, scores=None):
+    def settle(self, call, logits, scores=None, host_pack=None):
         if (call.request_id != self.spec.request_id or call.revision != self.version
                 or self.backend.pending is not None or logits.ndim != 2 or logits.shape[0] != len(call.rows)):
             raise RuntimeError("SDAR settlement requires this request's current, complete paid rows")
         self.backend.pending = ((call.rows, call.inputs, call.keys, call.end), logits.unsqueeze(0), False)
-        event = self.controller.step(call.requested_q, scores)
+        event = self.controller.step(call.requested_q, scores, host_pack)
         if self.backend.pending is not None or event["F"] != 1 or event["Q"] != len(call.rows):
             raise RuntimeError("SDAR request did not consume its physical projection")
         self.version += 1
@@ -157,15 +157,19 @@ BATCH_SAMPLE = environ.get("SCHEDULER_SDAR_BATCH_SAMPLE", "1") != "0"
 
 
 def _sample_batch(selected, logits, indptr, chunk=256):
-    """One argmax+softmax per chunk of sampled rows instead of one per request.
+    """One argmax+softmax and one host copy for the whole wave.
 
     Each request keeps its own rows: the math is row-wise, so the returned
-    slices are identical to calling the sampler per request. Requests without
-    sampled positions get ``None`` and never call the sampler.
+    slices are identical to sampling per request. The packed host copy carries
+    the draft ids and both 0.9 masks, so ``step`` never issues its own
+    device-to-host read. Requests without sampled positions get ``None``.
     """
     import torch
     scores = [None] * len(selected)
+    packs = [None] * len(selected)
     pending, pending_rows = [], 0
+    chunk_ids, chunk_conf = [], []
+    records = []  # (request index, global offset, width)
 
     def flush():
         nonlocal pending, pending_rows
@@ -174,6 +178,8 @@ def _sample_batch(selected, logits, indptr, chunk=256):
         tensor = torch.cat([piece for _, piece in pending], 0) if len(pending) > 1 else pending[0][1]
         ids = tensor.argmax(dim=-1)
         conf = tensor.softmax(dim=-1).gather(-1, ids.unsqueeze(-1)).squeeze(-1)
+        chunk_ids.append(ids)
+        chunk_conf.append(conf)
         cursor = 0
         for index, piece in pending:
             width = piece.shape[0]
@@ -196,8 +202,24 @@ def _sample_batch(selected, logits, indptr, chunk=256):
         pending.append((index, piece))
         pending_rows += piece.shape[0]
     flush()
-    return scores
-
+    if not chunk_ids:
+        return scores, packs
+    all_ids = torch.cat(chunk_ids)
+    all_conf = torch.cat(chunk_conf)
+    packed = torch.cat((all_ids.to(torch.int32),
+                        (all_conf >= .9).to(torch.int32),
+                        (all_conf > .9).to(torch.int32))).cpu().tolist()
+    width = all_ids.numel()
+    cursor = 0
+    for index, score in enumerate(scores):
+        if score is None:
+            continue
+        size = score[0].numel()
+        packs[index] = (packed[cursor:cursor+size],
+                        packed[width+cursor:width+cursor+size],
+                        packed[2*width+cursor:2*width+cursor+size])
+        cursor += size
+    return scores, packs
 
 def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
     selected = []
@@ -214,12 +236,15 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
             or indptr[0] != 0 or indptr[-1] != logits.shape[0]
             or tuple(plan.request_order_positions) != tuple(p for _, c, _ in selected for p in c.rows)):
         raise RuntimeError("SDAR packed forward changed physical rows, order or forward count")
-    scores = _sample_batch(selected, logits, indptr) if BATCH_SAMPLE else [None] * len(selected)
+    if BATCH_SAMPLE:
+        scores, packs = _sample_batch(selected, logits, indptr)
+    else:
+        scores, packs = [None] * len(selected), [None] * len(selected)
     events = []
     for i, (live, call, _) in enumerate(selected):
         if indptr[i+1] - indptr[i] != len(call.rows):
             raise RuntimeError("SDAR packed forward changed per-request offsets")
-        events.append(live.state.settle(call, logits[indptr[i]:indptr[i+1]], scores[i]))
+        events.append(live.state.settle(call, logits[indptr[i]:indptr[i+1]], scores[i], packs[i]))
         if not FAST or driver.physical_forwards % DEBT_AUDIT_EVERY == 0:
             debt = {p for p in live.state.ctrl.initialized if live.kv_ids[p] != live.state.ids[p]}
             if debt != live.state.dirty:
