@@ -278,42 +278,135 @@
     "dataset": "mbpp",
     "arm": "q16",
     "total": 500,
-    "state": "verified",
+    "state": "scored",
     "outputs_sha256": "5b07f1de126df20e81e5a563f448084a1a084177764ba73c4475feb77aa97344",
     "manifest_sha256": "3a5982a2f4308b392eae4336006b3611c296303b9dc026f7335e7ae603a8d621",
     "first_pass": 500,
     "joint_spawn": 0,
     "joint_resident": 0,
     "joint_requests": 0,
-    "eos_writebacks": 0
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 310,
+      "raw": 0
+    },
+    "empty": 0,
+    "score_receipt_sha256": "2f289c5e7b4fbd8320ba20c506b538f41c5418a8702e04a9146988aa0c50eff2",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "1c905e8de742d67e73f9bf4cd217d8ccd5e327bfc0f8db9d89077d7551e9cdb6"
   },
   {
     "model": "llada",
     "dataset": "mbpp",
     "arm": "q32",
     "total": 500,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "1b75e110f50f9eff5b733d7ebb5a39c0674143dda707ba57ac0a8a51cf1fe128",
+    "manifest_sha256": "3a5982a2f4308b392eae4336006b3611c296303b9dc026f7335e7ae603a8d621",
+    "first_pass": 500,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 303,
+      "raw": 0
+    },
+    "empty": 0,
+    "score_receipt_sha256": "7fc5f78afb7a2c8f30f4f4664a9e7ac96e78416ec527df0da5fdb22efc5395a9",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "1c905e8de742d67e73f9bf4cd217d8ccd5e327bfc0f8db9d89077d7551e9cdb6"
   },
   {
     "model": "llada",
     "dataset": "mbpp",
     "arm": "q32-2b",
     "total": 500,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "cc5b6d0027176c31f0ed10ff69363f6c9d08b1413e7b2b8705556a58e04c931c",
+    "manifest_sha256": "3a5982a2f4308b392eae4336006b3611c296303b9dc026f7335e7ae603a8d621",
+    "first_pass": 500,
+    "joint_spawn": 2517,
+    "joint_resident": 5271,
+    "joint_requests": 507,
+    "eos_writebacks": 62,
+    "scores": {
+      "audit": 316,
+      "raw": 0
+    },
+    "empty": 0,
+    "score_receipt_sha256": "559498be3bca52293ff71a4ace281ce0227fd9488a3eea8de40cfa7f773b9277",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "1c905e8de742d67e73f9bf4cd217d8ccd5e327bfc0f8db9d89077d7551e9cdb6",
+    "paired_vs_q32": {
+      "metric": "audit",
+      "gained": 40,
+      "lost": 27
+    }
   },
   {
     "model": "llada",
     "dataset": "ifeval",
     "arm": "q4",
     "total": 541,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "95aff55c0eadd1ec1dd0d104f86deca49aef400744ce8d7c0a72fb908291e516",
+    "manifest_sha256": "dfee736950f4e5193ce6b5db3968ef9d2949a92c5179c1b9c935074937c70f11",
+    "first_pass": 541,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "loose": 423,
+      "strict": 412
+    },
+    "empty": 0,
+    "score_receipt_sha256": "35c5ade77f9a067b014c3e559c5bc01c76c15a0ad39fe21e7fb58cc599086ebe",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "67ffeee0fcb87c317c5b08a2de85557b4a7e96ada6178aa645b4954fe4b53d49",
+    "instruction_scores": {
+      "loose": {
+        "passed": 707,
+        "total": 834
+      },
+      "strict": {
+        "passed": 694,
+        "total": 834
+      }
+    }
   },
   {
     "model": "llada",
     "dataset": "ifeval",
     "arm": "q8",
     "total": 541,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "30a694130a6fb493a3b79cf7595ba8b7dbe4973eae62b1ea5398a14035b1a0c0",
+    "manifest_sha256": "dfee736950f4e5193ce6b5db3968ef9d2949a92c5179c1b9c935074937c70f11",
+    "first_pass": 541,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "loose": 426,
+      "strict": 412
+    },
+    "empty": 0,
+    "score_receipt_sha256": "82805e2f60899b6135f6352c0593ad91d36120f4d0360d9e42e9fbddfe0908a5",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "67ffeee0fcb87c317c5b08a2de85557b4a7e96ada6178aa645b4954fe4b53d49",
+    "instruction_scores": {
+      "loose": {
+        "passed": 706,
+        "total": 834
+      },
+      "strict": {
+        "passed": 691,
+        "total": 834
+      }
+    }
   },
   {
     "model": "llada",
@@ -407,14 +500,49 @@
     "dataset": "gsm8k",
     "arm": "q32",
     "total": 1319,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "f8a04af1c7be5b6f729d44ce2a4ffc49eadc56571864cda54c0e9e3fd6739f21",
+    "manifest_sha256": "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67",
+    "first_pass": 1319,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 1174,
+      "raw": 238
+    },
+    "empty": 0,
+    "score_receipt_sha256": "809213cdca0f4fb8d08e9c9df9f6ea512ab7531e4048d661b36b4770392c8528",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "c22b81bccaaebfd1123be296e8b3c3dca3ddc704c46b70bf4a50603bb627e197"
   },
   {
     "model": "sdar",
     "dataset": "gsm8k",
     "arm": "q32-2b",
     "total": 1319,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "24dfb9d9864c9de3654411d6e69257ff8d400b18c38dc63b64220e783e8e264a",
+    "manifest_sha256": "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67",
+    "first_pass": 1319,
+    "joint_spawn": 4666,
+    "joint_resident": 1751,
+    "joint_requests": 1330,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 1180,
+      "raw": 173
+    },
+    "empty": 0,
+    "score_receipt_sha256": "ce200261cd54c683f5745c2fb33ba328fe5e2835e3e4dc7c2be2eaa3cd66fa73",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "c22b81bccaaebfd1123be296e8b3c3dca3ddc704c46b70bf4a50603bb627e197",
+    "paired_vs_q32": {
+      "metric": "audit",
+      "gained": 30,
+      "lost": 24
+    }
   },
   {
     "model": "sdar",
