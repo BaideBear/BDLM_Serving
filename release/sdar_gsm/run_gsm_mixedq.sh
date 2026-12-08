@@ -35,6 +35,9 @@ args=(--workload "$workload" --checkpoint "$root/models/SDAR-8B-Chat-b32"
 if [[ ${SDAR_ALLOW_CAPACITY_OVERFLOW:-0} == 1 ]]; then
     args+=(--allow-capacity-overflow)
 fi
+if [[ ${SDAR_PAIRED_FIFO_KV_POOL:-0} == 1 ]]; then
+    args+=(--paired-fifo-kv-pool)
+fi
 "$runtime/venv/bin/python" -m release.phase_gate measure -- \
   "$holder" -B -u -m release.sdar_gsm.holder sdar-gsm-mixedq \
     --gpu "$gpu" --python "$runtime/venv/bin/python" \

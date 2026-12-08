@@ -91,6 +91,23 @@ def _require_total(capacity_report: dict[str, Any], *, arm: str, batch: int,
 
 
 def _select_max_tokens(args, plan, capacity_report) -> tuple[int, dict[str, Any] | None]:
+    if (args.arm == "mixedq" and abs(args.mem_fraction_static - 0.80) > 1e-9
+            and not args.paired_fifo_kv_pool):
+        raise ValueError("a different Mixed-Q memory fraction requires paired FIFO sizing")
+    if args.paired_fifo_kv_pool:
+        if args.bs256_kv_pool is not None or args.allow_capacity_overflow:
+            raise ValueError("paired FIFO sizing cannot bypass the measured GPU capacity")
+        bounds = capacity_mod.paired_fifo_pool(plan)
+        required = bounds["required_tokens"]
+        available = capacity_report["available"].get("available_tokens")
+        requested = args.max_total_tokens or required
+        if available is None or not required <= requested <= available:
+            raise capacity_mod.CapacityError(
+                f"BS{plan.batch} common FIFO pool needs at least {required} KV tokens; "
+                f"requested {requested}, estimated available {available}"
+            )
+        capacity_report["paired_fifo_pool"] = dict(bounds, selected_tokens=requested)
+        return requested, None
     if args.bs256_kv_pool is None:
         return _require_total(
             capacity_report, arm=args.arm, batch=args.batch,
@@ -256,11 +273,6 @@ def _run(args) -> dict[str, Any]:
             raise ValueError(
                 "this round pins SDAR Mixed-Q headroom at 0%; soft Q budget is retained"
             )
-        if abs(float(args.mem_fraction_static) - 0.80) > 1e-9:
-            raise ValueError(
-                "the registered Mixed-Q ModelRunner pins mem_fraction_static=0.80; "
-                "do not pass a different value for this arm"
-            )
         for name in ("checkout", "timing", "gains"):
             if getattr(args, name) is None:
                 raise ValueError(f"mixedq arm requires --{name.replace('_', '-')}")
@@ -281,6 +293,7 @@ def _run(args) -> dict[str, Any]:
             tokenizer=tokenizer,
             max_total_tokens=max_total_tokens,
             headroom_percent=args.headroom_percent,
+            mem_fraction_static=args.mem_fraction_static,
         )
     receipt["gpu_started"] = True
     receipt["measurement_policy"] = {
@@ -475,6 +488,8 @@ def parse_args(argv=None):
     parser.add_argument("--max-total-tokens", type=int)
     parser.add_argument("--bs256-kv-pool", type=int,
                         help="optional bounded KV pool for BS256 only")
+    parser.add_argument("--paired-fifo-kv-pool", action="store_true",
+                        help="size both arms from the largest live subset of the exact FIFO")
     parser.add_argument("--allow-capacity-overflow", action="store_true")
     parser.add_argument("--expected-workload-sha256")
     parser.add_argument("--expected-caliber", type=Path)

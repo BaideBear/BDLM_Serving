@@ -110,6 +110,7 @@ def run_native(
         "server": {
             "max_running_requests": server_args.max_running_requests,
             "max_total_tokens": server_args.max_total_tokens,
+            "mem_fraction_static": server_args.mem_fraction_static,
             "disable_radix_cache": server_args.disable_radix_cache,
             "disable_overlap_schedule": server_args.disable_overlap_schedule,
             "dllm_algorithm": server_args.dllm_algorithm,
@@ -130,6 +131,12 @@ def run_native(
         ledger_path=prepared["ledger_path"],
     )
     try:
+        actual_tokens = engine.scheduler_info["max_total_num_tokens"]
+        receipt["effective_max_total_tokens"] = actual_tokens
+        if actual_tokens != max_total_tokens:
+            raise RuntimeError(
+                f"Native allocated {actual_tokens} KV rows; expected {max_total_tokens}"
+            )
         backend.engine_limit = plan.batch
         receipt["client_limit"] = 2 * plan.batch
         warmup = native.run_fifo(

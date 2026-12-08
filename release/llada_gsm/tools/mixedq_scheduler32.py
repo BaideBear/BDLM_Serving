@@ -33,12 +33,12 @@ EXPORT_RECEIPT: dict[str, Any] = {
 }
 
 
-def _load_original(path: Path):
+def _load_original(path: Path, *, fifo_capacity=False):
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     if digest != EXPECTED_SHA256:
         raise RuntimeError(
             f"edge-r2 scheduler hash mismatch: {path} has {digest}, expected {EXPECTED_SHA256}")
-    unique = "_llada_gsm_edge_r2_scheduler32"
+    unique = "_llada_gsm_edge_r2_scheduler32" + ("_fifo_capacity" if fifo_capacity else "")
     if unique in sys.modules:
         return sys.modules[unique]
     spec = importlib.util.spec_from_file_location(unique, path)
@@ -46,8 +46,36 @@ def _load_original(path: Path):
         raise RuntimeError(f"cannot load historical scheduler {path}")
     module = importlib.util.module_from_spec(spec)
     sys.modules[unique] = module
-    spec.loader.exec_module(module)
+    if fifo_capacity:
+        source = path.read_text()
+        edits = {
+            'n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]':
+            '_llada_fifo_capacity(prompts, n, CAP, B, request_count) > capacity["kv_slots"]',
+            'max_tokens=args.count*(max(len(p) for _, p in prompts)+CAP)+B':
+            'max_tokens=max(_llada_fifo_capacity(prompts, args.count, CAP, B, count) '
+            'for count in (max(256, 2*args.count), args.fixed_request_count))',
+        }
+        for old, new in edits.items():
+            if source.count(old) != 1:
+                raise RuntimeError("pinned scheduler changed its KV sizing contract")
+            source = source.replace(old, new)
+        module._llada_fifo_capacity = fifo_slots
+        module._llada_fifo_capacity_source_sha256 = hashlib.sha256(source.encode()).hexdigest()
+        exec(compile(source, str(path), "exec"), module.__dict__)
+    else:
+        spec.loader.exec_module(module)
     return module
+
+
+def fifo_slots(prompts, batch, cap, block, count):
+    """Size for the largest concurrently resident subset of the finite queue."""
+    from itertools import cycle, islice
+    from release.benchmark_queue import resident_kv_bound
+
+    if type(count) is not int or count < batch:
+        raise ValueError("FIFO capacity override requires a finite full-batch queue")
+    lengths = (len(ids) for _, ids in islice(cycle(prompts), count))
+    return resident_kv_bound(lengths, batch, cap, alignment=block) + block
 
 
 def install_output_export(original, plan, output_dir: Path):
@@ -129,7 +157,8 @@ def main() -> None:
         raise RuntimeError("use the sealed GSM8K launcher")
     root = Path(os.environ["LLADA_GSM_MIXEDQ_ROOT"]).resolve()
     workload_path = Path(os.environ["LLADA_GSM_WORKLOAD"]).resolve()
-    original = _load_original(root / "tools" / "mixedq_scheduler32.py")
+    use_fifo_capacity = os.environ.get("LLADA_GSM_FIFO_KV_POOL") == "1"
+    original = _load_original(root / "tools" / "mixedq_scheduler32.py", fifo_capacity=use_fifo_capacity)
     from release.llada_gsm.workload import (
         BATCHES, CAP, EOS_ID, MASK_ID, WorkloadError, build_queue,
         load_llada_tokenizer, load_workload, measurement_count)
@@ -168,6 +197,15 @@ def main() -> None:
     if int(arguments[arguments.index("--fixed-request-count") + 1]) != expected_count:
         raise WorkloadError("the launcher's fixed request count is not the registered GSM8K count")
     plan = build_queue(tasks, tokenizer, batch=batch, cap=CAP)
+    capacity = None
+    if use_fifo_capacity:
+        bounds = {phase: fifo_slots(encoded, batch, CAP, original.B, count)
+                  for phase, count in (("warmup", plan.warmup_count), ("measurement", plan.count))}
+        capacity = {
+            "method": "largest-live-subset-full-cap-v1", "phase_bounds": bounds,
+            "required_tokens": max(bounds.values()),
+            "source_sha256": original._llada_fifo_capacity_source_sha256,
+        }
     out.parent.mkdir(parents=True, exist_ok=True)
     (out.parent / "gsm-plan.json").write_text(
         json.dumps({"schema": "llada-gsm-queue-plan-v1",
@@ -181,6 +219,7 @@ def main() -> None:
                     "manifest_samples_sha256": tasks.manifest.get("samples_sha256")
                     if tasks.manifest else None,
                     "queue_sha256": plan.queue_sha256,
+                    "kv_capacity_override": capacity,
                     "output_export": "same_inference_request_report"}, sort_keys=True) + "\n")
 
     historical_dump = original.dump
@@ -197,6 +236,7 @@ def main() -> None:
                 if tasks.manifest else None,
                 "queue_sha256": plan.queue_sha256, "batch": batch,
                 "unique_count": tasks.unique_count, "measurement_count": expected_count,
+                "kv_capacity_override": capacity,
                 "output_export": dict(EXPORT_RECEIPT),
                 "timing_hot_path_score_operations": 0,
             }

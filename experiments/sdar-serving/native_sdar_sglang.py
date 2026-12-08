@@ -201,6 +201,10 @@ def _install_observers() -> None:
     original_model_forward = model_runner_module.ModelRunner.forward
     original_low_run = LowConfidence.run
     original_prepare = schedule_batch.ScheduleBatch.prepare_for_extend
+    stage_path = os.environ.get("SDAR_NATIVE_STAGE_LEDGER")
+    if stage_path:
+        from torch.cuda import Event
+        model_calls = []
 
     def observed_prepare_for_extend(self, *args, **kwargs):
         result = original_prepare(self, *args, **kwargs)
@@ -236,7 +240,17 @@ def _install_observers() -> None:
             "forward_mode": str(forward_batch.forward_mode),
         }
         _ledger_write(record)
-        return original_model_forward(self, forward_batch, *args, **kwargs)
+        if not stage_path:
+            return original_model_forward(self, forward_batch, *args, **kwargs)
+        begin, end = Event(enable_timing=True), Event(enable_timing=True)
+        begin.record()
+        start = time.perf_counter_ns()
+        result = original_model_forward(self, forward_batch, *args, **kwargs)
+        host_ns = time.perf_counter_ns() - start
+        end.record()
+        model_calls.append((record["physical_q"], record["prompt_rows"], host_ns, begin, end,
+                            bool(getattr(result, "can_run_graph", False))))
+        return result
 
     def observed_low_confidence_run(self, model_runner, forward_batch):
         _OBSERVER_STATE["scheduler_seq"] += 1
@@ -247,11 +261,26 @@ def _install_observers() -> None:
             raise RuntimeError("cannot map native DLLM rows to admitted requests")
         decoding = {rid for rid, token in zip(rids, before, strict=True) if token == self.mask_id}
         _OBSERVER_STATE["decode_context"] = (decoding, rids)
+        if stage_path:
+            call_start = time.perf_counter_ns()
         try:
             result = original_low_run(self, model_runner, forward_batch)
         finally:
             _OBSERVER_STATE["decode_context"] = None
+        if stage_path:
+            low_confidence_ns = time.perf_counter_ns() - call_start
         after = forward_batch.input_ids.detach().cpu().tolist()
+        if stage_path:
+            phase = "measurement" if any(r and r.startswith("sdar-gsm-m-") for r in rids) else "warmup"
+            # The existing same-stream D2H read above drains the event records.
+            record = dict(
+                phase=phase, scheduler_seq=scheduler_seq, low_confidence_ns=low_confidence_ns,
+                model=[dict(decoder_q=d, prompt_rows=p, host_ns=t, stream_span_ms=b.elapsed_time(e),
+                            graph=graph) for d, p, t, b, e, graph in model_calls],
+            )
+            with open(stage_path, "a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, separators=(",", ":")) + "\n")
+            model_calls.clear()
         per_rid = dict.fromkeys(decoding, 0)
         total_m2t = 0
         for row, (old, new) in enumerate(zip(before, after)):

@@ -12,12 +12,16 @@ wave = import_module("experiments.sdar-serving.srt_wave")
 
 
 class Driver:
-    def __init__(self):
+    def __init__(self, *, resident_eos_drain=False):
         self.live = []
         self.physical_forwards = 0
         self.reverse = False
         for i in range(2):
-            state = wave.TimedRequest(RequestSpec(str(i), (7,) * 32, 32, 512), i, "cpu")
+            spec = RequestSpec(str(i), (7,) * 32, 32, 512)
+            if resident_eos_drain:
+                state = wave.ServingRequest(spec, i, "cpu", resident_eos_drain=True)
+            else:
+                state = wave.TimedRequest(spec, i, "cpu")
             state.finish_prefill(32)
             self.live.append(SimpleNamespace(state=state, kv_ids=[7] * 32 + [None] * 512))
 

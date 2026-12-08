@@ -65,13 +65,14 @@ class _PaidBackend:
 
 
 class ServingRequest:
-    def __init__(self, spec, seed, device, *, special_ids=()):
+    def __init__(self, spec, seed, device, *, special_ids=(), resident_eos_drain=False):
         if not spec.prompt_ids or spec.max_new_tokens != 512 or 151669 in spec.prompt_ids:
             raise ValueError("expected a nonempty SDAR prompt and cap512")
         self.spec = spec
         self.mask_id, self.origin = 151669, len(spec.prompt_ids)
         self.prefill_end = self.origin
         self.special_ids = tuple(special_ids)
+        self.resident_eos_drain = resident_eos_drain
         capacity = (self.origin + spec.max_new_tokens + 31) // 32 * 32
         self.backend = _PaidBackend(capacity, seed, device)
         self.controller = None
@@ -106,7 +107,8 @@ class ServingRequest:
         if end:
             rows = tuple(range(end))
             self.backend.pending = ((rows, self.spec.prompt_ids[:end], frozenset(rows), end), None, True)
-        cls = ServingController if environ.get("SDAR_RESIDENT_EOS_DRAIN") == "1" else _atlas.FrozenAtlasRequest
+        cls = (ServingController if self.resident_eos_drain or environ.get("SDAR_RESIDENT_EOS_DRAIN") == "1"
+               else _atlas.FrozenAtlasRequest)
         self.controller = cls(self.backend, self.spec.prompt_ids, cap=self.spec.max_new_tokens,
                               mask_id=self.mask_id, eos_ids=(151645, 151643), special_ids=self.special_ids)
         if self.backend.pending is not None:

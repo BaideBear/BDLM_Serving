@@ -210,11 +210,14 @@ bash release/sdar_gsm/run_gsm_verify.sh
 
 ## 6. Availability conclusions
 
+BS256 KV evidence and the separate CPU analysis are in
+[`BS256_CAPACITY_ANALYSIS.md`](BS256_CAPACITY_ANALYSIS.md).
+
 Local CPU checkout (the environment used to add this entry):
 
 * `release/benchmark_queue.py` is present and returns
   `1328/1344/1344/1408/1536` for BS 16/32/64/128/256;
-* `release/sdar_gsm/tests` passes (15 CPU tests);
+* `release/sdar_gsm/tests` passes (27 CPU tests);
 * `transformers`, `torch`, `sglang`, the SDAR checkpoint, and a GPU are not
   present locally, so no token-length, KV-fit, model-load, or speed claim is
   made here;
@@ -231,6 +234,49 @@ Real CPU preflight on n164 (using the output-only adapter overlay, no GPU):
   4 GB activation reserve;
 * fit result: BS16/32/64/128 true; **BS256 false** for both arms
   (native needs 545,344; Mixed-Q needs 548,896 KV tokens).
+  This is the conservative `BS × max_prompt` check.  The optional bounded
+  BS256 entry below is the only supported way to test a smaller explicit pool;
+  it does not turn BS256 into a guaranteed/default configuration.
+
+### Optional bounded BS256 pool
+
+The adapter has one optional, explicit BS256-only entry:
+
+```bash
+--bs256-kv-pool TOKENS
+```
+
+It is rejected for any batch other than 256.  The valid range for the current
+workload / 80 GB / 0.80 preflight is **281,901 .. 325,812** tokens:
+
+- floor = largest contiguous 256-prompt queue window (265,517) + `256 × 64`
+  decode tokens = 281,901;
+- ceiling = estimated available KV tokens = 325,812.
+
+The floor is an admission floor plus a small decode reserve.  It is **not** a
+proof that every request can reach the 512-token cap.  The `gsm8k_gen.json`
+`output_lens` values are **unverified**: the named source response file is not
+present, the values differ from tokenized references, and they are not used to
+authorize BS256.
+
+Example BS256 launch flags:
+
+```bash
+# native
+--bs256-kv-pool 320000 --mem-fraction-static 0.80
+# Mixed-Q (its registered runner pins 0.80)
+--bs256-kv-pool 320000
+```
+
+The optional launcher is:
+
+```bash
+bash release/sdar_gsm/run_gsm_bs256_pool.sh native 0 320000 /tmp/sdar-gsm-native-bs256-pool
+bash release/sdar_gsm/run_gsm_bs256_pool.sh mixedq 0 320000 /tmp/sdar-gsm-mixedq-bs256-pool
+```
+
+If the allocator exhausts, the run is not accepted as a successful 256-in-flight
+measurement; it is not silently truncated.
 
 The actual aggregate score pipeline was also exercised on n164 with 1,319
 synthetic token-ID rows: seal under the score gate, then official

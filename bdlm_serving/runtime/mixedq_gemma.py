@@ -52,6 +52,7 @@ caller supplies a full-canvas write set instead, the plan is labelled
 from __future__ import annotations
 
 import math
+from bisect import bisect_left
 from dataclasses import dataclass, fields
 from typing import Any, Mapping, Sequence, Tuple
 from weakref import WeakValueDictionary
@@ -1737,21 +1738,23 @@ def _build_group(
     )
 
     layer_reads = []
+    windows = {}
     for layer in architecture.layers:
         start, _ = layer.decoder_encoder_visible_range(request.prefix_end)
-        keep = [
-            (position, slot)
-            for position, slot in zip(encoder_positions, encoder_slots)
-            if position >= start
-        ]
+        # _resolve_encoder sorted this map. Layers sharing a visibility
+        # boundary can borrow the same immutable tuples, even for sparse maps.
+        if start not in windows:
+            offset = bisect_left(encoder_positions, start)
+            windows[start] = encoder_positions[offset:], encoder_slots[offset:]
+        enc_positions, enc_slots = windows[start]
         layer_reads.append(GemmaLayerRead(
             layer_index=layer.index,
             layer_type=layer.layer_type,
             head_dim=layer.head_dim,
             num_kv_heads=layer.num_kv_heads,
             attention_scale=layer.attention_scale,
-            encoder_positions=tuple(p for p, _ in keep),
-            encoder_slots=tuple(s for _, s in keep),
+            encoder_positions=enc_positions,
+            encoder_slots=enc_slots,
             canvas_positions=canvas_positions,
             canvas_slots=canvas_slots,
             write_positions=write_positions,

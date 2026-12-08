@@ -1,8 +1,18 @@
 # 单请求预算实验：共识与交接
 
+2026-12-08：四数据集正式测速补齐 **80/80**。最后两组是
+[SDAR MBPP BS256](../release/MBPP_PROGRESS.md)：两臂将 `mem_fraction_static`
+从 `0.80` 同步提高到 `0.835`，实际均分配 342,304 行 KV；并发上限、输出上限与
+题序不变。以相同的 1,024 条计时请求计，原生为 315.04 token/s、135.11 TPF，
+Mixed-Q 为 468.97 token/s、313.35 TPF；同队列墙钟从 180.65 s 降至 129.51 s。
+原生分段 GSM8K 诊断已结束且不计入 80 组；n164 的 0/4 卡已恢复占卡。
+
 2026-12-08：[真实测试集 GSM8K 正式结果](../release/GSM8K_PROGRESS.md)。
 SDAR Mixed-Q 与原生均采用 greedy；旧随机版本只留作历史。LLaDA Mixed-Q 仍为 10%。
-GSM8K 的 SDAR BS128/256 已缩小 prompt 微批并用极值检查补测；原 OOM 保留。
+GSM8K 的 SDAR BS128/256 正式补测保留 16 条 prompt 微批上限，只投影每请求最后一行
+词表 logits；所有 prompt KV 仍正常计算。原 OOM 和缩微批诊断保留，后者不作正式对比。
+[SDAR GSM8K 大批 profile](../release/sdar_gsm/GSM8K_LARGE_BATCH_PROFILE.md)表明
+BS128 到 BS256 的主要时间增量发生在 Mixed-Q 解码路径，不是 prompt prefill。
 LLaDA 原生五档解码计数来自独立、逐请求输出一致的复跑，吞吐仍取原测速。
 [HumanEval 正式对照表](../release/HUMANEVAL_PROGRESS.md)已归档两个模型全部二十组的
 吞吐和官方 pass@1。LLaDA 原始回答全部无法作为 Python 函数续写通过语法检查；

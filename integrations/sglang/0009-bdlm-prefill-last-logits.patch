@@ -1,0 +1,17 @@
+diff --git a/python/sglang/srt/layers/logits_processor.py b/python/sglang/srt/layers/logits_processor.py
+index f0d1aab..aaed408 100644
+--- a/python/sglang/srt/layers/logits_processor.py
++++ b/python/sglang/srt/layers/logits_processor.py
+@@ -383,6 +383,12 @@ class LogitsProcessor(nn.Module):
+         aux_hidden_states: Optional[torch.Tensor] = None,
+     ) -> LogitsProcessorOutput:
+         if isinstance(logits_metadata, ForwardBatch):
++            # BDLM Mixed-Q: a prompt-only wave reads its logits only for a finite
++            # check, so project the last row of each request as EXTEND does.
++            if getattr(logits_metadata, "bdlm_prefill_last_logits", False):
++                hidden_states = hidden_states[
++                    torch.cumsum(logits_metadata.extend_seq_lens, dim=0) - 1
++                ]
+             logits_metadata = LogitsMetadata.from_forward_batch(logits_metadata)
+ 
+         # Check if multi-item scoring is enabled via server args (only for prefill-only requests)

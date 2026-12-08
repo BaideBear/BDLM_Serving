@@ -348,7 +348,7 @@ class _Driver:
                  host_fa2_metadata=False, packed_decoder_readback=False,
                  prefix_ledger=False, private_device_validation=False, decoder_forward=None,
                  unique_prompt_ownership=False, prefill_forward=None, batch_kv_reclaims=False,
-                 sealed_active_window=False, prefill_reduce_extrema=False):
+                 sealed_active_window=False):
         if sealed_active_window and not (frozen and use_committed_prefix and setwise_slot_checks and reuse_read_prefix):
             raise ValueError("sealed active window requires frozen, private committed-prefix reads")
         self.sealed_active_window = sealed_active_window
@@ -470,7 +470,6 @@ class _Driver:
             raise ValueError("setwise slot checks require frozen LLaDA receipts")
         self.setwise_slot_checks = setwise_slot_checks
         self.reduce_logit_extrema = reduce_logit_extrema
-        self.prefill_reduce_extrema = prefill_reduce_extrema
         if prefill_kv_only and not frozen:
             raise ValueError("KV-only prefill requires the frozen LLaDA request")
         self.prefill_kv_only = prefill_kv_only
@@ -733,6 +732,9 @@ class _Driver:
         compact_rows = None
         all_jobs = [*jobs, *prompt_jobs] if prompt_jobs else jobs
         kv_only = selected is None and self.prefill_kv_only
+        # A prompt-only wave on the vocabulary path discards its logits after the
+        # finite check. Only the last row of each request reaches lm_head.
+        prompt_last_logits = selected is None and not kv_only
         packed_prompt = kv_only and getattr(self, "packed_prompt_metadata", False)
         timing = self.decoder_timing if selected is not None else self.prefill_timing
         prompt_trace = self.prompt_trace if kv_only else None
@@ -976,6 +978,8 @@ class _Driver:
         if prompt_trace is not None:
             model_forward = partial(prompt_trace.call, model_forward)
         with host_nvtx("prompt_model" if kv_only else "decoder_model" if selected is not None else "model"):
+            if prompt_last_logits:
+                batch.bdlm_prefill_last_logits = True
             if timing:
                 outputs, graph_used = timing.call(model_forward, batch)
                 timing.mark("model_submit")
@@ -1003,16 +1007,20 @@ class _Driver:
             if outputs.next_token_logits is not None:
                 raise RuntimeError("Expected one eager DLLM forward with full logits")
             logits = outputs.full_logits
-            expected_rows = (compact_rows if compact_rows is not None
+            expected_rows = (len(jobs) if prompt_last_logits
+                             else compact_rows if compact_rows is not None
                              else plan.flat_size if prompt_jobs else batch.extend_num_tokens)
             hidden_extrema = batch.bdlm_mixedq.decoder_hidden_extrema if compact_rows is not None else ()
             if (not isinstance(logits, torch.Tensor)
                     or logits.shape != (expected_rows, self.vocab)
                     or logits.device != slots.device):
-                raise RuntimeError("Expected finite vocabulary logits for every requested row")
+                raise RuntimeError(
+                    "prompt prefill must return one vocabulary row per request; the SGLang "
+                    "checkout lacks integrations/sglang/0009-bdlm-prefill-last-logits.patch"
+                    if prompt_last_logits
+                    else "Expected finite vocabulary logits for every requested row")
             finite_flag = _finite_logits_flag(logits,
-                                             reduce_extrema=(self.prefill_reduce_extrema if selected is None
-                                                             else self.reduce_logit_extrema),
+                                             reduce_extrema=selected is not None and self.reduce_logit_extrema,
                                              hidden_extrema=hidden_extrema)
             if defer_decoder_check:
                 self._decoder_finite_flag = finite_flag

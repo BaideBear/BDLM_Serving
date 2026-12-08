@@ -81,8 +81,8 @@ def test_wrong_planner_cost_or_rid_is_rejected_before_paid_forward():
 
 
 def test_eos_resident_writeback_keeps_original_rows_and_price(monkeypatch):
-    monkeypatch.setenv("SDAR_RESIDENT_EOS_DRAIN", "1")
-    state = Driver().live[0].state
+    monkeypatch.delenv("SDAR_RESIDENT_EOS_DRAIN", raising=False)
+    state = Driver(resident_eos_drain=True).live[0].state
     c = state.controller
     c.eos_stop = 33
     c.ids[32] = c.primary_eos_id

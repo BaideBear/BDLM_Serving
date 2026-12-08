@@ -144,6 +144,24 @@ def requirement(max_prompt_tokens: int, cap: int, batch: int) -> Requirement:
     )
 
 
+def paired_fifo_pool(plan) -> dict[str, Any]:
+    """Use the same guaranteed pool on both arms; phases never overlap."""
+    from release.benchmark_queue import resident_kv_bound
+
+    per_phase = {}
+    for name, items in (("warmup", plan.warmup), ("measurement", plan.measurement)):
+        lengths = [len(item.input_ids) for item in items]
+        per_phase[name] = {
+            "native": resident_kv_bound(lengths, plan.batch, plan.cap, alignment=32) + 64,
+            "mixedq": resident_kv_bound(lengths, plan.batch, plan.cap, alignment=32) + 32,
+        }
+    return {
+        "method": "largest-live-subset-full-cap-v1",
+        "phase_bounds": per_phase,
+        "required_tokens": max(max(bounds.values()) for bounds in per_phase.values()),
+    }
+
+
 def available_kv_tokens(
     sizing: KVSizing,
     *,

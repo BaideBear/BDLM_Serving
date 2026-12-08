@@ -83,12 +83,14 @@ def check_checkout(path, *, require_transport=False):
     gemma_compact = patch.with_name("0006-bdlm-gemma-compact-q-tiles.patch")
     gemma_index_pool = patch.with_name("0007-bdlm-gemma-slot-index-pool.patch")
     llada_kv_prefill = patch.with_name("0008-bdlm-llada-prefill-kv-only.patch")
+    prefill_last_logits = patch.with_name("0009-bdlm-prefill-last-logits.patch")
     if require_transport or subprocess.run(
         [*git, "apply", "--reverse", "--check", str(transport)],
         capture_output=True,
     ).returncode == 0:
         patches = [patch, transport]
-        for optional in (scheduler, gemma, gemma_moe, gemma_compact, gemma_index_pool, llada_kv_prefill):
+        for optional in (scheduler, gemma, gemma_moe, gemma_compact, gemma_index_pool,
+                         llada_kv_prefill, prefill_last_logits):
             if subprocess.run([*git, "apply", "--reverse", "--check", str(optional)],
                               capture_output=True).returncode == 0:
                 patches.append(optional)
@@ -344,7 +346,8 @@ def exercise(runner, args, config, report, bind, *, geometry=GEOMETRY):
 
 
 def run(args, config, report, expected_import, *, exercise_loaded=None,
-        max_tokens=None, max_requests=None, model_identity=(ARCH, "sglang.srt.models.llada2")):
+        max_tokens=None, max_requests=None, model_identity=(ARCH, "sglang.srt.models.llada2"),
+        mem_fraction_static=0.80):
     if args.benchmark:
         from tools import mixedq_runner_pairs as pairs
 
@@ -397,7 +400,7 @@ def run(args, config, report, expected_import, *, exercise_loaded=None,
         attention_backend="triton",
         max_total_tokens=max_tokens or (pairs.KV_SLOTS if args.benchmark else 512),
         max_running_requests=max_requests or (pairs.REQUEST_SLOTS if args.benchmark else 2),
-        mem_fraction_static=0.80,
+        mem_fraction_static=mem_fraction_static,
         disable_cuda_graph=True,
         enable_piecewise_cuda_graph=False,
         disable_radix_cache=True,

@@ -1,6 +1,7 @@
 """Projection adapter for the serial frozen Gemma Request v1 on a packed SRT runner."""
 from __future__ import annotations
 
+from os import environ
 import torch
 
 from bdlm_serving.runtime.mixedq_gemma import GemmaRequestReceipt, GemmaReceipt, build_plan
@@ -23,6 +24,8 @@ class FixedRequestForward:
             raise ValueError("expected distinct positive SGLang KV slots")
         self.bank = self.cache = self.ordinal = None
         self.calls = []
+        self.reuse_encoder_prefix = environ.get("MIXEDQ_GEMMA_SEALED_PREFIX", "1") != "0"
+        self.encoder_prefix = ()
 
     def project(self, req, states, positions):
         from experiments.t2t.serving_slots.gemma_fixed_dual import B
@@ -68,8 +71,17 @@ class FixedRequestForward:
             slots = self.slots
             if len(slots) != req.origin + req.max_new_tokens:
                 raise ValueError("SGLang KV lease differs from the request's physical span")
-        residents = tuple(ResidentSlot(i, slots[i], epoch, read_only=True) for i in range(base))
-        residents += tuple(ResidentSlot(i, slots[i], epoch, dirty=i in dirty) for i in visible)
+        # Encoder cache, private lease and epoch are constant between promotions.
+        # Keep the actual encoder import on the new-epoch path below.
+        if new or not self.reuse_encoder_prefix:
+            prefix = tuple(ResidentSlot(i, slots[i], epoch, read_only=True) for i in range(base))
+            if self.reuse_encoder_prefix:
+                self.encoder_prefix = prefix
+        else:
+            prefix = self.encoder_prefix
+            if len(prefix) != base:
+                raise RuntimeError("encoder prefix changed within an epoch")
+        residents = prefix + tuple(ResidentSlot(i, slots[i], epoch, dirty=i in dirty) for i in visible)
         r = GemmaRequestReceipt(
             self.rid, physical_plan_q, positions, base, base+B, base, epoch,
             tuple(WriteSlot(p, slots[p]) for p in positions), residents,

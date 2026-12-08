@@ -15,9 +15,10 @@ class Admission:
     def request_spec(self):
         return RequestSpec(self.rid, self.input_ids, 32, self.max_new_tokens)
 
-    def admit(self, device, *, special_ids):
+    def admit(self, device, *, special_ids, resident_eos_drain=False):
         wave = import_module("experiments.sdar-serving.srt_wave")
-        return wave.ServingRequest(self.request_spec(), self.seed, device, special_ids=special_ids)
+        return wave.ServingRequest(self.request_spec(), self.seed, device, special_ids=special_ids,
+                                   resident_eos_drain=resident_eos_drain)
 
 
 def phase_plan(frozen, phase):
@@ -29,6 +30,8 @@ def phase_plan(frozen, phase):
 
 class MixedQBackend:
     """One refillable SGLang lane per client; one packed decoder call per wave."""
+
+    resident_eos_drain = False
 
     def __init__(self, driver, policy, gains, *, device, special_ids, synchronize):
         self.driver, self.policy, self.gains = driver, policy, gains
@@ -44,7 +47,8 @@ class MixedQBackend:
         if request.rid in self.ledger or len(self.ledger) >= self.max_active:
             raise RuntimeError("duplicate request or full SDAR batch")
         state = Admission(request.rid, request.input_ids, request.max_new_tokens, request.seed
-                          ).admit(self.device, special_ids=self.special_ids)
+                          ).admit(self.device, special_ids=self.special_ids,
+                                  resident_eos_drain=self.resident_eos_drain)
         live = self.driver.admit(state)
         self.ledger[request.rid] = [0, 0, 0]
         return live

@@ -208,6 +208,49 @@ def test_prefill_request_cap_drains_same_ragged_fifo(monkeypatch):
     assert [live.state.cached_end for live in driver.live] == list(sizes)
 
 
+@pytest.mark.parametrize("patched", [True, False])
+def test_prompt_only_wave_projects_one_logit_row_per_request(monkeypatch, patched):
+    from types import SimpleNamespace
+
+    import bdlm_serving.runtime.mixedq_request_srt as srt
+    import bdlm_serving.runtime.mixedq_srt as transport
+    from bdlm_serving.runtime.mixedq_llada_v1 import FrozenState
+
+    sizes = (5, 40, 32)
+    runner = SimpleNamespace(req_to_token_pool=object(), token_to_kv_pool_allocator=object())
+    driver = _Driver(runner, dict(vocab_size=100, num_hidden_layers=1), None, {}, frozen=True, audit_kv=False)
+    driver.live = [_Live(FrozenState(RequestSpec(str(i), tuple(range(size)), 32, 5), MASK, [EOS], 100), i)
+                   for i, size in enumerate(sizes)]
+    monkeypatch.setattr(driver, "reserve_wave", lambda jobs: None)
+
+    # The physical wave still carries every prompt row; only lm_head is narrowed.
+    def forward_batch(runner, jobs, **_):
+        lengths = [len(rows) for _, rows, _, _ in jobs]
+        return SimpleNamespace(extend_seq_lens_cpu=lengths, extend_num_tokens=sum(lengths),
+                               out_cache_loc=torch.zeros(sum(lengths), dtype=torch.int64))
+
+    monkeypatch.setattr(srt, "_forward_batch", forward_batch)
+    monkeypatch.setattr(transport, "bind_prompt", lambda *args, **kwargs: None)
+
+    def model_forward(batch):
+        rows = (len(batch.extend_seq_lens_cpu) if getattr(batch, "bdlm_prefill_last_logits", False)
+                else batch.extend_num_tokens)
+        return SimpleNamespace(full_logits=torch.zeros((rows, 100)), next_token_logits=None), False
+
+    runner.forward = model_forward
+    jobs = [(live, tuple(range(size)), size, 0) for live, size in zip(driver.live, sizes)]
+    if not patched:
+        # Without 0009 the SGLang logits processor projects every prompt row.
+        runner.forward = lambda batch: model_forward(SimpleNamespace(
+            extend_seq_lens_cpu=batch.extend_seq_lens_cpu, extend_num_tokens=batch.extend_num_tokens))
+        with pytest.raises(RuntimeError, match="0009-bdlm-prefill-last-logits.patch"):
+            driver.forward(jobs)
+        return
+    logits, plan = driver.forward(jobs)
+    assert plan is None and logits.shape == (len(sizes), 100)
+    assert [len(live.kv_ids) for live in driver.live] == list(sizes)
+
+
 @pytest.mark.parametrize("record_trace", [False, True])
 @pytest.mark.parametrize("failure", [None, "kv", "parked"])
 def test_decoder_receipt_compaction_preserves_billing_and_safety(monkeypatch, record_trace, failure):

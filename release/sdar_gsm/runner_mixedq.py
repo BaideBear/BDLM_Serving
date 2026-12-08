@@ -58,6 +58,8 @@ def _backend_class():
     class GSMMixedQBackend(base):
         """MixedQBackend with an observed per-request T2T ledger."""
 
+        resident_eos_drain = True
+
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
             self.t2t_by_rid: dict[str, int] = {}
@@ -129,6 +131,7 @@ def run_mixedq(
     tokenizer,
     max_total_tokens: int,
     headroom_percent: int = 0,
+    mem_fraction_static: float = 0.80,
 ) -> dict[str, Any]:
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
@@ -160,12 +163,14 @@ def run_mixedq(
         "cap": plan.cap,
         "headroom_percent": headroom_percent,
         "kv_layout": "sealed-prefix-two-active-blocks-v1",
+        "resident_eos_drain": True,
         "timing_sha256": timing_sha256,
         "gains_sha256": gains_sha256,
         "atlas_sha256": atlas_sha256,
         "checkout": str(checkout),
         "queue_sha256": plan.queue_sha256,
         "max_total_tokens": int(max_total_tokens),
+        "mem_fraction_static": mem_fraction_static,
         "checkpoint_config_fingerprint": policy_timing.fingerprint(config),
         "timing_runtime": timing_payload["runtime"],
     }
@@ -179,6 +184,12 @@ def run_mixedq(
         import torch
         from bdlm_serving.runtime.mixedq_request_srt import _Driver
 
+        receipt["effective_max_total_tokens"] = runner.max_total_num_tokens
+        if runner.max_total_num_tokens != max_total_tokens:
+            raise RuntimeError(
+                f"Mixed-Q allocated {runner.max_total_num_tokens} KV rows; "
+                f"expected {max_total_tokens}"
+            )
         driver = _Driver(
             runner, config, bind, {},
             schedule_transport=True,
@@ -191,9 +202,7 @@ def run_mixedq(
             sealed_active_window=True,
             backend="flashinfer_fa2",
             prefill_backend="sglang_triton",
-            # Bound prompt logits workspace independently of the decoder roster.
-            prefill_max_requests=4 if plan.batch >= 128 else 16,
-            prefill_reduce_extrema=plan.batch >= 128,
+            prefill_max_requests=16,
         )
         backend = backend_cls(
             driver,
@@ -239,6 +248,7 @@ def run_mixedq(
             max_requests=plan.batch,
             max_tokens=int(max_total_tokens),
             model_identity=("SDARForCausalLM", "mixedq_sdar_models.sdar"),
+            mem_fraction_static=mem_fraction_static,
         )
         if "measurement" not in captured:
             raise RuntimeError("Mixed-Q exercise did not run the formal measurement")

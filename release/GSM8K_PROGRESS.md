@@ -17,9 +17,9 @@ applies numeric normalization before the same scorer and is not official.
 | SDAR | Native | 64 | 1344 | 493.89 | 72.86 | 1973.06 | n/a | 136 | 1193 |
 | SDAR | Mixed-Q greedy, 0% | 64 | 1344 | 570.95 | 129.19 | 514.89 | 0 | 188 | 1152 |
 | SDAR | Native | 128 | 1408 | 491.22 | 133.09 | 3837.70 | n/a | 139 | 1183 |
-| SDAR | Mixed-Q greedy, 0% | 128 | 1408 | 564.25 | 243.08 | 1029.24 | 0 | 196 | 1161 |
+| SDAR | Mixed-Q greedy, 0% | 128 | 1408 | 564.93 | 243.08 | 1029.24 | 0 | 196 | 1161 |
 | SDAR | Native | 256 | 1536 | 492.47 | 226.97 | 6819.52 | n/a | 147 | 1184 |
-| SDAR | Mixed-Q greedy, 0% | 256 | 1536 | 539.70 | 455.95 | 1997.09 | 0 | 192 | 1156 |
+| SDAR | Mixed-Q greedy, 0% | 256 | 1536 | 549.13 | 455.95 | 1997.09 | 0 | 192 | 1156 |
 | LLaDA2.1-mini | Native | 16 | 1328 | 565.48 | 30.92 | 508.28 | 40983 | 1186 | 1191 |
 | LLaDA2.1-mini | Native | 32 | 1344 | 728.19 | 49.59 | 1006.06 | 41724 | 1181 | 1188 |
 | LLaDA2.1-mini | Native | 64 | 1344 | 990.15 | 86.86 | 1984.92 | 41231 | 1180 | 1193 |
@@ -35,11 +35,16 @@ At SDAR Mixed-Q BS128 the prompt-prefill finite-logits check requested 2.33 GiB
 with 2.07 GiB free. The registered holder was restored. BS256 was an
 independent registered configuration, not a retry of BS128. It also failed at
 `torch.isfinite(logits).all()` requesting 2.33 GiB, with only 540.62 MiB free.
-Both historical failures are retained. The two replacement runs bound prompt
-microbatches at four requests (previously 16) and reduce min/max before testing
-finiteness. Decoder concurrency, native-greedy selection, 0% headroom, and the
-BS256 KV pool (320,000 rows) did not change. The timings include prefill.
-Receipts and offline score audits: `gsm8k-sdar-prefillfix-EVLrfvKV/{mixedq,audit-v1}`.
+Both historical failures are retained. The formal BS128/256 replacement keeps
+the prompt microbatch limit at 16 and projects the last vocabulary row per
+request on prompt-only forwards. It still computes all prompt KV rows.
+Decoder concurrency, native-greedy selection, 0% headroom, and the BS256 KV
+pool (320,000 rows) did not change. The wall clock includes prefill. The
+earlier runs that reduced the microbatch limit from 16 to 4 were rejected as
+formal comparisons and are retained only as diagnostics.
+
+The [large-batch profile](sdar_gsm/GSM8K_LARGE_BATCH_PROFILE.md) keeps timed
+replays separate from this table and compares prefill and decode at BS128/256.
 
 **LLaDA native counter source.** Throughput and scores refer to the original
 uninstrumented runs. TPF, Q/F and T2T use a separate same-queue JointThreshold
@@ -54,7 +59,7 @@ so the sum of these reconstructed positions equals the measured M2T count
 were counted, not estimated from output length. Matching completions do not
 prove identical internal scheduling in the historical run.
 [Per-batch reconciliation](results/gsm8k/llada-native-counters.json);
-[SDAR repair receipts and scores](results/gsm8k/sdar-prefill-retest.json).
+[SDAR historical microbatch diagnostics and scores](results/gsm8k/sdar-prefill-retest.json).
 
 Throughput counts non-special tokens delivered during the formal FIFO. Recounting
 every LLaDA Mixed-Q `outputs.jsonl` (including repeated requests) with the
@@ -66,7 +71,9 @@ stopping its clock. Missing counters are not zero.
 Evidence roots (relative to the n164 runtime directory):
 
 - SDAR native: `gsm8k-sdar-r2-ikjKfMjb/native` and `gsm8k-sdar-native-ws2g-GNqXhEbA/native`.
-- SDAR greedy: `gsm8k-sdar-greedy-mDF5kBp7/mixedq`. Older stochastic runs are excluded.
+- SDAR greedy BS16/32/64 table entries: `gsm8k-sdar-greedy-mDF5kBp7/mixedq`.
+  BS128/256: `gsm8k-sdar-lastlogits-HCqEM6/{bs128/bs128,bs256}/sdar-gsm`.
+  Older stochastic runs are excluded.
 - LLaDA: `gsm8k-llada-edge-X74yLVuC/qualified-bs*/b*/n*`. The outer summary proves
   the first-pass export; `1-tuned_decoder_moe/summary.json` contains the measurements.
 - LLaDA native: `gsm8k-llada-native-6OF3s8e7/native/bs*/native-gsm`. At BS16:

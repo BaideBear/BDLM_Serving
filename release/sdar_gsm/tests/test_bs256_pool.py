@@ -36,6 +36,7 @@ def _args(pool, batch=256):
         batch=batch,
         arm="native",
         allow_capacity_overflow=False,
+        paired_fifo_kv_pool=False,
     )
 
 
