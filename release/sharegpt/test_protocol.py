@@ -58,6 +58,29 @@ def test_report_wont_publish_missing_pairs(tmp_path):
     assert selection["count"] == len(set(selection["source_indexes"])) == 1024
 
 
+def test_report_uses_decode_positions_and_keeps_original_native_ledger(tmp_path):
+    phase = dict(
+        prefill={"decode_q": 0}, decode={"decode_q": 16},
+        mixed={"decode_q": 48, "prompt_q": 10},
+    )
+    path = tmp_path / "sdar" / "bs16" / "pair.json"
+    path.parent.mkdir(parents=True)
+    point = dict(gpu_uuid="GPU-test", phase_cuda=phase, m2t=32)
+    pair = dict(model="sdar", batch=16,
+                native=dict(point, decoder_q=74), mixedq=dict(point, decoder_q=64))
+    path.write_text(json.dumps(pair))
+    result = report.collect(tmp_path, allow_incomplete=True)["pairs"][0]
+    assert result["native"]["decoder_q"] == 74
+    assert result["native"]["ledger_token_efficiency"] == 32 / 74
+    for arm in ("native", "mixedq"):
+        assert result[arm]["decode_position_q"] == 64
+        assert result[arm]["token_efficiency"] == .5
+    pair["native"]["decoder_q"] = 75
+    path.write_text(json.dumps(pair))
+    with pytest.raises(ValueError, match="Decoder Q ledger cannot be reconciled"):
+        report.collect(tmp_path, allow_incomplete=True)
+
+
 def test_sdar_mixedq_runner_uuid_must_match_handoff(tmp_path):
     point = tmp_path / "bs16"
     (point / "sdar-gsm").mkdir(parents=True)

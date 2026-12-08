@@ -29,6 +29,17 @@ def collect(root, allow_incomplete=False):
                 model_uuids.add(uuid[4:] if uuid.startswith("gpu-") else uuid)
                 if set(row["phase_cuda"]) != set(PHASES):
                     raise ValueError(f"Invalid phase set in {path}")
+                decode_q = sum(row["phase_cuda"][phase]["decode_q"] for phase in PHASES)
+                row["decode_position_q"] = decode_q
+                if (ledger_q := row.get("decoder_q")) is not None:
+                    mixed_prompt_q = row["phase_cuda"]["mixed"]["prompt_q"]
+                    if ledger_q != decode_q and not (
+                        model == "sdar" and arm == "native" and ledger_q == decode_q + mixed_prompt_q
+                    ):
+                        raise ValueError(f"Decoder Q ledger cannot be reconciled in {path}: {arm}")
+                    if row.get("m2t") is not None:
+                        row["ledger_token_efficiency"] = row["m2t"] / ledger_q
+                        row["token_efficiency"] = row["m2t"] / decode_q
             pairs.append(pair)
         if len(model_uuids) > 1:
             raise ValueError(f"{model} sweep uses multiple GPUs")
@@ -44,9 +55,9 @@ def markdown(data):
         f"已验收 {len(data['pairs'])}/10 个同卡配对。"
         "端到端吞吐包含 prefill、decode 和调度；分阶段三列是互斥的 CUDA forward 秒数。",
         "",
-        "| 模型 | BS | 方案 | 端到端 token/s | 加速比 | 墙钟 s | 纯 prefill s | "
+        "| 模型 | BS | 方案 | 端到端 token/s | 加速比 | 请求/s | 墙钟 s | 纯 prefill s | "
         "纯 decode s | 混合 s | TPF | Token efficiency | 解码 Q/forward |",
-        "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for pair in data["pairs"]:
         for arm in ARMS:
@@ -54,12 +65,21 @@ def markdown(data):
             phase_times = [f"{row['phase_cuda'][phase]['cuda_ms']/1000:.2f}" for phase in PHASES]
             tpf = f"{row['tpf']:.2f}" if "tpf" in row else "—"
             efficiency = f"{row['token_efficiency']:.2%}" if "token_efficiency" in row else "—"
-            q = f"{row['decoder_q']/row['decoder_forwards']:.2f}" if "decoder_q" in row else "—"
+            q = (f"{row['decode_position_q']/row['decoder_forwards']:.2f}"
+                 if "decoder_forwards" in row else "—")
             ratio = f"{pair['throughput_ratio']:.3f}×" if arm == "mixedq" else "1.000×"
             cells = [pair["model"], str(pair["batch"]), arm, f"{row['delivered_per_second']:.2f}",
-                     ratio, f"{row['wall_seconds']:.2f}", *phase_times, tpf, efficiency, q]
+                     ratio, f"{row['requests_per_second']:.3f}", f"{row['wall_seconds']:.2f}",
+                     *phase_times, tpf, efficiency, q]
             lines.append("| " + " | ".join(cells) + " |")
-    lines += ["", "— 表示本轮未采集相应解码账本，不能从交付 token 反推。"]
+    lines += [
+        "",
+        "Token efficiency 和解码 Q/forward 只计生成位置的实际 Q。"
+        "原生 SDAR 旧账本在混合 forward 中还计入 prompt Q；"
+        "JSON 保留原始 `decoder_q`，对比使用 `decode_position_q`。",
+        "",
+        "— 表示本轮未采集相应解码账本，不能从交付 token 反推。",
+    ]
     return "\n".join(lines) + "\n"
 
 

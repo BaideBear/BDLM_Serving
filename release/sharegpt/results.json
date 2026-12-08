@@ -30,7 +30,8 @@
           }
         },
         "requests_per_second": 1.4050169588391064,
-        "delivered_per_second": 547.1210130410669
+        "delivered_per_second": 547.1210130410669,
+        "decode_position_q": 12139765
       },
       "mixedq": {
         "queue_sha256": "ca362532b874a2e151903ee5caae349361cfd4f73eb2557ee268e755e1b82c88",
@@ -63,7 +64,9 @@
         "requests_per_second": 2.382731264363218,
         "delivered_per_second": 920.7441365683562,
         "token_efficiency": 0.07370585748597942,
-        "tpf": 24.6970346771229
+        "tpf": 24.6970346771229,
+        "decode_position_q": 5469104,
+        "ledger_token_efficiency": 0.07370585748597942
       },
       "throughput_ratio": 1.6828893693016413
     },
@@ -103,8 +106,10 @@
         },
         "requests_per_second": 2.1127606710007685,
         "delivered_per_second": 466.3774754235202,
-        "token_efficiency": 0.02961067155538402,
-        "tpf": 14.93539360019467
+        "token_efficiency": 0.0316512641979657,
+        "tpf": 14.93539360019467,
+        "decode_position_q": 7756657,
+        "ledger_token_efficiency": 0.02961067155538402
       },
       "mixedq": {
         "queue_sha256": "bc0826b26fcac0ccefc4098f516ba202d68596951f316c76a84946a90a7594e3",
@@ -140,9 +145,92 @@
         "requests_per_second": 2.865071094017199,
         "delivered_per_second": 677.3375008459449,
         "token_efficiency": 0.17227032182697935,
-        "tpf": 24.15460463335248
+        "tpf": 24.15460463335248,
+        "decode_position_q": 1464669,
+        "ledger_token_efficiency": 0.17227032182697935
       },
       "throughput_ratio": 1.452337508862002
+    },
+    {
+      "model": "sdar",
+      "batch": 32,
+      "native": {
+        "queue_sha256": "bc0826b26fcac0ccefc4098f516ba202d68596951f316c76a84946a90a7594e3",
+        "gpu_uuid": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "wall_seconds": 444.857161179,
+        "delivered": 226155,
+        "decoder_forwards": 8529,
+        "m2t": 245412,
+        "decoder_q": 8461152,
+        "t2t": null,
+        "kv_pool_tokens": 34944,
+        "headroom_percent": null,
+        "phase_cuda": {
+          "decode": {
+            "cuda_ms": 15727.814317703247,
+            "decode_q": 300896,
+            "forwards": 556,
+            "prompt_q": 0
+          },
+          "mixed": {
+            "cuda_ms": 352334.526473999,
+            "decode_q": 7613408,
+            "forwards": 7973,
+            "prompt_q": 546848
+          },
+          "prefill": {
+            "cuda_ms": 17453.148754119873,
+            "decode_q": 0,
+            "forwards": 1512,
+            "prompt_q": 74400
+          }
+        },
+        "requests_per_second": 2.3018624613934597,
+        "delivered_per_second": 508.37666499652136,
+        "token_efficiency": 0.03100866481752533,
+        "tpf": 28.773830460780864,
+        "decode_position_q": 7914304,
+        "ledger_token_efficiency": 0.029004561081044284
+      },
+      "mixedq": {
+        "queue_sha256": "bc0826b26fcac0ccefc4098f516ba202d68596951f316c76a84946a90a7594e3",
+        "gpu_uuid": "d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+        "wall_seconds": 290.561700721,
+        "delivered": 243285,
+        "decoder_forwards": 5297,
+        "m2t": 252345,
+        "decoder_q": 1420379,
+        "t2t": 0,
+        "kv_pool_tokens": 34944,
+        "headroom_percent": 0,
+        "phase_cuda": {
+          "decode": {
+            "cuda_ms": 94314.78569984436,
+            "decode_q": 1420379,
+            "forwards": 5297,
+            "prompt_q": 0
+          },
+          "mixed": {
+            "cuda_ms": 0.0,
+            "decode_q": 0,
+            "forwards": 0,
+            "prompt_q": 0
+          },
+          "prefill": {
+            "cuda_ms": 13898.26029586792,
+            "decode_q": 0,
+            "forwards": 915,
+            "prompt_q": 91356
+          }
+        },
+        "requests_per_second": 3.5242084468085286,
+        "delivered_per_second": 837.2920429509892,
+        "token_efficiency": 0.1776603286869209,
+        "tpf": 47.639229752690206,
+        "decode_position_q": 1420379,
+        "ledger_token_efficiency": 0.1776603286869209
+      },
+      "throughput_ratio": 1.64699149390879
     }
   ],
   "unverified": [
@@ -161,10 +249,6 @@
     {
       "model": "llada",
       "batch": 256
-    },
-    {
-      "model": "sdar",
-      "batch": 32
     },
     {
       "model": "sdar",
