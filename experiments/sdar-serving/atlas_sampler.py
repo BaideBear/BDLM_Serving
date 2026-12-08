@@ -135,11 +135,15 @@ class AtlasRequest:
                     gate=copy.deepcopy(self.gate),
                     menu=self.menu(), done=self.done)
 
-    def _project(self, rows, phase):
-        clean = (self.backend.bank.initialized - self.dirty) | set(rows)
-        end = max(rows[-1] + 1, max((r + 1 for r in clean
-                    if r < (rows[-1] // B + 1) * B), default=0))
-        clean = {r for r in clean if r < end}
+    def _project(self, rows, phase, keys=None, end=None):
+        if keys is None:
+            clean = (self.backend.bank.initialized - self.dirty) | set(rows)
+            end = max(rows[-1] + 1, max((r + 1 for r in clean
+                        if r < (rows[-1] // B + 1) * B), default=0))
+            clean = {r for r in clean if r < end}
+        else:
+            # select() already built exactly this read set and end for the call.
+            clean = keys
         return self.backend.project(rows, [self.ids[r] for r in rows], clean, end, phase)
 
     def _plan(self, q):
@@ -211,13 +215,15 @@ class AtlasRequest:
             raise RuntimeError("SDAR head failed to retire within the explicit progress bound")
         # Only the live span is ever read back from this snapshot.
         before, head_before, delivered_before = {r: self.ids[r] for r in self.span()}, self.head, len(self.tokens)
-        rows, sampled = planned if planned is not None else self._call_plan(q)
+        rows, sampled = (planned[0], planned[1]) if planned is not None else self._call_plan(q)
         mask_rows = self.masks(sampled)
         dirty_before = set(self.dirty)
         cold = set(rows) - self.backend.bank.initialized
         phase = ("denoise" if mask_rows else "validation" if set(rows) & dirty_before
                  else "context_initialization" if cold else "refresh")
-        logits, bill = self._project(rows, phase)
+        plan_keys = planned[2] if planned is not None and len(planned) > 2 else None
+        plan_end = planned[3] if planned is not None and len(planned) > 3 else None
+        logits, bill = self._project(rows, phase, plan_keys, plan_end)
         if q == 64:
             if bill["Q"] != len(rows) or (not self.frozen_mixedq and bill["Q"] != 64):
                 raise RuntimeError("Q64 branch failed to project both B32 blocks")

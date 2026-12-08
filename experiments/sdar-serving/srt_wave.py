@@ -47,8 +47,17 @@ class _PaidBackend:
         self.pending = None
 
     def project(self, rows, inputs, clean, end, phase):
-        signature = (tuple(rows), tuple(inputs), frozenset(clean), end)
-        if self.pending is None or self.pending[0] != signature:
+        pending = self.pending
+        if pending is not None:
+            # The controller now forwards the very frozenset select() built, so
+            # the read-set check is an identity test instead of a set compare.
+            held = pending[0]
+            if (held[0] == tuple(rows) and held[1] == tuple(inputs) and held[3] == end
+                    and (held[2] is clean or held[2] == frozenset(clean))):
+                pass
+            else:
+                raise RuntimeError("SDAR controller requested rows without a matching paid projection")
+        else:
             raise RuntimeError("SDAR controller requested rows without a matching paid projection")
         _, logits, prefill = self.pending
         if prefill != (phase == "prefill"):
@@ -140,7 +149,7 @@ class ServingRequest:
             raise RuntimeError("SDAR settlement requires this request's current, complete paid rows")
         self.backend.pending = ((call.rows, call.inputs, call.keys, call.end), logits.unsqueeze(0), False)
         event = self.controller.step(call.requested_q, scores, host_pack,
-                                     (call.rows, call.sampled))
+                                     (call.rows, call.sampled, call.keys, call.end))
         if self.backend.pending is not None or event["F"] != 1 or event["Q"] != len(call.rows):
             raise RuntimeError("SDAR request did not consume its physical projection")
         self.version += 1
