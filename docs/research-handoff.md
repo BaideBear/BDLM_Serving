@@ -1,6 +1,6 @@
 # 单请求预算实验：共识与交接
 
-2026-12-08：[五档固定 Q 的质量实验](../release/fixed_quality/README.md)已启动。
+2026-12-08：[五档固定 Q 的质量实验](../release/fixed_quality/README.md)已完成 40/40 组。
 LLaDA 与 SDAR 在 GSM8K、HumanEval、MBPP full、IFEval 上固定 BS64，
 比较四档块内预算与允许按 FlowBlock 信号进 2B 的 B 档。只给每题第一遍答卷打分；
 以 n164 逐格验收和 n32 离线评分回执为准，不与此前 80 组混合。

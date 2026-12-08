@@ -859,34 +859,164 @@
     "dataset": "ifeval",
     "arm": "q4",
     "total": 541,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "46d3e263d7bd29ea4742b9f0fd97e341ac9ad7d843c898bb4a618c1919dc2bb7",
+    "manifest_sha256": "dfee736950f4e5193ce6b5db3968ef9d2949a92c5179c1b9c935074937c70f11",
+    "first_pass": 541,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "loose": 314,
+      "strict": 297
+    },
+    "empty": 0,
+    "score_receipt_sha256": "eeeebb4aac9be2e533a97a05680fbd915ef9ea25683b36a477c1a1625caf7a1b",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "67ffeee0fcb87c317c5b08a2de85557b4a7e96ada6178aa645b4954fe4b53d49",
+    "instruction_scores": {
+      "loose": {
+        "passed": 561,
+        "total": 834
+      },
+      "strict": {
+        "passed": 540,
+        "total": 834
+      }
+    }
   },
   {
     "model": "sdar",
     "dataset": "ifeval",
     "arm": "q8",
     "total": 541,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "ae00eef148708a5d3358d3799bf14d7f01db2221e145b53c73f3e3b811ca469a",
+    "manifest_sha256": "dfee736950f4e5193ce6b5db3968ef9d2949a92c5179c1b9c935074937c70f11",
+    "first_pass": 541,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "loose": 305,
+      "strict": 292
+    },
+    "empty": 0,
+    "score_receipt_sha256": "a3c22c6e4a600aef3c0f29b137ec09df5739ecee7efd786565bd44be396621ea",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "67ffeee0fcb87c317c5b08a2de85557b4a7e96ada6178aa645b4954fe4b53d49",
+    "instruction_scores": {
+      "loose": {
+        "passed": 548,
+        "total": 834
+      },
+      "strict": {
+        "passed": 530,
+        "total": 834
+      }
+    }
   },
   {
     "model": "sdar",
     "dataset": "ifeval",
     "arm": "q16",
     "total": 541,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "3185b227a95bcf83717608dd892bae20918c4a1103cfb6bb635b1e99d4e2cad3",
+    "manifest_sha256": "dfee736950f4e5193ce6b5db3968ef9d2949a92c5179c1b9c935074937c70f11",
+    "first_pass": 541,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "loose": 313,
+      "strict": 301
+    },
+    "empty": 0,
+    "score_receipt_sha256": "45e22c3bc90f7e0d0920a65f914c2cb526e2f6d8562f690543c72179f581df20",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "67ffeee0fcb87c317c5b08a2de85557b4a7e96ada6178aa645b4954fe4b53d49",
+    "instruction_scores": {
+      "loose": {
+        "passed": 560,
+        "total": 834
+      },
+      "strict": {
+        "passed": 542,
+        "total": 834
+      }
+    }
   },
   {
     "model": "sdar",
     "dataset": "ifeval",
     "arm": "q32",
     "total": 541,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "c3e2496e917e6f129ca3b7b26a2d4ff5a62247c3b88fd6d64ac8cb14eb11c451",
+    "manifest_sha256": "dfee736950f4e5193ce6b5db3968ef9d2949a92c5179c1b9c935074937c70f11",
+    "first_pass": 541,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "loose": 307,
+      "strict": 291
+    },
+    "empty": 0,
+    "score_receipt_sha256": "afe11e150a2354cf893f50fa4ace8d318be315c64d07a5d9f4c41f4716770894",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "67ffeee0fcb87c317c5b08a2de85557b4a7e96ada6178aa645b4954fe4b53d49",
+    "instruction_scores": {
+      "loose": {
+        "passed": 551,
+        "total": 834
+      },
+      "strict": {
+        "passed": 532,
+        "total": 834
+      }
+    }
   },
   {
     "model": "sdar",
     "dataset": "ifeval",
     "arm": "q32-2b",
     "total": 541,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "68257dadded2089173c9327a632222c3c7f5d792332ad274383332423937b163",
+    "manifest_sha256": "dfee736950f4e5193ce6b5db3968ef9d2949a92c5179c1b9c935074937c70f11",
+    "first_pass": 541,
+    "joint_spawn": 1478,
+    "joint_resident": 329,
+    "joint_requests": 407,
+    "eos_writebacks": 2,
+    "scores": {
+      "loose": 303,
+      "strict": 291
+    },
+    "empty": 0,
+    "score_receipt_sha256": "4853a2fed276560cf0a0c62ede56a017e0016d73fb9c7ee77d8f711ced518352",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "67ffeee0fcb87c317c5b08a2de85557b4a7e96ada6178aa645b4954fe4b53d49",
+    "paired_vs_q32": {
+      "metric": "strict",
+      "gained": 16,
+      "lost": 16
+    },
+    "instruction_scores": {
+      "loose": {
+        "passed": 550,
+        "total": 834
+      },
+      "strict": {
+        "passed": 533,
+        "total": 834
+      }
+    }
   }
 ]
