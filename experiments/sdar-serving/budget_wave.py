@@ -26,12 +26,17 @@ def menu_for(state, gains):
     debt = ctrl.dirty & head
     mud = len(masks), len(cold), len(debt)
     quotes = {}
+    default_q = B if B in ctrl.menu() else 2 * B
     for q in ctrl.menu():
+        # With sampled positions present the menu is not mandatory, and an
+        # offer whose (M,U,D,q) cell has no prediction is dropped below. Skip
+        # quoting it: the ordinary call is the expensive part of the menu.
+        if masks and q != default_q and gains.get(*mud, q) is None:
+            continue
         rows, sampled = ctrl._call_plan(q)
         required = ctrl.dirty if ctrl.eos_stop is not None else cold | debt
         closes = not sampled and (ctrl.eos_stop is not None or not masks) and required.issubset(rows)
         quotes[q] = Quote(rows, sampled, (TAIL if rows[-1] >= ctrl.head+B else 0) | (DRAIN if closes else 0))
-    default_q = B if B in quotes else 2 * B
     default = quotes[default_q]
     mandatory = ctrl.eos_stop is not None or all(not item.sampled for item in quotes.values())
     actions = []
