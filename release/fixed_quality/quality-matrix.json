@@ -256,14 +256,36 @@
     "dataset": "mbpp",
     "arm": "q8",
     "total": 500,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "3fbaba6ba6f9ad807da9010b9715f815e993091c3e6c5aa748a8c88244ff019b",
+    "manifest_sha256": "3a5982a2f4308b392eae4336006b3611c296303b9dc026f7335e7ae603a8d621",
+    "first_pass": 500,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 315,
+      "raw": 0
+    },
+    "empty": 0,
+    "score_receipt_sha256": "2a58855da76924eaaf07c99fd4835b07940fdbd48b416adf34d48d52fbcf41c5",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "1c905e8de742d67e73f9bf4cd217d8ccd5e327bfc0f8db9d89077d7551e9cdb6"
   },
   {
     "model": "llada",
     "dataset": "mbpp",
     "arm": "q16",
     "total": 500,
-    "state": "pending"
+    "state": "verified",
+    "outputs_sha256": "5b07f1de126df20e81e5a563f448084a1a084177764ba73c4475feb77aa97344",
+    "manifest_sha256": "3a5982a2f4308b392eae4336006b3611c296303b9dc026f7335e7ae603a8d621",
+    "first_pass": 500,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0
   },
   {
     "model": "llada",

@@ -11,7 +11,7 @@ from release.fixed_quality.score_cell import DATASETS
 
 
 MODELS = {"llada": "LLaDA 2.1-mini", "sdar": "SDAR-8B-Chat-b32"}
-LABELS = {"gsm8k": "GSM8K", "humaneval": "HumanEval", "mbpp": "MBPP full", "ifeval": "IFEval"}
+LABELS = {"gsm8k": "GSM8K", "humaneval": "HumanEval", "mbpp": "MBPP full/test", "ifeval": "IFEval"}
 MANIFESTS = {
     "gsm8k": "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67",
     "humaneval": "4f4ab2c0b81f07a052e48020d7afb9402df89cae337d83786e92ac5a50bb331f",
@@ -145,6 +145,7 @@ def markdown(rows):
     lines = ["# BS64：五档固定 Q 的质量对比", "",
              f"**推理验收 {verified}/{len(rows)}，离线评分 {scored}/{len(rows)}。**",
              "同一题单、最大输出 512 token；只评分首遍答卷。Q=32（2B）仅在允许时升到 Q64。",
+             "MBPP full/test 覆盖官方测试集全部 500 题（题号 11–510）。",
              "`待验收` 不表示失败或零分。", ""]
     for title, normal, ifeval in [
         ("主口径", "audit", "strict"), ("对照口径", "raw", "loose")
