@@ -157,58 +157,49 @@ BATCH_SAMPLE = environ.get("SCHEDULER_SDAR_BATCH_SAMPLE", "1") != "0"
 
 
 def _sample_batch(selected, logits, indptr, chunk=256):
-    """One argmax+softmax and one host copy for the whole wave.
+    """One gather, one argmax+softmax stream and one host copy per wave.
 
-    Each request keeps its own rows: the math is row-wise, so the returned
-    slices are identical to sampling per request. The single host copy carries
-    the draft ids, both 0.9 masks and the per-block fallback picks (decided by
-    the same device topk ``step`` used to run), so ``step`` issues no
-    device-to-host read at all. Requests without sampled positions get ``None``.
+    All sampled rows are indexed once against the wave's logits (in request
+    order) instead of copying per request and concatenating per chunk. The
+    math stays row-wise, so each request's slice is identical to sampling it
+    alone. The single host copy carries the draft ids, both 0.9 masks and the
+    per-block fallback picks (decided by the same device topk ``step`` used to
+    run), so ``step`` issues no device-to-host read at all.
     """
     import torch
     block = _atlas.B
     scores = [None] * len(selected)
     packs = [None] * len(selected)
-    pending, pending_rows = [], 0
-    chunk_ids, chunk_conf = [], []
-
-    def flush():
-        nonlocal pending, pending_rows
-        if not pending:
-            return
-        tensor = torch.cat([piece for _, piece in pending], 0) if len(pending) > 1 else pending[0][1]
-        ids = tensor.argmax(dim=-1)
-        conf = tensor.softmax(dim=-1).gather(-1, ids.unsqueeze(-1)).squeeze(-1)
-        chunk_ids.append(ids)
-        chunk_conf.append(conf)
-        cursor = 0
-        for index, piece in pending:
-            width = piece.shape[0]
-            scores[index] = (ids[cursor:cursor+width].unsqueeze(0),
-                             conf[cursor:cursor+width].unsqueeze(0))
-            cursor += width
-        pending, pending_rows = [], 0
-
+    entries = []  # (request index, flat offset, width)
+    flat = []
     for index, (live, call, _) in enumerate(selected):
         if not call.sampled or not getattr(live.state.backend, "native_block_fallback", False):
             continue
         base = indptr[index]
         rows = call.rows
-        piece = logits[base:base+len(rows)]
-        if call.sampled != rows:
-            idx = torch.tensor([rows.index(p) for p in call.sampled], device=logits.device)
-            piece = piece.index_select(0, idx)
-        if pending_rows + piece.shape[0] > chunk:
-            flush()
-        pending.append((index, piece))
-        pending_rows += piece.shape[0]
-    flush()
-    if not chunk_ids:
+        if call.sampled == rows:
+            picked = [base + k for k in range(len(rows))]
+        else:
+            where = {p: k for k, p in enumerate(rows)}
+            picked = [base + where[p] for p in call.sampled]
+        entries.append((index, len(flat), len(picked)))
+        flat.extend(picked)
+    if not flat:
         return scores, packs
-    all_ids = torch.cat(chunk_ids)
-    all_conf = torch.cat(chunk_conf)
-    width = all_ids.numel()
-
+    device = logits.device
+    index_rows = torch.tensor(flat, device=device, dtype=torch.long)
+    all_ids = torch.empty(len(flat), device=device, dtype=torch.long)
+    all_conf = torch.empty(len(flat), device=device, dtype=logits.dtype)
+    for start in range(0, len(flat), chunk):
+        piece = logits.index_select(0, index_rows[start:start+chunk])
+        ids = piece.argmax(dim=-1)
+        conf = piece.softmax(dim=-1).gather(-1, ids.unsqueeze(-1)).squeeze(-1)
+        all_ids[start:start+chunk] = ids
+        all_conf[start:start+chunk] = conf
+    for index, off, width in entries:
+        scores[index] = (all_ids[off:off+width].unsqueeze(0),
+                         all_conf[off:off+width].unsqueeze(0))
+    width_total = len(flat)
     # Per-block fallback candidates: (request index, block ordinal, conf
     # indices, physical offsets), in the same order ``step`` rebuilds them.
     specs = []
@@ -244,18 +235,17 @@ def _sample_batch(selected, logits, indptr, chunk=256):
         picks = matrix.topk(1, dim=1).indices.squeeze(1).to(torch.int32)
         parts.append(picks)
         for row, spec in enumerate(specs):
-            pick_at.setdefault(spec[0], []).append((spec[1], 3 * width + row))
+            pick_at.setdefault(spec[0], []).append((spec[1], 3 * width_total + row))
     packed = torch.cat(parts).cpu().tolist()
     for index in order:
         size = scores[index][0].numel()
         off = offset_of[index]
         picks_host = None
         if index in pick_at:
-            entries = sorted(pick_at[index])
-            picks_host = [packed[pos] for _, pos in entries]
+            picks_host = [packed[pos] for _, pos in sorted(pick_at[index])]
         packs[index] = (packed[off:off+size],
-                        packed[width+off:width+off+size],
-                        packed[2*width+off:2*width+off+size],
+                        packed[width_total+off:width_total+off+size],
+                        packed[2*width_total+off:2*width_total+off+size],
                         picks_host)
     return scores, packs
 def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
