@@ -200,15 +200,16 @@ def _resident_slots(live, frozen, reuse_committed, prefix=None, *, reuse_slot_en
 
 
 def _write_slots(live, positions, reuse_slot_entries):
+    # WriteSlot is frozen and only depends on (position, slot); a full batch
+    # otherwise allocates one per query row per request per wave.
     slots = live.slots
-    if not reuse_slot_entries:
-        return tuple(WriteSlot(p, slots[p]) for p in positions)
-    writes, cached = [], live.write_slots
+    cache = live.write_slots
+    writes = []
     for p in positions:
         slot = slots[p]
-        entry = cached.get(p)
+        entry = cache.get(p)
         if entry is None or entry.slot != slot:
-            cached[p] = entry = WriteSlot(p, slot)
+            cache[p] = entry = WriteSlot(p, slot)
         writes.append(entry)
     return tuple(writes)
 
