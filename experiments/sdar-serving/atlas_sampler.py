@@ -30,6 +30,7 @@ from bdlm_serving.methods.t2t.unified_rows import Block
 
 B = 32
 MENU = (4, 8, 16, 32)
+_LAW = Law(1, 8)
 PATHS = ("native", "flow2", "uniform")
 CAP = 512
 # Host fast path: the sampler's shape/dtype guards stay on the host, the three
@@ -145,7 +146,7 @@ class AtlasRequest:
         block = Block(self.head, len(rows), frozenset(self.masks(rows)),
                       self.dirty & rows, self.backend.bank.initialized & rows)
         plan = ordinary_call(
-            q, B, (block,), sampling_open=bool(block.masks), law=Law(1, 8),
+            q, B, (block,), sampling_open=bool(block.masks), law=_LAW,
             frontier_width=0, separate_first_visits=True, resample_paid=True,
         )
         if not plan.rows:
@@ -283,6 +284,7 @@ class AtlasRequest:
                      delivered_ids=self.tokens[delivered_before:],
                      gate=gate)
         self.events.append(event)
+        self._block_cache = None
         return event
 
     def _call_plan(self, q):
@@ -299,6 +301,24 @@ class FrozenAtlasRequest(AtlasRequest):
         start = self.head if start is None else start
         return tuple(range(max(start, self.origin), min(start + B, self.end)))
 
+    def _block(self, start=None):
+        """Head (or successor) Block for this decision point.
+
+        The allocator quotes several offers and then executes the chosen one
+        against the same state; rebuilding the Block for each offer is pure
+        duplication. The cache is dropped at the end of every ``step``.
+        """
+        start = self.head if start is None else start
+        cache = getattr(self, "_block_cache", None)
+        if cache is not None and cache[0] == start:
+            return cache[1]
+        span = self.span(start)
+        active = set(span)
+        block = Block(span[0], len(span), self.masks(span),
+                      self.dirty & active, self.backend.bank.initialized & active)
+        self._block_cache = (start, block)
+        return block
+
     def _call_plan(self, q):
         from experiments.t2t.serving_slots.ordered_p.llada_open32 import ordinary
         if q not in self.menu():
@@ -308,10 +328,8 @@ class FrozenAtlasRequest(AtlasRequest):
         rows, sampled = [], []
         for start in ((self.head, self.head+B) if q == 64 else (self.head,)):
             span = self.span(start)
-            active = set(span)
-            block = Block(span[0], len(span), self.masks(span),
-                          self.dirty & active, self.backend.bank.initialized & active)
-            call = ordinary(min(B, q), block, Law(1, 8))
+            block = self._block(start)
+            call = ordinary(min(B, q), block, _LAW)
             rows.extend(span if q == 64 else call.rows)
             sampled.extend(p for p in call.sampled if p in block.masks)
         if not rows:
