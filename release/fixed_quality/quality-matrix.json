@@ -114,7 +114,22 @@
     "dataset": "humaneval",
     "arm": "q4",
     "total": 164,
-    "state": "pending"
+    "state": "scored",
+    "outputs_sha256": "6077daa076b8823bed2694aaa46e7731c998f3b9f26033c15e8484caaad427d0",
+    "manifest_sha256": "4f4ab2c0b81f07a052e48020d7afb9402df89cae337d83786e92ac5a50bb331f",
+    "first_pass": 164,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 126,
+      "raw": 0
+    },
+    "empty": 0,
+    "score_receipt_sha256": "3cd1cb4630cb25ec687049ba1ac0ac5f2e47bc6d1999fe5661995811f4bee61a",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "79901c6f5b59701c465b164aed290fa53abc35abc80a5378fc10f4dac1f9a84c"
   },
   {
     "model": "llada",
