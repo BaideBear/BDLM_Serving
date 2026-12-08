@@ -139,7 +139,8 @@ class ServingRequest:
                 or self.backend.pending is not None or logits.ndim != 2 or logits.shape[0] != len(call.rows)):
             raise RuntimeError("SDAR settlement requires this request's current, complete paid rows")
         self.backend.pending = ((call.rows, call.inputs, call.keys, call.end), logits.unsqueeze(0), False)
-        event = self.controller.step(call.requested_q, scores, host_pack)
+        event = self.controller.step(call.requested_q, scores, host_pack,
+                                     (call.rows, call.sampled))
         if self.backend.pending is not None or event["F"] != 1 or event["Q"] != len(call.rows):
             raise RuntimeError("SDAR request did not consume its physical projection")
         self.version += 1

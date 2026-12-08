@@ -206,12 +206,12 @@ class AtlasRequest:
             self.opened.discard(self.head)
         return retired
 
-    def step(self, q, scores=None, host_pack=None):
+    def step(self, q, scores=None, host_pack=None, planned=None):
         if self.stall >= 8 * B + 2:
             raise RuntimeError("SDAR head failed to retire within the explicit progress bound")
         # Only the live span is ever read back from this snapshot.
         before, head_before, delivered_before = {r: self.ids[r] for r in self.span()}, self.head, len(self.tokens)
-        rows, sampled = self._call_plan(q)
+        rows, sampled = planned if planned is not None else self._call_plan(q)
         mask_rows = self.masks(sampled)
         dirty_before = set(self.dirty)
         cold = set(rows) - self.backend.bank.initialized
@@ -339,13 +339,16 @@ class FrozenAtlasRequest(AtlasRequest):
         """
         start = self.head if start is None else start
         cache = getattr(self, "_block_cache", None)
-        if cache is not None and cache[0] == start:
-            return cache[1]
+        if cache is None:
+            cache = self._block_cache = {}
+        hit = cache.get(start)
+        if hit is not None:
+            return hit
         span = self.span(start)
         active = set(span)
         block = Block(span[0], len(span), self.masks(span),
                       self.dirty & active, self.backend.bank.initialized & active)
-        self._block_cache = (start, block)
+        cache[start] = block
         return block
 
     def _coverage(self, start, block):
