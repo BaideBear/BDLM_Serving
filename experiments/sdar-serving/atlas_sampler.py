@@ -252,7 +252,7 @@ class AtlasRequest:
             # device in the sampler's dtype so ties stay identical.
             count = len(sampled)
             if host_pack is not None:
-                draft, ge_flags, gt_flags = host_pack
+                draft, ge_flags, gt_flags = host_pack[0], host_pack[1], host_pack[2]
                 if not (len(draft) == len(ge_flags) == len(gt_flags) == count):
                     raise RuntimeError("wave sampler pack differs from the frozen rows")
             else:
@@ -267,9 +267,14 @@ class AtlasRequest:
             gate = self._gate_from_flags(sampled, [bool(v) for v in ge_flags], before)
             high = [bool(v) for v in gt_flags]
             # SDAR fallback is per active B32 block, not LLaDA's T2T/write rule.
-            for block in sorted({r // B for r in mask_rows}):
+            picks = host_pack[3] if host_pack is not None and len(host_pack) > 3 else None
+            for block_index, block in enumerate(sorted({r // B for r in mask_rows})):
                 candidates = [i for i, r in enumerate(sampled) if r in mask_rows and r // B == block]
                 take = [i for i in candidates if high[i]]
+                if not take and picks is not None:
+                    # The wave sampler already ran this block's device topk.
+                    offsets = [sampled[i] % B for i in candidates]
+                    take = [candidates[offsets.index(picks[block_index])]]
                 if not take and getattr(self.backend, "native_block_fallback", False):
                     # Keep native topk tie-breaking in physical B32 coordinates.
                     scores = confidence.new_full((B,), -torch.inf)

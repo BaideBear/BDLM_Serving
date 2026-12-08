@@ -160,16 +160,17 @@ def _sample_batch(selected, logits, indptr, chunk=256):
     """One argmax+softmax and one host copy for the whole wave.
 
     Each request keeps its own rows: the math is row-wise, so the returned
-    slices are identical to sampling per request. The packed host copy carries
-    the draft ids and both 0.9 masks, so ``step`` never issues its own
-    device-to-host read. Requests without sampled positions get ``None``.
+    slices are identical to sampling per request. The single host copy carries
+    the draft ids, both 0.9 masks and the per-block fallback picks (decided by
+    the same device topk ``step`` used to run), so ``step`` issues no
+    device-to-host read at all. Requests without sampled positions get ``None``.
     """
     import torch
+    block = _atlas.B
     scores = [None] * len(selected)
     packs = [None] * len(selected)
     pending, pending_rows = [], 0
     chunk_ids, chunk_conf = [], []
-    records = []  # (request index, global offset, width)
 
     def flush():
         nonlocal pending, pending_rows
@@ -206,21 +207,57 @@ def _sample_batch(selected, logits, indptr, chunk=256):
         return scores, packs
     all_ids = torch.cat(chunk_ids)
     all_conf = torch.cat(chunk_conf)
-    packed = torch.cat((all_ids.to(torch.int32),
-                        (all_conf >= .9).to(torch.int32),
-                        (all_conf > .9).to(torch.int32))).cpu().tolist()
     width = all_ids.numel()
-    cursor = 0
-    for index, score in enumerate(scores):
-        if score is None:
-            continue
-        size = score[0].numel()
-        packs[index] = (packed[cursor:cursor+size],
-                        packed[width+cursor:width+cursor+size],
-                        packed[2*width+cursor:2*width+cursor+size])
-        cursor += size
-    return scores, packs
 
+    # Per-block fallback candidates: (request index, block ordinal, conf
+    # indices, physical offsets), in the same order ``step`` rebuilds them.
+    specs = []
+    order = [i for i, score in enumerate(scores) if score is not None]
+    offset_of = {}
+    cursor = 0
+    for index in order:
+        offset_of[index] = cursor
+        cursor += scores[index][0].numel()
+    for index in order:
+        live, call, _ = selected[index]
+        ids_host, mask_id = live.state.ids, live.state.mask_id
+        mask_rows = {p for p in call.sampled if ids_host[p] == mask_id}
+        if not mask_rows:
+            continue
+        blocks = sorted({r // block for r in mask_rows})
+        for ordinal, blk in enumerate(blocks):
+            cand = [k for k, r in enumerate(call.sampled) if r in mask_rows and r // block == blk]
+            offs = [call.sampled[k] % block for k in cand]
+            specs.append((index, ordinal, [offset_of[index] + k for k in cand], offs))
+
+    parts = [all_ids.to(torch.int32),
+             (all_conf >= .9).to(torch.int32),
+             (all_conf > .9).to(torch.int32)]
+    pick_at = {}
+    if specs:
+        device = all_conf.device
+        matrix = all_conf.new_full((len(specs), block), float("-inf"))
+        flat = torch.tensor([row * block + off for row, spec in enumerate(specs) for off in spec[3]],
+                            device=device, dtype=torch.long)
+        take = torch.tensor([i for spec in specs for i in spec[2]], device=device, dtype=torch.long)
+        matrix.view(-1).index_put_((flat,), all_conf.index_select(0, take))
+        picks = matrix.topk(1, dim=1).indices.squeeze(1).to(torch.int32)
+        parts.append(picks)
+        for row, spec in enumerate(specs):
+            pick_at.setdefault(spec[0], []).append((spec[1], 3 * width + row))
+    packed = torch.cat(parts).cpu().tolist()
+    for index in order:
+        size = scores[index][0].numel()
+        off = offset_of[index]
+        picks_host = None
+        if index in pick_at:
+            entries = sorted(pick_at[index])
+            picks_host = [packed[pos] for _, pos in entries]
+        packs[index] = (packed[off:off+size],
+                        packed[width+off:width+off+size],
+                        packed[2*width+off:2*width+off+size],
+                        picks_host)
+    return scores, packs
 def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
     selected = []
     for index, (live, offer) in enumerate(zip(driver.live if lives is None else lives, offers, strict=True)):
