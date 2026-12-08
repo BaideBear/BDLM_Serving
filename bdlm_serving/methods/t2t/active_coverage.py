@@ -7,7 +7,7 @@ select tokens, change an attention mask, or fabricate a verification step.
 from dataclasses import dataclass
 from typing import Optional
 
-from .budget_family import Law, Plan, choose
+from .budget_family import Law, Plan, choose, ranked_mask_and_prefix
 
 
 def _geometry(q, blocks):
@@ -66,6 +66,12 @@ def select_active_rows(q, b, blocks, mandatory, unresolved, prefix, *,
     return Selection(p.rows, False, p)
 
 
+def _drain_choice(coverage, q):
+    """``choose(q, b, dirty, (), (), law)`` without touching masks or prefix."""
+    d = coverage.sorted_dirty[:q]
+    return Plan(tuple(sorted(d)), d, (), (), (), bool(d))
+
+
 @dataclass(frozen=True)
 class OrdinaryCall:
     rows: tuple
@@ -89,6 +95,9 @@ class Coverage:
     rows: tuple = ()
     slots: tuple = ()
     cold_set: frozenset = frozenset()
+    sorted_dirty: tuple = ()
+    sorted_cold: tuple = ()
+    mask_sorted: tuple = ()
 
 
 def prepare_coverage(blocks, b, *, frontier_width, separate_first_visits):
@@ -126,7 +135,24 @@ def prepare_coverage(blocks, b, *, frontier_width, separate_first_visits):
             or dirty & cold_set):
         raise ValueError("Invalid row roles or row outside the admitted spans")
     return Coverage(tuple(spans), frozenset(dirty), frozenset(masks), frozenset(missing),
-                    tuple(cold_set), slots, tuple(rank), rows, slots, cold_set)
+                    tuple(cold_set), slots, tuple(rank), rows, slots, cold_set,
+                    tuple(sorted(dirty)), tuple(sorted(cold_set)), tuple(sorted(masks-dirty)))
+
+
+def choose_from_coverage(coverage, q, b, *, law=Law()):
+    """``choose`` with the q-independent sorts already done."""
+    if type(q) is not int or type(b) is not int or not 0 < q <= 2*b or not isinstance(law, Law):
+        raise ValueError("Invalid budget, block width or allocation law")
+    d = coverage.sorted_dirty[:q]
+    room = q - len(d)
+    c = m = p = ()
+    if room and coverage.sorted_cold:
+        c = coverage.sorted_cold[:room]
+    elif room and (coverage.masks or coverage.dirty) and not coverage.sorted_cold:
+        m, p = ranked_mask_and_prefix(room, b, coverage.mask_sorted, coverage.prefix,
+                                      bool(coverage.masks), law)
+    return Plan(tuple(sorted((*d, *c, *m, *p))), d, c, m, p,
+                bool(d) and not (c or m or p))
 
 
 def select_from_coverage(coverage, q, b, *, sampling_open, law, allow_native=True):
@@ -138,8 +164,8 @@ def select_from_coverage(coverage, q, b, *, sampling_open, law, allow_native=Tru
         raise ValueError("Invalid offer or active span for this model")
     if sampling_open and allow_native and len(coverage.rows) <= q:
         return Selection(coverage.rows, True, None)
-    p = (choose(q, b, coverage.dirty, coverage.masks, coverage.slots, cold=coverage.cold_set, law=law)
-         if sampling_open else choose(q, b, coverage.dirty, (), (), law=law))
+    p = (choose_from_coverage(coverage, q, b, law=law) if sampling_open
+         else _drain_choice(coverage, q))
     return Selection(p.rows, False, p)
 
 
