@@ -100,7 +100,10 @@ def from_llada_mixedq(path, bs):
 
 
 def gpu_key(uuid):
-    return uuid.lower().removeprefix("gpu-") if uuid else None
+    if not uuid:
+        return None
+    uuid = uuid.lower()
+    return uuid[4:] if uuid.startswith("gpu-") else uuid
 
 
 def verify_handoff(handoff, receipt):

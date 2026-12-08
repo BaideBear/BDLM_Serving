@@ -25,7 +25,8 @@ def collect(root, allow_incomplete=False):
                 raise ValueError(f"Wrong pair identity in {path}")
             for arm in ARMS:
                 row = pair[arm]
-                model_uuids.add(row["gpu_uuid"].lower().removeprefix("gpu-"))
+                uuid = row["gpu_uuid"].lower()
+                model_uuids.add(uuid[4:] if uuid.startswith("gpu-") else uuid)
                 if set(row["phase_cuda"]) != set(PHASES):
                     raise ValueError(f"Invalid phase set in {path}")
             pairs.append(pair)
