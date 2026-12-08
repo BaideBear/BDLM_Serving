@@ -20,6 +20,11 @@ def first_answers(manifest, receipt, rows, decode):
             and receipt["summary"]["measurement"]["completed_requests"] == count
             and len(rows) == count):
         raise ValueError("receipt, workload or formal output count mismatch")
+    return align_answers(manifest, rows, decode)
+
+
+def align_answers(manifest, rows, decode):
+    n = manifest["count"]
     answers = []
     for i, row in enumerate(sorted(rows, key=lambda row: row["ordinal"])):
         sample = manifest["samples"][i % n]

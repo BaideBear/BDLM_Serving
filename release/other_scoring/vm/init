@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+export PATH=/usr/local/bin:/usr/bin:/bin
+mount -t proc -o nosuid,nodev,noexec proc /proc
+mount -t sysfs -o ro,nosuid,nodev,noexec sys /sys
+mount -t devtmpfs -o nosuid,noexec devtmpfs /dev
+exec </dev/null >/dev/hvc0 2>&1
+mount -t squashfs -o ro,nosuid,nodev,noexec /dev/vdb /input
+mount -t tmpfs -o nosuid,nodev,noexec,size=64m,mode=1777 tmpfs /tmp
+mkdir -p /dev/shm
+mount -t tmpfs -o nosuid,nodev,noexec,size=16m,mode=1777 tmpfs /dev/shm
+mount -t cgroup2 cgroup2 /sys/fs/cgroup
+echo '+memory +pids +cpu' >/sys/fs/cgroup/cgroup.subtree_control
+mkdir /sys/fs/cgroup/scorer
+echo 536870912 >/sys/fs/cgroup/scorer/memory.max
+echo 64 >/sys/fs/cgroup/scorer/pids.max
+echo '100000 100000' >/sys/fs/cgroup/scorer/cpu.max
+export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/
+export BDLM_EVAL_GUEST=1
+[ ! -f /input/smoke ] || set -- --smoke
+ulimit -n 128
+ulimit -f 32768
+(
+    echo 0 >/sys/fs/cgroup/scorer/cgroup.procs
+    exec setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs \
+        --bounding-set=-all timeout --kill-after=5 900 python /entry.py "$@" < /input/samples.jsonl
+) && echo 'BDLM_SCORER_EXIT=0' || echo 'BDLM_SCORER_EXIT=1'
+exec python -c 'import ctypes,time; ctypes.CDLL(None).reboot(0x4321FEDC); time.sleep(900)'

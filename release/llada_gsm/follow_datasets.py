@@ -42,6 +42,8 @@ def main():
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--gpu", choices=(0, 4), type=int, required=True)
     p.add_argument("--after-pid", type=int, required=True)
+    p.add_argument("--task", choices=("mbpp", "ifeval"),
+                   help="Run one new dataset lane without replaying completed datasets")
     a = p.parse_args()
     root = a.root.resolve(strict=True)
     code = root / "code"
@@ -58,7 +60,7 @@ def main():
 
     env = dict(os.environ, SDAR_RUNTIME=str(a.runtime),
                LLADA_GSM_MIXEDQ_CODE_ROOT=str(a.sealed_root))
-    for task in ("humaneval", "mbpp", "ifeval"):
+    for task in ((a.task,) if a.task else ("humaneval", "mbpp", "ifeval")):
         workload = (a.manifests / f"{task}.json").resolve(strict=True)
         manifest = read(workload)
         if manifest["task"] != task:
