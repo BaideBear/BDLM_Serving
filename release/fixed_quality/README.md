@@ -38,6 +38,18 @@ prefill。本轮 SDAR 基础代码从 `1d8236c6` 派生，LLaDA 冻结调度器�
   tokenizer 文件放 `tokenizers/{llada,sdar}`。`venv` 的包版本与源码摘要单独记录。
   原始答卷只保留在受控运行目录，不上 Git。
 
+## 汇总
+
+[当前质量表](QUALITY.md)随经核验的进度更新。`report.py` 对照 n164 的
+验收回执、n32 的评分回执及题单，生成同版 Markdown 与 JSON，不包含答卷：
+
+```bash
+bash release/fixed_quality/snapshot_report.sh N164_ROOT N32_ROOT /path/to/report
+```
+
+最终发布加 `--require-complete`，不足 40 组即报错。校验固定档位、题单与
+答卷指纹、评分器、tokenizer、完整题号和逐题布尔裁决；跨块另列执行计数。
+
 ## 评分
 
 采用正式 80 组 v2 的双列口径。GSM8K 报原样官方裁决和数值规范化后用同一

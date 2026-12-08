@@ -1,0 +1,447 @@
+[
+  {
+    "model": "llada",
+    "dataset": "gsm8k",
+    "arm": "q4",
+    "total": 1319,
+    "state": "scored",
+    "outputs_sha256": "457d176bec141f5084f26f3f441a7515be4f19b62eaa77712c4b52e74e0ef14d",
+    "manifest_sha256": "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67",
+    "first_pass": 1319,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 1168,
+      "raw": 1157
+    },
+    "empty": 0,
+    "score_receipt_sha256": "8258050a4dc7ff6c7c777afb09b727804f43d6fa934f1f3847114c2c1ad33997",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "c22b81bccaaebfd1123be296e8b3c3dca3ddc704c46b70bf4a50603bb627e197"
+  },
+  {
+    "model": "llada",
+    "dataset": "gsm8k",
+    "arm": "q8",
+    "total": 1319,
+    "state": "scored",
+    "outputs_sha256": "4b9f17beeac00e2a6a6435ad4e5fb217e4aadae807dd7d60ed5def4536e1b5a2",
+    "manifest_sha256": "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67",
+    "first_pass": 1319,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 1158,
+      "raw": 1147
+    },
+    "empty": 0,
+    "score_receipt_sha256": "5ac781f11489972a21efa2019da291670b4e8b4367cd9970ccd8845ecaedb0af",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "c22b81bccaaebfd1123be296e8b3c3dca3ddc704c46b70bf4a50603bb627e197"
+  },
+  {
+    "model": "llada",
+    "dataset": "gsm8k",
+    "arm": "q16",
+    "total": 1319,
+    "state": "scored",
+    "outputs_sha256": "f7ef212243c4c339054df7a670a399ac1860d1f1df5d1fb9d7d2b8a2f13f8d81",
+    "manifest_sha256": "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67",
+    "first_pass": 1319,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 1162,
+      "raw": 1152
+    },
+    "empty": 0,
+    "score_receipt_sha256": "3901511123ca294ee726e3743f8b776be483125ecb0fe84cf1bb427fbb97392c",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "c22b81bccaaebfd1123be296e8b3c3dca3ddc704c46b70bf4a50603bb627e197"
+  },
+  {
+    "model": "llada",
+    "dataset": "gsm8k",
+    "arm": "q32",
+    "total": 1319,
+    "state": "scored",
+    "outputs_sha256": "2a1cbac9ee6a91a41ecd4abf2b70542eb1e470e3d2e5e01c5177b927d2318d5c",
+    "manifest_sha256": "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67",
+    "first_pass": 1319,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 1187,
+      "raw": 1178
+    },
+    "empty": 0,
+    "score_receipt_sha256": "ef491959261936e1e46ebe46625f0e080475510375a56afae6d3d0732e3e8c47",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "c22b81bccaaebfd1123be296e8b3c3dca3ddc704c46b70bf4a50603bb627e197"
+  },
+  {
+    "model": "llada",
+    "dataset": "gsm8k",
+    "arm": "q32-2b",
+    "total": 1319,
+    "state": "scored",
+    "outputs_sha256": "9243acc0cb08c7b6bef3d9c7c0d9d1d08f0836f6a406fa04d3fa1e86454cde2f",
+    "manifest_sha256": "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67",
+    "first_pass": 1319,
+    "joint_spawn": 7770,
+    "joint_resident": 19094,
+    "joint_requests": 1344,
+    "eos_writebacks": 91,
+    "scores": {
+      "audit": 1197,
+      "raw": 1185
+    },
+    "empty": 0,
+    "score_receipt_sha256": "0a4af104cdc6e4c291814fd56f8a75341c8a1b81bbeaa7343c70a2c10696b1ca",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "c22b81bccaaebfd1123be296e8b3c3dca3ddc704c46b70bf4a50603bb627e197"
+  },
+  {
+    "model": "llada",
+    "dataset": "humaneval",
+    "arm": "q4",
+    "total": 164,
+    "state": "pending"
+  },
+  {
+    "model": "llada",
+    "dataset": "humaneval",
+    "arm": "q8",
+    "total": 164,
+    "state": "pending"
+  },
+  {
+    "model": "llada",
+    "dataset": "humaneval",
+    "arm": "q16",
+    "total": 164,
+    "state": "pending"
+  },
+  {
+    "model": "llada",
+    "dataset": "humaneval",
+    "arm": "q32",
+    "total": 164,
+    "state": "scored",
+    "outputs_sha256": "0c101492ecd3fd3b7b6dfba9bf1a9cfaee32d1d580d6d080ec7aa5aa00495b6d",
+    "manifest_sha256": "4f4ab2c0b81f07a052e48020d7afb9402df89cae337d83786e92ac5a50bb331f",
+    "first_pass": 164,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 125,
+      "raw": 0
+    },
+    "empty": 0,
+    "score_receipt_sha256": "4df79fdbfd3cab0e6840454a23bd550db25d09ad2c452d596d16a19fc8716d52",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "79901c6f5b59701c465b164aed290fa53abc35abc80a5378fc10f4dac1f9a84c"
+  },
+  {
+    "model": "llada",
+    "dataset": "humaneval",
+    "arm": "q32-2b",
+    "total": 164,
+    "state": "scored",
+    "outputs_sha256": "e9bfa70ebc1b49d3182e9792aa284457ecd140e4c4ec7f06e85f136fc5e5af47",
+    "manifest_sha256": "4f4ab2c0b81f07a052e48020d7afb9402df89cae337d83786e92ac5a50bb331f",
+    "first_pass": 164,
+    "joint_spawn": 2726,
+    "joint_resident": 5742,
+    "joint_requests": 256,
+    "eos_writebacks": 6,
+    "scores": {
+      "audit": 119,
+      "raw": 0
+    },
+    "empty": 0,
+    "score_receipt_sha256": "7028acc06fd066182080b1947dc973a08773648741afefa42a6f2477f3119277",
+    "tokenizer_sha256": "0a1db22fe3dfb28f9b2be6d87f472af371b50235d7f5366ecac14b52ff8c002b",
+    "scorer_source_sha256": "79901c6f5b59701c465b164aed290fa53abc35abc80a5378fc10f4dac1f9a84c"
+  },
+  {
+    "model": "llada",
+    "dataset": "mbpp",
+    "arm": "q4",
+    "total": 500,
+    "state": "pending"
+  },
+  {
+    "model": "llada",
+    "dataset": "mbpp",
+    "arm": "q8",
+    "total": 500,
+    "state": "pending"
+  },
+  {
+    "model": "llada",
+    "dataset": "mbpp",
+    "arm": "q16",
+    "total": 500,
+    "state": "pending"
+  },
+  {
+    "model": "llada",
+    "dataset": "mbpp",
+    "arm": "q32",
+    "total": 500,
+    "state": "pending"
+  },
+  {
+    "model": "llada",
+    "dataset": "mbpp",
+    "arm": "q32-2b",
+    "total": 500,
+    "state": "pending"
+  },
+  {
+    "model": "llada",
+    "dataset": "ifeval",
+    "arm": "q4",
+    "total": 541,
+    "state": "pending"
+  },
+  {
+    "model": "llada",
+    "dataset": "ifeval",
+    "arm": "q8",
+    "total": 541,
+    "state": "pending"
+  },
+  {
+    "model": "llada",
+    "dataset": "ifeval",
+    "arm": "q16",
+    "total": 541,
+    "state": "pending"
+  },
+  {
+    "model": "llada",
+    "dataset": "ifeval",
+    "arm": "q32",
+    "total": 541,
+    "state": "pending"
+  },
+  {
+    "model": "llada",
+    "dataset": "ifeval",
+    "arm": "q32-2b",
+    "total": 541,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "gsm8k",
+    "arm": "q4",
+    "total": 1319,
+    "state": "scored",
+    "outputs_sha256": "fbbf1bd62ec985294e532b4fcbd0ebd2c7ff30996cd4a700f3729aecceadcece",
+    "manifest_sha256": "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67",
+    "first_pass": 1319,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 1179,
+      "raw": 186
+    },
+    "empty": 0,
+    "score_receipt_sha256": "2b9d6bce8dcdb72687f7b855f6f963cee188f14b45de44b50870d02a630d240f",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "c22b81bccaaebfd1123be296e8b3c3dca3ddc704c46b70bf4a50603bb627e197"
+  },
+  {
+    "model": "sdar",
+    "dataset": "gsm8k",
+    "arm": "q8",
+    "total": 1319,
+    "state": "scored",
+    "outputs_sha256": "bb4265250f09e0e84befae2b62daaacc2a24f4ef42dd18cdcb1a9153d13e2efc",
+    "manifest_sha256": "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67",
+    "first_pass": 1319,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 1160,
+      "raw": 182
+    },
+    "empty": 0,
+    "score_receipt_sha256": "c031061866abe978bf053d448d35b27fe8fdee2ee9e7cf255faa10f3aaac8fda",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "c22b81bccaaebfd1123be296e8b3c3dca3ddc704c46b70bf4a50603bb627e197"
+  },
+  {
+    "model": "sdar",
+    "dataset": "gsm8k",
+    "arm": "q16",
+    "total": 1319,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "gsm8k",
+    "arm": "q32",
+    "total": 1319,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "gsm8k",
+    "arm": "q32-2b",
+    "total": 1319,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "humaneval",
+    "arm": "q4",
+    "total": 164,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "humaneval",
+    "arm": "q8",
+    "total": 164,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "humaneval",
+    "arm": "q16",
+    "total": 164,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "humaneval",
+    "arm": "q32",
+    "total": 164,
+    "state": "scored",
+    "outputs_sha256": "df75ba538570bd35e4eaa0a37aaf7a88bc328b84cbac7e6944c90f4e429f1d2a",
+    "manifest_sha256": "4f4ab2c0b81f07a052e48020d7afb9402df89cae337d83786e92ac5a50bb331f",
+    "first_pass": 164,
+    "joint_spawn": 0,
+    "joint_resident": 0,
+    "joint_requests": 0,
+    "eos_writebacks": 0,
+    "scores": {
+      "audit": 123,
+      "raw": 86
+    },
+    "empty": 0,
+    "score_receipt_sha256": "5b9c6ba2875f57c67b177922cc92172834f3a11025ad0df9304823d9f1b24d87",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "79901c6f5b59701c465b164aed290fa53abc35abc80a5378fc10f4dac1f9a84c"
+  },
+  {
+    "model": "sdar",
+    "dataset": "humaneval",
+    "arm": "q32-2b",
+    "total": 164,
+    "state": "scored",
+    "outputs_sha256": "0a6f1a5a7b77c2d9ee537c86ffc2aed76564b97375f9faa3817a3a364e869bc1",
+    "manifest_sha256": "4f4ab2c0b81f07a052e48020d7afb9402df89cae337d83786e92ac5a50bb331f",
+    "first_pass": 164,
+    "joint_spawn": 549,
+    "joint_resident": 208,
+    "joint_requests": 234,
+    "eos_writebacks": 6,
+    "scores": {
+      "audit": 111,
+      "raw": 76
+    },
+    "empty": 0,
+    "score_receipt_sha256": "3fd732503a6a48026d4a4ec0e985ab7d76d64d6ab5e4d1d956a79c60de45bd4d",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "scorer_source_sha256": "79901c6f5b59701c465b164aed290fa53abc35abc80a5378fc10f4dac1f9a84c"
+  },
+  {
+    "model": "sdar",
+    "dataset": "mbpp",
+    "arm": "q4",
+    "total": 500,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "mbpp",
+    "arm": "q8",
+    "total": 500,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "mbpp",
+    "arm": "q16",
+    "total": 500,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "mbpp",
+    "arm": "q32",
+    "total": 500,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "mbpp",
+    "arm": "q32-2b",
+    "total": 500,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "ifeval",
+    "arm": "q4",
+    "total": 541,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "ifeval",
+    "arm": "q8",
+    "total": 541,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "ifeval",
+    "arm": "q16",
+    "total": 541,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "ifeval",
+    "arm": "q32",
+    "total": 541,
+    "state": "pending"
+  },
+  {
+    "model": "sdar",
+    "dataset": "ifeval",
+    "arm": "q32-2b",
+    "total": 541,
+    "state": "pending"
+  }
+]

@@ -4,6 +4,8 @@
 LLaDA 与 SDAR 在 GSM8K、HumanEval、MBPP full、IFEval 上固定 BS64，
 比较四档块内预算与允许按 FlowBlock 信号进 2B 的 B 档。只给每题第一遍答卷打分；
 以 n164 逐格验收和 n32 离线评分回执为准，不与此前 80 组混合。
+[质量表](../release/fixed_quality/QUALITY.md)分列原样与归一/抽取口径，并记录
+真实双块执行；[汇总脚本](../release/fixed_quality/snapshot_report.sh)可从两边回执复算。
 
 2026-12-08：[真实测试集 GSM8K 正式结果](../release/GSM8K_PROGRESS.md)。
 SDAR Mixed-Q 与原生均采用 greedy；旧随机版本只留作历史。LLaDA Mixed-Q 仍为 10%。
