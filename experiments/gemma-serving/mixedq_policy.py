@@ -110,13 +110,19 @@ class TimeSlice:
     context: str = "prompt32"
     phase: str = "budget_slice"
 
+    def __post_init__(self):
+        # The policy touches keys/values hundreds of times per wave; rebuilding
+        # them from ``points`` each time dominated the planner's host budget.
+        object.__setattr__(self, "_keys", tuple(point.total_q for point in self.points))
+        object.__setattr__(self, "_values", tuple(point.p50_ms for point in self.points))
+
     @property
     def keys(self) -> tuple[int, ...]:
-        return tuple(point.total_q for point in self.points)
+        return self._keys
 
     @property
     def values(self) -> tuple[float, ...]:
-        return tuple(point.p50_ms for point in self.points)
+        return self._values
 
 
 @runtime_checkable

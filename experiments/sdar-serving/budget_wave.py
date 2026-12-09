@@ -109,10 +109,11 @@ def advance(driver, policy, gains, *, reserve=False):
     decision = policy.plan_menus(menus, quoted_defaults=defaults, rids=ids)
     actions = decision["actions"]
     picked = []
-    for rid, action, choices, menu, safe in zip(ids, actions, quotes, menus, defaults, strict=True):
+    offers = [{a.offer for a in (*menu, safe)} for menu, safe in zip(menus, defaults, strict=True)]
+    for rid, action, choices, allowed in zip(ids, actions, quotes, offers, strict=True):
         offer = action["offer"]
         quote = choices[offer]
-        if (action["rid"] != rid or offer not in {a.offer for a in (*menu, safe)}
+        if (action["rid"] != rid or offer not in allowed
                 or (action["quoted_rows"], action["flags"]) != (len(quote.rows), quote.flags)):
             raise RuntimeError("allocator action does not match live SDAR quote")
         picked.append(quote)
