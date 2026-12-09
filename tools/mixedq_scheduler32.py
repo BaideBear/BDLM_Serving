@@ -713,8 +713,13 @@ class BudgetPolicy:
                         probes_per_mask=self.native_price.probes_per_mask):
                     raise RuntimeError("native price search changed the decision or TimeDB coverage")
             price_fallback = best is None and "over_capacity" not in coverage
-        if not self.price_search or price_fallback:
+        allow_dp = os.environ.get("SDAR_PLAN_DP", "0") == "1"
+        if (not self.price_search or price_fallback) and allow_dp:
             best, coverage = solve(menus, row_limit=row_limit, lookup=self.lookup, bound_rows=self.bound_rows)
+        elif (not self.price_search or price_fallback) and best is None:
+            # DP removed: the price search must answer; an unsupported menu falls
+            # through to the same safe actions the FIFO policy uses.
+            coverage = coverage if isinstance(coverage, dict) else {}
         solver_ms = elapsed(start)
         shadow = {}
         if audit_price:
