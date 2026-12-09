@@ -30,6 +30,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from os import environ
 from itertools import combinations
 from math import ceil, inf, isfinite
 from statistics import median
@@ -714,26 +715,37 @@ class EdgeR2Policy:
                 lookup_cache[key] = self.lookup(rows, flags, active_concurrency=active_concurrency)
             return lookup_cache[key]
 
-        priced, coverage = solve_priced(
-            converted,
-            row_limit=row_limit,
-            lookup=cached_lookup,
-        )
-        price_fallback = priced is None and "over_capacity" not in coverage
-        if price_fallback:
-            best, coverage = solve(
+        # An uncovered concurrency has no TimeDB bracket at all: every lookup is
+        # unsupported, so both solvers can only return None and the wave is
+        # decided by the no-clock fallback. Skip that provably discarded work.
+        fast_no_clock = (environ.get("SDAR_PLAN_FAST", "1") == "1"
+                         and not timing_slice.points
+                         and not self.timedb.blocked_any()
+                         and self.allow_no_clock_fallback)
+        if fast_no_clock:
+            best, coverage, safe_actions = None, {"missing_batch_gain_only": 1}, None
+            price_fallback = False
+        else:
+            priced, coverage = solve_priced(
                 converted,
                 row_limit=row_limit,
                 lookup=cached_lookup,
-                bound_rows=True,
             )
-        else:
-            best = priced
-        safe_actions = (frozen_safe_actions(converted, block_rows=self.model_block_rows)
-                        if quoted_defaults is None else [
-                            frozen_safe_action(menu, block_rows=self.model_block_rows, quoted_default=quote)
-                            for menu, quote in zip(converted, quoted_defaults, strict=True)
-                        ])
+            price_fallback = priced is None and "over_capacity" not in coverage
+            if price_fallback:
+                best, coverage = solve(
+                    converted,
+                    row_limit=row_limit,
+                    lookup=cached_lookup,
+                    bound_rows=True,
+                )
+            else:
+                best = priced
+            safe_actions = (frozen_safe_actions(converted, block_rows=self.model_block_rows)
+                            if quoted_defaults is None else [
+                                frozen_safe_action(menu, block_rows=self.model_block_rows, quoted_default=quote)
+                                for menu, quote in zip(converted, quoted_defaults, strict=True)
+                            ])
         actions = best.actions if best is not None else safe_actions
         fallback_reason = None if best is not None else "no_supported_runtime"
         missing_time_slice = not timing_slice.points
