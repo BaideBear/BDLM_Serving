@@ -5,6 +5,7 @@ prefix. This smoke driver audits physical KV writes instead of benchmarking.
 """
 
 from bisect import bisect_left
+import atexit
 from dataclasses import dataclass, field, replace
 from functools import partial
 from itertools import accumulate, islice
@@ -214,6 +215,27 @@ def _write_slots(live, positions, reuse_slot_entries):
     return tuple(writes)
 
 
+
+_DIRTY_PROBE = {"requests": 0, "with_dirty_ctx": 0, "dirty_rows": 0, "waves": 0}
+
+
+def _dirty_probe(state, stop):
+    """Count dirty context rows that today's read map excludes (debug only)."""
+    dirty = state.dirty
+    count = sum(1 for p in dirty if p < stop)
+    _DIRTY_PROBE["requests"] += 1
+    _DIRTY_PROBE["dirty_rows"] += count
+    if count:
+        _DIRTY_PROBE["with_dirty_ctx"] += 1
+
+
+def _dirty_probe_dump():
+    if environ.get("SDAR_DIRTY_PROBE") == "1":
+        print("dirty_probe", _DIRTY_PROBE, flush=True)
+
+
+atexit.register(_dirty_probe_dump)
+
 def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=False, share_joint_reads=False,
                      setwise_slot_checks=False, reuse_read_prefix=False, reuse_slot_entries=False,
                      sealed_active_window=False):
@@ -234,6 +256,8 @@ def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=Fals
             residents = _resident_slots(live, frozen, reuse_committed, prefix, reuse_slot_entries=reuse_slot_entries)
         receipt_type = RequestReceipt if prefix is None else CommittedRequestReceipt
         prefix_option = {} if prefix is None else {"committed_prefix": prefix}
+        if environ.get("SDAR_DIRTY_PROBE") == "1":
+            _dirty_probe(state, state.head + B)
         item = receipt_type(
             request_id=state.spec.request_id,
             requested_q=effective,

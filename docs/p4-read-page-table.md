@@ -136,3 +136,37 @@ Recommendation: option 1, gated behind `MIXEDQ_PT_READS=1`, with the acceptance
 gate being byte-identical outputs on the 1024-request BS256 queue plus a
 200-wave audit that the effective read set (page-table slice minus sentinels)
 equals today's `reads`.
+
+## Negative result: the page-table view cannot drop the host list (2026-12-09)
+
+Probe on the full BS256 run (`SDAR_DIRTY_PROBE=1`, 147.77 s, same trajectory):
+of 195,553 request-projections, **186,137 (95.2%)** carry dirty context rows
+that today's read map excludes; 319,294 rows in total, i.e. 1.6 per projection.
+
+That breaks the page-table idea as designed: the slice `table[owner, :stop]`
+contains those rows, and they must be *removed*, not masked - a key with a
+dummy slot still contributes an attention score, so zeroing the slot does not
+reproduce "row absent". Compaction needs the list of valid positions, which is
+the O(context) host structure we were trying to delete. Keeping the rows is a
+semantic change.
+
+Conclusion: the read-map materialisation is intrinsic to the sparse read
+semantics (95% of projections are sparse). The remaining lever is to make the
+per-position work cheap, not to delete it - see the compact-array alternative:
+
+## Compact-array read map (replaces P4)
+
+Today: `resident` is a tuple of `ResidentSlot` objects; `_resolve_read` pays
+~224 ns/position (attribute access + set membership + append).
+
+Alternative: the receipt carries `head` (all positions below it are resident),
+the current block's paid positions (<= 32), the dirty set, and the slot array.
+Then
+
+    positions = [p for p in range(head) if p not in dirty] + [paid block rows < stop, minus dirty]
+    slots = [slots[p] for p in positions]
+
+is two int-only comprehensions (~50 ns/position) and also removes
+`_resident_slots`' 41.8 us object build. Measured ceiling: resolve 56 us ->
+~12 us at context 250 (x4.7), i.e. ~7 ms/wave, plus row_receipt's object layer.
+Gate: FAST mode only, byte-identical outputs, `MIXEDQ_COMPACT_READS=1`.
