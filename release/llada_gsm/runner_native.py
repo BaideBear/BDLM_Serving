@@ -132,6 +132,7 @@ def run_native(*, workload_path: str | Path, checkpoint: str | Path, output: str
         "max_total_tokens": max_total_tokens,
         "disable_radix_cache": True, "random_seed": 20261206,
         "attention_backend": "flashinfer",
+        "disable_cuda_graph": plan.batch < 16,
         "dllm_algorithm": ALGORITHM,
         "dllm_algorithm_config": str(algorithm_config),
     }

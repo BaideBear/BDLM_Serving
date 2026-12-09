@@ -1,8 +1,9 @@
 """Finite FIFO: cover the evaluation split first, then cycle to full batches."""
 
 from heapq import nlargest
+import os
 
-MIN_REQUESTS = {16: 16, 32: 32, 64: 250, 128: 500, 256: 1000}
+MIN_REQUESTS = {1: 16, 2: 16, 4: 16, 8: 16, 16: 16, 32: 32, 64: 250, 128: 500, 256: 1000}
 
 
 def resident_kv_bound(prompt_lengths, batch, cap, *, alignment=1):
@@ -21,6 +22,11 @@ def measurement_count(unique_count, batch):
         raise ValueError("the evaluation split must be nonempty")
     if type(batch) is not int or batch not in MIN_REQUESTS:
         raise ValueError("unsupported batch")
+    if batch < 16 and os.environ.get("MIXEDQ_MEASUREMENT_COUNT"):
+        count = int(os.environ["MIXEDQ_MEASUREMENT_COUNT"])
+        if count <= 0 or count % batch:
+            raise ValueError("tiny-batch measurement count must be a positive multiple of batch")
+        return count
     count = max(unique_count, MIN_REQUESTS[batch])
     return (count + batch - 1) // batch * batch
 

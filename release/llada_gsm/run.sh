@@ -28,7 +28,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ $ARM == native || $ARM == mixedq ]] || { usage; exit 2; }
-[[ $BATCH =~ ^(16|32|64|128|256)$ ]] || { usage; exit 2; }
+[[ $BATCH =~ ^(1|2|4|8|16|32|64|128|256)$ ]] || { usage; exit 2; }
 [[ $GPU == 0 || $GPU == 4 ]] || { usage; exit 2; }
 [[ -n $WORKLOAD && -n $CHECKPOINT && -n $OUTPUT ]] || { usage; exit 2; }
 [[ -f $WORKLOAD ]] || { echo "workload is not a file: $WORKLOAD" >&2; exit 2; }

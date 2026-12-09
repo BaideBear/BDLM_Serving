@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 gpu=${1:?0|4}; bs=${2:?16|32|64|128|256}; out=${3:?absolute new run directory}
-[[ $gpu =~ ^(0|4)$ && $bs =~ ^(16|32|64|128|256)$ && $out == /* && ! -e $out ]]
+[[ $gpu =~ ^(0|4)$ && $bs =~ ^(1|2|4|8|16|32|64|128|256)$ && $out == /* && ! -e $out ]]
 root=${SDAR_ROOT:?}
 runtime=${SDAR_RUNTIME:?}
 src=${SDAR_MIXEDQ_SOURCE:?staged repository root}

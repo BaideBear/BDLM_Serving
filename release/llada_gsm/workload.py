@@ -16,11 +16,12 @@ from dataclasses import asdict, dataclass
 from hashlib import sha256
 import importlib
 import json
+import os
 from pathlib import Path
 from typing import Any, Mapping
 
 CAP = 512
-BATCHES = (16, 32, 64, 128, 256)
+BATCHES = (1, 2, 4, 8, 16, 32, 64, 128, 256)
 GSM8K_UNIQUE = 1319
 EOS_ID = 156892
 MASK_ID = 156895
@@ -110,6 +111,17 @@ def load_workload(path: str | Path, *, expected_unique: int | None = GSM8K_UNIQU
     if not isinstance(rows, list) or not rows:
         raise WorkloadError("workload top level must contain a nonempty 'samples' list")
     manifest: Mapping[str, Any] | None = None
+    if raw.get("schema") == "sharegpt-serving-workload/v1":
+        rows = raw.get("samples")
+        if not isinstance(rows, list) or not rows or raw.get("count") != len(rows):
+            raise WorkloadError("ShareGPT manifest has no samples or a count mismatch")
+        if len({r.get("task_id") for r in rows}) != len(rows):
+            raise WorkloadError("ShareGPT manifest has duplicate task IDs")
+        return Workload(samples=tuple(
+            Sample(index=i, task_id=str(r["task_id"]), prompt=str(r["prompt"]),
+                   reference=r.get("reference", {"scoring": "not_applicable"}),
+                   seed=int(r.get("seed", 17000 + i))) for i, r in enumerate(rows)),
+            payload_sha256=sha256(path.read_bytes()).hexdigest(), source=str(path), manifest=raw)
     other = raw.get("schema") == "other-scoring-workload/v1"
     if other:
         from release.eval_manifest import checked
@@ -275,6 +287,8 @@ def build_queue(workload: Workload, tokenizer, *, batch: int,
     if cap != CAP:
         raise WorkloadError("formal GSM8K speed cap is exactly 512")
     expected_warmup = max(256, 2 * batch)
+    if batch < 16 and os.environ.get("MIXEDQ_WARMUP_COUNT"):
+        expected_warmup = int(os.environ["MIXEDQ_WARMUP_COUNT"])
     if warmup_count is None:
         warmup_count = expected_warmup
     if warmup_count != expected_warmup:
@@ -313,7 +327,10 @@ def build_queue(workload: Workload, tokenizer, *, batch: int,
     if len({row.rid for row in (*warmup, *measurement)}) != warmup_count + count:
         raise WorkloadError("request IDs are not unique")
     first_ids = {row.task_id for row in measurement if row.first_pass}
-    if first_ids != set(workload.task_ids) or len(first_ids) != workload.unique_count:
+    if batch < 16 and os.environ.get("MIXEDQ_MEASUREMENT_COUNT"):
+        if len(first_ids) != count:
+            raise WorkloadError("the tiny first pass must cover the measured subset once")
+    elif first_ids != set(workload.task_ids) or len(first_ids) != workload.unique_count:
         raise WorkloadError("the formal first pass does not cover the workload exactly once")
     lengths = [len(row.input_ids) for row in measurement]
     return QueuePlan(warmup=warmup, measurement=measurement, count=count,

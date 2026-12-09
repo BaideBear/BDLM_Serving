@@ -18,6 +18,7 @@ raw text length.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+import os
 from hashlib import sha256
 import importlib
 import json
@@ -26,7 +27,7 @@ from typing import Any, Mapping, Sequence
 
 CAP = 512
 WARMUP_REQUESTS = 256
-BATCHES = (16, 32, 64, 128, 256)
+BATCHES = (1, 2, 4, 8, 16, 32, 64, 128, 256)
 GSM8K_UNIQUE = 1319
 
 # The current formal queue table.  The adapter still reads the value from
@@ -108,6 +109,17 @@ def load_workload(path: str | Path, *, expected_unique: int | None = GSM8K_UNIQU
         raise WorkloadError(f"workload is not JSON: {path}: {exc}") from exc
     if not isinstance(raw, Mapping):
         raise WorkloadError("workload top level must be a JSON object")
+    if raw.get("schema") == "sharegpt-serving-workload/v1":
+        rows = raw.get("samples")
+        if not isinstance(rows, list) or not rows or raw.get("count") != len(rows):
+            raise WorkloadError("ShareGPT manifest has no samples or a count mismatch")
+        if len({r.get("task_id") for r in rows}) != len(rows):
+            raise WorkloadError("ShareGPT manifest has duplicate task IDs")
+        return Workload(samples=tuple(
+            Sample(index=i, task_id=str(r["task_id"]), prompt=str(r["prompt"]),
+                   reference=r.get("reference"), seed=int(r.get("seed", 17000 + i)))
+            for i, r in enumerate(rows)),
+            payload_sha256=sha256(path.read_bytes()).hexdigest(), source=str(path), manifest=raw)
     other = False
     if raw.get("schema") == "other-scoring-workload/v1":
         from release.eval_manifest import checked
@@ -195,8 +207,9 @@ def measurement_count(unique_count: int, batch: int) -> int:
         raise WorkloadError(
             f"measurement count {count} is not a multiple of batch {batch}"
         )
+    tiny = batch < 16 and os.environ.get("MIXEDQ_MEASUREMENT_COUNT")
     minimum = max(unique_count, module.MIN_REQUESTS[batch])
-    if count < minimum or count - minimum >= batch:
+    if not tiny and (count < minimum or count - minimum >= batch):
         raise WorkloadError(
             f"measurement count {count} is not the smallest complete-batch cover of {unique_count}"
         )
@@ -342,9 +355,12 @@ def _tokenize(tokenizer, prompt: str) -> tuple[tuple[int, ...], int]:
 
 def build_queue(workload: Workload, tokenizer, *, batch: int,
                 warmup_count: int = WARMUP_REQUESTS, cap: int = CAP) -> QueuePlan:
+    tiny = batch < 16 and os.environ.get("MIXEDQ_MEASUREMENT_COUNT")
     if batch not in BATCHES:
         raise WorkloadError(f"batch must be one of {BATCHES}")
-    if warmup_count != WARMUP_REQUESTS:
+    if batch < 16 and os.environ.get("MIXEDQ_WARMUP_COUNT"):
+        warmup_count = int(os.environ["MIXEDQ_WARMUP_COUNT"])
+    if warmup_count != WARMUP_REQUESTS and not (batch < 16):
         raise WorkloadError("the registered SDAR formal warmup is exactly 256 requests")
     if cap != CAP:
         raise WorkloadError("the formal serving cap is exactly 512 new tokens")
@@ -387,7 +403,10 @@ def build_queue(workload: Workload, tokenizer, *, batch: int,
     if len({row.rid for row in (*warmup, *measurement)}) != warmup_count + count:
         raise WorkloadError("warmup and measurement request IDs are not unique")
     first_pass_ids = {row.task_id for row in measurement if row.first_pass}
-    if first_pass_ids != set(workload.task_ids) or len(first_pass_ids) != workload.unique_count:
+    if tiny:
+        if len(first_pass_ids) != count:
+            raise WorkloadError("the tiny first pass must cover the measured subset once")
+    elif first_pass_ids != set(workload.task_ids) or len(first_pass_ids) != workload.unique_count:
         raise WorkloadError("the first formal pass does not cover every workload task exactly once")
     if any(row.ordinal >= workload.unique_count and row.first_pass for row in measurement):
         raise WorkloadError("a padded batch ordinal was marked as first pass")

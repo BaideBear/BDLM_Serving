@@ -7,7 +7,7 @@ run=$1
 export GPU=$2
 shift 2
 for n in "$@"; do
-  case "$n" in 16|32|64|128|256) ;; *) exit 2 ;; esac
+  case "$n" in 1|2|4|8|16|32|64|128|256) ;; *) exit 2 ;; esac
 done
 root=/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201
 deps=/data1/project_data/gx-loopep-20261119/fastenv

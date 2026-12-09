@@ -36,7 +36,7 @@ PY
 )
 mkdir "$dest"
 for bs in "$@"; do
-    [[ $bs =~ ^(16|32|64|128|256)$ ]]
+    [[ $bs =~ ^(1|2|4|8|16|32|64|128|256)$ ]]
     run=$dest/bs$bs
     if ! bash "$src/release/sdar_gsm/run_gsm_$arm.sh" "$gpu" "$bs" "$run"; then
         python3 - "$run" <<'PY'
