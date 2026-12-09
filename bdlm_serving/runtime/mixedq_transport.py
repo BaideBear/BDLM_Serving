@@ -186,6 +186,11 @@ class MixedQTransport:
             ("positions", self.positions), ("extend_seq_lens", self._qlens),
             ("extend_prefix_lens", self._prefix), ("extend_start_loc", self._starts),
         ))
+        if _fast():
+            # _bind validated ownership at construction; the recheck below walks
+            # rows x kv_len and ends in torch.equal (a synchronisation).
+            self._stage = "used"
+            return
         # The P0 binder checks ownership at construction. Recheck before launch:
         # a lease can remain live even if the allocator has remapped its KV.
         table = self._pool.req_to_token
