@@ -2,6 +2,12 @@
 from contextlib import contextmanager, nullcontext
 
 from .mixedq_backends import GroupedAttention
+
+
+def _fast() -> bool:
+    """Throughput mode: skip the per-wave ownership echo (see docs/host-perf)."""
+    import os
+    return os.environ.get("SCHEDULER_SDAR_FAST") == "1"
 from .mixedq_timing import detailed_forward
 
 
@@ -194,7 +200,11 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
     ownership, pending_ownership = None, None
     if bind_clock is not None:
         bind_clock.mark("bind_host_checks")
-    if prompt_owners is not None:
+    if _fast():
+        # The receipt comes from live controller state and begin_forward no
+        # longer rechecks it; skip the ownership echo here as well.
+        ownership, pending_ownership, matches = None, None, True
+    elif prompt_owners is not None:
         matches = _check_prompt_device_ownership(
             fb, lengths, positions, writes, owners, table, async_uploads=packed_prompt_metadata)
     elif ownership_plan is None:
