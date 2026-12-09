@@ -312,6 +312,10 @@ def run_mixedq(
         warmup = fifo.run_fifo(
             plan.warmup_requests(), backend, max_active=plan.batch,
         )
+        if os.environ.get("SDAR_GC_OFF") == "1":
+            import gc
+            gc.collect()
+            gc.disable()
         import importlib as _il
         _srt_wave = _il.import_module("experiments.sdar-serving.srt_wave")
         _srt_wave.FORWARD_EVENTS = []
