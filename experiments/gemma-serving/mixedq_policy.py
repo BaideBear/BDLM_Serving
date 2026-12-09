@@ -31,6 +31,7 @@ from bisect import bisect_left
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from os import environ
+import sys
 from itertools import combinations
 from math import ceil, inf, isfinite
 from statistics import median
@@ -52,6 +53,7 @@ from bdlm_serving.runtime.mixedq_budget_solver import (
 EDGE_R2_PROVENANCE = "archive/mixedq-llada-edge-r2-20261206@f632bff"
 FROZEN_BASE_ALLOCATOR = "bdlm_serving.runtime.mixedq_budget_solver.solve_priced"
 FROZEN_DP_FALLBACK = "bdlm_serving.runtime.mixedq_budget_solver.solve"
+_WARNED_UNSUPPORTED = False
 REAL_ENTRY = "tools/mixedq_scheduler32:main"
 REAL_LAUNCH_ENTRY = "tools/mixedq_serving_speed_matrix.sh:main"
 REAL_LAUNCH_COMMAND = (
@@ -203,11 +205,16 @@ class StaticTimeDB:
             )
         if not self._slices:
             raise PolicyInputError("TimeDB has no samples")
+        self._blends: dict[int, TimeSlice] = {}
         self._blocked_any = bool(blocked_map)
 
     def slice_for(self, concurrency: int) -> TimeSlice:
         if concurrency in self._slices:
             return self._slices[concurrency]
+        if environ.get("MIXEDQ_CROSS_N", "1") == "1":
+            blended = self._blend_slice(concurrency)
+            if blended is not None:
+                return blended
         # The archived allocator treats an uncovered active n as an empty slice.
         return TimeSlice(
             concurrency=concurrency,
@@ -215,6 +222,67 @@ class StaticTimeDB:
             context="missing",
             phase="missing",
         )
+
+    @staticmethod
+    def _q_value(timing_slice: TimeSlice, q: int):
+        """Linear value at q inside the slice support, else None."""
+        keys, values = timing_slice.keys, timing_slice.values
+        index = bisect_left(keys, q)
+        if index < len(keys) and keys[index] == q:
+            return values[index]
+        if 0 < index < len(keys):
+            left, right = keys[index - 1], keys[index]
+            return values[index - 1] + (q - left) / (right - left) * (values[index] - values[index - 1])
+        return None
+
+    def _blend_slice(self, concurrency: int) -> TimeSlice | None:
+        """Neighbour interpolation across measured batches.
+
+        Exact slices are served from ``_slices`` first; an uncovered n takes the
+        two bracketing measured batches and blends their Q-interpolated p50 on
+        the shared Q support. n outside the measured range clamps to the nearest
+        measured batch. Blocked Q values stay blocked if either side blocks them.
+        """
+        measured = sorted(self._slices)
+        if not measured:
+            return None
+        if concurrency <= measured[0]:
+            lo = hi = measured[0]
+            weight = 0.0
+        elif concurrency >= measured[-1]:
+            lo = hi = measured[-1]
+            weight = 0.0
+        else:
+            lo = max(item for item in measured if item < concurrency)
+            hi = min(item for item in measured if item > concurrency)
+            weight = (concurrency - lo) / (hi - lo)
+        if concurrency in self._blends:
+            return self._blends[concurrency]
+        left, right = self._slices[lo], self._slices[hi]
+        low_q = max(left.keys[0], right.keys[0])
+        high_q = min(left.keys[-1], right.keys[-1])
+        if low_q >= high_q:
+            return None
+        grid = sorted({q for q in left.keys if low_q <= q <= high_q}
+                      | {q for q in right.keys if low_q <= q <= high_q})
+        points = []
+        for q in grid:
+            a, b = self._q_value(left, q), self._q_value(right, q)
+            if a is None or b is None:
+                continue
+            points.append(TimePoint(q, (1.0 - weight) * a + weight * b))
+        if len(points) < 2:
+            return None
+        blended = TimeSlice(
+            concurrency=concurrency,
+            points=tuple(points),
+            blocked=frozenset(left.blocked | right.blocked),
+            calibration_error_ms=max(left.calibration_error_ms, right.calibration_error_ms),
+            context=f"blend:{lo}+{hi}",
+            phase=left.phase if left.phase == right.phase else "head_or_joint",
+        )
+        self._blends[concurrency] = blended
+        return blended
 
     def blocked_any(self) -> bool:
         return self._blocked_any
@@ -722,6 +790,7 @@ class EdgeR2Policy:
                          and not timing_slice.points
                          and not self.timedb.blocked_any()
                          and self.allow_no_clock_fallback)
+        allow_dp = environ.get("SDAR_PLAN_DP", "0") == "1"
         if fast_no_clock:
             best, coverage, safe_actions = None, {"missing_batch_gain_only": 1}, None
             price_fallback = False
@@ -732,7 +801,7 @@ class EdgeR2Policy:
                 lookup=cached_lookup,
             )
             price_fallback = priced is None and "over_capacity" not in coverage
-            if price_fallback:
+            if price_fallback and allow_dp:
                 best, coverage = solve(
                     converted,
                     row_limit=row_limit,
@@ -741,6 +810,12 @@ class EdgeR2Policy:
                 )
             else:
                 best = priced
+                if price_fallback:
+                    global _WARNED_UNSUPPORTED
+                    if not _WARNED_UNSUPPORTED:
+                        _WARNED_UNSUPPORTED = True
+                        print("mixedq: price solver found no supported vector; "
+                              "falling back without the DP", file=sys.stderr)
             safe_actions = (frozen_safe_actions(converted, block_rows=self.model_block_rows)
                             if quoted_defaults is None else [
                                 frozen_safe_action(menu, block_rows=self.model_block_rows, quoted_default=quote)
