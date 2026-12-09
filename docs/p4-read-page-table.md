@@ -94,3 +94,21 @@ near 250 positions this reproduces the profiled 14.5 ms/wave
 
 Conclusion: no amount of rewriting the scan removes it; only dropping the
 materialisation (page-table view) does.
+
+## Exact implementation point (code inspection)
+
+The consumer is `GroupedAttention` (`bdlm_serving/runtime/mixedq_backends.py:51`).
+FAST mode still feeds it `reads` (the per-group slot lists), and
+`_packed_triton_metadata` flattens them into one Python tuple per wave:
+
+    values = (*qptr, *kptr, *(slot for group in self.reads for slot in group), *zeros)
+    torch.tensor(values, dtype=torch.int32).to(device, non_blocking=True)
+
+At ~250 positions x 189 requests that is ~47k ints built on the host and
+uploaded every wave - the tx_attach cost. The page-table version replaces
+`reads` with `(owner_rows, seq_lens)` and builds the same metadata from
+`table[owner_rows, :max_k]` (already device-resident), keeping `kptr` from
+`seq_lens` and `qptr` unchanged. `_bind_layout` already holds
+`fb.req_to_token_pool.req_to_token` and `owners`, so no new plumbing is needed;
+the work is confined to `GroupedAttention.__init__/_packed_triton_metadata`
+plus the two call sites in `_bind_layout`.
