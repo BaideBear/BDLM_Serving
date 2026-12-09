@@ -316,6 +316,8 @@ class AtlasRequest:
         self._block_cache = None
         self._coverage_cache = None
         self._menu_cache = None
+        self._span_cache = None
+        self._span_set_cache = None
         return event
 
     def _call_plan(self, q):
@@ -330,7 +332,24 @@ class FrozenAtlasRequest(AtlasRequest):
 
     def span(self, start=None):
         start = self.head if start is None else start
-        return tuple(range(max(start, self.origin), min(start + B, self.end)))
+        cache = getattr(self, "_span_cache", None)
+        if cache is None:
+            cache = self._span_cache = {}
+        hit = cache.get(start)
+        if hit is None:
+            hit = cache[start] = tuple(range(max(start, self.origin), min(start + B, self.end)))
+        return hit
+
+    def span_set(self, start=None):
+        """Cached set view of ``span``; the allocator asks for it per offer."""
+        start = self.head if start is None else start
+        cache = getattr(self, "_span_set_cache", None)
+        if cache is None:
+            cache = self._span_set_cache = {}
+        hit = cache.get(start)
+        if hit is None:
+            hit = cache[start] = frozenset(self.span(start))
+        return hit
 
     def _block(self, start=None):
         """Head (or successor) Block for this decision point.
@@ -347,7 +366,7 @@ class FrozenAtlasRequest(AtlasRequest):
         if hit is not None:
             return hit
         span = self.span(start)
-        active = set(span)
+        active = self.span_set(start)
         block = Block(span[0], len(span), self.masks(span),
                       self.dirty & active, self.backend.bank.initialized & active)
         cache[start] = block
@@ -436,7 +455,8 @@ class FrozenAtlasRequest(AtlasRequest):
             covered.update(coverage.rank[:len(p.mask)])
             if block.masks and not p.drain_only:
                 sampled = sampled or bool(p.cold) or bool(p.mask) or bool(p.prefix)
-        required = (self.dirty & set(self.span(self.head))) | (set(self.span(self.head)) - self.backend.bank.initialized)
+        head_span = self.span_set(self.head)
+        required = (self.dirty & head_span) | (head_span - self.backend.bank.initialized)
         return total, last, required <= covered, sampled
 
     def _quote_stats(self, q):
