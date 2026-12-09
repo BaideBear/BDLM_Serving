@@ -1,0 +1,66 @@
+# P4 design note: read side on the persistent page table
+
+## Why
+
+BS256 replay profile (run-prof256c, steady waves >=128 active):
+
+| stage | ms/wave |
+|---|---:|
+| driver_forward (GPU wait included) | 84.3 |
+| model launch | 12.0 |
+| menu (quoting) | 11.2 |
+| execute (sampling + settle) | 9.6 |
+| build_plan | 8.1 |
+| row_receipt | 6.4 |
+| step | 5.2 |
+| tx_attach | 4.6 |
+| select | 3.2 |
+| call_plan / planner | 1.5 / 1.0 |
+
+build_plan + row_receipt + tx_attach = 19.1 ms/wave, and each of them walks or
+materialises O(context) data per request: the resident tuple, the per-group
+read map (positions + slots), and the FA2 metadata upload. Verified neutral
+work: `SDAR_FAST_READS` removed one of the two walks and moved nothing
+(147.38 s, same trajectory), so the cost is the *materialised read map and its
+upload*, not the walk.
+
+## What
+
+Attention consumes KV locations from SGLang's persistent page table
+(`req_to_token_pool.req_to_token[req_pool_idx, :seq_len]`) instead of a
+per-wave `positions/slots` pair per group.
+
+- receipt keeps: query_positions, writes, block_start/head_end, kv_epoch,
+  seq_len; resident stays only for the strict validations.
+- plan groups keep: request_index, kind, query_positions, and a
+  (req_pool_idx, start, stop) read view instead of materialised arrays.
+- bind: hands the page-table view to the FA2 metadata builder; the upload
+  becomes a slice of an existing device tensor (or nothing when the table is
+  already resident), not a fresh 150k-int64 buffer per wave.
+
+## Gates
+
+1. Byte-for-byte: same outputs on the 1024-request BS256 queue as 147.33 s run
+   (951 / 1,505,055 / 249,371) plus identical per-wave read sets on a sampled
+   200-wave audit against the current `_resolve_read`.
+2. Wall: must beat 147.33 s by more than the 1% noise band, and must not change
+   any budget decision.
+3. Applies to both models: the receipt/plan path is shared with LLaDA; the
+   read view must be model-agnostic.
+
+## Risks
+
+- The FA2 metadata builder is inside the SGLang patch; the change must land in
+  `integrations/sglang/0002-bdlm-mixedq-transport.patch` and in the installed
+  tree on n164, with a reinstall step.
+- Dirty/unpermitted rows and stale epochs currently appear as `excluded` in the
+  read map; the page-table view must preserve that exclusion or prove it can
+  never fire in FAST mode.
+- KV reclaim/rebind changes slots; the view must be invalidated by the lease
+  generation that already exists on the request pool.
+
+## Estimated
+
+~10-12 ms/wave (about 10 s on the 942-wave run): 147.3 -> ~137 s, and it is the
+only remaining single item above the noise floor. P2/P3 are now estimated at
+1-3 s each and need paired repeats to confirm.
