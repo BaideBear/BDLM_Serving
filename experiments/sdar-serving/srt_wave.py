@@ -285,6 +285,7 @@ class _WaveRecorder:
     def __init__(self):
         self.events = []
         self.header = None
+        self.model_pairs = []
 
     def begin(self, header):
         self.header = header
@@ -295,8 +296,14 @@ class _WaveRecorder:
         self.events.append((name, perf_counter_ns()))
 
     def call(self, forward, batch):
+        import torch
         self.mark("x_model_submit")
+        start = torch.cuda.Event(enable_timing=True)
+        end = torch.cuda.Event(enable_timing=True)
+        start.record()
         value = forward(batch)
+        end.record()
+        self.model_pairs.append((start, end))
         self.mark("x_model_return")
         return value
 
@@ -316,8 +323,17 @@ def _wave_timing_dump():
     if not _WAVE_TIMING_PATH or not _WAVE_TIMING_ROWS:
         return
     import json
+    model_ms = None
+    if _WAVE_RECORDER is not None and _WAVE_RECORDER.model_pairs:
+        try:
+            import torch
+            torch.cuda.synchronize()
+            model_ms = sum(a.elapsed_time(b) for a, b in _WAVE_RECORDER.model_pairs)
+        except Exception:
+            model_ms = None
     with open(_WAVE_TIMING_PATH, "w", encoding="utf-8") as handle:
-        json.dump({"rows": _WAVE_TIMING_ROWS, "advance": _ADVANCE_ROWS}, handle)
+        json.dump({"rows": _WAVE_TIMING_ROWS, "advance": _ADVANCE_ROWS,
+                   "model_cuda_ms": model_ms}, handle)
 
 
 atexit.register(_wave_timing_dump)
