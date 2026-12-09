@@ -159,7 +159,8 @@ def advance(driver, policy, gains, *, reserve=False):
     if probe:
         tick3 = perf_counter_ns()
         driver.budget_wave_marks = (
-            (tick1 - tick0) / 1e6, (tick2 - tick1) / 1e6, (tick3 - tick2) / 1e6)
+            (tick1 - tick0) / 1e6, (tick2 - tick1) / 1e6, (tick3 - tick2) / 1e6,
+            int(decision["actual_q"]))
     selected, events, plan = wave.execute(driver, [a["offer"] for a in actions], reserve=reserve,
                                            quotes=picked)
     for quote, (_, call, _), event in zip(picked, selected, events, strict=True):

@@ -182,8 +182,9 @@ def _backend_class():
             self.synchronize()
             if marked:
                 probe4 = probe_clock()
-                menu_ms, solve_ms, validate_ms = getattr(
-                    self.driver, "budget_wave_marks", (0.0, 0.0, 0.0))
+                marks = getattr(self.driver, "budget_wave_marks", (0.0, 0.0, 0.0, 0))
+                menu_ms, solve_ms, validate_ms = marks[:3]
+                decision_q = marks[3] if len(marks) > 3 else 0
                 open_total = getattr(self, "open_ms_total", 0.0)
                 open_delta = open_total - getattr(self, "_open_seen", 0.0)
                 self._open_seen = open_total
@@ -194,7 +195,7 @@ def _backend_class():
                     settle_ms=(probe3 - probe2) / 1e6,
                     sync_ms=(probe4 - probe3) / 1e6,
                     menu_ms=menu_ms, solve_ms=solve_ms, validate_ms=validate_ms,
-                    open_ms=open_delta))
+                    open_ms=open_delta, q=decision_q))
             if self.timed is not None:
                 self.timed[1].record()
                 self.timed[1].synchronize()
