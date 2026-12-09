@@ -170,3 +170,21 @@ is two int-only comprehensions (~50 ns/position) and also removes
 `_resident_slots`' 41.8 us object build. Measured ceiling: resolve 56 us ->
 ~12 us at context 250 (x4.7), i.e. ~7 ms/wave, plus row_receipt's object layer.
 Gate: FAST mode only, byte-identical outputs, `MIXEDQ_COMPACT_READS=1`.
+
+## Negative result: compact arrays only buy 18% (2026-12-09)
+
+Implemented `_compact_read_map` (contiguous prefix + paid block rows, no
+ResidentSlot objects) and benchmarked it against `_resolve_read` on the same
+580-position state: **128.4 us -> 105.7 us (-18%)**, identical positions/slots.
+The per-element cost is the Python comprehension itself (~100-200 ns/element),
+not the object layer, so dropping the objects does not move the needle.
+
+To actually beat it the read set has to stay vectorised all the way into the
+tensor builder (`numpy` slice -> `torch.from_numpy` in
+`GroupedAttention._packed_triton_metadata`), which changes the `ReadMap`
+contract (array fields instead of tuples) and the validation equality checks.
+Estimated ~20-25 us/request at context 250 (~5x), i.e. ~4-5 ms/wave - real but
+no longer the 10 s item this note originally estimated.
+
+Status: reverted; the read side stays as is until the vectorised contract is
+designed with the LLaDA path (which shares `ReadMap`) in mind.
