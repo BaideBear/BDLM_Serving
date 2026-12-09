@@ -9,12 +9,26 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import atexit
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Mapping
 
 from .runner_common import combine_phases, output_rows, write_json, write_jsonl
 from .workload import QueuePlan
+
+_ADVANCE_TRACE = os.environ.get("SDAR_WAVE_TIMING")
+_ADVANCE_ROWS: list[dict] = []
+
+
+def _dump_advance_rows():
+    if not _ADVANCE_TRACE or not _ADVANCE_ROWS:
+        return
+    with open(f"{_ADVANCE_TRACE}.advance.json", "w", encoding="utf-8") as handle:
+        json.dump({"rows": _ADVANCE_ROWS}, handle)
+
+
+atexit.register(_dump_advance_rows)
 
 
 def _digest(path: str | Path) -> str:
@@ -84,16 +98,25 @@ def _backend_class():
             fifo = importlib.import_module("experiments.gemma-serving.native_fifo")
             if not active or tuple(map(id, active)) != tuple(map(id, self.driver.live)):
                 raise RuntimeError("FIFO and SGLang rosters differ")
+            marked = _ADVANCE_TRACE is not None
+            if marked:
+                import time
+                probe_clock = time.perf_counter_ns
+                probe0 = probe_clock()
             if self.timed is not None:
                 import time
                 prefill_tick = time.perf_counter_ns()
             self.driver.prefill()
+            if marked:
+                probe1 = probe_clock()
             if self.timed is not None:
                 self.prefill_wall_ms += (time.perf_counter_ns()-prefill_tick)/1e6
                 self.timed[0].record()
             decision, _, events, _ = self.budget.advance(
                 self.driver, self.policy, self.gains, reserve=True,
             )
+            if marked:
+                probe2 = probe_clock()
             completed = []
             wave_t2t = 0
             for live, event in zip(active, events):
@@ -120,7 +143,17 @@ def _backend_class():
                         prefill_q=ctrl.prefill["Q"],
                     ))
             self.t2t_total += wave_t2t
+            if marked:
+                probe3 = probe_clock()
             self.synchronize()
+            if marked:
+                probe4 = probe_clock()
+                _ADVANCE_ROWS.append(dict(
+                    forward=int(self.driver.physical_forwards), active=len(active),
+                    prefill_ms=(probe1 - probe0) / 1e6,
+                    execute_ms=(probe2 - probe1) / 1e6,
+                    settle_ms=(probe3 - probe2) / 1e6,
+                    sync_ms=(probe4 - probe3) / 1e6))
             if self.timed is not None:
                 self.timed[1].record()
                 self.timed[1].synchronize()
