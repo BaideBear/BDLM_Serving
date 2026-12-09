@@ -263,6 +263,10 @@ class RequestReceipt:
     kv_epoch: int
     writes: tuple[WriteSlot, ...]
     resident: tuple[ResidentSlot, ...] = ()
+    # Filled by the caller when it already resolved this request's head read
+    # map (same walk that produced ``resident``); build_plan reuses it instead
+    # of walking the resident tuple a second time.
+    read_cache: object = None
     tail_state: TailState = TailState.CLOSED
     tail_end: int | None = None
     allow_dirty_reads: bool = False
@@ -995,6 +999,13 @@ def _base_groups(receipt: MixedQReceipt) -> tuple[_BaseGroup, ...]:
         joint_read = None
         if head and tail and isinstance(receipt, SharedJointReadReceipt):
             joint_read = _resolve_read(request, request.tail_end, reuse_prefix=reuse_prefix)
+        cached = request.read_cache
+        if (head and cached is not None and cached.end == request.head_end
+                and not reuse_prefix and joint_read is None):
+            head_read = cached
+            groups.append(_BaseGroup(
+                request_index, request.request_id, "head", head, head_read))
+            head = ()
         if head:
             if joint_read is None:
                 head_read = _resolve_read(request, request.head_end, reuse_prefix=reuse_prefix)

@@ -5,7 +5,7 @@ prefix. This smoke driver audits physical KV writes instead of benchmarking.
 """
 
 from bisect import bisect_left
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import partial
 from itertools import accumulate, islice
 from os import environ
@@ -234,7 +234,7 @@ def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=Fals
             residents = _resident_slots(live, frozen, reuse_committed, prefix, reuse_slot_entries=reuse_slot_entries)
         receipt_type = RequestReceipt if prefix is None else CommittedRequestReceipt
         prefix_option = {} if prefix is None else {"committed_prefix": prefix}
-        receipts.append(receipt_type(
+        item = receipt_type(
             request_id=state.spec.request_id,
             requested_q=effective,
             tail_state="open" if tail else "closed",
@@ -250,7 +250,13 @@ def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=Fals
             allow_dirty_reads=not frozen,
             sampler_eligible=bool(call.sampled),
             **prefix_option,
-        ))
+        )
+        if environ.get("SDAR_FAST_READS", "0") == "1" and prefix is None:
+            # Resolve the head read map while the receipt is still local; the
+            # planner would otherwise walk the same resident tuple again.
+            from .mixedq_plan import _resolve_read
+            item = replace(item, read_cache=_resolve_read(item, item.head_end))
+        receipts.append(item)
     if reuse_read_prefix:
         receipt_class = SetwiseJointReadPrefixReceipt if share_joint_reads else SetwiseReadPrefixReceipt
     elif setwise_slot_checks:
