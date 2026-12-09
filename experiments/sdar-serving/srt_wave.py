@@ -397,7 +397,8 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
         import torch
         from torch.profiler import ProfilerActivity
         _parts = _TRACE_SPEC.split(":")
-        with torch.profiler.profile(activities=[ProfilerActivity.CUDA]) as prof:
+        with torch.profiler.profile(activities=[ProfilerActivity.CUDA],
+                                    record_shapes=True) as prof:
             logits, plan = driver.forward(jobs, selected=selected)
         prof.export_chrome_trace(_parts[2] if len(_parts) > 2 else _parts[1])
         _TRACE_STATE["done"] = True
