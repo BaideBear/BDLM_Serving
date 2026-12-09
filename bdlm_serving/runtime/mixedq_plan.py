@@ -902,34 +902,58 @@ def validate_receipt(receipt: MixedQReceipt) -> tuple[QCheck, ...]:
 
 
 def _resolve_read(request: RequestReceipt, end: int, *, reuse_prefix=False) -> ReadMap:
-    position_to_slot: dict[int, int] = {}
+    """Read map in position order without the dict+sort round trip.
+
+    ``resident`` and ``writes`` are both position-sorted by construction, so a
+    single filtered pass plus a two-way merge yields the same ordered
+    positions/slots the archived implementation produced by sorting a dict.
+    """
     excluded: list[ExcludedSlot] = []
     written = {write.position for write in request.writes
                if 0 <= write.position < end}
     prefix = getattr(request, "committed_prefix", None)
     active_rows = request.resident[len(prefix.residents):] if prefix is not None else request.resident
+    keep_positions: list[int] = []
+    keep_slots: list[int] = []
     for resident in active_rows:
-        if not 0 <= resident.position < end:
+        position = resident.position
+        if position >= end:
+            break
+        if position < 0:
             continue
-        if resident.position in written:
+        if position in written:
             # The global write phase replaces this value before any read.
             continue
         if resident.epoch != request.kv_epoch:
-            excluded.append(ExcludedSlot(
-                resident.position, resident.slot, "stale_epoch"))
+            excluded.append(ExcludedSlot(position, resident.slot, "stale_epoch"))
             continue
         if resident.dirty and not request.allow_dirty_reads:
-            excluded.append(ExcludedSlot(
-                resident.position, resident.slot, "dirty_unpermitted"))
+            excluded.append(ExcludedSlot(position, resident.slot, "dirty_unpermitted"))
             continue
-        position_to_slot[resident.position] = resident.slot
-    for write in request.writes:
-        if 0 <= write.position < end:
-            # The global write phase precedes all reads, so this step's value
-            # shadows any older resident value at the same absolute position.
-            position_to_slot[write.position] = write.slot
-    positions = tuple(sorted(position_to_slot))
-    slots = tuple(position_to_slot[position] for position in positions)
+        keep_positions.append(position)
+        keep_slots.append(resident.slot)
+    writes = [(write.position, write.slot) for write in request.writes
+              if 0 <= write.position < end]
+    if writes:
+        positions: list[int] = []
+        slots: list[int] = []
+        index = 0
+        count = len(keep_positions)
+        for position, slot in writes:
+            while index < count and keep_positions[index] < position:
+                positions.append(keep_positions[index])
+                slots.append(keep_slots[index])
+                index += 1
+            if index < count and keep_positions[index] == position:
+                index += 1
+            positions.append(position)
+            slots.append(slot)
+        positions.extend(keep_positions[index:])
+        slots.extend(keep_slots[index:])
+        positions_t, slots_t = tuple(positions), tuple(slots)
+    else:
+        positions_t, slots_t = tuple(keep_positions), tuple(keep_slots)
+    positions, slots = positions_t, slots_t
     if prefix is not None:
         if reuse_prefix and type(prefix) is CommittedPrefix:
             return ReadMap(end, positions, slots, tuple(excluded), committed_prefix=prefix)

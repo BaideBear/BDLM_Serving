@@ -103,10 +103,10 @@ class AtlasRequest:
         # for the list again; within one wave the answer cannot change.
         cached = getattr(self, "_menu_cache", None)
         if cached is not None:
-            return list(cached)
+            return cached
         value = tuple(self._compute_menu())
         self._menu_cache = value
-        return list(value)
+        return value
 
     def _compute_menu(self):
         if self.done:
