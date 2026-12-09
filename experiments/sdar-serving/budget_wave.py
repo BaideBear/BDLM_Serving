@@ -104,9 +104,17 @@ def make_policy(timedb, batch, *, margin_percent=10):
 
 def advance(driver, policy, gains, *, reserve=False):
     wave = import_module("experiments.sdar-serving.srt_wave")
+    probe = environ.get("SDAR_WAVE_TIMING") is not None
+    if probe:
+        from time import perf_counter_ns
+        tick0 = perf_counter_ns()
     menus, defaults, quotes = zip(*(menu_for(live.state, gains) for live in driver.live))
+    if probe:
+        tick1 = perf_counter_ns()
     ids = [live.state.spec.request_id for live in driver.live]
     decision = policy.plan_menus(menus, quoted_defaults=defaults, rids=ids)
+    if probe:
+        tick2 = perf_counter_ns()
     actions = decision["actions"]
     picked = []
     offers = [{a.offer for a in (*menu, safe)} for menu, safe in zip(menus, defaults, strict=True)]
@@ -119,6 +127,10 @@ def advance(driver, policy, gains, *, reserve=False):
         picked.append(quote)
     if sum(len(x.rows) for x in picked) != decision["actual_q"]:
         raise RuntimeError("allocator total does not match physical quotes")
+    if probe:
+        tick3 = perf_counter_ns()
+        driver.budget_wave_marks = (
+            (tick1 - tick0) / 1e6, (tick2 - tick1) / 1e6, (tick3 - tick2) / 1e6)
     selected, events, plan = wave.execute(driver, [a["offer"] for a in actions], reserve=reserve,
                                            quotes=picked)
     for quote, (_, call, _), event in zip(picked, selected, events, strict=True):

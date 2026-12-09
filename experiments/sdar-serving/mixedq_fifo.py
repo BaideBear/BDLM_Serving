@@ -63,11 +63,16 @@ class MixedQBackend:
     def open(self, request):
         if request.rid in self.ledger or len(self.ledger) >= self.max_active:
             raise RuntimeError("duplicate request or full SDAR batch")
+        if _ADVANCE_TRACE:
+            from time import perf_counter_ns as _now
+            _open_tick = _now()
         state = Admission(request.rid, request.input_ids, request.max_new_tokens, request.seed
                           ).admit(self.device, special_ids=self.special_ids,
                                   resident_eos_drain=self.resident_eos_drain)
         live = self.driver.admit(state)
         self.ledger[request.rid] = [0, 0, 0]
+        if _ADVANCE_TRACE:
+            self.open_ms_total = getattr(self, "open_ms_total", 0.0) + (_now() - _open_tick) / 1e6
         return live
 
     def advance(self, active):
