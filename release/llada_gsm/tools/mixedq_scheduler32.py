@@ -23,7 +23,7 @@ from typing import Any
 
 from release.llada_gsm.runner_common import write_jsonl
 
-EXPECTED_SHA256 = "c097b34601875f90f846575b118b6987e6329b986637eab5e1691f6db7d623bc"
+EXPECTED_SHA256 = "b1d2e1897663571237798b79d1d4f88a856f0b35ac34e1e967d7e9d2374df5ed"
 SHADOW_MODULE = "release.llada_gsm.tools.mixedq_scheduler32"
 CAPTURE_ROWS: list[dict[str, Any]] = []
 PLAN_BY_RID: dict[str, Any] = {}

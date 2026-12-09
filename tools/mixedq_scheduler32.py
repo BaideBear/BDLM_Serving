@@ -30,7 +30,7 @@ from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
 
 
 B, CAP, WARMUP, MEASURED = 32, 512, 8, 32
-COUNTS = (1, 8, 16, 32, 64, 128, 256)
+COUNTS = (1, 2, 4, 8, 16, 32, 64, 128, 256)
 OFFERS = (4, 8, 16, B, 2*B)
 TAIL, CLOSING = 1, 2
 # A closing wave outside the closing TimeDB's measured n band is priced with the
@@ -1716,6 +1716,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                                    M2T=sum(r["m2t"] for r in chosen), committed=new_tokens,
                                    prefill_F=len(prefill_q)+(len(initial_prefill_q) if i == 0 else 0),
                                    prefill_Q=total_prompt_q+(sum(initial_prefill_q) if i == 0 else 0),
+                                   forward_cuda_ms=timing["forward_cuda_ms"], prefill_ms=prefill_ms,
                                    completed=len(finished), fallback=selection["fallback_reason"]))
                 for request in finished:
                     rid = request["rid"]
@@ -1792,6 +1793,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             M2T=m2t, tpf=m2t/len(rounds), actual_Q=sum(r["actual_Q"] for r in rounds),
             prefill_F=sum(r["prefill_F"] for r in rounds),
             prompt_Q=sum(r["prefill_Q"] for r in rounds), stop_reasons=dict(finite_stops),
+            forward_cuda_ms=sum(r["forward_cuda_ms"] for r in rounds),
+            prefill_ms=sum(r["prefill_ms"] for r in rounds), initial_ms=initial_ms,
             active_hist=dict(Counter(r["n_actual"] for r in rounds)),
             occupancy_when_work_remains=dict(Counter(r["n_actual"] for r in rounds if r["remaining_at_start"] >= n)),
             fallback_waves=sum(r["fallback"] is not None for r in rounds), allocator_restored=True)
