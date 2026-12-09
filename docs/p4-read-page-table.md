@@ -78,3 +78,19 @@ group plus the request's `seq_len`, and `_bind_layout` slices
 No new plumbing is required to reach the table; the work is inside
 `_bind_layout`'s metadata construction and in keeping the `excluded`
 (dirty/stale) rows out of the sliced view.
+
+## Cost measurement of the read map (2026-12-09, local, toy state)
+
+At a 580-position context, one request costs
+
+- `_resident_slots` (builds the ResidentSlot tuple): 41.8 us
+- `_resolve_read` (materialises positions + slots): 130.4 us
+
+and expressing `_resolve_read` as a filtered comprehension instead of the
+branch loop only moves it to 125.9 us (-3.5%): the cost is the O(context)
+scan itself, not the Python form of it. At 189 requests and an average context
+near 250 positions this reproduces the profiled 14.5 ms/wave
+(`row_receipt` 6.4 + `build_plan` 8.1).
+
+Conclusion: no amount of rewriting the scan removes it; only dropping the
+materialisation (page-table view) does.
