@@ -3,6 +3,7 @@
 TimeDB and serving share full unpadded prompt prefill and the LLaDA row policy.
 """
 from importlib import import_module
+import atexit
 from os import environ
 from types import SimpleNamespace
 
@@ -258,6 +259,21 @@ def _sample_batch(selected, logits, indptr, chunk=256):
                         packed[2*width_total+off:2*width_total+off+size],
                         picks_host)
     return scores, packs
+
+
+_CUDA_PROBE = {"waves": 0, "cuda_ms": 0.0, "wall_ms": 0.0}
+
+
+def _cuda_probe_dump():
+    if environ.get("SDAR_CUDA_PROBE") == "1" and _CUDA_PROBE["waves"]:
+        w = _CUDA_PROBE["waves"]
+        print("cuda_probe", {k: (round(v, 1) if k != "waves" else v) for k, v in _CUDA_PROBE.items()},
+              "per_wave_cuda_ms", round(_CUDA_PROBE["cuda_ms"] / w, 1),
+              "per_wave_wall_ms", round(_CUDA_PROBE["wall_ms"] / w, 1), flush=True)
+
+
+atexit.register(_cuda_probe_dump)
+
 def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
     selected = []
     for index, (live, offer) in enumerate(zip(driver.live if lives is None else lives, offers, strict=True)):
@@ -267,7 +283,21 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
     if reserve:
         driver.reserve_wave(jobs)
     before = driver.physical_forwards
-    logits, plan = driver.forward(jobs, selected=selected)
+    if environ.get("SDAR_CUDA_PROBE") == "1":
+        import torch
+        from time import perf_counter
+        start_ev = torch.cuda.Event(enable_timing=True)
+        end_ev = torch.cuda.Event(enable_timing=True)
+        wall0 = perf_counter()
+        start_ev.record()
+        logits, plan = driver.forward(jobs, selected=selected)
+        end_ev.record()
+        end_ev.synchronize()
+        _CUDA_PROBE["waves"] += 1
+        _CUDA_PROBE["cuda_ms"] += start_ev.elapsed_time(end_ev)
+        _CUDA_PROBE["wall_ms"] += (perf_counter() - wall0) * 1e3
+    else:
+        logits, plan = driver.forward(jobs, selected=selected)
     indptr = tuple(plan.request_qo_indptr)
     if (driver.physical_forwards != before + 1 or len(indptr) != len(selected) + 1
             or indptr[0] != 0 or indptr[-1] != logits.shape[0]
