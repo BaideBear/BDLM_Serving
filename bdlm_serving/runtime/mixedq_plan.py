@@ -905,22 +905,6 @@ def validate_receipt(receipt: MixedQReceipt) -> tuple[QCheck, ...]:
     return tuple(checks)
 
 
-
-
-def fast_read_map(end: int, positions, slots) -> "ReadMap":
-    """ReadMap without the O(positions) structural validation.
-
-    Callers in FAST mode build the map from live controller state, so the
-    element-wise int/range checks only re-derive what the builder already
-    guarantees. Measured at a 576-position context: 63.8 us validated vs 0.2 us.
-    """
-    item = ReadMap.__new__(ReadMap)
-    object.__setattr__(item, "end", end)
-    object.__setattr__(item, "positions", positions)
-    object.__setattr__(item, "slots", slots)
-    object.__setattr__(item, "excluded", ())
-    return item
-
 def _resolve_read(request: RequestReceipt, end: int, *, reuse_prefix=False) -> ReadMap:
     """Read map in position order without the dict+sort round trip.
 
@@ -979,8 +963,6 @@ def _resolve_read(request: RequestReceipt, end: int, *, reuse_prefix=False) -> R
             return ReadMap(end, positions, slots, tuple(excluded), committed_prefix=prefix)
         positions = prefix.positions + positions
         slots = prefix.slots + slots
-    if os.environ.get("SCHEDULER_SDAR_FAST") == "1" and not excluded:
-        return fast_read_map(end, positions, slots)
     return ReadMap(end=end, positions=positions, slots=slots,
                    excluded=tuple(excluded))
 

@@ -236,47 +236,6 @@ def _dirty_probe_dump():
 
 atexit.register(_dirty_probe_dump)
 
-
-def _compact_read_map(live, stop, writes):
-    """Read map from the complete prefix plus the current block's paid rows.
-
-    Invariant (SDAR frozen controller): every position below ``head`` is
-    resident and accepted, and the unaccepted (dirty) rows only ever live in
-    the current block, so the prefix needs no filtering at all. FAST mode only.
-    """
-    from .mixedq_plan import fast_read_map
-
-    state = live.state
-    head = state.head
-    init = state.ctrl.initialized
-    slots = live.slots
-    excluded = state.dirty
-    written = {w.position for w in writes if 0 <= w.position < stop}
-    positions = list(range(head))
-    values = list(slots[:head])
-    for position in range(head, stop):
-        if position not in init or position in excluded or position in written:
-            continue
-        positions.append(position)
-        values.append(slots[position])
-    span_write = [(w.position, w.slot) for w in writes if 0 <= w.position < stop]
-    if span_write:
-        merged_positions, merged_slots = [], []
-        index, count = 0, len(positions)
-        for position, slot in span_write:
-            while index < count and positions[index] < position:
-                merged_positions.append(positions[index])
-                merged_slots.append(values[index])
-                index += 1
-            if index < count and positions[index] == position:
-                index += 1
-            merged_positions.append(position)
-            merged_slots.append(slot)
-        merged_positions.extend(positions[index:])
-        merged_slots.extend(values[index:])
-        positions, values = merged_positions, merged_slots
-    return fast_read_map(stop, tuple(positions), tuple(values))
-
 def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=False, share_joint_reads=False,
                      setwise_slot_checks=False, reuse_read_prefix=False, reuse_slot_entries=False,
                      sealed_active_window=False):
@@ -316,11 +275,7 @@ def _decoder_receipt(selected, frozen, *, reuse_committed=False, use_prefix=Fals
             sampler_eligible=bool(call.sampled),
             **prefix_option,
         )
-        if (environ.get("SDAR_COMPACT_READS", "0") == "1" and prefix is None
-                and environ.get("SCHEDULER_SDAR_FAST") == "1"):
-            item = replace(item, resident=(),
-                           read_cache=_compact_read_map(live, item.head_end, item.writes))
-        elif environ.get("SDAR_FAST_READS", "0") == "1" and prefix is None:
+        if environ.get("SDAR_FAST_READS", "0") == "1" and prefix is None:
             # Resolve the head read map while the receipt is still local; the
             # planner would otherwise walk the same resident tuple again.
             from .mixedq_plan import _resolve_read
