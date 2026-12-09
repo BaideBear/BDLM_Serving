@@ -122,6 +122,11 @@ def _backend_class():
                 if profiling and _HOST_PROFILER is None:
                     import cProfile
                     _HOST_PROFILER = cProfile.Profile()
+                    try:
+                        with open(f"{_HOST_PROFILE}.started", "w", encoding="ascii") as mark:
+                            mark.write(f"advance={_HOST_SEEN}\n")
+                    except OSError:
+                        pass
             if profiling:
                 _HOST_PROFILER.enable()
             marked = _ADVANCE_TRACE is not None
@@ -186,6 +191,8 @@ def _backend_class():
                 self.forward_cuda_ms += self.timed[0].elapsed_time(self.timed[1])
             if profiling:
                 _HOST_PROFILER.disable()
+                if _HOST_SEEN == prof_start + prof_count:
+                    _dump_host_profile()
             return fifo.NativeWave(
                 tuple(completed),
                 decision["actual_q"],
